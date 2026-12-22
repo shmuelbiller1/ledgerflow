@@ -45,6 +45,7 @@ describe('Make deposit', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, () =>
     process.env.DATABASE_URL = url;
     const express = (await import('express')).default;
     const { paymentRouter } = await import('../server/routes/paymentRoutes');
+    const { transactionRouter } = await import('../server/routes/transactionRoutes');
     const { getDb } = await import('../server/db/firestore');
     const { createPaymentAtomic } = await import('../server/services/paymentService');
     db = getDb();
@@ -67,6 +68,7 @@ describe('Make deposit', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, () =>
     app.use(express.json());
     app.use((req, _res, next) => { (req as unknown as { user: { uid: string } }).user = { uid: String(req.header('x-test-uid')) }; next(); });
     app.use('/api/v1/payments', paymentRouter);
+    app.use('/api/v1/transactions', transactionRouter);
     server = app.listen(0);
     base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   });
@@ -142,6 +144,48 @@ describe('Make deposit', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, () =>
     const reversed = await receive('v2');
     await extra('reversal', reversed, 'completed', -1);
     assert.equal((await deposit('owner-1', { paymentIds: [reversed] })).status, 409);
+  });
+
+  test('reversing a deposit puts its payments back: they can be deposited again, once', async () => {
+    const payment = async () => (await db.collection('payments').doc(paymentIds[0]).get()).data()!;
+    const first = String((await payment()).depositTransactionId);
+    assert.ok(first && first !== 'undefined');
+    const reverse = (extra: Record<string, unknown>) => fetch(`${base}/api/v1/transactions/${first}/reverse`, {
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-test-uid': 'owner-1' },
+      body: JSON.stringify({ workspaceId: ws, reversalDate: '2026-06-16', reason: 'Wrong bank account', ...extra }),
+    });
+    // a corrected copy would move the money again while the payments were released: refused, nothing changes
+    const lines = (await db.collection('transactions').doc(first).get()).data()!.lines;
+    assert.equal((await reverse({ replacement: { description: 'Deposit, fixed wording', lines } })).status, 409);
+    assert.equal((await reverse({ reversalDate: '2026-06-01' })).status, 400, 'not before the deposit');
+    assert.equal(String((await payment()).depositTransactionId), first);
+    // the bank register can still mark it cleared, but a bulk edit cannot move its amounts
+    const patchTx = (data: Record<string, unknown>) => fetch(`${base}/api/v1/transactions/batch`, {
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-test-uid': 'owner-1' }, body: JSON.stringify({ workspaceId: ws, updates: [{ id: first, data }] }),
+    });
+    const moved = await patchTx({ lines: [{ accountId: id('bank'), amountCents: 7500 }, { accountId: id('ar'), amountCents: -7500 }] });
+    assert.match(await moved.text(), /is a bank deposit/);
+    assert.equal((await patchTx({ isCleared: true })).status, 200, "the bank register can still mark it cleared");
+    const res = await reverse({});
+    assert.equal(res.status, 200, await res.clone().text());
+    assert.equal((await payment()).depositTransactionId ?? null, null);
+    const again = await deposit('owner-1', { paymentIds: paymentIds.slice(0, 2) });
+    assert.equal(again.status, 200, JSON.stringify(again.body));
+    assert.equal((again.body.data as { totalCents: number }).totalCents, 7500);
+  });
+
+  test('a payment whose entry an admin reversed from the journal holds nothing to deposit', async () => {
+    const { createPaymentAtomic } = await import('../server/services/paymentService');
+    await db.collection('invoices').doc(id('adm')).set({ workspaceId: ws, customerId: 'c1', amountCents: 2000, status: 'sent', dueDate: '2026-07-01' });
+    const pay = await createPaymentAtomic(db, { workspaceId: ws, uid: 'owner-1', paymentDate: '2026-06-10', amountCents: 2000, customerId: 'c1', entityName: 'Acme',
+      cashAccountId: id('udf'), allocations: [{ documentId: id('adm'), documentType: 'invoice', amountCents: 2000 }] });
+    // what that reversal leaves: the entry marked as reversed, and a mirror that does not name the payment
+    await db.pool.query(`update public."transactions" set data = data || '{"reversalEventId":"rev-by-admin"}'::jsonb where workspace_id = $1 and data->'metadata'->>'paymentId' = $2`, [ws, pay.paymentId]);
+    const res = await deposit('owner-1', { paymentIds: [pay.paymentId] });
+    assert.equal(res.status, 409, JSON.stringify(res.body));
+    // voided in place instead (an admin's override): not an imported payment to be converted and deposited
+    await db.pool.query(`update public."transactions" set data = (data - 'reversalEventId') || '{"status":"void"}'::jsonb where workspace_id = $1 and data->'metadata'->>'paymentId' = $2`, [ws, pay.paymentId]);
+    assert.equal((await deposit('owner-1', { paymentIds: [pay.paymentId] })).status, 409);
   });
 
   test('a payment can be deposited only once', async () => {

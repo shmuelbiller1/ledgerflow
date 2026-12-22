@@ -3,6 +3,7 @@ import type { Request } from 'express';
 import type { Firestore } from '../db/firestore';
 import type { RequestUser } from '../auth/requestUser';
 import { commandRegistry } from '../commands/defaultRegistry';
+import { documentSaveCommand } from '../commands/attachments';
 import { runRegisteredCommand, CommandRefusal } from '../utils/commandExecutor';
 import { stageDomainEventsInTx } from '../events/outboxDispatcher';
 import { recordAssistantTurn, type AssistantTurnMetric } from './assistantTurn';
@@ -14,6 +15,8 @@ import {
   type BackgroundJobProgress,
   type BackgroundJobRecord,
 } from '../jobs/backgroundJobs';
+import { looksLikeSameBill, type ReviewBill } from '../../lib/duplicateBills';
+import type { EvidenceProposal } from '../integrations/evidenceIntake';
 import { progressOf } from './agentRunView';
 import type { AgentRunPhase, AgentRunRecord } from './agentRuns';
 
@@ -74,8 +77,8 @@ export async function commandOrRefuse(
   commandName: 'bill.create' | 'bill.delete' | 'document.save',
   opId: string,
   input: Record<string, unknown>,
+  definition = commandRegistry.get(commandName),
 ): Promise<unknown> {
-  const definition = commandRegistry.get(commandName);
   if (!definition) throw new CommandRefusal(`Unknown command ${commandName}`, 500, 'UNKNOWN_COMMAND');
   const outcome = await runRegisteredCommand(syntheticReq(actorUid, opId, input), { definition, workspaceId, input }, { getDb: () => db });
   if (!outcome.ok) throw new CommandRefusal(outcome.message, outcome.status, outcome.code ?? 'COMMAND_REFUSED');
@@ -145,6 +148,22 @@ export async function updateRunFenced(
   });
 }
 
+export const EVIDENCE_ALREADY_LINKED = 'EVIDENCE_ALREADY_LINKED';
+
+/** `document.save` that leaves a file alone when a person linked it to another record while the run was working. */
+const linkUnlessTaken: typeof documentSaveCommand = {
+  ...documentSaveCommand,
+  async handler(ctx, tx, input) {
+    const file = (await tx.get(ctx.db.collection('documents').doc(String(input.id)))).data() as { linkedCollection?: string; linkedId?: string } | undefined;
+    if (file?.linkedCollection && file.linkedId && file.linkedId !== input.linkedId) {
+      const linked = (await tx.get(ctx.db.collection(file.linkedCollection).doc(file.linkedId))).data() as { workspaceId?: string } | undefined;
+      // a link to a record that is gone is no link
+      if (linked?.workspaceId === ctx.workspaceId) throw new CommandRefusal('This file was linked to another record while it was being prepared; that link was kept.', 409, EVIDENCE_ALREADY_LINKED);
+    }
+    return documentSaveCommand.handler(ctx, tx, input);
+  },
+};
+
 export async function linkEvidenceDocument(
   db: Firestore,
   input: { actorUid: string; workspaceId: string; job: BackgroundJobRecord; contentHash: string; documentId: string; billId: string; label: string },
@@ -154,7 +173,20 @@ export async function linkEvidenceDocument(
     linkedCollection: 'bills',
     linkedId: input.billId,
     linkedLabel: input.label.slice(0, 120),
-  });
+  }, linkUnlessTaken as never);
+}
+
+/** Names bills already in the books that look like the one about to be prepared. A cue for the person, never a reason to skip. */
+export async function similarBillsNote(db: Firestore, workspaceId: string, proposal: Pick<EvidenceProposal, 'vendorName' | 'number' | 'date' | 'amountCents' | 'currency'>): Promise<string | undefined> {
+  const [workspace, sameAmount] = await Promise.all([
+    db.collection('workspaces').doc(workspaceId).get(),
+    db.collection('bills').where('workspaceId', '==', workspaceId).where('amountCents', '==', proposal.amountCents).get(),
+  ]);
+  const home = String((workspace.data() as { currency?: string } | undefined)?.currency ?? '');
+  const similar = sameAmount.docs.map(row => ({ ...row.data(), id: row.id }) as ReviewBill)
+    .filter(bill => looksLikeSameBill({ ...bill, currency: bill.currency || home }, proposal));
+  if (similar.length === 0) return undefined;
+  return `Looks like ${similar.slice(0, 3).map(bill => `bill ${bill.number || bill.id}`).join(', ')}, already in the books. Both were kept; check before you issue this one.`;
 }
 
 /** Redacted run-state notice through the existing transactional outbox; no filename, bytes or PII. */

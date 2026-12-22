@@ -13,7 +13,7 @@ function reversalCurrency(currency: unknown, entryId: string, book: { currency?:
   if (!code) throw new HttpError(`Entry ${entryId} records no currency and its workspace names none, so its reversal cannot say what its amounts are in.`, 409);
   return code;
 }
-import { FieldValue, isWorkspaceMemberData, type DocumentData } from '../db/firestore';
+import { FieldValue, isWorkspaceMemberData, type DocumentData, type DocumentReference, type Firestore, type Transaction as DbTransaction } from '../db/firestore';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { TransactionTemplates } from '../../kernel/templates/TransactionTemplates';
 import type { Transaction } from '../../types';
@@ -24,7 +24,7 @@ import { HttpError } from '../auth/requestUser';
 import { formatTzDate } from '../utils/formatTzDate';
 import { refusedLabels, refusedLabelsMessage } from '../../lib/requiredLabels';
 import { revaluationEntryLock } from '../services/stockRevaluationService';
-import { CONSOLIDATION_ONLY_METADATA_KEY, DOCUMENT_LINK_KEYS, documentEntryRefusal, hasConsolidationOnlyMarker, isPostedConsolidationEntry, SERVER_OWNED_ENTRY_FIELDS } from '../services/ledgerEditGuards';
+import { CONSOLIDATION_ONLY_METADATA_KEY, DOCUMENT_LINK_KEYS, documentEntryRefusal, hasConsolidationOnlyMarker, isBankDeposit, isPostedConsolidationEntry, SERVER_OWNED_ENTRY_FIELDS } from '../services/ledgerEditGuards';
 import type { CommandDefinition } from './types';
 
 export const journalReverseInput = z.object({
@@ -35,6 +35,12 @@ export const journalReverseInput = z.object({
   replacement: optionalDict,
 }).strict();
 type ReverseResult = { originalId: string; reversal: Transaction; replacement: Transaction | null };
+
+/** The payments that point at this entry as their deposit (not what its metadata lists, which can be edited). Read before any write. */
+async function depositedPayments(db: Firestore, t: DbTransaction, entryId: string, entry: Transaction): Promise<DocumentReference[]> {
+  const found = await t.get(db.collection('payments').where('workspaceId', '==', entry.workspaceId).where('depositTransactionId', '==', entryId));
+  return found.docs.map(d => d.ref);
+}
 
 /** Reverse and optionally correct a journal entry in the runner's own transaction. */
 export const journalReverseCommand: CommandDefinition<typeof journalReverseInput, ReverseResult> = {
@@ -105,6 +111,15 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
     const revLock = postingLock(revDate, wsData, user.uid, worldValuesOfEntry(origData, wsData as never));
     if (revLock) {
       throw new HttpError(`${lockMessage(revDate, revLock)} Choose a reversal date in an open period.`, 400);
+    }
+
+    // Reversing a bank deposit puts its payments back to waiting, so they can be deposited again or voided.
+    // Found by the payments' own field, so an entry whose metadata was changed still counts as a deposit.
+    const deposited = await depositedPayments(db, t, id, origData);
+    if (deposited.length > 0 || isBankDeposit(origData)) {
+      // a corrected copy would move the money again while the payments are released to be deposited a second time
+      if (replacement) throw new HttpError('A bank deposit is corrected by reversing it and making the deposit again, not by rewriting it', 409);
+      if (revDate < String(origData.date).slice(0, 10)) throw new HttpError('A deposit cannot be reversed before the day it was made', 400);
     }
 
     // Validate replacement date against period lock (must land in an open period)
@@ -240,6 +255,8 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
       createdAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp()
     });
+
+    for (const ref of deposited) t.update(ref, { depositTransactionId: FieldValue.delete(), depositedAt: FieldValue.delete(), updatedAt: new Date().toISOString() });
 
     // B: Set reversalEventId on original (narrow exemption on locked period)
     ledgerMark(t, txRef, {

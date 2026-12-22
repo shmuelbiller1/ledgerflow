@@ -141,6 +141,8 @@ describe('PR #1097 Review Fixes — Domain A (Stripe Connect INT-1 Guards, Rever
     );
     assert.equal(decryptedAfterRefresh.credentials.webhookSecret, whSecret);
 
+    const previousSecret = process.env.STRIPE_CONNECT_WEBHOOK_SECRET;
+    process.env.STRIPE_CONNECT_WEBHOOK_SECRET = whSecret;
     const unreg = registerStripeConnectWebhookProcessor();
     try {
       const dispatchRaw = async (event: Record<string, unknown>) => {
@@ -185,7 +187,8 @@ describe('PR #1097 Review Fixes — Domain A (Stripe Connect INT-1 Guards, Rever
           },
         },
       });
-      assert.equal(foreignOutcome.httpStatus, 500);
+      // no connection holds that account, so it is refused before anything is stored or run
+      assert.equal(foreignOutcome.httpStatus, 401);
       assert.equal((await db.collection('integrationConnections').doc(conn.id).get()).data()?.status, 'connected');
 
       // 3. Thread 19: payout.paid arrives before payoutBankAccountId is mapped -> quarantined UNMAPPED_ACCOUNT,
@@ -284,6 +287,8 @@ describe('PR #1097 Review Fixes — Domain A (Stripe Connect INT-1 Guards, Rever
       assert.equal(db.entries('transactions').length, 2);
     } finally {
       unreg();
+      if (previousSecret === undefined) delete process.env.STRIPE_CONNECT_WEBHOOK_SECRET;
+      else process.env.STRIPE_CONNECT_WEBHOOK_SECRET = previousSecret;
     }
   });
 });

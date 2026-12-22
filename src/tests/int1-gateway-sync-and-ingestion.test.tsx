@@ -561,12 +561,13 @@ describe('#1073 §3 (INT-1): Inbound Webhook Gateway, Leased Sync Runner & Comma
       credentials: { webhookSecret: whSecret, accessToken: 'sk_live_test_1111' },
       now: () => now,
     });
+    const hookConn = await upsertIntegrationConnection(db as unknown as Firestore, { workspaceId, actorUid: owner.uid, provider: 'custom', displayName: 'Signed webhook', credentials: { webhookSecret: whSecret, accessToken: 'sk_live_test_1111' }, now: () => now });
     const rawWh = Buffer.from(JSON.stringify({ id: 'evt_stripe_503', type: 'invoice.paid' }), 'utf8');
     const sigWh = signInboundWebhookPayload(whSecret, rawWh, nowSec);
     const noProc = await handleInboundProviderWebhook({
       db: db as unknown as Firestore,
-      provider: 'stripe',
-      connectionId: stripeConn.id,
+      provider: 'custom',
+      connectionId: hookConn.id,
       rawBody: rawWh,
       headers: { 'x-webhook-timestamp': String(nowSec), 'x-webhook-signature': sigWh },
       now: () => now,
@@ -575,14 +576,14 @@ describe('#1073 §3 (INT-1): Inbound Webhook Gateway, Leased Sync Runner & Comma
     assert.equal(db.entries('integrationInboxEvents').length, 0);
 
     let stripeDeliveries = 0;
-    const unregStripeWh = registerInboundWebhookProcessor('stripe', async () => {
+    const unregStripeWh = registerInboundWebhookProcessor('custom', async () => {
       stripeDeliveries++;
     });
     try {
       const recoveredWh = await handleInboundProviderWebhook({
         db: db as unknown as Firestore,
-        provider: 'stripe',
-        connectionId: stripeConn.id,
+        provider: 'custom',
+        connectionId: hookConn.id,
         rawBody: rawWh,
         headers: { 'x-webhook-timestamp': String(nowSec), 'x-webhook-signature': sigWh },
         now: () => now,

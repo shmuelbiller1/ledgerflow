@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-22T16:56:28.230Z",
+  "generatedAt": "2026-12-22T22:07:32.902Z",
   "issues": [
     {
       "number": 150,
@@ -2709,8 +2709,7 @@
         },
         {
           "id": null,
-          "checked": false,
-          "partial": true,
+          "checked": true,
           "text": "Use the books' own records first (customers, vendors, employees, accounts, projects, document numbers), then patterns: email, phone, address, IBAN, bank account, card, tax and government IDs, payment references, file names. Remove credentials and tokens entirely. — partly done in #1466 (265c6a1); checked in the code 22 Dec. Left: plain bank account numbers are not removed. Tested 22 Dec: \"bank account 12345678\" and \"account no. 000123456789\" stay in the cleaned text. IBANs, cards, tax IDs, phone"
         },
         {
@@ -2770,9 +2769,8 @@
         },
         {
           "id": null,
-          "checked": false,
-          "partial": true,
-          "text": "Log every admin view of customer data (not only grants). Add an access-history view. — partly done in #1466 (265c6a1); checked in the code 22 Dec. Left: only the Flo pages write to the access log; the admin user list, user profile and workspace pages do not. This was ticked on 21 Dec by mistake"
+          "checked": true,
+          "text": "Log every admin view of customer data (not only grants). Add an access-history view. — partly done in #1466 (265c6a1); checked in the code 22 Dec. Left: only the Flo pages write to the access log; the admin user list, user profile and workspace pages do not. This was ticked on 21 Dec by mistake Fixed in #1542 (account, workspace and support screens; request telemetry is not logged)."
         }
       ]
     },
@@ -2809,15 +2807,13 @@
         },
         {
           "id": "B02",
-          "checked": false,
-          "partial": true,
-          "text": "B02 Open the intended draft from Flo, sidebar and notifications. Verify scope after account changes and show pending counts. — partly done in #1476 (c404c49). Left: opening a draft from the sidebar and from notifications, and a test after an account change (opening from Flo and pending counts work)"
+          "checked": true,
+          "text": "B02 Open the intended draft from Flo, sidebar and notifications. Verify scope after account changes and show pending counts. — done in #1476 (c404c49) and #1535 (b4a5343b0): the draft asked for opens from Flo, the side panel and notifications, another person or set of books starts clean, and pending counts show."
         },
         {
           "id": "B03",
-          "checked": false,
-          "partial": true,
-          "text": "B03 Show evidence, submitting app, company, date, currency, before and after, paid amount, liabilities and source freshness. — partly done in #1476 (c404c49). Left: naming the submitting app: the source is only \"assistant\" or \"person\""
+          "checked": true,
+          "text": "B03 Show evidence, submitting app, company, date, currency, before and after, paid amount, liabilities and source freshness. — done in #1476 (c404c49) and #1535 (b4a5343b0): each step names the connected app that sent it, next to the other details."
         },
         {
           "id": "B04",
@@ -2846,9 +2842,8 @@
         },
         {
           "id": "B09",
-          "checked": false,
-          "partial": true,
-          "text": "B09 Provide bulk edits of any dimension (location, project, department, vehicle, client job or whatever the workspace defines) and category with one revision and atomic validation. — partly done in #1476 (c404c49). Left: bulk edit of workspace-defined dimensions; today it changes only project and category"
+          "checked": true,
+          "text": "B09 Provide bulk edits of any dimension (location, project, department, vehicle, client job or whatever the workspace defines) and category with one revision and atomic validation. — fixed in #1540 (54ab28976); first part in #1476 (c404c49)"
         },
         {
           "id": "B10",
@@ -2857,9 +2852,8 @@
         },
         {
           "id": "B11",
-          "checked": false,
-          "partial": true,
-          "text": "B11 Distinguish all ready in the draft, selected records and all filter matches across pages. Display record counts separately from internal steps. — partly done in #1476 (c404c49). Left: \"all filter matches across pages\" (all-ready, selected, and records vs steps are done)"
+          "checked": true,
+          "text": "B11 Distinguish all ready in the draft, selected records and all filter matches across pages. Display record counts separately from internal steps. — fixed in #1540 (54ab28976); first part in #1476 (c404c49)"
         },
         {
           "id": "B12",
@@ -2878,9 +2872,8 @@
         },
         {
           "id": "B15",
-          "checked": false,
-          "partial": true,
-          "text": "B15 Extend verified editors to invoice, expense, journal and matching workflows. Provide a safe fallback for unsupported commands. — partly done in #1476 (c404c49). Left: matching workflows, and a clear fallback for commands with no editor (bill, invoice and journal editors are done)"
+          "checked": true,
+          "text": "B15 Extend verified editors to invoice, expense, journal and matching workflows. Provide a safe fallback for unsupported commands. — fixed in #1540 (54ab28976); first part in #1476 (c404c49)"
         },
         {
           "id": "C01",
@@ -2934,19 +2927,19 @@
           "id": "D03",
           "checked": false,
           "partial": true,
-          "text": "D03 Detect exact duplicates, probable matches, corrected documents and existing records. Keep similar bills on different dimension values distinct. — partly done in #1504 (5301a6e07): the same file, a changed file and an existing link are recognized. Left: probable matches with existing bills, and similar bills on different labels."
+          "text": "D03 Detect exact duplicates, probable matches, corrected documents and existing records. Keep similar bills on different dimension values distinct. — partly done in #1504 (5301a6e07): the same file, a changed file and an existing link are recognized. #1545 (f8dd80cf8) points out a likely match on the prepared bill. Left: the labels are not compared yet."
         },
         {
           "id": "D04",
           "checked": false,
           "partial": true,
-          "text": "D04 Prevent a manual save and an automated proposal from posting the same source twice. Return the original receipt on retry. — partly done in #1504 (5301a6e07): asking twice returns the same run and makes one bill. Left: proof that a bill typed by hand and a prepared bill cannot both be posted from the same file."
+          "text": "D04 Prevent a manual save and an automated proposal from posting the same source twice. Return the original receipt on retry. — partly done in #1504 (5301a6e07): asking twice returns the same run and makes one bill. #1545 (f8dd80cf8): a file link made by hand always wins over a prepared bill. Left: when the file is linked by hand after the bill was prepared, both bills can still be issued."
         },
         {
           "id": "D05",
           "checked": false,
           "partial": true,
-          "text": "D05 Prepare bills from authorized Gmail Vault references. Retain existing manual staging and guest behavior. — partly done in #1504 (5301a6e07): draft bills are prepared from Gmail files in the Vault. Left: the drafts are not staged for acceptance (C04, C05), and the retry after a failed link cannot succeed because it reuses the operation id."
+          "text": "D05 Prepare bills from authorized Gmail Vault references. Retain existing manual staging and guest behavior. — partly done in #1504 (5301a6e07): draft bills are prepared from Gmail files in the Vault. The retry after a failed link works since #1543 (267e7a699). Left: the drafts are not staged for acceptance (C04, C05)."
         },
         {
           "id": "D06",
@@ -2961,13 +2954,13 @@
         {
           "id": "D08",
           "checked": true,
-          "text": "D08 Implement one reusable durable job runner using the F-24 design, workspace-scoped storage, access rules and additive migrations. — done in #1504 (5301a6e07). The migration `20261222120000_evidence_intake_and_agent_runs.sql` still has to be applied (docs/FOR_YOU.md)."
+          "text": "D08 Implement one reusable durable job runner using the F-24 design, workspace-scoped storage, access rules and additive migrations. — done in #1504 (5301a6e07). The migration was applied on 22 Dec."
         },
         {
           "id": "D09",
           "checked": false,
           "partial": true,
-          "text": "D09 Persist run limits, checkpoints, item versions, idempotency keys, leases, bounded retries and exceptions. Make stale workers harmless. — partly done in #1504 (5301a6e07): checkpoints, idempotency keys, leases, bounded retries and stopped workers are tested. Left: a retry after the first 45 seconds waits for the daily job, and an early retry can hold up a new run on the same server."
+          "text": "D09 Persist run limits, checkpoints, item versions, idempotency keys, leases, bounded retries and exceptions. Make stale workers harmless. — partly done in #1504 (5301a6e07): checkpoints, idempotency keys, leases, bounded retries and stopped workers are tested. Since #1543 (267e7a699) a new run no longer waits for an old one, and opening a run starts a late retry. Left: with nobody watching, a retry after the first 45 seconds waits for the daily job."
         },
         {
           "id": "D10",
@@ -3001,12 +2994,12 @@
           "id": "D15",
           "checked": false,
           "partial": true,
-          "text": "D15 Prove recovery after provider failure, concurrent workers, lost responses, revocation and exhausted quotas. — partly done in #1504 (5301a6e07): concurrent workers, lost answers and a stopped worker. Left: provider failure, access removed during a run, and a used-up allowance."
+          "text": "D15 Prove recovery after provider failure, concurrent workers, lost responses, revocation and exhausted quotas. — partly done in #1504 (5301a6e07): concurrent workers, lost answers and a stopped worker. #1545 (f8dd80cf8) adds provider failure and access removed during a run. Left: a used-up allowance (waits for the D14 decision)."
         },
         {
           "id": "E01",
           "checked": true,
-          "text": "E01 Implement client registration and explicit, expiring per-workspace consent with source, field, purpose, operation and budget limits. — done in #1523 (33213c5d1): consent per set of books, with source, field, purpose, operation and daily limits, and an end date. The migration `20261222190000_agent_grants.sql` still has to be applied (docs/FOR_YOU.md)."
+          "text": "E01 Implement client registration and explicit, expiring per-workspace consent with source, field, purpose, operation and budget limits. — done in #1523 (33213c5d1): consent per set of books, with source, field, purpose, operation and daily limits, and an end date. The migration was applied on 22 Dec."
         },
         {
           "id": "E02",
@@ -3060,42 +3053,50 @@
         {
           "id": "F01",
           "checked": false,
-          "text": "F01 Persist immutable candidate versions and bounded previews without raising the current sandbox limits."
+          "partial": true,
+          "text": "F01 Persist immutable candidate versions and bounded previews without raising the current sandbox limits. — in review in #1527, not merged yet; `section-f-review-manifest.test.ts`"
         },
         {
           "id": "F02",
           "checked": false,
-          "text": "F02 Partition by workspace, dependencies and shared writes. Keep inseparable groups together or block with a reason."
+          "partial": true,
+          "text": "F02 Partition by workspace, dependencies and shared writes. Keep inseparable groups together or block with a reason. — in review in #1527, not merged yet; partition/dependency tests in `section-f-review-manifest.test.ts`"
         },
         {
           "id": "F03",
           "checked": false,
-          "text": "F03 Freeze the precise selection, versions, source, order, amounts, effects, policy, identities and expiry. Exclude late arrivals."
+          "partial": true,
+          "text": "F03 Freeze the precise selection, versions, source, order, amounts, effects, policy, identities and expiry. Exclude late arrivals. — in review in #1527, not merged yet; freeze/version/expiry tests in `section-f-review-manifest.test.ts`"
         },
         {
           "id": "F04",
           "checked": false,
-          "text": "F04 Authorize exact groups from one signed-in decision after independent review of the new authorization boundary."
+          "partial": true,
+          "text": "F04 Authorize exact groups from one signed-in decision after independent review of the new authorization boundary. — in review in #1527, not merged yet; named reviewer/person-only route tests in `section-f-manifest-postgres.test.ts`"
         },
         {
           "id": "F05",
           "checked": false,
-          "text": "F05 Revalidate access, source, period, limits, dependencies and preview before each apply. Pause changed or revoked work."
+          "partial": true,
+          "text": "F05 Revalidate access, source, period, limits, dependencies and preview before each apply. Pause changed or revoked work. — in review in #1527, not merged yet; revalidation and paused-group tests in `section-f-review-manifest.test.ts`"
         },
         {
           "id": "F06",
           "checked": false,
-          "text": "F06 Commit records, source claims, audit, outbox and receipts atomically per group. Resolve uncertain commits by receipt."
+          "partial": true,
+          "text": "F06 Commit records, source claims, audit, outbox and receipts atomically per group. Resolve uncertain commits by receipt. — in review in #1527, not merged yet; transactional receipt tests in `section-f-manifest-postgres.test.ts`"
         },
         {
           "id": "F07",
           "checked": false,
-          "text": "F07 Show partial completion and cancellation clearly. Retry delivery independently and require normal corrections for completed postings."
+          "partial": true,
+          "text": "F07 Show partial completion and cancellation clearly. Retry delivery independently and require normal corrections for completed postings. — in review in #1527, not merged yet; receipt and delivery tests in `section-f-review-manifest.test.ts`"
         },
         {
           "id": "F08",
           "checked": false,
-          "text": "F08 Pass the 1,200-item recovery scenario with a late 1,201st item, interrupted workers, expired overlay and stale group."
+          "partial": true,
+          "text": "F08 Pass the 1,200-item recovery scenario with a late 1,201st item, interrupted workers, expired overlay and stale group. — in review in #1527, not merged yet; 120-step PostgreSQL groups and late-item recovery in `section-f-manifest-postgres.test.ts`"
         },
         {
           "id": "F09",
@@ -3120,17 +3121,24 @@
         {
           "id": "G04",
           "checked": false,
-          "text": "G04 Build independently authorized read-only group reporting while preserving sandbox and developer-key restrictions."
+          "partial": true,
+          "text": "G04 Build independently authorized read-only group reporting while preserving sandbox and developer-key restrictions. — in review in #1527, not merged yet; group-report authorization tests in `section-f-financial-answers.test.ts`"
         },
         {
           "id": "G05",
           "checked": false,
-          "text": "G05 Reconcile translated member contributions, eliminations, missing members and incomplete results. Refuse unsupported financial conclusions."
+          "partial": true,
+          "text": "G05 Reconcile translated member contributions, eliminations, missing members and incomplete results. Refuse unsupported financial conclusions. — in review in #1527, not merged yet; elimination, missing-member and coverage tests in `section-f-financial-answers.test.ts`"
         },
         {
           "id": "G06",
           "checked": false,
           "text": "G06 Prove $600 budget, $720 actual, −$120 variance and $70 month-over-month increase as different figures. Repeat with credits, split lines, FX and revoked access."
+        },
+        {
+          "id": "H10",
+          "checked": true,
+          "text": "H10 (medium) Saving a draft can be refused under parallel load: PostgreSQL stops one of two unrelated saves (40001) and the 16 tries in `SANDBOX_BATCH_RETRIES` can run out. Seen in CI on #1535 (one test, passed on re-run) and again on a developer machine with two database test files at once. Find which reads make unrelated workspaces conflict, and fix that rather than adding tries. — fixed in #1541 (082bfcf9): drafts of different workspaces no longer stop each other, and drafts of one workspace "
         },
         {
           "id": "H01",
@@ -3183,7 +3191,7 @@
       "number": 1477,
       "title": "QuickBooks real-data import tests and IIF import",
       "state": "open",
-      "owner": "unassigned",
+      "owner": "AI #5",
       "checkboxes": [
         {
           "id": "Q1",
@@ -3232,7 +3240,7 @@
     },
     {
       "number": 1513,
-      "title": "Bugs left from the code audits, by topic (35 open)",
+      "title": "Bugs left from the code audits, by topic (7 open)",
       "state": "open",
       "owner": "unassigned",
       "checkboxes": [
@@ -3254,17 +3262,27 @@
         {
           "id": "LB-04",
           "checked": false,
-          "text": "LB-04 [P1] Stripe notices about payouts and disconnects: the shared secret works, but older per-connection addresses stop working once it is set, and `payout.paid` still needs its setting. Where: `inboundWebhookGateway.ts:268`. How it moved: found 10 Dec, partly fixed in #1358 (#1321 W1) → checked 22 Dec, still open."
+          "text": "LB-04 [P1] Stripe notices about payouts and disconnects: the shared secret works, but older per-connection addresses stop working once it is set, and `payout.paid` still needs its setting. Where: `inboundWebhookGateway.ts:268`. How it moved: found 10 Dec, partly fixed in #1358 (#1321 W1) → checked 22 Dec, still open. Old addresses removed in #1548 (7c21f6f99). Left: no screen lets you choose the bank account Stripe pays out to (`payoutBankAccountId`, `src/server/commands/integrations.ts:288`), s"
         },
         {
           "id": "LB-36",
-          "checked": false,
-          "text": "LB-36 [P3] Two rare payout leftovers from the audit of #1522. A payout saved before #1522 has no stored transfer state, so the daily check never sees it. And if the Stripe account is changed while a payout has no answer, the check looks in the wrong account and undoes the payment. Where: `payoutTransferService.ts` (`settleUnconfirmedPayouts`). How it moved: found 22 Dec in the audit of #1522, open."
+          "checked": true,
+          "text": "LB-36 [P3] Two rare payout leftovers from the audit of #1522. A payout saved before #1522 has no stored transfer state, so the daily check never sees it. And if the Stripe account is changed while a payout has no answer, the check looks in the wrong account and undoes the payment. Where: `payoutTransferService.ts` (`settleUnconfirmedPayouts`). How it moved: found 22 Dec in the audit of #1522, open. Fixed in #1542."
+        },
+        {
+          "id": "LB-37",
+          "checked": true,
+          "text": "LB-37 [P2] A bank deposit cannot really be undone. Reversing its entry in the journal moves the money back, but its payments stay marked as deposited, so they cannot be deposited again or voided (\"undo the deposit first\"). Nothing clears `depositTransactionId`. Where: `depositService.ts:120`, `paymentVoidService.ts:85`, `journalReverse.ts`. How it moved: found 22 Dec in the audit of #1544, checked in the code the same day, open. Fixed in #1546: reversing releases the payments, and the journal of"
+        },
+        {
+          "id": "LB-38",
+          "checked": true,
+          "text": "LB-38 [P3] When an admin reverses a payment's entry, the reversal does not keep the payment id, so \"Make deposit\" does not see it and can deposit money that is no longer there. Where: `journalReverse.ts`, `depositService.ts`. How it moved: found 22 Dec in the audit of #1544, not checked further, open. Fixed in #1547."
         },
         {
           "id": "LB-05",
-          "checked": false,
-          "text": "LB-05 [P2] Two open checkout tabs can start two subscriptions; the second replaces the first and adds credits twice. Where: `stripeWebhookRoutes.ts:74-94`. How it moved: found 10 Dec (#1325) → checked 22 Dec, still open."
+          "checked": true,
+          "text": "LB-05 [P2] Two open checkout tabs can start two subscriptions; the second replaces the first and adds credits twice. Where: `stripeWebhookRoutes.ts:74-94`. How it moved: found 10 Dec (#1325) → checked 22 Dec, still open. Fixed in #1548."
         },
         {
           "id": "LB-06",
@@ -3273,8 +3291,8 @@
         },
         {
           "id": "LB-07",
-          "checked": false,
-          "text": "LB-07 [P3] Any member, a viewer too, can use up shared credits and picks the amount. Only a monthly cap per person was added. Where: `billingCompute.ts:54`. How it moved: found 29 Nov, partly fixed, re-opened 16 Dec (#1081 PR-021) → checked 22 Dec, still open."
+          "checked": true,
+          "text": "LB-07 [P3] Any member, a viewer too, can use up shared credits and picks the amount. Only a monthly cap per person was added. Where: `billingCompute.ts:54`. How it moved: found 29 Nov, partly fixed, re-opened 16 Dec (#1081 PR-021) → checked 22 Dec, still open. Fixed in #1548."
         },
         {
           "id": "LB-08",
@@ -3358,8 +3376,8 @@
         },
         {
           "id": "LB-24",
-          "checked": false,
-          "text": "LB-24 [P2] The 1099 total uses the bill date when a payment date is missing, and matches suppliers by part of the name. Where: `compliance-1099.ts:82,95`. How it moved: found 29 Nov, partly fixed in #1094 (#1081 PR-049) → checked 22 Dec, still open."
+          "checked": true,
+          "text": "LB-24 [P2] The 1099 total uses the bill date when a payment date is missing, and matches suppliers by part of the name. Where: `compliance-1099.ts:82,95`. How it moved: found 29 Nov, partly fixed in #1094 (#1081 PR-049) → checked 22 Dec, still open. Fixed in #1542."
         },
         {
           "id": "LB-25",
@@ -3379,7 +3397,8 @@
         {
           "id": "LB-28",
           "checked": false,
-          "text": "LB-28 [P2] Payment and portal link codes can still be read by every member. The estimate-signing code is fixed (migration of 16 Dec). Where: `invoices.paymentToken`, `portalToken`. How it moved: found 29 Nov, partly fixed in #1094 (#1081 PR-020) → checked 22 Dec, still open."
+          "partial": true,
+          "text": "LB-28 [P2] Payment and portal link codes can still be read by every member. The estimate-signing code is fixed (migration of 16 Dec). Where: `invoices.paymentToken`, `portalToken`. How it moved: found 29 Nov, partly fixed in #1094 (#1081 PR-020) → checked 22 Dec, still open. Step 1 merged in #1551 (ceab268f3): the table only the server reads. Left: apply its migration, then move the codes."
         },
         {
           "id": "LB-29",

@@ -101,6 +101,7 @@ export const NOT_IN_BACKUP: Record<string, string> = {
   integrationSyncRuns: 'run history of connected tools',
   syncExceptions: 'items set aside from connected tools',
   integrationInboxEvents: 'received notices from connected tools',
+  publicLinkCodes: 'payment and portal link codes; a restored workspace keeps the links it has',
   transaction_lines: 'derived ledger-line projection, rebuilt automatically from transactions',
 };
 

@@ -57,7 +57,7 @@ export const PINNED_COMMAND_POLICY: Readonly<Record<string, PinnedCommandPolicy>
   "bill.spread": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:transactions","risk":"normal"},
   "bill.spreadundo": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:transactions","risk":"normal"},
   "bill.update": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:transactions","risk":"normal"},
-  "billing.recordcompute": {"scope":"workspace","roles":["owner","accountant","bookkeeper","viewer"],"apiKeyScope":"write:transactions","risk":"normal","allowPlatformAdmin":true},
+  "billing.recordcompute": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:transactions","risk":"normal","allowPlatformAdmin":true},
   "budget.delete": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:ledger","risk":"normal"},
   "budget.save": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:ledger","risk":"normal"},
   "chartaccount.create": {"scope":"workspace","roles":["owner","accountant"],"apiKeyScope":"write:ledger","risk":"normal"},

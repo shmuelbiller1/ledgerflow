@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { nonempty, optionalText, optionalAny, z } from '../../lib/validation';
 import { FieldValue } from '../db/firestore';
 import { getShardedCounterValue, stageShardedCounterIncrement } from '../services/shardedCounterService';
-import { COMMAND_ROLES, type CommandDefinition } from './types';
+import { WRITERS, type CommandDefinition } from './types';
 
 const input = z.object({
   algorithmName: nonempty,
@@ -28,8 +28,8 @@ const weight = (value: unknown) => normalized(value, 10, 1000);
 const quota = (value: number) => Math.round(value * 0.1);
 
 /**
- * PR-021: a single user (viewer included) must not be able to drain the workspace's
- * compute-credit balance in one month. Each call subtracts the caller-chosen weightScore
+ * PR-021: a single user must not be able to drain the workspace's compute-credit balance in one month.
+ * View-only members cannot spend the shared credits at all (#1513 LB-07, owner's decision 22 Dec). Each call subtracts the caller-chosen weightScore
  * (up to 1000), so 100 calls with weightScore 1000 would consume 100,000 credits — the
  * entire default balance — and leave every API-key request failing with 402. Cap the total
  * weight one user may meter per calendar month; the cap is high enough for legitimate use
@@ -51,7 +51,7 @@ type ComputeResult = {
 };
 
 const compute: Omit<CommandDefinition<typeof legacyInput, ComputeResult>, 'input'> = {
-  name: 'billing.recordcompute', roles: COMMAND_ROLES, allowPlatformAdmin: true, apiKeyScope: 'write:transactions',
+  name: 'billing.recordcompute', roles: WRITERS, allowPlatformAdmin: true, apiKeyScope: 'write:transactions',
   async handler({ db, workspace, workspaceId, actor, email }, tx, fields) {
     const weightScore = weight(fields.weightScore);
     const executionTimeMs = normalized(fields.executionTimeMs, 50, 60_000);
@@ -111,6 +111,7 @@ const compute: Omit<CommandDefinition<typeof legacyInput, ComputeResult>, 'input
     example: { algorithmName: 'LABEL_SUGGESTIONS', complexityFormat: 'O(n)', weightScore: 25, executionTimeMs: 80 },
     refusals: [
       { code: 'NOT_A_MEMBER', when: 'The caller does not belong to the target workspace.', next: 'Use a workspace you belong to.' },
+      { code: 'ROLE_REQUIRED', when: 'The caller can only view the workspace.', next: 'Ask a workspace writer to run it.' },
       { code: 'INVALID_INPUT', when: 'The computation has no name or a usage number is malformed.', next: 'Supply the computation name and measured weight and time.' },
     ],
   },

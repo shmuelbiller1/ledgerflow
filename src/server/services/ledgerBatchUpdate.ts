@@ -10,7 +10,7 @@ import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedge
 import { checkLedgerEntry } from './ledgerDoor';
 import { revaluationEntryLock } from './stockRevaluationService';
 import { writeServerAuditLog } from './auditLogService';
-import { auditSnapshot, isPostedEntry, postedStatusRefusal } from './ledgerEditGuards';
+import { auditSnapshot, depositEditRefusal, isPostedEntry, postedStatusRefusal } from './ledgerEditGuards';
 import { settlesUnpostedRefusal } from './reconciliationAudit';
 
 function homeDebits(tx: Transaction): number {
@@ -197,6 +197,9 @@ export async function batchWrites(db: Firestore, actor: BatchActor, updates: rea
       }
       const unpost = postedStatusRefusal(entry as Partial<Transaction>, updateData.status, Boolean(actor.admin));
       if (unpost) throw Object.assign(new Error(`Entry ${id}: ${unpost}`), { status: 400 });
+      // review stamps and new labels on its lines leave the deposit as it is
+      const rewrite = depositEditRefusal(entry as Partial<Transaction> as Transaction, Boolean(actor.admin), Object.keys(updateData).filter(k => !(k in METADATA_STAMPS) && !(k === 'lines' && labelsOnly)));
+      if (rewrite) throw Object.assign(new Error(`Entry ${id}: ${rewrite}`), { status: 409 });
       const merged = { ...entry, ...updateData, ...(Object.keys(stamps).length ? { metadata: { ...metadata, ...stamps } } : {}) } as unknown as Transaction;
       if (entry?.date) {
         const proposedWorlds = worldValuesOfEntry(merged, workspace as never);
