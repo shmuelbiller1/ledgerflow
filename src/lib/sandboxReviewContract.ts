@@ -524,6 +524,15 @@ export function withPaymentFields(input: unknown, fields: PaymentProposalFields)
   };
 }
 
+/**
+ * True when an edit takes a payment off its last document. A payment is in the currency of the documents it pays; without
+ * one it would be recorded in the books' currency at rate 1, so 900 yen would become 9 dollars.
+ */
+export function losesPaymentCurrency(command: string, before: unknown, after: unknown): boolean {
+  const paid = (input: unknown) => paymentFieldsOf(input)?.allocations.some(row => row.amountCents !== 0) ?? false;
+  return PAYMENT_COMMANDS.has(command) && paid(before) && !paid(after);
+}
+
 /** Protected source identity values in a document's metadata, for the server's edit guard. */
 export function protectedMetadata(metadata: unknown): Record<string, unknown> {
   const object = asObject(metadata) ?? {};

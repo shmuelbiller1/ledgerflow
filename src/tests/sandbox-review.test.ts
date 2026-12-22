@@ -854,6 +854,24 @@ describe('SBX-1 durable review and atomic acceptance (PostgreSQL)', { skip: !url
     assert.deepEqual(labels, ['van-2', 'van-2', 'van-2']);
   });
 
+  test('#1470 B15: a payment cannot be edited off its last document, which would turn 900 yen into 9 dollars', { timeout: 15_000 }, async t => {
+    const f = await setup(t);
+    const customerId = (await f.add('customer.create', { customer: { name: 'Acme Design' } })).steps[0].preview.allocatedIds['customers:0'];
+    const doc = f.invoice(customerId, 900).invoice;
+    const invoiceId = (await f.add('invoice.create', { invoice: { ...doc, currency: 'JPY', exchangeRate: 0.01 } })).steps[1].preview.allocatedIds['invoices:0'];
+    const allocation = { documentId: invoiceId, documentType: 'invoice', amountCents: 900 };
+    const input = { customerId, entityName: 'Acme Design', amountCents: 900, paymentDate: date, cashAccountId: f.id('bank'), allocations: [allocation] };
+    const draft = await f.add('payment.receive', input);
+    const edit = (allocations: unknown[]) => f.change({ kind: 'edit', revision: draft.revision, stepId: draft.steps[2].id, input: { ...input, allocations } });
+    const paymentId = draft.steps[2].preview.allocatedIds['payments:0'];
+    assert.equal((await f.draft.doc(`payments/${paymentId}`).get()).data()?.currency, 'JPY');
+    await assert.rejects(edit([]), { code: 'SANDBOX_PAYMENT_CURRENCY' });
+    await assert.rejects(edit([{ ...allocation, amountCents: 0 }]), { code: 'SANDBOX_PAYMENT_CURRENCY' });
+    const kept = await edit([{ ...allocation, amountCents: 400 }]);
+    assert.equal(kept.steps[2].state, 'needs-recheck');
+    assert.equal((await f.draft.doc(`payments/${paymentId}`).get()).data()?.currency, 'JPY');
+  });
+
   test('#1345: ledger-health refresh keeps a pending bill review valid; a genuine workspace currency change invalidates it', { timeout: 10_000 }, async t => {
     const f = await setup(t);
     await seedLocations(f);

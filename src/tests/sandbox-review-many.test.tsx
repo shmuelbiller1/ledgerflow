@@ -37,7 +37,8 @@ function reviewOf(steps: Step[], needsInput: string[] = []) {
   };
 }
 
-function open(review: ReturnType<typeof reviewOf>) {
+/** `after` is what the server answers once steps are removed. */
+function open(review: ReturnType<typeof reviewOf>, after = review) {
   const calls: Array<{ key: string; body: Record<string, unknown> }> = [];
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const key = `${init?.method || 'GET'} ${String(input).replace(/^.*\/api\/v1/, '')}`;
@@ -46,7 +47,7 @@ function open(review: ReturnType<typeof reviewOf>) {
     const body = key === 'GET /workspaces/component-workspace/sandboxes' ? { sandboxes: [{ id: SANDBOX, createdAt: '2026-12-21T09:00:00Z', expiresAt: '2026-12-28T09:00:00Z', pendingSteps: 5 }] }
       : key.endsWith('/tools/run_report') ? { accounts: [], totalDebit: 0, totalCredit: 0, isBalanced: true }
         : key.endsWith('/plan') ? { ...review, plan: { ...review.plan, selected: { stepIds, prerequisiteIds: [], recordCount: stepIds.length, stepCount: stepIds.length, skipped: [], amounts: [] } } }
-          : review;
+          : key.endsWith('/reject') ? after : review;
     return new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
   }) as typeof fetch;
   render(<SandboxReviewView />);
@@ -90,6 +91,20 @@ describe('Reviewing many drafted steps', () => {
     await waitFor(() => assert.equal((acceptSelected() as HTMLButtonElement).disabled, false));
     await act(async () => { fireEvent.click(acceptSelected()); });
     assert.deepEqual(sent(`POST ${BASE}/accept`), [{ revision: 'rev-1', stepIds: harbor }], 'all pages, and no step confirmed unread');
+  });
+
+  test('a filter in use stays on screen when the draft gets short, so it can be cleared', async () => {
+    seed();
+    const steps = Array.from({ length: 6 }, (_, i) => bill(i + 1, i ? 'Harbor Paper' : 'Summit Tools'));
+    open(reviewOf(steps), reviewOf(steps.slice(1)));
+    fireEvent.change(await screen.findByLabelText('Search these steps'), { target: { value: 'summit' } });
+    assert.equal(shown(), 1);
+    await press('Select this page (1)');
+    await press('Remove selected');
+    await screen.findByText('No step matches. Change the search or show all steps.');
+    fireEvent.change(screen.getByLabelText('Search these steps'), { target: { value: '' } });
+    assert.equal(shown(), 5);
+    assert.equal(screen.queryByLabelText('Search these steps'), null);
   });
 
   test('one bulk edit puts a label on bills that still need one; they cannot be accepted until they have it', async () => {
@@ -137,6 +152,11 @@ describe('Reviewing many drafted steps', () => {
     fireEvent.click(screen.getByLabelText('Edit Apply inv-1'));
     const amount = screen.getByLabelText('Amount for INV-7 · Acme Design') as HTMLInputElement;
     assert.equal(amount.value, '900', 'yen have no decimals');
+    fireEvent.change(amount, { target: { value: '0' } });
+    fireEvent.blur(amount);
+    await press('Save changes');
+    screen.getByText(/Keep an amount on at least one document/);
+    assert.deepEqual(sent(`PUT ${BASE}/steps/${idOf(1)}`), [], '900 yen never becomes a payment without a currency');
     fireEvent.change(amount, { target: { value: '450' } });
     fireEvent.blur(amount);
     await press('Save changes');

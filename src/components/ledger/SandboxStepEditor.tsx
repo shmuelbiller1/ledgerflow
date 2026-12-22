@@ -5,7 +5,7 @@ import ExpandableSection from '../ui/ExpandableSection';
 import { useAssistantText } from '../intelligence/assistantText';
 import { useReportDates } from '../reporting/useReportDates';
 import {
-  billFieldsOf, editableKind, invoiceFieldsOf, journalFieldsOf, matchFieldsOf, paymentFieldsOf, withBillFields, withInvoiceFields, withInvoiceItemAmount,
+  billFieldsOf, editableKind, invoiceFieldsOf, journalFieldsOf, losesPaymentCurrency, matchFieldsOf, paymentFieldsOf, withBillFields, withInvoiceFields, withInvoiceItemAmount,
   withJournalFields, withMatchFields, withPaymentFields,
   type BillProposalFields, type InvoiceProposalFields, type JournalProposalFields, type MatchProposalFields, type PaymentProposalFields, type ReviewStep,
 } from '../../lib/sandboxReviewContract';
@@ -110,7 +110,9 @@ export default function SandboxStepEditor({ step, steps, currency, projects, dim
     setError(null);
     setSaving(true);
     try {
-      await onSave(form.input());
+      const next = form.input();
+      if (losesPaymentCurrency(step.command, step.input, next)) throw new Error(t('Keep an amount on at least one document: the payment takes its currency from it. To leave it out, remove this step.'));
+      await onSave(next);
     } catch (err) {
       setError(err instanceof Error && err.message ? err.message : t('Save failed; your text is kept.'));
     } finally {

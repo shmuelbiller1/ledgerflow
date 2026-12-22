@@ -11,7 +11,7 @@ import { boundWorkspace, clearDraft, createBinding, draftBytes, isUnresolved, lo
 import { buildReviewPlan, planAcceptance, planSelection, summarizeAmounts, CommandRefusalLite, type AcceptanceIntent, type PlanAccount } from './sandboxReviewPlan';
 import type { DimensionDefinition } from '../../types';
 import { reportFilterLabels } from '../../lib/dimensionUtils';
-import { protectedMetadata, withBillFields, type ReviewBulkPatch, type ReviewContext, type ReviewReceipt, type ReviewSelectionPlan, type SandboxReview as ReviewResponse } from '../../lib/sandboxReviewContract';
+import { losesPaymentCurrency, protectedMetadata, withBillFields, type ReviewBulkPatch, type ReviewContext, type ReviewReceipt, type ReviewSelectionPlan, type SandboxReview as ReviewResponse } from '../../lib/sandboxReviewContract';
 import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedgerWriter';
 import { assertWorkspaceActiveForCommand, CommandRefusal, runCommandAfterCommit, runRegisteredCommand, type CommandAfterCommit } from '../utils/commandExecutor';
 import { commandRegistry } from './defaultRegistry';
@@ -342,6 +342,9 @@ function documentOf(step: Pick<StoredStep, 'command' | 'input'>): Record<string,
 
 /** Editing a proposed document may never change its record id, workspace, command or source evidence. */
 function assertEditableInput(step: StoredStep, next: unknown): void {
+  if (losesPaymentCurrency(step.command, step.input, next)) {
+    throw new CommandRefusal('Keep an amount on at least one document: the payment takes its currency from it. To leave it out, remove this step.', 409, 'SANDBOX_PAYMENT_CURRENCY', { stepId: step.id });
+  }
   const protectedKeys = step.command === 'bill.create' || step.command === 'invoice.create';
   if (!protectedKeys) return;
   const before = documentOf(step);

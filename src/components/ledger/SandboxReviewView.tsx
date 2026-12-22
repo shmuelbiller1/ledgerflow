@@ -566,7 +566,7 @@ function DraftReview() {
                 />
               </div>
             )}
-            {activeSteps.length >= FILTER_FROM && <StepFilterBar filter={filter} steps={steps} selected={selected} disabled={approvalBlocked} onSelect={ids => setSelected(new Set(ids))} />}
+            {(activeSteps.length >= FILTER_FROM || filter.text !== '' || filter.category !== '') && <StepFilterBar filter={filter} steps={steps} selected={selected} disabled={approvalBlocked} onSelect={ids => setSelected(new Set(ids))} />}
             {steps.length > 0 && filter.matching.length === 0 && <p className="text-sm text-[var(--muted)]">{t('No step matches. Change the search or show all steps.')}</p>}
             {steps.length === 0 ? <p className="text-sm text-[var(--muted)]">{t('The draft is empty.')}</p> : plan ? (
               <div className="space-y-4">
