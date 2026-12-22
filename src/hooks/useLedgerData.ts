@@ -29,7 +29,10 @@ import { effectiveLockDate } from '../lib/periodLock';
 import { LedgerEngine } from '../kernel/ledger/LedgerEngine';
 import { runCommand, type CommandBody } from '../lib/runCommand';
 import { runNamedCommand } from '../lib/commandByName';
-import { isViewOnlyMember } from './useCurrentRole';
+import { isViewOnlyMember } from '../lib/guestActor';
+import { registerViewOnly } from '../lib/db/viewOnlyReads';
+
+registerViewOnly(() => isViewOnlyMember(useAuthStore.getState()));
 
 type LedgerState = ReturnType<typeof useLedgerStore.getState>;
 type AnalyticalPattern = LedgerState['analyticalPatternCache'][string];

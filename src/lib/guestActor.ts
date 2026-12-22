@@ -15,3 +15,7 @@ export function workspaceEditSession(state: Parameters<typeof workspaceActor>[0]
   const role = workspace.uid === actor.uid ? 'owner' : workspace.roles?.[actor.uid];
   return { uid: actor.uid, workspaceId: workspace.id, writable: ['owner', 'accountant', 'bookkeeper'].includes(role || ''), ...(state.isGuest && !state.user && guestSession() ? { sampleSession: guestSession()! } : {}) };
 }
+
+/** The open workspace is loaded and this person can only view it (until it is loaded nobody is "view only"). */
+export const isViewOnlyMember = (state: Parameters<typeof workspaceEditSession>[0]): boolean =>
+  !state.isGuest && workspaceEditSession(state)?.writable === false;
