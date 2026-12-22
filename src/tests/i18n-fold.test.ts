@@ -45,6 +45,7 @@ const FOLDED_AREAS = [
 /** The counts on the day of the move: a row that disappears would change one of these. */
 const COUNTS: Record<string, number> = {
   'screen-strings': 343,
+  'screen-help': 234,
   'reports-shared': 89,
   'reports-r11': 40,
   'reports-more': 561,
