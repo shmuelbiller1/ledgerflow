@@ -70,7 +70,9 @@ When a business passes its plan's monthly online payment volume, should LedgerFl
 
 ## 19 Dec — One GitHub secret (needs you)
 
-**`SUPABASE_ACCESS_TOKEN` and `SUPABASE_PROJECT_REF` are not set,** so the nightly backup check (S-19) and the migration check (#1419) are red every night without checking anything. Create a token at supabase.com → Account → Access Tokens, then add both in GitHub → Settings → Secrets and variables → Actions. The second is the project's reference ID (Supabase → Project Settings → General). Never paste the token in a chat.
+**The real nightly backup works:** the encrypted Google Drive backup ran on 22 Dec and is on every night. Nothing to do there.
+
+**`SUPABASE_ACCESS_TOKEN` and `SUPABASE_PROJECT_REF` are not set,** so two other nightly checks are red without checking anything: "Backup verification", which only looks at Supabase's own backups (S-19), and the check that live database changes match the code (#1419). Not urgent. Create a token at supabase.com → Account → Access Tokens, then add both in GitHub → Settings → Secrets and variables → Actions. The second is the project's reference ID (Supabase → Project Settings → General). Never paste the token in a chat.
 
 ## 22 Dec — One backup restore drill (needs you)
 
