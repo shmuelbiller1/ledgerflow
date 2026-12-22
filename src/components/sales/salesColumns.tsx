@@ -357,6 +357,7 @@ export interface CustomerColumnDeps {
   salesText: SalesTextFn;
   canEditContacts: boolean;
   customerBalances: Record<string, number>;
+  homeCurrency: string;
   detailOpenerId: (id: string) => string;
   updateEntity: (collection: 'customers', id: string, updates: Partial<Customer>, successMessage?: string) => Promise<unknown>;
   onSelectCustomer: (customerId: string) => void;
@@ -364,7 +365,7 @@ export interface CustomerColumnDeps {
 }
 
 export function buildCustomerColumns(deps: CustomerColumnDeps): ColumnDef<Customer, unknown>[] {
-  const { salesText, canEditContacts, customerBalances, detailOpenerId, updateEntity, onSelectCustomer, onEnterInvoice } = deps;
+  const { salesText, canEditContacts, customerBalances, homeCurrency, detailOpenerId, updateEntity, onSelectCustomer, onEnterInvoice } = deps;
 
   return [
     {
@@ -444,7 +445,7 @@ export function buildCustomerColumns(deps: CustomerColumnDeps): ColumnDef<Custom
       header: () => <span className="block text-end">{salesText('customer.table.receivable', 'Net Receivable')}</span>,
       cell: ({ row }) => (
         <span className="block whitespace-nowrap text-end font-semibold font-mono text-[var(--text)] text-base tracking-tight tabular-nums">
-          {formatCurrency(customerBalances[row.original.id] ?? 0)}
+          {formatCurrency(customerBalances[row.original.id] ?? 0, homeCurrency)}
         </span>
       ),
     },

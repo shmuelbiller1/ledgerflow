@@ -89,6 +89,8 @@ export const PurchaseOrdersView: React.FC = () => {
     setPoItems([newLine()]);
   };
   const poCurrency = workspace?.currency || 'USD';
+  // an order keeps its own currency; the match compares amounts in it
+  const currencyOfOrder = (poId: string) => purchaseOrders.find(p => p.id === poId)?.currency || poCurrency;
   // K-23 + A-120: evaluate PO approval threshold against the draft total in the workspace currency
   const draftPoTotalCents = useMemo(() => poItems.reduce((sum, l) => {
     const q = Number(l.qty);
@@ -524,9 +526,9 @@ export const PurchaseOrdersView: React.FC = () => {
               headRowClassName="border-b border-[var(--line)] text-[var(--muted)] font-semibold uppercase tracking-wider"
               columns={[
                 { header: "Order", className: "py-3 px-4 font-mono font-bold", headClassName: "py-3 px-4", cell: (res) => res.poNumber },
-                { header: "Ordered", align: 'right', className: "py-3 px-4 font-mono", headClassName: "py-3 px-4", cell: (res) => formatCurrency(res.poAmountCents) },
-                { header: "Received", align: 'right', className: "py-3 px-4 font-mono", headClassName: "py-3 px-4", cell: (res) => formatCurrency(res.receiptAmountCents) },
-                { header: "Billed", align: 'right', className: "py-3 px-4 font-mono", headClassName: "py-3 px-4", cell: (res) => res.billAmountCents > 0 ? formatCurrency(res.billAmountCents) : '—' },
+                { header: "Ordered", align: 'right', className: "py-3 px-4 font-mono", headClassName: "py-3 px-4", cell: (res) => formatCurrency(res.poAmountCents, currencyOfOrder(res.poId)) },
+                { header: "Received", align: 'right', className: "py-3 px-4 font-mono", headClassName: "py-3 px-4", cell: (res) => formatCurrency(res.receiptAmountCents, currencyOfOrder(res.poId)) },
+                { header: "Billed", align: 'right', className: "py-3 px-4 font-mono", headClassName: "py-3 px-4", cell: (res) => res.billAmountCents > 0 ? formatCurrency(res.billAmountCents, currencyOfOrder(res.poId)) : '—' },
                 { header: "Result", className: "py-3 px-4 text-center", headClassName: "py-3 px-4 text-center", cell: (res) => <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-semibold ${statusClass(res.status)}`}>{res.status.replace('_', ' ')}</span> },
                 { header: "Notes", className: "py-3 px-4 text-xs", headClassName: "py-3 px-4", cell: (res) => res.discrepancies.length > 0
                         ? <ul className="space-y-0.5 text-[var(--neg)]">{res.discrepancies.map(d => <li key={d}>• {d}</li>)}</ul>
