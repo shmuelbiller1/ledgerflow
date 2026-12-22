@@ -843,6 +843,14 @@ describe('ACC-6: the one admin directory', { skip: !hasDb && 'needs LF_TEST_DATA
     const lines = await count();
     assert.equal((await api('GET', '/api/v1/admin/users?limit=1', adminToken)).status, 200);
     assert.equal(await count(), lines);
+    // a typed search is never written, and two searches are two lines
+    for (const search of [targetEmail, 'nobody-here@example.test']) {
+      assert.equal((await api('GET', `/api/v1/admin/users?limit=1&search=${encodeURIComponent(search)}`, adminToken)).status, 200);
+    }
+    assert.equal(await count(), (lines ?? 0) + 2);
+    const written = await db.pool.query<{ resource: string }>(`select data->>'resource' as resource from public."floAccessLog" where data->>'actorUid' = $1`, [adminUid]);
+    assert.ok(written.rows.every(r => !r.resource.includes('@')), written.rows.map(r => r.resource).join());
+    assert.ok(written.rows.some(r => r.resource === 'account list (limit=1&search=…)'));
     // Views that ran together must not fork the history: each line follows one earlier line, and no
     // other line follows that same one. (Other test files write to this log too.)
     for (const entry of entries) {

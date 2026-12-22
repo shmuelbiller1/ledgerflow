@@ -7,10 +7,15 @@ import { logFloAccess } from './floQualityService';
 const SAME_VIEW_MS = 10 * 60_000;
 const recent = new Map<string, number>();
 export const forgetRecentAdminViews = (): void => recent.clear();
-/** What a list screen was asked for (its search, filters and page), so two different questions are two lines. */
+/**
+ * The filters written into the history. Anything typed by a person (a search, an email, a cursor) is left out:
+ * the history is never deleted, so it must not collect customers' names and addresses.
+ */
+const SHOWN = new Set(['limit', 'role', 'status', 'grant', 'kind', 'plan', 'includeEnded', 'severity', 'action', 'userId', 'workspaceId', 'startDate', 'endDate']);
+const queryOf = (req: express.Request): string => (req.originalUrl || '').split('?')[1] || '';
 export const asked = (req: express.Request): string => {
-  const query = (req.originalUrl || '').split('?')[1];
-  return query ? ` (${query.slice(0, 200)})` : '';
+  const parts = [...new URLSearchParams(queryOf(req))].map(([name, value]) => `${name}=${SHOWN.has(name) && !value.includes('@') ? value : '…'}`);
+  return parts.length ? ` (${parts.join('&').slice(0, 200)})` : '';
 };
 
 /**
@@ -20,7 +25,8 @@ export const asked = (req: express.Request): string => {
  */
 export async function logAdminView(db: Firestore, req: express.Request, resource: string): Promise<void> {
   const user = requestUser(req);
-  const key = `${user.uid}|${resource}`;
+  // in memory only: two different searches are two lines even though the search itself is not written
+  const key = `${user.uid}|${resource}|${queryOf(req)}`;
   const now = Date.now();
   if (now - (recent.get(key) ?? 0) < SAME_VIEW_MS) return;
   await logFloAccess(db, { actorUid: user.uid, actorEmail: user.email ?? '', mode: 'standard', action: 'view_customer_records', workspaceId: 'system', resource, purpose: 'platform administration' });
