@@ -156,10 +156,10 @@ billingRouter.post("/verify-session", async (req: express.Request, res: express.
       const targetPlan = planFor(session.metadata?.plan).id;
       const creditsToGrant = targetPlan === 'enterprise' ? 10000000 : 1000000;
       const incoming = stripeId(session.subscription);
-      const grant = (replaces?: string) => db.runTransaction(async (t): Promise<{ claimed?: boolean; held?: string }> => {
+      const grant = (replaces?: string) => db.runTransaction(async (t): Promise<{ claimed?: boolean; held?: string; second?: boolean }> => {
         const claimRef = db.collection('stripeProcessedEvents').doc(checkoutSessionClaimId(session.id));
         const claim = await t.get(claimRef);
-        if (claim.exists) return { claimed: true, ...(claim.data()?.refunded ? { held: 'refunded' } : {}) };
+        if (claim.exists) return claim.data()?.second ? { second: true } : { claimed: true };
         const current = (await t.get(db.collection("workspaces").doc(workspaceId))).data()?.stripeSubscriptionId;
         if (current && incoming && current !== incoming && current !== replaces) return { held: String(current) };
         t.set(claimRef, { sessionId: session.id, workspaceId, source: 'verify-session', claimedAt: FieldValue.serverTimestamp() });
@@ -176,16 +176,16 @@ billingRouter.post("/verify-session", async (req: express.Request, res: express.
       });
 
       let outcome = await grant();
-      if (outcome.held && !outcome.claimed) {
-        if (!(await stillCharging(stripe, outcome.held))) outcome = await grant(outcome.held);
-        else if (!(await refundSecondSubscription(db, stripe, session, workspaceId))) {
-          return res.status(409).json({ status: "error", code: "CHECKOUT_TOO_OLD", message: "This checkout is old and your workspace already pays for a plan. Nothing changed." });
-        }
-        outcome = outcome.held ? { claimed: true, held: outcome.held } : outcome;
+      if (outcome.held) {
+        outcome = (await stillCharging(stripe, outcome.held)) ? { second: true } : await grant(outcome.held);
+        if (outcome.held) throw new Error('The plan changed while this checkout was processed');
       }
       // #1513 LB-05: the second of two checkouts grants nothing and is paid back
-      if (outcome.held) {
-        return res.status(409).json({ status: "error", code: "SECOND_SUBSCRIPTION_REFUNDED", message: "This workspace already pays for a plan, so this second payment was refunded. Your plan did not change." });
+      if (outcome.second) {
+        const refunded = await refundSecondSubscription(db, stripe, session, workspaceId);
+        return res.status(409).json(refunded
+          ? { status: "error", code: "SECOND_SUBSCRIPTION_REFUNDED", message: "This workspace already pays for a plan, so this second payment was refunded. Your plan did not change." }
+          : { status: "error", code: "CHECKOUT_TOO_OLD", message: "This checkout is old and your workspace already pays for a plan. Nothing changed." });
       }
 
       if (outcome.claimed) {

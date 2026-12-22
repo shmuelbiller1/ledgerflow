@@ -53,6 +53,8 @@ export default function BillingSettings() {
             }
           } catch (e) {
             toast.error("Verification failed", { description: (e as Error).message || String(e) });
+            // a refused checkout (a second one, refunded) still leaves a plan to show
+            await fetchStatus();
           } finally {
             setIsVerifying(false);
             window.history.replaceState({}, document.title, window.location.pathname);

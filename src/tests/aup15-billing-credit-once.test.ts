@@ -113,3 +113,41 @@ test('a held subscription counts as charging unless Stripe says it ended or no l
   assert.equal(await stillCharging(stripeSaying(async () => { throw Object.assign(new Error('gone'), { code: 'resource_missing' }); }), 'sub_1'), false);
   await assert.rejects(stillCharging(stripeSaying(async () => { throw new Error('Stripe is down'); }), 'sub_1'), /Stripe is down/);
 });
+
+// #1513 LB-05, the audit's three orders of arrival: a refunded checkout is never granted, a granted one never refunded.
+test('late, failed and out-of-order notices neither grant a refunded checkout nor refund a granted one', { skip: !dbUrl && 'LF_TEST_DATABASE_URL required' }, async t => {
+  const workspaceId = `probe-billing-order-${run}`;
+  const ref = h.db.collection('workspaces').doc(workspaceId);
+  await ref.set({ currency: 'USD', uid, name: 'Out of order', members: [uid], roles: { [uid]: 'owner' }, computeCreditBalance: 0 });
+  const session = (tag: string) => ({ id: `cs_o${tag}_${run}`, mode: 'subscription', payment_status: 'paid', metadata: { workspaceId, plan: 'pro' }, customer: `cus_o${tag}_${run}`, subscription: `sub_o${tag}_${run}`, invoice: `in_o${tag}_${run}` });
+  const cancelled: string[] = [];
+  const refunded: string[] = [];
+  let refundsFail = 0;
+  let current = session('a');
+  t.mock.method(h.stripe.subscriptions, 'retrieve', async (id: string) => ({ id, status: cancelled.includes(id) ? 'canceled' : 'active' }) as never);
+  t.mock.method(h.stripe.subscriptions, 'cancel', async (id: string) => { cancelled.push(id); return { id } as never; });
+  t.mock.method(h.stripe.invoices, 'retrieve', async (id: string) => ({ amount_paid: 2900, payment_intent: id.replace('in_', 'pi_') }) as never);
+  t.mock.method(h.stripe.refunds, 'create', async (params: { payment_intent?: string }) => { if (refundsFail-- > 0) throw new Error('refunds are down'); refunded.push(String(params.payment_intent)); return { id: 're' } as never; });
+  t.mock.method(h.stripe.checkout.sessions, 'retrieve', async () => current as never);
+  const verify = () => fetch(`${h.origin}/api/v1/billing/verify-session`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ workspaceId, session_id: current.id }) });
+  const held = async () => (await ref.get()).data()?.stripeSubscriptionId;
+  const gone = async (tag: string) => { cancelled.push(session(tag).subscription); await h.send(`evt_gone_${tag}_${run}`, 'customer.subscription.deleted', { id: session(tag).subscription, customer: session(tag).customer }); };
+
+  // A is granted by verify-session; its own notice is delayed
+  assert.equal((await verify()).status, 200);
+  // B is paid while A charges; its refund fails after the cancel, and A ends before Stripe retries
+  refundsFail = 1;
+  await h.send(`evt_b_${run}`, 'checkout.session.completed', session('b')).catch(() => undefined);
+  await gone('a');
+  await h.send(`evt_b_${run}`, 'checkout.session.completed', session('b'));
+  current = session('b');
+  assert.equal((await verify()).status, 409);
+  assert.notEqual(await held(), session('b').subscription);
+  assert.deepEqual(refunded, [`pi_ob_${run}`]);
+  // C is bought afterwards, and only then does A's notice arrive
+  await h.send(`evt_c_${run}`, 'checkout.session.completed', session('c'));
+  await h.send(`evt_a_${run}`, 'checkout.session.completed', session('a'));
+  assert.equal(await held(), session('c').subscription);
+  assert.deepEqual(refunded, [`pi_ob_${run}`], 'A was granted and used: never refunded');
+  await ref.delete();
+});

@@ -69,11 +69,18 @@ export function registerStripeWebhookRoutes(app: express.Express, _ctx: ServerCo
 
               // AUP-15: the same per-session claim the verify-session route takes; only the first grants
               const claimRef = db.collection('stripeProcessedEvents').doc(checkoutSessionClaimId(session.id));
-              const sessionClaimed = (await t.get(claimRef)).exists;
+              const claim = await t.get(claimRef);
+              const sessionClaimed = claim.exists;
+              if (claim.data()?.second) return { second: true };
               const wsSnap = await t.get(wsRef);
               const wsData = wsSnap.data() || {};
               const currentSubId = wsData.stripeSubscriptionId;
               const incomingSubId = stripeId(session.subscription);
+              // granted earlier (by verify-session) and since ended or replaced: a late notice changes nothing
+              if (sessionClaimed && incomingSubId && currentSubId !== incomingSubId) {
+                t.set(eventRef, { id: eventId, type: event.type, outcome: 'already_granted', workspaceId, processedAt: FieldValue.serverTimestamp() });
+                return { alreadyProcessed: true };
+              }
               // another subscription is held: whether it still charges is asked outside the transaction
               if (currentSubId && incomingSubId && currentSubId !== incomingSubId && currentSubId !== replaces) return { held: String(currentSubId) };
 
@@ -112,16 +119,17 @@ export function registerStripeWebhookRoutes(app: express.Express, _ctx: ServerCo
               return { success: true };
             });
 
-            let subResult: { alreadyProcessed?: boolean; success?: boolean; held?: string } = await grant();
+            let subResult: { alreadyProcessed?: boolean; success?: boolean; held?: string; second?: boolean } = await grant();
             if (subResult.held) {
-              // two checkout tabs were both paid (#1513 LB-05): the plan already charging stays, the second is refunded
-              if (await stillCharging(stripe, subResult.held)) {
-                const refunded = await refundSecondSubscription(db, stripe, session, workspaceId);
-                await eventRef.set({ id: eventId, type: event.type, outcome: refunded ? 'second_subscription_refunded' : 'old_checkout_ignored', workspaceId, processedAt: FieldValue.serverTimestamp() });
-                return res.json({ received: true, refunded });
-              }
-              // the one held has ended without its notice arriving: the new one takes its place
-              subResult = await grant(subResult.held);
+              // two checkout tabs were both paid (#1513 LB-05): the plan already charging stays, the second is refunded.
+              // If the one held has ended without its notice arriving, the new one takes its place.
+              subResult = (await stillCharging(stripe, subResult.held)) ? { second: true } : await grant(subResult.held);
+              if (subResult.held) throw new Error('The plan changed while this checkout was processed; Stripe will send it again');
+            }
+            if (subResult.second) {
+              const refunded = await refundSecondSubscription(db, stripe, session, workspaceId);
+              await eventRef.set({ id: eventId, type: event.type, outcome: refunded ? 'second_subscription_refunded' : 'old_checkout_ignored', workspaceId, processedAt: FieldValue.serverTimestamp() });
+              return res.json({ received: true, refunded });
             }
 
             if (subResult.alreadyProcessed) {

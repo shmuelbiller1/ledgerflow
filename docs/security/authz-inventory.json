@@ -41354,7 +41354,7 @@
       "source": "src/server/routes/billingRoutes.ts",
       "line": 132,
       "operation": "billingRouter.post \"/verify-session\"",
-      "fingerprint": "b1b570d7a8e49eada46b0ae634642111c4e152bb046f81d843f18b72ff8c5b2a",
+      "fingerprint": "769dbee1cc21096d03307158452946dd23bce75d2f3597b136bf510884608341",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -48446,7 +48446,7 @@
       "source": "src/server/routes/stripeWebhookRoutes.ts",
       "line": 15,
       "operation": "app.post '/api/webhook/stripe'",
-      "fingerprint": "b6beb619b55ac20cedc69dc3e49801fe1a141dfb3af692f40881cdafe9a112b6",
+      "fingerprint": "c748b176840e4ea402f952a851de43934b2ed0f56d83dbdca3a5549217e3eaba",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -54820,7 +54820,7 @@
       "id": "outbound-call-candidate:src/server/services/secondSubscription.ts:stripe.invoices.retrieve#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/services/secondSubscription.ts",
-      "line": 39,
+      "line": 56,
       "operation": "stripe.invoices.retrieve",
       "fingerprint": "27d7cfb9dcfd6ad1b7fd82b353967a278d21c7dc2f80bec5f6f8031472ca800f",
       "policy": "outbound-unreviewed",
@@ -54837,7 +54837,7 @@
       "id": "outbound-call-candidate:src/server/services/secondSubscription.ts:stripe.refunds.create#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/services/secondSubscription.ts",
-      "line": 44,
+      "line": 63,
       "operation": "stripe.refunds.create",
       "fingerprint": "cdf7ef2ac9f6b91ae828606c5c910130ce75b2e1feb8cb83a08fc3c6ab8cc7ce",
       "policy": "outbound-unreviewed",
@@ -54854,7 +54854,7 @@
       "id": "outbound-call-candidate:src/server/services/secondSubscription.ts:stripe.subscriptions.cancel#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/services/secondSubscription.ts",
-      "line": 35,
+      "line": 50,
       "operation": "stripe.subscriptions.cancel",
       "fingerprint": "579045c876db684af0329f6240c3050d3a71238fe5255b769aac8b7844e3afb5",
       "policy": "outbound-unreviewed",
@@ -54888,7 +54888,24 @@
       "id": "outbound-call-candidate:src/server/services/secondSubscription.ts:stripe.subscriptions.retrieve#2",
       "kind": "outbound-call-candidate",
       "source": "src/server/services/secondSubscription.ts",
-      "line": 34,
+      "line": 47,
+      "operation": "stripe.subscriptions.retrieve",
+      "fingerprint": "34e98a4658a4991f36cbbf6be70b8872e5425e9fb3460569eff675b83c3448fa",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "subscriptionId",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "relatedTests": [
+        "src/tests/aup15-billing-credit-once.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "outbound-call-candidate:src/server/services/secondSubscription.ts:stripe.subscriptions.retrieve#3",
+      "kind": "outbound-call-candidate",
+      "source": "src/server/services/secondSubscription.ts",
+      "line": 51,
       "operation": "stripe.subscriptions.retrieve",
       "fingerprint": "34e98a4658a4991f36cbbf6be70b8872e5425e9fb3460569eff675b83c3448fa",
       "policy": "outbound-unreviewed",
