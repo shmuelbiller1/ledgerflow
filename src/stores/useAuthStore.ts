@@ -46,6 +46,13 @@ export const currentIdentity = () => {
   return uid ? `${uid}#${authSession}` : null;
 };
 
+/** A new tab opens the workspace chosen last in any tab. Call before opening a link that belongs to `workspaceId`. */
+export function openNewTabsIn(workspaceId: string): void {
+  try { localStorage.setItem('ledgerflow_current_workspace', workspaceId); } catch {
+    // Best-effort: with storage blocked the link still opens, and says so when the record is not in the books shown
+  }
+}
+
 export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
   isGuest: typeof localStorage !== "undefined" ? localStorage.getItem("isGuest") === "true" : false,

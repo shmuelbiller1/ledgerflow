@@ -8,6 +8,7 @@ import { answerLinkHash, type AnswerLink } from '../../lib/assistantRecordLinks'
 import type { FigureScope } from '../../lib/figureScope';
 import { useUiLanguage } from '../../lib/i18n/useUiLanguage';
 import { figureScopeText } from './figureScopeText';
+import { openNewTabsIn } from '../../stores/useAuthStore';
 import { FloFeedbackDialog } from './FloFeedbackDialog';
 
 export interface ChatMessage { id: number; role: 'user' | 'assistant'; text: string; source?: AnswerSource; page?: string; links?: AnswerLink[]; figures?: FigureScope[]; executionId?: string }
@@ -64,13 +65,8 @@ export function AssistantMessage({ message, question, workspaceId }: { message: 
   const t = useAssistantText();
   const language = useUiLanguage();
   const scope = message.figures?.length ? figureScopeText(message.figures, t, language) : null;
-  // C04: a new tab opens the workspace chosen last in any tab. This answer's links belong to this chat's books.
-  const openHere = () => {
-    if (!workspaceId) return;
-    try { localStorage.setItem('ledgerflow_current_workspace', workspaceId); } catch {
-      // Best-effort: with storage blocked the link still opens, and says so when the record is not in the books shown
-    }
-  };
+  // C04: this answer's links belong to this chat's books
+  const openHere = () => { if (workspaceId) openNewTabsIn(workspaceId); };
   if (message.role === 'user') {
     return <div className="flex justify-end">
       <div className="max-w-[85%] rounded-2xl rounded-ee-sm bg-[var(--brass)] px-4 py-2.5 text-[var(--on-brass)] shadow-sm">
