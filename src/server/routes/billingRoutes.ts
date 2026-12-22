@@ -177,8 +177,10 @@ billingRouter.post("/verify-session", async (req: express.Request, res: express.
 
       let outcome = await grant();
       if (outcome.held && !outcome.claimed) {
-        if (await stillCharging(stripe, outcome.held)) await refundSecondSubscription(db, stripe, session, workspaceId);
-        else outcome = await grant(outcome.held);
+        if (!(await stillCharging(stripe, outcome.held))) outcome = await grant(outcome.held);
+        else if (!(await refundSecondSubscription(db, stripe, session, workspaceId))) {
+          return res.status(409).json({ status: "error", code: "CHECKOUT_TOO_OLD", message: "This checkout is old and your workspace already pays for a plan. Nothing changed." });
+        }
         outcome = outcome.held ? { claimed: true, held: outcome.held } : outcome;
       }
       // #1513 LB-05: the second of two checkouts grants nothing and is paid back

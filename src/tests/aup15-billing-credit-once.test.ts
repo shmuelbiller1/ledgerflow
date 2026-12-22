@@ -96,6 +96,12 @@ test('a second paid checkout while a plan is charging is cancelled and refunded,
   assert.equal(ws?.computeCreditBalance, 1_000_000);
   assert.deepEqual(cancelled, [session(2).subscription]);
   assert.ok(refunds.length >= 1 && refunds.every(r => r.key === `second_subscription_cs_tab2_${run}`), JSON.stringify(refunds));
+  // an old checkout named again is paid for and used: nothing is cancelled or refunded, and nothing granted
+  const before = refunds.length;
+  await h.send(`evt_old_${run}`, 'checkout.session.completed', { ...session(3), created: Math.floor(Date.now() / 1000) - 30 * 86_400 });
+  assert.equal(refunds.length, before);
+  assert.deepEqual(cancelled, [session(2).subscription]);
+  assert.equal((await h.db.collection('workspaces').doc(workspaceId).get()).data()?.stripeSubscriptionId, session(1).subscription);
   await h.db.collection('workspaces').doc(workspaceId).delete();
 });
 

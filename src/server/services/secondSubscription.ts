@@ -18,14 +18,19 @@ export async function stillCharging(stripe: Stripe, subscriptionId: string): Pro
   }
 }
 
+/** A checkout stays open a day and Stripe retries its notice for three: an older one is not a second tab. */
+const REFUNDABLE_SECONDS = 7 * 86_400;
+
 /**
  * Owner, 22 Dec (#1513 LB-05): two open checkout tabs can both be paid. The workspace keeps the plan it
  * already pays for; the second subscription is cancelled and what it took is refunded. Safe to run twice:
  * the webhook and verify-session can both get here, and Stripe retries a webhook that failed half way.
  */
-export async function refundSecondSubscription(db: Firestore, stripe: Stripe, session: Stripe.Checkout.Session, workspaceId: string): Promise<void> {
+export async function refundSecondSubscription(db: Firestore, stripe: Stripe, session: Stripe.Checkout.Session, workspaceId: string): Promise<boolean> {
   const subscriptionId = stripeId(session.subscription);
-  if (!subscriptionId) return;
+  if (!subscriptionId) return false;
+  // an old checkout named again (its record gone, or typed into verify-session) was paid for and used: not refunded
+  if (typeof session.created === 'number' && Date.now() / 1000 - session.created > REFUNDABLE_SECONDS) return false;
   const second = await stripe.subscriptions.retrieve(subscriptionId);
   if (second.status !== 'canceled') await stripe.subscriptions.cancel(subscriptionId);
 
@@ -50,7 +55,7 @@ export async function refundSecondSubscription(db: Firestore, stripe: Stripe, se
     t.set(claim, { sessionId: session.id, workspaceId, source: 'second-subscription', refunded: true, claimedAt: FieldValue.serverTimestamp() }, { merge: true });
     return true;
   });
-  if (!first) return;
+  if (!first) return true;
   await writeServerAuditLog({
     workspaceId, uid: 'system', action: 'SECOND_SUBSCRIPTION_REFUNDED', entityType: 'workspace', entityId: workspaceId,
     details: { description: 'A second checkout was paid while a plan was already active: the second subscription was cancelled and refunded', sessionId: session.id, subscriptionId },
@@ -60,4 +65,5 @@ export async function refundSecondSubscription(db: Firestore, stripe: Stripe, se
     message: 'This workspace already pays for a plan, so the second subscription was cancelled and its payment refunded. Your plan did not change.',
     eventKey: `second-subscription:${session.id}`,
   });
+  return true;
 }

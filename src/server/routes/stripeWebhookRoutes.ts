@@ -116,9 +116,9 @@ export function registerStripeWebhookRoutes(app: express.Express, _ctx: ServerCo
             if (subResult.held) {
               // two checkout tabs were both paid (#1513 LB-05): the plan already charging stays, the second is refunded
               if (await stillCharging(stripe, subResult.held)) {
-                await refundSecondSubscription(db, stripe, session, workspaceId);
-                await eventRef.set({ id: eventId, type: event.type, outcome: 'second_subscription_refunded', workspaceId, processedAt: FieldValue.serverTimestamp() });
-                return res.json({ received: true, refunded: true });
+                const refunded = await refundSecondSubscription(db, stripe, session, workspaceId);
+                await eventRef.set({ id: eventId, type: event.type, outcome: refunded ? 'second_subscription_refunded' : 'old_checkout_ignored', workspaceId, processedAt: FieldValue.serverTimestamp() });
+                return res.json({ received: true, refunded });
               }
               // the one held has ended without its notice arriving: the new one takes its place
               subResult = await grant(subResult.held);

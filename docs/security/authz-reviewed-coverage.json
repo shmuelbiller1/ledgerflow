@@ -21737,7 +21737,7 @@
     },
     {
       "id": "express-route:src/server/routes/billingRoutes.ts:billingRouter.post \"/verify-session\"#1",
-      "fingerprint": "3d377e5b6f0d4b9f7b2e71bd6f8c00686e7f2d5cb1c20be9cc14cc9b6cc9400c",
+      "fingerprint": "b1b570d7a8e49eada46b0ae634642111c4e152bb046f81d843f18b72ff8c5b2a",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -21757,7 +21757,7 @@
       ],
       "assertions": "SEC-13(f): authenticated account/auth/API-key/billing/support/AI route refuses signed-out and forged-JWT callers with 401 (or 503 fail-closed when SharedRateLimiter DB is absent) and enforces person/workspace ownership and role gates on live DB.",
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "3d377e5b6f0d4b9f7b2e71bd6f8c00686e7f2d5cb1c20be9cc14cc9b6cc9400c",
+      "reviewedFingerprint": "b1b570d7a8e49eada46b0ae634642111c4e152bb046f81d843f18b72ff8c5b2a",
       "reviewedPolicy": "route-unreviewed"
     },
     {
@@ -26289,7 +26289,7 @@
     },
     {
       "id": "express-route:src/server/routes/stripeWebhookRoutes.ts:app.post '/api/webhook/stripe'#1",
-      "fingerprint": "b9a9a0ea139f62197905561421e315a4975272f9cc5b666ff8cfda859406e6e4",
+      "fingerprint": "b6beb619b55ac20cedc69dc3e49801fe1a141dfb3af692f40881cdafe9a112b6",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -26310,7 +26310,7 @@
       ],
       "assertions": "SEC-13(f)/CR7: missing, forged and stale Stripe signatures are refused with 400; verified payment-mode one-off sessions cannot activate a subscription or grant credits, while legacy subscription events retain their existing replay/renewal behavior.",
       "reviewedAtRevision": "881ede6faadaf6a641442de9a7293edc01bda5cb",
-      "reviewedFingerprint": "b9a9a0ea139f62197905561421e315a4975272f9cc5b666ff8cfda859406e6e4",
+      "reviewedFingerprint": "b6beb619b55ac20cedc69dc3e49801fe1a141dfb3af692f40881cdafe9a112b6",
       "reviewedPolicy": "route-unreviewed"
     },
     {
