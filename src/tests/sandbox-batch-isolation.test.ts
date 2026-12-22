@@ -109,4 +109,15 @@ describe('Drafts of different workspaces side by side (PostgreSQL)', { skip: !ur
     assert.deepEqual(results.map(result => result.status).sort(), ['fulfilled', 'rejected']);
     assert.equal((results.find(result => result.status === 'rejected') as PromiseRejectedResult).reason.code, 'SANDBOX_STORAGE_LIMIT');
   });
+
+  test('three large drafts saved at once stay within the workspace’s storage together', { timeout: 60_000 }, async t => {
+    const row = await books(t);
+    const drafts = [await row.open(), await row.open(), await row.open()];
+    const results = await Promise.allSettled(drafts.map((id, i) => row.bill(id, `B-${i}`, 'x'.repeat(10_000_000))));
+    const { rows } = await live.pool.query<{ bytes: number }>('select overlay_bytes::int as bytes from sandbox.sandboxes where workspace_id = $1', [row.workspaceId]);
+    const sizes = rows.map(draft => draft.bytes).filter(Boolean);
+    assert.ok(sizes.every(bytes => bytes < 25_000_000) && sizes[0] * 3 > 50_000_000, `each fits alone, all three do not: ${sizes.join()}`);
+    assert.deepEqual(results.map(result => result.status).sort(), ['fulfilled', 'fulfilled', 'rejected']);
+    assert.equal((results.find(result => result.status === 'rejected') as PromiseRejectedResult).reason.code, 'SANDBOX_STORAGE_LIMIT');
+  });
 });

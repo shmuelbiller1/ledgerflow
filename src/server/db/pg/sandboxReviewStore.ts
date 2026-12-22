@@ -1,7 +1,6 @@
 import type { CommandPreview } from '../../commands/types';
 import type { EffectIntent } from '../../services/sandboxEffects';
 import type { RecordRef, RecordVersion } from './commandStage';
-import { SerializableBatchNeeded, type SandboxBatch } from './sandboxBatch';
 import { quoteIdent, type Runner } from './sql';
 
 export interface SandboxBinding { id: string; workspaceId: string; personId: string }
@@ -49,12 +48,14 @@ export async function createBinding(runner: Runner, binding: SandboxBinding): Pr
   return res.rowCount === 1 ? 'created' : 'person-limit';
 }
 
-/** Serialize mutations on the draft's own row, not the real workspace/books. */
+/**
+ * Drafts of one workspace take turns: they share its storage limit. Locks this draft's row and those of the workspace's
+ * other open drafts, always in the same order, and never the real workspace or books. See `updateBinding`.
+ */
 export async function lockBinding(runner: Runner, binding: SandboxBinding): Promise<boolean> {
-  const res = await runner.query(`select id from sandbox.sandboxes
-    where id = $1 and workspace_id = $2 and person_id = $3 and status = 'open' and expires_at > statement_timestamp()
-    for update`, [binding.id, binding.workspaceId, binding.personId]);
-  return res.rowCount === 1;
+  const { rows } = await runner.query<{ id: string; person: string }>(`select id, person_id as person from sandbox.sandboxes
+    where workspace_id = $1 and status = 'open' and expires_at > statement_timestamp() order by id for update`, [binding.workspaceId]);
+  return rows.some(row => row.id === binding.id && row.person === binding.personId);
 }
 
 export async function stepsOf(runner: Runner, id: string): Promise<StoredStep[]> {
@@ -131,16 +132,16 @@ async function openDraftBytes(runner: Runner, workspaceId: string, except: strin
 }
 
 /** False when the workspace's drafts would pass the storage limit. */
-export async function updateBinding({ runner, draftOnly }: Pick<SandboxBatch, 'runner' | 'draftOnly'>, binding: SandboxBinding, bytes: number, elapsedMs: number, closed = false): Promise<boolean> {
-  if (!closed) {
-    const total = await openDraftBytes(runner, binding.workspaceId, binding.id) + bytes;
-    // A snapshot does not see what the workspace's other drafts are saving now. Far from the limit that cannot matter.
-    if (draftOnly && total > MAX_OPEN_DRAFT_BYTES / 2) throw new SerializableBatchNeeded();
-    if (total > MAX_OPEN_DRAFT_BYTES) return false;
-  }
-  // Updating even when bytes are unchanged makes concurrent owners of the same draft retry on a new snapshot.
-  await runner.query(`update sandbox.sandboxes set overlay_bytes = $2, last_rebuild_ms = $3, status = $4 where id = $1`,
-  [binding.id, bytes, elapsedMs, closed ? 'closed' : 'open']);
+export async function updateBinding(runner: Runner, binding: SandboxBinding, bytes: number, elapsedMs: number, closed = false): Promise<boolean> {
+  if (!closed && await openDraftBytes(runner, binding.workspaceId, binding.id) + bytes > MAX_OPEN_DRAFT_BYTES) return false;
+  // Writes the row of every open draft of the workspace, changed or not: a save that started meanwhile added up old
+  // sizes, so it must meet a changed row and start again on a new snapshot.
+  await runner.query(`update sandbox.sandboxes set
+      overlay_bytes = case when id = $1 then $2 else overlay_bytes end,
+      last_rebuild_ms = case when id = $1 then $3 else last_rebuild_ms end,
+      status = case when id = $1 then $4 else status end
+    where id = $1 or (workspace_id = $5 and status = 'open' and expires_at > statement_timestamp())`,
+  [binding.id, bytes, elapsedMs, closed ? 'closed' : 'open', binding.workspaceId]);
   return true;
 }
 

@@ -10,13 +10,10 @@ export interface SandboxBatchOptions {
   /**
    * The batch only drafts: it may not write the live books. It then reads one snapshot (REPEATABLE READ) instead of
    * running SERIALIZABLE, whose page-wide locks made drafts of unrelated workspaces stop each other (#1470 H10). The
-   * draft's own row keeps two saves of one draft apart: the later one meets a changed row and starts again.
+   * rows of the workspace's drafts keep its own saves apart (`lockBinding`, `updateBinding`).
    */
   draftOnly?: boolean;
 }
-
-/** Thrown by a draft-only batch whose result depends on what other drafts save meanwhile; it runs again SERIALIZABLE. */
-export class SerializableBatchNeeded extends Error {}
 
 type TransactionFactory = (db: Firestore, state: StageState) => Transaction;
 export type SandboxBatch = ReturnType<typeof createSandboxBatch>;
@@ -29,7 +26,6 @@ export function createSandboxBatch(live: Firestore, runner: Runner, transaction:
   };
   return {
     runner,
-    draftOnly,
     async live<R>(options: StageOptions, work: (db: Firestore, tx: Transaction) => Promise<R>) {
       if (draftOnly) throw new Error('A draft-only batch cannot write the live books');
       // The live books are large and plan normally; the draft tables around them are read by index (`indexReads`).

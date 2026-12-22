@@ -43,7 +43,7 @@ import type { Cursor, DocRow, QuerySpec, Runner } from './pg/sql';
 import { buildCreate, buildDelete, buildSet, buildUpdate, liveWriteSql, sandboxWriteSql, type WriteOp } from './pg/writes';
 import { enterSandbox, indexReads, tableSource, validateSandboxId } from './pg/sandbox';
 import { assertOutsideCommandStage, commandStageId, commandStageReader, recordCommandReads, stageWrites, transactionRunner } from './pg/commandStage';
-import { createSandboxBatch, sandboxBatch, SerializableBatchNeeded, type SandboxBatch, type SandboxBatchOptions } from './pg/sandboxBatch';
+import { createSandboxBatch, sandboxBatch, type SandboxBatch, type SandboxBatchOptions } from './pg/sandboxBatch';
 import {
   AggregateQuery,
   DocumentSnapshot,
@@ -454,18 +454,11 @@ export class Firestore {
   async [sandboxBatch]<R>(work: (batch: SandboxBatch) => Promise<R>, { draftOnly = false }: SandboxBatchOptions = {}): Promise<R> {
     assertOutsideCommandStage();
     if (this.sandbox) throw invalid('A sandbox batch must start on the server live handle');
-    const run = (snapshot: boolean) => this.serializable(async runner => {
+    return this.serializable(async runner => {
       await indexReads(runner);
       return work(createSandboxBatch(this, runner, (db, state) => new Transaction(db, runner, state),
-        (db, active) => { if (active) db.scopedRunners.add(runner); else db.scopedRunners.delete(runner); }, snapshot));
-    }, { ...SANDBOX_BATCH_RETRIES, snapshot });
-    if (!draftOnly) return run(false);
-    try {
-      return await run(true);
-    } catch (err) {
-      if (err instanceof SerializableBatchNeeded) return run(false);
-      throw err;
-    }
+        (db, active) => { if (active) db.scopedRunners.add(runner); else db.scopedRunners.delete(runner); }, draftOnly));
+    }, { ...SANDBOX_BATCH_RETRIES, snapshot: draftOnly });
   }
 
   async runTransaction<R>(fn: (t: Transaction) => Promise<R>, options: TransactionOptions = {}): Promise<R> {

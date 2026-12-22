@@ -494,7 +494,7 @@ export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxR
     }
     const closed = result.outcome === 'closed';
     const bytes = closed ? 0 : await batch.draft(id, phase => draftBytes(phase.runner));
-    if (!await updateBinding(batch, binding, bytes, Date.now() - started, closed)) {
+    if (!await updateBinding(batch.runner, binding, bytes, Date.now() - started, closed)) {
       throw new CommandRefusal('This workspace would exceed its 50 MB sandbox storage limit', 409, 'SANDBOX_STORAGE_LIMIT');
     }
     return { result, callbacks };
