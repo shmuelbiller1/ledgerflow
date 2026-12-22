@@ -11,6 +11,8 @@ import { useReportText } from '../reporting/useReportText';
 
 /** A journal entry as the list shows it: what kind it is and how it relates to reversals. */
 export type JournalListEntry = JournalEntry & {
+  /** a bank deposit: reversing it puts its payments back to waiting */
+  deposit?: boolean;
   /** 'journal' for one typed in by hand; documents, payments and runs have their own */
   kind?: string;
   isReversal?: boolean;
@@ -148,7 +150,7 @@ export default function JournalView({ journalEntries = [], formatCurrency, canEd
         <ul className="divide-y divide-[var(--line)]">
           {entries.slice(0, shown).map(e => {
             const isOpen = open === e.id;
-            const canReverse = canEdit && e.kind === 'journal' && !e.isReversal && !e.reversedBy && Boolean(onReverse);
+            const canReverse = canEdit && (e.kind === 'journal' || e.deposit) && !e.isReversal && !e.reversedBy && Boolean(onReverse);
             return (
               <li key={e.id} className="text-sm">
                 <div className="flex items-center gap-3 px-4 py-2">
@@ -182,7 +184,7 @@ export default function JournalView({ journalEntries = [], formatCurrency, canEd
                       className="p-1 text-[var(--muted)] hover:text-[var(--text)]"><Copy className="w-4 h-4" aria-hidden="true" /></button>
                   )}
                   {canReverse && (
-                    <button type="button" onClick={() => { setReversing(e.id); setReverseOn(getLocalDateISO()); setReason(''); }} title="Undo it with a mirror entry"
+                    <button type="button" onClick={() => { setReversing(e.id); setReverseOn(getLocalDateISO()); setReason(''); }} title={e.deposit ? 'Undo the deposit: its payments wait to be deposited again' : 'Undo it with a mirror entry'}
                       aria-label={`Reverse ${e.description || 'the entry'} of ${e.date}`} className="p-1 text-[var(--muted)] hover:text-[var(--warn)]"><Undo2 className="w-4 h-4" aria-hidden="true" /></button>
                   )}
                 </div>

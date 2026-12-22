@@ -24790,7 +24790,7 @@
       "operation": "journal.reverse",
       "source": "src/server/commands/journalReverse.ts",
       "line": 1,
-      "fingerprint": "a6d4caffafdae99c0de2c29abdab6e725424c33364dac37bcbd7a695d95981d7",
+      "fingerprint": "75a7ef4e205c4ac16e3a2803f7dfd2e2fec8d0e7df6d7f35949aaaceb2b0f125",
       "policy": "command-workspace",
       "details": {
         "roles": [

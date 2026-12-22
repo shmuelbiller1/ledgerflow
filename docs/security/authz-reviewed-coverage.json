@@ -13486,7 +13486,7 @@
     },
     {
       "id": "command:src/server/commands/journalReverse.ts:journal.reverse#1",
-      "fingerprint": "a6d4caffafdae99c0de2c29abdab6e725424c33364dac37bcbd7a695d95981d7",
+      "fingerprint": "75a7ef4e205c4ac16e3a2803f7dfd2e2fec8d0e7df6d7f35949aaaceb2b0f125",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13512,7 +13512,7 @@
       ],
       "assertions": "SEC-6: viewer and cross-workspace reversal attempts are refused; a postable source reverses once to one balanced reversal and the original is marked. OPEN-555 adds an isPostable gate: draft sources are refused before transaction writes; the focused reversal regression verifies no reversal or source mutation. RV2 (#1322): the entry or replacement drops caller-sent reversalEventId/parentEventId and the replacement drops every document link key; no role, scope or authorization change. Review follow-up: a hand-made replacement drops consolidationOnly and keeps it only when the replacement corrects an actual elimination journal; roles, scope and authorization are unchanged. Re-reviewed for #1493 per-world period locks: source fingerprint changed, policy/roles/scope/details are unchanged, and the existing authorization assertions remain the applicable evidence; new #1493 tests cover per-world lock posting, batch update world checks and relock.",
       "reviewedAtRevision": "1ba93d3f6522b649282392b8985dc2ccf9951586",
-      "reviewedFingerprint": "a6d4caffafdae99c0de2c29abdab6e725424c33364dac37bcbd7a695d95981d7",
+      "reviewedFingerprint": "75a7ef4e205c4ac16e3a2803f7dfd2e2fec8d0e7df6d7f35949aaaceb2b0f125",
       "reviewedPolicy": "command-workspace"
     },
     {

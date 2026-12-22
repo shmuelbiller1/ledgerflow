@@ -101,12 +101,6 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
     const documentRefusal = documentEntryRefusal(origData as { metadata?: Record<string, unknown> }, Boolean(user.admin));
     if (documentRefusal) throw new HttpError(documentRefusal, 409);
 
-    if (isBankDeposit(origData)) {
-      // a corrected copy would move the money again while the payments are released to be deposited a second time
-      if (replacement) throw new HttpError('A bank deposit is corrected by reversing it and making the deposit again, not by rewriting it', 409);
-      if (reversalDate && reversalDate < String(origData.date).slice(0, 10)) throw new HttpError('A deposit cannot be reversed before the day it was made', 400);
-    }
-
     // Status lock check on original
     if ((origData.status === 'certified' || origData.status === 'void') && !user.admin) {
       throw new HttpError(`Forbidden: Transaction ${id} status is locked (${origData.status}).`, 403);
@@ -117,6 +111,15 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
     const revLock = postingLock(revDate, wsData, user.uid, worldValuesOfEntry(origData, wsData as never));
     if (revLock) {
       throw new HttpError(`${lockMessage(revDate, revLock)} Choose a reversal date in an open period.`, 400);
+    }
+
+    // Reversing a bank deposit puts its payments back to waiting, so they can be deposited again or voided.
+    // Found by the payments' own field, so an entry whose metadata was changed still counts as a deposit.
+    const deposited = await depositedPayments(db, t, id, origData);
+    if (deposited.length > 0 || isBankDeposit(origData)) {
+      // a corrected copy would move the money again while the payments are released to be deposited a second time
+      if (replacement) throw new HttpError('A bank deposit is corrected by reversing it and making the deposit again, not by rewriting it', 409);
+      if (revDate < String(origData.date).slice(0, 10)) throw new HttpError('A deposit cannot be reversed before the day it was made', 400);
     }
 
     // Validate replacement date against period lock (must land in an open period)
@@ -240,9 +243,6 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
       const missing = refusedLabels(validatedReplacement, wsData?.dimensions);
       if (missing.length > 0) throw new LedgerPostingError(400, refusedLabelsMessage(missing));
     }
-
-    // Reversing a bank deposit puts its payments back to waiting, so they can be deposited again or voided.
-    const deposited = await depositedPayments(db, t, id, origData);
 
     // Reversing a cost-of-goods-sold entry puts the stock back (and no entry is reversed twice).
     const stock = await prepareStockMoves(db, t, targetWsId, validatedReplacement ? [validatedReversal, validatedReplacement] : [validatedReversal]);

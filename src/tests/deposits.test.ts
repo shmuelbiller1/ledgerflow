@@ -121,6 +121,13 @@ describe('Make deposit', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, () =>
     assert.equal((await reverse({ replacement: { description: 'Deposit, fixed wording', lines } })).status, 409);
     assert.equal((await reverse({ reversalDate: '2026-06-01' })).status, 400, 'not before the deposit');
     assert.equal(String((await payment()).depositTransactionId), first);
+    // the bank register can still mark it cleared, but a bulk edit cannot move its amounts
+    const patchTx = (data: Record<string, unknown>) => fetch(`${base}/api/v1/transactions/batch`, {
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-test-uid': 'owner-1' }, body: JSON.stringify({ workspaceId: ws, updates: [{ id: first, data }] }),
+    });
+    const moved = await patchTx({ lines: [{ accountId: id('bank'), amountCents: 7500 }, { accountId: id('ar'), amountCents: -7500 }] });
+    assert.match(await moved.text(), /is a bank deposit/);
+    assert.equal((await patchTx({ isCleared: true })).status, 200, "the bank register can still mark it cleared");
     const res = await reverse({});
     assert.equal(res.status, 200, await res.clone().text());
     assert.equal((await payment()).depositTransactionId ?? null, null);

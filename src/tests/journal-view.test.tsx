@@ -54,6 +54,15 @@ describe('The journal list', () => {
     assert.match(table.textContent || '', /Rent\$500\.00Checking\$500\.00/);
   });
 
+  test('a bank deposit can be reversed from the list; other system entries cannot', () => {
+    const deposit = { ...entries[0], id: 'dep', kind: 'actual', deposit: true, description: 'Deposit of 2 payments', date: '2026-10-03', reversedBy: undefined, isReversal: false };
+    const invoice = { ...deposit, id: 'inv', deposit: false, description: 'Invoice INV-9' };
+    render(<JournalView journalEntries={[deposit, invoice]} formatCurrency={money} canEdit onReverse={() => {}} />);
+    fireEvent.click(screen.getByLabelText('Entries typed in by hand only'));
+    assert.ok(screen.getByRole('button', { name: 'Reverse Deposit of 2 payments of 2026-10-03' }));
+    assert.equal(screen.queryByRole('button', { name: 'Reverse Invoice INV-9 of 2026-10-03' }), null);
+  });
+
   test('reverse on a chosen day with a reason; reversals and reversed entries offer no Reverse', async () => {
     const reversed: Array<[string, string, string]> = [];
     render(<JournalView journalEntries={entries} formatCurrency={money} canEdit onReverse={(e, date, reason) => { reversed.push([e.id, date, reason]); }} onDuplicate={() => {}} />);

@@ -23,7 +23,7 @@ import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedge
 import { checkLedgerEntry } from './ledgerDoor';
 import { revaluationEntryLock } from './stockRevaluationService';
 import { writeServerAuditLog } from './auditLogService';
-import { auditSnapshot, isPostedEntry, postedStatusRefusal } from './ledgerEditGuards';
+import { auditSnapshot, depositEditRefusal, isPostedEntry, postedStatusRefusal } from './ledgerEditGuards';
 import { settlesUnpostedRefusal } from './reconciliationAudit';
 
 /** The entry's home-currency debits, read the way the reports read them (a line's own base amount or rate first). */
@@ -256,6 +256,9 @@ export async function batchWrites(db: Firestore, actor: BatchActor, updates: rea
       // #843: the same rule as the entry editor — a posted entry is reversed, never un-posted in place
       const unpost = postedStatusRefusal(entry as Partial<Transaction>, updateData.status, Boolean(actor.admin));
       if (unpost) throw Object.assign(new Error(`Entry ${id}: ${unpost}`), { status: 400 });
+      // the two review stamps merged into metadata leave the deposit as it is
+      const rewrite = depositEditRefusal(entry as Partial<Transaction> as Transaction, Boolean(actor.admin), Object.keys(updateData).filter(k => !(k in METADATA_STAMPS)));
+      if (rewrite) throw Object.assign(new Error(`Entry ${id}: ${rewrite}`), { status: 409 });
       const merged = { ...entry, ...updateData, ...(Object.keys(stamps).length ? { metadata: { ...metadata, ...stamps } } : {}) } as unknown as Transaction;
       // #1493 review: a batch edit must not reach into a closed world, from either its stored or proposed world values.
       if (entry?.date) {

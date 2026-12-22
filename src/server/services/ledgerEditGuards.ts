@@ -159,9 +159,12 @@ export function isDocumentPosting(tx: Pick<Transaction, 'metadata'> | null | und
 export const isBankDeposit = (entry: Pick<Transaction, 'metadata'> | null | undefined): boolean =>
   (entry?.metadata as { type?: unknown } | undefined)?.type === 'bank-deposit';
 
+/** What a deposit's entry says it moved. Marking it cleared or reconciled against the bank stays allowed. */
+const DEPOSIT_FIELDS = new Set(['lines', 'amountCents', 'totalAmountCents', 'date', 'currency', 'exchangeRate', 'baseAmountCents', 'type', 'metadata', 'isDeleted', 'deletedAt']);
+
 /** A deposit's entry is not rewritten: its payments would stay marked while the books said something else. */
 export function depositEditRefusal(tx: Pick<Transaction, 'metadata'> | null | undefined, admin = false, changedKeys?: string[]): string | null {
-  if (admin || !isBankDeposit(tx) || (changedKeys && !touchesFinancialField(changedKeys))) return null;
+  if (admin || !isBankDeposit(tx) || (changedKeys && !changedKeys.some(k => DEPOSIT_FIELDS.has(k) || k.startsWith('metadata.')))) return null;
   return 'This entry is a bank deposit. Reverse it and make the deposit again instead of editing it.';
 }
 
