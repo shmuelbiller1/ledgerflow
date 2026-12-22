@@ -19,7 +19,8 @@ import { identityScope } from '../../lib/serverAction';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import CloseReportLink from './CloseReportLink';
-import { monthCloseState, monthEnd } from '../../lib/periodLock';
+import { monthCloseState, monthEnd, type PeriodLockSettings } from '../../lib/periodLock';
+import { worldValues } from '../../lib/groupClose';
 import type { AppTab, PeriodStatus, Workspace } from '../../types';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import CloseComparisonPanel from './CloseComparisonPanel';
@@ -114,12 +115,14 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
   const [blockedDrafts, setBlockedDrafts] = useState<Array<{ collection: string; id: string; date: string; label: string }>>([]);
   const [reopenReason, setReopenReason] = useState('');
   const [unlock, setUnlock] = useState({ fromDate: '', toDate: '', reason: '' });
+  const [closeWorld, setCloseWorld] = useState('');
 
   const chooseMonth = (nextMonth: string) => {
     if (busy || !nextMonth || nextMonth === month) return;
     setPeriodRead(undefined);
     setBlockedDrafts([]);
     setReopenReason('');
+    setCloseWorld('');
     setMonth(nextMonth);
   };
 
@@ -153,12 +156,23 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
   const stepItems = useMemo(() => closeStepItems(workspace?.closeSteps, month, workspace?.fiscalYearStartMonth || 1), [workspace?.closeSteps, workspace?.fiscalYearStartMonth, month]);
   const signOffs = period?.signOffs || {};
   const readiness = readyToClose([...items, ...stepItems], signOffs);
-  const state = monthCloseState(month, workspace);
+  const worldAxis = workspace?.dimensions?.find(d => d.isWorld);
+  const worldOptions = useMemo(
+    () => (worldAxis ? worldValues(transactions || [], worldAxis.id, workspace as unknown as Pick<PeriodLockSettings, 'worldPeriodLocks'>) : []),
+    [transactions, worldAxis, workspace],
+  );
+  // Path B: close/reopen/unlock one world value alone; empty value means the whole workspace.
+  const activeWorld = closeWorld && worldOptions.includes(closeWorld) ? closeWorld : '';
+  const state = monthCloseState(month, workspace, activeWorld || undefined);
   const end = monthEnd(month);
   const isFutureMonth = end > getLocalDateISO();
   const fiscalEndMonth = ((workspace?.fiscalYearStartMonth || 1) + 10) % 12 + 1;
   const isFiscalYearEnd = Number(month.slice(5, 7)) === fiscalEndMonth;
-  const lockException = workspace?.lockException;
+  const worldLocks = (workspace as unknown as { worldPeriodLocks?: Record<string, { lockDate?: string; softLockDate?: string; lockException?: Workspace['lockException'] }> } | undefined)?.worldPeriodLocks;
+  const lockException = activeWorld ? worldLocks?.[activeWorld]?.lockException : workspace?.lockException;
+  const hasLockScope = activeWorld
+    ? Boolean(worldLocks?.[activeWorld]?.lockDate || worldLocks?.[activeWorld]?.softLockDate)
+    : Boolean(workspace?.lockDate || workspace?.softLockDate);
 
   const patchWorkspace = (fields: Partial<Workspace>) => {
     const auth = useAuthStore.getState();
@@ -190,18 +204,26 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
   };
 
   const close = (mode: 'soft' | 'hard') => run(
-    () => post<{ lockDate: string | null; softLockDate: string }>(`${base}/${month}/close`, { mode }),
-    mode === 'hard' ? `${month} is closed.` : `${month} is soft-closed.`,
+    () => post<{ lockDate: string | null; softLockDate: string; worldPeriodLocks?: Record<string, unknown> }>(`${base}/${month}/close`, { mode, ...(activeWorld ? { world: activeWorld } : {}) }),
+    mode === 'hard' ? `${month}${activeWorld ? ` for ${activeWorld}` : ''} is closed.` : `${month}${activeWorld ? ` for ${activeWorld}` : ''} is soft-closed.`,
     r => {
-      patchWorkspace({ lockDate: r.lockDate, softLockDate: r.softLockDate, ...(lockException && lockException.fromDate <= end ? { lockException: null } : {}) });
-      updatePeriod({ status: mode === 'hard' ? 'closed' : 'soft_closed', closeMode: mode });
+      if (activeWorld) {
+        patchWorkspace({ worldPeriodLocks: r.worldPeriodLocks } as Partial<Workspace>);
+      } else {
+        patchWorkspace({ lockDate: r.lockDate, softLockDate: r.softLockDate, ...(lockException && lockException.fromDate <= end ? { lockException: null } : {}) });
+        updatePeriod({ status: mode === 'hard' ? 'closed' : 'soft_closed', closeMode: mode });
+      }
     },
   );
 
   const reopen = () => run(
-    () => post<{ lockDate: string | null; softLockDate: string | null }>(`${base}/${month}/reopen`, { reason: reopenReason }),
-    `${month} is open again.`,
-    r => { patchWorkspace({ lockDate: r.lockDate, softLockDate: r.softLockDate }); setReopenReason(''); },
+    () => post<{ lockDate: string | null; softLockDate: string | null; worldPeriodLocks?: Record<string, unknown> }>(`${base}/${month}/reopen`, { reason: reopenReason, ...(activeWorld ? { world: activeWorld } : {}) }),
+    `${month}${activeWorld ? ` for ${activeWorld}` : ''} is open again.`,
+    r => {
+      if (activeWorld) patchWorkspace({ worldPeriodLocks: r.worldPeriodLocks } as Partial<Workspace>);
+      else patchWorkspace({ lockDate: r.lockDate, softLockDate: r.softLockDate });
+      setReopenReason('');
+    },
   );
 
   const sign = (itemId: string, remove: boolean) => run(
@@ -211,12 +233,20 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
   );
 
   const doUnlock = () => run(
-    () => post<{ lockException: Workspace['lockException'] }>(`${base}/unlock`, unlock),
+    () => post<{ lockException: Workspace['lockException']; worldPeriodLocks?: Record<string, unknown> }>(`${base}/unlock`, { ...unlock, ...(activeWorld ? { world: activeWorld } : {}) }),
     'Dates unlocked.',
-    r => { patchWorkspace({ lockException: r.lockException }); setUnlock({ fromDate: '', toDate: '', reason: '' }); },
+    r => {
+      if (activeWorld) patchWorkspace({ worldPeriodLocks: r.worldPeriodLocks } as Partial<Workspace>);
+      else patchWorkspace({ lockException: r.lockException });
+      setUnlock({ fromDate: '', toDate: '', reason: '' });
+    },
   );
 
-  const relock = () => run(() => post(`${base}/relock`, {}), 'Closed again.', () => patchWorkspace({ lockException: null }));
+  const relock = () => run(
+    () => post<{ worldPeriodLocks?: Record<string, unknown> }>(`${base}/relock`, activeWorld ? { world: activeWorld } : {}),
+    'Closed again.',
+    r => { if (activeWorld) patchWorkspace({ worldPeriodLocks: r.worldPeriodLocks } as Partial<Workspace>); else patchWorkspace({ lockException: null }); },
+  );
 
   // Reposting reverses what the ledger has for the document and posts it again from the document
   // (LedgerPostService), which fixes missing, doubled, left-over and wrong-amount entries.
@@ -449,6 +479,19 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
           )}
 
           <div className="p-5 border-t border-[var(--line)] space-y-4">
+            {canClose && worldOptions.length > 0 && (
+              <div className="flex items-end gap-2 flex-wrap">
+                <div>
+                  <label htmlFor="close-world" className="block text-xs font-semibold text-[var(--muted)] mb-1">{worldAxis?.name || 'World / Entity'} to close</label>
+                  <select id="close-world" value={closeWorld} onChange={e => setCloseWorld(e.target.value)}
+                    className="input-field px-3 py-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm text-[var(--text)]">
+                    <option value="">Whole workspace (all worlds)</option>
+                    {worldOptions.map(value => <option key={value} value={value}>{value} only</option>)}
+                  </select>
+                </div>
+                <p className="text-xs text-[var(--muted)] max-w-md">Choose one world to close, reopen or unlock it without locking the other worlds. “Whole workspace” closes every world at once.</p>
+              </div>
+            )}
             {!canClose ? (
               <p className="text-sm text-[var(--muted)]">Owners and accountants close and reopen periods. You can sign off the items you reviewed.</p>
             ) : state === 'open' ? (
@@ -490,7 +533,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
                   <button type="button" disabled={busy || reopenReason.trim().length < 5 || (state !== 'soft' && role !== 'owner')} onClick={reopen}
                     className="px-4 py-2 rounded-lg border border-[var(--line)] text-sm font-semibold text-[var(--text)] disabled:opacity-50 inline-flex items-center gap-2"
                     title={state !== 'soft' && role !== 'owner' ? 'Only the owner can reopen a closed month' : undefined}>
-                    <Undo2 className="w-4 h-4" aria-hidden="true" /> Reopen {month} and later months
+                    <Undo2 className="w-4 h-4" aria-hidden="true" /> Reopen {month}{activeWorld ? ` for ${activeWorld}` : ' and later months'}
                   </button>
                 </div>
               </div>
@@ -517,7 +560,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
         {/* BD-04: per account and month, the balance at month end, a note, files and a review mark. */}
         <WorkpapersPanel month={month} currency={workspace?.currency} />
 
-        {canClose && (workspace?.lockDate || workspace?.softLockDate) && (
+        {canClose && hasLockScope && (
           <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-3" aria-labelledby="partial-unlock">
             <h2 id="partial-unlock" className="text-sm font-semibold text-[var(--text)]">Unlock a few dates</h2>
             <p className="text-xs text-[var(--muted)]">Open a date range inside the closed period (for example to fix one entry) without reopening whole months. Close it again when done.</p>

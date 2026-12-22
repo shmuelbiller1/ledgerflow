@@ -1,7 +1,7 @@
 // Server database entry point. The data now lives in Supabase Postgres; getDb() returns the
 // Firestore-compatible layer in ./pgFirestore.ts, so routes keep their firebase-admin-style code.
 import { Firestore, FirestoreError, type DocumentData } from './pgFirestore';
-import { assertPostingOpen } from '../../lib/periodLock';
+import { assertPostingOpen, type PostingWorlds } from '../../lib/periodLock';
 
 export {
   AggregateQuery, CollectionReference, DocumentReference, DocumentSnapshot, FieldPath, FieldValue,
@@ -76,12 +76,12 @@ export async function validateWorkspaceMember(db: Firestore, workspaceId: string
 export const assertWorkspaceAccess = validateWorkspaceMember;
 
 /** Throws "Period Locked" when the date is closed for this user (src/lib/periodLock.ts). */
-export async function assertPeriodOpen(db: Firestore, workspaceId: string, date: string, uid: string) {
+export async function assertPeriodOpen(db: Firestore, workspaceId: string, date: string, uid: string, worlds: PostingWorlds) {
   if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
     throw new Error(`Invalid transaction date format: ${date}. Expected YYYY-MM-DD.`);
   }
   const wsDoc = await db.collection('workspaces').doc(workspaceId).get();
-  assertPostingOpen(date, wsDoc.data(), uid);
+  assertPostingOpen(date, wsDoc.data(), uid, worlds);
 }
 
 export async function validateWorkspaceAccounts(db: Firestore, workspaceId: string, accountIds: string[]): Promise<Map<string, { id: string; name: string; type: string; category?: string }>> {

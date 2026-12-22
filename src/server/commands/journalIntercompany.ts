@@ -3,7 +3,7 @@ import { nonempty, integer, optionalText, trimmedNonempty, z } from '../../lib/v
 import { isDeepStrictEqual } from 'node:util';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { computeIntercompanyIdentityHash } from '../../lib/selfBalancingDimensions';
-import { lockMessage, postingLock } from '../../lib/periodLock';
+import { lockMessage, postingLock, worldValuesOfEntry } from '../../lib/periodLock';
 import { HttpError } from '../auth/requestUser';
 import { isWorkspaceMemberData, FieldValue, type DocumentData, type Firestore } from '../db/firestore';
 import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedgerWriter';
@@ -289,7 +289,7 @@ export const journalIntercompanyCommand: CommandDefinition<typeof intercompanyIn
     const asIs = (ws: { currency?: string }) => String(ws.currency || '').trim().toUpperCase();
     if (asIs(ctx.workspace) !== asIs(p.sourceWsData) || asIs(targetWs) !== asIs(p.targetWsData)) throw new HttpError('A workspace currency changed while the transfer was prepared. Reload and try again.', 409);
     for (const [entry, workspace] of [[p.validSource, ctx.workspace], [p.validTarget, targetWs]] as const) {
-      const lock = postingLock(entry.date, workspace, ctx.actor);
+      const lock = postingLock(entry.date, workspace, ctx.actor, worldValuesOfEntry(entry, workspace as never));
       if (lock) throw new HttpError(lockMessage(entry.date, lock), 400);
     }
     if (!p.sourceAccounts.some(a => a.id === p.sourceClearing.id)) tx.create(ctx.db.collection('chartAccounts').doc(p.sourceClearing.id), p.sourceClearing);

@@ -83,9 +83,11 @@ passes** (`exchangeRates`), and then:
 So with cross-currency transfers, the caller must supply rates. Even then, a transfer made at a rate different
 from the translation rate shows up as `amount_mismatch`, not as a separate FX line.
 
-Two other #1319 Phase 1A items (still open) will change this:
-- wiring rates from `src/server/services/freeFxRates.ts` into consolidation,
-- posting elimination entries with `consolidation.posteliminations`, including an FX difference line.
+The two #1319 Phase 1A follow-ups are now implemented on main:
+- consolidation resolves missing historical rates through `src/server/services/freeFxRates.ts` (explicitly supplied rates take precedence; unresolved currencies are quarantined rather than guessed),
+- `consolidation.posteliminations` posts matched elimination journals through the ledger door, with deterministic ids, lock/access checks and a consolidation-only scope.
+
+See [`MULTI_ENTITY_CUSTOMIZATION.md`](MULTI_ENTITY_CUSTOMIZATION.md) for the current Path A and Path B steps and limits.
 
 ## Tested by
 

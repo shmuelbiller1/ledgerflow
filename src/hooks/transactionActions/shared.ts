@@ -5,7 +5,7 @@ import { useUIStore } from '../../stores/useUIStore';
 import { Transaction, BankStatementLine, AuditLogDetails } from '../../types';
 import { handleFirestoreError, OperationType } from '../../lib/firebaseUtils';
 import { retryWithBackoff } from '../../lib/retryUtils';
-import { postingLock } from '../../lib/periodLock';
+import { postingLock, WORLDS_UNKNOWN, worldValuesOfEntry } from '../../lib/periodLock';
 
 export type ImportedTransaction = Partial<Omit<Transaction, 'date' | 'description'>> & {
   date: string;
@@ -96,10 +96,13 @@ export function useActionContext() {
     }
   };
 
-  // Closed for the signed-in user (src/lib/periodLock.ts: hard close, soft close, partial unlock)
-  const isPeriodLocked = (date: string) => {
+  // Closed for the signed-in user (src/lib/periodLock.ts: hard close, soft close, partial unlock, world lock)
+  const isPeriodLocked = (date: string, entry?: unknown) => {
     const workspace = getCurrentWorkspace();
-    return !!postingLock(date, workspace, user?.uid || '');
+    const worlds = entry === undefined
+      ? WORLDS_UNKNOWN
+      : worldValuesOfEntry(entry as { dimensions?: Record<string, unknown>; lines?: Array<{ dimensions?: Record<string, unknown> }> }, workspace);
+    return !!postingLock(date, workspace, user?.uid || '', worlds);
   };
 
 

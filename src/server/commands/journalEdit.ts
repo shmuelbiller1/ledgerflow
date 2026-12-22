@@ -2,7 +2,7 @@ import { WRITERS } from './types';
 import { id200, optionalDict, optionalAny, optionalBool, z } from '../../lib/validation';
 import { TransactionValidator, strictPostingRefusal } from '../../kernel/validation/TransactionValidator';
 import { isUpdatedAtMismatch } from '../../lib/recordVersion';
-import { assertPostingOpen, lockMessage, postingLock } from '../../lib/periodLock';
+import { assertPostingOpen, lockMessage, postingLock, worldValuesOfEntry } from '../../lib/periodLock';
 import { refusedLabels, refusedLabelsMessage } from '../../lib/requiredLabels';
 import type { DimensionDefinition, Transaction as Entry } from '../../types';
 import { HttpError } from '../auth/requestUser';
@@ -64,7 +64,7 @@ export const journalEditCommand: CommandDefinition<typeof editInput, EditResult,
     const before = auditSnapshot(current as Partial<Entry>);
     if (input.partialUpdate) {
       const partial = input.partialUpdate;
-      if (current.date) assertPostingOpen(current.date, ws, ctx.actor);
+      if (current.date) assertPostingOpen(current.date, ws, ctx.actor, worldValuesOfEntry(current as never, ws));
       if ((current.status === 'certified' || current.status === 'void') && !ctx.user.admin) fail(`Forbidden: Transaction status is locked (${current.status}).`, 403);
       const lockedField = Object.keys(partial).some(k => ['status', 'type', 'reversalEventId', 'isDeleted', 'deletedAt'].includes(k) || k === 'metadata' || k.startsWith('metadata.'));
       const revaluation = lockedField ? revaluationEntryLock(current) : null;
@@ -115,7 +115,7 @@ export const journalEditCommand: CommandDefinition<typeof editInput, EditResult,
     const unpost = postedStatusRefusal(current as Partial<Entry>, validated.status, Boolean(ctx.user.admin)) || postedDeletionRefusal(current as Partial<Entry>, prepared.transaction as Partial<Entry>, Boolean(ctx.user.admin));
     if (unpost) fail(unpost, 409);
     for (const date of [current.date, validated.date]) {
-      const lock = date ? postingLock(date, ws, ctx.actor) : null;
+      const lock = date ? postingLock(date, ws, ctx.actor, [...worldValuesOfEntry(current as never, ws), ...worldValuesOfEntry(validated, ws)]) : null;
       if (lock) fail(lockMessage(date, lock));
     }
     const save = { ...validated } as Entry & { expectedUpdatedAt?: unknown }; delete save.expectedUpdatedAt;
@@ -156,7 +156,7 @@ export const journalDeleteCommand: CommandDefinition<typeof deleteInput, DeleteR
     if (!isWorkspaceMemberData(ws, ctx.user, ctx.workspaceId)) fail('Not a member', 403);
     // The legacy route's requireOpenPeriod middleware refuses every non-draft deletion, including admins.
     if (data.status && data.status !== 'draft') fail(`Forbidden: Only draft documents can be deleted. Current status: ${data.status}. Posted documents must be voided, never deleted.`, 403);
-    const lock = data.date ? postingLock(data.date, ws, ctx.actor) : null;
+    const lock = data.date ? postingLock(data.date, ws, ctx.actor, worldValuesOfEntry(data as never, ws)) : null;
     if (lock) fail(lockMessage(data.date, lock));
     const revaluation = revaluationEntryLock(data); if (revaluation) fail(revaluation, 409);
     if ((data.status === 'certified' || data.status === 'void' || data.isCleared === true || data.reconciled === true || data.isReconciled === true) && !ctx.user.admin) fail(`Forbidden: Transaction status is audited, cleared, reconciled, or locked (${data.status}). Destructive actions are restricted to administrators.`, 403);

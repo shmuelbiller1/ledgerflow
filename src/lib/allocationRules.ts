@@ -1,10 +1,10 @@
 /**
  * Cost allocation rules (Q-05, one rule family with the bank rules K-39 and CA-13): a saved rule
- * says how a cost is split, e.g. "Rent split": the landlord's bill, 60% to Property 5 and 40% to
- * Property 6. Each share has a percentage and may set its own account and labels.
+ * says how a cost is split, e.g. "Shared bill": one supplier invoice, 60% to the North branch and 40% to
+ * the South branch. Each share has a percentage and may set its own account and labels.
  *
  * A rule never posts on its own. On a bill whose vendor or description contains the rule's text, it is
- * suggested with why ("rule 'Rent split' matched: vendor contains 'Landlord'"); applying it only
+ * suggested with why ("rule 'Shared bill' matched: vendor contains 'Acme Utilities'"); applying it only
  * changes the lines on screen, in whole cents with the remainder on the last share, and saving goes
  * through the normal checked route (the period lock, the labels, the balance). Owners and accountants
  * keep the rules (saved by the server on the workspace, `allocationRules`).

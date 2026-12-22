@@ -44,14 +44,14 @@ With a configured workspace and bank import permissions, you can continue by mat
 | Read and explain the numbers | Compare periods in [financial reports](docs/help/reports.md). Use **Explain this number** on supported figures in Profit & Loss, Balance Sheet, Trial Balance, aging and budget reports. |
 | Plan cash needs | Review the [13-week forecast](docs/help/planning.md) based on starting cash, open invoices, bills and recurring activity. Payment dates are projections. |
 | Close a period | Review [data checks and the audit trail](docs/help/forensics.md), attach workpapers and lock the period. Use **Reverse & Correct** to keep a history of corrections. |
-| Manage several companies | Switch between separate books, group companies and review a combined summary in one currency. Full consolidation and intercompany eliminations have [limits](docs/CAPABILITIES.md). |
+| Manage several companies | Switch between separate books, group companies and review a combined summary in one currency. Multi-entity accounting, period locks, eliminations and consolidated reports have [limits and positioning](docs/MULTI_ENTITY_CUSTOMIZATION.md). |
 | Manage access and backups | Use [workspace settings](docs/help/settings.md) to manage roles, two-step sign-in, backups and exports. |
 
 ### Assistance, integrations and limits
 
 - **Flo and Ask the books.** [Assistant tools](docs/help/system-and-data.md) help with questions and draft entries. Ask the books recognizes account names, label values and common periods. Check the interpretation and underlying records before acting. Model-powered features require server configuration.
 - **Banking and payments.** Statement imports work independently of a live bank feed. Plaid feeds depend on the bank and provider setup. Online card payments require Stripe configuration.
-- **Taxes and payroll.** [Tax worksheets](docs/help/taxes.md) and the [Israel VAT report](docs/help/israel-vat-report.md) support calculation and review. Filing with the authorities is a separate step. LedgerFlow can post approved pay runs, but live country-specific payroll calculation is limited to internal testing and demos.
+- **Taxes and payroll.** [Tax worksheets](docs/help/taxes.md) and the [Israel VAT report](docs/help/israel-vat-report.md) support explainable rule calculation and return review. Filing with the authorities is a separate, external step. LedgerFlow can post approved pay runs, but live country-specific payroll calculation is internal/demo only. The real month-end automation rate is not measured yet; see [close automation measurement](docs/CLOSE_AUTOMATION_MEASUREMENT.md).
 
 The [capability register](docs/CAPABILITIES.md) identifies which workflows are available, limited, partial or planned and links to their evidence. Use it to check a specific requirement before relying on a feature.
 

@@ -7,6 +7,7 @@
  */
 import type { Firestore, Transaction } from '../db/firestore';
 import { assertPeriodOpen } from '../db/firestore';
+import { WORLDS_UNKNOWN } from '../../lib/periodLock';
 import type { DimensionNode } from '../../types';
 import { isConsignorLocationNode, resolveLocationNode } from '../../lib/consignmentStock';
 import { stockByLocation, transferProblem, type StockMove } from '../../lib/stockMoves';
@@ -20,7 +21,7 @@ export interface StockTransferInput {
 
 /** The period and stock-history checks ahead of the write (read-only). */
 export async function prepareTransferStock(db: Firestore, input: StockTransferInput): Promise<void> {
-  await assertPeriodOpen(db, input.workspaceId, input.date, input.uid);
+  await assertPeriodOpen(db, input.workspaceId, input.date, input.uid, WORLDS_UNKNOWN);
   // locations are known only from the stock history (W-02)
   if (!(await stockMovesReady(db))) throw new StockAdjustmentError(503, 'Stock locations need the stock history, which this server does not have yet. Ask the owner to apply the stock-moves database update.');
 }

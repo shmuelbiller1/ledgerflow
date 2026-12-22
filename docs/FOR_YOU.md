@@ -326,6 +326,7 @@ Default until then: I don't start INT-1.
 
 - **The nightly backup check now goes red until you add the token.** It used to pass with a warning, so it checked nothing. Add the `SUPABASE_ACCESS_TOKEN` secret in GitHub (repository Settings → Secrets and variables → Actions). Steps: `docs/runbooks/backup-verification.md`. A red scheduled run e-mails you; that e-mail is the alert.
 - **DEF-067, live database vs the migration files (4 Dec, decide when convenient):** CI now fails if a migration that already ran is edited (fingerprints). Comparing the *live* database's structure to the files automatically would need a **read-only** database login stored in GitHub. Default: not set up (no database password in GitHub, same reasoning as the Drive backup). Say "def067 live" if you want it later, e.g. once on Supabase Pro.
+- **Encrypted Google Drive backup (#1487, merged 22 Dec) — optional, nothing runs until you set it up.** No workflow runs it yet; it is a tool you (or a scheduled job later) run with your own secrets. Steps when you want it: `docs/runbooks/drive-backup.md` ("Prerequisites"): (1) run `scripts/setup-backup-role.sql` as database admin to create the read-only `ledgerflow_backup` login; (2) make a dedicated Google OAuth client with only the `drive.file` scope; (3) make an `age` key pair, keep the private key offline, give the backup only the public one (`AGE_RECIPIENT`); (4) then run one real backup and one restore drill. Never paste any of these secrets in chat. Until a real run is recorded the first-testers backup gate stays NOT CERTIFIED.
 - **"sec11 plan": the Supabase Free plan has no backups at all.**
   - Pro keeps 7 days of nightly backups.
   - Point-in-time recovery is a paid add-on, about $100 a month per 7 days kept.
@@ -367,7 +368,7 @@ Default until then: I don't start INT-1.
 
 ## 29 Nov — ready to start testing: database, Vercel settings, and keys to back up
 
-**Live database (Supabase project `ledgerflow`, `sbxxbbscuwmlkvcvkbxi`): up to date.** Five merged changes had not been
+**Live database (Supabase project `ledgerflow`, `<hosted-supabase-project-ref>`): up to date.** Five merged changes had not been
 applied; applied 29 Nov: restore keeps stock-move order, invoice unit cost precision, purchase-order approval details,
 payroll hidden from view-only members, standard costing. The other four the code lists were already there under other names.
 

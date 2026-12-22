@@ -384,6 +384,10 @@ jobs:
           npm_config_production: false
           HUSKY: 0
 
+      - name: Drive backup and restore regressions
+        # Credential-free fixtures only: no Drive/Storage connection or recovery claim.
+        run: npx tsx --test src/tests/drive-backup.test.ts src/tests/drive-backup-format.test.ts src/tests/security-s19-backup-verification.test.ts
+
       - name: Browser diagnostic contracts
         run: node --test scripts/playwright-ci-feedback.test.mjs
 
@@ -397,7 +401,7 @@ jobs:
         run: |
           set +e
           set -o pipefail
-          node --test scripts/import-edges.test.mjs scripts/code-atlas.test.mjs scripts/receipt-fixtures.test.mjs scripts/ci-cancellation.test.mjs scripts/ci-change-scope.test.mjs scripts/ci-affected-tests.test.mjs scripts/e2e-shard-plan.test.mjs scripts/ci-doc-tests.test.mjs scripts/ci-build-inputs.test.mjs scripts/ci-timing.test.mjs scripts/watch-hung-tests.test.mjs scripts/archive-llama-probe.test.mjs scripts/archive-fixers.test.mjs scripts/api-ui-parity.test.mjs scripts/kev-check.test.mjs scripts/open-registry.test.mjs 2>&1 | tee test-shard.log
+          node --test scripts/import-edges.test.mjs scripts/code-atlas.test.mjs scripts/receipt-fixtures.test.mjs scripts/ci-cancellation.test.mjs scripts/ci-change-scope.test.mjs scripts/ci-affected-tests.test.mjs scripts/e2e-shard-plan.test.mjs scripts/ci-doc-tests.test.mjs scripts/ci-build-inputs.test.mjs scripts/ci-timing.test.mjs scripts/watch-hung-tests.test.mjs scripts/ci-hang-snapshot.test.mjs scripts/archive-llama-probe.test.mjs scripts/archive-fixers.test.mjs scripts/api-ui-parity.test.mjs scripts/kev-check.test.mjs scripts/open-registry.test.mjs 2>&1 | tee test-shard.log
           status=$?
           if [ "$status" -ne 0 ]; then
             node scripts/ci-annotate-test-failures.mjs
@@ -729,10 +733,14 @@ jobs:
       - name: Unit tests, this part
         env:
           TZ: ${{ matrix.tz }}
+          # H-31: a frozen shard dumps where each test process is stuck (scripts/ci-hang-snapshot.mjs)
+          NODE_OPTIONS: --report-on-signal --report-signal=SIGUSR2 --report-directory=hang-reports
           TEST_SHARD: ${{ matrix.shard }}/${{ needs.changes.outputs.unit_shards == '[1]' && '1' || '3' }}
           UNIT_FILES: ${{ needs.changes.outputs.unit_files }}
           GITHUB_TOKEN: ${{ github.token }} # DEF-118 pin (see the coverage shard above)
         run: |
+          node scripts/ci-hang-snapshot.mjs 21 $$ &
+          snapshot=$!
           set +e
           set -o pipefail
           if [ -n "$UNIT_FILES" ]; then
@@ -743,6 +751,7 @@ jobs:
             npm run test:shard 2>&1 | tee test-shard.log
           fi
           status=$?
+          kill "$snapshot" 2>/dev/null
           if [ "$status" -ne 0 ]; then
             node scripts/ci-annotate-test-failures.mjs
           fi
@@ -805,6 +814,8 @@ jobs:
 
       - name: Unit tests on ${{ matrix.currency }} books, this part (new failures block; known ones are listed)
         run: |
+          node scripts/ci-hang-snapshot.mjs 26 $$ &
+          snapshot=$!
           if [ -n "$UNIT_FILES" ]; then
             # only the tests that reach the changed code (job `changes`); listed tests that did not run are ignored
             set +e
@@ -816,8 +827,11 @@ jobs:
           else
             npm run test:currency
           fi
+          kill "$snapshot" 2>/dev/null || true
         env:
           LF_TEST_CURRENCY: ${{ matrix.currency }}
+          # H-31: a frozen shard dumps where each test process is stuck (scripts/ci-hang-snapshot.mjs)
+          NODE_OPTIONS: --report-on-signal --report-signal=SIGUSR2 --report-directory=hang-reports
           TEST_SHARD: ${{ matrix.shard }}/${{ needs.changes.outputs.unit_shards == '[1]' && '1' || '3' }}
           UNIT_FILES: ${{ needs.changes.outputs.unit_files }}
           CURRENCY_REPORT: currency-run.jsonl

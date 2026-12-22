@@ -91,3 +91,7 @@ To turn it on, add these in GitHub → Settings → Secrets and variables → Ac
 On the Free plan, the check will fail every night until there are backups: either move to Pro or keep your own dump.
 
 Recovery steps when it fails: `docs/runbooks/backup-verification.md`.
+
+## Encrypted Drive whole-database drill
+
+The separate whole-database backup/restore draft is documented in [`docs/runbooks/drive-backup.md](../runbooks/drive-backup.md`). It includes Storage objects and uses only a disposable loopback target. Remote checksum verification is not a restore proof; no live encrypted Drive/Storage recovery has been performed in this branch, and the first-testers gate remains not certified.

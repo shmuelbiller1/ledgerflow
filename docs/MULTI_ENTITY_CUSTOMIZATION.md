@@ -2,19 +2,40 @@
 
 This guide describes capabilities present in LedgerFlow and their boundaries. A configuration is not a statutory consolidation or tax opinion; validate outputs with the entity's accountant before filing.
 
-Entity profiles now support a parent label-value relation for Path B and an optional parent workspace ID for Path A. These are informational fields: they do not grant access, establish ownership, or add a workspace to a consolidation group. Use the workspace-groups feature for actual group membership and access-aware group reporting.
+## Positioning and limits (plain summary)
+
+**What LedgerFlow is good at today:**
+
+- **Multi-entity double-entry accounting**, in two shapes: separate workspaces per company (**Path A**) or one workspace with several entities on the `world` axis (**Path B**). Each path can close periods, lock books, post intercompany transfers, report per entity and consolidate.
+- **Explainable tax rules and return review:** US sales tax, Israel VAT and 19 dated rule packs. Every tax line records which rules applied, why, which rules were blocked or displaced, and the authority source. Returns are grouped by registration, so entities with different registrations get separate returns.
+- **Tamper-evident close evidence:** hash-chained audit records, close checklists with sign-off, closing balance snapshots, partial unlock/re-lock and an evidence pack. The chain is tamper evidence for the records present, not proof that history is complete or immutable.
+
+**What is limited or external — do not oversell it:**
+
+- **Live country payroll calculation is internal/demo only.** LedgerFlow can post approved provider imports and pay runs, but it is not a production payroll calculation or filing engine.
+- **Tax filing is external.** LedgerFlow calculates and reviews; filing with a tax authority is a separate step outside the product.
+- **The real month-end automation rate is not measured yet.** The methodology exists in [`CLOSE_AUTOMATION_MEASUREMENT.md`](CLOSE_AUTOMATION_MEASUREMENT.md), but no live benchmark on a representative dataset has been run. Do not quote an automation percentage as a measured result.
+- **Seller billing/metering is deferred on purpose.** A first accounting firm, family office or licensing partner is invoiced on a flat or tiered contract, not self-serve metering. See [`SELLER_BILLING_METERING.md`](SELLER_BILLING_METERING.md).
+
+Entity profiles support a parent label-value relation for Path B and an optional parent workspace ID for Path A. These are informational fields: they do not grant access, establish ownership, or add a workspace to a consolidation group. Use the workspace-groups feature for actual group membership and access-aware group reporting.
 
 ## Choose the entity model
 
 ### Separate workspaces (Path A)
-Use one workspace per entity when owners, billing, or access boundaries differ. `journal.intercompany` records bilateral transfers; `consolidation.verify` checks matched transfers across books. The new `consolidation.posteliminations` command posts only matched, balanced, translated pairs, using deterministic entry IDs so retries do not duplicate them. A closed posting period refuses the post. Missing FX rates, unbalanced pairs and unsupported translations are quarantined and not posted. It fetches missing historical rates for the `asOfDate` by default (pass `fetchRates: false` to disable); rates supplied explicitly take precedence. The resolved rates are recorded in the verification audit and posting result. A fetched market rate is not a substitute for an approved accounting valuation rate. Review the preview and report before posting.
+
+Use one workspace per entity when owners, billing, or access boundaries differ. `journal.intercompany` records bilateral transfers; `consolidation.verify` checks matched transfers across books. `consolidation.posteliminations` posts only matched, balanced, translated pairs, using deterministic entry IDs so retries do not duplicate them. A closed posting period refuses the post. Missing FX rates, unbalanced pairs and unsupported translations are quarantined and not posted. It fetches missing historical rates for the `asOfDate` by default (pass `fetchRates: false` to disable); rates supplied explicitly take precedence. The resolved rates are recorded in the verification audit and posting result. A fetched market rate is not a substitute for an approved accounting valuation rate. Review the preview and report before posting.
+
+**Closing and locking Path A:** each company closes its own workspace from Month-End Close. The screen shows every company in the groups of books this workspace belongs to, with each company's close state for the chosen month, read from the same lock fields and `monthCloseState` the close itself uses. For groups of many companies, use `groups.closestatus` to view all close states for a month and `groups.closeperiod` to close selected member workspaces in one action. Every workspace is checked and authorized on its own: close role there, that workspace's drafts, that workspace's locks, and its own audit row. One refusal is reported for that workspace and does not change another.
 
 ### One workspace, several worlds (Path B)
+
 Use a `world` axis (`isWorld: true`) when one finance team runs all books and shared workspace access is acceptable. Create one world node per entity, attach tax profiles/facts to those nodes, and tag each transaction line with its world. Per-world statements and summary elimination totals are available in the Consolidation view.
+
+**Closing and locking Path B (per world, or the whole workspace):** in Month-End Close, choose a value under **World / Entity to close** to close, reopen or unlock that world alone; choose **Whole workspace (all worlds)** to close every world at once. The API and commands take the same optional `world` value on `period.close`, `period.reopen`, `period.unlock` and `period.relock` (legacy month routes accept `world` too). A whole-workspace lock always applies to every world; a per-world lock applies only to entries tagged with that world on the header or lines. Closing one world refuses a posting, journal commit, edit, reversal, intercompany leg or elimination touching that world, while postings to another open world succeed. A draft tagged only to another world does not block this world's close; a draft with no world tag can belong to any world and blocks every per-world close in its month. When the workspace has no world axis, a per-world close is refused with a clear message. Tests: `src/tests/multi-entity-close-lock.test.ts`.
 
 `balanceDimensionLines` is **not** a substitute for formal consolidation eliminations: it balances each posted journal within each self-balancing dimension by creating Due From/Due To lines. It preserves each world's sub-ledger and the inter-world receivable/payable; it does not remove reciprocal income/expense or balances for consolidated external reporting. `consolidation.posteliminations` operates on separate-workspace Path A transfer pairs.
 
-For Path B, `consolidation.postworldeliminations` (service `src/server/services/worldEliminationService.ts`, command `src/server/commands/worldEliminations.ts`) now posts formal world elimination journals inside ONE workspace. It finds entries tagged on the world axis (`isWorld: true`) with lines in at least two worlds and matched reciprocal profit-and-loss lines (income in one world and an equal expense in another), then posts a balanced journal reversing those P&L lines with deterministic ids (`welim_...`). The journal carries `consolidationOnly: true`, `consolidationScope: 'world'`, `isPathBElimination: true`, the world axis id, eliminated worlds, source transaction id and effective/posting dates, so the existing `isPostable` rule keeps it out of ordinary ledgers, trial balances, exports and standalone reports (the report-level elimination remains the reporting authority). Missing or unbalanced P&L pairs are quarantined, never partially posted; closed periods refuse the post; a retry skips an existing active journal; commit-time source fingerprinting refuses a stale preview. It is distinct from self-balancing and from Path A group eliminations. Tests: `src/tests/world-eliminations.test.ts`.
+For Path B, `consolidation.postworldeliminations` (service `src/server/services/worldEliminationService.ts`, command `src/server/commands/worldEliminations.ts`) posts formal world elimination journals inside ONE workspace. It finds entries tagged on the world axis (`isWorld: true`) with lines in at least two worlds and matched reciprocal profit-and-loss lines (income in one world and an equal expense in another), then posts a balanced journal reversing those P&L lines with deterministic ids (`welim_...`). The journal carries `consolidationOnly: true`, `consolidationScope: 'world'`, `isPathBElimination: true`, the world axis id, eliminated worlds, source transaction id and effective/posting dates, so the existing `isPostable` rule keeps it out of ordinary ledgers, trial balances, exports and standalone reports (the report-level elimination remains the reporting authority). Missing or unbalanced P&L pairs are quarantined, never partially posted; closed periods refuse the post; a retry skips an existing active journal; commit-time source fingerprinting refuses a stale preview. It is distinct from self-balancing and from Path A group eliminations. Tests: `src/tests/world-eliminations.test.ts`.
 
 ## Path B: entity-specific tax identity
 
@@ -47,28 +68,33 @@ The seller-key Path A flow is now `seller.provisionclient` (service `src/server/
 
 The onboarding wizard offers chart templates and dimension-axis presets, including real-estate, multi-brand e-commerce and regional-distributor charts/axes. It also offers an optional **multi-entity blueprint** section (`src/lib/multiEntityBlueprints.ts`, wired in `src/components/onboarding/SetupWizard.tsx`): the owner picks a blueprint, sees its axes, sample values and setup notes, and the wizard saves the axes with `workspace.dimensionaxes` and the sample values with `workspace.dimensionnodes`. The preset does **not** create tax profiles or registrations, legal-entity facts, auto-categorization rules, or enable extensions; the sample values are named “Replace with …” and the UI says real tax/legal details must be added before posting. Component and command-input tests are in `src/tests/multi-entity-blueprint-ui.test.tsx` and `src/tests/multi-entity-blueprints.test.ts`. Tax registrations still require the owner to enter real values in Settings → Tax profiles.
 
-## Seller billing and metering foundation
+## Seller billing and metering: deferred on purpose
 
-`src/lib/sellerBilling.ts` provides pure metering for a seller's separate client workspaces (Path A) and builds a draft invoice in the main `Invoice` model shape from caller-supplied rates. Path B world values are counted for visibility only and are not extra books. Durable metering snapshots (`sellerBillingRuns` table), commands (`seller.saveplan`, `seller.meteringpreview`, `seller.meteringrun`), routes, the `SellerBillingPanel` screen and the daily `runDailySellerMetering` job now exist; no prices are chosen and no invoice is saved, sent or charged. See [`SELLER_BILLING_METERING.md`](SELLER_BILLING_METERING.md) for units, limitations and owner decisions.
+**Decision (December 2026): do not build seller-side self-serve per-seat/per-world metering now.** A first accounting firm, family office or licensing partner will be invoiced on a flat or tiered contract, not by self-serve metering. The earlier metering library, snapshots, commands and schedule remain in the repo as an optional foundation, but no price, charge or invoice-from-metering flow is enabled and this pass adds none. See [`SELLER_BILLING_METERING.md`](SELLER_BILLING_METERING.md).
 
-## 15-entity group dashboard
+## 15+ entity group dashboard and bulk operations (Path A)
 
-`src/server/services/groupDashboardService.ts` + `GET /api/v1/reports/group-dashboard` +
-`src/components/reporting/GroupDashboardView.tsx` provide a read-only group dashboard over the
-existing group summary for up to 15 entities, with entity identity, totals, eliminations,
-intercompany status and warnings. See [`MULTI_ENTITY_GROUP_DASHBOARD.md`](MULTI_ENTITY_GROUP_DASHBOARD.md).
+`src/server/services/groupDashboardService.ts` + `GET /api/v1/reports/group-dashboard` + `src/components/reporting/GroupDashboardView.tsx` provide a read-only group dashboard over the existing group summary for up to **50 entities** (covering 15+ entity groups), with entity identity, totals, eliminations, intercompany status, each workspace's close status for the month and warnings. See [`MULTI_ENTITY_GROUP_DASHBOARD.md`](MULTI_ENTITY_GROUP_DASHBOARD.md).
+
+Bulk cross-workspace close operations are person-scoped commands (service `src/server/services/groupBulkService.ts`):
+
+- `groups.closestatus` — read each member workspace's close state for a month, with what the caller may close; members the caller cannot open are counted as not open and their names stay hidden.
+- `groups.closeperiod` — soft- or hard-close a month across selected member workspaces of a group. Each workspace runs the same authoritative `closePeriod` check (role there, drafts, locks) and writes its own audit row. Refusals are isolated per workspace. Tests: `src/tests/multi-entity-close-lock.test.ts` (18-workspace group).
 
 ## Status after this batch (#1319)
 
 Implemented with tests and docs:
 
-- Posted Path B world eliminations (`consolidation.postworldeliminations`).
+- Per-world close/reopen/unlock/re-lock for Path B, with whole-workspace close still available (`src/lib/periodLock.ts`, `src/server/services/periodCloseService.ts`, `src/components/ledger/MonthEndCloseView.tsx`, `GroupCloseStatus.tsx`).
+- Posted Path B world eliminations (`consolidation.postworldeliminations`) and Path A eliminations (`consolidation.posteliminations`).
+- 50-entity group dashboard with close status and bulk group close/status commands.
 - Workspace-scoped seller API-key Path A client provisioning (`seller.provisionclient`).
-- Read-only 15-entity group dashboard (refuses 16+ with a clear message to use Group Summary).
-- Seller billing production records (`sellerBillingRuns` migration), commands, routes, UI panel
-  and daily schedule (`runDailySellerMetering`), with no prices or charges chosen.
-- Month-end automation measurement lib/service/script and honest no-representative-data doc
-  (`docs/CLOSE_AUTOMATION_MEASUREMENT.md`).
+- Seller billing/metering marked deferred on purpose; no metering built in this pass.
+- Month-end automation measurement methodology and honest no-representative-data doc (`docs/CLOSE_AUTOMATION_MEASUREMENT.md`); the real rate is not measured yet.
+- Positioning and limits revised above: explainable tax rules/return review, US sales tax + Israel VAT + 19 rule packs, tamper-evident close evidence; live country payroll calculation is internal/demo only, tax filing is external.
 
-Still owner decisions: seller rates/units/seat policy, schedule auto-run policy, applying the
-migration in production, and whether any later invoice-save/charge step is enabled.
+Still open or owner decisions:
+
+- Seller rates/units/seat policy (deferred with the flat/tiered-contract decision).
+- Applying any seller-billing migration or enabling any later invoice-saving/charge step.
+- Issue #1470 remains open.

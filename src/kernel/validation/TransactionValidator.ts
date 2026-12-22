@@ -5,7 +5,7 @@ import { getDb, type Firestore } from '../../server/db/firestore';
 import { TransactionSchema } from '../../schemas';
 import { getAbsoluteTotal } from '../../lib/txFilters';
 import { SecurityService } from '../../services/securityService';
-import { lockMessage, postingLock } from '../../lib/periodLock';
+import { lockMessage, postingLock, worldValuesOfEntry } from '../../lib/periodLock';
 import { settleHomeCurrency } from '../../lib/txFilters';
 import { certifyRefusal } from '../../server/services/ledgerEditGuards';
 import { enforcedDimensions, labelRoleProblems } from '../../lib/labelRoles';
@@ -65,7 +65,7 @@ export class TransactionValidator {
     options?: { isReversalUpdate?: boolean }
   ) {
     // 1. Period Lock (exempt if setting reversalEventId as part of a sanctioned reversal)
-    const lock = !options?.isReversalUpdate && existingTx.date ? postingLock(existingTx.date, context.wsData, context.user.uid) : null;
+    const lock = !options?.isReversalUpdate && existingTx.date ? postingLock(existingTx.date, context.wsData, context.user.uid, worldValuesOfEntry(existingTx, context.wsData)) : null;
     if (lock) {
       throw new Error(`Period Locked: Cannot modify transaction on ${existingTx.date}: ${lockMessage(existingTx.date, lock).replace(/^Period Locked: /, '')}`);
     }
@@ -133,7 +133,7 @@ export class TransactionValidator {
     } as Transaction;
 
     // 1. Period Lock
-    const lock = validatedTx.date && postingLock(validatedTx.date, context.wsData, context.user.uid);
+    const lock = validatedTx.date && postingLock(validatedTx.date, context.wsData, context.user.uid, worldValuesOfEntry(validatedTx, context.wsData));
     if (lock) throw new PostingInputError(lockMessage(validatedTx.date, lock), 'PERIOD_LOCKED');
 
     // 2. Status Locks

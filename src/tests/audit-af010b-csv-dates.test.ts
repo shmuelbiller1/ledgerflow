@@ -37,8 +37,8 @@ test('AF-010 period lock: boundaries, exceptions and role semantics all close in
   assert.equal(isLockedDate('2026-01-15', '2026-01-31', { fromDate: '2026-02-01', toDate: '2026-01-01' }), true, 'inverted exception unlocks nothing');
   assert.equal(isLockedDate('2026-01-15', '2026-01-31', { fromDate: '2026-01-10', toDate: '2026-01-20' }), false);
   const ws = { uid: 'o', roles: { b: 'bookkeeper' }, softLockDate: '2026-01-31' };
-  assert.equal(postingLock('2026-01-15', ws, 'b')?.kind, 'soft');
-  assert.equal(postingLock('2026-01-15', ws, 'o'), null, 'owner may post into a soft-closed period');
+  assert.equal(postingLock('2026-01-15', ws, 'b', [])?.kind, 'soft');
+  assert.equal(postingLock('2026-01-15', ws, 'o', []), null, 'owner may post into a soft-closed period');
   assert.equal(monthEnd('2024-02'), '2024-02-29', 'leap February');
   assert.equal(monthEnd('2026-02'), '2026-02-28');
   assert.equal(dayBefore('2026-01-01'), '2025-12-31');
