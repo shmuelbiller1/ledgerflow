@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, Clock, FileText, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
+import { percentWidthStyle } from '../../lib/percentBar';
 import { useAuthStore } from '../../stores/useAuthStore';
 import type { CloudDocument } from '../../types';
 import {
@@ -17,7 +18,7 @@ function isGmailVaultFile(doc: CloudDocument): boolean {
 
 function newRequestKey(): string {
   if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) return `evidence:${crypto.randomUUID()}`;
-  return `evidence:${Date.now()}:${Math.random().toString(36).slice(2)}`;
+  return `evidence:${Date.now()}`;
 }
 
 /** One person-triggered action: prepare draft bills from selected Gmail Vault files and show run state. */
@@ -122,7 +123,7 @@ export default function EvidenceIntakePanel({ documents }: { documents: CloudDoc
             )}
           </div>
           <div className="h-2 rounded bg-[var(--ink)]/20 overflow-hidden">
-            <div className="h-full bg-[var(--brass)] transition-all" style={{ width: `${run.progress.percent}%` }} />
+            <div className="h-full bg-[var(--brass)] transition-all" style={percentWidthStyle(run.progress.percent)} />
           </div>
           <p className="text-xs text-[var(--muted)]">
             {run.progress.phase}: {run.progress.processed} of {run.progress.total} files · {run.progress.prepared} draft bill{run.progress.prepared === 1 ? '' : 's'} prepared

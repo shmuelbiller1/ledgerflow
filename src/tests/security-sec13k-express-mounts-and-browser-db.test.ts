@@ -168,7 +168,7 @@ const EXPECTED_MOUNT_COUNTS_BY_SOURCE: Record<string, number> = {
   'src/server/routes/statusRoutes.ts': 1,
   'src/server/routes/taskRoutes.ts': 4,
   'src/server/routes/transactionRoutes.ts': 1,
-  'src/server/routes/workspaceRoutes.ts': 38,
+  'src/server/routes/workspaceRoutes.ts': 39,
 };
 
 const EXPECTED_BROWSER_DB_COUNTS_BY_SOURCE: Record<string, number> = {
@@ -185,7 +185,7 @@ const EXPECTED_BROWSER_DB_COUNTS_BY_SOURCE: Record<string, number> = {
 
 const ALL_SURFACES = collectAuthzInventory();
 
-describe('SEC-13(k) Part 1 — All 111 express-mount surfaces & runtime guard inheritance', () => {
+describe('SEC-13(k) Part 1 — All 112 express-mount surfaces & runtime guard inheritance', () => {
   let appServer: Server | undefined;
   let baseUrl = '';
   let runtimeRoutesCount = 0;
@@ -250,9 +250,9 @@ describe('SEC-13(k) Part 1 — All 111 express-mount surfaces & runtime guard in
     await closeServer(appServer);
   });
 
-  test('all 111 express-mount surfaces match pinned per-file counts and authentication/role guard contracts', () => {
+  test('all 112 express-mount surfaces match pinned per-file counts and authentication/role guard contracts', () => {
     const mounts = ALL_SURFACES.filter((entry) => entry.kind === 'express-mount');
-    assert.equal(mounts.length, 111, `Expected 111 express-mount surfaces, got ${mounts.length}`);
+    assert.equal(mounts.length, 112, `Expected 112 express-mount surfaces, got ${mounts.length}`);
 
     const actualBySource: Record<string, number> = {};
     for (const m of mounts) {
@@ -260,12 +260,12 @@ describe('SEC-13(k) Part 1 — All 111 express-mount surfaces & runtime guard in
     }
     assert.deepEqual(actualBySource, EXPECTED_MOUNT_COUNTS_BY_SOURCE);
 
-    // Every workspaceRouter sub-mount (38 in workspaceRoutes.ts + 4 in taskRoutes.ts) must carry
+    // Every workspaceRouter sub-mount (39 in workspaceRoutes.ts + 4 in taskRoutes.ts) must carry
     // explicit role/membership middleware (`requireWorkspaceRole(...)` or `members`).
     const wsSubMounts = mounts.filter(
       (m) => m.source === 'src/server/routes/workspaceRoutes.ts' || m.source === 'src/server/routes/taskRoutes.ts',
     );
-    assert.equal(wsSubMounts.length, 42);
+    assert.equal(wsSubMounts.length, 43);
     for (const m of wsSubMounts) {
       const mw = (m.details.middleware as string[]) ?? [];
       assert.ok(

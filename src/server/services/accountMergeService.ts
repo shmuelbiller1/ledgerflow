@@ -29,7 +29,9 @@ const LEFT_AS_THEY_WERE = new Set(['periods', 'notifications', 'emailEvents', 'e
   'idempotencyKeys', 'billingLedgerTraces', 'invites', 'members', 'apiKeys', 'supportTickets', 'supportMessages', 'workspaceShards', 'taxReturns',
   'outboxEvents', 'webhookSubscriptions', 'webhookDeliveries',
   'integrationConnections', 'externalEntityLinks', 'integrationSyncRuns', 'syncExceptions', 'integrationInboxEvents', 'extensionRecords', 'estimateSignLinks',
-  'floExecutions', 'floFeedback', 'floOpportunities', 'floAccessLog', 'floEmergencyAccess', 'floProposalOutcomes', 'floPreferences']);
+  'floExecutions', 'floFeedback', 'floOpportunities', 'floAccessLog', 'floEmergencyAccess', 'floProposalOutcomes', 'floPreferences',
+  // Section D private queue and run progress: server-only, no sandbox overlay, never read by a preview.
+  'backgroundJobs', 'agentRuns']);
 const TABLES = WORKSPACE_PURGE_ORDER.filter(t => t !== 'chartAccounts' && !LEFT_AS_THEY_WERE.has(t));
 
 interface Input { workspaceId: string; uid: string; email?: string; fromId: string; intoId: string }

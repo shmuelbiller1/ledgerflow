@@ -315,11 +315,12 @@ function isoDate(value: Date): string {
 }
 
 function parseAmountCents(text: string): number | null {
-  const match = /(?:total|amount|due|USD|\$|€|£)\s*[:=]?\s*[$€£]?\s*(\d[\d,]*(?:\.\d{1,2})?)/i.exec(text)
-    ?? /[$€£]\s*(\d[\d,]*(?:\.\d{1,2})?)/.exec(text)
-    ?? /(\d[\d,]*\.\d{2})/.exec(text);
+  const plain = text.replace(/,/g, '');
+  const match = /(?:total|amount|due|USD|\$|€|£)\s*[:=]?\s*[$€£]?\s*(\d{1,12}(?:\.\d{1,2})?)/i.exec(plain)
+    ?? /[$€£]\s*(\d{1,12}(?:\.\d{1,2})?)/.exec(plain)
+    ?? /(\d{1,12}\.\d{2})/.exec(plain);
   if (!match) return null;
-  const raw = Number(match[1].replace(/,/g, ''));
+  const raw = Number(match[1]);
   if (!Number.isFinite(raw) || raw < 0 || raw > 1_000_000_000) return null;
   return Math.round(raw * 100);
 }
@@ -337,7 +338,7 @@ export function proposeEvidenceBill(
   const ocr = typeof metadata.ocrText === 'string' ? metadata.ocrText : '';
   const haystack = `${normalized.name}\n${ocr}`;
   const labelledVendor = /(?:vendor|supplier|from|merchant)\s*[:=-]\s*([^\n\r]{2,80})/i.exec(haystack)?.[1]?.trim();
-  const number = /(?:invoice|bill|receipt)\s*(?:no\.?|number|#|:)?\s*([A-Z0-9][A-Z0-9._/-]{1,30})/i.exec(haystack)?.[1]?.trim();
+  const number = /(?:invoice|bill|receipt)[^A-Z0-9]{0,12}([A-Z0-9][A-Z0-9._/-]{1,30})/i.exec(haystack)?.[1]?.trim();
   const labelledDate = /(?:invoice\s+date|bill\s+date|date)\s*[:=-]\s*(\d{4}-\d{2}-\d{2})/i.exec(haystack)?.[1];
   const date = labelledDate && /^\d{4}-\d{2}-\d{2}$/.test(labelledDate) ? labelledDate : isoDate(today);
   const dueMatch = /(?:due\s+date|due)\s*[:=-]\s*(\d{4}-\d{2}-\d{2})/i.exec(haystack)?.[1];

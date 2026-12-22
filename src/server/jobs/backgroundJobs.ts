@@ -71,7 +71,7 @@ function canonicalJson(value: unknown): unknown {
   if (value && typeof value === 'object') {
     const input = value as Record<string, unknown>;
     const out: Record<string, unknown> = {};
-    for (const key of Object.keys(input).sort()) {
+    for (const key of Object.keys(input).sort((a, b) => a.localeCompare(b))) {
       if (input[key] !== undefined) out[key] = canonicalJson(input[key]);
     }
     return out;
@@ -108,7 +108,7 @@ export function redactJobError(error: unknown): { code: string; message: string 
   const code = String(raw?.code || raw?.name || 'JOB_FAILED').toUpperCase().replace(/[^A-Z0-9_]/g, '_').slice(0, 60);
   const message = SecurityService.scrubPII(String(raw?.message || error || 'The job failed.'))
     .replace(/Bearer\s+\S+/gi, 'Bearer [masked]')
-    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[email]')
+    .replace(/[^\s@]+@[^\s@]+/g, '[email]')
     .slice(0, 300);
   return { code, message };
 }
@@ -125,7 +125,7 @@ function isPermanentFailure(error: unknown): boolean {
 }
 
 function retryDelayMs(attempt: number): number {
-  return Math.min(RETRY_CAP_MS, RETRY_BASE_MS * 2 ** Math.max(0, attempt)) + Math.floor(Math.random() * 1000);
+  return Math.min(RETRY_CAP_MS, RETRY_BASE_MS * 2 ** Math.max(0, attempt)) + crypto.randomInt(0, 1000);
 }
 
 export async function getBackgroundJob(db: Firestore, jobId: string): Promise<BackgroundJobRecord | null> {

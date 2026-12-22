@@ -6,7 +6,6 @@ import { commandRegistry } from '../commands/defaultRegistry';
 import { runRegisteredCommand, CommandRefusal } from '../utils/commandExecutor';
 import { reserveAssistantModelTurn } from '../middleware/planCapacity';
 import { recordAssistantTurn, type AssistantTurnMetric } from './assistantTurn';
-import { SecurityService } from '../../services/securityService';
 import { stageDomainEventsInTx } from '../events/outboxDispatcher';
 import {
   backgroundJobDocId,
@@ -25,6 +24,7 @@ import {
   type BackgroundJobProgress,
   type BackgroundJobRecord,
 } from '../jobs/backgroundJobs';
+import { progressOf, scrub, toPublicAgentRun } from './agentRunView';
 import {
   assertEvidenceConnectionUsable,
   evidenceBillId,
@@ -153,56 +153,7 @@ export function agentRunIdForJob(workspaceId: string, jobId: string): string {
   return `run_${sha256(`${workspaceId}\u001f${jobId}`).slice(0, 40)}`;
 }
 
-function progressOf(run: Pick<AgentRunRecord, 'documentIds' | 'steps'>, phase: AgentRunPhase): AgentRunProgress {
-  const total = run.documentIds.length;
-  const prepared = run.steps.filter(step => step.status === 'prepared').length;
-  const skippedDuplicates = run.steps.filter(step => step.status === 'skipped_duplicate').length;
-  const failed = run.steps.filter(step => step.status === 'failed').length;
-  const processed = prepared + skippedDuplicates + failed;
-  return {
-    phase,
-    total,
-    processed,
-    prepared,
-    skippedDuplicates,
-    failed,
-    percent: total === 0 ? 100 : Math.min(100, Math.round((processed / total) * 100)),
-  };
-}
-
-function scrub(value: unknown, max = 300): string {
-  return SecurityService.scrubPII(String(value ?? ''))
-    .replace(/Bearer\s+\S+/gi, 'Bearer [masked]')
-    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[email]')
-    .slice(0, max);
-}
-
-export function toPublicAgentRun(run: AgentRunRecord): PublicAgentRun {
-  return {
-    id: run.id,
-    status: run.status,
-    phase: run.phase,
-    progress: run.progress,
-    steps: run.steps.map(step => ({
-      documentId: step.documentId,
-      canonicalDocumentId: step.canonicalDocumentId,
-      name: step.name,
-      status: step.status,
-      sourceVersion: step.sourceVersion,
-      ...(step.matchedBy ? { matchedBy: step.matchedBy } : {}),
-      ...(step.proposal ? { proposal: step.proposal } : {}),
-      ...(step.billId ? { billId: step.billId } : {}),
-      ...(step.linked !== undefined ? { linked: step.linked } : {}),
-      ...(step.note ? { note: step.note } : {}),
-      ...(step.error ? { error: step.error } : {}),
-    })),
-    error: run.lastError ? scrub(run.lastError) : null,
-    createdAt: run.createdAt,
-    updatedAt: run.updatedAt,
-    startedAt: run.startedAt ?? null,
-    completedAt: run.completedAt ?? null,
-  };
-}
+export { toPublicAgentRun } from './agentRunView';
 
 async function getAgentRunRecord(db: Firestore, workspaceId: string, runId: string): Promise<AgentRunRecord | null> {
   const snap = await db.collection('agentRuns').doc(runId).get();
@@ -344,7 +295,7 @@ export async function startEvidenceIntakeRun(
   if (idempotencyKey.length > 200 || hasControlChars(idempotencyKey)) {
     throw new AgentRunRefused('The request key is not valid.', 400, 'INVALID_INPUT');
   }
-  const sortedIds = [...documentIds].sort();
+  const sortedIds = [...documentIds].sort((a, b) => a.localeCompare(b));
   const requestPayloadHash = sha256(JSON.stringify({ sortedIds }));
 
   const existingJob = await findBackgroundJobByKey(db, { workspaceId: input.workspaceId, kind: EVIDENCE_INTAKE_JOB_KIND, idempotencyKey });

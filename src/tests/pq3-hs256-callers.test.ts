@@ -107,6 +107,7 @@ const PINNED_INDIRECT_HELPER_CALLER_TESTS = [
   'src/tests/s5-1133-headerless-retry.test.ts',
   'src/tests/s5-942-payout-run-idempotency.test.ts',
   'src/tests/sec11-restore-proof.test.ts',
+  'src/tests/section-d-evidence-intake-worker.test.ts',
   'src/tests/security-s11-session-hardening.test.ts',
   'src/tests/security-s26-admin-audit.test.ts',
   'src/tests/security-s42-assistant-scopes.test.ts',
