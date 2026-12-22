@@ -37,6 +37,7 @@ Never a filter: `workspaceId` (every route) and `_read` (cache bypass, on every 
 | GET `/cash-flow` | `startDate`, `endDate`, `labels`, `labelDimension`, `labelValue` | period | cash | activity-and-balance | included; with labels: left out (carry no label), said in labelScope | ✅ and, or, not, beneath (*), split lines | `registry/cash-flow-statement` |
 | GET `/general-ledger` | `startDate`, `endDate`, `accountId`, `labels`, `labelDimension`, `labelValue` | period | accrual | activity-and-balance | included; with labels: left out (carry no label), said in labelScope | ✅ and, or, not, beneath (*), split lines | `registry/general-ledger` |
 | GET `/budget-vs-actual` | `month` | period | accrual | activity | n/a | ⛔ refused | `registry/budget-vs-actual` |
+| GET `/budget-explain` | `month`, `dimensionId`, `value` | period | accrual | activity | n/a | ⛔ refused |  |
 | GET `/aging` | `type` | as-of | accrual | documents | n/a | ⛔ refused | `registry/ar-aging-summary` |
 | GET `/statement` | `type`, `contactId`, `startDate`, `endDate`, `entity` | period | accrual | activity-and-balance | n/a | ⛔ refused |  |
 | GET `/explain` | `accountIds`, `startDate`, `endDate`, `labels`, `labelDimension`, `labelValue` | period | accrual | activity-and-balance | included; with labels: left out (carry no label), said in labelScope | ✅ and, or, not, beneath (*), split lines |  |
@@ -44,6 +45,7 @@ Never a filter: `workspaceId` (every route) and `_read` (cache bypass, on every 
 | GET `/by-label` | `dimensionId`, `startDate`, `endDate` | period | accrual | activity | n/a | ⛔ refused |  |
 | GET `/balance-sheet-by-label` | `dimensionId`, `value`, `endDate` | as-of | accrual | balance | n/a | ⛔ refused |  |
 | GET `/group-summary` | `groupId`, `startDate`, `endDate`, `reportCurrency`, `rates`, `detail` | period | accrual | activity | n/a | ⛔ refused |  |
+| GET `/group-explain` | `groupId`, `startDate`, `endDate`, `reportCurrency`, `rates`, `accountIds` | period | accrual | activity | n/a | ⛔ refused |  |
 | GET `/inventory-details` | `startDate`, `endDate` | period | accrual | activity-and-balance | n/a | ⛔ refused |  |
 | GET `/stock-aging` | `asOf` | as-of | accrual | balance | n/a | ⛔ refused |  |
 | GET `/party-aging` | `side`, `asOfDate` | as-of | accrual | documents | n/a | ⛔ refused |  |
@@ -56,6 +58,7 @@ Never a filter: `workspaceId` (every route) and `_read` (cache bypass, on every 
 - GET `/trial-balance`: endDate is the same as asOfDate (both must agree when both are given).
 - GET `/cash-flow`: openingCashCents/closingCashCents: with a label filter, from labelled cash lines since the beginning, without the cash accounts' own opening balances. An unlabelled bank line for lines both inside and outside the filter cannot be attributed: refused (LABEL_UNSUPPORTED, naming the entries).
 - GET `/budget-vs-actual`: One calendar month. Budgets are per account, so label filters are refused.
+- GET `/budget-explain`: The same month and budget reader as /budget-vs-actual, with exact source lines and each dimension value's share of actual costs. Budgets stay at account level; no dimension budget is invented.
 - GET `/aging`: Open documents today, by days overdue (type=ar|ap).
 - GET `/statement`: A customer or vendor statement; entity is its own one-entity scope (statementByEntity.ts), not a general label filter.
 - GET `/explain`: Without startDate it is a balance and includes the accounts' own opening balances, unless a label filter is given (they carry no label).
@@ -63,6 +66,7 @@ Never a filter: `workspaceId` (every route) and `_read` (cache bypass, on every 
 - GET `/by-label`: The P&L split by every value of one label (dimensionId), adding back to the P&L; a further label filter is refused.
 - GET `/balance-sheet-by-label`: One value's balance sheet; the accounts' own opening balances are reported apart (notLabelled), as they carry no label.
 - GET `/group-summary`: Several workspaces side by side; translated when reportCurrency is given.
+- GET `/group-explain`: Read-only: reconciles the group report total to each authorized member's report and source lines. Missing members are counted without names or amounts; partial coverage withholds a complete-group conclusion.
 
 ## Balance readers (`/api/v1/balances/*`)
 

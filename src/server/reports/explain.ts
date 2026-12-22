@@ -13,6 +13,7 @@ import { isPostable, isTransactionInDateRange, lineAmount } from '../../lib/txFi
 import { openingDebitCents } from '../../lib/accountUtils';
 import type { ChartAccount, Transaction } from '../../types';
 import { matchingParts, type ResolvedLabelExpression } from '../../lib/labelExpression';
+import { computeBudgetActual, type BudgetActualInput, type BudgetActualResult } from './budgetActual';
 
 export interface ExplainFilter {
   accountIds: string[];
@@ -114,4 +115,26 @@ export function explainFigure(accounts: ChartAccount[], transactions: Transactio
     filter, completeness,
     ...(labels ? { labelScope: { expression: labels.text, description: labels.description } } : {}),
     lines, totalCents: lines.reduce((s, l) => s + l.amountCents, 0), entries: new Set(lines.map(l => l.transactionId).filter(Boolean)).size };
+}
+
+/**
+ * Section F financial answers: the budget explanation uses the same reader as the budget report,
+ * so the report and the explanation can never disagree about the period, currency or variance.
+ * Every source line keeps its transaction and line position; totals are always server-calculated.
+ */
+export function explainBudgetActual(input: BudgetActualInput):
+  BudgetActualResult & { filter: { workspaceId?: string; month: string; dimensionId?: string; value?: string }; completeness: 'activity'; lines: BudgetActualResult['rows'][number]['lines']; totalCents: number; entries: number } {
+  const report = computeBudgetActual(input);
+  const lines = report.rows.flatMap(row => row.lines);
+  return {
+    ...report,
+    filter: {
+      ...(input.dimension ? { dimensionId: input.dimension.dimensionId, ...(input.dimension.value ? { value: input.dimension.value } : {}) } : {}),
+      month: input.month,
+    },
+    completeness: 'activity',
+    lines,
+    totalCents: report.totalActual,
+    entries: new Set(lines.map(line => line.transactionId)).size,
+  };
 }

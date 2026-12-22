@@ -111,6 +111,10 @@
     },
     {
       "method": "GET",
+      "path": "/api/reports/budget-explain"
+    },
+    {
+      "method": "GET",
       "path": "/api/reports/budget-vs-actual"
     },
     {
@@ -132,6 +136,10 @@
     {
       "method": "GET",
       "path": "/api/reports/general-ledger"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/group-explain"
     },
     {
       "method": "GET",
@@ -1059,6 +1067,10 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/reports/budget-explain"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/reports/budget-vs-actual"
     },
     {
@@ -1084,6 +1096,10 @@
     {
       "method": "GET",
       "path": "/api/v1/reports/group-dashboard"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reports/group-explain"
     },
     {
       "method": "GET",
@@ -25506,6 +25522,7 @@
         "src/tests/pay1-payroll-import.test.ts",
         "src/tests/payroll-and-journal-commands.test.ts",
         "src/tests/sandbox-step-admission.test.ts",
+        "src/tests/section-f-review-manifest.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec13c-money-routes.test.ts"
       ],
@@ -29990,7 +30007,7 @@
       "id": "cron-endpoint:src/server/jobs/jobRegistry.ts:'daily'#1",
       "kind": "cron-endpoint",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 46,
+      "line": 47,
       "operation": "'daily'",
       "fingerprint": "e837bd73b311a3d24d506219180051f14c5c707d4a3583bd7e0fd77c490a73eb",
       "policy": "job-privileged",
@@ -30002,6 +30019,7 @@
       "relatedTests": [
         "src/tests/aud05-job-registry.test.ts",
         "src/tests/job-schedule.test.ts",
+        "src/tests/section-f-utility-bills-workflow.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts"
       ],
@@ -33233,7 +33251,7 @@
       "id": "express-mount:src/server/routes/reportRoutes.ts:reportRouter.use (pathless middleware)#1",
       "kind": "express-mount",
       "source": "src/server/routes/reportRoutes.ts",
-      "line": 108,
+      "line": 109,
       "operation": "reportRouter.use (pathless middleware)",
       "fingerprint": "bde62ec2933c61073ce516acbe7aa9ad3d0cfd236dd511d0f05eb8abab6aa763",
       "policy": "route-unreviewed",
@@ -33297,7 +33315,7 @@
       "id": "express-mount:src/server/routes/reportRoutes.ts:reportRouter.use (pathless middleware)#2",
       "kind": "express-mount",
       "source": "src/server/routes/reportRoutes.ts",
-      "line": 109,
+      "line": 110,
       "operation": "reportRouter.use (pathless middleware)",
       "fingerprint": "437ed06e6036a796685d584e9a5738a82f55bc30f3da89b687cdff57743d97de",
       "policy": "route-unreviewed",
@@ -33359,7 +33377,7 @@
       "id": "express-mount:src/server/routes/reportRoutes.ts:reportRouter.use (pathless middleware)#3",
       "kind": "express-mount",
       "source": "src/server/routes/reportRoutes.ts",
-      "line": 114,
+      "line": 115,
       "operation": "reportRouter.use (pathless middleware)",
       "fingerprint": "3dadacfbcff128065007b44223f447e17571608ce704a9510fcc4cce8e8ccdf0",
       "policy": "route-unreviewed",
@@ -33423,7 +33441,7 @@
       "id": "express-mount:src/server/routes/reportRoutes.ts:reportRouter.use (pathless middleware)#4",
       "kind": "express-mount",
       "source": "src/server/routes/reportRoutes.ts",
-      "line": 133,
+      "line": 134,
       "operation": "reportRouter.use (pathless middleware)",
       "fingerprint": "cc6ae2ec396e628046a9fc65f0622192bdb58a6d9e64e025271fabce45a0a669",
       "policy": "route-unreviewed",
@@ -45792,7 +45810,7 @@
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/aging\"#1",
       "kind": "express-route",
       "source": "src/server/routes/reportRoutes.ts",
-      "line": 295,
+      "line": 296,
       "operation": "reportRouter.get \"/aging\"",
       "fingerprint": "263dfa86fd23f7ece5639167286fdae396cd4d1a8ffa24739fb5bbeb1472914c",
       "policy": "route-unreviewed",
@@ -45856,7 +45874,7 @@
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/balance-sheet\"#1",
       "kind": "express-route",
       "source": "src/server/routes/reportRoutes.ts",
-      "line": 238,
+      "line": 239,
       "operation": "reportRouter.get \"/balance-sheet\"",
       "fingerprint": "7a62c026de5a9e7a57e7d2ac6b8399fd127929661bd98eae8e1d9c4fa52c2c04",
       "policy": "route-unreviewed",
@@ -45922,7 +45940,7 @@
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/balance-sheet-by-label\"#1",
       "kind": "express-route",
       "source": "src/server/routes/reportRoutes.ts",
-      "line": 447,
+      "line": 448,
       "operation": "reportRouter.get \"/balance-sheet-by-label\"",
       "fingerprint": "10756b5d7c72c07b68e6d2803e3f7e2da0cc434a53439a57a5d1d45c8b85a745",
       "policy": "route-unreviewed",
@@ -45981,20 +45999,80 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/budget-explain\"#1",
+      "kind": "express-route",
+      "source": "src/server/routes/reportRoutes.ts",
+      "line": 703,
+      "operation": "reportRouter.get \"/budget-explain\"",
+      "fingerprint": "bbff01655633c6fa23be3d19fb712f9664aab970e9bf0e80aab38ee9be98e5fc",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "\"/budget-explain\"",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/af007-report-cache-bound.test.ts",
+        "src/tests/ask-books.test.tsx",
+        "src/tests/aud01-statement-scope.test.tsx",
+        "src/tests/aud09-outside-routers.test.ts",
+        "src/tests/audit-dr01-dr02-spread-posting.test.ts",
+        "src/tests/audit-fa01-depreciation-prospective.test.ts",
+        "src/tests/audit-gc03-intercompany-elimination-followups.test.ts",
+        "src/tests/audit-gc03-intragroup-inventory-profit.test.ts",
+        "src/tests/audit-rp06-report-timestamp-bound.test.ts",
+        "src/tests/audit-rp08-cash-basis-deferral-schedule.test.ts",
+        "src/tests/batch5-rpt1-int1-eng1b-and-1087.test.tsx",
+        "src/tests/batch6-945-rpt1-xlsx-int1-eg2.test.tsx",
+        "src/tests/batch6-pr1097-review-fixes.test.tsx",
+        "src/tests/book-currency-refusal.test.ts",
+        "src/tests/bugfix-regressions.test.ts",
+        "src/tests/c78-statement-by-entity-outputs.test.tsx",
+        "src/tests/eg3-period-closing.test.ts",
+        "src/tests/evt1-internal-subscribers.test.ts",
+        "src/tests/explain-number.test.ts",
+        "src/tests/fx-gold.test.ts",
+        "src/tests/group-summary.test.tsx",
+        "src/tests/inventory-details.test.tsx",
+        "src/tests/l123-step2-reports.test.ts",
+        "src/tests/main-path-group.test.ts",
+        "src/tests/main-path-labels.test.ts",
+        "src/tests/main-path.test.ts",
+        "src/tests/operational-reports-server.test.tsx",
+        "src/tests/pay1-payroll-import.test.ts",
+        "src/tests/rcc1-report-consumer-contract.test.tsx",
+        "src/tests/report-contract-coverage.test.ts",
+        "src/tests/report-routes.test.ts",
+        "src/tests/sandbox-report-reads.test.ts",
+        "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/stock-aging.test.tsx",
+        "src/tests/w1-gold.test.ts",
+        "src/tests/w12-gold.test.ts",
+        "src/tests/w13-gold.test.ts",
+        "src/tests/w3w4-gold.test.ts",
+        "src/tests/w5bs-balance-sheet-by-label.test.tsx",
+        "src/tests/w8-gold.test.tsx",
+        "src/tests/year-end-gold.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/budget-vs-actual\"#1",
       "kind": "express-route",
       "source": "src/server/routes/reportRoutes.ts",
-      "line": 634,
+      "line": 685,
       "operation": "reportRouter.get \"/budget-vs-actual\"",
-      "fingerprint": "9dfa22be9467c7636e7e3131aaa8441a98510e411ad78983a26296ef0f82e21f",
+      "fingerprint": "2a2fe1a4a9880993c30b33e794dda85e0aa7125ffad632dea5c0c8c4e8c776a2",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
         "pathExpression": "\"/budget-vs-actual\"",
         "middleware": [],
-        "guardCallCandidates": [
-          "authorizeWorkspace"
-        ],
+        "guardCallCandidates": [],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
@@ -46048,7 +46126,7 @@
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/by-label\"#1",
       "kind": "express-route",
       "source": "src/server/routes/reportRoutes.ts",
-      "line": 432,
+      "line": 433,
       "operation": "reportRouter.get \"/by-label\"",
       "fingerprint": "a6d24002bd2a9ab620b5aa162677f1396b8fd1d885aa3fbec4b1e9c4d2576e35",
       "policy": "route-unreviewed",
@@ -46110,7 +46188,7 @@
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/cash-flow\"#1",
       "kind": "express-route",
       "source": "src/server/routes/reportRoutes.ts",
-      "line": 570,
+      "line": 599,
       "operation": "reportRouter.get \"/cash-flow\"",
       "fingerprint": "de60dea187e02e9abc1d5009bfe341490dd90e51b8595a6e568d44142f6d6aee",
       "policy": "route-unreviewed",
@@ -46176,7 +46254,7 @@
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/explain\"#1",
       "kind": "express-route",
       "source": "src/server/routes/reportRoutes.ts",
-      "line": 418,
+      "line": 419,
       "operation": "reportRouter.get \"/explain\"",
       "fingerprint": "eaed471834cef67f855d897b6ab7dbe575d854c27dff0ece488451fcfe63969a",
       "policy": "route-unreviewed",
@@ -46238,7 +46316,7 @@
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/general-ledger\"#1",
       "kind": "express-route",
       "source": "src/server/routes/reportRoutes.ts",
-      "line": 711,
+      "line": 722,
       "operation": "reportRouter.get \"/general-ledger\"",
       "fingerprint": "46afe918b105a1c306e218f0c85f86fb3eba88cb4239141e7542a126d7e7bbb9",
       "policy": "route-unreviewed",
@@ -46299,10 +46377,72 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/group-explain\"#1",
+      "kind": "express-route",
+      "source": "src/server/routes/reportRoutes.ts",
+      "line": 494,
+      "operation": "reportRouter.get \"/group-explain\"",
+      "fingerprint": "269039cc4c3850a1745fa206887e6bb02de41dd6e27d3fd17649370615af7538",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "\"/group-explain\"",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/af007-report-cache-bound.test.ts",
+        "src/tests/ask-books.test.tsx",
+        "src/tests/aud01-statement-scope.test.tsx",
+        "src/tests/aud09-outside-routers.test.ts",
+        "src/tests/audit-dr01-dr02-spread-posting.test.ts",
+        "src/tests/audit-fa01-depreciation-prospective.test.ts",
+        "src/tests/audit-gc03-intercompany-elimination-followups.test.ts",
+        "src/tests/audit-gc03-intragroup-inventory-profit.test.ts",
+        "src/tests/audit-rp06-report-timestamp-bound.test.ts",
+        "src/tests/audit-rp08-cash-basis-deferral-schedule.test.ts",
+        "src/tests/batch5-rpt1-int1-eng1b-and-1087.test.tsx",
+        "src/tests/batch6-945-rpt1-xlsx-int1-eg2.test.tsx",
+        "src/tests/batch6-pr1097-review-fixes.test.tsx",
+        "src/tests/book-currency-refusal.test.ts",
+        "src/tests/bugfix-regressions.test.ts",
+        "src/tests/c78-statement-by-entity-outputs.test.tsx",
+        "src/tests/eg3-period-closing.test.ts",
+        "src/tests/evt1-internal-subscribers.test.ts",
+        "src/tests/explain-number.test.ts",
+        "src/tests/fx-gold.test.ts",
+        "src/tests/group-summary.test.tsx",
+        "src/tests/inventory-details.test.tsx",
+        "src/tests/l123-step2-reports.test.ts",
+        "src/tests/main-path-group.test.ts",
+        "src/tests/main-path-labels.test.ts",
+        "src/tests/main-path.test.ts",
+        "src/tests/operational-reports-server.test.tsx",
+        "src/tests/pay1-payroll-import.test.ts",
+        "src/tests/rcc1-report-consumer-contract.test.tsx",
+        "src/tests/report-contract-coverage.test.ts",
+        "src/tests/report-routes.test.ts",
+        "src/tests/sandbox-report-reads.test.ts",
+        "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/stock-aging.test.tsx",
+        "src/tests/w1-gold.test.ts",
+        "src/tests/w12-gold.test.ts",
+        "src/tests/w13-gold.test.ts",
+        "src/tests/w3w4-gold.test.ts",
+        "src/tests/w5bs-balance-sheet-by-label.test.tsx",
+        "src/tests/w8-gold.test.tsx",
+        "src/tests/year-end-gold.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/group-summary\"#1",
       "kind": "express-route",
       "source": "src/server/routes/reportRoutes.ts",
-      "line": 465,
+      "line": 466,
       "operation": "reportRouter.get \"/group-summary\"",
       "fingerprint": "390b7e9fdea159d63ce72d445f7da1095e0dc2514140e807176325f0839fefbf",
       "policy": "route-unreviewed",
@@ -46364,7 +46504,7 @@
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/inventory-details\"#1",
       "kind": "express-route",
       "source": "src/server/routes/reportRoutes.ts",
-      "line": 350,
+      "line": 351,
       "operation": "reportRouter.get \"/inventory-details\"",
       "fingerprint": "4c5208769dbcc3e17c4843d2e806059dc7d76efa2f961a9035316b13eb03f91a",
       "policy": "route-unreviewed",
@@ -46429,7 +46569,7 @@
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/statement\"#1",
       "kind": "express-route",
       "source": "src/server/routes/reportRoutes.ts",
-      "line": 743,
+      "line": 754,
       "operation": "reportRouter.get \"/statement\"",
       "fingerprint": "910735ffb05930b84cdc8bcb32c23fe5d78140e196a8c9dd52724ee78b0edb84",
       "policy": "route-unreviewed",
@@ -46493,7 +46633,7 @@
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/stock-aging\"#1",
       "kind": "express-route",
       "source": "src/server/routes/reportRoutes.ts",
-      "line": 369,
+      "line": 370,
       "operation": "reportRouter.get \"/stock-aging\"",
       "fingerprint": "b4235a0585a9def92f68c4f4cecc1dc26bcd9cdf1f23e31108da72ec110d1182",
       "policy": "route-unreviewed",
@@ -46558,7 +46698,7 @@
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/trial-balance\"#1",
       "kind": "express-route",
       "source": "src/server/routes/reportRoutes.ts",
-      "line": 492,
+      "line": 521,
       "operation": "reportRouter.get \"/trial-balance\"",
       "fingerprint": "7671348037de8c8424e9da7b0274504398a453dfa18eedf48018fbb292b8efe7",
       "policy": "route-unreviewed",
@@ -46622,7 +46762,7 @@
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get [\"/profit-and-loss\", \"/pl\"]#1",
       "kind": "express-route",
       "source": "src/server/routes/reportRoutes.ts",
-      "line": 197,
+      "line": 198,
       "operation": "reportRouter.get [\"/profit-and-loss\", \"/pl\"]",
       "fingerprint": "022c36e0ecabc8bba327c97a92e672679a6045b4c3211078a4bd73dad337fd73",
       "policy": "route-unreviewed",
@@ -46688,7 +46828,7 @@
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.post \"/explain\"#1",
       "kind": "express-route",
       "source": "src/server/routes/reportRoutes.ts",
-      "line": 425,
+      "line": 426,
       "operation": "reportRouter.post \"/explain\"",
       "fingerprint": "1b3e6dc4915850e3e76c90534d82dc42df63c8d296f481f276b4cdaa89fb9f9d",
       "policy": "route-unreviewed",
@@ -54755,7 +54895,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'assetReminders'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 76,
+      "line": 77,
       "operation": "'assetReminders'",
       "fingerprint": "e0ce74d6cf2f707f41162824dcde24dbc6b51ca90762821f0f72a06af79fda67",
       "policy": "job-privileged",
@@ -54767,6 +54907,7 @@
       "relatedTests": [
         "src/tests/aud05-job-registry.test.ts",
         "src/tests/job-schedule.test.ts",
+        "src/tests/section-f-utility-bills-workflow.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts"
       ],
@@ -54776,7 +54917,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'backgroundJobs'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 94,
+      "line": 97,
       "operation": "'backgroundJobs'",
       "fingerprint": "6c04e3751107ee35ab2c63ea8789e5b36a3ca08a8b5e8c60a3f72a4e61b53733",
       "policy": "job-privileged",
@@ -54789,6 +54930,7 @@
       "relatedTests": [
         "src/tests/aud05-job-registry.test.ts",
         "src/tests/job-schedule.test.ts",
+        "src/tests/section-f-utility-bills-workflow.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts"
       ],
@@ -54798,7 +54940,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'bookAlerts'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 75,
+      "line": 76,
       "operation": "'bookAlerts'",
       "fingerprint": "716deaa12298125227957234d318462479fff268cf921ffd953fd2687af4d7a4",
       "policy": "job-privileged",
@@ -54810,6 +54952,7 @@
       "relatedTests": [
         "src/tests/aud05-job-registry.test.ts",
         "src/tests/job-schedule.test.ts",
+        "src/tests/section-f-utility-bills-workflow.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts"
       ],
@@ -54819,7 +54962,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'errorDigest'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 69,
+      "line": 70,
       "operation": "'errorDigest'",
       "fingerprint": "6795d610ffbfef9820ed051c4ee0560390c0c86b177c587bc1ea615dd378fed5",
       "policy": "job-privileged",
@@ -54831,6 +54974,7 @@
       "relatedTests": [
         "src/tests/aud05-job-registry.test.ts",
         "src/tests/job-schedule.test.ts",
+        "src/tests/section-f-utility-bills-workflow.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts"
       ],
@@ -54840,7 +54984,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'floQualityRetention'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 92,
+      "line": 93,
       "operation": "'floQualityRetention'",
       "fingerprint": "e83eacfe247cdf5005a26f76b6a1b0737cd58056ed7dd9a55fb1341e655b8782",
       "policy": "job-privileged",
@@ -54852,6 +54996,7 @@
       "relatedTests": [
         "src/tests/aud05-job-registry.test.ts",
         "src/tests/job-schedule.test.ts",
+        "src/tests/section-f-utility-bills-workflow.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts"
       ],
@@ -54861,7 +55006,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'integrationSync'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 85,
+      "line": 86,
       "operation": "'integrationSync'",
       "fingerprint": "c5b9cf6c0d011685cdd1d05665f7c1ba110222da1117eeaf7586cc4435a085b4",
       "policy": "job-privileged",
@@ -54873,6 +55018,7 @@
       "relatedTests": [
         "src/tests/aud05-job-registry.test.ts",
         "src/tests/job-schedule.test.ts",
+        "src/tests/section-f-utility-bills-workflow.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts"
       ],
@@ -54882,7 +55028,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'ledgerHealth'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 74,
+      "line": 75,
       "operation": "'ledgerHealth'",
       "fingerprint": "3ea7632341b254d2bcfbf6a1c7a15c1ffc5124519e58de42ba451156c1dcc1ce",
       "policy": "job-privileged",
@@ -54894,6 +55040,7 @@
       "relatedTests": [
         "src/tests/aud05-job-registry.test.ts",
         "src/tests/job-schedule.test.ts",
+        "src/tests/section-f-utility-bills-workflow.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts"
       ],
@@ -54903,7 +55050,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'maintenance'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 64,
+      "line": 65,
       "operation": "'maintenance'",
       "fingerprint": "5d9799a361a108cd19bf5a036d932cb990f45ee786b0c4f48a22bb5e1360fe00",
       "policy": "job-privileged",
@@ -54915,6 +55062,7 @@
       "relatedTests": [
         "src/tests/aud05-job-registry.test.ts",
         "src/tests/job-schedule.test.ts",
+        "src/tests/section-f-utility-bills-workflow.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts"
       ],
@@ -54924,7 +55072,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'notificationDigest'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 78,
+      "line": 79,
       "operation": "'notificationDigest'",
       "fingerprint": "0cdcd012d7ad65caee8c5f79991e88fd0859859caf171e27783e759da476a93a",
       "policy": "job-privileged",
@@ -54936,6 +55084,7 @@
       "relatedTests": [
         "src/tests/aud05-job-registry.test.ts",
         "src/tests/job-schedule.test.ts",
+        "src/tests/section-f-utility-bills-workflow.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts"
       ],
@@ -54945,7 +55094,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'notifications'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 70,
+      "line": 71,
       "operation": "'notifications'",
       "fingerprint": "1922044c12b985aab5491763a2f446364be2cb6cc4c5fd9e98cce9106e5d617d",
       "policy": "job-privileged",
@@ -54957,6 +55106,7 @@
       "relatedTests": [
         "src/tests/aud05-job-registry.test.ts",
         "src/tests/job-schedule.test.ts",
+        "src/tests/section-f-utility-bills-workflow.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts"
       ],
@@ -54966,7 +55116,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'onboardingEmails'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 89,
+      "line": 90,
       "operation": "'onboardingEmails'",
       "fingerprint": "dc69d3db931d39cc095a17086892c898f1a86b3ff33820e3dd45901cdcd0825e",
       "policy": "job-privileged",
@@ -54978,6 +55128,7 @@
       "relatedTests": [
         "src/tests/aud05-job-registry.test.ts",
         "src/tests/job-schedule.test.ts",
+        "src/tests/section-f-utility-bills-workflow.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts"
       ],
@@ -54987,7 +55138,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'outboxSweep'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 79,
+      "line": 80,
       "operation": "'outboxSweep'",
       "fingerprint": "dd6b85c22ef7915751b3e26c1946e48364ff65a42e805dd8ee968e2bafb9dab3",
       "policy": "job-privileged",
@@ -55000,6 +55151,7 @@
       "relatedTests": [
         "src/tests/aud05-job-registry.test.ts",
         "src/tests/job-schedule.test.ts",
+        "src/tests/section-f-utility-bills-workflow.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts"
       ],
@@ -55009,7 +55161,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'payoutSettlement'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 84,
+      "line": 85,
       "operation": "'payoutSettlement'",
       "fingerprint": "b1e7e6943adc483e35bf5cf0f9aa2518e55f257a5b990d382735021d914580ad",
       "policy": "job-privileged",
@@ -55021,6 +55173,7 @@
       "relatedTests": [
         "src/tests/aud05-job-registry.test.ts",
         "src/tests/job-schedule.test.ts",
+        "src/tests/section-f-utility-bills-workflow.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts"
       ],
@@ -55030,7 +55183,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'platformGrantExpiry'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 88,
+      "line": 89,
       "operation": "'platformGrantExpiry'",
       "fingerprint": "64dc4285078e3435cbf007d3b1e94becbbc9a113756faf011d074b8a3c181ed3",
       "policy": "job-privileged",
@@ -55042,6 +55195,7 @@
       "relatedTests": [
         "src/tests/aud05-job-registry.test.ts",
         "src/tests/job-schedule.test.ts",
+        "src/tests/section-f-utility-bills-workflow.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts"
       ],
@@ -55051,7 +55205,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'recurring'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 65,
+      "line": 66,
       "operation": "'recurring'",
       "fingerprint": "ce3751c9b89bdfcecda5455b356cb4b939714fad98b4a7a93fe3f948bf8df1af",
       "policy": "job-privileged",
@@ -55064,6 +55218,7 @@
       "relatedTests": [
         "src/tests/aud05-job-registry.test.ts",
         "src/tests/job-schedule.test.ts",
+        "src/tests/section-f-utility-bills-workflow.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts"
       ],
@@ -55073,7 +55228,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'reminders'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 71,
+      "line": 72,
       "operation": "'reminders'",
       "fingerprint": "9220ffc821e944f487bfd38fe34a28ddd61447fca349e8a1a4a55cd8b9829b34",
       "policy": "job-privileged",
@@ -55085,6 +55240,7 @@
       "relatedTests": [
         "src/tests/aud05-job-registry.test.ts",
         "src/tests/job-schedule.test.ts",
+        "src/tests/section-f-utility-bills-workflow.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts"
       ],
@@ -55094,7 +55250,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'retention'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 86,
+      "line": 87,
       "operation": "'retention'",
       "fingerprint": "c7ea4ae9322eb3e8aaf16d9c8d45825f932340e57f30711c784e49df1d1297a8",
       "policy": "job-privileged",
@@ -55106,6 +55262,7 @@
       "relatedTests": [
         "src/tests/aud05-job-registry.test.ts",
         "src/tests/job-schedule.test.ts",
+        "src/tests/section-f-utility-bills-workflow.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts"
       ],
@@ -55115,7 +55272,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'scheduledReports'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 73,
+      "line": 74,
       "operation": "'scheduledReports'",
       "fingerprint": "4904cfd3245eb5fe553637b11a4d330d24cf7cf6327b861d2be7ce34610b7884",
       "policy": "job-privileged",
@@ -55127,6 +55284,7 @@
       "relatedTests": [
         "src/tests/aud05-job-registry.test.ts",
         "src/tests/job-schedule.test.ts",
+        "src/tests/section-f-utility-bills-workflow.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts"
       ],
@@ -55136,7 +55294,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'sellerMetering'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 93,
+      "line": 94,
       "operation": "'sellerMetering'",
       "fingerprint": "399e77b342356851361756cdf47c08c2eb214e71fd7c07ed2699a6fe231a2097",
       "policy": "job-privileged",
@@ -55148,6 +55306,7 @@
       "relatedTests": [
         "src/tests/aud05-job-registry.test.ts",
         "src/tests/job-schedule.test.ts",
+        "src/tests/section-f-utility-bills-workflow.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts"
       ],
@@ -55157,7 +55316,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'statements'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 72,
+      "line": 73,
       "operation": "'statements'",
       "fingerprint": "fe3626cf893a97f5907c4a9878debbbd2e4001f279593a0fb60430c59e34cdf1",
       "policy": "job-privileged",
@@ -55169,6 +55328,29 @@
       "relatedTests": [
         "src/tests/aud05-job-registry.test.ts",
         "src/tests/job-schedule.test.ts",
+        "src/tests/section-f-utility-bills-workflow.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
+        "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'utilityBills'#1",
+      "kind": "scheduled-job",
+      "source": "src/server/jobs/jobRegistry.ts",
+      "line": 96,
+      "operation": "'utilityBills'",
+      "fingerprint": "1d27b13993a355c8325f0c5e2b3fe9c275f7905af5f13f169c7ac52a6a8521b3",
+      "policy": "job-privileged",
+      "details": {
+        "id": "'utilityBills'",
+        "cron": "'daily'",
+        "run": "runDailyUtilityBillsWorkflow"
+      },
+      "relatedTests": [
+        "src/tests/aud05-job-registry.test.ts",
+        "src/tests/job-schedule.test.ts",
+        "src/tests/section-f-utility-bills-workflow.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts"
       ],
@@ -55178,7 +55360,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'watches'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 77,
+      "line": 78,
       "operation": "'watches'",
       "fingerprint": "4da1bbc8d9d22bc5d5ddd41eab35b3e7ca9b843b377557ba34832cf4f3a8e28a",
       "policy": "job-privileged",
@@ -55190,6 +55372,7 @@
       "relatedTests": [
         "src/tests/aud05-job-registry.test.ts",
         "src/tests/job-schedule.test.ts",
+        "src/tests/section-f-utility-bills-workflow.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts"
       ],

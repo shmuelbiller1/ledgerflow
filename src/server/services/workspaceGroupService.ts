@@ -107,6 +107,35 @@ export async function listGroups(db: Firestore, uid: string): Promise<WorkspaceG
 /** The owner, or someone the owner shared the group with, may read it. */
 export const canReadGroup = (data: Record<string, unknown> | undefined, uid: string) => Boolean(data && (data.ownerUid === uid || sharedList(data).includes(uid)));
 
+export interface ReadableGroup {
+  group: Record<string, unknown>;
+  open: Set<string>;
+  ids: string[];
+  /** Members this person can still open. Others stay counted but unnamed. */
+  shown: string[];
+  /** `ws:<id>` means one workspace on its own (N-07), not a stored group. */
+  self: string | null;
+}
+
+/**
+ * Section F: one read-only authorization check for a group report or explanation. The caller gets
+ * only the members it can open; a group not readable by this person answers like a missing one.
+ */
+export async function resolveReadableGroup(db: Firestore, uid: string, groupId: string): Promise<ReadableGroup | null> {
+  const open = await openable(db, uid);
+  const self = groupId.startsWith('ws:') ? groupId.slice(3) : null;
+  let group: Record<string, unknown> | undefined;
+  if (self) {
+    if (!open.has(self)) return null;
+    group = { ownerUid: uid, name: String((await db.collection('workspaces').doc(self).get()).data()?.name || self), workspaceIds: [self] };
+  } else {
+    group = (await db.collection('workspaceGroups').doc(groupId).get()).data();
+    if (!group || !canReadGroup(group, uid)) return null;
+  }
+  const ids = Array.isArray(group.workspaceIds) ? group.workspaceIds as string[] : [];
+  return { group, open, ids, shown: ids.filter(id => open.has(id)), self };
+}
+
 const refuseUnopenable = (workspaceIds: string[], open: Set<string>) => {
   // one the person can't open answers like one that does not exist
   const unknown = workspaceIds.find(id => !open.has(id));

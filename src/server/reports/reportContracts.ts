@@ -54,6 +54,7 @@ export const ROUTE_CONTRACTS: readonly RouteContract[] = [
     { registryId: 'cash-flow-statement', notes: 'openingCashCents/closingCashCents: with a label filter, from labelled cash lines since the beginning, without the cash accounts\' own opening balances. An unlabelled bank line for lines both inside and outside the filter cannot be attributed: refused (LABEL_UNSUPPORTED, naming the entries).' }),
   r('/general-ledger', ['startDate', 'endDate', 'accountId', ...LABEL_PARAMS], { ...period('activity-and-balance'), openingBalances: 'included', labels: LEDGER_LABELS_BALANCE }, { registryId: 'general-ledger' }),
   r('/budget-vs-actual', ['month'], period(), { registryId: 'budget-vs-actual', notes: 'One calendar month. Budgets are per account, so label filters are refused.' }),
+  r('/budget-explain', ['month', 'dimensionId', 'value'], period(), { notes: 'The same month and budget reader as /budget-vs-actual, with exact source lines and each dimension value\'s share of actual costs. Budgets stay at account level; no dimension budget is invented.' }),
   r('/aging', ['type'], asOf('documents', 'not-applicable'), { registryId: 'ar-aging-summary', notes: 'Open documents today, by days overdue (type=ar|ap).' }),
   r('/statement', ['type', 'contactId', 'startDate', 'endDate', 'entity'], period('activity-and-balance'), { notes: 'A customer or vendor statement; entity is its own one-entity scope (statementByEntity.ts), not a general label filter.' }),
   // ── explain this number and label breakdowns ──────────────────────────────────────────────────────────────────
@@ -63,6 +64,7 @@ export const ROUTE_CONTRACTS: readonly RouteContract[] = [
   r('/by-label', ['dimensionId', 'startDate', 'endDate'], period(), { notes: 'The P&L split by every value of one label (dimensionId), adding back to the P&L; a further label filter is refused.' }),
   r('/balance-sheet-by-label', ['dimensionId', 'value', 'endDate'], asOf('balance', 'not-applicable'), { notes: 'One value\'s balance sheet; the accounts\' own opening balances are reported apart (notLabelled), as they carry no label.' }),
   { ...r('/group-summary', ['groupId', 'startDate', 'endDate', 'reportCurrency', 'rates', 'detail'], period()), params: ['groupId', 'startDate', 'endDate', 'reportCurrency', 'rates', 'detail'], notes: 'Several workspaces side by side; translated when reportCurrency is given.' },
+  r('/group-explain', ['groupId', 'startDate', 'endDate', 'reportCurrency', 'rates', 'accountIds'], period(), { notes: 'Read-only: reconciles the group report total to each authorized member\'s report and source lines. Missing members are counted without names or amounts; partial coverage withholds a complete-group conclusion.' }),
   // ── stock ─────────────────────────────────────────────────────────────────────────────────────────────────────
   r('/inventory-details', ['startDate', 'endDate'], period('activity-and-balance')),
   r('/stock-aging', ['asOf'], asOf('balance', 'not-applicable')),

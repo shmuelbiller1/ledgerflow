@@ -119,7 +119,8 @@
     "20261221130000_per_world_period_locks.sql",
     "20261222100000_workspace_budget_editors.sql",
     "20261222120000_evidence_intake_and_agent_runs.sql",
-    "20261222190000_agent_grants.sql"
+    "20261222190000_agent_grants.sql",
+    "20261222200000_review_manifests.sql"
   ],
   "migrations": {
     "20260924190000_init.sql": "db3bde7a701f02f289ba73c814a27e3f39d690ad14c310c5ae4f9395a54c6754",
@@ -240,6 +241,7 @@
     "20261221130000_per_world_period_locks.sql": "5886e849953ab0ce5d3108657f2a3188b9e3618585b6817389606248e6898473",
     "20261222100000_workspace_budget_editors.sql": "eb8a277d76f17bed7675687b1496158396525f6eaef8aad929300f322a3fba91",
     "20261222120000_evidence_intake_and_agent_runs.sql": "ed124474e6b901fb0674f95bbc3385e8832a01cdab72bfbb42e4cfec6ec6aa4d",
-    "20261222190000_agent_grants.sql": "8c130b74a682b06d9e416e71a4b9c1a5d04d1fb9cf213ddc1f0d99bd48751ab7"
+    "20261222190000_agent_grants.sql": "8c130b74a682b06d9e416e71a4b9c1a5d04d1fb9cf213ddc1f0d99bd48751ab7",
+    "20261222200000_review_manifests.sql": "2e0af62013d72b07a31524c400fd0d580f9b813819f518072ee27446b3bd6859"
   }
 }

@@ -56,6 +56,7 @@ const HAND_WORKED = [
   'onboardingEmails', // G-8: delivers the Day 1/3/7 workspace owner ramp
   'floQualityRetention', // FLO-Q D1/D3: the Flo quality and support-content retention sweep
   'sellerMetering', // #1319: daily seller metering snapshots (no invoice, no charge)
+  'utilityBills', // Section F: read-only opt-in utility-bill review workflow
   'backgroundJobs', // Section D: recover queued/expired evidence runs and prune private run records
 ].map(id => ({ id, cron: 'daily', path: `/api/cron/daily`, schedule: '10 6 * * *', standaloneBoot: id === 'recurring' || id === 'outboxSweep' || id === 'backgroundJobs' }));
 

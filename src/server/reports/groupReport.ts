@@ -46,7 +46,8 @@
  * balances and sales with the others are not taken out.
  */
 import type { Firestore } from '../db/firestore';
-import { canReadGroup, openable } from '../services/workspaceGroupService';
+import { resolveReadableGroup } from '../services/workspaceGroupService';
+import { explainFigure } from './explain';
 import { isAssociate, shareOf } from '../../lib/workspaceGroups';
 import { addDaysYMD } from '../../lib/fiscalCalendar';
 import { groupAccountLines, type GroupAccountLine, type LineAccount, type LineSection } from './groupAccounts';
@@ -388,20 +389,9 @@ export function translate(
 
 export async function groupSummary(db: Firestore, input: { uid: string; groupId: string; startDate: string; endDate: string; reportCurrency?: string; rates?: Record<string, TranslationRates>; detail?: 'accounts' }): Promise<GroupSummary> {
   if (input.startDate > input.endDate) throw new GroupReportError(400, 'The period starts after it ends');
-  const open = await openable(db, input.uid);
-  // N-07: "ws:<id>" is one workspace on its own (its figures in another currency), when the person can open it
-  const self = input.groupId.startsWith('ws:') ? input.groupId.slice(3) : null;
-  let group: Record<string, unknown> | undefined;
-  if (self) {
-    if (!open.has(self)) throw new GroupReportError(404, 'Workspace not found');
-    group = { ownerUid: input.uid, name: String((await db.collection('workspaces').doc(self).get()).data()?.name || self), workspaceIds: [self] };
-  } else {
-    group = (await db.collection('workspaceGroups').doc(input.groupId).get()).data();
-    // someone else's group answers like a missing one, unless it was shared with this person (DA-01)
-    if (!group || !canReadGroup(group, input.uid)) throw new GroupReportError(404, 'Group not found');
-  }
-  const ids = (Array.isArray(group.workspaceIds) ? group.workspaceIds as string[] : []);
-  const shown = ids.filter(id => open.has(id));
+  const readable = await resolveReadableGroup(db, input.uid, input.groupId);
+  if (!readable) throw new GroupReportError(404, 'Group not found');
+  const { group, open, ids, shown, self } = readable;
   const structure = {
     parentId: typeof group.parentId === 'string' ? group.parentId : undefined,
     ownership: (group.ownership || {}) as Record<string, number>,
@@ -581,5 +571,178 @@ export async function groupSummary(db: Firestore, input: { uid: string; groupId:
       accountLines,
       lineMerges: { canCombine: !self && group.ownerUid === input.uid, merges: (group.lineMerges && typeof group.lineMerges === 'object' ? group.lineMerges : {}) as Record<string, string> },
     } : {}),
+  };
+}
+
+export interface GroupExplanationMemberLine {
+  key: string;
+  transactionId: string | null;
+  lineIndex: number;
+  date: string;
+  description: string;
+  accountId: string;
+  accountName: string;
+  amountCents: number;
+  document: { type: 'invoice' | 'bill' | 'transaction'; id: string } | null;
+}
+
+export interface GroupExplanationCheck {
+  name: string;
+  contributionCents: number;
+  eliminationCents: number;
+  reportedCents: number;
+  differenceCents: number;
+  reconciled: boolean;
+}
+
+export interface GroupExplanationMember {
+  workspaceId: string;
+  name: string;
+  currency: string;
+  includedInTotal: boolean;
+  sharePercent: number;
+  figures: GroupFigures;
+  translated?: GroupFigures & { cta: number; rates: TranslationRates | null };
+  source: {
+    accountIds: string[];
+    lines: GroupExplanationMemberLine[];
+    totalSignedCents: number;
+    checks: Array<{ kind: 'income' | 'cogs' | 'expense'; complete: boolean; reportCents: number | null; sourceCents: number; differenceCents: number | null; reconciled: boolean }>;
+    reconciled: boolean | null;
+  };
+}
+
+export interface GroupExplanation {
+  group: { id: string; name: string };
+  startDate: string;
+  endDate: string;
+  currency: string | null;
+  basis: 'accrual';
+  completeCoverage: boolean;
+  conclusionWithheld: boolean;
+  missingMembers: number;
+  note: string | null;
+  members: GroupExplanationMember[];
+  reconciliation: {
+    contributions: GroupFigures;
+    eliminations: Eliminated | null;
+    reported: (GroupFigures & { cta: number; eliminated: Eliminated; associates?: Associates }) | null;
+    checks: GroupExplanationCheck[];
+    reconciled: boolean;
+  };
+  sourceReport: {
+    groupSummary: GroupSummary;
+    independentOfBulkManifests: true;
+  };
+}
+
+/**
+ * Section F financial answers: a read-only group explanation that calls the authorized group report
+ * and then ties every claimed figure to its source lines. It has no dependency on review manifests
+ * or bulk work. Members the person cannot open are counted only; a partial group never gets a
+ * complete-group conclusion.
+ */
+export async function groupExplanation(db: Firestore, input: {
+  uid: string; groupId: string; startDate: string; endDate: string;
+  reportCurrency?: string; rates?: Record<string, TranslationRates>; accountIds?: string[];
+}): Promise<GroupExplanation> {
+  const readable = await resolveReadableGroup(db, input.uid, input.groupId);
+  if (!readable) throw new GroupReportError(404, 'Group not found');
+  const summary = await groupSummary(db, input);
+  const { shown } = readable;
+  const members: GroupExplanationMember[] = [];
+  for (const member of summary.members) {
+    if (!shown.includes(member.workspaceId)) continue;
+    const accounts = (await db.collection('chartAccounts').where('workspaceId', '==', member.workspaceId).get()).docs
+      .map(d => ({ ...d.data(), id: d.id }) as ChartAccount);
+    const transactions = (await db.collection('transactions').where('workspaceId', '==', member.workspaceId).get()).docs
+      .map(d => ({ ...d.data(), id: d.id }) as Transaction)
+      .filter(tx => isPostable(tx) && String(tx.date || '').slice(0, 10) <= input.endDate && String(tx.date || '').slice(0, 10) >= input.startDate);
+    const pnlAccounts = accounts.filter(acc => ['income', 'revenue', 'other_income', 'cost_of_goods', 'expense'].includes(String(acc.type))
+      || acc.category === 'COGS' || acc.category === 'Direct Costs');
+    const allowed = new Set(pnlAccounts.map(acc => acc.id));
+    const requested = input.accountIds ? [...new Set(input.accountIds)].filter(id => allowed.has(id)) : [...allowed];
+    const byId = new Map(accounts.map(acc => [acc.id, acc]));
+    const explanation = explainFigure(accounts, transactions, {
+      accountIds: requested, startDate: input.startDate, endDate: input.endDate, homeCurrency: member.currency,
+    });
+    const lines: GroupExplanationMemberLine[] = explanation.lines.map((line) => {
+      const tx = line.transactionId ? transactions.find(row => row.id === line.transactionId) : undefined;
+      const position = tx && line.transactionId ? (tx.lines || []).findIndex(row => row.accountId === line.accountId) : 0;
+      return {
+        key: line.key, transactionId: line.transactionId, lineIndex: Math.max(0, position), date: line.date,
+        description: line.description, accountId: line.accountId, accountName: line.accountName,
+        amountCents: line.amountCents, document: line.document,
+      };
+    });
+    const kindOf = (accountId: string): 'income' | 'cogs' | 'expense' | null => {
+      const acc = byId.get(accountId);
+      if (!acc) return null;
+      if (['income', 'revenue', 'other_income'].includes(String(acc.type))) return 'income';
+      if (acc.type === 'cost_of_goods' || acc.category === 'COGS' || acc.category === 'Direct Costs') return 'cogs';
+      if (acc.type === 'expense') return 'expense';
+      return null;
+    };
+    const allOfKind = (kind: 'income' | 'cogs' | 'expense') => pnlAccounts.filter(acc => kindOf(acc.id) === kind).map(acc => acc.id);
+    const requestedSet = new Set(requested);
+    const checks: GroupExplanationMember['source']['checks'] = (['income', 'cogs', 'expense'] as const).map(kind => {
+      const ids = allOfKind(kind);
+      const complete = ids.length === 0 || ids.every(id => requestedSet.has(id));
+      const sourceCents = lines.reduce((sum, line) => kindOf(line.accountId) !== kind ? sum
+        : sum + (kind === 'income' ? -line.amountCents : line.amountCents), 0);
+      const reportCents = kind === 'income' ? member.income : kind === 'cogs' ? member.cogs : member.expense;
+      const differenceCents = complete ? reportCents - sourceCents : null;
+      return { kind, complete, reportCents: complete ? reportCents : null, sourceCents, differenceCents,
+        reconciled: complete ? differenceCents === 0 : false };
+    });
+    const allKindsComplete = (['income', 'cogs', 'expense'] as const).every(kind => allOfKind(kind).length === 0 || checks.find(c => c.kind === kind)?.complete);
+    const sourceReconciled = allKindsComplete ? checks.every(check => check.reconciled) : null;
+    members.push({
+      workspaceId: member.workspaceId, name: member.name, currency: member.currency,
+      includedInTotal: !member.associate, sharePercent: member.share,
+      figures: { income: member.income, cogs: member.cogs, grossProfit: member.grossProfit, expense: member.expense,
+        netIncome: member.netIncome, totalAssets: member.totalAssets, totalLiabilities: member.totalLiabilities, totalEquity: member.totalEquity },
+      ...(member.translated ? { translated: member.translated } : {}),
+      source: { accountIds: requested, lines, totalSignedCents: explanation.totalCents, checks, reconciled: sourceReconciled },
+    });
+  }
+  const included = members.filter(member => member.includedInTotal);
+  const chosen = (member: GroupExplanationMember) => member.translated ?? member.figures;
+  const contribution = (field: keyof GroupFigures) => included.reduce((sum, member) => sum + chosen(member)[field], 0);
+  const contributions: GroupFigures = {
+    income: contribution('income'), cogs: contribution('cogs'), grossProfit: contribution('grossProfit'),
+    expense: contribution('expense'), netIncome: contribution('netIncome'), totalAssets: contribution('totalAssets'),
+    totalLiabilities: contribution('totalLiabilities'), totalEquity: contribution('totalEquity'),
+  };
+  const total = summary.total;
+  const elim = total?.eliminated ?? null;
+  const check = (name: string, contributionCents: number, eliminationCents: number, reportedCents: number): GroupExplanationCheck => {
+    const differenceCents = reportedCents - (contributionCents - eliminationCents);
+    return { name, contributionCents, eliminationCents, reportedCents, differenceCents, reconciled: differenceCents === 0 };
+  };
+  const checks: GroupExplanationCheck[] = total && elim ? [
+    check('income', contributions.income, elim.income, total.income),
+    check('cogs', contributions.cogs, elim.cogs, total.cogs),
+    check('expense', contributions.expense, elim.expense, total.expense),
+    check('grossProfit', contributions.grossProfit, elim.cogs - elim.income, total.grossProfit),
+    check('netIncome', contributions.netIncome + (total.associates?.profit || 0), 0, total.netIncome),
+  ] : [];
+  const totalReconciled = Boolean(total) && checks.length > 0 && checks.every(row => row.reconciled);
+  const completeCoverage = summary.notIncluded === 0;
+  const conclusionWithheld = !completeCoverage || !totalReconciled || members.some(member => member.source.reconciled === false);
+  const note = !completeCoverage
+    ? `This group explains only the ${members.length} of ${members.length + summary.notIncluded} companies you can open. A complete-group conclusion is withheld; the other companies are not named and no amounts are shown for them.`
+    : !total
+      ? 'This group has books in more than one currency and no reporting currency was given, so no group total or conclusion is shown.'
+      : conclusionWithheld
+        ? 'The report total and the source lines do not tie exactly. The discrepancy is shown and the explanation is withheld.'
+        : 'Each group figure ties to the authorized member reports and their source lines.';
+  return {
+    group: summary.group, startDate: input.startDate, endDate: input.endDate, currency: total?.currency ?? null,
+    basis: 'accrual', completeCoverage, conclusionWithheld, missingMembers: summary.notIncluded, note, members,
+    reconciliation: {
+      contributions, eliminations: elim, reported: total ? { ...total } : null, checks, reconciled: totalReconciled,
+    },
+    sourceReport: { groupSummary: summary, independentOfBulkManifests: true },
   };
 }
