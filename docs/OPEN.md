@@ -8,7 +8,7 @@
 > Severity/owner/status corrections and duplicate merges: `docs/open-registry-overrides.json`, then re-run the script.
 > Every other file keeps its detail but only points here.
 
-Generated: 2026-12-22 · Rows scanned: 2716 · Open: 549 (source-stated P0–P2: 77, unrated: 403, backlog P3: 69) · Decided: 1 · Done: 671 · Duplicates merged: 402
+Generated: 2026-12-22 · Rows scanned: 2723 · Open: 556 (source-stated P0–P2: 77, unrated: 410, backlog P3: 69) · Decided: 1 · Done: 671 · Duplicates merged: 402
 
 ## How to read this
 
@@ -35,16 +35,16 @@ Generated: 2026-12-22 · Rows scanned: 2716 · Open: 549 (source-stated P0–P2:
 
 | Open bucket | Rows | What it means |
 |---|---|---|
-| Still open in its source | 277 | listed and unticked in the source file |
+| Still open in its source | 284 | listed and unticked in the source file |
 | In progress | 122 | started, not finished ([~]) |
 | Waiting for an owner | 17 | questions/decisions that need the owner first |
 | Needs re-verification | 64 | evidence may be stale — includes code-fingerprint drift |
 | Stopped / deferred | 69 | parked on purpose ([P]) |
-| **Total open** | **549** | sum of the rows above |
+| **Total open** | **556** | sum of the rows above |
 
-Severity coverage of those 549: **403 carry no severity** (no source states a grade — the check pass assigns it), 77 are source-graded P0–P2, 69 are P3 backlog.
+Severity coverage of those 556: **410 carry no severity** (no source states a grade — the check pass assigns it), 77 are source-graded P0–P2, 69 are P3 backlog.
 
-**Code check — read against the actual code, not just the citation:** 56 of 56 open rows that cite code have been read (on 2026-12-14): 10 still open in the code, 11 fixed in code (close candidates), 35 unclear; 0 cited rows not yet read. The other 493 open rows cite no code (owner questions/decisions — they are not code-checkable).
+**Code check — read against the actual code, not just the citation:** 56 of 56 open rows that cite code have been read (on 2026-12-14): 10 still open in the code, 11 fixed in code (close candidates), 35 unclear; 0 cited rows not yet read. The other 500 open rows cite no code (owner questions/decisions — they are not code-checkable).
 
 How bad the 10 code-verified-still-open rows are, judged from the code: 5 none · 1 P2 · 4 P3.
 
@@ -56,11 +56,11 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 | P1 | 14 |
 | P2 | 61 |
 | P3 | 69 |
-| unrated | 403 |
+| unrated | 410 |
 
 | Owner | Open |
 |---|---|
-| unassigned | 204 |
+| unassigned | 211 |
 | AI #1 | 145 |
 | AI #3 | 78 |
 | AI #4 | 78 |
@@ -75,7 +75,7 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 | in-progress | 122 |
 | needs-owner | 17 |
 | needs-verification | 64 |
-| open | 277 |
+| open | 284 |
 | parked | 69 |
 
 ## Code check — 56 open rows read against the code (10 still open · 11 fixed · 35 unclear)
@@ -223,7 +223,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-320 | P2 | AI #6 | open | #1327-b [P2] `src/server/db/pg/sandboxHousekeeping.ts:22` and `assistantTurnExecution.ts:101`: execution | docs/coordination/AI-6.md | no code cited | docs/coordination/AI-6.md:108 · #1327 |
 | OPEN-321 | P2 | AI #6 | open | #1327-c [P2] `src/server/services/assistantTurnHandler.ts:175`: confirm the JSONB size margin before keeping the | docs/coordination/AI-6.md | no code cited | docs/coordination/AI-6.md:111 · #1327 |
 
-## Open — unrated (403): the source states no severity — assign it in the check pass
+## Open — unrated (410): the source states no severity — assign it in the check pass
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -252,6 +252,13 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-3465 | unrated | unassigned | open | ANY-4 (P2) · Six test companies from PLAN §18 as sample books with hand-worked figures, taken through setup, import, invoice, bill, bank match, month close and reports. | GitHub #1319 (ANY-4) | no code cited | GitHub #1319:0 · source ID ANY-4 |
 | OPEN-3466 | unrated | unassigned | open | ANY-5 (P2) · Flo's test questions cover them too. Today all 104 are about one small company, with no question about a branch, stock or a group of companies (`scripts/eval/cases.ts`). | GitHub #1319 (ANY-5) | no code cited | GitHub #1319:0 · source ID ANY-5 |
 | OPEN-3467 | unrated | unassigned | open | ANY-6 (P3) · A guard test that fails when a trade's name appears in posting, permission, limit or price code. | GitHub #1319 (ANY-6) | no code cited | GitHub #1319:0 · source ID ANY-6 |
+| OPEN-3471 | unrated | unassigned | open | EASY-1 (P2) · Side panel: the easiest order from the start. People can drag pages higher or lower and bookmark them. Pages never reorder, appear or disappear because of use. Bookmarks can be dragged too (today only with  | GitHub #1333 (EASY-1) | no code cited | GitHub #1333:0 · source ID EASY-1 |
+| OPEN-3472 | unrated | unassigned | open | EASY-2 (P3) · A "Most used" list, separate from bookmarks. Its own small section, closed by default, with a button to turn it on or off. Counted on the person's own device, per workspace, and only for pages they may open | GitHub #1333 (EASY-2) | no code cited | GitHub #1333:0 · source ID EASY-2 |
+| OPEN-3473 | unrated | unassigned | open | EASY-3 (P2) · Ask what the person wants to do first (send an invoice, record an expense, import a bank file, bring existing books, set up several companies) and open that exact action. | GitHub #1333 (EASY-3) | no code cited | GitHub #1333:0 · source ID EASY-3 |
+| OPEN-3474 | unrated | unassigned | open | EASY-4 (P2) · One setup list that ticks itself from saved data, can be reopened, and does not show owner questions to invited people. It replaces separate guides instead of adding one more. | GitHub #1333 (EASY-4) | no code cited | GitHub #1333:0 · source ID EASY-4 |
+| OPEN-3475 | unrated | unassigned | open | EASY-5 (P2) · Hide a choice when there is only one (one company, one bank account, no labels), and show it when a second one exists. Never guess when the books would be affected. | GitHub #1333 (EASY-5) | no code cited | GitHub #1333:0 · source ID EASY-5 |
+| OPEN-3476 | unrated | unassigned | open | EASY-6 (P2) · Do not lose work. Unfinished forms, filters and scroll position are still there after going to another page, with one list of unfinished work, kept separate per workspace. | GitHub #1333 (EASY-6) | no code cited | GitHub #1333:0 · source ID EASY-6 |
+| OPEN-3477 | unrated | unassigned | open | EASY-7 (P3) · Bookmark a record, a filtered list or an action such as "New invoice", using the existing bookmarks and saved views. | GitHub #1333 (EASY-7) | no code cited | GitHub #1333:0 · source ID EASY-7 |
 | OPEN-559 | unrated | unassigned | in-progress | A1 Trace all admin screens, settings, routes, commands, scripts, DB columns/JSON fields/RLS, Stripe events, auth claims, user/workspace limits, caches and test-account provisioning. Produce a reader/writer matrix (file,  | GitHub #1335 (A1) | no code cited | GitHub #1335:0 · source ID A1 |
 | OPEN-562 | unrated | Owner | needs-owner | A4 Specify user vs workspace scope explicitly, including whether selected, all currently owned, or future owned workspaces receive a grant. Preserve unrelated membership rights; require explicit scope confirmation. Reche | GitHub #1335 (A4) | no code cited | Checked 15 Dec on main 576aae2c4: scope all_owned_workspaces also covers workspaces the person owns later (platformGrantService.ts:261, coversFutureWorkspaces), and ownership is re-checked in the grant transaction (:390). Whether future-owned workspaces should be covered is the owner's call (docs/FOR_YOU.md 15 Dec, NEEDS-OWNER questions). |
 | OPEN-564 | unrated | Owner | needs-owner | A6 Inventory all quota/limit gates (seats, companies, storage, transactions where applicable, API, compute, AI credits/cost/rate caps); document exactly which are waived by which grant, retaining safety/security ceilings | GitHub #1335 (A6) | no code cited | Checked 15 Dec on main 576aae2c4: which gates each grant kind waives is a commercial choice the owner has not made yet (docs/FOR_YOU.md 15 Dec, NEEDS-OWNER questions). |
@@ -2779,8 +2786,8 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | GitHub #1470 | 59 |
 | FINDINGS.md | 45 |
 | docs/coordination/AI-3.md | 45 |
+| GitHub #1333 | 41 |
 | GitHub #1513 | 35 |
-| GitHub #1333 | 34 |
 | docs/TODO_2.md | 33 |
 | docs/BUG_PATTERNS.md | 21 |
 | docs/FOR_YOU.md | 14 |
@@ -2809,4 +2816,4 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | docs/coordination/AI-9.md | 1 |
 
 Frozen audit history: every `.md` under `audit/` (recursively) — checkbox rows and status tables — is its own section at the bottom. It is pinned to old code, never counted as live open, and each row keeps the audit's own wording in its evidence.
-GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-22T05:45:55.774Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
+GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-22T06:07:27.953Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).

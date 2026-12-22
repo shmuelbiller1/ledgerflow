@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-22T05:45:55.774Z",
+  "generatedAt": "2026-12-22T06:07:27.953Z",
   "issues": [
     {
       "number": 150,
@@ -2081,6 +2081,41 @@
           "checked": false,
           "text": "P4.8 (OPEN-467) Close only when every checklist item is evidenced or explicitly deferred by owner with a linked issue. A real blocker remains unchecked; do not mark a partially implemented feature done.",
           "grade": "P3"
+        },
+        {
+          "id": "EASY-1",
+          "checked": false,
+          "text": "EASY-1 (P2) · Side panel: the easiest order from the start. People can drag pages higher or lower and bookmark them. Pages never reorder, appear or disappear because of use. Bookmarks can be dragged too (today only with up and down buttons). A test proves that opening pages does not change the order."
+        },
+        {
+          "id": "EASY-2",
+          "checked": false,
+          "text": "EASY-2 (P3) · A \"Most used\" list, separate from bookmarks. Its own small section, closed by default, with a button to turn it on or off. Counted on the person's own device, per workspace, and only for pages they may open."
+        },
+        {
+          "id": "EASY-3",
+          "checked": false,
+          "text": "EASY-3 (P2) · Ask what the person wants to do first (send an invoice, record an expense, import a bank file, bring existing books, set up several companies) and open that exact action."
+        },
+        {
+          "id": "EASY-4",
+          "checked": false,
+          "text": "EASY-4 (P2) · One setup list that ticks itself from saved data, can be reopened, and does not show owner questions to invited people. It replaces separate guides instead of adding one more."
+        },
+        {
+          "id": "EASY-5",
+          "checked": false,
+          "text": "EASY-5 (P2) · Hide a choice when there is only one (one company, one bank account, no labels), and show it when a second one exists. Never guess when the books would be affected."
+        },
+        {
+          "id": "EASY-6",
+          "checked": false,
+          "text": "EASY-6 (P2) · Do not lose work. Unfinished forms, filters and scroll position are still there after going to another page, with one list of unfinished work, kept separate per workspace."
+        },
+        {
+          "id": "EASY-7",
+          "checked": false,
+          "text": "EASY-7 (P3) · Bookmark a record, a filtered list or an action such as \"New invoice\", using the existing bookmarks and saved views."
         }
       ]
     },
