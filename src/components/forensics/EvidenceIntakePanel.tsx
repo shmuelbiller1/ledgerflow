@@ -42,7 +42,9 @@ export default function EvidenceIntakePanel({ documents }: { documents: CloudDoc
   useEffect(() => {
     if (!workspaceId || !run || !['queued', 'running', 'waiting_retry'].includes(run.status)) return;
     const timer = window.setTimeout(() => {
-      void readEvidenceIntakeRun(workspaceId, run.id).then(setRun).catch(() => undefined);
+      void readEvidenceIntakeRun(workspaceId, run.id).then(setRun)
+        // one failed look must not end the watching
+        .catch(() => setRun(current => current && { ...current }));
     }, 2000);
     return () => window.clearTimeout(timer);
   }, [workspaceId, run]);

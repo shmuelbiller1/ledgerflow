@@ -625,6 +625,21 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
     assert.equal(secondBills.length, 0, 'the cancelled run did not prepare the second file');
   });
 
+  /** The kick is off under NODE_ENV=test. Runs `work` with it on, then waits for every drain it started. */
+  async function withKick(work: () => Promise<void> | void) {
+    const ctxSymbol = Symbol.for('@vercel/request-context');
+    const previousContext = (globalThis as Record<symbol, unknown>)[ctxSymbol];
+    const captured: Promise<unknown>[] = [];
+    (globalThis as Record<symbol, unknown>)[ctxSymbol] = { get: () => ({ waitUntil(promise: Promise<unknown>) { captured.push(promise); } }) };
+    const env = { NODE_ENV: process.env.NODE_ENV, LF_DISABLE_BACKGROUND_KICK: process.env.LF_DISABLE_BACKGROUND_KICK };
+    process.env.NODE_ENV = 'production';
+    delete process.env.LF_DISABLE_BACKGROUND_KICK;
+    try { await work(); await Promise.allSettled(captured); } finally {
+      restoreEnv(env);
+      (globalThis as Record<symbol, unknown>)[ctxSymbol] = previousContext;
+    }
+  }
+
   it('review 2: a temporary database read error keeps the step pending and retries', async () => {
     const base = `http://127.0.0.1:${(server!.address() as { port: number }).port}`;
     const file = pdfDataUrl('transient read');
@@ -669,35 +684,88 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
         };
       },
     });
-    const prevNodeEnv = process.env.NODE_ENV;
-    const prevDisabled = process.env.LF_DISABLE_BACKGROUND_KICK;
-    const ctxSymbol = Symbol.for('@vercel/request-context');
-    const previousContext = (globalThis as Record<symbol, unknown>)[ctxSymbol];
-    const captured: Promise<unknown>[] = [];
-    (globalThis as Record<symbol, unknown>)[ctxSymbol] = {
-      get: () => ({ waitUntil(promise: Promise<unknown>) { captured.push(promise); } }),
-    };
-    process.env.NODE_ENV = 'production';
-    delete process.env.LF_DISABLE_BACKGROUND_KICK;
     const retryStarted = Date.now();
-    try {
-      scheduleBackgroundDrain(flaky as never);
-      assert.equal(captured.length, 1, 'the drain task is passed to waitUntil');
-      await Promise.allSettled(captured);
-    } finally {
-      if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
-      else process.env.NODE_ENV = prevNodeEnv;
-      if (prevDisabled === undefined) delete process.env.LF_DISABLE_BACKGROUND_KICK;
-      else process.env.LF_DISABLE_BACKGROUND_KICK = prevDisabled;
-      if (previousContext === undefined) delete (globalThis as Record<symbol, unknown>)[ctxSymbol];
-      else (globalThis as Record<symbol, unknown>)[ctxSymbol] = previousContext;
-    }
+    await withKick(() => scheduleBackgroundDrain(flaky as never));
     assert.ok(Date.now() - retryStarted >= 3000, 'the retry waited for its nextRunAt');
     const done = await readRun(base, runId);
     assert.equal(done.run.status, 'succeeded');
     assert.equal(done.run.steps[0].status, 'prepared');
     const job = await findBackgroundJobByKey(db, { workspaceId: ws, kind: EVIDENCE_INTAKE_JOB_KIND, idempotencyKey: `transient-${tag}` });
     assert.equal(job?.attempt, 2, 'the scheduled drain picked the retry up');
+  });
+
+  /** The database, with the first `times` saves of this file's link refused as a lost connection would. */
+  async function failLinks(docId: string, times: number): Promise<() => Promise<void>> {
+    const fn = `lf_test_fail_link_${tag}_${times}`;
+    await db.pool.query(`create sequence public."${fn}_seq"`);
+    await db.pool.query(`create function public."${fn}"() returns trigger language plpgsql as $$ begin
+      if new.id = '${docId}' and new.data->>'linkedCollection' = 'bills' and nextval('public."${fn}_seq"') <= ${times} then
+        raise exception 'the database is busy' using errcode = '53300';
+      end if; return new; end $$`);
+    await db.pool.query(`create trigger "${fn}" before update on public.documents for each row execute function public."${fn}"()`);
+    return async () => {
+      await db.pool.query(`drop trigger "${fn}" on public.documents; drop function public."${fn}"(); drop sequence public."${fn}_seq"`);
+    };
+  }
+
+  it('when linking the file fails for a moment, the next try makes the bill again and links it (#1470 D05)', async () => {
+    const base = `http://127.0.0.1:${(server!.address() as { port: number }).port}`;
+    const file = pdfDataUrl('link fails once');
+    const docId = `docLinkFails_${tag}`;
+    await addGmailDoc(docId, 'link-fails.pdf', file.fileUrl, file.bytes.length, { ocrText: 'Vendor: Link Co\nInvoice #LK-1\nDate: 2026-12-10\nTotal: $44.00' });
+    const started = await startRun(base, [docId], `link-fails-${tag}`);
+    const runId = (started.json as { run: { id: string } }).run.id;
+    const bills = async () => (await db.collection('bills').where('workspaceId', '==', ws).where('number', '==', 'LK-1').get()).docs;
+    const restore = await failLinks(docId, 1);
+    try {
+      const first = await drainBackgroundJobs(db, { workerId: 'worker-link-1', maxJobs: 1, now: () => new Date(Date.now() + 150_000) });
+      assert.equal(first.retried, 1, JSON.stringify(first));
+      assert.equal((await bills()).length, 0, 'no unlinked draft is left behind');
+      await drainBackgroundJobs(db, { workerId: 'worker-link-2', now: () => new Date(Date.now() + 400_000) });
+    } finally { await restore(); }
+    const done = await readRun(base, runId);
+    assert.equal(done.run.steps[0].status, 'prepared', JSON.stringify(done.run));
+    assert.deepEqual((await bills()).map(row => row.id), [done.run.steps[0].billId]);
+    const doc = (await db.collection('documents').doc(docId).get()).data() as Record<string, unknown>;
+    assert.equal(doc.linkedId, done.run.steps[0].billId);
+  });
+
+  it('a run added while another waits for its retry starts at once, and the retry still runs (#1470 D09)', async () => {
+    const base = `http://127.0.0.1:${(server!.address() as { port: number }).port}`;
+    const ids = ['docWaits', 'docNew'].map(name => `${name}_${tag}`);
+    for (const [index, id] of ids.entries()) {
+      const file = pdfDataUrl(id);
+      await addGmailDoc(id, `${id}.pdf`, file.fileUrl, file.bytes.length, { ocrText: `Vendor: Queue Co\nInvoice #QU-${index}\nDate: 2026-12-10\nTotal: $12.00` });
+    }
+    const runOf = async (id: string) => ((await startRun(base, [id], `wake-${id}`)).json as { run: { id: string } }).run.id;
+    const restore = await failLinks(ids[0], 1);
+    try {
+      const waiting = await runOf(ids[0]);
+      const fresh = await runOf(ids[1]);
+      // hold the second run back until the first one waits
+      const held = (await db.collection('backgroundJobs').where('workspaceId', '==', ws).get()).docs.find(row => (row.data().payload as { runId?: string }).runId === fresh)!;
+      await held.ref.update({ nextRunAt: new Date(Date.now() + 3_600_000).toISOString() });
+      await withKick(async () => {
+        scheduleBackgroundDrain(db);
+        while ((await readRun(base, waiting)).run.status !== 'waiting_retry') await new Promise(resolve => setTimeout(resolve, 50));
+        await held.ref.update({ nextRunAt: new Date().toISOString() });
+        scheduleBackgroundDrain(db);
+        while ((await readRun(base, fresh)).run.status !== 'succeeded') await new Promise(resolve => setTimeout(resolve, 50));
+        assert.equal((await readRun(base, waiting)).run.status, 'waiting_retry', 'the new run did not wait for the retry');
+      });
+      assert.equal((await readRun(base, waiting)).run.steps[0].status, 'prepared');
+    } finally { await restore(); }
+  });
+
+  it('opening a run whose retry is due starts it, without waiting for the daily job (#1470 D09)', async () => {
+    const base = `http://127.0.0.1:${(server!.address() as { port: number }).port}`;
+    const file = pdfDataUrl('late retry');
+    const docId = `docLate_${tag}`;
+    await addGmailDoc(docId, 'late.pdf', file.fileUrl, file.bytes.length, { ocrText: 'Vendor: Late Co\nInvoice #LT-1\nDate: 2026-12-10\nTotal: $9.00' });
+    const runId = ((await startRun(base, [docId], `late-${tag}`)).json as { run: { id: string } }).run.id;
+    await db.collection('agentRuns').doc(runId).update({ status: 'waiting_retry', updatedAt: new Date(Date.now() - 60_000).toISOString() });
+    await withKick(async () => { await readRun(base, runId); });
+    assert.equal((await readRun(base, runId)).run.status, 'succeeded');
   });
 
   it('review 3: a run where every file failed is reported as failed', async () => {

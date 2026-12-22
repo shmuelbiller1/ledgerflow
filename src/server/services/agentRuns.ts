@@ -30,6 +30,7 @@ import {
   saveRunFenced,
   saveRunGuarded,
   settleReservation,
+  stepOperationId,
   stepProgress,
   updateRunFenced,
 } from './agentRunWorkerSupport';
@@ -528,7 +529,7 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
         await linkEvidenceDocument(db, {
           actorUid: current.actorUid,
           workspaceId: current.workspaceId,
-          jobId: job.id,
+          job,
           contentHash: normalized.contentHash,
           documentId: match.canonicalDocumentId,
           billId,
@@ -569,8 +570,7 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
         continue;
       }
 
-      const billOp = `evrun_${sha256(`${job.id}\u001fbill\u001f${normalized.contentHash}`).slice(0, 40)}`;
-      const billData = await commandOrRefuse(db, current.actorUid, current.workspaceId, 'bill.create', billOp, {
+      const billData = await commandOrRefuse(db, current.actorUid, current.workspaceId, 'bill.create', stepOperationId(job, 'bill', normalized.contentHash), {
         bill: {
           id: billId,
           vendorId: `unmatched:${normalized.contentHash.slice(0, 16)}`,
@@ -606,7 +606,7 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
         await linkEvidenceDocument(db, {
           actorUid: current.actorUid,
           workspaceId: current.workspaceId,
-          jobId: job.id,
+          job,
           contentHash: normalized.contentHash,
           documentId: match.canonicalDocumentId,
           billId: createdBillId,
@@ -614,8 +614,7 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
         });
       } catch (err) {
         // A failed link must not leave an unlinked draft that can block a period close.
-        const deleteOp = `evrun_${sha256(`${job.id}\u001fcleanup\u001f${createdBillId}`).slice(0, 40)}`;
-        await commandOrRefuse(db, current.actorUid, current.workspaceId, 'bill.delete', deleteOp, { id: createdBillId }).catch(() => undefined);
+        await commandOrRefuse(db, current.actorUid, current.workspaceId, 'bill.delete', stepOperationId(job, 'cleanup', createdBillId), { id: createdBillId }).catch(() => undefined);
         throw err;
       }
 
@@ -727,35 +726,61 @@ export async function drainBackgroundJobs(
   return result;
 }
 
-let kickScheduled = false;
+/** The drain running in this process. `wake` ends its wait for a retry early. */
+let activeDrain: { task: Promise<void>; again: boolean; wake: () => void } | undefined;
 
 /** Non-blocking kick after enqueue; the durable row remains the source of truth if the process exits. */
 export function scheduleBackgroundDrain(db: Firestore): void {
   if (process.env.NODE_ENV === 'test' || process.env.LF_DISABLE_BACKGROUND_KICK === '1') return;
-  if (kickScheduled) return;
-  kickScheduled = true;
-  const task = Promise.resolve().then(async () => {
-    const startedAt = Date.now();
+  if (activeDrain) {
+    // A drain that waits for one run's retry must not hold up work that is ready now.
+    activeDrain.again = true;
+    activeDrain.wake();
+    attachServerlessWaitUntil(activeDrain.task);
+    return;
+  }
+  const drain = { task: Promise.resolve(), again: false, wake: () => {} };
+  activeDrain = drain;
+  drain.task = Promise.resolve().then(async () => {
+    let startedAt = Date.now();
     let retries = 0;
+    let retryAt = Number.NaN;
     try {
       while (true) {
+        drain.again = false;
+        const drainedAt = Date.now();
         const result = await drainBackgroundJobs(db, { workerId: `enqueue_${process.pid}` });
-        const nextAt = result.nextRetryAt ? Date.parse(result.nextRetryAt) : Number.NaN;
-        if (!Number.isFinite(nextAt)) break;
-        const waitMs = Math.max(0, nextAt - Date.now());
-        // Stay inside the serverless function limit for the early retries; later ones need a cron.
-        if (retries >= 4 || Date.now() + waitMs - startedAt > 45_000) break;
-        if (waitMs > 0) await new Promise(resolve => setTimeout(resolve, waitMs));
-        retries++;
+        // A retry that was not due yet stays planned when newer work ended the wait for it.
+        const planned = [retryAt, result.nextRetryAt ? Date.parse(result.nextRetryAt) : Number.NaN].filter(at => at > drainedAt);
+        retryAt = planned.length ? Math.min(...planned) : Number.NaN;
+        if (!drain.again) {
+          if (!planned.length) break;
+          const waitMs = Math.max(0, retryAt - Date.now());
+          // Stay inside the serverless function limit for the early retries; later ones run when someone opens the run, or daily.
+          if (retries >= 4 || Date.now() + waitMs - startedAt > 45_000) break;
+          await new Promise<void>(resolve => {
+            const timer = setTimeout(resolve, waitMs);
+            drain.wake = () => { clearTimeout(timer); resolve(); };
+          });
+        }
+        // Another request asked: it brings its own time.
+        if (drain.again) { startedAt = Date.now(); retries = 0; } else retries++;
       }
     } catch (err) {
       console.error('[agentRuns] background drain failed:', scrub(err instanceof Error ? err.message : err));
     } finally {
-      kickScheduled = false;
+      activeDrain = undefined;
+      if (drain.again) scheduleBackgroundDrain(db);
     }
   });
   // On Vercel the function may freeze after the response; waitUntil keeps the drain and early retries alive.
-  attachServerlessWaitUntil(task);
+  attachServerlessWaitUntil(drain.task);
+}
+
+/** A run nobody is working on: its retry is due, or its worker stopped. Workers save a run far more often than this. */
+const STALLED_AFTER_MS = 15_000;
+export function isStalledRun(run: Pick<PublicAgentRun, 'status' | 'updatedAt'>, now = Date.now()): boolean {
+  return !['succeeded', 'failed', 'cancelled'].includes(run.status) && now - Date.parse(run.updatedAt) > STALLED_AFTER_MS;
 }
 
 /**
