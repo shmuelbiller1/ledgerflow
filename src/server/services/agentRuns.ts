@@ -24,12 +24,14 @@ import {
   cleanupCancelledDraft,
   commandOrRefuse,
   handleJobFailure,
+  EVIDENCE_ALREADY_LINKED,
   linkEvidenceDocument,
   pruneAgentRuns,
   publishAgentRunNotice,
   saveRunFenced,
   saveRunGuarded,
   settleReservation,
+  similarBillsNote,
   stepOperationId,
   stepProgress,
   updateRunFenced,
@@ -570,6 +572,7 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
         continue;
       }
 
+      const note = await similarBillsNote(db, current.workspaceId, proposal);
       const billData = await commandOrRefuse(db, current.actorUid, current.workspaceId, 'bill.create', stepOperationId(job, 'bill', normalized.contentHash), {
         bill: {
           id: billId,
@@ -618,7 +621,7 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
         throw err;
       }
 
-      step = { ...step, status: 'prepared', billId: createdBillId, linked: true, canonicalDocumentId: match.canonicalDocumentId };
+      step = { ...step, status: 'prepared', billId: createdBillId, linked: true, canonicalDocumentId: match.canonicalDocumentId, ...(note ? { note } : {}) };
       current = { ...current, steps: current.steps.map(entry => entry.documentId === docId ? step! : entry), updatedAt: new Date().toISOString() };
       current.progress = progressOf(current, 'prepare');
       if (!await updateRunFenced(db, job, current, 'prepare')) {
@@ -630,7 +633,9 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
       // A temporary database error must stay retryable instead of failing the file for good.
       if (!isPermanentFailure(err)) throw err;
       const redacted = redactJobError(err);
-      step = { ...step!, status: 'failed', error: redacted.message };
+      // a person linked the file first: their link stays, and the draft made for it is already removed
+      const taken = (err as { code?: string }).code === EVIDENCE_ALREADY_LINKED;
+      step = { ...step!, ...(taken ? { status: 'skipped_duplicate', billId: undefined, note: redacted.message } : { status: 'failed', error: redacted.message }) };
       current = { ...current, steps: current.steps.map(entry => entry.documentId === docId ? step! : entry), updatedAt: new Date().toISOString() };
       current.progress = progressOf(current, current.phase);
       if (!await updateRunFenced(db, job, current, current.phase)) return;
@@ -775,12 +780,6 @@ export function scheduleBackgroundDrain(db: Firestore): void {
   });
   // On Vercel the function may freeze after the response; waitUntil keeps the drain and early retries alive.
   attachServerlessWaitUntil(drain.task);
-}
-
-/** A run nobody is working on: its retry is due, or its worker stopped. Workers save a run far more often than this. */
-const STALLED_AFTER_MS = 15_000;
-export function isStalledRun(run: Pick<PublicAgentRun, 'status' | 'updatedAt'>, now = Date.now()): boolean {
-  return !['succeeded', 'failed', 'cancelled'].includes(run.status) && now - Date.parse(run.updatedAt) > STALLED_AFTER_MS;
 }
 
 /**

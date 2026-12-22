@@ -136,9 +136,10 @@ export default function EvidenceIntakePanel({ documents }: { documents: CloudDoc
           {run.steps.length > 0 && (
             <ul className="space-y-1 text-xs">
               {run.steps.map(step => (
-                <li key={step.documentId} className="flex items-center justify-between gap-2">
+                <li key={step.documentId} className="flex flex-wrap items-center justify-between gap-x-2">
                   <span className="truncate">{step.name}</span>
                   <span className="text-[var(--muted)]">{step.billId ? `Draft ${step.billId.slice(0, 14)}…` : step.status.replace('_', ' ')}</span>
+                  {(step.error || step.note) && <span className={`w-full ${step.error ? 'text-[var(--warn)]' : 'text-[var(--muted)]'}`}>{step.error || step.note}</span>}
                 </li>
               ))}
             </ul>
