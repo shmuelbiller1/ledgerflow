@@ -55,7 +55,9 @@ describe('the text table on disk', () => {
     const table = readTable(root);
     const englishAreas = areaNames(root, 'en');
     assert.ok(englishAreas.length > 0, 'src/locales/en must hold at least one area');
-    for (const language of languageDirs(root)) {
+    // every language the app offers (LANGUAGES), not only the folders that happen to exist: a
+    // half-added language would otherwise be missing from the spreadsheet for ever
+    for (const language of table.languages) {
       assert.deepEqual(areaNames(root, language), englishAreas,
         `${language} must have exactly the areas English has — a missing file would show English for that whole area`);
     }
@@ -184,6 +186,46 @@ describe('i18n:export and i18n:import', () => {
     assert.match(result.problems[0], /not a language this app can show.*src\/locales\/config\.ts/);
     assert.deepEqual(applyImport(root, result), [], 'a refused import writes nothing');
     assert.equal(fs.existsSync(path.join(root, 'src/locales/es')), false);
+  });
+
+  test('a language added to the list but not yet translated gets its own empty column', () => {
+    withTempTree(
+      { 'src/locales/en/box.json': '{\n  "box.save": "Save"\n}\n' },
+      dir => {
+        const table = readTable(dir);
+        assert.deepEqual(table.languages, ['en', 'he'], 'the columns are the configured languages, not the folders');
+        const rows = parseCsv(toCsv(table));
+        assert.deepEqual(rows[0], ['id', 'area', 'en', 'he', 'usedIn']);
+        assert.equal(rows[1][3], '', 'a language with no file yet is a blank cell a translator can fill');
+        const result = checkImport(dir, toCsv(table).replace('box.save,box,Save,', 'box.save,box,Save,שמירה'), 'he');
+        assert.deepEqual(result.problems, []);
+        assert.equal(applyImport(dir, result).length, 1, 'the import creates the language folder and file');
+        assert.deepEqual(readAreaFile(dir, 'he', 'box'), { 'box.save': 'שמירה' });
+      }
+    );
+  });
+
+  test('the same ID in two areas is imported by area, so neither row is refused', () => {
+    withTempTree(
+      {
+        'src/locales/en/common.json': '{\n  "cancel": "Cancel"\n}\n',
+        'src/locales/he/common.json': '{\n  "cancel": "ביטול"\n}\n',
+        'src/locales/en/sales.json': '{\n  "cancel": "Cancel",\n  "issue": "Issue"\n}\n',
+        'src/locales/he/sales.json': '{\n  "cancel": "בטלו",\n  "issue": "הנפיקו"\n}\n',
+      },
+      dir => {
+        const csv = toCsv(readTable(dir));
+        const result = checkImport(dir, csv, 'he');
+        assert.deepEqual(result.problems, [], 'a fresh export imports back unchanged even when two areas share an ID');
+        assert.equal(result.changed, 0);
+        const ambiguous = checkImport(dir, '\ufeffid,en,he\ncancel,Cancel,ביטול\n', 'he');
+        assert.equal(ambiguous.problems.length, 1);
+        assert.match(ambiguous.problems[0], /is a row of "common" and "sales".*"area" column/);
+        const wrongArea = checkImport(dir, '\ufeffid,area,en,he\ncancel,nope,Cancel,ביטול\n', 'he');
+        assert.equal(wrongArea.problems.length, 1);
+        assert.match(wrongArea.problems[0], /is in "common" and "sales", not "nope"/);
+      }
+    );
   });
 
   test('lines with commas, quotes and newlines survive a round trip', () => {

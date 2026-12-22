@@ -91,9 +91,16 @@ export function writeAreaFile(rootDir: string, language: string, area: string, t
   fs.writeFileSync(file, renderAreaFile(rootDir, language, area, table));
 }
 
-/** Every row of the table, area by area, ID by ID, with every existing language's cell. */
+/**
+ * Every row of the table, area by area, ID by ID, with every configured language's cell.
+ *
+ * The columns come from `LANGUAGES`, not from the folders that happen to exist: adding a language is
+ * one line in `src/locales/config.ts` and then an export — the spreadsheet must already have the new
+ * column (blank) for a translator to fill, and the import creates that language's files. Deriving the
+ * columns from the folders would leave the new language out until somebody made a folder by hand.
+ */
 export function readTable(rootDir = process.cwd()): LocaleTable {
-  const languages = languageDirs(rootDir);
+  const languages = [...LANGUAGES];
   const areas = areaNames(rootDir, BASE_LANGUAGE);
   const columns = new Map<string, Record<string, string>>();
   for (const language of languages) {
@@ -264,30 +271,38 @@ export function checkImport(rootDir: string, csvText: string, language: string):
     return result;
   }
 
-  const byId = new Map(table.rows.map(row => [`${row.area}/${row.id}`, row]));
-  const englishById = new Map(table.rows.map(row => [row.id, row]));
+  // Rows are found by area *and* ID: an ID is only unique inside its area (`cancel` may be a row of
+  // both Common and Sales), so the spreadsheet's `area` column says which one a line means.
+  const byAreaAndId = new Map(table.rows.map(row => [`${row.area}/${row.id}`, row]));
+  const areasById = new Map<string, string[]>();
+  for (const row of table.rows) areasById.set(row.id, [...(areasById.get(row.id) ?? []), row.area]);
   const seen = new Set<string>();
 
   rows.slice(1).forEach((cells, index) => {
     const line = index + 2;
     const id = (cells[idColumn] ?? '').trim();
     if (!id) return;
-    const english = englishById.get(id);
-    if (!english) {
+    const writtenArea = areaColumn === -1 ? '' : (cells[areaColumn] ?? '').trim();
+    const areas = areasById.get(id) ?? [];
+    if (areas.length === 0) {
       problems.push(`line ${line}: "${id}" is not a row of the table (nothing would show it).`);
       return;
     }
-    if (seen.has(id)) {
-      problems.push(`line ${line}: "${id}" appears twice; the later row would win silently.`);
+    if (areas.length > 1 && !writtenArea) {
+      problems.push(`line ${line}: "${id}" is a row of ${areas.map(area => `"${area}"`).join(' and ')}; the file needs its "area" column filled in for that line.`);
       return;
     }
-    seen.add(id);
-    const row = byId.get(`${english.area}/${id}`) as LocaleRow;
-    const area = areaColumn === -1 ? '' : (cells[areaColumn] ?? '').trim();
-    if (area && area !== row.area) {
-      problems.push(`line ${line}: "${id}" is in area "${row.area}", not "${area}".`);
+    const rowArea = writtenArea || areas[0];
+    const row = byAreaAndId.get(`${rowArea}/${id}`);
+    if (!row) {
+      problems.push(`line ${line}: "${id}" is in ${areas.map(area => `"${area}"`).join(' and ')}, not "${writtenArea}".`);
       return;
     }
+    if (seen.has(`${row.area}/${id}`)) {
+      problems.push(`line ${line}: "${id}" appears twice in area "${row.area}"; the later row would win silently.`);
+      return;
+    }
+    seen.add(`${row.area}/${id}`);
     const importedEnglish = cells[enColumn] ?? '';
     if (importedEnglish !== row.cells[BASE_LANGUAGE]) {
       problems.push(`line ${line}: the English of "${id}" changed since the export ("${row.cells[BASE_LANGUAGE]}" → "${importedEnglish}"). Export again and check the translation against the new English.`);
