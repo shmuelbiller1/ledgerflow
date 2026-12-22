@@ -1,6 +1,6 @@
 # LedgerFlow: the plan (updated 13 Oct 2026)
 
-> **Not the current task list.** What to do now: [`CURRENT_WORK.md`](../CURRENT_WORK.md). Product status: [`RELEASE_GATE.md`](RELEASE_GATE.md). This file is kept for the strategy (§15–16 are current).
+> **Not the current task list.** What to do now: [`CURRENT_WORK.md`](../CURRENT_WORK.md). Product status: [`RELEASE_GATE.md`](RELEASE_GATE.md). This file is kept for the strategy: **§17 (20 Oct) wins, then §15–16.** §1–14 are history from 13 Oct; their counts, tax facts and order of work are out of date.
 
 
 Written for the owner. It says where the list stands, the fastest way to finish it, what Claude
