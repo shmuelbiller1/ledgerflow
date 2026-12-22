@@ -1,0 +1,77 @@
+name: Encrypted Drive backup
+
+# Nightly encrypted copy of the database and Storage files to the owner's Google Drive
+# (docs/runbooks/drive-backup.md). The backup encrypts to the age PUBLIC key only; the private key
+# never comes near GitHub. A red run e-mails the owner: that e-mail is the alert.
+on:
+  schedule:
+    - cron: '41 2 * * *'   # 02:41 UTC daily
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: drive-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Back up to Google Drive
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check the backup secrets are set
+        env:
+          BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          AGE_RECIPIENT: ${{ secrets.AGE_RECIPIENT }}
+          RCLONE_DRIVE_CLIENT_ID: ${{ secrets.RCLONE_DRIVE_CLIENT_ID }}
+          RCLONE_DRIVE_CLIENT_SECRET: ${{ secrets.RCLONE_DRIVE_CLIENT_SECRET }}
+          RCLONE_DRIVE_TOKEN: ${{ secrets.RCLONE_DRIVE_TOKEN }}
+        run: |
+          missing=''
+          for name in BACKUP_DATABASE_URL SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY AGE_RECIPIENT \
+                      RCLONE_DRIVE_CLIENT_ID RCLONE_DRIVE_CLIENT_SECRET RCLONE_DRIVE_TOKEN; do
+            if [ -z "${!name}" ]; then missing="$missing $name"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error title=Drive backup not configured::No backup was made. Missing repository secrets:$missing (docs/runbooks/drive-backup.md)."
+            exit 1
+          fi
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+        env:
+          HUSKY: '0'
+
+      # pg_dump must be at least as new as the server, so take the newest client from the PostgreSQL
+      # project's own repository. age and rclone come from Ubuntu. All land in /usr/bin, one of the fixed
+      # directories the backup accepts tools from.
+      - name: Install pg_dump, age and rclone
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y --no-install-recommends postgresql-client-17 age rclone
+          for tool in psql pg_dump pg_restore; do
+            sudo ln -sf "/usr/lib/postgresql/17/bin/$tool" "/usr/bin/$tool"
+          done
+          pg_dump --version; age --version; rclone version | head -1
+
+      - name: Back up
+        env:
+          BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          AGE_RECIPIENT: ${{ secrets.AGE_RECIPIENT }}
+          RCLONE_DRIVE_CLIENT_ID: ${{ secrets.RCLONE_DRIVE_CLIENT_ID }}
+          RCLONE_DRIVE_CLIENT_SECRET: ${{ secrets.RCLONE_DRIVE_CLIENT_SECRET }}
+          RCLONE_DRIVE_TOKEN: ${{ secrets.RCLONE_DRIVE_TOKEN }}
+          BACKUP_ALERT_WEBHOOK_URL: ${{ secrets.BACKUP_ALERT_WEBHOOK_URL }}
+        run: npx tsx scripts/drive-backup.ts
