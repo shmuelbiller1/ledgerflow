@@ -92,3 +92,21 @@ test('LB-33: rate-limit counters are removed once their window is long past', { 
   assert.equal((await live.get()).exists, true);
   await live.delete();
 });
+
+test('LB-24: the 1099 estimate counts a paid bill in the year it was paid, and says when it cannot tell', () => {
+  const vendors = [{ id: 'a', name: 'Acme', is1099: true }];
+  const bill = (id: string, date: string) => ({ id, vendorId: 'a', date, status: 'paid', amountCents: 300_000, amountPaidCents: 300_000, currency: 'USD' });
+  const payment = (id: string, date: string, billId: string, status = 'posted') => ({ id, contactId: 'a', direction: 'made', date, status, amountCents: 300_000, currency: 'USD', allocations: [{ documentId: billId, documentType: 'bill', amountCents: 300_000 }] });
+  const run = (year: string, bills: unknown[], payments: unknown[]) => COMPLIANCE_1099_ALGO.compute({
+    transactions: [], entities: { vendors, bills, payments }, reportingCurrency: 'USD', accounting: { isExpense: () => false, isCOGS: () => false },
+  } as never, { year, threshold: 600 });
+  // billed in December 2025, paid in January 2026
+  assert.equal(run('2026', [bill('b1', '2025-12-20')], [payment('p1', '2026-01-05', 'b1')]).rows!.length, 1);
+  assert.equal(run('2025', [bill('b1', '2025-12-20')], [payment('p1', '2026-01-05', 'b1')]).rows!.length, 0);
+  // no payment record: by the bill date, with a warning
+  const old = run('2026', [bill('b2', '2026-03-01')], []);
+  assert.equal(old.rows!.length, 1);
+  assert.match(old.insights!.join(' '), /1 paid bill\(s\) have no payment record/);
+  // a voided payment paid nothing and its bill is open again
+  assert.equal(run('2026', [{ ...bill('b3', '2026-03-01'), status: 'open', amountPaidCents: 0 }], [payment('p3', '2026-03-02', 'b3', 'void')]).rows!.length, 0);
+});

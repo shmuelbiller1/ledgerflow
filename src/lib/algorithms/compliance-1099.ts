@@ -76,6 +76,12 @@ export const COMPLIANCE_1099_ALGO: AlgorithmDefinition = {
       };
     }
 
+    // Cash basis: a bill counts in the year it was paid, which only the payment records know. A voided or
+    // draft payment paid nothing. A paid bill with no payment record at all is counted by its bill date, and said so.
+    const paidOut = (ctx.entities?.payments || []).filter(p => p.status !== 'void' && p.status !== 'draft' && p.direction !== 'received');
+    const billsWithPayments = new Set(paidOut.flatMap(p => (p.allocations || []).filter(a => a.documentType === 'bill').map(a => a.documentId)));
+    let undatedBills = 0;
+
     const rows: AlgoResultRow[] = [];
     const sourceTransactionIds = new Set<string>();
     let totalEligiblePayments = 0;
@@ -97,16 +103,22 @@ export const COMPLIANCE_1099_ALGO: AlgorithmDefinition = {
     eligibleVendors.forEach((vendor) => {
       let paidCents = 0;
 
-      // 1. Find all paid bills for this vendor paid in the target year (cash basis)
+      // 1. What the payment records say was paid to this vendor in the year
+      for (const payment of paidOut) {
+        if (payment.contactId !== vendor.id || !String(payment.date || '').startsWith(year)) continue;
+        paidCents += convertMinorUnits(payment.amountCents || 0, payment.exchangeRate && payment.exchangeRate > 0 ? payment.exchangeRate : 1, payment.currency, baseCurrency);
+      }
+
+      // Paid bills with no payment record (entered as already paid, or older than payment records)
       bills.forEach((bill) => {
-        if (bill.vendorId === vendor.id && (bill.status === 'paid' || bill.status === 'partially_paid')) {
-          // Check actual payment date (cash basis)
-          const paymentDateStr = bill.paidAt || bill.paymentDate || bill.paidDate || bill.date || '';
-          if (paymentDateStr.startsWith(year)) {
-            // what was actually paid (a part-paid bill counts its payments, not its total)
-            paidCents += convertMinorUnits(bill.amountPaidCents ?? (bill.status === 'paid' ? bill.amountCents : 0) ?? 0, bill.exchangeRate && bill.exchangeRate > 0 ? bill.exchangeRate : 1, bill.currency, baseCurrency);
-          }
-        }
+        if (bill.vendorId !== vendor.id || billsWithPayments.has(bill.id)) return;
+        if (bill.status !== 'paid' && bill.status !== 'partially_paid') return;
+        const recordedDate = bill.paidAt || bill.paymentDate || bill.paidDate;
+        if (!(recordedDate || bill.date || '').startsWith(year)) return;
+        // what was actually paid (a part-paid bill counts its payments, not its total)
+        const cents = convertMinorUnits(bill.amountPaidCents ?? (bill.status === 'paid' ? bill.amountCents : 0) ?? 0, bill.exchangeRate && bill.exchangeRate > 0 ? bill.exchangeRate : 1, bill.currency, baseCurrency);
+        if (cents > 0 && !recordedDate) undatedBills++;
+        paidCents += cents;
       });
       
       // 2. Also find direct cash expense transactions paid to vendor (not mapped to a bill)
@@ -154,7 +166,8 @@ export const COMPLIANCE_1099_ALGO: AlgorithmDefinition = {
       charts: [],
       insights: [
         `Found ${qualifyingVendorCount} vendors exceeding the ${formatCurrency(thresholdCents, baseCurrency)} threshold (${thresholdNote}) for tax year ${year}.`,
-        'Ensure you have valid W-9s on file for these vendors prior to filing 1099-NEC forms.'
+        'Ensure you have valid W-9s on file for these vendors prior to filing 1099-NEC forms.',
+        ...(undatedBills ? [`${undatedBills} paid bill(s) have no payment record, so they are counted in the year on the bill. Check when they were really paid.`] : []),
       ],
       rows,
       sourceTransactionIds: Array.from(sourceTransactionIds)
