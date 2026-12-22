@@ -5,7 +5,9 @@ import {
   AgentRunRefused,
   cancelAgentRun,
   getAgentRun,
+  isStalledRun,
   listAgentRuns,
+  scheduleBackgroundDrain,
   startEvidenceIntakeRun,
 } from '../services/agentRuns';
 
@@ -71,6 +73,8 @@ agentRunRouter.get('/:runId', async (req, res) => {
       res.status(404).json({ status: 'error', code: 'NOT_FOUND', message: 'That run was not found in this workspace.' });
       return;
     }
+    // The timer for late retries runs once a day; somebody watching the run should not wait for it.
+    if (isStalledRun(run)) scheduleBackgroundDrain(getDb());
     res.setHeader('Cache-Control', 'private, no-store');
     res.json({ status: 'success', run });
   } catch (err) {
