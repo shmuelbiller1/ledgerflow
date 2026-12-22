@@ -4,14 +4,19 @@ import { useAuthStore } from '../stores/useAuthStore';
 import { getLocalDateISO } from '../lib/utils';
 import { runDataChecks, truncatedInputs, type CheckFinding } from '../lib/dataChecks';
 import { useLedgerCollections } from './useLedgerCollections';
+import { useDataNeedsStore } from '../stores/useDataNeedsStore';
+
+/** Everything the checks read: nothing is reported before all of it arrived. */
+const READS = ['transactions', 'accounts', 'bankLines', 'bills', 'creditNotes', 'customers', 'inventory', 'invoices', 'payments', 'recurring', 'vendorCredits', 'vendors'] as const;
 
 /**
  * The one way a screen runs the data checks: the same records in, so the overview cards and Data Health report the
  * same problems (beta report, 22 Dec: 16 on the overview, 565 in Data Health). `loading` stays true while any of the
  * records has not arrived, a failed read included, so no screen calls the books fine over records it never got.
- * `partial` says some collection was cut at its cap and the totals over it were not compared.
+ * `failed` says one of them could not be read: a screen then says the books were not checked, and keeps showing
+ * what it knows from elsewhere. `partial` says one was cut at its cap and the totals over it were not compared.
  */
-export function useDataCheckFindings(): { findings: CheckFinding[]; loading: boolean; partial: boolean } {
+export function useDataCheckFindings(): { findings: CheckFinding[]; loading: boolean; failed: boolean; partial: boolean } {
   const transactions = useLedgerStore(s => s.transactions);
   const accounts = useLedgerStore(s => s.accounts);
   const invoices = useLedgerStore(s => s.invoices);
@@ -25,7 +30,8 @@ export function useDataCheckFindings(): { findings: CheckFinding[]; loading: boo
   const creditNotes = useLedgerStore(s => s.creditNotes);
   const vendorCredits = useLedgerStore(s => s.vendorCredits);
   const truncatedCollections = useLedgerStore(s => s.truncatedCollections);
-  const { loading } = useLedgerCollections('transactions', 'accounts', 'bankLines', 'bills', 'creditNotes', 'customers', 'inventory', 'invoices', 'payments', 'recurring', 'vendorCredits', 'vendors');
+  const { loading } = useLedgerCollections(...READS);
+  const failed = useDataNeedsStore(s => READS.some(key => s.failed[key]));
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
 
   const truncated = useMemo(() => truncatedInputs(truncatedCollections), [truncatedCollections]);
@@ -38,5 +44,5 @@ export function useDataCheckFindings(): { findings: CheckFinding[]; loading: boo
     // EG-10: the browser reads the newest records only; totals over a cut collection are not compared
     truncated,
   })), [workspace, truncated, transactions, accounts, invoices, bills, recurring, inventory, bankLines, payments, customers, vendors, creditNotes, vendorCredits]);
-  return { findings, loading, partial: truncated.length > 0 };
+  return { findings, loading, failed, partial: truncated.some(key => (READS as readonly string[]).includes(key)) };
 }

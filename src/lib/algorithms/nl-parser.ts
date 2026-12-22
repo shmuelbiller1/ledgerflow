@@ -59,9 +59,10 @@ function markedAmountAt(lower: string): number | undefined {
 /** Numbers that name something (a document reference, a date, a phone number), one word at a time: never an amount. */
 const IDENTIFIER_WORDS: readonly RegExp[] = [
   /^#\d+$/, // #2231
-  /^[a-z]+[-_#/][\w#/-]*\d$/, // inv-2026-0349
+  /^[a-z]+[-_#/](?=[\w#/-]*\d{3})[\w#/-]*\d$/, // inv-2026-0349 (three digits together: "gas-40" is money)
   /^[a-z]{2,}\d{3,}$/, // inv2026
-  /^\d+(?:-\d+)+$/, // 2026-12-22, 050-1234567
+  /^\d+(?:-\d+){2,}$/, // 2026-12-22 ("10-15 lunch" is not one)
+  /^(?:\d{4}-\d{2,}|\d{2,}-\d{5,})$/, // 2026-0349, 050-1234567
   /^\d{1,2}[/.]\d{1,2}[/.](?:19|20)\d\d$/, // 12.10.2026
   /^(?:19|20)\d\d[/.]\d{1,2}[/.]\d{1,2}$/,
   /^\d{1,2}\/\d{1,2}\/\d\d$/,

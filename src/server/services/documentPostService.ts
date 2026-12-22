@@ -337,6 +337,15 @@ function assertDocumentMutationAllowed(
  * eventual commit use this preparation path, so previews show the exact server-built ledger lines.
  * Writes are still performed only by commitPreparedDocumentPost inside the caller's transaction.
  */
+/** A credit takes back its invoice's or bill's posting, so it may carry the rate that one was saved with. */
+async function creditedRate(db: Firestore, collection: PostedDocumentType, document: Record<string, unknown>): Promise<number | undefined> {
+  const source = collection === 'creditNotes' ? { table: 'invoices', id: document.invoiceId }
+    : collection === 'vendorCredits' ? { table: 'bills', id: document.billId } : undefined;
+  if (!source || typeof source.id !== 'string' || !source.id) return undefined;
+  const credited = (await db.collection(source.table).doc(source.id).get()).data();
+  return credited && credited.workspaceId === document.workspaceId ? Number(credited.exchangeRate) : undefined;
+}
+
 export async function prepareDocumentPost(db: Firestore, user: RequestUser, input: DocumentPostInput): Promise<PreparedDocumentPost> {
   const { collection, docId, workspaceId, action } = input;
   assertWorkspaceScope(user, workspaceId);
@@ -413,7 +422,8 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
   // report (beta report, 22 Dec). A rate already saved is left as it is; Data Health points at it.
   const books = String(wsRecord.currency || '').toUpperCase();
   const rate = Number(sanitizedData.exchangeRate);
-  if (action !== 'delete' && books && rate > 0 && rate !== 1 && rate !== Number(existing?.exchangeRate) && String(document.currency || books).toUpperCase() === books) {
+  if (action !== 'delete' && books && rate > 0 && rate !== 1 && rate !== Number(existing?.exchangeRate) && String(document.currency || books).toUpperCase() === books
+    && rate !== await creditedRate(db, collection, document)) {
     throw new BulkRefusal(400, { error: `This ${NAMES[collection]} is in ${books}, the currency the books are kept in, so it has no exchange rate. Set the rate to 1.` });
   }
 

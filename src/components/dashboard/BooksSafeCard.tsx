@@ -10,9 +10,10 @@ import { booksSafety } from '../../lib/booksSafety';
 export default function BooksSafeCard() {
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const goToPage = useUIStore(s => s.goToPage);
-  const { findings, loading, partial } = useDataCheckFindings();
-  const rows = useMemo(() => (!workspace ? [] : booksSafety({ backup: getBackupHealth(workspace.id), lockDate: workspace.lockDate, findings, partial })), [workspace, findings, partial]);
-  if (loading || !workspace) return null;
+  const { findings, loading, failed, partial } = useDataCheckFindings();
+  const rows = useMemo(() => (!workspace ? [] : booksSafety({ backup: getBackupHealth(workspace.id), lockDate: workspace.lockDate, findings, partial, failed })), [workspace, findings, partial, failed]);
+  // still arriving: nothing yet. A list that failed is said so, and the backup and closing rows stay.
+  if ((loading && !failed) || !workspace) return null;
   const allOk = rows.every(r => r.ok);
   return (
     <section aria-labelledby="books-safe-title" className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4">

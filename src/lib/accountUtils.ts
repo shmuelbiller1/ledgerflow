@@ -16,7 +16,7 @@ export function isIncomeAccount(account: { type?: string } | undefined | null): 
  * A "… payable" that is owed to an authority, to staff or to a lender, not to a supplier. Read as Accounts Payable
  * by its name alone, supplier withholding was added to what suppliers are owed (beta report, 22 Dec).
  */
-const NOT_SUPPLIER_DEBT = /tax|withh|payroll|wage|salar|vat\b|gst|social|pension|insurance|benefit|garnish|deduction|superannuation|dividend|interest|loan|note|mortgage|lease/;
+const NOT_SUPPLIER_DEBT = /\b(?:tax(?:es)?|vat|gst|withh\w*|payroll|wages?|salar(?:y|ies)|social|national insurance|pensions?|benefits?|garnish\w*|deductions?|superannuation|dividends?|interest|loans?|notes?|mortgages?|leases?)\b/;
 
 export function resolveAccountRole(account: ChartAccount | undefined | null): AccountRole {
   if (!account) return 'unknown';

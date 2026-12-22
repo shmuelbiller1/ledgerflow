@@ -30,8 +30,10 @@ export default function NeedsAttentionCard() {
   const payRuns = useLedgerStore(s => s.payRuns);
   const viewer = useCurrentRole() === 'viewer';
   const { loading: ownLoading } = useLedgerCollections('bankLines', 'bills', 'invoices', 'payRuns');
-  const { findings, loading: checksLoading } = useDataCheckFindings();
-  const loading = ownLoading || checksLoading;
+  const { findings: checked, loading: checksLoading, failed: checksFailed } = useDataCheckFindings();
+  // a list only the checks read may fail without hiding questions, approvals or a bank that needs a new login
+  const loading = ownLoading || (checksLoading && !checksFailed);
+  const findings = useMemo(() => (checksFailed ? [] : checked), [checked, checksFailed]);
   const { data: purchaseOrders } = useCollection<PurchaseOrder>('purchaseOrders', { where: [{ field: 'status', op: '==', value: 'pending_approval' }], limit: 200 });
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   // BG-03: open tasks given to whoever is looking
@@ -82,7 +84,7 @@ export default function NeedsAttentionCard() {
     <section aria-labelledby="needs-attention-title" className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4">
       <h2 id="needs-attention-title" className="text-sm font-bold text-[var(--text)]">Needs attention</h2>
       {rows.length === 0 ? (
-        <p className="mt-1 text-sm text-[var(--muted)]">{viewer ? 'Nothing found in the items visible to you. Payroll approvals are restricted.' : 'Nothing waiting: the bank is matched and connected, nothing waits for approval and the books have no problems.'}</p>
+        <p className="mt-1 text-sm text-[var(--muted)]">{checksFailed ? 'Some records did not load, so your books were not checked.' : viewer ? 'Nothing found in the items visible to you. Payroll approvals are restricted.' : 'Nothing waiting: the bank is matched and connected, nothing waits for approval and the books have no problems.'}</p>
       ) : (
         <ul className="mt-2 divide-y divide-[var(--line)]">
           {rows.map(row => (

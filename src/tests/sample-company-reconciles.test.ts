@@ -57,7 +57,7 @@ test('the planted gaps are a training fixture, asked for by name', () => {
 
 test('only money owed to suppliers is Accounts Payable', () => {
   const role = (name: string, extra: Partial<ChartAccount> = {}) => resolveAccountRole({ id: 'a', name, type: 'liability', ...extra } as ChartAccount);
-  for (const name of ['Accounts Payable', 'Payables', 'Supplier Payable', 'Trade Payables']) assert.equal(role(name), 'ap', name);
+  for (const name of ['Accounts Payable', 'Payables', 'Supplier Payable', 'Trade Payables', 'Taxi Drivers Payable', 'Premiums Payable to Insurance Carriers']) assert.equal(role(name), 'ap', name);
   for (const name of ['Supplier Withholding Payable', 'Payroll Payable', 'Wages Payable', 'VAT Payable', 'Sales Tax Payable', 'Loan Payable', 'Interest Payable', 'Notes Payable', 'Dividends Payable']) {
     assert.equal(role(name), 'liability', name);
   }
@@ -101,7 +101,8 @@ test('a document number is looked up, never read as money', () => {
     assert.equal(parseNaturalLanguageEntry(typed, 'USD').type, 'unknown', typed);
   }
   assert.equal(parseNaturalLanguageEntry('paid $80 for INV-2026-0349', 'USD').amountCents, 8_000);
-  assert.equal(parseNaturalLanguageEntry('coffee 5', 'USD').amountCents, 500);
+  for (const [typed, cents] of [['coffee 5', 500], ['gas-40', 4_000], ['coffee/5', 500]] as const) assert.equal(parseNaturalLanguageEntry(typed, 'USD').amountCents, cents, typed);
+  assert.equal(parseNaturalLanguageEntry('paid 10-15 lunch', 'USD').amountCents, 1_000);
   const records: NumberedRecord[] = [{ type: 'invoice', id: 'i1', number: 'INV-2026-0349', kind: 'Invoice' }, { type: 'invoice', id: 'i2', number: 'INV-2026-03490', kind: 'Invoice' }];
   assert.deepEqual(exactDocumentMatches(records, ' inv-2026-0349 ').map(r => r.id), ['i1']);
   assert.deepEqual(exactDocumentMatches(records, 'INV-2026-03').map(r => r.id), []);
