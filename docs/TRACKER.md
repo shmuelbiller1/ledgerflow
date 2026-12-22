@@ -612,14 +612,14 @@ Method for every item: open the screen in a browser at 1280 and 1440 px (and 390
 
 ## Flo agent-first (issue #1067, 29 Nov)
 
-- [~] FLO-3 Opt-in conversation memory (default OFF), per person and workspace; settings, export, delete; cleared on account deletion and workspace purge.
-- [~] FLO-4 Compression without an AI call: token counting, dedupe, facts guard, 1/7/30-day and 8k/16k/32k triggers, originals kept, omitted messages listed.
+- [x] FLO-3 Opt-in conversation memory (default OFF), per person and workspace; settings, export, delete; cleared on account deletion and workspace purge. — fixed in #1071; 22 Dec check (AI #1): `FloMemorySettings.tsx`, `accountDeletionService.ts:126`, `workspacePurgeService.ts:122`
+- [x] FLO-4 Compression without an AI call: token counting, dedupe, facts guard, 1/7/30-day and 8k/16k/32k triggers, originals kept, omitted messages listed. — fixed in #1071; 22 Dec check (AI #1): `conversationMemory.ts`, tested in `flo-memory.test.ts`
 - [~] FLO-5 Full restorable archive (built 29 Nov: export, signed, new ids on import, files, Flo memory, templates, end-to-end test; next: one-click new-workspace creation during import, streaming for archives over ~4 MB): all workspaces, attachment bytes, settings and Flo memory, server-signed; import into a new account; end-to-end test export → delete → sign up → import → compare. Security connections (members, keys, banks) listed as not restored.
 - [~] FLO-6 Flo tool: resolve a customer's billing address on the server instead of Flo passing it — #1122/#1134; ship-to and invoice address snapshot decision remain.
 
 Owner (29 Nov): "a user should be able to work a whole day basically just through the AI agent."
-- [~] FLO-7 No "Start assistant" gate: the first question opens a draft by itself.
-- [~] FLO-8 Drafted changes are accepted or removed inside the chat (high-risk ones asked twice), no trip to the drafts screen.
+- [x] FLO-7 No "Start assistant" gate: the first question opens a draft by itself. — fixed in #1075; 22 Dec check (AI #1): `Copilot.tsx:148-155`
+- [x] FLO-8 Drafted changes are accepted or removed inside the chat (high-risk ones asked twice), no trip to the drafts screen. — fixed in #1075; 22 Dec check (AI #1): `FloDraftSteps.tsx`
 - [x] FLO-9 `plan_my_day` read tool + "What should I do today?" starter: overdue invoices, bills due in 7 days, unsent drafts, unmatched bank lines. — 22 Dec check (AI #1): built: the `plan_my_day` tool and the "What should I do today?" starter are both on main
 - [x] FLO-10 Attach a receipt or bill in the chat → Flo reads it (receipt OCR) and drafts the bill/expense. — ✅ PR #1082 (29 Nov): attach button in the chat; OCR draft into the question for the person to check.
 - [x] FLO-11 Flo opens screens and records with answer links — OPEN-1521, #1352 merged. AI-6 documents 23 supported record types with scoped lookup and phone/desktop, identity and workspace tests. Deliberate excluded record types remain separate contracts.
