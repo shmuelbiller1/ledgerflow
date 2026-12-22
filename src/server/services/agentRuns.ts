@@ -30,6 +30,7 @@ import {
   saveRunFenced,
   saveRunGuarded,
   settleReservation,
+  stepOperationId,
   stepProgress,
   updateRunFenced,
 } from './agentRunWorkerSupport';
@@ -44,6 +45,16 @@ import {
   type EvidenceSourceDocument,
 } from '../integrations/evidenceIntake';
 
+/**
+ * Section D workflow progress and worker. The queue lives in jobs/backgroundJobs.ts (F-24); this
+ * service owns the person-visible run, the evidence.prepare_bills handler, usage reservation and
+ * settlement, and the redacted run-state notice through the existing outbox.
+ *
+ * The worker has no assistant path: it writes only non-posting draft bills and document links through
+ * the registered person commands (`bill.create`, `document.save`) with the starter's identity and
+ * live re-authorization inside the command runner. The assistant's Section C boundary is untouched
+ * and no assistant read collection is widened to these private tables.
+ */
 
 export const EVIDENCE_INTAKE_JOB_KIND = 'evidence.prepare_bills' as const;
 
@@ -187,6 +198,11 @@ function normalizeDocumentIds(input: unknown): string[] {
   return ids;
 }
 
+/**
+ * The one person-triggered action: enqueue the durable job and create its run. The worker calls no
+ * model, so it reserves no model turn and does not count against the monthly AI allowance.
+ * Repeating the same idempotency key with the same files returns the existing run.
+ */
 export async function startEvidenceIntakeRun(
   db: Firestore,
   input: {
@@ -221,6 +237,7 @@ export async function startEvidenceIntakeRun(
     throw new AgentRunRefused('The existing run could not be loaded.', 409, 'RUN_NOT_FOUND');
   }
 
+  // Validate selected files before reserving usage or writing queue state.
   const docs: EvidenceSourceDocument[] = [];
   for (const id of documentIds) {
     const snap = await db.collection('documents').doc(id).get();
@@ -282,6 +299,7 @@ export async function startEvidenceIntakeRun(
     payload,
     actorUid: input.actorUser.uid,
     now,
+    // The queue row and its run row commit or roll back together.
     onCreate: async (tx, job) => {
       const runRef = db.collection('agentRuns').doc(runId);
       const existingRun = (await tx.get(runRef)).data() as AgentRunRecord | undefined;
@@ -293,6 +311,7 @@ export async function startEvidenceIntakeRun(
     },
   });
   if (!enqueued.created) {
+    // A concurrent start won the queue key: return the run it created.
     const existingRun = await getAgentRunRecord(db, input.workspaceId, agentRunIdForJob(input.workspaceId, enqueued.job.id));
     if (existingRun) return { run: toPublicAgentRun(existingRun), created: false };
     throw new AgentRunRefused('That request is already queued.', 409, 'IDEMPOTENCY_CONFLICT');
@@ -351,6 +370,15 @@ export async function cancelAgentRun(
   return toPublicAgentRun(result);
 }
 
+/**
+ * Worker handler for evidence.prepare_bills. Every durable step is checkpointed by document; a new
+ * worker re-runs only steps not yet prepared, and command idempotency makes a committed-but-unrecorded
+ * step safe to replay. Draft bills are never posted and no journal entry is created.
+ *
+ * Before any live change the worker checks the lease and cancellation, preserves an existing bill or
+ * Vault link, and refuses a file with no OCR text or trusted digest. One bad file marks its own step
+ * failed and the run continues with the rest.
+ */
 async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord, options: { maxDocuments?: number } = {}): Promise<void> {
   const runId = String(job.payload.runId || '');
   const run = await getAgentRunRecord(db, job.workspaceId, runId);
@@ -417,6 +445,7 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
       current.progress = progressOf(current, 'analyze');
       if (!await updateRunFenced(db, job, current, 'analyze')) return;
 
+      // Two proposed steps that resolve to the same canonical document store one bill link and copy nothing.
       const duplicate = current.steps.find(entry => entry.documentId !== docId
         && entry.canonicalDocumentId === match.canonicalDocumentId
         && (entry.status === 'analyzed' || entry.status === 'prepared' || entry.status === 'skipped_duplicate'));
@@ -429,12 +458,14 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
         continue;
       }
 
+      // The canonical document is the existing Vault row matched by content or provider identity.
       const canonicalSnap = await db.collection('documents').doc(match.canonicalDocumentId).get();
       const canonicalDoc = canonicalSnap.data() as EvidenceSourceDocument | undefined;
       if (!canonicalSnap.exists || !canonicalDoc || canonicalDoc.workspaceId !== current.workspaceId) {
         throw Object.assign(new Error('The matched document is not in this workspace.'), { status: 404, code: 'NOT_FOUND' });
       }
 
+      // Never replace a link a person already made. Keep it and report the existing bill as a duplicate.
       const existingLinkCollection = typeof canonicalDoc.linkedCollection === 'string' ? canonicalDoc.linkedCollection.trim() : '';
       const existingLinkId = typeof canonicalDoc.linkedId === 'string' ? canonicalDoc.linkedId.trim() : '';
       let linkedBillId: string | undefined;
@@ -443,6 +474,7 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
         const linkedBill = linkedBillSnap.data() as Record<string, unknown> | undefined;
         if (linkedBillSnap.exists && linkedBill?.workspaceId === current.workspaceId) linkedBillId = existingLinkId;
       }
+      // A link to a deleted bill is not a live link; the file can be prepared again.
       const hasLiveLink = Boolean(existingLinkCollection && existingLinkId
         && (existingLinkCollection !== 'bills' || linkedBillId));
       if (hasLiveLink) {
@@ -462,6 +494,7 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
         continue;
       }
 
+      // No text means no reliable proposal: keep the file out of the prepared list for a person to read.
       if (!hasEvidenceOcrText(sourceDoc)) {
         step = {
           ...step,
@@ -482,6 +515,7 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
       current = { ...current, steps: current.steps.map(entry => entry.documentId === docId ? step! : entry), phase: 'prepare', updatedAt: new Date().toISOString() };
       current.progress = progressOf(current, 'prepare');
 
+      // Fence before every live command: a cancelled run or lost lease stops here.
       if (!await updateRunFenced(db, job, current, 'prepare')) return;
 
       const billId = evidenceBillId(current.workspaceId, normalized.contentHash);
@@ -491,10 +525,11 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
         if (!existingBill || existingBill.workspaceId !== current.workspaceId) {
           throw Object.assign(new Error('The existing bill is not in this workspace.'), { status: 404, code: 'NOT_FOUND' });
         }
+        // Leave an existing draft, issued or paid bill exactly as it is, and attach this file to it.
         await linkEvidenceDocument(db, {
           actorUid: current.actorUid,
           workspaceId: current.workspaceId,
-          jobId: job.id,
+          job,
           contentHash: normalized.contentHash,
           documentId: match.canonicalDocumentId,
           billId,
@@ -519,6 +554,7 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
         continue;
       }
 
+      // Unclear amount, currency or date: keep the file out of the prepared list for a person to read.
       if (proposal.needsReview.length > 0) {
         step = {
           ...step,
@@ -534,8 +570,7 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
         continue;
       }
 
-      const billOp = `evrun_${sha256(`${job.id}\u001fbill\u001f${normalized.contentHash}`).slice(0, 40)}`;
-      const billData = await commandOrRefuse(db, current.actorUid, current.workspaceId, 'bill.create', billOp, {
+      const billData = await commandOrRefuse(db, current.actorUid, current.workspaceId, 'bill.create', stepOperationId(job, 'bill', normalized.contentHash), {
         bill: {
           id: billId,
           vendorId: `unmatched:${normalized.contentHash.slice(0, 16)}`,
@@ -557,6 +592,7 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
       });
       const createdBillId = billIdFromResult(billData, billId);
 
+      // Checkpoint the created bill before linking; a lost lease or cancel cannot lose its identity.
       step = { ...step, billId: createdBillId };
       current = { ...current, steps: current.steps.map(entry => entry.documentId === docId ? step! : entry), updatedAt: new Date().toISOString() };
       current.progress = progressOf(current, 'prepare');
@@ -565,19 +601,20 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
         return;
       }
 
+      // Reuse attachments.ts' document.save command to link the existing Vault row; never copy bytes.
       try {
         await linkEvidenceDocument(db, {
           actorUid: current.actorUid,
           workspaceId: current.workspaceId,
-          jobId: job.id,
+          job,
           contentHash: normalized.contentHash,
           documentId: match.canonicalDocumentId,
           billId: createdBillId,
           label: `Bill ${proposal.number}`,
         });
       } catch (err) {
-        const deleteOp = `evrun_${sha256(`${job.id}\u001fcleanup\u001f${createdBillId}`).slice(0, 40)}`;
-        await commandOrRefuse(db, current.actorUid, current.workspaceId, 'bill.delete', deleteOp, { id: createdBillId }).catch(() => undefined);
+        // A failed link must not leave an unlinked draft that can block a period close.
+        await commandOrRefuse(db, current.actorUid, current.workspaceId, 'bill.delete', stepOperationId(job, 'cleanup', createdBillId), { id: createdBillId }).catch(() => undefined);
         throw err;
       }
 
@@ -590,6 +627,7 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
       }
       handledThisPass++;
     } catch (err) {
+      // A temporary database error must stay retryable instead of failing the file for good.
       if (!isPermanentFailure(err)) throw err;
       const redacted = redactJobError(err);
       step = { ...step!, status: 'failed', error: redacted.message };
@@ -613,6 +651,7 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
     lastError: allFailed ? 'No files could be prepared.' : null,
     lastErrorCode: allFailed ? 'EVIDENCE_ALL_FAILED' : null,
   };
+  // A stale or cancelled worker must not publish success.
   if (!await saveRunFenced(db, job, finalRun)) return;
   const settled = await settleReservation(db, finalRun, !allFailed);
   if (settled.usageSettled !== finalRun.usageSettled) {
@@ -633,9 +672,14 @@ export interface DrainResult {
   retried: number;
   deadLettered: number;
   stopped: number;
+  /** Earliest nextRunAt of a retryable job from this drain, or null when none is waiting. */
   nextRetryAt: string | null;
 }
 
+/**
+ * Drain runnable work (including expired leases) with fencing. Each call handles at most `maxJobs`
+ * so the standalone timer, the daily recovery pass and an enqueue kick stay bounded.
+ */
 export async function drainBackgroundJobs(
   db: Firestore,
   options: { workerId?: string; limit?: number; maxJobs?: number; now?: () => Date; leaseSeconds?: number; kind?: string; workspaceId?: string; maxDocumentsPerJob?: number } = {},
@@ -682,34 +726,67 @@ export async function drainBackgroundJobs(
   return result;
 }
 
-let kickScheduled = false;
+/** The drain running in this process. `wake` ends its wait for a retry early. */
+let activeDrain: { task: Promise<void>; again: boolean; wake: () => void } | undefined;
 
+/** Non-blocking kick after enqueue; the durable row remains the source of truth if the process exits. */
 export function scheduleBackgroundDrain(db: Firestore): void {
   if (process.env.NODE_ENV === 'test' || process.env.LF_DISABLE_BACKGROUND_KICK === '1') return;
-  if (kickScheduled) return;
-  kickScheduled = true;
-  const task = Promise.resolve().then(async () => {
-    const startedAt = Date.now();
+  if (activeDrain) {
+    // A drain that waits for one run's retry must not hold up work that is ready now.
+    activeDrain.again = true;
+    activeDrain.wake();
+    attachServerlessWaitUntil(activeDrain.task);
+    return;
+  }
+  const drain = { task: Promise.resolve(), again: false, wake: () => {} };
+  activeDrain = drain;
+  drain.task = Promise.resolve().then(async () => {
+    let startedAt = Date.now();
     let retries = 0;
+    let retryAt = Number.NaN;
     try {
       while (true) {
+        drain.again = false;
+        const drainedAt = Date.now();
         const result = await drainBackgroundJobs(db, { workerId: `enqueue_${process.pid}` });
-        const nextAt = result.nextRetryAt ? Date.parse(result.nextRetryAt) : Number.NaN;
-        if (!Number.isFinite(nextAt)) break;
-        const waitMs = Math.max(0, nextAt - Date.now());
-        if (retries >= 4 || Date.now() + waitMs - startedAt > 45_000) break;
-        if (waitMs > 0) await new Promise(resolve => setTimeout(resolve, waitMs));
-        retries++;
+        // A retry that was not due yet stays planned when newer work ended the wait for it.
+        const planned = [retryAt, result.nextRetryAt ? Date.parse(result.nextRetryAt) : Number.NaN].filter(at => at > drainedAt);
+        retryAt = planned.length ? Math.min(...planned) : Number.NaN;
+        if (!drain.again) {
+          if (!planned.length) break;
+          const waitMs = Math.max(0, retryAt - Date.now());
+          // Stay inside the serverless function limit for the early retries; later ones run when someone opens the run, or daily.
+          if (retries >= 4 || Date.now() + waitMs - startedAt > 45_000) break;
+          await new Promise<void>(resolve => {
+            const timer = setTimeout(resolve, waitMs);
+            drain.wake = () => { clearTimeout(timer); resolve(); };
+          });
+        }
+        // Another request asked: it brings its own time.
+        if (drain.again) { startedAt = Date.now(); retries = 0; } else retries++;
       }
     } catch (err) {
       console.error('[agentRuns] background drain failed:', scrub(err instanceof Error ? err.message : err));
     } finally {
-      kickScheduled = false;
+      activeDrain = undefined;
+      if (drain.again) scheduleBackgroundDrain(db);
     }
   });
-  attachServerlessWaitUntil(task);
+  // On Vercel the function may freeze after the response; waitUntil keeps the drain and early retries alive.
+  attachServerlessWaitUntil(drain.task);
 }
 
+/** A run nobody is working on: its retry is due, or its worker stopped. Workers save a run far more often than this. */
+const STALLED_AFTER_MS = 15_000;
+export function isStalledRun(run: Pick<PublicAgentRun, 'status' | 'updatedAt'>, now = Date.now()): boolean {
+  return !['succeeded', 'failed', 'cancelled'].includes(run.status) && now - Date.parse(run.updatedAt) > STALLED_AFTER_MS;
+}
+
+/**
+ * Daily recovery pass registered in jobRegistry.ts: clear expired records past retention, recover
+ * expired leases and finish any queued/retryable evidence work left from the day.
+ */
 export async function runDailyAgentRuns(db?: Firestore): Promise<{ prunedJobs: number; prunedRuns: number; drain: DrainResult }> {
   const live = db ?? (await import('../db/firestore')).getDb();
   const now = new Date();

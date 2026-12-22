@@ -51,7 +51,8 @@ const batchBody = z.object({
   steps: z.array(z.object({ command: z.string().min(3).max(120), input: z.unknown() }).strict()).min(1).max(50),
 }).strict();
 const editBody = z.object({ input: z.unknown(), revision }).strict();
-const editManyBody = z.object({ stepIds, patch: z.object({ projectId: z.string().max(200).optional(), accountId: z.string().max(200).optional() }).strict(), revision }).strict();
+const editManyBody = z.object({ stepIds, patch: z.object({ projectId: z.string().max(200).optional(), accountId: z.string().max(200).optional(),
+  dimensions: z.record(z.string().min(1).max(100), z.string().min(1).max(200)).refine(map => Object.keys(map).length <= 20, 'At most 20 labels').optional() }).strict(), revision }).strict();
 const planBody = z.object({ stepIds: stepIds.optional(), confirmRechecked: z.array(z.string().uuid()).max(200).optional(), revision: revision.optional() }).strict();
 const orderBody = z.object({ stepIds, revision }).strict();
 const rejectBody = z.object({ stepIds: stepIds.optional(), revision }).strict();

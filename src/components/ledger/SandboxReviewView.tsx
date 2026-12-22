@@ -16,9 +16,12 @@ import { useDialog } from '../../hooks/useDialog';
 import SandboxStepEditor from './SandboxStepEditor';
 import SandboxManifestPanel from './SandboxManifestPanel';
 import type { ReviewManifestView } from '../../lib/reviewManifestContract';
+import SandboxBulkEdit from './SandboxBulkEdit';
+import { StepFilterBar, StepPager } from './SandboxStepFilter';
+import { FILTER_FROM, useStepFilter } from './useStepFilter';
 import {
   billFieldsOf, editableKind,
-  type MoneyField, type MoneySummary, type ReviewPlan, type ReviewSelectionPlan, type ReviewStep, type SandboxReview,
+  type MoneyField, type MoneySummary, type ReviewBulkPatch, type ReviewPlan, type ReviewSelectionPlan, type ReviewStep, type SandboxReview,
   type SkippedStep, type StepPreview, type StepState,
 } from '../../lib/sandboxReviewContract';
 
@@ -168,13 +171,11 @@ function DraftReview() {
   const [previewing, setPreviewing] = useState<Step | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [editorDirty, setEditorDirty] = useState(false);
-  const [bulkProjectId, setBulkProjectId] = useState('');
-  const [bulkAccountId, setBulkAccountId] = useState('');
   // Everything chosen or opened belongs to one draft: another draft, however it came up, starts clean.
   const [choicesFor, setChoicesFor] = useState(sandboxId);
   if (choicesFor !== sandboxId) {
     setChoicesFor(sandboxId); setSelected(new Set()); setEditing(null); setEditorDirty(false);
-    setBulkProjectId(''); setBulkAccountId(''); setPreviewing(null); setConfirming(null);
+    setPreviewing(null); setConfirming(null);
   }
   /** Edits not saved yet: a requested draft waits for them instead of throwing them away. */
   const unsaved = useRef(false);
@@ -248,17 +249,25 @@ function DraftReview() {
   const plan = shownReview?.plan ?? null;
   const revision = shownReview?.revision || '';
 
+  const steps = useMemo(() => shownReview?.steps || [], [shownReview]);
+  const activeSteps = useMemo(() => steps.filter(s => s.state !== 'accepted' && s.state !== 'rejected' && s.state !== 'undone'), [steps]);
+  /** Any open step can be selected, to change or remove it; only these of them can be accepted. */
+  const acceptIds = useMemo(() => {
+    const open = new Set(plan ? [...plan.categories.ready, ...plan.categories.needsRecheck] : activeSteps.filter(s => s.state === 'pending' || s.state === 'needs-recheck').map(s => s.id));
+    return [...selected].filter(id => open.has(id));
+  }, [plan, activeSteps, selected]);
+
   // Server plan for the exact selection: prerequisites, records, steps, amounts and refusals.
   useEffect(() => {
-    if (!base || !plan || selected.size === 0) { setSelectionPlan(null); setSelectionError(null); return; }
+    if (!base || !plan || acceptIds.length === 0) { setSelectionPlan(null); setSelectionError(null); return; }
     if (!revision) return;
     let on = true;
-    const confirmRechecked = [...selected].filter(id => shownReview?.steps.find(step => step.id === id)?.state === 'needs-recheck');
-    runCommand({ path: `${base}/plan`, method: 'POST', body: { stepIds: [...selected], ...(confirmRechecked.length ? { confirmRechecked } : {}), revision }, parse: parseReview })
+    const confirmRechecked = acceptIds.filter(id => shownReview?.steps.find(step => step.id === id)?.state === 'needs-recheck');
+    runCommand({ path: `${base}/plan`, method: 'POST', body: { stepIds: acceptIds, ...(confirmRechecked.length ? { confirmRechecked } : {}), revision }, parse: parseReview })
       .then(next => { if (on) { setSelectionPlan(next.plan?.selected ?? null); setSelectionError(null); } })
       .catch(err => { if (on) { setSelectionPlan(null); setSelectionError(message(err)); } });
     return () => { on = false; };
-  }, [base, plan, revision, selected, shownReview]);
+  }, [base, plan, revision, acceptIds, shownReview]);
 
   // the same trial balance route as the Reports tab, run through the sandbox handle (SBX-1 read tool)
   useEffect(() => {
@@ -360,24 +369,21 @@ function DraftReview() {
     void act(() => runCommand({ path: `${base}/steps/order`, method: 'PUT', parse: parseReview, body: { revision: shownReview.revision, stepIds: order } }));
   };
 
-  const applyBulk = () => {
-    if (!shownReview || bulkEligible.length === 0) return;
-    const patch = { ...(bulkProjectId ? { projectId: bulkProjectId } : {}), ...(bulkAccountId ? { accountId: bulkAccountId } : {}) };
-    if (!patch.projectId && !patch.accountId) return;
-    void act(async () => {
+  /** True when the draft took the change; otherwise the choices stay on screen. */
+  const applyBulk = async (patch: ReviewBulkPatch) => {
+    let saved = false;
+    if (shownReview) await act(async () => {
       const next = await runCommand({ path: `${base}/steps/edit-many`, method: 'POST', parse: parseReview,
         body: { revision: shownReview.revision, stepIds: bulkEligible.map(step => step.id), patch } });
-      if (next.outcome !== 'review-changed') { setBulkProjectId(''); setBulkAccountId(''); }
+      saved = next.outcome !== 'review-changed';
       return next;
     }, 'Changes saved to the draft');
+    return saved;
   };
 
-  const steps = useMemo(() => shownReview?.steps || [], [shownReview]);
-  const activeSteps = useMemo(() => steps.filter(s => s.state !== 'accepted' && s.state !== 'rejected' && s.state !== 'undone'), [steps]);
   const shownBooks = books && books.revision === revision ? books : null;
   const current = open?.find(s => s.id === sandboxId);
   const toggle = (id: string, on: boolean) => setSelected(prev => { const next = new Set(prev); if (on) next.add(id); else next.delete(id); return next; });
-  const approvalBlocked = busy || editorDirty || editing !== null;
   const categories = plan?.categories ?? {
     ready: steps.filter(s => s.state === 'pending').map(s => s.id),
     needsInput: [],
@@ -389,6 +395,9 @@ function DraftReview() {
   };
   const byId = new Map(steps.map(step => [step.id, step]));
   const editingStep = editing ? byId.get(editing) : undefined;
+  const editorKind = editingStep ? editableKind(editingStep.command, editingStep.input) : null;
+  // a step without an editor has nothing to save, so looking at it holds nothing up
+  const approvalBlocked = busy || editorDirty || editorKind !== null;
   const idsOf = (ids: string[]) => ids.map(id => byId.get(id)).filter((step): step is Step => step !== undefined);
   const readyCount = plan ? plan.readyStepIds.length : activeSteps.length;
   const readyAmounts = plan?.amounts ?? [];
@@ -404,14 +413,22 @@ function DraftReview() {
     for (const key of Object.keys(categories) as Array<keyof ReviewPlan['categories']>) if (categories[key].includes(stepId)) return key;
     return null;
   };
+  const searchText = (id: string) => {
+    const step = byId.get(id);
+    if (!step) return '';
+    return [`${step.position}.`, step.preview.title, ...step.preview.lines, ...(step.preview.accounts ?? []).map(line => line.accountName || line.accountId),
+      step.command, sourceReferenceOf(step), propertyOf(step, projects), step.failureReason, statusOf(step)].filter(Boolean).join(' ');
+  };
+  const filter = useStepFilter(categories, searchText, sandboxId);
+  const onPage = new Set(filter.shown);
+  const shownOf = (ids: string[]) => idsOf(ids.filter(id => onPage.has(id)));
+  const conflicts = shownOf([...categories.needsRecheck, ...categories.failed]);
   const receipt = shownReview?.receipt ?? null;
   const sources = [...new Set((shownReview?.steps ?? []).map(step => step.preview.submittedApp || 'Flo'))];
 
   const renderStep = (step: Step) => {
     const ids = { title: `sandbox-step-${step.id}-title`, meta: `sandbox-step-${step.id}-meta`, state: `sandbox-step-${step.id}-state` };
     const category = categoryOf(step.id);
-    const editable = editableKind(step.command) !== null && step.state !== 'accepted' && step.state !== 'rejected' && step.state !== 'undone';
-    const selectable = plan ? (category === 'ready' || category === 'needsRecheck') : (step.state === 'pending' || step.state === 'needs-recheck');
     const acceptable = plan ? (category === 'ready' || category === 'needsRecheck' || category === 'separateConfirmation') : (step.state === 'pending' || step.state === 'needs-recheck');
     const reason = statusOf(step);
     const sourceRef = sourceReferenceOf(step);
@@ -425,7 +442,7 @@ function DraftReview() {
     return (
       <li key={step.id} className="py-3 flex flex-wrap gap-3" data-testid="sandbox-step" aria-labelledby={ids.title} aria-describedby={`${ids.meta} ${ids.state}`}>
         <div className="pt-0.5">
-          {selectable ? (
+          {isActive ? (
             <input type="checkbox" className="accent-[var(--brass)]" aria-label={t('Select {title}', { title: step.preview.title })} checked={selected.has(step.id)} onChange={e => toggle(step.id, e.target.checked)} disabled={approvalBlocked} />
           ) : <span className="inline-block w-3.5" />}
         </div>
@@ -457,7 +474,7 @@ function DraftReview() {
         <div className="flex flex-wrap gap-1 items-start justify-end">
           <button type="button" className={button} aria-haspopup="dialog" aria-describedby={ids.title} onClick={() => { rememberFocus(); setPreviewing(step); }}>{t('Preview')}</button>
           {acceptable && <button type="button" className={button} aria-describedby={ids.title} disabled={approvalBlocked} onClick={() => void accept([step.id])}>{t('Accept')}</button>}
-          {editable && <button type="button" className={button} aria-label={t('Edit {title}', { title: step.preview.title })} aria-describedby={ids.title} disabled={approvalBlocked} onClick={() => { setEditing(step.id); setEditorDirty(false); }}><Pencil className="inline w-3.5 h-3.5 me-1" aria-hidden="true" />{t('Edit')}</button>}
+          {isActive && <button type="button" className={button} aria-label={t('Edit {title}', { title: step.preview.title })} aria-describedby={ids.title} disabled={approvalBlocked} onClick={() => { setEditing(step.id); setEditorDirty(false); }}><Pencil className="inline w-3.5 h-3.5 me-1" aria-hidden="true" />{t('Edit')}</button>}
           {step.state !== 'accepted' && step.state !== 'rejected' && step.state !== 'undone' && <button type="button" className={button} aria-describedby={ids.title} disabled={approvalBlocked} onClick={() => void reject([step.id])}>{t('Remove')}</button>}
           {isActive && plan && (
             <>
@@ -538,12 +555,12 @@ function DraftReview() {
                   <Check className="inline w-4 h-4 me-1" aria-hidden="true" />
                   {plan ? t('Accept all {count} ready · {amount}', { count: readyCount, amount: readyAmountText }) : t('Accept all ready steps')}
                 </button>
-                <button type="button" className={button} aria-label={t('Accept selected ({count})', { count: selected.size })} disabled={approvalBlocked || selected.size === 0 || (plan !== null && (!selectionPlan || selectionPlan.stepCount === 0))} onClick={() => void accept([...selected])}>{t('Accept selected ({count})', { count: selected.size })}</button>
+                <button type="button" className={button} aria-label={t('Accept selected ({count})', { count: acceptIds.length })} disabled={approvalBlocked || acceptIds.length === 0 || (plan !== null && (!selectionPlan || selectionPlan.stepCount === 0))} onClick={() => void accept(acceptIds)}>{t('Accept selected ({count})', { count: acceptIds.length })}</button>
                 <button type="button" className={button} disabled={approvalBlocked || selected.size === 0} onClick={() => void reject([...selected])}>{t('Remove selected')}</button>
                 <button type="button" className={button} disabled={approvalBlocked || activeSteps.length === 0} onClick={() => { if (window.confirm(t('Reject the whole draft? Nothing is recorded.'))) void reject(); }}><X className="inline w-3.5 h-3.5 me-1" aria-hidden="true" />{t('Reject draft')}</button>
               </div>
             </div>
-            {approvalBlocked && editing !== null && <p role="status" className="text-xs text-[var(--warn)]">{t('Unsaved changes — save or cancel before approving.')}</p>}
+            {editorKind !== null && <p role="status" className="text-xs text-[var(--warn)]">{t('Unsaved changes — save or cancel before approving.')}</p>}
             {plan && (
               <div className="rounded-lg border border-[var(--line)] bg-[var(--panel)] p-3 space-y-2">
                 <h3 className="text-sm font-semibold text-[var(--text)]">{t('Review summary')}</h3>
@@ -576,7 +593,7 @@ function DraftReview() {
               </div>
             )}
             {selectionError && <p role="alert" className="text-xs text-[var(--neg)]">{selectionError}</p>}
-            {selectionPlan && selected.size > 0 && (
+            {selectionPlan && acceptIds.length > 0 && (
               <p className="text-xs text-[var(--text)]">
                 {t('Accept selected {count} · {amount} · includes {prerequisites} prerequisites · {records} records, {steps} internal steps', {
                   count: selectionPlan.stepCount,
@@ -587,29 +604,9 @@ function DraftReview() {
                 })}
               </p>
             )}
+            {selected.size > acceptIds.length && <p className="text-xs text-[var(--muted)]">{t('{count} selected cannot be accepted from here yet: they can only be changed or removed.', { count: selected.size - acceptIds.length })}</p>}
             {plan && bulkEligible.length > 0 && (
-              <div className="rounded-lg border border-[var(--line)] bg-[var(--panel)] p-3 space-y-2" aria-label={t('Bulk edit')}>
-                <h4 className={sectionTitleClass}>{t('Bulk edit')}</h4>
-                <p className="text-xs text-[var(--muted)]">{t('Selected rows will change')}: {bulkEligible.map(step => `${step.position}. ${step.preview.title}`).join(', ')}</p>
-                {bulkExcluded.length > 0 && <p className="text-xs text-[var(--muted)]">{t('Excluded from this edit')}: {bulkExcluded.map(step => `${step.position}. ${step.preview.title}`).join(', ')}</p>}
-                <div className="flex flex-wrap items-end gap-2">
-                  <div>
-                    <label htmlFor="bulk-project" className="block text-xs text-[var(--muted)] mb-1">{projectDimensionName}</label>
-                    <select id="bulk-project" className="input-field text-sm min-h-9 py-1" value={bulkProjectId} onChange={e => setBulkProjectId(e.target.value)} disabled={approvalBlocked}>
-                      <option value="">—</option>
-                      {projects.map(project => <option key={project.id} value={project.id}>{project.name || project.id}</option>)}
-                    </select>
-                  </div>
-                  <div>
-                    <label htmlFor="bulk-account" className="block text-xs text-[var(--muted)] mb-1">{t('Category')}</label>
-                    <select id="bulk-account" className="input-field text-sm min-h-9 py-1" value={bulkAccountId} onChange={e => setBulkAccountId(e.target.value)} disabled={approvalBlocked}>
-                      <option value="">—</option>
-                      {accounts.map(account => <option key={account.id} value={account.id}>{[account.code, account.name || account.id].filter(Boolean).join(' ')}</option>)}
-                    </select>
-                  </div>
-                  <button type="button" className={button} disabled={approvalBlocked || (!bulkProjectId && !bulkAccountId)} onClick={applyBulk}>{t('Apply to selected ({count})', { count: bulkEligible.length })}</button>
-                </div>
-              </div>
+              <SandboxBulkEdit eligible={bulkEligible} excluded={bulkExcluded} projects={projects} projectName={projectDimensionName} accounts={accounts} disabled={approvalBlocked} onApply={applyBulk} />
             )}
             <p className="text-xs text-[var(--muted)]">{t('Accepting a step also accepts the earlier steps it depends on. A step the books moved under since review must be opened and confirmed first.')}</p>
             {editingStep && (
@@ -617,49 +614,54 @@ function DraftReview() {
                 <SandboxStepEditor
                   key={editingStep.id}
                   step={editingStep}
+                  steps={steps}
                   currency={currency}
                   projects={projects}
                   dimensionLabel={projectDimensionName}
-                  accounts={editableKind(editingStep.command) === 'journal' ? allAccounts : accounts}
+                  accounts={editorKind === 'journal' ? allAccounts : accounts}
                   busy={busy}
                   onDirtyChange={setEditorDirty}
                   onSave={input => saveEdit(editingStep.id, input)}
                   onCancel={() => { setEditing(null); setEditorDirty(false); refresh(); }}
+                  onRemove={() => { setEditing(null); void reject([editingStep.id]); }}
                 />
               </div>
             )}
+            {(activeSteps.length >= FILTER_FROM || filter.text !== '' || filter.category !== '') && <StepFilterBar filter={filter} steps={steps} selected={selected} disabled={approvalBlocked} onSelect={ids => setSelected(new Set(ids))} />}
+            {steps.length > 0 && filter.matching.length === 0 && <p className="text-sm text-[var(--muted)]">{t('No step matches. Change the search or show all steps.')}</p>}
             {steps.length === 0 ? <p className="text-sm text-[var(--muted)]">{t('The draft is empty.')}</p> : plan ? (
               <div className="space-y-4">
-                {section('Ready', idsOf(categories.ready))}
-                {section('Needs your input', idsOf(categories.needsInput))}
-                {(categories.needsRecheck.length > 0 || categories.failed.length > 0) && (
+                {section('Ready', shownOf(categories.ready))}
+                {section('Needs your input', shownOf(categories.needsInput))}
+                {conflicts.length > 0 && (
                   <section className="space-y-2 rounded-lg border border-[var(--warn-line)] bg-[var(--surface)] p-3" aria-labelledby="sandbox-conflicts-title">
                     <h4 id="sandbox-conflicts-title" className="text-sm font-semibold text-[var(--warn)]">{t('Changed since review')}</h4>
                     <p className="text-xs text-[var(--muted)]">{t("The books moved under these steps, or the step could not be rebuilt on today's books. Each was re-run on the current books; accept it only after reading it again.")}</p>
                     <ul className="text-sm space-y-1">
-                      {idsOf([...categories.needsRecheck, ...categories.failed]).map(step => <li key={`conflict-${step.id}`}><span className="font-medium text-[var(--text)]">{step.position}. {step.preview.title}</span>{step.failureReason ? <span className="text-[var(--muted)]"> — {step.failureReason}</span> : <span className="text-[var(--muted)]"> — {t('rebuilt; the figures above are the current ones')}</span>}</li>)}
+                      {conflicts.map(step => <li key={`conflict-${step.id}`}><span className="font-medium text-[var(--text)]">{step.position}. {step.preview.title}</span>{step.failureReason ? <span className="text-[var(--muted)]"> — {step.failureReason}</span> : <span className="text-[var(--muted)]"> — {t('rebuilt; the figures above are the current ones')}</span>}</li>)}
                     </ul>
-                    <ol className="divide-y divide-[var(--line)]">{idsOf([...categories.needsRecheck, ...categories.failed]).map(renderStep)}</ol>
+                    <ol className="divide-y divide-[var(--line)]">{conflicts.map(renderStep)}</ol>
                   </section>
                 )}
-                {section('Duplicates', idsOf(categories.duplicates))}
-                {section('Separate confirmation', idsOf(categories.separateConfirmation))}
-                {section('Completed', idsOf(categories.completed))}
+                {section('Duplicates', shownOf(categories.duplicates))}
+                {section('Separate confirmation', shownOf(categories.separateConfirmation))}
+                {section('Completed', shownOf(categories.completed))}
               </div>
             ) : (
               <div className="space-y-4">
-                {(categories.needsRecheck.length > 0 || categories.failed.length > 0) && (
+                {conflicts.length > 0 && (
                   <div className="rounded-lg border border-[var(--warn-line)] bg-[var(--surface)] p-3 space-y-2" aria-labelledby="sandbox-conflicts-title">
                     <h4 id="sandbox-conflicts-title" className="text-sm font-semibold text-[var(--warn)]">{t('Changed since review')}</h4>
                     <p className="text-xs text-[var(--muted)]">{t("The books moved under these steps, or the step could not be rebuilt on today's books. Each was re-run on the current books; accept it only after reading it again.")}</p>
                     <ul className="text-sm space-y-1">
-                      {idsOf([...categories.needsRecheck, ...categories.failed]).map(step => <li key={`conflict-${step.id}`}><span className="font-medium text-[var(--text)]">{step.position}. {step.preview.title}</span>{step.failureReason ? <span className="text-[var(--muted)]"> — {step.failureReason}</span> : <span className="text-[var(--muted)]"> — {t('rebuilt; the figures above are the current ones')}</span>}</li>)}
+                      {conflicts.map(step => <li key={`conflict-${step.id}`}><span className="font-medium text-[var(--text)]">{step.position}. {step.preview.title}</span>{step.failureReason ? <span className="text-[var(--muted)]"> — {step.failureReason}</span> : <span className="text-[var(--muted)]"> — {t('rebuilt; the figures above are the current ones')}</span>}</li>)}
                     </ul>
                   </div>
                 )}
-                <ol className="divide-y divide-[var(--line)]">{steps.map(renderStep)}</ol>
+                <ol className="divide-y divide-[var(--line)]">{steps.filter(step => onPage.has(step.id)).map(renderStep)}</ol>
               </div>
             )}
+            <StepPager filter={filter} />
           </div>
 
           {receipt && (

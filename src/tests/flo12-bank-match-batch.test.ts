@@ -6,6 +6,7 @@ import { sandboxFixture } from './helpers/floSandbox';
 import { openAiCompatibleClient } from '../server/services/openAiCompatibleClient';
 import { runAssistantTurn } from '../server/services/assistantTurn';
 import { proposeBatchTool } from '../server/services/assistantBatchTool';
+import { matchFieldsOf, withMatchFields } from '../lib/sandboxReviewContract';
 
 const url = process.env.LF_TEST_DATABASE_URL;
 describe('FLO-12: twelve bank matches in one reviewed draft', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, () => {
@@ -65,6 +66,24 @@ describe('FLO-12: twelve bank matches in one reviewed draft', { skip: !url && 'L
       assert.equal((await f.data(`bankLines/${pairs[3].line}`))?.status, 'unmatched');
     });
   }
+  test('#1470 B15: a match edited to another entry clears that entry only, and one of another amount is refused', { timeout: 60_000 }, async t => {
+    const { f, pairs, steps } = await setup(t, 'JPY');
+    const other = f.id('entry-other');
+    await live.doc(`transactions/${other}`).create({ workspaceId: f.workspaceId, uid: f.owner.uid, date: '2026-09-01', description: 'The right entry', type: 'journal', currency: 'JPY',
+      totalAmountCents: pairs[0].amount, lines: [{ accountId: f.id('rent'), amountCents: pairs[0].amount }, { accountId: f.id('bank'), amountCents: -pairs[0].amount }] });
+    const drafted = await f.change({ kind: 'add-batch', steps: steps.slice(0, 1) });
+    const step = drafted.steps[0];
+    const fields = matchFieldsOf(step.input);
+    assert.deepEqual(fields, { bankLineId: pairs[0].line, transactionId: pairs[0].entry });
+    await assert.rejects(f.change({ kind: 'edit', revision: drafted.revision, stepId: step.id, input: withMatchFields(step.input, { ...fields!, transactionId: pairs[5].entry }) }), /not the bank line's amount/);
+    const edited = await f.change({ kind: 'edit', revision: drafted.revision, stepId: step.id, input: withMatchFields(step.input, { ...fields!, transactionId: other }) });
+    const accepted = await f.change({ kind: 'accept', revision: edited.revision, stepIds: [step.id], confirmRechecked: [step.id] });
+    assert.deepEqual(accepted.accepted, [step.id]);
+    assert.equal((await f.data(`bankLines/${pairs[0].line}`))?.matchedTransactionId, other);
+    assert.equal((await f.data(`transactions/${other}`))?.isCleared, true);
+    assert.notEqual((await f.data(`transactions/${pairs[0].entry}`))?.isCleared, true, 'the entry that was proposed first is left alone');
+  });
+
   test('all twelve reviewed matches can be accepted once, with no new ledger entries', { timeout: 60_000 }, async t => {
     const { f, pairs, steps } = await setup(t, 'JPY');
     const before = await f.count('transactions');
