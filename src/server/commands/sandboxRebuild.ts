@@ -2,7 +2,7 @@ import type { RequestUser } from '../auth/requestUser';
 import { FirestoreError } from '../db/firestore';
 import { refKey } from '../db/pg/commandStage';
 import type { DraftPhase } from '../db/pg/sandboxBatch';
-import { clearDraft, draftWritableTables, overlayTables, saveStep, type StoredStep } from '../db/pg/sandboxReviewStore';
+import { clearDraft, draftWritableTables, saveStep, type StoredStep } from '../db/pg/sandboxReviewStore';
 import { isRetryable } from '../db/pg/sql';
 import { CommandRefusal, errorOutcome } from '../utils/commandExecutor';
 import { requestPayloadHash } from '../utils/idempotency';
@@ -95,7 +95,7 @@ function propertyOnlyEdit(command: string, previousInput: unknown, currentInput:
 
 /** Re-run commands, never copy overlay rows, even for a human edit or a version recheck. */
 export async function rebuildDraft(phase: DraftPhase, actor: ReviewActor, steps: readonly StoredStep[], strict: boolean, edited: ReadonlyMap<string, unknown> = new Map()) {
-  await clearDraft(phase.runner, await overlayTables(phase.runner));
+  await clearDraft(phase.runner);
   const changed = new Set<string>();
   const failed = new Set<string>();
   const rows: StoredStep[] = [];

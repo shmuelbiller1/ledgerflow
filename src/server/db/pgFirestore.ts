@@ -41,9 +41,9 @@ import {
 } from './pg/sql';
 import type { Cursor, DocRow, QuerySpec, Runner } from './pg/sql';
 import { buildCreate, buildDelete, buildSet, buildUpdate, liveWriteSql, sandboxWriteSql, type WriteOp } from './pg/writes';
-import { enterSandbox, tableSource, validateSandboxId } from './pg/sandbox';
+import { enterSandbox, indexReads, tableSource, validateSandboxId } from './pg/sandbox';
 import { assertOutsideCommandStage, commandStageId, commandStageReader, recordCommandReads, stageWrites, transactionRunner } from './pg/commandStage';
-import { createSandboxBatch, sandboxBatch, type SandboxBatch } from './pg/sandboxBatch';
+import { createSandboxBatch, sandboxBatch, type SandboxBatch, type SandboxBatchOptions } from './pg/sandboxBatch';
 import {
   AggregateQuery,
   DocumentSnapshot,
@@ -314,6 +314,7 @@ export class Transaction {
 }
 
 export interface TransactionOptions { maxAttempts?: number; readOnly?: boolean }
+interface AttemptOptions extends TransactionOptions { /** REPEATABLE READ, for a sandbox batch that only drafts. */ snapshot?: boolean }
 // A sandbox review re-runs every draft step in one serializable transaction; 8 attempts ran out under load.
 const SANDBOX_BATCH_RETRIES: TransactionOptions = { maxAttempts: 16 };
 
@@ -450,11 +451,14 @@ export class Firestore {
     return this.readDocs(refs, null);
   }
 
-  [sandboxBatch]<R>(work: (batch: SandboxBatch) => Promise<R>): Promise<R> {
+  async [sandboxBatch]<R>(work: (batch: SandboxBatch) => Promise<R>, { draftOnly = false }: SandboxBatchOptions = {}): Promise<R> {
     assertOutsideCommandStage();
     if (this.sandbox) throw invalid('A sandbox batch must start on the server live handle');
-    return this.serializable(runner => work(createSandboxBatch(this, runner, (db, state) => new Transaction(db, runner, state),
-      (db, active) => { if (active) db.scopedRunners.add(runner); else db.scopedRunners.delete(runner); })), SANDBOX_BATCH_RETRIES);
+    return this.serializable(async runner => {
+      await indexReads(runner);
+      return work(createSandboxBatch(this, runner, (db, state) => new Transaction(db, runner, state),
+        (db, active) => { if (active) db.scopedRunners.add(runner); else db.scopedRunners.delete(runner); }, draftOnly));
+    }, { ...SANDBOX_BATCH_RETRIES, snapshot: draftOnly });
   }
 
   async runTransaction<R>(fn: (t: Transaction) => Promise<R>, options: TransactionOptions = {}): Promise<R> {
@@ -470,9 +474,9 @@ export class Firestore {
     }, options);
   }
 
-  private async serializable<R>(work: (runner: Runner) => Promise<R>, options: TransactionOptions = {}): Promise<R> {
+  private async serializable<R>(work: (runner: Runner) => Promise<R>, options: AttemptOptions = {}): Promise<R> {
     const maxAttempts = Math.max(1, options.maxAttempts ?? 8);
-    const begin = options.readOnly ? 'begin isolation level serializable read only' : 'begin isolation level serializable';
+    const begin = options.snapshot ? 'begin isolation level repeatable read' : options.readOnly ? 'begin isolation level serializable read only' : 'begin isolation level serializable';
     for (let attempt = 1; ; attempt++) {
       try {
         return await this.inTransaction(begin, work);

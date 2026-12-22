@@ -7,7 +7,7 @@ import { requestUser, type RequestUser } from '../auth/requestUser';
 import { getDb, isWorkspaceMemberData, type Firestore } from '../db/firestore';
 import { validateSandboxId } from '../db/pg/sandbox';
 import { sandboxBatch, type SandboxBatch } from '../db/pg/sandboxBatch';
-import { boundWorkspace, clearDraft, createBinding, draftBytes, isUnresolved, lockBinding, MAX_PENDING_STEPS, overlayTables, ownsOpenSandbox, saveStep, stepsOf, updateBinding, type StoredStep } from '../db/pg/sandboxReviewStore';
+import { boundWorkspace, clearDraft, createBinding, draftBytes, isUnresolved, lockBinding, MAX_PENDING_STEPS, ownsOpenSandbox, saveStep, stepsOf, updateBinding, type StoredStep } from '../db/pg/sandboxReviewStore';
 import { buildReviewPlan, planAcceptance, planSelection, summarizeAmounts, CommandRefusalLite, type AcceptanceIntent, type PlanAccount } from './sandboxReviewPlan';
 import type { DimensionDefinition } from '../../types';
 import { protectedMetadata, withBillFields, type ReviewBulkPatch, type ReviewContext, type ReviewReceipt, type ReviewSelectionPlan, type SandboxReview as ReviewResponse } from '../../lib/sandboxReviewContract';
@@ -362,7 +362,7 @@ async function editDraft(batch: SandboxBatch, db: Firestore, actor: ReviewActor,
   intent: Extract<SandboxReviewIntent, { kind: 'edit' | 'edit-many' | 'reorder' | 'reject' }>, byAssistant = false): Promise<SandboxReview> {
   const id = actor.sandboxId;
   if (intent.kind === 'reject' && intent.stepIds === undefined) {
-    await batch.draft(id, async phase => clearDraft(phase.runner, await overlayTables(phase.runner)));
+    await batch.draft(id, phase => clearDraft(phase.runner));
     for (const step of active) await saveStep(batch.runner, id, { ...step, state: 'rejected' });
     // the assistant removing its own draft is not the person's rejection
     if (!byAssistant) await recordOutcome(batch.runner, actor.workspaceId, active, 'rejected');
@@ -418,7 +418,7 @@ async function editDraft(batch: SandboxBatch, db: Firestore, actor: ReviewActor,
   return response(id, await stepsOf(batch.runner, id), 'review', [], [], { workspace: actor.workspace, personId: actor.user.uid, submittedBy: userLabel(actor.user) });
 }
 
-/** One serializable transaction owns the selection, all accepted ledger writes, and the remaining
+/** One transaction (serializable when accepting) owns the selection, all accepted ledger writes, and the remaining
  * overlay. A failed selection queues no delivery. Only the winning attempt can run callbacks. */
 export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxReviewIntent, db: Firestore = getDb(), execution?: TurnExecution): Promise<SandboxReview> {
   const user = person(req, { allowAgentGrant: true });
@@ -493,12 +493,12 @@ export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxR
       result = await editDraft(batch, db, actor, all, active, intent, issuedRole !== undefined || assistantClaims(req) !== undefined);
     }
     const closed = result.outcome === 'closed';
-    const bytes = closed ? 0 : await batch.draft(id, async phase => draftBytes(phase.runner, await overlayTables(phase.runner)));
+    const bytes = closed ? 0 : await batch.draft(id, phase => draftBytes(phase.runner));
     if (!await updateBinding(batch.runner, binding, bytes, Date.now() - started, closed)) {
       throw new CommandRefusal('This workspace would exceed its 50 MB sandbox storage limit', 409, 'SANDBOX_STORAGE_LIMIT');
     }
     return { result, callbacks };
-  });
+  }, { draftOnly: intent.kind !== 'accept' });
   await runCommandAfterCommit(callbacks);
   return result;
 }
