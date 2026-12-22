@@ -86,9 +86,12 @@ export const COMPLIANCE_1099_ALGO: AlgorithmDefinition = {
     for (const payment of paidOut) {
       const toBills = (payment.allocations || []).filter(a => a.documentType === 'bill');
       for (const a of toBills) allocatedTo.set(a.documentId, (allocatedTo.get(a.documentId) || 0) + (a.amountCents || 0));
-      // a payment saved without a vendor belongs to the vendor of the bill it paid
-      const vendorId = (payment as { vendorId?: string | null }).vendorId || payment.contactId || billVendor.get(toBills[0]?.documentId ?? '');
-      if (vendorId) paymentsOf.set(vendorId, [...(paymentsOf.get(vendorId) || []), payment]);
+      const named = (payment as { vendorId?: string | null }).vendorId || payment.contactId;
+      // a payment saved without a vendor: each bill's share goes to that bill's own vendor
+      const shares: Array<[string | undefined, number]> = named ? [[named, payment.amountCents || 0]] : toBills.map(a => [billVendor.get(a.documentId), a.amountCents || 0]);
+      for (const [vendorId, amountCents] of shares) {
+        if (vendorId) paymentsOf.set(vendorId, [...(paymentsOf.get(vendorId) || []), { ...payment, amountCents }]);
+      }
     }
     let undatedBills = 0;
 
