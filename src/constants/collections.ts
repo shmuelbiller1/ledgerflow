@@ -84,6 +84,7 @@ export const WORKSPACE_PURGE_EXTRA = [
   'extensionRecords', // EXT-1 capability-scoped vertical extension state: server-only
   'vendorPortalLinks', // G-17 vendor bill-upload links (token hash only): server-only
   'estimateSignLinks', // PR-020 estimate signing tokens: server-only, absent from member-readable estimates
+  'publicLinkCodes', // LB-28 payment and portal link codes: server-only, moving off member-readable rows
   'vendorUploads', // G-17 vendor bill-upload inbox: server-only, never posted on its own
   'quotaMeters', // QT1 monthly API-quota counters: server-written, goes with the workspace it meters
   // FLO-Q (#1456): the quality projection of a deleted workspace's answers goes with it. Its own D1
