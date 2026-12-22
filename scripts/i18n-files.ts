@@ -234,6 +234,13 @@ export interface ImportResult {
 export function checkImport(rootDir: string, csvText: string, language: string): ImportResult {
   const problems: string[] = [];
   const table = readTable(rootDir);
+  // The rows whose places already differ, with the reason (I18N-2 moved them as they were: no wording
+  // change, so a sentence that dropped a place keeps dropping it). `src/tests/i18n-table.test.ts`
+  // refuses a new one and refuses an entry that has stopped being a mismatch.
+  const debtPath = path.join(rootDir, 'src', 'locales', 'placeholder-debt.json');
+  const debt: Record<string, string> = fs.existsSync(debtPath)
+    ? (JSON.parse(fs.readFileSync(debtPath, 'utf8')) as Record<string, string>)
+    : {};
   const result: ImportResult = { language, written: {}, problems, changed: 0, cleared: 0 };
 
   if (!isLanguage(language)) {
@@ -319,7 +326,8 @@ export function checkImport(rootDir: string, csvText: string, language: string):
     const found = placeholderNames(value);
     const missing = expected.filter(name => !found.includes(name));
     const invented = found.filter(name => !expected.includes(name));
-    if (missing.length > 0 || invented.length > 0) {
+    const recorded = debt[`${row.area}/${id}`];
+    if ((missing.length > 0 || invented.length > 0) && !(recorded && invented.length === 0)) {
       const parts: string[] = [];
       if (missing.length > 0) parts.push(`missing ${missing.map(name => `{${name}}`).join(', ')}`);
       if (invented.length > 0) parts.push(`has ${invented.map(name => `{${name}}`).join(', ')}, which the text never fills in`);

@@ -1,0 +1,23 @@
+{
+  "attach.region": "קבצים של {label}",
+  "attach.title": "קבצים",
+  "attach.busy": "מצרף…",
+  "attach.choose": "בחירת קבצים",
+  "attach.input": "צירוף קבצים אל {label}",
+  "attach.drop": "שחררו קבצים כדי לצרף אותם אל {label}",
+  "attach.dropHelp": "שחררו קבצים כאן או בחרו קבצים. אפשר להציג תצוגה מקדימה של PDF, JPEG, PNG ו־WebP. עד {size} לקובץ.",
+  "attach.loadError": "לא ניתן לטעון את הקבצים:",
+  "attach.retry": "לנסות שוב",
+  "attach.unavailable": "רשימת הקבצים אינה זמינה.",
+  "attach.loading": "טוען קבצים…",
+  "attach.noWorkspace": "קבצים אינם זמינים ללא סביבת עבודה.",
+  "attach.none": "אין עדיין קבצים.",
+  "attach.noneHelp": "צרפו חוזה, PDF או תמונה (עד {size} לקובץ).",
+  "attach.previewOf": "תצוגה מקדימה של {name}",
+  "attach.preview": "תצוגה מקדימה",
+  "attach.download": "הורדת {name}",
+  "attach.noLink": "קישור הקובץ אינו זמין",
+  "attach.remove": "הסרת {name}",
+  "attach.closePreview": "סגירת התצוגה המקדימה",
+  "attach.previewOnly": "תצוגה מקדימה בלבד; הקובץ המקורי נשאר מצורף לרשומה."
+}
