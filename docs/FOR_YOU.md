@@ -62,7 +62,7 @@ When a business passes its plan's monthly online payment volume, should LedgerFl
 
 ## 19 Dec — One GitHub secret (needs you)
 
-**The real nightly backup works:** the encrypted Google Drive backup ran on 22 Dec and is on every night. Nothing to do there.
+**The Google Drive backup works:** the encrypted backup you started on 22 Dec at 02:01 UTC succeeded, and the nightly schedule is on. The first automatic run had not happened yet at 05:07 UTC (GitHub often starts these jobs hours late). A failed run e-mails you.
 
 **`SUPABASE_ACCESS_TOKEN` and `SUPABASE_PROJECT_REF` are not set,** so two other nightly checks are red without checking anything: "Backup verification", which only looks at Supabase's own backups (S-19), and the check that live database changes match the code (#1419). Not urgent. Create a token at supabase.com → Account → Access Tokens, then add both in GitHub → Settings → Secrets and variables → Actions. The second is the project's reference ID (Supabase → Project Settings → General). Never paste the token in a chat.
 
