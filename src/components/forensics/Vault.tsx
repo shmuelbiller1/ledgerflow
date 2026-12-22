@@ -39,7 +39,7 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { inBackground } from '../../lib/inBackground';
 import { runWrite } from '../../lib/runCommand';
-import { removeAttachment } from '../../services/attachmentActions';
+import { fileHasBill, removeAttachment } from '../../services/attachmentActions';
 import EvidenceIntakePanel from './EvidenceIntakePanel';
 
 
@@ -240,7 +240,8 @@ function Vault() {
       toast.error('This document belongs to other books. Open it there to record it.');
       return;
     }
-    const onBill = selectedDoc.linkedCollection === 'bills' && selectedDoc.linkedId;
+    const onBill = await fileHasBill(selectedDoc).catch(() => null);
+    if (onBill === null) { toast.error('The bill this document belongs to could not be checked. Try again.'); return; }
     if (selectedDoc.linkedTransactionId || onBill) {
       toast.info(onBill ? 'This document already belongs to a bill. Recording it here as well would count it twice.' : 'This document is already linked to a ledger entry.');
       return;

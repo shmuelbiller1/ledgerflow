@@ -333,40 +333,41 @@ describe('E-51: <Vault /> scan -> real document.save -> reload round-trip and sa
     firstMount.unmount();
     cleanup();
 
+    // a scanned file is named in the list for preparing bills too, so the card is looked up by its button
     render(<Vault />);
-    await waitFor(() => assert.ok(screen.getByText('tokyo-receipt.png')));
+    await waitFor(() => assert.ok(screen.getByRole('button', { name: 'Open tokyo-receipt.png' })));
     const searchBox = screen.getByLabelText('Search documents by name, tag, or checksum');
 
     // JPY 4,950 / 4950 matches persisted OCR after reload; 49.50 never matches
     fireEvent.change(searchBox, { target: { value: '4,950' } });
     await waitFor(() => {
-      assert.ok(screen.getByText('tokyo-receipt.png'));
-      assert.equal(screen.queryByText('kuwait-receipt.png'), null);
+      assert.ok(screen.getByRole('button', { name: 'Open tokyo-receipt.png' }));
+      assert.equal(screen.queryByRole('button', { name: 'Open kuwait-receipt.png' }), null);
     });
     assert.match(screen.getByTestId('vault-ocr-snippet').textContent || '', /4,950/);
 
     fireEvent.change(searchBox, { target: { value: '49.50' } });
-    await waitFor(() => assert.equal(screen.queryByText('tokyo-receipt.png'), null));
+    await waitFor(() => assert.equal(screen.queryByRole('button', { name: 'Open tokyo-receipt.png' }), null));
 
     // Scanned documentNumber (forwarded by parse-receipt) is also persisted and searchable after reload
     fireEvent.change(searchBox, { target: { value: 'INV-8821' } });
-    await waitFor(() => assert.ok(screen.getByText('tokyo-receipt.png')));
+    await waitFor(() => assert.ok(screen.getByRole('button', { name: 'Open tokyo-receipt.png' })));
     assert.match(screen.getByTestId('vault-ocr-snippet').textContent || '', /INV-8821/);
 
     // KWD 18.250 matches persisted OCR after reload; 182.50 never matches
     fireEvent.change(searchBox, { target: { value: '18.250' } });
     await waitFor(() => {
-      assert.ok(screen.getByText('kuwait-receipt.png'));
-      assert.equal(screen.queryByText('tokyo-receipt.png'), null);
+      assert.ok(screen.getByRole('button', { name: 'Open kuwait-receipt.png' }));
+      assert.equal(screen.queryByRole('button', { name: 'Open tokyo-receipt.png' }), null);
     });
     assert.match(screen.getByTestId('vault-ocr-snippet').textContent || '', /18\.250/);
 
     fireEvent.change(searchBox, { target: { value: '182.50' } });
-    await waitFor(() => assert.equal(screen.queryByText('kuwait-receipt.png'), null));
+    await waitFor(() => assert.equal(screen.queryByRole('button', { name: 'Open kuwait-receipt.png' }), null));
 
     // Embedded PDF text also remains searchable
     fireEvent.change(searchBox, { target: { value: 'ORD-8810' } });
-    await waitFor(() => assert.ok(screen.getByText('supplier-scan.pdf')));
+    await waitFor(() => assert.ok(screen.getByRole('button', { name: 'Open supplier-scan.pdf' })));
   });
 
   test('surfaces toast.error, marks OCR unsaved, does not claim local persistence, and succeeds on Retry', async t => {

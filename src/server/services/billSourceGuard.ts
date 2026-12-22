@@ -1,4 +1,6 @@
 import type { Firestore, Transaction as FirestoreTransaction } from '../db/firestore';
+import type { Transaction as LedgerTransaction } from '../../types';
+import { isPostable } from '../../lib/txFilters';
 import { BulkRefusal } from './ledgerBulkCommit';
 
 /** An invoice, bill or credit in one of these states has nothing in the ledger. */
@@ -8,8 +10,8 @@ type Row = Record<string, unknown> & { id: string };
 
 const text = (value: unknown) => String(value ?? '').trim();
 const plain = (value: unknown) => text(value).toLowerCase().replace(/\s+/g, '');
-/** False for an entry that is void or was reversed: it adds nothing to the books. */
-export const entryCounts = (entry: Record<string, unknown>) => text(entry.status) !== 'void' && !text(entry.reversalEventId);
+/** False for an entry that adds nothing to the books: a draft, a void or failed one, or one that was reversed. */
+export const entryCounts = (entry: Record<string, unknown>) => isPostable(entry as unknown as LedgerTransaction) && !text(entry.reversalEventId);
 const issued = (row: Record<string, unknown>) => !UNPOSTED_DOCUMENT_STATUSES.has(text(row.status));
 
 /**
@@ -38,7 +40,16 @@ export async function refuseSecondBillFromFile(db: Firestore, t: FirestoreTransa
       if (linked && mine(linked)) others.push({ ...linked, id: text(file.linkedId) });
     }
   }
-  for (const file of files) {
+  const recorded = [...files];
+  // the same file may have been uploaded more than once: Flo keeps one of them, and remembers the others as `vault:<id>:…`
+  const copies = await Promise.all(files.map(file => t.get(db.collection('externalEntityLinks').where('workspaceId', '==', workspaceId).where('entityType', '==', 'document').where('internalId', '==', file.id))));
+  const copyIds = new Set(copies.flatMap(rows => rows.docs.map(row => /^vault:([^:]+):/.exec(text(row.data().externalId))?.[1] ?? '')));
+  for (const id of copyIds) {
+    if (!id || files.some(file => file.id === id)) continue;
+    const copy = (await t.get(db.collection('documents').doc(id))).data();
+    if (copy && mine(copy)) recorded.push({ ...copy, id });
+  }
+  for (const file of recorded) {
     const entryId = text(file.linkedTransactionId);
     if (!entryId) continue;
     const entry = (await t.get(db.collection('transactions').doc(entryId))).data();

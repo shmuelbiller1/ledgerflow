@@ -1,4 +1,4 @@
-import { collection, getDocs, query, where } from '../lib/db/firestore';
+import { collection, doc, getDoc, getDocs, query, where } from '../lib/db/firestore';
 import { saveDocument } from '../lib/recordWrites';
 import { db } from '../firebase';
 import { getSupabase } from '../lib/db/client';
@@ -13,6 +13,13 @@ export function readAsDataUrl(file: File): Promise<string> {
     reader.onerror = () => reject(reader.error || new Error(`${file.name} could not be read`));
     reader.readAsDataURL(file);
   });
+}
+
+/** True while the file belongs to a bill that can still count; a deleted bill leaves its name on the file. */
+export async function fileHasBill(file: { workspaceId?: string; linkedCollection?: string; linkedId?: string }): Promise<boolean> {
+  if (file.linkedCollection !== 'bills' || !file.linkedId) return false;
+  const bill = (await getDoc(doc(db, 'bills', file.linkedId))).data() as { workspaceId?: string; status?: string } | undefined;
+  return bill !== undefined && bill.workspaceId === file.workspaceId && !['void', 'cancelled', 'rejected'].includes(bill.status || '');
 }
 
 export interface AttachResult {

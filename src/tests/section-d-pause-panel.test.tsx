@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import EvidenceIntakePanel from '../components/forensics/EvidenceIntakePanel';
+import { fileHasBill } from '../services/attachmentActions';
 import { getSupabase } from '../lib/db/client';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 
@@ -56,4 +57,17 @@ test('only scanned files can be picked, linked ones come last, and a file from a
   fireEvent.click(screen.getAllByRole('checkbox')[0]);
   fireEvent.click(screen.getByRole('button', { name: 'Prepare bills (1)' }));
   await waitFor(() => assert.deepEqual((sent as { documentIds?: string[] })?.documentIds, ['scan0']));
+});
+
+test('a file belongs to a bill only while that bill is there and can still count', async () => {
+  setComponentWorkspace();
+  let row: unknown = null;
+  globalThis.fetch = (async () => new Response(JSON.stringify(row ? [row] : []), { status: 200, headers: { 'Content-Type': 'application/json' } })) as typeof fetch;
+  const file = { workspaceId: 'w', linkedCollection: 'bills', linkedId: 'b1' };
+  assert.equal(await fileHasBill(file), false, 'the bill was deleted');
+  for (const [status, expected] of [['draft', true], ['pending', true], ['void', false]] as const) {
+    row = { id: 'b1', data: { workspaceId: 'w', status } };
+    assert.equal(await fileHasBill(file), expected, status);
+  }
+  assert.equal(await fileHasBill({ ...file, linkedCollection: 'customers' }), false);
 });

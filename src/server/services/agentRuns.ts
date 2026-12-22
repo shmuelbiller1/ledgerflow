@@ -427,7 +427,9 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
       }
 
       // Never replace a link a person already made. Keep it and report the existing bill as a duplicate.
-      const taken = await liveFileLink(async (collection, id) => (await db.collection(collection).doc(id).get()).data(), current.workspaceId, canonicalDoc);
+      const readRow = async (collection: string, id: string) => (await db.collection(collection).doc(id).get()).data();
+      // the same file uploaded twice: either one may be the one someone already used
+      const taken = await liveFileLink(readRow, current.workspaceId, canonicalDoc) ?? await liveFileLink(readRow, current.workspaceId, sourceDoc);
       if (taken) {
         step = {
           ...step,
