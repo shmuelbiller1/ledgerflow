@@ -19,6 +19,7 @@ import {
 } from '../auth/agentGrant';
 import { LEDGER_WRITER_ROLES } from '../middleware/requireLedgerWriter';
 import { executeAgentRead } from './agentOperations';
+import { figureScopeOf } from '../../lib/figureScope';
 import { CommandRefusal } from '../utils/commandExecutor';
 import {
   PARTNER_API_BASE, PARTNER_BUDGET, PARTNER_CONTRACT_VERSION, PARTNER_EVIDENCE_RETENTION_DAYS, PARTNER_MCP_ENDPOINT,
@@ -256,7 +257,7 @@ export async function partnerReadReport(
   const body = result.body as Record<string, unknown>;
   // Re-check the live grant after a cached answer too: revocation stops the cached response.
   await assertAgentGrantUsable(db, { grantId: context.grant.id, workspaceId: context.workspaceId, personId: context.personId, tokenVersion: context.grant.tokenVersion, now: options.now });
-  return { report: { ...projectReport(body, context.fields), period: { startDate: params.startDate ?? null, endDate: params.endDate ?? null, basis: params.basis ?? 'accrual' }, currency: String(context.workspace.currency).toUpperCase() }, cached: result.cached };
+  return { report: { ...projectReport(body, context.fields), books: figureScopeOf(body)?.books ?? null, period: { startDate: params.startDate ?? null, endDate: params.endDate ?? null, basis: params.basis ?? 'accrual' }, currency: String(context.workspace.currency).toUpperCase() }, cached: result.cached };
 }
 
 // ── Evidence submission ──────────────────────────────────────────────────────────────────────

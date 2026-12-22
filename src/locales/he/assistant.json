@@ -308,5 +308,18 @@
   "Listening…": "מקשיב…",
   "Speak": "דבר",
   "Learn what Flo can and cannot do.": "למדו מה פלו יכולה ומה לא.",
-  "This draft is closed or has expired. Open it again from Assistant drafts, or start a new draft.": "הטיוטה נסגרה או שפג תוקפה. פתחו אותה שוב מ\"טיוטות העוזר\", או התחילו טיוטה חדשה."
+  "This draft is closed or has expired. Open it again from Assistant drafts, or start a new draft.": "הטיוטה נסגרה או שפג תוקפה. פתחו אותה שוב מ\"טיוטות העוזר\", או התחילו טיוטה חדשה.",
+  "Figures:": "הסכומים:",
+  "Saved books only, no drafts": "הספרים השמורים בלבד, ללא טיוטות",
+  "Some figures count your draft, which is not in the books yet; others do not": "חלק מהסכומים כוללים את הטיוטה שלכם, שעדיין לא בספרים, וחלקם לא",
+  "Counts your draft: 1 change not in the books yet": "כולל את הטיוטה שלכם: שינוי אחד שעדיין לא בספרים",
+  "Counts your draft: {count} changes not in the books yet": "כולל את הטיוטה שלכם: {count} שינויים שעדיין לא בספרים",
+  "{start} to {end}": "{start} עד {end}",
+  "As of {date}": "נכון לתאריך {date}",
+  "From {date}": "החל מתאריך {date}",
+  "All dates": "כל התאריכים",
+  "More dates: {count}": "תקופות נוספות: {count}",
+  "Cash basis": "בסיס מזומן",
+  "Only entries with the chosen labels": "רק תנועות עם התוויות שנבחרו",
+  "Some drafted changes could not be applied and are not counted": "חלק מהשינויים בטיוטה לא הוחלו ואינם נכללים"
 }

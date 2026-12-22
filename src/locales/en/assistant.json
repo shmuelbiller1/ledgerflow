@@ -308,5 +308,18 @@
   "Listening…": "Listening…",
   "Speak": "Speak",
   "Learn what Flo can and cannot do.": "Learn what Flo can and cannot do.",
-  "This draft is closed or has expired. Open it again from Assistant drafts, or start a new draft.": "This draft is closed or has expired. Open it again from Assistant drafts, or start a new draft."
+  "This draft is closed or has expired. Open it again from Assistant drafts, or start a new draft.": "This draft is closed or has expired. Open it again from Assistant drafts, or start a new draft.",
+  "Figures:": "Figures:",
+  "Saved books only, no drafts": "Saved books only, no drafts",
+  "Some figures count your draft, which is not in the books yet; others do not": "Some figures count your draft, which is not in the books yet; others do not",
+  "Counts your draft: 1 change not in the books yet": "Counts your draft: 1 change not in the books yet",
+  "Counts your draft: {count} changes not in the books yet": "Counts your draft: {count} changes not in the books yet",
+  "{start} to {end}": "{start} to {end}",
+  "As of {date}": "As of {date}",
+  "From {date}": "From {date}",
+  "All dates": "All dates",
+  "More dates: {count}": "More dates: {count}",
+  "Cash basis": "Cash basis",
+  "Only entries with the chosen labels": "Only entries with the chosen labels",
+  "Some drafted changes could not be applied and are not counted": "Some drafted changes could not be applied and are not counted"
 }
