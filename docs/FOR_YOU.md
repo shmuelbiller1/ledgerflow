@@ -15,6 +15,16 @@ removed from this list.
 Last updated: 2026-12-22 (every section compared with the code, the merged PRs and your later decisions).
 
 
+## 22 Dec — the server is at its size limit
+
+On 10 Dec you approved a limit of 5,000,000 bytes for the server code. `main` was at 4,992,491 today, and #1528 with
+#1525 leave about 600 bytes, so the next server feature will fail its check. No single file is wasteful: 831 files,
+the largest 37 KB. The limit is an alarm for screen code slipping into the server, and two other checks in the same
+test catch that directly. A higher limit costs customers nothing.
+
+- [ ] Raise it to 5,500,000 bytes? **Suggested: yes.** Default until you answer: it stays, and each new feature has to
+  cut something first.
+
 ## 22 Dec — #1493 (closing one company at a time): migration to confirm
 
 `supabase/migrations/20261221130000_per_world_period_locks.sql` merged with #1493. The last recorded live check
