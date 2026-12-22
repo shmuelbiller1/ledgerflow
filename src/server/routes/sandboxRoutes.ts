@@ -7,7 +7,7 @@ import { getDb, isWorkspaceMemberData, type Firestore } from '../db/firestore';
 import { validateSandboxId } from '../db/pg/sandbox';
 import { listOpenSandboxes, ownsOpenSandbox } from '../db/pg/sandboxReviewStore';
 import { roleInWorkspace } from '../middleware/requireLedgerWriter';
-import { getRecord, listRecords } from '../services/sandboxTools';
+import { getRecord, listRecords, redact } from '../services/sandboxTools';
 import { defaultAssistantTools, draftableCommands } from '../services/assistantCatalog';
 import { ASSISTANT_READ_TOOL_NAMES, configuredAssistantWorldScope, executeAgentRead, stepRisk } from '../services/agentOperations';
 import { memoryCostRange } from '../services/conversationMemory';
@@ -66,7 +66,19 @@ function sendRefusal(res: express.Response, err: unknown) {
   res.status(outcome.status).json({ status: 'error', message: outcome.message, ...(outcome.code ? { code: outcome.code } : {}), ...(outcome.details !== undefined ? { details: outcome.details } : {}) });
 }
 
+/**
+ * #1470 C05: a draft (the person may have typed it) or a refusal's details reaches the assistant without pay, banking,
+ * tax identity, stored files or open metadata. Only drafts: a report may use account names as keys, and dropping one
+ * by its key would lose a figure; the record tools apply the same rule themselves.
+ */
+function hidePrivateFields(req: express.Request, res: express.Response) {
+  if (!assistantClaims(req) || !/^\/[^/]+(\/steps.*)?\/?$/.test(req.path)) return;
+  const send = res.json.bind(res);
+  res.json = body => send(redact(JSON.parse(JSON.stringify(body))));
+}
+
 const guarded = (handler: Handler): express.RequestHandler => async (req, res) => {
+  hidePrivateFields(req, res);
   try { await handler(req, res); }
   catch (err) { sendRefusal(res, err); }
 };
