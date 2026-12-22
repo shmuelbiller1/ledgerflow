@@ -106,3 +106,19 @@ test('the metadata allowlist keeps only known keys and primitives', () => {
   });
   assert.deepEqual(allowed, { executionId: 'exec-1', path: 'model', modelCalls: 2, toolsCalled: ['run_report'] });
 });
+
+test('removes plain bank and routing numbers named as such, and keeps account codes, dates and amounts', () => {
+  const clean = (question: string) => cleanTrace({ text: { question } }).text;
+  for (const [question, number] of [
+    ['bank account 12345678', '12345678'], ['account no. 000123456789', '000123456789'], ['Account no. 12-345-678901', '12-345-678901'],
+    ['routing 021000021', '021000021'], ['sort code 20-00-00', '20-00-00'], ['חשבון בנק 1234567', '1234567'],
+  ]) {
+    const text = clean(question);
+    assert.ok(!text.includes(number), `${question} -> ${text}`);
+    assert.match(text, /\[BANK_ACCOUNT_1\]/);
+  }
+  assert.match(clean('account 4000 Sales'), /account 4000 Sales/);
+  assert.match(clean('posted to account 61000'), /account 61000/);
+  assert.doesNotMatch(clean('account 2026-01-31 statement'), /BANK_ACCOUNT/);
+  assert.doesNotMatch(clean('account 100000.50'), /BANK_ACCOUNT/);
+});

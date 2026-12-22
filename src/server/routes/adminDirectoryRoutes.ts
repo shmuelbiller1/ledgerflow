@@ -26,6 +26,7 @@ import {
   reconcileAdminIdentity,
   suspendPlatformUser,
 } from '../services/adminIdentityService';
+import { logAdminView } from '../services/adminViewLog';
 
 /**
  * The rest of the one admin directory (#1335 B1–B4, C1, E1–E3, E5, E7, E8): the read side
@@ -127,6 +128,7 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
       });
       const countRow = await db.pool.query<{ profiles: string }>(
         `select count(*)::text as profiles from ${db.tableSource('users')}`);
+      await logAdminView(db, req, 'view_user_directory', 'all', `${page.users.length} accounts listed`);
       res.json({
         status: 'success',
         users: page.users,
@@ -147,6 +149,7 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
       if (!USER_ID.test(userId)) return sendError(res, 'Invalid user id', 400);
       const detail = await directoryUserDetail(getDb(), userId);
       if (!detail) return sendError(res, 'No account uses this id', 404);
+      await logAdminView(getDb(), req, 'view_user', 'system', userId);
       res.json({ status: 'success', data: detail });
     } catch (err) {
       handleApiError(res, err);
@@ -160,6 +163,7 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
       if (!USER_ID.test(userId)) return sendError(res, 'Invalid user id', 400);
       const status = await adminIdentityStatus(getDb(), userId);
       const directoryAdmin = status.role === 'admin' || status.index;
+      await logAdminView(getDb(), req, 'view_user', 'system', userId);
       res.json({
         status: 'success',
         data: {

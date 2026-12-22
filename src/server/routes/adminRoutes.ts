@@ -24,6 +24,7 @@ import { registerGiveAccessRoutes } from "./giveAccessRoutes";
 import { registerAdminDirectoryRoutes } from "./adminDirectoryRoutes";
 import { assertPlatformAdminRoleAllowed, assertNotLastPlatformAdmin, stagePlatformAdminRole, syncAdminClaims } from "../services/adminIdentityService";
 import { requireAdminStepUp } from "../services/adminStepUpService";
+import { logAdminView } from "../services/adminViewLog";
 
 const USER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -506,6 +507,7 @@ export function registerAdminRoutes(app: express.Express, ctx: ServerContext): v
         ownerUids.includes(g.uid) && platformGrantActive(g, now) &&
         (g.scope === "all_owned_workspaces" || (g.workspaceIds ?? []).includes(workspaceId))
       );
+      await logAdminView(db, req, "view_workspace", workspaceId, "workspace page");
       res.json({ status: "success", workspace, grants });
     } catch (err) {
       handleApiError(res, err);

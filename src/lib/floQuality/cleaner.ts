@@ -206,6 +206,9 @@ const DATE = /(?<![\p{L}\p{N}])(?:\d{4}-\d{2}-\d{2}|\d{1,2}[./]\d{1,2}[./]\d{2,4
 // expression cannot backtrack across a failed match (Sonar: super-linear regex).
 const EMAIL = /[\p{L}\p{N}._%+-]+@(?:[\p{L}\p{N}-]+\.)+[\p{L}]{2,}/gu;
 const IBAN = /\b[A-Z]{2}\d{2}[A-Z0-9]{11,30}\b/g;
+// A plain bank or routing number is only digits, so it is told apart by the words before it. Six digits or
+// more: a chart-of-accounts code ("account 4000") is shorter and stays.
+const BANK_ACCOUNT = /(?<![\p{L}\p{N}])(?:account|acct|a\/c|routing|sort\s+code|bsb|aba|חשבון\s+בנק|חשבון)(?:[ \t]+(?:no\.?|num\.?|number|is|מספר))?[ \t]*(?:[:#=][ \t]*)?(\d(?:[ -]?\d){5,29})(?![\p{L}\p{N}]|[.,]\d)/giu;
 // Every repetition consumes at least one digit and needs a separator, so the groups cannot trade
 // characters with each other and the scan stays linear in the length of the text.
 const PHONE = /(?<![\p{L}\p{N}])(?:\+\d{1,3}[\s-]?)?\(?\d{2,4}\)?(?:[\s.-]\(?\d{2,4}\)?){2,4}(?![\p{L}\p{N}])/gu;
@@ -292,6 +295,8 @@ export function cleanTrace(input: CleanerInput): CleanedTrace {
   out = out.replace(EMAIL, match => book.take('EMAIL', match));
   out = out.replace(IBAN, match => book.take('IBAN', match));
   out = out.replace(US_SSN, match => book.take('GOV_ID', match));
+  out = out.replace(BANK_ACCOUNT, (match, number: string) =>
+    /^\d{4}-\d{2}-\d{2}$|^\d{2}[ -]\d{2}[ -]\d{4}$/.test(number) ? match : match.replace(number, () => book.take('BANK_ACCOUNT', number)));
   out = out.replace(TAX_ID_CONTEXT, (match, id: string) => match.replace(id, () => book.take('TAX_ID', id)));
   out = out.replace(PAYMENT_REF, (match, ref: string) => match.replace(ref, () => book.take('PAYMENT_REF', ref)));
   out = out.replace(FILE_NAME, match => book.take('FILE', match));
