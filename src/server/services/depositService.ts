@@ -8,7 +8,8 @@ import { getDateInTimezoneISO } from '../../lib/calendarDate';
 import { convertMinorUnits } from '../../lib/currencyMinorUnits';
 import { workspaceRole } from '../../lib/periodLock';
 import { writeServerAuditLog } from './auditLogService';
-import type { ChartAccount } from '../../types';
+import type { ChartAccount, Transaction } from '../../types';
+import { lineAmount } from '../../lib/txFilters';
 
 const DEPOSIT_WRITER_ROLES = ['owner', 'accountant', 'bookkeeper'];
 
@@ -40,6 +41,14 @@ export interface CreateDepositInput {
   date?: string;
   paymentIds: string[];
   memo?: string;
+}
+
+function paymentInBookCurrency(p: DocumentData, baseCurrency: string): number {
+  if (typeof p.baseAmountCents === 'number' && Number.isSafeInteger(p.baseAmountCents) && p.baseAmountCents > 0) return p.baseAmountCents;
+  const currency = String(p.currency || baseCurrency).toUpperCase();
+  if (currency === baseCurrency) return Number(p.amountCents) || 0;
+  const rate = [p.paymentExchangeRate, p.exchangeRate].find(r => typeof r === 'number' && Number.isFinite(r) && r > 0) ?? 1;
+  return convertMinorUnits(Number(p.amountCents) || 0, rate, currency, baseCurrency);
 }
 
 export async function createDeposit(db: Firestore, input: CreateDepositInput, outerTx?: DbTransaction) {
@@ -81,20 +90,18 @@ export async function createDeposit(db: Firestore, input: CreateDepositInput, ou
       throw new DepositError(400, 'These payments are not waiting in an Undeposited Funds account');
     }
 
-    // A8-016: convert each payment from its own currency/minor-units into workspace base currency
-    // (or read exact baseAmountCents if present) so foreign/JPY/KWD payments clear Undeposited Funds
-    // cleanly instead of summing raw foreign minor units as base currency.
-    const totalCents = payments.reduce((sum, p) => {
-      const pCurrency = String(p.currency || baseCurrency).toUpperCase();
-      if (typeof p.baseAmountCents === 'number' && Number.isSafeInteger(p.baseAmountCents) && p.baseAmountCents > 0) {
-        return sum + p.baseAmountCents;
-      }
-      const pRate = typeof p.exchangeRate === 'number' && Number.isFinite(p.exchangeRate) && p.exchangeRate > 0 ? p.exchangeRate : 1;
-      const converted = pCurrency === baseCurrency
-        ? (Number(p.amountCents) || 0)
-        : convertMinorUnits(Number(p.amountCents) || 0, pRate, pCurrency, baseCurrency);
-      return sum + converted;
-    }, 0);
+    // The deposit moves exactly what each payment put into the holding account: its own entry knows that,
+    // whatever rate it used. A foreign receipt taken at the day's rate is not worth its invoice's rate.
+    let totalCents = 0;
+    for (const p of payments) {
+      const entries = (await t.get(db.collection('transactions').where('workspaceId', '==', input.workspaceId).where('metadata.paymentId', '==', p.id))).docs;
+      const held = entries.reduce((sum, doc) => {
+        const entry = doc.data() as Transaction;
+        return sum + (entry.lines || []).filter(l => l.accountId === holdingId).reduce((s, l) => s + lineAmount(l, entry, baseCurrency), 0);
+      }, 0);
+      // no entry to read (an imported payment): convert it from its own currency (A8-016)
+      totalCents += held > 0 ? held : paymentInBookCurrency(p, baseCurrency);
+    }
     if (!Number.isSafeInteger(totalCents) || totalCents <= 0) throw new DepositError(400, 'Nothing to deposit');
     const description = `Deposit of ${payments.length} payment${payments.length === 1 ? '' : 's'}${input.memo ? `: ${input.memo}` : ''}`;
     const ledgerTx = await TransactionValidator.validateAndPrepare({

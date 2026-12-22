@@ -48,8 +48,6 @@
  "no-currency|src/components/assets/FixedAssetsView.tsx|cell": 5,
  "no-currency|src/components/assets/FixedAssetsView.tsx|FixedAssetsView": 1,
  "no-currency|src/components/assets/FixedAssetsView.tsx|runDepreciation": 1,
- "no-currency|src/components/banking/MakeDepositDialog.tsx|MakeDepositDialog": 2,
- "no-currency|src/components/banking/MakeDepositDialog.tsx|submit": 1,
  "no-currency|src/components/common/DocumentLineEditor.tsx|DocumentLineEditor": 1,
  "no-currency|src/components/common/SpreadDialog.tsx|readSpreadMinorUnits": 1,
  "no-currency|src/components/finance/AccountRegisterView.tsx|AccountRegisterView": 3,
