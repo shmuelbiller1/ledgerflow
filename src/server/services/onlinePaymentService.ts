@@ -143,6 +143,19 @@ export async function recordStripeInvoicePayment(db: Firestore, eventId: string,
 
   const run = () => db.runTransaction(async (t) => {
     if ((await t.get(eventRef)).exists) return null;
+    // A checkout reservation settles with the payment row in this same transaction: the hold stops
+    // counting as reserved usage and the recorded payment counts instead, never both.
+    const reservationId = typeof session.metadata?.volumeReservationId === 'string' ? session.metadata.volumeReservationId : '';
+    const reservationRef = /^pvr_[0-9a-f]{32}$/.test(reservationId)
+      ? db.collection('paymentVolumeReservations').doc(reservationId)
+      : null;
+    let reservationToRelease: typeof reservationRef = null;
+    if (reservationRef) {
+      const reservation = await t.get(reservationRef);
+      if (reservation.exists && String((reservation.data() as Record<string, unknown> | undefined)?.workspaceId || '') === workspaceId) {
+        reservationToRelease = reservationRef;
+      }
+    }
     // The existing successful event is committed in the same serializable transaction as its
     // payment. Checking session identity here also protects historical events without a migration;
     // pending/failed events do not count as settled. Conflicting concurrent transactions retry.
@@ -176,6 +189,7 @@ export async function recordStripeInvoicePayment(db: Firestore, eventId: string,
       // anything above what is due stays on the payment as unapplied (a credit for the customer)
       allocations: due > 0 ? [{ documentId: invoiceRef.id, documentType: 'invoice', amountCents: Math.min(paidCents, due) }] : [],
     });
+    if (reservationToRelease) t.delete(reservationToRelease);
     t.update(db.collection('payments').doc(payment.paymentId), {
       metadata: { stripeSessionId: session.id, rail: rail ?? 'unknown', ...(validFee ? { platformFeeCents: feeCents } : {}) },
     });

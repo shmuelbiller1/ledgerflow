@@ -85,6 +85,8 @@ interface PaymentAuthorization {
   writeAudit?: boolean;
   /** Server-only version of Stripe payout metadata, committed with the payment for safe retries. */
   payoutTransferMetadataVersion?: 1;
+  /** Server-only payment-volume hold to exclude from usage once this payment is counted. */
+  volumeReservationId?: string;
   /** Where the bank transfer of a vendor payout stands, saved with the payment (`payoutTransferService.ts`). */
   payoutTransfer?: PayoutTransfer;
 }
@@ -380,6 +382,7 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
       ...(estimateId ? { estimateId } : {}),
       ...(paymentType ? { paymentType: { id: paymentType.id, name: paymentType.name } } : {}),
       ...(authorization?.payoutTransferMetadataVersion === 1 ? { payoutTransferMetadataVersion: 1 } : {}),
+      ...(authorization?.volumeReservationId ? { volumeReservationId: authorization.volumeReservationId } : {}),
       ...(authorization?.payoutTransfer ? { payoutTransfer: authorization.payoutTransfer } : {}),
       currency: paymentCurrency || baseCurrency,
       exchangeRate: paymentRate,

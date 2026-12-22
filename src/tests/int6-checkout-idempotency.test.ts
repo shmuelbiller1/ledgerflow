@@ -129,7 +129,7 @@ describe('Checkout sessions with a mocked Stripe', { skip: !url && 'LF_TEST_DATA
 
   test('a JPY invoice refuses US bank transfer before Stripe and still permits a card session', async () => {
     calls.length = 0;
-    await db.collection('invoices').doc(invoiceId).update({ currency: 'JPY' });
+    await db.collection('invoices').doc(invoiceId).update({ currency: 'JPY', exchangeRate: 0.0067 });
     try {
       const bank = await post(`/api/v1/invoices/public/${token}/pay`, { paymentMethod: 'us_bank_account' });
       assert.equal(bank.status, 400);
@@ -139,7 +139,7 @@ describe('Checkout sessions with a mocked Stripe', { skip: !url && 'LF_TEST_DATA
       assert.deepEqual(calls[0].params.payment_method_types, ['card']);
       assert.equal(calls[0].params.line_items[0].price_data.currency, 'jpy');
     } finally {
-      await db.collection('invoices').doc(invoiceId).update({ currency: 'USD' });
+      await db.collection('invoices').doc(invoiceId).update({ currency: 'USD', exchangeRate: null });
     }
   });
 

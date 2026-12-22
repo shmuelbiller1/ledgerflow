@@ -63,6 +63,20 @@ test('an API key refused with PERSON_ONLY or WORKSPACE_SCOPE is told what the ke
   assert.equal(commandErrorMessage(new ServerCommandError(403, 'nope')), 'Your role cannot do that. Ask an owner or admin.');
 });
 
+test('payment volume refusal keeps the projected amount and cap in both languages', async () => {
+  await loadRefusalWords();
+  const serverWords = 'Payment Required: Monthly payment volume limit reached (1,050.00 USD would exceed the 1,000.00 USD plan allowance). Upgrade the workspace plan in Settings → Billing & Plan to process more this month.';
+  const en = describeRefusalCode('PAYMENT_VOLUME_CAPACITY_EXCEEDED', serverWords, 'en')!;
+  assert.match(en.remedy, /1,050\.00 USD/);
+  assert.match(en.remedy, /1,000\.00 USD/);
+  assert.match(en.remedy, /If this payment fits within the monthly allowance/);
+  const he = describeRefusalCode('PAYMENT_VOLUME_CAPACITY_EXCEEDED', serverWords, 'he')!;
+  assert.ok(he.remedy.startsWith('\u2068Payment Required:'), 'the server words keep their reading order inside Hebrew');
+  assert.match(he.remedy, /1,050\.00 USD/);
+  assert.match(he.remedy, /1,000\.00 USD plan allowance/);
+  assert.match(he.remedy, /אם התשלום הזה נכנס למגבלה החודשית/);
+});
+
 test('an unavailable attachment target offers a workspace-local remedy in both languages', async () => {
   await loadRefusalWords();
   const en = describeRefusalCode('LINK_TARGET_NOT_FOUND', 'internal target identity', 'en');
