@@ -8,5 +8,13 @@
   "billApproval.confirmReject": "דחייה עם הסיבה הזו",
   "billApproval.cancel": "ביטול",
   "billApproval.sending": "שומר את ההחלטה…",
-  "billApproval.notChanged": "דבר לא השתנה: החשבונית עדיין ממתינה לאישור."
+  "billApproval.notChanged": "דבר לא השתנה: החשבונית עדיין ממתינה לאישור.",
+  "billRecordPage.approvalNotice.approvedWhoDateSelf": "אושר על ידי {who} בתאריך {date}{self}.",
+  "billRecordPage.approvalNotice.rejectedWhoDateSelf": "נדחה על ידי {who} בתאריך {date}{self}.",
+  "billRecordPage.approvalNotice.thisBillWasRejected": "החשבונית נדחתה.",
+  "billRecordPage.approvalNotice.waitingApprovalBillOverLimit": "ממתין לאישור: חשבונית מעל הסכום מוחזקת עד להחלטה של בעל עסק או רואה חשבון.",
+  "billRecordPage.approvalNotice.waitingApprovalOverLimitAsked": "ממתין לאישור: מעל מגבלת {limit}, ביקש {who} בתאריך {date}.",
+  "billRecordPage.billRejectionReason.reason": "הסיבה: ",
+  "billRecordPage.nameOf.someone": "מישהו",
+  "billRecordPage.self.approvedTheirOwnOnlyApprover": " — אישר את שלו: המאשר היחיד"
 }
