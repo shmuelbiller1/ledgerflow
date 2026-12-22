@@ -1,4 +1,4 @@
-import { LEDGER_COLLECTIONS, type LedgerKey } from '../../lib/ledgerCollections';
+import { LEDGER_COLLECTIONS, type LedgerCollectionSpec, type LedgerKey } from '../../lib/ledgerCollections';
 import { trendWindowStart } from '../../lib/documentTrends';
 import { thresholdWindowStart } from '../../lib/registrationThresholdWatch';
 import { monthsBetween } from '../../lib/spreadWaterfall';
@@ -15,6 +15,12 @@ import { logSafe, logSafeDetail } from '../utils/logSafe';
 import { enforceRouteContract } from '../reports/reportContracts';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Log why a read failed and answer 500 with what could not be read. */
+function unreadable(res: express.Response, what: string, err: unknown): void {
+  console.error(`[balances] could not read ${logSafe(what)}`, logSafeDetail(err));
+  res.status(500).json({ status: 'error', message: `Could not read ${what}`, details: errorMessage(err) });
+}
 
 /**
  * L-123 step 3 (docs/design/L-123-server-balances.md): the account balances the browser shows, read by the server.
@@ -61,8 +67,7 @@ export function createBalanceRouter(live = getDb(), db = live): express.Router {
         ...(byLabel ? { byLabel: result.byLabel || {} } : {}), snapshot: result.snapshot, entriesRead: result.entriesRead,
       });
     } catch (err) {
-      console.error('[balances] could not read the balances', logSafeDetail(err));
-      res.status(500).json({ status: 'error', message: 'Could not read the balances', details: errorMessage(err) });
+      unreadable(res, 'the balances', err);
     }
   });
 
@@ -82,6 +87,8 @@ export function createBalanceRouter(live = getDb(), db = live): express.Router {
     const workspaceId = typeof req.query.workspaceId === 'string' ? req.query.workspaceId : '';
     const includeScenarios = req.query.includeScenarios === '1';
     if (!workspaceId) return res.status(400).json({ status: 'error', message: 'workspaceId is required' });
+    // whole records for the person's own screen: an assistant reads records through its tools, which hide private fields
+    if (requestUser(req)?.assistantSandboxId) return res.status(403).json({ status: 'error', code: 'PERSON_ONLY', message: 'Only the person can use this address' });
     if (!(await allowMember(workspaceId, req, res))) return;
     try {
       const keys: LedgerKey[] = ['accounts', 'transactions', 'invoices', 'bills', 'customers', 'vendors'];
@@ -90,20 +97,20 @@ export function createBalanceRouter(live = getDb(), db = live): express.Router {
         const values: Record<string, unknown[]> = {};
         const truncated: string[] = [];
         for (const key of keys) {
-          const spec = LEDGER_COLLECTIONS[key];
+          const spec: LedgerCollectionSpec = LEDGER_COLLECTIONS[key];
           let read = db.collection(spec.collection).where('workspaceId', '==', workspaceId);
-          if ('newestFirstBy' in spec && spec.newestFirstBy) read = read.orderBy(spec.newestFirstBy, 'desc');
+          if (spec.newestFirstBy) read = read.orderBy(spec.newestFirstBy, 'desc');
           read = read.limit(spec.cap);
           const snap = await tx.get(read);
-          values[key] = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+          // #1029: a view-only member may ask too and may not read bank account numbers; no widget shows them
+          values[key] = snap.docs.map(doc => ({ id: doc.id, ...doc.data(), ...(key === 'vendors' && { bankDetails: undefined, metadata: undefined }) }));
           if (snap.docs.length >= spec.cap) truncated.push(key);
         }
         return { values, truncated };
       }, { readOnly: true });
       res.json({ status: 'success', workspaceId, ...result });
     } catch (err) {
-      console.error('[dashboard-snapshot] could not read the snapshot', logSafeDetail(err));
-      res.status(500).json({ status: 'error', message: 'Could not read the dashboard snapshot', details: errorMessage(err) });
+      unreadable(res, 'the dashboard snapshot', err);
     }
   });
 
@@ -118,8 +125,7 @@ export function createBalanceRouter(live = getDb(), db = live): express.Router {
       const snapshot = big ? await freshSnapshot(db, workspaceId, new Date().toISOString().slice(0, 10)) : null;
       res.json({ status: 'success', workspaceId, closedThrough: snapshot ? snapshot.asOf : null });
     } catch (err) {
-      console.error('[balances] could not read the closed-through day', logSafeDetail(err));
-      res.status(500).json({ status: 'error', message: 'Could not read the closed years', details: errorMessage(err) });
+      unreadable(res, 'the closed years', err);
     }
   });
 
@@ -147,8 +153,7 @@ export function createBalanceRouter(live = getDb(), db = live): express.Router {
     try {
       res.json({ status: 'success', ...(await read()) });
     } catch (err) {
-      console.error(`[balances] could not read ${logSafe(what)}`, logSafeDetail(err));
-      res.status(500).json({ status: 'error', message: `Could not read ${what}`, details: errorMessage(err) });
+      unreadable(res, what, err);
     }
   }
 
@@ -172,8 +177,7 @@ export function createBalanceRouter(live = getDb(), db = live): express.Router {
       const result = await activityOver(db, workspaceId, from, to, exclude || undefined, requestUser(req).uid);
       res.json({ status: 'success', workspaceId, from, to, months: result.months, entriesRead: result.entriesRead, ...(result.pendingReversal ? { pendingReversal: result.pendingReversal } : {}) });
     } catch (err) {
-      console.error('[balances] could not read the activity', logSafeDetail(err));
-      res.status(500).json({ status: 'error', message: 'Could not read the activity', details: errorMessage(err) });
+      unreadable(res, 'the activity', err);
     }
   });
 
@@ -221,8 +225,7 @@ export function createBalanceRouter(live = getDb(), db = live): express.Router {
     try {
       res.json({ status: 'success', workspaceId, asOf, ...await assetRegisterAsOf(db, workspaceId, asOf) });
     } catch (err) {
-      console.error('[balances] could not read the asset register', logSafeDetail(err));
-      res.status(500).json({ status: 'error', message: 'Could not read the asset register', details: errorMessage(err) });
+      unreadable(res, 'the asset register', err);
     }
   });
 

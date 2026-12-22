@@ -92,6 +92,11 @@ export const WORKSPACE_PURGE_EXTRA = [
   'floExecutions', 'floFeedback', 'floOpportunities', 'floAccessLog',
   'floEmergencyAccess', 'floProposalOutcomes', 'floPreferences',
   'sellerBillingRuns', // #1319 seller metering snapshots: server-written, go with the seller workspace they meter
+  'backgroundJobs', // Section D private queue: goes with the workspace it serves
+  'agentRuns', // Section D private workflow progress: goes with the workspace it serves
+  'agentClients', // Section E private external-assistant client registrations: go with the workspace
+  'agentGrants', // Section E private external-assistant grants: go with the workspace they consent to
+  'agentEvidence', // Section E private partner-submitted evidence and review links: go with the workspace
 ] as const;
 
 /** Everything a workspace purge deletes, in order (the job resumes by position in this list). */

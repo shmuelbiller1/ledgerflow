@@ -97,5 +97,6 @@ export function build1099Preview(totals: readonly Form1099Total[], taxYear: numb
 }
 /** Financial reconciliation data only. This CSV is NOT an IRIS portal template. */
 export function us1099ReviewCsvRows(preview: Form1099Preview): Array<Array<string | number>> {
+  // currency-fixed: USD (IRS form 1099)
   return preview.forms.map(row => [row.taxYear, row.form, row.box, row.vendorId, row.vendorName, row.tinLastFour ? '****' + row.tinLastFour : 'MISSING', (row.amountCents / 100).toFixed(2), 'REVIEW ONLY — NOT IRIS']);
 }

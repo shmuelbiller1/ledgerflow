@@ -57,8 +57,9 @@ export default function MergeAccountDialog({ account, accounts, onClose }: Props
     if (!into || !preview) return;
     setSaving(true);
     try {
-      await call(workspaceId, '/merge', { fromId: account.id, intoId: into.id });
-      toast.success(`"${account.name}" merged into "${into.name}"`);
+      const done = await call(workspaceId, '/merge', { fromId: account.id, intoId: into.id }) as { warning?: string } | undefined;
+      if (done?.warning) toast.warning(done.warning);
+      else toast.success(`"${account.name}" merged into "${into.name}"`);
       onClose();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : String(err));

@@ -14,6 +14,7 @@ import { nonempty, id200, unknownDict, trimmedNonempty, trimmedText, integer, z 
 import { requireBookCurrency } from '../../lib/bookCurrency';
 import { toGeminiDeclaration, type AssistantToolSpec } from '../../../assistant/gemini';
 import type { RequestUser } from '../auth/requestUser';
+import { AgentGrantRefused, assertAgentGrantUsable } from '../auth/agentGrant';
 import type { Firestore } from '../db/firestore';
 import { isWorkspaceMemberData } from '../db/firestore';
 import { commandRegistry } from '../commands/defaultRegistry';
@@ -34,6 +35,7 @@ import { listRemembered, suggestFor } from './rememberedDecisions';
 import { AccountMergeError, previewAccountMerge } from './accountMergeService';
 import { ScheduledReportError, previewSchedule } from './scheduledReportService';
 import { sandboxToolCache, type ToolCache } from './assistantReadCache';
+import { booksAcross, booksOfRead, readsTheBooks, scopeOfRead } from './figureScopeOfRead';
 
 // ── Draftable commands: admission, risk overrides, narrowed Flo definitions ─────────────────────
 
@@ -93,15 +95,15 @@ export function floDefinition(command: AnyCommandDefinition): AnyCommandDefiniti
   let input = command.input;
   if (command.name === 'workspace.dimensionnode') {
     describe = { sentence: 'Create one new active label value; existing values, consignment and migrations are unavailable through Flo.',
-      example: { createOnly: true, node: { dimensionId: 'property', id: 'north', description: 'North building' } }, refusals: subsetRefusal };
+      example: { createOnly: true, node: { dimensionId: 'vehicle', id: 'van-12', description: 'Delivery van 12' } }, refusals: subsetRefusal };
     input = safeNode;
   } else if (command.name === 'workspace.dimensionnodes') {
     describe = { sentence: 'Create up to 50 new active label values on existing axes; never overwrite or migrate values.',
-      example: { nodes: [{ dimensionId: 'property', id: 'north', description: 'North building' }] }, refusals: subsetRefusal };
+      example: { nodes: [{ dimensionId: 'region', id: 'north', description: 'North' }] }, refusals: subsetRefusal };
     input = safeNodes;
   } else if (command.name === 'workspace.dimensionaxes') {
     describe = { sentence: 'Append up to ten new informational label axes; include existing axes unchanged in their original order. Never remove, reorder or alter an existing axis. Built-in axis IDs are reserved; old entry tags can appear in reports. A workspace without a saved axis list must be configured in settings first.',
-      example: { dimensions: [{ id: 'property', name: 'Property' }, { id: 'region', name: 'Region', role: 'informational' }] }, refusals: subsetRefusal };
+      example: { dimensions: [{ id: 'vehicle', name: 'Vehicle' }, { id: 'region', name: 'Region', role: 'informational' }] }, refusals: subsetRefusal };
   } else if (command.name === 'workspace.settings') {
     describe = { sentence: 'Change only the workspace name, paymentTermDays list, reportNotes or the complete moneyDisplay (locale and negativeStyle). Payment terms are a list of day counts from 1 to 365; money display changes formatting, not the currency or stored amounts. Note deletion and other settings are unavailable through Flo.',
       example: { name: 'Example company', paymentTermDays: [45, 90] }, refusals: subsetRefusal };
@@ -116,7 +118,7 @@ export function floDefinition(command: AnyCommandDefinition): AnyCommandDefiniti
     describe = { sentence: 'Replace logo-free document branding; all old and new fields are reviewed. Use settings when a logo is present.', example: { branding: { color: '#1F6FEB', footer: 'Thank you' } }, refusals: subsetRefusal };
     input = z.object({ branding: floBranding }).strict();
   } else if (command.name === 'workspace.brandingprofiles') {
-    describe = { sentence: 'Replace one label’s logo-free document branding, preserving other labels; an empty branding removes that label override.', example: { label: 'property:north', branding: { footer: 'North' } }, refusals: subsetRefusal };
+    describe = { sentence: 'Replace one label’s logo-free document branding, preserving other labels; an empty branding removes that label override.', example: { label: 'brand:north', branding: { footer: 'North' } }, refusals: subsetRefusal };
     input = z.object({ label: id200, branding: floBranding }).strict();
   } else if (command.name === 'stages.move') {
     describe = { ...command.describe, sentence: 'Move an invoice or bill to a configured stage; clearing a stage is unavailable through Flo.' };
@@ -322,7 +324,11 @@ export function findAssistantCommands(commands: readonly AnyCommandDefinition[],
 
 // ── Access policy: one place for read/draft permission checks ─────────────────────────────────
 
-export type AgentPolicy = 'sandbox' | 'live-assistant';
+export type AgentPolicy = 'sandbox' | 'live-assistant' | 'partner';
+
+/** The one report a partner grant may read: profit-and-loss, with only period and basis parameters. */
+export const PARTNER_REPORT_NAMES: ReadonlySet<string> = new Set(['profit-and-loss']);
+export const PARTNER_REPORT_PARAMS: ReadonlySet<string> = new Set(['startDate', 'endDate', 'basis']);
 
 export interface AgentCaller {
   /** The authenticated person or assistant-token principal. */
@@ -379,6 +385,27 @@ export function readOperationRefusal(caller: AgentCaller, tool: string, args: Re
   if (worldScope && !WORLD_SCOPED_READ_TOOLS.has(tool)) {
     return new CommandRefusal('This assistant is limited to one world; this read tool cannot guarantee a world-only result.', 403, 'ASSISTANT_WORLD_SCOPE');
   }
+  if (caller.policy === 'partner') {
+    if (tool !== 'run_report') return new CommandRefusal('This read is not available to an external assistant', 403, 'PARTNER_READ_UNAVAILABLE');
+    const source = args.source ?? 'reports';
+    if (source !== 'reports' || typeof args.report !== 'string' || !PARTNER_REPORT_NAMES.has(args.report)) {
+      return new CommandRefusal('Only the profit-and-loss report is granted to this external assistant', 403, 'REPORT_NOT_GRANTED', { reports: [...PARTNER_REPORT_NAMES] });
+    }
+    const params = args.params ?? {};
+    if (!params || typeof params !== 'object' || Array.isArray(params)) return new CommandRefusal('Invalid report parameters', 400, 'INVALID_INPUT');
+    const raw = params as Record<string, unknown>;
+    for (const [key, value] of Object.entries(raw)) {
+      if (!PARTNER_REPORT_PARAMS.has(key) || typeof value !== 'string' || !value.trim()) {
+        return new CommandRefusal('Only startDate, endDate and basis are allowed for this report', 400, 'INVALID_INPUT');
+      }
+    }
+    if ((raw.startDate !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(String(raw.startDate)))
+      || (raw.endDate !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(String(raw.endDate)))
+      || (raw.basis !== undefined && raw.basis !== 'accrual' && raw.basis !== 'cash')) {
+      return new CommandRefusal('Invalid report period or basis', 400, 'INVALID_INPUT');
+    }
+    return undefined;
+  }
   if (caller.policy === 'live-assistant' && !worldScope && !liveReadAllowed(tool, args)) {
     return new CommandRefusal('This read is not available to the assistant on live books.', 403, 'ASSISTANT_READ_UNAVAILABLE');
   }
@@ -400,6 +427,20 @@ export async function reauthorizeAgentCaller(live: Firestore, caller: AgentCalle
   }
   if (caller.user.assistantSandboxId && caller.user.assistantSandboxId !== handle.sandboxId) {
     throw new CommandRefusal('This assistant token belongs to another sandbox', 403, 'ASSISTANT_SANDBOX_MISMATCH');
+  }
+  if (caller.user.agentGrantId) {
+    if (typeof caller.user.agentGrantVersion !== 'number') {
+      throw new CommandRefusal('This external-assistant grant is no longer active', 401, 'AGENT_GRANT_REVOKED');
+    }
+    try {
+      await assertAgentGrantUsable(live, {
+        grantId: caller.user.agentGrantId, workspaceId: handle.workspaceId, personId: caller.user.uid,
+        tokenVersion: caller.user.agentGrantVersion,
+      });
+    } catch (error) {
+      if (error instanceof AgentGrantRefused) throw new CommandRefusal(error.message, error.status, error.code, error.details);
+      throw error;
+    }
   }
   return fresh;
 }
@@ -467,7 +508,7 @@ async function callBoundRouter(live: Firestore, books: Firestore, source: 'repor
 
 export interface AgentReadOptions {
   cache?: ToolCache;
-  namespace?: 'http' | 'turn' | 'turn-private-v1';
+  namespace?: 'http' | 'turn' | 'turn-private-v1' | 'partner';
   client?: string;
   timeZone?: unknown;
 }
@@ -491,11 +532,14 @@ export async function executeAgentRead(caller: AgentCaller, handle: AgentBookHan
   const binding = { id: sandboxId, workspaceId, personId: user.uid };
   const ok = (body: unknown) => ({ status: 200, body });
 
+  // Partner callers only reach the run_report case above; for the other record tools use the most
+  // restrictive live policy so a future mistake cannot widen partner visibility into raw records.
+  const recordReadPolicy = caller.policy === 'partner' ? 'live-assistant' : caller.policy;
   const compute = async (): Promise<{ status: number; body: unknown }> => {
     switch (tool) {
-      case 'list_records': return ok(await listRecords(books, workspaceId, input, caller.policy, worldScope));
-      case 'get_record': return ok(await getRecord(books, workspaceId, input, caller.policy, worldScope));
-      case 'search_records': return ok(await searchRecords(books, workspaceId, input, caller.policy, worldScope));
+      case 'list_records': return ok(await listRecords(books, workspaceId, input, recordReadPolicy, worldScope));
+      case 'get_record': return ok(await getRecord(books, workspaceId, input, recordReadPolicy, worldScope));
+      case 'search_records': return ok(await searchRecords(books, workspaceId, input, recordReadPolicy, worldScope));
       case 'calculate': return ok(calculate(input));
       case 'list_proposals': {
         parse(listProposalsInput, input);
@@ -586,7 +630,18 @@ export async function executeAgentRead(caller: AgentCaller, handle: AgentBookHan
   };
   const cacheInput = worldScope ? { ...input, __assistantWorldScope: worldScope } : input;
   const { value, hit } = await effectiveCache.read(tool, cacheInput, async () => {
+    const labelled = readsTheBooks(tool);
+    const booksNow = () => booksOfRead(live.pool, books.sandboxId ?? null);
+    const before = labelled ? await booksNow() : null;
     const result = await compute();
+    // C04: every answer about the books says whether it includes unaccepted drafts, and for which dates.
+    // It is stored with the figures, under the same books version, so a cached figure keeps its own label.
+    if (result.status === 200 && before) {
+      const today = formatTzDate(new Date(), typeof currentWorkspace.timezone === 'string' ? currentWorkspace.timezone : 'UTC');
+      const figureScope = scopeOfRead(tool, input, result.body, booksAcross(before, await booksNow()), today);
+      // a report that answers with a plain list (budget against actual) keeps its rows beside the label
+      if (figureScope) result.body = { ...(Array.isArray(result.body) ? { reportRows: result.body } : result.body as Record<string, unknown>), figureScope };
+    }
     return { value: result, cache: result.status === 200 };
   });
   const { status, body } = value as { status: number; body: unknown };

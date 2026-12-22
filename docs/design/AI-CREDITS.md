@@ -68,11 +68,11 @@ paid AI** until it has one: its cost is never guessed, and it is never given awa
 | Free | $0 | **250** | ~150 simple or ~17 hard assistant questions, enough to try it |
 | Growth | $29 | **5,000** | ~3,000 simple / ~340 hard |
 | Pro | $99 | **25,000** | ~15,000 simple / ~1,700 hard |
-| Enterprise | $299 | **125,000** | custom by agreement |
+| Enterprise | $299 | **75,000** | ~45,000 simple / ~5,000 hard |
 
-These carry over today's assistant caps (25¢ / 500¢ / 2,500¢ / 12,500¢ of cost) as credits of price,
-so nobody's allowance changes shape. Enterprise's 125,000 is about 42% of its price in AI cost at most;
-see the owner decision below.
+These carry over today's assistant caps (25¢ / 500¢ / 2,500¢ / 7,500¢ of cost) as credits of price,
+so nobody's allowance changes shape. Enterprise's 75,000 is about 21% of its price in AI cost at most
+(owner's final table, 22 Dec 2026).
 
 ### 5. When credits run out
 The AI asks are refused with a clear message ("You've used this month's AI credits. They reset on
@@ -118,8 +118,7 @@ The old counters stay readable for the history, but nothing charges them any mor
 1. **Markup:** 20%. Admin-editable.
 2. **1 credit = $0.001.**
 3. **Monthly allowances** as in the table above.
-4. **Enterprise's 125,000 credits:** worth up to ~$104 of our cost against $299. Keep it, or lower it to
-   50,000?
+4. **Enterprise's credits:** decided, 75,000 (22 Dec 2026), worth up to ~$62.50 of our cost against $299.
 5. **Top-up prices (phase 2):** at face value, 10,000 credits for $10.
 
 

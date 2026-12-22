@@ -176,6 +176,13 @@ export default function SandboxReviewView() {
           const key = `lf_assistant_review_${workspaceId}`;
           requested = sessionStorage.getItem(key) || '';
           sessionStorage.removeItem(key);
+          // Section E review link: /?sandboxId=…&workspaceId=… #sandbox-review opens that draft.
+          if (!requested) {
+            const link = new URLSearchParams(window.location.search);
+            const linkWorkspace = link.get('workspaceId');
+            const linkSandbox = link.get('sandboxId');
+            if (linkSandbox && (!linkWorkspace || linkWorkspace === workspaceId)) requested = linkSandbox;
+          }
         } catch {
           if (!restoreWarningShown.current) {
             restoreWarningShown.current = true;

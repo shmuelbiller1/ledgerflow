@@ -57,6 +57,13 @@ const laterOf = (a: string, b: string) => (a > b ? a : b);
  * void date in a locked period is refused (409). A payment in a bank deposit is refused (409). Voiding a
  * void payment posts nothing and returns the first result (`replayed: true`).
  */
+/** After two days the daily check has had its chance, and a person who looked at the processor may decide. */
+const PAYOUT_HOLD_MS = 48 * 3_600_000;
+function payoutUnanswered(payment: Record<string, unknown>): boolean {
+  const transfer = payment.payoutTransfer as { state?: string; lastAttemptAt?: string } | undefined;
+  return transfer?.state === 'sending' && !payment.referenceNumber && Date.now() - Date.parse(String(transfer.lastAttemptAt)) < PAYOUT_HOLD_MS;
+}
+
 export async function voidPayment(db: Firestore, input: { workspaceId: string; uid: string; paymentId: string; date?: string; reason?: string }, outerTx?: DbTransaction) {
   const ledgerReady = await allocationLedgerReady(db, outerTx);
   const run = <R>(work: (tx: DbTransaction) => Promise<R>) => outerTx ? work(outerTx) : db.runTransaction(work);
@@ -73,6 +80,8 @@ export async function voidPayment(db: Firestore, input: { workspaceId: string; u
       // a retry: nothing more is posted
       return { ...(payment.voidResult as Record<string, unknown> || { paymentId, transactionIds: [], reversedAllocationIds: [], documents: [] }), replayed: true } as VoidPaymentResult & { replayed: boolean };
     }
+    // Undoing a payout whose transfer may have gone out would open the bill and pay it twice.
+    if (payoutUnanswered(payment)) throw new PaymentApplyError(409, 'The bank has not confirmed whether this payout went out. Check the payout again, or void it once the daily check has settled it.');
     if (payment.depositTransactionId) throw new PaymentApplyError(409, 'The payment is in a bank deposit; undo the deposit first');
 
     const paymentDate = String(payment.date || payment.paymentDate || '').slice(0, 10);

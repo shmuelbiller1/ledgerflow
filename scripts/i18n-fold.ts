@@ -153,6 +153,10 @@ function readRows(spec: FoldSpec, root: string): Folded | undefined {
     }
     rows.push(row);
   };
+  // `[… ] as const` is the same table: the assertion goes with the literal, and `as const` on the call
+  // this tool writes instead is a TypeScript error (TS1355), so the range covers it.
+  const assertion = /^\s+as const\b/.exec(source.slice(node.getEnd()));
+  const end = node.getEnd() + (assertion ? assertion[0].length : 0);
   const lineStart = source.lastIndexOf('\n', node.getStart(parsed)) + 1;
   const indent = /^[ \t]*/.exec(source.slice(lineStart))?.[0] ?? '  ';
 
@@ -178,7 +182,7 @@ function readRows(spec: FoldSpec, root: string): Folded | undefined {
       console.log(`  ${spec.area}: nothing left to fold`);
       return undefined;
     }
-    return { spec, rows, sequence, kind: 'array', indent, start: node.getStart(parsed), end: node.getEnd() };
+    return { spec, rows, sequence, kind: 'array', indent, start: node.getStart(parsed), end };
   }
 
   if (ts.isObjectLiteralExpression(node)) {
@@ -199,7 +203,7 @@ function readRows(spec: FoldSpec, root: string): Folded | undefined {
       console.log(`  ${spec.area}: nothing left to fold`);
       return undefined;
     }
-    return { spec, rows, sequence, kind: 'map', indent, start: node.getStart(parsed), end: node.getEnd() };
+    return { spec, rows, sequence, kind: 'map', indent, start: node.getStart(parsed), end };
   }
 
   throw new Error(`${spec.file}: ${spec.at.join('.')} is neither an array of rows nor a map of pairs`);

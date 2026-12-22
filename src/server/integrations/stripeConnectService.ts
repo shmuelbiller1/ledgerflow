@@ -199,6 +199,7 @@ export interface StartStripeConnectOnboardingInput {
   cashAccountId?: string;
   revenueAccountId?: string;
   feeAccountId?: string;
+  payoutBankAccountId?: string;
   now?: () => Date;
 }
 
@@ -264,6 +265,7 @@ export async function startStripeConnectOnboarding(
       ...(input.cashAccountId ? { cashAccountId: input.cashAccountId } : {}),
       ...(input.revenueAccountId ? { revenueAccountId: input.revenueAccountId } : {}),
       ...(input.feeAccountId ? { feeAccountId: input.feeAccountId } : {}),
+      ...(input.payoutBankAccountId ? { payoutBankAccountId: input.payoutBankAccountId } : {}),
     },
     actorUid: input.actorUid,
     now: input.now,

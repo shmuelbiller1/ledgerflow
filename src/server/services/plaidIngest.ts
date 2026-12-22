@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import { BOOK_CURRENCY_MISSING } from '../../lib/bookCurrency';
 import type { Firestore } from '../db/firestore';
 import { existingImportIdentities, prepareBankRuleSuggestions } from './bankRuleService';
 import { currencyDigits } from '../../lib/currencyMinorUnits';
@@ -100,7 +101,8 @@ export function unusablePostedPlaidRows(rows: unknown[]): number {
  */
 export function plaidRowsAsBankLines(rows: unknown[], connection: PlaidConnection, workspaceId: string, plaidAccountId = plaidAccountFor(connection, rows)): PlaidBankLine[] {
   const lines: PlaidBankLine[] = [];
-  const homeCurrency = typeof connection.workspaceCurrency === 'string' && connection.workspaceCurrency ? connection.workspaceCurrency.toUpperCase() : 'USD';
+  // empty when the books have no currency: the routes refuse to sync then, and nothing here assumes dollars
+  const homeCurrency = typeof connection.workspaceCurrency === 'string' ? connection.workspaceCurrency.toUpperCase() : '';
   for (const raw of rows) {
     const row = (raw || {}) as PlaidRow;
     if (row.pending === true) continue;
@@ -110,6 +112,8 @@ export function plaidRowsAsBankLines(rows: unknown[], connection: PlaidConnectio
     const rowAccount = typeof row.account_id === 'string' && row.account_id ? row.account_id : undefined;
     if (!txId || !date || Number.isNaN(amount) || !rowAccount) continue;
     const currency = String((typeof row.iso_currency_code === 'string' && row.iso_currency_code) || (typeof row.unofficial_currency_code === 'string' && row.unofficial_currency_code) || homeCurrency).toUpperCase().slice(0, 12);
+    // thrown, not skipped: the sync fails and its cursor stays, so the row is read again once a currency is known
+    if (!currency) throw new Error(BOOK_CURRENCY_MISSING);
     // Plaid: a positive amount is money out of the account; a bank line is signed as the account moves
     const amountCents = Math.round(-amount * 10 ** currencyDigits(currency)) || 0;
     const description = String((typeof row.name === 'string' && row.name) || (typeof row.merchant_name === 'string' && row.merchant_name) || 'Bank transaction').slice(0, 1000);

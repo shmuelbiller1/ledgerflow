@@ -11,6 +11,7 @@
  * recorded version — content that was never snapshotted cannot be recovered, and the screen says
  * so. Pure: it reads what it is given and writes nothing.
  */
+import { csvMoneyIn } from './csvExport';
 import type { Estimate } from '../types';
 
 export interface QuoteLineSnapshot {
@@ -123,7 +124,8 @@ const lineKey = (line: QuoteLineSnapshot, index: number): string =>
   (line.itemId ? `i:${line.itemId}` : `d:${line.description}`) + `#${index}`;
 
 /** The change list from one snapshot to another (null on the left = "nothing was recorded before"). */
-export function quoteChangeList(from: QuoteSnapshot | null, to: SnapshotLike): QuoteChange[] {
+export function quoteChangeList(from: QuoteSnapshot | null, to: SnapshotLike, currency?: string): QuoteChange[] {
+  const money = csvMoneyIn(currency);
   const changes: QuoteChange[] = [];
   const next = to;
   if (!from) {
@@ -167,7 +169,6 @@ export function quoteChangeList(from: QuoteSnapshot | null, to: SnapshotLike): Q
 
 type SnapshotLike = QuoteSnapshot;
 
-const money = (cents: number) => `${(cents / 100).toFixed(2)}`;
 
 /**
  * Record the current content as a new version. A version is appended only when the content
@@ -176,10 +177,10 @@ const money = (cents: number) => `${(cents / 100).toFixed(2)}`;
  */
 export function recordQuoteVersion(
   versions: QuoteVersion[],
-  input: { snapshot: QuoteSnapshot; by: string; byName?: string; at: string; note?: string },
+  input: { snapshot: QuoteSnapshot; by: string; byName?: string; at: string; note?: string; currency?: string },
 ): { versions: QuoteVersion[]; recorded: boolean; changes: QuoteChange[] } {
   const last = versions.at(-1) || null;
-  const changes = quoteChangeList(last ? last.snapshot : null, input.snapshot);
+  const changes = quoteChangeList(last ? last.snapshot : null, input.snapshot, input.currency);
   if (last && changes.length === 0) return { versions, recorded: false, changes: [] };
   const version: QuoteVersion = {
     at: input.at,
@@ -192,20 +193,20 @@ export function recordQuoteVersion(
 }
 
 /** What changed since the last recorded version (everything, when none was recorded). */
-export function changesSinceLastVersion(versions: QuoteVersion[], current: QuoteSnapshot): QuoteChange[] {
+export function changesSinceLastVersion(versions: QuoteVersion[], current: QuoteSnapshot, currency?: string): QuoteChange[] {
   const last = versions.at(-1) || null;
-  return quoteChangeList(last ? last.snapshot : null, current);
+  return quoteChangeList(last ? last.snapshot : null, current, currency);
 }
 
 /**
  * Compare two recorded versions (indexes into the versions list, oldest = 0). Passing the same
  * index twice is refused with an empty list — a version does not differ from itself.
  */
-export function compareQuoteVersions(versions: QuoteVersion[], fromIndex: number, toIndex: number): QuoteChange[] {
+export function compareQuoteVersions(versions: QuoteVersion[], fromIndex: number, toIndex: number, currency?: string): QuoteChange[] {
   const from = versions[fromIndex];
   const to = versions[toIndex];
   if (!from || !to || fromIndex === toIndex) return [];
-  return quoteChangeList(from.snapshot, to.snapshot);
+  return quoteChangeList(from.snapshot, to.snapshot, currency);
 }
 
 /** 'Version 3 · recorded 2026-10-01' — what the customer portal shows beside the quote. */
@@ -217,17 +218,17 @@ export function customerVersionLabel(versions: QuoteVersion[]): string | undefin
 
 export const QUOTE_VERSIONS_CSV_HEADERS: string[] = ['Version', 'Recorded at', 'Recorded by', 'Amount', 'Valid until', 'Status', 'What changed'];
 
-export function quoteVersionsCsvRows(versions: QuoteVersion[]): string[][] {
+export function quoteVersionsCsvRows(versions: QuoteVersion[], currency?: string): string[][] {
   return versions.map((version, index) => {
     const before = index > 0 ? versions[index - 1].snapshot : null;
     return [
       String(index + 1),
       version.at,
       version.byName || version.by,
-      (version.snapshot.amountCents / 100).toFixed(2),
+      csvMoneyIn(currency)(version.snapshot.amountCents),
       version.snapshot.expiryDate || '',
       version.snapshot.status,
-      quoteChangeList(before, version.snapshot).map(change => change.detail).join('; ') || 'first version',
+      quoteChangeList(before, version.snapshot, currency).map(change => change.detail).join('; ') || 'first version',
     ];
   });
 }

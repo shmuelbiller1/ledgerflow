@@ -43,7 +43,8 @@ export interface Vendor {
   /** Set when the vendor came from a spreadsheet import (src/lib/recordImport.ts); lets the import be undone. */
   importBatchId?: string;
   /** Where payment runs send the money (K-24, src/lib/paymentRun.ts). */
-  bankDetails?: { accountName?: string; accountNumber?: string; routingCode?: string };
+  /** `accountNumberEnding` stands in for the number on a view-only member's copy (#1029); the server refuses to save it. */
+  bankDetails?: { accountName?: string; accountNumber?: string; accountNumberEnding?: string; routingCode?: string };
   /** Written by the vendor commands (src/server/commands/vendors.ts). */
   website?: string;
   taxId?: string;

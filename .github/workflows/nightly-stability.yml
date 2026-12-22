@@ -20,11 +20,18 @@ permissions:
   contents: read
 
 jobs:
-  flaky:
-    name: Flaky test detector (3 runs)
+  # Three full runs in one job never fit its 60 minutes (#1373), so each run is split into the same five
+  # shards the pull-request browser jobs use, and the fifteen reports are compared afterwards.
+  browser:
+    name: Browser run ${{ matrix.run }}, shard ${{ matrix.shard }}/5
     runs-on: ubuntu-latest
-    timeout-minutes: 60
-    # The browser suite (including specs that assert against real PostgreSQL) runs three times here, so
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        run: [1, 2, 3]
+        shard: [1, 2, 3, 4, 5]
+    # The browser suite includes specs that assert against real PostgreSQL, so
     # provision the same isolated test database the main browser jobs use — otherwise a spec whose
     # `if (process.env.CI) expect(databaseUrl)` assertion runs before its skip fails in every nightly run.
     services:
@@ -55,18 +62,51 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: sudo rm -f /etc/apt/sources.list.d/microsoft*.list /etc/apt/sources.list.d/microsoft*.sources && node_modules/.bin/playwright install --with-deps chromium
       - run: npm run db:test-setup
-      - name: Compare three browser runs
-        run: node_modules/.bin/tsx scripts/flaky-tests.ts --runs 3 || true
-        continue-on-error: true
+      - name: Choose this shard's spec files
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          set -euo pipefail
+          node_modules/.bin/playwright test --list --project=chromium --reporter=json > "$RUNNER_TEMP/browser-list.json"
+          node scripts/e2e-shard-plan.mjs --list "$RUNNER_TEMP/browser-list.json" --shard "$SHARD" --of 5 > "$RUNNER_TEMP/shard-files.txt"
+      - name: Run this shard
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: flaky-runs/run-${{ matrix.run }}-shard-${{ matrix.shard }}.json
+        run: |
+          mapfile -t SHARD_FILES < "$RUNNER_TEMP/shard-files.txt"
+          # a failing test is the finding here, not a failed step: the comparison reports it
+          npm run test:e2e -- --project=chromium "${SHARD_FILES[@]}" --reporter=list,json || true
       - name: Keep the report
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: flaky-report
-          path: |
-            test-results/**
-            playwright-report/**
+          name: flaky-run-${{ matrix.run }}-shard-${{ matrix.shard }}
+          path: flaky-runs/*.json
           retention-days: 7
+
+  flaky:
+    name: Flaky test detector (3 runs)
+    needs: browser
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: 'npm'
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: flaky-run-*
+          path: flaky-runs
+          merge-multiple: true
+      # fails when a test is flaky or broken, or when a shard wrote no report
+      - name: Compare three browser runs
+        run: node_modules/.bin/tsx scripts/flaky-tests.ts --compare-dir flaky-runs --runs 3 --shards 5
 
   uptime:
     name: Health endpoint

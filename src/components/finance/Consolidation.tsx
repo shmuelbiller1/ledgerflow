@@ -30,6 +30,13 @@ export default function Consolidation() {
     () => buildSelfProvingEliminations([{ workspaceId, transactions }]),
     [workspaceId, transactions],
   );
+  // this screen loads one company's books, so a transfer's other side in another company is not here to match:
+  // it is counted as not checked, never as a discrepancy
+  const elsewhere = selfProvingReport.pairs.filter(p => {
+    const other = p.sourceWorkspaceId === workspaceId ? p.targetWorkspaceId : p.sourceWorkspaceId;
+    return p.status === 'unmatched_counterparty' && Boolean(other) && other !== workspaceId;
+  }).length;
+  const discrepancies = selfProvingReport.discrepancyCount - elsewhere;
   const sharedIdentity = useMemo(
     () => computeSharedTransactionIdentity(transactions),
     [transactions],
@@ -139,10 +146,12 @@ export default function Consolidation() {
                   Self-Proving Eliminations
                 </div>
                 <p className="text-2xl font-black mt-2 text-[var(--text)]">
-                  {selfProvingReport.selfProving ? 'Balanced (0 discrepancy)' : `${selfProvingReport.discrepancyCount} discrepancy`}
+                  {discrepancies > 0 || (selfProvingReport.untranslatedCount || 0) > 0 ? `${discrepancies} discrepancy`
+                    : elsewhere > 0 ? 'Not checked here' : 'Balanced (0 discrepancy)'}
                 </p>
                 <p className="text-xs text-[var(--muted)] mt-1">
                   {selfProvingReport.matchedCount} matched Due From / Due To pairs · {formatCurrency(selfProvingReport.totalEliminatedCents)} eliminated
+                  {elsewhere > 0 && ` · ${elsewhere} with the other side in another company, not checked on this screen`}
                 </p>
               </div>
               <div className="p-5 bg-[var(--surface)] border border-[var(--line)] rounded-2xl">

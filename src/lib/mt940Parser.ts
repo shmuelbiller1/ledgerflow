@@ -1,4 +1,5 @@
 import { bankStatementDate } from './bankStatementDate';
+import { currencyDigits } from './currencyMinorUnits';
 
 export interface ParsedBankLine {
   date: string;
@@ -25,9 +26,13 @@ export function parseMT940Statement(content: string): ParsedBankLine[] {
   const blocks = content.replace(/\r\n/g, '\n').split(/\n(?=:)/);
 
   let pendingTx: Partial<ParsedBankLine> | null = null;
+  // the statement's currency, from its opening balance (:60F: or :60M:)
+  let currency = '';
 
   for (const block of blocks) {
     const trimmed = block.trim();
+    const opening = /^:60[FM]:[CD]\d{6}([A-Z]{3})/.exec(trimmed);
+    if (opening) currency = opening[1];
     if (trimmed.startsWith(':61:')) {
       if (pendingTx && pendingTx.date && pendingTx.amountCents !== undefined) {
         lines.push({
@@ -78,15 +83,18 @@ export function parseMT940Statement(content: string): ParsedBankLine[] {
 
       const wholeStr = tailMatch[4];
       const fracRaw = tailMatch[5] ?? '';
-      // Convert major + fractional units to rounded integer cents without binary floating-point drift
-      const paddedFrac = fracRaw.padEnd(3, '0');
-      const twoDecimals = Number.parseInt(paddedFrac.slice(0, 2), 10);
-      const thirdDigit = Number.parseInt(paddedFrac[2], 10);
+      // Major and fractional units to whole minor units of the statement's currency, without binary floating point
+      if (!currency) throw new Error('MT940 statement has no currency: its opening balance line (:60F:) is missing.');
+      const digits = currencyDigits(currency);
+      const scale = 10 ** digits;
+      const paddedFrac = fracRaw.padEnd(digits + 1, '0');
+      const kept = Number(paddedFrac.slice(0, digits) || '0');
+      const roundUp = Number(paddedFrac[digits]) >= 5 ? 1 : 0;
       const wholeUnits = Number.parseInt(wholeStr, 10);
-      if (!Number.isSafeInteger(wholeUnits) || wholeUnits > Math.floor((Number.MAX_SAFE_INTEGER - 100) / 100)) {
+      if (!Number.isSafeInteger(wholeUnits) || wholeUnits > Math.floor((Number.MAX_SAFE_INTEGER - scale) / scale)) {
         throw new Error('MT940 statement line has an out-of-range amount.');
       }
-      const rawCents = wholeUnits * 100 + twoDecimals + (thirdDigit >= 5 ? 1 : 0);
+      const rawCents = wholeUnits * scale + kept + roundUp;
       if (!Number.isSafeInteger(rawCents)) {
         throw new Error('MT940 statement line has an out-of-range amount.');
       }

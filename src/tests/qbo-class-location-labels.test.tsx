@@ -15,6 +15,7 @@
  * By Class on the income and expense lines (the per-line rule): Retail −2,300.00 (−1,500.00 − 800.00),
  * Wholesale +45.99, unlabelled +1,200.00.
  */
+import { useAuthStore } from '../stores/useAuthStore';
 import './helpers/dom';
 import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -53,6 +54,8 @@ const accounts = [
 
 async function importFile(role: 'owner' | 'bookkeeper') {
   setComponentWorkspace(role);
+  // a US-dollar QuickBooks export (it carries cents), so it is read into US-dollar books
+  useAuthStore.setState(s => ({ workspaces: s.workspaces.map(w => ({ ...w, currency: 'USD' })) }));
   useLedgerStore.setState({ accounts: accounts.map(a => ({ ...a, workspaceId: 'component-workspace' })), transactions: [], dimensionNodes: [retail] } as never);
   const written = { axes: [] as DimensionDefinition[][], nodes: [] as DimensionNode[][] };
   const bulk: Transaction[][] = [];

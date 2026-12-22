@@ -8,6 +8,7 @@
 import '../services/registeredReportsService';
 import { listRegisteredReports, reportParamNames } from '../services/registeredReportCore';
 import { ROUTE_CONTRACTS, NEUTRAL_PARAMS, type RouteContract } from './reportContracts';
+import { ROUTE_NOTES } from './reportNotes';
 import type { ReportContract } from './registry/types';
 
 const yes = '✅';
@@ -40,7 +41,7 @@ export function renderReportFilterCoverage(): string {
     '',
     'Every report a screen, Flo, an export, the SDK or a script can read, with the filters it takes. A parameter a report does not list is **refused with a 400** (never ignored), a label filter on a report that cannot honour one is refused with `LABEL_UNSUPPORTED`, and a label filter the workspace cannot resolve is refused with `LABEL_UNKNOWN` / `LABEL_AMBIGUOUS` / `LABEL_SYNTAX`.',
     '',
-    'Label filter text form (`labels=`): `property=P1|P2;project=ROOF;department!=SALES;region=NORTH*` — clauses joined by `;` must all hold, `|` is either value, `!=` leaves values out, a trailing `*` takes the values beneath. Two include clauses on one label are refused (a line carries one value per label). Complementary filters add back to the whole.',
+    'Label filter text form (`labels=`): `vehicle=V1|V2;project=LAUNCH;department!=SALES;region=NORTH*` — clauses joined by `;` must all hold, `|` is either value, `!=` leaves values out, a trailing `*` takes the values beneath. Two include clauses on one label are refused (a line carries one value per label). Complementary filters add back to the whole.',
     '',
     `Never a filter: \`workspaceId\` (every route) and ${NEUTRAL_PARAMS.map(p => `\`${p}\``).join(', ')} (cache bypass, on every GET; a POST body is never cached, so it is refused there).`,
     '',
@@ -58,10 +59,11 @@ export function renderReportFilterCoverage(): string {
     for (const c of contracts) {
       out.push(row([`${c.method} \`${c.path}\``, c.params.filter(p => p !== 'workspaceId').map(p => `\`${p}\``).join(', ') || '—', c.dates, c.basis.join(', '), c.figures, openingCell(c), labelCell(c), c.registryId ? `\`registry/${c.registryId}\`` : '']));
     }
-    const notes = contracts.filter(c => c.notes);
+    const noteOf = (c: RouteContract) => ROUTE_NOTES[`${c.mount} ${c.method} ${c.path}`];
+    const notes = contracts.filter(noteOf);
     if (notes.length) {
       out.push('');
-      for (const c of notes) out.push(`- ${c.method} \`${c.path}\`: ${c.notes}`);
+      for (const c of notes) out.push(`- ${c.method} \`${c.path}\`: ${noteOf(c)}`);
     }
   };
   section('Report routes (`/api/v1/reports/*`, also `/api/reports/*`)', ROUTE_CONTRACTS.filter(c => c.mount === 'reports'));

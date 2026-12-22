@@ -58,6 +58,10 @@ test('registered reports: the contract and the schema agree on labels, and the r
     if (def.contract.labels && def.contract.figures !== 'activity') assert.equal(def.contract.labels.openingBalancesWithLabels, 'excluded-unattributable', def.id);
   }
   assert.deepEqual([...REGISTRY_LABEL_REPORT_IDS].sort(), defs.filter(d => d.contract.labels).map(d => d.id).sort());
+  // a note whose route was renamed or removed would vanish from the document without a word
+  const { ROUTE_NOTES } = await import('../server/reports/reportNotes');
+  const routes = new Set(ROUTE_CONTRACTS.map(c => `${c.mount} ${c.method} ${c.path}`));
+  assert.deepEqual(Object.keys(ROUTE_NOTES).filter(key => !routes.has(key)), []);
   for (const c of ROUTE_CONTRACTS.filter(c => c.registryId)) assert.ok(defs.some(d => d.id === c.registryId), `${c.path} → ${c.registryId}`);
 });
 

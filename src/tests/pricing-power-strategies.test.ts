@@ -77,8 +77,8 @@ describe('Strategy 7 & Strategy 4 — Uncapped Entries, Value Meters & Payment V
       const limits = planFor(tier).limits;
       assert.equal(limits.transactions, null, `${tier} must never cap ledger entries`);
     }
-    assert.equal(planFor('free').limits.entities, 1);
-    assert.equal(planFor('pro').limits.entities, 3);
+    assert.equal(planFor('free').limits.entities, 2);
+    assert.equal(planFor('pro').limits.entities, 50);
     assert.equal(planFor('enterprise').limits.firmClients, 250);
     assert.equal(PLAN_ADD_ON_PRICING.ownerAdvisorMonthlyUsd, 29);
   });

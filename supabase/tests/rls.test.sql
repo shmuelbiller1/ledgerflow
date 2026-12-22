@@ -368,7 +368,7 @@ begin
     if pg_temp.try_as('u-out', format('insert into public.%I (id, data) values (%L, %L::jsonb)', t, 'iso-o-' || t, doc)) then
       raise exception 'FAIL %: outsider added a document', t;
     end if;
-    if pg_temp.count_rows('u-view', format('select count(*) from public.%I where id = %L', t, 'iso-' || t)) <> (case when t = 'employees' then 0 else 1 end) then
+    if pg_temp.count_rows('u-view', format('select count(*) from public.%I where id = %L', t, 'iso-' || t)) <> (case when t in ('employees', 'vendors') then 0 else 1 end) then
       raise exception 'FAIL %: viewer read policy', t;
     end if;
     if pg_temp.count_rows('u-out', format('select count(*) from public.%I where id = %L', t, 'iso-' || t)) <> 0 then
@@ -382,6 +382,13 @@ begin
     end if;
   end loop;
 end $$;
+
+-- #1029: a view-only member reads the vendor list without bank account numbers, and nobody writes through it.
+update public.vendors set data = data || '{"bankDetails":{"accountName":"V","accountNumber":"1234567890"}}' where id = 'iso-vendors';
+select pg_temp.expect_count('viewer reads the vendor directory', 'u-view', $$select count(*) from public."vendorDirectory" where id = 'iso-vendors' and data#>>'{bankDetails,accountNumberEnding}' = '7890' and data::text not like '%123456%'$$, 1);
+select pg_temp.expect_count('outsider sees no vendor directory', 'u-out', $$select count(*) from public."vendorDirectory" where id = 'iso-vendors'$$, 0);
+select pg_temp.expect_count('bookkeeper reads the full vendor', 'u-book', $$select count(*) from public.vendors where id = 'iso-vendors' and data#>>'{bankDetails,accountNumber}' = '1234567890'$$, 1);
+select pg_temp.expect_denied('no writes through the vendor directory', 'u-owner', $$delete from public."vendorDirectory" where id = 'iso-vendors'$$);
 
 -- Employee ownership is the explicit timesheet link, not the row creator's uid.
 insert into public.employees (id, data) values
@@ -460,7 +467,7 @@ begin
       raise exception 'FAIL %: writer moved an existing record into another workspace', t;
     end if;
     -- A refused call is not enough: prove the durable record still belongs to ws1.
-    if pg_temp.count_rows(case when t = 'employees' then 'u-book' else 'u-view' end, format(
+    if pg_temp.count_rows(case when t in ('employees', 'vendors') then 'u-book' else 'u-view' end, format(
       'select count(*) from public.%I where id = %L and data->>''workspaceId'' = %L',
       t, 'iso-' || t, 'ws1')) <> 1 then
       raise exception 'FAIL %: cross-workspace move changed the durable workspaceId', t;
@@ -529,6 +536,18 @@ begin
     end if;
   end loop;
 end $$;
+
+-- Section D private queue and run progress: server-only, no browser read or write at all.
+select pg_temp.expect_denied('owner reads backgroundJobs', 'u-owner', $$select count(*) from public."backgroundJobs"$$);
+select pg_temp.expect_denied('owner writes backgroundJobs', 'u-owner', $$insert into public."backgroundJobs" (id, data) values ('bj-browser', '{"workspaceId":"ws1","kind":"evidence.prepare_bills"}')$$);
+select pg_temp.expect_denied('owner reads agentRuns', 'u-owner', $$select count(*) from public."agentRuns"$$);
+select pg_temp.expect_denied('owner writes agentRuns', 'u-owner', $$insert into public."agentRuns" (id, data) values ('ar-browser', '{"workspaceId":"ws1","status":"queued"}')$$);
+select pg_temp.expect_denied('owner reads agentClients', 'u-owner', $$select count(*) from public."agentClients"$$);
+select pg_temp.expect_denied('owner writes agentClients', 'u-owner', $$insert into public."agentClients" (id, data) values ('ac-browser', '{"workspaceId":"ws1","clientId":"probe","status":"active"}')$$);
+select pg_temp.expect_denied('owner reads agentGrants', 'u-owner', $$select count(*) from public."agentGrants"$$);
+select pg_temp.expect_denied('owner writes agentGrants', 'u-owner', $$insert into public."agentGrants" (id, data) values ('ag-browser', '{"workspaceId":"ws1","clientId":"probe","status":"active"}')$$);
+select pg_temp.expect_denied('owner reads agentEvidence', 'u-owner', $$select count(*) from public."agentEvidence"$$);
+select pg_temp.expect_denied('owner writes agentEvidence', 'u-owner', $$insert into public."agentEvidence" (id, data) values ('ae-browser', '{"workspaceId":"ws1","grantId":"g","status":"submitted"}')$$);
 
 -- loginAudits (F-09c): server writes only; each user can read only their own sign-in history.
 select set_config('request.jwt.claims', '', true);

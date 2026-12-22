@@ -1,4 +1,5 @@
 import { guardEffect } from '../services/sandboxEffects';
+import { BOOK_CURRENCY_MISSING, bookCurrencyFrom, requireBookCurrency } from '../../lib/bookCurrency';
 import express from "express";
 import { nonempty, optionalNonempty, z } from '../../lib/validation';
 import { getPlaidClient, plaidErrorCode, type PlaidClientLike } from '../services/plaidClient';
@@ -111,7 +112,7 @@ plaidRouter.post("/exchange_public_token", ledgerWriters, async (req, res) => {
         const ws = (await getDb().collection("workspaces").doc(workspaceId).get()).data();
         ({ kind: firstSync } = await syncOneBank(getDb(), await ref.get(), {
           workspaceId, uid: user.uid,
-          workspaceCurrency: String(ws?.currency || 'USD'),
+          workspaceCurrency: requireBookCurrency(ws),
           workspaceTimezone: typeof ws?.timezone === 'string' ? ws.timezone : undefined,
         }));
       } catch (err) {
@@ -361,7 +362,8 @@ plaidRouter.post("/sync", ledgerWriters, async (req, res) => {
     const banksSnap = await query.get();
     // the books' currency and timezone from trusted workspace record
     const wsData = (await db.collection("workspaces").doc(body.workspaceId).get()).data();
-    const workspaceCurrency = String(wsData?.currency || 'USD');
+    const workspaceCurrency = bookCurrencyFrom(wsData);
+    if (!workspaceCurrency) return sendError(res, BOOK_CURRENCY_MISSING, 409);
     const workspaceTimezone = typeof wsData?.timezone === 'string' ? wsData.timezone : undefined;
 
     const transactions: unknown[] = [];

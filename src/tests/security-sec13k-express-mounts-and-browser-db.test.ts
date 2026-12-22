@@ -1,5 +1,5 @@
 /**
- * SEC-13 Slice (k) — Express Mount Inheritance (104 surfaces) & Browser DB Boundary (84 surfaces)
+ * SEC-13 Slice (k) — Express Mount Inheritance (104 surfaces) & Browser DB Boundary (86 surfaces)
  *
  * Covers two distinct inventoried trust boundaries in `docs/security/authz-inventory.json`:
  *   1. `express-mount` (104 surfaces across 15 files): verifies runtime Express mounting order,
@@ -7,7 +7,7 @@
  *      ahead of JSON route handlers, SPA static `/assets` vs `/api` 404 separation, and guard
  *      inheritance (`authenticate` / `apiAuthenticate` / `assistantAuthenticate` / `requireWorkspaceRole`)
  *      across every mounted sub-router.
- *   2. `browser-db-function` (84 surfaces across 9 `src/lib/db/*` modules): verifies that the browser
+ *   2. `browser-db-function` (86 surfaces across 10 `src/lib/db/*` modules): verifies that the browser
  *      client uses publishable credentials only, guest demo writes (`guestDatabase`, `localStore`)
  *      refuse closed/stale sessions, prototype-pollution keys, non-guest workspace IDs, and unknown
  *      RPCs, `liveQuery` enforces workspace filter predicates and safe limit reloads, `firestoreModel`
@@ -150,10 +150,13 @@ async function closeServer(server: Server | undefined): Promise<void> {
 
 const EXPECTED_MOUNT_COUNTS_BY_SOURCE: Record<string, number> = {
   'server.ts': 35,
-  'src/server/http/securityMiddleware.ts': 9,
+  // LB-30 (#1513): + the filter that takes thrown wording out of 5xx answers (grants nothing)
+  'src/server/http/securityMiddleware.ts': 10,
   'src/server/http/serveApp.ts': 3,
   // RCC-1: + the report-contract check mounted first (refuses parameters a route does not take; grants nothing)
   'src/server/routes/adminOperationsRoutes.ts': 1,
+  // Section E (#1470): partner surface mount and its structured error handler
+  'src/server/routes/agentRoutes.ts': 2,
   'src/server/routes/balanceRoutes.ts': 2,
   'src/server/routes/documentRoutes.ts': 1,
   // FLO-Q (#1456): the person's own Flo router, mounted before the workspace router
@@ -168,7 +171,7 @@ const EXPECTED_MOUNT_COUNTS_BY_SOURCE: Record<string, number> = {
   'src/server/routes/statusRoutes.ts': 1,
   'src/server/routes/taskRoutes.ts': 4,
   'src/server/routes/transactionRoutes.ts': 1,
-  'src/server/routes/workspaceRoutes.ts': 38,
+  'src/server/routes/workspaceRoutes.ts': 39,
 };
 
 const EXPECTED_BROWSER_DB_COUNTS_BY_SOURCE: Record<string, number> = {
@@ -181,11 +184,12 @@ const EXPECTED_BROWSER_DB_COUNTS_BY_SOURCE: Record<string, number> = {
   'src/lib/db/localStore.ts': 7,
   'src/lib/db/readCounter.ts': 5,
   'src/lib/db/realtimeRecovery.ts': 1,
+  'src/lib/db/viewOnlyReads.ts': 2,
 };
 
 const ALL_SURFACES = collectAuthzInventory();
 
-describe('SEC-13(k) Part 1 — All 111 express-mount surfaces & runtime guard inheritance', () => {
+describe('SEC-13(k) Part 1 — All 115 express-mount surfaces & runtime guard inheritance', () => {
   let appServer: Server | undefined;
   let baseUrl = '';
   let runtimeRoutesCount = 0;
@@ -250,9 +254,9 @@ describe('SEC-13(k) Part 1 — All 111 express-mount surfaces & runtime guard in
     await closeServer(appServer);
   });
 
-  test('all 111 express-mount surfaces match pinned per-file counts and authentication/role guard contracts', () => {
+  test('all 115 express-mount surfaces match pinned per-file counts and authentication/role guard contracts', () => {
     const mounts = ALL_SURFACES.filter((entry) => entry.kind === 'express-mount');
-    assert.equal(mounts.length, 111, `Expected 111 express-mount surfaces, got ${mounts.length}`);
+    assert.equal(mounts.length, 115, `Expected 115 express-mount surfaces, got ${mounts.length}`);
 
     const actualBySource: Record<string, number> = {};
     for (const m of mounts) {
@@ -260,12 +264,12 @@ describe('SEC-13(k) Part 1 — All 111 express-mount surfaces & runtime guard in
     }
     assert.deepEqual(actualBySource, EXPECTED_MOUNT_COUNTS_BY_SOURCE);
 
-    // Every workspaceRouter sub-mount (38 in workspaceRoutes.ts + 4 in taskRoutes.ts) must carry
+    // Every workspaceRouter sub-mount (39 in workspaceRoutes.ts + 4 in taskRoutes.ts) must carry
     // explicit role/membership middleware (`requireWorkspaceRole(...)` or `members`).
     const wsSubMounts = mounts.filter(
       (m) => m.source === 'src/server/routes/workspaceRoutes.ts' || m.source === 'src/server/routes/taskRoutes.ts',
     );
-    assert.equal(wsSubMounts.length, 42);
+    assert.equal(wsSubMounts.length, 43);
     for (const m of wsSubMounts) {
       const mw = (m.details.middleware as string[]) ?? [];
       assert.ok(
@@ -404,15 +408,15 @@ describe('SEC-13(k) Part 1 — All 111 express-mount surfaces & runtime guard in
   });
 });
 
-describe('SEC-13(k) Part 2 — All 84 browser-db-function surfaces & isolation contracts', () => {
+describe('SEC-13(k) Part 2 — All 86 browser-db-function surfaces & isolation contracts', () => {
   after(() => {
     endGuestDatabase();
     resetReadCounts();
   });
 
-  test('all 83 browser-db-function surfaces match pinned per-module inventory counts', () => {
+  test('all 86 browser-db-function surfaces match pinned per-module inventory counts', () => {
     const fns = ALL_SURFACES.filter((entry) => entry.kind === 'browser-db-function');
-    assert.equal(fns.length, 84, `Expected 84 browser-db-function surfaces, got ${fns.length}`);
+    assert.equal(fns.length, 86, `Expected 86 browser-db-function surfaces, got ${fns.length}`);
 
     const actualBySource: Record<string, number> = {};
     for (const fn of fns) {

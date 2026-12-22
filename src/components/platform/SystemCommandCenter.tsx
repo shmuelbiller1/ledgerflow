@@ -560,5 +560,6 @@ export default function SystemCommandCenter() {
 
 /** Platform quotas are billed in USD, independent of workspace currency. */
 function formatPlatformUsdQuota(cents: number): string {
+ // currency-fixed: USD (platform quotas are billed in US dollars)
  return `$${(cents / 100).toFixed(2)}`;
 }

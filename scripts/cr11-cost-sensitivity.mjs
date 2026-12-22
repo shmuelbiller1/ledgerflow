@@ -131,7 +131,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   // subscription, one per free subscription. Both have four free subscriptions per paid one.
   const sharedExample = process.argv[2] === '--shared-example';
   const rates = { free: 0, growth: 29, pro: 99, enterprise: 299 };
-  const credits = { free: 250, growth: 5000, pro: 25000, enterprise: 125000 };
+  const credits = { free: 250, growth: 5000, pro: 25000, enterprise: 75000 };
   const seats = { free: 1, growth: 2, pro: 5, enterprise: 10 };
   for (const paying of [10, 100, 1000]) for (const turns of [25, 200, 1000]) {
     const counts = { free: 4 * paying, growth: paying * 0.6, pro: paying * 0.3, enterprise: paying * 0.1 };

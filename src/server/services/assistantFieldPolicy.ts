@@ -9,8 +9,12 @@
  * checker, nested and inherited ones included) has an explicit decision.
  *
  * Other read collections (invoices, bills, transactions, …) hold book data and stay on the sensitive-key denylist
- * in `sandboxTools.ts`. Text a person typed (notes, descriptions) is returned as data and is not classified.
+ * in `sandboxTools.ts`, except their open-ended `metadata`: imports and scans put anything there (a scanned
+ * document's whole text, a tax number), so it is read only through `RECORD_METADATA`. Text a person typed (notes,
+ * descriptions) is returned as data and is not classified.
  */
+
+import { figureScopeOf } from '../../lib/figureScope';
 
 export type FieldRule = 'read' | 'hide' | { readonly read: FieldPolicy };
 export interface FieldPolicy { readonly [field: string]: FieldRule }
@@ -53,6 +57,14 @@ export const PERSON_PARTY_POLICIES = {
     portalToken: 'hide', portalTokenAt: 'hide', portalWorldId: 'hide', metadata: 'hide',
   },
 } as const satisfies Record<string, FieldPolicy>;
+
+/** The reviewed keys of `metadata` on a book record: what the entry is, what it belongs to, and a bill's own lines. */
+export const RECORD_METADATA: FieldPolicy = {
+  type: 'read', memo: 'read', dueDate: 'read', vendorId: 'read', invoiceId: 'read', creditNoteId: 'read', poId: 'read', orderId: 'read',
+  locationId: 'read', quantity: 'read', taxState: 'read', cogsPending: 'read', amountPaidCents: 'read', isReversal: 'read',
+  reversesTxId: 'read', isIntercompany: 'read', suggestedAccountId: 'read', editedByHuman: 'read',
+  lines: { read: { description: 'read', quantity: 'read', rateCents: 'read', amountCents: 'read' } },
+};
 
 export type PolicedCollection = keyof typeof PERSON_PARTY_POLICIES;
 
@@ -100,6 +112,8 @@ export function isReadablePath(path: string, policy: FieldPolicy): boolean {
   return rest.length > 0 && isReadablePath(rest.join('.'), rule.read);
 }
 
+const BUDGET_ROW: FieldPolicy = { accountId: 'read', accountCode: 'read', accountName: 'read', budget: 'read', actual: 'read', variance: 'read', percent: 'read' };
+
 /**
  * External response shaping for model-visible tool results. Only the reviewed aggregate fields of
  * reports/explanations reach a model; line text can contain secrets and never enters this shape.
@@ -107,13 +121,21 @@ export function isReadablePath(path: string, policy: FieldPolicy): boolean {
 export function shapeAgentToolResult(name: string, body: unknown): unknown {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return body;
   const data = body as Record<string, unknown>;
-  if (name === 'run_report') return Object.fromEntries(['current', '1-30', '31-60', '61-90', '90+', 'total']
-    .filter(key => typeof data[key] === 'number').map(key => [key, data[key]]));
-  if (name === 'explain_number') return typeof data.totalCents === 'number' ? { totalCents: data.totalCents } : {};
+  // C04: dates, basis and whether drafts are counted; rebuilt field by field, so nothing else rides along
+  const scope = figureScopeOf(data);
+  const figureScope = scope ? { figureScope: scope } : {};
+  if (name === 'run_report') {
+    // budget against actual: the account and its figures, nothing else a row may carry later
+    if (Array.isArray(data.reportRows)) return { reportRows: nestedValue(data.reportRows, BUDGET_ROW), ...figureScope };
+    const figures = Object.fromEntries(['current', '1-30', '31-60', '61-90', '90+', 'total']
+      .filter(key => typeof data[key] === 'number').map(key => [key, data[key]]));
+    return Object.keys(figures).length ? { ...figures, ...figureScope } : figures;
+  }
+  if (name === 'explain_number') return typeof data.totalCents === 'number' ? { totalCents: data.totalCents, ...figureScope } : {};
   if (name === 'ask_books') {
     const answer = data.answer && typeof data.answer === 'object' ? data.answer as Record<string, unknown> : null;
     return { question: data.question, today: data.today, reading: data.reading,
-      answer: answer && typeof answer.answerCents === 'number' ? { answerCents: answer.answerCents } : null };
+      answer: answer && typeof answer.answerCents === 'number' ? { answerCents: answer.answerCents } : null, ...figureScope };
   }
   return body;
 }

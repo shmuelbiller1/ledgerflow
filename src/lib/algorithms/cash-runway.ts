@@ -1,3 +1,4 @@
+import { minorToMajor } from '../currencyMinorUnits';
 import { AlgorithmDefinition, AlgoResult } from './types';
 import { formatCurrency } from '../../lib/moneyFormat';
 import { isPostable, lineAmount, transactionDate } from '../../lib/txFilters';
@@ -158,7 +159,7 @@ export const CASH_RUNWAY_ALGO: AlgorithmDefinition = {
     // Prepare chart data
     const chartData = recentMonths.map(m => ({
       Month: m,
-      'Net Flow': Number.parseFloat(((monthlyNet[m] || 0) / 100).toFixed(2))
+      'Net Flow': minorToMajor(monthlyNet[m] || 0, ctx.reportingCurrency)
     }));
 
     return {
@@ -172,7 +173,7 @@ export const CASH_RUNWAY_ALGO: AlgorithmDefinition = {
           config: {
             xKey: 'Month',
             yKeys: [
-              { key: 'Net Flow', name: 'Net Cash Flow ($)', color: '#6366f1', type: 'bar' }
+              { key: 'Net Flow', name: 'Net Cash Flow', color: '#6366f1', type: 'bar' }
             ]
           },
           data: chartData

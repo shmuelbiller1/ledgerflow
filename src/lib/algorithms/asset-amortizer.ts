@@ -1,3 +1,4 @@
+import { minorToMajor } from '../currencyMinorUnits';
 import type { ChartAccount } from '../../types';
 import { formatCurrency, getCurrencyDivisor } from '../../lib/moneyFormat';
 import { AlgorithmDefinition, AlgoResult } from './types';
@@ -80,7 +81,7 @@ export const assetAmortizer: AlgorithmDefinition = {
     if (assetBaseCents === 0) {
       return {
         metrics: [
-          { label: 'Identified Capital Base', value: '$0', color: 'gray' },
+          { label: 'Identified Capital Base', value: formatCurrency(0, ctx.reportingCurrency), color: 'gray' },
           { label: 'Status', value: 'Insufficient Data', color: 'amber' }
         ],
         charts: [],
@@ -91,7 +92,7 @@ export const assetAmortizer: AlgorithmDefinition = {
       };
     }
 
-    const assetBase = assetBaseCents / 100;
+    const assetBase = minorToMajor(assetBaseCents, ctx.reportingCurrency);
     
     const life = Math.max(1, inputs.life ?? 5);
     const salvageValuePct = (inputs.salvageValuePct ?? 10) / 100;
@@ -172,9 +173,9 @@ export const assetAmortizer: AlgorithmDefinition = {
         }
       ],
       insights: [
-        `Isolated $${assetBase.toLocaleString()} in gross fixed assets from the ledger.`,
-        `Employing a Double-Declining Balance (DDB) method front-loads depreciation, creating an additional $${earlyYearAdvantage.toLocaleString()} in Year 1 expenses.`,
-        `At a ${inputs.taxRate}% corporate tax rate, DDB provides a Year 1 cash flow (tax shield) advantage of $${taxShieldAdvantage.toLocaleString()} over Straight-Line.`
+        `Isolated ${formatCurrency(assetBaseCents, ctx.reportingCurrency)} in gross fixed assets from the ledger.`,
+        `Employing a Double-Declining Balance (DDB) method front-loads depreciation, creating an additional ${formatCurrency(earlyYearAdvantage * getCurrencyDivisor(ctx.reportingCurrency), ctx.reportingCurrency)} in Year 1 expenses.`,
+        `At a ${inputs.taxRate}% corporate tax rate, DDB provides a Year 1 cash flow (tax shield) advantage of ${formatCurrency(taxShieldAdvantage * getCurrencyDivisor(ctx.reportingCurrency), ctx.reportingCurrency)} over Straight-Line.`
       ]
     };
   }

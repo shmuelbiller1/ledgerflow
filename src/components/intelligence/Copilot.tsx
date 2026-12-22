@@ -11,6 +11,7 @@ import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { capturePageText, captureSelectedPageText, PAGE_TEXT_LIMIT } from './assistantPageText';
 import { AssistantMessage, AssistantThinking, AssistantWelcome, type ChatMessage } from './AssistantMessage';
 import { answerSource } from '../../config/assistantIdentity';
+import { safeFigureScopes } from '../../lib/figureScope';
 import { assistantErrorText, useAssistantText } from './assistantText';
 import { useUiLanguage } from '../../lib/i18n/useUiLanguage';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
@@ -154,13 +155,14 @@ function AssistantChat({ workspaceId, sessionKey, preservePage, canOpenDraft }: 
       }
       if (!session.active) return;
       // survives a dropped connection (sleeping laptop, locked phone): the reply is fetched when the person is back
-      const result = await sendFloTurn<{ status: string; answer?: string; path?: string; links?: unknown; executionId?: string }>(
+      const result = await sendFloTurn<{ status: string; answer?: string; path?: string; links?: unknown; figures?: unknown; executionId?: string }>(
         canOpenDraft ? `${base}/${encodeURIComponent(draft)}/assistant/turn` : `${base}/assistant/turn`, requestText,
         { recent, onReconnecting: () => setError(t('The connection dropped. Flo is still answering; the answer will appear here when you are back online.')) });
       setError('');
       if (result.status !== 'success' || !result.answer?.trim()) throw new Error(t('The assistant could not finish this answer.'));
       const links = safeAnswerLinks(result.links);
-      const reply: Message = { id: session.nextId(), role: 'assistant', text: result.answer, source: answerSource(result), ...(links.length ? { links } : {}), ...(result.executionId ? { executionId: result.executionId } : {}) };
+      const figures = safeFigureScopes(result.figures);
+      const reply: Message = { id: session.nextId(), role: 'assistant', text: result.answer, source: answerSource(result), ...(links.length ? { links } : {}), ...(figures.length ? { figures } : {}), ...(result.executionId ? { executionId: result.executionId } : {}) };
       setMessages(previous => [...previous, reply]);
       setQuestion('');
     } catch (err) {

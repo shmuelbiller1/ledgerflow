@@ -141,6 +141,7 @@ export function ilVatFrequencyProblems(rows: readonly IlVatFrequencyRow[] = IL_V
     }
   }
   for (const cents of [0, IL_BIMONTHLY_TURNOVER_CEILING_CENTS, IL_BIMONTHLY_TURNOVER_CEILING_CENTS + 1, 900_000_000]) {
+    // currency-fixed: ILS (Israeli VAT turnover bands)
     if (!assignedIn(rows, cents, '2026-10-13')) problems.push(`₪${(cents / 100).toLocaleString('en-US')} matches no band`);
   }
   return problems;

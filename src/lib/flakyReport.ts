@@ -10,7 +10,8 @@
  * `{ title, status }` pairs by the caller or by `fromPlaywrightJson`.
  */
 
-export type TestStatus = 'passed' | 'failed' | 'timedOut' | 'skipped' | 'interrupted';
+/** `flaky`: failed and then passed on a retry within one run. */
+export type TestStatus = 'passed' | 'failed' | 'timedOut' | 'skipped' | 'interrupted' | 'flaky';
 
 export interface RunResult {
   title: string;
@@ -28,10 +29,11 @@ export interface FlakyReport {
   clean: boolean;
 }
 
-const OUTCOME_ORDER: Record<string, number> = { passed: 0, skipped: 1, interrupted: 2, timedOut: 3, failed: 4 };
+const OUTCOME_ORDER: Record<string, number> = { passed: 0, skipped: 1, flaky: 2, interrupted: 3, timedOut: 4, failed: 5 };
 
 function normalise(status: unknown): TestStatus {
   const value = String(status || '').toLowerCase();
+  if (value === 'flaky') return 'flaky';
   if (value === 'passed' || value === 'expected') return 'passed';
   if (value === 'skipped' || value === 'pending') return 'skipped';
   if (value === 'timedout' || value === 'timedout ') return 'timedOut';
@@ -55,7 +57,7 @@ export function compareRuns(runs: RunResult[][]): FlakyReport {
       return found ? normalise(found.status) : 'interrupted';
     });
     const distinct = new Set(outcomes);
-    if (distinct.size === 1) {
+    if (distinct.size === 1 && outcomes[0] !== 'flaky') {
       consistent += 1;
       if (outcomes[0] === 'failed' || outcomes[0] === 'timedOut') broken.push({ title, outcomes });
     } else if (outcomes.every(status => status === 'failed' || status === 'timedOut')) {
@@ -89,13 +91,32 @@ export function fromPlaywrightJson(report: unknown): RunResult[] {
       for (const test of node.tests) {
         const statuses = (test.results || []).map(result => result.status);
         const worst = statuses.sort((a, b) => (OUTCOME_ORDER[normalise(b)] ?? 0) - (OUTCOME_ORDER[normalise(a)] ?? 0))[0];
-        results.push({ title: nextTrail.join(' › '), status: normalise(worst) });
+        // passed on a retry: the test is unsteady, not broken
+        const retried = statuses.some(s => normalise(s) === 'passed') && normalise(worst) !== 'passed' && normalise(worst) !== 'skipped';
+        results.push({ title: nextTrail.join(' › '), status: retried ? 'flaky' : normalise(worst) });
       }
     }
     if (node.suites) for (const suite of node.suites) walk(suite, nextTrail);
   };
   for (const suite of (report as { suites?: JsonNode[] })?.suites || []) walk(suite, []);
   return results;
+}
+
+/**
+ * Put the shard reports of one workflow back into runs (`run-<r>-shard-<s>.json`). A missing shard is
+ * an error: its tests would read as interrupted in that run, or vanish if missing from all of them.
+ */
+export function runsFromShards(files: Array<{ name: string; report: unknown }>, runs: number, shards: number): RunResult[][] {
+  return Array.from({ length: runs }, (_, run) => Array.from({ length: shards }, (_, shard) => {
+    const name = `run-${run + 1}-shard-${shard + 1}.json`;
+    const file = files.find(f => f.name === name);
+    if (!file) throw new Error(`${name} is missing: run ${run + 1} wrote no report for shard ${shard + 1}`);
+    // a web server that never started writes a report with errors and no tests: that is not a pass
+    const errors = (file.report as { errors?: unknown[] } | null)?.errors;
+    const results = fromPlaywrightJson(file.report);
+    if (errors?.length || !results.length) throw new Error(`${name} ran no tests or reported an error: run ${run + 1}, shard ${shard + 1}`);
+    return results;
+  }).flat());
 }
 
 /** The report a person reads. */

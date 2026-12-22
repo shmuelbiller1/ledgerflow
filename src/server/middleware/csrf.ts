@@ -34,6 +34,12 @@ export function csrfProtection(options: CsrfOptions) {
       return next();
     }
 
+    // External partner apps exchange a one-time code or refresh token here without cookies. The
+    // endpoint authenticates the code/refresh credential and bearer grants never authorize writes.
+    if (path === '/api/v1/agent/v1/oauth/token' || path === '/api/v1/agent/v1/oauth/token/') {
+      return next();
+    }
+
     if (options.ignoredPaths && options.ignoredPaths.some(regex => regex.test(path))) {
       return next();
     }

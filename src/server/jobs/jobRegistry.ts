@@ -17,6 +17,8 @@ import { runDailyPlatformGrantExpiry } from '../services/platformGrantService';
 import { runDailyOnboardingEmails } from '../services/onboardingEmailService';
 import { runDailyFloRetention } from '../services/floRetentionService';
 import { runDailySellerMetering } from '../services/sellerBillingRunService';
+import { runDailyAgentRuns } from '../services/agentRuns';
+import { runDailyPayoutSettlement } from '../services/payoutTransferService';
 import { getDb, type Firestore } from '../db/firestore';
 
 /**
@@ -78,6 +80,8 @@ export const BACKGROUND_JOBS: readonly BackgroundJob[] = [
     id: 'outboxSweep', cron: 'daily', run: runDailyOutboxSweep,
     standaloneBootReason: 'queued updates and connected-tool deliveries that were waiting while the server was stopped are retried at once instead of the next morning; each delivery is keyed by event id, so an extra pass cannot duplicate',
   },
+  // a payout whose transfer never answered: its id is stored, or the payment is voided and the bill opens again
+  { id: 'payoutSettlement', cron: 'daily', run: runDailyPayoutSettlement },
   { id: 'integrationSync', cron: 'daily', run: runDailyIntegrationSync },
   { id: 'retention', cron: 'daily', run: runDailyRetention },
   // expiry is enforced live by every gate; this pass ends the row and restores the plan mirror
@@ -87,6 +91,10 @@ export const BACKGROUND_JOBS: readonly BackgroundJob[] = [
   // 30 days after its case closes. Due-date paged and idempotent, so a retried run changes nothing twice.
   { id: 'floQualityRetention', cron: 'daily', run: runDailyFloRetention },
   { id: 'sellerMetering', cron: 'daily', run: runDailySellerMetering },
+  {
+    id: 'backgroundJobs', cron: 'daily', run: runDailyAgentRuns,
+    standaloneBootReason: 'evidence runs queued before a restart, or left with a stopped worker lease, are recovered at once instead of waiting for the next daily pass; completed steps are checkpointed and command keys make replay safe',
+  },
 ];
 
 export const jobsFor = (cronId: string): BackgroundJob[] => BACKGROUND_JOBS.filter(j => j.cron === cronId);

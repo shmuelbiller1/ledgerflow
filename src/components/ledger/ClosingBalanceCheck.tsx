@@ -4,7 +4,7 @@ import { formatCurrency } from '../../lib/utils';
 import type { SnapshotChange } from '../../lib/closingSnapshot';
 import { TanStackDataGrid } from '../ui/TanStackDataGrid';
 import { EmptyState } from '../ui/EmptyState';
-import { csvMoney } from '../../lib/csvExport';
+import { csvMoneyIn } from '../../lib/csvExport';
 import type { ColumnDef } from '@tanstack/react-table';
 import { runCommand } from '../../lib/runCommand';
 
@@ -93,7 +93,7 @@ export default function ClosingBalanceCheck({ workspaceId, month, currency }: { 
               // code and name in separate columns: an imported row can then be matched on either,
               // and the code is not also buried in the account cell (an account without a code is blank)
               headers: ['Code', 'Account', 'At the close', 'Now', 'Difference'],
-              mapRow: row => [row.code ?? '', row.name, csvMoney(row.atCloseCents), csvMoney(row.nowCents), csvMoney(row.differenceCents)],
+              mapRow: row => [row.code ?? '', row.name, csvMoneyIn(currency)(row.atCloseCents), csvMoneyIn(currency)(row.nowCents), csvMoneyIn(currency)(row.differenceCents)],
             }}
             filteredEmptyState={<EmptyState title="No account matches your search" description="Try another account name or code." />}
           />

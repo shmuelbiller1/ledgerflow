@@ -104,7 +104,7 @@ export function RulesSettingsView({ formError, draftActionPreview, formTargetAcc
                 <span>
                   {aiPreview.rule.condition.vendor && `Vendor: ${aiPreview.rule.condition.vendor} `}
                   {aiPreview.rule.condition.descriptionContains && `Contains: "${aiPreview.rule.condition.descriptionContains}" `}
-                  {aiPreview.rule.condition.amountThreshold && `> $${aiPreview.rule.condition.amountThreshold}`}
+                  {aiPreview.rule.condition.amountThreshold && `> ${aiPreview.rule.condition.amountThreshold}`}
                 </span>
               </div>
               <div>
@@ -276,7 +276,7 @@ columns={[
                         <div>Category: <span className="font-semibold text-[var(--text)]">{rule.condition.category}</span></div>
                       )}
                       {rule.condition.amountThreshold && (
-                        <div>Amount &ge; <span className="font-semibold text-[var(--text)]">${rule.condition.amountThreshold}</span></div>
+                        <div>Amount &ge; <span className="font-semibold text-[var(--text)]">{rule.condition.amountThreshold}</span></div>
                       )}</>) },
 { id: 'actions-applied', header: "Actions Applied", enableSorting: false, cell: ({ row: { original: { rule } } }) => (<>{rule.action.targetAccountId && <div>Counterparty: {chartAccounts.find(account => account.id === rule.action.targetAccountId)?.name || 'Account no longer available'}</div>}
                       {rule.action.targetTransactionKind && <div>Classification: {rule.action.targetTransactionKind}</div>}

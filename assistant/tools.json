@@ -315,7 +315,7 @@
           },
           "params": {
             "default": {},
-            "description": "The report's query parameters; workspaceId is supplied. A label filter goes in labels: label=value clauses joined by \";\" that must all hold, values joined by \"|\" (either), \"!=\" to leave values out, a trailing \"*\" for a value and the values beneath it (e.g. property=P1|P2;department!=SALES). Reports that take labels: profit-and-loss, balance-sheet, trial-balance, cash-flow, general-ledger, explain, registry/profit-and-loss, registry/balance-sheet, registry/trial-balance, registry/cash-flow-statement, registry/general-ledger. Any parameter a report does not take is refused (400), never ignored: then ask the person, do not drop the filter. A labelled balance (labelScope.completeness \"labelled-history\") leaves out the accounts' own opening balances; say so.",
+            "description": "The report's query parameters; workspaceId is supplied. A label filter goes in labels: label=value clauses joined by \";\" that must all hold, values joined by \"|\" (either), \"!=\" to leave values out, a trailing \"*\" for a value and the values beneath it (e.g. region=NORTH|SOUTH;department!=SALES). Reports that take labels: profit-and-loss, balance-sheet, trial-balance, cash-flow, general-ledger, explain, registry/profit-and-loss, registry/balance-sheet, registry/trial-balance, registry/cash-flow-statement, registry/general-ledger. Any parameter a report does not take is refused (400), never ignored: then ask the person, do not drop the filter. A labelled balance (labelScope.completeness \"labelled-history\") leaves out the accounts' own opening balances; say so.",
             "type": "object",
             "propertyNames": {
               "type": "string",
@@ -394,7 +394,7 @@
             "maxLength": 200
           },
           "labels": {
-            "description": "Label filter: property=P1|P2;project=ROOF;department!=SALES. Without startDate the answer is a balance: completeness \"balance\" includes opening balances; \"labelled-balance\" is the labelled entries only (opening balances carry no label) — say which.",
+            "description": "Label filter: region=NORTH|SOUTH;project=LAUNCH;department!=SALES. Without startDate the answer is a balance: completeness \"balance\" includes opening balances; \"labelled-balance\" is the labelled entries only (opening balances carry no label) — say which.",
             "type": "string",
             "maxLength": 2000
           }
@@ -5099,6 +5099,11 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 120
+          },
+          "payoutBankAccountId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
           }
         },
         "required": [
@@ -8510,7 +8515,7 @@
     },
     {
       "name": "propose_payroll_import",
-      "description": "Propose payroll.import for review; never apply it to the live books. Record an outside payroll provider’s completed run as one journal per pay date from its CSV; use it for payroll accounting, not to run payroll or send pay.\nExample input: {\"provider\":\"gusto\",\"csv\":\"Pay Date,Employee,Gross Earnings,Net Pay\\n2026-06-15,Example Employee,100.00,100.00\",\"fileName\":\"payroll-june.csv\",\"accounts\":{\"wages\":\"acc_wages\",\"clearing\":\"acc_payroll_clearing\"}}\nINVALID_INPUT: The provider, file or account mapping is missing or malformed. Choose ADP, Gusto or Paychex, a supported CSV export and the payroll accounts.\nPAYROLL_FILE_INVALID: A file column, amount, label or account cannot be used. Read the file problems, correct the export or mapping, and preview again.\nINVALID_OPERATION_ID: The operation ID does not have the required format. Use up to 128 letters, digits, underscores, hyphens, periods or colons.\nPERIOD_LOCKED: At least one pay date is in a closed period. Ask an authorised person to review the closed period before importing; do not change the pay date in the file.\nCONFLICT: The same payroll was already recorded, or the operation ID belongs to another request. Check the posted entries or retry the original request as sent; to correct a posting, reverse the affected entry first.\nROLE_REQUIRED: The caller is not an owner or accountant of these books. Ask a workspace owner or accountant to import the file.\nPERSON_ONLY: The caller used an API key. Sign in as an owner or accountant to import the file.",
+      "description": "Propose payroll.import for review; never apply it to the live books. Record an outside payroll provider’s completed run as one journal per pay date from its CSV; use it for payroll accounting, not to run payroll or send pay.\nExample input: {\"provider\":\"gusto\",\"csv\":\"Pay Date,Employee,Gross Earnings,Net Pay\\n2026-06-15,Example Employee,100.00,100.00\",\"fileName\":\"payroll-june.csv\",\"accounts\":{\"wages\":\"acc_wages\",\"clearing\":\"acc_payroll_clearing\"}}\nINVALID_INPUT: The provider, file or account mapping is missing or malformed. Choose ADP, Gusto or Paychex, a supported CSV export and the payroll accounts.\nPAYROLL_FILE_INVALID: A file column, amount, label or account cannot be used. Read the file problems, correct the export or mapping, and preview again.\nCURRENCY_MISMATCH: The books are not kept in US dollars; these providers export US dollars. Record the payroll as a US-dollar journal entry with its exchange rate.\nINVALID_OPERATION_ID: The operation ID does not have the required format. Use up to 128 letters, digits, underscores, hyphens, periods or colons.\nPERIOD_LOCKED: At least one pay date is in a closed period. Ask an authorised person to review the closed period before importing; do not change the pay date in the file.\nCONFLICT: The same payroll was already recorded, or the operation ID belongs to another request. Check the posted entries or retry the original request as sent; to correct a posting, reverse the affected entry first.\nROLE_REQUIRED: The caller is not an owner or accountant of these books. Ask a workspace owner or accountant to import the file.\nPERSON_ONLY: The caller used an API key. Sign in as an owner or accountant to import the file.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -12268,7 +12273,7 @@
     },
     {
       "name": "propose_workspace_brandingprofiles",
-      "description": "Propose workspace.brandingprofiles for review; never apply it to the live books. Save the branding a label (for example one property or one shop) prints on its documents instead of the books' branding; it changes what documents look like, never what they say.\nExample input: {\"profiles\":{\"labels\":{\"property:A\":{\"color\":\"#0E7C66\",\"footer\":\"Building A\"}}}}\nINVALID_INPUT: A label key is not \"dimension:node\", or a label's branding fails the branding rules. Fix the label or field the answer names.\nFORBIDDEN: The caller is a bookkeeper or a viewer. Ask an owner or an accountant.",
+      "description": "Propose workspace.brandingprofiles for review; never apply it to the live books. Save the branding a label (for example one branch or one brand) prints on its documents instead of the books' branding; it changes what documents look like, never what they say.\nExample input: {\"profiles\":{\"labels\":{\"brand:A\":{\"color\":\"#0E7C66\",\"footer\":\"Brand A\"}}}}\nINVALID_INPUT: A label key is not \"dimension:node\", or a label's branding fails the branding rules. Fix the label or field the answer names.\nFORBIDDEN: The caller is a bookkeeper or a viewer. Ask an owner or an accountant.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -12369,7 +12374,7 @@
     },
     {
       "name": "propose_workspace_dimensionaxes",
-      "description": "Propose workspace.dimensionaxes for review; never apply it to the live books. Replace the list of labels the workspace groups by (property, class, location, …); existing values and the transactions that carry them are untouched.\nExample input: {\"dimensions\":[{\"id\":\"property\",\"name\":\"Property\"},{\"id\":\"class\",\"name\":\"Class\"}]}\nCONFLICT: A label id appears twice in the list. Send one entry per label.\nNOT_FOUND: The workspace is no longer open. Reload the workspace and try again.\nROLE_REQUIRED: The caller is not an owner or accountant. Ask a workspace owner to grant an appropriate role.",
+      "description": "Propose workspace.dimensionaxes for review; never apply it to the live books. Replace the list of labels the workspace groups by (project, class, location, …); existing values and the transactions that carry them are untouched.\nExample input: {\"dimensions\":[{\"id\":\"brand\",\"name\":\"Brand\"},{\"id\":\"class\",\"name\":\"Class\"}]}\nCONFLICT: A label id appears twice in the list. Send one entry per label.\nNOT_FOUND: The workspace is no longer open. Reload the workspace and try again.\nROLE_REQUIRED: The caller is not an owner or accountant. Ask a workspace owner to grant an appropriate role.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -12455,7 +12460,7 @@
     },
     {
       "name": "propose_workspace_dimensionnode",
-      "description": "Propose workspace.dimensionnode for review; never apply it to the live books. Save one value of a workspace label, or change its name, aliases, parent or status; do not use it to move or relabel transactions that already carry the value.\nExample input: {\"node\":{\"id\":\"P1\",\"dimensionId\":\"property\",\"description\":\"123 Ocean Ave Maint\"}}\nINVALID_INPUT: The value has no code or axis, or the change names fields the label does not have. Send the whole value, or only the fields a label carries.\nDUPLICATE_RECORD: The chosen code is already in use on a create-only request. Reload the values or choose another code.\nNOT_FOUND: The value is not in the selected workspace. Reload the labels and choose a value in this workspace.\nROLE_REQUIRED: The caller is not an owner, accountant, or bookkeeper. Ask a workspace owner to grant an appropriate role.",
+      "description": "Propose workspace.dimensionnode for review; never apply it to the live books. Save one value of a workspace label, or change its name, aliases, parent or status; do not use it to move or relabel transactions that already carry the value.\nExample input: {\"node\":{\"id\":\"V12\",\"dimensionId\":\"vehicle\",\"description\":\"Delivery van 12\"}}\nINVALID_INPUT: The value has no code or axis, or the change names fields the label does not have. Send the whole value, or only the fields a label carries.\nDUPLICATE_RECORD: The chosen code is already in use on a create-only request. Reload the values or choose another code.\nNOT_FOUND: The value is not in the selected workspace. Reload the labels and choose a value in this workspace.\nROLE_REQUIRED: The caller is not an owner, accountant, or bookkeeper. Ask a workspace owner to grant an appropriate role.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -12709,7 +12714,7 @@
     },
     {
       "name": "propose_workspace_dimensionnodes",
-      "description": "Propose workspace.dimensionnodes for review; never apply it to the live books. Save a batch of label values the workspace groups by (at most 450 at once); do not use it to move a legacy tree off the workspace row, which workspace.dimensionnodesmigrate does.\nExample input: {\"nodes\":[{\"id\":\"n1\",\"dimensionId\":\"property\",\"description\":\"North tower\"}]}\nINVALID_INPUT: A value has no axis or no code, or more than 450 arrive at once. Send at most 450 values, each with its axis and its code.\nROLE_REQUIRED: The caller is a viewer. Ask an owner, accountant or bookkeeper to save the values.",
+      "description": "Propose workspace.dimensionnodes for review; never apply it to the live books. Save a batch of label values the workspace groups by (at most 450 at once); do not use it to move a legacy tree off the workspace row, which workspace.dimensionnodesmigrate does.\nExample input: {\"nodes\":[{\"id\":\"n1\",\"dimensionId\":\"client_job\",\"description\":\"Spring campaign\"}]}\nINVALID_INPUT: A value has no axis or no code, or more than 450 arrive at once. Send at most 450 values, each with its axis and its code.\nROLE_REQUIRED: The caller is a viewer. Ask an owner, accountant or bookkeeper to save the values.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -12848,7 +12853,7 @@
     },
     {
       "name": "propose_workspace_dimensionnodesmigrate",
-      "description": "Propose workspace.dimensionnodesmigrate for review; never apply it to the live books. Move a legacy label tree off the workspace row and into the dimensionNodes collection, clearing the old field in the same transaction; do not use it to add a new value, which workspace.dimensionnode does.\nExample input: {\"nodes\":[{\"id\":\"n1\",\"dimensionId\":\"property\",\"description\":\"North tower\"}]}\nINVALID_INPUT: A label has no axis, or more than 450 arrive at once. Send the tree in chunks of at most 450 labels, each with its axis.\nNOT_FOUND: The workspace is no longer open. Reload the workspace and try again.\nROLE_REQUIRED: The caller is a viewer. Ask an owner, accountant or bookkeeper to run the move.",
+      "description": "Propose workspace.dimensionnodesmigrate for review; never apply it to the live books. Move a legacy label tree off the workspace row and into the dimensionNodes collection, clearing the old field in the same transaction; do not use it to add a new value, which workspace.dimensionnode does.\nExample input: {\"nodes\":[{\"id\":\"n1\",\"dimensionId\":\"region\",\"description\":\"North\"}]}\nINVALID_INPUT: A label has no axis, or more than 450 arrive at once. Send the tree in chunks of at most 450 labels, each with its axis.\nNOT_FOUND: The workspace is no longer open. Reload the workspace and try again.\nROLE_REQUIRED: The caller is a viewer. Ask an owner, accountant or bookkeeper to run the move.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {

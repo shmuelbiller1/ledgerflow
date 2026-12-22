@@ -102,11 +102,11 @@ export function publicAnswerLinks(links: readonly AnswerLink[]): AnswerLink[] {
 
 /**
  * The records the question names come first ("show INV-1" puts INV-1 before INV-10…INV-14 that a search also
- * found), then the rest in the order found; at most `MAX_ANSWER_LINKS`.
+ * found), then the rest in the order found; at most `max`.
  */
-export function rankAnswerLinks<T extends AnswerLink>(links: readonly T[], question: string): T[] {
+export function rankAnswerLinks<T extends AnswerLink>(links: readonly T[], question: string, max = MAX_ANSWER_LINKS): T[] {
   const words = new Set(question.toLowerCase().split(/[^\p{L}\p{N}-]+/u).filter(Boolean));
   const q = question.toLowerCase();
   const named = (l: T) => { const name = l.label.toLowerCase(); return words.has(name) || (name.includes(' ') && q.includes(name)); };
-  return [...links.filter(named), ...links.filter(l => !named(l))].slice(0, MAX_ANSWER_LINKS);
+  return [...links.filter(named), ...links.filter(l => !named(l))].slice(0, max);
 }

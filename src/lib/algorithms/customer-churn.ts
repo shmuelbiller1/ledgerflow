@@ -1,3 +1,4 @@
+import { formatCurrency } from '../../lib/moneyFormat';
 import { AlgorithmDefinition, AlgoResult } from './types';
 import { parseLocalDate } from '../../lib/utils';
 import { isPostable, lineAmount } from '../../lib/txFilters';
@@ -122,7 +123,7 @@ export const CUSTOMER_CHURN_ALGO: AlgorithmDefinition = {
       insights: [
         `Of ${totalCustomers} historically active customers, ${churnedCustomers} have not purchased in over ${inputs.churnThresholdDays} days (Churn Rate: ${churnRate.toFixed(1)}%).`,
         `There are ${atRiskCustomers} customers currently "At Risk" (approaching the threshold). Targeted retention campaigns recommended.`,
-        lostRevenue > 0 ? `The historical lifetime value associated with currently churned customers is $${(lostRevenue/100).toLocaleString()}.` : ''
+        lostRevenue > 0 ? `The historical lifetime value associated with currently churned customers is ${formatCurrency(lostRevenue, ctx.reportingCurrency)}.` : ''
       ]
     };
   }

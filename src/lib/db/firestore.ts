@@ -69,6 +69,8 @@ export type {
   QueryConstraint,
 } from './firestoreModel';
 
+import { readForRole } from './viewOnlyReads';
+
 const localListeners = new Map<string, Set<(deletedIds: string[]) => void>>();
 
 /** Our own writes refresh the live lists at once; deletes say which rows went. */
@@ -165,9 +167,8 @@ async function fetchRows(q: Query): Promise<Row[]> {
   }
   const client = q.firestore.client();
   const max = q.limitCount ?? Number.POSITIVE_INFINITY;
-  const page = async (from: number): Promise<Row[]> => {
-    const to = Math.min(from + PAGE_SIZE, max) - 1;
-    let b = client.from(q.collectionId).select('id,data,updated_at') as unknown as FilterBuilder;
+  const ask = (source: string, from: number, to: number) => {
+    let b = client.from(source).select('id,data,updated_at') as unknown as FilterBuilder;
     for (const f of q.filters) b = applyFilter(b, f);
     for (const o of q.orders) {
       // Firestore leaves out documents that don't have the orderBy field.
@@ -176,7 +177,10 @@ async function fetchRows(q: Query): Promise<Row[]> {
     }
     // a unique last key keeps the order the same on every page (rows with equal dates would otherwise shift between pages)
     b = b.order('id', { ascending: true });
-    const { data, error } = await b.range(from, to);
+    return b.range(from, to);
+  };
+  const page = async (from: number): Promise<Row[]> => {
+    const { data, error } = await readForRole(q.collectionId, source => ask(source, from, Math.min(from + PAGE_SIZE, max) - 1));
     if (error) throw toFirestoreError(error, q.collectionId);
     return (data || []) as Row[];
   };
@@ -208,8 +212,8 @@ export async function getDoc<T = DocumentData>(ref: DocumentReference<T>): Promi
     const row = readGuestTable(ref.collectionId, ref.guest!).find(r => r.id === ref.id);
     return new DocumentSnapshot<T>(ref, row?.data as T | undefined);
   }
-  const { data, error } = await ref.firestore.client()
-    .from(ref.collectionId).select('id,data').eq('id', ref.id).maybeSingle();
+  const { data, error } = await readForRole(ref.collectionId, source => ref.firestore.client()
+    .from(source).select('id,data').eq('id', ref.id).maybeSingle());
   if (error) throw toFirestoreError(error, ref.path);
   recordRead(ref.collectionId, data ? 1 : 0);
   return new DocumentSnapshot<T>(ref, data ? ((data as Row).data as T) : undefined);
@@ -349,12 +353,13 @@ async function fetchChanged(q: Query, workspaceId: string, since: string): Promi
   const client = q.firestore.client();
   const out: LiveRow[] = [];
   for (let from = 0; ; from += PAGE_SIZE) {
-    const b = (client.from(q.collectionId).select('id,data,updated_at') as unknown as FilterBuilder)
+    const ask = (source: string) => (client.from(source).select('id,data,updated_at') as unknown as FilterBuilder)
       .eq('workspace_id', workspaceId)
       .gt('updated_at', since)
       .order('updated_at', { ascending: true })
-      .order('id', { ascending: true });
-    const { data, error } = await b.range(from, from + PAGE_SIZE - 1);
+      .order('id', { ascending: true })
+      .range(from, from + PAGE_SIZE - 1);
+    const { data, error } = await readForRole(q.collectionId, ask);
     if (error) throw toFirestoreError(error, q.collectionId);
     const page = (data || []) as Row[];
     out.push(...page.map(r => ({ id: r.id, data: r.data, updatedAt: r.updated_at || '' })));

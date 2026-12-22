@@ -438,12 +438,12 @@ export class StrategicEngine {
     
     transactions.filter(isPostable).forEach(t => {
       const month = t.date.substring(0, 7);
-      const impact = calculateTransactionImpact(t, accountMap);
+      const impact = calculateTransactionImpact(t, accountMap, currency);
       
       if (impact > 0) {
-        monthlyInflow[month] = (monthlyInflow[month] || 0) + (impact / 100);
+        monthlyInflow[month] = (monthlyInflow[month] || 0) + minorToMajor(impact, currency);
       } else if (impact < 0) {
-        monthlyOutflow[month] = (monthlyOutflow[month] || 0) + (Math.abs(impact) / 100);
+        monthlyOutflow[month] = (monthlyOutflow[month] || 0) + minorToMajor(Math.abs(impact), currency);
       }
     });
 

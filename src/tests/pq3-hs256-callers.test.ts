@@ -88,6 +88,9 @@ const PINNED_INDIRECT_HELPER_CALLER_TESTS = [
   'src/tests/acc6-workspace-defaults.test.ts',
   // #1335 E4-E13: live admin operations routes boot liveApiServer/signTestJwt
   'src/tests/admin-operations-routes.test.ts',
+  // #1470 Section E partner HTTP and MCP suites mint person JWTs with the test harness
+  'src/tests/agent-mcp.test.ts',
+  'src/tests/agent-partner-routes.test.ts',
   'src/tests/ai4-review-concurrency.test.ts',
   'src/tests/aup01-branding-profiles.test.ts',
   'src/tests/aup10-14-api-reads.test.ts',
@@ -109,6 +112,7 @@ const PINNED_INDIRECT_HELPER_CALLER_TESTS = [
   'src/tests/s5-1133-headerless-retry.test.ts',
   'src/tests/s5-942-payout-run-idempotency.test.ts',
   'src/tests/sec11-restore-proof.test.ts',
+  'src/tests/section-d-evidence-intake-worker.test.ts',
   'src/tests/security-s11-session-hardening.test.ts',
   'src/tests/security-s26-admin-audit.test.ts',
   'src/tests/security-s42-assistant-scopes.test.ts',

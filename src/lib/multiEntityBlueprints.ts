@@ -48,13 +48,13 @@ export const MULTI_ENTITY_BLUEPRINTS: readonly MultiEntityBlueprint[] = [
     id: 'regional_distributor',
     title: 'Regional distributor',
     description: 'Track legal entities, regions, and warehouses in one configurable workspace.',
-    axes: [legalEntityAxis, axis('region', 'Region', 'attributed'), axis('warehouse', 'Warehouse', 'informational')],
+    axes: [legalEntityAxis, axis('region', 'Region', 'attributed'), axis('location', 'Warehouse', 'informational')],
     nodes: [
       firstEntityNode,
       node('region-1', 'region', 'Replace with the first operating region'),
-      node('warehouse-1', 'warehouse', 'Replace with the first warehouse'),
+      node('warehouse-1', 'location', 'Replace with the first warehouse'),
     ],
-    setupNotes: ['Replace all sample values before posting.', 'Set up inventory locations and warehouse controls separately; this preset only creates reporting dimensions.', 'Attach each entity’s actual legal and tax profile to its world value.'],
+    setupNotes: ['Replace all sample values before posting.', 'Each warehouse is a location, so stock is counted and moved by it; set stock quantities separately.', 'Attach each entity’s actual legal and tax profile to its world value.'],
   },
 ] as const;
 

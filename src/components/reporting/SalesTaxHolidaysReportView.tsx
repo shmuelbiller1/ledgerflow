@@ -62,6 +62,7 @@ export default function SalesTaxHolidaysReportView({ today = '' }: { today?: str
     for (const row of inForce) for (const band of row.bands) if (!bands.some(b => b.id === band.id)) bands.push(band);
     return bands;
   }, [inForce]);
+  // currency-fixed: USD (US sales-tax holiday caps)
   const priceCents = Math.round(Number(checkPrice || '0') * 100);
   const answer = Number.isFinite(priceCents) && priceCents >= 0
     ? holidayItemAnswer(checkState, asOf, checkBand, priceCents)
@@ -138,6 +139,7 @@ export default function SalesTaxHolidaysReportView({ today = '' }: { today?: str
         { header: reportText('r.what-is-covered-the-source-s-list-governs', 'What is covered (the source\'s list governs)'), cell: row => <ul className="list-disc ps-4">{row.bands.map(band => <li key={band.id}>
           {band.label} — <b>{capWords(band)}</b>{band.note ? <span className="text-xs text-[var(--muted)]"> ({band.note})</span> : null}
         </li>)}</ul> },
+        // currency-fixed: USD (US sales-tax holiday caps)
         { header: reportText('r.per-item-cap', 'Per-item cap'), align: 'right', className: 'tabular-nums', cell: row => row.bands.map(band => <div key={band.id}>{(band.capCents / 100).toFixed(2)}</div>) },
         { header: reportText('r.source', 'Source'), className: 'text-xs', cell: row => <><a href={row.source.url} target="_blank" rel="noopener noreferrer" className="underline">{row.source.authority}</a><div className="text-[var(--muted)]">{reportText('r.checked', 'checked')} {row.checked}</div></> },
       ]} />

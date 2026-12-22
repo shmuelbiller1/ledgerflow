@@ -7,7 +7,7 @@ import { BRAND_NAME } from '../config/brand';
  * Strategy 7: Ledger entries are unlimited on every plan so bank feeds and automation are never
  * penalized. Plans meter what scales with customer value: companies/entities, accounting-firm
  * client books, monthly processed payment volume, team seats, and storage. Ordinary dimension
- * values, including rental units, are not billing units.
+ * values (a branch, a vehicle, a project …) are not billing units.
  */
 export type PlanId = 'free' | 'growth' | 'pro' | 'enterprise';
 
@@ -18,8 +18,6 @@ export interface PlanLimits {
   entities: number;
   /** Included client books for accounting firms & bookkeepers. */
   firmClients: number;
-  /** Rental units are not capped. Retained for API compatibility. */
-  rentalUnits: null;
   /** Included monthly online invoice & vendor payout volume in cents. */
   paymentVolumeCents: number;
   /** Platform fee in basis points on card payments (ACH capped separately). */
@@ -60,15 +58,15 @@ export interface Plan {
   recommended?: boolean;
 }
 
+/** Sets of books, people, storage and AI credits are the owner's final table (22 Dec 2026, #1423). */
 export const PLANS: Plan[] = [
   {
     id: 'free', name: 'Free', monthlyUsd: 0,
     description: `For trying ${BRAND_NAME} and solo books with unlimited entries`,
     limits: {
       transactions: null,
-      entities: 1,
+      entities: 2,
       firmClients: 1,
-      rentalUnits: null,
       paymentVolumeCents: 1_000_000,
       platformFeeBps: 50,
       ownerAdvisorIncluded: false,
@@ -79,7 +77,7 @@ export const PLANS: Plan[] = [
     },
     features: [
       'Unlimited ledger entries & bank rules',
-      '1 company · unlimited custom dimensions & labels',
+      '2 companies · unlimited custom dimensions & labels',
       '1 person · 500 MB document vault',
       'All standard reports & English/Hebrew invoices',
     ],
@@ -89,9 +87,8 @@ export const PLANS: Plan[] = [
     description: 'For active businesses, growing teams and boutique bookkeepers',
     limits: {
       transactions: null,
-      entities: 1,
+      entities: 10,
       firmClients: 5,
-      rentalUnits: null,
       paymentVolumeCents: 5_000_000,
       platformFeeBps: 35,
       ownerAdvisorIncluded: false,
@@ -102,19 +99,18 @@ export const PLANS: Plan[] = [
     },
     features: [
       'Unlimited entries & calibrated auto-posting',
-      'Up to 5 firm clients · unlimited custom dimensions & labels',
+      '10 companies · 5 firm clients · unlimited custom dimensions & labels',
       '5 people · $50k/mo payment volume tier',
       'Bank import, Pay-by-Bank (ACH) & multi-currency',
     ],
   },
   {
     id: 'pro', name: 'Pro', monthlyUsd: 99, recommended: true,
-    description: 'For multi-entity operators, property portfolios & accounting practices',
+    description: 'For groups of companies, multi-branch businesses & accounting practices',
     limits: {
       transactions: null,
-      entities: 3,
+      entities: 50,
       firmClients: 25,
-      rentalUnits: null,
       paymentVolumeCents: 25_000_000,
       platformFeeBps: 20,
       ownerAdvisorIncluded: true,
@@ -124,7 +120,7 @@ export const PLANS: Plan[] = [
       assistantCentsPerMonth: 2_500,
     },
     features: [
-      'Unlimited entries · 3 companies',
+      'Unlimited entries · 50 companies · 25 people',
       '25 firm clients · unlimited custom dimensions & labels',
       'Owner Advisor (late-payer & hiring scenarios)',
       'Self-balancing labels, payroll, stock & lender pack',
@@ -132,23 +128,22 @@ export const PLANS: Plan[] = [
   },
   {
     id: 'enterprise', name: 'Enterprise', monthlyUsd: 299,
-    description: 'For consolidated groups, CPA firms & large portfolios',
+    description: 'For consolidated groups, CPA firms & large organisations',
     limits: {
       transactions: null,
-      entities: 50,
+      entities: 250,
       firmClients: 250,
-      rentalUnits: null,
       paymentVolumeCents: 250_000_000,
       platformFeeBps: 10,
       ownerAdvisorIncluded: true,
-      seats: 1000,
+      seats: 100,
       storageMb: 100000,
       assistantModelTurnsPerMonth: 25_000,
-      assistantCentsPerMonth: 12_500,
+      assistantCentsPerMonth: 7_500,
     },
     features: [
-      'Up to 50 consolidated companies & NCI eliminations',
-      '250 firm clients · unlimited custom dimensions & labels',
+      'Up to 250 consolidated companies & NCI eliminations',
+      '100 people · 250 firm clients · unlimited custom dimensions & labels',
       'Zero vendor payout platform fee · 0.10% card tier',
       'Tamper-evident hash chain, US+IL dual tax & two-person rule',
     ],
@@ -164,7 +159,7 @@ export function planFor(id: string | undefined | null): Plan {
 
 /**
  * The one seat-limit rule (#1335 B7, CR5): an explicit `maxSeats` on the workspace wins, else the
- * plan's seats (Free 1, Growth 5, Pro 25, Enterprise 1,000). Both the invitation command
+ * plan's seats (Free 1, Growth 5, Pro 25, Enterprise 100). Both the invitation command
  * (`workspaceAdmin.ts`) and the customer billing status endpoint resolve through this, so the screen
  * reports exactly the limit the server would hold an invitation to — never a different number from a
  * different rule.
@@ -172,5 +167,3 @@ export function planFor(id: string | undefined | null): Plan {
 export function seatLimitFor(plan: string | undefined | null, maxSeats?: unknown): number {
   return Number(maxSeats) || planFor(plan).limits.seats;
 }
-
-/** Yearly billing: 20% off, shown per month. */

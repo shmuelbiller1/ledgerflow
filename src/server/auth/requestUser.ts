@@ -16,6 +16,9 @@ export interface RequestUser extends Partial<Omit<DecodedIdToken, 'uid'>> {
   usedApiKeyId?: string;
   /** Assistant-token callers (auth/assistantToken.ts): the one sandbox the token may act in. */
   assistantSandboxId?: string;
+  /** External-assistant grant callers (auth/agentGrant.ts): the live grant and its token version. */
+  agentGrantId?: string;
+  agentGrantVersion?: number;
 }
 
 export type UserRequest = express.Request & { user: RequestUser };

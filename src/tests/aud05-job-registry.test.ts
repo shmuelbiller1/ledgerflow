@@ -49,12 +49,15 @@ const read = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
 /** the inventory above, as data: id, schedule, and where it is triggered */
 const HAND_WORKED = [
   'maintenance', 'recurring', 'errorDigest', 'notifications', 'reminders', 'statements', 'scheduledReports',
-  'ledgerHealth', 'bookAlerts', 'assetReminders', 'watches', 'notificationDigest', 'outboxSweep', 'integrationSync', 'retention',
+  'ledgerHealth', 'bookAlerts', 'assetReminders', 'watches', 'notificationDigest', 'outboxSweep',
+  'payoutSettlement', // #1513 LB-01: looks up payouts whose transfer never answered
+  'integrationSync', 'retention',
   'platformGrantExpiry', // #1335: ends grants past their expiry and restores plan mirrors
   'onboardingEmails', // G-8: delivers the Day 1/3/7 workspace owner ramp
   'floQualityRetention', // FLO-Q D1/D3: the Flo quality and support-content retention sweep
   'sellerMetering', // #1319: daily seller metering snapshots (no invoice, no charge)
-].map(id => ({ id, cron: 'daily', path: `/api/cron/daily`, schedule: '10 6 * * *', standaloneBoot: id === 'recurring' || id === 'outboxSweep' }));
+  'backgroundJobs', // Section D: recover queued/expired evidence runs and prune private run records
+].map(id => ({ id, cron: 'daily', path: `/api/cron/daily`, schedule: '10 6 * * *', standaloneBoot: id === 'recurring' || id === 'outboxSweep' || id === 'backgroundJobs' }));
 
 /** every server-side source file: server.ts, api/, src/server/ (no tests) */
 function serverFiles(): string[] {
@@ -160,6 +163,8 @@ describe('no job is started from anywhere else', () => {
       'src/server/http/serveApp.ts', // port retry and shutdown deadline
       'src/server/jobs/standaloneScheduler.ts', // the registry's timer
       'src/server/services/FxService.ts', // #629: one-shot deadline for stalled rate service, not a recurring job
+      'src/server/services/agentPartner.ts', // #1470 E05: bounded wait while another request opens the grant's review sandbox
+      'src/server/services/agentRuns.ts', // one bounded wait per early retry inside the request's waitUntil task
       'src/server/services/conversationStore.ts', // retry back-off when several Flo turns save at once (#1126)
       'src/server/services/deepAuditWorker.ts', // one simulated wait per request after commit, not a scheduled job
       'src/server/utils/retryWithBackoff.ts', // F-27: one wait between tries of a single FX/AI read, not a scheduled job

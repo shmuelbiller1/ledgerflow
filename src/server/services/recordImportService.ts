@@ -125,7 +125,9 @@ export async function prepareImportRecords(db: Firestore, input: ImportRecordsIn
   if (!Array.isArray(input.rows) || input.rows.length === 0) throw new ImportError(400, 'The file has no rows to import');
   if (input.rows.length > MAX_IMPORT_ROWS) throw new ImportError(400, `At most ${MAX_IMPORT_ROWS} rows per import; split the file`);
 
-  const prepared = prepareImport(input.kind, input.rows);
+  // only items carry money, read in the decimals of the books' currency
+  const currency = input.kind === 'items' ? bookCurrency((await db.collection('workspaces').doc(input.workspaceId).get()).data()) : undefined;
+  const prepared = prepareImport(input.kind, input.rows, 2, currency);
   if (prepared.errors.length > 0 && !input.dryRun) {
     throw new ImportError(400, `${new Set(prepared.errors.map(e => e.row)).size} row(s) have problems; nothing was imported`, prepared.errors);
   }
@@ -199,6 +201,14 @@ export async function importRecordsInTransaction(db: Firestore, t: Transaction, 
     }
   }
   const existingExternalLinks = await readExistingExternalLinksInTx(db, t, [...externalKeyByRow.values()]);
+  // a link whose record has since been deleted no longer blocks the row: it is imported again and the link rewritten
+  const linked = [...existingExternalLinks.entries()];
+  if (linked.length) {
+    const records = await t.getAll(...linked.map(([, link]) => db.collection(definition.collection).doc(String(link.internalId))));
+    records.forEach((snap, i) => {
+      if (snap.data()?.workspaceId !== input.workspaceId) existingExternalLinks.delete(linked[i][0]);
+    });
+  }
   const seenExternalDocIdsInBatch = new Set<string>();
 
   const skipped: ImportIssue[] = [];

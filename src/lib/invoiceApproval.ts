@@ -1,3 +1,4 @@
+import { minorToMajor } from './currencyMinorUnits';
 import { formatCurrency, parseAmountToCents } from './moneyFormat';
 /**
  * Invoice approval (BE-04): a workspace can say "an invoice over X must be signed off by an owner
@@ -92,8 +93,8 @@ const NOT_SENT = new Set(['draft', 'void', 'cancelled']);
 
 export const MAX_APPROVAL_NOTE = 500;
 
-/** The limit shown in a settings box: cents as the units a person types (0 shows nothing). */
-export const approvalLimitUnits = (cents: number): string => (cents > 0 ? String(Math.round(cents) / 100) : '');
+/** The limit shown in a settings box: minor units as the units a person types (0 shows nothing). */
+export const approvalLimitUnits = (cents: number, currency?: string): string => (cents > 0 ? String(minorToMajor(Math.round(cents), currency)) : '');
 
 /**
  * "1,500" or "2000.50" into cents, the only unit money is stored in. Commas are separators, so a
@@ -101,11 +102,11 @@ export const approvalLimitUnits = (cents: number): string => (cents > 0 ? String
  * rule the exchange-rate editor follows. Blank, nonsense or a negative number all mean 0, which is
  * the rule off: an approval limit is never invented.
  */
-export function parseApprovalLimit(text: unknown): number {
+export function parseApprovalLimit(text: unknown, currency?: string): number {
   const cleaned = String(text ?? '').replace(/[^0-9.,-]/g, '').replace(/,/g, '');
   const units = Number.parseFloat(cleaned);
   // the decimal text is turned into cents exactly (AU-5): 1.005 is 101 cents, never 100
-  return Number.isFinite(units) && units > 0 ? parseAmountToCents(String(units)) : 0;
+  return Number.isFinite(units) && units > 0 ? parseAmountToCents(String(units), { currency }) : 0;
 }
 
 /** The stored setting, cleaned. Enabled only with a real limit, so a half-saved rule can't block anyone. */

@@ -193,7 +193,7 @@ export default function PartyProfilePanel({ side, party }: { side: PartySide; pa
                 <InlineEdit value={bank.accountName} label={`Bank account name of ${party.name}`} placeholder="Account name" canEdit={canEdit}
                   onSave={v => saveBank('accountName', v)} />
                 <InlineEdit value={bank.accountNumber} label={`Account number or IBAN of ${party.name}`} placeholder="Account number / IBAN" canEdit={canEdit}
-                  display={bank.accountNumber ? (canEdit ? bank.accountNumber : maskAccount(bank.accountNumber)) : null}
+                  display={bank.accountNumber ? (canEdit ? bank.accountNumber : maskAccount(bank.accountNumber)) : bank.accountNumberEnding !== undefined ? `•••• ${bank.accountNumberEnding}`.trim() : null}
                   validate={v => accountNumberProblem(String(v || ''))}
                   onSave={v => saveBank('accountNumber', v)} />
                 <InlineEdit value={bank.routingCode} label={`Routing number, sort code or BIC of ${party.name}`} placeholder="Routing / sort code / BIC" canEdit={canEdit}

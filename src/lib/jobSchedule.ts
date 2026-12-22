@@ -40,12 +40,14 @@ export const DAILY_JOBS: DailyJobDescriptor[] = [
   { id: 'watches', name: 'Watched records', what: 'Each person watching an invoice, bill, entry, account or item is told once about each change since they were last told, and when it was deleted.' },
   { id: 'notificationDigest', name: 'Daily summary of notices by email', what: 'People who chose one email a day get the notices they have not read since the last one (bell → gear).' },
   { id: 'outboxSweep', name: 'Queued updates for connected tools', what: 'Updates waiting to reach connected tools are tried again in order, and any address that keeps refusing them is set aside for an owner to check.' },
+  { id: 'payoutSettlement', name: 'Vendor payouts with no answer', what: 'A vendor payout the bank never confirmed is looked up: it is marked as sent, or it is voided and its bill opens again.' },
   { id: 'integrationSync', name: 'Syncing connected accounts', what: 'New records from connected accounts are pulled in order from the saved place, and anything that needs an account match is held for review.' },
   { id: 'retention', name: 'What you asked to keep for less time', what: 'Expired public free invoices are removed, and email receipts, error logs and other records past the retention period each workspace sets are pruned.' },
   { id: 'platformGrantExpiry', name: 'Access grants that ran out', what: 'A complimentary or tester grant whose end date has passed is closed and the workspace goes back to the plan it had before the grant. Access itself already stops on the end date; this is the bookkeeping that follows.' },
   { id: 'onboardingEmails', name: 'New workspace setup emails', what: 'Day 1, 3 and 7 setup guidance is sent to the workspace owner when email delivery is configured. Repeated daily runs stop after each message is sent, so the same message is not sent twice.' },
   { id: 'floQualityRetention', name: 'How long Flo keeps quality records', what: 'Cleaned diagnostics of an answer are cleared after 30 days, the technical quality record after 90, and what a customer shared with support 30 days after the case closes. Nothing is deleted from the books or their audit trail.' },
   { id: 'sellerMetering', name: 'Seller metering snapshots', what: 'A seller who turned on the daily run gets one metering snapshot for last month with their own rates. It is not an invoice and no charge is made.' },
+  { id: 'backgroundJobs', name: 'Preparing bills from files', what: 'Evidence runs waiting in the queue are recovered after a restart or stopped worker, expired leases are handed to a new worker, and finished run records past their retention window are cleared.' },
 ];
 
 /** The row the daily run writes for itself (jobRuns/daily_latest). */

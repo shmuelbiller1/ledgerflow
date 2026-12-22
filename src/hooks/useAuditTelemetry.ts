@@ -1,3 +1,4 @@
+import { minorToMajor, openBooksCurrency } from '../lib/currencyMinorUnits';
 import { useMemo } from 'react';
 import { Transaction, ChartAccount, AnalyticalMetrics } from '../types';
 import { subDays, format } from 'date-fns';
@@ -361,15 +362,15 @@ export function useAuditTelemetry(transactions: Transaction[] = [], accounts: Ch
 
       metrics.timeSeries.push({
         date: format(date, 'MMM dd'),
-        inflow: day.inflow / 100,
-        outflow: day.outflow / 100,
-        net: net / 100,
-        balance: cumulativeBalance / 100
+        inflow: minorToMajor(day.inflow, openBooksCurrency()),
+        outflow: minorToMajor(day.outflow, openBooksCurrency()),
+        net: minorToMajor(net, openBooksCurrency()),
+        balance: minorToMajor(cumulativeBalance, openBooksCurrency())
       });
     }
 
     metrics.allocations = Array.from(expenseCategories.entries())
-      .map(([name, value]) => ({ name, value: value / 100 }))
+      .map(([name, value]) => ({ name, value: minorToMajor(value, openBooksCurrency()) }))
       .sort((a, b) => b.value - a.value)
       .slice(0, 8);
 
