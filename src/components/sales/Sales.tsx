@@ -312,11 +312,11 @@ export default function Sales() {
     try {
       // the write-off reversal answers with the invoice; the screen shows its own success line
       await runCommand({ path: `/api/v1/workspaces/${encodeURIComponent(currentWorkspaceId)}/invoices/${encodeURIComponent(inv.id)}/write-off/reverse`, method: 'POST', body: { reason: 'Customer paid after all' } });
-      toast.success(`Write-off reversed: ${formatCurrency(inv.writtenOffCents || 0)} is due again. Record the payment now.`);
+      toast.success(`Write-off reversed: ${formatCurrency(inv.writtenOffCents || 0, inv.currency || homeCurrency)} is due again. Record the payment now.`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'The write-off could not be reversed');
     }
-  }, [currentWorkspaceId]);
+  }, [currentWorkspaceId, homeCurrency]);
 
   const agingBuckets = useMemo(() => {
     const owedInBase = (i: Invoice) => toBaseCents(calculateAmountDue(i), i.exchangeRate, i.currency, homeCurrency);
@@ -394,12 +394,12 @@ export default function Sales() {
   const customerColumns = useMemo(() => buildCustomerColumns({
     salesText,
     canEditContacts,
-    customerBalances,
+    customerBalances, homeCurrency,
     detailOpenerId,
     updateEntity,
     onSelectCustomer: setSelectedCustomerId,
     onEnterInvoice: cust => { setNewInvoiceFor({ customerId: cust.id, customerName: cust.name }); setIsInvoiceModalOpen(true); },
-  }), [salesText, canEditContacts, customerBalances, detailOpenerId, updateEntity]);
+  }), [salesText, canEditContacts, customerBalances, detailOpenerId, updateEntity, homeCurrency]);
 
   const closeInvoiceModal = () => { dismissSaveFailure(); setPendingInvoiceInput(null); finishFreeDraft(); setIsInvoiceModalOpen(false); setNewInvoiceFor(undefined); setReceiptMode(false); };
   const modals = (
@@ -562,7 +562,7 @@ export default function Sales() {
             {salesText('summary.overdue', 'Overdue')}
           </p>
           <p className={cn('text-2xl sm:text-3xl font-mono font-bold tracking-tight tabular-nums', agingBuckets.overdue > 0 ? 'text-[var(--neg)]' : 'text-[var(--muted)]')}>
-            {formatCurrency(agingBuckets.overdue)}
+            {formatCurrency(agingBuckets.overdue, homeCurrency)}
           </p>
           <div className="mt-3 flex items-center gap-2 text-xs font-mono text-[var(--muted)]">
             <AlertCircle aria-hidden="true" size={12} />
@@ -580,7 +580,7 @@ export default function Sales() {
             {salesText('summary.dueSoon', 'Due in the next 30 days')}
           </p>
           <p className={cn('text-2xl sm:text-3xl font-mono font-bold tracking-tight tabular-nums', agingBuckets.dueSoon > 0 ? 'text-[var(--warn)] dark:text-[var(--warn)]' : 'text-[var(--muted)]')}>
-            {formatCurrency(agingBuckets.dueSoon)}
+            {formatCurrency(agingBuckets.dueSoon, homeCurrency)}
           </p>
           <div className="mt-3 flex items-center gap-2 text-xs font-mono text-[var(--muted)]">
             <Activity aria-hidden="true" size={12} />
@@ -598,7 +598,7 @@ export default function Sales() {
             {salesText('summary.totalOwed', 'Total owed to you')}
           </p>
           <p className="text-2xl sm:text-3xl font-mono font-bold text-[var(--text)] tracking-tight tabular-nums">
-            {formatCurrency(agingBuckets.total)}
+            {formatCurrency(agingBuckets.total, homeCurrency)}
           </p>
           <div className="mt-3 flex items-center gap-2 text-xs font-mono text-[var(--muted)]">
             <ShieldCheck aria-hidden="true" size={12} className="text-[var(--brass-text)]" />
@@ -745,7 +745,7 @@ export default function Sales() {
                     <p className="text-xs text-[var(--muted)] truncate">{cust.email || cust.phone || '—'}</p>
                   </div>
                   <span className="font-mono font-bold text-sm tabular-nums text-[var(--text)] shrink-0">
-                    {formatCurrency(customerBalances[cust.id] ?? 0)}
+                    {formatCurrency(customerBalances[cust.id] ?? 0, homeCurrency)}
                   </span>
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--line)]">

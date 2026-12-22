@@ -15,20 +15,30 @@ removed from this list.
 Last updated: 2026-12-22 (every section compared with the code, the merged PRs and your later decisions).
 
 
+## 22 Dec — the server is at its size limit
+
+On 10 Dec you approved a limit of 5,000,000 bytes for the server code. `main` was at 4,992,491 today, and #1528 with
+#1525 leave about 600 bytes, so the next server feature will fail its check. No single file is wasteful: 831 files,
+the largest 37 KB. The limit is an alarm for screen code slipping into the server, and two other checks in the same
+test catch that directly. A higher limit costs customers nothing.
+
+- [ ] Raise it to 5,500,000 bytes? **Suggested: yes.** Default until you answer: it stays, and each new feature has to
+  cut something first.
+
 ## 22 Dec — #1493 (closing one company at a time): migration to confirm
 
 `supabase/migrations/20261221130000_per_world_period_locks.sql` merged with #1493. The last recorded live check
 (115 files, 21 Dec) was before it, and nothing records it as applied. It makes the database itself refuse postings
 into a single closed company or location.
 
-- [ ] Apply it, or confirm it is already in the live migration history. Default until then: treated as **not applied**.
+- [x] Applied to the live database on 22 Dec (`per_world_period_locks`).
 
 ## 22 Dec — #1511 (who may edit budgets): migration to apply
 
 `supabase/migrations/20261222100000_workspace_budget_editors.sql` merged with #1511. AI #1 had no database connection in
 that session, so it is **not applied**. It only tells the database about the new setting and changes no data.
 
-- [ ] Apply it. Until then, leave "Who can edit budgets" on "Only owners".
+- [x] Applied to the live database on 22 Dec (`workspace_budget_editors`).
 
 ## 22 Dec — #1504 (Flo prepares bills from files): migration to apply
 

@@ -1,3 +1,4 @@
+import { csvMoneyIn } from '../../lib/csvExport';
 import { id200, trimmedText, positiveInt, recordId, nonnegativeSafeInteger, optionalId200, optionalText200, z } from '../../lib/validation';
 import { ACCOUNTANTS } from './types';
 
@@ -295,9 +296,10 @@ export const assetCostAdditionCommand: CommandDefinition<typeof assetCostAdditio
     if (!snapshot.exists || existing?.workspaceId !== ctx.workspaceId) {
       throw new HttpError('This asset is not in the selected workspace.', 404);
     }
+    const money = csvMoneyIn(String(ctx.workspace.currency || ''));
     return {
       title: `Capitalise a cost on ${String(existing.name || input.assetId)}`,
-      lines: [`${input.date}: ${(input.amountCents / 100).toFixed(2)}`, `the basis becomes ${((Number(existing.purchasePriceCents || 0) + input.amountCents) / 100).toFixed(2)}`],
+      lines: [`${input.date}: ${money(input.amountCents)}`, `the basis becomes ${money(Number(existing.purchasePriceCents || 0) + input.amountCents)}`],
     };
   },
   audit(_input: CostInput, result: AssetCostAdded) {

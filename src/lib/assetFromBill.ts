@@ -4,6 +4,7 @@
  * the asset register yet. Picking one fills the new asset's name, cost, purchase date and asset
  * account; the asset keeps which bill line it came from, so the line is not offered twice.
  */
+import { csvMoneyIn } from './csvExport';
 import type { Bill, ChartAccount, FixedAsset } from '../types';
 import { isCashAccount } from './txFilters';
 import { allocateCents } from '../kernel/templates/TransactionTemplates';
@@ -64,7 +65,7 @@ export function assetCandidates(bills: Bill[], accounts: ChartAccount[], assets:
       const name = (line.description || '').trim() || `${bill.vendorName || 'Bill'} ${bill.number || ''}`.trim();
       out.push({
         billId: bill.id, line: i, name, costCents: billLineCostCents(bill, line, i, baseCurrency), date, accountId: line.accountId,
-        label: `${bill.number ? `Bill ${bill.number}` : 'Bill'}${bill.vendorName ? ` · ${bill.vendorName}` : ''} · ${name} · ${(line.amountCents / 100).toFixed(2)} · ${date}`,
+        label: `${bill.number ? `Bill ${bill.number}` : 'Bill'}${bill.vendorName ? ` · ${bill.vendorName}` : ''} · ${name} · ${csvMoneyIn(bill.currency || baseCurrency)(line.amountCents)} · ${date}`,
       });
     });
   }

@@ -125,7 +125,9 @@ export async function prepareImportRecords(db: Firestore, input: ImportRecordsIn
   if (!Array.isArray(input.rows) || input.rows.length === 0) throw new ImportError(400, 'The file has no rows to import');
   if (input.rows.length > MAX_IMPORT_ROWS) throw new ImportError(400, `At most ${MAX_IMPORT_ROWS} rows per import; split the file`);
 
-  const prepared = prepareImport(input.kind, input.rows);
+  // only items carry money, read in the decimals of the books' currency
+  const currency = input.kind === 'items' ? bookCurrency((await db.collection('workspaces').doc(input.workspaceId).get()).data()) : undefined;
+  const prepared = prepareImport(input.kind, input.rows, 2, currency);
   if (prepared.errors.length > 0 && !input.dryRun) {
     throw new ImportError(400, `${new Set(prepared.errors.map(e => e.row)).size} row(s) have problems; nothing was imported`, prepared.errors);
   }

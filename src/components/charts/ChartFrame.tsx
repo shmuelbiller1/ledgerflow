@@ -1,3 +1,5 @@
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
+import { getCurrencyDivisor } from '../../lib/moneyFormat';
 import { RowTable } from '../ui/RowTable';
 import { fill, useSharedReportText } from '../reporting/reportTextShared';
 import React, { useMemo, useState } from 'react';
@@ -18,7 +20,7 @@ export function ChartTooltip({ active, payload, label, currency, series, shareTo
 }
 function formatChartValue(value: unknown, unit: ChartSeries['unit'], currency?: string) {
   if (value === undefined || value === null || value === '' || (typeof value === 'number' && !Number.isFinite(value))) return '—';
-  if (unit === 'majorMoney') return Number.isFinite(Number(value)) ? formatCurrency(Math.round(Number(value) * 100), currency) : '—';
+  if (unit === 'majorMoney') return Number.isFinite(Number(value)) ? formatCurrency(Math.round(Number(value) * getCurrencyDivisor(currency || openBooksCurrency())), currency) : '—';
   if (unit === 'percent') return Number.isFinite(Number(value)) ? `${value}%` : '—';
   if (unit === 'number') return String(value);
   if (unit === 'days') return `${value} days`;

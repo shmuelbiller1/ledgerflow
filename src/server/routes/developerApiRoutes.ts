@@ -1,3 +1,4 @@
+import { csvMoneyIn } from '../../lib/csvExport';
 import { isForbidden } from '../http/serverKit';
 import { brainRateLimiter } from "../middleware/rateLimiters";
 import { trainClassifierWithWorkspaceData } from '../services/classifierTraining';
@@ -178,7 +179,8 @@ export function registerDeveloperApiRoutes(app: express.Express, _ctx: ServerCon
     try {
       const loaded = await loadQueriedWorkspaceLedger(req, "Missing workspaceId parameter in query");
       if ('error' in loaded) return sendError(res, loaded.error, 400);
-      const { workspaceId, accounts, transactions } = loaded;
+      const { workspaceId, accounts, transactions, db } = loaded;
+      const money = csvMoneyIn(String((await db.collection('workspaces').doc(workspaceId).get()).data()?.currency || ''));
 
       // Trial balance double-entry cross checking
       let globalNetBalanceCents = 0;
@@ -223,10 +225,10 @@ export function registerDeveloperApiRoutes(app: express.Express, _ctx: ServerCon
 
           if (isStandardDebit && !hasDebitBalance) {
             health = "unusual";
-            message = `Expected standard DEBIT balance for account class '${a.type}', but registers a credit ($${(Math.abs(currentBalance) / 100).toFixed(2)}). Verify double-entry offsets.`;
+            message = `Expected standard DEBIT balance for account class '${a.type}', but registers a credit (${money(Math.abs(currentBalance))}). Verify double-entry offsets.`;
           } else if (!isStandardDebit && hasDebitBalance) {
             health = "unusual";
-            message = `Expected standard CREDIT balance for account class '${a.type}', but registers a debit ($${(currentBalance / 100).toFixed(2)}). Verify double-entry offsets.`;
+            message = `Expected standard CREDIT balance for account class '${a.type}', but registers a debit (${money(currentBalance)}). Verify double-entry offsets.`;
           }
         }
 

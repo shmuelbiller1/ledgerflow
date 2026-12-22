@@ -98,6 +98,7 @@ export interface PayrollLabelChoice {
 
 const normalize = (value: string) => value.trim().toLowerCase().replace(/\s+/g, ' ');
 const groupDecimal = (fixed: string) => { const [whole, frac] = fixed.split('.'); return `${groupThousands(whole)}.${frac}`; };
+// currency-fixed: USD (US payroll providers; other books are refused)
 const money = (cents: number) => `${cents < 0 ? '−' : ''}${groupDecimal((Math.abs(cents) / 100).toFixed(2))}`;
 
 /** "1,234.56", "$1,234.56", "-12.00" or "(12.00)" → cents; blank → 0; anything else → null. */
@@ -112,6 +113,7 @@ export function payrollCents(value: string): number | null {
   if (!/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(s)) return null;
   const [whole, fraction = ''] = s.replace(/,/g, '').split('.');
   if (whole.length > 13) return null;
+  // currency-fixed: USD (US payroll providers; other books are refused)
   const cents = Number(whole) * 100 + Number(fraction.padEnd(2, '0'));
   return negative ? -cents : cents;
 }

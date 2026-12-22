@@ -1,3 +1,4 @@
+import { csvMoneyIn } from '../../lib/csvExport';
 import { isDeepStrictEqual } from 'node:util';
 import { randomBytes } from 'node:crypto';
 import { ApprovalRefused, serverApproval } from './invoiceApprovalGuard';
@@ -309,7 +310,7 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
             .reduce((sum, d) => sum + Math.round(Number(d.data()?.amountCents) || 0), 0);
           const thisCents = Math.round(Number(data.amountCents ?? existingEntity?.amountCents) || 0);
           if (totalCents > 0 && others + thisCents > totalCents) {
-            throw new LedgerPostingError(409, `That is more than is left to invoice on this order (${(Math.max(0, totalCents - others) / 100).toFixed(2)} left)`);
+            throw new LedgerPostingError(409, `That is more than is left to invoice on this order (${csvMoneyIn(String(est.data()?.currency || wsData?.currency || ''))(Math.max(0, totalCents - others))} left)`);
           }
         }
       }
@@ -500,7 +501,7 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
         await writeServerAuditLog({
           workspaceId: wsId, uid: user.uid, email: user.email, action: 'DOCUMENT_DELETED',
           entityType: entityMutation.collection, entityId: entityRef.id,
-          details: { description: deletionSentence(entityMutation.collection, entityRef.id, existingEntity), deleted: deletionSnapshot(existingEntity) },
+          details: { description: deletionSentence(entityMutation.collection, entityRef.id, existingEntity, wsData?.currency), deleted: deletionSnapshot(existingEntity) },
         }, { db, tx: t });
       }
     }

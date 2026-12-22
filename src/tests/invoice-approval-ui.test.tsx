@@ -58,8 +58,8 @@ describe('the approval rule in the settings', () => {
     setWorkspaceField({ invoiceApproval: rule });
     render(<EmailSettings />);
     assert.equal((screen.getByLabelText('Require approval on invoices over a set amount') as HTMLInputElement).checked, true);
-    assert.equal((screen.getByLabelText(/The amount, in/) as HTMLInputElement).value, '1000');
-    assert.match(screen.getByText(/wait for a signature/).textContent || '', new RegExp(moneyPattern(100000)), 'the limit shown is the money, not the cents');
+    assert.equal((screen.getByLabelText(/The amount, in/) as HTMLInputElement).value, String(LIMIT / TEST_SCALE));
+    assert.match(screen.getByText(/wait for a signature/).textContent || '', new RegExp(moneyPattern(LIMIT)), 'the limit shown is the money, not the cents');
   });
 
   test('the amount box is only open while the rule is on', () => {
@@ -82,8 +82,8 @@ describe('the approval rule in the settings', () => {
       { workspaceId?: string; input?: Record<string, unknown> };
     assert.equal(body.workspaceId, 'component-workspace');
     assert.deepEqual(Object.keys(body.input || {}), ['invoiceApproval'], 'no other field of the workspace is touched');
-    assert.deepEqual(body.input?.invoiceApproval, { enabled: true, thresholdCents: 250000 });
-    assert.equal(useAuthStore.getState().getCurrentWorkspace()?.invoiceApproval?.thresholdCents, 250000, 'the screen shows what was just saved');
+    assert.deepEqual(body.input?.invoiceApproval, { enabled: true, thresholdCents: 2500 * TEST_SCALE });
+    assert.equal(useAuthStore.getState().getCurrentWorkspace()?.invoiceApproval?.thresholdCents, 2500 * TEST_SCALE, 'the screen shows what was just saved');
   });
 
   test('a limit that is not an amount leaves the rule off instead of guessing one', async () => {
@@ -128,7 +128,7 @@ describe('the approval rule in the settings', () => {
     const body = calls.find(c => c.url.includes('/commands/workspace.settings'))?.body as
       { input?: { invoiceApproval?: Record<string, unknown> } };
     assert.deepEqual(body.input?.invoiceApproval,
-      { enabled: true, thresholdCents: 300000, billThresholdCents: BILL_LIMIT },
+      { enabled: true, thresholdCents: 3000 * TEST_SCALE, billThresholdCents: BILL_LIMIT },
       'the bill limit travels with the invoice rule instead of being dropped');
     assert.equal(useAuthStore.getState().getCurrentWorkspace()?.invoiceApproval?.billThresholdCents, BILL_LIMIT,
       'and the screen still shows it');
@@ -234,7 +234,7 @@ describe('the invoice Email dialog', () => {
     const { useLedgerStore } = await import('../stores/useLedgerStore');
     useLedgerStore.setState({ customers: [] });
     render(<InvoiceEmailDialog invoice={{ id: 'i1', uid: 'u1', workspaceId: 'component-workspace', number: 'INV-8', amountCents: 150000, status: 'pending', metadata: { sentTo: 'ap@acme.test' } } as never} onClose={() => {}} />);
-    assert.match(screen.getByText(/Waiting for an owner or an accountant/).textContent || '', new RegExp(moneyPattern(100000)));
+    assert.match(screen.getByText(/Waiting for an owner or an accountant/).textContent || '', new RegExp(moneyPattern(LIMIT)));
     assert.ok(screen.getByRole('button', { name: 'Approve and send' }));
   });
 
