@@ -336,8 +336,8 @@ describe('AF11-07 & AF11-08: SWIFT MT940 and ISO 20022 CAMT.053 parser correctne
     assert.equal(lines[3].amountCents, 12575);
     assert.equal(lines[3].reference, 'REV2');
 
-    assert.throws(() => parseMT940Statement(':61:2609151345C100,00NTRF'), /invalid entry date/);
-    assert.throws(() => parseMT940Statement(':61:260915C9999999999999999,00NTRF'), /out-of-range amount/);
+    assert.throws(() => parseMT940Statement(':60F:C260914USD0,00\n:61:2609151345C100,00NTRF'), /invalid entry date/);
+    assert.throws(() => parseMT940Statement(':60F:C260914USD0,00\n:61:260915C9999999999999999,00NTRF'), /out-of-range amount/);
   });
 
   test('CAMT.053 validates calendar dates, supports comma decimals & RvslInd, and scans unclosed XML linearly', () => {
