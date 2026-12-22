@@ -4,6 +4,7 @@ import { HttpError } from '../auth/requestUser';
 import { EDITABLE_RECORD_COLLECTIONS, editableRecordFields, sameRecordValue } from '../../lib/editableRecords';
 import { editableValueProblem, recordValueAt } from '../../lib/editableValues';
 import type { CommandContext, CommandDefinition } from './types';
+import { assertMayEditBudgets } from './budgetEditors';
 
 /**
  * An ordinary record's own fields, changed one screen at a time.
@@ -98,6 +99,8 @@ export const recordFieldsCommand: CommandDefinition<typeof recordFieldsInput, Re
   input: recordFieldsInput,
   roles: ROLES,
   async handler(ctx: CommandContext, tx, input: FieldsInput) {
+    // a budget keeps its own rule about who may change it; this door must not be a way around `budget.save`
+    if (input.collection === 'budgets') assertMayEditBudgets(ctx);
     const ref = ctx.db.collection(input.collection).doc(input.id);
     const snapshot = await tx.get(ref);
     const record = snapshot.data() as RecordRow | undefined;
@@ -140,6 +143,7 @@ export const recordFieldsCommand: CommandDefinition<typeof recordFieldsInput, Re
     return { collection: input.collection, id: input.id, fields: Object.keys(input.fields), updatedAt };
   },
   async preview(ctx: CommandContext, input: FieldsInput) {
+    if (input.collection === 'budgets') assertMayEditBudgets(ctx);
     const snapshot = await ctx.db.collection(input.collection).doc(input.id).get();
     if (!snapshot.exists || (snapshot.data() as RecordRow)?.workspaceId !== ctx.workspaceId) {
       throw new HttpError('This record is not in the selected workspace.', 404);
@@ -167,7 +171,7 @@ export const recordFieldsCommand: CommandDefinition<typeof recordFieldsInput, Re
       { code: 'INVALID_INPUT', when: 'The collection is not editable in place, the field is not named for that collection, the value is not text, a number, a switch, a null or a list, or the value breaks the field’s own rule — a blank required name, a negative or fractional planning amount, a status a project does not have, an impossible date, an address-shaped email or a tag Code 128 cannot print.', next: 'Send a field the screen offers with a value its editor would accept, or use the command that owns the field.' },
       { code: 'NOT_FOUND', when: 'The record is not in the selected workspace.', next: 'Reload the list and open a record in this workspace.' },
       { code: 'CONFLICT', when: 'The field no longer holds the value the caller read, or the record is an estimate that is no longer a draft.', next: 'Reload the record, then save again — an issued estimate keeps the number and dates it was issued with.' },
-      { code: 'ROLE_REQUIRED', when: 'The caller is a viewer.', next: 'Ask an owner, accountant or bookkeeper to change the record.' },
+      { code: 'ROLE_REQUIRED', when: 'The caller is a viewer, or the record is a budget and the owner has not allowed accountants and bookkeepers to edit budgets.', next: 'Ask an owner, or someone the owner allows, to change the record.' },
     ],
   },
 };

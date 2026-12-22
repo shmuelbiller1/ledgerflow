@@ -91,6 +91,9 @@ eliminations and currency translation, and a verified group workflow (W12 in `RE
 
 ### 3. Pick one trade and price by its unit
 
+> **Not adopted.** The owner decided there are no per-unit limits or prices (17 and 22 Dec), and that the product is for
+> any trade (`PLAN.md` §18). Kept as research.
+
 **Why it pays.** A landlord with 200 units pays AppFolio about $300 to $1,000 a month, and
 understands "per unit" immediately.
 

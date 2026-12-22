@@ -216,4 +216,7 @@ only the read path, not any tool declaration or draft admission.
 2026-12-22 (#1513 currency fixes): payroll command entries and two Plaid routes were re-pinned. `payroll.ts` gained
 one documented refusal; `plaidRoutes.ts` now takes the book currency without a dollar fallback. Roles, scopes and
 membership checks did not change.
+2026-12-22 (#1513 payouts): the payout route entries and `integration.stripeconnectstart` were re-pinned. The route
+takes the book currency without a dollar fallback and undoes a payment whose transfer was refused; the command gained
+`payoutBankAccountId`. Roles, scopes and membership checks did not change.
 

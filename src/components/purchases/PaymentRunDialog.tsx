@@ -93,9 +93,12 @@ export default function PaymentRunDialog({ bills, vendors, onClose }: { bills: B
     const scope = workspaceScope(() => useAuthStore.getState().currentWorkspaceId);
     setSaving(true);
     try {
+      // which operation id each vendor's payout used, so a voided one is never sent again
+      const keyByVendor = new Map<string, string>();
       const payoutsPayload = payments.map(p => {
         const key = JSON.stringify([workspaceId, cashAccountId, payDate, p.partyId, p.amountCents, p.allocations]);
         const opId = operationIdFor(operationIds.current, key);
+        keyByVendor.set(p.partyId, key);
         return {
           vendorId: p.partyId,
           vendorName: p.partyName,
@@ -110,9 +113,9 @@ export default function PaymentRunDialog({ bills, vendors, onClose }: { bills: B
       });
 
       // the answer names the payouts it sent, which the screen ticks off and counts
-      let body: { completed?: Array<{ vendorId: string }>; failed?: Array<{ vendorName: string; message: string }>; totalDisbursedCents?: number };
+      let body: { completed?: Array<{ vendorId: string }>; failed?: Array<{ vendorId: string; vendorName: string; message: string; voided?: boolean }>; totalDisbursedCents?: number };
       try {
-        body = await runCommand<{ completed?: Array<{ vendorId: string }>; failed?: Array<{ vendorName: string; message: string }>; totalDisbursedCents?: number }>({
+        body = await runCommand<{ completed?: Array<{ vendorId: string }>; failed?: Array<{ vendorId: string; vendorName: string; message: string; voided?: boolean }>; totalDisbursedCents?: number }>({
           path: '/api/v1/payments/payout-run',
           method: 'POST',
           body: {
@@ -140,6 +143,7 @@ export default function PaymentRunDialog({ bills, vendors, onClose }: { bills: B
         );
       }
       for (const f of body.failed || []) {
+        if (f.voided) operationIds.current.delete(keyByVendor.get(f.vendorId) || '');
         toast.error(`${f.vendorName}: ${f.message}`);
       }
       if (!body.failed?.length) onClose();
