@@ -63,7 +63,7 @@ describe('Against the database', { skip: !process.env.LF_TEST_DATABASE_URL && 'L
       // QT1: only the month's manually written entries count (none of the three seeded rows is one; the
       // quota middleware counts the same way, so the screen and the refusal agree)
       entries: { used: 0, limit: null },
-      entities: { used: 1, limit: 1 },
+      entities: { used: 1, limit: 10 },
       firmClients: { used: 1, limit: 5 },
       rentalUnits: { used: 0, limit: null },
       paymentVolumeCents: { used: 0, limit: 5_000_000, platformFeeBps: 35, reliable: false },

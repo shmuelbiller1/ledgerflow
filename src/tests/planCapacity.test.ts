@@ -28,7 +28,7 @@ describe('Server Plan Capacity Middleware — Strategy 7 Value-Aligned Meters', 
 
     assert.deepEqual(
       [PLAN_LIMITS.free.entities, PLAN_LIMITS.growth.entities, PLAN_LIMITS.pro.entities, PLAN_LIMITS.enterprise.entities],
-      [1, 1, 3, 50],
+      [2, 10, 50, 250],
     );
     assert.deepEqual(
       [PLAN_LIMITS.free.firmClients, PLAN_LIMITS.growth.firmClients, PLAN_LIMITS.pro.firmClients, PLAN_LIMITS.enterprise.firmClients],
@@ -153,27 +153,29 @@ describe('Server Plan Capacity Middleware — Strategy 7 Value-Aligned Meters', 
   });
 
   it('enforces existing entity, firmClient and seat limits but never rental limits', async () => {
+    // Growth includes 10 sets of books, so the eleventh is refused.
+    const elevenBooks = Array.from({ length: 11 }, (_, i) => `ws-${i + 1}`);
     const entityRes = makeRes();
     let entityNext = false;
     await requirePlanCapacity('entities', {
       collection: () => ({
         doc: () => ({ get: async () => ({ exists: true, data: () => ({ plan: 'growth' }) }) }),
       }),
-    })({ body: { workspaceId: 'ws-g', workspaceIds: ['ws-1', 'ws-2'] } } as unknown as Request, entityRes, () => {
+    })({ body: { workspaceId: 'ws-g', workspaceIds: elevenBooks } } as unknown as Request, entityRes, () => {
       entityNext = true;
     });
     assert.strictEqual(entityRes.statusCode, 402);
     assert.strictEqual(entityRes.jsonBody.code, 'ENTITY_CAPACITY_EXCEEDED');
     assert.strictEqual(entityNext, false);
 
-    // Extra entity add-on slot allows the 2nd entity on Growth
+    // Extra entity add-on slot allows the 11th entity on Growth
     const entityAddonRes = makeRes();
     let entityAddonNext = false;
     await requirePlanCapacity('entities', {
       collection: () => ({
         doc: () => ({ get: async () => ({ exists: true, data: () => ({ plan: 'growth', extraEntities: 1 }) }) }),
       }),
-    })({ body: { workspaceId: 'ws-g', workspaceIds: ['ws-1', 'ws-2'] } } as unknown as Request, entityAddonRes, () => {
+    })({ body: { workspaceId: 'ws-g', workspaceIds: elevenBooks } } as unknown as Request, entityAddonRes, () => {
       entityAddonNext = true;
     });
     assert.strictEqual(entityAddonNext, true);
