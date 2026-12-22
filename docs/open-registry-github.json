@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-22T01:21:19.019Z",
+  "generatedAt": "2026-12-22T04:12:01.922Z",
   "issues": [
     {
       "number": 150,
@@ -711,7 +711,7 @@
     {
       "number": 1319,
       "title": "[Commercial] Sellable multi-entity product: step-by-step checklist to fill the gap",
-      "state": "closed",
+      "state": "open",
       "owner": "unassigned",
       "checkboxes": [
         {
@@ -1805,26 +1805,28 @@
         },
         {
           "id": "P1.1",
-          "checked": false,
-          "text": "P1.1 (OPEN-036) Inventory existing shared primitives, CSS, theme tokens and related UI tests before designing changes. Decide the single canonical approach (reuse AsyncButton/ConfirmButton, option-state, InlineEdit, etc.; extract shared base if necessary).",
+          "checked": true,
+          "text": "P1.1 (OPEN-036) Inventory existing shared primitives, CSS, theme tokens and related UI tests before designing changes. Decide the single canonical approach (reuse AsyncButton/ConfirmButton, option-state, InlineEdit, etc.; extract shared base if necessary). — fixed in #1457 (d0964a8) and #1465 (9a4ddce): `docs/DESIGN_SYSTEM.md`, `docs/frontend-control-inventory.md`",
           "grade": "P1"
         },
         {
           "id": "P1.2",
           "checked": false,
-          "text": "P1.2 (OPEN-037) Define approved primary, secondary, destructive, icon, link/quiet, toggle, tab/segmented, dropdown/menu, inline edit and upload variants; consistent size, spacing, label, affordance, disabled/loading/focus and semantic color rules.",
+          "partial": true,
+          "text": "P1.2 (OPEN-037) Define approved primary, secondary, destructive, icon, link/quiet, toggle, tab/segmented, dropdown/menu, inline edit and upload variants; consistent size, spacing, label, affordance, disabled/loading/focus and semantic color rules. — partly done in #1457 (d0964a8) and #1465 (9a4ddce). Left: a written rule for dropdown/menu variants",
           "grade": "P1"
         },
         {
           "id": "P1.3",
           "checked": false,
-          "text": "P1.3 (OPEN-038) Keep visual cues in resting state: clickable text visibly interactive, menu trigger identifiable, icon-only controls recognizable and accessibly labeled, editable vs read-only distinguishable. Do not turn every text link into a heavy filled button.",
+          "partial": true,
+          "text": "P1.3 (OPEN-038) Keep visual cues in resting state: clickable text visibly interactive, menu trigger identifiable, icon-only controls recognizable and accessibly labeled, editable vs read-only distinguishable. Do not turn every text link into a heavy filled button. — partly done in #1457 (d0964a8) and #1465 (9a4ddce). Left: a person has not reviewed the 113 custom clickable candidates",
           "grade": "P1"
         },
         {
           "id": "P1.4",
-          "checked": false,
-          "text": "P1.4 (OPEN-039) Fix selected-state system for tabs, filters, sidebar, segmented controls, report and settings selection, radio/checkbox and menus; selected must stay readable and distinguishable without relying on color alone.",
+          "checked": true,
+          "text": "P1.4 (OPEN-039) Fix selected-state system for tabs, filters, sidebar, segmented controls, report and settings selection, radio/checkbox and menus; selected must stay readable and distinguishable without relying on color alone. — fixed in #1457 (d0964a8) and #1465 (9a4ddce): one shared selected style, 0 undocumented exceptions; `design-system-contract.test.ts`, `e2e/design-system-interactions.spec.ts`",
           "grade": "P1"
         },
         {
@@ -1837,31 +1839,34 @@
         {
           "id": "P1.6",
           "checked": false,
-          "text": "P1.6 (OPEN-041) Audit native file inputs, clickable labels, links, summaries, div/span/row onClick, role=button, dropdown triggers, custom inputs, table sort/action buttons, text edits and icon actions, not just JSX button tags.",
+          "partial": true,
+          "text": "P1.6 (OPEN-041) Audit native file inputs, clickable labels, links, summaries, div/span/row onClick, role=button, dropdown triggers, custom inputs, table sort/action buttons, text edits and icon actions, not just JSX button tags. — partly done in #1457 (d0964a8) and #1465 (9a4ddce). Left: the scan lists them all, but the 113 custom clickable candidates have no recorded review",
           "grade": "P1"
         },
         {
           "id": "P1.7",
-          "checked": false,
-          "text": "P1.7 (OPEN-042) Add a TypeScript AST-based frontend inventory tool (reuse Code Atlas infrastructure where practical), output JSON + readable report of file/line, control type, shared primitive/variant, hardcoded colors, custom state styles, potential plain-text affordance, visibility gates and exception reason. Dynamic styles require rendered verification; scanner findings are candidates not proof.",
+          "checked": true,
+          "text": "P1.7 (OPEN-042) Add a TypeScript AST-based frontend inventory tool (reuse Code Atlas infrastructure where practical), output JSON + readable report of file/line, control type, shared primitive/variant, hardcoded colors, custom state styles, potential plain-text affordance, visibility gates and exception reason. Dynamic styles require rendered verification; scanner findings are candidates not proof. — fixed in #1457 (d0964a8) and #1465 (9a4ddce): `npm run ui:inventory`",
           "grade": "P1"
         },
         {
           "id": "P1.8",
           "checked": false,
-          "text": "P1.8 (OPEN-043) Record starting counts by area and control type: total controls, shared vs custom, native file inputs, unclassified clickable elements, selected controls, approved exceptions, and confirmed visual defects. Distinguish source inventory from rendered instances.",
+          "partial": true,
+          "text": "P1.8 (OPEN-043) Record starting counts by area and control type: total controls, shared vs custom, native file inputs, unclassified clickable elements, selected controls, approved exceptions, and confirmed visual defects. Distinguish source inventory from rendered instances. — partly done in #1457 (d0964a8) and #1465 (9a4ddce). Left: counts by area and confirmed visual defects are not written down (counts by type are)",
           "grade": "P1"
         },
         {
           "id": "P1.9",
           "checked": false,
-          "text": "P1.9 (OPEN-044) Migrate mechanically safe repeated controls by area in batches: Sales/Purchases, Banking/Reconciliation, Journal/Accounts, Reports/Settings, Inbox/Documents/Support, Payroll/Inventory/Assets/Projects, other modules and public pages. Preserve behavior, event propagation, keyboard, role gating and form submit type. Do not blindly replace every native button.",
+          "partial": true,
+          "text": "P1.9 (OPEN-044) Migrate mechanically safe repeated controls by area in batches: Sales/Purchases, Banking/Reconciliation, Journal/Accounts, Reports/Settings, Inbox/Documents/Support, Payroll/Inventory/Assets/Projects, other modules and public pages. Preserve behavior, event propagation, keyboard, role gating and form submit type. Do not blindly replace every native button. — partly done in #1457 (d0964a8) and #1465 (9a4ddce). Left: buttons and custom clickables in each area (fields, selected stat",
           "grade": "P1"
         },
         {
           "id": "P1.10",
-          "checked": false,
-          "text": "P1.10 (OPEN-045) Add architectural CI guard/ratchet for newly introduced unapproved custom control styling, missing accessible names/state semantics, theme bypasses and unsafe variants; documented narrow exceptions with owner/reason. Reduce existing baseline, never silently expand it or suppress real failures.",
+          "checked": true,
+          "text": "P1.10 (OPEN-045) Add architectural CI guard/ratchet for newly introduced unapproved custom control styling, missing accessible names/state semantics, theme bypasses and unsafe variants; documented narrow exceptions with owner/reason. Reduce existing baseline, never silently expand it or suppress real failures. — fixed in #1457 (d0964a8) and #1465 (9a4ddce): `frontend-control-inventory.test.ts` fails CI when any limit grows; exceptions are in `docs/DESIGN_SYSTEM.md` §12",
           "grade": "P1"
         },
         {
@@ -1978,7 +1983,8 @@
         {
           "id": "P4.1",
           "checked": false,
-          "text": "P4.1 (OPEN-460) Extend existing axe/Playwright contrast coverage to populated screens, dialogs, menus, edit mode, selected/hover/focus/pressed/loading/disabled states. Include light/dark, desktop/mobile, English/Hebrew RTL; start with reusable component matrix then high-value journeys. Contrast tests alone don't prove affordance.",
+          "partial": true,
+          "text": "P4.1 (OPEN-460) Extend existing axe/Playwright contrast coverage to populated screens, dialogs, menus, edit mode, selected/hover/focus/pressed/loading/disabled states. Include light/dark, desktop/mobile, English/Hebrew RTL; start with reusable component matrix then high-value journeys. Contrast tests alone don't prove affordance. — partly done in #1457 (d0964a8) and #1465 (9a4ddce). Left: every dialog and menu, and loading/disabled states (all module and settings screens are covered in both them",
           "grade": "P3"
         },
         {
@@ -2008,7 +2014,8 @@
         {
           "id": "P4.6",
           "checked": false,
-          "text": "P4.6 (OPEN-465) Publish before/after inventory counts, confirmed fixes, remaining exceptions and explicit untested states, links to PRs and CI evidence. Measure actual improvement rather than claiming 100% from a green test.",
+          "partial": true,
+          "text": "P4.6 (OPEN-465) Publish before/after inventory counts, confirmed fixes, remaining exceptions and explicit untested states, links to PRs and CI evidence. Measure actual improvement rather than claiming 100% from a green test. — partly done in #1457 (d0964a8) and #1465 (9a4ddce). Left: before/after comparison with CI links (current counts and untested states are in `docs/DESIGN_SYSTEM.md` §15)",
           "grade": "P3"
         },
         {
@@ -2287,7 +2294,7 @@
     {
       "number": 1345,
       "title": "Flo drafts become 'review-changed' whenever the ledger health job writes the workspace row",
-      "state": "open",
+      "state": "closed",
       "owner": "unassigned",
       "checkboxes": []
     },
@@ -2408,18 +2415,18 @@
     {
       "number": 1374,
       "title": "OPEN.md refresh workflow fails at 'Propose the refresh as a reviewable PR' on every merge — registry stale",
-      "state": "open",
+      "state": "closed",
       "owner": "unassigned",
       "checkboxes": [
         {
           "id": null,
-          "checked": false,
-          "text": "Read the failing step's log and fix the cause (the setting, or a PAT/App token for `create-pull-request`)"
+          "checked": true,
+          "text": "Read the failing step's log and fix the cause (the setting, or a PAT/App token for `create-pull-request`) — fixed: the setting that stopped Actions from opening PRs was the cause (see the comment); every refresh run on 21–22 Dec passed"
         },
         {
           "id": null,
-          "checked": false,
-          "text": "A refresh PR opens automatically after the next merge"
+          "checked": true,
+          "text": "A refresh PR opens automatically after the next merge — verified: github-actions opened #1485, #1499 and #1506 by itself"
         }
       ]
     },
@@ -2539,20 +2546,20 @@
         },
         {
           "id": null,
-          "checked": false,
-          "partial": true,
-          "text": "Record: app version / git commit, prompt version + hash of the static template (never the assembled prompt), tool-schema version, routing version, verifier version, policy version, requested vs resolved model (and provider model revision where available). — built in #1466 (265c6a1); check the details before ticking"
+          "checked": true,
+          "text": "Record: app version / git commit, prompt version + hash of the static template (never the assembled prompt), tool-schema version, routing version, verifier version, policy version, requested vs resolved model (and provider model revision where available). — fixed in #1466 (265c6a1); checked in the code 22 Dec"
         },
         {
           "id": null,
           "checked": false,
           "partial": true,
-          "text": "Record retry count + reasons, fallback count + reasons, per-tool duration and status, financial verification results, proposal outcome (accepted unchanged / edited / rejected / expired), and structured failure codes. — built in #1466 (265c6a1); check the details before ticking"
+          "text": "Record retry count + reasons, fallback count + reasons, per-tool duration and status, financial verification results, proposal outcome (accepted unchanged / edited / rejected / expired), and structured failure codes. — partly done in #1466 (265c6a1); checked in the code 22 Dec. Left: only the amount check is recorded; period, basis, entity and currency always read \"unknown\" because nothing fills `metric.verification`"
         },
         {
           "id": null,
           "checked": false,
-          "text": "Audit current logging (error monitoring, background jobs, provider SDK logs) to confirm no question/answer text or amounts leak. Add a test."
+          "partial": true,
+          "text": "Audit current logging (error monitoring, background jobs, provider SDK logs) to confirm no question/answer text or amounts leak. Add a test. — partly done in #1466 (265c6a1); checked in the code 22 Dec. Left: the test covers the four assistant files and the redacted provider error; error monitoring and background jobs are not audited"
         },
         {
           "id": null,
@@ -2561,15 +2568,14 @@
         },
         {
           "id": null,
-          "checked": false,
-          "partial": true,
-          "text": "👎 / \"Report a problem\" dialog with accounting categories: incorrect financial info, misunderstood question, wrong customer/document, wrong period, missing info, wrong calculation, inappropriate action, too slow, unhelpful, language/translation, other. Plus an optional text box. — built in #1466 (265c6a1); check the details before ticking"
+          "checked": true,
+          "text": "👎 / \"Report a problem\" dialog with accounting categories: incorrect financial info, misunderstood question, wrong customer/document, wrong period, missing info, wrong calculation, inappropriate action, too slow, unhelpful, language/translation, other. Plus an optional text box. — fixed in #1466 (265c6a1); checked in the code 22 Dec"
         },
         {
           "id": null,
           "checked": false,
           "partial": true,
-          "text": "Share checkboxes: technical diagnostics (default on), my question and Flo's answer, previous messages, selected accounting details. A Preview button shows exactly what will be sent and what won't. — built in #1466 (265c6a1); check the details before ticking"
+          "text": "Share checkboxes: technical diagnostics (default on), my question and Flo's answer, previous messages, selected accounting details. A Preview button shows exactly what will be sent and what won't. — partly done in #1466 (265c6a1); checked in the code 22 Dec. Left: the dialog has no boxes for previous messages or selected accounting details (the server accepts them), and its preview shows the original text, not the cleaned text that is sent"
         },
         {
           "id": null,
@@ -2578,9 +2584,8 @@
         },
         {
           "id": null,
-          "checked": false,
-          "partial": true,
-          "text": "Reuse the existing support/feedback system and link each report to its execution ID. Add a developer feedback inbox. — built in #1466 (265c6a1); check the details before ticking"
+          "checked": true,
+          "text": "Reuse the existing support/feedback system and link each report to its execution ID. Add a developer feedback inbox. — fixed in #1466 (265c6a1); checked in the code 22 Dec"
         },
         {
           "id": null,
@@ -2590,18 +2595,19 @@
         {
           "id": null,
           "checked": false,
-          "text": "Quality-signal framework. Detectors are signals for investigation, not proof:"
+          "partial": true,
+          "text": "Quality-signal framework. Detectors are signals for investigation, not proof: — partly done in #1466 (265c6a1); checked in the code 22 Dec. Left: all 21 codes exist, but several never get data: OCR corrections, heavily edited or rejected drafts, prevented duplicates, and the period, entity and currency checks (some appear only when a person picks that category)"
         },
         {
           "id": null,
           "checked": false,
           "partial": true,
-          "text": "Group similar events into \"improvement opportunities\" with counts and severity: Investigate / Create test / Assign issue / Mark resolved. — built in #1466 (265c6a1); check the details before ticking"
+          "text": "Group similar events into \"improvement opportunities\" with counts and severity: Investigate / Create test / Assign issue / Mark resolved. — partly done in #1466 (265c6a1); checked in the code 22 Dec. Left: no \"Create test\" button, and \"Assign issue\" is only a GitHub search link"
         },
         {
           "id": null,
-          "checked": false,
-          "text": "Separate verification results (percentage PASS, numerator FAIL…) so one overall score can't hide a wrong figure."
+          "checked": true,
+          "text": "Separate verification results (percentage PASS, numerator FAIL…) so one overall score can't hide a wrong figure. — fixed in #1466 (265c6a1); checked in the code 22 Dec"
         },
         {
           "id": null,
@@ -2610,59 +2616,58 @@
         },
         {
           "id": null,
-          "checked": false,
-          "text": "Consistent placeholders within one trace (`[CUSTOMER_1]`, `[AMOUNT_1]`, `[INVOICE_1]`, `[DATE_1]`…) so relationships stay visible, e.g. `[AMOUNT_3] - [AMOUNT_2] = [AMOUNT_1]`. The mapping lives only for that trace and is never stored."
-        },
-        {
-          "id": null,
-          "checked": false,
-          "text": "Use the books' own records first (customers, vendors, employees, accounts, projects, document numbers), then patterns: email, phone, address, IBAN, bank account, card, tax and government IDs, payment references, file names. Remove credentials and tokens entirely."
-        },
-        {
-          "id": null,
-          "checked": false,
-          "text": "Tests in English, Hebrew and mixed text. On cleaner failure, store metadata only. Cleaned text is still treated as confidential personal data."
+          "checked": true,
+          "text": "Consistent placeholders within one trace (`[CUSTOMER_1]`, `[AMOUNT_1]`, `[INVOICE_1]`, `[DATE_1]`…) so relationships stay visible, e.g. `[AMOUNT_3] - [AMOUNT_2] = [AMOUNT_1]`. The mapping lives only for that trace and is never stored. — fixed in #1466 (265c6a1); checked in the code 22 Dec"
         },
         {
           "id": null,
           "checked": false,
           "partial": true,
-          "text": "Overview: questions, completion %, average latency, provider cost, positive %, fallbacks, warnings, reports, and routing share (deterministic code / Luna / Terra). — built in #1466 (265c6a1); check the details before ticking"
+          "text": "Use the books' own records first (customers, vendors, employees, accounts, projects, document numbers), then patterns: email, phone, address, IBAN, bank account, card, tax and government IDs, payment references, file names. Remove credentials and tokens entirely. — partly done in #1466 (265c6a1); checked in the code 22 Dec. Left: plain bank account numbers are not removed. Tested 22 Dec: \"bank account 12345678\" and \"account no. 000123456789\" stay in the cleaned text. IBANs, cards, tax IDs, phone"
+        },
+        {
+          "id": null,
+          "checked": true,
+          "text": "Tests in English, Hebrew and mixed text. On cleaner failure, store metadata only. Cleaned text is still treated as confidential personal data. — fixed in #1466 (265c6a1); checked in the code 22 Dec"
+        },
+        {
+          "id": null,
+          "checked": true,
+          "text": "Overview: questions, completion %, average latency, provider cost, positive %, fallbacks, warnings, reports, and routing share (deterministic code / Luna / Terra). — fixed in #1466 (265c6a1); checked in the code 22 Dec"
         },
         {
           "id": null,
           "checked": false,
           "partial": true,
-          "text": "Execution trace view (metadata only by default): the timeline of steps, tools, retries, verification and quality signals, with masked org/user IDs. — built in #1466 (265c6a1); check the details before ticking"
+          "text": "Execution trace view (metadata only by default): the timeline of steps, tools, retries, verification and quality signals, with masked org/user IDs. — partly done in #1466 (265c6a1); checked in the code 22 Dec. Left: the server route exists, but no screen opens it"
         },
         {
           "id": null,
           "checked": false,
           "partial": true,
-          "text": "Accounting quality metrics: amount-verification failure rate, period and accounting-basis match rate, currency mismatch rate, entity-correction rate, draft acceptance/correction rate, paid-document and locked-period attempts, duplicate-proposal prevention, unnecessary clarification rate, receipt field correction rate, and the share of answers handled by code without AI. — built in #1466 (265c6a1); check the details before ticking"
+          "text": "Accounting quality metrics: amount-verification failure rate, period and accounting-basis match rate, currency mismatch rate, entity-correction rate, draft acceptance/correction rate, paid-document and locked-period attempts, duplicate-proposal prevention, unnecessary clarification rate, receipt field correction rate, and the share of answers handled by code without AI. — partly done in #1466 (265c6a1); checked in the code 22 Dec. Left: period, basis, currency and entity rates and duplicate prev"
+        },
+        {
+          "id": null,
+          "checked": true,
+          "text": "Prompt/model comparison table across versions (with sample sizes). — fixed in #1466 (265c6a1); checked in the code 22 Dec"
         },
         {
           "id": null,
           "checked": false,
           "partial": true,
-          "text": "Prompt/model comparison table across versions (with sample sizes). — built in #1466 (265c6a1); check the details before ticking"
+          "text": "From an opportunity or report: \"Create synthetic regression test\" builds a YAML/fixture case with fictional data (fixture, question, expected values, must / must_not) for developer review before it joins the suite. — partly done in #1466 (265c6a1); checked in the code 22 Dec. Left: the server route exists, but no button calls it"
         },
         {
           "id": null,
           "checked": false,
           "partial": true,
-          "text": "From an opportunity or report: \"Create synthetic regression test\" builds a YAML/fixture case with fictional data (fixture, question, expected values, must / must_not) for developer review before it joins the suite. — built in #1466 (265c6a1); check the details before ticking"
+          "text": "Run the suite before any change to the prompt, model, routing, tool descriptions, report logic, verifier or proposal validation. Track recurrence of fixed problems. — partly done in #1466 (265c6a1); checked in the code 22 Dec. Left: the `--gate` check is run by hand; CI does not run it"
         },
         {
           "id": null,
-          "checked": false,
-          "text": "Run the suite before any change to the prompt, model, routing, tool descriptions, report logic, verifier or proposal validation. Track recurrence of fixed problems."
-        },
-        {
-          "id": null,
-          "checked": false,
-          "partial": true,
-          "text": "Seed it with known past failures from `docs/eval/`: the date-subtraction calculator, the 12-call best-month, the consult-share figures off by ×10, and late clarification on move-project. — built in #1466 (265c6a1); check the details before ticking"
+          "checked": true,
+          "text": "Seed it with known past failures from `docs/eval/`: the date-subtraction calculator, the 12-call best-month, the consult-share figures off by ×10, and late clarification on move-project. — fixed in #1466 (265c6a1); checked in the code 22 Dec"
         },
         {
           "id": null,
@@ -2671,13 +2676,15 @@
         },
         {
           "id": null,
-          "checked": true,
-          "text": "Emergency access: reason category + ticket + justification, 5/15/30-minute expiry, fresh authentication + MFA, read-only, no exports, scoped to one workspace/resource, an alert on use, and a tamper-resistant audit record. It may only reveal data that already exists; it never switches on recording. Reuse the admin-grant infrastructure. — fixed in #1466 (265c6a1)"
+          "checked": false,
+          "partial": true,
+          "text": "Emergency access: reason category + ticket + justification, 5/15/30-minute expiry, fresh authentication + MFA, read-only, no exports, scoped to one workspace/resource, an alert on use, and a tamper-resistant audit record. It may only reveal data that already exists; it never switches on recording. Reuse the admin-grant infrastructure. — partly done in #1466 (265c6a1); checked in the code 22 Dec. Left: no alert is sent on use (`alertSentAt` is never set). This was ticked on 21 Dec by mistake; the"
         },
         {
           "id": null,
-          "checked": true,
-          "text": "Log every admin view of customer data (not only grants). Add an access-history view. — fixed in #1466 (265c6a1)"
+          "checked": false,
+          "partial": true,
+          "text": "Log every admin view of customer data (not only grants). Add an access-history view. — partly done in #1466 (265c6a1); checked in the code 22 Dec. Left: only the Flo pages write to the access log; the admin user list, user profile and workspace pages do not. This was ticked on 21 Dec by mistake"
         }
       ]
     },
@@ -2689,98 +2696,103 @@
       "checkboxes": [
         {
           "id": "A01",
-          "checked": false,
-          "text": "A01 Record current main, affected branches and owners. Coordinate #1466 and #1467 before touching shared files."
+          "checked": true,
+          "text": "A01 Record current main, affected branches and owners. Coordinate #1466 and #1467 before touching shared files. — fixed in #1476 (c404c49); base, owners and shared files recorded in `docs/design/SBX-1-review-edit-baseline.md`"
         },
         {
           "id": "A02",
-          "checked": false,
-          "text": "A02 Run live-read, sandbox, editing, selection, rejection, replay, rollback and high-risk tests against a disposable database. Record executed and skipped counts."
+          "checked": true,
+          "text": "A02 Run live-read, sandbox, editing, selection, rejection, replay, rollback and high-risk tests against a disposable database. Record executed and skipped counts. — fixed in #1476 (c404c49); the sandbox-review and Flo-quality tests were re-run on main 22 Dec on a fresh database: 131 run, 131 passed, 0 skipped"
         },
         {
           "id": "A03",
-          "checked": false,
-          "text": "A03 Reconcile #1371 against migration definitions and a working authenticated turn. Check #1345 with a health refresh and a genuine financial change. Avoid blindly replaying migrations."
+          "checked": true,
+          "text": "A03 Reconcile #1371 against migration definitions and a working authenticated turn. Check #1345 with a health refresh and a genuine financial change. Avoid blindly replaying migrations. — fixed in #1476 (c404c49); #1345 is tested with a health refresh and a real currency change; the #1371 migrations were checked on the live database on 16 Dec and Flo answers again"
         },
         {
           "id": "A04",
-          "checked": false,
-          "text": "A04 Capture a fictional-data browser baseline and document remaining gaps across desktop, mobile, English, Hebrew RTL and both themes."
+          "checked": true,
+          "text": "A04 Capture a fictional-data browser baseline and document remaining gaps across desktop, mobile, English, Hebrew RTL and both themes. — fixed in #1476 (c404c49); screenshots in `docs/design/SBX-1-baseline/`, gaps listed in the same document"
         },
         {
           "id": "B01",
-          "checked": false,
-          "text": "B01 Extend the current review page and shared safe review contract. Reuse the existing control family."
+          "checked": true,
+          "text": "B01 Extend the current review page and shared safe review contract. Reuse the existing control family. — fixed in #1476 (c404c49); `sandboxReviewContract.ts`"
         },
         {
           "id": "B02",
           "checked": false,
-          "text": "B02 Open the intended draft from Flo, sidebar and notifications. Verify scope after account changes and show pending counts."
+          "partial": true,
+          "text": "B02 Open the intended draft from Flo, sidebar and notifications. Verify scope after account changes and show pending counts. — partly done in #1476 (c404c49). Left: opening a draft from the sidebar and from notifications, and a test after an account change (opening from Flo and pending counts work)"
         },
         {
           "id": "B03",
           "checked": false,
-          "text": "B03 Show evidence, submitting app, company, date, currency, before and after, paid amount, liabilities and source freshness."
+          "partial": true,
+          "text": "B03 Show evidence, submitting app, company, date, currency, before and after, paid amount, liabilities and source freshness. — partly done in #1476 (c404c49). Left: naming the submitting app: the source is only \"assistant\" or \"person\""
         },
         {
           "id": "B04",
-          "checked": false,
-          "text": "B04 Separate ready items, missing information, probable duplicates, separate confirmations and completed items."
+          "checked": true,
+          "text": "B04 Separate ready items, missing information, probable duplicates, separate confirmations and completed items. — fixed in #1476 (c404c49); `sandboxReviewPlan.ts`"
         },
         {
           "id": "B05",
-          "checked": false,
-          "text": "B05 Add a typed bill proposal editor using the existing sandbox PUT route. Preserve untouched fields, original suggestions and source identity."
+          "checked": true,
+          "text": "B05 Add a typed bill proposal editor using the existing sandbox PUT route. Preserve untouched fields, original suggestions and source identity. — fixed in #1476 (c404c49); `SandboxStepEditor.tsx`"
         },
         {
           "id": "B06",
-          "checked": false,
-          "text": "B06 Support cancel, reload, keyboard editing, error recovery and unsaved input. Disable approval during pending edits."
+          "checked": true,
+          "text": "B06 Support cancel, reload, keyboard editing, error recovery and unsaved input. Disable approval during pending edits. — fixed in #1476 (c404c49); `sandbox-review-editor.test.tsx`, `e2e/sandbox-review-keyboard.spec.ts`"
         },
         {
           "id": "B07",
-          "checked": false,
-          "text": "B07 Rebuild the financial preview and affected dependencies on the server after edits. Require a fresh decision when effects change."
+          "checked": true,
+          "text": "B07 Rebuild the financial preview and affected dependencies on the server after edits. Require a fresh decision when effects change. — fixed in #1476 (c404c49); `sandboxRebuild.ts`"
         },
         {
           "id": "B08",
-          "checked": false,
-          "text": "B08 Wire up reorder with keyboard controls and dependency validation. Preserve existing drag-and-drop behavior."
+          "checked": true,
+          "text": "B08 Wire up reorder with keyboard controls and dependency validation. Preserve existing drag-and-drop behavior. — fixed in #1476 (c404c49); up/down buttons with server order checks (this screen had no drag-and-drop to keep)"
         },
         {
           "id": "B09",
           "checked": false,
-          "text": "B09 Provide bulk edits of any dimension (location, project, department, vehicle, client job or whatever the workspace defines) and category with one revision and atomic validation."
+          "partial": true,
+          "text": "B09 Provide bulk edits of any dimension (location, project, department, vehicle, client job or whatever the workspace defines) and category with one revision and atomic validation. — partly done in #1476 (c404c49). Left: bulk edit of workspace-defined dimensions; today it changes only project and category"
         },
         {
           "id": "B10",
-          "checked": false,
-          "text": "B10 Share one server selection algorithm between displayed counts and acceptance. Show implicit prerequisites and test transitive exclusions."
+          "checked": true,
+          "text": "B10 Share one server selection algorithm between displayed counts and acceptance. Show implicit prerequisites and test transitive exclusions. — fixed in #1476 (c404c49); one function for the counts and for acceptance, with a three-deep exclusion test"
         },
         {
           "id": "B11",
           "checked": false,
-          "text": "B11 Distinguish all ready in the draft, selected records and all filter matches across pages. Display record counts separately from internal steps."
+          "partial": true,
+          "text": "B11 Distinguish all ready in the draft, selected records and all filter matches across pages. Display record counts separately from internal steps. — partly done in #1476 (c404c49). Left: \"all filter matches across pages\" (all-ready, selected, and records vs steps are done)"
         },
         {
           "id": "B12",
-          "checked": false,
-          "text": "B12 Preserve human-only approval, separate high-risk confirmation, two-step verification, explicit rechecks and existing role restrictions."
+          "checked": true,
+          "text": "B12 Preserve human-only approval, separate high-risk confirmation, two-step verification, explicit rechecks and existing role restrictions. — fixed in #1476 (c404c49)"
         },
         {
           "id": "B13",
-          "checked": false,
-          "text": "B13 Provide remove selected, reject remaining, safe undo or correction, and receipts with accepted and skipped reasons."
+          "checked": true,
+          "text": "B13 Provide remove selected, reject remaining, safe undo or correction, and receipts with accepted and skipped reasons. — fixed in #1476 (c404c49)"
         },
         {
           "id": "B14",
-          "checked": false,
-          "text": "B14 Prove the five-location fixture with a duplicate exclusion and one dimension correction. Accept five bills in one action for $720 payable and $0 paid."
+          "checked": true,
+          "text": "B14 Prove the five-location fixture with a duplicate exclusion and one dimension correction. Accept five bills in one action for $720 payable and $0 paid. — fixed in #1476 (c404c49); five-location test on real PostgreSQL and in the browser"
         },
         {
           "id": "B15",
           "checked": false,
-          "text": "B15 Extend verified editors to invoice, expense, journal and matching workflows. Provide a safe fallback for unsupported commands."
+          "partial": true,
+          "text": "B15 Extend verified editors to invoice, expense, journal and matching workflows. Provide a safe fallback for unsupported commands. — partly done in #1476 (c404c49). Left: matching workflows, and a clear fallback for commands with no editor (bill, invoice and journal editors are done)"
         },
         {
           "id": "C01",
@@ -3258,6 +3270,10 @@
       "state": "merged"
     },
     "1467": {
+      "type": "pr",
+      "state": "merged"
+    },
+    "1493": {
       "type": "pr",
       "state": "merged"
     }

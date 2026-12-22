@@ -1,662 +1,902 @@
+/**
+ * I18N converter: moves inline Hebrew/English UI text from one folder into the one text table
+ * (`src/locales/<language>/<area>.json`) and writes everything it cannot prove safe to a review CSV.
+ *
+ * Usage: npm run i18n:convert <folder> [--dry-run] [--review <file.csv>]
+ *
+ * The codemod uses the TypeScript compiler API (not regex) and handles only shapes where the exact
+ * English and Hebrew are unambiguous:
+ *  - `cond ? 'Hebrew' : 'English'` and the same with templates (`{name}` placeholders), where `cond`
+ *    tests the language (`language === 'he'`, `he`, `language !== 'he'`, …);
+ *  - `const X = { en: '…', he: '…' }` used as `cond ? X.he : X.en`;
+ *  - template strings / concatenations with values inside those pairs, turned into `{placeholders}`.
+ *
+ * It never rewrites Hebrew-only text, comments, keys or ids. Those go to the review CSV. The run is
+ * idempotent: a second run finds nothing to convert and writes nothing.
+ */
 import fs from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
-import { BASE_LANGUAGE, LANGUAGES } from '../src/locales/config';
-import { areaPath, readAreaFile, writeAreaFile } from './i18n-files.js';
-
-/**
- * `npm run i18n:convert <folder>` — moves a folder's English/Hebrew pairs into the text table (I18N-1).
- *
- * The move is mechanical on purpose: the pair is lifted as it is, so no wording changes, and the
- * English and Hebrew a screen shows are identical before and after (`src/tests/i18n-convert.test.ts`
- * checks that on every pattern). It recognises three shapes, because those are the three the screens
- * actually use:
- *
- *  1. a row of a table: `{ key: 'title', en: 'Reports', he: 'דוחות' }` — the pair is written to
- *     `src/locales/<language>/<area>.json` under the row's own key. The code is left alone and listed,
- *     because a reader reads `entry.en`/`entry.he` and rewiring it is a change a person should see.
- *  2. a choice: `language === 'he' ? 'דוחות' : 'Reports'` (or `he ? … : …`, `isHebrew ? … : …`) where
- *     exactly one side is Hebrew. The pair becomes a row and the choice becomes `t('<id>')`.
- *  3. nothing else. A conditional whose two sides are not one Hebrew and one English, an `en`/`he`
- *     pair with no key, or a file that already uses the name `t` for something else is **listed, not
- *     changed** — the script would rather leave a line to a person than guess at an identifier, a
- *     setting name or an amount format.
- *
- * Rewiring `t` itself is part of the move, and only where it is unambiguous: a file that already has
- * `t` from this area is reused; a component gets `const t = useArea(<area>)` as its first statement
- * (which is what downloads that area's language file); a plain `.ts` module gets
- * `const t = <area>.t` after its imports. Anything else is listed.
- *
- * Usage:
- *   npm run i18n:convert src/components/sales               # do it
- *   npm run i18n:convert src/components/sales --dry-run     # print the plan, change nothing
- *   npm run i18n:convert src/components/sales --area sales  # name the area (default: the folder's name)
- */
-
-export interface ConvertRow {
-  id: string;
-  en: string;
-  he: string;
-}
-
-export interface ConvertChange {
-  file: string;
-  line: number;
-  id: string;
-  en: string;
-  he: string;
-  /** `rewrite`: the pair becomes `t('<id>')`. `table`: the row is written and the code is listed. */
-  action: 'rewrite' | 'table';
-}
-
-export interface ConvertUnsure {
-  file: string;
-  line: number;
-  reason: string;
-}
-
-export interface ConvertReport {
-  area: string;
-  rows: ConvertRow[];
-  changes: ConvertChange[];
-  unsure: ConvertUnsure[];
-  /** Locale files written (empty on a dry run). */
-  written: string[];
-  /** Source files rewritten (empty on a dry run). */
-  rewritten: string[];
-}
-
-export interface ConvertOptions {
-  rootDir?: string;
-  /** Repo-relative folder to read, e.g. `src/components/sales`. */
-  folder: string;
-  /** Area name (the file under `src/locales/<language>/`); defaults to the folder's name. */
-  area?: string;
-  dryRun?: boolean;
-  /** Only these languages are written for (a row is always written for English and Hebrew). */
-  languages?: readonly string[];
-}
+import { readAreaFile, writeAreaFile, AREAS_DIR } from './i18n-files';
 
 const HEBREW = /[\u0590-\u05FF\uFB1D-\uFB4F]/;
+const RESERVED = new Set(['break', 'case', 'catch', 'class', 'const', 'continue', 'debugger', 'default', 'delete', 'do', 'else', 'enum', 'export', 'extends', 'false', 'finally', 'for', 'function', 'if', 'import', 'in', 'instanceof', 'new', 'null', 'return', 'super', 'switch', 'this', 'throw', 'true', 'try', 'typeof', 'var', 'void', 'while', 'with', 'yield', 'let', 'static', 'await']);
 
-export function hasHebrew(text: string): boolean {
-  return HEBREW.test(text);
+export interface ConvertOptions {
+  folder: string;
+  dryRun?: boolean;
+  reviewFile?: string;
 }
 
-/**
- * A readable ID from English text: `Bill approval` → `bill.approval`, `Save & close` → `save.close`,
- * `Waiting for approval: a bill over the limit …` → `waiting.for.approval.a.bill` (cut at a word, so a
- * reader never sees half a word).
- */
-export function slugId(text: string): string {
-  const words = text
-    .toLowerCase()
-    .replace(/['’]/g, '')
-    .replace(/[^a-z0-9]+/g, '.')
-    .replace(/^\.+|\.+$/g, '')
-    .split('.');
-  const kept: string[] = [];
-  for (const word of words) {
-    if (kept.length >= 4) break;
-    if ((kept.join('.') + '.' + word).length > 40) break;
-    kept.push(word);
-  }
-  return kept.join('.') || 'text';
-}
-
-/** The identifier a folder's area module is imported as: `bill-approval` → `billApproval`. */
-export function areaVariable(area: string): string {
-  const camel = area.replace(/[-_.\s]+([a-z0-9])/g, (_all, char: string) => char.toUpperCase()).replace(/[^A-Za-z0-9]/g, '');
-  const safe = /^[0-9]/.test(camel) ? `area${camel}` : camel;
-  return safe || 'area';
-}
-
-function literalText(node: ts.Node): string | undefined {
-  if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) return node.text;
-  return undefined;
-}
-
-/** `language === 'he'`, `he ? …`, `isHebrew ? …`, `lang !== 'en'` is deliberately not listed. */
-function isHebrewChoice(condition: string): boolean {
-  return /(===|==)\s*['"]he['"]|['"]he['"]\s*(===|==)|\bhe\b|\bishe\b|\bhebrew\b/i.test(condition);
-}
-
-/**
- * The expressions that read the language the app is *showing* — the one `t(id)` will read.
- *
- * Anything else counts as somebody else's language and is left for a person: a helper handed a
- * language (`reminderDraft(..., 'he')`) or a screen given one as a prop means the caller chose it, so
- * turning the choice into `t(id)` would print the app's language where the caller's was meant. That
- * is a silent behaviour change, which is exactly what this script must not make.
- */
-const APP_LANGUAGE_SOURCE =
-  /\buseUIStore\b|\buseLanguage\s*\(|\bgetLanguage\s*\(|\bgetActiveLanguage\s*\(|\bcurrentLanguage\b|\bactiveLanguage\b|\bdocumentLanguage\b|\bi18n\.(?:language|resolvedLanguage)\b|\bdocumentElement\.lang\b/;
-
-interface LanguageOrigin {
-  ok: boolean;
-  reason?: string;
-}
-
-const NOT_A_BINDING = new Set([
-  'true', 'false', 'null', 'undefined', 'typeof', 'in', 'of', 'new', 'void', 'this', 'as', 'const', 'let', 'var',
-]);
-
-function identifiersIn(text: string): string[] {
-  // the words inside quotes are the two texts, not a name to follow (`language === 'he'` follows `language`)
-  const unquoted = text.replace(/'[^']*'|"[^"]*"|`[^`]*`/g, "''");
-  return (unquoted.match(/[A-Za-z_$][\w$]*/g) ?? []).filter(word => !NOT_A_BINDING.has(word));
-}
-
-function bindingsIn(name: ts.BindingName): string[] {
-  if (ts.isIdentifier(name)) return [name.text];
-  return name.elements.flatMap(element => (ts.isBindingElement(element) ? bindingsIn(element.name) : []));
-}
-
-/** Every place the file binds `name`, as a parameter (whoever calls chose it) or as a variable. */
-function declarationsOf(parsed: ts.SourceFile, name: string): { asParameter: boolean; initializer?: string }[] {
-  const found: { asParameter: boolean; initializer?: string }[] = [];
-  const visit = (node: ts.Node): void => {
-    if (ts.isParameter(node) && bindingsIn(node.name).includes(name)) found.push({ asParameter: true });
-    if (ts.isVariableDeclaration(node) && bindingsIn(node.name).includes(name)) {
-      found.push({ asParameter: false, initializer: node.initializer?.getText(parsed) });
-    }
-    ts.forEachChild(node, visit);
-  };
-  visit(parsed);
-  return found;
-}
-
-/**
- * Whether a choice's condition reads the app's language, following one `const he = language === 'he'`
- * back to where `language` itself comes from.
- */
-function languageOrigin(condition: string, parsed: ts.SourceFile, depth = 0): LanguageOrigin {
-  if (APP_LANGUAGE_SOURCE.test(condition)) return { ok: true };
-  if (depth > 3) return { ok: false, reason: `the language comes from \`${condition}\`` };
-  const reasons: string[] = [];
-  for (const name of identifiersIn(condition)) {
-    const declarations = declarationsOf(parsed, name);
-    if (declarations.length === 0) {
-      reasons.push(`\`${name}\` is not declared in this file`);
-      continue;
-    }
-    if (declarations.some(declaration => declaration.asParameter)) {
-      reasons.push(`\`${name}\` is a parameter — the caller picks the language`);
-      continue;
-    }
-    const withValue = declarations.find(declaration => declaration.initializer);
-    if (!withValue?.initializer) {
-      reasons.push(`\`${name}\` has no value to read here`);
-      continue;
-    }
-    if (APP_LANGUAGE_SOURCE.test(withValue.initializer)) return { ok: true };
-    const inner = languageOrigin(withValue.initializer, parsed, depth + 1);
-    if (inner.ok) return { ok: true };
-    reasons.push(inner.reason ?? `the language comes from \`${withValue.initializer}\``);
-  }
-  return { ok: false, reason: reasons[0] ?? `the language comes from \`${condition}\`` };
-}
-
-function propertyName(node: ts.ObjectLiteralElementLike): string | undefined {
-  if (!ts.isPropertyAssignment(node)) return undefined;
-  if (ts.isIdentifier(node.name) || ts.isStringLiteral(node.name)) return node.name.text;
-  return undefined;
-}
-
-interface FoundPair {
-  kind: 'row' | 'choice';
-  node: ts.Node;
-  en: string;
-  he: string;
-  /** The row's own key, when the shape has one. */
-  key?: string;
-}
-
-interface FileScan {
+export interface ReviewRow {
+  area: string;
+  pattern: 'd-plain' | 'e-template' | 'f-comment' | 'f-key' | 'unsupported';
   file: string;
-  source: string;
-  pairs: FoundPair[];
-  unsure: ConvertUnsure[];
-  /** Hebrew string literals in the file, whether or not they sit in a pair this script knows. */
-  hebrewLiterals: number;
+  line: number;
+  hebrew: string;
+  proposedEnglish: string;
+  status: 'needs-human-check' | 'do-not-touch';
+  note: string;
 }
 
-function scanFile(rootDir: string, file: string): FileScan {
-  const source = fs.readFileSync(file, 'utf8');
-  const relative = path.relative(rootDir, file).split(path.sep).join('/');
-  const kind = file.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
-  const parsed = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, kind);
-  const lineOf = (node: ts.Node) => parsed.getLineAndCharacterOfPosition(node.getStart(parsed)).line + 1;
-  const pairs: FoundPair[] = [];
-  const unsure: ConvertUnsure[] = [];
-  let hebrewLiterals = 0;
-  const countHebrew = (node: ts.Node): void => {
-    const text = literalText(node);
-    if (text !== undefined && hasHebrew(text)) hebrewLiterals++;
-    ts.forEachChild(node, countHebrew);
-  };
-  countHebrew(parsed);
+export interface ConvertResult {
+  area: string;
+  folder: string;
+  filesScanned: number;
+  filesWithHebrew: number;
+  convertedExpressions: number;
+  convertedStrings: number;
+  newRows: number;
+  reusedRows: number;
+  reviewRows: ReviewRow[];
+  changedFiles: string[];
+  rows: { id: string; en: string; he: string }[];
+  messages: string[];
+}
 
-  const visit = (node: ts.Node): void => {
-    if (ts.isConditionalExpression(node)) {
-      const whenTrue = literalText(node.whenTrue);
-      const whenFalse = literalText(node.whenFalse);
-      if (whenTrue !== undefined && whenFalse !== undefined && hasHebrew(whenTrue) !== hasHebrew(whenFalse)) {
-        if (isHebrewChoice(node.condition.getText(parsed))) {
-          const en = hasHebrew(whenTrue) ? whenFalse : whenTrue;
-          const he = hasHebrew(whenTrue) ? whenTrue : whenFalse;
-          const origin = languageOrigin(node.condition.getText(parsed), parsed);
-          if (origin.ok) pairs.push({ kind: 'choice', node, en, he });
-          else {
-            unsure.push({
-              file: relative,
-              line: lineOf(node),
-              reason: `one side is Hebrew and one is English and the choice is a language choice, but ${origin.reason}, so \`t()\` would read the app's language instead of the one the caller asked for — left alone`,
-            });
-          }
-        } else {
-          unsure.push({
-            file: relative,
-            line: lineOf(node),
-            reason: 'one side is Hebrew and one is English, but the condition does not say how it is a language choice — left alone',
-          });
-        }
-      }
-    }
-    if (ts.isObjectLiteralExpression(node)) {
-      const values = new Map<string, string>();
-      let key: string | undefined;
-      for (const property of node.properties) {
-        const name = propertyName(property);
-        if (!name) continue;
-        const value = ts.isPropertyAssignment(property) ? literalText(property.initializer) : undefined;
-        if (value === undefined) continue;
-        if (name === 'en' || name === 'he') values.set(name, value);
-        if (name === 'key' || name === 'id') key = value;
-      }
-      const en = values.get('en');
-      const he = values.get('he');
-      if (en !== undefined && he !== undefined && hasHebrew(he) && !hasHebrew(en)) {
-        if (key) pairs.push({ kind: 'row', node, en, he, key });
-        else {
-          unsure.push({
-            file: relative,
-            line: lineOf(node),
-            reason: 'an English/Hebrew pair with no `key` or `id` — a row needs an ID a person can read',
-          });
-        }
-      }
-    }
-    ts.forEachChild(node, visit);
-  };
-  visit(parsed);
+type Table = Record<string, string>;
 
-  if (pairs.length === 0 && hebrewLiterals > 0) {
-    unsure.push({
-      file: relative,
-      line: 1,
-      reason: `${hebrewLiterals} Hebrew string${hebrewLiterals === 1 ? '' : 's'} in a shape this script does not recognise — left alone (a pair it knows is a \`{ key, en, he }\` row or a \`language === 'he' ? … : …\` choice)`,
-    });
+interface AreaState {
+  en: Table;
+  he: Table;
+  pairToId: Map<string, string>;
+  added: { id: string; en: string; he: string }[];
+  newCount: number;
+  reusedCount: number;
+}
+
+function pairKey(en: string, he: string): string {
+  return `${en}\u0000${he}`;
+}
+
+function loadArea(rootDir: string, area: string): AreaState {
+  const en = readAreaFile(rootDir, 'en', area);
+  const he = readAreaFile(rootDir, 'he', area);
+  const pairToId = new Map<string, string>();
+  for (const id of Object.keys(en)) {
+    if (id in he) pairToId.set(pairKey(en[id], he[id]), id);
   }
-
-  return { file: relative, source, pairs, unsure, hebrewLiterals };
+  return { en, he, pairToId, added: [], newCount: 0, reusedCount: 0 };
 }
 
-/**
- * What the file already has: this app's area module (`hasAreaImport`), any binding called `t`
- * (`hasT` — the name must not be taken twice), and a `t` that is this table's
- * (`useArea(...)` or `<area>.t`, `hasTableT`).
- */
-function existingTranslation(parsed: ts.SourceFile): {
-  hasAreaImport: boolean;
-  hasT: boolean;
-  hasTableT: boolean;
-  /** The area whose table the file's `t` reads, when the file says so (`useArea(purchases)`, `demo.t`). */
-  tArea?: string;
-} {
-  let hasAreaImport = false;
-  let hasT = false;
-  let hasTableT = false;
-  const areaOfImport = new Map<string, string>();
-  const tAreas = new Set<string>();
-  let tUnknown = false;
-  const areaOfModule = (specifier: string): string | undefined =>
-    /\/locales\/areas\//.test(specifier) ? specifier.slice(specifier.lastIndexOf('/') + 1) : undefined;
-  const areaOfVariable = (name: string): string | undefined => areaOfImport.get(name);
+const SLUG_STOP_WORDS = new Set(['a', 'an', 'the', 'of', 'to', 'for', 'on', 'in', 'at', 'with', 'and', 'or', 'by']);
 
-  const visit = (node: ts.Node): void => {
-    if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
-      const areaName = areaOfModule(node.moduleSpecifier.text);
-      if (areaName) {
-        hasAreaImport = true;
-        const bindings = node.importClause?.namedBindings;
-        if (bindings && ts.isNamedImports(bindings)) {
-          for (const specifier of bindings.elements) areaOfImport.set(specifier.name.text, areaName);
-        }
-      }
-    }
-    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.name.text === 't') {
-      hasT = true;
-      const init = node.initializer;
-      if (init && (ts.isCallExpression(init) || ts.isPropertyAccessExpression(init))) {
-        hasTableT = true;
-        const argument = ts.isCallExpression(init) ? init.arguments[0] : undefined;
-        const source =
-          argument && ts.isIdentifier(argument)
-            ? areaOfVariable(argument.text)
-            : ts.isPropertyAccessExpression(init) && ts.isIdentifier(init.expression)
-              ? areaOfVariable(init.expression.text)
-              : undefined;
-        if (source) tAreas.add(source);
-        else tUnknown = true;
-      }
-    }
-    // a parameter, a function name or an import called `t` is somebody else's `t`
-    if (ts.isParameter(node) && ts.isIdentifier(node.name) && node.name.text === 't') hasT = true;
-    if (ts.isFunctionDeclaration(node) && node.name?.text === 't') hasT = true;
-    if (ts.isImportSpecifier(node) && node.name.text === 't') hasT = true;
-    ts.forEachChild(node, visit);
-  };
-  visit(parsed);
-  // one area, and nothing it could not follow — otherwise which table `t` reads is a guess
-  const tArea = !tUnknown && tAreas.size === 1 ? [...tAreas][0] : undefined;
-  return { hasAreaImport, hasT, hasTableT, tArea };
+function slugWords(text: string, maxWords = 5): string {
+  const words = text
+    .replace(/[{}]/g, ' ')
+    .replace(/[^A-Za-z0-9 ]+/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .filter(word => !SLUG_STOP_WORDS.has(word.toLowerCase()))
+    .slice(0, maxWords);
+  if (!words.length) return '';
+  return words
+    .map((word, index) => {
+      const lower = word.toLowerCase();
+      if (index === 0) return lower;
+      return lower.charAt(0).toUpperCase() + lower.slice(1);
+    })
+    .join('');
 }
 
-/**
- * The component around a node: the nearest enclosing function with a capitalised name.
- *
- * It keeps walking outward rather than stopping at the first function, because most of a screen's
- * choices sit inside inner arrows and callbacks (`const nameOf = (uid) => …`) whose own name says
- * nothing — the hook belongs at the top of the component that contains them, where `t` is then in
- * scope for the inner function too.
- */
-function enclosingComponent(node: ts.Node): { node: ts.FunctionLikeDeclaration; name: string } | undefined {
-  let current: ts.Node | undefined = node.parent;
-  while (current) {
-    if (ts.isFunctionDeclaration(current) || ts.isFunctionExpression(current) || ts.isArrowFunction(current) || ts.isMethodDeclaration(current)) {
-      const name =
-        (ts.isFunctionDeclaration(current) || ts.isFunctionExpression(current)) && current.name
-          ? current.name.text
-          : current.parent && ts.isVariableDeclaration(current.parent) && ts.isIdentifier(current.parent.name)
-            ? current.parent.name.text
-            : '';
-      if (name && /^[A-Z]/.test(name)) return { node: current, name };
-    }
-    current = current.parent;
+function lowerFirst(text: string): string {
+  return text.charAt(0).toLowerCase() + text.slice(1);
+}
+
+function sanitiseId(id: string): string {
+  const clean = id.replace(/[^A-Za-z0-9_.-]+/g, '');
+  let start = 0, end = clean.length;
+  while (start < end && clean.charCodeAt(start) === 46) start++;
+  while (end > start && clean.charCodeAt(end - 1) === 46) end--;
+  return clean.slice(start, end);
+}
+
+function uniqueId(state: AreaState, candidate: string, en: string, he: string): string {
+  const key = pairKey(en, he);
+  const existing = state.pairToId.get(key);
+  if (existing) {
+    state.reusedCount++;
+    return existing;
   }
-  return undefined;
-}
-
-/**
- * A `const he = language === 'he'` (or `isHebrew`) whose every use was a rewritten choice.
- *
- * The rewrite leaves the flag declared and unused, which lint catches; saying so here is the
- * difference between "the tool did the move" and "the tool left a line that will not compile".
- */
-function unusedLanguageFlags(
-  parsed: ts.SourceFile,
-  replacements: { start: number; end: number }[]
-): { name: string; line: number }[] {
-  const flags: { name: string; declaration: number; nameStart: number }[] = [];
-  const visit = (node: ts.Node): void => {
-    if (
-      ts.isVariableDeclaration(node) &&
-      ts.isIdentifier(node.name) &&
-      /^(he|isHe|isHebrew|hebrew)$/i.test(node.name.text) &&
-      node.initializer &&
-      isHebrewChoice(node.initializer.getText(parsed))
-    ) {
-      flags.push({ name: node.name.text, declaration: node.getStart(parsed), nameStart: node.name.getStart(parsed) });
-    }
-    ts.forEachChild(node, visit);
-  };
-  visit(parsed);
-  const unused: { name: string; line: number }[] = [];
-  for (const flag of flags) {
-    let used = false;
-    const check = (node: ts.Node): void => {
-      if (used) return;
-      if (ts.isIdentifier(node) && node.text === flag.name && node.getStart(parsed) !== flag.nameStart) {
-        const at = node.getStart(parsed);
-        const insideRewritten = replacements.some(range => at >= range.start && at < range.end);
-        if (!insideRewritten) used = true;
-      }
-      ts.forEachChild(node, check);
-    };
-    check(parsed);
-    if (!used) unused.push({ name: flag.name, line: parsed.getLineAndCharacterOfPosition(flag.declaration).line + 1 });
+  let id = sanitiseId(candidate) || 'text';
+  let suffix = 2;
+  while (id in state.en) {
+    id = `${sanitiseId(candidate)}.${suffix++}`;
   }
-  return unused;
+  state.en[id] = en;
+  state.he[id] = he;
+  state.pairToId.set(key, id);
+  state.added.push({ id, en, he });
+  state.newCount++;
+  return id;
 }
 
-function lastImportEnd(parsed: ts.SourceFile): number {
-  let end = 0;
-  for (const statement of parsed.statements) {
-    if (ts.isImportDeclaration(statement)) end = statement.getEnd();
-  }
-  return end;
-}
-
-function indentAt(source: string, position: number): string {
-  const lineStart = source.lastIndexOf('\n', position) + 1;
-  const match = /^[ \t]*/.exec(source.slice(lineStart, position));
-  return match ? match[0] : '';
-}
-
-/**
- * Reads a folder, writes the pairs it recognises into the table, and rewires the choices it can rewire.
- * Returns what it did (and what it left for a person); writes nothing when `dryRun`.
- */
-export function convertFolder(options: ConvertOptions): ConvertReport {
-  const rootDir = options.rootDir ?? process.cwd();
-  const folder = options.folder.replace(/^\.\//, '').replace(/\\/g, '/');
-  const area = options.area ?? path.basename(folder);
-  const languages = options.languages ?? LANGUAGES;
-  const report: ConvertReport = { area, rows: [], changes: [], unsure: [], written: [], rewritten: [] };
-
-  const folderPath = path.join(rootDir, folder);
-  if (!fs.existsSync(folderPath)) throw new Error(`No such folder: ${folder}`);
-
-  const files = walk(folderPath).filter(file => /\.tsx?$/.test(file) && !file.includes('.test.') && !file.endsWith('.d.ts'));
-  const scans = files.map(file => scanFile(rootDir, file));
-  for (const scan of scans) report.unsure.push(...scan.unsure);
-
-  // rows already in the table for this area keep their ID, so a second run adds nothing twice
-  const existing = new Map<string, ConvertRow>();
-  const englishBefore = readAreaFile(rootDir, BASE_LANGUAGE, area);
-  for (const language of languages) {
-    if (language === (BASE_LANGUAGE as string)) continue;
-    for (const [id, he] of Object.entries(readAreaFile(rootDir, language, area))) {
-      const en = englishBefore[id];
-      if (en !== undefined) existing.set(`${id}\u0000${en}\u0000${he}`, { id, en, he });
-    }
-  }
-  const byPair = new Map<string, ConvertRow>(existing);
-  const byId = new Map<string, ConvertRow>();
-  for (const row of byPair.values()) byId.set(row.id, row);
-
-  const idFor = (pair: { en: string; he: string }, key?: string): string => {
-    const pairKey = `${key ?? ''}\u0000${pair.en}\u0000${pair.he}`;
-    const found = byPair.get(pairKey);
-    if (found) return found.id;
-    // A row of an existing table keeps its own key as its ID (its readers look rows up by it), and a
-    // choice gets a readable ID from its English.
-    const base = key ? key.trim() : slugId(pair.en);
-    let id = base;
-    // a row is reused only when both texts match: the same English with a different Hebrew wording is a
-    // different row, and reusing the ID would overwrite the first wording instead of keeping both
-    for (let n = 2; byId.has(id) && (byId.get(id)?.en !== pair.en || byId.get(id)?.he !== pair.he); n++) id = `${base}-${n}`;
-    const row: ConvertRow = { id, en: pair.en, he: pair.he };
-    byPair.set(pairKey, row);
-    byId.set(id, row);
-    report.rows.push(row);
-    return id;
-  };
-
-  for (const scan of scans) {
-    const parsed = ts.createSourceFile(scan.file, scan.source, ts.ScriptTarget.Latest, true, scan.file.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
-    const wiring = existingTranslation(parsed);
-    if (wiring.hasTableT && wiring.tArea !== area) {
-      // The rows would be written to this conversion's area while the screen reads another table's row
-      // with the same ID — a duplicate that type-checks and shows unrelated words.
-      const reads = wiring.tArea ? `the \`${wiring.tArea}\` table` : 'a table it imports, but not this one';
-      report.unsure.push({
-        file: scan.file,
-        line: 1,
-        reason: `the file already reads ${reads}, and these rows would go to \`${area}\` — nothing was changed; ${
-          wiring.tArea
-            ? `run \`npm run i18n:convert ${folder} --area ${wiring.tArea}\` so they land in the table it reads`
-            : 'wire it by hand'
-        }`,
-      });
-      continue;
-    }
-    if (wiring.hasT && !wiring.hasTableT) {
-      const first = scan.pairs[0];
-      report.unsure.push({
-        file: scan.file,
-        line: first ? parsed.getLineAndCharacterOfPosition(first.node.getStart(parsed)).line + 1 : 1,
-        reason: 'the file already uses a name `t` that is not this table\'s — its pairs are written as rows; wire them by hand',
-      });
-      for (const pair of scan.pairs) {
-        const id = idFor(pair, pair.key);
-        const line = parsed.getLineAndCharacterOfPosition(pair.node.getStart(parsed)).line + 1;
-        report.changes.push({ file: scan.file, line, id, en: pair.en, he: pair.he, action: 'table' });
-      }
-      continue;
-    }
-    const replacements: { start: number; end: number; text: string }[] = [];
-    const insertions: { at: number; text: string }[] = [];
-    const hookedFunctions = new Set<ts.FunctionLikeDeclaration>();
-    let needsHook = false;
-    let needsModuleT = false;
-
-    for (const pair of scan.pairs) {
-      const id = idFor(pair, pair.key);
-      const line = parsed.getLineAndCharacterOfPosition(pair.node.getStart(parsed)).line + 1;
-      if (pair.kind === 'row') {
-        report.changes.push({ file: scan.file, line, id, en: pair.en, he: pair.he, action: 'table' });
-        continue;
-      }
-      const alreadyWired = wiring.hasTableT && wiring.tArea === area;
-      const component = alreadyWired ? undefined : enclosingComponent(pair.node);
-      replacements.push({ start: pair.node.getStart(parsed), end: pair.node.getEnd(), text: `t('${id}')` });
-      report.changes.push({ file: scan.file, line, id, en: pair.en, he: pair.he, action: 'rewrite' });
-      if (alreadyWired) {
-        // the file already reads this area's table; only the words move
-      } else if (component) {
-        hookedFunctions.add(component.node);
-        needsHook = true;
-      } else {
-        // a plain module (or a plain function): one module-level `t` serves the whole file
-        needsModuleT = true;
-      }
-    }
-
-    if (replacements.length === 0) continue;
-
-    const areaVar = areaVariable(area);
-    const areaModule = path.posix.join('src/locales/areas', area);
-    const relativeArea = path.posix
-      .relative(path.posix.dirname(scan.file), areaModule)
-      .replace(/^(?!\.)/, './');
-    const relativeHook = path.posix.relative(path.posix.dirname(scan.file), 'src/locales/useArea').replace(/^(?!\.)/, './');
-
-    if (!wiring.hasAreaImport || needsModuleT) {
-      const lines: string[] = [];
-      if (!wiring.hasAreaImport) {
-        if (needsHook) lines.push(`import { useArea } from '${relativeHook}';`);
-        lines.push(`import { ${areaVar} } from '${relativeArea}';`);
-      }
-      if (needsModuleT) lines.push(`const t = ${areaVar}.t;`);
-      insertions.push({ at: lastImportEnd(parsed), text: `\n${lines.join('\n')}` });
-    }
-    for (const fn of hookedFunctions) {
-      const body = fn.body;
-      if (!body || !ts.isBlock(body)) {
-        report.unsure.push({ file: scan.file, line: parsed.getLineAndCharacterOfPosition(fn.getStart(parsed)).line + 1,
-          reason: 'the component has no block body to put `const t = useArea(…);` at the top of — left alone' });
-        continue;
-      }
-      const indent = `${indentAt(scan.source, fn.getStart(parsed))}  `;
-      insertions.push({ at: body.getStart(parsed) + 1, text: `\n${indent}const t = useArea(${areaVar});` });
-    }
-
-    for (const unused of unusedLanguageFlags(parsed, replacements)) {
-      report.unsure.push({
-        file: scan.file,
-        line: unused.line,
-        reason: `\`${unused.name}\` only chose between the two texts (the rows do that now) — remove the unused line`,
-      });
-    }
-
-    let next = scan.source;
-    const edits = [...replacements.map(edit => ({ at: edit.start, remove: edit.end - edit.start, text: edit.text })),
-      ...insertions.map(insert => ({ at: insert.at, remove: 0, text: insert.text }))]
-      .sort((a, b) => b.at - a.at);
-    for (const edit of edits) next = next.slice(0, edit.at) + edit.text + next.slice(edit.at + edit.remove);
-    if (next !== scan.source) {
-      report.rewritten.push(scan.file);
-      if (!options.dryRun) fs.writeFileSync(path.join(rootDir, scan.file), next);
-    }
-  }
-
-  if (report.rows.length > 0) {
-    const englishTable = readAreaFile(rootDir, BASE_LANGUAGE, area);
-    const hebrewTable = readAreaFile(rootDir, 'he', area);
-    for (const row of report.rows) {
-      englishTable[row.id] = row.en;
-      hebrewTable[row.id] = row.he;
-    }
-    for (const language of languages) {
-      const file = areaPath(rootDir, language, area);
-      // a language nobody has translated yet gets no file: English and Hebrew are the two this script
-      // moves between, and an empty `es/` folder would make `npm run i18n:export` look translated
-      if (language !== BASE_LANGUAGE && language !== 'he' && !fs.existsSync(path.dirname(file))) continue;
-      const table = language === BASE_LANGUAGE ? englishTable : language === 'he' ? hebrewTable : readAreaFile(rootDir, language, area);
-      if (options.dryRun) {
-        report.written.push(file);
-        continue;
-      }
-      if (!fs.existsSync(path.dirname(file))) fs.mkdirSync(path.dirname(file), { recursive: true });
-      if (language !== BASE_LANGUAGE) {
-        for (const id of Object.keys(englishTable)) if (table[id] === undefined) table[id] = '';
-      }
-      writeAreaFile(rootDir, language, area, table);
-      report.written.push(file);
-    }
-    if (!options.dryRun) ensureAreaModule(rootDir, area);
-  }
-
-  report.rows.sort((a, b) => a.id.localeCompare(b.id, 'en'));
-  report.changes.sort((a, b) => a.file.localeCompare(b.file, 'en') || a.line - b.line);
-  report.unsure.sort((a, b) => a.file.localeCompare(b.file, 'en') || a.line - b.line);
-  return report;
-}
-
-/** Creates `src/locales/areas/<area>.ts` when the area is new, so `useArea(<area>)` compiles. Returns the file. */
-function ensureAreaModule(rootDir: string, area: string): string | undefined {
-  const file = path.join(rootDir, 'src/locales/areas', `${area}.ts`);
-  if (fs.existsSync(file)) return undefined;
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  const areaVar = areaVariable(area);
-  fs.writeFileSync(
-    file,
-    `import en from '../${BASE_LANGUAGE}/${area}.json';\nimport { defineArea } from '../area';\n\n/** ${area}: moved by \`npm run i18n:convert\` (I18N-1). The English column travels with the screens that import this. */\nexport const ${areaVar} = defineArea('${area}', en);\n`
-  );
-  return file;
-}
-
-function walk(dir: string): string[] {
-  const out: string[] = [];
+function walkFiles(dir: string, out: string[] = []): string[] {
+  if (!fs.existsSync(dir)) return out;
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
-      if (!['node_modules', '__snapshots__'].includes(entry.name)) out.push(...walk(full));
-    } else {
-      out.push(full);
+      if (!['tests', 'node_modules', 'dist', '.git', 'coverage'].includes(entry.name)) walkFiles(full, out);
+    } else if (/\.tsx?$/.test(entry.name) && !entry.name.includes('.test.') && !entry.name.endsWith('.d.ts')) out.push(full);
+  }
+  return out;
+}
+
+function propertyNameText(prop: ts.ObjectLiteralElementLike): string | undefined {
+  if (!ts.isPropertyAssignment(prop) && !ts.isShorthandPropertyAssignment(prop)) return undefined;
+  const name = prop.name;
+  return ts.isIdentifier(name) || ts.isStringLiteral(name) || ts.isNumericLiteral(name) ? name.text : undefined;
+}
+
+function unwrap(expr: ts.Expression): ts.Expression {
+  let cur = expr;
+  while (ts.isParenthesizedExpression(cur) || ts.isAsExpression(cur) || ts.isSatisfiesExpression(cur) || ts.isNonNullExpression(cur)) cur = cur.expression;
+  return cur;
+}
+
+type LiteralPair = { en: string; he: string; decl: ts.VariableDeclaration; statement: ts.Statement; name: string };
+
+function pairFromDeclaration(node: ts.VariableDeclaration): LiteralPair | undefined {
+  if (!ts.isIdentifier(node.name) || !node.initializer) return undefined;
+  const init = unwrap(node.initializer);
+  if (!ts.isObjectLiteralExpression(init)) return undefined;
+  let en: string | undefined;
+  let he: string | undefined;
+  for (const prop of init.properties) {
+    if (!ts.isPropertyAssignment(prop)) continue;
+    const name = propertyNameText(prop);
+    if (!/^(en|he)$/.test(name ?? '') || !ts.isStringLiteralLike(prop.initializer)) continue;
+    if (name === 'en') en = prop.initializer.text; else he = prop.initializer.text;
+  }
+  if (en === undefined || he === undefined) return undefined;
+  let statement: ts.Node | undefined = node.parent;
+  while (statement && !ts.isVariableStatement(statement) && !ts.isSourceFile(statement)) {
+    statement = statement.parent;
+  }
+  if (!statement || !ts.isVariableStatement(statement)) return undefined;
+  return { en, he, decl: node, statement, name: node.name.text };
+}
+
+function camelFromWords(text: string): string {
+  const words = text.split(/[^A-Za-z0-9]+/).filter(Boolean);
+  if (!words.length) return '';
+  return words.map((word, index) => {
+    const lower = word.toLowerCase();
+    return index === 0 ? lower : lower.charAt(0).toUpperCase() + lower.slice(1);
+  }).join('');
+}
+
+function nearestName(node: ts.Node): string {
+  const fallback = lowerFirst(fileBase(node.getSourceFile().fileName));
+  let cur: ts.Node | undefined = node.parent;
+  while (cur && !ts.isSourceFile(cur)) {
+    if (ts.isJsxElement(cur) || ts.isJsxSelfClosingElement(cur)) {
+      const attributes = ts.isJsxElement(cur) ? cur.openingElement.attributes : cur.attributes;
+      for (const prop of attributes.properties) {
+        if (ts.isJsxAttribute(prop) && prop.name.getText() === 'data-testid' && prop.initializer && ts.isStringLiteral(prop.initializer)) {
+          const testId = camelFromWords(prop.initializer.text);
+          if (testId) return testId;
+        }
+      }
+    }
+    if (ts.isVariableDeclaration(cur) && ts.isIdentifier(cur.name)) {
+      if (cur.name.text !== fallback) return cur.name.text;
+    }
+    if ((ts.isFunctionDeclaration(cur) || ts.isFunctionExpression(cur)) && cur.name) {
+      if (lowerFirst(cur.name.text) !== fallback) return cur.name.text;
+    }
+    if (ts.isMethodDeclaration(cur) && ts.isIdentifier(cur.name)) return cur.name.text;
+    if (ts.isPropertyAssignment(cur)) { const name = propertyNameText(cur); if (name) return name; }
+    cur = cur.parent;
+  }
+  return 'screen';
+}
+
+function fileBase(file: string): string {
+  return path.basename(file).replace(/\.[^.]+$/, '');
+}
+
+interface TemplateResult {
+  template: string;
+  values: { name: string; expr: string }[];
+}
+
+function placeholderName(exprText: string, used: Map<string, string>): string {
+  const existing = used.get(exprText);
+  if (existing) return existing;
+  let base: string;
+  const trimmed = exprText.trim();
+  if (/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(trimmed) && !RESERVED.has(trimmed)) {
+    base = trimmed;
+  } else {
+    const identifiers = trimmed.match(/[A-Za-z_$][A-Za-z0-9_$]*/g) ?? [];
+    const last = [...identifiers].reverse().find(id => !RESERVED.has(id) && id !== 'value');
+    base = last ? lowerFirst(last) : 'value';
+  }
+  if (!/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(base) || RESERVED.has(base)) base = 'value';
+  let name = base;
+  let n = 2;
+  const taken = new Set([...used.values()]);
+  while (taken.has(name)) name = `${base}${n++}`;
+  used.set(exprText, name);
+  return name;
+}
+
+function isStringConcat(expr: ts.Expression): boolean {
+  const cur = unwrap(expr);
+  if (ts.isStringLiteralLike(cur) || ts.isTemplateExpression(cur)) return true;
+  return ts.isBinaryExpression(cur) && cur.operatorToken.kind === ts.SyntaxKind.PlusToken && (isStringConcat(cur.left) || isStringConcat(cur.right));
+}
+
+function flattenConcat(expr: ts.Expression): ts.Expression[] | undefined {
+  const cur = unwrap(expr);
+  if (ts.isBinaryExpression(cur) && cur.operatorToken.kind === ts.SyntaxKind.PlusToken) {
+    const leftIsConcat = isStringConcat(cur.left);
+    const rightIsConcat = isStringConcat(cur.right);
+    if (!leftIsConcat && !rightIsConcat) return [expr];
+    const left = leftIsConcat ? flattenConcat(cur.left) : [cur.left];
+    const right = rightIsConcat ? flattenConcat(cur.right) : [cur.right];
+    if (!left || !right) return undefined;
+    return [...left, ...right];
+  }
+  return [cur];
+}
+
+function exprToTemplate(expr: ts.Expression, sf: ts.SourceFile, used: Map<string, string>): TemplateResult | undefined {
+  const cur = unwrap(expr);
+  if (ts.isStringLiteralLike(cur)) {
+    return { template: cur.text, values: [] };
+  }
+  if (ts.isTemplateExpression(cur)) {
+    const values: { name: string; expr: string }[] = [];
+    let template = cur.head.text;
+    for (const span of cur.templateSpans) {
+      const exprText = span.expression.getText(sf).trim();
+      if (/\{|\}/.test(exprText)) return undefined;
+      const name = placeholderName(exprText, used);
+      if (!values.some(v => v.name === name)) values.push({ name, expr: exprText });
+      template += `{${name}}${span.literal.text}`;
+    }
+    return { template, values };
+  }
+  if (ts.isBinaryExpression(cur) && cur.operatorToken.kind === ts.SyntaxKind.PlusToken) {
+    const pieces = flattenConcat(cur);
+    if (!pieces) return undefined;
+    let template = '';
+    const values: { name: string; expr: string }[] = [];
+    let sawValue = false;
+    for (const piece of pieces) {
+      const inner = unwrap(piece);
+      if (ts.isStringLiteralLike(inner)) {
+        template += inner.text;
+      } else if (ts.isTemplateExpression(inner)) {
+        const nested = exprToTemplate(inner, sf, used);
+        if (!nested) return undefined;
+        template += nested.template;
+        for (const v of nested.values) if (!values.some(x => x.name === v.name)) values.push(v);
+        if (nested.values.length) sawValue = true;
+      } else {
+        const exprText = inner.getText(sf).trim();
+        if (/\{|\}/.test(exprText)) return undefined;
+        const name = placeholderName(exprText, used);
+        if (!values.some(v => v.name === name)) values.push({ name, expr: exprText });
+        template += `{${name}}`;
+        sawValue = true;
+      }
+    }
+    return sawValue ? { template, values } : { template, values: [] };
+  }
+  return undefined;
+}
+
+/** `heTrue` = true means Hebrew. */
+function languageCondition(cond: ts.Expression, sf: ts.SourceFile): 'heTrue' | 'heFalse' | undefined {
+  const cur = unwrap(cond);
+  if (ts.isPrefixUnaryExpression(cur) && cur.operator === ts.SyntaxKind.ExclamationToken) {
+    const inner = languageCondition(cur.operand, sf);
+    if (!inner) return undefined;
+    return inner === 'heTrue' ? 'heFalse' : 'heTrue';
+  }
+  if (ts.isBinaryExpression(cur)) {
+    const op = cur.operatorToken.kind;
+    if ([
+      ts.SyntaxKind.EqualsEqualsToken,
+      ts.SyntaxKind.EqualsEqualsEqualsToken,
+      ts.SyntaxKind.ExclamationEqualsToken,
+      ts.SyntaxKind.ExclamationEqualsEqualsToken,
+    ].includes(op)) {
+      const left = unwrap(cur.left);
+      const right = unwrap(cur.right);
+      const literal = ts.isStringLiteralLike(right) ? right.text : ts.isStringLiteralLike(left) ? left.text : undefined;
+      const other = ts.isStringLiteralLike(right) ? left : ts.isStringLiteralLike(left) ? right : undefined;
+      if (!literal || !other || (literal !== 'he' && literal !== 'en')) return undefined;
+      const otherText = other.getText(sf);
+      if (!/^(?:[A-Za-z_$][\w$]*\.)?(language|lang|locale|uiLanguage|languageCode)$/i.test(otherText)) return undefined;
+      const isEqual = op === ts.SyntaxKind.EqualsEqualsToken || op === ts.SyntaxKind.EqualsEqualsEqualsToken;
+      const trueMeansHe = literal === 'he' ? isEqual : !isEqual;
+      return trueMeansHe ? 'heTrue' : 'heFalse';
     }
   }
-  return out.sort((a, b) => a.localeCompare(b, 'en'));
+  if (ts.isIdentifier(cur) && /^(he|isHe|isHebrew|hebrew|heMode)$/.test(cur.text)) return 'heTrue';
+  return undefined;
+}
+
+function resolvePair(name: string, at: ts.Node, pairsByName: Map<string, LiteralPair[]>): LiteralPair | undefined {
+  const candidates = pairsByName.get(name);
+  if (!candidates?.length) return undefined;
+  for (let scope: ts.Node | undefined = at.parent; scope && !ts.isSourceFile(scope); scope = scope.parent) {
+    if (!ts.isBlock(scope) && !ts.isModuleBlock(scope) && !ts.isCaseClause(scope)) continue;
+    const inScope = candidates.filter(pair => pair.statement.parent === scope);
+    if (inScope.length > 1) return undefined;
+    if (inScope.length === 1) return inScope[0].statement.getStart() > at.getStart() ? undefined : inScope[0];
+  }
+  const topLevel = candidates.filter(pair => ts.isSourceFile(pair.statement.parent));
+  return topLevel.length === 1 ? topLevel[0] : undefined;
+}
+
+function pairAccess(node: ts.Expression, pairsByName: Map<string, LiteralPair[]>): { pair: LiteralPair; lang: 'en' | 'he' } | undefined {
+  const cur = unwrap(node);
+  if (!ts.isPropertyAccessExpression(cur) || !ts.isIdentifier(cur.expression)) return undefined;
+  if (cur.name.text !== 'en' && cur.name.text !== 'he') return undefined;
+  const pair = resolvePair(cur.expression.text, cur, pairsByName);
+  if (!pair) return undefined;
+  return { pair, lang: cur.name.text };
+}
+
+function evalText(
+  expr: ts.Expression,
+  chooseHebrew: boolean,
+  sf: ts.SourceFile,
+  pairsByName: Map<string, LiteralPair[]>,
+  used: Map<string, string>
+): TemplateResult | undefined {
+  const cur = unwrap(expr);
+  const access = pairAccess(cur, pairsByName);
+  if (access) {
+    return { template: access.lang === 'he' ? access.pair.he : access.pair.en, values: [] };
+  }
+  if (ts.isConditionalExpression(cur)) {
+    const cond = languageCondition(cur.condition, sf);
+    if (!cond) return undefined;
+    const goTrue = (cond === 'heTrue') === chooseHebrew;
+    return evalText(goTrue ? cur.whenTrue : cur.whenFalse, chooseHebrew, sf, pairsByName, used);
+  }
+  return exprToTemplate(cur, sf, used);
+}
+
+function callText(tName: string, id: string, template: TemplateResult): string {
+  if (!template.values.length) return `${tName}('${id}')`;
+  const entries = template.values.map(v => `${v.name}: ${v.expr}`).join(', ');
+  return `${tName}('${id}', { ${entries} })`;
+}
+
+function findComponentFunction(node: ts.Node): ts.FunctionLikeDeclaration | undefined {
+  let cur: ts.Node | undefined = node.parent;
+  while (cur && !ts.isSourceFile(cur)) {
+    if (ts.isFunctionDeclaration(cur) && cur.body && cur.name && /^[A-Z]/.test(cur.name.text)) return cur;
+    if ((ts.isArrowFunction(cur) || ts.isFunctionExpression(cur)) && cur.body) {
+      const parent = cur.parent;
+      if (ts.isVariableDeclaration(parent) && ts.isIdentifier(parent.name) && /^[A-Z]/.test(parent.name.text)) return cur;
+    }
+    cur = cur.parent;
+  }
+  return undefined;
+}
+
+function componentName(fn: ts.FunctionLikeDeclaration): string {
+  if (ts.isFunctionDeclaration(fn) && fn.name) return fn.name.text;
+  const parent = fn.parent;
+  if (ts.isVariableDeclaration(parent) && ts.isIdentifier(parent.name)) return parent.name.text;
+  return 'component';
+}
+
+function componentUsesUiLanguage(fn: ts.FunctionLikeDeclaration, sf: ts.SourceFile): boolean {
+  if (!fn.body) return false;
+  const text = fn.body.getText(sf);
+  if (!/useUIStore|useUiLanguage/.test(text)) return false;
+  if (!/\blanguage\b/.test(text)) return false;
+  return true;
+}
+
+function conditionUsesComponentLanguage(cond: ts.Expression, fn: ts.FunctionLikeDeclaration, sf: ts.SourceFile): boolean {
+  if (!componentUsesUiLanguage(fn, sf)) return false;
+  const text = cond.getText(sf);
+  if (/\blanguage\b|\blang\b/.test(text)) return true;
+  if (/^(he|isHe|isHebrew|hebrew|heMode)$/.test(text)) {
+    const body = fn.body!.getText(sf);
+    return new RegExp(`\\b(?:const|let|var)\\s+${text}\\s*=\\s*[^;]*(?:language|lang)[^;]*===\\s*['"]he['"]`).test(body);
+  }
+  return false;
+}
+
+function addImport(text: string, importLine: string, marker: RegExp): string {
+  if (marker.test(text)) return text;
+  const sf = ts.createSourceFile('tmp.tsx', text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  let insertAt = 0;
+  for (const statement of sf.statements) {
+    if (ts.isImportDeclaration(statement) || ts.isImportEqualsDeclaration(statement)) insertAt = statement.getEnd();
+    else break;
+  }
+  if (insertAt === 0) return `${importLine}\n${text}`;
+  return `${text.slice(0, insertAt)}\n${importLine}${text.slice(insertAt)}`;
+}
+
+interface Edit {
+  start: number;
+  end: number;
+  text: string;
+}
+
+function applyEdits(text: string, edits: Edit[]): string {
+  const sorted = [...edits].sort((a, b) => b.start - a.start || b.end - a.end);
+  let out = text;
+  let lastStart = Infinity;
+  for (const edit of sorted) {
+    if (edit.end > lastStart && edit.start !== edit.end) continue;
+    out = out.slice(0, edit.start) + edit.text + out.slice(edit.end);
+    lastStart = edit.start;
+  }
+  return out;
+}
+
+function inRanges(node: ts.Node, ranges: { start: number; end: number }[]): boolean {  const start = node.getStart();
+  const end = node.getEnd();
+  return ranges.some(r => start >= r.start && end <= r.end);
+}
+
+function csvCell(value: string): string {
+  return /[",\n\r]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
+}
+
+function relativeImport(fromFile: string, rootDir: string, toPath: string): string {
+  let rel = path.relative(path.dirname(fromFile), path.join(rootDir, toPath)).split(path.sep).join('/');
+  if (!rel.startsWith('.')) rel = `./${rel}`;
+  return rel;
+}
+
+function convertFile(
+  rootDir: string,
+  file: string,
+  area: string,
+  state: AreaState,
+  review: ReviewRow[]
+): { edits: Edit[]; convertedExpressions: number; convertedStrings: number; reviewCount: number } {
+  const rel = path.relative(rootDir, file).split(path.sep).join('/');
+  const text = fs.readFileSync(file, 'utf8');
+  if (!HEBREW.test(text)) return { edits: [], convertedExpressions: 0, convertedStrings: 0, reviewCount: 0 };
+  const kind = file.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
+  const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, kind);
+
+  const pairsByName = new Map<string, LiteralPair[]>();
+  const allPairs: LiteralPair[] = [];
+  const collectDeclarations = (node: ts.Node) => {
+    if (ts.isVariableDeclaration(node)) {
+      const pair = pairFromDeclaration(node);
+      if (pair) {
+        allPairs.push(pair);
+        pairsByName.set(pair.name, [...(pairsByName.get(pair.name) ?? []), pair]);
+      }
+    }
+    ts.forEachChild(node, collectDeclarations);
+  };
+  collectDeclarations(sf);
+
+  const pairReferences = new Map<LiteralPair, ts.Node[]>();
+  const collectReferences = (node: ts.Node) => {
+    if (ts.isIdentifier(node)) {
+      const candidates = pairsByName.get(node.text);
+      if (candidates && !candidates.some(pair => pair.decl.name === node)) {
+        const pair = resolvePair(node.text, node, pairsByName);
+        if (pair) {
+          const parent = node.parent;
+          const isAccess = ts.isPropertyAccessExpression(parent) && parent.expression === node && (parent.name.text === 'en' || parent.name.text === 'he');
+          pairReferences.set(pair, [...(pairReferences.get(pair) ?? []), isAccess ? parent : node]);
+        }
+      }
+    }
+    ts.forEachChild(node, collectReferences);
+  };
+  collectReferences(sf);
+
+  const edits: Edit[] = [];
+  const convertedRanges: { start: number; end: number }[] = [];
+  const hookByName = new Map<string, { fn: ts.FunctionLikeDeclaration; name: string }>();
+  let convertedExpressions = 0;
+  let convertedStrings = 0;
+
+  const convertConditional = (node: ts.ConditionalExpression): boolean => {
+    if (inRanges(node, convertedRanges)) return false;
+    const polarity = languageCondition(node.condition, sf);
+    if (!polarity) return false;
+    const used = new Map<string, string>();
+    const heTemplate = evalText(node, true, sf, pairsByName, used);
+    const enTemplate = evalText(node, false, sf, pairsByName, used);
+    if (!heTemplate || !enTemplate) return false;
+    if (!HEBREW.test(heTemplate.template)) return false;
+    if (!heTemplate.template.trim() && !enTemplate.template.trim()) return false;
+    if (heTemplate.template === enTemplate.template) return false;
+    const enNames = enTemplate.values.map(v => v.name).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)).join(',');
+    const heNames = heTemplate.values.map(v => v.name).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)).join(',');
+    if (enNames !== heNames) return false;
+    const enExprs = enTemplate.values.map(v => v.expr).join('\u0000');
+    const heExprs = heTemplate.values.map(v => v.expr).join('\u0000');
+    if (enExprs !== heExprs) return false;
+
+    const component = findComponentFunction(node);
+    const useHook = component && component.body && ts.isBlock(component.body) && conditionUsesComponentLanguage(node.condition, component, sf);
+    // A non-hook call would read the chosen column without downloading it, so a Hebrew reader would
+    // see English. Leave those expressions in the code and let the review list name them.
+    if (!useHook || !component) return false;
+    const compName = componentName(component);
+    let entry = hookByName.get(compName);
+    if (!entry) {
+      const bodyText = component.body!.getText(sf);
+      const existing = /\b(?:const|let)\s+([A-Za-z_$][\w$]*)\s*=\s*useArea\(/.exec(bodyText);
+      const name = existing ? existing[1] : /\b(?:const|let|var|function)\s+t\b/.test(bodyText) ? 'tr' : 't';
+      entry = { fn: component, name };
+      hookByName.set(compName, entry);
+      if (!existing) {
+        const body = component.body as ts.Block;
+        const braceStart = body.getStart(sf);
+        const lineStart = text.lastIndexOf('\n', braceStart) + 1;
+        const indent = (text.slice(lineStart, braceStart).match(/^\s*/) ?? [''])[0] + '  ';
+        edits.push({ start: braceStart + 1, end: braceStart + 1, text: `\n${indent}const ${name} = useArea(${area});` });
+      }
+    }
+    const tName = entry.name;
+
+    const candidateBase = `${lowerFirst(fileBase(file))}.${nearestName(node)}.${slugWords(enTemplate.template) || 'text'}`;
+    const id = uniqueId(state, candidateBase, enTemplate.template, heTemplate.template);
+    const replacement = callText(tName, id, heTemplate.values.length ? heTemplate : enTemplate);
+    edits.push({ start: node.getStart(sf), end: node.getEnd(), text: replacement });
+    convertedRanges.push({ start: node.getStart(sf), end: node.getEnd() });
+    convertedExpressions++;
+    convertedStrings += 2;
+    return true;
+  };
+
+  const visitForConversion = (node: ts.Node) => {
+    if (ts.isConditionalExpression(node)) convertConditional(node);
+    ts.forEachChild(node, visitForConversion);
+  };
+  visitForConversion(sf);
+
+  // Remove a `const X = { en, he }` declaration only when every access was converted.
+  for (const pair of allPairs) {
+    if (!HEBREW.test(pair.he)) continue;
+    const refs = pairReferences.get(pair) ?? [];
+    const inlineObject = ts.isObjectLiteralExpression(unwrap(pair.decl.initializer!));
+    if (!inlineObject) continue;
+    const unconverted = refs.filter(ref => !inRanges(ref, convertedRanges));
+    const isAccess = refs.every(ref => {
+      const cur = unwrap(ref as ts.Expression);
+      return ts.isPropertyAccessExpression(cur) && (cur.name.text === 'en' || cur.name.text === 'he');
+    });
+    if (refs.length > 0 && unconverted.length === 0 && isAccess) {
+      // Also make sure the declaration itself is not exported or used elsewhere in the file.
+      const variableStatement = pair.statement as ts.VariableStatement;
+      const declarationList = variableStatement.declarationList;
+      if (declarationList.declarations.length === 1) {
+        const start = variableStatement.getStart(sf);
+        const end = variableStatement.getEnd();
+        edits.push({ start, end, text: '' });
+        convertedRanges.push({ start, end });
+      }
+    }
+  }
+
+  // Source replacements and hook inserts use the original file's offsets; imports are added last.
+  const needsHook = hookByName.size > 0;
+  let mutableText = text;
+  if (convertedExpressions > 0 || edits.length > 0) {
+    const withoutImports = applyEdits(text, edits);
+    mutableText = addImportLinesOnly(withoutImports, file, rootDir, area, needsHook);
+  }
+
+  const changed = mutableText !== text;
+  if (changed && convertedExpressions === 0) {
+    // should not happen, but never write a file without conversions
+    return { edits: [], convertedExpressions: 0, convertedStrings: 0, reviewCount: 0 };
+  }
+
+  // Review list: everything with Hebrew that was neither converted nor already in a table.
+  const reviewCount = collectReview(rootDir, file, rel, text, sf, convertedRanges, area, review);
+
+  const finalEdits: Edit[] = [];
+  if (changed) {
+    // Return a single whole-file replacement edit (safe against offset changes from imports/hooks).
+    finalEdits.push({ start: 0, end: text.length, text: mutableText });
+  }
+  return { edits: finalEdits, convertedExpressions, convertedStrings, reviewCount };
+}
+
+function addImportLinesOnly(
+  text: string,
+  file: string,
+  rootDir: string,
+  area: string,
+  needsHook: boolean
+): string {
+  let out = text;
+  if (needsHook) {
+    const useAreaImport = relativeImport(file, rootDir, 'src/locales/useArea.ts').replace(/\.ts$/, '');
+    out = addImport(out, `import { useArea } from '${useAreaImport}';`, /from ['"][^'"]*locales\/useArea['"]/);
+    const areaImport = relativeImport(file, rootDir, path.join('src', 'locales', 'areas', `${area}.ts`).replace(/\.ts$/, ''));
+    out = addImport(out, `import { ${area} } from '${areaImport}';`, new RegExp(`from ['"][^'"]*locales/areas/${area}['"]`));
+  }
+  return out;
+}
+
+/**
+ * Comment ranges via the TypeScript scanner. Template literals need a template re-scan when a `}`
+ * closes an interpolation, otherwise the scanner treats the rest of the file as template text.
+ */
+export function commentRanges(sf: ts.SourceFile): { start: number; end: number }[] {
+  const text = sf.getFullText();
+  const scanner = ts.createScanner(ts.ScriptTarget.Latest, false, ts.LanguageVariant.JSX, text);
+  const out: { start: number; end: number }[] = [];
+  let templateDepth = 0;
+  let token = scanner.scan();
+  while (token !== ts.SyntaxKind.EndOfFileToken) {
+    if (token === ts.SyntaxKind.CloseBraceToken && templateDepth > 0) {
+      token = scanner.reScanTemplateToken(false);
+      if (token === ts.SyntaxKind.TemplateTail) templateDepth--;
+      continue;
+    }
+    if (token === ts.SyntaxKind.TemplateHead) templateDepth++;
+    if (token === ts.SyntaxKind.SingleLineCommentTrivia || token === ts.SyntaxKind.MultiLineCommentTrivia) {
+      out.push({ start: scanner.getTokenPos(), end: scanner.getTextPos() });
+    }
+    token = scanner.scan();
+  }
+  return out;
+}
+
+function collectReview(
+  rootDir: string,
+  file: string,
+  rel: string,
+  text: string,
+  sf: ts.SourceFile,
+  convertedRanges: { start: number; end: number }[],
+  area: string,
+  review: ReviewRow[]
+): number {
+  let count = 0;
+
+  // Comments (f): never touched. The compiler API attaches comment ranges to nodes, which is safer
+  // than a raw scanner when the file contains template literals.
+  for (const comment of commentRanges(sf)) {
+    const commentText = text.slice(comment.start, comment.end);
+    if (HEBREW.test(commentText)) {
+      const line = sf.getLineAndCharacterOfPosition(comment.start).line;
+      review.push({
+        area,
+        pattern: 'f-comment',
+        file: rel,
+        line: line + 1,
+        hebrew: commentText.replace(/\s+/g, ' ').trim(),
+        proposedEnglish: '',
+        status: 'do-not-touch',
+        note: 'Hebrew in a comment; never rewritten',
+      });
+      count++;
+    }
+  }
+
+  const visit = (node: ts.Node) => {
+    if (inRanges(node, convertedRanges)) return;
+    let sample: string | undefined;
+    let pattern: ReviewRow['pattern'] = 'd-plain';
+    let note = 'Hebrew-only text; add English by hand and check the wording';
+    if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node) || ts.isJsxText(node)) {
+      if (HEBREW.test(node.text)) sample = node.text;
+    } else if (ts.isTemplateExpression(node)) {
+      const whole = node.getText(sf);
+      if (HEBREW.test(whole)) {
+        const templated = exprToTemplate(node, sf, new Map());
+        sample = templated ? templated.template : whole;
+        pattern = templated?.values.length ? 'e-template' : 'd-plain';
+        if (templated?.values.length) note = 'Template with values; placeholders are ready, English needed';
+      }
+    }
+    if (sample !== undefined) {
+      // Skip strings inside an unconverted pair that was already reported as an object pair.
+      let inPair = false;
+      for (let p: ts.Node | undefined = node.parent; p && !ts.isSourceFile(p); p = p.parent) {
+        if (ts.isTemplateExpression(p) && p !== node) return;
+        if (ts.isObjectLiteralExpression(p)) {
+          const props = p.properties;
+          const en = props.find(pr => propertyNameText(pr) === 'en');
+          const he = props.find(pr => propertyNameText(pr) === 'he');
+          if (en && he) inPair = true;
+        }
+      }
+      const pos = node.getStart(sf);
+      const line = sf.getLineAndCharacterOfPosition(pos).line;
+      if (inPair) {
+        pattern = 'unsupported';
+        note = 'English/Hebrew object pair used as data; needs a consumer change before moving';
+      }
+      // Keys and ids (f): property names, JSX id/key attributes, id fields.
+      const parent = node.parent;
+      const isKey =
+        (ts.isPropertyAssignment(parent) && parent.name === node) ||
+        (ts.isPropertyAccessExpression(parent) && parent.name === node) ||
+        (ts.isJsxAttribute(parent) && /^(id|key|name|htmlFor|role|data-testid|data-.*)$/.test(parent.name.getText(sf))) ||
+        (ts.isPropertyAssignment(parent) && /^(id|key|code|slug|testId|dataTestId)$/.test(propertyNameText(parent) ?? ''));
+      if (isKey) {
+        pattern = 'f-key';
+        note = 'Hebrew used as a key or id; never rewritten';
+      }
+      review.push({
+        area,
+        pattern,
+        file: rel,
+        line: line + 1,
+        hebrew: sample.replace(/\s+/g, ' ').trim(),
+        proposedEnglish: '',
+        status: pattern.startsWith('f-') ? 'do-not-touch' : 'needs-human-check',
+        note,
+      });
+      count++;
+      return;
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return count;
+}
+
+export function reviewCsv(rows: ReviewRow[]): string {
+  const header = ['area', 'pattern', 'file', 'line', 'hebrew', 'proposedEnglish', 'status', 'note'];
+  const sorted = [...rows].sort((a, b) => a.file.localeCompare(b.file, 'en') || a.line - b.line || a.pattern.localeCompare(b.pattern));
+  const lines = [header.join(',')];
+  for (const row of sorted) {
+    lines.push([row.area, row.pattern, row.file, String(row.line), row.hebrew, row.proposedEnglish, row.status, row.note].map(csvCell).join(','));
+  }
+  return `${lines.join('\n')}\n`;
+}
+
+export function reviewPathFor(area: string): string {
+  return path.join('i18n-review', `${area}.csv`);
+}
+
+export function convertFolder(options: ConvertOptions, rootDir = process.cwd()): ConvertResult {
+  const folderAbs = path.resolve(rootDir, options.folder);
+  const folderRel = path.relative(rootDir, folderAbs).split(path.sep).join('/');
+  if (!folderAbs.startsWith(path.resolve(rootDir)) || !fs.existsSync(folderAbs)) {
+    throw new Error(`Folder not found inside the project: ${options.folder}`);
+  }
+  const rawArea = path.basename(folderAbs).toLowerCase().replace(/[^a-z0-9-]+/g, '-');
+  const area = rawArea === 'components' || rawArea === 'src' ? 'common' : rawArea;
+  const state = loadArea(rootDir, area);
+  const files = walkFiles(folderAbs).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  const review: ReviewRow[] = [];
+  let filesWithHebrew = 0;
+  let convertedExpressions = 0;
+  let convertedStrings = 0;
+  const changedFiles: string[] = [];
+  const pendingWrites: { file: string; content: string }[] = [];
+
+  for (const file of files) {
+    const text = fs.readFileSync(file, 'utf8');
+    if (!HEBREW.test(text)) continue;
+    filesWithHebrew++;
+    const result = convertFile(rootDir, file, area, state, review);
+    convertedExpressions += result.convertedExpressions;
+    convertedStrings += result.convertedStrings;
+    if (result.edits.length) {
+      const relative = path.relative(rootDir, file).split(path.sep).join('/');
+      const newText = applyEdits(text, result.edits);
+      if (newText !== text) {
+        changedFiles.push(relative);
+        pendingWrites.push({ file, content: newText });
+      }
+    }
+  }
+
+  const messages: string[] = [];
+  if (state.added.length > 0) {
+    messages.push(`new rows: ${state.added.length}`);
+  }
+  if (state.reusedCount > 0) {
+    messages.push(`reused existing rows: ${state.reusedCount}`);
+  }
+
+  const rows = state.added.map(row => ({ ...row }));
+  const reviewFile = options.reviewFile ?? reviewPathFor(area);
+
+  if (!options.dryRun) {
+    // Write the source files, then the two language columns, then the review list.
+    for (const write of pendingWrites) fs.writeFileSync(write.file, write.content);
+    if (state.added.length > 0) {
+      writeAreaFile(rootDir, 'en', area, state.en);
+      writeAreaFile(rootDir, 'he', area, state.he);
+      const areaModule = path.join(rootDir, AREAS_DIR, `${area}.ts`);
+      if (!fs.existsSync(areaModule)) {
+        fs.mkdirSync(path.dirname(areaModule), { recursive: true });
+        fs.writeFileSync(
+          areaModule,
+          `import en from '../en/${area}.json';\nimport { defineArea } from '../area';\n\nexport const ${area} = defineArea('${area}', en);\n`
+        );
+        messages.push(`created area module: ${path.relative(rootDir, areaModule)}`);
+      }
+    }
+    // Write the review list even when it is empty (header only), so every run has a review artifact.
+    const target = path.resolve(rootDir, reviewFile);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, reviewCsv(review));
+  }
+
+  return {
+    area,
+    folder: folderRel,
+    filesScanned: files.length,
+    filesWithHebrew,
+    convertedExpressions,
+    convertedStrings,
+    newRows: state.newCount,
+    reusedRows: state.reusedCount,
+    reviewRows: review,
+    changedFiles,
+    rows,
+    messages,
+  };
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const args = process.argv.slice(2);
+  const folder = args.find(arg => !arg.startsWith('--') && !(args[args.indexOf(arg) - 1] === '--review'));
+  const dryRun = args.includes('--dry-run');
+  const reviewIndex = args.indexOf('--review');
+  const reviewFile = reviewIndex !== -1 ? args[reviewIndex + 1] : undefined;
+  if (!folder) {
+    console.error('Usage: npm run i18n:convert <folder> [--dry-run] [--review <file.csv>]');
+    process.exit(1);
+  }
+  const result = convertFolder({ folder, dryRun, reviewFile }, process.cwd());
+  console.log(`i18n:convert ${result.folder}${dryRun ? ' (dry-run)' : ''}`);
+  console.log(`area: ${result.area}`);
+  console.log(`files scanned: ${result.filesScanned}; files with Hebrew: ${result.filesWithHebrew}`);
+  console.log(`convertible expressions: ${result.convertedExpressions} (${result.convertedStrings} Hebrew/English strings)`);
+  console.log(`table rows: ${result.newRows} new, ${result.reusedRows} reused`);
+  console.log(`review rows: ${result.reviewRows.length} (${result.reviewRows.filter(r => r.status === 'needs-human-check').length} need a human check, ${result.reviewRows.filter(r => r.status === 'do-not-touch').length} never touched)`);
+  if (result.rows.length) {
+    console.log('rows:');
+    for (const row of result.rows) console.log(`  ${row.id} | ${row.en} | ${row.he}`);
+  }
+  if (result.changedFiles.length) {
+    console.log(`${dryRun ? 'would change' : 'changed'} files:`);
+    for (const file of result.changedFiles) console.log(`  ${file}`);
+  } else {
+    console.log('no file changes');
+  }
+  if (result.reviewRows.length) {
+    const groups = new Map<string, number>();
+    for (const row of result.reviewRows) groups.set(row.pattern, (groups.get(row.pattern) ?? 0) + 1);
+    for (const [pattern, count] of groups) console.log(`  review ${pattern}: ${count}`);
+  }
+  if (!dryRun && result.reviewRows.length) console.log(`review list: ${reviewFile ?? reviewPathFor(result.area)}`);
 }

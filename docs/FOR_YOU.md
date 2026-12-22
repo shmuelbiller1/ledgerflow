@@ -15,6 +15,14 @@ removed from this list.
 Last updated: 2026-12-18 (verified live migration history after PR #1444).
 
 
+## 22 Dec — #1493 (closing one company at a time): migration to confirm
+
+`supabase/migrations/20261221130000_per_world_period_locks.sql` merged with #1493. The last recorded live check
+(115 files, 21 Dec) was before it, and nothing records it as applied. It makes the database itself refuse postings
+into a single closed company or location.
+
+- [ ] Apply it, or confirm it is already in the live migration history. Default until then: treated as **not applied**.
+
 ## 21 Dec — Field-encryption key: temporary key set (replace it later)
 
 `FIELD_ENCRYPTION_KEY` was missing on Vercel, so field encryption (bank tokens, app logins, webhook
@@ -326,7 +334,7 @@ Default until then: I don't start INT-1.
 
 - **The nightly backup check now goes red until you add the token.** It used to pass with a warning, so it checked nothing. Add the `SUPABASE_ACCESS_TOKEN` secret in GitHub (repository Settings → Secrets and variables → Actions). Steps: `docs/runbooks/backup-verification.md`. A red scheduled run e-mails you; that e-mail is the alert.
 - **DEF-067, live database vs the migration files (4 Dec, decide when convenient):** CI now fails if a migration that already ran is edited (fingerprints). Comparing the *live* database's structure to the files automatically would need a **read-only** database login stored in GitHub. Default: not set up (no database password in GitHub, same reasoning as the Drive backup). Say "def067 live" if you want it later, e.g. once on Supabase Pro.
-- **Encrypted Google Drive backup (#1487, merged 22 Dec) — optional, nothing runs until you set it up.** No workflow runs it yet; it is a tool you (or a scheduled job later) run with your own secrets. Steps when you want it: `docs/runbooks/drive-backup.md` ("Prerequisites"): (1) run `scripts/setup-backup-role.sql` as database admin to create the read-only `ledgerflow_backup` login; (2) make a dedicated Google OAuth client with only the `drive.file` scope; (3) make an `age` key pair, keep the private key offline, give the backup only the public one (`AGE_RECIPIENT`); (4) then run one real backup and one restore drill. Never paste any of these secrets in chat. Until a real run is recorded the first-testers backup gate stays NOT CERTIFIED.
+- **Encrypted Google Drive backup (#1487, #1501–#1503, merged 22 Dec): set up and working by hand.** The first real backup to Google Drive passed on 22 Dec ([run 50950009440](https://github.com/shmuelbiller1/ledgerflow/actions/runs/50950009440)). A nightly job is scheduled for 02:41 UTC; no scheduled run had been recorded when this was checked on 22 Dec. **Still needed from you:** one restore drill with your offline private key (`docs/runbooks/drive-backup.md`). Until a restore is recorded, the first-testers backup gate stays NOT CERTIFIED. Never paste any of these secrets in chat.
 - **"sec11 plan": the Supabase Free plan has no backups at all.**
   - Pro keeps 7 days of nightly backups.
   - Point-in-time recovery is a paid add-on, about $100 a month per 7 days kept.
