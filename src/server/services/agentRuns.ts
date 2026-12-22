@@ -1,33 +1,44 @@
 import crypto from 'node:crypto';
-import type { Request } from 'express';
 import type { Firestore } from '../db/firestore';
 import type { RequestUser } from '../auth/requestUser';
-import { commandRegistry } from '../commands/defaultRegistry';
-import { runRegisteredCommand, CommandRefusal } from '../utils/commandExecutor';
 import { reserveAssistantModelTurn } from '../middleware/planCapacity';
-import { recordAssistantTurn, type AssistantTurnMetric } from './assistantTurn';
-import { stageDomainEventsInTx } from '../events/outboxDispatcher';
+import { recordAssistantTurn } from './assistantTurn';
+import { attachServerlessWaitUntil } from '../events/outboxDispatcher';
 import {
   backgroundJobDocId,
   backgroundJobPayloadHash,
-  cancelBackgroundJob,
+  cancelledBackgroundJobRecord,
   claimBackgroundJobs,
   completeBackgroundJob,
   enqueueBackgroundJob,
-  failBackgroundJob,
   findBackgroundJobByKey,
   getBackgroundJob,
-  heartbeatBackgroundJob,
   pruneBackgroundJobs,
   recoverExpiredBackgroundJobs,
   redactJobError,
-  type BackgroundJobProgress,
   type BackgroundJobRecord,
 } from '../jobs/backgroundJobs';
 import { progressOf, scrub, toPublicAgentRun } from './agentRunView';
 import {
+  addDays,
+  billIdFromResult,
+  cleanupCancelledDraft,
+  commandOrRefuse,
+  handleJobFailure,
+  linkEvidenceDocument,
+  pruneAgentRuns,
+  publishAgentRunNotice,
+  saveRunFenced,
+  saveRunGuarded,
+  settleMetric,
+  settleReservation,
+  stepProgress,
+  updateRunFenced,
+} from './agentRunWorkerSupport';
+import {
   assertEvidenceConnectionUsable,
   evidenceBillId,
+  hasEvidenceOcrText,
   matchEvidenceDocument,
   normalizeEvidenceSource,
   proposeEvidenceBill,
@@ -50,7 +61,7 @@ export const EVIDENCE_INTAKE_JOB_KIND = 'evidence.prepare_bills' as const;
 
 export type AgentRunStatus = 'queued' | 'running' | 'waiting_retry' | 'succeeded' | 'failed' | 'cancelled';
 export type AgentRunPhase = 'queued' | 'collect' | 'analyze' | 'prepare' | 'done';
-export type AgentRunStepStatus = 'pending' | 'analyzed' | 'prepared' | 'skipped_duplicate' | 'failed';
+export type AgentRunStepStatus = 'pending' | 'analyzed' | 'needs_reading' | 'prepared' | 'skipped_duplicate' | 'failed';
 
 export interface AgentRunStep {
   documentId: string;
@@ -145,10 +156,6 @@ function sha256(value: string): string {
   return crypto.createHash('sha256').update(value).digest('hex');
 }
 
-function addDays(iso: string, days: number): string {
-  return new Date(Date.parse(iso) + days * 86_400_000).toISOString();
-}
-
 export function agentRunIdForJob(workspaceId: string, jobId: string): string {
   return `run_${sha256(`${workspaceId}\u001f${jobId}`).slice(0, 40)}`;
 }
@@ -179,87 +186,6 @@ export async function listAgentRuns(db: Firestore, workspaceId: string, limit = 
     .filter(run => run.workspaceId === workspaceId)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .map(toPublicAgentRun);
-}
-
-async function saveAgentRun(db: Firestore, run: AgentRunRecord): Promise<void> {
-  await db.runTransaction(async tx => {
-    const ref = db.collection('agentRuns').doc(run.id);
-    const existing = (await tx.get(ref)).data() as AgentRunRecord | undefined;
-    if (existing && existing.workspaceId !== run.workspaceId) {
-      throw new Error('Agent run belongs to another workspace');
-    }
-    tx.set(ref, run);
-  });
-}
-
-/** Redacted run-state notice through the existing transactional outbox; no filename, bytes or PII. */
-async function publishAgentRunNotice(db: Firestore, run: AgentRunRecord): Promise<void> {
-  if (db.sandboxId) return;
-  const occurredAt = new Date().toISOString();
-  const id = `evt_run_${sha256(`${run.id}\u001f${run.status}\u001f${run.phase}`).slice(0, 48)}`;
-  await db.runTransaction(async tx => {
-    const ref = db.collection('outboxEvents').doc(id);
-    if ((await tx.get(ref)).exists) return;
-    stageDomainEventsInTx(db, tx, [{
-      id,
-      type: 'command.committed',
-      version: 1,
-      workspaceId: run.workspaceId,
-      actorUid: run.actorUid,
-      commandName: 'agent.run',
-      entityType: 'agentRuns',
-      entityId: run.id,
-      occurredAt,
-      payload: {
-        runId: run.id,
-        kind: run.kind,
-        status: run.status,
-        phase: run.phase,
-        progress: run.progress,
-        ...(run.lastErrorCode ? { errorCode: run.lastErrorCode } : {}),
-      },
-    }], { now: new Date(occurredAt) });
-  });
-}
-
-function settleMetric(ok: boolean, totalMs: number): AssistantTurnMetric {
-  return {
-    path: 'model',
-    modelCalls: 0,
-    inputTokens: 0,
-    outputTokens: 0,
-    cachedInputTokens: 0,
-    toolsOffered: 0,
-    toolsCalled: [],
-    toolCacheHits: 0,
-    answerMs: 0,
-    totalMs: Math.max(0, Math.round(totalMs)),
-    costCents: 0,
-    ok,
-  };
-}
-
-async function settleReservation(db: Firestore, run: AgentRunRecord, ok: boolean): Promise<AgentRunRecord> {
-  if (!run.reservationId || run.usageSettled) return run;
-  const startedMs = Date.parse(run.startedAt || run.createdAt);
-  const totalMs = Number.isFinite(startedMs) ? Date.now() - startedMs : 0;
-  await recordAssistantTurn(db, run.workspaceId, run.actorUid, settleMetric(ok, totalMs), run.reservationId);
-  return { ...run, usageSettled: true };
-}
-
-function syntheticReq(actorUid: string, opId: string, body: Record<string, unknown>): Request {
-  const headers: Record<string, string> = { 'idempotency-key': opId, 'x-operation-id': opId };
-  return {
-    method: 'POST',
-    path: '/api/v1/commands/agent-run',
-    headers,
-    header: (name: string) => headers[name.toLowerCase()],
-    get: (name: string) => headers[name.toLowerCase()],
-    params: {},
-    query: {},
-    body,
-    user: { uid: actorUid } satisfies RequestUser,
-  } as unknown as Request;
 }
 
 function normalizeDocumentIds(input: unknown): string[] {
@@ -347,28 +273,6 @@ export async function startEvidenceIntakeRun(
     reservationId: reservation.id,
     requestHash: requestPayloadHash,
   };
-  let enqueued: { job: BackgroundJobRecord; created: boolean };
-  try {
-    enqueued = await enqueueBackgroundJob(db, {
-      workspaceId: input.workspaceId,
-      kind: EVIDENCE_INTAKE_JOB_KIND,
-      idempotencyKey,
-      payload,
-      actorUid: input.actorUser.uid,
-      now,
-    });
-  } catch (err) {
-    await recordAssistantTurn(db, input.workspaceId, input.actorUser.uid, settleMetric(false, 0), reservation.id);
-    throw err;
-  }
-  if (!enqueued.created) {
-    // A concurrent start won the queue key: release this duplicate reservation and return its run.
-    await recordAssistantTurn(db, input.workspaceId, input.actorUser.uid, settleMetric(false, 0), reservation.id);
-    const existingRun = await getAgentRunRecord(db, input.workspaceId, agentRunIdForJob(input.workspaceId, enqueued.job.id));
-    if (existingRun) return { run: toPublicAgentRun(existingRun), created: false };
-    throw new AgentRunRefused('That request is already queued.', 409, 'IDEMPOTENCY_CONFLICT');
-  }
-
   const steps: AgentRunStep[] = docs.map(doc => ({
     documentId: doc.id,
     canonicalDocumentId: doc.id,
@@ -381,7 +285,7 @@ export async function startEvidenceIntakeRun(
     id: runId,
     workspaceId: input.workspaceId,
     actorUid: input.actorUser.uid,
-    jobId: enqueued.job.id,
+    jobId,
     kind: EVIDENCE_INTAKE_JOB_KIND,
     status: 'queued',
     phase: 'queued',
@@ -398,7 +302,38 @@ export async function startEvidenceIntakeRun(
     completedAt: null,
     retainUntil: null,
   };
-  await saveAgentRun(db, run);
+  let enqueued: { job: BackgroundJobRecord; created: boolean };
+  try {
+    enqueued = await enqueueBackgroundJob(db, {
+      workspaceId: input.workspaceId,
+      kind: EVIDENCE_INTAKE_JOB_KIND,
+      idempotencyKey,
+      payload,
+      actorUid: input.actorUser.uid,
+      now,
+      // The queue row and its run row commit or roll back together; a failure releases the hold below.
+      onCreate: async (tx, job) => {
+        const runRef = db.collection('agentRuns').doc(runId);
+        const existingRun = (await tx.get(runRef)).data() as AgentRunRecord | undefined;
+        if (existingRun && existingRun.workspaceId !== input.workspaceId) {
+          throw new Error('Agent run belongs to another workspace');
+        }
+        if (existingRun) throw new Error('An agent run already exists for this request.');
+        tx.set(runRef, { ...run, jobId: job.id });
+      },
+    });
+  } catch (err) {
+    await recordAssistantTurn(db, input.workspaceId, input.actorUser.uid, settleMetric(false, 0), reservation.id);
+    throw err;
+  }
+  if (!enqueued.created) {
+    // A concurrent start won the queue key: release this duplicate reservation and return its run.
+    await recordAssistantTurn(db, input.workspaceId, input.actorUser.uid, settleMetric(false, 0), reservation.id);
+    const existingRun = await getAgentRunRecord(db, input.workspaceId, agentRunIdForJob(input.workspaceId, enqueued.job.id));
+    if (existingRun) return { run: toPublicAgentRun(existingRun), created: false };
+    throw new AgentRunRefused('That request is already queued.', 409, 'IDEMPOTENCY_CONFLICT');
+  }
+
   try {
     await publishAgentRunNotice(db, run);
   } catch (err) {
@@ -412,100 +347,68 @@ export async function cancelAgentRun(
   db: Firestore,
   input: { workspaceId: string; runId: string; actorUid: string; now?: Date },
 ): Promise<PublicAgentRun | null> {
-  const nowIso = (input.now ?? new Date()).toISOString();
-  const run = await getAgentRunRecord(db, input.workspaceId, input.runId);
-  if (!run) return null;
-  if (['succeeded', 'failed', 'cancelled'].includes(run.status)) return toPublicAgentRun(run);
-  await cancelBackgroundJob(db, { jobId: run.jobId, workspaceId: run.workspaceId, now: new Date(nowIso), reason: 'Cancelled by the person who started it.' });
-  const cancelled: AgentRunRecord = {
-    ...run,
-    status: 'cancelled',
-    phase: 'done',
-    progress: progressOf(run, 'done'),
-    lastError: 'Cancelled by the person who started it.',
-    lastErrorCode: 'CANCELLED',
-    updatedAt: nowIso,
-    completedAt: nowIso,
-    retainUntil: addDays(nowIso, 30),
-  };
-  const settled = await settleReservation(db, cancelled, false);
-  await saveAgentRun(db, settled);
-  await publishAgentRunNotice(db, settled).catch(() => undefined);
-  return toPublicAgentRun(settled);
-}
-
-function stepProgress(run: AgentRunRecord, phase: AgentRunPhase): BackgroundJobProgress {
-  const progress = progressOf(run, phase);
-  return {
-    phase,
-    processed: progress.processed,
-    total: progress.total,
-    prepared: progress.prepared,
-    skippedDuplicates: progress.skippedDuplicates,
-    failed: progress.failed,
-    steps: Object.fromEntries(run.steps.map(step => [step.documentId, {
-      status: step.status,
-      canonicalDocumentId: step.canonicalDocumentId,
-      sourceVersion: step.sourceVersion,
-      billId: step.billId ?? null,
-    }])),
-  };
-}
-
-async function commandOrRefuse(
-  db: Firestore,
-  actorUid: string,
-  workspaceId: string,
-  commandName: 'bill.create' | 'document.save',
-  opId: string,
-  input: Record<string, unknown>,
-): Promise<unknown> {
-  const definition = commandRegistry.get(commandName);
-  if (!definition) throw new CommandRefusal(`Unknown command ${commandName}`, 500, 'UNKNOWN_COMMAND');
-  const outcome = await runRegisteredCommand(syntheticReq(actorUid, opId, input), { definition, workspaceId, input }, { getDb: () => db });
-  if (!outcome.ok) throw new CommandRefusal(outcome.message, outcome.status, outcome.code ?? 'COMMAND_REFUSED');
-  return outcome.data;
-}
-
-function billIdFromResult(data: unknown, fallback: string): string {
-  if (data && typeof data === 'object') {
-    const row = data as Record<string, unknown>;
-    for (const key of ['documentId', 'id', 'billId']) {
-      if (typeof row[key] === 'string' && row[key]) return row[key] as string;
+  const now = input.now ?? new Date();
+  const nowIso = now.toISOString();
+  const runRef = db.collection('agentRuns').doc(input.runId);
+  const outcome = await db.runTransaction(async tx => {
+    const run = (await tx.get(runRef)).data() as AgentRunRecord | undefined;
+    if (!run || run.workspaceId !== input.workspaceId) return { run: null, changed: false };
+    if (['succeeded', 'failed', 'cancelled'].includes(run.status)) return { run, changed: false };
+    const jobRef = db.collection('backgroundJobs').doc(run.jobId);
+    const job = (await tx.get(jobRef)).data() as BackgroundJobRecord | undefined;
+    if (!job || job.workspaceId !== run.workspaceId) return { run, changed: false };
+    if (job.status === 'succeeded') return { run, changed: false };
+    if (!['dead_letter', 'cancelled'].includes(job.status)) {
+      tx.set(jobRef, cancelledBackgroundJobRecord(job, { now, reason: 'Cancelled by the person who started it.' }));
+    }
+    const cancelled: AgentRunRecord = {
+      ...run,
+      status: 'cancelled',
+      phase: 'done',
+      progress: progressOf(run, 'done'),
+      lastError: 'Cancelled by the person who started it.',
+      lastErrorCode: 'CANCELLED',
+      updatedAt: nowIso,
+      completedAt: nowIso,
+      retainUntil: addDays(nowIso, 30),
+    };
+    tx.set(runRef, cancelled);
+    return { run: cancelled, changed: true };
+  });
+  if (!outcome.run) return null;
+  let result = outcome.run;
+  if (outcome.changed || (result.status === 'cancelled' && !result.usageSettled && result.reservationId)) {
+    const settled = await settleReservation(db, result, false);
+    if (settled.usageSettled !== result.usageSettled) {
+      result = await saveRunGuarded(db, settled);
     }
   }
-  return fallback;
-}
-
-function linkedIdFromResult(data: unknown, fallback: string): string {
-  return billIdFromResult(data, fallback);
-}
-
-async function updateRunFenced(
-  db: Firestore,
-  job: BackgroundJobRecord,
-  run: AgentRunRecord,
-  phase: AgentRunPhase,
-): Promise<boolean> {
-  const progress = stepProgress(run, phase);
-  const beat = await heartbeatBackgroundJob(db, { jobId: job.id, leaseToken: job.leaseToken!, progress });
-  if (!beat.ok) return false;
-  await saveAgentRun(db, run);
-  return true;
+  if (outcome.changed) await publishAgentRunNotice(db, result).catch(() => undefined);
+  return toPublicAgentRun(result);
 }
 
 /**
  * Worker handler for evidence.prepare_bills. Every durable step is checkpointed by document; a new
  * worker re-runs only steps not yet prepared, and command idempotency makes a committed-but-unrecorded
  * step safe to replay. Draft bills are never posted and no journal entry is created.
+ *
+ * Before any live change the worker checks the lease and cancellation, preserves an existing bill or
+ * Vault link, and refuses a file with no OCR text or trusted digest. One bad file marks its own step
+ * failed and the run continues with the rest.
  */
 async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord, options: { maxDocuments?: number } = {}): Promise<void> {
   const runId = String(job.payload.runId || '');
   const run = await getAgentRunRecord(db, job.workspaceId, runId);
   if (!run) throw Object.assign(new Error('The run record for this job is missing.'), { status: 404, code: 'NOT_FOUND' });
-  if (run.status === 'cancelled') return;
+  if (run.status === 'cancelled') {
+    const settled = await settleReservation(db, run, false);
+    if (settled.usageSettled !== run.usageSettled) await saveRunGuarded(db, settled);
+    return;
+  }
   if (run.status === 'succeeded') {
-    await completeBackgroundJob(db, { jobId: job.id, leaseToken: job.leaseToken!, progress: stepProgress(run, 'done'), resultSummary: run.progress as unknown as Record<string, unknown> });
+    const settled = await settleReservation(db, run, true);
+    if (settled.usageSettled !== run.usageSettled) await saveRunGuarded(db, settled);
+    await completeBackgroundJob(db, { jobId: job.id, leaseToken: job.leaseToken!, progress: stepProgress(settled, 'done'), resultSummary: settled.progress as unknown as Record<string, unknown> });
     return;
   }
 
@@ -537,107 +440,217 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
       };
       current.steps.push(step);
     }
-    if (step.status === 'prepared' || step.status === 'skipped_duplicate') continue;
+    if (['prepared', 'skipped_duplicate', 'needs_reading'].includes(step.status)) continue;
 
-    const snap = await db.collection('documents').doc(docId).get();
-    const doc = snap.data() as EvidenceSourceDocument | undefined;
-    if (!snap.exists || !doc || doc.workspaceId !== current.workspaceId) {
-      throw Object.assign(new Error('The selected source document is missing.'), { status: 404, code: 'NOT_FOUND' });
-    }
-    const sourceDoc: EvidenceSourceDocument = { ...doc, id: snap.id };
-    const normalized = await normalizeEvidenceSource(db, { workspaceId: current.workspaceId, doc: sourceDoc, link: null });
-    await assertEvidenceConnectionUsable(db, { workspaceId: current.workspaceId, connectionId: normalized.connectionId });
+    try {
+      const snap = await db.collection('documents').doc(docId).get();
+      const doc = snap.data() as EvidenceSourceDocument | undefined;
+      if (!snap.exists || !doc || doc.workspaceId !== current.workspaceId) {
+        throw Object.assign(new Error('The selected source document is missing.'), { status: 404, code: 'NOT_FOUND' });
+      }
+      const sourceDoc: EvidenceSourceDocument = { ...doc, id: snap.id };
+      const normalized = await normalizeEvidenceSource(db, { workspaceId: current.workspaceId, doc: sourceDoc, link: null });
+      await assertEvidenceConnectionUsable(db, { workspaceId: current.workspaceId, connectionId: normalized.connectionId });
 
-    const changedAfterSnapshot = Boolean(step.sourceVersion && step.sourceVersion !== normalized.sourceVersion);
-    const match = await matchEvidenceDocument(db, { workspaceId: current.workspaceId, normalized });
-    if (changedAfterSnapshot) {
-      step.note = 'The file changed after it was selected; the new source version was recorded without restarting completed steps.';
-    }
-    step = { ...step, sourceVersion: normalized.sourceVersion, contentHash: normalized.contentHash, name: normalized.name, canonicalDocumentId: match.canonicalDocumentId, matchedBy: match.matchedBy };
-    current = { ...current, steps: current.steps.map(entry => entry.documentId === docId ? step! : entry), phase: 'analyze', updatedAt: new Date().toISOString() };
-    current.progress = progressOf(current, 'analyze');
-    if (!await updateRunFenced(db, job, current, 'analyze')) return;
-
-    // Two proposed steps that resolve to the same canonical document store one bill link and copy nothing.
-    const duplicate = current.steps.find(entry => entry.documentId !== docId
-      && entry.canonicalDocumentId === match.canonicalDocumentId
-      && (entry.status === 'analyzed' || entry.status === 'prepared' || entry.status === 'skipped_duplicate'));
-    if (duplicate) {
-      step = { ...step, status: 'skipped_duplicate', note: `Same document as ${duplicate.documentId}; one link is kept and the file is not copied.` };
-      current = { ...current, steps: current.steps.map(entry => entry.documentId === docId ? step! : entry), updatedAt: new Date().toISOString() };
+      const changedAfterSnapshot = Boolean(step.sourceVersion && step.sourceVersion !== normalized.sourceVersion);
+      const match = await matchEvidenceDocument(db, { workspaceId: current.workspaceId, normalized });
+      if (changedAfterSnapshot) {
+        step.note = 'The file changed after it was selected; the new source version was recorded without restarting completed steps.';
+      }
+      step = { ...step, sourceVersion: normalized.sourceVersion, contentHash: normalized.contentHash, name: normalized.name, canonicalDocumentId: match.canonicalDocumentId, matchedBy: match.matchedBy };
+      current = { ...current, steps: current.steps.map(entry => entry.documentId === docId ? step! : entry), phase: 'analyze', updatedAt: new Date().toISOString() };
       current.progress = progressOf(current, 'analyze');
       if (!await updateRunFenced(db, job, current, 'analyze')) return;
-      handledThisPass++;
-      continue;
-    }
 
-    // The canonical document is the existing Vault row matched by content or provider identity.
-    const canonicalSnap = await db.collection('documents').doc(match.canonicalDocumentId).get();
-    const canonicalDoc = canonicalSnap.data() as EvidenceSourceDocument | undefined;
-    if (!canonicalSnap.exists || !canonicalDoc || canonicalDoc.workspaceId !== current.workspaceId) {
-      throw Object.assign(new Error('The matched document is not in this workspace.'), { status: 404, code: 'NOT_FOUND' });
-    }
-    const proposal = proposeEvidenceBill(normalized, sourceDoc);
-    step = { ...step, status: 'analyzed', proposal, canonicalDocumentId: match.canonicalDocumentId };
-    current = { ...current, steps: current.steps.map(entry => entry.documentId === docId ? step! : entry), phase: 'prepare', updatedAt: new Date().toISOString() };
-    current.progress = progressOf(current, 'prepare');
+      // Two proposed steps that resolve to the same canonical document store one bill link and copy nothing.
+      const duplicate = current.steps.find(entry => entry.documentId !== docId
+        && entry.canonicalDocumentId === match.canonicalDocumentId
+        && (entry.status === 'analyzed' || entry.status === 'prepared' || entry.status === 'skipped_duplicate'));
+      if (duplicate) {
+        step = { ...step, status: 'skipped_duplicate', note: `Same document as ${duplicate.documentId}; one link is kept and the file is not copied.` };
+        current = { ...current, steps: current.steps.map(entry => entry.documentId === docId ? step! : entry), updatedAt: new Date().toISOString() };
+        current.progress = progressOf(current, 'analyze');
+        if (!await updateRunFenced(db, job, current, 'analyze')) return;
+        handledThisPass++;
+        continue;
+      }
 
-    if (!await updateRunFenced(db, job, current, 'prepare')) return;
+      // The canonical document is the existing Vault row matched by content or provider identity.
+      const canonicalSnap = await db.collection('documents').doc(match.canonicalDocumentId).get();
+      const canonicalDoc = canonicalSnap.data() as EvidenceSourceDocument | undefined;
+      if (!canonicalSnap.exists || !canonicalDoc || canonicalDoc.workspaceId !== current.workspaceId) {
+        throw Object.assign(new Error('The matched document is not in this workspace.'), { status: 404, code: 'NOT_FOUND' });
+      }
 
-    const billId = evidenceBillId(current.workspaceId, normalized.contentHash);
-    const billOp = `evrun_${sha256(`${job.id}\u001fbill\u001f${normalized.contentHash}`).slice(0, 40)}`;
-    const billData = await commandOrRefuse(db, current.actorUid, current.workspaceId, 'bill.create', billOp, {
-      bill: {
-        id: billId,
-        vendorId: `unmatched:${normalized.contentHash.slice(0, 16)}`,
-        vendorName: proposal.vendorName,
-        number: proposal.number,
-        amountCents: proposal.amountCents,
-        currency: proposal.currency,
-        date: proposal.date,
-        dueDate: proposal.dueDate,
-        status: 'draft',
-        tags: ['Evidence Intake'],
-        metadata: {
-          evidenceRunId: current.id,
-          evidenceDocumentId: match.canonicalDocumentId,
-          evidenceContentHash: normalized.contentHash,
+      // Never replace a link a person already made. Keep it and report the existing bill as a duplicate.
+      const existingLinkCollection = typeof canonicalDoc.linkedCollection === 'string' ? canonicalDoc.linkedCollection.trim() : '';
+      const existingLinkId = typeof canonicalDoc.linkedId === 'string' ? canonicalDoc.linkedId.trim() : '';
+      if (existingLinkCollection && existingLinkId) {
+        let linkedBillId: string | undefined;
+        if (existingLinkCollection === 'bills') {
+          const linkedBillSnap = await db.collection('bills').doc(existingLinkId).get();
+          const linkedBill = linkedBillSnap.data() as Record<string, unknown> | undefined;
+          if (linkedBillSnap.exists && linkedBill?.workspaceId === current.workspaceId) linkedBillId = existingLinkId;
+        }
+        step = {
+          ...step,
+          status: 'skipped_duplicate',
+          canonicalDocumentId: match.canonicalDocumentId,
+          ...(linkedBillId ? { billId: linkedBillId, linked: true } : {}),
+          note: linkedBillId
+            ? `This file is already linked to bill ${existingLinkId}; the existing bill and link were kept.`
+            : `This file is already linked to another record (${existingLinkCollection}); the existing link was kept for review.`,
+        };
+        current = { ...current, steps: current.steps.map(entry => entry.documentId === docId ? step! : entry), updatedAt: new Date().toISOString() };
+        current.progress = progressOf(current, 'analyze');
+        if (!await updateRunFenced(db, job, current, 'analyze')) return;
+        handledThisPass++;
+        continue;
+      }
+
+      // No text means no reliable proposal: keep the file out of the prepared list for a person to read.
+      if (!hasEvidenceOcrText(sourceDoc)) {
+        step = {
+          ...step,
+          status: 'needs_reading',
+          canonicalDocumentId: match.canonicalDocumentId,
+          proposal: undefined,
+          note: 'No text could be read from this file. Read it and add the bill details.',
+        };
+        current = { ...current, steps: current.steps.map(entry => entry.documentId === docId ? step! : entry), updatedAt: new Date().toISOString() };
+        current.progress = progressOf(current, 'analyze');
+        if (!await updateRunFenced(db, job, current, 'analyze')) return;
+        handledThisPass++;
+        continue;
+      }
+
+      const proposal = proposeEvidenceBill(normalized, sourceDoc);
+      step = { ...step, status: 'analyzed', proposal, canonicalDocumentId: match.canonicalDocumentId };
+      current = { ...current, steps: current.steps.map(entry => entry.documentId === docId ? step! : entry), phase: 'prepare', updatedAt: new Date().toISOString() };
+      current.progress = progressOf(current, 'prepare');
+
+      // Fence before every live command: a cancelled run or lost lease stops here.
+      if (!await updateRunFenced(db, job, current, 'prepare')) return;
+
+      const billId = evidenceBillId(current.workspaceId, normalized.contentHash);
+      const existingBillSnap = await db.collection('bills').doc(billId).get();
+      if (existingBillSnap.exists) {
+        const existingBill = existingBillSnap.data() as Record<string, unknown> | undefined;
+        if (!existingBill || existingBill.workspaceId !== current.workspaceId) {
+          throw Object.assign(new Error('The existing bill is not in this workspace.'), { status: 404, code: 'NOT_FOUND' });
+        }
+        // Leave an existing draft, issued or paid bill exactly as it is, and attach this file to it.
+        await linkEvidenceDocument(db, {
+          actorUid: current.actorUid,
+          workspaceId: current.workspaceId,
+          jobId: job.id,
+          contentHash: normalized.contentHash,
+          documentId: match.canonicalDocumentId,
+          billId,
+          label: `Bill ${String(existingBill.number || proposal.number)}`,
+        });
+        const sameRun = existingBill.metadata && typeof existingBill.metadata === 'object'
+          && (existingBill.metadata as Record<string, unknown>).evidenceRunId === current.id;
+        step = {
+          ...step,
+          status: sameRun ? 'prepared' : 'skipped_duplicate',
+          billId,
+          linked: true,
+          canonicalDocumentId: match.canonicalDocumentId,
+          note: sameRun
+            ? 'The bill from this run was already there; it was not written again.'
+            : `A bill for this file already exists (${String(existingBill.number || billId)}); the existing bill was kept.`,
+        };
+        current = { ...current, steps: current.steps.map(entry => entry.documentId === docId ? step! : entry), updatedAt: new Date().toISOString() };
+        current.progress = progressOf(current, 'prepare');
+        if (!await updateRunFenced(db, job, current, 'prepare')) return;
+        handledThisPass++;
+        continue;
+      }
+
+      const billOp = `evrun_${sha256(`${job.id}\u001fbill\u001f${normalized.contentHash}`).slice(0, 40)}`;
+      const billData = await commandOrRefuse(db, current.actorUid, current.workspaceId, 'bill.create', billOp, {
+        bill: {
+          id: billId,
+          vendorId: `unmatched:${normalized.contentHash.slice(0, 16)}`,
+          vendorName: proposal.vendorName,
+          number: proposal.number,
+          amountCents: proposal.amountCents,
+          currency: proposal.currency,
+          date: proposal.date,
+          dueDate: proposal.dueDate,
+          status: 'draft',
+          tags: ['Evidence Intake'],
+          metadata: {
+            evidenceRunId: current.id,
+            evidenceDocumentId: match.canonicalDocumentId,
+            evidenceContentHash: normalized.contentHash,
+          },
         },
-      },
-      postingDay: proposal.date,
-    });
-    const createdBillId = billIdFromResult(billData, billId);
+        postingDay: proposal.date,
+      });
+      const createdBillId = billIdFromResult(billData, billId);
 
-    // Reuse attachments.ts' document.save command to link the existing Vault row; never copy bytes.
-    const linkOp = `evrun_${sha256(`${job.id}\u001flink\u001f${normalized.contentHash}`).slice(0, 40)}`;
-    const linkData = await commandOrRefuse(db, current.actorUid, current.workspaceId, 'document.save', linkOp, {
-      id: match.canonicalDocumentId,
-      linkedCollection: 'bills',
-      linkedId: createdBillId,
-      linkedLabel: `Bill ${proposal.number}`.slice(0, 120),
-    });
-    const linkedId = linkedIdFromResult(linkData, match.canonicalDocumentId);
+      // Checkpoint the created bill before linking; a lost lease or cancel cannot lose its identity.
+      step = { ...step, billId: createdBillId };
+      current = { ...current, steps: current.steps.map(entry => entry.documentId === docId ? step! : entry), updatedAt: new Date().toISOString() };
+      current.progress = progressOf(current, 'prepare');
+      if (!await updateRunFenced(db, job, current, 'prepare')) {
+        await cleanupCancelledDraft(db, job, runId, current.actorUid, createdBillId);
+        return;
+      }
 
-    step = { ...step, status: 'prepared', billId: createdBillId, linked: linkedId === match.canonicalDocumentId, canonicalDocumentId: linkedId };
-    current = { ...current, steps: current.steps.map(entry => entry.documentId === docId ? step! : entry), updatedAt: new Date().toISOString() };
-    current.progress = progressOf(current, 'prepare');
-    if (!await updateRunFenced(db, job, current, 'prepare')) return;
-    handledThisPass++;
+      // Reuse attachments.ts' document.save command to link the existing Vault row; never copy bytes.
+      try {
+        await linkEvidenceDocument(db, {
+          actorUid: current.actorUid,
+          workspaceId: current.workspaceId,
+          jobId: job.id,
+          contentHash: normalized.contentHash,
+          documentId: match.canonicalDocumentId,
+          billId: createdBillId,
+          label: `Bill ${proposal.number}`,
+        });
+      } catch (err) {
+        // A failed link must not leave an unlinked draft that can block a period close.
+        const deleteOp = `evrun_${sha256(`${job.id}\u001fcleanup\u001f${createdBillId}`).slice(0, 40)}`;
+        await commandOrRefuse(db, current.actorUid, current.workspaceId, 'bill.delete', deleteOp, { id: createdBillId }).catch(() => undefined);
+        throw err;
+      }
+
+      step = { ...step, status: 'prepared', billId: createdBillId, linked: true, canonicalDocumentId: match.canonicalDocumentId };
+      current = { ...current, steps: current.steps.map(entry => entry.documentId === docId ? step! : entry), updatedAt: new Date().toISOString() };
+      current.progress = progressOf(current, 'prepare');
+      if (!await updateRunFenced(db, job, current, 'prepare')) return;
+      handledThisPass++;
+    } catch (err) {
+      const redacted = redactJobError(err);
+      step = { ...step!, status: 'failed', error: redacted.message };
+      current = { ...current, steps: current.steps.map(entry => entry.documentId === docId ? step! : entry), updatedAt: new Date().toISOString() };
+      current.progress = progressOf(current, current.phase);
+      if (!await updateRunFenced(db, job, current, current.phase)) return;
+      handledThisPass++;
+    }
   }
 
-  current = {
+  const doneAt = new Date().toISOString();
+  const finalRun: AgentRunRecord = {
     ...current,
     status: 'succeeded',
     phase: 'done',
     progress: progressOf(current, 'done'),
-    updatedAt: new Date().toISOString(),
-    completedAt: new Date().toISOString(),
-    retainUntil: addDays(new Date().toISOString(), 30),
+    updatedAt: doneAt,
+    completedAt: doneAt,
+    retainUntil: addDays(doneAt, 30),
     lastError: null,
     lastErrorCode: null,
   };
-  const settled = await settleReservation(db, current, true);
-  await saveAgentRun(db, settled);
+  // A stale or cancelled worker must not publish success.
+  if (!await saveRunFenced(db, job, finalRun)) return;
+  const settled = await settleReservation(db, finalRun, true);
+  if (settled.usageSettled !== finalRun.usageSettled) {
+    await saveRunFenced(db, job, { ...settled, updatedAt: new Date().toISOString() }).catch(() => false);
+  }
   await publishAgentRunNotice(db, settled).catch(() => undefined);
   await completeBackgroundJob(db, {
     jobId: job.id,
@@ -645,46 +658,6 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
     progress: stepProgress(settled, 'done'),
     resultSummary: { ...settled.progress },
   });
-}
-
-async function handleJobFailure(
-  db: Firestore,
-  job: BackgroundJobRecord,
-  error: unknown,
-  progress?: BackgroundJobProgress,
-): Promise<void> {
-  const failed = await failBackgroundJob(db, { jobId: job.id, leaseToken: job.leaseToken!, error, progress });
-  const runId = String(job.payload.runId || '');
-  const run = await getAgentRunRecord(db, job.workspaceId, runId);
-  if (!run || ['succeeded', 'cancelled', 'failed'].includes(run.status)) return;
-  const redacted = redactJobError(error);
-  const nowIso = new Date().toISOString();
-  if (failed.deadLettered) {
-    let next: AgentRunRecord = {
-      ...run,
-      status: 'failed',
-      phase: 'done',
-      progress: progressOf(run, 'done'),
-      lastError: redacted.message,
-      lastErrorCode: redacted.code,
-      updatedAt: nowIso,
-      completedAt: nowIso,
-      retainUntil: addDays(nowIso, 90),
-    };
-    next = await settleReservation(db, next, false);
-    await saveAgentRun(db, next);
-    await publishAgentRunNotice(db, next).catch(() => undefined);
-  } else {
-    const next: AgentRunRecord = {
-      ...run,
-      status: 'waiting_retry',
-      lastError: redacted.message,
-      lastErrorCode: redacted.code,
-      updatedAt: nowIso,
-    };
-    await saveAgentRun(db, next);
-    await publishAgentRunNotice(db, next).catch(() => undefined);
-  }
 }
 
 export interface DrainResult {
@@ -748,26 +721,17 @@ export function scheduleBackgroundDrain(db: Firestore): void {
   if (process.env.NODE_ENV === 'test' || process.env.LF_DISABLE_BACKGROUND_KICK === '1') return;
   if (kickScheduled) return;
   kickScheduled = true;
-  setImmediate(() => {
-    kickScheduled = false;
-    void drainBackgroundJobs(db, { workerId: `enqueue_${process.pid}` }).catch(err => {
+  const task = Promise.resolve().then(async () => {
+    try {
+      await drainBackgroundJobs(db, { workerId: `enqueue_${process.pid}` });
+    } catch (err) {
       console.error('[agentRuns] background drain failed:', scrub(err instanceof Error ? err.message : err));
-    });
+    } finally {
+      kickScheduled = false;
+    }
   });
-}
-
-async function pruneAgentRuns(db: Firestore, now = new Date(), limit = 100): Promise<number> {
-  if (db.sandboxId) return 0;
-  const snap = await db.collection('agentRuns').where('status', 'in', ['succeeded', 'failed', 'cancelled']).get();
-  let removed = 0;
-  for (const doc of snap.docs) {
-    if (removed >= limit) break;
-    const run = doc.data() as AgentRunRecord;
-    if (!run.retainUntil || Date.parse(run.retainUntil) > now.getTime()) continue;
-    await doc.ref.delete();
-    removed++;
-  }
-  return removed;
+  // On Vercel the function may freeze after the response; waitUntil keeps the drain alive.
+  attachServerlessWaitUntil(task);
 }
 
 /**

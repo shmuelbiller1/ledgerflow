@@ -12,7 +12,8 @@ export function progressOf(run: Pick<AgentRunRecord, 'documentIds' | 'steps'>, p
   const prepared = run.steps.filter(step => step.status === 'prepared').length;
   const skippedDuplicates = run.steps.filter(step => step.status === 'skipped_duplicate').length;
   const failed = run.steps.filter(step => step.status === 'failed').length;
-  const processedCount = prepared + skippedDuplicates + failed;
+  const needsReading = run.steps.filter(step => step.status === 'needs_reading').length;
+  const processedCount = prepared + skippedDuplicates + failed + needsReading;
   return {
     phase,
     total: totalCount,

@@ -101,15 +101,23 @@ export function assertEvidenceFile(doc: EvidenceSourceDocument): void {
   }
 }
 
-/** Hash the stored content, not the row id, so the same file through another connector matches. */
-export function evidenceContentHash(doc: Pick<EvidenceSourceDocument, 'fileUrl'>): string {
+/**
+ * Hash the stored content, not the row id or a URL's text, so the same bytes through another
+ * connector match. A data address carries the bytes. An https address uses the trusted digest from
+ * its server-written external link; without that digest the file is refused for review.
+ */
+export function evidenceContentHash(doc: Pick<EvidenceSourceDocument, 'fileUrl'>, trustedContentHash?: string | null): string {
   const fileUrl = String(doc.fileUrl ?? '');
   const data = /^data:[^;]+;base64,([\s\S]*)$/i.exec(fileUrl);
   if (data) {
     const bytes = Buffer.from(data[1].replace(/\s+/g, ''), 'base64');
     return sha256(bytes);
   }
-  return sha256(fileUrl.trim());
+  const trusted = typeof trustedContentHash === 'string' && /^[a-f0-9]{64}$/i.test(trustedContentHash)
+    ? trustedContentHash.toLowerCase()
+    : null;
+  if (trusted) return trusted;
+  throw Object.assign(new Error('This file has no trusted content digest; review it before intake.'), { status: 422, code: 'SOURCE_VERSION_UNVERIFIED' });
 }
 
 export function evidenceSourceVersion(contentHash: string): string {
@@ -141,8 +149,6 @@ export async function normalizeEvidenceSource(
   assertEvidenceFile(doc);
   const name = normalizeEvidenceName(doc.name);
   const mimeType = normalizeEvidenceMimeType(doc.mimeType);
-  const contentHash = evidenceContentHash(doc);
-  const sourceVersion = evidenceSourceVersion(contentHash);
   const externalId = input.link?.externalId || evidenceExternalId(doc);
   const connectionId = input.link?.connectionId || 'gmail:vault';
   const provider: IntegrationProvider = 'gmail';
@@ -163,6 +169,8 @@ export async function normalizeEvidenceSource(
       link = null;
     }
   }
+  const contentHash = evidenceContentHash(doc, link?.contentHash);
+  const sourceVersion = evidenceSourceVersion(contentHash);
   return {
     documentId: doc.id,
     name,
@@ -304,6 +312,11 @@ export async function assertEvidenceConnectionUsable(
     throw Object.assign(new Error('The Gmail connection needs to be reconnected.'), { status: 409, code: 'CONNECTION_REAUTH_REQUIRED' });
   }
   return connection;
+}
+
+export function hasEvidenceOcrText(doc: Pick<EvidenceSourceDocument, 'metadata'>): boolean {
+  const ocr = doc.metadata && typeof doc.metadata === 'object' ? (doc.metadata as Record<string, unknown>).ocrText : '';
+  return typeof ocr === 'string' && ocr.trim().length > 0;
 }
 
 export function evidenceBillId(workspaceId: string, contentHash: string): string {

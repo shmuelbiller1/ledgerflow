@@ -13,12 +13,14 @@ import {
   type CreateApp, type Db,
 } from './helpers/secHarness';
 import {
-  cancelBackgroundJob, claimBackgroundJobs, enqueueBackgroundJob, findBackgroundJobByKey, getBackgroundJob,
+  backgroundJobDocId, cancelBackgroundJob, claimBackgroundJobs, enqueueBackgroundJob, findBackgroundJobByKey, getBackgroundJob,
 } from '../server/jobs/backgroundJobs';
-import { drainBackgroundJobs, EVIDENCE_INTAKE_JOB_KIND, scheduleBackgroundDrain } from '../server/services/agentRuns';
+import {
+  agentRunIdForJob, drainBackgroundJobs, EVIDENCE_INTAKE_JOB_KIND, scheduleBackgroundDrain,
+} from '../server/services/agentRuns';
 import { externalEntityLinkDocId } from '../server/integrations/externalLinks';
 import { agentRunRouter } from '../server/routes/agentRunRoutes';
-import { proposeEvidenceBill } from '../server/integrations/evidenceIntake';
+import { evidenceContentHash, proposeEvidenceBill } from '../server/integrations/evidenceIntake';
 
 const hasDb = Boolean(process.env.LF_TEST_DATABASE_URL);
 
@@ -61,6 +63,49 @@ describe('Section D: evidence proposal parsing', () => {
   });
 });
 
+describe('Section D: trusted file identity', () => {
+  it('hashes an https file by its trusted digest, not by rotating URL text', () => {
+    const trusted = 'b'.repeat(64);
+    assert.equal(evidenceContentHash({ fileUrl: 'https://files.example/a.pdf' }, trusted), trusted);
+    assert.equal(evidenceContentHash({ fileUrl: 'https://files.example/rotated/a.pdf?sig=2' }, trusted), trusted);
+    assert.equal(evidenceContentHash({ fileUrl: 'https://files.example/a.pdf' }, 'c'.repeat(64)), 'c'.repeat(64));
+    assert.throws(
+      () => evidenceContentHash({ fileUrl: 'https://files.example/a.pdf' }),
+      (err: { code?: string }) => err.code === 'SOURCE_VERSION_UNVERIFIED',
+    );
+  });
+});
+
+describe('Section D: serverless drain kick', () => {
+  it('registers the drain task with waitUntil', async () => {
+    const prevNodeEnv = process.env.NODE_ENV;
+    const prevDisabled = process.env.LF_DISABLE_BACKGROUND_KICK;
+    const ctxSymbol = Symbol.for('@vercel/request-context');
+    const previousContext = (globalThis as Record<symbol, unknown>)[ctxSymbol];
+    const captured: Promise<unknown>[] = [];
+    (globalThis as Record<symbol, unknown>)[ctxSymbol] = {
+      get: () => ({ waitUntil(promise: Promise<unknown>) { captured.push(promise); } }),
+    };
+    process.env.NODE_ENV = 'production';
+    delete process.env.LF_DISABLE_BACKGROUND_KICK;
+    const previousError = console.error;
+    console.error = () => undefined;
+    try {
+      scheduleBackgroundDrain({} as never);
+      assert.equal(captured.length, 1, 'the drain task is passed to waitUntil');
+      await Promise.allSettled(captured);
+    } finally {
+      console.error = previousError;
+      if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = prevNodeEnv;
+      if (prevDisabled === undefined) delete process.env.LF_DISABLE_BACKGROUND_KICK;
+      else process.env.LF_DISABLE_BACKGROUND_KICK = prevDisabled;
+      if (previousContext === undefined) delete (globalThis as Record<symbol, unknown>)[ctxSymbol];
+      else (globalThis as Record<symbol, unknown>)[ctxSymbol] = previousContext;
+    }
+  });
+});
+
 function pdfDataUrl(label: string): { fileUrl: string; bytes: Buffer; hash: string } {
   const bytes = Buffer.from(`%PDF-1.4\n1 0 obj\n<< /Title (${label}) >>\nendobj\ntrailer\n<<>>\n%%EOF\n`, 'utf8');
   return {
@@ -95,6 +140,24 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
 
   async function startRun(base: string, docIds: string[], key: string) {
     return request(base, 'POST', `/api/v1/workspaces/${ws}/agent-runs`, ownerToken, { documentIds: docIds, idempotencyKey: key });
+  }
+
+  async function readRun(base: string, runId: string) {
+    const response = await request(base, 'GET', `/api/v1/workspaces/${ws}/agent-runs/${runId}`, ownerToken);
+    assert.equal(response.status, 200, response.text);
+    return response.json as { run: {
+      id: string; status: string;
+      progress: { total: number; processed: number; prepared: number; skippedDuplicates: number; failed: number };
+      steps: Array<{ documentId: string; status: string; billId?: string; linked?: boolean; note?: string; error?: string }>;
+    } };
+  }
+
+  async function reservedCount(): Promise<number> {
+    const res = await db.pool.query(
+      `select count(*)::int as n from public."billingLedgerTraces" where workspace_id = $1 and data->'assistantTurn'->>'reserved' = 'true'`,
+      [ws],
+    );
+    return Number(res.rows[0].n);
   }
 
   before(async () => {
@@ -205,7 +268,9 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
   it('same document through another connector keeps one link and does not copy the file twice', async () => {
     const shared = pdfDataUrl('shared connector file');
     const contentHash = shared.hash;
-    await addGmailDoc(`docD1_${tag}`, 'shared-1.pdf', shared.fileUrl, shared.bytes.length);
+    await addGmailDoc(`docD1_${tag}`, 'shared-1.pdf', shared.fileUrl, shared.bytes.length, {
+      ocrText: 'Vendor: Shared Co\nInvoice #SD-1\nDate: 2026-12-04\nTotal: $22.00',
+    });
     // Simulate this exact bytes already linked from another connector to docD1.
     const otherIdentity = {
       workspaceId: ws, provider: 'quickbooks' as const, connectionId: `qbo_conn_${tag}`,
@@ -219,7 +284,9 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
       syncedAt: now, createdAt: now, updatedAt: now,
     });
     // A second Gmail Vault row with the same bytes is selected; matching must reuse docD1.
-    await addGmailDoc(`docD2_${tag}`, 'shared-2.pdf', shared.fileUrl, shared.bytes.length);
+    await addGmailDoc(`docD2_${tag}`, 'shared-2.pdf', shared.fileUrl, shared.bytes.length, {
+      ocrText: 'Vendor: Shared Co\nInvoice #SD-2\nDate: 2026-12-04\nTotal: $22.00',
+    });
 
     const base = `http://127.0.0.1:${(server!.address() as { port: number }).port}`;
     const started = await startRun(base, [`docD1_${tag}`, `docD2_${tag}`], `same-doc-${tag}`);
@@ -257,8 +324,12 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
     const a = pdfDataUrl('resume A');
     const before = pdfDataUrl('resume B before');
     const afterChange = pdfDataUrl('resume B after edit');
-    await addGmailDoc(`docE1_${tag}`, 'resume-a.pdf', a.fileUrl, a.bytes.length);
-    await addGmailDoc(`docE2_${tag}`, 'resume-b.pdf', before.fileUrl, before.bytes.length);
+    await addGmailDoc(`docE1_${tag}`, 'resume-a.pdf', a.fileUrl, a.bytes.length, {
+      ocrText: 'Vendor: Resume Co\nInvoice #RS-1\nDate: 2026-12-04\nTotal: $18.00',
+    });
+    await addGmailDoc(`docE2_${tag}`, 'resume-b.pdf', before.fileUrl, before.bytes.length, {
+      ocrText: 'Vendor: Resume Co\nInvoice #RS-2\nDate: 2026-12-04\nTotal: $19.00',
+    });
 
     const base = `http://127.0.0.1:${(server!.address() as { port: number }).port}`;
     const started = await startRun(base, [`docE1_${tag}`, `docE2_${tag}`], `resume-${tag}`);
@@ -389,5 +460,230 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
     scheduleBackgroundDrain(db);
     const jobs = await db.pool.query(`select count(*)::int as n from public."backgroundJobs" where workspace_id = $1`, [ws]);
     assert.ok(jobs.rows[0].n >= 1);
+  });
+
+  it('finding 1: a second run leaves a corrected draft and an issued bill alone', async () => {
+    const base = `http://127.0.0.1:${(server!.address() as { port: number }).port}`;
+    const file = pdfDataUrl('repeatable one');
+    const docId = `docRepeat_${tag}`;
+    await addGmailDoc(docId, 'repeat-one.pdf', file.fileUrl, file.bytes.length, {
+      ocrText: 'Vendor: Repeat Co\nInvoice #R-1\nDate: 2026-12-03\nTotal: $5.00',
+    });
+    const started = await startRun(base, [docId], `repeat-${tag}`);
+    assert.ok(started.status === 202 || started.status === 200, started.text);
+    const firstRunId = (started.json as { run: { id: string } }).run.id;
+    await drainBackgroundJobs(db, { workerId: 'worker-repeat-1', now: () => new Date(Date.now() + 70_000) });
+    const first = await readRun(base, firstRunId);
+    const billId = first.run.steps[0].billId!;
+    assert.ok(billId);
+
+    // A person corrects the draft through the app command.
+    const edit = await request(base, 'POST', '/api/v1/commands/bill.update', ownerToken, {
+      workspaceId: ws,
+      input: { id: billId, data: { amountCents: 99900, vendorName: 'Corrected Vendor' } },
+    });
+    assert.equal(edit.status, 200, edit.text);
+    const edited = (await db.collection('bills').doc(billId).get()).data() as Record<string, unknown>;
+    assert.equal(edited.amountCents, 99900);
+
+    const secondStart = await startRun(base, [docId], `repeat-${tag}-2`);
+    assert.ok(secondStart.status === 202 || secondStart.status === 200, secondStart.text);
+    const secondRunId = (secondStart.json as { run: { id: string } }).run.id;
+    await drainBackgroundJobs(db, { workerId: 'worker-repeat-2', now: () => new Date(Date.now() + 80_000) });
+    const second = await readRun(base, secondRunId);
+    assert.equal(second.run.steps[0].status, 'skipped_duplicate');
+    assert.equal(second.run.steps[0].billId, billId);
+    assert.match(second.run.steps[0].note || '', /existing bill/i);
+    const afterSecond = (await db.collection('bills').doc(billId).get()).data() as Record<string, unknown>;
+    assert.equal(afterSecond.amountCents, 99900, 'the corrected amount stays');
+    assert.equal(afterSecond.vendorName, 'Corrected Vendor', 'the corrected vendor stays');
+    assert.equal(afterSecond.status, 'draft');
+
+    // Issue the bill through the app command, with a line so it can post.
+    const issue = await request(base, 'POST', '/api/v1/commands/bill.update', ownerToken, {
+      workspaceId: ws,
+      input: {
+        id: billId,
+        data: {
+          status: 'pending',
+          splits: [{ description: 'Repair', amountCents: 99900, accountId: `${ws}_exp` }],
+        },
+      },
+    });
+    assert.equal(issue.status, 200, issue.text);
+    const issued = (await db.collection('bills').doc(billId).get()).data() as Record<string, unknown>;
+    assert.equal(issued.status, 'pending', 'the bill was issued before the third run');
+
+    const thirdStart = await startRun(base, [docId], `repeat-${tag}-3`);
+    assert.ok(thirdStart.status === 202 || thirdStart.status === 200, thirdStart.text);
+    const thirdRunId = (thirdStart.json as { run: { id: string } }).run.id;
+    await drainBackgroundJobs(db, { workerId: 'worker-repeat-3', now: () => new Date(Date.now() + 90_000) });
+    const third = await readRun(base, thirdRunId);
+    assert.equal(third.run.steps[0].status, 'skipped_duplicate');
+    assert.equal(third.run.steps[0].billId, billId);
+    const afterThird = (await db.collection('bills').doc(billId).get()).data() as Record<string, unknown>;
+    assert.equal(afterThird.status, 'pending', 'the issued bill stays issued');
+    assert.equal(afterThird.amountCents, 99900, 'the issued amount stays');
+  });
+
+  it('finding 2: an existing Vault link is kept and no second bill is made', async () => {
+    const base = `http://127.0.0.1:${(server!.address() as { port: number }).port}`;
+    const file = pdfDataUrl('already linked');
+    const docId = `docLinked_${tag}`;
+    const oldBillId = `old_bill_${tag}`;
+    const now = new Date().toISOString();
+    await db.collection('bills').doc(oldBillId).set({
+      id: oldBillId, workspaceId: ws, uid: owner, vendorId: 'vendor_old', vendorName: 'Old Vendor',
+      number: 'OLD-1', amountCents: 1000, currency: 'USD', date: '2026-12-01', dueDate: '2026-12-15',
+      status: 'draft', createdAt: now, updatedAt: now,
+    });
+    await addGmailDoc(docId, 'already-linked.pdf', file.fileUrl, file.bytes.length, {
+      ocrText: 'Vendor: New Vendor\nInvoice #N-1\nDate: 2026-12-04\nTotal: $25.00',
+    });
+    await db.collection('documents').doc(docId).update({ linkedCollection: 'bills', linkedId: oldBillId, linkedLabel: 'Bill OLD-1' });
+
+    const started = await startRun(base, [docId], `linked-${tag}`);
+    assert.ok(started.status === 202 || started.status === 200, started.text);
+    const runId = (started.json as { run: { id: string } }).run.id;
+    await drainBackgroundJobs(db, { workerId: 'worker-linked', now: () => new Date(Date.now() + 100_000) });
+    const result = await readRun(base, runId);
+    assert.equal(result.run.steps[0].status, 'skipped_duplicate');
+    assert.equal(result.run.steps[0].billId, oldBillId);
+    assert.equal(result.run.steps[0].linked, true);
+    const linkedDoc = (await db.collection('documents').doc(docId).get()).data() as Record<string, unknown>;
+    assert.equal(linkedDoc.linkedId, oldBillId, 'the first Vault link stays');
+    const newBills = (await db.collection('bills').where('workspaceId', '==', ws).get()).docs
+      .map(doc => doc.data()).filter(bill => bill.metadata?.evidenceContentHash === file.hash);
+    assert.equal(newBills.length, 0, 'no second draft bill was made for the linked file');
+  });
+
+  it('finding 3: a file with no OCR text needs reading and creates no 0.00 bill', async () => {
+    const base = `http://127.0.0.1:${(server!.address() as { port: number }).port}`;
+    const file = pdfDataUrl('no ocr');
+    const docId = `docNoOcr_${tag}`;
+    await addGmailDoc(docId, 'scan0001.pdf', file.fileUrl, file.bytes.length);
+    const started = await startRun(base, [docId], `no-ocr-${tag}`);
+    assert.ok(started.status === 202 || started.status === 200, started.text);
+    const runId = (started.json as { run: { id: string } }).run.id;
+    await drainBackgroundJobs(db, { workerId: 'worker-no-ocr', now: () => new Date(Date.now() + 110_000) });
+    const result = await readRun(base, runId);
+    assert.equal(result.run.status, 'succeeded');
+    assert.equal(result.run.steps[0].status, 'needs_reading');
+    assert.equal(result.run.steps[0].billId, undefined);
+    assert.equal(result.run.progress.prepared, 0);
+    assert.equal(result.run.progress.processed, 1);
+    const bills = (await db.collection('bills').where('workspaceId', '==', ws).get()).docs
+      .map(doc => doc.data()).filter(bill => bill.metadata?.evidenceContentHash === file.hash);
+    assert.equal(bills.length, 0, 'no 0.00 draft bill was written');
+  });
+
+  it('finding 4: one missing file fails only its own step and the rest finishes', async () => {
+    const base = `http://127.0.0.1:${(server!.address() as { port: number }).port}`;
+    const badFile = pdfDataUrl('bad file');
+    const goodFile = pdfDataUrl('good file');
+    const badId = `docBad_${tag}`;
+    const goodId = `docGood_${tag}`;
+    await addGmailDoc(badId, 'bad.pdf', badFile.fileUrl, badFile.bytes.length, {
+      ocrText: 'Vendor: Bad Co\nInvoice #BAD-1\nDate: 2026-12-05\nTotal: $10.00',
+    });
+    await addGmailDoc(goodId, 'good.pdf', goodFile.fileUrl, goodFile.bytes.length, {
+      ocrText: 'Vendor: Good Co\nInvoice #GOOD-1\nDate: 2026-12-06\nTotal: $30.00',
+    });
+    const started = await startRun(base, [badId, goodId], `bad-file-${tag}`);
+    assert.ok(started.status === 202 || started.status === 200, started.text);
+    const runId = (started.json as { run: { id: string } }).run.id;
+    await db.collection('documents').doc(badId).delete();
+    await drainBackgroundJobs(db, { workerId: 'worker-bad-file', now: () => new Date(Date.now() + 120_000) });
+    const result = await readRun(base, runId);
+    assert.equal(result.run.status, 'succeeded');
+    const badStep = result.run.steps.find(step => step.documentId === badId)!;
+    const goodStep = result.run.steps.find(step => step.documentId === goodId)!;
+    assert.equal(badStep.status, 'failed');
+    assert.ok(badStep.error);
+    assert.equal(goodStep.status, 'prepared');
+    assert.ok(goodStep.billId);
+    assert.equal(result.run.progress.failed, 1);
+    assert.equal(result.run.progress.prepared, 1);
+  });
+
+  it('finding 5: the job and run write together, and a failed start releases its reservation', async () => {
+    const base = `http://127.0.0.1:${(server!.address() as { port: number }).port}`;
+    const key = `atomic-${tag}`;
+    const file = pdfDataUrl('atomic write');
+    const docId = `docAtomic_${tag}`;
+    await addGmailDoc(docId, 'atomic.pdf', file.fileUrl, file.bytes.length, {
+      ocrText: 'Vendor: Atomic Co\nInvoice #AT-1\nDate: 2026-12-07\nTotal: $12.00',
+    });
+    const jobId = backgroundJobDocId(ws, EVIDENCE_INTAKE_JOB_KIND, key);
+    const runId = agentRunIdForJob(ws, jobId);
+    // A foreign run with the same id makes the run write fail after the job insert was attempted.
+    await db.collection('agentRuns').doc(runId).set({ id: runId, workspaceId: wsOther, status: 'queued' });
+    const beforeReserved = await reservedCount();
+    const failedStart = await startRun(base, [docId], key);
+    assert.ok(failedStart.status >= 400, failedStart.text);
+    assert.equal(await findBackgroundJobByKey(db, { workspaceId: ws, kind: EVIDENCE_INTAKE_JOB_KIND, idempotencyKey: key }), null,
+      'the job row rolled back with the failed run write');
+    const foreignRun = (await db.collection('agentRuns').doc(runId).get()).data() as Record<string, unknown>;
+    assert.equal(foreignRun.workspaceId, wsOther, 'the foreign run row was not replaced');
+    assert.equal(await reservedCount(), beforeReserved, 'the start failure released its reservation');
+
+    // A job without a run also releases the reservation it carries when it dead-letters.
+    const traceId = `trace-missing-${tag}`;
+    await db.collection('billingLedgerTraces').doc(traceId).set({
+      id: traceId, workspaceId: ws, uid: owner, algorithmName: 'ASSISTANT_TURN',
+      timestamp: new Date().toISOString(), calls: [],
+      assistantTurn: { reserved: true, path: 'model', modelCalls: 1, inputTokens: 0, outputTokens: 0, costCents: 0, ok: false },
+      aiCredits: 1,
+    });
+    const missingKey = `missing-reservation-${tag}`;
+    await enqueueBackgroundJob(db, {
+      workspaceId: ws, kind: EVIDENCE_INTAKE_JOB_KIND, idempotencyKey: missingKey,
+      payload: { runId: `missing_run_${tag}`, documentIds: [], reservationId: traceId }, actorUid: owner,
+    });
+    await drainBackgroundJobs(db, { workerId: 'worker-missing-reservation', now: () => new Date(Date.now() + 130_000) });
+    const trace = (await db.collection('billingLedgerTraces').doc(traceId).get()).data() as Record<string, unknown>;
+    assert.notEqual((trace.assistantTurn as { reserved?: boolean }).reserved, true);
+    assert.equal(trace.aiCredits, undefined, 'the dead-lettered job released its hold');
+  });
+
+  it('cancellation after the worker heartbeat stops the rest and releases the reservation', async () => {
+    const base = `http://127.0.0.1:${(server!.address() as { port: number }).port}`;
+    const firstFile = pdfDataUrl('cancel heartbeat one');
+    const secondFile = pdfDataUrl('cancel heartbeat two');
+    const firstId = `docCH1_${tag}`;
+    const secondId = `docCH2_${tag}`;
+    await addGmailDoc(firstId, 'cancel-heartbeat-1.pdf', firstFile.fileUrl, firstFile.bytes.length, {
+      ocrText: 'Vendor: Heartbeat Co\nInvoice #CH-1\nDate: 2026-12-08\nTotal: $15.00',
+    });
+    await addGmailDoc(secondId, 'cancel-heartbeat-2.pdf', secondFile.fileUrl, secondFile.bytes.length, {
+      ocrText: 'Vendor: Heartbeat Co\nInvoice #CH-2\nDate: 2026-12-08\nTotal: $16.00',
+    });
+    const started = await startRun(base, [firstId, secondId], `cancel-heartbeat-${tag}`);
+    assert.ok(started.status === 202 || started.status === 200, started.text);
+    const runId = (started.json as { run: { id: string } }).run.id;
+    const t0 = Date.now();
+    const partial = await drainBackgroundJobs(db, {
+      workerId: 'worker-before-cancel', maxDocumentsPerJob: 1, now: () => new Date(t0),
+    });
+    assert.equal(partial.stopped, 1, JSON.stringify(partial));
+    const job = await findBackgroundJobByKey(db, { workspaceId: ws, kind: EVIDENCE_INTAKE_JOB_KIND, idempotencyKey: `cancel-heartbeat-${tag}` });
+    const reservationId = String(job?.payload.reservationId || '');
+    const readTrace = async () => ((await db.collection('billingLedgerTraces').doc(reservationId).get()).data() as Record<string, unknown> | undefined);
+    assert.equal((await readTrace())?.assistantTurn && ((await readTrace())!.assistantTurn as { reserved?: boolean }).reserved, true,
+      'the running job still holds its reservation');
+    const cancel = await request(base, 'POST', `/api/v1/workspaces/${ws}/agent-runs/${runId}/cancel`, ownerToken);
+    assert.equal(cancel.status, 200, cancel.text);
+    assert.equal((cancel.json as { run: { status: string } }).run.status, 'cancelled');
+    const cancelledTrace = await readTrace();
+    assert.notEqual((cancelledTrace?.assistantTurn as { reserved?: boolean } | undefined)?.reserved, true,
+      'cancel released the reservation after the heartbeat');
+    assert.equal(cancelledTrace?.aiCredits, undefined);
+    const drained = await drainBackgroundJobs(db, { workerId: 'worker-after-cancel-heartbeat', now: () => new Date(t0 + 20 * 60_000) });
+    assert.equal(drained.claimed, 0);
+    const result = await readRun(base, runId);
+    assert.equal(result.run.status, 'cancelled');
+    const secondBills = (await db.collection('bills').where('workspaceId', '==', ws).get()).docs
+      .map(doc => doc.data()).filter(bill => bill.metadata?.evidenceContentHash === secondFile.hash);
+    assert.equal(secondBills.length, 0, 'the cancelled run did not prepare the second file');
   });
 });

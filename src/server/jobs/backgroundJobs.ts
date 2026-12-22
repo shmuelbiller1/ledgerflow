@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import type { Firestore } from '../db/firestore';
+import type { Firestore, Transaction } from '../db/firestore';
 import { SecurityService } from '../../services/securityService';
 
 /**
@@ -150,6 +150,8 @@ export async function enqueueBackgroundJob(
     actorUid: string;
     maxAttempts?: number;
     now?: Date;
+    /** Create the owning record in the same transaction; a throw rolls the job row back too. */
+    onCreate?: (tx: Transaction, job: BackgroundJobRecord) => Promise<void> | void;
   },
 ): Promise<{ job: BackgroundJobRecord; created: boolean }> {
   if (db.sandboxId) throw new Error('Background jobs require the live database');
@@ -195,6 +197,7 @@ export async function enqueueBackgroundJob(
       retainUntil: null,
       resultSummary: null,
     };
+    if (input.onCreate) await input.onCreate(tx, job);
     tx.set(ref, job);
     return { job, created: true };
   });
@@ -515,29 +518,37 @@ export async function failBackgroundJob(
   });
 }
 
+/** The cancelled row shape used by both the queue helper and the run cancellation transaction. */
+export function cancelledBackgroundJobRecord(
+  current: BackgroundJobRecord,
+  input: { now?: Date; reason?: string } = {},
+): BackgroundJobRecord {
+  const nowIso = (input.now ?? new Date()).toISOString();
+  return {
+    ...current,
+    status: 'cancelled',
+    leaseToken: null,
+    leaseExpiresAt: null,
+    cancelRequestedAt: nowIso,
+    lastErrorCode: 'CANCELLED',
+    lastError: input.reason ? SecurityService.scrubPII(input.reason).slice(0, 300) : 'Cancelled by the person who started it.',
+    updatedAt: nowIso,
+    completedAt: nowIso,
+    retainUntil: addDays(nowIso, 30),
+  };
+}
+
 export async function cancelBackgroundJob(
   db: Firestore,
   input: { jobId: string; workspaceId: string; now?: Date; reason?: string },
 ): Promise<BackgroundJobRecord | null> {
-  const nowIso = (input.now ?? new Date()).toISOString();
   if (db.sandboxId) throw new Error('Background jobs require the live database');
   return db.runTransaction(async tx => {
     const ref = db.collection('backgroundJobs').doc(input.jobId);
     const current = asJob((await tx.get(ref)).data());
     if (!current || current.workspaceId !== input.workspaceId) return null;
     if (['succeeded', 'dead_letter', 'cancelled'].includes(current.status)) return current;
-    const updated: BackgroundJobRecord = {
-      ...current,
-      status: 'cancelled',
-      leaseToken: null,
-      leaseExpiresAt: null,
-      cancelRequestedAt: nowIso,
-      lastErrorCode: 'CANCELLED',
-      lastError: input.reason ? SecurityService.scrubPII(input.reason).slice(0, 300) : 'Cancelled by the person who started it.',
-      updatedAt: nowIso,
-      completedAt: nowIso,
-      retainUntil: addDays(nowIso, 30),
-    };
+    const updated = cancelledBackgroundJobRecord(current, { now: input.now, reason: input.reason });
     tx.set(ref, updated);
     return updated;
   });

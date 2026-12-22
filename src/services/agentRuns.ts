@@ -6,7 +6,7 @@ export interface PublicAgentRunStep {
   documentId: string;
   canonicalDocumentId: string;
   name: string;
-  status: 'pending' | 'analyzed' | 'prepared' | 'skipped_duplicate' | 'failed';
+  status: 'pending' | 'analyzed' | 'needs_reading' | 'prepared' | 'skipped_duplicate' | 'failed';
   sourceVersion: string;
   matchedBy?: string;
   proposal?: {
