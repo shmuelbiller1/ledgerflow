@@ -92,6 +92,19 @@ function formatMb(bytes: number): string {
   return fixed.slice(0, end);
 }
 
+export interface StorageBytesUpdate {
+  id: string;
+  bytes: number;
+}
+
+/**
+ * Write measured legacy `storageBytes` values only after the command's last read. Transactions
+ * refuse a read after any buffered write, so callers must apply these at the end of the handler.
+ */
+export function writeStorageBytesCache(tx: Transaction, db: Firestore, updates: readonly StorageBytesUpdate[]): void {
+  for (const update of updates) tx.update(db.collection('documents').doc(update.id), { storageBytes: update.bytes });
+}
+
 /**
  * Cached exact byte size written with a file row. Rows written before the cache existed are measured
  * once, then saved with `storageBytes` so later checks never read file bodies again.
@@ -102,44 +115,79 @@ function cachedStorageBytes(data: WsData | undefined): number | null {
 }
 
 /**
- * Stored bytes of one workspace: live PostgreSQL sums the cached `storageBytes` numbers in SQL.
- * Legacy rows without the cache are read once, measured, and written back in the same transaction.
- * Memory/sandbox transactions use the same cache with a row walk because they have no SQL runner.
+ * Read-only stored-byte total for one workspace, plus the measured sizes of older rows that lack
+ * `storageBytes`. Live PostgreSQL measures cached and legacy rows in SQL without returning file
+ * bodies; the caller writes the returned cache updates after its last read. Memory/sandbox
+ * transactions use the same cache with a row walk because they have no SQL runner.
  */
-async function storedWorkspaceFileBytes(tx: Transaction, db: Firestore, workspaceId: string): Promise<number> {
+async function storedWorkspaceFileBytes(tx: Transaction, db: Firestore, workspaceId: string): Promise<{ total: number; updates: StorageBytesUpdate[] }> {
   const rawSql = typeof (tx as unknown as { readRows?: unknown }).readRows === 'function';
   if (db.sandboxId || !rawSql) {
     const documents = await tx.get(db.collection('documents').where('workspaceId', '==', workspaceId));
-    return documents.docs.reduce((sum, doc) => {
+    let total = 0;
+    const updates: StorageBytesUpdate[] = [];
+    for (const doc of documents.docs) {
       const data = doc.data() as WsData;
-      return sum + (cachedStorageBytes(data) ?? storedFileBytes(data));
-    }, 0);
+      const cached = cachedStorageBytes(data);
+      if (cached !== null) {
+        total += cached;
+      } else {
+        const bytes = storedFileBytes(data);
+        total += bytes;
+        updates.push({ id: doc.id, bytes });
+      }
+    }
+    return { total, updates };
   }
   const rows = await (tx as unknown as {
     readRows<R>(sql: string, params: unknown[]): Promise<R[]>;
-  }).readRows<{ total: string | number; missing_ids: string[] }>(`
-    select
-      coalesce(sum(
+  }).readRows<{ total: string | number; missing: StorageBytesUpdate[] }>(`
+    with docs as (
+      select
+        id,
         case when jsonb_typeof(data->'storageBytes') = 'number'
           then greatest(0, trunc((data->>'storageBytes')::numeric))::bigint
-          else 0::bigint
-        end
-      )::bigint, 0) as total,
-      coalesce(array_agg(id) filter (where jsonb_typeof(data->'storageBytes') is distinct from 'number'), '{}'::text[]) as missing_ids
-    from ${db.tableSource('documents')}
-    where workspace_id = $1
+          else null end as cached,
+        case when jsonb_typeof(data->'sizeBytes') = 'number'
+          then greatest(0, trunc((data->>'sizeBytes')::numeric))::bigint
+          else 0::bigint end as recorded,
+        coalesce(data->>'fileUrl', '') as url
+      from ${db.tableSource('documents')}
+      where workspace_id = $1
+    ), parts as (
+      select
+        id, cached, recorded, url,
+        case when url ~* '^data:' then position(',' in url) else 0 end as comma,
+        case when url ~* '^data:' and position(',' in url) > 0 then substr(url, position(',' in url) + 1) else '' end as body,
+        case when url ~* '^data:' and position(',' in url) > 0 then left(url, position(',' in url) - 1) else '' end as header
+      from docs
+    ), measured as (
+      select
+        id, cached,
+        case when cached is not null then cached
+          when url = '' then 0::bigint
+          else greatest(recorded, case when comma > 0 then
+            case when header ~* ';base64'
+              then octet_length(decode(regexp_replace(body, '[^A-Za-z0-9+/=]', '', 'g'), 'base64'))::bigint
+              else case
+                when body !~ '%' then octet_length(body)::bigint
+                when regexp_replace(body, '%[0-9A-Fa-f]{2}', '', 'g') ~ '%' then octet_length(body)::bigint
+                else (octet_length(body) - 2 * ((length(body) - length(regexp_replace(body, '%[0-9A-Fa-f]{2}', '', 'g'))) / 3))::bigint
+              end
+            end else 0::bigint end)
+        end as bytes
+      from parts
+    )
+    select
+      coalesce(sum(bytes), 0)::text as total,
+      coalesce(jsonb_agg(jsonb_build_object('id', id, 'bytes', bytes) order by id) filter (where cached is null), '[]'::jsonb) as missing
+    from measured
   `, [workspaceId]);
-  let total = Number(rows[0]?.total || 0);
-  const missingIds = rows[0]?.missing_ids || [];
-  if (missingIds.length > 0) {
-    const docs = await tx.getAll(...missingIds.map(id => db.collection('documents').doc(id)));
-    for (const doc of docs) {
-      const bytes = storedFileBytes(doc.data() as WsData);
-      total += bytes;
-      tx.update(doc.ref, { storageBytes: bytes });
-    }
-  }
-  return total;
+  const missing = rows[0]?.missing || [];
+  return {
+    total: Number(rows[0]?.total || 0),
+    updates: missing.map(row => ({ id: row.id, bytes: Number(row.bytes) })),
+  };
 }
 
 /**
@@ -199,7 +247,8 @@ export async function assertEmailAllowance(
 
 /**
  * Storage gate for file rows. Call inside the write's transaction with the existing bytes being
- * replaced (if any), so adding/restoring/replacing is checked at the commit boundary.
+ * replaced (if any), so adding/restoring/replacing is checked at the commit boundary. Returns
+ * cache updates for legacy file rows; the caller applies them after its last read.
  */
 export async function assertStorageCapacity(
   tx: Transaction,
@@ -209,14 +258,17 @@ export async function assertStorageCapacity(
   addedBytes: number,
   replacedBytes = 0,
   now = new Date(),
-): Promise<void> {
-  if (addedBytes <= 0) return;
+): Promise<StorageBytesUpdate[]> {
+  if (addedBytes <= 0) return [];
+  // Replacing or resizing a file to the same or a smaller size frees space and is allowed even
+  // while the workspace is already over its cap (for example after a plan downgrade).
+  if (replacedBytes > 0 && addedBytes <= replacedBytes) return [];
   const resolved = await effectivePlanLimits(db, workspaceId, wsData, now, tx);
-  if (resolved.bypassed) return;
+  if (resolved.bypassed) return [];
   const capMb = Number(wsData.maxStorageMb) || resolved.limits.storageMb;
   const capBytes = capMb * 1024 * 1024;
-  const existingBytes = await storedWorkspaceFileBytes(tx, db, workspaceId);
-  const projected = Math.max(0, existingBytes - replacedBytes) + addedBytes;
+  const measured = await storedWorkspaceFileBytes(tx, db, workspaceId);
+  const projected = Math.max(0, measured.total - replacedBytes) + addedBytes;
   if (projected > capBytes) {
     throw new PlanLimitError(
       'STORAGE_CAPACITY_EXCEEDED',
@@ -226,6 +278,7 @@ export async function assertStorageCapacity(
       'MB',
     );
   }
+  return measured.updates;
 }
 
 /** Firm-client books are counted from the durable `provisionedBySeller` markers, not a stale field. */

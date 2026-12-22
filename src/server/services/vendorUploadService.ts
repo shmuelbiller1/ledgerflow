@@ -4,7 +4,7 @@ import type { Firestore } from '../db/firestore';
 import { assertStorableFile, assertStorableName, StoredFileRefused } from './storedFileCheck';
 import { writeServerAuditLog } from './auditLogService';
 import { VENDOR_UPLOADS, type VendorPortalLink } from './vendorPortalService';
-import { assertStorageCapacity, PlanLimitError } from './planLimitEnforcement';
+import { assertStorageCapacity, PlanLimitError, writeStorageBytesCache, type StorageBytesUpdate } from './planLimitEnforcement';
 
 /**
  * G-17 (#1207) step 2: what a vendor sends through their link (`docs/design/G-17-vendor-portal-upload.md` §2–§4).
@@ -132,8 +132,9 @@ export async function receiveVendorUpload(db: Firestore, link: VendorPortalLink,
 
     // CR6: the workspace plan storage cap applies to vendor portal uploads as it does to Vault uploads.
     const vendorWs = await tx.get(db.collection('workspaces').doc(link.workspaceId));
+    let storageCache: StorageBytesUpdate[];
     try {
-      await assertStorageCapacity(tx, db, link.workspaceId, (vendorWs.data() || {}) as Record<string, unknown>, bytes.length, 0, now);
+      storageCache = await assertStorageCapacity(tx, db, link.workspaceId, (vendorWs.data() || {}) as Record<string, unknown>, bytes.length, 0, now);
     } catch (err) {
       if (err instanceof PlanLimitError) throw new VendorUploadError('This link cannot accept more files right now. Contact the workspace owner.', err.status, err.code);
       throw err;
@@ -197,6 +198,7 @@ export async function receiveVendorUpload(db: Firestore, link: VendorPortalLink,
         type,
       },
     }, { db, tx: tx as never });
+    writeStorageBytesCache(tx, db, storageCache);
     return { reference, duplicate: false };
   });
 }

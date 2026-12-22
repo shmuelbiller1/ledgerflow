@@ -5,7 +5,7 @@ import { CommandRefusal } from '../utils/commandExecutor';
 import { HttpError } from '../auth/requestUser';
 import type { CommandContext, CommandDefinition } from './types';
 import { assertStorableFile, assertStorableName, StoredFileRefused } from '../services/storedFileCheck';
-import { assertStorageCapacity, storedFileBytes } from '../services/planLimitEnforcement';
+import { assertStorageCapacity, storedFileBytes, writeStorageBytesCache } from '../services/planLimitEnforcement';
 
 /**
  * A file kept with the books: the Vault's uploads, the receipt a person snapped, the invoice a record was attached to.
@@ -103,7 +103,7 @@ export const documentSaveCommand: CommandDefinition<typeof documentSaveInput, Do
       // CR6: the plan storage cap is checked inside this transaction before the file row is kept.
       const wsData = (await tx.get(ctx.db.collection('workspaces').doc(ctx.workspaceId))).data() as Record<string, unknown> | undefined;
       const measuredBytes = storedFileBytes(fields);
-      await assertStorageCapacity(tx, ctx.db, ctx.workspaceId, wsData || {}, measuredBytes, 0);
+      const storageCache = await assertStorageCapacity(tx, ctx.db, ctx.workspaceId, wsData || {}, measuredBytes, 0);
       const ref = ctx.db.collection('documents').doc();
       const rowId = (ref as unknown as { id: string }).id;
       tx.set(ref, {
@@ -116,6 +116,7 @@ export const documentSaveCommand: CommandDefinition<typeof documentSaveInput, Do
         createdAt: now,
         updatedAt: now,
       });
+      writeStorageBytesCache(tx, ctx.db, storageCache);
       return { id: rowId, created: true };
     }
     const ref = ctx.db.collection('documents').doc(id);
@@ -162,8 +163,11 @@ export const documentSaveCommand: CommandDefinition<typeof documentSaveInput, Do
         : { ...existing, ...fields };
       const nextBytes = storedFileBytes(nextFile);
       const wsData = (await tx.get(ctx.db.collection('workspaces').doc(ctx.workspaceId))).data() as Record<string, unknown> | undefined;
-      await assertStorageCapacity(tx, ctx.db, ctx.workspaceId, wsData || {}, nextBytes, storedFileBytes(existing));
+      const storageCache = await assertStorageCapacity(tx, ctx.db, ctx.workspaceId, wsData || {}, nextBytes, storedFileBytes(existing));
       sizePatch = { sizeBytes: nextBytes, storageBytes: nextBytes };
+      tx.update(ref, { ...fields, ...sizePatch, ...metadataPatch, ...keepPatch, updatedAt: now });
+      writeStorageBytesCache(tx, ctx.db, storageCache.filter(update => update.id !== id));
+      return { id, created: false };
     }
     tx.update(ref, { ...fields, ...sizePatch, ...metadataPatch, ...keepPatch, updatedAt: now });
     return { id, created: false };

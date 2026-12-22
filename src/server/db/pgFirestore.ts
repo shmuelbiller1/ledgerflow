@@ -228,7 +228,7 @@ export class Transaction {
     return this.firestore.runQuery(target, this.tx());
   }
 
-  async   getAll<T = DocumentData>(...refs: DocumentReference<T>[]): Promise<DocumentSnapshot<T>[]> {
+  async getAll<T = DocumentData>(...refs: DocumentReference<T>[]): Promise<DocumentSnapshot<T>[]> {
     if (this.ops.length > 0) throw invalid('Firestore transactions require all reads to be executed before all writes');
     return this.firestore.readDocs(refs.filter(r => r instanceof DocumentReference), this.tx());
   }

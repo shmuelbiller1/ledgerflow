@@ -21,6 +21,7 @@ import {
   assertStorageCapacity,
   PlanLimitError,
   storedFileBytes,
+  writeStorageBytesCache,
 } from '../server/services/planLimitEnforcement';
 import { captureResponse, fakeRequest, MemoryDb, owner, runnerDependencies, seedWorkspace, workspaceId } from './helpers/commandTestUtils';
 import type { RequestUser } from '../server/auth/requestUser';
@@ -120,6 +121,21 @@ test('CR6 storage: replacing a file updates the saved sizeBytes so later uploads
   }));
   assert.equal(added.ok, true, added.ok ? '' : added.message);
   assert.equal(db.entries('documents').length, 2);
+});
+
+test('CR6 storage: replacing a file with a smaller or equal file is allowed while the workspace is over its cap', async () => {
+  const db = new MemoryDb();
+  seedWorkspace(db, workspaceId, { plan: 'free', maxStorageMb: 1 });
+  db.seed('documents/doc1', {
+    id: 'doc1', workspaceId, uid: owner.uid, name: 'old.pdf', createdAt: '2026-12-01T00:00:00.000Z',
+    fileUrl: 'https://files.example.test/old.pdf', sizeBytes: 1_100_000,
+  });
+  const smaller = await runCommand(db, documentSaveCommand, documentSaveInput.parse({
+    id: 'doc1', mimeType: 'application/pdf', fileUrl: 'https://files.example.test/smaller.pdf', sizeBytes: 100_000,
+  }));
+  assert.equal(smaller.ok, true, smaller.ok ? '' : smaller.message);
+  assert.equal(db.read('documents/doc1')?.sizeBytes, 100_000);
+  assert.equal(db.read('documents/doc1')?.storageBytes, 100_000);
 });
 
 test('CR6 storage: bill.create email receipt with a small sizeBytes and a large data URI is refused over the cap', async () => {
@@ -456,7 +472,8 @@ describe('CR6 entities enforced against real PostgreSQL', { skip: !databaseUrl &
       id: `${wsStorage}_pct`, workspaceId: wsStorage, name: 'note.txt', fileUrl: 'data:text/plain,hello%20world', sizeBytes: 0,
     });
     const fits = async (addedBytes: number) => db.runTransaction(async tx => {
-      await assertStorageCapacity(tx as never, db as never, wsStorage, { plan: 'free', currency: 'USD', maxStorageMb: 1 }, addedBytes);
+      const updates = await assertStorageCapacity(tx as never, db as never, wsStorage, { plan: 'free', currency: 'USD', maxStorageMb: 1 }, addedBytes);
+      writeStorageBytesCache(tx as never, db as never, updates);
     });
     await assert.doesNotReject(() => fits(8_565), '1,040,011 + 8,565 = 1,048,576 bytes (exactly 1 MB)');
     const cached = await Promise.all(['b64', 'url', 'pct'].map(suffix => db.collection('documents').doc(`${wsStorage}_${suffix}`).get()));
@@ -465,6 +482,53 @@ describe('CR6 entities enforced against real PostgreSQL', { skip: !databaseUrl &
       () => fits(8_566),
       (err: unknown) => err instanceof PlanLimitError && err.code === 'STORAGE_CAPACITY_EXCEEDED' && /1\.000001\/1 MB|1\/1 MB/.test(err.message),
     );
+  });
+
+  it('creates a bill with an emailed receipt when the workspace has an older file row without storageBytes', async () => {
+    const ws = `ws_cr6_pg_bill_receipt_${tag}`;
+    const nowIso = new Date().toISOString();
+    const pngBytes = Buffer.concat([
+      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      Buffer.alloc(56, 0x41),
+    ]);
+    await db.collection('workspaces').doc(ws).set({
+      id: ws, uid: owner.uid, name: 'Receipt Books', currency: 'USD', defaultCurrency: 'USD', plan: 'free', maxStorageMb: 1,
+      members: [owner.uid], roles: { [owner.uid]: 'owner' }, createdAt: nowIso,
+    });
+    for (const acc of [
+      { id: `${ws}_cash`, name: 'Cash', type: 'asset', category: 'Cash & Cash Equivalents', code: '1000' },
+      { id: `${ws}_ap`, name: 'Accounts Payable', type: 'liability', category: 'Payables', code: '2000' },
+      { id: `${ws}_exp`, name: 'Operating Expense', type: 'expense', category: 'Expense', code: '6000' },
+    ]) {
+      await db.collection('chartAccounts').doc(acc.id).set({ workspaceId: ws, uid: owner.uid, balanceCents: 0, ...acc });
+    }
+    await db.collection('vendors').doc(`${ws}_v1`).set({ id: `${ws}_v1`, workspaceId: ws, uid: owner.uid, name: 'CloudHost Inc' });
+    await db.collection('documents').doc(`${ws}_old`).set({
+      id: `${ws}_old`, workspaceId: ws, uid: owner.uid, name: 'older.pdf', fileUrl: 'https://files.example.test/older.pdf',
+      sizeBytes: 100_000, createdAt: nowIso,
+    });
+    const input = {
+      bill: buildEmailStagedDraftBill({ vendorId: `${ws}_v1`, vendorName: 'CloudHost Inc', currency: 'USD',
+        amountCents: 12_500, taxAmountCents: 0, date: '2026-11-20', receiptDocId: '' }),
+      emailReceipt: { name: 'receipt.png', mimeType: 'image/png' as const, sizeBytes: pngBytes.length,
+        fileUrl: `data:image/png;base64,${pngBytes.toString('base64')}`, messageId: `<older-file-${ws}@example.test>` },
+    };
+    try {
+      const result = await runCommand(db as unknown as MemoryDb, billCreateCommand, input, ws, owner);
+      assert.equal(result.ok, true, result.ok ? '' : result.message);
+      const billId = result.ok ? (result.data as { documentId: string }).documentId : '';
+      assert.equal((await db.collection('bills').doc(billId).get()).exists, true, 'the draft bill is saved');
+      const receipt = await db.collection('documents').doc(`${billId}-receipt`).get();
+      assert.equal(receipt.exists, true, 'the emailed receipt row is saved');
+      assert.equal(receipt.data()?.storageBytes, pngBytes.length);
+      const older = await db.collection('documents').doc(`${ws}_old`).get();
+      assert.equal(older.data()?.storageBytes, 100_000, 'the older file row is measured and cached after the last read');
+    } finally {
+      for (const table of ['documents', 'bills', 'auditLogs', 'chartAccounts', 'vendors']) {
+        await db.pool.query(`delete from public."${table}" where workspace_id = $1`, [ws]);
+      }
+      await db.pool.query('delete from public."workspaces" where id = $1', [ws]);
+    }
   });
 
   it('counts sent emails for the current month in SQL without loading email rows', async () => {
@@ -525,9 +589,10 @@ describe('CR6 entities enforced against real PostgreSQL', { skip: !databaseUrl &
     });
     const wsData = (await db.collection('workspaces').doc(storageWs).get()).data() || {};
     const add = (suffix: string) => db.runTransaction(async tx => {
-      await assertStorageCapacity(tx as never, db as never, storageWs, wsData, 200_000);
+      const updates = await assertStorageCapacity(tx as never, db as never, storageWs, wsData, 200_000);
       const ref = db.collection('documents').doc(`${storageWs}_${suffix}`);
       tx.set(ref, { id: `${storageWs}_${suffix}`, workspaceId: storageWs, name: `${suffix}.pdf`, fileUrl: `https://files.example.test/${suffix}.pdf`, sizeBytes: 200_000, storageBytes: 200_000 });
+      writeStorageBytesCache(tx as never, db as never, updates);
     });
     const outcomes = await Promise.allSettled([add('a'), add('b')]);
     assert.equal(outcomes.filter(outcome => outcome.status === 'fulfilled').length, 1, `exactly one concurrent write fits: ${JSON.stringify(outcomes)}`);

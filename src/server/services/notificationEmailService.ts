@@ -4,7 +4,7 @@ import { digestEmail, emailMode, noticeEmail, type NotificationEmailMode } from 
 import { isMailConfigured, sendMail } from './mailer';
 import { getTrustedAppUrl } from '../utils/urlHelper';
 import { logger } from '../utils/logger';
-import { assertEmailAllowance } from './planLimitEnforcement';
+import { assertEmailAllowance, PlanLimitError } from './planLimitEnforcement';
 
 /**
  * Notices by email (S-18). The choice is kept on the person's user record (`notificationEmail`,
@@ -80,24 +80,45 @@ export async function runNotificationDigest(db: Firestore, now = new Date()): Pr
          from ${db.tableSource('notifications')}
         where data->>'uid' = $1 and coalesce((data->>'read')::boolean, false) = false and data->>'createdAt' > $2
         order by data->>'createdAt' limit 200`, [person.id, since]);
-    for (const r of rows) {
-      if (!names.has(r.workspace_id)) names.set(r.workspace_id, String((await db.collection('workspaces').doc(r.workspace_id).get()).data()?.name || ''));
-    }
-    const email = digestEmail(rows.map(r => ({ workspaceName: names.get(r.workspace_id) || '', title: r.title, message: r.message, createdAt: r.created })), appUrl());
-    const digestWorkspaceIds = Array.from(new Set(rows.map(r => r.workspace_id).filter(Boolean)));
     try {
-      if (email) {
-        const workspaces = await Promise.all(digestWorkspaceIds.map(id => db.collection('workspaces').doc(id).get()));
-        for (let i = 0; i < digestWorkspaceIds.length; i++) {
-          const wsData = workspaces[i].data();
-          if (wsData) await assertEmailAllowance(db, digestWorkspaceIds[i], wsData, now);
+      const allowedRows: typeof rows = [];
+      const workspaceChecks = new Map<string, { allowed: boolean; exists: boolean; name: string }>();
+      for (const row of rows) {
+        const workspaceId = row.workspace_id;
+        if (!workspaceId) {
+          allowedRows.push(row);
+          continue;
         }
+        let check = workspaceChecks.get(workspaceId);
+        if (!check) {
+          const snap = await db.collection('workspaces').doc(workspaceId).get();
+          const wsData = snap.data();
+          let allowed = true;
+          try {
+            if (wsData) await assertEmailAllowance(db, workspaceId, wsData, now);
+          } catch (err) {
+            if (err instanceof PlanLimitError && err.code === 'EMAIL_CAPACITY_EXCEEDED') {
+              allowed = false;
+              logger.warn('notice digest workspace skipped at email cap', { uid: person.id, workspaceId });
+            } else {
+              throw err;
+            }
+          }
+          check = { allowed, exists: snap.exists, name: String(wsData?.name || '') };
+          workspaceChecks.set(workspaceId, check);
+          if (!names.has(workspaceId)) names.set(workspaceId, check.name);
+        }
+        if (check.allowed) allowedRows.push(row);
+      }
+      const email = digestEmail(allowedRows.map(r => ({ workspaceName: names.get(r.workspace_id) || '', title: r.title, message: r.message, createdAt: r.created })), appUrl());
+      const digestWorkspaceIds = Array.from(new Set(allowedRows.map(r => r.workspace_id).filter(Boolean)));
+      if (email) {
         const result = await sendMail({ to, ...email });
         sent++;
-        for (let i = 0; i < digestWorkspaceIds.length; i++) {
-          if (!workspaces[i].exists) continue;
+        for (const workspaceId of digestWorkspaceIds) {
+          if (!workspaceChecks.get(workspaceId)?.exists) continue;
           await logNoticeEmail(db, {
-            workspaceId: digestWorkspaceIds[i], event: 'sent', kind: 'digest', uid: person.id,
+            workspaceId, event: 'sent', kind: 'digest', uid: person.id,
             provider: result.provider, messageId: result.messageId || null,
           });
         }

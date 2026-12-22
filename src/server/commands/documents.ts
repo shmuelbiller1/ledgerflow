@@ -4,7 +4,7 @@ import { writerRoleRequired } from './sharedRefusals';
 import { createHash } from 'node:crypto';
 import { assertStorableFile, assertStorableName, StoredFileRefused } from '../services/storedFileCheck';
 import { CommandRefusal } from '../utils/commandExecutor';
-import { assertStorageCapacity, storedFileBytes } from '../services/planLimitEnforcement';
+import { assertStorageCapacity, storedFileBytes, writeStorageBytesCache, type StorageBytesUpdate } from '../services/planLimitEnforcement';
 import { BillSchema, CreditNoteSchema, InvoiceSchema, VendorCreditSchema } from '../../schemas';
 import { isIsoDate } from '../../lib/warehouseRecordUtils';
 import { agreedPostingDay, todayIn } from '../services/postingContextLoader';
@@ -436,9 +436,10 @@ export const billCreateCommand: typeof ordinaryBillCreate = {
   },
   async handler(ctx, tx, input) {
     const receiptBytes = input.emailReceipt ? storedFileBytes(input.emailReceipt as unknown as Record<string, unknown>) : 0;
+    let storageCache: StorageBytesUpdate[] = [];
     if (input.emailReceipt) {
       const wsData = (await tx.get(ctx.db.collection('workspaces').doc(ctx.workspaceId))).data() as Record<string, unknown> | undefined;
-      await assertStorageCapacity(tx, ctx.db, ctx.workspaceId, wsData || {}, receiptBytes, 0);
+      storageCache = await assertStorageCapacity(tx, ctx.db, ctx.workspaceId, wsData || {}, receiptBytes, 0);
     }
     const result = await commitPrepared(ctx, tx);
     if (input.emailReceipt) {
@@ -452,6 +453,7 @@ export const billCreateCommand: typeof ordinaryBillCreate = {
         metadata: { ...(ocrText ? { ocrText } : {}), ...(messageId ? { emailMessageId: messageId } : {}) },
         createdAt: now, updatedAt: now,
       });
+      writeStorageBytesCache(tx, ctx.db, storageCache);
     }
     return result;
   },
