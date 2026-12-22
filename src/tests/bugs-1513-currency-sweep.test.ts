@@ -35,6 +35,8 @@ test('an approval limit and a rule limit typed as 1000 mean one thousand in yen 
   assert.equal(evaluateRuleCondition(rule, entry(1000), 'JPY'), true);
   assert.equal(evaluateRuleCondition(rule, entry(999), 'JPY'), false);
   assert.equal(evaluateRuleCondition(rule, entry(999_999), 'KWD'), false);
+  const exact = { ...rule, condition: { exactAmount: 1 } } as AutoRule;
+  assert.deepEqual([1000, 1008].map(fils => evaluateRuleCondition(exact, entry(fils), 'KWD')), [true, false]);
 });
 
 test('worded amounts keep the currency decimals', () => {

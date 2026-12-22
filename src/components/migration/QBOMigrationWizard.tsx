@@ -604,7 +604,8 @@ function useQBOMigrationWizardModel({ isOpen, onClose, labelsIo }: {
             description: row.memo || 'QuickBooks Import',
             payee: row.payee,
             totalAmountCents: totalAmount,
-            currency: 'USD',
+            // the amounts above were read in the books' decimals, so they are the books' currency
+            currency: bookCurrency,
             status: 'completed',
             type: 'actual',
             lines,

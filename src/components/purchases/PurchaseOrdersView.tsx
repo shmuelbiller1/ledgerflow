@@ -528,7 +528,7 @@ export const PurchaseOrdersView: React.FC = () => {
                 { header: "Order", className: "py-3 px-4 font-mono font-bold", headClassName: "py-3 px-4", cell: (res) => res.poNumber },
                 { header: "Ordered", align: 'right', className: "py-3 px-4 font-mono", headClassName: "py-3 px-4", cell: (res) => formatCurrency(res.poAmountCents, currencyOfOrder(res.poId)) },
                 { header: "Received", align: 'right', className: "py-3 px-4 font-mono", headClassName: "py-3 px-4", cell: (res) => formatCurrency(res.receiptAmountCents, currencyOfOrder(res.poId)) },
-                { header: "Billed", align: 'right', className: "py-3 px-4 font-mono", headClassName: "py-3 px-4", cell: (res) => res.billAmountCents > 0 ? formatCurrency(res.billAmountCents, currencyOfOrder(res.poId)) : '—' },
+                { header: "Billed", align: 'right', className: "py-3 px-4 font-mono", headClassName: "py-3 px-4", cell: (res) => res.billAmountCents > 0 ? formatCurrency(res.billAmountCents, bills.find(b => b.id === res.billId)?.currency || currencyOfOrder(res.poId)) : '—' },
                 { header: "Result", className: "py-3 px-4 text-center", headClassName: "py-3 px-4 text-center", cell: (res) => <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-semibold ${statusClass(res.status)}`}>{res.status.replace('_', ' ')}</span> },
                 { header: "Notes", className: "py-3 px-4 text-xs", headClassName: "py-3 px-4", cell: (res) => res.discrepancies.length > 0
                         ? <ul className="space-y-0.5 text-[var(--neg)]">{res.discrepancies.map(d => <li key={d}>• {d}</li>)}</ul>

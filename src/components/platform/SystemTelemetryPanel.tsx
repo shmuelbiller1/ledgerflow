@@ -336,7 +336,7 @@ export function SystemTelemetryPanel({ model }: { model: SystemCommandCenterMode
                 <div className="space-y-1 border-[var(--line)] sm:border-l sm:pl-6">
                   <span className="text-xs font-black text-[var(--muted)] uppercase tracking-widest block">Gross Platform Cent Revenue</span>
                   <div className="text-xl font-mono font-black text-[var(--pos)]">
-                    // currency-fixed: USD (platform quotas are billed in US dollars)
+                    {/* currency-fixed: USD (platform quotas are billed in US dollars) */}
                     ${((simulatedQueries * (1 - customKeyRatio / 100) * 0.01 * (globalConfig.quotaCentsMultiplier || 1)) + (simulatedQueries * (customKeyRatio / 100) * (globalConfig.customKeyCentsCharge / 100))).toFixed(2)}
                   </div>
                   <span className="text-xs font-bold text-[var(--muted)] leading-none">Estimated revenue pool per month</span>

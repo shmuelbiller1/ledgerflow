@@ -111,7 +111,11 @@ export function runsFromShards(files: Array<{ name: string; report: unknown }>, 
     const name = `run-${run + 1}-shard-${shard + 1}.json`;
     const file = files.find(f => f.name === name);
     if (!file) throw new Error(`${name} is missing: run ${run + 1} wrote no report for shard ${shard + 1}`);
-    return fromPlaywrightJson(file.report);
+    // a web server that never started writes a report with errors and no tests: that is not a pass
+    const errors = (file.report as { errors?: unknown[] } | null)?.errors;
+    const results = fromPlaywrightJson(file.report);
+    if (errors?.length || !results.length) throw new Error(`${name} ran no tests or reported an error: run ${run + 1}, shard ${shard + 1}`);
+    return results;
   }).flat());
 }
 

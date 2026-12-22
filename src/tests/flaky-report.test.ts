@@ -88,6 +88,11 @@ describe('#1373 nightly shard reports', () => {
     assert.deepEqual(compared.flaky.map(f => f.outcomes), [['passed', 'failed']]);
     assert.equal(compared.consistent, 1);
   });
+  test('a shard whose report holds no tests or an error is not a pass', () => {
+    for (const empty of [{ suites: [] }, { ...report('spec 1', 'passed'), errors: [{ message: 'web server did not start' }] }]) {
+      assert.throws(() => runsFromShards([{ name: 'run-1-shard-1.json', report: empty }], 1, 1), /ran no tests or reported an error/);
+    }
+  });
   test('a shard that wrote no report stops the comparison', () => {
     assert.throws(() => runsFromShards(files.slice(1), 2, 2), /run-1-shard-1\.json is missing/);
   });

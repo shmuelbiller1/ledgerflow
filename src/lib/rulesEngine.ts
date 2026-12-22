@@ -1,4 +1,4 @@
-import { minorToMajor, openBooksCurrency } from './currencyMinorUnits';
+import { currencyDigits, minorToMajor, openBooksCurrency } from './currencyMinorUnits';
 import { AutoRule, ChartAccount, DimensionNode, Transaction, TransactionLine } from '../types';
 import { lineLabel } from './canonicalLineDimensions';
 import { lineLabelIsOneOf, withLineLabel } from './dimensionUtils';
@@ -94,14 +94,16 @@ export function evaluateRuleCondition(rule: AutoRule, tx: Transaction, bookCurre
   }
 
   // 5. Amount threshold (>= amount in dollars/cents)
-  const amountDollars = minorToMajor(tx.totalAmountCents || 0, tx.currency || bookCurrency || openBooksCurrency());
+  const currency = tx.currency || bookCurrency || openBooksCurrency();
+  const amountDollars = minorToMajor(tx.totalAmountCents || 0, currency);
   if (cond.amountThreshold !== undefined && cond.amountThreshold !== null && cond.amountThreshold > 0) {
     if (amountDollars < cond.amountThreshold) return false;
   }
 
   // 6. Exact amount match (in dollars)
   if (cond.exactAmount !== undefined && cond.exactAmount !== null && cond.exactAmount > 0) {
-    if (Math.abs(amountDollars - cond.exactAmount) > 0.009) return false;
+    // compared in minor units: a fixed tolerance would cover nine fils in a three-decimal currency
+    if (Math.round(cond.exactAmount * 10 ** currencyDigits(currency)) !== (tx.totalAmountCents || 0)) return false;
   }
 
   // 6b. Min / Max amount cents
