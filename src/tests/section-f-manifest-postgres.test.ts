@@ -215,7 +215,8 @@ describe('Section F frozen manifest groups on PostgreSQL', { skip: !url && 'LF_T
     const base = `http://127.0.0.1:${port}/api/v1/workspaces/${workspaceId}/sandboxes/${sandbox.id}`;
     const call = async (method: string, path: string, body?: unknown) => {
       const res = await fetch(`${base}${path}`, { method, headers: body === undefined ? {} : { 'content-type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
-      return { status: res.status, json: await res.json() as Record<string, any> };
+      const json: unknown = await res.json();
+      return { status: res.status, json };
     };
     const frozen = await call('POST', '/manifests', { stepIds: review.plan!.readyStepIds, reviewerUid: owner.uid });
     assert.equal(frozen.status, 201, JSON.stringify(frozen.json));
@@ -223,16 +224,20 @@ describe('Section F frozen manifest groups on PostgreSQL', { skip: !url && 'LF_T
     assert.equal(manifest.groups.length, 1);
     const listed = await call('GET', '/manifests');
     assert.equal(listed.status, 200);
-    assert.ok((listed.json.manifests as Array<{ id: string }>).some(row => row.id === manifest.id));
+    assert.ok((listed.json as { manifests: Array<{ id: string }> }).manifests.some(row => row.id === manifest.id));
     const read = await call('GET', `/manifests/${manifest.id}`);
     assert.equal(read.status, 200);
-    assert.equal(read.json.selectionDigest, manifest.selectionDigest);
+    assert.equal((read.json as { selectionDigest: string }).selectionDigest, manifest.selectionDigest);
     const approved = await call('POST', `/manifests/${manifest.id}/groups/${manifest.groups[0].groupId}/approve`, {});
     assert.equal(approved.status, 200, JSON.stringify(approved.json));
-    assert.equal(approved.json.receipt.status, 'accepted');
-    assert.equal(approved.json.receipt.decidedBy, owner.uid);
-    assert.equal(approved.json.receipt.acceptedSteps.length, 1);
-    assert.equal(approved.json.manifest.receipts.length, 1);
+    const approvedJson = approved.json as {
+      receipt: { status: string; decidedBy: string | null; acceptedSteps: string[] };
+      manifest: { receipts: unknown[] };
+    };
+    assert.equal(approvedJson.receipt.status, 'accepted');
+    assert.equal(approvedJson.receipt.decidedBy, owner.uid);
+    assert.equal(approvedJson.receipt.acceptedSteps.length, 1);
+    assert.equal(approvedJson.manifest.receipts.length, 1);
     const missing = await call('POST', '/manifests/rm_missing/groups/missing/approve', {});
     assert.equal(missing.status, 404);
   });
