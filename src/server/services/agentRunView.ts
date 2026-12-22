@@ -8,19 +8,19 @@ import type {
 
 /** Person-safe run progress and redaction helpers shared with the run service. */
 export function progressOf(run: Pick<AgentRunRecord, 'documentIds' | 'steps'>, phase: AgentRunPhase): AgentRunProgress {
-  const total = run.documentIds.length;
+  const totalCount = run.documentIds.length;
   const prepared = run.steps.filter(step => step.status === 'prepared').length;
   const skippedDuplicates = run.steps.filter(step => step.status === 'skipped_duplicate').length;
   const failed = run.steps.filter(step => step.status === 'failed').length;
-  const processed = prepared + skippedDuplicates + failed;
+  const processedCount = prepared + skippedDuplicates + failed;
   return {
     phase,
-    total,
-    processed,
+    total: totalCount,
+    processed: processedCount,
     prepared,
     skippedDuplicates,
     failed,
-    percent: total === 0 ? 100 : Math.min(100, Math.round((processed / total) * 100)),
+    percent: totalCount === 0 ? 100 : Math.min(100, Math.round((processedCount / totalCount) * 100)),
   };
 }
 

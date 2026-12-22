@@ -17,6 +17,7 @@ import {
 } from '../server/jobs/backgroundJobs';
 import { drainBackgroundJobs, EVIDENCE_INTAKE_JOB_KIND, scheduleBackgroundDrain } from '../server/services/agentRuns';
 import { externalEntityLinkDocId } from '../server/integrations/externalLinks';
+import { agentRunRouter } from '../server/routes/agentRunRoutes';
 
 const hasDb = Boolean(process.env.LF_TEST_DATABASE_URL);
 
@@ -85,6 +86,7 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
   });
 
   it('prepares draft bills from one action, survives a closed browser and makes no live financial change', async () => {
+    assert.equal(typeof agentRunRouter, 'function');
     const a = pdfDataUrl('invoice A');
     const b = pdfDataUrl('invoice B');
     await addGmailDoc(`docA_${tag}`, 'invoice-a.pdf', a.fileUrl, a.bytes.length, {

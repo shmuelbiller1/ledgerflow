@@ -40571,7 +40571,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/section-d-evidence-intake-worker.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -40590,7 +40592,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/section-d-evidence-intake-worker.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -40611,7 +40615,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/section-d-evidence-intake-worker.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {
@@ -40632,7 +40638,9 @@
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
-      "relatedTests": [],
+      "relatedTests": [
+        "src/tests/section-d-evidence-intake-worker.test.ts"
+      ],
       "evidence": "SOURCE_PATTERN"
     },
     {

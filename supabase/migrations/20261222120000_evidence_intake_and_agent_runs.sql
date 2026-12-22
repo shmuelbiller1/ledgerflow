@@ -103,6 +103,23 @@ begin
   end loop;
 end $$;
 
+-- Storage contract only: every public document table needs an overlay copy and a sandbox_read view.
+-- Neither queue table is in sandbox.has_live_book_read, so this grants no live read: the sandbox role
+-- sees only its own empty drafts, and queue/run rows never enter an overlay. The assistant read-tool
+-- collections stay closed to both tables.
+do $$
+declare
+  t text;
+begin
+  foreach t in array array['backgroundJobs', 'agentRuns'] loop
+    if to_regclass(format('sandbox.%I', t)) is null then
+      call sandbox.install_overlay(t);
+    else
+      call sandbox.configure_overlay_reads(t);
+    end if;
+  end loop;
+end $$;
+
 comment on table public."backgroundJobs" is
   'F-24 private queue: lease/claim/retry rows for user-triggered work. Server only; never a sandbox overlay or assistant read collection.';
 comment on table public."agentRuns" is
