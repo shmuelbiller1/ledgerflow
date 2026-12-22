@@ -1,3 +1,4 @@
+import { minorToMajor } from '../currencyMinorUnits';
 import { AlgorithmDefinition } from './types';
 import { Transaction } from '../../types';
 
@@ -13,7 +14,7 @@ export interface LocalizedAnomalyNode {
   sampleTxIds: string[];
 }
 
-export function computeLocalizedForensics(transactions: readonly Transaction[]): LocalizedAnomalyNode[] {
+export function computeLocalizedForensics(transactions: readonly Transaction[], bookCurrency: string): LocalizedAnomalyNode[] {
   const nodesMap: Record<string, {
     path: string;
     type: 'project' | 'vendor' | 'person' | 'property';
@@ -24,7 +25,7 @@ export function computeLocalizedForensics(transactions: readonly Transaction[]):
   }> = {};
 
   transactions.forEach(tx => {
-    const amt = Math.abs(tx.totalAmountCents / 100);
+    const amt = Math.abs(minorToMajor(tx.totalAmountCents, tx.currency || bookCurrency));
     const payee = tx.payee || 'Unspecified Payee';
     
     // Group by Payee/Vendor
@@ -115,7 +116,7 @@ export const LOCALIZED_FORENSICS_ALGO: AlgorithmDefinition = {
   compute: (ctx, _inputs) => {
     const { transactions } = ctx;
     const start = performance.now();
-    const anomalies = computeLocalizedForensics(transactions);
+    const anomalies = computeLocalizedForensics(transactions, ctx.reportingCurrency);
     const ms = performance.now() - start;
 
     return {

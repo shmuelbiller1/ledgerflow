@@ -53,15 +53,16 @@ export default function QuoteVersionsReportView() {
   const [busy, setBusy] = useState(false);
   const [savedVersions, setSavedVersions] = useState<Record<string, ReturnType<typeof quoteVersionsFromMetadata>>>({});
   const homeCurrency = (workspace?.currency || 'USD').toUpperCase();
+  const currencyOf = (estimate: Estimate) => (estimate as Estimate & { currency?: string }).currency || homeCurrency;
 
   const withVersions = useMemo(() => (estimates as Estimate[]).map(estimate => {
     const versions = savedVersions[estimate.id] || quoteVersionsFromMetadata(metadataOf(estimate));
     return {
       estimate,
       versions,
-      changes: changesSinceLastVersion(versions, snapshotQuote(estimate)),
+      changes: changesSinceLastVersion(versions, snapshotQuote(estimate), currencyOf(estimate)),
     };
-  }), [estimates, savedVersions]);
+  }), [estimates, savedVersions, homeCurrency]);
 
   const chosen = withVersions.find(entry => entry.estimate.id === chosenId) || withVersions[0] || null;
   const canEdit = role !== 'viewer' && !isGuest && !!user;
@@ -72,9 +73,9 @@ export default function QuoteVersionsReportView() {
     const from = Number(fromIndex);
     if (Number.isNaN(from) || !chosen.versions[from]) return [];
     const to = toIndex === CURRENT ? null : Number(toIndex);
-    if (to === null) return quoteChangeList(chosen.versions[from].snapshot, snapshotQuote(chosen.estimate));
-    return compareQuoteVersions(chosen.versions, from, to);
-  }, [chosen, fromIndex, toIndex]);
+    if (to === null) return quoteChangeList(chosen.versions[from].snapshot, snapshotQuote(chosen.estimate), currencyOf(chosen.estimate));
+    return compareQuoteVersions(chosen.versions, from, to, currencyOf(chosen.estimate));
+  }, [chosen, fromIndex, toIndex, homeCurrency]);
 
   const record = async () => {
     if (!chosen || !canEdit || busy) return;
@@ -85,6 +86,7 @@ export default function QuoteVersionsReportView() {
         by: user?.uid || '',
         byName: user?.email || user?.uid || 'someone',
         at: new Date().toISOString(),
+        currency: currencyOf(chosen.estimate),
       });
       if (!result.recorded) return;
       await updateEntity('estimates', chosen.estimate.id, {
@@ -133,7 +135,7 @@ export default function QuoteVersionsReportView() {
           </button>
           {!canEdit && <p className="text-xs text-[var(--muted)]">{reportText('r.a-viewer-or-a-guest-workspace-reads-the-history', 'A viewer or a guest workspace reads the history but cannot record a version.')}</p>}
           <button type="button" className="btn-tonal min-h-11 px-3" disabled={!chosen.versions.length} onClick={() => downloadCsv(
-            `quote-versions-${chosen.estimate.number || chosen.estimate.id}.csv`, QUOTE_VERSIONS_CSV_HEADERS, quoteVersionsCsvRows(chosen.versions),
+            `quote-versions-${chosen.estimate.number || chosen.estimate.id}.csv`, QUOTE_VERSIONS_CSV_HEADERS, quoteVersionsCsvRows(chosen.versions, currencyOf(chosen.estimate)),
           )}>{reportText('r.export-csv', 'Export CSV')}</button>
         </div>
 
@@ -192,7 +194,7 @@ export default function QuoteVersionsReportView() {
             {
               header: reportText('r.what-changed', 'What changed'),
               headClassName: '', className: 'text-xs',
-              cell: ({ version, prevSnapshot }) => changeText(quoteChangeList(prevSnapshot, version.snapshot)),
+              cell: ({ version, prevSnapshot }) => changeText(quoteChangeList(prevSnapshot, version.snapshot, currencyOf(chosen.estimate))),
             },
           ]}
         /></ReportTableScroll>}

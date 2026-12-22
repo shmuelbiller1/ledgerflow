@@ -1,3 +1,4 @@
+import { csvMoneyIn } from '../../lib/csvExport';
 /**
  * What was deleted, kept in the audit trail (CA-10): a deleted entry or document leaves a copy of its
  * main fields (who, when, what, how much, its lines) and a sentence saying what it was, so the audit
@@ -25,11 +26,11 @@ const KIND: Record<string, string> = {
 };
 
 /** "Deleted the invoice INV-12 of 2026-10-01 (Acme, 120.00)". */
-export function deletionSentence(collection: string, id: string, data: Record<string, unknown>): string {
+export function deletionSentence(collection: string, id: string, data: Record<string, unknown>, bookCurrency?: unknown): string {
   const kind = KIND[collection] || 'record';
   const name = String(data.number || data.description || data.reference || id).slice(0, 80);
   const who = String(data.customerName || data.vendorName || '').slice(0, 80);
   const cents = typeof data.amountCents === 'number' ? data.amountCents : typeof data.totalAmountCents === 'number' ? data.totalAmountCents : null;
-  const facts = [who, cents === null ? '' : `${String(data.currency || '').toUpperCase()} ${(Math.abs(cents) / 100).toFixed(2)}`.trim()].filter(Boolean).join(', ');
+  const facts = [who, cents === null ? '' : `${String(data.currency || '').toUpperCase()} ${csvMoneyIn(String(data.currency || bookCurrency || ''))(Math.abs(cents))}`.trim()].filter(Boolean).join(', ');
   return `Deleted the ${kind} ${name}${data.date ? ` of ${String(data.date).slice(0, 10)}` : ''}${facts ? ` (${facts})` : ''}`;
 }

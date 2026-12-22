@@ -1,3 +1,4 @@
+import { csvMoneyIn } from '../lib/csvExport';
 import { create } from 'zustand';
 import { openBooksCurrency } from '../lib/currencyMinorUnits';
 import { LedgerEngine } from '../kernel/ledger/LedgerEngine';
@@ -444,7 +445,7 @@ export const useLedgerStore = create<LedgerState>((set, get) => ({
       const { auditLogs } = get();
       const driftLog = {
         id: crypto.randomUUID(),
-        action: `PHYSICAL_INTEGRITY_DRIFT: Balance Delta is ${formattedDelta} [Shadow: $${(integrity.totalBalance / 100).toFixed(2)} · Incremental: $${(runningBalances.totalBalance / 100).toFixed(2)}]`,
+        action: `PHYSICAL_INTEGRITY_DRIFT: Balance Delta is ${formattedDelta} [Shadow: $${csvMoneyIn(openBooksCurrency())(integrity.totalBalance)} · Incremental: $${csvMoneyIn(openBooksCurrency())(runningBalances.totalBalance)}]`,
         entityType: 'system',
         entityId: 'SHADOW_RECONCILER',
         email: 'SYSTEM_AUTOPILOT@ledgerflow.security',

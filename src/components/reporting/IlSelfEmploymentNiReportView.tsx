@@ -23,6 +23,7 @@ const money = (cents: number | undefined) => (cents === undefined ? '—' : form
 function shekelsToCents(input: string): number | undefined {
   const t = input.trim().replace(/[,\s₪]/g, '');
   if (!/^\d+(\.\d{1,2})?$/.test(t)) return undefined;
+  // currency-fixed: ILS (National Insurance)
   const cents = Math.round(Number(t) * 100);
   return Number.isSafeInteger(cents) && cents >= 0 ? cents : undefined;
 }

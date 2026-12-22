@@ -65,7 +65,7 @@ export default function PriceListImportView() {
 
   const runRead = () => {
     setUndoPlan(null);
-    setRead(readPriceListCsv(text, items.filter(i => i.sku).map(i => ({ id: i.id, sku: i.sku }))));
+    setRead(readPriceListCsv(text, items.filter(i => i.sku).map(i => ({ id: i.id, sku: i.sku })), home));
   };
 
   const save = async (next: PriceList[], done: string, undo?: PriceListImportPlan) => {

@@ -190,6 +190,7 @@ export function SystemTelemetryPanel({ model }: { model: SystemCommandCenterMode
                       type="number"
                       min="0"
                       max="100"
+                      // currency-fixed: USD (platform quotas are billed in US dollars)
                       value={globalConfig.customKeyCentsCharge}
                       onChange={(e) => setGlobalConfig(prev => ({ ...prev, customKeyCentsCharge: Number(e.target.value || 0) }))}
                       className="input-field w-full h-11 bg-[var(--surface)]/5 border border-white/10 rounded-xl px-4 text-xs font-mono font-bold text-[var(--contrast-fg)] focus:border-[var(--focus)] outline-none transition-all"
@@ -335,6 +336,7 @@ export function SystemTelemetryPanel({ model }: { model: SystemCommandCenterMode
                 <div className="space-y-1 border-[var(--line)] sm:border-l sm:pl-6">
                   <span className="text-xs font-black text-[var(--muted)] uppercase tracking-widest block">Gross Platform Cent Revenue</span>
                   <div className="text-xl font-mono font-black text-[var(--pos)]">
+                    // currency-fixed: USD (platform quotas are billed in US dollars)
                     ${((simulatedQueries * (1 - customKeyRatio / 100) * 0.01 * (globalConfig.quotaCentsMultiplier || 1)) + (simulatedQueries * (customKeyRatio / 100) * (globalConfig.customKeyCentsCharge / 100))).toFixed(2)}
                   </div>
                   <span className="text-xs font-bold text-[var(--muted)] leading-none">Estimated revenue pool per month</span>
@@ -373,8 +375,10 @@ headRowClassName={''}
 headerRowClassName={"border-b border-[var(--line)] text-[var(--muted)] text-xs font-medium uppercase tracking-wider bg-[var(--ink)]/50"}
 bodyClassName={"divide-y divide-ledger-line font-medium text-[var(--text)]"}
 rows={[...telemetry.tenants].sort((a, b) => b.requestCount - a.requestCount).map((tenant) => { const isSpiking = tenant.requestCount > 500;
+                        // currency-fixed: USD (platform quotas are billed in US dollars)
                         const usedDollars = ((tenant.apiQuotaTotalCentsUsed || 0) / 100).toFixed(2);
                         const activeUsers = tenant.activeUserCount || 1;
+                        // currency-fixed: USD (platform quotas are billed in US dollars)
                         const costPerUser = (((tenant.apiQuotaTotalCentsUsed || 0) / 100) / activeUsers).toFixed(2);
 return { tenant, isSpiking, usedDollars, activeUsers, costPerUser }; })}
 rowKey={({ tenant }) => tenant.id}

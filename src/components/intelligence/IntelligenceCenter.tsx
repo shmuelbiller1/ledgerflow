@@ -1,3 +1,4 @@
+import { minorToMajor, openBooksCurrency } from '../../lib/currencyMinorUnits';
 import ChartFrame, { ChartTooltip } from '../charts/ChartFrame';
 import { D3LedgerVisualizer } from './D3LedgerVisualizer';
 import { CHANNELS } from './intelligenceChannels';
@@ -83,7 +84,7 @@ export default function AnalyticalCenter() {
       const expense = Number(metric.expense);
       const profit = (income - expense);
       const margin = income > 0 ? (profit / income) * 100 : 0;
-      return { id: p.id, name: p.name, profit: profit / 100, margin, expense: expense / 100 };
+      return { id: p.id, name: p.name, profit: minorToMajor(profit, openBooksCurrency()), margin, expense: minorToMajor(expense, openBooksCurrency()) };
     }).sort((a, b) => b.profit - a.profit);
   }, [runningBalances, projects]);
 

@@ -31,6 +31,7 @@ export interface Israel102ReviewRun {
 export function exactIlsCents(text: string | undefined): number | undefined {
   if (text === undefined || !/^(0|[1-9]\d{0,11})(\.\d{1,2})?$/.test(text.trim())) return undefined;
   const [whole, fraction = ''] = text.trim().split('.');
+  // currency-fixed: ILS (Israeli form 102)
   const cents = Number(whole) * 100 + Number(fraction.padEnd(2, '0'));
   return Number.isSafeInteger(cents) ? cents : undefined;
 }

@@ -1,3 +1,4 @@
+import { minorToMajor, openBooksCurrency } from '../lib/currencyMinorUnits';
 import type { ParsedReceiptData } from '../lib/receiptIngestion';
 import type { ResolvedEntry } from '../lib/intentResolver';
 import type { AutoRule, DashboardSchema } from '../types';
@@ -131,10 +132,10 @@ class AIService {
 
   async generateForecast(transactions: Transaction[], horizon: number, _userApiKey?: string) {
     try {
-      return await this.callBackend<{ points: { date: string; value: number }[]; confidence: number | null; degraded?: boolean; anomalies: unknown[] }>('generate-forecast', { transactions, horizon });
+      return await this.callBackend<{ points: { date: string; value: number }[]; confidence: number | null; degraded?: boolean; anomalies: unknown[] }>('generate-forecast', { transactions: transactions.map(t => ({ ...t, currency: t.currency || openBooksCurrency() })), horizon });
     } catch {
       return {
-        points: transactions.map(t => ({ date: t.date, value: t.totalAmountCents / 100 })),
+        points: transactions.map(t => ({ date: t.date, value: minorToMajor(t.totalAmountCents, t.currency || openBooksCurrency()) })),
         confidence: null,
         degraded: true,
         anomalies: []

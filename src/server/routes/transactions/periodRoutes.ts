@@ -1,3 +1,4 @@
+import { csvMoneyIn } from '../../../lib/csvExport';
 import express from 'express';
 import { id200, positiveNumber, z } from '../../../lib/validation';
 import { getDb, validateWorkspaceMember } from '../../db/firestore';
@@ -160,12 +161,12 @@ export function registerPeriodRoutes(transactionRouter: express.Router): void {
       input: { closingDate, lockPeriod },
       formatResponse(outcome) {
         if (outcome.ok) {
-          const result = outcome.data as { yearStart: string; closingDate: string; lockPeriod: boolean; year: { netIncome: number }; closingVersion: number | null };
+          const result = outcome.data as { yearStart: string; closingDate: string; lockPeriod: boolean; year: { netIncome: number }; closingVersion: number | null; currency: string };
           return {
             status: 200,
             body: {
               status: 'ok',
-              message: `Year ${result.yearStart} – ${result.closingDate} closed. Its net ${result.year.netIncome >= 0 ? 'profit' : 'loss'} of ${(Math.abs(result.year.netIncome) / 100).toFixed(2)} is carried in retained earnings on the balance sheet${result.lockPeriod ? ', and the year is locked' : ''}.`,
+              message: `Year ${result.yearStart} – ${result.closingDate} closed. Its net ${result.year.netIncome >= 0 ? 'profit' : 'loss'} of ${csvMoneyIn(result.currency)(Math.abs(result.year.netIncome))} is carried in retained earnings on the balance sheet${result.lockPeriod ? ', and the year is locked' : ''}.`,
               netIncomeCents: result.year.netIncome,
               yearStart: result.yearStart,
               closingVersion: result.closingVersion,

@@ -11,6 +11,7 @@
  * never assumes which a bill was — the mechanism differs and the note says so), or a conversion of
  * foreign-currency bills (they are counted, never converted).
  */
+import { csvMoneyIn } from '../csvExport';
 import { IL_VAT_STANDARD, rateOn } from './ilVatRates';
 import { rateRule, where, slug, type ImportVatEffect, type TaxRulePack } from '../rules/packs/shared';
 
@@ -182,8 +183,8 @@ export const IMPORT_BILLS_CSV_HEADERS = ['Bill date', 'Vendor', 'Vendor country'
 export function importBillsCsvRows(review: ImportBillReview): string[][] {
   return review.rows.map(row => [
     row.date, row.vendor, row.vendorCountry, row.billNumber,
-    (row.amountCents / 100).toFixed(2), (row.vatOnBillCents / 100).toFixed(2),
+    csvMoneyIn(row.currency)(row.amountCents), csvMoneyIn(row.currency)(row.vatOnBillCents),
     row.ilRate !== undefined ? (row.ilRate * 100).toFixed(0) : '',
-    (row.referenceVatCents / 100).toFixed(2), row.currency, row.note,
+    csvMoneyIn(row.currency)(row.referenceVatCents), row.currency, row.note,
   ]);
 }

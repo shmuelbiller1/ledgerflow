@@ -14,6 +14,7 @@ export function usNexusPack(): TaxRulePack {
     const more = row.strict ? 'more than ' : '';
     return rateRule({
       id: `us-nexus-${slug(row.state)}-${slug(row.validFrom)}`,
+      // currency-fixed: USD (US state sales-tax thresholds)
       name: `${row.stateName} economic nexus (${row.salesThresholdCents === null ? 'no sales-tax test' : `${more}$${Math.round(row.salesThresholdCents / 100).toLocaleString('en-US')}`}${row.transactions ? ` or ${more}${row.transactions} transactions` : ''}${row.test === 'both' ? ', both required' : ''})`,
       scope: 'entity-period',
       when: [where('country', ['US']), where('state', [row.state])],

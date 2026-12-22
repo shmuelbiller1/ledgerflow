@@ -410,7 +410,7 @@ export const inventoryLandedCostCommand: CommandDefinition<typeof inventoryLande
     return {
       title: 'Land a cost on received goods',
       lines: [
-        input.charge.kind === 'manual' ? `${money(input.charge.amountCents)} over ${input.receiptBillIds.length} bill(s)` : `A bill line over ${input.receiptBillIds.length} bill(s)`,
+        input.charge.kind === 'manual' ? `${money(input.charge.amountCents, ctx.workspace.currency)} over ${input.receiptBillIds.length} bill(s)` : `A bill line over ${input.receiptBillIds.length} bill(s)`,
         `Spread by ${input.basis}`,
         input.expectedPlanHash ? 'The plan must still match the one reviewed' : 'The plan is worked out when it posts',
       ],

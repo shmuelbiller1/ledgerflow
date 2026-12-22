@@ -60,7 +60,7 @@ export default function ExpensePolicyReportView({ endDate = '' }: { endDate?: st
   const rows = useMemo<PolicyRow[]>(() => scoped.flatMap((bill): PolicyRow[] => {
     const claim = claimOf(bill as never);
     const lines = claimLines(bill).map(line => ({ line }));
-    const check = checkExpenseClaim(policy, { date: bill.date || to, lines });
+    const check = checkExpenseClaim(policy, { date: bill.date || to, lines, currency: (bill as { currency?: string }).currency || currency });
     const findings: Array<ExpenseBreach | ExpenseNotice> = [...check.breaches, ...check.notices];
     if (!findings.length) return [{ bill, claim, line: 0, account: '', amountCents: bill.amountCents || 0, finding: 'Within policy' as const, rule: '', ask: '' }];
     return findings.map(finding => {

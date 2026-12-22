@@ -1,3 +1,4 @@
+import { minorToMajor } from '../currencyMinorUnits';
 import { Transaction } from '../../types';
 import { formatCurrency } from '../../lib/moneyFormat';
 import { AlgorithmDefinition } from './types';
@@ -115,7 +116,7 @@ export const RECURRENCE_DETECTION: AlgorithmDefinition = {
          {
              data: filtered.slice(0, 10).map(r => ({
                  name: r.vendor, 
-                 amount: r.medianAmount / 100, 
+                 amount: minorToMajor(r.medianAmount, ctx.reportingCurrency), 
                  interval: r.medianInterval
              })),
              config: {

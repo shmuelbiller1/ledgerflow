@@ -1,3 +1,4 @@
+import { minorToMajor } from '../currencyMinorUnits';
 import { AlgorithmDefinition, AlgoResult } from './types';
 import { formatCurrency } from '../../lib/moneyFormat';
 import { isPostable, lineAmount } from '../txFilters';
@@ -140,8 +141,8 @@ export const EXPENSE_VELOCITY_ALGO: AlgorithmDefinition = {
       
       chartData.push({
         Date: targetDate.substring(5), // MM-DD
-        'Daily Volume': Number.parseFloat((targetVolume / 100).toFixed(2)),
-        'Avg': Number.parseFloat((movingAvg / 100).toFixed(2))
+        'Daily Volume': minorToMajor(targetVolume, ctx.reportingCurrency),
+        'Avg': minorToMajor(Math.round(movingAvg), ctx.reportingCurrency)
       });
     }
     
@@ -164,8 +165,8 @@ export const EXPENSE_VELOCITY_ALGO: AlgorithmDefinition = {
           config: {
             xKey: 'Date',
             yKeys: [
-              { key: 'Daily Volume', name: 'Actual Daily Expenses ($)', color: '#94a3b8', type: 'bar' },
-              { key: 'Avg', name: `${windowDays}-Day Trailing Avg ($)`, color: '#6366f1', type: 'line' }
+              { key: 'Daily Volume', name: 'Actual Daily Expenses', color: '#94a3b8', type: 'bar' },
+              { key: 'Avg', name: `${windowDays}-Day Trailing Avg`, color: '#6366f1', type: 'line' }
             ]
           },
           data: chartData

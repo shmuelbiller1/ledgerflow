@@ -1,3 +1,4 @@
+import { minorToMajor } from '../currencyMinorUnits';
 import { resolveAccountRole } from '../accountUtils';
 import { AlgorithmDefinition, AlgoResult } from './types';
 import { parseLocalDate } from '../../lib/utils';
@@ -70,8 +71,8 @@ export const LIQUIDITY_STRESS_ALGO: AlgorithmDefinition = {
     const currentRatio = currentLiabilities > 0 ? ((cash + receivables) / currentLiabilities) : 0;
 
     const chartData = [
-       { category: 'Available Liquidity (HQLA)', Nominal: (cash + receivables)/100, Stressed: hqla/100 },
-       { category: 'Required Funding (30-Day)', Nominal: currentLiabilities/100, Stressed: stressedOutflows/100 }
+       { category: 'Available Liquidity (HQLA)', Nominal: minorToMajor(cash + receivables, ctx.reportingCurrency), Stressed: minorToMajor(hqla, ctx.reportingCurrency) },
+       { category: 'Required Funding (30-Day)', Nominal: minorToMajor(currentLiabilities, ctx.reportingCurrency), Stressed: minorToMajor(stressedOutflows, ctx.reportingCurrency) }
     ];
 
     let lcrStatus = 'Deficient';
@@ -95,8 +96,8 @@ export const LIQUIDITY_STRESS_ALGO: AlgorithmDefinition = {
           config: {
             xKey: 'category',
             yKeys: [
-              { key: 'Nominal', name: 'Standard ($)', color: '#94a3b8', type: 'bar' },
-              { key: 'Stressed', name: 'Stressed Environment ($)', color: lcr >= 100 ? '#10b981' : '#ef4444', type: 'bar' }
+              { key: 'Nominal', name: 'Standard', color: '#94a3b8', type: 'bar' },
+              { key: 'Stressed', name: 'Stressed Environment', color: lcr >= 100 ? '#10b981' : '#ef4444', type: 'bar' }
             ]
           },
           data: chartData

@@ -201,7 +201,7 @@ describe('Master Repair Board Verification Suite (#90, #78, #94, #95, #100, #99,
     const res = assetAmortizer.compute(ctx, { life: 5, salvageValuePct: 10, taxRate: 25, convention: 'half-year' });
 
     assert.equal(res.metrics.find(m => m.label === 'Status')?.value, 'Insufficient Data');
-    assert.equal(res.metrics.find(m => m.label === 'Identified Capital Base')?.value, '$0');
+    assert.equal(res.metrics.find(m => m.label === 'Identified Capital Base')?.value, '$0.00');
     assert.equal(res.charts.length, 0);
   });
 

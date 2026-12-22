@@ -1,3 +1,4 @@
+import { minorToMajor } from '../currencyMinorUnits';
 import { AlgorithmDefinition, AlgoResult } from './types';
 
 export const BENFORDS_LAW_ALGO: AlgorithmDefinition = {
@@ -21,7 +22,7 @@ export const BENFORDS_LAW_ALGO: AlgorithmDefinition = {
     const minAmount = inputs['minAmount'] ?? 10;
     
     // 1. Filter and Extract Leading Digits
-    const validTransactions = transactions.filter(t => Math.abs(t.totalAmountCents / 100) >= minAmount);
+    const validTransactions = transactions.filter(t => Math.abs(minorToMajor(t.totalAmountCents, t.currency || ctx.reportingCurrency)) >= minAmount);
     
     const digitCounts: Record<number, number> = { 1:0, 2:0, 3:0, 4:0, 5:0, 6:0, 7:0, 8:0, 9:0 };
     let totalCount = 0;

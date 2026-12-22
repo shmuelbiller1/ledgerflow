@@ -329,7 +329,9 @@ export function WorkspacePolicyDialog({ model }: { model: SystemCommandCenterMod
                               <input
                                 type="number"
                                 step="0.01"
+                                // currency-fixed: USD (platform quota)
                                 value={(formState.apiQuotaMonthlyLimitCents / 100).toFixed(2)}
+                                // currency-fixed: USD (platform quota)
                                 onChange={(e) => setFormState(prev => ({ ...prev, apiQuotaMonthlyLimitCents: Math.round(Number(e.target.value || 0) * 100) }))}
                                 className="input-field w-full h-11 bg-[var(--ink)] border border-[var(--line)] rounded-xl px-4 text-xs font-mono font-bold text-[var(--text)] focus:border-[var(--focus)] outline-none transition-all"
                               />
