@@ -24702,7 +24702,7 @@
       "operation": "journal.delete",
       "source": "src/server/commands/journalEdit.ts",
       "line": 1,
-      "fingerprint": "13409611b36a089c26040a898d1fe2286c1ac56fc3e209ff3b48fb84c4eb17b9",
+      "fingerprint": "34dddbf901332f838b92e6d9fb3764b63771e62411728bd89a32e456afa364d0",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24737,7 +24737,7 @@
       "operation": "journal.edit",
       "source": "src/server/commands/journalEdit.ts",
       "line": 1,
-      "fingerprint": "13409611b36a089c26040a898d1fe2286c1ac56fc3e209ff3b48fb84c4eb17b9",
+      "fingerprint": "34dddbf901332f838b92e6d9fb3764b63771e62411728bd89a32e456afa364d0",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24811,7 +24811,7 @@
       "operation": "journal.reverse",
       "source": "src/server/commands/journalReverse.ts",
       "line": 1,
-      "fingerprint": "910a9f405e6e1a0436f2e59f65f13f00a2b53dfd87b59c782ed3668a249bd759",
+      "fingerprint": "75a7ef4e205c4ac16e3a2803f7dfd2e2fec8d0e7df6d7f35949aaaceb2b0f125",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -28126,6 +28126,7 @@
         "src/tests/dc1-dialogs.test.tsx",
         "src/tests/deletion-record.test.ts",
         "src/tests/deliveries.test.tsx",
+        "src/tests/deposits.test.ts",
         "src/tests/dim2b-stock-source.test.ts",
         "src/tests/dim2c-stock-destination.test.ts",
         "src/tests/dimension-inline-workflow.test.tsx",
@@ -28254,6 +28255,7 @@
         "src/tests/dc1-dialogs.test.tsx",
         "src/tests/deletion-record.test.ts",
         "src/tests/deliveries.test.tsx",
+        "src/tests/deposits.test.ts",
         "src/tests/dim2b-stock-source.test.ts",
         "src/tests/dim2c-stock-destination.test.ts",
         "src/tests/dimension-inline-workflow.test.tsx",
@@ -33944,6 +33946,7 @@
         "src/tests/dc1-cash-persistence.test.tsx",
         "src/tests/deletion-record.test.ts",
         "src/tests/deliveries.test.tsx",
+        "src/tests/deposits.test.ts",
         "src/tests/dim2b-stock-source.test.ts",
         "src/tests/dim2c-stock-destination.test.ts",
         "src/tests/eg1-stock-cost-repost.test.ts",
