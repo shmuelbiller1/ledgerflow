@@ -22,9 +22,7 @@ Last updated: 2026-12-22 (every section compared with the code, the merged PRs a
 - [x] **Older Stripe notice addresses (LB-04).** Removed in #1548.
 - [ ] **Link codes (LB-28).** Kept where only the server reads them; sent links keep working. In two steps: #1551
   (merged, ceab268f3), then the move. Each needs a database change applied after its merge.
-- [ ] **Apply now:** `supabase/migrations/20261222230000_public_link_codes.sql` (from #1551). AI #1 has no database
-  connection in this session. It adds one empty table and changes nothing else. Until it is applied, the job that
-  erases a deleted workspace stops at that table; it goes on by itself afterwards.
+- [x] `supabase/migrations/20261222230000_public_link_codes.sql` (from #1551) applied to the live database on 22 Dec.
 
 **Two settings only you can change (after #1548):**
 - [ ] In Vercel, add `STRIPE_CONNECT_WEBHOOK_SECRET` (the signing secret of the Stripe **Connect** endpoint). Until
