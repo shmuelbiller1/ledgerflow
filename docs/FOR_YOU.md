@@ -31,14 +31,14 @@ test catch that directly. A higher limit costs customers nothing.
 (115 files, 21 Dec) was before it, and nothing records it as applied. It makes the database itself refuse postings
 into a single closed company or location.
 
-- [ ] Apply it, or confirm it is already in the live migration history. Default until then: treated as **not applied**.
+- [x] Applied to the live database on 22 Dec (`per_world_period_locks`).
 
 ## 22 Dec — #1511 (who may edit budgets): migration to apply
 
 `supabase/migrations/20261222100000_workspace_budget_editors.sql` merged with #1511. AI #1 had no database connection in
 that session, so it is **not applied**. It only tells the database about the new setting and changes no data.
 
-- [ ] Apply it. Until then, leave "Who can edit budgets" on "Only owners".
+- [x] Applied to the live database on 22 Dec (`workspace_budget_editors`).
 
 ## 22 Dec — #1504 (Flo prepares bills from files): migration to apply
 
