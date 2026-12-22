@@ -9,7 +9,7 @@ import { convertMinorUnits } from '../../lib/currencyMinorUnits';
 import { workspaceRole } from '../../lib/periodLock';
 import { writeServerAuditLog } from './auditLogService';
 import type { ChartAccount, Transaction } from '../../types';
-import { lineAmount } from '../../lib/txFilters';
+import { isPostable, lineAmount } from '../../lib/txFilters';
 
 const DEPOSIT_WRITER_ROLES = ['owner', 'accountant', 'bookkeeper'];
 
@@ -92,15 +92,23 @@ export async function createDeposit(db: Firestore, input: CreateDepositInput, ou
 
     // The deposit moves exactly what each payment put into the holding account: its own entry knows that,
     // whatever rate it used. A foreign receipt taken at the day's rate is not worth its invoice's rate.
+    // one query for every 30 payments, only live entries (a voided or draft one moved nothing)
+    const entriesOf = new Map<string, Transaction[]>();
+    for (let from = 0; from < paymentIds.length; from += 30) {
+      const found = await t.get(db.collection('transactions').where('workspaceId', '==', input.workspaceId).where('metadata.paymentId', 'in', paymentIds.slice(from, from + 30)));
+      for (const entry of found.docs.map(doc => doc.data() as Transaction).filter(isPostable)) {
+        const paymentId = String((entry as { metadata?: { paymentId?: string } }).metadata?.paymentId);
+        entriesOf.set(paymentId, [...(entriesOf.get(paymentId) || []), entry]);
+      }
+    }
     let totalCents = 0;
     for (const p of payments) {
-      const entries = (await t.get(db.collection('transactions').where('workspaceId', '==', input.workspaceId).where('metadata.paymentId', '==', p.id))).docs;
-      const held = entries.reduce((sum, doc) => {
-        const entry = doc.data() as Transaction;
-        return sum + (entry.lines || []).filter(l => l.accountId === holdingId).reduce((s, l) => s + lineAmount(l, entry, baseCurrency), 0);
-      }, 0);
-      // no entry to read (an imported payment): convert it from its own currency (A8-016)
-      totalCents += held > 0 ? held : paymentInBookCurrency(p, baseCurrency);
+      const entries = entriesOf.get(p.id);
+      // no entry to read at all (an imported payment): convert it from its own currency (A8-016)
+      if (!entries) { totalCents += paymentInBookCurrency(p, baseCurrency); continue; }
+      const held = entries.reduce((sum, entry) => sum + (entry.lines || []).filter(l => l.accountId === holdingId).reduce((s, l) => s + lineAmount(l, entry, baseCurrency), 0), 0);
+      if (held <= 0) throw new DepositError(409, `Payment ${p.number || p.id} has nothing waiting in this account: its entry was reversed`);
+      totalCents += held;
     }
     if (!Number.isSafeInteger(totalCents) || totalCents <= 0) throw new DepositError(400, 'Nothing to deposit');
     const description = `Deposit of ${payments.length} payment${payments.length === 1 ? '' : 's'}${input.memo ? `: ${input.memo}` : ''}`;

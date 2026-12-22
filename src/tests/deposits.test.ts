@@ -124,6 +124,26 @@ describe('Make deposit', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, () =>
     assert.equal(held, '0');
   });
 
+  test('a voided entry moves nothing, and a payment whose entry was reversed is not deposited', async () => {
+    const { createPaymentAtomic } = await import('../server/services/paymentService');
+    const receive = async (name: string) => {
+      await db.collection('invoices').doc(id(name)).set({ workspaceId: ws, customerId: 'c1', amountCents: 5000, status: 'sent', dueDate: '2026-07-01' });
+      return (await createPaymentAtomic(db, { workspaceId: ws, uid: 'owner-1', paymentDate: '2026-06-10', amountCents: 5000, customerId: 'c1', entityName: 'Acme',
+        cashAccountId: id('udf'), allocations: [{ documentId: id(name), documentType: 'invoice', amountCents: 5000 }] })).paymentId;
+    };
+    const extra = (name: string, paymentId: string, status: string, sign: number) => db.collection('transactions').doc(id(name)).set({
+      workspaceId: ws, uid: 'owner-1', date: '2026-06-11', status, type: 'actual', metadata: { paymentId },
+      lines: [{ accountId: id('udf'), amountCents: sign * 5000 }, { accountId: id('ar'), amountCents: -sign * 5000 }],
+    });
+    const kept = await receive('v1');
+    await extra('void-entry', kept, 'void', 1);
+    const res = await deposit('owner-1', { paymentIds: [kept] });
+    assert.equal((res.body.data as { totalCents: number }).totalCents, 5000, JSON.stringify(res.body));
+    const reversed = await receive('v2');
+    await extra('reversal', reversed, 'completed', -1);
+    assert.equal((await deposit('owner-1', { paymentIds: [reversed] })).status, 409);
+  });
+
   test('a payment can be deposited only once', async () => {
     assert.equal((await deposit('owner-1', { paymentIds: [paymentIds[0]] })).status, 409);
   });
