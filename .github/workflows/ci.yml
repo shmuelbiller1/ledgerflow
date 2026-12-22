@@ -384,6 +384,10 @@ jobs:
           npm_config_production: false
           HUSKY: 0
 
+      - name: Drive backup and restore regressions
+        # Credential-free fixtures only: no Drive/Storage connection or recovery claim.
+        run: npx tsx --test src/tests/drive-backup.test.ts src/tests/drive-backup-format.test.ts src/tests/security-s19-backup-verification.test.ts
+
       - name: Browser diagnostic contracts
         run: node --test scripts/playwright-ci-feedback.test.mjs
 
