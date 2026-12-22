@@ -104,7 +104,7 @@ export interface GroupSummary {
   endDate: string;
   members: GroupMember[];
   /** the group's total: in the reporting currency, or when every member uses the same currency */
-  total: (GroupFigures & { currency: string; cta: number; eliminated: Eliminated; otherOwners?: OtherOwners; associates?: Associates }) | null;
+  total: (GroupFigures & { currency: string; cta: number; eliminated: Eliminated; otherOwners?: OtherOwners; associates?: Associates; unrealizedProfitChange?: number }) | null;
   /** Z-16: the parent company, when the group names one */
   parent: { workspaceId: string; name: string } | null;
   /** members of the group this person can no longer open (left out) */
@@ -537,6 +537,7 @@ export async function groupSummary(db: Firestore, input: { uid: string; groupId:
       currency, ...t, income: t.income - income, cogs: t.cogs - cogs - icCogsToEliminate, grossProfit: t.grossProfit - income + cogs + icCogsToEliminate, expense: t.expense - expense,
       // GC-03: the profit on inventory still inside the group is not the group's: it leaves net income
       netIncome: t.netIncome + picked.profit - unrealizedChange,
+      ...(unrealizedChange ? { unrealizedProfitChange: unrealizedChange } : {}),
       totalAssets: t.totalAssets - owedBy - investment + goodwill + picked.equity - unrealizedProfit, totalLiabilities: t.totalLiabilities - owedTo,
       totalEquity: t.totalEquity - eliminated.difference - investment + goodwill + picked.equity - unrealizedProfit, eliminated, ...otherOwners, ...(associates ? { associates: picked } : {}),
     };
@@ -655,22 +656,30 @@ export async function groupExplanation(db: Firestore, input: {
     if (!shown.includes(member.workspaceId)) continue;
     const accounts = (await db.collection('chartAccounts').where('workspaceId', '==', member.workspaceId).get()).docs
       .map(d => ({ ...d.data(), id: d.id }) as ChartAccount);
-    const transactions = (await db.collection('transactions').where('workspaceId', '==', member.workspaceId).get()).docs
+    // Match the member report's acquisition cutoff: entities bought during the period explain only
+    // activity after the acquisition day (and nothing when bought after the period end).
+    const acquired = readable.group.acquired && typeof readable.group.acquired === 'object'
+      ? (readable.group.acquired as Record<string, unknown>)[member.workspaceId] : undefined;
+    const acquiredOn = acquired ? String(acquired).slice(0, 10) : undefined;
+    const boughtAfterEnd = Boolean(acquiredOn) && acquiredOn! > input.endDate;
+    const sourceStart = boughtAfterEnd ? null : (acquiredOn && acquiredOn >= input.startDate ? addDaysYMD(acquiredOn, 1) : input.startDate);
+    const transactions = sourceStart === null ? [] : (await db.collection('transactions')
+      .where('workspaceId', '==', member.workspaceId).where('date', '>=', sourceStart).where('date', '<=', input.endDate).get()).docs
       .map(d => ({ ...d.data(), id: d.id }) as Transaction)
-      .filter(tx => isPostable(tx) && String(tx.date || '').slice(0, 10) <= input.endDate && String(tx.date || '').slice(0, 10) >= input.startDate);
+      .filter(tx => isPostable(tx) && String(tx.date || '').slice(0, 10) <= input.endDate && String(tx.date || '').slice(0, 10) >= sourceStart);
     const pnlAccounts = accounts.filter(acc => ['income', 'revenue', 'other_income', 'cost_of_goods', 'expense'].includes(String(acc.type))
       || acc.category === 'COGS' || acc.category === 'Direct Costs');
     const allowed = new Set(pnlAccounts.map(acc => acc.id));
     const requested = input.accountIds ? [...new Set(input.accountIds)].filter(id => allowed.has(id)) : [...allowed];
     const byId = new Map(accounts.map(acc => [acc.id, acc]));
     const explanation = explainFigure(accounts, transactions, {
-      accountIds: requested, startDate: input.startDate, endDate: input.endDate, homeCurrency: member.currency,
+      accountIds: requested, ...(sourceStart ? { startDate: sourceStart } : {}), endDate: input.endDate, homeCurrency: member.currency,
     });
     const lines: GroupExplanationMemberLine[] = explanation.lines.map((line) => {
-      const tx = line.transactionId ? transactions.find(row => row.id === line.transactionId) : undefined;
-      const position = tx && line.transactionId ? (tx.lines || []).findIndex(row => row.accountId === line.accountId) : 0;
+      const keyPosition = Number(line.key.split(':')[1]);
+      const lineIndex = Number.isInteger(keyPosition) ? keyPosition : 0;
       return {
-        key: line.key, transactionId: line.transactionId, lineIndex: Math.max(0, position), date: line.date,
+        key: line.key, transactionId: line.transactionId, lineIndex, date: line.date,
         description: line.description, accountId: line.accountId, accountName: line.accountName,
         amountCents: line.amountCents, document: line.document,
       };
@@ -724,8 +733,8 @@ export async function groupExplanation(db: Firestore, input: {
     check('income', contributions.income, elim.income, total.income),
     check('cogs', contributions.cogs, elim.cogs, total.cogs),
     check('expense', contributions.expense, elim.expense, total.expense),
-    check('grossProfit', contributions.grossProfit, elim.cogs - elim.income, total.grossProfit),
-    check('netIncome', contributions.netIncome + (total.associates?.profit || 0), 0, total.netIncome),
+    check('grossProfit', contributions.grossProfit, elim.income - elim.cogs, total.grossProfit),
+    check('netIncome', contributions.netIncome + (total.associates?.profit || 0), total.unrealizedProfitChange || 0, total.netIncome),
   ] : [];
   const totalReconciled = Boolean(total) && checks.length > 0 && checks.every(row => row.reconciled);
   const completeCoverage = summary.notIncluded === 0;

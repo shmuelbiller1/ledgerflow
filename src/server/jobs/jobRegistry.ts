@@ -19,7 +19,6 @@ import { runDailyFloRetention } from '../services/floRetentionService';
 import { runDailySellerMetering } from '../services/sellerBillingRunService';
 import { runDailyAgentRuns } from '../services/agentRuns';
 import { runDailyPayoutSettlement } from '../services/payoutTransferService';
-import { runDailyUtilityBillsWorkflow } from '../services/utilityBillsWorkflow';
 import { getDb, type Firestore } from '../db/firestore';
 
 /**
@@ -92,8 +91,6 @@ export const BACKGROUND_JOBS: readonly BackgroundJob[] = [
   // 30 days after its case closes. Due-date paged and idempotent, so a retried run changes nothing twice.
   { id: 'floQualityRetention', cron: 'daily', run: runDailyFloRetention },
   { id: 'sellerMetering', cron: 'daily', run: runDailySellerMetering },
-  // Section F H08: workflow 1 of 4 is read-only and opt-in; bank matching, receipts and month-end follow later.
-  { id: 'utilityBills', cron: 'daily', run: runDailyUtilityBillsWorkflow },
   {
     id: 'backgroundJobs', cron: 'daily', run: runDailyAgentRuns,
     standaloneBootReason: 'evidence runs queued before a restart, or left with a stopped worker lease, are recovered at once instead of waiting for the next daily pass; completed steps are checkpointed and command keys make replay safe',

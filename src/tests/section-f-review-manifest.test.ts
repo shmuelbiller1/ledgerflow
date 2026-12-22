@@ -5,9 +5,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  MANIFEST_GROUP_MAX_STEPS, createFrozenManifest, manifestIsExpired, partitionGroups, revalidateManifest, stepVersion,
+  MANIFEST_GROUP_MAX_STEPS, createFrozenManifest, frozenSummary, isBulkExcludedCommand, manifestIsExpired, partitionGroups, revalidateManifest, stepVersion,
 } from '../server/commands/reviewManifest';
 import type { ReviewStep } from '../lib/sandboxReviewContract';
+import { commandRegistry } from '../server/commands/defaultRegistry';
 
 const CREATE_STEP = ['bill', 'create'].join('.');
 
@@ -15,7 +16,7 @@ function step(position: number, records: number, extra: Partial<ReviewStep> = {}
   const stepId = `step_${position}`;
   return {
     id: stepId, position, command: CREATE_STEP, state: 'pending', failureReason: null, inverse: null,
-    input: { bill: { vendorName: `Utility vendor ${position}`, amountCents: 1000 + position, date: '2026-12-01' }, marker: position },
+    input: { bill: { vendorName: `Utility vendor ${position}`, amountCents: 1000 + position, currency: 'USD', date: '2026-12-01' }, marker: position },
     preview: { title: `Utility bill ${position}`, lines: [`Vendor ${position}`], effects: [], accounts: [{ accountId: 'utilities', amountCents: 1000 + position }] },
     recordIds: Array.from({ length: records }, (_, i) => ({ collectionId: 'bills', id: `b${position}_${i}` })),
     ...extra,
@@ -103,6 +104,47 @@ test('Section F F01/F08: large manifest remains fixed at 50-step groups; groupin
   assert.equal(partitionGroups(manifest.items, manifest.frozenSteps, steps.map(row => row.id)).map(g => g.groupId).join(','),
     manifest.groups.map(g => g.groupId).join(','));
   assert.equal(stepVersion(steps[0]), manifest.frozenSteps.step_1.version);
+});
+
+test('Section F F01/F03: frozen amount counts each step once and dependency overlay state does not change a version', () => {
+  const now = new Date('2026-12-22T10:00:00Z');
+  const steps = [step(1, 24, { dependencies: [{ collectionId: 'bills', id: 'b0', written: true, fromOverlay: true, baseVersion: 1 }] } as Partial<ReviewStep>)];
+  const manifest = frozen(steps, now);
+  assert.equal(frozenSummary(manifest, manifest.groups[0]).amountCents, 1001, '24 records do not multiply the step amount');
+  assert.equal(manifest.items.length, 24);
+  const baseVersion = stepVersion(steps[0] as ReviewStep & { dependencies?: unknown });
+  const later = stepVersion({ ...steps[0], dependencies: [{ collectionId: 'bills', id: 'b0', written: true, fromOverlay: false, baseVersion: 9, read: true }] } as never);
+  assert.equal(later, baseVersion, 'overlay bookkeeping on a dependency is not a candidate change');
+  const realChange = stepVersion({ ...steps[0], dependencies: [{ collectionId: 'bills', id: 'b0', written: false, fromOverlay: false }] } as never);
+  assert.notEqual(realChange, baseVersion);
+  const diff = revalidateManifest(manifest, [{ ...steps[0], dependencies: [{ collectionId: 'bills', id: 'b0', written: true, fromOverlay: false, baseVersion: 9 }] } as never]);
+  assert.equal(diff.stale, false);
+});
+
+test('Section F F05/F08: revalidation is scoped to the group, so an already accepted group does not stale the next', () => {
+  const now = new Date('2026-12-22T10:00:00Z');
+  const steps = Array.from({ length: 55 }, (_, i) => step(i + 1, 1, {
+    recordIds: [{ collectionId: 'bills', id: `chain_${i + 1}` }],
+    dependencies: i === 0 ? [] : [{ collectionId: 'bills', id: `chain_${i}`, written: true }],
+  } as Partial<ReviewStep>));
+  const manifest = frozen(steps, now);
+  const group2 = manifest.groups[1];
+  // The first 50 steps are now accepted/removed from the active list; group 2 still validates its own five.
+  const live = steps.slice(50);
+  const diff = revalidateManifest(manifest, live, now, group2.stepIds);
+  assert.equal(diff.stale, false);
+  assert.deepEqual(diff.unchangedStepIds, group2.stepIds);
+});
+
+test('Section F F03: registry money, payroll, filing and access commands are classified outside generic bulk approval', () => {
+  const rule = /^(payroll|payment|loan)\.|^tax\.file$|^reconciliations\.banklinepay$|^apikey\.|^groups\.(share|unshare)$|^invite\.|^workspace\.(addmember|invite|removemember|revokeinvite|updaterole)$|^user\.aikey/;
+  for (const name of commandRegistry.names()) {
+    if (rule.test(name)) assert.equal(isBulkExcludedCommand(name), true, `New money/payroll/filing/access command must be classified: ${name}`);
+  }
+  assert.equal(isBulkExcludedCommand(CREATE_STEP), false);
+  assert.equal(isBulkExcludedCommand('loan.payment'), true);
+  assert.equal(isBulkExcludedCommand('reconciliations.banklinepay'), true);
+  assert.equal(isBulkExcludedCommand('unknown.command'), true);
 });
 
 test('Section F F03: money movement, payroll and access commands are refused from generic bulk freeze', () => {

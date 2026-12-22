@@ -204,6 +204,22 @@ test('Section F G08: a read-only group explanation reconciles to the group repor
   }
 });
 
+test('Section F G08: source lines keep the exact line position when one entry has two lines on the same account', async () => {
+  const { db, collections, viewer } = groupFixture();
+  (collections.transactions as Row[]).push({
+    id: 'hold_two_rent', workspaceId: 'hold', date: '2026-03-05', description: 'Two rent lines', status: 'posted', currency: 'USD',
+    lines: [
+      { accountId: 'hold_rent', amountCents: 100 },
+      { accountId: 'hold_cash', amountCents: -100 },
+      { accountId: 'hold_rent', amountCents: 200 },
+      { accountId: 'hold_cash', amountCents: -200 },
+    ],
+  });
+  const explanation = await groupExplanation(db as never, { uid: viewer, groupId: 'grp1', startDate: '2026-01-01', endDate: '2026-12-31' });
+  const lines = explanation.members.find(member => member.workspaceId === 'hold')!.source.lines.filter(line => line.transactionId === 'hold_two_rent');
+  assert.deepEqual(lines.map(line => [line.lineIndex, line.amountCents]), [[0, 100], [2, 200]]);
+});
+
 test('Section F G06: group access is refused after membership is revoked, and partial members stay invisible', async () => {
   const { db, collections, group } = groupFixture();
   (group as Row).sharedWith = [];
@@ -217,4 +233,42 @@ test('Section F G06: group access is refused after membership is revoked, and pa
   const readable = await resolveReadableGroup(fakeDb(collections) as never, 'person_b', 'grp1');
   assert.ok(readable);
   assert.deepEqual(readable?.shown, ['hidden'], 'a shared viewer sees only the member they can open');
+});
+
+test('Section F G08: an internal sale is eliminated so gross profit and net income still tie to source lines', async () => {
+  const { collections, viewer, group } = groupFixture();
+  (collections.workspaces[2] as Row).members = [viewer];
+  (collections.transactions as Row[]).push(
+    { id: 'hold_ic', workspaceId: 'hold', date: '2026-03-06', description: 'Management fee to daughter', status: 'posted', currency: 'USD', totalAmountCents: 15000,
+      metadata: { isIntercompany: true, targetWorkspaceId: 'sub', targetTxId: 'sub_ic' }, lines: [
+        { accountId: 'hold_cash', amountCents: 15000 }, { accountId: 'hold_sales', amountCents: -15000 },
+      ] },
+    { id: 'sub_ic', workspaceId: 'sub', date: '2026-03-06', description: 'Management fee from parent', status: 'posted', currency: 'USD', totalAmountCents: 15000,
+      metadata: { isIntercompany: true, sourceWorkspaceId: 'hold', sourceTxId: 'hold_ic' }, lines: [
+        { accountId: 'sub_rent', amountCents: 15000 }, { accountId: 'sub_cash', amountCents: -15000 },
+      ] },
+  );
+  void group;
+  const all = await groupExplanation(fakeDb(collections) as never, { uid: viewer, groupId: 'grp1', startDate: '2026-01-01', endDate: '2026-12-31' });
+  assert.equal(all.reconciliation.reconciled, true);
+  for (const check of all.reconciliation.checks) assert.equal(check.differenceCents, 0, `${check.name} ties after elimination`);
+  assert.equal(all.members.find(member => member.workspaceId === 'hold')!.figures.income, 115000);
+  assert.equal(all.members.find(member => member.workspaceId === 'sub')!.figures.expense, 20000);
+  assert.equal(all.reconciliation.reported!.income, 1129000, 'the parent fee is not group income');
+  assert.equal(all.reconciliation.reported!.expense, 25000, 'the child fee is not group expense');
+});
+
+test('Section F G08: an acquisition mid-period cuts member profit and source lines from the next day', async () => {
+  const { collections, viewer, group } = groupFixture();
+  (collections.workspaces[2] as Row).members = [viewer];
+  (group as Row).parentId = 'hold';
+  (group as Row).investments = { sub: 'hold_cash' };
+  (group as Row).ownership = { sub: 100 };
+  (group as Row).acquired = { sub: '2026-03-15' };
+  const all = await groupExplanation(fakeDb(collections) as never, { uid: viewer, groupId: 'grp1', startDate: '2026-01-01', endDate: '2026-12-31' });
+  const sub = all.members.find(member => member.workspaceId === 'sub')!;
+  assert.equal(sub.figures.income, 0, 'income before acquisition is not group income');
+  assert.equal(sub.figures.expense, 0, 'expense before acquisition is not group expense');
+  assert.equal(sub.source.lines.some(line => line.transactionId === 'sub_sale'), false);
+  assert.equal(all.reconciliation.reconciled, true);
 });

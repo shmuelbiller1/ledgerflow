@@ -19,12 +19,12 @@ import {
 } from "../reports/computeReports";
 import type { Bill, Budget, ChartAccount, Invoice, Transaction as LedgerTransaction } from "../../types";
 import { agingBucket, daysOverdue, outstandingBaseCents } from '../../lib/aging';
-import { GroupReportError, groupExplanation, groupSummary } from '../reports/groupReport';
+import { GroupReportError, groupSummary } from '../reports/groupReport';
 import { loadStatement, StatementScopeError } from '../services/statementService';
 import { isWorkspaceNotFoundError } from '../reports/readScope';
 import { balanceSheetByLabel, profitByLabel } from '../reports/byLabel';
 import { cashBasisBalanceSheet, cashBasisEntries, type CashBasisPayment } from '../reports/cashBasis';
-import { explainBudgetActual, explainFigure } from '../reports/explain';
+import { explainFigure } from '../reports/explain';
 import { computeBudgetActual, legacyBudgetReport } from '../reports/budgetActual';
 import { stockMovesReady } from '../services/stockMoveService';
 import { itemDetails, stockAging, type StockMove } from '../../lib/stockMoves';
@@ -490,34 +490,6 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
     }
   });
 
-  /** Section F: read-only group explanation; independent of review manifests and bulk work. */
-  reportRouter.get("/group-explain", async (req, res) => {
-    if (db.sandboxId) return sendError(res, "Group reports span multiple workspaces and are not available in a sandbox", 403);
-    const parsed = z.object({
-      groupId: nonempty.max(100), startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-      reportCurrency: z.string().regex(/^[A-Z]{3}$/).optional(), rates: z.string().max(5000).optional(),
-      accountIds: z.string().max(8000).optional(),
-    }).safeParse(req.query);
-    if (!parsed.success) return sendError(res, "Choose a group and the period (YYYY-MM-DD)", 400, parsed.error.issues);
-    if (parsed.data.startDate > parsed.data.endDate) return sendError(res, "The period starts after it ends", 400);
-    let rates: Record<string, { closing: number; average: number; historical: number }> | undefined;
-    try {
-      rates = parsed.data.rates ? z.record(z.string().regex(/^[A-Z]{3}$/), z.object({ closing: z.number(), average: z.number(), historical: z.number() })).parse(JSON.parse(parsed.data.rates)) : undefined;
-    } catch {
-      return sendError(res, "The rates could not be read", 400);
-    }
-    const user = requestUser(req);
-    if (user.developerWorkspaceId) return sendError(res, "Group reports are not available with an API key", 403);
-    const accountIds = parsed.data.accountIds ? parsed.data.accountIds.split(',').map(id => id.trim()).filter(Boolean) : undefined;
-    try {
-      const { accountIds: _ids, ...rest } = parsed.data;
-      res.json(await groupExplanation(db, { uid: user.uid, ...rest, rates, ...(accountIds ? { accountIds } : {}) }));
-    } catch (error) {
-      if (error instanceof GroupReportError) return sendError(res, error.message, error.status);
-      sendError(res, "Could not explain the group", 500, errorMessage(error));
-    }
-  });
-
   reportRouter.get("/trial-balance", async (req, res) => {
     const authReq = req as AuthenticatedRequest;
     const result = WorkspaceIdSchema.safeParse(req.query);
@@ -696,26 +668,6 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
       })));
     } catch (error) {
       reportError(res, error, 'Failed to generate budget vs actual report');
-    }
-  });
-
-  /** Section F financial answers: the same budget reader with exact source lines and dimension shares. */
-  reportRouter.get("/budget-explain", async (req, res) => {
-    const authReq = req as AuthenticatedRequest;
-    const monthPattern = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
-    const parsed = WorkspaceIdSchema.extend({ month: monthPattern.optional(), dimensionId: id200.optional(), value: optionalText200 }).safeParse(req.query);
-    if (!parsed.success) return sendError(res, "Choose a month and, optionally, a dimension value", 400, parsed.error.issues);
-    if (parsed.data.value && !parsed.data.dimensionId) return sendError(res, "Say which dimension the value belongs to", 400);
-    try {
-      const loaded = await loadBudgetMonth(authReq, parsed.data.workspaceId, parsed.data.month);
-      const explanation = explainBudgetActual({
-        budgets: loaded.budgets, accounts: loaded.accounts, transactions: loaded.transactions,
-        month: loaded.targetMonth, bookCurrency: loaded.bookCurrency,
-        ...(parsed.data.dimensionId ? { dimension: { dimensionId: parsed.data.dimensionId, ...(parsed.data.value ? { value: parsed.data.value } : {}) } } : {}),
-      });
-      res.json({ workspaceId: parsed.data.workspaceId, ...explanation, filter: { workspaceId: parsed.data.workspaceId, ...explanation.filter } });
-    } catch (error) {
-      reportError(res, error, 'Could not explain the budget');
     }
   });
 

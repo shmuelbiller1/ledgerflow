@@ -12,6 +12,7 @@
 import type { Budget, ChartAccount, Transaction } from '../../types';
 import { isPostable, isTransactionInDateRange, lineAmount } from '../../lib/txFilters';
 import { lineLabelShares, UNLABELLED } from '../../lib/labelShares';
+import { monthBoundsISO } from '../../lib/calendarDate';
 
 export interface BudgetActualSourceLine {
   key: string;
@@ -76,9 +77,8 @@ export interface BudgetActualInput {
 }
 
 function monthBounds(month: string): { startDate: string; endDate: string } {
-  const [year, rawMonth] = month.split('-').map(Number);
-  const lastDay = new Date(Date.UTC(year, rawMonth, 0)).getUTCDate();
-  return { startDate: `${month}-01`, endDate: `${month}-${String(lastDay).padStart(2, '0')}` };
+  const bounds = monthBoundsISO(`${month}-01`);
+  return { startDate: bounds.start, endDate: bounds.end };
 }
 
 function documentOf(tx: Transaction): BudgetActualSourceLine['document'] {

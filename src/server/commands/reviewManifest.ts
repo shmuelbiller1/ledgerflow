@@ -17,15 +17,25 @@ import { getDb, type Firestore } from '../db/firestore';
 import { CommandRefusal } from '../utils/commandExecutor';
 import { requestUser } from '../auth/requestUser';
 import { reviewSandbox, type SandboxReviewIntent } from './sandboxReview';
+import { parentsOf } from './sandboxRebuild';
+import { summarizeAmounts } from './sandboxReviewPlan';
+import { commandRegistry } from './defaultRegistry';
 import type { ReviewReceipt, ReviewStep, StepPreview } from '../../lib/sandboxReviewContract';
 
 export const MANIFEST_GROUP_MAX_STEPS = 50; // same bound as the section B acceptance batch
 export const MANIFEST_DEFAULT_TTL_SECONDS = 15 * 60;
 export const MANIFEST_MAX_TTL_SECONDS = 24 * 60 * 60;
-const FORBIDDEN_COMMANDS = new Set([
-  'bill.pay', 'invoice.pay', 'payment.create', 'payroll.approve', 'payroll.run', 'tax.file', 'filing.submit',
-  'member.invite', 'member.role', 'member.remove', 'workspace.share', 'apikey.create',
+/** Money movement, payroll, filing and access commands stay outside generic bulk approval. */
+const BULK_EXCLUDED_EXACT = new Set([
+  'loan.payment', 'payment.apply', 'payment.creditapply', 'payment.creditrefund', 'payment.creditsautoapply', 'payment.deposit',
+  'payment.receive', 'payment.void', 'reconciliations.banklinepay', 'tax.file', 'groups.share', 'groups.unshare',
+  'invite.accept', 'workspace.addmember', 'workspace.invite', 'workspace.removemember', 'workspace.revokeinvite',
+  'workspace.updaterole', 'user.aikeyset', 'user.aikeyremove', 'apikey.provision', 'apikey.rename', 'apikey.revoke', 'apikey.revokepersonal',
 ]);
+export function isBulkExcludedCommand(name: string): boolean {
+  if (!commandRegistry.get(name)) return true; // unknown commands fail closed
+  return BULK_EXCLUDED_EXACT.has(name) || /^payroll\./.test(name) || /^apikey\./.test(name);
+}
 
 export interface ManifestScope {
   workspaceId: string;
@@ -144,6 +154,7 @@ export interface ManifestReceipt {
 }
 
 export interface FreezeManifestInput {
+  workspaceId?: string;
   sandboxId: string;
   stepIds?: string[];
   preparer?: string;
@@ -161,13 +172,20 @@ function stable(value: unknown): string {
   if (value === null || typeof value !== 'object') return JSON.stringify(value);
   if (Array.isArray(value)) return `[${value.map(stable).join(',')}]`;
   const row = value as Record<string, unknown>;
-  return `{${Object.keys(row).sort().map(k => `${JSON.stringify(k)}:${stable(row[k])}`).join(',')}}`;
+  return `{${Object.keys(row).sort((a, b) => a < b ? -1 : a > b ? 1 : 0).map(k => `${JSON.stringify(k)}:${stable(row[k])}`).join(',')}}`;
 }
 
 export function stepVersion(step: Pick<ReviewStep, 'command' | 'input' | 'position' | 'preview' | 'recordIds' | 'inverse'> & { dependencies?: unknown }): string {
+  // Overlay state on a dependency row (baseVersion/fromOverlay) changes after another group is
+  // accepted; only the record identity and write/read role are part of this candidate's version.
+  // The shared review's own recheck confirms the underlying live values before applying.
+  const dependencies = Array.isArray(step.dependencies) ? step.dependencies.map(dep => {
+    const row = dep && typeof dep === 'object' ? dep as Record<string, unknown> : {};
+    return { collectionId: row.collectionId, id: row.id, written: row.written };
+  }) : [];
   return createHash('sha256').update(stable({
     command: step.command, input: step.input, position: step.position, preview: step.preview,
-    recordIds: step.recordIds || [], inverse: step.inverse || null, dependencies: step.dependencies || [],
+    recordIds: step.recordIds || [], inverse: step.inverse || null, dependencies,
   })).digest('hex');
 }
 
@@ -186,19 +204,10 @@ function boundedPreview(preview: StepPreview): BoundedPreview {
   };
 }
 
-function amountOf(preview: StepPreview): number {
-  if (Array.isArray(preview.accounts) && preview.accounts.length > 0) {
-    return preview.accounts.reduce((sum, account) => sum + Math.abs(Number(account.amountCents) || 0), 0);
-  }
-  const effects = Array.isArray(preview.effects) ? preview.effects : [];
-  const walk = (value: unknown): number => {
-    if (!value || typeof value !== 'object') return 0;
-    if (Array.isArray(value)) return value.reduce((sum, entry) => sum + walk(entry), 0);
-    const row = value as Record<string, unknown>;
-    return Object.entries(row).reduce((sum, [key, entry]) =>
-      sum + (/amountCents$|^amount$|^total$/.test(key) && typeof entry === 'number' && Number.isFinite(entry) ? Math.abs(entry) : walk(entry)), 0);
-  };
-  return walk(effects);
+function amountOf(step: ReviewStep, currency: string): number {
+  // The command-aware money owner in sandboxReviewPlan: one side only, and document amounts for drafts.
+  const [summary] = summarizeAmounts([step as never], currency);
+  return summary?.acceptedCents ?? 0;
 }
 
 function sourceOf(step: ReviewStep, record: ManifestCandidate['recordId'], scope: ManifestScope, given?: ManifestSource): ManifestSource {
@@ -217,8 +226,7 @@ export function createFrozenManifest(input: {
   const selectedSet = new Set(input.selectedStepIds);
   const selected = input.steps.filter(step => selectedSet.has(step.id)).sort((a, b) => a.position - b.position);
   if (selected.length === 0) throw new CommandRefusal('Choose at least one item to freeze', 400, 'MANIFEST_EMPTY');
-  const forbidden = selected.find(step => FORBIDDEN_COMMANDS.has(step.command)
-    || /^(payroll|payment|tax|filing|member|apikey)\./.test(step.command));
+  const forbidden = selected.find(step => isBulkExcludedCommand(step.command));
   if (forbidden) {
     throw new CommandRefusal(`${forbidden.command} is outside generic bulk approval and needs its own review`, 403, 'MANIFEST_EXCLUDED_COMMAND');
   }
@@ -237,7 +245,7 @@ export function createFrozenManifest(input: {
       items.push({
         itemId, workspaceId: input.workspaceId, stepId: step.id, position: step.position, order: order++,
         command: step.command, version, recordId: record, source: sourceOf(step, record, input.scope, input.sourceByStep?.[step.id]),
-        amountCents: amountOf(step.preview), currency: input.currency, effects: Array.isArray(step.preview.effects) ? step.preview.effects.slice(0, 8) : [],
+        amountCents: amountOf(step, input.currency), currency: input.currency, effects: Array.isArray(step.preview.effects) ? step.preview.effects.slice(0, 8) : [],
         preview: boundedPreview(step.preview), dependencies: ((step as ReviewStep & { dependencies?: Array<{ collectionId: string; id?: string; written?: boolean }> }).dependencies || []).map(d => ({ ...d })),
         actorUid: input.actorUid, preparer: input.preparer, reviewerUid: input.reviewerUid, clientId: input.clientId,
         ruleVersion: input.ruleVersion, policyVersion: input.policyVersion,
@@ -249,6 +257,8 @@ export function createFrozenManifest(input: {
     currency: item.currency, source: item.source, policyVersion: item.policyVersion, ruleVersion: item.ruleVersion,
   })))).digest('hex');
   const groups = partitionGroups(items, frozenSteps, selected.map(step => step.id));
+  // One workspace per manifest today. Cross-workspace groups need a separate owner-approved
+  // flow; no caller can put two workspaces in one frozen selection, so crossWorkspace stays false.
   const workspaceIds = [...new Set(items.map(item => item.workspaceId))];
   return {
     id: input.id, workspaceId: input.workspaceId, workspaceIds, crossWorkspace: workspaceIds.length > 1,
@@ -342,35 +352,42 @@ export function manifestIsExpired(manifest: Pick<ReviewManifest, 'expiresAt'>, n
 }
 
 /** Compare the frozen versions with live sandbox steps. A changed step pauses all its frozen items. */
-export function revalidateManifest(manifest: Pick<ReviewManifest, 'frozenSteps' | 'items'>, liveSteps: ReviewStep[], _now = new Date()) {
+export function revalidateManifest(manifest: Pick<ReviewManifest, 'frozenSteps' | 'items'>, liveSteps: ReviewStep[], _now = new Date(), onlyStepIds?: readonly string[]) {
   const live = new Map(liveSteps.map(step => [step.id, step]));
+  const scope = onlyStepIds ? [...new Set(onlyStepIds)] : Object.keys(manifest.frozenSteps);
   const changedSteps = new Set<string>();
   const changed: ManifestChange[] = [];
-  for (const [stepId, frozen] of Object.entries(manifest.frozenSteps)) {
+  for (const stepId of scope) {
+    const frozen = manifest.frozenSteps[stepId];
+    if (!frozen) continue;
     const step = live.get(stepId);
     const liveVersion = step ? stepVersion(step as ReviewStep & { dependencies?: unknown }) : null;
     if (liveVersion === frozen.version) continue;
     changedSteps.add(stepId);
     const items = manifest.items.filter(item => item.stepId === stepId);
     for (const item of items) {
-      const change: ManifestChange = {
+      changed.push({
         itemId: item.itemId, stepId, kind: liveVersion === null ? 'removed' : 'changed',
         frozenVersion: frozen.version, liveVersion, command: frozen.command, position: frozen.position,
-      };
-      changed.push(change);
+      });
     }
   }
-  const unchangedStepIds = Object.keys(manifest.frozenSteps).filter(stepId => !changedSteps.has(stepId));
+  const unchangedStepIds = scope.filter(stepId => !changedSteps.has(stepId));
   return { changed, changedStepIds: [...changedSteps], unchangedStepIds, stale: changed.length > 0 };
 }
 
-function frozenSummary(manifest: ReviewManifest, group: ManifestGroup) {
+export function frozenSummary(manifest: ReviewManifest, group: ManifestGroup) {
   const groupItems = manifest.items.filter(item => item.stepId && group.stepIds.includes(item.stepId)).sort((a, b) => a.order - b.order);
+  const seenSteps = new Set<string>();
+  const stepTotal = groupItems.reduce((sum, item) => {
+    if (seenSteps.has(item.stepId)) return sum;
+    seenSteps.add(item.stepId);
+    return sum + item.amountCents;
+  }, 0);
   return {
     digest: manifest.selectionDigest, itemCount: groupItems.length, stepCount: group.stepIds.length,
     itemIds: groupItems.map(item => item.itemId), stepIds: [...group.stepIds],
-    amountCents: groupItems.reduce((sum, item) => sum + item.amountCents, 0),
-    currency: groupItems[0]?.currency || '', order: groupItems.map(item => item.itemId),
+    amountCents: stepTotal, currency: groupItems[0]?.currency || '', order: groupItems.map(item => item.itemId),
   };
 }
 
@@ -409,12 +426,13 @@ async function saveReviewManifest(db: Firestore, manifest: ReviewManifest): Prom
 
 /** Freeze the selected sandbox steps after authenticating through the same person check as review. */
 export async function freezeReviewManifest(req: Request, input: FreezeManifestInput, db: Firestore = getDb()): Promise<ReviewManifest> {
-  const scope: ManifestScope = { workspaceId: String((req as Request & { params?: { workspaceId?: string } }).params?.workspaceId || ''), sandboxId: input.sandboxId };
-  const review = await reviewSandbox(req, { workspaceId: req.body?.workspaceId || req.query?.workspaceId as string || scope.workspaceId, sandboxId: input.sandboxId }, { kind: 'review' }, db);
+  const requestedWorkspace = input.workspaceId || req.body?.workspaceId || req.query?.workspaceId as string || '';
+  const scope: ManifestScope = { workspaceId: requestedWorkspace, sandboxId: input.sandboxId };
+  const review = await reviewSandbox(req, { workspaceId: requestedWorkspace, sandboxId: input.sandboxId }, { kind: 'review' }, db);
   const user = requestUser(req);
   if (user.developerWorkspaceId) throw new CommandRefusal('API keys cannot freeze review selections', 403, 'PERSON_REQUIRED');
   const actorUid = user.uid || '';
-  const workspaceId = String((req.body?.workspaceId || req.query?.workspaceId || (review as { workspaceId?: string }).workspaceId || ''));
+  const workspaceId = String(requestedWorkspace || (review as { workspaceId?: string }).workspaceId || '');
   if (!workspaceId) throw new CommandRefusal('Expected a workspace', 400, 'WORKSPACE_REQUIRED');
   const selected = input.stepIds && input.stepIds.length > 0 ? input.stepIds : (review.plan?.readyStepIds || review.steps.filter(step => step.state === 'pending').map(step => step.id));
   const now = input.now || new Date();
@@ -451,80 +469,114 @@ export async function approveManifestGroup(req: Request, input: {
   if (manifest.crossWorkspace && input.confirmCrossWorkspace !== true) {
     throw new CommandRefusal('This cross-workspace manifest needs each group approved separately with explicit cross-workspace confirmation', 403, 'CROSS_WORKSPACE_APPROVAL_REQUIRED');
   }
-  const existing = manifest.receipts.find(receipt => receipt.groupId === group.groupId && receipt.status === 'accepted');
-  if (existing) return existing; // idempotent: do not apply a committed group twice
+  // Authorize the caller and read the live sandbox before returning a cached receipt or writing anything.
   const user = requestUser(req);
   if (user.developerWorkspaceId) throw new CommandRefusal('API keys cannot approve review manifests', 403, 'PERSON_REQUIRED');
   const uid = user.uid || '';
   if (manifest.reviewerUid && manifest.reviewerUid !== uid) {
     throw new CommandRefusal('Only the named reviewer can approve this manifest', 403, 'REVIEWER_REQUIRED');
   }
-  const record = async (receipt: ManifestReceipt) => {
-    manifest.receipts = [...manifest.receipts.filter(row => row.groupId !== receipt.groupId), receipt];
-    // A group that applied only its unchanged items still pauses anything blocked on it,
-    // so a later group cannot build on a changed or missing dependency.
-    manifest.groupStates[group.groupId] = receipt.status === 'accepted' && receipt.changedSinceFreeze.length > 0 ? 'paused' : receipt.status;
-    if (!manifest.reviewerUid && receipt.decidedBy) manifest.reviewerUid = receipt.decidedBy;
-    await saveReviewManifest(db, manifest);
+  if (group.workspaceId !== manifest.workspaceId && !manifest.crossWorkspace) {
+    throw new CommandRefusal('That group belongs to another workspace', 403, 'GROUP_WORKSPACE_MISMATCH');
+  }
+  let review: Awaited<ReturnType<typeof reviewSandbox>>;
+  try {
+    review = await reviewSandbox(req, { workspaceId: group.workspaceId, sandboxId: manifest.sandboxId }, { kind: 'review' }, db);
+  } catch (error) {
+    if (error instanceof CommandRefusal) throw error;
+    throw new CommandRefusal('You do not have access to this workspace or sandbox', 403, 'MANIFEST_ACCESS_DENIED');
+  }
+  // Transactional merge: overlapping group approvals must not overwrite each other's receipts.
+  const persist = async (receipt: ManifestReceipt): Promise<ManifestReceipt> => {
+    await db.runTransaction(async tx => {
+      const ref = manifestCollection(db).doc(manifest.id);
+      const snap = await tx.get(ref);
+      if (!snap.exists) throw new CommandRefusal('Review manifest not found', 404, 'MANIFEST_NOT_FOUND');
+      const latest = snap.data() as ReviewManifest;
+      latest.receipts = [...latest.receipts.filter(row => row.groupId !== receipt.groupId), receipt];
+      latest.groupStates[group.groupId] = receipt.status === 'accepted' && receipt.changedSinceFreeze.length > 0 ? 'paused' : receipt.status;
+      if (!latest.reviewerUid && receipt.decidedBy) latest.reviewerUid = receipt.decidedBy;
+      tx.set(ref, latest);
+      manifest.receipts = latest.receipts;
+      manifest.groupStates = latest.groupStates;
+      manifest.reviewerUid = latest.reviewerUid;
+    });
     return receipt;
   };
-  const paused = (reason: string, changes: ManifestChange[] = [], note?: string) => record(makeReceipt(manifest, group, now, {
-    status: 'paused', reason, decidedBy: uid, changes, note,
-  }));
-  if (manifestIsExpired(manifest, now)) return paused('expired', [], 'The frozen selection expired. Nothing was applied; freeze a new selection.');
-  if (group.workspaceId !== manifest.workspaceId && !manifest.crossWorkspace) return paused('workspace-mismatch');
-  for (const blocker of group.blockedBy) {
-    if (manifest.groupStates[blocker] !== 'accepted') return paused('dependency-pending', [], `Wait for the earlier group ${blocker} to finish before this group is approved.`);
+  const paused = (reason: string, changes: ManifestChange[] = [], note?: string, acceptedSteps: string[] = []) =>
+    persist(makeReceipt(manifest, group, now, { status: 'paused', reason, decidedBy: uid, changes, note, acceptedSteps }));
+  const existing = manifest.receipts.find(receipt => receipt.groupId === group.groupId && receipt.status === 'accepted');
+  if (existing) return existing; // idempotent: do not apply a committed group twice
+  const liveById = new Map(review.steps.map(step => [step.id, step]));
+  const alreadyAccepted = group.stepIds.filter(stepId => liveById.get(stepId)?.state === 'accepted');
+  // A worker may have committed the sandbox steps and lost the answer before storing this receipt.
+  // Recover the accepted outcome from the sandbox instead of saying nothing was applied.
+  if (alreadyAccepted.length === group.stepIds.length && group.stepIds.length > 0) {
+    return persist(makeReceipt(manifest, group, now, {
+      status: 'accepted', reason: null, decidedBy: uid, acceptedSteps: alreadyAccepted,
+      note: 'The shared sandbox already accepted these frozen steps; this receipt was recovered from the sandbox.',
+    }));
   }
-  // Authenticate and read the live sandbox with the same implementation the review screen uses.
-  const review = await reviewSandbox(req, { workspaceId: group.workspaceId, sandboxId: manifest.sandboxId }, { kind: 'review' }, db);
-  const live = revalidateManifest(manifest, review.steps, now);
-  if (live.changed.length > 0) {
-    // Only unchanged steps are eligible; changed items stay out of the approval. If every group step changed, pause.
-    const acceptable = group.stepIds.filter(stepId => live.unchangedStepIds.includes(stepId));
-    if (acceptable.length === 0) {
-      return paused('items-changed', live.changed, 'Every item in this group changed or disappeared since the freeze. Nothing was applied; freeze a new selection.');
-    }
-    const intent: SandboxReviewIntent = {
-      kind: 'accept', stepIds: acceptable, revision: review.revision,
-      ...(input.confirmRechecked ? { confirmRechecked: input.confirmRechecked } : {}),
-      ...(input.confirmHighRisk ? { confirmHighRisk: input.confirmHighRisk } : {}),
-    } as SandboxReviewIntent;
-    try {
-      const done = await reviewSandbox(req, { workspaceId: group.workspaceId, sandboxId: manifest.sandboxId }, intent, db);
-      const receipt = makeReceipt(manifest, group, new Date(), {
-        status: done.receipt?.accepted.length ? 'accepted' : 'paused', reason: done.receipt?.accepted.length ? 'items-changed' : 'not-accepted',
-        decidedBy: uid, changes: live.changed, acceptedSteps: done.receipt?.accepted || [], sandboxReceipt: done.receipt || null,
-        note: 'Accepted only frozen items that still match. Changed items were excluded and remain in the sandbox for a new review.',
-      });
-      return record(receipt);
-    } catch (error) {
-      return record(makeReceipt(manifest, group, new Date(), {
-        status: 'uncertain', reason: error instanceof Error ? error.message : 'unknown', decidedBy: uid,
-        changes: live.changed, acceptedSteps: acceptable,
+  if (manifestIsExpired(manifest, now)) return paused('expired', [], 'The frozen selection expired. Nothing was applied; freeze a new selection.', alreadyAccepted);
+  for (const blocker of group.blockedBy) {
+    if (manifest.groupStates[blocker] !== 'accepted') return paused('dependency-pending', [], `Wait for the earlier group ${blocker} to finish before this group is approved.`, alreadyAccepted);
+  }
+  const activeStepIds = group.stepIds.filter(stepId => liveById.get(stepId)?.state !== 'accepted');
+  const live = revalidateManifest(manifest, review.steps, now, activeStepIds);
+  const changedStepIds = live.changedStepIds;
+  const unchanged = activeStepIds.filter(stepId => !changedStepIds.includes(stepId));
+  const pendingIds = unchanged.filter(stepId => ['pending', 'needs-recheck'].includes(String(liveById.get(stepId)?.state)));
+  if (pendingIds.length === 0) {
+    if (changedStepIds.length === 0) return paused('not-accepted', [], 'No frozen step in this group is eligible to apply.', alreadyAccepted);
+    const accepted = alreadyAccepted;
+    return persist(makeReceipt(manifest, group, now, {
+      status: accepted.length > 0 ? 'accepted' : 'paused', reason: 'items-changed', decidedBy: uid,
+      changes: live.changed, acceptedSteps: accepted,
+      note: 'Only frozen items that still match are accepted. Changed items were excluded and remain in the sandbox for a new review.',
+    }));
+  }
+  // planAcceptance adds unresolved prerequisites to a selected step. A frozen group must never
+  // pull in a step outside its own frozen selection: refuse before any write and stay paused.
+  const activeSteps = review.steps.filter(step => step.state === 'pending' || step.state === 'needs-recheck');
+  const pendingSet = new Set(pendingIds);
+  const activeById = new Map(activeSteps.map(step => [step.id, step]));
+  for (const id of pendingIds) {
+    const step = activeById.get(id);
+    if (!step) continue;
+    const outside = parentsOf(step, activeSteps).find(parent => !pendingSet.has(parent));
+    if (outside) {
+      return persist(makeReceipt(manifest, group, now, {
+        status: 'paused', reason: 'unfrozen-prerequisite', decidedBy: uid, changes: live.changed, acceptedSteps: alreadyAccepted,
+        note: `Frozen step ${id} needs step ${outside}, which is not in this frozen group. Freeze a new selection that includes it. Nothing was applied.`,
       }));
     }
   }
   const intent: SandboxReviewIntent = {
-    kind: 'accept', stepIds: group.stepIds, revision: review.revision,
+    kind: 'accept', stepIds: pendingIds, revision: review.revision,
     ...(input.confirmRechecked ? { confirmRechecked: input.confirmRechecked } : {}),
     ...(input.confirmHighRisk ? { confirmHighRisk: input.confirmHighRisk } : {}),
   } as SandboxReviewIntent;
   try {
     const done = await reviewSandbox(req, { workspaceId: group.workspaceId, sandboxId: manifest.sandboxId }, intent, db);
-    const receipt = makeReceipt(manifest, group, new Date(), {
-      status: done.receipt?.accepted.length ? 'accepted' : 'paused',
-      reason: done.receipt?.accepted.length ? null : (done.skipped[0] || 'not-accepted'),
-      decidedBy: uid, changes: [], acceptedSteps: done.receipt?.accepted || [], sandboxReceipt: done.receipt || null,
-      ...(done.skipped.length ? { note: 'Some frozen steps were not accepted by the shared review gate; the receipt lists them.' } : {}),
-    });
-    return record(receipt);
+    const accepted = [...new Set([...alreadyAccepted, ...(done.receipt?.accepted || [])])];
+    const changed = live.changed;
+    const status: ManifestReceipt['status'] = accepted.length > 0 ? 'accepted' : 'paused';
+    const reason = changed.length > 0 ? 'items-changed' : (status === 'paused' ? (done.skipped[0] || 'not-accepted') : null);
+    return persist(makeReceipt(manifest, group, new Date(), {
+      status, reason, decidedBy: uid, changes: changed, acceptedSteps: accepted, sandboxReceipt: done.receipt || null,
+      ...(done.skipped.length && status === 'paused' ? { note: 'The shared review gate refused or skipped some frozen steps; the receipt lists them.' } : {}),
+    }));
   } catch (error) {
-    // A worker may have stopped after the books accepted the group but before this receipt was stored.
-    // The result is uncertain: never blindly submit again; the caller checks the sandbox and manifest.
-    return record(makeReceipt(manifest, group, new Date(), {
+    if (error instanceof CommandRefusal || (error as { name?: string })?.name === 'CommandRefusal') {
+      // A refusal means nothing was applied; keep uncertain only for unknown failures.
+      return persist(makeReceipt(manifest, group, new Date(), {
+        status: 'paused', reason: error instanceof Error ? error.message : 'refused', decidedBy: uid,
+        changes: live.changed, acceptedSteps: alreadyAccepted,
+      }));
+    }
+    return persist(makeReceipt(manifest, group, new Date(), {
       status: 'uncertain', reason: error instanceof Error ? error.message : 'unknown', decidedBy: uid,
-      acceptedSteps: group.stepIds,
+      changes: live.changed, acceptedSteps: [],
     }));
   }
 }
@@ -537,4 +589,16 @@ export async function expiredManifestIds(db: Firestore, now = new Date()): Promi
     return new Date(manifest.expiresAt).getTime() <= now.getTime()
       && Object.values(manifest.groupStates || {}).some(state => state === 'pending');
   }).map(doc => doc.id);
+}
+
+/** Daily cleanup: expired manifests have no open group left and are removed after their expiry. */
+export async function pruneExpiredReviewManifests(db: Firestore, now = new Date()): Promise<number> {
+  const snap = await manifestCollection(db).get();
+  const expired = snap.docs.filter(doc => {
+    const manifest = doc.data() as ReviewManifest;
+    return new Date(manifest.expiresAt).getTime() <= now.getTime()
+      && !Object.values(manifest.groupStates || {}).some(state => state === 'pending');
+  });
+  for (const doc of expired) await doc.ref.delete();
+  return expired.length;
 }

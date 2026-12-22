@@ -47,7 +47,6 @@ export const DAILY_JOBS: DailyJobDescriptor[] = [
   { id: 'onboardingEmails', name: 'New workspace setup emails', what: 'Day 1, 3 and 7 setup guidance is sent to the workspace owner when email delivery is configured. Repeated daily runs stop after each message is sent, so the same message is not sent twice.' },
   { id: 'floQualityRetention', name: 'How long Flo keeps quality records', what: 'Cleaned diagnostics of an answer are cleared after 30 days, the technical quality record after 90, and what a customer shared with support 30 days after the case closes. Nothing is deleted from the books or their audit trail.' },
   { id: 'sellerMetering', name: 'Seller metering snapshots', what: 'A seller who turned on the daily run gets one metering snapshot for last month with their own rates. It is not an invoice and no charge is made.' },
-  { id: 'utilityBills', name: 'Utility bills to review', what: 'For workspaces that opted in, lists utility bills due in the next week or already overdue so a person can review them. It is read-only: nothing is posted, paid, filed or emailed.' },
   { id: 'backgroundJobs', name: 'Preparing bills from files', what: 'Evidence runs waiting in the queue are recovered after a restart or stopped worker, expired leases are handed to a new worker, and finished run records past their retention window are cleared.' },
 ];
 
