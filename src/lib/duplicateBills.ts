@@ -94,6 +94,20 @@ function referenceOf(bill: ReviewBill): string {
 }
 
 /**
+ * Whether a bill in the books looks like one read from a file, whose vendor is only a name: the same amount in the same
+ * currency, and either the same number, or the same vendor name at most three days apart. A bill without a currency
+ * matches nothing.
+ */
+export function looksLikeSameBill(bill: Omit<ReviewBill, 'id' | 'vendorId'>, read: { vendorName: string; number: string; date: string; amountCents: number; currency: string }): boolean {
+  const currency = clean(bill.currency).toUpperCase();
+  if (NON_PAYABLE_STATUSES.has(clean(bill.status).toLowerCase()) || !currency || currency !== clean(read.currency).toUpperCase() || bill.amountCents !== read.amountCents) return false;
+  if (comparable(bill.number) && comparable(bill.number) === comparable(read.number)) return true;
+  const [a, b] = [dayNumber(clean(bill.date).slice(0, 10)), dayNumber(read.date)];
+  return Boolean(comparable(bill.vendorName)) && comparable(bill.vendorName) === comparable(read.vendorName)
+    && a !== null && b !== null && Math.abs(a - b) <= DATE_WINDOW_DAYS;
+}
+
+/**
  * Pair bills of one vendor, one currency and one amount whose dates are at most three days apart.
  * A shared document number or order reference makes a pair 'documented'; anything else is only a
  * date-window suggestion to look at.

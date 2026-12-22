@@ -5,11 +5,11 @@ import {
   AgentRunRefused,
   cancelAgentRun,
   getAgentRun,
-  isStalledRun,
   listAgentRuns,
   scheduleBackgroundDrain,
   startEvidenceIntakeRun,
 } from '../services/agentRuns';
+import { isStalledRun } from '../services/agentRunView';
 
 /** Section D person endpoints: start one evidence-intake run, read its status and cancel it. */
 export const agentRunRouter = express.Router({ mergeParams: true });
