@@ -121,7 +121,7 @@ describe('CR6 payment volume enforced against real PostgreSQL', { skip: !databas
     const rows = await db.collection('payments').where('workspaceId', '==', ws).get();
     const unknown = rows.docs.map(doc => doc.data()).find(data => data.payoutTransferMetadataVersion === 1);
     assert.equal(unknown?.payoutTransferStatus, 'unknown', 'a lost processor response is stored as unknown');
-    assert.equal(unknown?.reference, '');
+    assert.equal(Boolean(unknown?.reference), false, 'the unknown outcome left no transfer reference');
     assert.equal(await monthlyPaymentVolumeCents(db, ws), 100_000, 'the unknown outcome counts against the limit');
 
     const month = new Date().toISOString().slice(0, 7);

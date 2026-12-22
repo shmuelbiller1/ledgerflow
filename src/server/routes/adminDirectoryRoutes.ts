@@ -4,7 +4,7 @@ import { authenticate, requireAdmin, handleApiError, sendError } from '../http/s
 import type { AuthenticatedRequest } from '../http/serverKit';
 import { getDb } from '../db/firestore';
 import { authAdmin } from '../auth/supabaseAuth';
-import { extractCanonicalOperationId } from '../utils/idempotency';
+import { deriveScopedOperationKey, extractCanonicalOperationId } from '../utils/idempotency';
 import { writeServerAuditLog } from '../services/auditLogService';
 import {
   directoryUserDetail,
@@ -20,6 +20,15 @@ import {
 import { grantPreviewTokenMatches, previewPlatformGrant } from '../services/platformGrantPreview';
 import { requireAdminStepUp } from '../services/adminStepUpService';
 import { MAX_GRANT_AI_CREDITS } from '../../lib/entitlements';
+
+/** True when an operation id already committed a grant; an unchanged retry replays it without a new preview. */
+async function hasCommittedGrantOperation(db: ReturnType<typeof getDb>, operationId: string | undefined): Promise<boolean> {
+  const id = operationId?.trim();
+  if (!id) return false;
+  const snap = await db.collection('idempotencyKeys').doc(deriveScopedOperationKey('system', 'PLATFORM_GRANT_CREATE', id)).get();
+  const data = snap.exists ? (snap.data() as { status?: string; result?: unknown }) : undefined;
+  return data?.status === 'success' && Boolean(data.result);
+}
 import {
   adminIdentityStatus,
   reactivatePlatformUser,
@@ -316,18 +325,22 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
         expiresAt: body.durationDays ? null : (body.expiresAt ? new Date(body.expiresAt).toISOString() : null),
         ...(body.aiCredits !== undefined ? { aiCredits: body.aiCredits } : {}),
       };
+      const operationId = extractCanonicalOperationId(req);
       // E15: the preview gate is enforced here on the server, not only in the browser.
       // One timestamp binds the preview to its UTC credit month so a boundary crossing needs a new preview.
-      const previewNow = new Date();
-      const preview = await previewPlatformGrant(db, previewInput, previewNow);
-      if (!preview.ok) {
-        return sendError(res, preview.blockingReason || 'This grant would change nothing; the preview refused it.', 400);
-      }
-      if (!grantPreviewTokenMatches(previewInput, true, body.previewId, previewNow.toISOString().slice(0, 7), preview)) {
-        return sendError(res, 'The grant preview does not match this request. Preview the grant effect again before creating it.', 409);
+      // An unchanged retry of a committed operation id replays that grant without a new preview: its
+      // effects have already been applied, and createPlatformGrant still checks actor and payload.
+      if (!(await hasCommittedGrantOperation(db, operationId))) {
+        const previewNow = new Date();
+        const preview = await previewPlatformGrant(db, previewInput, previewNow);
+        if (!preview.ok) {
+          return sendError(res, preview.blockingReason || 'This grant would change nothing; the preview refused it.', 400);
+        }
+        if (!grantPreviewTokenMatches(previewInput, true, body.previewId, previewNow.toISOString().slice(0, 7), preview)) {
+          return sendError(res, 'The grant preview does not match this request. Preview the grant effect again before creating it.', 409);
+        }
       }
 
-      const operationId = extractCanonicalOperationId(req);
       const result = await createPlatformGrant(db,
         { uid: authReq.user.uid, email: authReq.user.email || '' },
         {

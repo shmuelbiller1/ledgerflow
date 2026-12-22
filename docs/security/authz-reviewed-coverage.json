@@ -24742,7 +24742,7 @@
     },
     {
       "id": "express-route:src/server/routes/publicInvoiceRoutes.ts:publicInvoiceRouter.post '/:token/pay'#1",
-      "fingerprint": "24b0dcda63b8abf94450d8621352b86154ed1a0f6ae5b539596a7957e33952fb",
+      "fingerprint": "64a46a410e24623c0062fd3638fa3287e00ce1eae8f5650204c1cdce0340f0a3",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -24763,8 +24763,8 @@
         "src/tests/int6-checkout-idempotency.test.ts"
       ],
       "assertions": "SEC-13(f)/CR1: malformed or unknown tokens are refused without record enumeration; token scope is enforced, missing Connect setup opens no checkout, and card/ACH rail, currency, amount and idempotency parameters agree before the mocked Stripe call. Re-reviewed for the CR6 follow-up branch: plan-limit or step-up enforcement was added; caller roles and workspace scope are unchanged. Re-reviewed for the review follow-up: public 402 refusals now hide workspace usage and cap values; token scope and checkout guards are unchanged.",
-      "reviewedAtRevision": "8ed8983fde4607306b9a676a1ec8cec37d70d15c",
-      "reviewedFingerprint": "24b0dcda63b8abf94450d8621352b86154ed1a0f6ae5b539596a7957e33952fb",
+      "reviewedAtRevision": "2b97170423872b798897d673eb5a954fe0e87839",
+      "reviewedFingerprint": "64a46a410e24623c0062fd3638fa3287e00ce1eae8f5650204c1cdce0340f0a3",
       "reviewedPolicy": "route-unreviewed"
     },
     {

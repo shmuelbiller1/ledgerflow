@@ -32,6 +32,6 @@ end $$;
 do $$
 begin
   if to_regclass('sandbox."paymentVolumeReservations"') is null then
-    call sandbox.install_overlay('paymentVolumeReservations');
+    execute format('call sandbox.install_overlay(%L)', 'paymentVolumeReservations');
   end if;
 end $$;
