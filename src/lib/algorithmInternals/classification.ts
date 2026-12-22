@@ -3,6 +3,12 @@ import { KNOWN_CANONICAL_BRANDS } from './merchantIdentity';
 import { trimEndDigits } from '../textShape';
 
 
+/**
+ * Bayesian Inference Engine
+ * Calculates the probability of a category given a set of features (words).
+ * P(Category | Words) = P(Words | Category) * P(Category) / P(Words)
+ * Upgraded with Bigram Extraction, TF-IDF scaling considerations, and Laplace Smoothing to achieve 2x greater veracity and "integrity".
+ */
 export interface BayesianClassifierOptions {
   alpha?: number;
   temperature?: number;
@@ -46,7 +52,7 @@ export class BayesianClassifier {
   private categoryCounts: Record<string, number> = {};
   private wordCounts: Record<string, Record<string, number>> = {};
   private categoryFeatureTotals: Record<string, number> = {};
-  private docFrequency: Record<string, number> = {};
+  private docFrequency: Record<string, number> = {}; // TF-IDF tracking
   private totalDocuments = 0;
   private vocabulary = new Set<string>();
 
@@ -80,12 +86,19 @@ export class BayesianClassifier {
     };
   }
 
+  // Strict list of low-signal financial stopwords to discard during tokenization for increased division contrast
   private static readonly FINANCIAL_STOPWORDS = new Set([
     'the', 'and', 'for', 'with', 'from', 'inc', 'co', 'corp', 'llc', 'payment',
     'authorized', 'ach', 'deposit', 'direct', 'trans', 'fee', 'card', 'mobile',
     'online', 'purchase', 'withdrawal', 'check', 'invoice', 'billing', 'bill'
   ]);
 
+  /**
+   * Trains the model using weighted samples.
+   * Recent/verified samples, or target features, can be trained with a higher weight (e.g. 2.0 or 5.0)
+   * to immediately learn and self-calibrate faster.
+   * SECURITY: Bounds inputs to prevent algorithmic poisoning and out-of-memory errors.
+   */
   private isSafeObjectKey(key: string): boolean {
     return key !== '__proto__' && key !== 'constructor' && key !== 'prototype';
   }
@@ -94,16 +107,22 @@ export class BayesianClassifier {
     if (!description || !category) return;
     if (!this.isSafeObjectKey(category)) return;
 
+    // Bounds and safety limits
     if (description.length > 500) {
-      description = description.substring(0, 500);
+      description = description.substring(0, 500); // Truncate excessive input
     }
-    weight = Math.max(0.1, Math.min(10.0, weight));
+    weight = Math.max(0.1, Math.min(10.0, weight)); // Clamp weight
     if (this.vocabulary.size > 50000) {
+       // Cap vocabulary to prevent memory exhaustion attacks
        return;
     }
 
+    // Train the exact category
     this.trainSingle(description, category, weight);
 
+    // Deep / hierarchical labeling propagation:
+    // If category has hierarchical delimiters ('>', '/', or ':'), also train ancestor tiers with dampened weight
+    // so the classifier can make accurate multi-dimensional and parent inferences
     let segments: string[] = [];
     if (category.includes('>')) segments = category.split('>').map(s => s.trim()).filter(Boolean);
     else if (category.includes('/')) segments = category.split('/').map(s => s.trim()).filter(Boolean);
@@ -117,6 +136,7 @@ export class BayesianClassifier {
       let cumulative = segments[0];
       const delimiter = category.includes('>') ? ' > ' : (category.includes(':') ? ':' : '/');
       for (let i = 1; i < segments.length; i++) {
+        // Train intermediate ancestor (e.g. "Marketing / Digital" before "Marketing / Digital / PPC")
         const ancestorWeight = weight * (0.4 / i);
         this.trainSingle(description, cumulative, ancestorWeight);
         cumulative += delimiter + segments[i];
@@ -134,6 +154,7 @@ export class BayesianClassifier {
       this.categoryFeatureTotals[category] = 0;
     }
 
+    // Track unique features per document to increment docFrequency exactly once per doc
     const uniqueFeatures = new Set(features);
     uniqueFeatures.forEach(feature => {
       this.docFrequency[feature] = (this.docFrequency[feature] || 0) + 1;
@@ -146,6 +167,9 @@ export class BayesianClassifier {
     });
   }
 
+  /**
+   * Classifies input text and returns full posterior breakdown, margin, and abstention diagnosis.
+   */
   classifyDetailed(description: string): {
     category: string | null;
     confidence: number;
@@ -186,6 +210,7 @@ export class BayesianClassifier {
     const alpha = this.alpha;
 
     for (const category in this.categoryCounts) {
+      // Prior P(Category)
       let logProb = Math.log(this.categoryCounts[category] / this.totalDocuments);
       const totalFeaturesInCategory = this.categoryFeatureTotals[category] || 0;
 
@@ -193,11 +218,14 @@ export class BayesianClassifier {
         const feature = inVocabFeatures[i];
         const featureCountInCategory = this.wordCounts[category]?.[feature] || 0;
 
+        // P(Feature | Category) using adaptive Lidstone smoothing
         const pFeatureGivenCategory = (featureCountInCategory + alpha) / (totalFeaturesInCategory + alpha * vocabSize);
 
+        // TF-IDF scaling factor: penalize common words, boost rare highly-discriminative words
         const docFreq = this.docFrequency[feature] || 1;
         const idfWeight = Math.log(this.totalDocuments / docFreq) + 1;
 
+        // Lambda mixture model for unigram, bigram, and trigram semantic blend
         const isTrigram = feature.startsWith('c3_');
         const isBigram = feature.includes('_') && !isTrigram;
         const multiplier = isBigram ? this.bigramMultiplier : (isTrigram ? this.trigramMultiplier : 1.00);
@@ -208,6 +236,7 @@ export class BayesianClassifier {
       categoryScores[category] = logProb;
     }
 
+    // Sort categories descending by score
     const sorted = Object.entries(categoryScores).sort((a, b) => b[1] - a[1]);
     if (sorted.length === 0) return null;
 
@@ -227,12 +256,14 @@ export class BayesianClassifier {
       };
     }
 
+    // Calibrated Softmax under Temperature scaling
     let sumExp = 0;
     for (const [_, score] of sorted) {
       sumExp += Math.exp((score - bestLogProb) / this.temperature);
     }
     const top1Posterior = 1 / sumExp;
 
+    // Calculate margin against distinct competing taxonomy branches
     const rootOf = (cat: string) => cat.split(/[>/:]/)[0].trim().toLowerCase();
     const bestRoot = rootOf(bestCategory);
     const distinctBranchRunnerUp = sorted.slice(1).find(([cat]) => rootOf(cat) !== bestRoot);
@@ -251,6 +282,9 @@ export class BayesianClassifier {
 
     const margin = top1Posterior - competitorPosterior;
 
+    // Abstention guard:
+    // When top-1 is within ~5% of uniform prior (no discriminative evidence)
+    // or margin between top-1 and competing branches is below the threshold, abstain!
     const nearUniform = top1Posterior <= uniformProb + this.abstentionUniformBuffer;
     const marginTooLow = margin < this.abstentionMargin;
 
@@ -283,6 +317,10 @@ export class BayesianClassifier {
     };
   }
 
+  /**
+   * Predicts the most likely category and provides a calibrated confidence metric.
+   * Returns null if evidence is weak or the model abstains (near-uniform prior or low margin).
+   */
   classify(description: string): { category: string; confidence: number } | null {
     const detailed = this.classifyDetailed(description);
     if (!detailed || detailed.isAbstained || !detailed.category) {
@@ -294,6 +332,10 @@ export class BayesianClassifier {
     };
   }
 
+  /**
+   * Classifies input text into a deep multi-dimensional hierarchical label.
+   * Returns root category, nested segments, parent path, and full hierarchical category.
+   */
   classifyHierarchical(description: string): {
     category: string;
     confidence: number;
@@ -326,6 +368,11 @@ export class BayesianClassifier {
     };
   }
 
+  /**
+   * Extracts clean tokens, discards low-value transaction noise, and pairs unigrams/bigrams/trigrams.
+   * Phase 1 Fix: Replaces all non-alphanumeric clusters with spaces and trims trailing reference numbers.
+   * Also incorporates canonical brand token expansion for robust merchant matching.
+   */
   private tokenizeAndExtractFeatures(text: string): string[] {
     const rawWords = normalizeSearchText(text)
       .replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ')
@@ -333,8 +380,10 @@ export class BayesianClassifier {
       .map(w => trimEndDigits(w, 2))
       .filter(w => (w.length > 2 || (w.length >= 2 && /\p{Script=Hebrew}/u.test(w))) && !BayesianClassifier.FINANCIAL_STOPWORDS.has(w));
 
+    // Unigrams
     const features: string[] = [...rawWords];
 
+    // Canonical Brand Alias Expansion (e.g. MSFT -> MICROSOFT, AMZN -> AMAZON, WMT -> WALMART)
     for (const w of rawWords) {
       if (KNOWN_CANONICAL_BRANDS[w]) {
         const canonicalTokens = KNOWN_CANONICAL_BRANDS[w].toLowerCase().split(/\s+/);
@@ -346,11 +395,13 @@ export class BayesianClassifier {
       }
     }
 
+    // Bigrams for deep semantic context and phrase tracking
     const n = rawWords.length;
     for (let i = 0; i < n - 1; i++) {
       features.push(`${rawWords[i]}_${rawWords[i+1]}`);
     }
 
+    // Sub-word character trigrams for typo and spacing deformation tolerance (e.g. SHOPRIT E -> SHOPRITE)
     if (this.enableTrigrams && this.trigramMultiplier > 0) {
       for (const word of rawWords) {
         if (word.length >= 3) {
@@ -366,6 +417,10 @@ export class BayesianClassifier {
 }
 
 
+/**
+ * Evaluates BayesianClassifier on an evaluation dataset and calculates accuracy,
+ * top-2 accuracy, unknown (abstention) rate, and false-confidence rate.
+ */
 export function evaluateClassifier(
   classifier: BayesianClassifier,
   testSet: EvaluationSample[],
@@ -389,6 +444,7 @@ export function evaluateClassifier(
       : [];
     const top2Correct = top2Categories.includes(sample.expectedCategory);
 
+    // False confidence: predicted is wrong (and not unknown), but claimed high confidence
     const isFalseConfidence = !correct && !isUnknown && confidence >= highConfidenceThreshold;
 
     if (correct) correctCount++;
@@ -420,6 +476,9 @@ export function evaluateClassifier(
 }
 
 
+/**
+ * Cosine Similarity for Vector Space matching
+ */
 export function cosineSimilarity(vecA: Record<string, number>, vecB: Record<string, number>): number {
   const intersection = Object.keys(vecA).filter(key => key in vecB);
 

@@ -1,3 +1,12 @@
+/**
+ * Explain this number (N-12): the lines behind a report figure, read from the full history on the
+ * server, with the same rules the reports use (postable entries only, each line's amount in the
+ * workspace's currency, the same date range, the account's opening balance when the figure is a
+ * balance "as of"). So what is listed adds up to the figure, and a test checks that for the profit
+ * and loss, the balance sheet and the trial balance. Each line says the filter that made it, the
+ * entry, the document it came from (invoice, bill or the entry itself), whether the bank matched it,
+ * and how many files are attached.
+ */
 import { lineHasLabel } from '../../lib/dimensionUtils';
 import { lineLabelShares } from '../../lib/labelShares';
 import { isPostable, isTransactionInDateRange, lineAmount } from '../../lib/txFilters';
@@ -7,13 +16,17 @@ import { matchingParts, type ResolvedLabelExpression } from '../../lib/labelExpr
 
 export interface ExplainFilter {
   accountIds: string[];
+  /** YYYY-MM-DD; none = from the beginning (a balance "as of"), which includes opening balances */
   startDate?: string;
   endDate?: string;
+  /** only lines with this label value, e.g. { dimensionId: 'project', value: 'P5' } */
   label?: { dimensionId: string; value: string };
+  /** CUR-1b: the books' currency, for lines without a stored home amount */
   homeCurrency?: string;
 }
 
 export interface ExplainLine {
+  /** stable: the entry and the line's place in it, or the account for an opening balance */
   key: string;
   transactionId: string | null;
   date: string;
@@ -21,19 +34,33 @@ export interface ExplainLine {
   payee?: string;
   accountId: string;
   accountName: string;
+  /** signed like the books: debits positive, credits negative, in the workspace's currency */
   amountCents: number;
+  /** the record it came from */
   document: { type: 'invoice' | 'bill' | 'transaction'; id: string } | null;
+  /** the bank statement matched it (reconciled or cleared) */
   bankMatched: boolean;
+  /** files attached to its document */
   attachments: number;
+  /** an account's opening balance (no entry) */
   opening?: boolean;
 }
 
 export interface Explanation {
   filter: ExplainFilter;
+  /**
+   * RCC-1: what kind of figure this is. `activity`: movements within the period (startDate given), no opening balance
+   * involved. `balance`: everything to endDate including the accounts' own opening balances. `labelled-balance`:
+   * every labelled line to endDate, without the accounts' own opening balances (they carry no label) — not the
+   * account's complete balance.
+   */
   completeness: 'activity' | 'balance' | 'labelled-balance';
+  /** the label filter in words and in its text form, when there is one */
   labelScope?: { expression: string; description: string };
   lines: ExplainLine[];
+  /** the sum of the lines, signed like the books */
   totalCents: number;
+  /** distinct entries listed */
   entries: number;
 }
 
@@ -42,6 +69,7 @@ export function explainFigure(accounts: ChartAccount[], transactions: Transactio
   const names = new Map(accounts.map(a => [a.id, a.name]));
   const lines: ExplainLine[] = [];
   const labelled = Boolean(filter.label || labels);
+  // an account's own opening balance carries no label: in a balance without a label filter only
   if (!filter.startDate && !labelled) {
     for (const acc of accounts) {
       const opening = openingDebitCents(acc);
@@ -54,6 +82,8 @@ export function explainFigure(accounts: ChartAccount[], transactions: Transactio
     if (!isPostable(tx) || !isTransactionInDateRange(tx, filter.startDate, filter.endDate)) continue;
     for (const [position, whole] of (tx.lines || []).entries()) {
       if (!wanted.has(whole.accountId)) continue;
+      // ARCH-6: with a label filter, a split line shows only its share for that value (lineLabelShares);
+      // RCC-1: with a label expression, only its allocation parts that meet every clause (labelExpression.ts)
       const label = filter.label;
       const parts = labels ? matchingParts(whole, tx, labels)
         : label ? lineLabelShares(whole, tx, label.dimensionId, filter.homeCurrency).map(share => share.line).filter(part => lineHasLabel(part, tx, label)).slice(0, 1)
@@ -73,6 +103,7 @@ export function explainFigure(accounts: ChartAccount[], transactions: Transactio
         amountCents: lineAmount(line, tx, filter.homeCurrency),
         document,
         bankMatched: tx.isCleared === true || tx.status === 'reconciled',
+        // files are counted by the caller (they live in `documents`, linked to the invoice or bill)
         attachments: 0,
       });
     }

@@ -28,6 +28,13 @@ import {
 } from '../services/adminIdentityService';
 import { asked, logAdminView } from '../services/adminViewLog';
 
+/**
+ * The rest of the one admin directory (#1335 B1–B4, C1, E1–E3, E5, E7, E8): the read side
+ * (complete directory with search/filters/keyset paging, per-user detail with drift, identity
+ * status) and the reviewed lifecycle/grant operations. Every write goes through the shared
+ * services — this file only validates input, resolves the actor/target and shapes responses, so
+ * the panel, the routes and the enforcement gates cannot disagree (C1).
+ */
 
 const USER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PLAN_IDS = ['free', 'growth', 'pro', 'enterprise'] as const;
@@ -49,6 +56,7 @@ const GrantFieldsBase = z.object({
   expiresAt: z.string().datetime().optional(),
   reason: reasonField,
   purpose: z.string().trim().max(500).optional(),
+  /** Explicit AI credits for the grant month; the admin chooses the amount (B3). */
   aiCredits: z.number().int().min(1).max(MAX_GRANT_AI_CREDITS).optional(),
   operationId: operationIdField,
 });
@@ -89,6 +97,8 @@ export const PlanOverrideBody = z.object({
 });
 
 export function registerAdminDirectoryRoutes(app: express.Express): void {
+  // B1/E1: the complete directory — search, filters, stable keyset paging, counts, orphans listed
+  // with an explicit state instead of being silently omitted.
   app.get('/api/v1/admin/users', authenticate, requireAdmin, async (req, res) => {
     try {
       const db = getDb();
@@ -131,6 +141,8 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
     }
   });
 
+  // B2/E7/E8/E9: one person's identity, role, grants, workspaces, effective entitlements and the
+  // drift between sources. Deliberately carries no transactions or private customer documents.
   app.get('/api/v1/admin/users/:userId', authenticate, requireAdmin, async (req, res) => {
     try {
       const { userId } = req.params as Record<string, string>;
@@ -144,6 +156,7 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
     }
   });
 
+  // C2: show claims/profile/index agreement; reconcile repairs the claim projection only.
   app.get('/api/v1/admin/users/:userId/identity', authenticate, requireAdmin, async (req, res) => {
     try {
       const { userId } = req.params as Record<string, string>;
@@ -178,6 +191,8 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
     }
   });
 
+  // E3/E5: reviewed suspend/reactivate with session + token enforcement, and standalone session
+  // revocation for compromised-account containment. Suspension never touches books or data.
   app.post('/api/v1/admin/users/:userId/suspend', authenticate, requireAdmin, requireAdminStepUp, async (req, res) => {
     try {
       const { userId } = req.params as Record<string, string>;
@@ -228,6 +243,8 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
     }
   });
 
+  // B3/D2: the grant ledger — list, create (explicit scope and expiry), revoke, extend. The
+  // service validates scope against ownership at commit and reports zero-workspace outcomes.
   app.get('/api/v1/admin/platform-grants', authenticate, requireAdmin, async (req, res) => {
     try {
       const db = getDb();
@@ -243,6 +260,7 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
     }
   });
 
+  // B3: read-only before/after preview of a proposed grant (no writes, no audit row).
   app.post('/api/v1/admin/platform-grants/preview', authenticate, requireAdmin, async (req, res) => {
     try {
       const body = GrantPreviewBody.parse(req.body);
@@ -279,11 +297,14 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
 
       let expiresAt: string | null = null;
       if (body.durationDays) {
+        // whole days in UTC (the ISO scale) — no calendar arithmetic the quality ratchet forbids
         expiresAt = new Date(Date.now() + body.durationDays * 86_400_000).toISOString();
       } else if (body.expiresAt) {
         expiresAt = new Date(body.expiresAt).toISOString();
       }
 
+      // Stable operation identity (review P2): x-operation-id / idempotency-key header or
+      // body.operationId — a retry after a lost response replays the committed grant.
       const operationId = extractCanonicalOperationId(req);
       const result = await createPlatformGrant(db,
         { uid: authReq.user.uid, email: authReq.user.email || '' },
@@ -298,6 +319,8 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
           ...(body.purpose ? { purpose: body.purpose } : {}),
           ...(body.aiCredits !== undefined ? { aiCredits: body.aiCredits } : {}),
           expiresAt,
+          // The stable expiry POLICY travels with the computed date (review P2): the
+          // idempotency fingerprint hashes this, never the retry-dependent `expiresAt`.
           durationDays: body.durationDays ?? null,
           ...(operationId ? { operationId } : {}),
         });
@@ -338,6 +361,7 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
     }
   });
 
+  // B6/C7: canonical audited commercial plan override (replaces the legacy give-access preset).
   app.post('/api/v1/admin/plan-overrides', authenticate, requireAdmin, requireAdminStepUp, async (req, res) => {
     try {
       const body = PlanOverrideBody.parse(req.body);
@@ -357,6 +381,7 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
   });
 }
 
+/** Directory identity for a user id: profile first, auth row as the fallback (E1: never invented). */
 async function resolveTarget(userId: string): Promise<{ uid: string; email: string }> {
   const db = getDb();
   const profile = await db.collection('users').doc(userId).get();

@@ -4,11 +4,13 @@ import type { Firestore } from '../db/firestore';
 import { guardEffect } from './sandboxEffects';
 import { EXTERNAL_TIMEOUT_MS } from '../utils/externalTimeouts';
 
+/** Shared provider connection. Tests replace this client without loading any provider credentials. */
 export type PlaidClientLike = Pick<PlaidApi, 'linkTokenCreate' | 'itemPublicTokenExchange' | 'transactionsGet'> & Partial<Pick<PlaidApi, 'itemRemove' | 'transactionsSync' | 'webhookVerificationKeyGet' | 'itemWebhookUpdate'>>;
 
 let plaidClient: PlaidClientLike = new PlaidApi(new Configuration({
   basePath: PlaidEnvironments[process.env.PLAID_ENV || "sandbox"],
   baseOptions: {
+    // F-26: never wait forever for Plaid
     timeout: EXTERNAL_TIMEOUT_MS.plaid,
     headers: {
       "PLAID-CLIENT-ID": process.env.PLAID_CLIENT_ID,
@@ -21,6 +23,7 @@ export function setPlaidClientForTests(client: PlaidClientLike) {
   plaidClient = client;
 }
 
+/** The current Plaid client (provider services, routes and webhook share it). */
 export function getPlaidClient(): PlaidClientLike {
   return plaidClient;
 }
@@ -29,6 +32,7 @@ export function plaidErrorCode(err: unknown): string | undefined {
   return (err as { response?: { data?: { error_code?: string } } })?.response?.data?.error_code;
 }
 
+/** Best-effort provider registration, after the local connection and audit have committed. */
 export async function registerPlaidItemWebhook(db: Firestore, bankId: string, encryptedToken: string, webhook: string) {
   guardEffect({ kind: 'bank', action: 'register-webhook', target: bankId }, db);
   const client = getPlaidClient();

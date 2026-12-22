@@ -5,6 +5,10 @@ import { labelRole } from './labelRoles';
 import { isPostable, lineAmount } from './txFilters';
 import { convertMinorUnits } from './currencyMinorUnits';
 
+/**
+ * Strategy 2 — Self-Balancing Dimensions, Cryptographic Bilateral Intercompany Identity,
+ * Self-Proving Eliminations, and Multi-Entity Close Status.
+ */
 
 export interface ClearingAccountConfig {
   dueFromAccountId: string;
@@ -32,6 +36,7 @@ function setDimensionOnLine(line: TransactionLine, dimensionId: string, value: s
   return next;
 }
 
+/** Splits `total` over `weights` in whole cents (largest remainder), so the parts always add up to `total`. */
 function splitCents(total: number, weights: number[]): number[] {
   const sum = weights.reduce((a, w) => a + w, 0);
   if (sum === 0) return weights.map((_, i) => (i === weights.length - 1 ? total : 0));
@@ -46,6 +51,21 @@ function splitCents(total: number, weights: number[]): number[] {
   return parts;
 }
 
+/**
+ * Automatically generates balanced Due From / Due To clearing lines for every dimension marked
+ * `role: 'self-balancing'` so each dimension value's sub-ledger nets to 0 cents.
+ *
+ * ARCH-4: all self-balancing dimensions are balanced together, on the combination of their values. Every
+ * added line carries a value for each of them, so each combination, and therefore each value of each
+ * dimension, nets to zero. When the entry carries home-currency amounts (`baseAmountCents`, a foreign-
+ * currency entry), the added lines carry them too, chosen so every combination also nets to zero in the
+ * home currency; the entry's own home-currency total is unchanged.
+ *
+ * Precondition: the input lines themselves sum to 0 cents (and to 0 in the home currency when it is
+ * recorded), and every line carries a value for each self-balancing dimension. A dimension with an
+ * unlabelled line is reported in `skippedUnlabelledDimensions` and left out, rather than guessing which
+ * fund/entity owns it.
+ */
 export function balanceDimensionLines(
   tx: Pick<Transaction, 'lines' | 'projectId' | 'metadata'>,
   dimensions: readonly DimensionDefinition[] | undefined,
@@ -97,6 +117,7 @@ export function balanceDimensionLines(
     const debtor = debtors[dIdx];
     const creditor = creditors[cIdx];
     const transferCents = Math.min(debtor.remaining, creditor.remaining);
+    // Credit Due To <creditor> inside <debtor>, debit Due From <debtor> inside <creditor>: both net to 0.
     added.push({ g: debtor.g, line: tag({
       accountId: clearing.dueToAccountId,
       accountName: clearing.dueToAccountName || `Due To ${label(creditor.g)}`,
@@ -116,6 +137,10 @@ export function balanceDimensionLines(
   }
 
   if (withHome) {
+    // Each combination's added lines take exactly what brings its home-currency net to zero, split by their
+    // entry-currency size. A combination already at zero in the entry currency but not at home (rounding)
+    // gets one home-currency-only clearing line. Every combination then nets to zero at home, and since the
+    // originals did, the entry's home-currency total stays zero.
     for (const g of groups.values()) {
       const own = added.filter(a => a.g === g);
       if (own.length > 0) {
@@ -154,6 +179,7 @@ export interface BilateralIntercompanySpec {
   targetCurrency: string;
 }
 
+/** Deterministic SHA-256 shared identity digest binding both sides of an intercompany transfer. */
 export function computeIntercompanyIdentityHash(spec: BilateralIntercompanySpec): string {
   return sha256Hex(
     canonicalJson({
@@ -165,6 +191,8 @@ export function computeIntercompanyIdentityHash(spec: BilateralIntercompanySpec)
       date: String(spec.date || '').slice(0, 10),
       sourceAmountCents: Math.trunc(spec.sourceAmountCents),
       targetAmountCents: Math.trunc(spec.targetAmountCents),
+      // both sides' own currencies are part of what the two books agreed on: an unnamed one is
+      // not a dollar, it is an incomplete spec
       sourceCurrency: spec.sourceCurrency,
       targetCurrency: spec.targetCurrency,
     }),
@@ -210,9 +238,16 @@ export interface SelfProvingEliminationReport {
 
 export interface IntercompanyTranslationOptions {
   reportingCurrency?: string;
+  /** Explicit units of `reportingCurrency` per 1 unit of source/target currency (e.g. `{ USD: 1, ILS: 0.27027027 }`). */
   exchangeRates?: Readonly<Record<string, number>>;
 }
 
+/**
+ * Matches reciprocal intercompany entries across entity workspaces and proves whether all
+ * Due From and Due To clearing lines cancel to zero (`selfProving === true`).
+ * Cross-currency pairs are translated into `reportingCurrency` using an explicit `exchangeRates`
+ * basis, or reported as `unsupported_translation` rather than subtracting incompatible minor units.
+ */
 export function buildSelfProvingEliminations(
   entityTransactions: ReadonlyArray<{ workspaceId: string; currency?: string; transactions: readonly Transaction[] }>,
   asOfDate = '9999-12-31',
@@ -222,6 +257,8 @@ export function buildSelfProvingEliminations(
   const intercompanyTxs: Array<{ workspaceId: string; bucketCurrency?: string; tx: Transaction }> = [];
   const cutoff = String(asOfDate || '9999-12-31').slice(0, 10);
 
+  // Resolve reversals by date before matching: a reversed leg is not live as of the cutoff. A
+  // reversal dated after the cutoff leaves the original in force for historical reports.
   const reversalDateById = new Map<string, string>();
   const reversalDateByTarget = new Map<string, string>();
   for (const bucket of entityTransactions) {
@@ -268,10 +305,15 @@ export function buildSelfProvingEliminations(
     return {
       accountId: String(line?.accountId || 'intercompany_clearing'),
       accountName: String(line?.accountName || 'Intercompany Clearing'),
+      // The clearing line is read in the book's home currency (stored base amount, or converted
+      // with the book's currency), never in an assumed USD default.
       amountCents: Math.trunc(line ? lineAmount(line, tx, entry.bucketCurrency) : 0),
     };
   };
 
+  // The book's home currency is authoritative for clearing lines; the entry's own currency is the
+  // fallback when a bucket has none; 'UNKNOWN' (never a dollar) when neither says, so the pair is
+  // reported as unsupported_translation instead of subtracting foreign units.
   const currencyOf = (entry: { bucketCurrency?: string; tx: Transaction }): string =>
     String(entry.bucketCurrency || entry.tx.currency || 'UNKNOWN').trim().toUpperCase();
 
@@ -293,6 +335,7 @@ export function buildSelfProvingEliminations(
     const aLine = clearingLineOf(item);
     const bLine = partner ? clearingLineOf(partner) : null;
 
+    // Determine source (Due From > 0) vs target (Due To < 0)
     const isASource = aLine.amountCents >= 0;
     const sourceEntry = isASource ? item : partner;
     const targetEntry = isASource ? partner : item;
@@ -320,6 +363,8 @@ export function buildSelfProvingEliminations(
       if (sourceRate === null || targetRate === null) {
         status = 'unsupported_translation';
       } else {
+        // Rates are per major unit; minor-unit exponents differ (JPY has 0 digits, KWD has 3),
+        // so use the shared currency-aware converter instead of multiplying minor units directly.
         dueFromCents = convertMinorUnits(nativeDueFromCents, sourceRate, sourceCurrency, reportingCurrency);
         dueToCents = convertMinorUnits(nativeDueToCents, targetRate, targetCurrency, reportingCurrency);
         discrepancyCents = dueFromCents + dueToCents;

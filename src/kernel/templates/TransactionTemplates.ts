@@ -6,21 +6,34 @@ export interface AccountRef {
   name: string;
 }
 
+/** A document line's account and its amount as entered (used only as a weight). */
 export interface LineAccountWeight {
   account: AccountRef;
   weightCents: number;
+  /** the line's labels (BF-09): posted on its share, so reports by label include it */
   dimensions?: Record<string, string>;
 }
 
 export const labelKey = (dimensions?: Record<string, string>) =>
   dimensions && Object.keys(dimensions).length > 0 ? JSON.stringify(Object.entries(dimensions).sort(([a], [b]) => a.localeCompare(b))) : '';
 
+/**
+ * Splits an amount over weights so the parts add up exactly (largest remainder). Used to post
+ * revenue / expense to the accounts chosen on the document's lines (L-115).
+ */
 export function allocateCents(totalCents: number, weights: number[]): number[] {
+  // AF-010-F1: the one allocator (src/lib/Allocation.ts) with this family's policy for weights that cannot share
+  // anything out, stated here: a weight that is not a positive finite number counts as 0, and when nothing counts
+  // the whole total goes to the first slot. The total is integer minor units either way.
   if (!Number.isSafeInteger(totalCents)) throw new Error('allocateCents: totalCents must be a safe integer.');
   const usable = weights.map(w => (Number.isFinite(w) && w > 0 ? w : 0));
   return usable.some(w => w > 0) ? allocateMinorUnits(totalCents, usable) : usable.map((_, i) => (i === 0 ? totalCents : 0));
 }
 
+/**
+ * One posting line per account and labels: lines on the same account with the same labels are added
+ * together; the same account with different labels (Property 5, Property 6) stays two lines (BF-09).
+ */
 function splitByAccount(totalCents: number, fallback: AccountRef, lineAccounts: LineAccountWeight[] | undefined): Array<{ account: AccountRef; amountCents: number; dimensions?: Record<string, string> }> {
   if (!lineAccounts || lineAccounts.length === 0) return [{ account: fallback, amountCents: totalCents }];
   const parts = allocateCents(totalCents, lineAccounts.map(l => l.weightCents));
@@ -35,6 +48,12 @@ function splitByAccount(totalCents: number, fallback: AccountRef, lineAccounts: 
 }
 
 
+/**
+ * DIM-1: the other side of an entry (receivable/payable, tax, discount, retainage) carries the
+ * document lines' labels too, in the same proportions as the lines, so every label's part of the
+ * entry balances on its own. Lines that already have labels are left as they are; each split adds
+ * up exactly to the line it replaces, so the entry still balances.
+ */
 function assertBalancedDocumentLines(kind: 'invoice' | 'bill', lines: TransactionLine[]): TransactionLine[] {
   const total = lines.reduce((sum, line) => sum + Number(line.amountCents || 0), 0);
   if (!Number.isSafeInteger(total) || total !== 0) {
@@ -54,10 +73,14 @@ export function spreadLabels(lines: TransactionLine[], lineAccounts: LineAccount
   }
   const list = [...groups.values()].filter(g => g.weight > 0);
   if (list.length === 0) return lines;
+  // the document lines' own revenue/expense lines keep exactly the labels they were given
   const ownAccounts = new Set(lineAccounts.map(l => l.account.id));
   const isLabelled = (l: TransactionLine) => Object.keys((l as { dimensions?: Record<string, string> }).dimensions || {}).length > 0;
   const toSpread = lines.filter(l => !ownAccounts.has(l.accountId) && !isLabelled(l));
   if (toSpread.length === 0) return lines;
+  // #152: the largest of those lines takes, per label, whatever makes that label's slice balance;
+  // the others are split by weight. Each label then balances exactly, and every account's total is
+  // unchanged (the entry balanced before, so the balancing parts add up to that line's amount).
   const balancer = toSpread.reduce((a, b) => (Math.abs(b.amountCents) > Math.abs(a.amountCents) ? b : a), toSpread[0]);
   const sliceSum = new Map<string, number>(list.map(g => [labelKey(g.dimensions), 0]));
   const out: TransactionLine[] = [];
@@ -78,6 +101,7 @@ export function spreadLabels(lines: TransactionLine[], lineAccounts: LineAccount
   }
   const balancingParts = list.map(g => -(sliceSum.get(labelKey(g.dimensions)) || 0));
   if (balancingParts.reduce((a, b) => a + b, 0) !== balancer.amountCents) {
+    // a line outside the label groups (e.g. labelled differently) — keep the plain proportional split
     allocateCents(balancer.amountCents, list.map(g => g.weight)).forEach((c, i) => { if (c) out.push({ ...balancer, amountCents: c, ...(list[i].dimensions ? { dimensions: { ...list[i].dimensions } } : {}) } as TransactionLine); });
     return out;
   }
@@ -97,8 +121,10 @@ export interface InvoiceTemplateParams {
   exchangeRate?: number;
   arAccount: AccountRef;
   revenueAccount: AccountRef;
+  /** The income account of each invoice line; revenue is posted to them in proportion. */
   lineAccounts?: LineAccountWeight[];
   taxAccount?: AccountRef | null;
+  /** EG-12: the tax the document used (its code, treatment and parts), kept on the tax line */
   taxStamp?: Partial<TransactionLine>;
   discountAccount?: AccountRef | null;
   retainageAccount?: AccountRef | null;
@@ -114,8 +140,10 @@ export interface BillTemplateParams {
   exchangeRate?: number;
   apAccount: AccountRef;
   expenseAccount: AccountRef;
+  /** The expense account of each bill line; the cost is posted to them in proportion. */
   lineAccounts?: LineAccountWeight[];
   taxAccount?: AccountRef | null;
+  /** EG-12: the tax the document used (its code, treatment and parts), kept on the tax line */
   taxStamp?: Partial<TransactionLine>;
   discountAccount?: AccountRef | null;
   retainageAccount?: AccountRef | null;
@@ -128,11 +156,17 @@ export interface PaymentTemplateParams {
   exchangeRate?: number;
   cashAccount: AccountRef;
   offsetAccount: AccountRef;
-  isReceipt: boolean;
+  isReceipt: boolean; // true = customer payment (DR Cash, CR A/R), false = vendor payment (DR A/P, CR Cash)
+  /** DIM-1: the paid document's lines, so the payment carries their labels in the same proportions */
   lineAccounts?: LineAccountWeight[];
 }
 
 export class TransactionTemplates {
+  /**
+   * Generates balanced double-entry lines for an Invoice.
+   * Debits: A/R (net of retainage), Retainage Receivable, Sales Discounts.
+   * Credits: Sales Revenue, Sales Tax Payable.
+   */
   public static buildInvoiceLines(params: InvoiceTemplateParams): TransactionLine[] {
     const rate = params.exchangeRate || 1;
     const taxCents = params.taxCents || 0;
@@ -196,6 +230,11 @@ export class TransactionTemplates {
     return assertBalancedDocumentLines('invoice', spreadLabels(lines, params.lineAccounts));
   }
 
+  /**
+   * Generates balanced double-entry lines for a Bill.
+   * Debits: Expense/COGS, Input Tax Asset.
+   * Credits: A/P (net of retainage), Retainage Payable, Purchase Discounts.
+   */
   public static buildBillLines(params: BillTemplateParams): TransactionLine[] {
     const rate = params.exchangeRate || 1;
     const taxCents = params.taxCents || 0;
@@ -255,20 +294,28 @@ export class TransactionTemplates {
     return assertBalancedDocumentLines('bill', spreadLabels(lines, params.lineAccounts));
   }
 
+  /**
+   * Generates exact reversal lines for a prior transaction.
+   */
   public static buildReversalLines(originalLines: TransactionLine[], txDescription: string): TransactionLine[] {
     return (originalLines || []).map((l) => ({
       ...l,
       amountCents: -l.amountCents,
+      // #654: stored home amounts turn round too, so the reversal undoes exactly what was posted (no re-conversion)
       ...(Number.isSafeInteger(l.baseAmountCents) ? { baseAmountCents: -(l.baseAmountCents as number) } : {}),
       description: `Reversal: ${l.description || txDescription}`
     }));
   }
 
+  /**
+   * Generates balanced double-entry lines for a Payment (Receipt or Outflow).
+   */
   public static buildPaymentLines(params: PaymentTemplateParams): TransactionLine[] {
     const rate = params.exchangeRate || 1;
     const amount = params.amountCents;
 
     if (params.isReceipt) {
+      // DR Cash, CR offset (e.g. A/R)
       return spreadLabels([
         {
           accountId: params.cashAccount.id,
@@ -286,6 +333,7 @@ export class TransactionTemplates {
         }
       ], params.lineAccounts);
     } else {
+      // DR offset (e.g. A/P), CR Cash
       return spreadLabels([
         {
           accountId: params.offsetAccount.id,

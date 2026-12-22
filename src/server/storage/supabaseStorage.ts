@@ -1,9 +1,18 @@
 import { guardEffect } from '../services/sandboxEffects';
+/**
+ * File storage on Supabase Storage (replaces firebase-admin's storage()).
+ * Uses `@supabase/storage-js` directly instead of the umbrella `@supabase/supabase-js`
+ * client so serverless bundles exclude Auth, PostgREST, Realtime, WebSocket, and polyfills.
+ * Used by workspace purge to delete a workspace's files. Needs SUPABASE_SERVICE_ROLE_KEY
+ * (server only); the bucket is SUPABASE_STORAGE_BUCKET (default "workspace-files").
+ */
 import { StorageClient } from '@supabase/storage-js';
 import { supabaseUrl } from '../auth/supabaseAuth';
 import { trimEndChar } from '../../lib/textShape';
 
+/** Error thrown when server-side Supabase Storage credentials are missing. */
 export class StorageNotConfiguredError extends Error {
+  /** Creates a StorageNotConfiguredError with a descriptive diagnostic message. */
   constructor() {
     super('File storage is not configured (SUPABASE_SERVICE_ROLE_KEY is not set)');
     this.name = 'StorageNotConfiguredError';
@@ -14,6 +23,10 @@ let cachedClient: StorageClient | null = null;
 let cachedEndpoint = '';
 let cachedKey = '';
 
+/**
+ * Builds the authentication headers expected by Supabase Storage for legacy JWT
+ * service-role keys as well as modern `sb_secret_` / `sb_publishable_` API keys.
+ */
 export function buildStorageAuthHeaders(key: string): Record<string, string> {
   if (key.startsWith('sb_publishable_') || key.startsWith('sb_secret_')) {
     return { apikey: key };
@@ -24,11 +37,13 @@ export function buildStorageAuthHeaders(key: string): Record<string, string> {
   };
 }
 
+/** Resolves the `/storage/v1` REST endpoint from the configured Supabase base URL. */
 export function resolveStorageEndpoint(baseUrl: string): string {
   const normalizedBase = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
   return new URL('storage/v1', normalizedBase).href;
 }
 
+/** Returns a cached standalone Supabase StorageClient for the active service key. */
 function storageClient(customFetch?: typeof fetch): StorageClient {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
   if (!key) throw new StorageNotConfiguredError();
@@ -44,10 +59,12 @@ function storageClient(customFetch?: typeof fetch): StorageClient {
   return cachedClient;
 }
 
+/** Returns the configured Supabase Storage bucket name (defaults to `workspace-files`). */
 export function storageBucket(): string {
   return process.env.SUPABASE_STORAGE_BUCKET || 'workspace-files';
 }
 
+/** Lists every stored object path under the given folder prefix in 1,000-item pages. */
 async function listFiles(client: StorageClient, bucket: string, prefix: string): Promise<string[]> {
   const files: string[] = [];
   const folders = [trimEndChar(prefix, '/')];
@@ -70,6 +87,7 @@ async function listFiles(client: StorageClient, bucket: string, prefix: string):
   return files;
 }
 
+/** Deletes every file under the prefix in 1,000-key batches. Returns how many were deleted. */
 export async function deleteFilesWithPrefix(
   prefix: string,
   customFetch?: typeof fetch,

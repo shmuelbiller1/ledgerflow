@@ -6,11 +6,22 @@ import { resolveEffectiveEntitlement, platformGrantActive, grantPlanLevel, type 
 import type { EffectiveEntitlement } from '../../lib/entitlements';
 import type { PlanId } from '../../lib/plans';
 
+/**
+ * The read side of the one admin directory (#1335 B1/B2/C1, E1/E2/E8/E9).
+ *
+ * Every row is assembled from the authoritative sources — `public.users` + `public.admins` (role),
+ * `auth.users` (identity facts), `platformGrants` (durable access grants) and `workspaces` +
+ * `workspaceMembers` (relationships and effective entitlements) — so the panel can show where each
+ * value comes from and flag disagreements (drift) instead of hiding them. This view deliberately
+ * carries no transactions, bank/tax data, tokens or private customer books (B2/D4): workspace rows
+ * are relationships, plan, subscription pointers and entitlement state only.
+ */
 
 export type DirectoryAccountState = 'active' | 'suspended' | 'unprovisioned' | 'deleted';
 
 export interface DirectoryAuthSummary {
   email: string | null;
+  /** null when there is no auth row — "unavailable", never confused with "never" (E2). */
   lastSignInAt: string | null;
   emailVerified: boolean | null;
   provider: string | null;
@@ -23,6 +34,7 @@ export interface DirectoryAuthSummary {
 export interface DirectoryUserRow {
   uid: string;
   email: string | null;
+  /** profile row present? An auth identity without one is `unprovisioned` (E1). */
   hasProfile: boolean;
   role: 'client' | 'admin';
   isAdmin: boolean;
@@ -38,6 +50,7 @@ export interface DirectoryQuery {
   role?: 'admin' | 'client';
   status?: 'active' | 'suspended';
   grant?: 'active' | 'none';
+  /** B1: narrow "has a grant" to its kind — tester vs complimentary are different cohorts (A5/E7). */
   grantKind?: 'tester' | 'complimentary';
   plan?: PlanId;
   limit?: number;
@@ -46,18 +59,23 @@ export interface DirectoryQuery {
 
 export interface DirectoryPage {
   users: DirectoryUserRow[];
+  /** Auth identities with no profile row, with explicit state instead of silent omission (E1). */
   orphaned: DirectoryUserRow[];
   nextStartAfter?: string;
 }
 
+/** Row shape of a workspace as the directory may see it: relationship + commercial facts only. */
 export interface DirectoryWorkspaceRow {
   id: string;
   name: string;
+  /** owner (created or co-owned) or member — the person's relationship (E8). */
   relationship: 'owner' | 'member';
   role: string | null;
   plan: string | null;
+  /** The plan a grant would restore on revocation, when an override is holding it (A7). */
   planBeforeGrant: string | null;
   billingBypassed: boolean;
+  /** The one resolved answer with its provenance (A3/B2): plan meter, tester label, sources. */
   entitlement: Pick<EffectiveEntitlement,
     'effectivePlan' | 'planSource' | 'tester' | 'suspended' | 'accessEnabled' | 'grant' | 'sources' | 'discrepancies'>;
   bypassBillingFlag: boolean;
@@ -81,6 +99,7 @@ export interface DirectoryWorkspaceRow {
 }
 
 export interface DirectoryDrift {
+  /** machine-readable disagreement between sources */
   code:
     | 'bypass_mirror_stale'
     | 'grant_not_mirrored'
@@ -121,6 +140,7 @@ function iso(v: unknown): string | null {
   return Number.isFinite(t) ? new Date(t).toISOString() : null;
 }
 
+/** Auth-side facts for a page of ids, in two parameterised queries (E1/E2). */
 async function authSummaries(db: Firestore, uids: string[]): Promise<Map<string, DirectoryAuthSummary>> {
   const out = new Map<string, DirectoryAuthSummary>();
   if (!uids.length) return out;
@@ -158,6 +178,7 @@ async function authSummaries(db: Firestore, uids: string[]): Promise<Map<string,
   return out;
 }
 
+/** The directory row for one auth identity (used for both profiles and orphans). */
 function buildRow(
   profile: { uid: string; data: Record<string, unknown> } | null,
   auth: DirectoryAuthSummary | undefined,
@@ -199,14 +220,29 @@ function grantSummary(g: PlatformGrantRecord): GrantSummary {
   };
 }
 
+/**
+ * One page of the complete directory (E1): stable keyset over `users.id`, server-side email prefix
+ * search, role/status/grant/plan filters, and auth identities with no profile row reported
+ * separately with an explicit state. `limit` caps the page (100 max); the cursor names the last
+ * profile id so the same request is repeatable and gap-free.
+ */
 export async function listDirectoryUsers(db: Firestore, query: DirectoryQuery = {}): Promise<DirectoryPage> {
   const limit = Math.min(Math.max(query.limit ?? 50, 1), 100);
   const search = query.search?.trim().toLowerCase() || '';
+  // an id fragment (has a dash, hex only) narrows by uid in memory; anything else is an email prefix
   const searchIsId = search.includes('-') && /^[0-9a-f-]+$/.test(search);
   const admins = await listPlatformAdmins(db);
   const adminUids = new Set(admins.map(a => a.uid));
 
+  // grants and plan-owning workspaces are small enough to resolve once, then filter pages against
   const now = new Date();
+  // The plan filter must follow EFFECTIVE entitlements (review P2): a Free workspace whose
+  // complimentary grant expired before the daily sweep still stores the stale grant plan while
+  // enforcement already answers through `planBeforeGrant`. The mirror-state workspace set is
+  // therefore fetched alongside the requested plan and each candidate is resolved, not trusted.
+  // Complimentary grants may hold a stored mirror of any admitted grant level (full→enterprise,
+  // growth→growth, pro→pro), so every one of those plans is a candidate while its mirror is stale
+  // (review P2).
   const planQueries = query.plan
     ? [...new Set([query.plan, 'enterprise', 'growth', 'pro'])]
     : [];
@@ -218,11 +254,15 @@ export async function listDirectoryUsers(db: Firestore, query: DirectoryQuery = 
   for (const d of grantSnap.docs) {
     const g = d.data() as PlatformGrantRecord;
     if (!g || typeof g.uid !== 'string') continue;
+    // An expired grant keeps `status: 'active'` until the daily sweep (review P2): enforcement
+    // already ignores it, so the directory must not report it as active access either.
     if (!platformGrantActive(g, now)) continue;
     const list = grantsByUid.get(g.uid) || [];
     list.push(g);
     grantsByUid.set(g.uid, list);
   }
+  // A person may hold several simultaneous grants (review P2): the kind filter must match any
+  // active grant, not only the newest one chosen as the row's summary.
   const activeGrantKinds = new Map<string, Set<string>>();
   for (const [uid, list] of grantsByUid) {
     activeGrantKinds.set(uid, new Set(list.map(g => g.kind)));
@@ -235,6 +275,9 @@ export async function listDirectoryUsers(db: Firestore, query: DirectoryQuery = 
         const data = d.data() || {};
         const owner = str(data.uid);
         if (!owner) continue;
+        // effective = strongest active covering grant of ANY current owner, else the recorded
+        // baseline while the mirror is stale, else the stored plan — the same order the
+        // entitlement resolver answers with, so the filter can contradict neither.
         let best: string | null = null;
         for (const o of workspaceOwnerUids(data)) {
           for (const g of grantsByUid.get(o) || []) {
@@ -251,6 +294,7 @@ export async function listDirectoryUsers(db: Firestore, query: DirectoryQuery = 
         if (effective === query.plan) planUids.add(owner);
       }
     }
+    // a full complimentary grant presents as enterprise on every workspace it covers (A3)
     if (query.plan === 'enterprise') {
       for (const [uid, list] of grantsByUid) {
         if (list.some(g => g.kind === 'complimentary' && g.level === 'full')) planUids.add(uid);
@@ -272,11 +316,15 @@ export async function listDirectoryUsers(db: Firestore, query: DirectoryQuery = 
   };
 
   const rows: DirectoryUserRow[] = [];
+  // One continuation cursor for both sources (review P2): `<profileId|'~'>|<orphanIso|'~'>` —
+  // `~` marks that source exhausted. A legacy plain-id cursor parses as profile-only. Without
+  // the orphan half, orphans beyond the first batch were permanently unreachable.
   const [cursorProfileRaw, cursorOrphanRaw] = (query.startAfter || '').split('|');
   const orphanDone = cursorOrphanRaw === '~';
   let cursor = cursorProfileRaw === '~' ? '' : (cursorProfileRaw || '');
   let exhausted = cursorProfileRaw === '~';
   let lastId = cursor;
+  // fill one page even when filters reject rows inside a fetched batch (keyset stays on users.id)
   for (let round = 0; round < 8 && rows.length < limit && !exhausted; round++) {
     let q = db.collection('users').orderBy(FieldPath.documentId()).limit(limit * 2);
     if (search && !searchIsId) {
@@ -286,6 +334,10 @@ export async function listDirectoryUsers(db: Firestore, query: DirectoryQuery = 
     const snap = await q.get();
     if (snap.empty) { exhausted = true; break; }
     let usedWholeBatch = true;
+    // Auth-derived state (banned/deleted) is resolved for the WHOLE batch BEFORE `matches`
+    // runs (review P2): relabeling after filtering left a Supabase-banned account invisible to
+    // the Suspended filter while the Active filter returned it — rejected rows can never be
+    // recovered by a later fill.
     const batchAuth = await authSummaries(db, snap.docs.map(d => d.id));
     for (const d of snap.docs) {
       lastId = d.id;
@@ -305,9 +357,11 @@ export async function listDirectoryUsers(db: Firestore, query: DirectoryQuery = 
       }
     }
     cursor = lastId;
+    // a short batch whose rows were all consumed is the end; a batch we stopped inside is not
     if (snap.docs.length < limit * 2 && usedWholeBatch) exhausted = true;
   }
 
+  // Page rows already carry their batch auth (E2); this backfills only a rare miss.
   const missingAuth = rows.filter(r => !r.auth.createdAt);
   if (missingAuth.length) {
     const summaries = await authSummaries(db, missingAuth.map(r => r.uid));
@@ -323,6 +377,10 @@ export async function listDirectoryUsers(db: Firestore, query: DirectoryQuery = 
     }
   }
 
+  // Orphaned auth identities: present, explicitly labelled, never silently created (E1). The
+  // search predicate is pushed INTO the query before the limit (review P2: filtering after
+  // `limit 25` made any orphan older than the newest 25 unsearchable), and the batch continues
+  // on later pages through the orphan half of the cursor instead of only riding the first page.
   const orphaned: DirectoryUserRow[] = [];
   const orphanLimit = Math.min(limit, 25);
   let orphanCursorNext = '~';
@@ -343,6 +401,10 @@ export async function listDirectoryUsers(db: Firestore, query: DirectoryQuery = 
       [orphanLimit, cursorOrphanRaw || null, search || null]);
     const orphanSummaries = await authSummaries(db, orphanSnap.rows.map(r => r.uid));
     for (const r of orphanSnap.rows) {
+      // An orphan can still hold an active grant (review P2): a tester/complimentary grant may
+      // arrive before the first workspace, so the orphan's summary comes from the SAME active-grant
+      // index the profile rows use — otherwise grant=active misses them while their detail page
+      // shows the grant.
       const orphanGrants = (grantsByUid.get(r.uid) || []).slice()
         .sort((a, b) => (b.grantedAt || '').localeCompare(a.grantedAt || ''));
       const row = buildRow(null, orphanSummaries.get(r.uid), false, orphanGrants[0] ? grantSummary(orphanGrants[0]) : null);
@@ -350,6 +412,8 @@ export async function listDirectoryUsers(db: Firestore, query: DirectoryQuery = 
       row.email = r.email;
       if (matches(row)) orphaned.push(row);
     }
+    // A full batch means more orphans remain: watermark on the oldest row returned so the next
+    // page picks up exactly where this one stopped, with no repeats and nothing skipped.
     orphanCursorNext = orphanSnap.rows.length >= orphanLimit
       ? new Date(orphanSnap.rows[orphanSnap.rows.length - 1]!.created_at).toISOString()
       : '~';
@@ -361,10 +425,19 @@ export async function listDirectoryUsers(db: Firestore, query: DirectoryQuery = 
   return {
     users: rows,
     orphaned,
+    // A continuation cursor whenever EITHER source is not exhausted — even if the scan budget
+    // ran out before the filters filled this page (review P2: with only-suspended deep in a
+    // large directory, an empty page without a cursor made the match unreachable).
     ...(moreProfiles || moreOrphans ? { nextStartAfter: `${profilePart}|${orphanCursorNext}` } : {}),
   };
 }
 
+/**
+ * One person's full admin picture (B2/E7/E8/E9): identity, role drift, every owned or member
+ * workspace with its relationship, commercial plan, subscription pointer, effective entitlements
+ * and limits, the grants that produced them, and the disagreements between those sources.
+ * No transactions, bank/tax data or private customer documents (B2/D4).
+ */
 export async function directoryUserDetail(db: Firestore, uid: string): Promise<DirectoryUserDetail | null> {
   const [profileSnap, admins, grantsSnap, joinedSnap, ownedSnap, summaries] = await Promise.all([
     db.collection('users').doc(uid).get(),
@@ -391,12 +464,18 @@ export async function directoryUserDetail(db: Firestore, uid: string): Promise<D
     isAdmin,
     activeSummaries[0] || null,
   );
+  // An auth identity with no profile has no row uid to inherit (review P2): without the requested
+  // uid the panel's Edit role would address an empty id. The list path does the same replacement.
   if (!user.uid) user.uid = uid;
 
+  // every workspace the person belongs to (member or owner), one row each (E8)
   const wsById = new Map<string, { data: Record<string, unknown>; relationship: 'owner' | 'member' }>();
   for (const d of joinedSnap.docs) wsById.set(d.id, { data: d.data() || {}, relationship: 'member' });
   for (const d of ownedSnap.docs) wsById.set(d.id, { data: d.data() || {}, relationship: 'owner' });
 
+  // The resolver (A3) needs the GRANTS OF EACH WORKSPACE'S OWNER: the target's own for their
+  // workspaces, and every co-creator's — `workspaceOwnerUids` is the SAME ownership definition
+  // enforcement uses (review P2: a grant to a roles-co-owner must decide here too).
   const ownerUids = new Set<string>();
   for (const [, entry] of wsById) {
     for (const owner of workspaceOwnerUids(entry.data)) ownerUids.add(owner);
@@ -431,12 +510,18 @@ export async function directoryUserDetail(db: Firestore, uid: string): Promise<D
     const until = iso(data.bypassBillingUntil);
     const flagFresh = flag && (!until || Date.parse(until) > Date.now());
 
+    // The one answer (A3): the same resolver the customer billing screens and the gates' contract
+    // describe — sources and discrepancies travel with it so the panel can show where each value
+    // came from (B2) instead of re-deriving entitlements here. Every current owner's grants travel
+    // with the workspace's owner set, exactly as `workspaceBillingBypassed` queries them (review
+    // P2: a co-owner's grant decides here as it does in enforcement).
     const wsOwnerUids = workspaceOwnerUids(data);
     const wsGrants = wsOwnerUids.flatMap(owner => ownerGrants.get(owner) || []);
     const entitlement = resolveEffectiveEntitlement(
       {
         ...data,
         id,
+        // suspension of the owning person is only known for the person this page is about
         accountStatus: ownerUid === uid ? profileAccountStatus : undefined,
         ownerUids: wsOwnerUids,
       },
@@ -462,8 +547,9 @@ export async function directoryUserDetail(db: Firestore, uid: string): Promise<D
         message: `planBeforeGrant is set (${data.planBeforeGrant}) with no active grant — enforcement already resolves ${entitlement.effectivePlan}; the sweep must release the stale mirror.`,
       });
     }
+    // the resolver's own mirror-versus-grant findings (C5) — surfaced, not hidden
     for (const discrepancy of entitlement.discrepancies) {
-      if (/legacy bypass/.test(discrepancy)) continue;
+      if (/legacy bypass/.test(discrepancy)) continue; // pre-#1335 rows keep working by design
       drift.push({ code: 'bypass_mirror_stale', workspaceId: id, message: discrepancy });
     }
 
@@ -507,6 +593,7 @@ export async function directoryUserDetail(db: Firestore, uid: string): Promise<D
   }
   workspaces.sort((a, b) => a.name.localeCompare(b.name));
 
+  // identity drift between the directory and the sign-in claim (C2)
   const identity = await adminIdentityStatus(db, uid);
   const directoryAdmin = identity.role === 'admin' || identity.index;
   if (!identity.consistent) {

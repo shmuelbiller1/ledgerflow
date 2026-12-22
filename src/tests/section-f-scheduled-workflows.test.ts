@@ -137,8 +137,8 @@ test('Section F F07: bank matching finds amount matches, ignores matched lines, 
       { id: 'bl3', workspaceId: 'ws_on', date: '2026-12-21', description: 'Already matched', amountCents: 12000, currency: 'USD', status: 'matched', matchedTransactionId: 'tx1' },
       { id: 'bl4', workspaceId: 'ws_on', date: '2026-12-21', description: 'No candidate', amountCents: 777, currency: 'USD', status: 'pending' },
     ],
-    invoices: [{ id: 'inv1', workspaceId: 'ws_on', status: 'sent', totalAmountCents: 12000, amountPaidCents: 0, currency: 'USD' }],
-    bills: [{ id: 'bill1', workspaceId: 'ws_on', status: 'approved', totalAmountCents: 5000, amountPaidCents: 0, currency: 'USD' }],
+    invoices: [{ id: 'inv1', workspaceId: 'ws_on', status: 'sent', amountCents: 15000, amountPaidCents: 3000, currency: 'USD' }],
+    bills: [{ id: 'bill1', workspaceId: 'ws_on', status: 'approved', amountCents: 8000, amountPaidCents: 2000, depositCents: 1000, currency: 'USD' }],
   };
   const f = fakeDb(store);
   const result = await runDailyBankMatchingWorkflow(f.db, { today: '2026-12-22' });
@@ -179,7 +179,7 @@ test('Section F F07: bank matching skips unknown or mismatched currencies and us
   const store: Store = {
     workspaces,
     users: [{ id: 'u_owner', notificationPrefs: {} }],
-    accounts: [{ id: 'acc_eur', workspaceId: 'ws_on', currency: 'EUR' }],
+    chartAccounts: [{ id: 'acc_eur', workspaceId: 'ws_on', currency: 'EUR' }],
     bankLines: [
       { id: 'bl_usd', workspaceId: 'ws_on', date: '2026-12-21', description: 'USD line', amountCents: 7000, currency: 'USD', status: 'pending' },
       { id: 'bl_cross', workspaceId: 'ws_on', date: '2026-12-21', description: 'USD against JPY', amountCents: 12000, currency: 'USD', status: 'pending' },
@@ -187,12 +187,12 @@ test('Section F F07: bank matching skips unknown or mismatched currencies and us
       { id: 'bl_account', workspaceId: 'ws_on', date: '2026-12-21', description: 'Account currency', amountCents: -5000, accountId: 'acc_eur', status: 'pending' },
     ],
     invoices: [
-      { id: 'inv_usd', workspaceId: 'ws_on', status: 'sent', totalAmountCents: 7000, amountPaidCents: 0, currency: 'USD' },
-      { id: 'inv_jpy', workspaceId: 'ws_on', status: 'sent', totalAmountCents: 12000, amountPaidCents: 0, currency: 'JPY' },
+      { id: 'inv_usd', workspaceId: 'ws_on', status: 'sent', amountCents: 7000, amountPaidCents: 0, currency: 'USD' },
+      { id: 'inv_jpy', workspaceId: 'ws_on', status: 'sent', amountCents: 12000, amountPaidCents: 0, currency: 'JPY' },
     ],
     bills: [
-      { id: 'bill_eur', workspaceId: 'ws_on', status: 'approved', totalAmountCents: 5000, amountPaidCents: 0, currency: 'EUR' },
-      { id: 'bill_unknown', workspaceId: 'ws_on', status: 'approved', totalAmountCents: 5000, amountPaidCents: 0 },
+      { id: 'bill_eur', workspaceId: 'ws_on', status: 'approved', amountCents: 7000, amountPaidCents: 1000, depositCents: 1000, currency: 'EUR' },
+      { id: 'bill_unknown', workspaceId: 'ws_on', status: 'approved', amountCents: 5000, amountPaidCents: 0 },
     ],
   };
   const f = fakeDb(store);
@@ -235,7 +235,18 @@ test('Section F F07: one failing workspace does not stop the other workspaces an
     ],
   };
   const f = fakeDb(store, { fail: (table, workspaceId) => table === 'bills' && workspaceId === 'ws_fail' });
-  const result = await runDailyUtilityBillsWorkflow(f.db, { today: '2026-12-22' });
+  const logged: string[] = [];
+  const original = console.error;
+  console.error = (...args: unknown[]) => { logged.push(args.join(' ')); };
+  let result: Awaited<ReturnType<typeof runDailyUtilityBillsWorkflow>>;
+  try {
+    result = await runDailyUtilityBillsWorkflow(f.db, { today: '2026-12-22' });
+  } finally {
+    console.error = original;
+  }
   assert.deepEqual(result, { workspaces: 2, proposals: 1, skipped: 0, notified: 1, errors: 1, truncated: 0 });
   assert.equal(f.notificationRows.size, 1);
+  assert.equal(logged.length, 1, 'the failed workspace is logged once');
+  assert.match(logged[0], /ws_fail/);
+  assert.match(logged[0], /read failed: bills/);
 });

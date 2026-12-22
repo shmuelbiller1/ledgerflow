@@ -4,6 +4,11 @@ import { byCodeUnit } from '../../lib/codeUnitOrder';
 
 const COMMAND_NAME = /^[a-z][a-z0-9]*\.[a-z][a-z0-9]*$/;
 
+/**
+ * The command list is partitioned by its leading domain (`invoice`, `journal`, `payment`, …). A
+ * handler can resolve one stable dotted name without scanning unrelated areas, while metadata tools
+ * can enumerate a single area's commands or the sorted full list.
+ */
 export class CommandRegistry {
   private readonly areas = new Map<string, Map<string, AnyCommandDefinition>>();
 
@@ -47,6 +52,7 @@ export class CommandRegistry {
     return commands.sort((a, b) => byCodeUnit(a.name, b.name));
   }
 
+  /** Enumerate only the commands explicitly admitted by a caller-supplied boundary predicate. */
   listAdmitted(admit: (command: AnyCommandDefinition) => boolean): AnyCommandDefinition[] {
     return this.list().filter(admit);
   }

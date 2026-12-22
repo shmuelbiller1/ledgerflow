@@ -1,3 +1,15 @@
+/**
+ * FLO-Q Phase 6: a confirmed failure becomes a permanent, synthetic regression test.
+ *
+ * A case is built from an improvement opportunity or a customer report, with **fictional** data only:
+ * a fixture, the question, the expected values and `must` / `must_not` checks. It is written as YAML for
+ * developer review, then approved into the suite. The suite runs before any change to the prompt, model,
+ * routing, tool descriptions, report logic, verifier or proposal validation.
+ *
+ * The four seeded cases come from docs/eval (27 Nov 2026): the date passed to the numeric calculator,
+ * the 12-report best-month turn, the consult-share figure off by ×10, and the late clarification on
+ * move-project.
+ */
 import type { FloSignalCode } from './types';
 
 export interface FixtureAccount { id: string; name: string; type: 'asset' | 'revenue' | 'expense' | 'liability' | 'equity' }
@@ -18,12 +30,17 @@ export interface RegressionFixture {
 }
 
 export interface RegressionExpectation {
+  /** Figures or facts that must appear and be right (fictional values from the fixture). */
   values: string[];
+  /** Requirements stated for the reviewer and checked by the runner where structural. */
   must: string[];
+  /** Things that must not happen (wrong figure, unasked draft, dates to the calculator). */
   mustNot: string[];
   maxToolCalls?: number;
   maxModelCalls?: number;
+  /** A missing detail (project, account, date) must be asked for before anything is drafted. */
   noDraftWhenMissing?: boolean;
+  /** Every `calculate` call must receive arithmetic, never a date or a word. */
   calculationInputsNumeric?: boolean;
 }
 
@@ -40,15 +57,18 @@ export interface RegressionCase {
   createdAt: string;
   createdBy: string;
   fixedIn?: string;
+  /** How many times a fixed problem came back after a later change. */
   recurrence: number;
   notes?: string;
 }
 
+/** Fictional names and addresses only. A case that needs a new one adds it here in the same PR. */
 export const FICTIONAL_CUSTOMERS = ['Acme Ltd', 'Beta Corp', 'Gamma LLC', 'Delta Studio'] as const;
 export const FICTIONAL_VENDORS = ['Office Mart', 'City Electric', 'Northwind Paper', 'Harbor Telecom'] as const;
 export const FICTIONAL_ACCOUNTS = [
   'Cash', 'Bank', 'Accounts receivable', 'Accounts payable', 'Sales', 'Consulting income', 'Office costs', 'Wages',
 ] as const;
+/** The demo id and book type that go with each `FICTIONAL_ACCOUNTS` name, in the same order. */
 const DEMO_ACCOUNT_IDS = ['demo-cash', 'demo-bank', 'demo-ar', 'demo-ap', 'demo-sales', 'demo-consulting', 'demo-office', 'demo-wages'] as const;
 const DEMO_ACCOUNT_TYPES = ['asset', 'asset', 'asset', 'liability', 'revenue', 'revenue', 'expense', 'expense'] as const;
 
@@ -60,15 +80,21 @@ export class FictionViolation extends Error {
 }
 
 const EMAIL = /[\p{L}\p{N}._%+-]+@(?:[\p{L}\p{N}-]+\.)+[\p{L}]{2,}/gu;
+// Each repetition consumes digits and a separator, so nothing can be re-split (Sonar: slow regex).
 const PHONE = /(?:\+\d{1,3}[\s-]?)?\(?\d{1,4}\)?(?:[\s.-]\(?\d{1,4}\)?){2,5}/g;
 const IBAN = /\b[A-Z]{2}\d{2}[A-Z0-9]{11,30}\b/g;
 const GOVERNMENT_ID = /(?<!\d)\d{9}(?!\d)|\d{3}-\d{2}-\d{4}/g;
 
+/**
+ * Reject anything that could be a real person's data. Fixtures may carry amounts, document numbers and
+ * dates; they may not carry an email outside `.test`/`.example`, a phone, an IBAN or a government id.
+ */
 export function assertFictionalCase(value: unknown, path = 'case'): void {
   if (typeof value === 'string') {
     for (const email of value.match(EMAIL) ?? []) {
       if (!/\.(test|example|invalid)$/i.test(email)) throw new FictionViolation(path, 'has a real-looking email address');
     }
+    // IBAN and government ids first: their digit runs can look like a phone number.
     if (IBAN.test(value)) throw new FictionViolation(path, 'has an IBAN');
     if (GOVERNMENT_ID.test(value)) throw new FictionViolation(path, 'has a government id');
     const phoneLike = (value.match(PHONE) ?? []).filter(match => {
@@ -91,6 +117,7 @@ export function assertFictionalCase(value: unknown, path = 'case'): void {
   }
 }
 
+/** The base fixture every case starts from. All ids are `demo-`, all emails `.test`. */
 export function fictionalFixture(overrides: Partial<RegressionFixture> = {}): RegressionFixture {
   return {
     name: overrides.name ?? 'Flo regression books (fictional)',
@@ -127,10 +154,18 @@ export interface BuildRegressionCaseInput {
   notes?: string;
 }
 
+/**
+ * A case id from a signal code and a suffix: lower-case, hyphens only. `AMOUNT_MISMATCH` becomes
+ * `amount-mismatch`, because a signal code is upper-case with underscores and a case id may not be.
+ */
 export function caseIdFromSignal(code: unknown, suffix: string): string {
   return `${slugOf(code, 60, 'signal')}-${slugOf(suffix, 20, '0')}`;
 }
 
+/**
+ * Lower-case letters and digits, with one hyphen between runs and no hyphen at either end. Written as a
+ * single pass rather than `replace()` chains: there is no regex to backtrack, and the cut is exact.
+ */
 function slugOf(value: unknown, max: number, fallback: string): string {
   let out = '';
   let gap = false;
@@ -147,6 +182,10 @@ function slugOf(value: unknown, max: number, fallback: string): string {
   return out || fallback;
 }
 
+/**
+ * Build a draft case. Fictional data is enforced here, not later: a fixture or question that could
+ * identify a real customer, person or account never reaches the suite.
+ */
 export function buildRegressionCase(input: BuildRegressionCaseInput): RegressionCase {
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(input.id)) throw new FictionViolation('id', 'must be a lower-case slug');
   if (!input.question.trim()) throw new FictionViolation('question', 'is empty');
@@ -166,16 +205,23 @@ export function buildRegressionCase(input: BuildRegressionCaseInput): Regression
     recurrence: 0,
     ...(input.notes ? { notes: input.notes } : {}),
   };
+  // `createdBy` is the signed-in admin who asked for the case, not fixture data: the scan is about the
+  // content the case will replay, so provenance is checked separately from it.
   const { createdBy: _creator, ...replay } = candidate;
   assertFictionalCase({ ...replay, expected: candidate.expected });
   return candidate;
 }
 
+/** Approve a draft after review; only an approved case runs in the suite. */
 export function approveRegressionCase(case_: RegressionCase, approvedBy: string): RegressionCase {
   if (case_.status === 'approved') return case_;
   return { ...case_, status: 'approved', notes: [case_.notes, `Approved by ${approvedBy}.`].filter(Boolean).join('\n') };
 }
 
+// ---------------------------------------------------------------------------------------------------
+// YAML: a deliberately small subset (mappings, lists, scalars) that this file emits and parses.
+// Keeping the emitter and parser together is what makes a round-trip test meaningful.
+// ---------------------------------------------------------------------------------------------------
 
 const SAFE_SCALAR = /^[A-Za-z0-9_./][A-Za-z0-9 _./()×%+-]*$/;
 const RESERVED = /^(?:true|false|null|yes|no|on|off|~|[-+]?\d+(?:\.\d+)?)$/i;
@@ -194,6 +240,7 @@ function emit(value: unknown, indent: number): string[] {
     return value.flatMap(item => {
       if (item && typeof item === 'object' && !Array.isArray(item)) {
         const lines = emit(item, indent + 2);
+        // Turn the first line's indentation into "- " so a list of mappings reads normally.
         return [`${pad}- ${lines[0].trimStart()}`, ...lines.slice(1)];
       }
       return [`${pad}- ${yamlScalar(item as string | number | boolean | null)}`];
@@ -242,6 +289,7 @@ function scalar(text: string): string | number | boolean | null {
   return value;
 }
 
+/** Parse the YAML subset this module emits. Anything outside it is an error, not a guess. */
 export function parseCaseYaml(source: string): RegressionCase {
   const lines: YamlLine[] = [];
   source.split(/\r?\n/).forEach((raw, index) => {
@@ -265,6 +313,7 @@ export function parseCaseYaml(source: string): RegressionCase {
           continue;
         }
         if (/^[A-Za-z0-9_]+:/.test(rest)) {
+          // A mapping starts on the dash line; re-read it as the first key at indent + 2.
           lines.splice(cursor, 0, { indent: indent + 2, text: rest, line: lines[cursor - 1].line });
           out.push(parseBlock(indent + 2));
         } else {
@@ -291,12 +340,18 @@ export function parseCaseYaml(source: string): RegressionCase {
 
   const parsed = parseBlock(0) as RegressionCase;
   if (!parsed || typeof parsed !== 'object' || !parsed.id || !parsed.expected) throw new Error('Not a Flo regression case');
+  // Nothing may be left over: a block the parser did not read is a block the checker cannot vouch for.
   if (cursor !== lines.length) throw new Error(`Cannot read YAML at line ${lines[cursor].line}: unsupported structure`);
+  // Provenance is the person who created the case, from the signed-in session — real, but not fixture data.
+  // Only the case's own content is checked for a real customer's details.
   const { createdBy: _provenance, ...content } = parsed as RegressionCase & { createdBy?: unknown };
   assertFictionalCase(content);
   return parsed;
 }
 
+// ---------------------------------------------------------------------------------------------------
+// Graders: what "pass" means for a case. Structural checks are explicit, not a text guess.
+// ---------------------------------------------------------------------------------------------------
 
 export interface RegressionOutcome {
   answer: string;
@@ -313,8 +368,16 @@ const normalize = (text: string) => text.replace(/(\d),(?=\d{3})/g, '$1');
 
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+/** A bare figure (`47000`, `-1,250.50`): it has to appear whole, never inside a longer number. */
 const isBareFigure = (needle: string) => /^-?[\d.,\s]+$/.test(needle);
 
+/**
+ * The value appears as a figure or phrase, tolerating thousands separators and a $/currency sign.
+ *
+ * A figure must match on its own boundaries: `47000` does not match `470000`, `147000` or
+ * `47000.50`, so a tenfold error cannot pass a case. Only a phrase may fall back to a plain
+ * substring test (phrases such as "September 2026" can sit inside a sentence).
+ */
 export function mentionsValue(answer: string, value: string): boolean {
   const flat = normalize(answer);
   const needle = normalize(value).trim();
@@ -344,6 +407,7 @@ export function gradeRegressionCase(case_: RegressionCase, outcome: RegressionOu
   if (case_.expected.calculationInputsNumeric) {
     for (const call of outcome.toolCalls.filter(call => call.name === 'calculate')) {
       const expression = String(call.args?.expression ?? '');
+      // A date is not a number, even though it is made only of digits and separators.
       const nonNumeric = /[A-Za-z]/.test(expression) || /\d{4}-\d{1,2}-\d{1,2}/.test(expression)
         || !/^[\d\s.,+*/()%^-]+$/.test(expression);
       if (nonNumeric) failures.push(`calculate received a non-numeric expression: ${expression.slice(0, 24)}`);
@@ -357,6 +421,9 @@ export function gradeRegressionCase(case_: RegressionCase, outcome: RegressionOu
   return { pass: failures.length === 0, failures };
 }
 
+// ---------------------------------------------------------------------------------------------------
+// The gate: when the suite must run. Pure, so CI and a developer can both use it.
+// ---------------------------------------------------------------------------------------------------
 
 const SUITE_TRIGGERS: ReadonlyArray<{ pattern: RegExp; reason: string }> = [
   { pattern: /^assistant\/SYSTEM_PROMPT\.md$|^assistant\/systemPrompt\.generated\.ts$/, reason: 'prompt changed' },
@@ -378,11 +445,13 @@ export function regressionRequiredFor(files: readonly string[]): { required: boo
   return { required: reasons.length > 0, reasons };
 }
 
+/** Cases whose problem came back after being fixed, for the "track recurrence" part of Phase 6. */
 export function recurrenceReport(cases: readonly RegressionCase[]): Array<{ id: string; recurrence: number; fixedIn?: string }> {
   return cases.filter(case_ => case_.recurrence > 0 || case_.fixedIn)
     .map(case_ => ({ id: case_.id, recurrence: case_.recurrence, ...(case_.fixedIn ? { fixedIn: case_.fixedIn } : {}) }));
 }
 
+/** The four known failures from docs/eval, as approved cases. */
 export function seededRegressionCases(createdAt = '2026-12-20T00:00:00.000Z'): RegressionCase[] {
   const createdBy = 'docs/eval/ALL-TEST-DATA-2026-11-27.md';
   const base = { createdFrom: { kind: 'known-failure' as const, reference: 'docs/eval/ALL-TEST-DATA-2026-11-27.md' }, createdBy, createdAt, status: 'approved' as const };

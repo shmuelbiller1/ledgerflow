@@ -13,6 +13,7 @@ import type { ChartAccount } from '../../types';
 import { assertPostingOpen, workspaceRole, worldValuesOfEntry, worldValuesOfPayload } from '../../lib/periodLock';
 import { isIsoDate } from '../../lib/warehouseRecordUtils';
 
+/** who may record a payment (the same roles the payment route checks), and the system actor of online payments */
 const PAYMENT_WRITERS = ['owner', 'accountant', 'bookkeeper'];
 const SYSTEM_ACTOR = 'system';
 import { formatMoney as formatCurrency } from '../../lib/moneyFormat';
@@ -33,6 +34,7 @@ import {
   PaymentApplyError,
 } from './paymentOffsetLines';
 
+/** The books' currency, or a refusal: these amounts are kept in it, so there is no dollar default. */
 function bookCurrency(workspace: { currency?: unknown } | undefined): string {
   const code = bookCurrencyFrom(workspace);
   if (!code) throw new PaymentApplyError(409, BOOK_CURRENCY_MISSING);
@@ -48,6 +50,7 @@ export interface CreatePaymentPayload {
   paymentDate: string;
   amountCents: number;
   paymentMethod?: string;
+  /** CC-09: the workspace payment type chosen (its method is paymentMethod); resolved by the route */
   paymentType?: { id: string; name: string };
   referenceNumber?: string;
   memo?: string;
@@ -56,9 +59,13 @@ export interface CreatePaymentPayload {
   entityName?: string;
   cashAccountId: string;
   offsetAccountId?: string;
+  /** The rate on the payment day for a foreign document (home units per 1); the difference from its own rate is a realized exchange gain or loss (L-192). */
   paymentExchangeRate?: number;
+  /** BM-06: where the payment day's rate came from (the form's suggestion, or typed) */
   paymentRateSource?: 'typed' | 'last-used' | 'live' | 'books-on-date';
+  /** A deposit for this estimate (BE-05): the customer's own, not yet converted; it waits unapplied until the invoice is issued. */
   estimateId?: string;
+  /** IL-5: tax withheld at source from a payment to a vendor (home currency): the vendor gets the rest, the tax authority is owed this */
   withheldCents?: number;
   withholdingRatePercent?: number;
   withholdingCertificate?: string;
@@ -71,10 +78,14 @@ export interface CreatePaymentPayload {
 
 const PAYMENT_METHODS = new Set(['cash', 'check', 'bank_transfer', 'card', 'other']);
 
+/** Server-only authorization context, supplied from the authenticated user, never the payment body. */
 interface PaymentAuthorization {
   platformAdmin?: boolean;
+  /** The command runner owns the command audit when this is false. */
   writeAudit?: boolean;
+  /** Server-only version of Stripe payout metadata, committed with the payment for safe retries. */
   payoutTransferMetadataVersion?: 1;
+  /** Where the bank transfer of a vendor payout stands, saved with the payment (`payoutTransferService.ts`). */
   payoutTransfer?: PayoutTransfer;
 }
 
@@ -83,11 +94,16 @@ export async function createPaymentAtomic(rawDb: unknown, payload: CreatePayment
   return db.runTransaction((tx) => createPaymentInTransaction(db, tx, payload, authorization));
 }
 
+/**
+ * CC-09: the stored result of a payment operation this user already committed, or null. Used when a
+ * retried request can no longer be rebuilt as it was sent (its payment type has since been removed).
+ */
 export async function committedPaymentReplay(db: Firestore, workspaceId: string, operationId: string, uid: string, fingerprint: unknown): Promise<Record<string, unknown> | null> {
   const key = deriveScopedOperationKey(workspaceId, 'PAYMENT_CREATE', operationId);
   const snap = await db.collection('idempotencyKeys').doc(key).get();
   if (!snap.exists) return null;
   const old = snap.data() || {};
+  // the same refusal as createPaymentIdempotent: one operation id is one request by one person
   if (old.actor !== uid || old.payloadHash !== paymentRequestHash(fingerprint)) {
     throw Object.assign(new Error('Idempotency key reused for different payment details or actor'), { status: 409 });
   }
@@ -95,12 +111,18 @@ export async function committedPaymentReplay(db: Firestore, workspaceId: string,
   return { ...(old.result as Record<string, unknown>), replayed: true };
 }
 
+/** The hash an idempotent payment operation is matched on. */
 export function paymentRequestHash(request: unknown): string {
   return createHash('sha256').update(JSON.stringify(request)).digest('hex');
 }
 
+/** Idempotent manual/bulk payment posting: the result key and journal commit together.
+ * The same key with different payment details or a different actor is always refused.
+ */
 export async function createPaymentIdempotent(db: Firestore, payload: CreatePaymentPayload, operationId: string, fingerprint?: unknown, authorization?: PaymentAuthorization) {
   const key = deriveScopedOperationKey(payload.workspaceId, 'PAYMENT_CREATE', operationId);
+  // CC-09: when the payload holds details the server looked up (a payment type's name and method),
+  // the caller passes the request as sent, so a later rename or removal does not change the hash
   const payloadHash = paymentRequestHash(fingerprint ?? payload);
   return db.runTransaction(async (tx: Transaction) => {
     const keyRef = db.collection('idempotencyKeys').doc(key);
@@ -125,6 +147,10 @@ export async function createPaymentIdempotent(db: Firestore, payload: CreatePaym
   });
 }
 
+/**
+ * Records a payment inside an open database transaction (reads first, writes at the end), so a
+ * caller can add its own writes, e.g. marking the bank line it came from as matched.
+ */
 export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown, payload: CreatePaymentPayload, authorization?: PaymentAuthorization) {
   const db = rawDb as Firestore;
   const tx = rawTx as Transaction;
@@ -147,17 +173,25 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
   } = payload;
 
   {
+    // 1. Fetch workspace for lockDate and default mappings
     const wsRef = db.collection('workspaces').doc(workspaceId);
     const wsSnap = await tx.get(wsRef);
     if (!wsSnap.exists) throw new Error('NOT_FOUND');
     const wsData = wsSnap.data() || {};
 
+    // audit F5: the shared payment boundary refuses a date that is not a real calendar day, before any write
     if (!isIsoDate(String(paymentDate ?? ''))) throw Object.assign(new Error('The payment date must be a real date (YYYY-MM-DD)'), { status: 400 });
+    // audit F4: the actor's role as the workspace has it now, inside the save; a person demoted or removed after the
+    // route's check cannot still post. Online card payments post as the system, which the webhook signature authorises.
     if (authorization?.platformAdmin !== true && uid !== SYSTEM_ACTOR && !PAYMENT_WRITERS.includes(workspaceRole(wsData, uid))) {
+      // the code is what a route answers with (AI #1: no route reads the words of a message to pick a status)
       throw Object.assign(new Error('Forbidden: requires owner, accountant, or bookkeeper role'), { status: 403, code: 'FORBIDDEN' });
     }
+    // Whole-book precheck before reading documents; a payload with no entry world values fails closed
+    // when the workspace has per-world locks, and the entry-world check below still runs before writes.
     assertPostingOpen(paymentDate, wsData, uid, worldValuesOfPayload(payload, wsData));
 
+    // 2. Validate cash account exists and belongs to workspace
     const cashAccRef = db.collection('chartAccounts').doc(cashAccountId);
     const cashAccSnap = await tx.get(cashAccRef);
     if (!cashAccSnap.exists) {
@@ -181,6 +215,7 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
       }
     }
 
+    // a deposit for an estimate (BE-05): the customer's own estimate, still open, and nothing applied yet
     if (estimateId) {
       const estimate = (await tx.get(db.collection('estimates').doc(estimateId))).data();
       if (!estimate || estimate.workspaceId !== workspaceId) throw new Error('Estimate not found');
@@ -189,6 +224,7 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
       if (allocations.length) throw new Error('A deposit is not applied to invoices when it is received');
     }
 
+    // 3. Read & validate target invoices / bills
     const allocationKeys = allocations.map(a => `${a.documentType}:${a.documentId}`);
     if (new Set(allocationKeys).size !== allocationKeys.length) {
       throw new Error('Each invoice or bill may appear only once in a payment');
@@ -196,11 +232,15 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
 
     const docUpdates: Array<{ ref: unknown; updates: Record<string, unknown> }> = [];
     let totalAllocatedCents = 0;
+    // A payment is in the currency of the documents it pays (all the same one); the ledger gets
+    // it converted at the documents' rate, like the documents themselves (L-105).
     const baseCurrency = bookCurrency(wsData);
     let paymentCurrency: string | null = null;
     let paymentRate = 1;
     let documentRate: { recorded?: Partial<RateUsed>; date: string } | undefined;
+    // DIM-1: each paid document's lines' labels, weighted by what this payment puts on that document
     const labelWeights: Array<{ cents: number; dimensions?: Record<string, string> }> = [];
+    // EG-2: what each payment-ledger row needs from its document
     const allocDocs: Array<{ partyId: string | null; dueCents: number }> = [];
     const ledgerReady = allocations.length > 0 && await allocationLedgerReady(db, tx);
     const clearedByAlloc: number[] = [];
@@ -225,6 +265,7 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
       if (docData.status === 'void' || docData.status === 'draft' || docData.status === 'cancelled' || docData.status === 'rejected') throw new Error(`Cannot record a payment against a ${docData.status} document`);
       if (!seenDocumentType) seenDocumentType = alloc.documentType;
       assertPaymentAllocation({ seenDocumentType, customerId, vendorId, documentType: alloc.documentType, docCustomerId: docData.customerId as string, docVendorId: docData.vendorId as string });
+      // G-19 (#893): a bill over the approval limit is approved before it is paid, whichever path pays it
       if (alloc.documentType === 'bill' && billAwaitsApproval(docData, wsData)) {
         throw new Error(BILL_PAID_BEFORE_APPROVAL);
       }
@@ -235,10 +276,12 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
       }
       paymentCurrency = docCurrency;
       paymentRate = docCurrency === baseCurrency ? 1 : docRate;
+      // BM-06: the rate the document was booked at, as its form recorded it (date and source)
       if (!documentRate) documentRate = { recorded: (docData.metadata as { rateUsed?: Partial<RateUsed> } | undefined)?.rateUsed, date: String(docData.date || docData.issueDate || paymentDate) };
 
       const currentPaid = docData.amountPaidCents || 0;
       const remainingBalance = calculateAmountDue(docData);
+      // EG-2: a settlement is never dated before the document it settles
       assertApplicationDate(paymentDate, undefined, docData.date || docData.issueDate, docData.number || alloc.documentId);
       allocDocs.push({ partyId: (alloc.documentType === 'invoice' ? docData.customerId : docData.vendorId) || null, dueCents: remainingBalance });
 
@@ -272,6 +315,7 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
       }
     }
 
+    // the workspace's chart, read once when needed (every read must come before the writes)
     let chartCache: ChartAccount[] | null = null;
     const chartAccounts = async (): Promise<ChartAccount[]> => {
       if (!chartCache) {
@@ -281,12 +325,14 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
       return chartCache as ChartAccount[];
     };
 
+    // No mapping: the chart's receivables (customer payment) or payables (vendor payment) account
     const receipt = allocations.some(a => a.documentType === 'invoice') || Boolean(customerId);
     if (!resolvedOffsetAccountId) {
       const role = receipt ? 'ar' : 'ap';
       resolvedOffsetAccountId = (await chartAccounts()).find(a => resolveAccountRole(a) === role)?.id;
     }
 
+    // BE-12: the part not matched to documents waits in Customer Deposits / Vendor Prepayments
     const unmatchedCents = amountCents - totalAllocatedCents;
     const advance = unmatchedCents > 0 ? advanceAccount(await chartAccounts(), receipt ? 'received' : 'made', wsData.defaultAccountMappings) : undefined;
 
@@ -298,6 +344,7 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
       throw new Error('Offset account ID (A/R or A/P) could not be resolved or is invalid');
     }
 
+    // Validate resolved offset account
     const offsetAccRef = db.collection('chartAccounts').doc(resolvedOffsetAccountId);
     const offsetAccSnap = await tx.get(offsetAccRef);
     if (!offsetAccSnap.exists) {
@@ -308,8 +355,11 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
       throw new Error(`Invalid offset account ID: ${resolvedOffsetAccountId}`);
     }
 
+    // 4. Build Payment Document
     const paymentRef = db.collection('payments').doc();
     const paymentId = paymentRef.id;
+    // the next number of the payment series (Settings → Document numbering); it was PMT-<random 4 digits>, which repeated (L-189)
+    // the number is taken last, just before the writes (taking it writes the series, and every read must come first)
     let paymentNumber = '';
     const isReceiptPayment = allocations.some(a => a.documentType === 'invoice') || Boolean(customerId);
     const paymentData = {
@@ -317,6 +367,7 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
       workspaceId,
       uid,
       number: paymentNumber,
+      // The fields screens and reports read (types.ts Payment)
       direction: isReceiptPayment ? 'received' : 'made',
       contactId: customerId || vendorId || null,
       contactName: entityName || '',
@@ -324,6 +375,7 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
       reference: referenceNumber,
       depositAccountId: cashAccountId,
       unappliedCents: amountCents - totalAllocatedCents,
+      // where the unapplied part is held (BE-12): the deposits/prepayments account, else A/R or A/P
       advanceAccountId: advance?.id || resolvedOffsetAccountId,
       ...(estimateId ? { estimateId } : {}),
       ...(paymentType ? { paymentType: { id: paymentType.id, name: paymentType.name } } : {}),
@@ -347,18 +399,29 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
       createdAt: new Date().toISOString()
     };
 
+    // 5. Build General Ledger Transaction
     const isReceipt = isReceiptPayment;
     const ledgerTxRef = db.collection('transactions').doc();
+    // BM-04: minor units of the payment's currency → minor units of the books' (¥ has none, KWD three)
+    // #653: each allocation clears its own amount at the document's rate, except the one that settles the
+    // last of a foreign document: that clears exactly what is left of the document in the home currency (its
+    // converted total less what its live settlement rows already cleared), so parts paid at the same rate never
+    // leave a cent in receivables or payables. Only when those rows account for everything settled before.
     const clearedBaseCents = clearedByAlloc.reduce((a, b) => a + b, 0);
+    // Cash is converted independently, even at the document's own rate. The
+    // held advance is valued at the rate actually used to settle the payment.
     const dayRate = payload.paymentExchangeRate;
     const foreignPayment = paymentCurrency !== null && paymentCurrency !== baseCurrency;
     const hasDayRate = foreignPayment && typeof dayRate === 'number' && Number.isFinite(dayRate) && dayRate > 0;
     const settlementRate = hasDayRate ? dayRate : paymentRate;
+    // a payment with no documents to apply to is in the books' currency: a null currency read as two decimals and
+    // posted 1/100 of a yen payment (×10 of a KWD one) — found by the SEC-11 restore proof in JPY and KWD books
     const toCashBase = (cents: number) => Math.round(cents * minorUnitRate(settlementRate, paymentCurrency ?? baseCurrency, baseCurrency));
     const unmatchedBaseCents = toCashBase(amountCents - totalAllocatedCents);
     const baseAmountCents = clearedBaseCents + unmatchedBaseCents;
     let cashBaseCents = toCashBase(amountCents);
     let realizedFxCents = cashBaseCents - baseAmountCents;
+    // the unmatched part goes to the deposits/prepayments account when there is one (BE-12)
     const advanceBaseCents = advance ? unmatchedBaseCents : 0;
     const offsetBaseCents = baseAmountCents - advanceBaseCents;
     const retainageAccounts = retainageSplits.some(r => r.retainagePartDoc > 0)
@@ -368,9 +431,13 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
     if (realizedFxCents !== 0) {
       fxAccount = paymentFxAccount(await chartAccounts(), settlementRate === paymentRate);
       if (!fxAccount && settlementRate !== paymentRate) throw new PaymentApplyError(409, 'Add an exchange gain/loss account (category "Rounding Differences") before recording a payment at a different rate');
+      // the same rate and no rounding account: a cent of rounding is not worth refusing the payment; the bank
+      // takes the cleared amount, as before #653
       if (!fxAccount) { cashBaseCents = baseAmountCents; realizedFxCents = 0; }
     }
 
+    // IL-5: tax withheld at source: out of what settles the bills, the vendor is paid the rest and the
+    // withheld tax is owed (a liability) until it is paid to the tax authority
     const withheld = Math.round(Number(payload.withheldCents || 0));
     let withholdingAccount: { id: string } | undefined;
     if (withheld !== 0) {
@@ -381,6 +448,7 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
       if (!withholdingAccount) throw new Error('Add a liability account for tax withheld at source (for example "Tax withheld at source") first');
     }
 
+    // BM-06: the two rates a foreign payment's entry uses: the document's on what it clears, the payment day's on the cash
     const bookedRate = foreignPayment ? rateUsedFor({ currency: paymentCurrency!, base: baseCurrency, rate: paymentRate, date: documentRate?.date || paymentDate, recorded: documentRate?.recorded }) : null;
     const cashRate = hasDayRate
       ? { currency: paymentCurrency!, base: baseCurrency, rate: settlementRate, date: paymentDate, source: (payload.paymentRateSource || 'typed') as RateUsed['source'] }
@@ -424,6 +492,7 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
           amountCents: isReceipt ? -advanceBaseCents : advanceBaseCents,
           description: `${isReceipt ? 'Customer deposit' : 'Vendor prepayment'} held for Payment ${paymentId}`
         }] : []),
+        // more home currency received than booked is a gain (credit); more paid out is a loss (debit)
         ...(fxAccount ? [{
           accountId: fxAccount.id,
           amountCents: isReceipt ? -realizedFxCents : realizedFxCents,
@@ -431,6 +500,7 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
         }] : [])
       ])
     };
+    // A payment may carry a world through the documents it pays (their labels are copied to its lines).
     assertPostingOpen(paymentDate, wsData, uid, worldValuesOfEntry(ledgerTxData as never, wsData as never));
 
     Object.assign(paymentData, { unappliedBaseCents: unmatchedBaseCents });
@@ -444,12 +514,15 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
     paymentNumber = await allocateInTransaction(db, tx, workspaceId, 'payment');
     paymentData.number = paymentNumber;
 
+    // 6. Stage writes
     for (const update of docUpdates) {
       tx.update(update.ref as Parameters<Transaction['update']>[0], update.updates);
     }
     tx.set(paymentRef, paymentData);
     await ledgerWrite(tx, ledgerTxRef, ledgerTxData);
     if (ledgerReady) {
+      // EG-2: one payment-ledger row per allocation; the settled base is the applied part of the gross
+      // (cash + withholding) less the unapplied part at the settlement rate, split by largest remainder
       const currency = paymentCurrency || baseCurrency;
       const side: AllocationSide = isReceipt ? 'receivable' : 'payable';
       const settledBaseCents = cashBaseCents - unmatchedBaseCents;

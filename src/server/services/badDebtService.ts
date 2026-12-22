@@ -12,6 +12,16 @@ import type { ChartAccount } from '../../types';
 import { writeServerAuditLog } from './auditLogService';
 import { allocationLedgerReady, liveStoredRowsOf, recordAllocation, reverseAllocation } from './allocationLedger';
 
+/**
+ * Bad debt (K-19). Writing off an invoice posts DR Bad Debt Expense, CR Accounts Receivable for
+ * what is still due (in the base currency, at the invoice's rate) and settles the invoice with it:
+ * the sale stays in the reports (it was earned), the receivable goes, and the invoice shows as
+ * written off. If the customer pays after all, the write-off is reversed (DR receivables,
+ * CR bad debt) and the invoice is open again, ready for the payment. Owner/accountant only; each
+ * is one database transaction with the ledger entry, and in the audit log.
+ * EG-2 step 2: a write-off is a `write_off` payment-ledger row (source = the write-off entry, at the invoice's
+ * rate, base = the entry's amount, no FX); the reversal is a `reversal` row of it, never a delete.
+ */
 
 export class BadDebtError extends Error {
   constructor(readonly status: number, message: string) {
@@ -54,6 +64,10 @@ function receivablesAccount(invoice: DocumentData, workspace: DocumentData, acco
   return ar;
 }
 
+/**
+ * The books' currency, or a refusal: a write-off posts an entry and allocates it, and there is no
+ * dollar to fall back on (CUR-1b, #1081).
+ */
 function bookCurrency(workspace: DocumentData): string {
   const code = bookCurrencyFrom(workspace);
   if (!code) throw new BadDebtError(409, BOOK_CURRENCY_MISSING);
@@ -82,6 +96,7 @@ export async function writeOffInvoice(db: Firestore, input: Input & { badDebtAcc
     const dueCents = calculateAmountDue(invoice);
     if (dueCents <= 0) throw new BadDebtError(409, 'Nothing is left to write off');
     const rate = typeof invoice.exchangeRate === 'number' && invoice.exchangeRate > 0 ? invoice.exchangeRate : 1;
+    // BM-04: the invoice's minor units → the books'
     const baseCents = Math.round(dueCents * minorUnitRate(rate, String(invoice.currency || bookCurrency(workspace)), bookCurrency(workspace)));
 
     const ar = receivablesAccount(invoice, workspace, accounts);
@@ -107,6 +122,7 @@ export async function writeOffInvoice(db: Firestore, input: Input & { badDebtAcc
     t.update(ref, {
       status: 'paid',
       amountPaidCents: (Number(invoice.amountPaidCents) || 0) + dueCents,
+      // posted by its own entry: re-posting the invoice must not post it as cash (documentMath)
       settledByRecordsCents: (Number(invoice.settledByRecordsCents) || 0) + dueCents,
       writtenOffCents: dueCents,
       writeOffTransactionId: ledgerTx.id,
@@ -120,6 +136,7 @@ export async function writeOffInvoice(db: Firestore, input: Input & { badDebtAcc
         workspaceId: input.workspaceId, side: 'receivable', partyId: invoice.customerId || null, documentType: 'invoice', documentId: input.invoiceId,
         kind: 'write_off', sourceType: 'writeOff', sourceId: ledgerTx.id, operationId: ledgerTx.id, date,
         amountCents: dueCents, currency, documentRate: rate, settlementRate: rate,
+        // the entry's own figure: cleared = settled = what left A/R
         baseClearedCents: baseCents, baseSettledCents: baseCents, realizedFxCents: 0,
         transactionId: ledgerTx.id, fxLineIndex: null, createdBy: input.uid,
       }, { dueCents });
@@ -146,6 +163,7 @@ export async function reverseWriteOff(db: Firestore, input: Input, outerTx?: Tra
     if (originalDate && date < originalDate) {
       throw new BadDebtError(400, `Recovery date (${date}) cannot be earlier than the write-off date (${originalDate})`);
     }
+    // the write-off's live row (none for one made before the payment ledger): read before any write
     const rows = ledgerReady
       ? (await liveStoredRowsOf(db, t, input.workspaceId, input.invoiceId)).filter(r => r.data.kind === 'write_off' && r.data.sourceId === invoice.writeOffTransactionId)
       : [];

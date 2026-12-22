@@ -1,11 +1,45 @@
+/**
+ * A-100: Israel's osek patur (עוסק פטור) annual turnover ceiling, one dated row per tax year.
+ *
+ * What this is: the legal comparison amount in the VAT Law's definition — "עוסק שמחזור העסקאות שלו
+ * בכל עסקיו אינו עולה על [X] שקלים חדשים לשנה או על סכום גבוה יותר שקבע שר האוצר" — for each year
+ * it was in force, with `validFrom` on 1 January (the indexation clause in Chapter Y of the VAT Law
+ * adjusts the sums on 1 January of each year to the published CPI increase). The figure is the
+ * *ceiling*, and the test is "does not exceed": a turnover exactly at the ceiling is still inside it.
+ *
+ * What this is not: a determination that a business is or must be an osek patur. Eligibility also
+ * turns on facts this table does not hold — the occupation list in Regulation 13 of the VAT
+ * Regulations (a free profession must register as a dealer whatever its turnover), the statutory
+ * basis (the year that passed, or an expected-turnover calculation, and the "over the earlier of the
+ * two" rule once someone learns the year will be exceeded), the exclusion of equipment sales
+ * (מכירת ציוד) from "מחזור עסקאות", and the turnover of all the person's businesses. `turnoverVsCeiling`
+ * only compares two numbers it is given; it draws no legal conclusion.
+ *
+ * One answer: `src/lib/tax/registrationThresholds.ts` builds its Israeli rows FROM this table, so
+ * the Registration Threshold Watch, the rule pack and this history cannot drift apart. `osekPaturCeilingProblems()`
+ * is the check that says so.
+ *
+ * Where the figures were read (each row repeats it, and `npm run check:rule-sources` re-opens the URLs):
+ * 2024–2026 from the Israel Tax Authority's own pages; 2017–2023 from the Knesset Research and
+ * Information Center's note on the exempt-dealer ceiling, cross-read against the Tax Authority's
+ * yearly "know your rights" income-tax guide and two professional rate tables. The years before the
+ * 5764 (2004) amendments are deliberately absent: this lane states a figure only where a source in
+ * hand names it, and an unlisted year answers "unknown", never zero and never a guess.
+ */
 
 export interface IlOsekPaturCeilingRow {
+  /** the tax year (calendar year, as the VAT Law's "שנת מס" uses it for this definition) */
   year: number;
+  /** the ceiling in whole agorot; ₪1 = 100 */
   ceilingCents: number;
+  /** 1 January of the year — the day the figure starts governing that year's turnover */
   validFrom: string;
+  /** 31 December of the year; the newest row is open-ended because the Authority sets each year */
   validTo?: string;
+  /** how the year's figure came about, in the source's own terms */
   basis: 'indexed' | 'statute' | 'unchanged';
   source: { authority: string; url: string; retrieved: string };
+  /** a second page on the same figure, where one exists */
   corroboratedBy?: string;
   note: string;
 }
@@ -21,6 +55,7 @@ const TAXO_2018 = 'https://www.taxo.co.il/info/infoMaam2018_Taxo.asp';
 const yearStart = (year: number) => `${year}-01-01`;
 const yearEnd = (year: number) => `${year}-12-31`;
 
+/** the years this table answers for, oldest first */
 export const IL_OSEK_PATUR_CEILINGS: IlOsekPaturCeilingRow[] = [
   {
     year: 2017, ceilingCents: 9_870_700, validFrom: yearStart(2017), validTo: yearEnd(2017), basis: 'indexed',
@@ -47,6 +82,9 @@ export const IL_OSEK_PATUR_CEILINGS: IlOsekPaturCeilingRow[] = [
     note: '₪100,491 for 2020, after the January 2020 CPI adjustment.',
   },
   {
+    // The 2021 figure is LOWER than 2020's: the law indexes to the CPI *increase*, and the consumer
+    // price index fell over 2021, so the adjusted ceiling came down. A table that assumed "never
+    // decreases" would quietly give the wrong answer for that year.
     year: 2021, ceilingCents: 9_989_300, validFrom: yearStart(2021), validTo: yearEnd(2021), basis: 'indexed',
     source: { authority: 'Knesset — Research and Information Center', url: KNESSET_RIC_NOTE, retrieved: RETRIEVED },
     corroboratedBy: NEVO_LAW,
@@ -84,14 +122,17 @@ export const IL_OSEK_PATUR_CEILINGS: IlOsekPaturCeilingRow[] = [
   },
 ];
 
+/** The row whose period contains the date, or nothing when the year is not in this table. */
 export function osekPaturCeilingOn(date: string): IlOsekPaturCeilingRow | undefined {
   return IL_OSEK_PATUR_CEILINGS.find(row => row.validFrom <= date && (!row.validTo || date <= row.validTo));
 }
 
+/** The ceiling for one tax year, or nothing for a year this table does not answer for. */
 export function osekPaturCeilingForYear(year: number): IlOsekPaturCeilingRow | undefined {
   return IL_OSEK_PATUR_CEILINGS.find(row => row.year === year);
 }
 
+/** True when a year's turnover is inside the ceiling — "אינו עולה על", so the ceiling itself is inside. */
 export function isWithinOsekPaturCeiling(turnoverCents: number, dateOrYear: string | number): boolean | undefined {
   const row = typeof dateOrYear === 'number' ? osekPaturCeilingForYear(dateOrYear) : osekPaturCeilingOn(dateOrYear);
   if (!row) return undefined;
@@ -103,6 +144,11 @@ export interface OsekPaturCeilingProblem {
   problem: string;
 }
 
+/**
+ * What this table promises itself: one row per year, dated from that year, an integer amount in
+ * agorot, an https source with an authority and a real retrieval date, and the years in order.
+ * A problem here is a broken table, not a tax opinion. `rows` is only ever another table in a test.
+ */
 export function osekPaturCeilingProblems(rows: readonly IlOsekPaturCeilingRow[] = IL_OSEK_PATUR_CEILINGS): OsekPaturCeilingProblem[] {
   const problems: OsekPaturCeilingProblem[] = [];
   const seen = new Set<number>();

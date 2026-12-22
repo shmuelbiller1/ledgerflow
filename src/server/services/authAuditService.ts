@@ -3,6 +3,7 @@ import { getDb, isWorkspaceMemberData } from '../db/firestore';
 import { writeServerAuditLog } from './auditLogService';
 import { notify } from './notificationService';
 
+// 'two_step_check': a password-only session asked whether it must set up two-step (SEC-12: the server read the code)
 export type AuthAuditEventType = 'login' | 'logout' | 'failed_login' | 'password_reset' | 'token_refresh' | 'two_step_check';
 
 export const FAILED_LOGIN_BURST_THRESHOLD = 5;
@@ -15,6 +16,7 @@ export interface AuthAuditEvent {
   ip?: string;
   userAgent?: string;
   email?: string;
+  /** SEC-12: set by the server on a sign-in (whether the account has a verified authenticator now); never from the browser */
   authenticator?: boolean;
   metadata?: Record<string, unknown>;
   timestamp?: string;
@@ -34,6 +36,7 @@ export async function recordAuthEvent(eventData: AuthAuditEvent, dbOverride?: Fi
     ip,
     userAgent: eventData.userAgent || 'unknown',
     email: eventData.email || '',
+    // the server's own reading wins over anything the browser put in metadata
     metadata: { ...(eventData.metadata || {}), ...(typeof eventData.authenticator === 'boolean' ? { twoStep: eventData.authenticator } : { twoStep: null }) },
     timestamp,
     createdAt: timestamp,
@@ -44,6 +47,8 @@ export async function recordAuthEvent(eventData: AuthAuditEvent, dbOverride?: Fi
       eventData.event === 'login'
         ? await isNewSignInNetwork(db, eventData.uid, ip).catch(() => false)
         : false;
+    // SEC-12: a two-step code that was there at the last sign-in and is gone now. Removing it happens between
+    // the browser and Supabase, so this is where the server notices: at the next sign-in, by anyone.
     const removedSince =
       eventData.event === 'login' && eventData.authenticator === false
         ? await twoStepRemovedSince(db, eventData.uid).catch(() => null)
@@ -201,7 +206,9 @@ export async function countRecentFailedLogins(
 
 const READS_TWO_STEP = new Set(['login', 'two_step_check']);
 
+/** The last reading of the account's two-step code (a sign-in or a setup check), when it showed one. */
 export async function twoStepRemovedSince(db: Firestore, uid: string): Promise<{ id: string; timestamp: string } | null> {
+  // filtered in the database before the limit: no number of logouts or refreshes can push the reading out (Codex #1157)
   const snap = await db.collection('loginAudits').where('uid', '==', uid).where('event', 'in', [...READS_TWO_STEP])
     .orderBy('timestamp', 'desc').limit(1).get();
   const doc = snap.docs[0];
@@ -211,6 +218,10 @@ export async function twoStepRemovedSince(db: Firestore, uid: string): Promise<{
     : null;
 }
 
+/**
+ * The code is an account's, not a workspace's: every workspace the person is in hears it (the person and
+ * that workspace's owner), once per removal (the key is the reading that still showed the code).
+ */
 async function alertTwoStepRemoved(db: Firestore, input: {
   uid: string; email?: string; ip: string; timestamp: string; removedSince: { id: string; timestamp: string }; auditId: string;
 }): Promise<void> {
@@ -231,6 +242,12 @@ async function alertTwoStepRemoved(db: Firestore, input: {
   }));
 }
 
+/**
+ * SEC-12: a password-only session asking whether it must set up two-step login (a workspace requires it) has
+ * no code by definition, and cannot reach the sign-in record until it sets one up. A code seen at the last
+ * reading is reported here, so setting up a new one afterwards cannot hide the removal. Only a removal is
+ * written: a setup check that changes nothing leaves no row.
+ */
 export async function recordTwoStepCheck(db: Firestore, input: { uid: string; email?: string; ip?: string }): Promise<boolean> {
   try {
     const removedSince = await twoStepRemovedSince(db, input.uid);

@@ -25,12 +25,21 @@ import type { CommandExecutionOutcome } from '../commands/types';
 export const paymentRouter = express.Router();
 
 
+/**
+ * POST /api/v1/payments: record a payment and apply it to open documents. The registered
+ * `payment.receive` command owns the schema, the role and period gates, the replay-safe posting and
+ * the audit line; this keeps the legacy address, body and `{ status: 'success', data }` answer, and
+ * still accepts the database the route's tests inject. `handleCreatePayment` stays exported for the
+ * two suites that call it directly (atomicity, audit F4/F5).
+ */
 function paymentAnswer(outcome: CommandExecutionOutcome, sendRemittance: boolean, workspaceId: unknown): { status: number; body: unknown } {
+  // `replayed` is part of the answer: a retry says so, as the route's own idempotent path did
   if (outcome.ok) return { status: 200, body: { status: 'success', data: { ...(outcome.data as Record<string, unknown>), replayed: outcome.replayed } } };
   const message = outcome.message;
   if (outcome.error instanceof z.ZodError) {
     return { status: 400, body: { status: 'error', message: 'Invalid payment payload', details: outcome.error.issues } };
   }
+  // a missing workspace is refused before any schema is read: the legacy body said the same, in words
   if (!String(workspaceId || '').trim()) {
     return { status: 400, body: { status: 'error', message: 'Invalid payment payload', details: [{ path: ['workspaceId'], message: 'Required' }] } };
   }
@@ -41,6 +50,7 @@ function paymentAnswer(outcome: CommandExecutionOutcome, sendRemittance: boolean
   if (outcome.status === 409) return { status: 409, body: { status: 'error', message } };
   if (outcome.status === 404) return { status: 404, body: { status: 'error', message } };
   if (outcome.code === 'PERIOD_LOCKED') {
+    // the legacy answer to a closed period on this route was a 400 carrying the lock's wording
     return { status: 400, body: { status: 'error', message } };
   }
   return { status: 400, body: { status: 'error', message: sendRemittance && !message ? 'The payment could not be recorded' : message } };
@@ -50,6 +60,7 @@ export async function handleCreatePayment(req: express.Request, res: express.Res
   const authReq = req as Partial<AuthenticatedRequest>;
   if (!authReq.user?.uid) return res.status(401).json({ status: 'error', message: 'Sign in required' });
   const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+  // `operationId` reached this route in the body as well as in a header; the command's input is strict
   const { operationId: _bodyOperationId, ...input } = body;
   await executeCommand(req, res, {
     definition: paymentReceiveCommand,
@@ -65,8 +76,13 @@ paymentRouter.post('/', async (req, res) => {
 
 
 
+// The roles these five writes always required, checked before the body is read (the commands check
+// them again, and before the period: the same order the route middleware had).
 const ledgerWriters = requireWorkspaceRole(['owner', 'accountant', 'bookkeeper']);
 
+// Credit notes / vendor credits: apply to an open invoice / bill, or refund.
+// The command owns the schema, the role check, the date and the audit line inside the service's own
+// transaction; these two addresses keep their `{ status: 'success', data }` / `{ status: 'error' }` answer.
 const creditAnswer = (outcome: CommandExecutionOutcome): { status: number; body: unknown } => outcome.ok
   ? { status: 200, body: { status: 'success', data: outcome.data } }
   : outcome.error instanceof z.ZodError
@@ -93,6 +109,7 @@ paymentRouter.post('/credits/refund', ledgerWriters, async (req, res) => {
   });
 });
 
+// BE-06: every open credit (of one customer/vendor, or all) to their open invoices/bills, oldest first
 paymentRouter.post('/credits/auto-apply', ledgerWriters, async (req, res) => {
   await executeCommand(req, res, {
     definition: paymentCreditsAutoApplyCommand,
@@ -107,6 +124,7 @@ paymentRouter.post('/credits/auto-apply', ledgerWriters, async (req, res) => {
   });
 });
 
+// Make deposit: payments waiting in Undeposited Funds go to the bank in one entry
 paymentRouter.post('/deposits', ledgerWriters, async (req, res) => {
   await executeCommand(req, res, {
     definition: paymentDepositCommand,
@@ -121,6 +139,12 @@ paymentRouter.post('/deposits', ledgerWriters, async (req, res) => {
   });
 });
 
+/**
+ * #1228: what `/:paymentId/apply` and `/:paymentId/void` share. The workspace comes from the body and the payment
+ * from the path (a body `paymentId` never wins). The answer: 200 with the data; 400 for a bad request; the apply
+ * service's own status; 403 for a guard's refusal and 409 for a closed period, decided by the refusal's code, never
+ * by words in its message; otherwise 400. The payout run keeps its own route and answers.
+ */
 function paymentOnPath(req: express.Request) {
   return {
     workspaceId: String((req.body as { workspaceId?: unknown } | undefined)?.workspaceId || ''),
@@ -137,6 +161,8 @@ function paymentCommandResponse(outcome: CommandExecutionOutcome) {
   return { status: 400, body: { status: 'error', message: outcome.message } };
 }
 
+// registered last: '/:paymentId/apply' must not catch '/credits/apply'
+/** BE-12, K-18: apply a payment's unapplied part (a deposit or prepayment) to invoices or bills. */
 paymentRouter.post('/:paymentId/apply', async (req, res) => {
   await executeCommand(req, res, {
     definition: paymentApplyCommand,
@@ -145,6 +171,7 @@ paymentRouter.post('/:paymentId/apply', async (req, res) => {
   });
 });
 
+/** EG-2 step 4: void a payment: its entries reversed, its ledger rows reversed, its documents due again. A retry posts nothing. */
 paymentRouter.post('/:paymentId/void', async (req, res) => {
   await executeCommand(req, res, {
     definition: paymentVoidCommand,
@@ -172,6 +199,7 @@ const payoutRunSchema = z.object({
   payouts: z.array(payoutRunItemSchema).min(1).max(200),
 }).strict();
 
+/** Strategy 4: Processor-backed vendor ACH/bank payouts initiated directly from a payment run. */
 export async function handlePayoutRun(
   req: express.Request,
   res: express.Response,
@@ -313,6 +341,7 @@ export async function handlePayoutRun(
           vendorId: item.vendorId,
           vendorName: item.vendorName,
           message: itemErr instanceof Error ? itemErr.message : String(itemErr),
+          // what the screen does next: check again, start a new payout, or neither
           ...(itemErr instanceof PayoutTransferError ? { code: itemErr.code } : {}),
         });
       }
@@ -348,6 +377,9 @@ export async function handlePayoutRun(
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
+    // the refusal's code decides the status: a stranger's attempt to pay vendors is a 403, as it always was,
+    // and it no longer depends on the guard's wording surviving into the message (and a vendor named
+    // "Forbidden Textiles" no longer turns a plain 400 into a 403)
     const refused = commandRefusalStatus({ code: serviceRefusalCode(err) });
     if (refused) return res.status(refused).json({ status: 'error', message });
     res.status(400).json({ status: 'error', message });
@@ -356,6 +388,7 @@ export async function handlePayoutRun(
 
 paymentRouter.post('/payout-run', (req, res) => handlePayoutRun(req, res));
 
+/** Recorded monthly payment metadata by currency; not processor settlement or verified fee income. */
 paymentRouter.get('/volume-summary', async (req, res) => {
   const authReq = req as unknown as Partial<AuthenticatedRequest>;
   if (!authReq.user?.uid) return res.status(401).json({ status: 'error', message: 'Sign in required' });

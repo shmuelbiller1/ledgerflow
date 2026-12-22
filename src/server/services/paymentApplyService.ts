@@ -19,6 +19,7 @@ import {
   type AllocationSide,
 } from './allocationLedger';
 import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
+/** The books' currency, or a refusal: these amounts are kept in it, so there is no dollar default. */
 function bookCurrency(workspace: { currency?: unknown } | undefined): string {
   const code = bookCurrencyFrom(workspace);
   if (!code) throw new PaymentApplyError(409, BOOK_CURRENCY_MISSING);
@@ -33,12 +34,20 @@ function applyResult(paymentId: string, appliedCents: number, unappliedCents: nu
   return { paymentId, appliedCents, unappliedCents, transactionId, currency };
 }
 
+/**
+ * Apply the unapplied part of a payment to invoices or bills later (BE-12, K-18): a customer's
+ * deposit to the invoice it was for, a vendor prepayment to its bill. The documents are settled like
+ * a payment would settle them, the payment's unapplied amount goes down, and when the money waited in
+ * Customer Deposits / Vendor Prepayments one entry moves it to A/R or A/P, dated the day it is
+ * applied. All in one database transaction; writers only; a closed period refuses.
+ */
 export async function applyUnappliedPayment(db: Firestore, input: {
   workspaceId: string;
   uid: string;
   paymentId: string;
   allocations: Array<{ documentId: string; documentType: 'invoice' | 'bill'; amountCents: number }>;
   date: string;
+  /** EG-2: the client's idempotency key; a retry with it writes nothing and returns the first result */
   operationId?: string;
 }, outerTx?: DbTransaction) {
   const requestHash = createHash('sha256').update(JSON.stringify({ paymentId: input.paymentId, allocations: input.allocations, date: input.date })).digest('hex');
@@ -46,6 +55,7 @@ export async function applyUnappliedPayment(db: Firestore, input: {
   const run = <R>(work: (tx: DbTransaction) => Promise<R>) => outerTx ? work(outerTx) : db.runTransaction(work);
   return run(async (tx) => {
     const { workspaceId, uid, paymentId, allocations, date } = input;
+    // per attempt (a serializable retry starts again from here)
     const operationRef = ledgerReady && input.operationId ? db.collection(ALLOCATION_OPERATIONS).doc(deriveScopedOperationKey(workspaceId, 'PAYMENT_APPLY', `${paymentId}:${input.operationId}`)) : null;
     const operationId = input.operationId || db.collection(ALLOCATION_OPERATIONS).doc().id;
     const wsSnap = await tx.get(db.collection('workspaces').doc(workspaceId));
@@ -53,6 +63,8 @@ export async function applyUnappliedPayment(db: Firestore, input: {
     const wsData = wsSnap.data() || {};
     if (!['owner', 'accountant', 'bookkeeper'].includes(workspaceRole(wsData, uid))) throw new PaymentApplyError(403, 'Only owners, accountants and bookkeepers apply payments');
     try {
+      // Whole-book precheck before reading documents; a payload with no entry world values fails
+      // closed when the workspace has per-world locks, and the entry-world check below still runs.
       assertPostingOpen(date, wsData, uid, worldValuesOfPayload(input, wsData));
     } catch (err) {
       throw new PaymentApplyError(409, err instanceof Error ? err.message : String(err));
@@ -96,6 +108,7 @@ export async function applyUnappliedPayment(db: Firestore, input: {
       if (!received && billAwaitsApproval(doc, wsData)) throw new PaymentApplyError(409, BILL_PAID_BEFORE_APPROVAL);
       if (partyId && (received ? doc.customerId : doc.vendorId) !== partyId) throw new PaymentApplyError(400, `${doc.number || alloc.documentId} belongs to another ${received ? 'customer' : 'vendor'}`);
       if (String(doc.currency || baseCurrency) !== paymentCurrency) throw new PaymentApplyError(400, `${doc.number || alloc.documentId} is in another currency than the payment`);
+      // EG-2 step 1: not dated before the payment or the document; an advance clears only at its own rate
       try {
         assertApplicationDate(date, payment.date || payment.paymentDate, doc.date || doc.issueDate, doc.number || alloc.documentId);
       } catch (err) {
@@ -122,12 +135,15 @@ export async function applyUnappliedPayment(db: Firestore, input: {
     } catch (err) {
       throw new PaymentApplyError(409, err instanceof Error ? err.message : String(err));
     }
+    // the money waited in Customer Deposits / Vendor Prepayments: move it to A/R or A/P now
     const heldIn = String(payment.advanceAccountId || payment.offsetAccountId || '');
     const offset = String(payment.offsetAccountId || '');
     const clearedBase = clearedByAlloc.reduce((sum, cents) => sum + cents, 0);
     let heldBase = unapplied;
     if (paymentCurrency !== baseCurrency) {
       if (!heldIn || !offset) throw new PaymentApplyError(409, 'The original foreign advance has no recorded account; reconcile the payment before applying it.');
+      // A separate advance account gives an exact remaining carrying amount
+      // from the original posting and previous application entries.
       if (heldIn !== offset) {
         const entries = (await tx.get(db.collection('transactions').where('workspaceId', '==', workspaceId).where('metadata.paymentId', '==', paymentId))).docs
           .map(d => ({ ...d.data(), id: d.id } as LedgerTransaction)).filter(isPostable);
@@ -139,6 +155,8 @@ export async function applyUnappliedPayment(db: Firestore, input: {
       } else if (Number.isSafeInteger(payment.unappliedBaseCents)) {
         heldBase = Number(payment.unappliedBaseCents);
       } else {
+        // Legacy advances held directly in the control account have no separate
+        // journal leg. Recover their carrying amount only from complete rows.
         const rows = ledgerReady ? await liveStoredRowsOfSource(db, tx, workspaceId, 'payment', paymentId) : [];
         const applied = rows.reduce((sum, row) => sum + Number(row.data.amountCents), 0);
         const entries = (await tx.get(db.collection('transactions').where('workspaceId', '==', workspaceId).where('metadata.paymentId', '==', paymentId))).docs
@@ -154,6 +172,7 @@ export async function applyUnappliedPayment(db: Firestore, input: {
     if (!Number.isSafeInteger(heldBase) || heldBase < 0) {
       throw new PaymentApplyError(409, 'The advance carrying amount is inconsistent; reconcile the payment before applying it.');
     }
+    // Release precisely the remaining booked advance on its final application.
     const releasedBase = total === unapplied ? heldBase : Math.round(heldBase * (total / unapplied));
     const difference = releasedBase - clearedBase;
     let ledgerTx: Record<string, unknown> | null = null;
@@ -172,6 +191,8 @@ export async function applyUnappliedPayment(db: Firestore, input: {
           id: db.collection('transactions').doc().id, workspaceId, uid, date, description, currency: baseCurrency, exchangeRate: 1,
           status: 'completed', type: 'actual', totalAmountCents: baseCents,
           metadata: { type: 'payment-application', paymentId, documents: allocations.map(a => a.documentId) },
+          // DIM-1: release the exact historical carrying amount, clear the exact
+          // document remainder, and book their difference without touching cash.
           lines: payeeLabels(labelWeights, total, [
             ...(heldIn === offset
               ? [{ accountId: offset, amountCents: (received ? 1 : -1) * difference, description }]
@@ -194,6 +215,7 @@ export async function applyUnappliedPayment(db: Firestore, input: {
     if (ledgerTx) ledgerCreate(tx, db.collection('transactions').doc(String(ledgerTx.id)), { ...ledgerTx, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
     const result = applyResult(paymentId, total, unapplied - total, (ledgerTx?.id as string) || null, paymentCurrency);
     if (ledgerReady) {
+      // EG-2: one advance_application row per allocation, dated the application date, at the advance's rate
       const side: AllocationSide = received ? 'receivable' : 'payable';
       const split = splitAllocations({ allocations, side, currency: paymentCurrency, baseCurrency, documentRate: rate, settlementRate: rate, settledBaseCents: releasedBase, clearedBaseCents: clearedByAlloc });
       const fxLineIndex = applicationFxAccount && ledgerTx ? (ledgerTx.lines as Array<{ accountId: string }>).findIndex(l => l.accountId === applicationFxAccount!.id) : -1;

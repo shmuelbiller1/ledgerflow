@@ -13,7 +13,20 @@ import { writeServerAuditLog } from './auditLogService';
 import { budgetWarningsFor, enforceBudgetControl } from './budgetGuard';
 import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
 
+/**
+ * Spreading a document over the months it covers, in one database transaction each:
+ * - a bill's cost (prepaid expenses, K-17): on the bill's date DR Prepaid / CR the expense, then at
+ *   each month end DR the expense / CR Prepaid for that month's share;
+ * - an invoice's income (revenue recognition, K-16): on the invoice's date DR the income / CR Deferred
+ *   Revenue, then at each month end DR Deferred Revenue / CR the income for that month's share.
+ * Shares are whole cents, the remainder last (src/lib/prepaidSchedule.ts). The document's own posting
+ * is not touched, and the entries are tagged `spreadOfBillId` / `spreadOfInvoiceId` (not `billId` /
+ * `invoiceId`) so re-posting the document doesn't reverse them. The document records the schedule, so
+ * it can't be spread twice; undoing it voids every entry of the schedule, and is refused once one of
+ * them is in a closed period. Writers only.
+ */
 
+/** The books' currency, or a refusal: these amounts are kept in it, so there is no dollar default. */
 function bookCurrency(workspace: { currency?: unknown } | undefined): string {
   const code = bookCurrencyFrom(workspace);
   if (!code) throw new PrepaidError(409, BOOK_CURRENCY_MISSING);
@@ -35,6 +48,7 @@ export type SpreadKind = 'bill' | 'invoice';
 const SIDES = {
   bill: {
     collection: 'bills', field: 'prepaidSchedule', party: 'vendorName', tag: 'spreadOfBillId', role: 'expense' as const, holdRole: 'asset' as const,
+    // the amount waits in an asset: it goes there first (+), and back to the expense each month
     holdSign: 1, firstType: 'prepaid-spread', shareType: 'prepaid-recognition', heading: 'Prepaid', action: 'BILL_EXPENSE_SPREAD',
     noAccount: 'Choose the expense account to spread',
     noHold: 'Choose the Prepaid Expenses account (or add an asset account named "Prepaid Expenses")',
@@ -42,6 +56,7 @@ const SIDES = {
   },
   invoice: {
     collection: 'invoices', field: 'revenueSchedule', party: 'customerName', tag: 'spreadOfInvoiceId', role: 'revenue' as const, holdRole: 'liability' as const,
+    // the income waits in a liability until it is earned
     holdSign: -1, firstType: 'deferred-revenue', shareType: 'revenue-recognition', heading: 'Deferred revenue', action: 'INVOICE_REVENUE_SPREAD',
     noAccount: 'Choose the income account to spread',
     noHold: 'Choose the Deferred Revenue account (or add a liability account named "Deferred Revenue")',
@@ -70,7 +85,9 @@ function lockCheck(date: string, workspace: DocumentData, uid: string, worlds: P
 }
 
 export async function spreadDocument(db: Firestore, kind: SpreadKind, input: DocInput & {
+  /** the expense (bill) or income (invoice) account */
   accountId: string;
+  /** Prepaid Expenses (bill) or Deferred Revenue (invoice); found by itself when not given */
   holdAccountId?: string;
   amountCents: number;
   months: number;
@@ -84,6 +101,7 @@ export async function spreadDocument(db: Firestore, kind: SpreadKind, input: Doc
     if (docData[side.field]?.id) throw new PrepaidError(409, `This ${kind} is already spread over months`);
     const date = String(docData.date || docData.issueDate || '').slice(0, 10);
     const rate = typeof docData.exchangeRate === 'number' && docData.exchangeRate > 0 ? docData.exchangeRate : 1;
+    // BM-04: the document's minor units → the books'
     const docBaseCents = Math.round((Number(docData.amountCents) || 0) * minorUnitRate(rate, String(docData.currency || bookCurrency(workspace)), bookCurrency(workspace)));
     const spread = { date, amountCents: input.amountCents, months: input.months, startMonth: input.startMonth || date.slice(0, 7) };
     const problem = spreadProblem(spread, docBaseCents, kind);
@@ -97,9 +115,13 @@ export async function spreadDocument(db: Firestore, kind: SpreadKind, input: Doc
       : side.hold(accounts, workspace.defaultAccountMappings);
     if (!hold) throw new PrepaidError(400, side.noHold);
 
+    // DR-01 (audit #1002): only what the document's own journal put on that account can be spread — never
+    // the tax on it, never another line's account. Its entries (and their re-post reversals) net to that.
     const postings = (await t.get(db.collection('transactions').where('workspaceId', '==', input.workspaceId)
       .where(`metadata.${kind === 'bill' ? 'billId' : 'invoiceId'}`, '==', input.documentId))).docs
       .map(d => d.data() as LedgerEntry).filter(e => e.status !== 'void');
+    // review #1062: with no live journal of its own the eligible amount cannot be verified, so it is refused
+    // rather than spread unchecked; the month-end mismatch list reposts the document from its fields
     if (!postings.some(e => e.metadata?.type === `${kind}-accrual`)) {
       throw new PrepaidError(409, `The ledger has no posted journal for this ${kind}, so the amount to spread cannot be checked. Repost the ${kind} first (Month-end close → Repost, or save the ${kind} again), then spread it.`);
     }
@@ -120,6 +142,7 @@ export async function spreadDocument(db: Firestore, kind: SpreadKind, input: Doc
     const label = `${kind} ${docData.number || input.documentId}${docData[side.party] ? ` (${docData[side.party]})` : ''}`;
     const base = { workspaceId: input.workspaceId, uid: input.uid, currency: bookCurrency(workspace), exchangeRate: 1, status: 'completed', type: 'actual' };
     const context = { workspaceId: input.workspaceId, user: { uid: input.uid }, wsData: workspace };
+    // into the holding account (first) or out of it (each month); the debit line first
     const move = (amountCents: number, description: string, intoHold: boolean) => {
       const holdCents = (intoHold ? 1 : -1) * side.holdSign * amountCents;
       const lines = [
@@ -133,6 +156,7 @@ export async function spreadDocument(db: Firestore, kind: SpreadKind, input: Doc
       const description = `${side.heading}: ${label}, spread over ${input.months} months`;
       entries.push(await TransactionValidator.validateAndPrepare({
         ...base, id: db.collection('transactions').doc().id, date, description, totalAmountCents: input.amountCents,
+        // not `billId` / `invoiceId`: re-posting the document reverses every entry carrying that, and these are not its own
         metadata: { type: side.firstType, [side.tag]: input.documentId, prepaidScheduleId: scheduleId },
         lines: move(input.amountCents, description, true),
       }, context, undefined, t));
@@ -140,6 +164,7 @@ export async function spreadDocument(db: Firestore, kind: SpreadKind, input: Doc
         const share = `${side.heading} ${label}: month ${p.installment} of ${input.months}`;
         entries.push(await TransactionValidator.validateAndPrepare({
           ...base, id: db.collection('transactions').doc().id, date: p.date, description: share, totalAmountCents: p.amountCents,
+          // scheduled: dated ahead on purpose (the data check doesn't flag it)
           metadata: { type: side.shareType, [side.tag]: input.documentId, prepaidScheduleId: scheduleId, installment: p.installment, installments: input.months, scheduled: true },
           lines: move(p.amountCents, share, false),
         }, context, undefined, t));
@@ -150,6 +175,7 @@ export async function spreadDocument(db: Firestore, kind: SpreadKind, input: Doc
       throw err;
     }
 
+    // Check the actual validated installment journals on the writer connection before any write.
     if (kind === 'bill') enforceBudgetControl(workspace, await budgetWarningsFor(db, input.workspaceId, workspace, entries, t));
     for (const e of entries) ledgerCreate(t, db.collection('transactions').doc(String(e.id)), { ...e, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
     const schedule = {
@@ -193,10 +219,12 @@ export async function undoSpread(db: Firestore, kind: SpreadKind, input: DocInpu
   });
 }
 
+/** K-17 */
 export const spreadBillExpense = (db: Firestore, input: Omit<DocInput, 'documentId'> & { billId: string; expenseAccountId: string; prepaidAccountId?: string; amountCents: number; months: number; startMonth?: string }, outerTx?: Transaction) =>
   spreadDocument(db, 'bill', { ...input, documentId: input.billId, accountId: input.expenseAccountId, holdAccountId: input.prepaidAccountId }, outerTx);
 export const undoBillSpread = (db: Firestore, input: Omit<DocInput, 'documentId'> & { billId: string }, outerTx?: Transaction) => undoSpread(db, 'bill', { ...input, documentId: input.billId }, outerTx);
 
+/** K-16 */
 export const spreadInvoiceRevenue = (db: Firestore, input: Omit<DocInput, 'documentId'> & { invoiceId: string; revenueAccountId: string; deferredAccountId?: string; amountCents: number; months: number; startMonth?: string }, outerTx?: Transaction) =>
   spreadDocument(db, 'invoice', { ...input, documentId: input.invoiceId, accountId: input.revenueAccountId, holdAccountId: input.deferredAccountId }, outerTx);
 export const undoInvoiceSpread = (db: Firestore, input: Omit<DocInput, 'documentId'> & { invoiceId: string }, outerTx?: Transaction) => undoSpread(db, 'invoice', { ...input, documentId: input.invoiceId }, outerTx);

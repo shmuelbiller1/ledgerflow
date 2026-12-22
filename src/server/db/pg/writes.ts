@@ -1,3 +1,4 @@
+/** Write encoding is identical for live and copy-on-write documents. Only the target changes. */
 import { quoteIdent } from './sql';
 import { FieldPath, hasTransforms, invalid, isPlainObject, splitWrite, toSegments } from './values';
 import type { DocumentData, Patch, Precondition, RefLike, SetOptions } from './values';
@@ -76,6 +77,7 @@ export function buildDelete(ref: ScopedRef, precondition?: Precondition): WriteO
 export function liveWriteSql(op: WriteOp): string {
   const table = `public.${quoteIdent(op.ref.collectionId)}`;
   switch (op.kind) {
+    // One UPSERT so concurrent set(..., { merge: true }) increments are atomic.
     case 'set': return `insert into ${table} as t (id, data) values ($1, ${op.fresh}) on conflict (id) do update set data = ${op.merge?.('t.data') ?? 'excluded.data'}`;
     case 'create': return `insert into ${table} (id, data) values ($1, ${op.fresh})`;
     case 'update': return `update ${table} set data = ${op.patch('data')} where id = $1`;
@@ -98,6 +100,10 @@ export function sandboxWriteSql(op: WriteOp): string {
   const name = quoteIdent(op.ref.collectionId);
   const target = `sandbox.${name}`;
   const where = op.kind === 'set' ? 'true' : op.kind === 'create' ? `not (${PRESENT})` : PRESENT;
+  // The first mutation copies the live document and its content version, using an ordinary MVCC
+  // SELECT (including on DELETE). Later mutations keep that version, even after a tombstone.
+  // RLS on public enforces workspace scope. Only the overlay is locked by the UPSERT;
+  // a concurrent edit of it retries at SERIALIZABLE.
   return `with draft as materialized (
       select data, deleted, base_version, created_at from ${target}
       where sandbox_id = (select sandbox.active_id()) and id = $1

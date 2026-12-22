@@ -17,6 +17,22 @@ import { pendingEntries, withMonthlyQuota } from '../quotaMeter';
 import { formatMoney } from '../../lib/moneyFormat';
 import type { AnyCommandDefinition, CommandAuditSummary } from './types';
 
+/**
+ * The admission boundary for sandbox steps. It is not the public command registry: a command is a
+ * step only when its area is one the assistant drafts in (the books and the month-end work, not the workspace's
+ * membership, keys, payroll, bank connections or support), it is workspace-scoped and not a legacy two-phase
+ * operation. A high-risk command is a step that the acceptance gate takes alone, after confirmation; a
+ * plan-metered one is metered again at accept. Everything else answers SANDBOX_COMMAND_UNAVAILABLE at the door.
+ *
+ * What a step may write is not a hand-kept list per command any more. The draft runs under the
+ * `lf_sandbox` role, which can write only the overlay (every document table has one), so the draft
+ * stage accepts any overlay table; the records it actually wrote are recorded on the step. At accept,
+ * the live stage is allowed exactly those tables (plus the audit log), and `expectedLive` refuses a
+ * replay whose write set differs from the reviewed draft at all. A command that needs a live job or
+ * a provider call cannot draft: the effect guards refuse, so the step is refused and nothing is kept.
+ * Drafted stock moves get a provisional `dbSeq` from the overlay trigger (no public sequence is
+ * advanced); the accepted replay's posting hash must still equal the preview's.
+ */
 import { floBranding, floMoneyDisplay, floOpening, floRates, parseAgentStepInput, safeSandboxInverse, stepRisk } from '../services/agentOperations';
 export { floBranding, floMoneyDisplay, floOpening, floRates, safeSandboxInverse, stepCommand, stepCommandNames, stepRisk } from '../services/agentOperations';
 const storedMoneyDisplay = floMoneyDisplay.partial();
@@ -25,6 +41,7 @@ const storedTemplate = z.object({ id: z.string(), workspaceId: z.string(), kind:
 
 interface StepActor { user: RequestUser; workspaceId: string; workspace: Record<string, unknown> }
 
+/** The same accepted handler, input parser, commit access, date rule and audit path as direct CMD-1. */
 async function executeStep(actor: StepActor, db: Firestore, tx: Transaction, command: AnyCommandDefinition,
   proposed: unknown, afterCommit: (callback: CommandAfterCommit) => void) {
   const { user, workspaceId, workspace } = actor;
@@ -35,6 +52,8 @@ async function executeStep(actor: StepActor, db: Firestore, tx: Transaction, com
   if (command.name === 'stages.move' && (fields?.stage === '' || fields?.stage === null)) {
     throw new CommandRefusal('Clearing a stage is not available as a sandbox step', 409, 'SANDBOX_COMMAND_UNAVAILABLE');
   }
+  // JSONB canonicalizes object keys. Normalize before drafting as well, so the reviewed summary
+  // the person reviews is identical after persistence and replay, regardless of input key order.
   const mapKey = command.name === 'stages.define' ? 'sets' : command.name === 'workspace.modules' ? 'modules' : undefined;
   const map = mapKey ? object(fields?.[mapKey]) : undefined;
   const input = map && mapKey ? { ...fields, [mapKey]: Object.fromEntries(Object.entries(map).sort(([a], [b]) => byCodeUnit(a, b))) } : parsed;
@@ -58,12 +77,14 @@ async function executeStep(actor: StepActor, db: Firestore, tx: Transaction, com
   }
   if (command.name === 'workspace.dimensionaxes') {
     const current = (await tx.get(db.collection('workspaces').doc(workspaceId))).data();
+    // Missing dimensions can activate UI defaults; treating them as empty would hide those labels.
     const before = current?.dimensions;
     const after = fields?.dimensions;
     if (!Array.isArray(before) || !Array.isArray(after) || after.length <= before.length || after.length > before.length + 10 ||
       requestPayloadHash(after.slice(0, before.length)) !== requestPayloadHash(before)) {
       throw new CommandRefusal('Flo can only append up to ten new informational labels without changing existing labels', 409, 'SANDBOX_COMMAND_UNAVAILABLE');
     }
+    // Reports normalize axis IDs and reserve these IDs for legacy accounting fields.
     const normalized = (id: unknown) => typeof id === 'string' ? id.normalize('NFC').toLowerCase().trim() : '';
     const existing = new Set(before.map(axis => normalized(object(axis)?.id)));
     const reserved = new Set(['category', 'world', 'class', 'location', 'project', 'department']);
@@ -102,6 +123,8 @@ async function executeStep(actor: StepActor, db: Firestore, tx: Transaction, com
     }
   }
   if (command.name === 'workspace.restoremaps') {
+    // Legacy or malformed map data can contain fields the standard layout preview cannot name.
+    // Refuse the replacement rather than silently deleting data outside the reviewed schema.
     const existing = (await tx.get(db.collection('workspaces').doc(workspaceId))).data()?.importColumnMaps;
     if (!importMapRestoreInput.safeParse({ maps: existing === undefined ? {} : existing }).success) {
       throw new CommandRefusal('Saved layouts contain unsupported or malformed data; use the import settings screen to inspect them first', 409, 'SANDBOX_COMMAND_UNAVAILABLE');
@@ -153,9 +176,14 @@ async function executeStep(actor: StepActor, db: Firestore, tx: Transaction, com
     ? (await tx.get(db.collection('chartAccounts').doc(fields.varianceAccountId))).data() : undefined;
   const beforeQuery = (command.name === 'query.close' || command.name === 'query.reply') && typeof fields?.queryId === 'string'
     ? (await tx.get(db.collection('clientQueries').doc(fields.queryId))).data() : undefined;
+  // The budget handler derives its prior mode from ctx.workspace: use the visible transaction
+  // row, not the live snapshot supplied when the draft session was authorized. Earlier draft
+  // steps may have changed the policy, and replay must disclose the actual prior mode.
   const commandWorkspace = (command.name === 'workspace.budgetcontrol' || command.name === 'workspace.standardcosting')
     ? ((await tx.get(db.collection('workspaces').doc(workspaceId))).data() ?? workspace) : workspace;
   const base = { actor: user.uid, email: user.email, user, workspaceId, db, role, workspace: commandWorkspace };
+  // the router always runs the command's own input check (cross-workspace payloads, quotas); a drafted
+  // step and its replay at accept run it too, or a step could commit what a direct call refuses (Gitar on #932)
   await command.authorizeInput?.(base, input);
   await checkExplicitLinks(command.name, input, db, tx, workspaceId);
   const date = resolveCommandDate(command, base, input);
@@ -177,11 +205,17 @@ async function executeStep(actor: StepActor, db: Firestore, tx: Transaction, com
   }
   const payroll = payrollView(command.name, result);
   const inverse = db.sandboxId ? null : command.inverse?.(input, result) ?? null;
+  // Undo executes immediately: it cannot bypass the admission list or high-risk confirmation.
   return { result, summary, date, input, beforeQuery, beforeSettings, costingAccount, inverse: inverse && safeSandboxInverse(inverse.command) ? inverse : null, payroll };
 }
 
 interface PayrollView { run: Record<string, unknown>; entry?: Record<string, unknown> }
 
+/**
+ * FLO-15 payroll: neither pay-run command writes an audit summary the review can read, so the review is built from
+ * what the payroll service returns: the run's date, people and totals and the entry it posted (or voids). The person
+ * then confirms a posting whose date, people, totals and entry lines they can see, and those figures are fingerprinted.
+ */
 function payrollView(name: string, result: unknown): PayrollView | undefined {
   if (name !== 'payroll.run' && name !== 'payroll.undo') return undefined;
   const saved = object(result) ?? {};
@@ -191,6 +225,7 @@ function payrollView(name: string, result: unknown): PayrollView | undefined {
 function payrollLines(command: string, saved: Record<string, unknown> | undefined, view: PayrollView): string[] {
   const run = view.run;
   const entry = view.entry;
+  // the entry's own currency, or the one an awaiting run reports; never a guessed one
   const currency = typeof entry?.currency === 'string' ? entry.currency : typeof saved?.currency === 'string' ? saved.currency : undefined;
   const money = (value: unknown) => typeof value === 'number' && currency ? formatMoney(value, currency) : `${String(value)} (minor units, currency not recorded)`;
   const people = typeof run.employeeCount === 'number' ? run.employeeCount : Array.isArray(run.employees) ? run.employees.length : undefined;
@@ -219,6 +254,7 @@ const FX_REVALUATION = 'period.fxrevaluation';
 
 const taskLinks = new Map([['invoice', 'invoices'], ['bill', 'bills'], ['transaction', 'transactions'], ['account', 'chartAccounts'], ['item', 'inventory']]);
 
+/** Some handlers store record links without opening them. Record those dependencies as well. */
 async function checkExplicitLinks(command: string, input: unknown, db: Firestore, tx: Transaction, workspaceId: string) {
   const data = object(input);
   const taskRecord = object(object(data?.task)?.record);
@@ -239,6 +275,8 @@ function describeStep(command: string, input: unknown, result: unknown, beforeQu
   const saved = object(result);
   const number = command === 'payment.receive' ? object(saved?.payment)?.number : undefined;
   const provisionalNumber = draft && typeof number === 'string' && number ? number : undefined;
+  // Unlike the audit summary (which contains only the signature), the chat review must expose the
+  // mapping being approved. Never ask the person to accept a bank layout they cannot see.
   const mapInput = command === 'workspace.importmap' ? object(input) : undefined;
   const columns = object(mapInput?.columns);
   const previousMaps = object(saved?.previousMaps);
@@ -259,6 +297,8 @@ function describeStep(command: string, input: unknown, result: unknown, beforeQu
     `Skip ${mapInput?.skipRows} header rows`,
     ...Object.entries(columns).sort(([a], [b]) => byCodeUnit(a, b)).map(([field, header]) => `${field}: ${String(header)}`),
   ] : [];
+  // A restore replaces the entire collection, including omissions. Show every actual change, not
+  // just the count, including savedAt (which determines which layout a future save evicts).
   const restoreLines = command === 'workspace.restoremaps' ? [
     'This replaces the complete saved-layout set; omitted layouts are removed.',
     ...[...new Set([...Object.keys(previousMaps ?? {}), ...Object.keys(nextMaps ?? {})])].sort(byCodeUnit).flatMap(key => {
@@ -280,18 +320,23 @@ function describeStep(command: string, input: unknown, result: unknown, beforeQu
     `Budget control: ${String(saved?.before)} (${modes[String(saved?.before)] ?? 'unknown'}) → ${String(saved?.budgetControl)} (${modes[String(saved?.budgetControl)] ?? 'unknown'})`,
     'Applies to future posting checks, not existing entries; concurrent postings may still pass a block.',
   ] : [];
+  // Defining stages replaces the entire object, including omitted kinds. Show both old and new
+  // lists from the handler result, so the person sees and rechecks any removal before accepting.
   const beforeSets = command === 'stages.define' ? object(saved?.previousSets) : undefined;
   const afterSets = command === 'stages.define' ? object(saved?.sets) : undefined;
   const stageList = (value: unknown) => Array.isArray(value) && value.length ? value.join(' → ') : 'none';
   const stageLines = command === 'stages.define' ? STAGE_KINDS.map(kind =>
     `${kind}: before ${stageList(beforeSets?.[kind])}; after ${stageList(afterSets?.[kind])}`) : [];
 
+  // Canonical JSON makes every removed or replaced value reviewable and replay-stable.
   const canonical = (value: unknown): unknown => Array.isArray(value) ? value.map(canonical)
     : object(value) ? Object.fromEntries(Object.entries(object(value)!).sort(([a], [b]) => byCodeUnit(a, b)).map(([k, v]) => [k, canonical(v)])) : value;
   const shown = (value: unknown) => JSON.stringify(canonical(value ?? {}));
   const templateView = (value: unknown, previous = false) => {
     const row = object(value);
     return row ? { id: row.id, name: row.name, description: row.description ?? '', adjusting: Boolean(row.adjusting), lines: row.lines,
+      // Overlay-generated timestamps change when drafts rebuild. Real row versions are still
+      // dependencies, so even timestamp-only live changes require fresh review.
       ...(previous ? { createdBy: row.createdBy ?? null } : {}) } : null;
   };
   const templateLines = command === 'journaltemplate.save' ? [
@@ -404,6 +449,7 @@ function describeStep(command: string, input: unknown, result: unknown, beforeQu
       : saved?.transaction ? [saved.transaction] : [];
   const ledger = transactions.map(object).filter(row => row !== undefined).map(row => ({
     id: row.id, date: row.date, currency: row.currency, exchangeRate: row.exchangeRate,
+    // Keep all money fields (including home-currency and tax) without fingerprinting generated timestamps.
     lines: Array.isArray(row.lines) ? row.lines.map(item => {
       const line = object(item);
       return { accountId: line?.accountId, amountCents: line?.amountCents, baseAmountCents: line?.baseAmountCents,
@@ -412,6 +458,10 @@ function describeStep(command: string, input: unknown, result: unknown, beforeQu
   }));
   const accounts = ledger.flatMap(row => row.lines.flatMap(({ accountId, amountCents }) =>
     typeof accountId === 'string' && typeof amountCents === 'number' ? [{ accountId, amountCents }] : []));
+  // Some commands post nothing at draft time but still decide their own dates and figures: a currency
+  // revaluation taken without a date is dated the day it runs and reversed the day after, so a draft reviewed
+  // before midnight would post on a day nobody reviewed. Its date, reversal date and lines are part of the
+  // reviewed posting, and of every rebuild that decides whether the step still matches (Gitar on #1225).
   const postingBasis = command === FX_REVALUATION
     ? requestPayloadHash({
       date: saved?.date, reversalDate: saved?.reversalDate,
@@ -421,6 +471,8 @@ function describeStep(command: string, input: unknown, result: unknown, beforeQu
     })
     : command === 'workspace.openingbalances' ? requestPayloadHash({ date: object(input)?.date, currency: object(beforeSettings)?.currency,
       lines: openingRows, debits: saved?.debitsCents, credits: saved?.creditsCents, equity: saved?.equityCents, transactionId: saved?.transactionId })
+    // a pay run decides its own people and amounts from the employees and time on file: the reviewed date, run
+    // status and every total are part of the fingerprint, so a changed salary needs a fresh review
     : payroll ? requestPayloadHash({ lines: payLines, awaiting: payroll.run.awaitingApproval === true, withdrawn: payroll.run.withdrawn === true }) : undefined;
   return {
     title: summary?.description || command,
@@ -446,9 +498,13 @@ export async function prepareDraftStep(actor: StepActor, db: Firestore, tx: Tran
 export async function replayReviewedStep(actor: StepActor, db: Firestore, tx: Transaction, command: AnyCommandDefinition,
   input: unknown, callbacks: CommandAfterCommit[]) {
   if (stepRisk(command.name) === 'high' && (actor.user.developerWorkspaceId || actor.user.aal !== 'aal2')) {
+    // the same rule the command router applies; the acceptance gate has already taken this step alone
     throw new CommandRefusal('High-risk commands require a person signed in with two-step verification; API keys cannot confirm this step.', 403, 'TWO_STEP_REQUIRED');
   }
   if (command.capacity) {
+    // the draft did not use the plan up; the live replay is metered like any other call of this command. The
+    // middleware call below is the friendly early refusal; the slot itself is taken inside this step's own
+    // transaction, so two replays holding the last slot cannot both pass (QT1, #1337).
     const request = { params: {}, body: {}, query: {}, user: actor.user } as unknown as Request;
     await enforcePlanCapacity(request, actor.workspaceId, command.capacity, db, input);
   }
@@ -456,12 +512,23 @@ export async function replayReviewedStep(actor: StepActor, db: Firestore, tx: Tr
     const { value, intents } = await captureEffects(db, () => executeStep(actor, db, tx, command, input, callback => { callbacks.push(callback); }));
     return { preview: describeStep(command.name, value.input, value.result, value.beforeQuery, value.beforeSettings, value.costingAccount, value.summary, intents, value.date, false, value.payroll), inverse: value.inverse };
   }
+  // QT1: the slot is taken in this step's own transaction, like any other save of the command. The counter's read
+  // happens before the step's reads; the helper hands back the write so it lands after the reviewed writes.
+  //
+  // The entitlement answer is read from the LIVE database (`getDb()`), not the overlay: this transaction runs on a
+  // sandbox handle, whose `workspaces` view is the draft. A draft step may have written
+  // `bypassBilling: true` on that workspace, and a draft must never decide whether the real entry is charged
+  // (`restoreDraftStep` would even throw that write away). The grants are person-scoped records read by their own
+  // id and have no draft overlay with a live read, so `getDb()` reads them from the live table; both reads are
+  // still inside this transaction, so a grant revoked mid-replay is honoured.
   const latest = (await tx.get(db.collection('workspaces').doc(actor.workspaceId))).data();
   let spend: (() => void) | undefined;
   const replay = await withMonthlyQuota(tx as never, getDb(), actor.workspaceId, latest, pendingEntries(input), async () => {
     const { value, intents } = await captureEffects(db, () => executeStep(actor, db, tx, command, input, callback => { callbacks.push(callback); }));
     return { preview: describeStep(command.name, value.input, value.result, value.beforeQuery, value.beforeSettings, value.costingAccount, value.summary, intents, value.date, false, value.payroll), inverse: value.inverse };
   }, new Date(), reserve => { spend = reserve; });
+  // the stage above validated and recorded the reviewed writes; the meter's row is the gate's own record, so it
+  // is written after them, still inside this transaction
   spend?.();
   return replay;
 }

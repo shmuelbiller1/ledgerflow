@@ -1,3 +1,9 @@
+/**
+ * Scheduled reports (K-28 / M-08): a report emailed by itself after each finished week or month,
+ * for example the profit and loss every Monday for the week before. Owners and accountants keep the
+ * schedules on the workspace (`scheduledReports`); the daily job sends each finished period once
+ * (`scheduledReportsSent`, written by the server only). Figures come from the existing report code.
+ */
 import { addToDateISO } from './calendarDate';
 import { csvMoneyForBook, toCsv } from './csvExport';
 import { isEmailShape } from './textShape';
@@ -7,9 +13,11 @@ export const SCHEDULED_REPORTS = {
   'profit-and-loss': 'Profit and loss',
   'balance-sheet': 'Balance sheet',
   'receivables-aging': 'Receivables aging',
+  // R-3: the three together, in one email with a spreadsheet for each
   'report-pack': 'Report pack (profit and loss, balance sheet, receivables aging)',
 } as const;
 
+/** The single reports a schedule's email holds, in order. */
 export function scheduleParts(kind: ScheduledReportKind): Exclude<ScheduledReportKind, 'report-pack'>[] {
   return kind === 'report-pack' ? ['profit-and-loss', 'balance-sheet', 'receivables-aging'] : [kind];
 }
@@ -20,13 +28,19 @@ export interface ScheduledReport {
   id: string;
   report: ScheduledReportKind;
   frequency: ReportFrequency;
+  /** who gets it: up to 10 addresses */
   recipients: string[];
+  /**
+   * C-86: the day it is sent — weekly 1–7 (Monday–Sunday), monthly 1–28 (28 so every month has it). Unset is the
+   * first day (Monday, the 1st), as schedules saved before the choice existed are sent.
+   */
   sendDay?: number;
 }
 
 export const MAX_SCHEDULES = 10;
 export const MAX_RECIPIENTS = 10;
 
+/** What is wrong with a schedule, or null. */
 export function scheduleProblem(s: Partial<ScheduledReport>): string | null {
   if (!s.report || !Object.hasOwn(SCHEDULED_REPORTS, s.report)) return 'Choose a report';
   if (s.frequency !== 'weekly' && s.frequency !== 'monthly') return 'Choose weekly or monthly';
@@ -41,6 +55,7 @@ export function scheduleProblem(s: Partial<ScheduledReport>): string | null {
   return null;
 }
 
+/** Addresses typed with commas, semicolons, spaces or new lines; duplicates (any case) once. */
 export function parseRecipients(text: string): string[] {
   const out: string[] = [];
   for (const part of text.split(/[\s,;]+/).map(p => p.trim()).filter(Boolean)) {
@@ -51,6 +66,10 @@ export function parseRecipients(text: string): string[] {
 
 export interface ReportPeriod { key: string; startDate: string; endDate: string; label: string }
 
+/**
+ * The last finished period on `today` (YYYY-MM-DD, the workspace's date): weekly is Monday to Sunday
+ * (the week before the current one), monthly the month before. The key names it, so it is sent once.
+ */
 export function lastFinishedPeriod(frequency: ReportFrequency, today: string): ReportPeriod {
   if (frequency === 'monthly') {
     const firstOfThis = `${today.slice(0, 7)}-01`;
@@ -58,8 +77,9 @@ export function lastFinishedPeriod(frequency: ReportFrequency, today: string): R
     const startDate = `${endDate.slice(0, 7)}-01`;
     return { key: `M:${endDate.slice(0, 7)}`, startDate, endDate, label: endDate.slice(0, 7) };
   }
+  // weekday from the civil date, without time zones: 2024-01-01 was a Monday
   const days = Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse('2024-01-01T00:00:00Z')) / 86_400_000);
-  const weekday = ((days % 7) + 7) % 7;
+  const weekday = ((days % 7) + 7) % 7; // 0 = Monday
   const thisMonday = addToDateISO(today, { days: -weekday });
   const startDate = addToDateISO(thisMonday, { days: -7 });
   const endDate = addToDateISO(thisMonday, { days: -1 });
@@ -69,16 +89,22 @@ export function lastFinishedPeriod(frequency: ReportFrequency, today: string): R
 export const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] as const;
 const maxSendDay = (frequency: ReportFrequency) => (frequency === 'weekly' ? 7 : 28);
 
+/** 1 = Monday … 7 = Sunday, from the civil date (2024-01-01 was a Monday). */
 function isoWeekday(day: string): number {
   const days = Math.round((Date.parse(`${day}T00:00:00Z`) - Date.parse('2024-01-01T00:00:00Z')) / 86_400_000);
   return (((days % 7) + 7) % 7) + 1;
 }
 
+/**
+ * C-86: whether the daily run sends the last finished period on `today`: from the chosen day of this week or month
+ * on (a missed run sends it the next day; the period key keeps it to once).
+ */
 export function isSendDue(s: Pick<ScheduledReport, 'frequency' | 'sendDay'>, today: string): boolean {
   const day = s.sendDay ?? 1;
   return s.frequency === 'weekly' ? isoWeekday(today) >= day : Number(today.slice(8, 10)) >= day;
 }
 
+/** "every Tuesday", "on the 15th of each month". */
 export function sendDayLabel(s: Pick<ScheduledReport, 'frequency' | 'sendDay'>): string {
   const day = s.sendDay ?? 1;
   if (s.frequency === 'weekly') return `every ${WEEKDAYS[day - 1]}`;
@@ -86,6 +112,7 @@ export function sendDayLabel(s: Pick<ScheduledReport, 'frequency' | 'sendDay'>):
   return `on the ${day}${suffix} of each month`;
 }
 
+/** The table a report is sent as: rows of text and cents; `strong` rows are totals. */
 export interface ReportTable {
   title: string;
   headers: string[];
@@ -140,6 +167,7 @@ export function agingTable(rows: Array<{ partyName: string; buckets: Record<stri
 
 const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+/** The email: a plain table (amounts in the workspace currency) and where it came from. */
 export function reportEmailHtml(table: ReportTable | ReportTable[], meta: { workspaceName: string; currency: string; format: (cents: number) => string }): string {
   const tables = Array.isArray(table) ? table : [table];
   const footer = `<p style="font-family:sans-serif;color:#888;font-size:12px">Sent by ${BRAND_NAME} on a schedule set in Settings → Scheduled reports. The same figures are attached as ${tables.length > 1 ? 'spreadsheets (CSV), one per report' : 'a spreadsheet (CSV)'}.</p>`;
@@ -154,6 +182,11 @@ function reportSection(table: ReportTable, meta: { workspaceName: string; curren
     + `<table style="border-collapse:collapse;font-family:sans-serif;font-size:14px"><thead><tr>${table.headers.map((h, i) => `<th style="padding:4px 10px;${i > 0 ? 'text-align:right;' : 'text-align:left;'}">${escape(h)}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table>`;
 }
 
+/**
+ * The report table as CSV text. A report's figures are in the book's currency (#910): when
+ * `currency` is given, money cells use that currency's minor-unit scale (JPY writes whole yen,
+ * KWD three decimals); without it the two-decimal writer is used.
+ */
 export function reportCsv(table: ReportTable, currency?: string | null): string {
   const money = csvMoneyForBook(currency);
   return toCsv(table.headers, table.rows.map(r => r.cells.map(v => (typeof v === 'number' ? money(v) : v))));

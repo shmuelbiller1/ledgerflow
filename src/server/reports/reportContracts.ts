@@ -1,3 +1,15 @@
+/**
+ * RCC-1 (report-consumer contract): what every report route under `/api/v1/reports` (also mounted at `/api/reports`)
+ * and `/api/v1/balances` accepts and promises, declared once. The registered reports (`/registry/:id`) declare
+ * theirs on their definitions (registeredReportCore.ts `ReportContract`); the routes below — older routes the
+ * screens, the SDK, Flo's `run_report` and scripts still call — declare theirs here, in the same shape.
+ *
+ * `enforceRouteContract` (mounted first on both routers) refuses, with a 400, any query parameter a route does not
+ * take and any parameter given twice, so a filter can never silently disappear; a label parameter on a route that
+ * cannot honour one is refused with a pointer to one that can. `docs/REPORT_FILTER_COVERAGE.md` is generated from
+ * these contracts and the registry (scripts/report-coverage.ts), and report-contract-coverage.test.ts keeps every
+ * route, its contract and the document in step.
+ */
 import type express from 'express';
 import { FULL_LABEL_SUPPORT } from '../../lib/labelExpression';
 import type { ReportContract } from './registry/types';
@@ -6,12 +18,16 @@ export interface RouteContract extends ReportContract {
   readonly mount: 'reports' | 'balances';
   readonly method: 'GET' | 'POST';
   readonly path: string;
+  /** every query (GET) or body (POST) key it reads; nothing else is accepted */
   readonly params: readonly string[];
+  /** the registered report answering the same question, when there is one */
   readonly registryId?: string;
 }
 
+/** Cache bypass (AUD-10, `&_read=…`): not a filter, accepted on every GET (a POST body is never cached). */
 export const NEUTRAL_PARAMS = ['_read'] as const;
 
+/** Parameter names that ask for a label filter, in any of the forms callers have tried. */
 const LABEL_LIKE = /^(labels?|label\..+|labelDimension|labelValue|labelFilter|dimension|dimensionId|dimensions?|tags?|property|project|department|class|location)$/i;
 
 const LEDGER_LABELS = { support: FULL_LABEL_SUPPORT, openingBalancesWithLabels: 'not-applicable' } as const;
@@ -27,6 +43,7 @@ const b = (path: string, params: readonly string[], base: Base, extra: Partial<R
   ({ mount: 'balances', method: 'GET', path, params: ['workspaceId', ...params], ...base, ...extra });
 
 export const ROUTE_CONTRACTS: readonly RouteContract[] = [
+  // ── financial statements ──────────────────────────────────────────────────────────────────────────────────────
   r('/profit-and-loss', ['startDate', 'endDate', 'basis', ...LABEL_PARAMS], { ...period(), basis: ['accrual', 'cash'], labels: LEDGER_LABELS }, { registryId: 'profit-and-loss' }),
   r('/pl', ['startDate', 'endDate', 'basis', ...LABEL_PARAMS], { ...period(), basis: ['accrual', 'cash'], labels: LEDGER_LABELS }, { registryId: 'profit-and-loss' }),
   r('/balance-sheet', ['endDate', 'asOfDate', 'basis', ...LABEL_PARAMS], { ...asOf(), basis: ['accrual', 'cash'], labels: { ...LEDGER_LABELS_BALANCE, refusedOnBasis: ['cash'] } },
@@ -39,17 +56,21 @@ export const ROUTE_CONTRACTS: readonly RouteContract[] = [
   r('/budget-vs-actual', ['month'], period(), { registryId: 'budget-vs-actual' }),
   r('/aging', ['type'], asOf('documents', 'not-applicable'), { registryId: 'ar-aging-summary' }),
   r('/statement', ['type', 'contactId', 'startDate', 'endDate', 'entity'], period('activity-and-balance')),
+  // ── explain this number and label breakdowns ──────────────────────────────────────────────────────────────────
   r('/explain', ['accountIds', 'startDate', 'endDate', ...LABEL_PARAMS], { ...period('activity-and-balance'), openingBalances: 'included', labels: LEDGER_LABELS_BALANCE }),
   { ...r('/explain', ['accountIds', 'startDate', 'endDate', ...LABEL_PARAMS], { ...period('activity-and-balance'), openingBalances: 'included', labels: LEDGER_LABELS_BALANCE }), method: 'POST' },
   r('/by-label', ['dimensionId', 'startDate', 'endDate'], period()),
   r('/balance-sheet-by-label', ['dimensionId', 'value', 'endDate'], asOf('balance', 'not-applicable')),
   { ...r('/group-summary', ['groupId', 'startDate', 'endDate', 'reportCurrency', 'rates', 'detail'], period()), params: ['groupId', 'startDate', 'endDate', 'reportCurrency', 'rates', 'detail'] },
+  // ── stock ─────────────────────────────────────────────────────────────────────────────────────────────────────
   r('/inventory-details', ['startDate', 'endDate'], period('activity-and-balance')),
   r('/stock-aging', ['asOf'], asOf('balance', 'not-applicable')),
+  // ── operational (operationalReportRoutes.ts) ──────────────────────────────────────────────────────────────────
   r('/party-aging', ['side', 'asOfDate'], asOf('documents', 'not-applicable')),
   r('/party-balances', ['asOfDate'], asOf('documents', 'not-applicable')),
   r('/payment-methods', ['startDate', 'endDate', 'compareStartDate', 'compareEndDate'], period()),
   r('/budget-actual-periods', ['startDate', 'endDate', 'mode', 'budgetId'], period()),
+  // ── /api/v1/balances (balanceRoutes.ts) ───────────────────────────────────────────────────────────────────────
   b('/', ['asOf', 'byLabel'], asOf('balance', 'not-applicable')),
   b('/dashboard-snapshot', ['includeScenarios'], { dates: 'none', basis: ['accrual'], currency: 'workspace-base', figures: 'activity', openingBalances: 'not-applicable', labels: false }),
   b('/closed-through', [], { ...asOf('balance', 'not-applicable'), dates: 'none' }),
@@ -78,15 +99,20 @@ export const ROUTE_CONTRACTS: readonly RouteContract[] = [
 ];
 
 export function routeContract(mount: RouteContract['mount'], method: string, path: string): RouteContract | undefined {
+  // trailing slashes trimmed in one pass (a regex /\/+$/ backtracks on a long run of slashes; the path is the caller's)
   let end = path.length;
   while (end > 1 && path.charCodeAt(end - 1) === 47) end--;
+  // Codex P2 on #1349: Express matches routes case-insensitively, so the contract must too — /AGING reaches the /aging
+  // handler, and must not slip past the contract with labels= it would ignore
   const p = path.slice(0, end).toLowerCase();
   return ROUTE_CONTRACTS.find(c => c.mount === mount && c.method === method.toUpperCase() && c.path.toLowerCase() === p);
 }
 
+/** Why these parameters cannot be taken (null when they can). */
 export function contractProblem(contract: RouteContract, params: Record<string, unknown>): { message: string; code: string; unsupported: string[] } | null {
   const repeated = Object.entries(params).filter(([, v]) => v !== undefined && typeof v !== 'string' && contract.method === 'GET').map(([k]) => k);
   if (repeated.length) return { code: 'INVALID_INPUT', message: `Give each parameter once, as text: ${repeated.join(', ')}`, unsupported: repeated };
+  // `_read` only breaks a GET cache (AUD-10: the report cache is by URL); a POST body is never cached, so it has no `_read`
   const allowed = new Set<string>([...contract.params, ...(contract.method === 'GET' ? NEUTRAL_PARAMS : [])]);
   const unknown = Object.keys(params).filter(k => !allowed.has(k));
   if (!unknown.length) return null;
@@ -106,6 +132,7 @@ export function contractProblem(contract: RouteContract, params: Record<string, 
   };
 }
 
+/** Mounted first on the report and balance routers: a parameter a route does not take is refused, never dropped. */
 export function enforceRouteContract(mount: RouteContract['mount']): express.RequestHandler {
   return (req, res, next) => {
     const contract = routeContract(mount, req.method, req.path);
@@ -117,8 +144,13 @@ export function enforceRouteContract(mount: RouteContract['mount']): express.Req
   };
 }
 
+/**
+ * The registered reports that take `labels` (kept equal to the registry's own contracts by
+ * report-contract-coverage.test.ts; listed here so Flo's tool description needs no database code).
+ */
 export const REGISTRY_LABEL_REPORT_IDS = ['profit-and-loss', 'balance-sheet', 'trial-balance', 'cash-flow-statement', 'general-ledger'] as const;
 
+/** Flo's `run_report` `params` description, from the contracts: where a label filter is taken and how it is written. */
 export function runReportParamsDescription(): string {
   const routes = [...new Set(ROUTE_CONTRACTS.filter(c => c.labels && c.method === 'GET' && c.path !== '/pl').map(c => c.path.slice(1)))];
   return [

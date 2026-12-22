@@ -51,6 +51,10 @@ export async function prepareClearEntries(
   return { workspace: wsDoc.data() || {}, undo: input.cleared === false };
 }
 
+/**
+ * Mark the batch cleared (or clear the mark again) inside the runner's transaction. Every entry is
+ * read first, so a batch naming one entry that is not there writes nothing at all.
+ */
 export async function clearEntriesInTransaction(
   db: Firestore,
   t: FirebaseTx,
@@ -62,6 +66,8 @@ export async function clearEntriesInTransaction(
   const undo = prepared.undo;
   const refs = transactionIds.map(id => db.collection('transactions').doc(id));
   const snaps = await t.getAll(...refs);
+  // Preflight is advisory: a serialized retry can see a newly closed period. The
+  // transaction's own workspace read is the authoritative period and ownership gate.
   const workspaceSnap = await t.get(db.collection('workspaces').doc(workspaceId));
   const commitWorkspace = workspaceSnap.data();
   const updates: Array<() => void> = [];
@@ -77,6 +83,7 @@ export async function clearEntriesInTransaction(
     } catch (error) {
       throw new ClearEntriesError(400, error instanceof Error ? error.message : String(error));
     }
+    // OPEN-148 (BL1b): only a posted entry can be cleared against the bank; clearing the mark again is always allowed
     const unposted = undo ? null : unpostedEntryRefusal(txData as unknown as DocumentData);
     if (unposted) throw new ClearEntriesError(409, `Transaction ${snap.id} cannot be cleared: ${unposted}`);
     if (!undo && typeof clearanceDate === 'string' && txData.date && clearanceDate < String(txData.date).slice(0, 10)) {
@@ -123,6 +130,7 @@ export async function prepareUpdateBankLine(
 }
 
 export const updateBankLineInput = z.object({
+  /** The legacy body's workspace: the runner refuses one that is not the workspace it runs in. */
   workspaceId: nonempty,
   id: nonempty,
   data: unknownDict,
@@ -136,6 +144,8 @@ export async function updateBankLineInTransaction(
   const validatedData = BankLineUpdateSchema.parse(input.data) as Record<string, unknown>;
   const lineSnap = await t.get(db.collection('bankLines').doc(input.id));
   const stored = lineSnap.data() || {};
+  // Preflight is advisory: a serialized retry can see a moved line or a newly
+  // closed period. Check the authoritative row and workspace before buffering a write.
   if (!lineSnap.exists || stored.workspaceId !== input.workspaceId) {
     throw new UpdateBankLineError(404, `Bank line ${input.id} not found in workspace`);
   }
@@ -168,6 +178,7 @@ export async function updateBankLineInTransaction(
       if (refusal) throw new UpdateBankLineError(400, refusal);
     }
   }
+  // BL1c: matching a pending line to another entry retires the draft it suggested
   const replaced = await readReplacedSuggestion(db, t, input.workspaceId, input.id, stored, finalStatus, finalMatch);
   t.update(db.collection('bankLines').doc(input.id), { ...validatedData, updatedAt: FieldValue.serverTimestamp() });
   retireReplacedSuggestion(t, replaced);
@@ -259,6 +270,8 @@ export async function completeReconciliationInTransaction(
   if (resolveAccountRole(accountData as ChartAccount) !== 'cash') {
     throw new CompleteReconciliationError(400, `Account ${accountId} is not a bank or cash account`);
   }
+  // The statement closes a period: recheck it against the workspace row read in this
+  // transaction, because a serialized retry may have closed it after preflight.
   const statementWorkspace = (await t.get(db.collection('workspaces').doc(workspaceId))).data();
   try {
     assertPostingOpen(statementDate, statementWorkspace as never, actor.uid, WORLDS_UNKNOWN);

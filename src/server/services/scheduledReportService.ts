@@ -17,6 +17,17 @@ import { isMailConfigured, sendMail } from './mailer';
 import { logger } from '../utils/logger';
 
 import { BRAND_NAME } from '../../config/brand';
+/**
+ * Scheduled reports (K-28): the daily job emails each schedule's last finished week or month once;
+ * "Send now" sends it straight away.
+ * AUD-04: each period's sending is a delivery record (jobRuns/report_<workspace>_<schedule>_<period>) that a run
+ * claims in a transaction before sending, with a 15-minute lease, so two runs at once never both send it. Each
+ * address is recorded as delivered or failed; a failed address is tried again by a later run (after 1, 4, then 24
+ * hours; given up after 4 attempts, logged), and an address already delivered is never sent again. A run that
+ * stopped halfway (a crash) leaves the lease to run out; the next run sends only to the addresses not yet
+ * delivered, with the provider's idempotency key so a send the provider had already accepted is not repeated.
+ * The workspace's marker (scheduledReportsSent) is written once the period is finished.
+ */
 export class ScheduledReportError extends Error {
   constructor(readonly status: number, message: string) { super(message); }
 }
@@ -27,16 +38,21 @@ async function workspaceRows<T>(db: Firestore, collection: string, workspaceId: 
   return (await q.get()).docs.map(d => ({ ...(d.data() as T), id: d.id }));
 }
 
+/** Every report a schedule's email holds (one, or the three of a report pack, R-3). */
+/** `baseCurrency`: the book's own — a scheduled report's money is kept in it, so there is no dollar default. */
 export async function buildReports(db: Firestore, workspaceId: string, schedule: Pick<ScheduledReport, 'report'>, period: ReportPeriod, baseCurrency: string): Promise<Array<{ kind: string; table: ReportTable }>> {
   return Promise.all(scheduleParts(schedule.report).map(async kind => ({ kind, table: await buildReport(db, workspaceId, { report: kind }, period, baseCurrency) })));
 }
 
+/** The email a schedule sends for `period`: its subject, body and attachments (the same for a preview, R-3). */
 export async function reportEmail(db: Firestore, workspace: { id: string; name?: string; currency?: string; moneyDisplay?: MoneyDisplaySettings }, schedule: Pick<ScheduledReport, 'report'>, period: ReportPeriod) {
+  // the email's money cells and CSV scale are the book's: a workspace with no currency cannot be emailed as dollars
   const currency = bookCurrencyFrom(workspace);
   if (!currency) throw new ScheduledReportError(409, BOOK_CURRENCY_MISSING);
   const parts = await buildReports(db, workspace.id, schedule, period, currency);
   const html = reportEmailHtml(parts.map(p => p.table), { workspaceName: workspace.name || 'Your books', currency, format: cents => formatCurrency(cents, currency, workspace.moneyDisplay) });
   const title = parts.length > 1 ? `Report pack ${period.startDate} – ${period.endDate}` : parts[0].table.title;
+  // RP-02: the attachment is in the book's currency, so money cells use its minor-unit scale
   const attachments = parts.map(p => ({ filename: `${p.kind}-${period.endDate}.csv`, content: Buffer.from(`\uFEFF${reportCsv(p.table, currency)}`, 'utf8'), contentType: 'text/csv' }));
   return { subject: `${title} · ${workspace.name || `${BRAND_NAME}`}`, html, attachments };
 }
@@ -47,7 +63,11 @@ export async function buildReport(db: Firestore, workspaceId: string, schedule: 
     const [customers, invoices, settlements, voidDates] = await Promise.all([
       workspaceRows<Customer>(db, 'customers', workspaceId),
       workspaceRows<Invoice>(db, 'invoices', workspaceId, dayAfter),
+      // RP-01: the snapshot is reconstructed from dated settlement events (the payment ledger, plus
+      // payments recorded before it), not from the documents' current state: a payment made after the
+      // report date, or a later void, must not change the historic aging (the aging applies the cutoff)
       loadAgingSettlements(db, workspaceId, 'invoice', baseCurrency),
+      // a void counts from the date its reversal was posted, not before
       documentVoidDates(db, workspaceId, 'invoice'),
     ]);
     return agingTable(computePartyAging(customers, invoices, 'customer', period.endDate, baseCurrency, settlements, voidDates), [...AGING_BUCKETS], period);
@@ -83,7 +103,9 @@ export async function sendReport(db: Firestore, workspace: { id: string; name?: 
   return { sent: delivered.length, failed, delivered, errors };
 }
 
+/** How long a claimed sending is left to the run that claimed it before another run may take it over. */
 export const DELIVERY_LEASE_MS = 15 * 60 * 1000;
+/** Hours to wait before trying failed addresses again, by attempt; after the last, the period is given up. */
 export const RETRY_AFTER_HOURS = [1, 4, 24];
 const MAX_ATTEMPTS = RETRY_AFTER_HOURS.length + 1;
 
@@ -97,6 +119,7 @@ interface DeliveryRecord {
 const deliveryRef = (db: Firestore, workspaceId: string, scheduleId: string, periodKey: string) =>
   db.collection('jobRuns').doc(`report_${workspaceId}_${scheduleId}_${periodKey}`);
 
+/** Claim one period's sending, or null when it is sent, given up, being sent by another run, or not due again yet. */
 export async function claimDelivery(db: Firestore, workspaceId: string, scheduleId: string, periodKey: string, now: Date): Promise<{ claimId: string; attempt: number; delivered: Set<string> } | null> {
   const ref = deliveryRef(db, workspaceId, scheduleId, periodKey);
   return db.runTransaction(async t => {
@@ -113,10 +136,12 @@ export async function claimDelivery(db: Firestore, workspaceId: string, schedule
   });
 }
 
+/** Record what this run delivered; the period is finished (and the workspace marked) when every address has it. */
 export async function finishDelivery(db: Firestore, input: { workspaceId: string; scheduleId: string; periodKey: string; claimId: string; attempt: number; recipients: string[]; result: Pick<ReportSendResult, 'delivered' | 'errors'>; now: Date }) {
   const ref = deliveryRef(db, input.workspaceId, input.scheduleId, input.periodKey);
   return db.runTransaction(async t => {
     const prev = (await t.get(ref)).data() as DeliveryRecord | undefined;
+    // the lease ran out and another run took the sending over: it records its own outcome
     if (!prev || prev.claimId !== input.claimId) return { status: 'taken-over' as const };
     const at = input.now.toISOString();
     const recipients = { ...prev.recipients };
@@ -148,6 +173,7 @@ function periodFromKey(key: string): ReportPeriod | undefined {
 
 const today = (ws: Record<string, unknown>, now: Date) => formatTzDate(now, typeof ws.timezone === 'string' ? ws.timezone : 'UTC');
 
+/** "Send now" (owners and accountants): the last finished period, without changing what the schedule has sent. */
 export async function sendScheduleNow(db: Firestore, input: { workspaceId: string; scheduleId: string; now?: Date }) {
   requireLiveDb(db, 'Send a scheduled report');
   if (!isMailConfigured()) throw new ScheduledReportError(503, 'Email sending is not set up yet, so nothing can be sent');
@@ -161,6 +187,7 @@ export async function sendScheduleNow(db: Firestore, input: { workspaceId: strin
   return { period, ...(await sendReport(db, { id: input.workspaceId, name: ws.name as string, currency: ws.currency as string, moneyDisplay: ws.moneyDisplay as MoneyDisplaySettings | undefined }, schedule, period)) };
 }
 
+/** R-3: what a schedule would send for its last finished period, without sending it (a preview before saving). */
 export async function previewSchedule(db: Firestore, input: { workspaceId: string; report: unknown; frequency: unknown; now?: Date }) {
   if (typeof input.report !== 'string' || !Object.hasOwn(SCHEDULED_REPORTS, input.report)) throw new ScheduledReportError(400, 'Choose a report');
   if (input.frequency !== 'weekly' && input.frequency !== 'monthly') throw new ScheduledReportError(400, 'Choose weekly or monthly');
@@ -171,6 +198,7 @@ export async function previewSchedule(db: Firestore, input: { workspaceId: strin
   return { period, subject: email.subject, html: email.html, attachments: email.attachments.map(a => a.filename) };
 }
 
+/** The daily run: every workspace's schedules whose last finished period has not been delivered to every address yet. */
 export async function runScheduledReports(db: Firestore, now = new Date()) {
   requireLiveDb(db, 'Scheduled report job');
   let reports = 0;
@@ -185,6 +213,7 @@ export async function runScheduledReports(db: Firestore, now = new Date()) {
   return { reports, emails };
 }
 
+/** One workspace's part of the daily run. */
 export async function runWorkspaceSchedules(db: Firestore, workspaceId: string, ws: Record<string, unknown> & { scheduledReports?: ScheduledReport[]; scheduledReportsSent?: Record<string, string> }, now = new Date()) {
   requireLiveDb(db, 'Workspace report job');
   let reports = 0;
@@ -194,6 +223,8 @@ export async function runWorkspaceSchedules(db: Firestore, workspaceId: string, 
     if (!schedule?.id || scheduleProblem(schedule)) continue;
     const day = today(ws, now);
     const currentPeriod = lastFinishedPeriod(schedule.frequency, day);
+    // Retry a failed or abandoned delivery even after its send window and reporting period have
+    // passed. The immutable period key on the delivery record is authoritative for its contents.
     const pendingRows = await db.collection('jobRuns').where('workspaceId', '==', workspaceId).where('scheduleId', '==', schedule.id).get();
     const pending = pendingRows.docs.map(d => d.data() as DeliveryRecord).filter(r =>
       r.kind === 'scheduled-report' && r.periodKey && (r.status === 'failed' || r.status === 'sending') && r.attempts < MAX_ATTEMPTS,
@@ -211,6 +242,7 @@ export async function runWorkspaceSchedules(db: Firestore, workspaceId: string, 
       result = await sendReport(db, { id: workspaceId, name: ws.name as string, currency: ws.currency as string, moneyDisplay: ws.moneyDisplay as MoneyDisplaySettings | undefined }, schedule, period,
         { skip: claim.delivered, idempotencyPrefix: `report_${workspaceId}_${schedule.id}_${period.key}` });
     } catch (err) {
+      // the report itself could not be made: every address not yet delivered counts as failed, tried again later
       const error = err instanceof Error ? err.message : String(err);
       result = { delivered: [], errors: Object.fromEntries(schedule.recipients.filter(to => !claim.delivered.has(to)).map(to => [to, error])) };
       logger.warn('scheduled report failed', { workspaceId, scheduleId: schedule.id, report: SCHEDULED_REPORTS[schedule.report], error });

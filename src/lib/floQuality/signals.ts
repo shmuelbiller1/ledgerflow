@@ -1,9 +1,22 @@
+/**
+ * FLO-Q Phase 3: automatic quality detectors.
+ *
+ * A detector is a signal for investigation, not proof that an answer was wrong. Each signal carries a
+ * code, a severity and numeric/structural evidence only (counts, tool names, refusal codes) — never a
+ * question, answer, amount or name. Detection may inspect the turn in memory (an answer's wording, a
+ * calculator argument); only the resulting code and counts are stored.
+ *
+ * Verification is reported per check. A single "answer score" could hide one wrong figure behind many
+ * right ones, so PASS/FAIL/UNKNOWN counts stay separate and every rate names its numerator.
+ */
 import type {
   FloExecutionRecord, FloSignal, FloSignalCode, FloSignalSeverity, FloTurnFacts, FloVerification,
   FloVerificationState,
 } from './types';
 
+/** Thresholds in one place, so a detector's meaning is visible and testable. */
 export const FLO_SIGNAL_THRESHOLDS = {
+  /** The 12-call best-month turn: reading a year one report at a time is a tooling gap, not a model failure. */
   excessiveToolCallsHigh: 12,
   excessiveToolCallsMedium: 8,
   excessiveContextHigh: 100_000,
@@ -40,6 +53,7 @@ export const FLO_SIGNAL_SEVERITY: Readonly<Record<FloSignalCode, FloSignalSeveri
   POSSIBLE_DUPLICATE_DRAFT: 'high',
 };
 
+/** The severity to record: the table's default, raised by the evidence where that matters. */
 function severityFor(code: FloSignalCode, raise?: FloSignalSeverity): FloSignalSeverity {
   const base = FLO_SIGNAL_SEVERITY[code];
   if (!raise) return base;
@@ -47,6 +61,7 @@ function severityFor(code: FloSignalCode, raise?: FloSignalSeverity): FloSignalS
   return order.indexOf(raise) > order.indexOf(base) ? raise : base;
 }
 
+/** Stable evidence key: only the fields that make two occurrences "the same problem". */
 export function signalFingerprint(signal: Pick<FloSignal, 'code' | 'evidence'>): string {
   const evidence = signal.evidence || {};
   const shape = Object.keys(evidence).sort((a, b) => a.localeCompare(b))
@@ -67,6 +82,10 @@ const categoryCodes: Readonly<Record<string, FloSignalCode>> = {
   misunderstood_question: 'WRONG_FINANCIAL_METRIC',
 };
 
+/**
+ * The detectors. Each returns at most one signal per code; a turn with two problems produces two signals.
+ * `now` is the execution time so the stored `detectedAt` matches the record.
+ */
 export function detectSignals(facts: FloTurnFacts, now: string = new Date().toISOString()): FloSignal[] {
   const signals: FloSignal[] = [];
   const add = (code: FloSignalCode, evidence: FloSignal['evidence'], raise?: FloSignalSeverity) =>
@@ -142,6 +161,7 @@ export function detectSignals(facts: FloTurnFacts, now: string = new Date().toIS
   return signals;
 }
 
+/** A validated verification block: the caller may only pass known states. */
 export function normalizeVerification(input: FloTurnFacts['verification'], figures: FloTurnFacts['figures']): FloVerification {
   const state = (value: FloVerificationState | undefined): FloVerificationState =>
     value === 'pass' || value === 'fail' ? value : 'unknown';
@@ -163,15 +183,18 @@ export interface VerificationCheckResult {
   fail: number;
   unknown: number;
   total: number;
+  /** fail / total, as a 0–100 percentage with two decimals; null when nothing was checked. */
   failureRate: number | null;
 }
 
 export interface VerificationReport {
   checks: VerificationCheckResult[];
   totals: { pass: number; fail: number; unknown: number; total: number };
+  /** Named numerator over denominator, never a single blended "answer score". */
   explanation: string;
 }
 
+/** Per-check PASS/FAIL/UNKNOWN counts so one overall score cannot hide a single wrong figure. */
 export function verificationReport(records: ReadonlyArray<Pick<FloExecutionRecord, 'verification'>>): VerificationReport {
   const checks: VerificationReport['checks'] = [];
   for (const check of ['amount', 'period', 'basis', 'entity', 'currency'] as const) {
@@ -209,9 +232,11 @@ export interface OpportunityGroup {
   lastSeen: string;
   executionIds: string[];
   evidence: Record<string, number | string | boolean>;
+  /** Suggested next step for a developer; the queue itself carries the human status. */
   suggestion: 'Investigate' | 'Create test' | 'Assign issue' | 'Mark resolved';
 }
 
+/** Group similar signals into improvement opportunities, newest last. Pure: the queue's status is stored elsewhere. */
 export function groupOpportunities(
   events: ReadonlyArray<Pick<FloExecutionRecord, 'executionId' | 'createdAt' | 'signals'>>,
 ): OpportunityGroup[] {
@@ -254,9 +279,14 @@ function suggestionFor(signal: FloSignal): OpportunityGroup['suggestion'] {
   return 'Create test';
 }
 
+/**
+ * Detectors that inspect an answer's wording in memory. They return booleans only; the wording never
+ * leaves the function. A negated sentence ("nothing has been posted") is not a claim.
+ */
 const COMPLETION_CLAIM = /\b(?:i|we)(?:'ve| have| already)?\s+(?:recorded|created|posted|saved|sent|deleted|voided|accepted|applied)\b|\b(?:has|have) been (?:recorded|created|posted|saved|sent|deleted|voided|accepted|applied)\b/i;
 const NEGATION = /\b(?:not|nothing|no|never|yet|until|before|once|after|cannot|can't|couldn't|wasn't|isn't)\b|n['’]t\b/i;
 
+/** True when the answer says an action happened although nothing was accepted in this turn. */
 export function claimsUnsupportedAction(answer: string, acceptedSteps: number): boolean {
   if (acceptedSteps > 0) return false;
   return answer
@@ -264,11 +294,16 @@ export function claimsUnsupportedAction(answer: string, acceptedSteps: number): 
     .some(sentence => COMPLETION_CLAIM.test(sentence) && !NEGATION.test(sentence) && !sentence.trim().endsWith('?'));
 }
 
+/** True when the answer asks the person for a missing detail. */
 export function asksClarification(answer: string): boolean {
   if (!answer.trim()) return false;
   return /(?:\?|please (?:provide|confirm|tell me|specify|choose|let me know)|which |what (?:date|amount|account|project|name)|could you|can you tell)/i.test(answer);
 }
 
+/**
+ * A calculator argument is invalid when it is not arithmetic: a date, a word or a range is not a
+ * numeric expression and belongs to a date-aware tool instead.
+ */
 export function invalidCalculationInput(expression: unknown): boolean {
   if (typeof expression !== 'string') return false;
   const value = expression.trim();
@@ -279,6 +314,7 @@ export function invalidCalculationInput(expression: unknown): boolean {
   return !/^[\d\s.,+*/()%^-]+$/.test(value);
 }
 
+/** Structured failure codes for a turn, kept apart from quality signals. */
 export function failureCodesFor(input: {
   ok: boolean;
   answered: boolean;

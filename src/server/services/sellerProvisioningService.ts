@@ -1,3 +1,13 @@
+/**
+ * #1319 Path A seller provisioning.
+ *
+ * A seller (an owner using their own workspace, or a workspace-scoped API key with the
+ * `write:workspaces` scope for that workspace) provisions a client's independent book (a new
+ * workspace). The new book stays owned by the seller's account, can join a group the seller owns
+ * and that contains the seller's own workspace, and carries an explicit
+ * `provisionedBySeller` marker. It never sets a paid plan, bypass, Stripe field, subscription,
+ * price or charge. No client user is created or invited here.
+ */
 import crypto from 'node:crypto';
 import { WorkspaceSchema } from '../../schemas';
 import { NEW_WORKSPACE_MODULES } from '../../lib/modules';
@@ -14,6 +24,7 @@ export interface SellerClientWorkspaceInput {
   sellerWorkspaceId: string;
   sellerUid: string;
   sellerEmail?: string;
+  /** The API key that provisioned the book, when a key was used. */
   keyId?: string;
   name: string;
   currency: string;
@@ -22,6 +33,7 @@ export interface SellerClientWorkspaceInput {
   now?: string;
 }
 
+/** Why a seller may not add a child book to a group, or null. */
 export function sellerGroupProblem(group: Record<string, unknown> | undefined, sellerWorkspaceId: string, sellerUid: string): string | null {
   if (!group) return 'Group not found';
   if (group.ownerUid !== sellerUid) return 'Only the group owner can provision a client book into this group';
@@ -31,6 +43,7 @@ export function sellerGroupProblem(group: Record<string, unknown> | undefined, s
   return null;
 }
 
+/** Build the new independent client workspace record. Throws SellerProvisioningError on invalid input. */
 export function buildProvisionedClientWorkspace(input: SellerClientWorkspaceInput): Record<string, unknown> {
   if (!/^[A-Za-z]{3}$/.test(String(input.currency || '').trim())) {
     throw new SellerProvisioningError(400, 'Say the three-letter currency of the client book', 'INVALID_INPUT');
@@ -49,6 +62,7 @@ export function buildProvisionedClientWorkspace(input: SellerClientWorkspaceInpu
     id,
     uid: input.sellerUid,
     createdAt: now,
+    // Server-only provenance. No plan/bypass/stripe/subscription/billing field is written.
     provisionedBySeller: {
       sellerWorkspaceId: input.sellerWorkspaceId,
       sellerUid: input.sellerUid,

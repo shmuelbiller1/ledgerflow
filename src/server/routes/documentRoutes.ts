@@ -19,8 +19,10 @@ import { trimEndChar } from '../../lib/textShape';
 
 import { BRAND_NAME } from '../../config/brand';
 export const documentRouter = express.Router();
+// L-94 step 2: POST /:type/:id/post saves an invoice or bill and builds its entries on the server
 documentRouter.use(documentPostRouter);
 
+/** Stored documents a PDF can be made of: collection and the name used in "not found". */
 const PDF_SOURCES = {
   invoice: { collection: 'invoices', label: 'Invoice' },
   estimate: { collection: 'estimates', label: 'Estimate' },
@@ -32,6 +34,7 @@ const PDF_SOURCES = {
 } as const;
 const PDF_TYPES: readonly PdfDocumentType[] = ['invoice', 'estimate', 'creditNote', 'payment', 'statement', 'purchaseOrder', 'bill', 'vendorCredit'];
 
+/** A purchase order in the shape the PDF reads (its fields have their own names; BA-08). */
 function purchaseOrderForPdf(po: Record<string, unknown>): PdfDocument {
   const items = Array.isArray(po.items) ? po.items as Array<Record<string, unknown>> : [];
   return {
@@ -49,6 +52,11 @@ function purchaseOrderForPdf(po: Record<string, unknown>): PdfDocument {
 }
 const isPdfType = (t: string): t is PdfDocumentType => (PDF_TYPES as readonly string[]).includes(t);
 
+/**
+ * H-11/H-12: which paper a print request asks for. `a4` is the default (and what every caller got before
+ * the option existed); `letter` is US Letter. The value is read from `?paper=`, and from the body for the
+ * zip request, so a screen can offer both without a second address. Anything else is refused by the route.
+ */
 const PAPER_OPTION = z.enum(['a4', 'letter']);
 function requestedPaper(value: unknown): PaperSize {
   return PAPER_OPTION.parse(value === undefined || value === null || value === '' ? 'a4' : value);
@@ -56,6 +64,8 @@ function requestedPaper(value: unknown): PaperSize {
 
 type DocType = keyof typeof PDF_SOURCES;
 
+/** P-11, P-12: the printed words in the document's customer's (or vendor's) language, else the
+ * workspace's, and their own terms when they have some. */
 async function contactStyle(db: Firestore, workspace: PdfWorkspace, docData: PdfDocument, workspaceId: string): Promise<{ language: DocumentLanguage; terms?: string; recipientAddress?: string }> {
   const ref = docData as { customerId?: unknown; vendorId?: unknown; contactId?: unknown; direction?: unknown };
   const [collection, id] = typeof ref.customerId === 'string' && ref.customerId ? ['customers', ref.customerId]
@@ -63,14 +73,17 @@ async function contactStyle(db: Firestore, workspace: PdfWorkspace, docData: Pdf
       : typeof ref.contactId === 'string' && ref.contactId ? [ref.direction === 'made' ? 'vendors' : 'customers', ref.contactId] : ['', ''];
   const contact = collection ? (await db.collection(collection).doc(id).get()).data() : undefined;
   const own = contact && contact.workspaceId === workspaceId ? contact : null;
+  // #890 (J-6): the contact's saved address goes under their name (a document's own saved address wins)
   return { language: documentLanguage(labelBranding(docData, workspace), own), terms: contactTerms(own), ...contactAddress(own) };
 }
 
+/** A document of this workspace ready for the PDF (null when missing or another workspace's). */
 async function loadDocumentForPdf(db: Firestore, type: DocType, id: string, workspaceId: string, req: express.Request): Promise<{ docData: PdfDocument; paymentUrl?: string } | null> {
   const snap = await db.collection(PDF_SOURCES[type].collection).doc(id).get();
   const data = snap.exists ? snap.data() : undefined;
   if (!data || data.workspaceId !== workspaceId) return null;
   let paymentUrl: string | undefined;
+  // a sent invoice has a payment page: its QR code goes on the PDF (Y-15)
   if (type === 'invoice' && typeof data.paymentToken === 'string' && data.paymentToken) {
     try { paymentUrl = `${trimEndChar(getTrustedAppUrl(req), '/')}/i/${data.paymentToken}`; } catch { paymentUrl = undefined; }
   }
@@ -81,9 +94,14 @@ const ZipSchema = z.object({
   workspaceId: id200,
   type: z.enum(Object.keys(PDF_SOURCES) as [DocType, ...DocType[]]),
   ids: z.array(id200).min(1).max(100),
+  /** H-11/H-12: the paper every PDF in the zip prints on; A4 when left out */
   paper: PAPER_OPTION.optional(),
 }).strict();
 
+/**
+ * Several documents of one kind as PDFs in one zip file (Y-18), e.g. the invoices chosen in the
+ * list. Members only; documents of other workspaces or missing ones are left out.
+ */
 export async function handleZipRequest(req: express.Request, res: express.Response, dbOverride?: Firestore) {
   try {
     const user = requestUser(req);
@@ -127,6 +145,7 @@ export async function handlePdfRequest(req: express.Request, res: express.Respon
       return res.status(400).json({ status: 'error', message: 'workspaceId is required' });
     }
 
+    // a payment made to a vendor, printed as a cheque (BE-13): owners, accountants and bookkeepers
     if (type === 'cheque') return await handleChequeRequest(req, res, id, workspaceId, dbOverride);
 
     if (!isPdfType(type)) {
@@ -136,6 +155,7 @@ export async function handlePdfRequest(req: express.Request, res: express.Respon
     const db = dbOverride || getDb();
     await assertWorkspaceAccess(db, workspaceId, user);
 
+    // Fetch workspace
     const wsSnap = await db.collection('workspaces').doc(workspaceId).get();
     const workspace: PdfWorkspace = wsSnap.exists ? (wsSnap.data() as PdfWorkspace) : { name: `${BRAND_NAME} Workspace` };
     const readOnlyCopy = !user.admin && !LEDGER_WRITER_ROLES.includes(roleInWorkspace(wsSnap.data() as never, user.uid));
@@ -146,27 +166,34 @@ export async function handlePdfRequest(req: express.Request, res: express.Respon
 
     if (type !== 'statement') {
       const loaded = await loadDocumentForPdf(db, type, id, workspaceId, req);
+      // another workspace's document answers like a missing one
       if (!loaded) return res.status(404).json({ status: 'error', message: `${PDF_SOURCES[type].label} not found` });
       ({ docData, paymentUrl } = loaded);
     } else {
+      // id is a customer or vendor
       let statement: Awaited<ReturnType<typeof loadStatement>>;
       try {
+        // C-78: `entity` scopes the statement to one entity label, as the screen's picker does (⚠️ AI #1 lane, strong review)
         statement = await loadStatement(db, workspaceId, id, { startDate: statementDate(req.query.startDate), endDate: statementDate(req.query.endDate), entity: statementDate(req.query.entity) });
       } catch (err) {
+        // AUD-01: a period that is not real dates is refused, as the screen and the JSON refuse it
         if (err instanceof StatementScopeError) return res.status(400).json({ status: 'error', message: err.message });
         throw err;
       }
       if (!statement) return res.status(404).json({ status: 'error', message: 'Contact not found' });
       docData = statement.pdf;
+      // C-78: a by-entity statement speaks its entity's language (AUP-01 label branding; the books' when it sets none)
       style = { language: documentLanguage(labelBranding(statement.pdf, workspace), statement.contact), terms: contactTerms(statement.contact), ...contactAddress(statement.contact) };
     }
 
     const preview = req.query.preview === '1' || req.query.preview === 'true';
+    // H-11/H-12: the paper for this print. A value the option does not know is a 400, not silently A4.
     let paper: PaperSize;
     try { paper = requestedPaper(req.query.paper); } catch {
       return res.status(400).json({ status: 'error', message: 'paper must be a4 or letter' });
     }
     const copyMark = type === 'statement' ? undefined : await takeCopyMark(db, type, id, workspace as { taxProfiles?: TaxProfiles }, { readOnly: readOnlyCopy, preview });
+    // the screen downloads afresh after a preview, so the file the customer gets is the one that takes the original
     if (preview) res.setHeader('X-Preview-Only', '1');
     const pdfBuffer = await generateDocumentPdf(type, docData, workspace, { paymentUrl, ...(style || await contactStyle(db, workspace, docData, workspaceId)), ...(copyMark ? { copyMark } : {}), paper });
 
@@ -218,6 +245,7 @@ async function handleChequeRequest(req: express.Request, res: express.Response, 
   }
 }
 
+// Express passes `next` third: never let it stand in for the database (every download failed so)
 documentRouter.post('/zip', (req, res) => handleZipRequest(req, res));
 documentRouter.post('/:type/:id/pdf', (req, res) => handlePdfRequest(req, res));
 documentRouter.get('/:type/:id/pdf', (req, res) => handlePdfRequest(req, res));

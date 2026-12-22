@@ -32,10 +32,20 @@ import { mayApprove, TWO_PERSON_REFUSAL, twoPersonOn } from '../../lib/twoPerson
 import { approvesInPlace, workspaceToday } from '../../lib/approvalDelegation';
 import { isEmailShape, trimEndChar } from '../../lib/textShape';
 
+/**
+ * The book's currency, or '' when the workspace never set one. An email states an amount, so a
+ * document that names no currency of its own must be shown in the book's; there is no dollar
+ * default (#1081: a $ sign on a shekel book's invoice is a lie the customer acts on).
+ */
 function bookCurrencyOf(workspace: DocumentData): string {
   return typeof workspace.currency === 'string' ? workspace.currency : '';
 }
 
+/**
+ * The currency an emailed document's amounts are shown in: the document's own, else the book's. A mail
+ * that states an amount cannot be sent without one — `formatCurrency('')` still prints a dollar sign,
+ * which would be a lie on a book in any other money (AI #1 audit, #1287).
+ */
 function emailCurrency(documentCurrency: unknown, workspace: DocumentData): string {
   const own = typeof documentCurrency === 'string' ? documentCurrency.trim().toUpperCase() : '';
   const code = /^[A-Z]{3}$/.test(own) ? own : bookCurrencyOf(workspace);
@@ -43,6 +53,21 @@ function emailCurrency(documentCurrency: unknown, workspace: DocumentData): stri
   return code;
 }
 
+/**
+ * Emailing an invoice or a payment reminder to the customer (S-01, BE-01, BL-03, BL-05, K-08).
+ * - owner/accountant/bookkeeper; the invoice must be issued (a draft isn't in the books yet);
+ * - addresses that bounced or complained are skipped (suppression list, BL-03);
+ * - text from the workspace's templates (or the defaults), HTML + plain text, PDF attached;
+ * - every attempt is logged in emailEvents (send log per document, BL-05), and the provider's
+ *   bounce/complaint reports are added to the same log (emailWebhookRoutes.ts);
+ * - a contact who asked for paper instead of email (Y-27) is still emailed when a person presses
+ *   Email, but the log says so (againstPreference) — only sends that happen by themselves skip them.
+ *   A scheduled send (input.system) is never against their wish: the job doesn't email them at all.
+ * - an invoice over the workspace's approval limit (BE-04, src/lib/invoiceApproval.ts) waits for a
+ *   signature from an owner or an accountant, and for those two sending one *is* the signature: the
+ *   invoice is approved as it goes out. The daily reminder job asks nobody to wait — an invoice still
+ *   held back is filtered out before a reminder is considered (reminderService.ts).
+ */
 
 export class EmailSendError extends Error {
   constructor(readonly status: number, message: string) {
@@ -79,6 +104,7 @@ export interface EmailInvoiceInput {
   to?: string;
   subject?: string;
   body?: string;
+  /** Scheduled reminders: no role check (the workspace's own schedule). */
   system?: boolean;
 }
 
@@ -101,13 +127,17 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
   if (await isSuppressed(db, to)) throw new EmailSendError(409, `${to} bounced or reported an earlier email as spam; update the customer's email address`);
   if (!isMailConfigured()) throw new EmailSendError(503, 'Email sending is not set up yet (add an email provider key in the settings)');
 
+  // BE-04: over the approval limit, a person who cannot sign gets refused; a person who can signs.
   const settings = workspace.invoiceApproval;
   const baseCurrency = bookCurrencyOf(workspace);
+  // the limit is in the book's money: without one, the comparison cannot be made here
   if (!baseCurrency) throw new EmailSendError(409, 'Set the workspace currency before this invoice is emailed (the approval limit is kept in it)');
   const held = holdsSending(invoice, settings, baseCurrency);
   let now = new Date().toISOString();
   const approver = isApproverRole(workspaceRole(workspace, input.uid))
     || Boolean(approvesInPlace(workspace, input.uid, workspaceToday(workspace, now)));
+  // The job's earlier selection can be stale. A scheduled send is never an
+  // approval, so the shared send boundary must still refuse a held invoice.
   if (held && input.system) throw new EmailSendError(409, 'This invoice must be approved before a scheduled email is sent');
   if (held && !input.system) {
     if (!approver) {
@@ -115,6 +145,9 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
         ? 'An owner or an accountant sent this invoice back — fix what they wrote before it goes to the customer'
         : 'This invoice is over the approval limit: an owner or an accountant must approve it first (Settings → Emails & Reminders)');
     }
+    // PR-044: emailing a held invoice must obey the same two-person rule as saving it. The preparer (or
+    // the sole approver) cannot sign off by email; only someone allowed to approve may, and a delegate
+    // approving in place counts the same way serverApproval treats it.
     const preparedBy = (invoice.approval as { requestedBy?: string } | undefined)?.requestedBy || (invoice.uid as string | undefined);
     if (twoPersonOn(workspace) && !mayApprove(true, input.uid, preparedBy)) {
       throw new EmailSendError(409, TWO_PERSON_REFUSAL);
@@ -203,6 +236,8 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
     sentBy: input.system ? 'schedule' : input.uid,
     ...(paper ? { againstPreference: paper } : {}),
   };
+  // Claim the workspace/invoice/step before the external effect. A pending/ambiguous claim is
+  // never automatically expired: Postmark/SendGrid cannot guarantee an idempotent retry.
   const claimRef = dunningStep ? db.collection('emailEvents').doc(`dunning-${crypto.createHash('sha256').update(JSON.stringify([input.workspaceId, input.invoiceId, dunningStep])).digest('hex')}`) : undefined;
   const providerKey = claimRef ? await db.runTransaction(async tx => {
     const claim = (await tx.get(claimRef)).data();
@@ -213,6 +248,8 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
     tx.set(claimRef, { id: claimRef.id, ...logBase, event: 'pending', attempt, timestamp: new Date().toISOString() });
     return `${claimRef.id}-${attempt}`;
   }) : undefined;
+  // Claim/hash refusals must precede PDF issuance: takeCopyMark persists the
+  // original mark and would otherwise mutate the snapshot we just checked.
   let attachments;
   try {
     const copyMark = await takeCopyMark(db, 'invoice', input.invoiceId, workspace as { taxProfiles?: TaxProfiles });
@@ -265,7 +302,10 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
   }
   await invoiceRef.update({
     paymentToken: token,
+    // pending/approved → sent (all are issued, already in the books); other statuses stay
     ...(invoice.status === 'pending' || invoice.status === 'approved' ? { status: 'sent' } : {}),
+    // an approver (or a delegate approving in place) sending a held invoice signs it off on the spot (BE-04),
+    // but only when the two-person rule permits it (PR-044)
     ...(held && approver && !input.system
       ? { approval: approvalDecision(settings, 'approved', { uid: input.uid, now }) }
       : {}),
@@ -291,6 +331,7 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
   };
 }
 
+/** An owner verifies the provider outcome; an ambiguous claim is never blindly resent. */
 export async function reconcileDunning(db: Firestore, workspaceId: string, uid: string, claimId: string, sent: boolean, evidence: string, invoiceId?: string) {
   if (!claimId.startsWith('dunning-') || !evidence.trim() || evidence.length > 1000) throw new EmailSendError(400, 'Record the provider evidence before reconciling.');
   await db.runTransaction(async tx => {
@@ -299,12 +340,19 @@ export async function reconcileDunning(db: Firestore, workspaceId: string, uid: 
     const ref = db.collection('emailEvents').doc(claimId);
     const row = (await tx.get(ref)).data();
     if (!row || row.workspaceId !== workspaceId || (invoiceId && row.invoiceId !== invoiceId) || !['pending', 'ambiguous'].includes(String(row.event))) throw new EmailSendError(409, 'This delivery is not awaiting reconciliation.');
+    // Never release an actively running request. A crashed request remains safely blocked for review.
     const age = Date.now() - Date.parse(String(row.timestamp));
     if (!Number.isFinite(age) || age < 15 * 60_000) throw new EmailSendError(409, 'Wait 15 minutes for the active delivery to finish before reconciling.');
     tx.update(ref, { event: sent ? 'sent' : 'retry-authorized', reconciledBy: uid, evidence: evidence.trim(), reconciledAt: new Date().toISOString() });
   });
 }
 
+/**
+ * Thank-you email after a payment (BE-02): when the workspace turned it on (Settings → Emails &
+ * Reminders), the customer gets the "Payment received (thank you)" template for each invoice the
+ * payment settled part of. Best effort: never throws, so a payment is never held up by an email;
+ * every send or failure is in the invoice's send log. Returns what happened per invoice.
+ */
 export async function thankForPayment(
   db: Firestore,
   input: { id?: string; workspaceId: string; allocations: Array<{ documentId: string; documentType: string; amountCents: number }> },
@@ -395,6 +443,7 @@ async function sendReceipt(
   return 'sent';
 }
 
+/** The send log of a document (newest first): sends, failures, bounces, complaints. */
 export async function emailLog(db: Firestore, workspaceId: string, documentId: string) {
   const snap = await db.collection('emailEvents').where('workspaceId', '==', workspaceId).where('documentId', '==', documentId).limit(200).get();
   return snap.docs
@@ -419,6 +468,10 @@ export interface CustomerEmailLogEntry {
   timestamp: string;
 }
 
+/**
+ * A-180: All email activity for a customer across invoices, payment receipts, reminders,
+ * dunning steps, and statements, deduplicated and sorted newest first.
+ */
 export async function customerEmailLog(db: Firestore, workspaceId: string, customerId: string): Promise<CustomerEmailLogEntry[]> {
   const [byCustomerSnap, byStatementSnap, invoicesSnap] = await Promise.all([
     db.collection('emailEvents').where('workspaceId', '==', workspaceId).where('customerId', '==', customerId).limit(200).get(),
@@ -444,6 +497,7 @@ export async function customerEmailLog(db: Firestore, workspaceId: string, custo
   collect(byCustomerSnap.docs);
   collect(byStatementSnap.docs);
 
+  // Also load historical invoice emailEvents written before customerId was recorded on emailEvents
   const invoiceIds = [...invoiceNumById.keys()];
   if (invoiceIds.length > 0) {
     const perInvoiceSnaps = await Promise.all(
@@ -483,7 +537,12 @@ export interface StatementBatchResult {
   failed: Array<{ id: string; name: string; message: string }>;
 }
 
-export async function emailStatements(db: Firestore, input: { workspaceId: string; uid: string; customerIds?: string[]; system?: boolean; startDate?: string; endDate?: string; entity?: string }): Promise<StatementBatchResult> {
+/**
+ * Email statements (BE-07): each chosen customer (or every active customer) gets their statement
+ * PDF with the "statement" email. Customers with nothing open, without an email address, archived
+ * or bounced are skipped with the reason; one failure doesn't stop the rest. Writers only.
+ */
+export async function emailStatements(db: Firestore, input: { workspaceId: string; uid: string; customerIds?: string[]; system?: boolean; startDate?: string; endDate?: string; /** C-78: one entity label for every statement */ entity?: string }): Promise<StatementBatchResult> {
   guardEffect({ kind: 'email', action: 'statement' }, db);
   const workspace = (await db.collection('workspaces').doc(input.workspaceId).get()).data();
   if (!workspace) throw new EmailSendError(404, 'Workspace not found');
@@ -499,6 +558,8 @@ export async function emailStatements(db: Firestore, input: { workspaceId: strin
   const result: StatementBatchResult = { sent: [], skipped: [], failed: [] };
   const template = resolveTemplate('statement', workspace.emailTemplates as EmailTemplates | undefined);
   for (const id of ids) {
+    // C-78 (⚠️ AI #1 lane, strong review): with an entity, each customer's statement is that entity's, the same as
+    // the screen and the PDF; a customer none of whose documents carries it is skipped, not sent an empty statement
     const statement = await loadStatement(db, input.workspaceId, id, { startDate: input.startDate, endDate: input.endDate, entity: input.entity }).catch(err => {
       if (err instanceof StatementEntityError) return 'no-entity' as const;
       if (err instanceof StatementScopeError) throw new EmailSendError(400, err.message);
@@ -508,8 +569,11 @@ export async function emailStatements(db: Firestore, input: { workspaceId: strin
     if (!statement || statement.contactType !== 'customer') { result.skipped.push({ id, name: id, reason: 'not a customer here' }); continue; }
     const name = String(statement.contact.name || id);
     const to = String(statement.contact.email || '').trim().toLowerCase();
+    // the statement is worked out in the book's currency (#805), so its balance is shown in that currency
     const currency = emailCurrency(statement.statement.currency, workspace);
     if (statement.endingBalanceCents <= 0) { result.skipped.push({ id, name, reason: 'nothing is open' }); continue; }
+    // #1293 audit B1: an entity statement leaves out payments and credits that belong to no entity or another one, so
+    // its balance can ask for money the customer already paid. Send it only when the whole account owes at least that.
     if (statement.entity && statement.entity.accountBalanceCents < statement.endingBalanceCents) {
       result.skipped.push({ id, name, reason: `the whole account owes ${formatCurrency(statement.entity.accountBalanceCents, currency)}, less than this entity statement's ${formatCurrency(statement.endingBalanceCents, currency)}` });
       continue;
@@ -520,6 +584,7 @@ export async function emailStatements(db: Firestore, input: { workspaceId: strin
     const message = renderEmail(template, { company: String(workspace.name || ''), customer: name, amount: balance, amount_due: balance, number: statement.pdf.number });
     const paper = againstPreference(statement.contact);
     const logBase = { workspaceId: input.workspaceId, documentType: 'statement', documentId: id, customerId: id, template: 'statement', subject: message.subject, recipient: to, sentBy: input.system ? 'schedule' : input.uid, ...(paper ? { againstPreference: paper } : {}),
+      // #1293 audit S2: which statement was sent, so an entity statement and a whole-account one can be told apart
       period: { startDate: statement.scope.startDate, endDate: statement.scope.endDate }, ...(statement.entity ? { entity: statement.entity.label } : {}) };
     try {
       const pdf = await generateDocumentPdf('statement', statement.pdf, workspace, { language: documentLanguage(labelBranding(statement.pdf, workspace), statement.contact), terms: contactTerms(statement.contact), ...contactAddress(statement.contact) });
@@ -535,6 +600,10 @@ export async function emailStatements(db: Firestore, input: { workspaceId: strin
   return result;
 }
 
+/**
+ * Remittance advice (K-25): after paying a vendor, email them what was paid and for which bills,
+ * when the person paying asked for it. Best effort: returns what happened, never undoes the payment.
+ */
 export async function emailRemittance(db: Firestore, payment: DocumentData): Promise<string> {
   guardEffect({ kind: 'email', action: 'remittance', target: typeof payment.id === 'string' ? payment.id : undefined }, db);
   if (payment.direction !== 'made' || !payment.workspaceId || !payment.contactId) return 'not a vendor payment';

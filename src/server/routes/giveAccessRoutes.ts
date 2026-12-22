@@ -13,11 +13,21 @@ import {
 } from "../services/adminIdentityService";
 import { legacyGiveAccessRefusal } from "../services/legacyGiveAccessCompat";
 
+/**
+ * ACC-1 (owner, 13 Oct): "Give access".
+ * #1335 B6/C7: the HTTP route is RETIRED (410 Gone, no writes; see registerGiveAccessRoutes).
+ * `giveAccess()` remains only as a deprecated in-process adapter over the authoritative services
+ * for compatibility tests; no route or UI calls it. Canonical paths:
+ *   full / tester → platformGrantService; pro / growth / none → applyPlanOverride;
+ *   makeAdmin / removeAdmin → adminIdentityService. Paid Stripe facts are never cancelled here.
+ */
 export const GiveAccessSchema = z.object({
   email: trimmedText.toLowerCase().email(),
   level: z.enum(["full", "pro", "growth", "tester", "none"]).optional(),
   makeAdmin: optionalBool,
   removeAdmin: optionalBool,
+  // Stable operation identity (review P2): one id per form submission, reused on retry, so a lost
+  // response replays the committed grant instead of creating a duplicate.
   operationId: z.string().trim().min(8).max(64).optional(),
 }).superRefine((val, ctx) => {
   if (val.makeAdmin && val.removeAdmin) {
@@ -29,6 +39,8 @@ export const GiveAccessSchema = z.object({
 });
 export type AccessLevel = NonNullable<z.infer<typeof GiveAccessSchema>["level"]>;
 
+// The directory listing and the claim projection live with the other identity services (#1335 C1);
+// re-exported here because existing callers and tests import them from this module.
 export { listPlatformAdmins, nextAdminCustomClaims };
 
 export function workspaceFieldsFor(level: AccessLevel): Record<string, unknown> {
@@ -46,9 +58,17 @@ export interface GiveAccessResult {
   madeAdmin: boolean;
   removedAdmin: boolean;
   stillBilled: string[];
+  /** The access change failed after (or without) a role change that did apply — exact, never silent (C5). */
   adminError?: string;
 }
 
+/**
+ * Give or take access, then optionally the platform-admin role. The access change runs first and
+ * must succeed before the role change is attempted, so a failure aborts with nothing half-done; a
+ * role change that fails after the access change is reported in `adminError` (the access change
+ * stands and says so). The directory (role + admins index + audit) commits in one transaction; the
+ * sign-in claim is a projection synced afterwards by the route (C2).
+ */
 export async function giveAccess(
   db: Firestore,
   actor: { uid: string; email: string },
@@ -61,6 +81,7 @@ export async function giveAccess(
 
   const result: GiveAccessResult = { workspaces: [], madeAdmin: false, removedAdmin: false, stillBilled: [] };
 
+  // 1. Access level (a failure here aborts before any role change)
   if (input.level === "full" || input.level === "tester") {
     const granted = await createPlatformGrant(db, actor, {
       uid: target.uid,
@@ -83,10 +104,13 @@ export async function giveAccess(
     result.stillBilled = overridden.stillBilled;
   }
 
+  // 2. Platform-admin directory (its own atomic transaction; a failure is reported, access stands)
   if (input.makeAdmin || input.removeAdmin) {
     try {
       const role = await setPlatformAdminRole(db, actor, target, {
         makeAdmin: input.makeAdmin, removeAdmin: input.removeAdmin,
+        // One operation identity for the WHOLE submission (review P1): a retried request replays
+        // the recorded role outcome instead of running the mutation again.
         ...(input.operationId ? { operationId: input.operationId } : {}),
       });
       result.madeAdmin = role.madeAdmin;
@@ -101,6 +125,8 @@ export async function giveAccess(
 }
 
 export function registerGiveAccessRoutes(app: express.Express): void {
+  // B6/C7 (#1335): the legacy write path is retired; every request gets a canonical 410 refusal
+  // and nothing is read, written or audited. Authentication/admin checks still run first.
   app.post("/api/v1/admin/give-access", authenticate, requireAdmin, (_req: express.Request, res: express.Response) => {
     const refusal = legacyGiveAccessRefusal();
     res.status(refusal.status).json(refusal.body);

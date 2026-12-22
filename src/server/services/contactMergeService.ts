@@ -3,6 +3,13 @@ import { workspaceRole } from '../../lib/periodLock';
 import { cleanContacts, MAX_NOTES, parseTags, type ContactNote, type ContactPerson } from '../../lib/contacts';
 import { writeServerAuditLog } from './auditLogService';
 
+/**
+ * Merge duplicate contacts (Y-23 BA-01). Everything that points at the duplicate moves to the
+ * contact that is kept: documents, payments, schedules and the contact references on ledger
+ * entries. No amount changes. The kept contact keeps its own details and takes the duplicate's
+ * where its own are empty; people, tags and notes are combined. The duplicate is deleted. One
+ * database transaction, in the audit log. Owners and accountants only.
+ */
 
 import { contactsLookAlike } from '../../lib/contactLikeness';
 
@@ -45,6 +52,7 @@ const SIDES: Record<PartySide, { party: string; label: string; refs: Reference[]
       { collection: 'paymentAllocations', path: ['partyId'] },
       { collection: 'transactions', path: ['metadata', 'vendorId'] },
       { collection: 'transactions', path: ['metadata', 'contactId'] },
+      // CA-29: the customer that is the same business keeps its link to the kept vendor
       { collection: 'customers', path: ['linkedVendorId'] },
     ],
     recurring: [['billTemplate', 'vendorId'], ['template', 'vendorId']],
@@ -58,10 +66,12 @@ const NOUNS: Record<string, string> = {
   bills: 'bill', vendorCredits: 'vendor credit', purchaseOrders: 'purchase order', recurring: 'recurring schedule',
   customers: 'customer link',
 };
+/** Kept as they are on the kept contact, never copied from the duplicate. */
 const OWN_FIELDS = new Set(['id', 'workspaceId', 'uid', 'createdAt', 'updatedAt', 'status', 'importBatchId', 'name', 'contacts', 'tags', 'noteLog']);
 
 const isEmpty = (v: unknown) => v === undefined || v === null || v === '' || (Array.isArray(v) && v.length === 0);
 
+/** A copy of `data` with the value at `path` replaced (nested objects copied, not mutated). */
 function withPath(data: DocumentData, path: string[], value: unknown): DocumentData {
   const [head, ...rest] = path;
   if (rest.length === 0) return { ...data, [head]: value };
@@ -75,10 +85,13 @@ function readPath(data: DocumentData, path: string[]): unknown {
   return cur;
 }
 
+/** The kept contact's fields after the merge (pure, exported for tests). */
 export function mergedPartyFields(keep: DocumentData, dup: DocumentData, note: ContactNote): DocumentData {
   const out: DocumentData = {};
   for (const [key, value] of Object.entries(dup)) {
     if (key === 'metadata') {
+      // PR-041: a payment's metadata can carry RMAs and other keys the kept contact does not have;
+      // combine the two maps so nothing from the removed contact is dropped when the kept one has some.
       const keepMeta = (keep.metadata && typeof keep.metadata === 'object' && !Array.isArray(keep.metadata))
         ? keep.metadata as DocumentData : {};
       const dupMeta = (value && typeof value === 'object' && !Array.isArray(value)) ? value as DocumentData : {};
@@ -113,6 +126,7 @@ export interface MergeInput {
   side: PartySide;
   keepId: string;
   mergeId: string;
+  /** The person confirmed the two are the same business although they share no name, email or tax number. */
   confirmSameBusiness?: boolean;
 }
 
@@ -130,9 +144,12 @@ export async function mergeContacts(db: Firestore, input: MergeInput): Promise<{
     const [keepSnap, dupSnap] = await Promise.all([t.get(keepRef), t.get(dupRef)]);
     const keep = keepSnap.data();
     const dup = dupSnap.data();
+    // another workspace's contact answers like a missing one
     if (!keep || keep.workspaceId !== input.workspaceId || !dup || dup.workspaceId !== input.workspaceId) {
       throw new ContactMergeError(404, `${side.label[0].toUpperCase()}${side.label.slice(1)} not found`);
     }
+    // two records that share no name word, email or tax number are probably different companies: merging them
+    // moves every document and cannot be undone, so it needs an explicit confirmation, whoever drafted it
     if (!input.confirmSameBusiness && !contactsLookAlike(keep, dup)) {
       throw new ContactMergeError(409, `"${String(dup.name || input.mergeId)}" and "${String(keep.name || input.keepId)}" share no name, email or tax number, so they look like two different companies. Confirm they are the same business to merge them.`);
     }
@@ -149,6 +166,7 @@ export async function mergeContacts(db: Firestore, input: MergeInput): Promise<{
       }
     }
     if (side.party === 'vendors') {
+      // a vendor links to one customer: if the kept vendor already has one, the duplicate's link is dropped
       const keptLink = await t.get(db.collection('customers').where('workspaceId', '==', input.workspaceId).where('linkedVendorId', '==', input.keepId));
       if (!keptLink.empty) {
         for (const [key, u] of updates) {
@@ -163,6 +181,7 @@ export async function mergeContacts(db: Firestore, input: MergeInput): Promise<{
       for (const path of side.recurring) {
         if (readPath(data, path) === input.mergeId) {
           data = withPath(data, path, input.keepId);
+          // the template's name follows its party, as the documents' do
           const namePath = [...path.slice(0, -1), `${side.label}Name`];
           if (readPath(data, namePath) !== undefined) data = withPath(data, namePath, keepName);
           hit = true;
@@ -198,6 +217,8 @@ export async function mergeContacts(db: Firestore, input: MergeInput): Promise<{
         moved.externalEntityLinks = (moved.externalEntityLinks || 0) + 1;
       }
     }
+    // Delete the duplicate before updating the kept record so a carried-over
+    // unique value (e.g. customers.linkedVendorId) never collides with itself.
     t.delete(dupRef);
     t.update(keepRef, { ...mergedPartyFields(keep, dup, note), updatedAt: now });
     await writeServerAuditLog({
@@ -212,12 +233,18 @@ export async function mergeContacts(db: Firestore, input: MergeInput): Promise<{
 
 export interface DeleteInput { workspaceId: string; uid: string; email?: string; side: PartySide; id: string; checkOnly?: boolean }
 
+/** "2 invoices and 1 payment" from counts per collection. */
 export function describeUsage(used: Record<string, number>): string {
   const parts = Object.entries(used).filter(([, n]) => n > 0)
     .map(([c, n]) => `${n} ${NOUNS[c] || c}${n === 1 ? '' : (NOUNS[c] || c).endsWith('y') ? '' : 's'}`.replace(/ledger entrys?$/, n === 1 ? 'ledger entry' : 'ledger entries'));
   return parts.length <= 1 ? parts.join('') : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
 }
 
+/**
+ * Delete a customer or vendor from the list (I-22): only when nothing refers to it (documents,
+ * payments, ledger entries, schedules), checked in the database, not in what a screen has loaded.
+ * A contact in use is archived instead, so its records keep their name. Writers only; audited.
+ */
 export async function deleteContact(db: Firestore, input: DeleteInput): Promise<void> {
   const side = SIDES[input.side];
   await db.runTransaction(async t => {
@@ -240,6 +267,7 @@ export async function deleteContact(db: Firestore, input: DeleteInput): Promise<
     if (Object.keys(counts).length) {
       throw new ContactMergeError(409, `"${String(party.name || input.id)}" is used by ${describeUsage(counts)}: archive it instead (those records keep it)`);
     }
+    // checkOnly: the same checks without deleting, so the screen can offer Undo before it deletes
     if (input.checkOnly) return;
     t.delete(ref);
     await writeServerAuditLog({

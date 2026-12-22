@@ -1,3 +1,17 @@
+/**
+ * SBX-2 Part 6: reading receipts and invoice images, as a separate small service.
+ *
+ * - The image goes to the vision-capable model chosen for OCR (`assistantModels().ocr`; Gemini by
+ *   only when explicitly configured; see assistantModels.ts).
+ * - The result is a **draft**: `{ status: 'draft', posted: false, … }`. This service writes nothing: no
+ *   entry, no bill, no document row. The person sees the draft, edits or accepts it, and only their own
+ *   save (the bill or receipt form, or a sandbox step they accept) records anything.
+ * - The model copies amounts as printed; the server turns them into minor units of the receipt's
+ *   currency (yen has none, dinars three). An amount it cannot read exactly is left empty and listed in
+ *   `needsReview` rather than guessed.
+ * - Nothing about the document (text, amounts, names) is logged; the call trace holds model, tokens,
+ *   time and cost only (aiGateway.ts).
+ */
 import { z } from '../../lib/validation';
 import { currencyDigits } from '../../lib/currencyMinorUnits';
 import { tracedClient, withModelRetry, type AiCallTrace } from './aiGateway';
@@ -5,14 +19,17 @@ import { assistantModels } from './assistantModels';
 import type { ModelClient } from './assistantTurn';
 
 export const OCR_MIME_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/heic', 'image/heif', 'application/pdf'] as const;
+/** About 10 MB decoded. */
 export const OCR_MAX_BASE64_LENGTH = 14_000_000;
 
 export const ocrInput = z.object({
   base64Data: z.string().min(16).max(OCR_MAX_BASE64_LENGTH).regex(/^[A-Za-z0-9+/=\s]+$/, 'Expected base64 data'),
   mimeType: z.enum(OCR_MIME_TYPES),
+  /** The books' currency, used only when the document shows none (and then flagged for review) */
   fallbackCurrency: z.string().regex(/^[A-Z]{3}$/).optional(),
 }).strict();
 
+/** What the model is asked to return: text copied from the document, amounts as printed. */
 const modelReply = z.object({
   vendorName: z.string().max(200).nullish(),
   documentNumber: z.string().max(100).nullish(),
@@ -33,14 +50,20 @@ export interface OcrDraft {
   date: string | null;
   dueDate: string | null;
   currency: string | null;
+  /** minor units of `currency`; null when the printed amount could not be read exactly */
   totalMinor: number | null;
   taxMinor: number | null;
   lines: Array<{ description: string; amountMinor: number | null }>;
   confidence: number | null;
+  /** fields the person should check before using the draft */
   needsReview: string[];
   model: string;
 }
 
+/**
+ * A printed amount ("1,234.56", "1.234,56", "¥12,000", "12.345 KWD") in minor units of `currency`,
+ * without floating point. Null when it is not one clear number.
+ */
 export function printedAmountToMinor(printed: string | null | undefined, currency: string): number | null {
   if (!printed) return null;
   const negative = /(?:^\s*-)|(?:\(\s*[\d.,]+\s*\))/.test(printed);
@@ -56,16 +79,20 @@ export function printedAmountToMinor(printed: string | null | undefined, currenc
     const after = raw.slice(sep + 1);
     const both = lastDot >= 0 && lastComma >= 0;
     const once = raw.split(raw[sep]).length === 2;
+    // the last separator is the decimal point when both kinds appear, or when it appears once and is
+    // followed by fewer than three digits (or by exactly the currency's three, for dinars)
     if (both || (once && (after.length < 3 || (digits === 3 && after.length === 3)))) {
       whole = raw.slice(0, sep);
       fraction = after;
     }
   }
+  // thousands groups: one kind of separator, groups of exactly three digits ("1.2.3" is not a number)
   if (/[.,]/.test(whole) && !/^\d{1,3}(\.\d{3})+$|^\d{1,3}(,\d{3})+$/.test(whole)) return null;
   if (fraction && /[.,]/.test(whole) && whole.match(/[.,]/)![0] === raw[sep]) return null;
   whole = whole.replace(/[.,]/g, '');
   if (!/^\d+$/.test(whole || '0') || !/^\d*$/.test(fraction)) return null;
   if (fraction.length > digits) {
+    // more decimals than the currency has: only exact trailing zeros are dropped, never rounded
     if (/[^0]/.test(fraction.slice(digits))) return null;
     fraction = fraction.slice(0, digits);
   }
@@ -74,6 +101,11 @@ export function printedAmountToMinor(printed: string | null | undefined, currenc
   return negative ? -minor : minor;
 }
 
+/**
+ * The receipt screens' older field: major units x 100 whatever the currency (¥1,000 is 100000), which
+ * `readerCentsToMinor` turns back into the currency's own minor units. For a three-decimal currency it
+ * can be fractional (12.345 KWD is 1234.5) and still converts back exactly.
+ */
 export function legacyCents(minor: number | null, currency: string | null): number | undefined {
   if (minor === null || !currency) return undefined;
   return (minor * 100) / 10 ** currencyDigits(currency);
@@ -81,6 +113,7 @@ export function legacyCents(minor: number | null, currency: string | null): numb
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
+/** Turns the model's reply into a draft; anything unclear is left empty and listed for review. */
 export function draftFromReply(reply: z.infer<typeof modelReply>, model: string, fallbackCurrency?: string): OcrDraft {
   const needsReview: string[] = [];
   const printedCurrency = reply.currency && /^[A-Za-z]{3}$/.test(reply.currency.trim()) ? reply.currency.trim().toUpperCase() : null;
@@ -134,9 +167,11 @@ const RESPONSE_SCHEMA = {
   required: ['total', 'confidence'],
 };
 
+/** Reads one receipt or invoice image into a draft. Writes nothing anywhere. */
 export async function readDocumentDraft(client: ModelClient, raw: unknown, traces: AiCallTrace[] = [], models = assistantModels()): Promise<OcrDraft> {
   const input = ocrInput.parse(raw);
   if (!models.ocr) throw new Error('Receipt model is not configured');
+  // F-27: reading a receipt writes nothing, so a passing provider failure is asked again with backoff
   const traced = withModelRetry(tracedClient(client, traces))!;
   const response = await traced.models.generateContent({
     model: models.ocr,

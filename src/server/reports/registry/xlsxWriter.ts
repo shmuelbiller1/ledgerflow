@@ -1,3 +1,6 @@
+/**
+ * Zero-dependency OOXML `.xlsx` workbook writer for `ReportOutput` (`#1073 §6 RPT-1`, `AUD-01`).
+ */
 import { crc32, deflateRawSync } from 'node:zlib';
 import { currencyDigits, minorToMajor } from '../../../lib/currencyMinorUnits';
 import { describeProvenance } from '../../../lib/reportProvenance';
@@ -211,6 +214,7 @@ export function formatRegisteredReportXlsx(output: ReportOutput, locale: 'en' | 
       ['Base Currency', ccy],
       ['Accounting Basis', output.scope.basis],
       ['Period', period],
+      // RCC-1: the label filter the figures follow, and whether they are activity or labelled balances
       ['Label Filter', output.scope.labelFilter ? `${output.scope.labelFilter.description} [${output.scope.labelFilter.expression}]` : 'None (every line)'],
       ...(output.scope.labelFilter ? [['Label Filter Scope', output.scope.labelFilter.note] as const] : []),
       ['Generated At', output.generatedAt],

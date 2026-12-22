@@ -5,8 +5,23 @@ import { assertStorableFile, assertStorableName, StoredFileRefused } from './sto
 import { writeServerAuditLog } from './auditLogService';
 import { VENDOR_UPLOADS, type VendorPortalLink } from './vendorPortalService';
 
+/**
+ * G-17 (#1207) step 2: what a vendor sends through their link (`docs/design/G-17-vendor-portal-upload.md` §2–§4).
+ *
+ * One upload is one file kept in the workspace's documents (tagged `inbox`, `source: 'vendor_portal'`, like
+ * Gmail's inbox files) plus one `vendorUploads` row that stays `pending` until staff accept or reject it
+ * (step 3). Nothing here reads or writes `transactions`, `bills` or any ledger table, and nothing the vendor
+ * sends is read as money: `amountText` stays text.
+ *
+ * The workspace and vendor always come from the link record. Workspace or vendor ids in the body are not
+ * read at all (the schema below only picks the fields it knows).
+ */
 
 export const VENDOR_UPLOAD_LIMITS = {
+  /**
+   * decoded file bytes: the request is JSON with the file in base64 (4/3 larger), and Vercel refuses any
+   * request over 4.5 MB before it reaches the app, so 3 MB of file in a body of at most 4.4 MB
+   */
   fileBytes: 3 * 1024 * 1024,
   bodyBytes: 4.4 * 1024 * 1024,
   pendingPerVendor: 50,
@@ -16,6 +31,7 @@ export const VENDOR_UPLOAD_LIMITS = {
   perIpPerHour: 60,
 } as const;
 
+/** PDF, JPEG, PNG or WebP only; `assertStorableFile` then checks the bytes really start that way. */
 export const VENDOR_UPLOAD_TYPES = new Set(['application/pdf', 'image/jpeg', 'image/png', 'image/webp']);
 
 export const vendorUploadBody = z.object({
@@ -37,6 +53,10 @@ export interface VendorUploadReceipt { reference: string; duplicate: boolean }
 
 const DATA_URL_HEAD = /^data:([a-z0-9][a-z0-9.+-]*\/[a-z0-9][a-z0-9.+-]*)(?:;[a-z0-9=.+-]+)*;base64,/i;
 
+/**
+ * A name safe to show and download: no path, no control characters, at most 120 characters. A long name loses
+ * the end of its stem, never its extension, so cutting cannot turn `….html.pdf` into `….html` (audit of G-17 step 2).
+ */
 export function safeUploadName(name: string): string {
   const base = name.split(/[\\/]/).pop() ?? '';
   const swapped = Array.from(base, ch => (ch.charCodeAt(0) < 0x20 || ch === '\u007f' || '<>:"|?*'.includes(ch) || '\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069'.includes(ch) ? '_' : ch)).join('');
@@ -47,10 +67,15 @@ export function safeUploadName(name: string): string {
   return clean.slice(0, 120 - ext.length) + ext;
 }
 
+/** A short code the vendor can quote; random, so it says nothing about the workspace. */
 const newReference = () => `VU-${crypto.randomBytes(5).toString('hex').toUpperCase()}`;
 
 type Body = z.output<typeof vendorUploadBody>;
 
+/**
+ * Checks the file, then in one transaction: returns the earlier upload of the same file (same vendor, last 30
+ * days), or checks the quotas and keeps the document, the inbox row and the audit line together.
+ */
 export async function receiveVendorUpload(db: Firestore, link: VendorPortalLink, raw: unknown, now: Date): Promise<VendorUploadReceipt> {
   const parsed = vendorUploadBody.safeParse(raw);
   if (!parsed.success) throw new VendorUploadError('Send one file with its name. The optional fields are short plain text.', 400, 'INVALID_INPUT');
@@ -76,7 +101,7 @@ export async function receiveVendorUpload(db: Firestore, link: VendorPortalLink,
   const sha256 = crypto.createHash('sha256').update(bytes).digest('hex');
   const name = safeUploadName(body.fileName);
   try {
-    assertStorableName(name);
+    assertStorableName(name); // the stored name too, not only what was sent
   } catch (err) {
     if (err instanceof StoredFileRefused) throw new VendorUploadError(err.message, 415, 'UNSUPPORTED_FILE');
     throw err;

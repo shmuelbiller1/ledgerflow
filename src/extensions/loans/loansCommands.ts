@@ -9,8 +9,11 @@ const text = (max: number) => trimmedText.max(max);
 
 export const loanPaymentInput = z.object({
   loanId: idSchema,
+  /** which instalment of the schedule this settles, counted from 1 */
   installment: integer.min(1).max(600),
+  /** the day the money moved; the same date the entry carries */
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'A date is YYYY-MM-DD'),
+  /** the entry that posted it, so the payment can be traced back to the ledger */
   transactionId: text(200).optional(),
 }).strict();
 
