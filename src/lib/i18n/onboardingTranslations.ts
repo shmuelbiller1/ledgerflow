@@ -2,6 +2,8 @@ import type { UiLanguage } from './uiLanguage';
 import { EXAMPLE_EMAIL, fillOnboarding, indexTable, tableRows, tableText, translationGaps, type StringEntry, type TranslationGap } from './stringTable';
 import enOnboarding from '../../locales/en/onboarding.json';
 import heOnboarding from '../../locales/he/onboarding.json';
+import { onboarding } from '../../locales/areas/onboarding';
+import { areaMap } from './fromJson';
 
 /**
  * AI12-N10-01 (#838): the words on the four screens a person meets before they have any books —
@@ -22,19 +24,13 @@ export type OnboardingStringEntry = StringEntry;
 export { EXAMPLE_EMAIL, fillOnboarding, translationGaps };
 
 /**
- * I18N-2: the rows come from the two columns, built here rather than through `areaMap`: this module is
- * in the first download (the sign-up screens need it before any screen is opened), and pulling the area
- * helper in kept `stringTable` in that file instead of its own chunk, which took the app chunk 1.4 KB
- * over its 260 KB test. `src/locales/areas/onboarding.ts` is what puts the rows in the table for `t()`.
+ * I18N-2: the rows are the two columns of `src/locales/{en,he}/onboarding.json` (they were one literal
+ * here). `areaMap` registers both, so every row is `t('<id>')` as well; the module sits in the
+ * `i18n-onboarding` chunk (vite.config.ts) so the entry stays inside stage6's 260 KB.
  */
-const STRINGS: Record<keyof typeof enOnboarding, { en: string; he: string }> = Object.fromEntries(
-  (Object.keys(enOnboarding) as (keyof typeof enOnboarding)[]).map(key => [
-    key,
-    { en: enOnboarding[key], he: heOnboarding[key] ?? '' },
-  ]),
-);
+const STRINGS = areaMap(onboarding, enOnboarding, heOnboarding);
 
-export type OnboardingStringKey = keyof typeof enOnboarding;
+export type OnboardingStringKey = keyof typeof STRINGS;
 
 export const ONBOARDING_STRINGS: readonly OnboardingStringEntry[] = tableRows(STRINGS);
 
