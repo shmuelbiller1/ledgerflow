@@ -12,6 +12,7 @@ import { toast, Toaster } from 'sonner';
 import SandboxReviewView from '../components/ledger/SandboxReviewView';
 import TrialBalanceView from '../components/ledger/TrialBalanceView';
 import FloatingAssistant from '../components/intelligence/FloatingAssistant';
+import { FloDraftSteps } from '../components/intelligence/FloDraftSteps';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import type { FetchCall } from './helpers/dom';
 import { sandboxFixture } from './helpers/floSandbox';
@@ -395,6 +396,60 @@ describe('FLO-15 (#1225) sandbox review & assistant step flows', () => {
     await waitFor(() => assert.match(document.body.textContent || '', /Viewers cannot accept assistant drafts into the books/));
     assert.ok(screen.getByText('Ready to accept'));
     assert.equal(calls.filter(c => c.url.endsWith('/accept')).length, 1);
+  });
+
+  test('five-location Flo draft card follows the server plan: E-105 missing location and the duplicate have no Accept action', async () => {
+    setComponentWorkspace('owner', 'USD');
+    const S1 = '22222222-2222-4222-8222-222222222222';
+    const S2 = '33333333-3333-4333-8333-333333333333';
+    const S3 = '44444444-4444-4444-8444-444444444444';
+    const S4 = '55555555-5555-4555-8555-555555555555';
+    const S5 = '66666666-6666-4666-8666-666666666666';
+    const S6 = '77777777-7777-4777-8777-777777777777';
+    const bill = (id: string, position: number, number: string, amountCents: number, projectId: string | null, sourceRef: string) => ({
+      id, position, command: 'bill.create', state: 'pending', failureReason: null, inverse: null,
+      input: { bill: { number, amountCents, ...(projectId ? { projectId } : {}), metadata: { sourceRef } } },
+      preview: { title: `Bill ${number}`, lines: [`Bill ${number}`], effects: [], allocatedIds: {} },
+    });
+    const steps = [
+      bill(S1, 1, 'E-101', 11_200, 'location-1', 'E-101'),
+      bill(S2, 2, 'E-102', 14_600, 'location-2', 'E-102'),
+      bill(S3, 3, 'E-102 duplicate', 14_600, 'location-2', 'E-102'),
+      bill(S4, 4, 'E-103', 12_800, 'location-3', 'E-103'),
+      bill(S5, 5, 'E-104', 15_400, 'location-4', 'E-104'),
+      bill(S6, 6, 'E-105', 18_000, null, 'E-105'),
+    ];
+    const plan = {
+      categories: { ready: [S1, S2, S4, S5], needsInput: [S6], duplicates: [S3], separateConfirmation: [], completed: [], needsRecheck: [], failed: [] },
+      skipped: [
+        { stepId: S3, reason: 'duplicate', message: 'Duplicate: same evidence as step 2' },
+        { stepId: S6, reason: 'dimension-required', message: 'Choose Location' },
+      ],
+    };
+    const review = { id: SANDBOX_ID, revision: 'rev-1', outcome: 'review', accepted: [], skipped: [], steps, plan };
+    const afterAccept = {
+      ...review, revision: 'rev-2', outcome: 'accepted', accepted: [S1, S2, S4, S5],
+      steps: steps.map(step => [S1, S2, S4, S5].includes(step.id) ? { ...step, state: 'accepted' } : step),
+      plan: { categories: { ready: [], needsInput: [S6], duplicates: [S3], separateConfirmation: [], completed: [S1, S2, S4, S5], needsRecheck: [], failed: [] }, skipped: plan.skipped },
+    };
+    const calls = stubServer(call => {
+      if (call.url.endsWith(`/sandboxes/${SANDBOX_ID}`) && call.method === 'GET') return { body: review };
+      if (call.url.endsWith(`/sandboxes/${SANDBOX_ID}/accept`) && call.method === 'POST') return { body: afterAccept };
+      return { body: {} };
+    });
+    render(<FloDraftSteps base="/api/v1/workspaces/component-workspace/sandboxes" sandboxId={SANDBOX_ID} tick={0} currency="USD" />);
+    await screen.findAllByText('Bill E-101');
+    const row = (title: string) => screen.getAllByText(title)[0].closest('li') as HTMLElement;
+    assert.equal(row('Bill E-105').querySelector('button')?.textContent?.includes('Accept'), false, 'E-105 has no Accept action while its location is missing');
+    assert.ok(row('Bill E-105').textContent?.includes('Choose Location'));
+    assert.equal([...row('Bill E-102 duplicate').querySelectorAll('button')].some(button => button.textContent?.includes('Accept')), false,
+      'the duplicate has no Accept action');
+    assert.ok([...row('Bill E-101').querySelectorAll('button')].some(button => button.textContent?.includes('Accept')));
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Accept all' })); });
+    await waitFor(() => assert.ok(calls.some(call => call.url.endsWith('/accept'))));
+    assert.deepEqual(calls.find(call => call.url.endsWith('/accept'))?.body, { revision: 'rev-1' });
+    assert.ok(row('Bill E-105').textContent?.includes('Choose Location'));
+    assert.equal([...row('Bill E-105').querySelectorAll('button')].some(button => button.textContent?.includes('Accept')), false);
   });
 
   test('non-posting FLO-15 steps (stages.move + workspace.settings) confirm needs-recheck, omit Undo on stages.move, and support Undo on workspace.settings', async () => {
