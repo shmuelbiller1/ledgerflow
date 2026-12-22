@@ -29,6 +29,56 @@ export interface QualityMetrics {
   handTypedApiCalls: number;
   directDbWrites: number;
   screensWithManyPrimaryButtons: number;
+  /**
+   * I18N-1: lines of Hebrew written inside `.ts`/`.tsx` under `src/` — that is, anywhere except the
+   * text table's own JSON (`src/locales/<language>/<area>.json`). Every row moved into the table
+   * lowers it, and it may only go down: new Hebrew text is a row (`npm run i18n:export`), never a
+   * sentence inside a screen. `src/tests` is not counted — a test asserts the Hebrew that a screen
+   * shows, which is the point of the test.
+   */
+  hebrewTextLines: number;
+}
+
+/** One file's share of the Hebrew still written inside the code. */
+export interface HebrewTextFile {
+  file: string;
+  lines: number;
+}
+
+/**
+ * The Hebrew text left in the code, file by file, for the I18N-1 ratchet (`docs/I18N.md`).
+ *
+ * Counts lines, not words: a line that holds Hebrew holds text for a reader, and the number has to be
+ * cheap enough that `npm test` can check it on every run. JSON under `src/locales` is the table
+ * itself and is not counted; the legacy `src/locales/i18n.ts` and `src/config/screenHelpHe.ts` are,
+ * because they are still places a screen's text lives (I18N-2 folds them).
+ */
+export function hebrewTextLines(rootDir = process.cwd()): { lines: number; files: HebrewTextFile[] } {
+  const hebrew = /[\u0590-\u05FF\uFB1D-\uFB4F]/;
+  const files: HebrewTextFile[] = [];
+  let lines = 0;
+  const walk = (dir: string) => {
+    if (!fs.existsSync(dir)) return;
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      const relative = path.relative(rootDir, full).split(path.sep).join('/');
+      if (entry.isDirectory()) {
+        if (!['tests', 'node_modules', 'dist', '.git', 'coverage'].includes(entry.name)) walk(full);
+      } else if (/\.tsx?$/.test(entry.name) && !entry.name.includes('.test.') && !entry.name.endsWith('.d.ts')) {
+        const count = fs
+          .readFileSync(full, 'utf8')
+          .split('\n')
+          .filter(line => hebrew.test(line)).length;
+        if (count > 0) {
+          files.push({ file: relative, lines: count });
+          lines += count;
+        }
+      }
+    }
+  };
+  walk(path.join(rootDir, 'src'));
+  files.sort((a, b) => b.lines - a.lines || a.file.localeCompare(b.file, 'en'));
+  return { lines, files };
 }
 
 function computeOrphanFiles(rootDir: string): number {
@@ -403,6 +453,7 @@ export function computeQualityMetrics(rootDir: string = process.cwd()): QualityM
     handTypedApiCalls: computeHandTypedApiCalls(rootDir),
     directDbWrites: computeDirectDbWrites(rootDir),
     screensWithManyPrimaryButtons: computeScreensWithManyPrimaryButtons(rootDir),
+    hebrewTextLines: hebrewTextLines(rootDir).lines,
   };
 }
 
