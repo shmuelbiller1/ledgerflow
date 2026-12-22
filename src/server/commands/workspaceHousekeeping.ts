@@ -45,10 +45,10 @@ export const accountMergeCommand: CommandDefinition<typeof accountMergeInput, Re
   name: 'account.merge', apiKeyScope: 'write:workspaces',
   input: accountMergeInput,
   roles: ACCOUNTANTS,
-  async handler(ctx, _tx, input) {
+  async handler(ctx, tx, input) {
     return mergeAccounts(ctx.db, {
       workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email, fromId: input.fromId, intoId: input.intoId,
-    }) as unknown as Record<string, unknown>;
+    }, { tx, afterCommit: work => ctx.afterCommit(work) }) as unknown as Record<string, unknown>;
   },
   async preview(_ctx, input) {
     return {

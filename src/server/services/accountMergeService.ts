@@ -1,4 +1,4 @@
-import type { DocumentReference, Firestore } from '../db/firestore';
+import type { DocumentReference, Firestore, Transaction } from '../db/firestore';
 import { WORKSPACE_PURGE_ORDER } from '../../constants/collections';
 import { CLOSE_ROLES, postingLock, workspaceRole, worldValuesOfEntry } from '../../lib/periodLock';
 import type { PeriodLockSettings } from '../../lib/periodLock';
@@ -53,11 +53,15 @@ async function mentioning(db: Firestore, workspaceId: string, accountId: string)
   return found;
 }
 
-async function mergeOnce(db: Firestore, input: Input, apply: boolean): Promise<MergePreview> {
+/** A caller's open transaction (the command runner's): the work joins it, and `afterCommit` runs what must follow it. */
+export interface OuterTransaction { tx: Transaction; afterCommit(work: () => Promise<Record<string, unknown> | void>): void }
+
+async function mergeOnce(db: Firestore, input: Input, apply: boolean, outer?: Transaction): Promise<MergePreview> {
   const existingTables = await db.tables();
   const hasExternalEntityLinks = existingTables.has('externalEntityLinks');
   const candidates = (await mentioning(db, input.workspaceId, input.fromId)).filter(c => !(c.table === 'chartAccounts' && (c.id === input.fromId || c.id === input.intoId)));
-  return db.runTransaction(async t => {
+  const run = <R>(work: (tx: Transaction) => Promise<R>) => outer ? work(outer) : db.runTransaction(work);
+  return run(async t => {
     const wsRef = db.collection('workspaces').doc(input.workspaceId);
     const ws = (await t.get(wsRef)).data() as (Record<string, unknown> & PeriodLockSettings) | undefined;
     if (!ws) throw new AccountMergeError(404, 'Workspace not found');
@@ -146,8 +150,24 @@ export function previewAccountMerge(db: Firestore, input: Input): Promise<MergeP
  * Merges, then looks once more for anything written meanwhile that still names the merged account
  * (it no longer exists, so those records are moved too).
  */
-export async function mergeAccounts(db: Firestore, input: Input): Promise<MergePreview> {
-  const result = await mergeOnce(db, input, true);
+export async function mergeAccounts(db: Firestore, input: Input, outer?: OuterTransaction): Promise<MergePreview> {
+  const result = await mergeOnce(db, input, true, outer?.tx);
+  // the sweep for rows written meanwhile reads the committed books, so it follows the outer commit
+  if (outer) {
+    outer.afterCommit(async () => {
+      try {
+        await moveStragglers(db, input);
+      } catch (err) {
+        // the merge itself is saved: say what may be left instead of failing it
+        console.error('[Account merge] sweep failed', input.workspaceId, err);
+        return { warning: 'The accounts were merged, but a record added at the same moment may still name the old account. Run the data check.' };
+      }
+    });
+  } else await moveStragglers(db, input);
+  return result;
+}
+
+async function moveStragglers(db: Firestore, input: Input): Promise<void> {
   const hasExternalEntityLinks = (await db.tables()).has('externalEntityLinks');
   for (let pass = 0; pass < 2; pass++) {
     const left = await mentioning(db, input.workspaceId, input.fromId);
@@ -180,5 +200,4 @@ export async function mergeAccounts(db: Firestore, input: Input): Promise<MergeP
       });
     });
   }
-  return result;
 }

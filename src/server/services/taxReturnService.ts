@@ -203,7 +203,8 @@ export async function commitPreparedTaxReturnFiling(db: Firestore, prepared: Pre
       workspaceId: input.workspaceId,
       startDate: input.startDate,
       endDate: input.endDate,
-      currency: bookCurrencyOf(workspace),
+      // a US state's return is computed in US dollars whatever the books are kept in
+      currency: isSalesTaxReg ? 'USD' : bookCurrencyOf(workspace),
       boxes: computed.boxes,
       sales: computed.sales,
       purchases: computed.purchases,

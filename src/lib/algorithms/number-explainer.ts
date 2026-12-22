@@ -70,11 +70,11 @@ export function explainNetProfit(transactions: readonly Transaction[], month: st
     const monthIndex = Number.parseInt(month.split('-')[1], 10) - 1;
     const monthStr = monthNames[monthIndex] || month;
 
-    let sentence = `You generated $${(netProfit/100).toFixed(0)} in net earnings for ${monthStr}: $${(revenue/100).toFixed(0)} in operating revenue`;
-    if (biggestRev.amt > 0) sentence += ` (top driver: ${biggestRev.payee}, $${(biggestRev.amt/100).toFixed(0)})`;
+    let sentence = `You generated ${formatCurrency(netProfit, homeCurrency)} in net earnings for ${monthStr}: ${formatCurrency(revenue, homeCurrency)} in operating revenue`;
+    if (biggestRev.amt > 0) sentence += ` (top driver: ${biggestRev.payee}, ${formatCurrency(biggestRev.amt, homeCurrency)})`;
     
-    sentence += ` minus $${(expenses/100).toFixed(0)} in expenses`;
-    if (biggestExp.amt > 0) sentence += ` (largest: ${biggestExp.payee}, $${(biggestExp.amt/100).toFixed(0)}).`;
+    sentence += ` minus ${formatCurrency(expenses, homeCurrency)} in expenses`;
+    if (biggestExp.amt > 0) sentence += ` (largest: ${biggestExp.payee}, ${formatCurrency(biggestExp.amt, homeCurrency)}).`;
 
     return { sentence, netProfit, revenue, expenses };
 }

@@ -3,6 +3,7 @@ import type { Firestore } from '../db/firestore';
 import { voidPayment } from './paymentVoidService';
 import { VENDOR_PAYOUT_FEE_CENTS } from '../../lib/paymentVolumeFee';
 import { planFor } from '../../lib/plans';
+import { workspaceRole, type PeriodLockSettings } from '../../lib/periodLock';
 
 /**
  * The bank transfer behind a vendor payout. The payment is saved first and the transfer is sent second, so the
@@ -26,7 +27,7 @@ export interface PayoutTransfer {
   lastAttemptAt?: string;
 }
 
-export type PayoutFailureCode = 'PAYOUT_REFUSED' | 'PAYOUT_NOT_UNDONE' | 'PAYOUT_UNCONFIRMED' | 'PAYOUT_VOIDED';
+export type PayoutFailureCode = 'PAYOUT_REFUSED' | 'PAYOUT_NOT_UNDONE' | 'PAYOUT_UNCONFIRMED' | 'PAYOUT_VOIDED' | 'PAYOUT_VOIDED_UNKNOWN';
 export class PayoutTransferError extends Error {
   constructor(message: string, readonly code: PayoutFailureCode) { super(message); this.name = 'PayoutTransferError'; }
 }
@@ -86,6 +87,11 @@ async function markRefused(db: Firestore, paymentId: string, transfer: PayoutTra
   });
 }
 
+/** Only a payout never handed to the processor, or refused by it, is known to have sent nothing. */
+const voided = (state?: PayoutTransferState) => state === 'pending' || state === 'refused'
+  ? new PayoutTransferError('This payout was voided, so nothing was sent. Start a new payout to pay the bill.', 'PAYOUT_VOIDED')
+  : new PayoutTransferError('This payout was voided before the bank answered. Check the payment processor before paying this bill again.', 'PAYOUT_VOIDED_UNKNOWN');
+
 const unconfirmed = () => new PayoutTransferError('The bank has not confirmed whether this payout went out. Check it again: it cannot be paid twice.', 'PAYOUT_UNCONFIRMED');
 
 async function undo(db: Firestore, send: Send, transfer: PayoutTransfer, why: string): Promise<never> {
@@ -106,7 +112,7 @@ export async function sendPayoutTransfer(db: Firestore, stripe: Stripe, send: Se
     const payment = (await tx.get(ref)).data() as StoredPayment | undefined;
     if (!payment || payment.workspaceId !== send.workspaceId) throw new Error('Payment not found');
     if (referenceOf(payment)) return { payment, sent: referenceOf(payment) };
-    if (payment.status === 'void') throw new PayoutTransferError('This payout was voided, so nothing was sent. Start a new payout to pay the bill.', 'PAYOUT_VOIDED');
+    if (payment.status === 'void') throw voided(payment.payoutTransfer?.state);
     if (!payment.currency) throw new Error('This payment has no currency, so its transfer cannot be sent.');
     const before = payment.payoutTransfer ?? legacyTransfer(payment, send);
     const now = new Date().toISOString();
@@ -155,6 +161,12 @@ export async function sendPayoutTransfer(db: Firestore, stripe: Stripe, send: Se
   return markSent(db, send.paymentId, transfer, transferId).catch(() => { throw unconfirmed(); });
 }
 
+/** The person who made the payout, or the workspace owner once that person may no longer void payments. */
+async function voidingUser(db: Firestore, workspaceId: string, creator: string): Promise<string> {
+  const workspace = (await db.collection('workspaces').doc(workspaceId).get()).data() as PeriodLockSettings | undefined;
+  return ['owner', 'accountant', 'bookkeeper'].includes(workspaceRole(workspace, creator)) ? creator : String(workspace?.uid || creator);
+}
+
 /**
  * Daily: payouts whose screen was closed, or whose server stopped, before an answer was stored. One the processor
  * has gets its transfer id; one it does not have is voided, so its bill is open again.
@@ -172,7 +184,7 @@ export async function settleUnconfirmedPayouts(db: Firestore, stripe: Stripe, no
     try {
       const found = transfer.state === 'sending' ? await findTransfer(stripe, workspaceId, transfer, transfer.firstAttemptAt!) : null;
       if (found) { await markSent(db, doc.id, transfer, found); result.sent++; continue; }
-      await undo(db, { workspaceId, uid: String(payment.uid), paymentId: doc.id, ...transfer }, transfer, 'the processor has no such transfer');
+      await undo(db, { workspaceId, uid: await voidingUser(db, workspaceId, String(payment.uid)), paymentId: doc.id, ...transfer }, transfer, 'the processor has no such transfer');
     } catch (err) {
       if (err instanceof PayoutTransferError && err.code === 'PAYOUT_REFUSED') result.undone++;
       else { result.left++; console.error('[payouts] still unconfirmed:', doc.id, messageOf(err)); }

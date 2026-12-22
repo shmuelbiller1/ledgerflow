@@ -207,10 +207,11 @@ export function sendError(res: express.Response, message: string, status: number
     return;
   }
   console.error("[API Error] %s: %s (Path: %s)", status, logSafe(message), logSafe(res.req?.originalUrl || "unknown"), logSafeDetail(details));
+  // a server fault's own wording (a thrown message, passed as `details`) stays in the log above
   res.status(status).json({
     status: "error",
     message,
-    ...(details ? { details } : {}),
+    ...(details && !(status >= 500 && typeof details === 'string') ? { details } : {}),
     ...(requestId ? { requestId } : {}),
   });
 }

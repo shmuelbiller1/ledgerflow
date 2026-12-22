@@ -55,6 +55,7 @@ export const NOTIFICATION_TYPES = {
   'security.failed_login_burst': { label: 'Repeated failed sign-in attempts on an account', roles: EVERYONE, tab: 'settings' },
   'security.two_step_removed': { label: 'Two-step login was removed from an account', roles: EVERYONE, tab: 'settings' },
   // SEC-12: owners hear about changes that widen access or take data out (securityAlertService.ts)
+  'security.bank_details_changed': { label: "A supplier's bank details were changed", roles: OWNER, tab: 'purchases' },
   'security.api_key_created': { label: 'A new API key was created', roles: OWNER, tab: 'settings' },
   'security.owner_added': { label: 'Someone was made an owner', roles: OWNER, tab: 'settings' },
   'security.two_step_off': { label: 'Two-step login stopped being required', roles: OWNER, tab: 'settings' },

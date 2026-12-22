@@ -113,6 +113,27 @@ test('LB-02: a payout whose payment was voided sends nothing when it is run agai
   assert.equal(bank.calls, calls); assert.equal(bank.sent.length, 0); assert.equal(paid(db), 0);
 });
 
+test('a payout voided while the bank had not answered never claims that nothing was sent', async () => {
+  const db = books(); const bank = new Processor(); bank.next = ['lost'];
+  await run(db, bank, [['v1', 'op-1']]);
+  age(db, 49);
+  await voidPayment(live(db), { workspaceId: WS, uid: UID, paymentId: String(payments(db)[0].id) });
+  const again = await run(db, bank, [['v1', 'op-1']]);
+  assert.equal(again.failed[0].code, 'PAYOUT_VOIDED_UNKNOWN');
+  assert.match(again.failed[0].message, /Check the payment processor/);
+  assert.equal(bank.sent.length, 1);
+});
+
+test('the daily check undoes a payout even after the person who made it lost access', async () => {
+  const db = books(); const bank = new Processor(); bank.next = [silence()];
+  await run(db, bank, [['v1', 'op-1']]);
+  age(db, 2);
+  const [made] = db.entries('payments');
+  db.seed(`payments/${made.id}`, { ...made.data, uid: 'left-the-company' });
+  assert.deepEqual(await settleUnconfirmedPayouts(live(db), bank.stripe), { sent: 0, undone: 1, left: 0 });
+  assert.equal(paid(db), 0);
+});
+
 test('no answer: the bill stays paid, voiding waits, and asking again finds the one transfer', async () => {
   const db = books(); const bank = new Processor(); bank.next = [undefined, 'lost'];
   const first = await run(db, bank, [['v2', 'op-2'], ['v1', 'op-1']]);

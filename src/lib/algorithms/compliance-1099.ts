@@ -5,6 +5,15 @@ import { isPostable, lineAmount } from '../../lib/txFilters';
 import { convertMinorUnits } from '../../lib/currencyMinorUnits';
 import { threshold1099CentsFor } from '../../lib/tax/us1099Thresholds';
 
+/** Whether the text holds the supplier's whole name, on word boundaries ("Acme Ltd." matches "Acme Ltd"). */
+export function namesSupplier(text: string | undefined, name: string): boolean {
+  let wanted = name.trim().toLowerCase();
+  while (wanted.endsWith('.')) wanted = wanted.slice(0, -1);
+  if (!wanted || !text) return false;
+  const escaped = wanted.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, 'u').test(text.toLowerCase());
+}
+
 export const COMPLIANCE_1099_ALGO: AlgorithmDefinition = {
   id: '1099-totals',
   name: '1099-NEC Contractor Totals',
@@ -72,6 +81,19 @@ export const COMPLIANCE_1099_ALGO: AlgorithmDefinition = {
     let totalEligiblePayments = 0;
     let qualifyingVendorCount = 0;
 
+    // one payment, one supplier: the recorded one, else the longest whole name the text holds
+    // ("Acme Supplies" is not also "Acme"), among every supplier, on the 1099 list or not
+    const longestFirst = [...vendors].sort((a, b) => String(b.name || '').trim().length - String(a.name || '').trim().length || Number(Boolean(b.is1099)) - Number(Boolean(a.is1099)));
+    // worked out once per payment, not once per payment for every supplier: this runs while the screen draws
+    const supplierOf = new Map<object, string | undefined>();
+    const paidTo = (tx: { vendorId?: string; payee?: string; description?: string }): string | undefined => {
+      if (tx.vendorId) return tx.vendorId;
+      // the payee says who was paid; the description is read only when the payee names no supplier
+      const named = (text?: string) => longestFirst.find(v => namesSupplier(text, v.name || ''))?.id;
+      if (!supplierOf.has(tx)) supplierOf.set(tx, named(tx.payee) ?? named(tx.description));
+      return supplierOf.get(tx);
+    };
+
     eligibleVendors.forEach((vendor) => {
       let paidCents = 0;
 
@@ -91,9 +113,7 @@ export const COMPLIANCE_1099_ALGO: AlgorithmDefinition = {
       transactions.forEach(tx => {
         if (!isPostable(tx) || !tx.date.startsWith(year)) return;
         
-        const isVendorMatch = (tx as typeof tx & { vendorId?: string }).vendorId === vendor.id ||
-          (tx.payee && tx.payee.toLowerCase().includes(vendor.name.toLowerCase())) ||
-          (tx.description && tx.description.toLowerCase().includes(vendor.name.toLowerCase()));
+        const isVendorMatch = paidTo(tx) === vendor.id;
 
         if (isVendorMatch) {
           // Check if tx is cash-out to expense without a bill

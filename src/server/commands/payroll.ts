@@ -357,6 +357,7 @@ export const payrollImportCommand: CommandDefinition<typeof payrollImportInput, 
     refusals: [
       { code: 'INVALID_INPUT', when: 'The provider, file or account mapping is missing or malformed.', next: 'Choose ADP, Gusto or Paychex, a supported CSV export and the payroll accounts.' },
       { code: 'PAYROLL_FILE_INVALID', when: 'A file column, amount, label or account cannot be used.', next: 'Read the file problems, correct the export or mapping, and preview again.' },
+      { code: 'CURRENCY_MISMATCH', when: 'The books are not kept in US dollars; these providers export US dollars.', next: 'Record the payroll as a US-dollar journal entry with its exchange rate.' },
       { code: 'INVALID_OPERATION_ID', when: 'The operation ID does not have the required format.', next: 'Use up to 128 letters, digits, underscores, hyphens, periods or colons.' },
       { code: 'PERIOD_LOCKED', when: 'At least one pay date is in a closed period.', next: 'Ask an authorised person to review the closed period before importing; do not change the pay date in the file.' },
       { code: 'CONFLICT', when: 'The same payroll was already recorded, or the operation ID belongs to another request.', next: 'Check the posted entries or retry the original request as sent; to correct a posting, reverse the affected entry first.' },

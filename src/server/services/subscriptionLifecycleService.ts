@@ -1,4 +1,5 @@
 import type { Firestore, Transaction } from '../db/firestore';
+import { currencyDigits } from '../../lib/currencyMinorUnits';
 import { FieldValue } from '../db/firestore';
 import { PLANS, planFor } from '../../lib/plans';
 import { getShardedCounterValue } from './shardedCounterService';
@@ -37,7 +38,7 @@ export interface SubscriptionLike {
   cancel_at_period_end?: boolean | null;
   cancel_at?: number | null;
   current_period_end?: number | null;
-  items?: { data?: Array<{ current_period_end?: number | null; price?: { unit_amount?: number | null; recurring?: { interval?: string | null } | null } | null }> } | null;
+  items?: { data?: Array<{ current_period_end?: number | null; price?: { unit_amount?: number | null; currency?: string | null; recurring?: { interval?: string | null } | null } | null }> } | null;
   metadata?: Record<string, string> | null;
 }
 
@@ -50,7 +51,9 @@ export function subscribedPlan(sub: SubscriptionLike): string | null {
   const price = sub.items?.data?.[0]?.price;
   if (price && typeof price.unit_amount === 'number') {
     if (price.recurring?.interval && price.recurring.interval !== 'month') return null;
-    return PLANS.find(p => p.monthlyUsd > 0 && p.monthlyUsd * 100 === price.unit_amount)?.id ?? null;
+    // plan prices are in US dollars: the same number in another currency is not that plan
+    if (price.currency?.toLowerCase() !== 'usd') return null;
+    return PLANS.find(p => p.monthlyUsd > 0 && p.monthlyUsd * 10 ** currencyDigits('USD') === price.unit_amount)?.id ?? null;
   }
   const named = sub.metadata?.plan;
   return named && PLANS.some(p => p.id === named && p.monthlyUsd > 0) ? named : null;

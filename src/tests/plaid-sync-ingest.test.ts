@@ -106,7 +106,7 @@ describe('AF-001: Plaid sync stores its rows before the cursor moves', { skip: !
     // transaction must not survive, or the connection would read past rows it never stored
     await assert.rejects(storePlaidSync(db, {
       workspaceId: ws, uid: 'owner-1', bankRef: { id: `missing_${suffix}` },
-      lines: plaidRowsAsBankLines(pages.c2.added, { id: bankId }, ws), bankUpdate: { syncCursor: 'c3' },
+      lines: plaidRowsAsBankLines(pages.c2.added, { id: bankId, workspaceCurrency: 'USD' }, ws), bankUpdate: { syncCursor: 'c3' },
     }));
     assert.equal((await lines()).some(l => l.importIdentity === 'plaid:tx-late'), false, 'no line without its cursor');
     assert.equal((await bank(bankId)).syncCursor, 'c2', 'the saved cursor did not move');
@@ -173,7 +173,7 @@ describe('AF-001: Plaid sync stores its rows before the cursor moves', { skip: !
   test('a long first history is stored in bounded chunks; the cursor still moves only with the last one (Codex on #439)', async () => {
     const { storePlaidSync, plaidRowsAsBankLines, PLAID_STORE_CHUNK } = await import('../server/services/plaidIngest');
     const rows = Array.from({ length: PLAID_STORE_CHUNK + 20 }, (_, i) => ({ account_id: 'plaid-chk', transaction_id: `bulk-${i}`, date: '2026-09-01', name: `Row ${i}`, amount: 1 }));
-    const lines = plaidRowsAsBankLines(rows, { id: bankId }, ws);
+    const lines = plaidRowsAsBankLines(rows, { id: bankId, workspaceCurrency: 'USD' }, ws);
     const count = async () => (await db.pool.query(`select count(*)::int as n from public."bankLines" where workspace_id = $1 and data->>'importIdentity' like 'plaid:bulk-%'`, [ws])).rows[0].n;
     // the cursor update fails (no such bank): the first full chunk is kept, the cursor is not saved
     await assert.rejects(storePlaidSync(db, { workspaceId: ws, uid: 'owner-1', bankRef: { id: `missing_${suffix}` }, lines, bankUpdate: { syncCursor: 'bulk' } }));
@@ -230,7 +230,7 @@ describe('AF-001: Plaid sync stores its rows before the cursor moves', { skip: !
   test('a stale sync commits no chunk at all, not only no cursor (Codex on #439)', async () => {
     const { storePlaidSync, plaidRowsAsBankLines, PLAID_STORE_CHUNK } = await import('../server/services/plaidIngest');
     const rows = Array.from({ length: PLAID_STORE_CHUNK + 1 }, (_, i) => ({ account_id: 'plaid-chk', transaction_id: `tx-stale-${i}`, date: '2026-10-28', name: `Stale ${i}`, amount: 1 }));
-    const lines = plaidRowsAsBankLines(rows, { id: bankId }, ws);
+    const lines = plaidRowsAsBankLines(rows, { id: bankId, workspaceCurrency: 'USD' }, ws);
     await assert.rejects(storePlaidSync(db, { workspaceId: ws, uid: 'owner-1', bankRef: { id: bankId }, lines, expectedCursor: 'stale-cursor', bankUpdate: { syncCursor: 'older' } }), /synced by another request/);
     const kept = await db.collection('bankLines').where('workspaceId', '==', ws).where('importIdentity', '==', 'plaid:tx-stale-0').get();
     assert.equal(kept.size, 0, 'the first chunk was refused too');
@@ -259,7 +259,7 @@ describe('AF-001: Plaid sync stores its rows before the cursor moves', { skip: !
 
   test('a correction for a row never stored becomes a new line instead of being lost (CodeRabbit on #439)', async () => {
     const { storePlaidSync, plaidRowsAsBankLines } = await import('../server/services/plaidIngest');
-    const modified = plaidRowsAsBankLines([{ account_id: 'plaid-chk', transaction_id: 'tx-orphan', date: '2026-10-28', name: 'Only the correction', amount: 4 }], { id: bankId }, ws);
+    const modified = plaidRowsAsBankLines([{ account_id: 'plaid-chk', transaction_id: 'tx-orphan', date: '2026-10-28', name: 'Only the correction', amount: 4 }], { id: bankId, workspaceCurrency: 'USD' }, ws);
     const r = await storePlaidSync(db, { workspaceId: ws, uid: 'owner-1', bankRef: { id: bankId }, lines: [], modified, bankUpdate: { syncCursor: 'c-orphan' } });
     assert.equal(r.stored, 1);
     const line = (await db.collection('bankLines').where('workspaceId', '==', ws).where('importIdentity', '==', 'plaid:tx-orphan').get()).docs[0]?.data();

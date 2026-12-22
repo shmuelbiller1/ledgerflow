@@ -212,3 +212,18 @@ policy/source fingerprints and manual reviewed-coverage were not changed.
 `executeAgentRead` applies the read limits again to the fresh row. Both are in `agentOperations.ts`, so the
 whole-file fingerprint of its entries changed. The reviewed proposal-tool entries were re-pinned: the edit touches
 only the read path, not any tool declaration or draft admission.
+
+2026-12-22 (#1513 currency fixes): payroll command entries and two Plaid routes were re-pinned. `payroll.ts` gained
+one documented refusal; `plaidRoutes.ts` now takes the book currency without a dollar fallback. Roles, scopes and
+membership checks did not change.
+2026-12-22 (#1513 payouts): the payout route entries and `integration.stripeconnectstart` were re-pinned. The route
+takes the book currency without a dollar fallback and undoes a payment whose transfer was refused; the command gained
+`payoutBankAccountId`. Roles, scopes and membership checks did not change.
+
+2026-12-22 (#1513 records and access): item card save, account merge, tag change, vendor update, the portal and
+signing error answers and the payout transfer changed. Re-pinned with the same roles and scopes. `vendor.update`
+now alerts owners and records masked before/after bank details.
+
+2026-12-22 (#1516): one pathless mount added in `securityMiddleware.ts` (`withoutServerFaultDetails`), so the two
+reviewed records after it moved down one position, unchanged. The mount inventory is 112 (113 once #1504's workspace mount is merged in).
+

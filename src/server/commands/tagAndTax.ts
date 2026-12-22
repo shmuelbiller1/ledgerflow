@@ -31,8 +31,8 @@ export const tagChangeCommand: CommandDefinition<typeof tagChangeInput, { change
   name: 'tag.change', apiKeyScope: 'write:workspaces',
   input: tagChangeInput,
   roles: WRITERS,
-  async handler(ctx, _tx, input) {
-    const changed = await changeTag(ctx.db, ctx.workspaceId, input.from, input.to, { uid: ctx.actor, email: ctx.email });
+  async handler(ctx, tx, input) {
+    const changed = await changeTag(ctx.db, ctx.workspaceId, input.from, input.to, { uid: ctx.actor, email: ctx.email }, tx);
     return { changed };
   },
   async preview(_ctx, input) {

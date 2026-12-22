@@ -131,6 +131,14 @@ function stockedCostRefusal(existing: ItemRow | undefined, nextCost: unknown): H
   ), { code: 'CONFLICT' });
 }
 
+/** A service holds no stock, so a card with stock on hand (or owed) cannot become one (the other save door refuses it too). */
+function stockedTypeRefusal(existing: ItemRow | undefined, nextType: unknown): HttpError | null {
+  if (nextType !== 'service' || existing?.itemType === 'service' || Number(existing?.quantityAtHand || 0) === 0) return null;
+  return Object.assign(new HttpError(
+    'This item has stock, so it cannot become a service. Record the stock out first (a count or an adjustment).', 409,
+  ), { code: 'CONFLICT' });
+}
+
 /** M-21 step 2: with standard-cost posting on, the standard is what existing stock is carried at in the
  * books, so changing it while stock is on hand would revalue the stock silently. Refuse it, like a unit-cost
  * change. The standard is changed only when the stock is gone (sold down or counted to zero), since a
@@ -191,6 +199,8 @@ export const inventoryItemSaveCommand: CommandDefinition<typeof inventoryItemSav
     }
     const ref = ctx.db.collection('inventory').doc(input.id);
     const existing = ownItem(ctx, await tx.get(ref));
+    const typeRefusal = stockedTypeRefusal(existing, input.itemType);
+    if (typeRefusal) throw typeRefusal;
     const costRefusal = stockedCostRefusal(existing, input.unitCostCents);
     if (costRefusal) throw costRefusal;
     const standardRefusal = stockedStandardRefusal(ctx, existing, input.standardCostCents);
