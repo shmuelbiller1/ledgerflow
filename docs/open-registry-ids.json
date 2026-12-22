@@ -3393,5 +3393,16 @@
   "GitHub #1456:Seed it with known past failures from `docs/eval/`: the date-subtraction calculator, the 12-call best-month, the consult-share figures off by ×10, and late clarification on move-project. — fixed in #1466 (265c6a1); check": "OPEN-3392",
   "GitHub #1456:Log every admin view of customer data (not only grants). Add an access-history view. — partly done in #1466 (265c6a1); checked in the code 22 Dec. Left: only the Flo pages write to the access log; the admin user list, us": "OPEN-3393",
   "docs/FOR_YOU.md:22 Dec — #1493 (closing one company at a time): migration to confirm": "OPEN-3394",
-  "docs/coordination/AI-3.md:I18N-3 Move `src/components/sales` and `purchases` (~10 files per PR, several PRs fine) — script moves the existing pairs as-is; ratchet number in the PR body. *(partly done: the bill approval and bill record screens mov": "OPEN-3395"
+  "docs/coordination/AI-3.md:I18N-3 Move `src/components/sales` and `purchases` (~10 files per PR, several PRs fine) — script moves the existing pairs as-is; ratchet number in the PR body. *(partly done: the bill approval and bill record screens mov": "OPEN-3395",
+  "docs/FOR_YOU.md:17 Dec — Budgets (#1392): are the two rules it added what you want?": "OPEN-3396",
+  "docs/FOR_YOU.md:17 Dec — Plan table: needs your final yes": "OPEN-3397",
+  "docs/FOR_YOU.md:21 Dec — Payment-volume limit (#1473): warn or block?": "OPEN-3398",
+  "docs/FOR_YOU.md:19 Dec — One GitHub secret (needs you)": "OPEN-3399",
+  "docs/FOR_YOU.md:22 Dec — One backup restore drill (needs you)": "OPEN-3400",
+  "docs/FOR_YOU.md:Before inviting testers — a few minutes on the live site (needs you)": "OPEN-3401",
+  "docs/FOR_YOU.md:Old sign-in path (PQ-3): may Claude remove it?": "OPEN-3402",
+  "docs/FOR_YOU.md:Free and tester access: which limits should it lift?": "OPEN-3403",
+  "docs/FOR_YOU.md:After you buy the domain (waiting, your decision of 16 Dec)": "OPEN-3404",
+  "docs/FOR_YOU.md:Before real customers (needs you and a professional)": "OPEN-3405",
+  "docs/FOR_YOU.md:Only when you want the feature (waiting)": "OPEN-3406"
 }
