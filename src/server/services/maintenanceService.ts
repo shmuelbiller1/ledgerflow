@@ -2,6 +2,7 @@ import { getDb } from '../db/firestore';
 import { logger } from '../utils/logger';
 import { purgePendingWorkspaces } from './workspacePurgeService';
 import { cleanupSandboxes } from '../db/pg/sandboxHousekeeping';
+import { pruneReviewManifests } from '../db/pg/reviewManifestHousekeeping';
 
 /**
  * Daily data maintenance: expired job logs, the strategicAdvice size cap and scheduled
@@ -56,5 +57,13 @@ export async function runDailyMaintenance(): Promise<void> {
     if (sandboxes.expired || sandboxes.clearedOverlays || sandboxes.purged) logger.info("Sandbox housekeeping", { ...sandboxes });
   } catch (err) {
     console.error('[Data Lifecycle] Sandbox housekeeping failed:', err);
+  }
+
+  // 6. Section F: expired frozen review manifests without an accepted receipt are cleared.
+  try {
+    const prunedManifests = await pruneReviewManifests(getDb());
+    if (prunedManifests > 0) logger.info("Purged expired review manifests", { count: prunedManifests });
+  } catch (err) {
+    console.error('[Data Lifecycle] Review manifest cleanup failed:', err);
   }
 }
