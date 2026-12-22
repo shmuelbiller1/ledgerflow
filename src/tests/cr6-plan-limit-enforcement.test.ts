@@ -215,7 +215,7 @@ test('CR6 firm clients: seller.provisionclient enforces the seller plan allowanc
 
 test('CR6 entities: workspace.create enforces owned-workspace allowance, excludes seller-provisioned books and honours a covering grant', async () => {
   const db = new MemoryDb();
-  db.seed('workspaces/ws_existing', { id: 'ws_existing', uid: owner.uid, name: 'First', currency: 'USD', plan: 'free' });
+  db.seed('workspaces/ws_existing', { id: 'ws_existing', uid: owner.uid, name: 'First', currency: 'USD', plan: 'free', maxEntities: 1 });
   const input = workspaceCreateInput.parse({ name: 'Second', currency: 'USD' });
   const blocked = await executeCommand(fakeRequest(owner, { input }), captureResponse().response,
     { definition: workspaceCreateCommand, workspaceId: '', input }, runnerDependencies(db));
@@ -250,7 +250,7 @@ test('CR6 entities: workspace.create enforces owned-workspace allowance, exclude
 
   // A grant scoped to the existing book bypasses that book only; creating another is still capped.
   const scopedDb = new MemoryDb();
-  scopedDb.seed('workspaces/ws_scoped', { id: 'ws_scoped', uid: owner.uid, name: 'Scoped', currency: 'USD', plan: 'free' });
+  scopedDb.seed('workspaces/ws_scoped', { id: 'ws_scoped', uid: owner.uid, name: 'Scoped', currency: 'USD', plan: 'free', maxEntities: 1 });
   scopedDb.seed('platformGrants/grant_scoped', {
     id: 'grant_scoped', uid: owner.uid, kind: 'tester', scope: 'selected_workspaces', workspaceIds: ['ws_scoped'], status: 'active',
     reason: 'CR6 scoped grant fixture', grantedAt: '2026-12-01T00:00:00.000Z', expiresAt: null,
@@ -282,7 +282,7 @@ test('CR6 entities: workspace.create enforces owned-workspace allowance, exclude
   // A legacy unscoped bypass still waives the gate, even alongside an active scoped grant and
   // the grant-backed mirror fields (so workspaceGrantState reads the grant instead of returning early).
   scopedDb.seed('workspaces/ws_scoped', {
-    id: 'ws_scoped', uid: owner.uid, name: 'Scoped', currency: 'USD', plan: 'free',
+    id: 'ws_scoped', uid: owner.uid, name: 'Scoped', currency: 'USD', plan: 'free', maxEntities: 1,
     bypassBilling: true, bypassBillingGrantId: 'grant_scoped', legacyBypassBilling: true,
   });
   const legacyAllowed = await executeCommand(fakeRequest(owner, { input }), captureResponse().response,
@@ -600,6 +600,7 @@ describe('CR6 entities enforced against real PostgreSQL', { skip: !databaseUrl &
   const allUids = [scopedUid, legacyUid, raceUid];
   const wsScoped = `ws_cr6_pg_scoped_${tag}`;
   const wsLegacy = `ws_cr6_pg_legacy_${tag}`;
+  const wsRaceExisting = `ws_cr6_pg_race_existing_${tag}`;
   const grantScopedId = `grant_cr6_pg_scoped_${tag}`;
   const grantLegacyId = `grant_cr6_pg_legacy_${tag}`;
   let db: Firestore;
@@ -623,22 +624,23 @@ describe('CR6 entities enforced against real PostgreSQL', { skip: !databaseUrl &
       id, uid, name, businessType: 'personal', currency: 'USD', plan: 'free', createdAt: now,
       ownerEmail: `${uid}@example.test`, ownerName: '', ...extra,
     });
-    await db.collection('workspaces').doc(wsScoped).set(baseWorkspace(wsScoped, scopedUid, 'Scoped Existing'));
+    await db.collection('workspaces').doc(wsScoped).set(baseWorkspace(wsScoped, scopedUid, 'Scoped Existing', { maxEntities: 1 }));
     await db.collection('platformGrants').doc(grantScopedId).set({
       id: grantScopedId, uid: scopedUid, kind: 'tester', scope: 'selected_workspaces', workspaceIds: [wsScoped],
       status: 'active', reason: 'CR6 PG scoped grant fixture', grantedAt: now, expiresAt: null,
       grantedBy: { uid: 'admin', email: 'admin@example.test' },
     });
     await db.collection('workspaces').doc(wsLegacy).set(baseWorkspace(wsLegacy, legacyUid, 'Legacy Existing', {
-      bypassBilling: true, bypassBillingGrantId: grantLegacyId, legacyBypassBilling: true,
+      maxEntities: 1, bypassBilling: true, bypassBillingGrantId: grantLegacyId, legacyBypassBilling: true,
     }));
     await db.collection('platformGrants').doc(grantLegacyId).set({
       id: grantLegacyId, uid: legacyUid, kind: 'tester', scope: 'selected_workspaces', workspaceIds: [wsLegacy],
       status: 'active', reason: 'CR6 PG legacy bypass fixture', grantedAt: now, expiresAt: null,
       grantedBy: { uid: 'admin', email: 'admin@example.test' },
     });
-    // No workspace for raceUid: the two concurrent creates compete for the last free entity.
-    assert.equal((await db.collection('workspaces').where('uid', '==', raceUid).get()).size, 0);
+    // One existing book for raceUid (Free allows 2): the two concurrent creates compete for the last free entity.
+    await db.collection('workspaces').doc(wsRaceExisting).set(baseWorkspace(wsRaceExisting, raceUid, 'Race Existing'));
+    assert.equal((await db.collection('workspaces').where('uid', '==', raceUid).get()).size, 1);
   });
 
   after(async () => {
@@ -695,9 +697,10 @@ describe('CR6 entities enforced against real PostgreSQL', { skip: !databaseUrl &
     const winnerName = winner.ok ? (winner.data as { workspace: { name: string } }).workspace.name : '';
     const loserName = winnerName === 'Race A' ? 'Race B' : 'Race A';
     const owned = await ownedWorkspaces(raceUid);
-    assert.equal(owned.length, 1, 'stored rows are only the one winner');
+    assert.equal(owned.length, 2, 'stored rows are the existing book and only the one winner');
     const names = owned.map(doc => doc.data().name);
-    assert.deepEqual(names, [winnerName]);
+    assert.ok(names.includes('Race Existing'));
+    assert.ok(names.includes(winnerName));
     assert.equal(names.includes(loserName), false, 'the refused workspace is absent from PostgreSQL');
   });
 });
