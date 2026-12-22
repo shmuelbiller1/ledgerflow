@@ -1362,7 +1362,9 @@
       "details": {
         "command": "budget.delete",
         "roles": [
-          "owner"
+          "owner",
+          "accountant",
+          "bookkeeper"
         ],
         "scope": "workspace",
         "risk": "normal",
@@ -1378,10 +1380,11 @@
       },
       "tests": [
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
-        "src/tests/assistant-speed-sbx2.test.ts"
+        "src/tests/assistant-speed-sbx2.test.ts",
+        "src/tests/budget-editors.test.ts"
       ],
-      "assertions": "SEC-13(j): [declaration parity + shared sandbox behavior] propose_budget_delete maps 1-to-1 to budget.delete with real input schema; draftableCommands enforces live/issued roles ([owner]) and two-step status; shared live PostgreSQL sandbox suite proves assistant tokens cannot commit/accept (401/403), disallowed roles fail (403 ROLE_REQUIRED), highRiskGate requires standalone confirmation, and live books stay unchanged until person acceptance. Main budget security change is owner-only for create/update/delete; assistant proposal roles now match the live command. Reviewed against command declarations and the role-gate tests.",
-      "reviewedAtRevision": "4dfd3c495fe02b66a6075eec94f597f0aeb069ca",
+      "assertions": "SEC-13(j): [declaration parity + shared sandbox behavior] propose_budget_delete maps 1-to-1 to budget.delete with real input schema; draftableCommands enforces live/issued roles ([owner, accountant, bookkeeper]) and two-step status; shared live PostgreSQL sandbox suite proves assistant tokens cannot commit/accept (401/403), disallowed roles fail (403 ROLE_REQUIRED), highRiskGate requires standalone confirmation, and live books stay unchanged until person acceptance. Re-reviewed for the owner setting (workspace.budgeteditors): the declared roles are owner, accountant and bookkeeper, and the handler and preview call assertMayEditBudgets against the workspace as it is at commit, so an accountant or bookkeeper is refused with 403 ROLE_REQUIRED unless an owner allowed it; a viewer is always refused (budget-editors.test.ts).",
+      "reviewedAtRevision": "6e9c53023af385a0c5c8cd3ced5ee33fe363a483",
       "reviewedFingerprint": "33b6d8a4f0cd779bd31f8aadd3b3cf555b82beb3be15837bd54cb34346d91656",
       "reviewedPolicy": "assistant-proposal"
     },
@@ -1392,7 +1395,9 @@
       "details": {
         "command": "budget.save",
         "roles": [
-          "owner"
+          "owner",
+          "accountant",
+          "bookkeeper"
         ],
         "scope": "workspace",
         "risk": "normal",
@@ -1408,10 +1413,11 @@
       },
       "tests": [
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
-        "src/tests/assistant-speed-sbx2.test.ts"
+        "src/tests/assistant-speed-sbx2.test.ts",
+        "src/tests/budget-editors.test.ts"
       ],
-      "assertions": "SEC-13(j): [declaration parity + shared sandbox behavior] propose_budget_save maps 1-to-1 to budget.save with real input schema; draftableCommands enforces live/issued roles ([owner]) and two-step status; shared live PostgreSQL sandbox suite proves assistant tokens cannot commit/accept (401/403), disallowed roles fail (403 ROLE_REQUIRED), highRiskGate requires standalone confirmation, and live books stay unchanged until person acceptance. Main budget security change is owner-only for create/update/delete; assistant proposal roles now match the live command. Reviewed against command declarations and the role-gate tests.",
-      "reviewedAtRevision": "4dfd3c495fe02b66a6075eec94f597f0aeb069ca",
+      "assertions": "SEC-13(j): [declaration parity + shared sandbox behavior] propose_budget_save maps 1-to-1 to budget.save with real input schema; draftableCommands enforces live/issued roles ([owner, accountant, bookkeeper]) and two-step status; shared live PostgreSQL sandbox suite proves assistant tokens cannot commit/accept (401/403), disallowed roles fail (403 ROLE_REQUIRED), highRiskGate requires standalone confirmation, and live books stay unchanged until person acceptance. Re-reviewed for the owner setting (workspace.budgeteditors): the declared roles are owner, accountant and bookkeeper, and the handler and preview call assertMayEditBudgets against the workspace as it is at commit, so an accountant or bookkeeper is refused with 403 ROLE_REQUIRED unless an owner allowed it; a viewer is always refused (budget-editors.test.ts).",
+      "reviewedAtRevision": "6e9c53023af385a0c5c8cd3ced5ee33fe363a483",
       "reviewedFingerprint": "33b6d8a4f0cd779bd31f8aadd3b3cf555b82beb3be15837bd54cb34346d91656",
       "reviewedPolicy": "assistant-proposal"
     },
@@ -10584,11 +10590,13 @@
     },
     {
       "id": "command:src/server/commands/budgets.ts:budget.delete#1",
-      "fingerprint": "a03ba582ecb2191e4b73e0b076bc41b5fcc13d0cd6306f98ff914d14c139ad5d",
+      "fingerprint": "a1efaa4a4e9a195bfa5d5d22266e3f497aa2f3435a34be6f37479fc990e567c9",
       "policy": "command-workspace",
       "details": {
         "roles": [
-          "owner"
+          "owner",
+          "accountant",
+          "bookkeeper"
         ],
         "scope": "workspace",
         "risk": "normal",
@@ -10604,20 +10612,23 @@
       },
       "tests": [
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
-        "src/tests/budget-commands.test.ts"
+        "src/tests/budget-commands.test.ts",
+        "src/tests/budget-editors.test.ts"
       ],
-      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner], scope: write:ledger, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Main budget security change is owner-only for create/update/delete; assistant proposal roles now match the live command. Reviewed against command declarations and the role-gate tests.",
-      "reviewedAtRevision": "4dfd3c495fe02b66a6075eec94f597f0aeb069ca",
-      "reviewedFingerprint": "a03ba582ecb2191e4b73e0b076bc41b5fcc13d0cd6306f98ff914d14c139ad5d",
+      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:ledger, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed for the owner setting (workspace.budgeteditors): the declared roles are owner, accountant and bookkeeper, and the handler and preview call assertMayEditBudgets against the workspace as it is at commit, so an accountant or bookkeeper is refused with 403 ROLE_REQUIRED unless an owner allowed it; a viewer is always refused (budget-editors.test.ts).",
+      "reviewedAtRevision": "6e9c53023af385a0c5c8cd3ced5ee33fe363a483",
+      "reviewedFingerprint": "a1efaa4a4e9a195bfa5d5d22266e3f497aa2f3435a34be6f37479fc990e567c9",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/budgets.ts:budget.save#1",
-      "fingerprint": "a03ba582ecb2191e4b73e0b076bc41b5fcc13d0cd6306f98ff914d14c139ad5d",
+      "fingerprint": "a1efaa4a4e9a195bfa5d5d22266e3f497aa2f3435a34be6f37479fc990e567c9",
       "policy": "command-workspace",
       "details": {
         "roles": [
-          "owner"
+          "owner",
+          "accountant",
+          "bookkeeper"
         ],
         "scope": "workspace",
         "risk": "normal",
@@ -10633,11 +10644,12 @@
       },
       "tests": [
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
-        "src/tests/budget-commands.test.ts"
+        "src/tests/budget-commands.test.ts",
+        "src/tests/budget-editors.test.ts"
       ],
-      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner], scope: write:ledger, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Main budget security change is owner-only for create/update/delete; assistant proposal roles now match the live command. Reviewed against command declarations and the role-gate tests.",
-      "reviewedAtRevision": "4dfd3c495fe02b66a6075eec94f597f0aeb069ca",
-      "reviewedFingerprint": "a03ba582ecb2191e4b73e0b076bc41b5fcc13d0cd6306f98ff914d14c139ad5d",
+      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:ledger, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed for the owner setting (workspace.budgeteditors): the declared roles are owner, accountant and bookkeeper, and the handler and preview call assertMayEditBudgets against the workspace as it is at commit, so an accountant or bookkeeper is refused with 403 ROLE_REQUIRED unless an owner allowed it; a viewer is always refused (budget-editors.test.ts).",
+      "reviewedAtRevision": "6e9c53023af385a0c5c8cd3ced5ee33fe363a483",
+      "reviewedFingerprint": "a1efaa4a4e9a195bfa5d5d22266e3f497aa2f3435a34be6f37479fc990e567c9",
       "reviewedPolicy": "command-workspace"
     },
     {
@@ -14819,7 +14831,7 @@
     },
     {
       "id": "command:src/server/commands/records.ts:record.fields#1",
-      "fingerprint": "0b114101083442794bc57d22e3ac1eef5728d444a4c7d339b95ee4e24f6592a6",
+      "fingerprint": "3b653ecff1b80da3062adef3d16160844c326ebf86dac1946f61311a4127c530",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14841,11 +14853,12 @@
       },
       "tests": [
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
-        "src/tests/commands.test.ts"
+        "src/tests/commands.test.ts",
+        "src/tests/budget-editors.test.ts"
       ],
-      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "0b114101083442794bc57d22e3ac1eef5728d444a4c7d339b95ee4e24f6592a6",
+      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed: a budget changed through this door is held to the same owner setting as budget.save (assertMayEditBudgets in handler and preview); other collections are unchanged (budget-editors.test.ts).",
+      "reviewedAtRevision": "6e9c53023af385a0c5c8cd3ced5ee33fe363a483",
+      "reviewedFingerprint": "3b653ecff1b80da3062adef3d16160844c326ebf86dac1946f61311a4127c530",
       "reviewedPolicy": "command-workspace"
     },
     {
@@ -31551,6 +31564,63 @@
       "reviewedAtRevision": "9a4ddce907c53c9921c7cb01de98114447f75946",
       "reviewedFingerprint": "c928ff2b76eb9905701157c5c2bcfe6841af5f0b16065f389cd9ea29c598cd72",
       "reviewedPolicy": "outbound-unreviewed"
+    },
+    {
+      "id": "assistant-proposal-tool:src/server/services/agentOperations.ts:propose_workspace_budgeteditors#1",
+      "fingerprint": "33b6d8a4f0cd779bd31f8aadd3b3cf555b82beb3be15837bd54cb34346d91656",
+      "policy": "assistant-proposal",
+      "details": {
+        "command": "workspace.budgeteditors",
+        "roles": [
+          "owner"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "tests": [
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
+      ],
+      "assertions": "SEC-13(j): propose_workspace_budgeteditors has declaration parity with workspace.budgeteditors, and stepCommand(\"workspace.budgeteditors\") refuses sandbox drafting at admission with 409 SANDBOX_COMMAND_UNAVAILABLE; the command is not in docs/security/flo-allowed-commands.json.",
+      "reviewedAtRevision": "6e9c53023af385a0c5c8cd3ced5ee33fe363a483",
+      "reviewedFingerprint": "33b6d8a4f0cd779bd31f8aadd3b3cf555b82beb3be15837bd54cb34346d91656",
+      "reviewedPolicy": "assistant-proposal"
+    },
+    {
+      "id": "command:src/server/commands/budgetEditors.ts:workspace.budgeteditors#1",
+      "fingerprint": "fa502d9bf0e4cb71f660b7a023248057917ab4b4155eee4b007687356b4da5ae",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "tests": [
+        "src/tests/budget-editors.test.ts"
+      ],
+      "assertions": "Owner only, peopleOnly: accountant, bookkeeper and viewer are refused with 403 ROLE_REQUIRED, an API key is refused, an unknown choice is 400, the stored choice is unchanged by every refusal, and the owner change is audited and reversible (budget-editors.test.ts). SEC-13(j) pins its roles, scope, risk and peopleOnly.",
+      "reviewedAtRevision": "6e9c53023af385a0c5c8cd3ced5ee33fe363a483",
+      "reviewedFingerprint": "fa502d9bf0e4cb71f660b7a023248057917ab4b4155eee4b007687356b4da5ae",
+      "reviewedPolicy": "command-workspace"
     }
   ]
 }

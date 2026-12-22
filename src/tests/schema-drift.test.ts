@@ -63,7 +63,9 @@ describe('Schema drift & index consistency guard (database rules)', () => {
       // the plan's subscription as Stripe tells the server, server-written (migration 20261204100000)
       'subscriptionStatus', 'planEndsAt', 'currentPeriodEnd', 'lastRenewedAt', 'lastDowngradedAt',
       // C-99: an entity's profile — legal name, tax ids, address, logo — server-written (migration 20261209120000)
-      'entityProfiles'
+      'entityProfiles',
+      // who may edit budgets, the owner's choice, server-written (migration 20261222100000)
+      'budgetEditors'
     ];
     for (const key of expectedWorkspaceKeys) {
       assert.ok(allowed.includes(key), `workspaces allowed fields missing '${key}'`);
