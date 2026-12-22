@@ -1,3 +1,4 @@
+import type { PayoutTransfer } from './payoutTransferService';
 import { rateUsedFor, rateUsedId, type RateUsed } from '../../lib/rateUsed';
 import { BILL_PAID_BEFORE_APPROVAL, billAwaitsApproval } from './billApprovalGuard';
 import { minorUnitRate } from '../../lib/currencyMinorUnits';
@@ -84,6 +85,8 @@ interface PaymentAuthorization {
   writeAudit?: boolean;
   /** Server-only version of Stripe payout metadata, committed with the payment for safe retries. */
   payoutTransferMetadataVersion?: 1;
+  /** Where the bank transfer of a vendor payout stands, saved with the payment (`payoutTransferService.ts`). */
+  payoutTransfer?: PayoutTransfer;
 }
 
 export async function createPaymentAtomic(rawDb: unknown, payload: CreatePaymentPayload, authorization?: PaymentAuthorization) {
@@ -377,6 +380,7 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
       ...(estimateId ? { estimateId } : {}),
       ...(paymentType ? { paymentType: { id: paymentType.id, name: paymentType.name } } : {}),
       ...(authorization?.payoutTransferMetadataVersion === 1 ? { payoutTransferMetadataVersion: 1 } : {}),
+      ...(authorization?.payoutTransfer ? { payoutTransfer: authorization.payoutTransfer } : {}),
       currency: paymentCurrency || baseCurrency,
       exchangeRate: paymentRate,
       status: 'posted',
