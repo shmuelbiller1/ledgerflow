@@ -772,7 +772,7 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
     assert.deepEqual(proposals.map(result => result.status), Array(8).fill(201), proposals.map(result => result.text).join(' | '));
     assert.equal(new Set(proposals.map(result => (result.json as { stepId: string }).stepId)).size, 8, 'each evidence gets one distinct draft step');
     assert.equal(new Set(proposals.map(result => (result.json as { sandboxId: string }).sandboxId)).size, 1, 'parallel proposals share one review sandbox');
-    const ownerRead = await api(base, 'GET', `/api/v1/workspaces/${ws}`, ownerToken);
+    const ownerRead = await api(base, 'GET', `/api/v1/reports/profit-and-loss?workspaceId=${ws}`, ownerToken);
     assert.equal(ownerRead.status, 200, ownerRead.text);
   });
 

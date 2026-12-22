@@ -441,7 +441,7 @@ async function chooseProposalSandbox(
         throw new AgentGrantRefused('This grant no longer exists', 401, 'AGENT_GRANT_NOT_FOUND');
       }
       const saved = findOpenSandboxId(grant);
-      if (saved && openIds.includes(saved)) { decision.chosen = saved; decision.outcome = 'use'; return; }
+      if (saved) { decision.chosen = saved; decision.outcome = 'use'; return; }
       const current = grant.openSandboxClaim;
       const started = current ? Date.parse(current.at) : NaN;
       if (current && Number.isFinite(started) && Date.now() - started < PROPOSAL_CLAIM_TTL_MS) {
@@ -451,7 +451,11 @@ async function chooseProposalSandbox(
       tx.set(grantRef, { ...grant, openSandboxClaim: { id: claimId, at } }, { merge: false });
       decision.outcome = 'claim';
     });
-    if (decision.outcome === 'use' && decision.chosen) return decision.chosen;
+    if (decision.outcome === 'use' && decision.chosen) {
+      const freshOpenIds = (await listOpenSandboxes(db.pool, context.workspaceId, context.personId)).map(row => row.id);
+      if (freshOpenIds.includes(decision.chosen)) return decision.chosen;
+      continue;
+    }
     if (decision.outcome === 'claim') {
       try {
         const opened = await openSandbox(personReq, context.workspaceId, db);
