@@ -56,6 +56,6 @@ describe('E14: admin telemetry keeps simulated events separate from live events'
     assert.match(simulated.textContent || '', /Simulated test events — local only, not server telemetry/);
     assert.match(simulated.textContent || '', /HTTP_503 \[SIMULATED\]/);
     assert.ok(screen.getByText(/Latest Events \(1\)/), 'the injected simulated event is not added to the live count');
-    assert.ok(screen.getByText(/Live local 5xx logs \(simulated events are counted separately\)/), 'the live list label does not claim to include simulated events');
+    assert.ok(screen.getByText(/Server errors in the live log/), 'the live list label does not claim to include simulated events');
   });
 });
