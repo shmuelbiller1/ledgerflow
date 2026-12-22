@@ -8,7 +8,7 @@
 > Severity/owner/status corrections and duplicate merges: `docs/open-registry-overrides.json`, then re-run the script.
 > Every other file keeps its detail but only points here.
 
-Generated: 2026-12-22 · Rows scanned: 2709 · Open: 543 (source-stated P0–P2: 77, unrated: 397, backlog P3: 69) · Decided: 1 · Done: 670 · Duplicates merged: 402
+Generated: 2026-12-22 · Rows scanned: 2716 · Open: 549 (source-stated P0–P2: 77, unrated: 403, backlog P3: 69) · Decided: 1 · Done: 671 · Duplicates merged: 402
 
 ## How to read this
 
@@ -35,16 +35,16 @@ Generated: 2026-12-22 · Rows scanned: 2709 · Open: 543 (source-stated P0–P2:
 
 | Open bucket | Rows | What it means |
 |---|---|---|
-| Still open in its source | 271 | listed and unticked in the source file |
+| Still open in its source | 277 | listed and unticked in the source file |
 | In progress | 122 | started, not finished ([~]) |
 | Waiting for an owner | 17 | questions/decisions that need the owner first |
 | Needs re-verification | 64 | evidence may be stale — includes code-fingerprint drift |
 | Stopped / deferred | 69 | parked on purpose ([P]) |
-| **Total open** | **543** | sum of the rows above |
+| **Total open** | **549** | sum of the rows above |
 
-Severity coverage of those 543: **397 carry no severity** (no source states a grade — the check pass assigns it), 77 are source-graded P0–P2, 69 are P3 backlog.
+Severity coverage of those 549: **403 carry no severity** (no source states a grade — the check pass assigns it), 77 are source-graded P0–P2, 69 are P3 backlog.
 
-**Code check — read against the actual code, not just the citation:** 56 of 56 open rows that cite code have been read (on 2026-12-14): 10 still open in the code, 11 fixed in code (close candidates), 35 unclear; 0 cited rows not yet read. The other 487 open rows cite no code (owner questions/decisions — they are not code-checkable).
+**Code check — read against the actual code, not just the citation:** 56 of 56 open rows that cite code have been read (on 2026-12-14): 10 still open in the code, 11 fixed in code (close candidates), 35 unclear; 0 cited rows not yet read. The other 493 open rows cite no code (owner questions/decisions — they are not code-checkable).
 
 How bad the 10 code-verified-still-open rows are, judged from the code: 5 none · 1 P2 · 4 P3.
 
@@ -56,11 +56,11 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 | P1 | 14 |
 | P2 | 61 |
 | P3 | 69 |
-| unrated | 397 |
+| unrated | 403 |
 
 | Owner | Open |
 |---|---|
-| unassigned | 198 |
+| unassigned | 204 |
 | AI #1 | 145 |
 | AI #3 | 78 |
 | AI #4 | 78 |
@@ -75,7 +75,7 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 | in-progress | 122 |
 | needs-owner | 17 |
 | needs-verification | 64 |
-| open | 271 |
+| open | 277 |
 | parked | 69 |
 
 ## Code check — 56 open rows read against the code (10 still open · 11 fixed · 35 unclear)
@@ -223,7 +223,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-320 | P2 | AI #6 | open | #1327-b [P2] `src/server/db/pg/sandboxHousekeeping.ts:22` and `assistantTurnExecution.ts:101`: execution | docs/coordination/AI-6.md | no code cited | docs/coordination/AI-6.md:108 · #1327 |
 | OPEN-321 | P2 | AI #6 | open | #1327-c [P2] `src/server/services/assistantTurnHandler.ts:175`: confirm the JSONB size margin before keeping the | docs/coordination/AI-6.md | no code cited | docs/coordination/AI-6.md:111 · #1327 |
 
-## Open — unrated (397): the source states no severity — assign it in the check pass
+## Open — unrated (403): the source states no severity — assign it in the check pass
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -246,6 +246,12 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-3455 | unrated | unassigned | in-progress | Extension contract is documented and stable. Claimed in #1430 (closed unmerged 2026-12-18); not re-verified in this pass. — checked in the code 22 Dec on main 7d67986: partly done: the contract is written (`docs/EXTENSIO | GitHub #1319 | no code cited | GitHub #1319:0 · #1430 |
 | OPEN-3368 | unrated | unassigned | in-progress | Assistant read scope does not leak sensitive data. #1330 improvements retained; #1029 remains open for member-level vendor rows through RLS and unclassified free text. PR #1430 was closed unmerged 2026-12-18; its assista | GitHub #1319 | no code cited | GitHub #1319:0 · #1330, #1029, #1430 |
 | OPEN-3370 | unrated | unassigned | open | Count what fraction of the month-end close is actually automated today. Methodology documented in `docs/CLOSE_AUTOMATION_MEASUREMENT.md`; no live benchmark on a representative dataset was run. The real automation rate re | GitHub #1319 | no code cited | GitHub #1319:0 |
+| OPEN-3462 | unrated | unassigned | open | ANY-1 (P2) · One Warehouse label, not two. The distributor preset names its `location` label "Warehouse" and the distributor group blueprint adds a second label, `warehouse`. Stock follows only `location`. Make the bluep | GitHub #1319 (ANY-1) | no code cited | GitHub #1319:0 · source ID ANY-1 |
+| OPEN-3463 | unrated | unassigned | open | ANY-2 (P2) · Suggested labels for the 16 ready-made charts that have none (`businessPresets.ts`), including restaurants, clinics, factories, farms, transport, franchises and holding companies, and an "Other" choice where | GitHub #1319 (ANY-2) | no code cited | GitHub #1319:0 · source ID ANY-2 |
+| OPEN-3464 | unrated | unassigned | open | ANY-3 (P3) · Tools page: match the real business kinds. `ToolsCatalog.tsx` looks for `ecommerce`, `real-estate` and `freelance`, which do not exist. | GitHub #1319 (ANY-3) | no code cited | GitHub #1319:0 · source ID ANY-3 |
+| OPEN-3465 | unrated | unassigned | open | ANY-4 (P2) · Six test companies from PLAN §18 as sample books with hand-worked figures, taken through setup, import, invoice, bill, bank match, month close and reports. | GitHub #1319 (ANY-4) | no code cited | GitHub #1319:0 · source ID ANY-4 |
+| OPEN-3466 | unrated | unassigned | open | ANY-5 (P2) · Flo's test questions cover them too. Today all 104 are about one small company, with no question about a branch, stock or a group of companies (`scripts/eval/cases.ts`). | GitHub #1319 (ANY-5) | no code cited | GitHub #1319:0 · source ID ANY-5 |
+| OPEN-3467 | unrated | unassigned | open | ANY-6 (P3) · A guard test that fails when a trade's name appears in posting, permission, limit or price code. | GitHub #1319 (ANY-6) | no code cited | GitHub #1319:0 · source ID ANY-6 |
 | OPEN-559 | unrated | unassigned | in-progress | A1 Trace all admin screens, settings, routes, commands, scripts, DB columns/JSON fields/RLS, Stripe events, auth claims, user/workspace limits, caches and test-account provisioning. Produce a reader/writer matrix (file,  | GitHub #1335 (A1) | no code cited | GitHub #1335:0 · source ID A1 |
 | OPEN-562 | unrated | Owner | needs-owner | A4 Specify user vs workspace scope explicitly, including whether selected, all currently owned, or future owned workspaces receive a grant. Preserve unrelated membership rights; require explicit scope confirmation. Reche | GitHub #1335 (A4) | no code cited | Checked 15 Dec on main 576aae2c4: scope all_owned_workspaces also covers workspaces the person owns later (platformGrantService.ts:261, coversFutureWorkspaces), and ownership is re-checked in the grant transaction (:390). Whether future-owned workspaces should be covered is the owner's call (docs/FOR_YOU.md 15 Dec, NEEDS-OWNER questions). |
 | OPEN-564 | unrated | Owner | needs-owner | A6 Inventory all quota/limit gates (seats, companies, storage, transactions where applicable, API, compute, AI credits/cost/rate caps); document exactly which are waived by which grant, retaining safety/security ceilings | GitHub #1335 (A6) | no code cited | Checked 15 Dec on main 576aae2c4: which gates each grant kind waives is a commercial choice the owner has not made yet (docs/FOR_YOU.md 15 Dec, NEEDS-OWNER questions). |
@@ -353,19 +359,19 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-3459 | unrated | unassigned | open | Goal, launch steps and topics: start here | GitHub #1514 | no code cited | GitHub #1514:0 |
 | OPEN-852 | unrated | AI #1 | in-progress | G-2 Guided first month (AI #6, this branch: truthful manually marked checklist, isolated by user/workspace; local-browser-only persistence) — a checklist for a new workspace's first month (bank, opening balances, first i | docs/COORDINATION.md (G-2) | no code cited | docs/COORDINATION.md:1039 · source ID G-2 |
 | OPEN-3394 | unrated | Owner | needs-owner | 22 Dec — #1493 (closing one company at a time): migration to confirm | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:18 · #1493 |
-| OPEN-3323 | unrated | Owner | needs-owner | 21 Dec — Field-encryption key: temporary key set (replace it later) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:26 |
-| OPEN-3396 | unrated | Owner | needs-owner | 17 Dec — Budgets (#1392): are the two rules it added what you want? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:40 · #1392 |
-| OPEN-3460 | unrated | Owner | needs-owner | #1423: two pricing questions left | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:53 · #1423 |
-| OPEN-3461 | unrated | Owner | needs-owner | 22 Dec — Background bill preparation (#1470 D14): does it use the AI allowance? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:59 · #1470 |
-| OPEN-3398 | unrated | Owner | needs-owner | 21 Dec — Payment-volume limit (#1473): warn or block? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:63 · #1473 |
-| OPEN-3399 | unrated | Owner | needs-owner | 19 Dec — One GitHub secret (needs you) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:67 |
-| OPEN-3400 | unrated | Owner | needs-owner | 22 Dec — One backup restore drill (needs you) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:73 |
-| OPEN-3401 | unrated | Owner | needs-owner | Before inviting testers — a few minutes on the live site (needs you) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:77 |
-| OPEN-3402 | unrated | Owner | needs-owner | Old sign-in path (PQ-3): may Claude remove it? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:81 |
-| OPEN-3403 | unrated | Owner | needs-owner | Free and tester access: which limits should it lift? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:85 |
-| OPEN-3404 | unrated | Owner | needs-owner | After you buy the domain (waiting, your decision of 16 Dec) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:89 |
-| OPEN-3405 | unrated | Owner | needs-owner | Before real customers (needs you and a professional) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:95 |
-| OPEN-3406 | unrated | Owner | needs-owner | Only when you want the feature (waiting) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:103 |
+| OPEN-3469 | unrated | Owner | needs-owner | 22 Dec — Who is LedgerFlow for first? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:33 |
+| OPEN-3323 | unrated | Owner | needs-owner | 21 Dec — Field-encryption key: temporary key set (replace it later) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:40 |
+| OPEN-3470 | unrated | Owner | needs-owner | 17 Dec — Budgets (#1392): should "block" stop everything? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:54 · #1392 |
+| OPEN-3460 | unrated | Owner | needs-owner | #1423: two pricing questions left | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:61 · #1423 |
+| OPEN-3461 | unrated | Owner | needs-owner | 22 Dec — Background bill preparation (#1470 D14): does it use the AI allowance? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:67 · #1470 |
+| OPEN-3398 | unrated | Owner | needs-owner | 21 Dec — Payment-volume limit (#1473): warn or block? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:71 · #1473 |
+| OPEN-3399 | unrated | Owner | needs-owner | 19 Dec — One GitHub secret (needs you) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:75 |
+| OPEN-3401 | unrated | Owner | needs-owner | Before inviting testers — a few minutes on the live site (needs you) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:81 |
+| OPEN-3402 | unrated | Owner | needs-owner | Old sign-in path (PQ-3): may Claude remove it? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:85 |
+| OPEN-3403 | unrated | Owner | needs-owner | Free and tester access: which limits should it lift? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:89 |
+| OPEN-3404 | unrated | Owner | needs-owner | After you buy the domain (waiting, your decision of 16 Dec) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:93 |
+| OPEN-3405 | unrated | Owner | needs-owner | Before real customers (needs you and a professional) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:99 |
+| OPEN-3406 | unrated | Owner | needs-owner | Only when you want the feature (waiting) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:107 |
 | OPEN-1071 | unrated | AI #3 | open | P2-5 Payroll journey: employee → pay run → payslips → posting → tax forms, with "not for filing" until the accountant check. | docs/TODO_2.md (P2-5) | no code cited | docs/TODO_2.md:21 · source ID P2-5 |
 | OPEN-1072 | unrated | AI #3 | open | P2-6 Migration journey: QuickBooks/Xero/CSV import → the source-vs-LedgerFlow totals proof (AU-4) → "you are ready". | docs/TODO_2.md (P2-6) | no code cited | docs/TODO_2.md:22 · source ID P2-6 |
 | OPEN-1073 | unrated | AI #3 | open | P2-7 Accountant journey: invite an accountant → they see a queue of what needs them (questions, approvals, adjustments) → they sign off a period. | docs/TODO_2.md (P2-7) | no code cited | docs/TODO_2.md:23 · source ID P2-7 |
@@ -1457,7 +1463,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 
 …and 236 more groups (see `--json`).
 
-## Done (670) — kept for audit, not counted as open
+## Done (671) — kept for audit, not counted as open
 
 | ID | Sev | Owner | Title | Source | Evidence |
 |---|---|---|---|---|---|
@@ -1634,7 +1640,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-257 | P2 | AI #4 | swallowing-action src/components/ledger/useReconciliationModel.ts:247 — handleAutoReconcile | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). useReconciliationModel.ts shows "Could not finish automatic matching" toast · code check FAILED: src/components/ledger/useReconciliationModel.ts:247 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
 | OPEN-258 | P2 | AI #4 | swallowing-action src/components/ledger/useReconciliationModel.ts:262 — handleUndoAlignment | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). useReconciliationModel.ts shows "Could not undo the match" toast · code check FAILED: src/components/ledger/useReconciliationModel.ts:262 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
 | OPEN-259 | P2 | AI #4 | swallowing-action src/components/migration/QBOMigrationWizard.tsx:426 — handleNext | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). QBOMigrationWizard.tsx handleNext shows preflight and failure toasts |
-| OPEN-260 | P2 | AI #4 | swallowing-action src/components/planning/BudgetManager.tsx:78 — handleAddBudget | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). BudgetManager.tsx catch shows a "Could not save budget" toast |
+| OPEN-260 | P2 | AI #4 | swallowing-action src/components/planning/BudgetManager.tsx:78 — handleAddBudget | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). BudgetManager.tsx catch shows a "Could not save budget" toast · code check FAILED: src/components/planning/BudgetManager.tsx:78 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
 | OPEN-261 | P2 | AI #4 | swallowing-action src/components/platform/settings/AppearanceSettings.tsx:60 — handleTimezoneChange | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). AppearanceSettings.tsx shows "time zone could not be saved" toast |
 | OPEN-262 | P2 | AI #4 | swallowing-action src/components/platform/settings/AppearanceSettings.tsx:82 — handleFiscalStartChange | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). AppearanceSettings.tsx shows "fiscal year start could not be saved" toast |
 | OPEN-263 | P2 | AI #4 | swallowing-action src/components/platform/settings/BackupExportSettings.tsx:206 — handleFileSelect | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). BackupExportSettings.tsx:~217 calls setRestoreError with the reason |
@@ -1661,7 +1667,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-288 | P2 | AI #4 | swallowing-action src/components/sales/PublicInvoicePage.tsx:46 — handlePay | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). PublicInvoicePage.tsx shows "Payment error" toast; this is a Stripe flow · code check FAILED: src/components/sales/PublicInvoicePage.tsx:46 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
 | OPEN-289 | P2 | AI #4 | swallowing-action src/components/sales/ReceivePaymentModal.tsx:198 — handleSubmit | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). ReceivePaymentModal.tsx handles refused, uncertain and dropped answers with clear toasts |
 | OPEN-290 | P2 | AI #4 | swallowing-action src/components/sales/WriteOffModal.tsx:39 — handleWriteOff | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). WriteOffModal.tsx shows a "Not written off: …" toast |
-| … | | | 470 more done rows (see `--json`) | | |
+| … | | | 471 more done rows (see `--json`) | | |
 
 ## Frozen audit history (1093 rows across 85 files) — pinned to old code, not live truth
 
@@ -2781,13 +2787,13 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | GitHub #1456 | 13 |
 | docs/coordination/AI-4.md | 12 |
 | GitHub #1335 | 12 |
+| GitHub #1319 | 11 |
 | GitHub #1067 | 10 |
 | docs/coordination/AI-7.md | 10 |
 | GitHub #1477 | 8 |
 | docs/coordination/AI-6.md | 7 |
 | docs/coordination/AI-2.md | 7 |
 | GitHub #1423 | 6 |
-| GitHub #1319 | 5 |
 | GitHub #150 | 4 |
 | GitHub #1223 | 3 |
 | docs/coordination/AI-10.md | 3 |
@@ -2803,4 +2809,4 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | docs/coordination/AI-9.md | 1 |
 
 Frozen audit history: every `.md` under `audit/` (recursively) — checkbox rows and status tables — is its own section at the bottom. It is pinned to old code, never counted as live open, and each row keeps the audit's own wording in its evidence.
-GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-22T05:15:09.391Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
+GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-22T05:45:55.774Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
