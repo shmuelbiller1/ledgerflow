@@ -32,10 +32,15 @@ test('E-29 reads the four list sections into the app\'s own import columns', () 
   assert.deepEqual(result.tables.items[2], ['Paper box', 'PAP-1', 'A box of paper', '40.00', '25.00', '', 'INVENTORY']);
 });
 
-test('E-29 transaction sections are refused and counted, never imported into a list', () => {
+test('E-29 transaction groups are structured for review, never imported into a list', () => {
   const result = readIif(fixture('lists.iif'));
-  assert.equal(result.transactionsRefused, 2, 'one TRNS record and one SPL split were refused');
-  // no table row carries the journal's amount or its memo
+  // one TRNS + one SPL, and the block does not balance (-100.00 + -100.00 ≠ 0), so it is refused
+  assert.equal(result.transactionsRefused, 1, 'one group is refused (the fixture journal is out of balance)');
+  const group = result.transactions.find(g => g.line === 20);
+  assert.ok(group, 'the fixture journal is parsed as a structured group');
+  assert.equal(group.issues.length, 1);
+  assert.match(group.issues[0], /does not balance.*add up to -200.00/);
+  // the lists tables carry list rows only: the journal's money never reaches them
   const everyCell = Object.values(result.tables).flat(2).join('|');
   assert.equal(everyCell.includes('Paper'), true, 'the item description legitimately contains "Paper box"');
   assert.equal(everyCell.includes('-100.00'), false);
@@ -132,7 +137,8 @@ test.describe('IIF files in QuickBooks Desktop\'s real export shape (#1477)', ()
       ['SPL', 'CHECK', '3/3/2010', 'Fuel', '70'],
       ['ENDTRNS'],
     ]));
-    assert.equal(result.transactionsRefused, 2);
+    assert.equal(result.transactions.length, 1);
+    assert.equal(result.transactionsRefused, 0, 'the one group is balanced and readable');
     assert.equal(result.counts.accounts, 0);
   });
 

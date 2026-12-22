@@ -43,6 +43,7 @@ import { cleanupContactImportRows } from '../../../lib/contactImportCleanup';
 import { MigrationTrialBalanceProof } from './MigrationTrialBalanceProof';
 import ContactImportQualityReview from './ContactImportQualityReview';
 import XeroDocumentsImport from './XeroDocumentsImport';
+import ImportIifPanel from './ImportIifPanel';
 import { inBackground } from '../../../lib/inBackground';
 
 import { BRAND_NAME } from '../../../config/brand';
@@ -484,7 +485,7 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
             </select>
           </label>
           {source === 'freshbooks' && <p className="text-xs text-[var(--muted)]">Choose a FreshBooks Clients, Vendors, or Items export. We combine name and address columns for preview, then use the normal validated import. No transactions are imported. <a className="underline" href="https://support.freshbooks.com/hc/en-us/articles/360032628152-How-do-I-export-my-data" target="_blank" rel="noopener noreferrer">Export instructions</a>.</p>}
-          {source === 'iif' && <p className="text-xs text-[var(--muted)]">Choose the <strong>.iif</strong> file QuickBooks Desktop writes (File → Utilities → Export → Lists). Accounts, customers, vendors and items are read; the file&rsquo;s journals, invoices, bills and payments are <strong>not</strong> imported — a list import never posts. Nothing is guessed: a row with an unknown account type or no name is listed with its line number.</p>}
+          {source === 'iif' && <p className="text-xs text-[var(--muted)]">Choose the <strong>.iif</strong> file QuickBooks Desktop writes (File → Utilities → Export → Lists). Accounts, customers, vendors and items are read; the file&rsquo;s journals, invoices, bills and payments are reviewed in the Transactions section below and posted there — the list import never posts transactions. Nothing is guessed: a row with an unknown account type or no name is listed with its line number.</p>}
           {source === 'quickbooks' && <p className="text-xs text-[var(--muted)]">Choose a QuickBooks Online Account List, Customer Contact List, Vendor Contact List, or Products &amp; Services export. Put headers on the first row; review mappings and check before importing. Account balances, existing stock quantities and transactions are not carried over. <a className="underline" href="https://quickbooks.intuit.com/learn-support/en-us/help-article/list-management/export-reports-lists-data-quickbooks-online/L1xleDrLp_US_en_US" target="_blank" rel="noopener noreferrer">QBO export instructions</a>.</p>}
           {source === 'xero' &&<p className="text-xs text-[var(--muted)]">Choose a Xero <strong>Chart of Accounts export</strong> (Accounting → Chart of accounts → Export) as &ldquo;Accounts&rdquo;, or a Xero <strong>contacts</strong> CSV as &ldquo;Customers&rdquo; or &ldquo;Vendors&rdquo; — a Xero contacts file is mixed, and you pick the list. Columns are read by their documented names; required columns missing from a re-arranged file fail the check rather than being guessed. Xero invoice/bill exports use the panel below instead. No balances, YTD figures or transactions are imported. <a className="underline" href="https://central.xero.com/0/article/Export-or-print-your-chart-of-accounts" target="_blank" rel="noopener noreferrer">Xero Central export steps</a>.</p>}
           {source === 'wave' && <p className="text-xs text-[var(--muted)]">Choose the customers CSV Wave exports (Sales &amp; Payments → Customers → Import or Export) as &ldquo;Customers&rdquo;. Wave has no vendor CSV export to key on, and a Wave chart-of-accounts CSV already reads through the standard spreadsheet source — its account-type names are recognised. Wave&rsquo;s accountants&rsquo; download is transactions, never imported here. <a className="underline" href="https://support.waveapps.com/hc/en-us/articles/208623076-Import-a-customer-list" target="_blank" rel="noopener noreferrer">Wave&rsquo;s customer CSV columns</a>.</p>}
@@ -507,32 +508,7 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
             </div>
           )}
 
-          {iif && (
-            <div className="rounded-xl border border-[var(--line)] bg-[var(--panel)] p-3 space-y-1" role="status">
-              <p className="text-xs text-[var(--text)]">
-                IIF read: <strong>{iif.counts.accounts}</strong> accounts · <strong>{iif.counts.customers}</strong> customers ·{' '}
-                <strong>{iif.counts.vendors}</strong> vendors · <strong>{iif.counts.items}</strong> items.
-              </p>
-              {iif.counts[kind] > 0 && table.length === 0 && (
-                <p className="text-xs text-[var(--muted)]">This section was processed. Choose another section or file.</p>
-              )}
-              {iif.transactionsRefused > 0 && (
-                <p className="text-xs text-[var(--warn)]" role="alert">
-                  This file also holds <strong>{iif.transactionsRefused}</strong> transaction record{iif.transactionsRefused === 1 ? '' : 's'} (journals, invoices, bills or payments). They were <strong>not</strong> imported: this import moves lists only and never posts.
-                </p>
-              )}
-              {iif.unknownSections.length > 0 && (
-                <p className="text-xs text-[var(--muted)]">Not imported (sections this import does not handle): {iif.unknownSections.join(', ')}.</p>
-              )}
-              {iif.skipped.length > 0 && (
-                <ul className="text-xs text-[var(--neg)] space-y-0.5" aria-label="IIF rows that were not imported">
-                  {iif.skipped.map(entry => (
-                    <li key={`iif-${entry.line}-${entry.type}`}>Line {entry.line} ({entry.type}): {entry.reason}</li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          )}
+          {iif && <ImportIifPanel iif={iif} kind={kind} table={table} workspaceId={workspaceId} userId={userId} />}
         </div>
         <fieldset className="space-y-3" disabled={busy || readingFile !== null}>
           <legend className="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">1. What are you importing?</legend>

@@ -1,0 +1,142 @@
+/**
+ * E-54 (#1477 Q7): the review/preview computation over a parsed IIF file — what is ready to post,
+ * what is refused, and the stable identity a re-import is detected by.
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { parseIifTransactions } from '../lib/iifTransactions';
+import { planIifTransactions, iifTransactionIds, iifPostingTransactions, findIifAccount } from '../lib/iifTransactionPlan';
+
+const ACCOUNTS = [
+  { id: 'checking', uid: 'u', workspaceId: 'ws', code: '1010', name: 'Checking', type: 'asset', balanceCents: 0 },
+  { id: 'office', uid: 'u', workspaceId: 'ws', code: '5000', name: 'Office Costs', type: 'expense', balanceCents: 0 },
+];
+
+const FILE = [
+  '!HDR\tPROD\tVER\tREL\tIIFVER\tDATE\tTIME\tACCTNT\tACCNTNT\tSPLITTIME',
+  'HDR\tLedgerFlow\tVersion 1.0\tRelease 1\t1\t12/22/2026\t10:00:00\tN\t\t',
+  '!TRNS\tTRNSTYPE\tDATE\tACCNT\tNAME\tAMOUNT\tMEMO\tREFNUM',
+  '!SPL\tTRNSTYPE\tDATE\tACCNT\tNAME\tAMOUNT\tMEMO',
+  'TRNS\tJOURNAL\t12/20/2026\tChecking\tPayroll\t-100.00\t\tCHK-42',
+  'SPL\tJOURNAL\t12/20/2026\tOffice Costs\t\t100.00\tPaper',
+  'ENDTRNS',
+  'TRNS\tJOURNAL\t12/20/2026\tChecking\tBad journal\t35.00',
+  'SPL\tJOURNAL\t12/20/2026\tOffice Costs\t\t10.00\tBroken',
+  'ENDTRNS',
+  '',
+].join('\n');
+
+test('Q7: the plan splits groups into ready and refused, and every refusal carries its line number', () => {
+  const groups = parseIifTransactions(FILE, 'USD');
+  assert.equal(groups.length, 2);
+  const { ready, refused } = planIifTransactions(groups, ACCOUNTS);
+  assert.deepEqual(ready.map(r => r.group.line), [5], 'the balanced group is ready');
+  assert.equal(refused.length, 1);
+  assert.equal(refused[0].group.line, 8, 'the unbalanced group is refused');
+  assert.match(refused[0].reasons.join(' '), /does not balance/);
+  assert.match(refused[0].reasons.join(' '), /line 8/);
+});
+
+test('Q7: a group whose account is missing from the workspace is refused, never guessed', () => {
+  const groups = parseIifTransactions([
+    '!TRNS\tTRNSTYPE\tDATE\tACCNT\tNAME\tAMOUNT',
+    '!SPL\tTRNSTYPE\tDATE\tACCNT\tNAME\tAMOUNT\tMEMO',
+    'TRNS\tJOURNAL\t12/20/2026\tChecking\tPayroll\t-100.00',
+    'SPL\tJOURNAL\t12/20/2026\tGhost Office\t\t100.00\tPaper',
+    'ENDTRNS',
+    '',
+  ].join('\n'), 'USD');
+  const { ready, refused } = planIifTransactions(groups, ACCOUNTS);
+  assert.equal(ready.length, 0);
+  assert.equal(refused.length, 1);
+  assert.match(refused[0].reasons.join(' '), /Ghost Office.*not in this workspace/);
+});
+
+test('Q7: description prefers the memo, then the name, then the type', () => {
+  const groups = parseIifTransactions([
+    '!TRNS\tTRNSTYPE\tDATE\tACCNT\tNAME\tAMOUNT\tMEMO',
+    '!SPL\tTRNSTYPE\tDATE\tACCNT\tNAME\tAMOUNT\tMEMO',
+    'TRNS\tJOURNAL\t12/20/2026\tChecking\tPayroll\t-100.00\t\t',
+    'SPL\tJOURNAL\t12/20/2026\tOffice Costs\t\t100.00\tNote',
+    'ENDTRNS',
+    'TRNS\tJOURNAL\t12/20/2026\tChecking\tLabel\t-100.00\t\t',
+    'SPL\tJOURNAL\t12/20/2026\tOffice Costs\t\t100.00\tNote',
+    'ENDTRNS',
+    '',
+  ].join('\n'), 'USD');
+  const { ready } = planIifTransactions(groups, ACCOUNTS);
+  // the memo cell is empty on the TRNS, so the name is what shows
+  assert.equal(ready[0].description, 'Payroll');
+  assert.equal(ready[1].description, 'Label');
+});
+
+test('Q7: stable ids come from (workspace, source id) and identical groups get occurrence suffixes', async () => {
+  const groups = parseIifTransactions(FILE, 'USD');
+  const ready = planIifTransactions(groups, ACCOUNTS).ready;
+  const [first] = await iifTransactionIds('ws', ready);
+  const [again] = await iifTransactionIds('ws', ready);
+  const [otherWs] = await iifTransactionIds('other-ws', ready);
+  assert.equal(first, again, 'a retry of the same file replays the same ids');
+  assert.notEqual(first, otherWs, 'a workspace never collides with another');
+  assert.match(first, /^tx-iif-/);
+
+  // two identical groups in one file: same source id, different occurrence
+  const identical = parseIifTransactions([
+    '!TRNS\tTRNSTYPE\tDATE\tACCNT\tNAME\tAMOUNT',
+    '!SPL\tTRNSTYPE\tDATE\tACCNT\tNAME\tAMOUNT',
+    'TRNS\tJOURNAL\t12/20/2026\tChecking\t\t-50.00',
+    'SPL\tJOURNAL\t12/20/2026\tOffice Costs\t\t50.00',
+    'ENDTRNS',
+    'TRNS\tJOURNAL\t12/20/2026\tChecking\t\t-50.00',
+    'SPL\tJOURNAL\t12/20/2026\tOffice Costs\t\t50.00',
+    'ENDTRNS',
+    '',
+  ].join('\n'), 'USD');
+  const ids = await iifTransactionIds('ws', planIifTransactions(identical, ACCOUNTS).ready);
+  assert.equal(ids.length, 2);
+  assert.notEqual(ids[0], ids[1], 'identical groups are told apart by their occurrence');
+  assert.match(ids[1], /-1$/);
+});
+
+test('Q7: the posting entries are double-entry, workspace-scoped and carry the import metadata', async () => {
+  const groups = parseIifTransactions(FILE, 'USD');
+  const ready = planIifTransactions(groups, ACCOUNTS).ready;
+  const ids = await iifTransactionIds('ws', ready);
+  const entries = iifPostingTransactions(ready, ids, { workspaceId: 'ws', userId: 'user-1', bookCurrency: 'USD' });
+  assert.equal(entries.length, 1);
+  const [entry] = entries;
+  assert.equal(entry.id, ids[0]);
+  assert.equal(entry.workspaceId, 'ws');
+  assert.equal(entry.uid, 'user-1');
+  assert.equal(entry.date, '2026-12-20');
+  assert.equal(entry.reference, 'CHK-42');
+  assert.equal(entry.type, 'journal');
+  assert.equal(entry.currency, 'USD');
+  const lines = entry.lines as Array<{ accountId: string; amountCents: number }>;
+  assert.equal(lines.reduce((sum, line) => sum + line.amountCents, 0), 0, 'a balanced group posts double-entry lines that sum to zero');
+  assert.equal(entry.totalAmountCents, 10000);
+  assert.equal((entry.metadata as { importedFrom?: string }).importedFrom, 'quickbooks');
+});
+
+test('Q7: accounts match by exact (trimmed, lower-case) name, never anything else', () => {
+  const match = findIifAccount(ACCOUNTS, '  CHECKING ');
+  assert.equal(match?.id, 'checking');
+  assert.equal(findIifAccount(ACCOUNTS, 'Checking Account'), undefined);
+  assert.equal(findIifAccount(ACCOUNTS, ''), undefined);
+});
+
+test('Q7: the balance rule refuses a group whose TRNS and splits do not sum to zero (never posted)', () => {
+  const groups = parseIifTransactions([
+    '!TRNS\tTRNSTYPE\tDATE\tACCNT\tNAME\tAMOUNT',
+    '!SPL\tTRNSTYPE\tDATE\tACCNT\tNAME\tAMOUNT',
+    'TRNS\tJOURNAL\t12/20/2026\tChecking\t\t-100.00',
+    'SPL\tJOURNAL\t12/20/2026\tOffice Costs\t\t100.00',
+    'SPL\tJOURNAL\t12/20/2026\tOffice Costs\t\t50.00',
+    'ENDTRNS',
+    '',
+  ].join('\n'), 'USD');
+  const { ready, refused } = planIifTransactions(groups, ACCOUNTS);
+  assert.equal(ready.length, 0);
+  assert.equal(refused.length, 1);
+  assert.match(refused[0].reasons.join(' '), /does not balance/);
+});
