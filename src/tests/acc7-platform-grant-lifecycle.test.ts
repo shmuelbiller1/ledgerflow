@@ -857,7 +857,9 @@ describe('ACC-7: platform grant lifecycle under races', { skip: !hasDb && 'needs
       await db.collection('users').doc(ownerF).delete();
       await db.pool.query('delete from auth.sessions where user_id = $1::uuid', [ownerF]);
       await db.pool.query('delete from auth.users where id = $1::uuid', [ownerF]);
-      await db.pool.query(`delete from public."auditLogs" where workspace_id in ('system', $1)`, [wsF]);
+      // only this file's own rows: the other test files share the 'system' audit log and read theirs back
+      await db.pool.query(`delete from public."auditLogs" where workspace_id = $1
+        or (workspace_id = 'system' and (data->>'uid' = any($2::text[]) or data->>'entityId' = any($2::text[])))`, [wsF, [ownerF, wsF, gF]]);
     }
   });
 

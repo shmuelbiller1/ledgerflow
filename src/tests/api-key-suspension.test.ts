@@ -96,7 +96,9 @@ describe('a suspended issuer cannot keep using a workspace API key', { skip: !ha
       await db.pool.query('delete from public."users" where id = $1', [owner]);
       await db.pool.query('delete from public."workspaces" where id = $1', [ws]);
       await db.pool.query(`delete from public."apiKeys" where id = any($1)`, [[keyId, badKeyId].filter(Boolean)]);
-      await db.pool.query(`delete from public."auditLogs" where workspace_id in ('system', $1)`, [ws]);
+      // only this file's own rows: the other test files share the 'system' audit log and read theirs back
+      await db.pool.query(`delete from public."auditLogs" where workspace_id = $1
+        or (workspace_id = 'system' and (data->>'uid' = any($2::text[]) or data->>'entityId' = any($2::text[])))`, [ws, [owner, admin, ws, keyId, badKeyId]]);
       await db.terminate();
     }
     process.env = prevEnv;
