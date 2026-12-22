@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-22T05:15:09.391Z",
+  "generatedAt": "2026-12-22T05:45:55.774Z",
   "issues": [
     {
       "number": 150,
@@ -939,6 +939,36 @@
           "id": null,
           "checked": true,
           "text": "Close stale issue #887. Closed 10 Dec 2026 with pointers to #1279/#1281/#1282/#1304/#1305."
+        },
+        {
+          "id": "ANY-1",
+          "checked": false,
+          "text": "ANY-1 (P2) · One Warehouse label, not two. The distributor preset names its `location` label \"Warehouse\" and the distributor group blueprint adds a second label, `warehouse`. Stock follows only `location`. Make the blueprint use `location` (`multiEntityBlueprints.ts`), and leave existing books as they are."
+        },
+        {
+          "id": "ANY-2",
+          "checked": false,
+          "text": "ANY-2 (P2) · Suggested labels for the 16 ready-made charts that have none (`businessPresets.ts`), including restaurants, clinics, factories, farms, transport, franchises and holding companies, and an \"Other\" choice where the person names their own labels."
+        },
+        {
+          "id": "ANY-3",
+          "checked": false,
+          "text": "ANY-3 (P3) · Tools page: match the real business kinds. `ToolsCatalog.tsx` looks for `ecommerce`, `real-estate` and `freelance`, which do not exist."
+        },
+        {
+          "id": "ANY-4",
+          "checked": false,
+          "text": "ANY-4 (P2) · Six test companies from PLAN §18 as sample books with hand-worked figures, taken through setup, import, invoice, bill, bank match, month close and reports."
+        },
+        {
+          "id": "ANY-5",
+          "checked": false,
+          "text": "ANY-5 (P2) · Flo's test questions cover them too. Today all 104 are about one small company, with no question about a branch, stock or a group of companies (`scripts/eval/cases.ts`)."
+        },
+        {
+          "id": "ANY-6",
+          "checked": false,
+          "text": "ANY-6 (P3) · A guard test that fails when a trade's name appears in posting, permission, limit or price code."
         }
       ]
     },
@@ -3505,6 +3535,10 @@
       "state": "open"
     },
     "1493": {
+      "type": "pr",
+      "state": "merged"
+    },
+    "1511": {
       "type": "pr",
       "state": "merged"
     }
