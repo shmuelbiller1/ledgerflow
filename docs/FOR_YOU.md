@@ -20,8 +20,9 @@ Last updated: 2026-12-22 (every section compared with the code, the merged PRs a
 - [x] **Two checkout tabs (LB-05).** The second subscription is cancelled and refunded. Done in #1548.
 - [x] **View-only members and shared AI credits (LB-07).** They cannot spend them. Done in #1548.
 - [x] **Older Stripe notice addresses (LB-04).** Removed in #1548.
-- [ ] **Link codes (LB-28).** Kept where only the server reads them; sent links keep working. In two steps: #1551, then
-  the move. Each needs a database change applied after its merge.
+- [ ] **Link codes (LB-28).** Kept where only the server reads them; sent links keep working. In two steps: #1551
+  (merged, ceab268f3), then the move. Each needs a database change applied after its merge.
+- [x] `supabase/migrations/20261222230000_public_link_codes.sql` (from #1551) applied to the live database on 22 Dec.
 
 **Two settings only you can change (after #1548):**
 - [ ] In Vercel, add `STRIPE_CONNECT_WEBHOOK_SECRET` (the signing secret of the Stripe **Connect** endpoint). Until

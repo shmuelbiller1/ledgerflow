@@ -35,8 +35,8 @@ Generated: 2026-12-22 · Rows scanned: 2731 · Open: 488 (source-stated P0–P2:
 
 | Open bucket | Rows | What it means |
 |---|---|---|
-| Still open in its source | 220 | listed and unticked in the source file |
-| In progress | 136 | started, not finished ([~]) |
+| Still open in its source | 218 | listed and unticked in the source file |
+| In progress | 138 | started, not finished ([~]) |
 | Waiting for an owner | 19 | questions/decisions that need the owner first |
 | Needs re-verification | 44 | evidence may be stale — includes code-fingerprint drift |
 | Stopped / deferred | 69 | parked on purpose ([P]) |
@@ -72,10 +72,10 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 
 | Status | Open |
 |---|---|
-| in-progress | 136 |
+| in-progress | 138 |
 | needs-owner | 19 |
 | needs-verification | 44 |
-| open | 220 |
+| open | 218 |
 | parked | 69 |
 
 ## Code check — 37 open rows read against the code (9 still open · 5 fixed · 23 unclear)
@@ -156,7 +156,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-3476 | P2 | unassigned | open | EASY-6 (medium) · Do not lose work. Unfinished forms, filters and scroll position are still there after going to another page, with one list of unfinished work, kept separate per workspace. | GitHub #1333 (EASY-6) | no code cited | GitHub #1333:0 · source ID EASY-6 |
 | OPEN-3412 | P2 | unassigned | open | LB-13 [P2] Totals and filters still fall back to US dollars when no home currency is passed. Where: `txFilters.ts:112,157`. How it moved: CUR-1, partly fixed in #1366 (#1081 CUR-1) → checked 22 Dec, still open. | GitHub #1513 (LB-13) | no code cited | GitHub #1513:0 · source ID LB-13 · #1366, #1081 |
 | OPEN-3413 | P2 | unassigned | open | LB-14 [P2] Work through the remaining money spots screen by screen until the count is 0, on the yen and dinar test books too. Today: 795 (291 dollar fallbacks, 288 with no currency, 152 fixed ×100, 64 fixed two decimals) | GitHub #1513 (LB-14) | no code cited | GitHub #1513:0 · source ID LB-14 · #1081 |
-| OPEN-3420 | P2 | unassigned | open | LB-28 [P2] Payment and portal link codes can still be read by every member. The estimate-signing code is fixed (migration of 16 Dec). Where: `invoices.paymentToken`, `portalToken`. How it moved: found 29 Nov, partly fixe | GitHub #1513 (LB-28) | no code cited | GitHub #1513:0 · source ID LB-28 · #1094, #1081 |
+| OPEN-3420 | P2 | unassigned | in-progress | LB-28 [P2] Payment and portal link codes can still be read by every member. The estimate-signing code is fixed (migration of 16 Dec). Where: `invoices.paymentToken`, `portalToken`. How it moved: found 29 Nov, partly fixe | GitHub #1513 (LB-28) | no code cited | GitHub #1513:0 · source ID LB-28 · #1094, #1081, #1551 |
 | OPEN-185 | P2 | AI #4 | needs-verification | silent-catch src/components/platform/settings/BillingSettings.tsx:27 — fetchStatus | docs/BUG_PATTERNS.md | unclear — needs a human | docs/BUG_PATTERNS.md:32 · src/components/platform/settings/BillingSettings.tsx:27 · code check FAILED: src/components/platform/settings/BillingSettings.tsx:27 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
 | OPEN-187 | P2 | AI #4 | open | silent-catch src/components/platform/useApiHubModel.ts:94 — loadBillingStatus | docs/BUG_PATTERNS.md | **still open** (assessed P3) | docs/BUG_PATTERNS.md:34 · src/components/platform/useApiHubModel.ts:94 |
 | OPEN-209 | P2 | AI #4 | open | stale-async src/components/assets/ConstructionActions.tsx:64 — placeInService | docs/BUG_PATTERNS.md | **still open** (assessed none) | docs/BUG_PATTERNS.md:58 · src/components/assets/ConstructionActions.tsx:64 |
@@ -292,21 +292,21 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-3459 | unrated | unassigned | open | Goal, launch steps and topics: start here | GitHub #1514 | no code cited | GitHub #1514:0 |
 | OPEN-852 | unrated | AI #1 | in-progress | G-2 Guided first month (AI #6, this branch: truthful manually marked checklist, isolated by user/workspace; local-browser-only persistence) — a checklist for a new workspace's first month (bank, opening balances, first i | docs/COORDINATION.md (G-2) | no code cited | docs/COORDINATION.md:1039 · source ID G-2 |
 | OPEN-3489 | unrated | Owner | needs-owner | 22 Dec — four bugs from #1513: you chose the suggestions | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:18 · #1513 |
-| OPEN-3394 | unrated | Owner | needs-owner | 22 Dec — #1493 (closing one company at a time): migration to confirm | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:31 · #1493 |
-| OPEN-3484 | unrated | Owner | needs-owner | 22 Dec — #1029 (view-only members and supplier bank accounts): migration to apply, and one question | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:54 · #1029 |
-| OPEN-3469 | unrated | Owner | needs-owner | 22 Dec — Who is LedgerFlow for first? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:81 |
-| OPEN-3323 | unrated | Owner | needs-owner | 21 Dec — Field-encryption key: temporary key set (replace it later) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:88 |
-| OPEN-3470 | unrated | Owner | needs-owner | 17 Dec — Budgets (#1392): should "block" stop everything? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:102 · #1392 |
-| OPEN-3460 | unrated | Owner | needs-owner | #1423: two pricing questions left | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:109 · #1423 |
-| OPEN-3461 | unrated | Owner | needs-owner | 22 Dec — Background bill preparation (#1470 D14): does it use the AI allowance? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:115 · #1470 |
-| OPEN-3398 | unrated | Owner | needs-owner | 21 Dec — Payment-volume limit (#1473): warn or block? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:119 · #1473 |
-| OPEN-3399 | unrated | Owner | needs-owner | 19 Dec — One GitHub secret (needs you) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:123 |
-| OPEN-3401 | unrated | Owner | needs-owner | Before inviting testers — a few minutes on the live site (needs you) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:129 |
-| OPEN-3402 | unrated | Owner | needs-owner | Old sign-in path (PQ-3): may Claude remove it? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:133 |
-| OPEN-3403 | unrated | Owner | needs-owner | Free and tester access: which limits should it lift? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:137 |
-| OPEN-3404 | unrated | Owner | needs-owner | After you buy the domain (waiting, your decision of 16 Dec) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:141 |
-| OPEN-3405 | unrated | Owner | needs-owner | Before real customers (needs you and a professional) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:147 |
-| OPEN-3406 | unrated | Owner | needs-owner | Only when you want the feature (waiting) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:155 |
+| OPEN-3394 | unrated | Owner | needs-owner | 22 Dec — #1493 (closing one company at a time): migration to confirm | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:32 · #1493 |
+| OPEN-3484 | unrated | Owner | needs-owner | 22 Dec — #1029 (view-only members and supplier bank accounts): migration to apply, and one question | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:55 · #1029 |
+| OPEN-3469 | unrated | Owner | needs-owner | 22 Dec — Who is LedgerFlow for first? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:82 |
+| OPEN-3323 | unrated | Owner | needs-owner | 21 Dec — Field-encryption key: temporary key set (replace it later) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:89 |
+| OPEN-3470 | unrated | Owner | needs-owner | 17 Dec — Budgets (#1392): should "block" stop everything? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:103 · #1392 |
+| OPEN-3460 | unrated | Owner | needs-owner | #1423: two pricing questions left | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:110 · #1423 |
+| OPEN-3461 | unrated | Owner | needs-owner | 22 Dec — Background bill preparation (#1470 D14): does it use the AI allowance? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:116 · #1470 |
+| OPEN-3398 | unrated | Owner | needs-owner | 21 Dec — Payment-volume limit (#1473): warn or block? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:120 · #1473 |
+| OPEN-3399 | unrated | Owner | needs-owner | 19 Dec — One GitHub secret (needs you) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:124 |
+| OPEN-3401 | unrated | Owner | needs-owner | Before inviting testers — a few minutes on the live site (needs you) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:130 |
+| OPEN-3402 | unrated | Owner | needs-owner | Old sign-in path (PQ-3): may Claude remove it? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:134 |
+| OPEN-3403 | unrated | Owner | needs-owner | Free and tester access: which limits should it lift? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:138 |
+| OPEN-3404 | unrated | Owner | needs-owner | After you buy the domain (waiting, your decision of 16 Dec) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:142 |
+| OPEN-3405 | unrated | Owner | needs-owner | Before real customers (needs you and a professional) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:148 |
+| OPEN-3406 | unrated | Owner | needs-owner | Only when you want the feature (waiting) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:156 |
 | OPEN-1071 | unrated | AI #3 | open | P2-5 Payroll journey: employee → pay run → payslips → posting → tax forms, with "not for filing" until the accountant check. | docs/TODO_2.md (P2-5) | no code cited | docs/TODO_2.md:21 · source ID P2-5 |
 | OPEN-1072 | unrated | AI #3 | open | P2-6 Migration journey: QuickBooks/Xero/CSV import → the source-vs-LedgerFlow totals proof (AU-4) → "you are ready". | docs/TODO_2.md (P2-6) | no code cited | docs/TODO_2.md:22 · source ID P2-6 |
 | OPEN-1073 | unrated | AI #3 | open | P2-7 Accountant journey: invite an accountant → they see a queue of what needs them (questions, approvals, adjustments) → they sign off a period. | docs/TODO_2.md (P2-7) | no code cited | docs/TODO_2.md:23 · source ID P2-7 |
@@ -526,7 +526,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-1467 | unrated | AI #3 | open | A-290 Mark states as supported (revised 29 Nov: with OpenTaxRate's address rates live, check one published address per state against the state's own lookup and add the state to `US_SUPPORTED_STATES` when it matches) — ex | docs/coordination/AI-3.md (A-290) | no code cited | docs/coordination/AI-3.md:196 · source ID A-290 · also docs/COORDINATION.md:533 |
 | OPEN-1468 | unrated | AI #3 | open | A-293 State payroll withholding, largest states first — state income-tax withholding tables (CA, NY, IL, PA, NJ, GA, OH, MI, NC, VA) from each state's free published tables, dated rows with the source, in the same shape  | docs/coordination/AI-3.md (A-293) | no code cited | docs/coordination/AI-3.md:197 · source ID A-293 · also docs/COORDINATION.md:534 |
 | OPEN-1469 | unrated | AI #3 | open | A-294 State unemployment (SUTA) wage bases and new-employer rates — dated rows per state with the source; the employer's own assigned rate stays a setting they type; tests. *(Held open per owner review `6213036796` until | docs/coordination/AI-3.md (A-294) | no code cited | docs/coordination/AI-3.md:198 · source ID A-294 · also docs/COORDINATION.md:535 |
-| OPEN-3325 | unrated | AI #3 | open | I18N-2 Fold the existing tables — every `{ key, en, he }` entry in `src/lib/i18n/*` and `src/config/screenHelpHe.ts` becomes a row with the same ID; old readers become thin wrappers over `t()`; a test proves every screen | docs/coordination/AI-3.md | no code cited | docs/coordination/AI-3.md:204 · #1516 |
+| OPEN-3325 | unrated | AI #3 | in-progress | I18N-2 Fold the existing tables — every `{ key, en, he }` entry in `src/lib/i18n/*` and `src/config/screenHelpHe.ts` becomes a row with the same ID; old readers become thin wrappers over `t()`; a test proves every screen | docs/coordination/AI-3.md | no code cited | docs/coordination/AI-3.md:204 · #1520 |
 | OPEN-3395 | unrated | AI #3 | in-progress | I18N-3 Move `src/components/sales` and `purchases` (~10 files per PR, several PRs fine) — script moves the existing pairs as-is; ratchet number in the PR body. *(partly done: the bill approval and bill record screens mov | docs/coordination/AI-3.md | no code cited | docs/coordination/AI-3.md:205 · #1492, #1496 |
 | OPEN-3327 | unrated | AI #3 | open | I18N-4 Move `src/components/banking` and `ledger` — same rules. | docs/coordination/AI-3.md | no code cited | docs/coordination/AI-3.md:206 |
 | OPEN-3328 | unrated | AI #3 | open | I18N-5 Move `src/components/reporting` — same rules. | docs/coordination/AI-3.md | no code cited | docs/coordination/AI-3.md:207 |
@@ -2729,4 +2729,4 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | docs/coordination/AI-9.md | 1 |
 
 Frozen audit history: every `.md` under `audit/` (recursively) — checkbox rows and status tables — is its own section at the bottom. It is pinned to old code, never counted as live open, and each row keeps the audit's own wording in its evidence.
-GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-22T21:52:54.797Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
+GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-22T22:07:32.902Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
