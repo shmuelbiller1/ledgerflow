@@ -35,6 +35,7 @@ import { useLedgerCollections } from '../../../hooks/useLedgerCollections';
 import { useDataNeedsStore } from '../../../stores/useDataNeedsStore';
 import { isCollectionCapped } from '../../../lib/ledgerCollections';
 import { reconcileImportCounts } from '../../../lib/importCountReconciliation';
+import { importChunks, chunkIssues, type ImportChunk } from '../../../lib/importChunks';
 import ImportDuplicateChoices from './ImportDuplicateChoices';
 import { duplicatesToSend, importDoneMessage, undoDoneMessage, type DuplicateChoice, type DuplicateOutcome, type ImportMatch } from '../../../lib/importDuplicateChoices';
 import ImportCountsSummary from './ImportCountsSummary';
@@ -73,10 +74,14 @@ const normalizeSourceTable = (source: CsvSource, kind: ImportKind, cells: string
 
 interface ImportResult extends DuplicateOutcome {
   batchId: string | null;
+  /** every batch id when the file imported as several chunks, oldest first */
+  batchIds?: string[];
   created: number;
   skipped: ImportIssue[];
   openingStockCents: number;
   dryRun: boolean;
+  /** rows refused by any chunk's server check, with their file row numbers */
+  errors?: ImportIssue[];
 }
 
 interface RecentImport {
@@ -212,7 +217,10 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
   const prepared = useMemo(() => prepareImport(kind, rows, 2, bookCurrency), [kind, rows, bookCurrency]);
   const stockCents = kind === 'items' ? openingStockCents(prepared.records) : 0;
   const issues = serverIssues.length > 0 ? serverIssues : prepared.errors;
-  const tooMany = rows.length > MAX_IMPORT_ROWS;
+  // Q6: a file larger than the request limit is imported as sequential chunks of at most
+  // MAX_IMPORT_ROWS rows — every row is covered, in order, and every issue is reported per row.
+  const chunks = useMemo(() => importChunks(rows, 2, MAX_IMPORT_ROWS), [rows]);
+  const batched = chunks.length > 1;
   const countProof = result && importCountSnapshot ? reconcileImportCounts({
     ...importCountSnapshot, created: result.created, skipped: result.skipped.length, updated: result.updated ?? 0,
   }) : null;
@@ -224,7 +232,7 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
     return issues.filter(issue => !shown.has(issue.row));
   }, [issues, previewRows]);
   const ready = table.length > 1 && prepared.errors.length === 0 && prepared.records.length > 0
-    && !tooMany && (kind !== 'accounts' || canImportAccounts);
+    && (kind !== 'accounts' || canImportAccounts);
 
   // A-182: pre-import duplicate check against the records already in this workspace.
   const { loading: customersLoading } = useLedgerCollections('customers');
@@ -348,27 +356,82 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
     }
   };
 
+  const duplicatesForChunk = (chunk: ImportChunk<unknown>) => {
+    const duplicates = duplicatesToSend(kind, duplicateChoices);
+    if (!duplicates) return undefined;
+    const local: Record<string, DuplicateChoice> = {};
+    for (const [fileRow, choice] of Object.entries(duplicates)) {
+      const fileRowNum = Number(fileRow);
+      if (fileRowNum >= chunk.firstRowNumber && fileRowNum < chunk.firstRowNumber + chunk.rows.length) {
+        local[String(fileRowNum - chunk.firstRowNumber + 2)] = choice;
+      }
+    }
+    return Object.keys(local).length ? local : undefined;
+  };
+
   const send = (dryRun: boolean) => ready && runPending(async signal => {
     setCheck(null);
     setServerIssues([]);
     try {
-      const duplicates = duplicatesToSend(kind, duplicateChoices);
-      const body = { kind, rows, dryRun, ...(stockCents > 0 ? { openingDate } : {}), ...(duplicates ? { duplicates } : {}) };
-      const res = await post<ImportResult>(`/api/v1/workspaces/${encodeURIComponent(workspaceId)}/import-records`, body, signal);
-      if (!isCurrent()) return;
-      if (dryRun) {
-        setCheck(res);
-        setMatches(res.matches ?? null);
-      } else {
-        setResult(res);
-        setImportCountSnapshot({ sourceRows: rows.length, preparedRows: prepared.records.length });
-        // In an IIF only the chosen section was submitted; the others are still available.
-        if (iif) setIif({ ...iif, tables: { ...iif.tables, [kind]: [] } });
-        else clearFile();
-        clearDuplicates();
-        toast.success(importDoneMessage(res, definition.label.toLowerCase()));
-        loadRecent();
+      // One request per chunk, in file order. A refused chunk is reported with its rows' problems;
+      // the rest of the file still imports, and the pooled result names every refused batch.
+      const chunkOutcomes: Array<{ chunk: ImportChunk<unknown>; res: ImportResult | null; issues: ImportIssue[]; message: string }> = [];
+      for (const chunk of chunks) {
+        if (!isCurrent()) return;
+        const duplicates = duplicatesForChunk(chunk);
+        const body = { kind, rows: chunk.rows, dryRun, ...(stockCents > 0 ? { openingDate } : {}), ...(duplicates ? { duplicates } : {}) };
+        try {
+          const res = await post<ImportResult>(`/api/v1/workspaces/${encodeURIComponent(workspaceId)}/import-records`, body, signal);
+          chunkOutcomes.push({ chunk, res, issues: [], message: '' });
+        } catch (err) {
+          const issuesFromServer = (err as { issues?: ImportIssue[] }).issues;
+          chunkOutcomes.push({ chunk, res: null, issues: issuesFromServer ?? [], message: err instanceof Error ? err.message : '' });
+        }
       }
+      if (!isCurrent()) return;
+
+      // file row numbers, not chunk row numbers, for every refused row
+      const issues = chunkOutcomes.flatMap(outcome => outcome.res ? [] : chunkIssues(outcome.issues, outcome.chunk));
+      const created = chunkOutcomes.reduce((sum, outcome) => sum + (outcome.res?.created ?? 0), 0);
+      const updated = chunkOutcomes.reduce((sum, outcome) => sum + (outcome.res?.updated ?? 0), 0);
+      const skipped = chunkOutcomes.flatMap(outcome => outcome.res?.skipped ?? []);
+      const openingStock = chunkOutcomes.reduce((sum, outcome) => sum + (outcome.res?.openingStockCents ?? 0), 0);
+      const batchIds = chunkOutcomes.map(outcome => outcome.res?.batchId).filter((id): id is string => Boolean(id));
+      // matches carry chunk-local rows; re-base them to the file's row numbers before rendering
+      const matchesValue = chunkOutcomes.flatMap(outcome => (outcome.res?.matches ?? []).map(match => ({
+        ...match,
+        row: outcome.chunk.firstRowNumber + (match.row - 2),
+      })));
+      const result: ImportResult = { created, updated, skipped, batchId: batchIds.length === 1 ? batchIds[0] : null, batchIds: batchIds.length > 1 ? batchIds : undefined, openingStockCents: openingStock, dryRun, errors: issues, matches: matchesValue };
+
+      if (dryRun) {
+        setCheck(result);
+        setMatches(matchesValue.length > 0 ? matchesValue : null);
+        return;
+      }
+      // The duplicate review (and its choices) stays on screen after a refusal, so the rows can
+      // be changed and the import retried; only a fully successful import clears it.
+      const refusedCount = chunkOutcomes.filter(outcome => !outcome.res).length;
+      if (refusedCount > 0) {
+        // partial success still reports what was imported; every refusal keeps its rows listed
+        if (created > 0) {
+          setResult(result);
+          setImportCountSnapshot({ sourceRows: rows.length, preparedRows: prepared.records.length });
+        }
+        setServerIssues(issues);
+        const firstMessage = chunkOutcomes.find(o => !o.res)?.message;
+        toast.error(refusedCount === chunkOutcomes.length ? (firstMessage || `The import was refused — ${issues.length} row(s) must be fixed first`) : `${refusedCount} of ${chunkOutcomes.length} batch(es) refused — the ${issues.length} row(s) they refused are listed below.`);
+        loadRecent();
+        return;
+      }
+      setResult(result);
+      setImportCountSnapshot({ sourceRows: rows.length, preparedRows: prepared.records.length });
+      // In an IIF only the chosen section was submitted; the others are still available.
+      if (iif) setIif({ ...iif, tables: { ...iif.tables, [kind]: [] } });
+      else clearFile();
+      clearDuplicates();
+      toast.success(importDoneMessage(result, definition.label.toLowerCase()));
+      loadRecent();
     } catch (err) {
       if (!isCurrent()) return;
       const issuesFromServer = (err as { issues?: ImportIssue[] }).issues;
@@ -516,7 +579,7 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
           </div>
           {readingFile && <p role="status" className="text-xs text-[var(--muted)]">Reading {readingFile}…</p>}
           {fileError && <p role="alert" className="text-xs text-[var(--neg)]">{fileError} Choose a file to try again.</p>}
-          <p className="text-xs text-[var(--muted)]">The first row must be the column names. Up to {MAX_IMPORT_ROWS} rows per file. For customers and vendors you can also choose an address book: a vCard (.vcf) from your phone, Outlook or Apple Contacts, or the CSV Google Contacts exports — names, emails, phones and addresses are matched for you and every contact is still checked before anything is saved.</p>
+          <p className="text-xs text-[var(--muted)]">The first row must be the column names. A file larger than {MAX_IMPORT_ROWS} rows is imported in batches of at most {MAX_IMPORT_ROWS} rows — every row is covered, in file order, and every problem is listed with its row number. For customers and vendors you can also choose an address book: a vCard (.vcf) from your phone, Outlook or Apple Contacts, or the CSV Google Contacts exports — names, emails, phones and addresses are matched for you and every contact is still checked before anything is saved.</p>
         </div>
 
         {table.length > 1 && (
@@ -553,7 +616,7 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
             <p className="text-sm text-[var(--text)]">
               <strong>{prepared.records.length}</strong> row{prepared.records.length === 1 ? '' : 's'} ready
               {issues.length > 0 && <>, <strong className="text-[var(--neg)]">{new Set(issues.map(i => i.row)).size}</strong> with problems (fix them in the file and choose it again)</>}.
-              {tooMany && <span className="text-[var(--neg)]"> The file has more than {MAX_IMPORT_ROWS} rows; split it.</span>}
+              {batched && <span className="text-[var(--muted)]"> This file has more than {MAX_IMPORT_ROWS} rows; it is imported in {chunks.length} batches of up to {MAX_IMPORT_ROWS} rows.</span>}
             </p>
 
             {(kind === 'customers' || kind === 'vendors') && prepared.records.length > 0 && (
@@ -757,19 +820,33 @@ columns={[
           </section>
         )}
 
-        {result && result.batchId && (
+        {result && (result.batchId || result.created > 0 || result.batchIds?.length) && (
           <div className="p-4 rounded-xl border border-[var(--line)] bg-[var(--panel)] flex items-start justify-between gap-4 flex-wrap" role="status">
             <div className="text-sm text-[var(--text)]">
               <CheckCircle2 size={16} className="inline mr-1.5 text-[var(--pos)]" aria-hidden="true" />
-              Imported {result.created} {definition.label.toLowerCase()}.
+              Imported {result.created} {definition.label.toLowerCase()}{result.batchIds ? ` across ${result.batchIds.length} batches` : ''}.
               {(result.updated ?? 0) > 0 && <> Updated {result.updated} already there.</>}
               {result.skipped.length > 0 && <> Skipped {result.skipped.length} that already existed.</>}
               {result.openingStockCents > 0 && <> Opening stock of {formatCurrency(result.openingStockCents, bookCurrency)} recorded.</>}
             </div>
-            <button type="button" disabled={busy} onClick={() => undo(String(result.batchId))} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brass-text)] hover:underline disabled:opacity-50">
-              <Undo2 size={14} aria-hidden="true" /> Undo this import
-            </button>
+            {result.batchId && (
+              <button type="button" disabled={busy} onClick={() => undo(String(result.batchId))} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brass-text)] hover:underline disabled:opacity-50">
+                <Undo2 size={14} aria-hidden="true" /> Undo this import
+              </button>
+            )}
           </div>
+        )}
+
+        {result && result.errors && result.errors.length > 0 && (
+          <section className="rounded-xl border border-[var(--neg-line,var(--line))] bg-[var(--panel)] p-4 space-y-2" aria-labelledby="refused-rows-title" role="alert">
+            <h3 id="refused-rows-title" className="text-sm font-bold text-[var(--text)]">Batches refused — the rows they refused were not imported</h3>
+            <p className="text-xs text-[var(--muted)]">Each row below is listed with its file row number and the reason. Fix the file and import the rows again.</p>
+            <ul className="text-xs text-[var(--neg)] space-y-1" aria-label="Refused rows">
+              {result.errors.map(issue => (
+                <li key={`${issue.row}-${issue.field ?? 'all'}-${issue.message}`}><span className="font-mono">Row {issue.row}</span>: {issue.message}</li>
+              ))}
+            </ul>
+          </section>
         )}
       </section>
 
