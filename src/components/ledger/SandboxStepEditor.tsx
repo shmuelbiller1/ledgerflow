@@ -10,7 +10,8 @@ import {
   type BillProposalFields, type InvoiceProposalFields, type JournalProposalFields, type MatchProposalFields, type PaymentProposalFields, type ReviewStep,
 } from '../../lib/sandboxReviewContract';
 import { formatCurrency } from '../../lib/moneyFormat';
-import { LabelSelects, useLabelAxes } from './SandboxLabelSelects';
+import { LabelSelects } from './SandboxLabelSelects';
+import { useLabelAxes } from './useLabelAxes';
 import { MatchFields, PaymentFields } from './SandboxMatchFields';
 
 interface NamedRecord { id: string; name?: string; type?: string; category?: string; code?: string }

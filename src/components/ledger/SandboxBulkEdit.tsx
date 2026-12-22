@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { useAssistantText } from '../intelligence/assistantText';
 import type { ReviewBulkPatch, ReviewStep } from '../../lib/sandboxReviewContract';
-import { LabelSelects, useLabelAxes } from './SandboxLabelSelects';
+import { LabelSelects } from './SandboxLabelSelects';
+import { useLabelAxes } from './useLabelAxes';
 
 interface NamedRecord { id: string; name?: string; code?: string }
 const label = 'block text-xs text-[var(--muted)] mb-1';

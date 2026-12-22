@@ -15,7 +15,8 @@ import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { useDialog } from '../../hooks/useDialog';
 import SandboxStepEditor from './SandboxStepEditor';
 import SandboxBulkEdit from './SandboxBulkEdit';
-import { FILTER_FROM, StepFilterBar, StepPager, useStepFilter } from './SandboxStepFilter';
+import { StepFilterBar, StepPager } from './SandboxStepFilter';
+import { FILTER_FROM, useStepFilter } from './useStepFilter';
 import {
   billFieldsOf, editableKind,
   type MoneyField, type MoneySummary, type ReviewBulkPatch, type ReviewPlan, type ReviewSelectionPlan, type ReviewStep, type SandboxReview,
