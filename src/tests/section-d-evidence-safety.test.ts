@@ -99,7 +99,7 @@ describe('Section D: prepared bills next to work done by hand (PostgreSQL)', { s
   });
 
   describe('one file cannot be issued as two bills', () => {
-    const issue = (id: string) => postDocument(db, { uid: owner, email: `${owner}@example.test` } as never, { collection: 'bills', docId: id, workspaceId: ws, action: 'update', data: { status: 'pending' }, idempotencyKey: crypto.randomUUID() } as never);
+    const issue = (id: string, more: Record<string, unknown> = {}) => postDocument(db, { uid: owner, email: `${owner}@example.test` } as never, { collection: 'bills', docId: id, workspaceId: ws, action: 'update', data: { status: 'pending', ...more }, idempotencyKey: crypto.randomUUID() } as never);
     const statusOf = async (id: string) => (await db.doc(`bills/${id}`).get()).data()?.status;
     /** A bill Flo prepared from a file, and one a person typed and linked to the same file afterwards. */
     const pair = async (name: string, typed: Record<string, unknown> = {}) => {
@@ -119,6 +119,12 @@ describe('Section D: prepared bills next to work done by hand (PostgreSQL)', { s
       await issue(hand);
       await assert.rejects(issue(prepared), refused);
       assert.equal(await statusOf(prepared), 'draft');
+    });
+    it('an edit that also sends other details does not hide where the bill came from', async () => {
+      const { prepared, hand } = await pair('META');
+      await issue(hand);
+      await assert.rejects(issue(prepared, { metadata: { note: 'reviewed' } }), refused);
+      await assert.rejects(issue(prepared, { metadata: null }), refused);
     });
     it('the typed bill is refused once the prepared one is issued, and goes through after its file is unlinked', async () => {
       const { file, prepared, hand } = await pair('TWO');

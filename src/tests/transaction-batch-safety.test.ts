@@ -69,10 +69,12 @@ describe('batch edits are safe (database)', { skip: !url && 'LF_TEST_DATABASE_UR
 
   test('AUD-08: a month closed after the checks but before the save refuses the save', async () => {
     const original = db.runTransaction.bind(db);
-    // close the month between the route's first read of the workspace and its transaction
+    // close the month between the route's first read of the workspace and its transaction. Every transaction waits for
+    // it: background work left from an earlier test may come first, and must not let the route's own one overtake it.
+    let closing: Promise<unknown> | undefined;
     (db as unknown as { runTransaction: typeof db.runTransaction }).runTransaction = (async (fn: never) => {
-      (db as unknown as { runTransaction: typeof db.runTransaction }).runTransaction = original;
-      await db.collection('workspaces').doc(ws).set({ lockDate: '2026-12-31' }, { merge: true });
+      closing ??= db.collection('workspaces').doc(ws).set({ lockDate: '2026-12-31' }, { merge: true });
+      await closing;
       return original(fn);
     }) as never;
     try {

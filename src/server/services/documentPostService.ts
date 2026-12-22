@@ -528,7 +528,9 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
     await checkConsignmentSettlement(t, state.existingEntity);
     const wasIssued = Boolean(state.existingEntity) && !UNPOSTED_DOCUMENT_STATUSES.has(String(state.existingEntity?.status));
     if (collection === 'bills' && action !== 'delete' && !wasIssued) {
-      const next = { ...state.existingEntity, ...sanitizedData, id: docId, workspaceId };
+      // the save merges `metadata`, so an edit that sends only a note keeps the file the bill came from
+      const metadata = { ...(state.existingEntity?.metadata as object | undefined), ...(sanitizedData.metadata as object | undefined) };
+      const next = { ...state.existingEntity, ...sanitizedData, metadata, id: docId, workspaceId };
       if (!UNPOSTED_DOCUMENT_STATUSES.has(String((next as Record<string, unknown>).status))) await refuseSecondBillFromFile(db, t, next, state.workspace);
     }
     // Preserve the same invariant when the parent changes, including unapplied issued credits.
