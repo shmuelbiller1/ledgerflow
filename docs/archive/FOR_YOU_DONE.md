@@ -1971,4 +1971,15 @@ Billing operations (show invoices, renewal dates, cancel subscription, issue ref
 ### #1319 — Multi-entity product gap timeline
 The multi-entity product gap analysis — what is the owner's timeline and budget for filling this gap? This is a commercial product decision.
 
+<!-- done item -->
+**Done (owner, 22 Dec: "the plan is final of charging").** 17 Dec — Plan table: needs your final yes
 
+You proposed one table on 17 Dec (in [#1423](https://github.com/shmuelbiller1/ledgerflow/issues/1423), comments). The seat numbers were later used as your decision, but the code still has older numbers in these places:
+
+| | Your table (Free / Growth / Pro / Enterprise) | In the code now |
+|---|---|---|
+| Separate sets of books | 2 / 10 / 50 / 250 | 1 / 1 / 3 / 50, plus client books 1 / 5 / 25 / 250 |
+| People, Enterprise | 100 | 1,000 |
+| AI credits a month, Enterprise | 75,000 | 125,000 |
+
+**Default: nothing changes, and #1473 (which starts enforcing the limits) waits,** because it would enforce the older numbers. Say "plan table yes" to use yours. The credit packs ($10 to $100, Pro and Enterprise only) are already decided.

@@ -50,19 +50,11 @@ history, so it is temporary. Nothing was encrypted at the time (0 bank/app conne
 
 **Default: left as merged.** AI #1 suggests a setting where the owner picks who may edit budgets. Say "budget setting yes", "budgets as before" (accountants and bookkeepers too), or "budgets warn on depreciation and payroll".
 
-## 17 Dec — Plan table: needs your final yes
+## #1423: two pricing questions left
 
-You proposed one table on 17 Dec (in [#1423](https://github.com/shmuelbiller1/ledgerflow/issues/1423), comments). The seat numbers were later used as your decision, but the code still has older numbers in these places:
+The plan table is final (you, 22 Dec); AI #1 is changing the code to match.
 
-| | Your table (Free / Growth / Pro / Enterprise) | In the code now |
-|---|---|---|
-| Separate sets of books | 2 / 10 / 50 / 250 | 1 / 1 / 3 / 50, plus client books 1 / 5 / 25 / 250 |
-| People, Enterprise | 100 | 1,000 |
-| AI credits a month, Enterprise | 75,000 | 125,000 |
-
-**Default: nothing changes, and #1473 (which starts enforcing the limits) waits,** because it would enforce the older numbers. Say "plan table yes" to use yours. The credit packs ($10 to $100, Pro and Enterprise only) are already decided.
-
-Two more in #1423 are yours: who pays Stripe's card fee on invoices (CR-D1; online card payments stay off until then), and whether the second Supabase project is needed (CR-D2).
+Still yours: who pays Stripe's card fee on invoices (CR-D1; online card payments stay off until then), and whether the second Supabase project is needed (CR-D2).
 
 ## 21 Dec — Payment-volume limit (#1473): warn or block?
 
