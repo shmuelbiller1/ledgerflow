@@ -3612,7 +3612,9 @@
       "details": {
         "command": "budget.delete",
         "roles": [
-          "owner"
+          "owner",
+          "accountant",
+          "bookkeeper"
         ],
         "scope": "workspace",
         "risk": "normal",
@@ -3647,7 +3649,9 @@
       "details": {
         "command": "budget.save",
         "roles": [
-          "owner"
+          "owner",
+          "accountant",
+          "bookkeeper"
         ],
         "scope": "workspace",
         "risk": "normal",
@@ -10945,6 +10949,41 @@
         "risk": "normal",
         "apiKeyScope": "write:workspaces",
         "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/assistant-speed-sbx2.test.ts",
+        "src/tests/commands-generated.test.ts",
+        "src/tests/flo6-customer-tax-address.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
+        "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts",
+        "src/tests/us-tax-service.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "assistant-proposal-tool:src/server/services/assistantToolDefinitions.ts:propose_workspace_budgeteditors#1",
+      "kind": "assistant-proposal-tool",
+      "operation": "propose_workspace_budgeteditors",
+      "source": "src/server/services/assistantToolDefinitions.ts",
+      "line": 1,
+      "fingerprint": "0f3f78da05a963c7e50dccf0982f5ee5c7d1bd384681cfcd045dd66e81452e9a",
+      "policy": "assistant-proposal",
+      "details": {
+        "command": "workspace.budgeteditors",
+        "roles": [
+          "owner"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
         "apiKeyAllowed": false,
         "denyWorkspaceApiKey": false,
         "allowPlatformAdmin": false,
@@ -21253,16 +21292,48 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "command:src/server/commands/budgetEditors.ts:workspace.budgeteditors#1",
+      "kind": "command",
+      "operation": "workspace.budgeteditors",
+      "source": "src/server/commands/budgetEditors.ts",
+      "line": 1,
+      "fingerprint": "fa502d9bf0e4cb71f660b7a023248057917ab4b4155eee4b007687356b4da5ae",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/budget-editors.test.ts",
+        "src/tests/flo-tool-boundary.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "command:src/server/commands/budgets.ts:budget.delete#1",
       "kind": "command",
       "operation": "budget.delete",
       "source": "src/server/commands/budgets.ts",
       "line": 1,
-      "fingerprint": "a03ba582ecb2191e4b73e0b076bc41b5fcc13d0cd6306f98ff914d14c139ad5d",
+      "fingerprint": "a1efaa4a4e9a195bfa5d5d22266e3f497aa2f3435a34be6f37479fc990e567c9",
       "policy": "command-workspace",
       "details": {
         "roles": [
-          "owner"
+          "owner",
+          "accountant",
+          "bookkeeper"
         ],
         "scope": "workspace",
         "risk": "normal",
@@ -21278,6 +21349,7 @@
       },
       "relatedTests": [
         "src/tests/budget-commands.test.ts",
+        "src/tests/budget-editors.test.ts",
         "src/tests/commands.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -21288,11 +21360,13 @@
       "operation": "budget.save",
       "source": "src/server/commands/budgets.ts",
       "line": 1,
-      "fingerprint": "a03ba582ecb2191e4b73e0b076bc41b5fcc13d0cd6306f98ff914d14c139ad5d",
+      "fingerprint": "a1efaa4a4e9a195bfa5d5d22266e3f497aa2f3435a34be6f37479fc990e567c9",
       "policy": "command-workspace",
       "details": {
         "roles": [
-          "owner"
+          "owner",
+          "accountant",
+          "bookkeeper"
         ],
         "scope": "workspace",
         "risk": "normal",
@@ -21308,6 +21382,7 @@
       },
       "relatedTests": [
         "src/tests/budget-commands.test.ts",
+        "src/tests/budget-editors.test.ts",
         "src/tests/commands.test.ts",
         "src/tests/sandbox-review-flo15.test.tsx"
       ],
@@ -27752,7 +27827,7 @@
       "operation": "record.fields",
       "source": "src/server/commands/records.ts",
       "line": 1,
-      "fingerprint": "0b114101083442794bc57d22e3ac1eef5728d444a4c7d339b95ee4e24f6592a6",
+      "fingerprint": "3b653ecff1b80da3062adef3d16160844c326ebf86dac1946f61311a4127c530",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -27773,6 +27848,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/budget-editors.test.ts",
         "src/tests/commands.test.ts",
         "src/tests/modules.test.tsx",
         "src/tests/record-fields-command.test.ts",
