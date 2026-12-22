@@ -214,7 +214,7 @@ test('Section F F07: open rows are filtered before the cap, and a reached cap is
   assert.deepEqual(result, { workspaces: 1, proposals: 1, skipped: 0, notified: 1, errors: 0, truncated: 0 });
   const receiptsStore: Store = {
     workspaces, users: [{ id: 'u_owner', notificationPrefs: {} }],
-    documents: Array.from({ length: 2001 }, (_, i) => ({ id: `d${String(i).padStart(4, '0')}`, workspaceId: 'ws_on', name: `r${i}.pdf`, fileUrl: `https://files.example/${i}` })),
+    documents: Array.from({ length: 2001 }, (_, i) => ({ id: `d${String(i).padStart(4, '0')}`, workspaceId: 'ws_on', name: `${'long receipt name '.repeat(i === 0 ? 15 : 0)}r${i}.pdf`, fileUrl: `https://files.example/${i}` })),
   };
   const capped = fakeDb(receiptsStore);
   const receiptResult = await runDailyReceiptWorkflow(capped.db, { today: '2026-12-22' });

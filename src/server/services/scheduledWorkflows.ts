@@ -58,7 +58,8 @@ async function deliver(db: Firestore, workspace: WorkspaceRow, key: WorkflowKey,
   const titles = proposals.slice(0, 5).map(row => row.title).join('; ');
   const title = `${label}: ${proposals.length} to review`.slice(0, 140);
   const capNote = truncated ? ` Only the first ${CAP} open items were checked; more may exist.` : '';
-  const message = `${label} found ${proposals.length}: ${titles}${proposals.length > 5 ? '; …' : ''}. Nothing was posted, paid, filed or emailed.${capNote}`.slice(0, 400);
+  const prose = `${label} found ${proposals.length}: ${titles}${proposals.length > 5 ? '; …' : ''}. Nothing was posted, paid, filed or emailed.`;
+  const message = `${prose.slice(0, 400 - capNote.length)}${capNote}`;
   const digest = createHash('sha256').update(`${key}\n${proposals.map(row => row.recordId).sort((a, b) => a.localeCompare(b)).join('\n')}`).digest('hex').slice(0, 16);
   const eventKey = `${key}:${digest}`;
   let sent = 0;
