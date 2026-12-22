@@ -90,9 +90,6 @@ function billDimensionValue(bill: Record<string, unknown>, split: Record<string,
   const splitDimensions = asObject(split?.dimensions);
   const fromLine = asText(splitDimensions?.[dimensionId]);
   if (fromLine) return fromLine;
-  const billDimensions = asObject(bill.dimensions);
-  const fromBill = asText(billDimensions?.[dimensionId]);
-  if (fromBill) return fromBill;
   return dimensionId === 'project' ? asText(bill.projectId) : '';
 }
 
@@ -111,10 +108,11 @@ export function missingBillDimensions(step: Pick<StoredStep, 'command' | 'input'
     : [];
   const date = asText(bill.date ?? bill.issueDate).slice(0, 10);
   const missing: string[] = [];
+  // a line that names no account posts to the default one, which this check does not know, so it needs the label as well
   for (const rule of rules) {
     if (rule.since && date && date < rule.since) continue;
     const relevant = splits.length > 0
-      ? (rule.accountIds ? splits.filter(row => rule.accountIds!.has(asText(row.accountId))) : splits)
+      ? (rule.accountIds ? splits.filter(row => !asText(row.accountId) || rule.accountIds!.has(asText(row.accountId))) : splits)
       : [null];
     if (relevant.length > 0 && relevant.some(row => billDimensionValue(bill, row, rule.dimensionId) === '') && !missing.includes(rule.name)) {
       missing.push(rule.name);
