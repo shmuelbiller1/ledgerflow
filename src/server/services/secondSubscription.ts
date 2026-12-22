@@ -61,7 +61,10 @@ export async function refundSecondSubscription(db: Firestore, stripe: Stripe, se
         // money was taken and there is nothing to refund it by: fail, so it is not reported as refunded
         if (!paymentIntent && !charge) throw new Error(`Invoice ${invoiceId} was paid but names no payment to refund`);
         try {
-          const refund = await stripe.refunds.create(paymentIntent ? { payment_intent: paymentIntent } : { charge: charge! }, { idempotencyKey: `second_subscription_${session.id}` });
+          const refund = await stripe.refunds.create(
+            // the refund names its workspace itself: a later failure can arrive before anything is saved here
+            { ...(paymentIntent ? { payment_intent: paymentIntent } : { charge: charge! }), metadata: { secondSubscriptionWorkspaceId: workspaceId } },
+            { idempotencyKey: `second_subscription_${session.id}` });
           if (refund.status === 'failed') throw new Error(`Refund ${refund.id} of invoice ${invoiceId} failed`);
           refundId = refund.id;
         } catch (err) {
@@ -90,9 +93,8 @@ export async function refundSecondSubscription(db: Firestore, stripe: Stripe, se
 }
 
 /** Stripe accepted a refund and later could not make it: the owner is told, since the money is still ours to return. */
-export async function reportFailedRefund(db: Firestore, refund: { id: string }): Promise<boolean> {
-  const found = (await db.collection('stripeProcessedEvents').where('refundId', '==', refund.id).limit(1).get()).docs[0];
-  const workspaceId = found?.data()?.workspaceId;
+export async function reportFailedRefund(db: Firestore, refund: { id: string; metadata?: Record<string, string> | null }): Promise<boolean> {
+  const workspaceId = refund.metadata?.secondSubscriptionWorkspaceId;
   if (!workspaceId) return false;
   await writeServerAuditLog({
     workspaceId, uid: 'system', action: 'SECOND_SUBSCRIPTION_REFUND_FAILED', entityType: 'workspace', entityId: workspaceId,

@@ -150,7 +150,7 @@ test('late, failed and out-of-order notices neither grant a refunded checkout no
   assert.equal(await held(), session('c').subscription);
   assert.deepEqual(refunded, [`pi_ob_${run}`], 'A was granted and used: never refunded');
   // Stripe later says B's refund did not go through: the owner is told
-  await h.send(`evt_fail_${run}`, 'refund.failed', { id: `re_${run}` });
+  await h.send(`evt_fail_${run}`, 'refund.failed', { id: `re_${run}`, metadata: { secondSubscriptionWorkspaceId: workspaceId } });
   assert.equal((await h.db.collection('auditLogs').where('workspaceId', '==', workspaceId).where('action', '==', 'SECOND_SUBSCRIPTION_REFUND_FAILED').get()).size, 1);
   await ref.delete();
 });

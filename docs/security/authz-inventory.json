@@ -54839,10 +54839,10 @@
       "source": "src/server/services/secondSubscription.ts",
       "line": 64,
       "operation": "stripe.refunds.create",
-      "fingerprint": "cdf7ef2ac9f6b91ae828606c5c910130ce75b2e1feb8cb83a08fc3c6ab8cc7ce",
+      "fingerprint": "6da69eb9a7b424f7b71efeb562f628e464b69740eac7f02e8024f0fabab12c09",
       "policy": "outbound-unreviewed",
       "details": {
-        "targetExpression": "paymentIntent ? { payment_intent: paymentIntent } : { charge: charge! }",
+        "targetExpression": "{ ...(paymentIntent ? { payment_intent: paymentIntent } : { charge: charge! }), metadata: { secondSubscriptionWorkspaceId: workspaceId } }",
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
       "relatedTests": [
