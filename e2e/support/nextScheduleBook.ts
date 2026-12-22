@@ -24,4 +24,5 @@ const purchaseOrders = [{ ...common, id: 'po', poNumber: 'PO-12', vendorId: 'v',
 const movement = (id: string, date: string, quantity: number, quantityBefore: number, locationId: string) => ({ ...common, id, key: id, seq: id, writtenOn: date, date, locationId, itemId: 'part', itemName: item, kind: quantity > 0 ? 'purchase' : 'sale', quantity, quantityBefore, quantityAfter: quantityBefore + quantity, unitCostCents: 750, valueCents: quantity * 750 });
 const stockMoves = [movement('m1', '2026-02-02', 3, 0, ''), movement('m2', '2026-02-04', 3, 3, 'east'), movement('m3', '2026-02-10', -1, 6, 'east')];
 export const history = [{ itemId: 'part', itemName: item, opening: { quantity: 0, valueCents: 0 }, moves: stockMoves, closing: { quantity: 5, valueCents: 3750 }, received: 6, issued: 1 }];
-export const dbRows = { stockMoves, purchaseOrders, customers, vendors, payments };
+// These pages are opened by a view-only person, who reads suppliers from the list without bank numbers (#1029): the full table is not answered.
+export const dbRows = { stockMoves, purchaseOrders, customers, vendorDirectory: vendors, payments };

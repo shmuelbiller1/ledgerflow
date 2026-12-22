@@ -4,6 +4,8 @@ import { Workspace, User as UserProfile } from '../types';
 import { useLedgerStore } from './useLedgerStore';
 import { useSavedViewsStore } from './useSavedViewsStore';
 import { registerBrowserWorkspacePrefs } from '../lib/workspacePrefs';
+import { registerViewOnly } from '../lib/db/viewOnlyReads';
+import { isViewOnlyMember } from '../lib/guestActor';
 import { startGuestDatabase, endGuestDatabase, SAMPLE_WORKSPACE_ID } from '../lib/db/guestDatabase';
 import { runCommand } from '../lib/runCommand';
 
@@ -216,6 +218,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 useAuthStore.subscribe((state, previous) => {
   if ((previous.isGuest && !state.isGuest) || (state.user && state.user !== previous.user)) endGuestDatabase();
 });
+
+registerViewOnly(() => isViewOnlyMember(useAuthStore.getState()));
 
 registerBrowserWorkspacePrefs(() => {
   const state = useAuthStore.getState();

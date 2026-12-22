@@ -368,7 +368,7 @@ begin
     if pg_temp.try_as('u-out', format('insert into public.%I (id, data) values (%L, %L::jsonb)', t, 'iso-o-' || t, doc)) then
       raise exception 'FAIL %: outsider added a document', t;
     end if;
-    if pg_temp.count_rows('u-view', format('select count(*) from public.%I where id = %L', t, 'iso-' || t)) <> (case when t = 'employees' then 0 else 1 end) then
+    if pg_temp.count_rows('u-view', format('select count(*) from public.%I where id = %L', t, 'iso-' || t)) <> (case when t in ('employees', 'vendors') then 0 else 1 end) then
       raise exception 'FAIL %: viewer read policy', t;
     end if;
     if pg_temp.count_rows('u-out', format('select count(*) from public.%I where id = %L', t, 'iso-' || t)) <> 0 then
@@ -382,6 +382,13 @@ begin
     end if;
   end loop;
 end $$;
+
+-- #1029: a view-only member reads the vendor list without bank account numbers, and nobody writes through it.
+update public.vendors set data = data || '{"bankDetails":{"accountName":"V","accountNumber":"1234567890"}}' where id = 'iso-vendors';
+select pg_temp.expect_count('viewer reads the vendor directory', 'u-view', $$select count(*) from public."vendorDirectory" where id = 'iso-vendors' and data#>>'{bankDetails,accountNumberEnding}' = '7890' and data::text not like '%123456%'$$, 1);
+select pg_temp.expect_count('outsider sees no vendor directory', 'u-out', $$select count(*) from public."vendorDirectory" where id = 'iso-vendors'$$, 0);
+select pg_temp.expect_count('bookkeeper reads the full vendor', 'u-book', $$select count(*) from public.vendors where id = 'iso-vendors' and data#>>'{bankDetails,accountNumber}' = '1234567890'$$, 1);
+select pg_temp.expect_denied('no writes through the vendor directory', 'u-owner', $$delete from public."vendorDirectory" where id = 'iso-vendors'$$);
 
 -- Employee ownership is the explicit timesheet link, not the row creator's uid.
 insert into public.employees (id, data) values
@@ -460,7 +467,7 @@ begin
       raise exception 'FAIL %: writer moved an existing record into another workspace', t;
     end if;
     -- A refused call is not enough: prove the durable record still belongs to ws1.
-    if pg_temp.count_rows(case when t = 'employees' then 'u-book' else 'u-view' end, format(
+    if pg_temp.count_rows(case when t in ('employees', 'vendors') then 'u-book' else 'u-view' end, format(
       'select count(*) from public.%I where id = %L and data->>''workspaceId'' = %L',
       t, 'iso-' || t, 'ws1')) <> 1 then
       raise exception 'FAIL %: cross-workspace move changed the durable workspaceId', t;
