@@ -6,7 +6,7 @@ import { readReplacedSuggestion, retireReplacedSuggestion } from './bankLineSugg
 import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedgerWriter';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { BankLineUpdateSchema } from '../../schemas';
-import { assertPostingOpen } from '../../lib/periodLock';
+import { assertPostingOpen, WORLDS_UNKNOWN, worldValuesOfEntry } from '../../lib/periodLock';
 import { lineAmount } from '../../lib/txFilters';
 import type { ChartAccount, Transaction } from '../../types';
 import { resolveAccountRole } from '../../lib/accountUtils';
@@ -121,7 +121,7 @@ export async function prepareUpdateBankLine(
   const lineDate = lineSnap.data()?.date;
   if (typeof lineDate === 'string' && lineDate) {
     try {
-      assertPostingOpen(lineDate, wsDoc.data() as never, uid);
+      assertPostingOpen(lineDate, wsDoc.data() as never, uid, worldValuesOfEntry(lineSnap.data() as never, wsDoc.data() as never));
     } catch (error) {
       throw new UpdateBankLineError(409, error instanceof Error ? error.message : String(error));
     }
@@ -152,7 +152,7 @@ export async function updateBankLineInTransaction(
   const workspace = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data();
   if (!workspace) throw new UpdateBankLineError(404, 'Workspace not found');
   if (typeof stored.date === 'string' && stored.date) {
-    try { assertPostingOpen(stored.date, workspace as never, input.uid); }
+    try { assertPostingOpen(stored.date, workspace as never, input.uid, [...worldValuesOfEntry(stored as never, workspace as never), ...worldValuesOfEntry(validatedData as never, workspace as never)]); }
     catch (error) { throw new UpdateBankLineError(409, error instanceof Error ? error.message : String(error)); }
   }
   const finalStatus = validatedData.status ?? stored.status;
@@ -197,7 +197,7 @@ export async function prepareCompleteReconciliation(
     throw new CompleteReconciliationError(403, 'Only owners, accountants and bookkeepers complete reconciliations');
   }
   try {
-    assertPostingOpen(input.statementDate, wsDoc.data() as never, input.uid);
+    assertPostingOpen(input.statementDate, wsDoc.data() as never, input.uid, WORLDS_UNKNOWN);
   } catch (error) {
     throw new CompleteReconciliationError(/period locked/i.test(String((error as Error).message)) ? 409 : 400, (error as Error).message);
   }
@@ -274,7 +274,7 @@ export async function completeReconciliationInTransaction(
   // transaction, because a serialized retry may have closed it after preflight.
   const statementWorkspace = (await t.get(db.collection('workspaces').doc(workspaceId))).data();
   try {
-    assertPostingOpen(statementDate, statementWorkspace as never, actor.uid);
+    assertPostingOpen(statementDate, statementWorkspace as never, actor.uid, WORLDS_UNKNOWN);
   } catch (error) {
     throw new CompleteReconciliationError(409, error instanceof Error ? error.message : String(error));
   }

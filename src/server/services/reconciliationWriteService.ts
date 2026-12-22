@@ -6,7 +6,7 @@ import { revaluationEntryLock } from './stockRevaluationService';
 import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedgerWriter';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { BankLineUpdateSchema } from '../../schemas';
-import { assertPostingOpen } from '../../lib/periodLock';
+import { assertPostingOpen, worldValuesOfEntry, type PostingWorlds } from '../../lib/periodLock';
 import { settleHomeCurrency } from '../../lib/txFilters';
 import type { Transaction } from '../../types';
 import { cashMovementRefusal, settlesUnpostedRefusal, unpostedEntryRefusal } from './reconciliationAudit';
@@ -57,9 +57,9 @@ type FirebaseTx = Parameters<Parameters<Firestore['runTransaction']>[0]>[0];
  * a 400 (`/reconcile`, `/clear`) or a 409 (`/complete`). Raise the batch's own error so the runner
  * keeps the legacy status instead of turning it into a 500.
  */
-function assertOpen(date: string, workspace: DocumentData, uid: string): void {
+function assertOpen(date: string, workspace: DocumentData, uid: string, worlds: PostingWorlds): void {
   try {
-    assertPostingOpen(date, workspace as never, uid);
+    assertPostingOpen(date, workspace as never, uid, worlds);
   } catch (error) {
     throw new ReconcileError(400, error instanceof Error ? error.message : String(error));
   }
@@ -249,12 +249,16 @@ export async function reconcileInTransaction(
   // Closed periods (src/lib/periodLock.ts): nothing dated in them is changed or created.
   for (const snap of [...bankLineSnaps.values(), ...txSnaps.values()]) {
     const date = snap.exists ? snap.data()?.date : undefined;
-    if (typeof date === 'string' && date) assertOpen(date, wsNow, actor.uid);
+    if (typeof date === 'string' && date) assertOpen(date, wsNow, actor.uid, worldValuesOfEntry(snap.data() as never, wsNow as never));
   }
   for (const op of operations) {
     const date = op.data?.date;
     if ((op.type === 'createTransaction' || op.type === 'updateTransaction') && typeof date === 'string' && date) {
-      assertOpen(date, wsNow, actor.uid);
+      const worlds = [
+        ...worldValuesOfEntry(op.data as never, wsNow as never),
+        ...worldValuesOfEntry(txSnaps.get(op.id)?.data() as never, wsNow as never),
+      ];
+      assertOpen(date, wsNow, actor.uid, [...new Set(worlds)]);
     }
   }
 
@@ -371,7 +375,7 @@ export async function reconcileInTransaction(
       // the bank's new date must be in an open period too (Codex on #455)
       const correctionDate = (line.bankCorrection as { date?: unknown } | undefined)?.date;
       if (validatedData.status === 'pending' && line.bankChange === 'modified' && typeof correctionDate === 'string' && correctionDate) {
-        assertOpen(correctionDate, wsNow, actor.uid);
+        assertOpen(correctionDate, wsNow, actor.uid, worldValuesOfEntry(line as never, wsNow as never));
       }
       const correctionSource = line.bankCorrection;
       const correction = validatedData.status === 'pending' && line.bankChange === 'modified' && correctionSource && typeof correctionSource === 'object'

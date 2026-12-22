@@ -150,7 +150,7 @@ describe('BillRecordPage on the shared record shell', () => {
     assert.equal(screen.queryByRole('button', { name: 'Approve claim' }), null, 'accountants cannot approve their own claim');
   });
 
-  test('N-12: a held bill says who asked, over which limit, and Hebrew says it too', () => {
+  test('N-12: a held bill says who asked, over which limit, and Hebrew says it too', async () => {
     const awaiting = { state: 'awaiting' as const, thresholdCents: 500000, requestedBy: 'u-sam', requestedAt: '2026-12-01T09:30:00Z' };
     useLedgerStore.setState({
       bills: [currentBill({ status: 'pending', metadata: { approval: awaiting } })],
@@ -167,8 +167,10 @@ describe('BillRecordPage on the shared record shell', () => {
     // the same record in Hebrew
     act(() => { useUIStore.setState({ language: 'he' }); });
     try {
-      assert.match(screen.getByTestId('bill-approval-notice').textContent || '',
-        /ממתין לאישור: מעל מגבלת .* ביקש sam@acme\.test בתאריך/);
+      await waitFor(() => {
+        assert.match(screen.getByTestId('bill-approval-notice').textContent || '',
+          /ממתין לאישור: מעל מגבלת .* ביקש sam@acme\.test בתאריך/);
+      });
     } finally {
       act(() => { useUIStore.setState({ language: 'en' }); });
     }
@@ -356,7 +358,7 @@ describe('BillRecordPage on the shared record shell', () => {
     assert.equal(screen.queryByTestId('bill-rejection-reason'), null, 'a blank reason is not a reason');
   });
 
-  test('P-1: the decision panel speaks Hebrew', () => {
+  test('P-1: the decision panel speaks Hebrew', async () => {
     setComponentWorkspace('owner');
     const currency = TEST_CURRENCY;
     useLedgerStore.setState({ bills: [heldBill(currency)] });
@@ -364,7 +366,9 @@ describe('BillRecordPage on the shared record shell', () => {
     try {
       mountRecord();
       const panel = screen.getByTestId('bill-approval-decision');
-      assert.ok(within(panel).getByRole('button', { name: 'אישור' }));
+      // I18N-1: the panel's words are rows of the text table, and the Hebrew column is a file the
+      // screen downloads — so the words arrive a moment after the panel does (English until then).
+      await waitFor(() => assert.ok(within(panel).getByRole('button', { name: 'אישור' })));
       fireEvent.click(within(panel).getByRole('button', { name: 'דחייה' }));
       assert.ok(within(panel).getByLabelText('מדוע היא נדחית?'));
     } finally {

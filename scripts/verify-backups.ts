@@ -10,6 +10,10 @@
  */
 import { pathToFileURL } from 'node:url';
 import { SUPABASE_PROJECT } from '../src/config/supabaseProject';
+import { sendBackupFailureAlert } from './backup-alert';
+import { backupErrorMessage } from './drive-backup-utils';
+
+export { sendBackupFailureAlert, validateAlertWebhookUrl } from './backup-alert';
 
 export interface SupabaseBackupEntry {
   id?: string | number;
@@ -46,6 +50,23 @@ export interface BackupVerificationResult {
   latestBackupAgeHours: number | null;
   completedBackupCount: number;
   reason: string;
+  mode?: 'supabase' | 'google-drive';
+  checksumVerified?: boolean;
+  restoreVerified?: boolean;
+  backupId?: string | null;
+}
+
+function invalidVerificationOptions(reason: string): BackupVerificationResult {
+  return {
+    ok: false,
+    region: null,
+    pitrEnabled: false,
+    walgEnabled: false,
+    latestBackupAt: null,
+    latestBackupAgeHours: null,
+    completedBackupCount: 0,
+    reason,
+  };
 }
 
 export function extractProjectRef(supabaseUrl?: string): string {
@@ -60,31 +81,17 @@ export function extractProjectRef(supabaseUrl?: string): string {
   }
 }
 
-export function validateAlertWebhookUrl(rawUrl: string): URL {
-  let parsed: URL;
-  try {
-    parsed = new URL(rawUrl);
-  } catch {
-    throw new Error('BACKUP_ALERT_WEBHOOK_URL must be a valid URL.');
-  }
-  const isLoopback = parsed.hostname === '127.0.0.1' || parsed.hostname === 'localhost' || parsed.hostname === '::1';
-  if (parsed.protocol !== 'https:' && !(isLoopback && parsed.protocol === 'http:')) {
-    throw new Error('BACKUP_ALERT_WEBHOOK_URL must use HTTPS outside loopback.');
-  }
-  if (parsed.username || parsed.password) {
-    throw new Error('BACKUP_ALERT_WEBHOOK_URL must not contain embedded credentials.');
-  }
-  return parsed;
-}
-
 export function evaluateSupabaseBackups(
   payload: unknown,
   options: BackupVerificationOptions = {},
 ): BackupVerificationResult {
   const nowMs = options.nowMs ?? Date.now();
-  const maxAgeHours = Number.isFinite(options.maxAgeHours) && (options.maxAgeHours ?? 0) > 0
-    ? Number(options.maxAgeHours)
-    : 26;
+  if (!Number.isFinite(nowMs)) return invalidVerificationOptions('Invalid verification timestamp; refusing to evaluate backup freshness.');
+  const configuredMaxAge = options.maxAgeHours ?? 26;
+  if (!Number.isFinite(configuredMaxAge) || configuredMaxAge <= 0) {
+    return invalidVerificationOptions('Invalid maximum backup age; refusing to fall back to a different freshness window.');
+  }
+  const maxAgeHours = configuredMaxAge;
   const requirePitr = options.requirePitr === true;
 
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
@@ -214,6 +221,14 @@ export async function fetchSupabaseBackups(
   if (!accessToken.trim()) {
     throw new Error('SUPABASE_ACCESS_TOKEN is required.');
   }
+  let parsedBase: URL;
+  try { parsedBase = new URL(apiBaseUrl); } catch { throw new Error('Supabase Management API base URL is invalid.'); }
+  const loopback = ['localhost', '127.0.0.1', '::1', '[::1]'].includes(parsedBase.hostname);
+  if ((parsedBase.protocol !== 'https:' && !(loopback && parsedBase.protocol === 'http:'))
+    || parsedBase.username || parsedBase.password || parsedBase.search || parsedBase.hash) {
+    throw new Error('Supabase Management API base URL must use HTTPS outside loopback and contain no credentials, query, or fragment.');
+  }
+  apiBaseUrl = parsedBase.toString();
   let end = apiBaseUrl.length;
   while (end > 0 && apiBaseUrl[end - 1] === '/') end--;
   const base = apiBaseUrl.slice(0, end);
@@ -231,57 +246,70 @@ export async function fetchSupabaseBackups(
   return response.json();
 }
 
-export async function sendBackupFailureAlert(
-  webhookUrl: string,
-  projectRef: string,
-  result: BackupVerificationResult,
-  fetchImpl: typeof fetch = fetch,
-): Promise<void> {
-  const safeUrl = validateAlertWebhookUrl(webhookUrl);
-  const body = JSON.stringify({
-    event: 'ledgerflow.backup_verification_failed',
-    projectRef,
-    checkedAt: new Date().toISOString(),
-    result,
-  });
-  const response = await fetchImpl(safeUrl.toString(), {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body,
-    signal: AbortSignal.timeout(10_000),
-  });
-  if (!response.ok) {
-    throw new Error(`Backup alert webhook returned HTTP ${response.status}.`);
-  }
-}
-
 export async function runBackupVerificationCli(argv: readonly string[] = process.argv.slice(2)): Promise<number> {
   const skipIfUnconfigured = argv.includes('--skip-if-unconfigured');
   const projectRef = (process.env.SUPABASE_PROJECT_REF || extractProjectRef()).trim();
   const accessToken = (process.env.SUPABASE_ACCESS_TOKEN || '').trim();
-  const maxAgeHours = Number(process.env.MAX_BACKUP_AGE_HOURS || '26');
-  const requirePitr = process.env.REQUIRE_PITR === 'true';
+  const maxAgeValue = process.env.MAX_BACKUP_AGE_HOURS ?? '26';
+  const maxAgeHours = Number(maxAgeValue);
+  const requirePitrValue = (process.env.REQUIRE_PITR ?? 'false').trim();
   const alertWebhookUrl = (process.env.BACKUP_ALERT_WEBHOOK_URL || '').trim();
+  const configuredMode = (process.env.BACKUP_MODE ?? 'supabase').trim().toLowerCase();
+  if (!Number.isFinite(maxAgeHours) || maxAgeHours <= 0) {
+    console.error(JSON.stringify({ ok: false, mode: 'supabase', reason: 'MAX_BACKUP_AGE_HOURS must be a finite number greater than zero.' }));
+    return 1;
+  }
+  if (!['true', 'false'].includes(requirePitrValue)) {
+    console.error(JSON.stringify({ ok: false, mode: 'supabase', reason: 'REQUIRE_PITR must be exactly true or false; refusing to disable the requirement silently.' }));
+    return 1;
+  }
+  const requirePitr = requirePitrValue === 'true';
+  if (!['supabase', 'drive', 'google-drive'].includes(configuredMode)) {
+    console.error(JSON.stringify({ ok: false, mode: 'supabase', reason: 'Unsupported BACKUP_MODE; refusing to fall back to another backup provider.' }));
+    return 1;
+  }
+  const mode = configuredMode === 'drive' || configuredMode === 'google-drive' ? 'google-drive' : 'supabase';
 
-  if (!projectRef || !accessToken) {
+  if (mode === 'supabase' && (!projectRef || !accessToken)) {
     const message = 'SUPABASE_ACCESS_TOKEN (or SUPABASE_PROJECT_REF) is not set.';
     if (skipIfUnconfigured) {
       console.log(JSON.stringify({ status: 'skipped', reason: message }));
       return 0;
     }
-    console.error(JSON.stringify({ ok: false, reason: message }));
+    console.error(JSON.stringify({ ok: false, mode, reason: message }));
     return 1;
   }
 
   let result: BackupVerificationResult;
   try {
-    const payload = await fetchSupabaseBackups(
-      projectRef,
-      accessToken,
-      fetch,
-      process.env.SUPABASE_MANAGEMENT_API_BASE || 'https://api.supabase.com',
-    );
-    result = evaluateSupabaseBackups(payload, { maxAgeHours, requirePitr });
+    if (mode === 'google-drive') {
+      if (requirePitr) {
+        result = {
+          ok: false,
+          region: null,
+          pitrEnabled: false,
+          walgEnabled: false,
+          latestBackupAt: null,
+          latestBackupAgeHours: null,
+          completedBackupCount: 0,
+          reason: 'REQUIRE_PITR=true is invalid in Google Drive mode. Drive backups are not Supabase PITR; set REQUIRE_PITR=false.',
+          mode,
+          checksumVerified: false,
+          restoreVerified: false,
+        };
+      } else {
+        const { verifyDriveBackups } = await import('./drive-backup');
+        result = { region: null, ...await verifyDriveBackups({ env: process.env, maxAgeHours }) };
+      }
+    } else {
+      const payload = await fetchSupabaseBackups(
+        projectRef,
+        accessToken,
+        fetch,
+        process.env.SUPABASE_MANAGEMENT_API_BASE || 'https://api.supabase.com',
+      );
+      result = { mode: 'supabase', ...evaluateSupabaseBackups(payload, { maxAgeHours, requirePitr }) };
+    }
   } catch (err) {
     result = {
       ok: false,
@@ -291,11 +319,14 @@ export async function runBackupVerificationCli(argv: readonly string[] = process
       latestBackupAt: null,
       latestBackupAgeHours: null,
       completedBackupCount: 0,
-      reason: err instanceof Error ? err.message : 'Backup verification request failed.',
+      reason: backupErrorMessage(err, process.env),
+      mode,
+      checksumVerified: false,
+      restoreVerified: false,
     };
   }
 
-  console.log(JSON.stringify({ projectRef, ...result }));
+  console.log(JSON.stringify({ projectRef, mode, ...result }));
 
   if (!result.ok && alertWebhookUrl) {
     try {

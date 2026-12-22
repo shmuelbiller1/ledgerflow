@@ -1,0 +1,20 @@
+{
+  "billApproval.heading": "Decide this bill",
+  "billApproval.approve": "Approve",
+  "billApproval.reject": "Reject",
+  "billApproval.reasonLabel": "Why is it rejected?",
+  "billApproval.reasonHint": "The person who entered the bill sees this reason.",
+  "billApproval.reasonMissing": "Write a reason before rejecting the bill.",
+  "billApproval.confirmReject": "Reject with this reason",
+  "billApproval.cancel": "Cancel",
+  "billApproval.sending": "Saving the decision…",
+  "billApproval.notChanged": "Nothing changed: the bill is still waiting for approval.",
+  "billRecordPage.approvalNotice.approvedWhoDateSelf": "Approved by {who} on {date}{self}.",
+  "billRecordPage.approvalNotice.rejectedWhoDateSelf": "Rejected by {who} on {date}{self}.",
+  "billRecordPage.approvalNotice.thisBillWasRejected": "This bill was rejected.",
+  "billRecordPage.approvalNotice.waitingApprovalBillOverLimit": "Waiting for approval: a bill over the limit is held until an owner or an accountant decides it.",
+  "billRecordPage.approvalNotice.waitingApprovalOverLimitAsked": "Waiting for approval: over the {limit} limit, asked by {who} on {date}.",
+  "billRecordPage.billRejectionReason.reason": "Reason: ",
+  "billRecordPage.nameOf.someone": "someone",
+  "billRecordPage.self.approvedTheirOwnOnlyApprover": " — approved their own: only approver"
+}

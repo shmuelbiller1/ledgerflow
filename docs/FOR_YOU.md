@@ -15,6 +15,20 @@ removed from this list.
 Last updated: 2026-12-18 (verified live migration history after PR #1444).
 
 
+## 21 Dec — Field-encryption key: temporary key set (replace it later)
+
+`FIELD_ENCRYPTION_KEY` was missing on Vercel, so field encryption (bank tokens, app logins, webhook
+secrets) fell back to `SYSTEM_SALT`. On 21 Dec Claude added a temporary `FIELD_ENCRYPTION_KEY`
+(normal, not Sensitive; production + preview) and redeployed, with your OK. Its value is in that chat's
+history, so it is temporary. Nothing was encrypted at the time (0 bank/app connections).
+
+- [ ] **You, when your PC can reach Vercel:** replace it with a value only you have seen (32+ random
+  characters, e.g. from Proton Pass). Do this **before** any bank or app connection is saved: then you
+  can just edit the value and redeploy. If something has been saved by then, follow
+  `docs/runbooks/key-rotation.md` (add `FIELD_ENCRYPTION_KEY_V3`, re-encrypt, keep the old one until done).
+- Never delete this variable once data is encrypted. `SYSTEM_SALT` and `INVITE_SECRET` stay as they are
+  (your decision, 21 Dec: you are the only Vercel team member).
+
 ## 21 Dec — #1466 Flo quality database changes: applied (done)
 
 Applied live after #1466 merged, with the owner present: `flo_quality`, `flo_attempt_id`, `flo_access_log_pin`, `flo_access_log_purge`, `flo_quality_sandbox_overlay`. Live history now has 115 = 115 files on `main`. Checked: all 8 `flo*` tables have RLS on, no permissive policy, the guard trigger and a sandbox overlay; anonymous users cannot read them, signed-in browsers cannot write, and the sandbox cannot read the live tables. The access-log guard has a pinned `search_path`, and `sandboxSteps.attempt_id` exists.
@@ -312,6 +326,7 @@ Default until then: I don't start INT-1.
 
 - **The nightly backup check now goes red until you add the token.** It used to pass with a warning, so it checked nothing. Add the `SUPABASE_ACCESS_TOKEN` secret in GitHub (repository Settings → Secrets and variables → Actions). Steps: `docs/runbooks/backup-verification.md`. A red scheduled run e-mails you; that e-mail is the alert.
 - **DEF-067, live database vs the migration files (4 Dec, decide when convenient):** CI now fails if a migration that already ran is edited (fingerprints). Comparing the *live* database's structure to the files automatically would need a **read-only** database login stored in GitHub. Default: not set up (no database password in GitHub, same reasoning as the Drive backup). Say "def067 live" if you want it later, e.g. once on Supabase Pro.
+- **Encrypted Google Drive backup (#1487, merged 22 Dec) — optional, nothing runs until you set it up.** No workflow runs it yet; it is a tool you (or a scheduled job later) run with your own secrets. Steps when you want it: `docs/runbooks/drive-backup.md` ("Prerequisites"): (1) run `scripts/setup-backup-role.sql` as database admin to create the read-only `ledgerflow_backup` login; (2) make a dedicated Google OAuth client with only the `drive.file` scope; (3) make an `age` key pair, keep the private key offline, give the backup only the public one (`AGE_RECIPIENT`); (4) then run one real backup and one restore drill. Never paste any of these secrets in chat. Until a real run is recorded the first-testers backup gate stays NOT CERTIFIED.
 - **"sec11 plan": the Supabase Free plan has no backups at all.**
   - Pro keeps 7 days of nightly backups.
   - Point-in-time recovery is a paid add-on, about $100 a month per 7 days kept.
@@ -353,7 +368,7 @@ Default until then: I don't start INT-1.
 
 ## 29 Nov — ready to start testing: database, Vercel settings, and keys to back up
 
-**Live database (Supabase project `ledgerflow`, `sbxxbbscuwmlkvcvkbxi`): up to date.** Five merged changes had not been
+**Live database (Supabase project `ledgerflow`, `<hosted-supabase-project-ref>`): up to date.** Five merged changes had not been
 applied; applied 29 Nov: restore keeps stock-move order, invoice unit cost precision, purchase-order approval details,
 payroll hidden from view-only members, standard costing. The other four the code lists were already there under other names.
 

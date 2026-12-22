@@ -3,7 +3,7 @@
  *
  * - Path A: the members of a group of books, from the same workspace record and `monthCloseState` the close uses;
  *   a member this person cannot open is "not known", never guessed.
- * - Path B: several world values in one book are told that the close is the book's, for all of them at once.
+ * - Path B: each world value in one book shows its own close state (per-world locks), not a whole-book-only claim.
  *
  * Deliberately different dates per company, so a state read from the wrong workspace cannot pass.
  */
@@ -13,7 +13,7 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import GroupCloseStatus from '../components/ledger/GroupCloseStatus';
-import { groupCloseRows, worldValuesInUse } from '../lib/groupClose';
+import { groupCloseRows, worldCloseRows, worldValuesInUse } from '../lib/groupClose';
 import { getSupabase } from '../lib/db/client';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
@@ -56,6 +56,33 @@ describe('groupCloseRows', () => {
     assert.deepEqual(groupCloseRows(group, '2026-11', workspaces).map(r => r.state), ['open', 'open', 'hard', null]);
   });
 
+  test('Path B: per-world lock state is read per world; the whole-book lock still counts for every world', () => {
+    const ws = {
+      lockDate: '2026-09-30', softLockDate: '2026-09-30',
+      worldPeriodLocks: {
+        east: { softLockDate: '2026-10-31', lockDate: '2026-10-31', updatedAt: '2026-11-01' },
+        west: { softLockDate: '2026-10-31', updatedAt: '2026-11-01' },
+        south: { softLockDate: '2026-10-31', updatedAt: '2026-11-01', lockException: { fromDate: '2026-10-05', toDate: '2026-10-06', reason: 'fix', by: 'x', at: '2026-11-02' } },
+      },
+    };
+    const txs = [
+      { id: 't1', dimensions: { world: 'east' }, lines: [] },
+      { id: 't2', dimensions: { world: 'west' }, lines: [] },
+      { id: 't3', dimensions: { world: 'south' }, lines: [] },
+      { id: 't4', dimensions: { world: 'north' }, lines: [] },
+    ] as unknown as Transaction[];
+    const rows = worldCloseRows(ws, '2026-10', 'world', txs);
+    assert.deepEqual(rows.map(r => [r.worldId, r.state, r.closedThrough]), [
+      ['east', 'hard', '2026-10-31'],
+      ['north', 'open', '2026-09-30'],
+      ['south', 'partly-open', '2026-10-31'],
+      ['west', 'soft', '2026-10-31'],
+    ]);
+    // A whole-book October close covers east and north too (the book lock counts for every world).
+    const bookClosed = { ...ws, lockDate: '2026-10-31', softLockDate: '2026-10-31' };
+    assert.deepEqual(worldCloseRows(bookClosed, '2026-10', 'world', txs).map(r => r.state), ['hard', 'hard', 'hard', 'hard']);
+  });
+
   test('world values are counted on entries and their lines', () => {
     const txs = [
       { id: 't1', dimensions: { world: 'east' }, lines: [] },
@@ -90,14 +117,25 @@ describe('the close across companies on the month-end close', () => {
     assert.equal(container.textContent, '');
   });
 
-  test('Path B: several world values in one book are told the close is for all of them at once', async () => {
-    seed({
+  test('Path B: several world values in one book show each world\'s own close state', async () => {
+    const { workspaces } = seed({
       groups: { status: 'success', groups: [] }, worldAxis: true,
       transactions: [{ id: 't1', dimensions: { world: 'east' } }, { id: 't2', dimensions: { world: 'west' } }, { id: 't3', dimensions: { world: 'north' } }],
     });
+    workspaces[0] = {
+      ...workspaces[0], lockDate: '2026-09-30', softLockDate: '2026-09-30',
+      worldPeriodLocks: { east: { lockDate: '2026-10-31', softLockDate: '2026-10-31', updatedAt: '2026-11-01' }, north: { softLockDate: '2026-10-31', updatedAt: '2026-11-01' } },
+    } as typeof workspaces[0];
+    useAuthStore.setState({ workspaces });
     render(<GroupCloseStatus workspaceId="component-workspace" month="2026-10" />);
     const note = await screen.findByText(/These books hold 3 values of “Entity”/);
-    assert.match(note.textContent || '', /closing 2026-10 closes it for every one of them at once, and none can be closed alone/);
+    assert.match(note.textContent || '', /Each world can be closed, reopened or unlocked on its own/);
+    assert.match(screen.getByText(/1 of 3 worlds closed through 2026-10-31/).textContent || '', /1 of 3/);
+    const table = screen.getByRole('table', { name: /Close state of each world for 2026-10/ });
+    const row = (name: RegExp) => within(table).getByRole('row', { name });
+    assert.match(row(/east/).textContent || '', /Closed2026-10-31/);
+    assert.match(row(/west/).textContent || '', /Open2026-09-30/);
+    assert.match(row(/north/).textContent || '', /Soft-closed2026-10-31/);
   });
 
   test('when the groups cannot be read, that is said instead of showing nothing', async () => {

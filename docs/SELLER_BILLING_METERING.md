@@ -1,7 +1,10 @@
 # Seller billing and metering (#1319)
 
-_Status: metering library, durable snapshots, commands, UI panel and daily schedule implemented.
-No price, charge or unit policy is chosen here; those remain owner decisions at the end._
+_Status: **deferred on purpose** (December 2026 owner decision). The metering library, snapshots, commands, UI panel and daily schedule already exist in the repo as an optional foundation, but seller metering is not a current blocker and this pass builds no seller metering. A first accounting firm, family office or licensing partner will be invoiced on a flat or tiered contract, not self-serve metering. No price, charge or unit policy is chosen; no invoice is saved or charged._
+
+## Decision: deferred on purpose
+
+Seller-side per-seat/per-world self-serve metering stays unbuilt by choice. For the first accounting firm, family office or licensing partner, invoice on a flat or tiered contract. Revisit metering only when a real buyer requires self-serve usage billing; until then this item stays unchecked/deferred in issue #1319 and this existing code is not expanded.
 
 ## What exists now
 
@@ -82,7 +85,9 @@ The library supports the mechanics of three units, but the owner chooses the sol
 - `src/tests/seller-billing-panel.test.tsx`: panel preview sends typed rates and shows "not
   charged" copy.
 
-## Owner decisions only Shmuel can make
+## Owner decisions if metering is ever enabled
+
+None of these are needed for the current flat/tiered-contract approach; they are recorded for a later decision.
 
 1. The sold unit(s) and rates: flat per independent book, per seat (and which seat rule), tiered by
    independent book, or a mix. The platform plan table stays the platform's own price baseline.

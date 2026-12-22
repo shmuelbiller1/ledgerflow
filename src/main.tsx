@@ -11,10 +11,16 @@ import { FallbackBoundary } from './components/FallbackBoundary';
 import { reloadForNewVersionUnlessUnsaved } from './lib/chunkReload';
 import { applyRobotsDirective } from './lib/privacyRobots';
 import { installKeyboardSuggest } from './lib/keyboardSuggest';
+import { setChosenLanguage } from './locales/table';
+import { useUIStore } from './stores/useUIStore';
 
 // AF6-20261120-02: a token in the path (/i/, /c/, /e/, /invite/) is a credential — those pages are
 // set to noindex before anything renders, so a link forwarded into a public place is not indexed.
 applyRobotsDirective(window.location.pathname);
+// I18N-1: the text table reads one language at a time. Screens adopt the saved choice as they draw;
+// this keeps a message built outside React (a helper, a refusal) on the same column.
+setChosenLanguage(useUIStore.getState().language);
+useUIStore.subscribe(state => setChosenLanguage(state.language));
 initGlobalErrorTracking();
 // every typed field with choices (<input list>): Tab or Enter takes the highlighted choice, arrows move (owner, 8 Dec)
 installKeyboardSuggest();

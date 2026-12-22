@@ -17,7 +17,7 @@ import { ledgerCreate, ledgerMark } from './ledgerDoor';
 import type { DocumentData, Firestore, Transaction as DbTransaction } from '../db/firestore';
 import { assertPeriodOpen, validateWorkspaceAccounts } from '../db/firestore';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
-import { workspaceRole } from '../../lib/periodLock';
+import { WORLDS_UNKNOWN, workspaceRole } from '../../lib/periodLock';
 import { isPostable } from '../../lib/txFilters';
 import { isOrder, orderProgress } from '../../lib/salesOrders';
 import { DELIVERY_COGS_TYPE, DELIVERY_RETURN_TYPE, deliveredByLine, deliveredUnitCost, deliveryEntryId, deliveryLines, deliveryProblem, goodsLeaveWith, liveDeliveryEntries, orderDeliveries, returnProblem, type GoodsLeaveWith } from '../../lib/deliveries';
@@ -92,7 +92,7 @@ async function prepareDeliveryAccounts(
   db: Firestore,
   input: { workspaceId: string; uid: string; date: string; inventoryAccountId: string; cogsAccountId: string },
 ): Promise<DeliveryAccounts> {
-  await assertPeriodOpen(db, input.workspaceId, input.date, input.uid);
+  await assertPeriodOpen(db, input.workspaceId, input.date, input.uid, WORLDS_UNKNOWN);
   const accounts = await validateWorkspaceAccounts(db, input.workspaceId, [input.inventoryAccountId, input.cogsAccountId]);
   const inventoryAcc = accounts.get(input.inventoryAccountId);
   const cogsAcc = accounts.get(input.cogsAccountId);
@@ -220,7 +220,7 @@ export async function deliverOrderInTransaction(db: Firestore, t: DbTransaction,
 export interface UndoDeliveryInput { workspaceId: string; uid: string; email?: string; orderId: string; deliveryId: string; date: string }
 
 export async function prepareUndoDelivery(db: Firestore, input: UndoDeliveryInput): Promise<void> {
-  await assertPeriodOpen(db, input.workspaceId, input.date, input.uid);
+  await assertPeriodOpen(db, input.workspaceId, input.date, input.uid, WORLDS_UNKNOWN);
 }
 
 export async function undoDelivery(db: Firestore, input: UndoDeliveryInput) {

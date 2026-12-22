@@ -29,3 +29,9 @@ audit/agent11/*.patch
 
 # yen/KWD test run report (npm run test:currency)
 currency-run.jsonl
+
+# CI hang snapshots (main)
+hang-reports/
+
+# I18N: the spreadsheet npm run i18n:export writes for translators (I18N-1). The table itself is committed.
+/i18n.csv

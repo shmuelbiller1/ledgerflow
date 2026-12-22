@@ -1,0 +1,119 @@
+import { BASE_LANGUAGE, type Language } from './config';
+
+/**
+ * The one text table, at run time (I18N-1).
+ *
+ * A *row* is a readable ID such as `billApproval.heading`; a *column* is a language. The English
+ * column of every area is registered the moment its area module is imported (`defineArea`); every
+ * other column arrives later, one file per area, from `src/locales/load.ts`. So a screen always has
+ * text to draw on its first paint, and a language other than English costs one small download.
+ *
+ * This module is deliberately plain: no React, no `fetch`, no dynamic `import`. The server imports it
+ * too (emails, PDFs, refusals — I18N-8), and it must not drag a browser loader into that bundle.
+ */
+
+/** One area's rows: readable IDs to text. */
+export type TextTable = Record<string, string>;
+
+/** The places in a row that get filled in: `{name}`, `{count}`. Values are never translated. */
+export type TextValues = Record<string, string | number>;
+
+const tables = new Map<string, TextTable>();
+const listeners = new Set<() => void>();
+let chosen: Language = BASE_LANGUAGE;
+let version = 0;
+
+function tableKey(language: Language, area: string): string {
+  return `${language}/${area}`;
+}
+
+function notify(): void {
+  version++;
+  for (const listener of listeners) listener();
+}
+
+/**
+ * Puts one area's column in the table: English from the area module, another language from its file
+ * (`loadAreaText`) or from a caller that already holds it (the server, and tests).
+ */
+export function registerAreaText(language: Language, area: string, table: TextTable): void {
+  tables.set(tableKey(language, area), table);
+  notify();
+}
+
+/** One area's column, or `undefined` while it is not in the page yet. */
+export function areaText(language: Language, area: string): TextTable | undefined {
+  return tables.get(tableKey(language, area));
+}
+
+/** The language screens are showing. */
+export function chosenLanguage(): Language {
+  return chosen;
+}
+
+/**
+ * Changes the language of the table and re-draws the screens that read it. Screens also follow the
+ * saved choice on their own (`useArea` reads it from the store); this is how anything outside React —
+ * a message built in a helper, a test — says which column to read.
+ */
+export function setChosenLanguage(language: Language): void {
+  if (adoptLanguage(language)) notify();
+}
+
+/**
+ * Adopts the language a screen is being drawn in, so its own text is never one frame behind the
+ * store. It does not notify — the caller is rendering, and telling other components to re-render
+ * from inside a render is what React refuses. Returns true when it changed.
+ */
+export function adoptLanguage(language: Language): boolean {
+  if (chosen === language) return false;
+  chosen = language;
+  return true;
+}
+
+export function subscribeText(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+/** Counts every change to the table, so a screen can re-draw when text arrives or the language changes. */
+export function textVersion(): number {
+  return version;
+}
+
+/**
+ * Fills `{name}` places from values. A place with no value is left as it is, visible, rather than
+ * silently becoming "undefined" — the format test refuses a column whose places do not match English.
+ */
+export function fillPlaceholders(text: string, values?: TextValues): string {
+  if (!values) return text;
+  return text.replace(/\{(\w+)\}/g, (whole, name: string) =>
+    Object.prototype.hasOwnProperty.call(values, name) ? String(values[name]) : whole
+  );
+}
+
+/**
+ * One row in one language: the chosen column if it has text, else the English column when that has
+ * text, else the ID itself (visible on screen, and the guard test refuses a row that is not there).
+ */
+export function readText(
+  area: string,
+  id: string,
+  values?: TextValues,
+  language: Language = chosen
+): string {
+  const translated = language === BASE_LANGUAGE ? undefined : areaText(language, area)?.[id];
+  const english = areaText(BASE_LANGUAGE, area)?.[id];
+  const text = translated && translated.trim() ? translated : english && english.trim() ? english : id;
+  return fillPlaceholders(text, values);
+}
+
+/** Every row that has no text in `language` (blank cells fall back to English, and the test counts them). */
+export function blankRows(language: Language, area: string): string[] {
+  const rows = areaText(BASE_LANGUAGE, area);
+  if (!rows) return [];
+  const column = areaText(language, area) ?? {};
+  return Object.keys(rows).filter(id => !(column[id] ?? '').trim());
+}

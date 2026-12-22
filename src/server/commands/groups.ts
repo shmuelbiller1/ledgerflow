@@ -30,6 +30,7 @@ import {
   WorkspaceGroupError,
 } from '../services/workspaceGroupService';
 import { COMMAND_ROLES, type CommandDefinition } from './types';
+import { closeGroupPeriods, groupCloseStatus } from '../services/groupBulkService';
 
 /**
  * Groups of books (DA-01): the person's own groups of the workspaces they can open — `scope:
@@ -492,6 +493,94 @@ export const groupKeepRatesCommand: CommandDefinition<typeof groupKeepRatesInput
     refusals: [
       { code: 'BAD_GROUP', when: 'The currency, period or rates fail validation.', next: 'Send a three-letter reporting currency, a YYYY-MM-DD period, and three positive rates per other currency.' },
       groupNotFound,
+      signInRequired,
+    ],
+  },
+};
+
+// --------------------------------------------------------------------------- groups.closestatus / groups.closeperiod
+
+const groupMonth = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Month must be YYYY-MM');
+
+export const groupCloseStatusInput = z.object({ groupId: groupIdInput, month: groupMonth }).strict();
+type GroupCloseStatusInput = z.output<typeof groupCloseStatusInput>;
+type GroupCloseStatusCommandResult = Awaited<ReturnType<typeof groupCloseStatus>>;
+
+export const groupCloseStatusCommand: CommandDefinition<typeof groupCloseStatusInput, GroupCloseStatusCommandResult> = {
+  name: 'groups.closestatus', apiKeyScope: 'write:workspaces',
+  input: groupCloseStatusInput,
+  roles: COMMAND_ROLES,
+  scope: 'person',
+  async handler(ctx, _tx, input: GroupCloseStatusInput) {
+    return groupCloseStatus(ctx.db, { uid: ctx.actor, groupId: input.groupId, month: input.month });
+  },
+  async preview(ctx, input: GroupCloseStatusInput) {
+    const status = await groupCloseStatus(ctx.db, { uid: ctx.actor, groupId: input.groupId, month: input.month });
+    return {
+      title: `Close status of ${status.group.name} for ${input.month}`,
+      lines: [`${status.closed} closed, ${status.softClosed} soft-closed, ${status.open} open, ${status.notOpen} not open to you`],
+    };
+  },
+  audit() { return null; },
+  inverse() { return null; },
+  risk: 'normal',
+  describe: {
+    sentence: 'Read each group member workspace\'s close state for one month without changing any book; do not use it to close a period.',
+    example: { groupId: 'grp_0123456789abcdef0123', month: '2026-10' },
+    refusals: [
+      { code: 'NOT_FOUND', when: 'The group is not yours, shared with you, or does not exist.', next: 'List your groups and use one of them.' },
+      { code: 'INVALID_INPUT', when: 'The month is not YYYY-MM.', next: 'Choose a month in YYYY-MM format.' },
+      signInRequired,
+    ],
+  },
+};
+
+export const groupClosePeriodInput = z.object({
+  groupId: groupIdInput,
+  month: groupMonth,
+  mode: z.enum(['soft', 'hard']),
+  workspaceIds: z.array(nonempty.max(100)).min(1).max(200).optional(),
+}).strict();
+type GroupClosePeriodInput = z.output<typeof groupClosePeriodInput>;
+type GroupClosePeriodCommandResult = Awaited<ReturnType<typeof closeGroupPeriods>>;
+
+export const groupClosePeriodCommand: CommandDefinition<typeof groupClosePeriodInput, GroupClosePeriodCommandResult> = {
+  name: 'groups.closeperiod', apiKeyScope: 'write:workspaces',
+  input: groupClosePeriodInput,
+  roles: COMMAND_ROLES,
+  scope: 'person',
+  async handler(ctx, _tx, input: GroupClosePeriodInput) {
+    // Each member closes in its own transaction: the authoritative close reads, checks and writes
+    // that workspace atomically. (Passing the runner's transaction would put reads after writes.)
+    return closeGroupPeriods(ctx.db, {
+      uid: ctx.actor, ...(ctx.email ? { email: ctx.email } : {}),
+      groupId: input.groupId, month: input.month, mode: input.mode,
+      ...(input.workspaceIds ? { workspaceIds: input.workspaceIds } : {}),
+    });
+  },
+  async preview(ctx, input: GroupClosePeriodInput) {
+    const status = await groupCloseStatus(ctx.db, { uid: ctx.actor, groupId: input.groupId, month: input.month });
+    const selected = input.workspaceIds ? status.rows.filter(r => input.workspaceIds!.includes(r.workspaceId)) : status.rows;
+    const closable = selected.filter(r => r.canClose).length;
+    return {
+      title: `${input.mode === 'hard' ? 'Hard-close' : 'Soft-close'} ${input.month} across ${status.group.name}`,
+      lines: [
+        `${closable} of ${selected.length} selected workspace(s) will be closed; each is checked and authorized in its own workspace.`,
+        `${selected.length - closable} will be refused (wrong role, already closed, not open to you, or not ready).`,
+        'Every closed workspace gets its own audit row; a refusal does not close a different workspace.',
+      ],
+    };
+  },
+  audit() { return null; },
+  inverse() { return null; },
+  risk: 'normal',
+  describe: {
+    sentence: 'Close one month in several workspaces of a group, checking roles, drafts and locks separately in each workspace; do not use it to bypass a workspace where you lack the close role or to close a workspace outside the group.',
+    example: { groupId: 'grp_0123456789abcdef0123', month: '2026-10', mode: 'hard', workspaceIds: ['ws_a', 'ws_b'] },
+    refusals: [
+      { code: 'ROLE_REQUIRED', when: 'The caller is not an owner or accountant in a workspace; that workspace is reported refused and the others continue.', next: 'Ask an owner or accountant of that workspace to close it.' },
+      { code: 'CONFLICT', when: 'A workspace is already closed or has drafts trapped in the month; that workspace is reported refused.', next: 'Post, re-date or remove the drafts in that workspace, then run again.' },
+      { code: 'NOT_FOUND', when: 'The group is not yours, shared with you, or does not exist.', next: 'List your groups and use one of them.' },
       signInRequired,
     ],
   },
