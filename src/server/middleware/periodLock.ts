@@ -1,7 +1,7 @@
 import { requestUser } from '../auth/requestUser';
 import { Request, Response, NextFunction } from 'express';
 import { getDb, type Firestore } from '../db/firestore';
-import { lockMessage, postingLock } from '../../lib/periodLock';
+import { lockMessage, postingLock, WORLDS_UNKNOWN, worldValuesOfPayload } from '../../lib/periodLock';
 
 function isValidDocId(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0 && !value.includes('/') && !value.includes('\0');
@@ -65,10 +65,12 @@ export function requireOpenPeriod(collectionOrDb?: unknown, dbOverride?: unknown
       const docId = isValidDocId(rawDocId) ? rawDocId : undefined;
 
       // For DELETE, PUT, or requests missing date/workspaceId, look up existing document if collection is known
+      let existingData: Record<string, unknown> | undefined;
       if (collectionName && docId && (!date || !workspaceId || req.method === 'DELETE')) {
         const existingDoc = await db.collection(collectionName).doc(docId).get();
         if (existingDoc.exists) {
           const docData = existingDoc.data();
+          existingData = docData;
           workspaceId = workspaceId || docData?.workspaceId;
           date = date || docData?.date;
 
@@ -94,7 +96,16 @@ export function requireOpenPeriod(collectionOrDb?: unknown, dbOverride?: unknown
       }
 
       const uid = String((req as Request & { user?: { uid?: string } }).user?.uid || '');
-      const lock = postingLock(date, wsDoc.data(), uid);
+      const sources = [req.body, req.body?.transaction, req.body?.invoice, req.body?.bill, req.body?.payment, req.body?.creditNote, existingData];
+      const concrete = new Set<string>();
+      let sawWorldSource = false;
+      for (const source of sources) {
+        if (!source) continue;
+        const found = worldValuesOfPayload(source, wsDoc.data() as never);
+        if (found !== WORLDS_UNKNOWN) { sawWorldSource = true; for (const w of found) concrete.add(w); }
+      }
+      const worlds = sawWorldSource ? [...concrete] : WORLDS_UNKNOWN;
+      const lock = postingLock(date, wsDoc.data(), uid, worlds);
       if (lock) {
         const message = lockMessage(date, lock);
         return res.status(400).json({

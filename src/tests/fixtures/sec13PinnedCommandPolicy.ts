@@ -88,6 +88,8 @@ export const PINNED_COMMAND_POLICY: Readonly<Record<string, PinnedCommandPolicy>
   "estimate.save": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:transactions","risk":"normal"},
   "estimate.signlink": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:workspaces","risk":"normal"},
   "estimate.status": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:transactions","risk":"normal"},
+  "groups.closeperiod": {"scope":"person","roles":["owner","accountant","bookkeeper","viewer"],"apiKeyScope":"write:workspaces","risk":"normal"},
+  "groups.closestatus": {"scope":"person","roles":["owner","accountant","bookkeeper","viewer"],"apiKeyScope":"write:workspaces","risk":"normal"},
   "groups.create": {"scope":"person","roles":["owner","accountant","bookkeeper","viewer"],"apiKeyScope":"write:workspaces","risk":"normal"},
   "groups.delete": {"scope":"person","roles":["owner","accountant","bookkeeper","viewer"],"apiKeyScope":"write:workspaces","risk":"normal"},
   "groups.keeprates": {"scope":"person","roles":["owner","accountant","bookkeeper","viewer"],"apiKeyScope":"write:workspaces","risk":"normal"},

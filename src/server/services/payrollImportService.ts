@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import { validateWorkspaceAccounts, type DocumentReference, type Firestore, type Transaction } from '../db/firestore';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
-import { lockMessage, postingLock, type PeriodLockSettings } from '../../lib/periodLock';
+import { lockMessage, postingLock, worldValuesOfEntry, type PeriodLockSettings } from '../../lib/periodLock';
 import { isCashAccount } from '../../lib/txFilters';
 import { formatMoney as formatCurrency } from '../../lib/moneyFormat';
 import {
@@ -118,7 +118,9 @@ export async function preparePayrollJournals(
   // every pay date's period open, every pay date new, before anything is written
   const planned: Array<{ payDate: PayrollPayDate; key: string; ref: DocumentReference }> = [];
   for (const payDate of payDates) {
-    const lock = postingLock(payDate.payDate, workspace, input.uid);
+    const lock = postingLock(payDate.payDate, workspace, input.uid, worldValuesOfEntry({
+      lines: payDate.lines.map(l => ({ dimensions: l.label && labels ? { [labels.dimensionId]: l.label } : undefined })),
+    }, workspace));
     if (lock) throw new PayrollImportError(409, `${lockMessage(payDate.payDate, lock)} Nothing from this file was posted.`, [], 'PERIOD_LOCKED');
     const key = payrollImportKey(input.workspaceId, input.provider, payDate);
     let ref = db.collection('transactions').doc(`payroll-import-${key}`);

@@ -4,7 +4,7 @@
  * close itself uses, so the two cannot disagree.
  */
 import { byCodeUnit } from './codeUnitOrder';
-import { monthCloseState, type MonthCloseState } from './periodLock';
+import { monthCloseState, type MonthCloseState, type PeriodLockSettings } from './periodLock';
 import type { WorkspaceGroup } from './workspaceGroups';
 import type { Transaction } from '../types';
 
@@ -20,8 +20,8 @@ export function groupCloseRows(group: WorkspaceGroup, month: string, workspaces:
   });
 }
 
-/** How many distinct values of the world label the loaded entries use (lines included). */
-export function worldValuesInUse(transactions: readonly Transaction[], worldId: string): number {
+/** All distinct values of the world label used by loaded entries (lines included) plus any per-world locks. */
+export function worldValues(transactions: readonly Transaction[], worldId: string, ws?: Pick<PeriodLockSettings, 'worldPeriodLocks'>): string[] {
   const values = new Set<string>();
   for (const tx of transactions) {
     const own = tx.dimensions?.[worldId];
@@ -31,5 +31,31 @@ export function worldValuesInUse(transactions: readonly Transaction[], worldId: 
       if (value) values.add(value);
     }
   }
-  return values.size;
+  for (const value of Object.keys(ws?.worldPeriodLocks || {})) if (value) values.add(value);
+  return [...values].sort(byCodeUnit);
+}
+
+/** How many distinct values of the world label the loaded entries use (lines included). */
+export function worldValuesInUse(transactions: readonly Transaction[], worldId: string): number {
+  return new Set(transactions.flatMap(tx => {
+    const own = tx.dimensions?.[worldId];
+    const lines = (tx.lines || []).map(line => (line as { dimensions?: Record<string, string> }).dimensions?.[worldId]);
+    return [own, ...lines].filter(Boolean);
+  })).size;
+}
+
+export interface WorldCloseRow { worldId: string; state: MonthCloseState; closedThrough: string }
+
+/** Path B: each world value's own close state for the month (the book lock counts for every value). */
+export function worldCloseRows(
+  ws: Pick<PeriodLockSettings, 'lockDate' | 'softLockDate' | 'worldPeriodLocks'>,
+  month: string,
+  worldId: string,
+  transactions: readonly Transaction[],
+): WorldCloseRow[] {
+  return worldValues(transactions, worldId, ws).map(worldIdValue => {
+    const own = ws.worldPeriodLocks?.[worldIdValue];
+    const closedThrough = [ws.lockDate || '', ws.softLockDate || '', own?.lockDate || '', own?.softLockDate || ''].sort(byCodeUnit).pop() || '';
+    return { worldId: worldIdValue, state: monthCloseState(month, ws as PeriodLockSettings, worldIdValue), closedThrough };
+  });
 }

@@ -6,7 +6,7 @@ import { isWorkspaceMemberData, FieldValue } from '../db/firestore';
 import { roleInWorkspace } from '../middleware/requireLedgerWriter';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { ledgerCreate } from '../services/ledgerDoor';
-import { postingLock, lockMessage } from '../../lib/periodLock';
+import { postingLock, lockMessage, worldValuesOfEntry } from '../../lib/periodLock';
 import { lookupFreeFxRate } from '../services/freeFxRates';
 import { CommandRefusal } from '../utils/commandExecutor';
 import type { CommandContext, CommandDefinition } from './types';
@@ -657,7 +657,7 @@ export const consolidationPostEliminationsCommand: CommandDefinition<typeof post
     }
     const existing = new Set<string>();
     for (const item of prepared.entries) {
-      const lock = postingLock(item.entry.date as string, locks.get(item.workspaceId), ctx.actor);
+      const lock = postingLock(item.entry.date as string, locks.get(item.workspaceId), ctx.actor, worldValuesOfEntry(item.entry as never, locks.get(item.workspaceId) as never));
       if (lock) throw new CommandRefusal(lockMessage(item.entry.date as string, lock), 400, 'PERIOD_LOCKED');
       if ((await tx.get(ctx.db.collection('transactions').doc(item.entryId))).exists) existing.add(item.entryId);
     }

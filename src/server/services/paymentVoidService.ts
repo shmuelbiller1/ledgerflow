@@ -4,7 +4,7 @@ import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency'
  */
 import { formatTzDate } from '../../lib/calendarDate';
 import { settledStatus } from '../../lib/documentMath';
-import { assertPostingOpen, postingLock, workspaceRole } from '../../lib/periodLock';
+import { assertPostingOpen, postingLock, workspaceRole, worldValuesOfEntry } from '../../lib/periodLock';
 import type { DocumentReference, Firestore, Transaction as DbTransaction } from '../db/firestore';
 import { ledgerCreate, ledgerMark } from './ledgerDoor';
 import { writeServerAuditLog } from './auditLogService';
@@ -77,11 +77,12 @@ export async function voidPayment(db: Firestore, input: { workspaceId: string; u
 
     const paymentDate = String(payment.date || payment.paymentDate || '').slice(0, 10);
     const today = formatTzDate(new Date(), typeof wsData.timezone === 'string' ? wsData.timezone : 'UTC');
-    const date = input.date || (paymentDate && !postingLock(paymentDate, wsData as never, uid) ? paymentDate : today);
+    const paymentWorlds = worldValuesOfEntry(payment as never, wsData as never);
+    const date = input.date || (paymentDate && !postingLock(paymentDate, wsData as never, uid, paymentWorlds) ? paymentDate : today);
     if (!DAY.test(date)) throw new PaymentApplyError(400, 'Date must be YYYY-MM-DD');
     if (paymentDate && date < paymentDate) throw new PaymentApplyError(409, `The void date ${date} is before the payment's date ${paymentDate}`);
     try {
-      assertPostingOpen(date, wsData as never, uid);
+      assertPostingOpen(date, wsData as never, uid, paymentWorlds);
     } catch (err) {
       throw new PaymentApplyError(409, err instanceof Error ? err.message : String(err));
     }

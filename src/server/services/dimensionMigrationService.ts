@@ -12,7 +12,7 @@ import { FieldValue } from '../db/firestore';
 import type { Firestore, Transaction as FirestoreTransaction } from '../db/firestore';
 import type { DimensionDefinition, DimensionNode, Transaction } from '../../types';
 import { migrateWorkspaceDimensionNodes } from '../../lib/dimensionUtils';
-import { assertPostingOpen } from '../../lib/periodLock';
+import { assertPostingOpen, worldValuesOfEntry } from '../../lib/periodLock';
 import { ledgerWrite } from './ledgerDoor';
 import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedgerWriter';
 
@@ -114,7 +114,10 @@ export async function migrateDimensionsInTransaction(
       throw Object.assign(new Error('An entry was changed while the dimensions were being migrated. Run it again.'), { status: 409 });
     }
     if (typeof fresh.date === 'string' && fresh.date) {
-      assertPostingOpen(fresh.date, wsNow as never, caller.uid);
+      assertPostingOpen(fresh.date, wsNow as never, caller.uid, [
+        ...worldValuesOfEntry(fresh as never, wsNow as never),
+        ...worldValuesOfEntry({ dimensions: fresh.dimensions as Record<string, unknown> | undefined, lines: tx.lines }, wsNow as never),
+      ]);
     }
     await ledgerWrite(t, db.collection('transactions').doc(tx.id as string), {
       ...fresh,

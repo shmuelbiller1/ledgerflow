@@ -16,7 +16,7 @@ import type { Bill, Estimate, Invoice, RecurringTransaction, Transaction } from 
 import { nextEstimateDraft } from '../../lib/recurringEstimates';
 import { findDueRecurring } from '../../lib/recurringEngine';
 import { addDaysYMD } from '../../lib/fiscalCalendar';
-import { assertPostingOpen } from '../../lib/periodLock';
+import { assertPostingOpen, worldValuesOfEntry } from '../../lib/periodLock';
 import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedgerWriter';
 import { getAbsoluteTotal, settleHomeCurrency } from '../../lib/txFilters';
 import { enforcedDimensions, labelRoleProblems } from '../../lib/labelRoles';
@@ -266,7 +266,7 @@ async function generateEntry(db: Firestore, rule: RecurringTransaction, generate
     throw new Error(problem);
   }
   try {
-    assertPostingOpen(date, workspace, rule.uid);
+    assertPostingOpen(date, workspace, rule.uid, worldValuesOfEntry({ lines: rule.template?.lines }, workspace as never));
   } catch {
     await markProblem(db, rule.id, `The period of ${date} is closed`);
     throw new Error(`The period of ${date} is closed`);
@@ -277,7 +277,6 @@ async function generateEntry(db: Firestore, rule: RecurringTransaction, generate
     if (!isWorkspaceMemberData(wsNow, { uid: rule.uid }, rule.workspaceId) || !LEDGER_WRITER_ROLES.includes(roleInWorkspace(wsNow, rule.uid))) {
       throw new Error(`Schedule owner ${rule.uid} no longer holds writer permissions in workspace ${rule.workspaceId}`);
     }
-    assertPostingOpen(date, wsNow, rule.uid);
     const ruleSnap = await tx.get(db.collection('recurring').doc(rule.id));
     const existing = await tx.get(db.collection('transactions').where('workspaceId', '==', rule.workspaceId).where('recurrenceOccurrenceKey', '==', key).limit(1));
     if (!ruleSnap.exists || !ruleSnap.data()?.isActive) throw new RecurringSkip(`Schedule ${rule.id} is paused`);
@@ -296,6 +295,7 @@ async function generateEntry(db: Firestore, rule: RecurringTransaction, generate
     settleHomeCurrency(entryToPost, bookCurrencyOf(wsNow));
     // #654: the total is the settled home-currency debits, as every validated entry's is
     entryToPost.totalAmountCents = getAbsoluteTotal(entryToPost);
+    assertPostingOpen(date, wsNow, rule.uid, worldValuesOfEntry(entryToPost, wsNow));
     // Generated postings use the same strict dimension gate as hand-entered entries: a recurring
     // template without its required labels must not keep posting after enforceOnPost is enabled.
     const enforced = enforcedDimensions((wsNow as { dimensions?: import('../../types').DimensionDefinition[] }).dimensions);

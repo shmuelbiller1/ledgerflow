@@ -11,7 +11,7 @@ import type { ChartAccount, Transaction } from '../../types';
 import { FieldValue } from '../db/firestore';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { ledgerCreate } from '../services/ledgerDoor';
-import { postingLock, lockMessage } from '../../lib/periodLock';
+import { postingLock, lockMessage, worldValuesOfEntry } from '../../lib/periodLock';
 import { CommandRefusal } from '../utils/commandExecutor';
 import { WRITERS, type CommandContext, type CommandDefinition } from './types';
 import {
@@ -122,7 +122,7 @@ export const worldPostEliminationsCommand: CommandDefinition<typeof worldPostInp
     }
     const skipped = prepared.plan.skipped.slice();
     for (const item of prepared.validated) {
-      const lock = postingLock(String(item.entry.date), wsNow, ctx.actor);
+      const lock = postingLock(String(item.entry.date), wsNow, ctx.actor, worldValuesOfEntry(item.entry, wsNow));
       if (lock) throw new CommandRefusal(lockMessage(String(item.entry.date), lock), 400, 'PERIOD_LOCKED');
     }
     const existing = new Set<string>();

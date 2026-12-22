@@ -6,7 +6,7 @@ import { isWorkspaceMemberData } from '../db/firestore';
 import { commandStageId } from '../db/pg/commandStage';
 import { roleInWorkspace } from '../middleware/requireLedgerWriter';
 import { requirePlanCapacity } from '../middleware/planCapacity';
-import { lockMessage, postingLock } from '../../lib/periodLock';
+import { lockMessage, postingLock, WORLDS_UNKNOWN, worldValuesOfPayload, type PostingWorlds } from '../../lib/periodLock';
 import { writeServerAuditLog } from '../services/auditLogService';
 import { deriveCommandDomainEvents } from '../events/domainEvents';
 import { recordDomainEventEffectIntents } from '../events/internalSubscribers';
@@ -424,7 +424,7 @@ function safeDerivedOperationId(derived: string | undefined): string | undefined
 
 /** Shared commit policy for a direct command and for each explicitly accepted draft step. */
 export function assertCommandCommitAccess(command: AnyCommandDefinition, workspace: Record<string, unknown> | undefined,
-  user: RegisteredContext['user'], workspaceId: string, date?: string): CommandRole {
+  user: RegisteredContext['user'], workspaceId: string, date?: string, worlds: PostingWorlds = WORLDS_UNKNOWN): CommandRole {
   if (!workspace || !isWorkspaceMemberData(workspace, user, workspaceId)) {
     throw new CommandRefusal('Workspace membership changed before the command committed', 403, 'NOT_A_MEMBER');
   }
@@ -434,7 +434,7 @@ export function assertCommandCommitAccess(command: AnyCommandDefinition, workspa
     throw new CommandRefusal('Your workspace role changed before the command committed', 403, 'ROLE_REQUIRED');
   }
   assertWorkspaceActiveForCommand(workspace, command.name);
-  const lock = date && postingLock(date, workspace, user.uid);
+  const lock = date && postingLock(date, workspace, user.uid, worlds);
   if (lock) throw new CommandRefusal(lockMessage(date, lock), 400, 'PERIOD_LOCKED', { lockDate: lock.through });
   return role;
 }
@@ -593,7 +593,7 @@ export async function runRegisteredCommand(
   }
   const baseContext = { ...initialContext, ...(date ? { effectiveDate: date } : {}) };
   if (date) {
-    const lock = postingLock(date, workspace, user.uid);
+    const lock = postingLock(date, workspace, user.uid, worldValuesOfPayload(input, workspace));
     if (lock) return { ok: false, status: 400, command: command.name, message: lockMessage(date, lock), code: 'PERIOD_LOCKED', details: { lockDate: lock.through } };
   }
   if (command.capacity) {
@@ -632,7 +632,7 @@ export async function runRegisteredCommand(
     if (!personScope) {
       const latest = await tx.get(db.collection('workspaces').doc(workspaceId));
       const latestWorkspace = latest.data();
-      context.role = assertCommandCommitAccess(command, latestWorkspace, user, workspaceId, date);
+      context.role = assertCommandCommitAccess(command, latestWorkspace, user, workspaceId, date, worldValuesOfPayload(input, latestWorkspace as never));
       context.workspace = latestWorkspace || {};
     }
     const run = async () => {
@@ -745,7 +745,7 @@ export async function previewCommand(
   }
   const context = { ...initialContext, ...(date ? { effectiveDate: date } : {}) };
   if (date) {
-    const lock = postingLock(date, workspace, user.uid);
+    const lock = postingLock(date, workspace, user.uid, worldValuesOfPayload(input, workspace));
     if (lock) return previewErrorOutcome(new CommandRefusal(lockMessage(date, lock), 400, 'PERIOD_LOCKED', { lockDate: lock.through }), command.name);
   }
   if (command.capacity) {

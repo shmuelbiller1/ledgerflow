@@ -30,7 +30,7 @@ import type { DocumentData, Firestore, Transaction as DbTransaction } from '../d
 import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { FieldValue } from '../db/firestore';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
-import { postingLock } from '../../lib/periodLock';
+import { postingLock, worldValuesOfEntry } from '../../lib/periodLock';
 import { isPostable } from '../../lib/txFilters';
 import { resolveAccountRole } from '../../lib/accountUtils';
 import { formatTzDate } from '../../lib/calendarDate';
@@ -329,7 +329,7 @@ export async function landInTransaction(db: Firestore, t: DbTransaction, input: 
   }
   let date = (input.date || today).slice(0, 10);
   if (date > today) throw new LandedCostError(400, `A landed cost cannot be dated after today (${today}): it changes the cost of stock on hand now`);
-  const lock = postingLock(date, ws as never, user.uid);
+  const lock = postingLock(date, ws as never, user.uid, worldValuesOfEntry({ lines: recv.map(r => ({ dimensions: r.dimensions })) }, ws as never));
   if (lock) date = today;
   if (lastMove > date) throw new LandedCostError(400, `The stock of these items changed on ${lastMove}, after ${date}: date the landed cost on or after that day`);
 
@@ -519,7 +519,7 @@ export async function undoLandedCostInTransaction(db: Firestore, t: DbTransactio
       items.set(itemId, itemSnap.data() || {});
     }
     const original = String(entry.date || today).slice(0, 10);
-    const lock = postingLock(original, ws as never, user.uid);
+    const lock = postingLock(original, ws as never, user.uid, worldValuesOfEntry(entry as never, ws as never));
     const date = lock ? today : original;
     const lines = ((entry.lines as Array<Doc>) || []).map((l, i) => ({
       id: `line-${i + 1}`, accountId: String(l.accountId), ...(l.accountName ? { accountName: String(l.accountName) } : {}), amountCents: -Number(l.amountCents),
