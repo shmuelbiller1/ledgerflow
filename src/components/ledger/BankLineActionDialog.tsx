@@ -6,6 +6,7 @@ import { TruthEngine } from '../../modules/integrity/TruthEngine';
 import { calculateAmountDue } from '../../lib/documentMath';
 import { resolveAccountRole } from '../../lib/accountUtils';
 import { formatCurrency, formatDecimal } from '../../lib/utils';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import { runCommand, writeWasAccepted } from '../../lib/runCommand';
@@ -47,13 +48,18 @@ export default function BankLineActionDialog({ target, onClose }: { target: Bank
 
   const documents = useMemo(() => {
     const list = isDeposit
-      ? (invoices || []).map(i => ({ id: i.id, number: i.number, party: i.customerId, partyName: i.customerName, status: i.status, due: calculateAmountDue(i) }))
-      : (bills || []).map(b => ({ id: b.id, number: b.number, party: b.vendorId, partyName: b.vendorName, status: b.status, due: calculateAmountDue(b) }));
+      ? (invoices || []).map(i => ({ id: i.id, number: i.number, party: i.customerId, partyName: i.customerName, status: i.status, due: calculateAmountDue(i), currency: i.currency }))
+      : (bills || []).map(b => ({ id: b.id, number: b.number, party: b.vendorId, partyName: b.vendorName, status: b.status, due: calculateAmountDue(b), currency: b.currency }));
     return list.filter(d => OPEN(d.status) && d.due > 0);
   }, [invoices, bills, isDeposit]);
+  // a bank line is the books' money, so only documents in the books' currency can be paid from it
+  const bookCurrency = useLedgerStore(s => s.baseCurrency) || openBooksCurrency();
+  const lineCurrency = line.currency || bookCurrency;
+  const payable = documents.filter(d => !d.currency || d.currency === bookCurrency);
+  const foreignCount = documents.length - payable.length;
   const categoryAccounts = useMemo(() => (accounts || []).filter(a => resolveAccountRole(a) !== 'cash'), [accounts]);
 
-  const cents = (text: string) => TruthEngine.parseAmountToCents(text || '0', line.currency || 'USD') || 0;
+  const cents = (text: string) => TruthEngine.parseAmountToCents(text || '0', lineCurrency) || 0;
   const chosen = Object.entries(amounts).map(([documentId, text]) => ({ documentId, amountCents: cents(text) })).filter(a => a.amountCents > 0);
   const chosenParties = new Set(chosen.map(a => documents.find(d => d.id === a.documentId)?.party));
   const total = mode === 'pay' ? chosen.reduce((s, a) => s + a.amountCents, 0) : splits.reduce((s, x) => s + cents(x.amount), 0);
@@ -61,7 +67,7 @@ export default function BankLineActionDialog({ target, onClose }: { target: Bank
   const toggle = (docId: string, due: number) => setAmounts(prev => {
     const next = { ...prev };
     if (next[docId] !== undefined) delete next[docId];
-    else next[docId] = formatDecimal(Math.min(due, Math.max(0, lineCents - total)), line.currency || 'USD');
+    else next[docId] = formatDecimal(Math.min(due, Math.max(0, lineCents - total)), lineCurrency);
     return next;
   });
 
@@ -70,7 +76,7 @@ export default function BankLineActionDialog({ target, onClose }: { target: Bank
     if (!bankAccountId) return toast.error('Choose the bank account');
     if (mode === 'pay' && chosen.length === 0) return toast.error(`Choose the ${isDeposit ? 'invoices' : 'bills'} this pays`);
     if (mode === 'pay' && chosenParties.size > 1) return toast.error(`Choose ${isDeposit ? 'invoices of one customer' : 'bills of one vendor'}`);
-    if (mode === 'split' && total !== lineCents) return toast.error(`The lines must add up to ${formatCurrency(lineCents, line.currency)}`);
+    if (mode === 'split' && total !== lineCents) return toast.error(`The lines must add up to ${formatCurrency(lineCents, lineCurrency)}`);
     setBusy(true);
     try {
       const body = mode === 'pay'
@@ -103,7 +109,7 @@ export default function BankLineActionDialog({ target, onClose }: { target: Bank
       <form onSubmit={submit} className="max-h-[90vh] w-full max-w-lg space-y-4 overflow-y-auto rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-6 text-[var(--text)]">
         <div>
           <h2 id={titleId} className="text-lg font-bold">{title}</h2>
-          <p className="text-xs text-[var(--muted)]">{line.date} · {line.description} · {formatCurrency(line.amountCents, line.currency)}</p>
+          <p className="text-xs text-[var(--muted)]">{line.date} · {line.description} · {formatCurrency(line.amountCents, lineCurrency)}</p>
         </div>
         <div className="space-y-1">
           <label htmlFor="bank-line-account" className="text-xs font-bold">Bank account</label>
@@ -116,11 +122,12 @@ export default function BankLineActionDialog({ target, onClose }: { target: Bank
         {mode === 'pay' ? (
           <fieldset className="space-y-2">
             <legend className="text-xs font-bold">Open {isDeposit ? 'invoices' : 'bills'}</legend>
-            {documents.length === 0 && <p className="text-xs text-[var(--muted)]">Nothing open.</p>}
-            {documents.map(d => (
+            {payable.length === 0 && <p className="text-xs text-[var(--muted)]">Nothing open.</p>}
+            {foreignCount > 0 && <p className="text-xs text-[var(--muted)]">{foreignCount} in another currency {foreignCount === 1 ? 'is' : 'are'} not listed: record the payment on the {isDeposit ? 'invoice' : 'bill'} itself, with the day&apos;s rate.</p>}
+            {payable.map(d => (
               <div key={d.id} className="flex items-center gap-2 text-sm">
                 <input id={`bl-doc-${d.id}`} type="checkbox" checked={amounts[d.id] !== undefined} onChange={() => toggle(d.id, d.due)} />
-                <label htmlFor={`bl-doc-${d.id}`} className="flex-1 truncate">{d.number || d.id} · {d.partyName || d.party} · {formatCurrency(d.due)} due</label>
+                <label htmlFor={`bl-doc-${d.id}`} className="flex-1 truncate">{d.number || d.id} · {d.partyName || d.party} · {formatCurrency(d.due, bookCurrency)} due</label>
                 {amounts[d.id] !== undefined && (
                   <input aria-label={`Amount for ${d.number || d.id}`} inputMode="decimal" value={amounts[d.id]} onChange={e => setAmounts(p => ({ ...p, [d.id]: e.target.value }))} className="input-field w-28 rounded border border-[var(--line)] bg-[var(--surface)] px-2 py-1 text-right font-mono" />
                 )}
@@ -145,7 +152,7 @@ export default function BankLineActionDialog({ target, onClose }: { target: Bank
         )}
 
         <p className={total === lineCents ? 'text-xs text-[var(--pos)]' : 'text-xs text-[var(--muted)]'}>
-          {formatCurrency(total)} of {formatCurrency(lineCents, line.currency)}{mode === 'pay' && total < lineCents && total > 0 ? ' · the rest stays as an unapplied payment' : ''}
+          {formatCurrency(total, lineCurrency)} of {formatCurrency(lineCents, lineCurrency)}{mode === 'pay' && total < lineCents && total > 0 ? ' · the rest stays as an unapplied payment' : ''}
         </p>
         <div className="flex justify-end gap-2">
           <button type="button" onClick={guardedClose} className="rounded-lg border border-[var(--line)] px-4 py-2 text-sm">Cancel</button>

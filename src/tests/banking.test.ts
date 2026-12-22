@@ -125,6 +125,15 @@ describe('Banking', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, () => {
     assert.equal((await data('bankLines', id('dep2'))).status, 'pending');
   });
 
+  test('a foreign invoice cannot be paid from a bank line: its amounts are not the bank’s money', async () => {
+    await db.collection('invoices').doc(id('eur')).set({ workspaceId: ws, customerId: 'c-eur', customerName: 'c-eur', amountCents: 10_000, amountPaidCents: 0, status: 'sent', dueDate: '2026-07-01', date: '2026-06-01', currency: 'EUR', exchangeRate: 1.1 });
+    await pendingLine('eurdep', 11_000);
+    const res = await post('owner-1', `/bank-lines/${id('eurdep')}/pay`, { bankAccountId: id('bank'), allocations: [{ documentId: id('eur'), amountCents: 10_000 }] });
+    assert.equal(res.status, 409, JSON.stringify(res.body));
+    assert.equal((await data('bankLines', id('eurdep'))).status, 'pending');
+    assert.equal((await data('invoices', id('eur'))).amountPaidCents, 0);
+  });
+
   test('split a card payment over two expense accounts', async () => {
     await pendingLine('card', -8000);
     assert.equal((await post('owner-1', `/bank-lines/${id('card')}/split`, { bankAccountId: id('bank'), splits: [{ accountId: id('supplies'), amountCents: 5000 }] })).status, 400);
