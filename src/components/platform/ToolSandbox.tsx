@@ -51,11 +51,12 @@ export default function ToolSandbox({ toolId, onClose }: ToolSandboxProps) {
   const invoices = useLedgerStore(state => state.invoices || []);
   const bills = useLedgerStore(state => state.bills || []);
   const vendors = useLedgerStore(state => state.vendors || []);
+  const payments = useLedgerStore(state => state.payments || []);
   const employees = useLedgerStore(state => state.employees || []);
   const budgets = useLedgerStore(state => state.budgets || []);
   const customers = useLedgerStore(state => state.customers || []);
   const baseCurrency = useLedgerStore(state => state.baseCurrency || 'USD');
-  useLedgerCollections('bills', 'budgets', 'customers', 'employees', 'invoices', 'vendors');
+  useLedgerCollections('bills', 'budgets', 'customers', 'employees', 'invoices', 'payments', 'vendors');
   const reportingCurrency = baseCurrency;
   
   const algorithm = useMemo(() => {
@@ -98,11 +99,11 @@ export default function ToolSandbox({ toolId, onClose }: ToolSandboxProps) {
       reportPeriod.asOfDate,
       reportPeriod.period,
       reportingCurrency,
-      { invoices, bills, vendors, employees, budgets, customers }
+      { invoices, bills, payments, vendors, employees, budgets, customers }
     );
 
     return algorithm.compute(ctx, params);
-  }, [algorithm, transactions, accounts, params, reportPeriod, invoices, bills, vendors, employees, budgets, customers, reportingCurrency]);
+  }, [algorithm, transactions, accounts, params, reportPeriod, invoices, bills, payments, vendors, employees, budgets, customers, reportingCurrency]);
 
   // Derive dynamic table columns from rows
   const tableColumns = useMemo(() => {

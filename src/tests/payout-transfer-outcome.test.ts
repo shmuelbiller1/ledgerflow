@@ -10,7 +10,7 @@ import type express from 'express';
 import test from 'node:test';
 import type { Firestore } from '../server/db/firestore';
 import { handlePayoutRun } from '../server/routes/paymentRoutes';
-import { settleUnconfirmedPayouts, type PayoutTransfer } from '../server/services/payoutTransferService';
+import { settleUnconfirmedPayouts, unrecordedPayouts, type PayoutTransfer } from '../server/services/payoutTransferService';
 import { voidPayment } from '../server/services/paymentVoidService';
 import type { Stripe } from '../server/services/stripeService';
 import { MemoryDb } from './helpers/commandTestUtils';
@@ -30,6 +30,8 @@ class Processor {
   next: Array<Error | 'lost' | undefined> = [];
   listError?: Error;
   forgetKeys = false;
+  /** set after the processor account is switched: the vendor's bank account is no longer visible */
+  accountError?: Error;
   beforeAnswer?: () => Promise<void>;
   stripe = { transfers: {
     create: async (params: Record<string, unknown>, options: { idempotencyKey: string }) => {
@@ -50,7 +52,7 @@ class Processor {
         for (const s of sent) if (s.params.destination === query.destination) yield { id: s.id, metadata: s.params.metadata };
       })();
     },
-  } } as unknown as Stripe;
+  }, accounts: { retrieve: async (id: string) => { if (this.accountError) throw this.accountError; return { id }; } } } as unknown as Stripe;
 }
 
 function books(currency = 'USD') {
@@ -214,6 +216,30 @@ test('the daily check undoes nothing when the bank cannot be asked', async () =>
   age(db, 5); bank.listError = silence();
   assert.deepEqual(await settleUnconfirmedPayouts(live(db), bank.stripe), { sent: 0, undone: 0, left: 1 });
   assert.equal(paid(db), AMOUNT);
+});
+
+test('LB-36: after the processor account is switched, nothing is undone on an empty search', async () => {
+  const db = books(); const bank = new Processor(); bank.next = [silence()];
+  await run(db, bank, [['v1', 'op-1']]);
+  age(db, 5); bank.accountError = refusal(403, 'StripePermissionError');
+  assert.deepEqual(await settleUnconfirmedPayouts(live(db), bank.stripe), { sent: 0, undone: 0, left: 1 });
+  bank.next = [refusal(403, 'StripePermissionError')];
+  assert.equal((await run(db, bank, [['v1', 'op-1']])).failed[0].code, 'PAYOUT_UNCONFIRMED', 'a retry on the wrong account undoes nothing either');
+  assert.equal(paid(db), AMOUNT);
+});
+
+test('LB-36: a payout saved with no transfer state is reported, not ignored and not undone', async () => {
+  const db = books(); const bank = new Processor();
+  await run(db, bank, [['v1', 'op-1']]);
+  const [{ id, data }] = db.entries('payments');
+  const { payoutTransfer: _t, ...old } = data as Record<string, unknown>;
+  db.seed(`payments/${id}`, { ...old, referenceNumber: '', reference: '', memo: 'Processor ACH payout (pob_old)', createdAt: '2026-11-01T00:00:00.000Z' });
+  assert.deepEqual(await unrecordedPayouts(live(db)), [id]);
+  assert.deepEqual(await settleUnconfirmedPayouts(live(db), bank.stripe), { sent: 0, undone: 0, left: 0 }, 'logged, and the daily job does not fail on it');
+  assert.equal(paid(db), AMOUNT);
+  // a payment typed in today with the same memo is not reported
+  db.seed(`payments/${id}`, { ...db.read(`payments/${id}`)!, createdAt: '2027-01-01T00:00:00.000Z' });
+  assert.deepEqual(await unrecordedPayouts(live(db)), []);
 });
 
 test('a server that stopped before sending: the daily check opens the bill again', async () => {

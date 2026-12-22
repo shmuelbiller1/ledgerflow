@@ -18,6 +18,7 @@ import { acceptAdminInvitation, createAdminInvitation, listAdminInvitations, rev
 import { addAdminNote, listAdminNotes } from '../services/adminNotesService';
 import { addTesterFeedback, listTesterCohort, previewTesterEnvironmentReset, resetTesterEnvironment } from '../services/testerCohortService';
 import { createDataRightsRequest, executeDataRightsDeletion, listDataRightsRequests, runDataRightsExport, updateDataRightsRequest } from '../services/dataRightsService';
+import { logAdminView } from '../services/adminViewLog';
 import { buildBillingOps, buildOperationalOverview, buildSupportTimeline } from '../services/adminOperationsService';
 import { SUPPORT_ROLE_MATRIX, supportRoleMatrix } from '../../lib/supportRoles';
 
@@ -113,6 +114,7 @@ export function registerAdminOperationsRoutes(app: express.Express): void {
     const limit = Number(req.query.limit ?? 100);
     const before = typeof req.query.before === 'string' && req.query.before ? req.query.before : undefined;
     const result = await buildSupportTimeline(getDb(), { userId, workspaceId }, { limit, before });
+    await logAdminView(getDb(), req, `support timeline of ${[userId, workspaceId].filter(Boolean).join(' and ')}`);
     res.json({ status: 'success', data: result });
   }));
 
@@ -130,12 +132,14 @@ export function registerAdminOperationsRoutes(app: express.Express): void {
     }
     if (!uid) return sendError(res, 'Provide a uid or an email', 400);
     const view = await buildBillingOps(getDb(), uid);
+    await logAdminView(getDb(), req, `billing of ${uid}`);
     res.json({ status: 'success', data: view });
   }));
 
   // E7 tester cohort lifecycle view.
-  router.get('/cohort', requireSupportCapability('operations.view'), route(async (_req, res) => {
+  router.get('/cohort', requireSupportCapability('operations.view'), route(async (req, res) => {
     const rows = await listTesterCohort(getDb());
+    await logAdminView(getDb(), req, 'tester list');
     res.json({ status: 'success', data: rows });
   }));
 
@@ -163,6 +167,7 @@ export function registerAdminOperationsRoutes(app: express.Express): void {
     const id = typeof req.query.targetId === 'string' ? req.query.targetId : '';
     if (!targetType || !id) return sendError(res, 'Provide targetType and targetId', 400);
     const notes = await listAdminNotes(getDb(), targetType, id, Number(req.query.limit ?? 100));
+    await logAdminView(getDb(), req, `notes on ${targetType} ${id}`);
     res.json({ status: 'success', data: notes });
   }));
 
@@ -231,6 +236,7 @@ export function registerAdminOperationsRoutes(app: express.Express): void {
     const status = typeof req.query.status === 'string' && req.query.status ? req.query.status : undefined;
     const subjectUid = typeof req.query.subjectUid === 'string' && req.query.subjectUid ? req.query.subjectUid : undefined;
     const rows = await listDataRightsRequests(getDb(), { status, subjectUid, limit: Number(req.query.limit ?? 100) });
+    await logAdminView(getDb(), req, subjectUid ? `data requests of ${subjectUid}` : 'data request list');
     res.json({ status: 'success', data: rows });
   }));
 

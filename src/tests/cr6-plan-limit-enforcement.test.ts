@@ -532,7 +532,7 @@ for (const [label, list] of [
 
     const rejected = Object.assign(new Error('Transfer rejected by processor'), { type: 'StripeInvalidRequestError', statusCode: 400 });
     const stripe = list
-      ? { transfers: { create: async () => { throw rejected; }, list: () => list() } }
+      ? { transfers: { create: async () => { throw rejected; }, list: () => list() }, accounts: { retrieve: async () => ({ id: 'acct_vendor' }) } }
       : { transfers: { create: async () => { throw rejected; } } };
     const retry = await call(stripe as never);
     assert.equal(retry.status, 200, JSON.stringify(retry.payload));

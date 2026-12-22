@@ -65,6 +65,17 @@ async function findTransfer(stripe: Stripe, workspaceId: string, transfer: Payou
   return null;
 }
 
+/**
+ * A transfer tried earlier, looked up before the payment is undone. "Not there" only counts when this processor
+ * account can still see the bank account it went to: after the processor account is switched the search is in
+ * the wrong place, and undoing on it could pay the bill twice. Throws when it cannot tell.
+ */
+async function earlierTransfer(stripe: Stripe, workspaceId: string, transfer: PayoutTransfer): Promise<string | null> {
+  const found = await findTransfer(stripe, workspaceId, transfer, transfer.firstAttemptAt!);
+  if (!found) await stripe.accounts.retrieve(transfer.destination);
+  return found;
+}
+
 async function markSent(db: Firestore, paymentId: string, transfer: PayoutTransfer, transferId: string): Promise<string> {
   await db.collection('payments').doc(paymentId).update({
     reference: transferId,
@@ -152,7 +163,7 @@ export async function sendPayoutTransfer(db: Firestore, stripe: Stripe, send: Se
     if (!isTransferRefusal(err)) throw unconfirmed();
     if (triedBefore) {
       // This "no" answers this try (a wrong key, say), not an earlier one that never answered.
-      const found = await findTransfer(stripe, send.workspaceId, transfer, transfer.firstAttemptAt!).catch(() => { throw unconfirmed(); });
+      const found = await earlierTransfer(stripe, send.workspaceId, transfer).catch(() => { throw unconfirmed(); });
       if (found) return markSent(db, send.paymentId, transfer, found);
       // An empty lookup does not prove the earlier try sent nothing: it may still be running.
       // Keep the payment and its unknown outcome until the daily settlement reconciles it.
@@ -185,7 +196,7 @@ export async function settleUnconfirmedPayouts(db: Firestore, stripe: Stripe, no
     if (!(now - at > SETTLE_AFTER_MS)) continue;
     const workspaceId = String(payment.workspaceId);
     try {
-      const found = transfer.state === 'sending' ? await findTransfer(stripe, workspaceId, transfer, transfer.firstAttemptAt!) : null;
+      const found = transfer.state === 'sending' ? await earlierTransfer(stripe, workspaceId, transfer) : null;
       if (found) { await markSent(db, doc.id, transfer, found); result.sent++; continue; }
       await undo(db, { workspaceId, uid: await voidingUser(db, workspaceId, String(payment.uid)), paymentId: doc.id, ...transfer }, transfer, 'the processor has no such transfer');
     } catch (err) {
@@ -193,7 +204,26 @@ export async function settleUnconfirmedPayouts(db: Firestore, stripe: Stripe, no
       else { result.left++; console.error('[payouts] still unconfirmed:', doc.id, messageOf(err)); }
     }
   }
+  for (const id of await unrecordedPayouts(db)) console.error('[payouts] no transfer state, check the processor by hand:', id);
   return result;
+}
+
+/** The transfer state is stored on every payout saved from this day (#1522). */
+const STATE_STORED_FROM = '2026-12-23';
+
+/**
+ * Payouts saved before the transfer state was stored, with no transfer id: nothing says where they were sent,
+ * so they are not touched, only logged for a person to check. Newer rows always have the state, so a payment
+ * typed in today with the same memo is not one of these.
+ */
+export async function unrecordedPayouts(db: Firestore): Promise<string[]> {
+  const rows = await db.collection('payments').where('paymentMethod', '==', 'vendor_payout').get();
+  return rows.docs.filter(doc => {
+    const payment = doc.data() as StoredPayment;
+    const saved = String(payment.createdAt || '');
+    return !payment.payoutTransfer && !referenceOf(payment) && payment.status !== 'void' && saved !== '' && saved < STATE_STORED_FROM
+      && String(payment.memo || '').startsWith('Processor ACH payout');
+  }).map(doc => doc.id);
 }
 
 /** The daily job. Nothing to settle without a processor. */

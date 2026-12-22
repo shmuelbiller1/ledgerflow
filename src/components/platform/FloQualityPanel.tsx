@@ -20,7 +20,7 @@ interface FeedbackRow {
   feedbackId: string; executionId: string; rating: string; categories?: string[]; status: string;
   createdAt: string; ticketId?: string; hasSharedContent: boolean; sharingReason?: string;
 }
-interface AccessEntry { id: string; actorUid: string; mode: string; action: string; workspaceId: string; at: string; purpose: string; outcome?: string }
+interface AccessEntry { id: string; actorUid: string; mode: string; action: string; workspaceId: string; resource?: string; at: string; purpose: string; outcome?: string }
 interface Grant { id: string; workspaceId: string; actorUid: string; reason: string; ticket: string; createdAt: string; expiresAt: string; state: string }
 
 /** A plain count over a denominator, in the same shape the rate rows use. */
@@ -334,6 +334,7 @@ export function FloQualityPanel() {
           { header: 'Mode', cell: row => row.mode },
           { header: 'Action', cell: row => <>{row.action}{row.outcome ? ` (${row.outcome})` : ''}</> },
           { header: 'Workspace', cell: row => row.workspaceId },
+          { header: 'What was opened', cell: row => row.resource || '—' },
           { header: 'Purpose', cell: row => row.purpose },
         ]} />
       </div>
