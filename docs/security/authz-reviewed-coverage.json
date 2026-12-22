@@ -22246,6 +22246,24 @@
       "reviewedAtRevision": "c95b893ac1f1f4bf4f9e6f4382141c06cf37539b"
     },
     {
+      "id": "express-route:src/server/routes/customerPortalRoutes.ts:portalLinkRouter.get '/'#1",
+      "fingerprint": "d376e17e08b5bd7af468883baffb0f1a2910d1fd15e1c9036e15a9812380c0bb",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/customer-portal.test.ts"
+      ],
+      "assertions": "LB-28: owner, accountant and bookkeeper read the customer's portal code (no-store); a viewer is refused 403 and a developer API key 403; the service rechecks the role and that the customer is in the workspace.",
+      "reviewedAtRevision": "8baa554d34f2793cf87406fd09d1460c5c74b75b"
+    },
+    {
       "id": "express-route:src/server/routes/customerPortalRoutes.ts:portalLinkRouter.post '/'#1",
       "fingerprint": "cb6e627a100ef11147bea39b249167f9dae61d99ae8902a115dde02a49764cbc",
       "policy": "route-unreviewed",
@@ -24742,35 +24760,34 @@
     },
     {
       "id": "express-route:src/server/routes/publicInvoiceRoutes.ts:publicInvoiceRouter.get '/:token'#1",
-      "fingerprint": "c33be6a33796a48915352e41daa29bfdb2f7295041ee56e42a6c55c288fa3811",
+      "fingerprint": "b104986ef524c95a2444e304abc026a5295bc154096bbf953686183da5c8a891",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
         "pathExpression": "'/:token'",
         "middleware": [],
         "guardCallCandidates": [
-          "invoiceForToken",
           "paymentTokenOf"
         ],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "tests": [
-        "src/tests/security-sec2d-cache-periodlocks.test.ts"
+        "src/tests/security-sec2d-cache-periodlocks.test.ts",
+        "src/tests/customer-portal.test.ts"
       ],
-      "assertions": "SEC-2d: the valid payment-token share link answers 200 with its own invoice and a cache-control that never says public/immutable; a malformed token is 400 and a well-formed unknown token 404, neither surfacing invoice data.",
-      "reviewedAtRevision": "a590e2f4a5282215c90e2b89196407c3856db793"
+      "assertions": "SEC-2d: the valid payment-token share link answers 200 with its own invoice and a cache-control that never says public/immutable; a malformed token is 400 and a well-formed unknown token 404, neither surfacing invoice data. LB-28: the code is looked up in the server-only publicLinkCodes (else the record's old field while no row exists), only for a record of the row's own workspace.",
+      "reviewedAtRevision": "8baa554d34f2793cf87406fd09d1460c5c74b75b"
     },
     {
       "id": "express-route:src/server/routes/publicInvoiceRoutes.ts:publicInvoiceRouter.post '/:token/pay'#1",
-      "fingerprint": "9d9322225a44cf61bf1025fb7ccebd02ae86fba74ea18ebaae52db0cdb39c4fe",
+      "fingerprint": "0b13fc13834faf336ad666d3261c39cc9620c82494a763701a6c4b26482b8e45",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
         "pathExpression": "'/:token/pay'",
         "middleware": [],
         "guardCallCandidates": [
-          "invoiceForToken",
           "paymentTokenOf",
           "stripe.checkout.sessions.create",
           "token.slice"
@@ -24783,9 +24800,9 @@
         "src/tests/customer-portal.test.ts",
         "src/tests/int6-checkout-idempotency.test.ts"
       ],
-      "assertions": "SEC-13(f)/CR1: malformed or unknown tokens are refused without record enumeration; token scope is enforced, missing Connect setup opens no checkout, and card/ACH rail, currency, amount and idempotency parameters agree before the mocked Stripe call.",
-      "reviewedAtRevision": "881ede6faadaf6a641442de9a7293edc01bda5cb",
-      "reviewedFingerprint": "9d9322225a44cf61bf1025fb7ccebd02ae86fba74ea18ebaae52db0cdb39c4fe",
+      "assertions": "SEC-13(f)/CR1: malformed or unknown tokens are refused without record enumeration; token scope is enforced, missing Connect setup opens no checkout, and card/ACH rail, currency, amount and idempotency parameters agree before the mocked Stripe call. LB-28: the code is looked up in the server-only publicLinkCodes (else the record's old field while no row exists), only for a record of the row's own workspace.",
+      "reviewedAtRevision": "8baa554d34f2793cf87406fd09d1460c5c74b75b",
+      "reviewedFingerprint": "0b13fc13834faf336ad666d3261c39cc9620c82494a763701a6c4b26482b8e45",
       "reviewedPolicy": "route-unreviewed"
     },
     {
