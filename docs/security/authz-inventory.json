@@ -45870,7 +45870,7 @@
       "source": "src/server/routes/publicInvoiceRoutes.ts",
       "line": 141,
       "operation": "publicInvoiceRouter.post '/:token/pay'",
-      "fingerprint": "c88c3a7ae8b61a46fde2e045e36e5b116540e7f09531c8584cf536c4fc8542d7",
+      "fingerprint": "0a3ed97f12c1411ffc77e125a747cef1e6a872e2406d5b0e7445c8bbf1f25b39",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
