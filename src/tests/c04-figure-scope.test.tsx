@@ -14,6 +14,7 @@ import { addFigureScope, draftNote, MAX_FIGURE_SCOPES, safeFigureScopes, summari
 import { checkFigures } from '../lib/figureCheck';
 import { screenChat, SCREEN_MESSAGE_LIMIT } from '../lib/floScreenChat';
 import { ROUTE_CONTRACTS } from '../server/reports/reportContracts';
+import { DEFAULT_MEMORY_SETTINGS, planContext, renderHistory } from '../server/services/conversationMemory';
 import { booksAcross, scopeOfRead } from '../server/services/figureScopeOfRead';
 import { shapeAgentToolResult } from '../server/services/assistantFieldPolicy';
 import { wordCodeAnswer, type CodeRoute } from '../server/services/assistantRouter';
@@ -73,8 +74,17 @@ describe('C04: the scope of a read comes from the read, not from the model', () 
   it('a remembered answer keeps that it counted a draft; a saved-books answer is kept as written', () => {
     assert.equal(draftNote([posted]), '');
     assert.equal(draftNote([]), '');
-    assert.match(draftNote([draft(1)]), /^\n\n\(These figures counted drafted changes/);
-    assert.match(draftNote([posted, draft(1)]), /\(Some of these figures counted/);
+    assert.match(draftNote([draft(1)]), /^\(This answer counted drafted changes/);
+    assert.match(draftNote([posted, draft(1)]), /^\(Part of this answer counted/);
+  });
+
+  it('the warning stays when an old chat is shortened to one line per message', () => {
+    const at = '2026-01-01T00:00:00.000Z';
+    const answer = `${draftNote([draft(1)])}Your balance is 60.00 USD. ${'More detail. '.repeat(3000)}`.slice(0, 20_000);
+    const chat = Array.from({ length: 10 }, (_, i) => ({ seq: i + 1, role: i % 2 ? 'assistant' as const : 'user' as const, content: i === 1 ? answer : `message ${i}`, createdAt: at }));
+    const plan = planContext(chat, { ...DEFAULT_MEMORY_SETTINGS, enabled: true }, Date.parse('2026-12-22T00:00:00Z'));
+    assert.ok(plan.summary && plan.summary.fromSeq === 1, 'the answer is in the summary');
+    assert.match(renderHistory(plan), /#2 Flo: \(This answer counted drafted changes that were not in the books\.\) Your balance is 60\.00 USD\./);
   });
 
   it('the chat on screen, sent when memory is off, keeps the same words and stays within its limit', () => {
@@ -83,9 +93,9 @@ describe('C04: the scope of a read comes from the read, not from the model', () 
       { role: 'assistant', text: 'x'.repeat(5000), figures: [draft(1)] }, { role: 'assistant', text: '50 USD', figures: [posted] },
     ]);
     assert.equal(asked.text, 'balance?');
-    assert.match(answered.text, /^60 USD\n\n\(These figures counted drafted changes/);
+    assert.match(answered.text, /^\(This answer counted drafted changes .*\) 60 USD$/);
     assert.equal(long.text.length, SCREEN_MESSAGE_LIMIT);
-    assert.ok(long.text.endsWith('not in the books.)'), 'a long answer is cut, its warning is not');
+    assert.match(long.text, /^\(This answer counted/, 'a long answer is cut, its warning is not');
     assert.equal(saved.text, '50 USD');
   });
 

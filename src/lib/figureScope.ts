@@ -97,8 +97,11 @@ export function summarizeFigureScopes(scopes: readonly FigureScope[]): FigureSco
   };
 }
 
-/** The words that follow an answer which counted drafted changes, so a later turn never reads it as the books. */
+/**
+ * The words put before a kept answer that counted drafted changes, so a later turn never reads it as the books.
+ * First, because every later cut (storage, a summary's first sentence, a long message) keeps the start.
+ */
 export function draftNote(scopes: readonly FigureScope[]): string {
-  const posted = scopes.some(s => s.books === 'posted');
-  return !scopes.some(s => s.books === 'with-draft') ? '' : `\n\n(${posted ? 'Some of these figures' : 'These figures'} counted drafted changes that were not in the books.)`;
+  if (!scopes.some(s => s.books === 'with-draft')) return '';
+  return `(${scopes.some(s => s.books === 'posted') ? 'Part of this' : 'This'} answer counted drafted changes that were not in the books.) `;
 }

@@ -481,7 +481,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
     // If the read fails, do not present a guessed balance as settled.
     const after = usage ? await assistantUsage(live, workspaceId, workspace).catch(() => null) : null;
     if (memory?.enabled && metric.ok && turnStartedAt) {
-      await appendMessages(live.pool, workspaceId, user.uid, [{ role: 'user', content: question }, { role: 'assistant', content: answer + draftNote(figures) }], { turnStartedAt })
+      await appendMessages(live.pool, workspaceId, user.uid, [{ role: 'user', content: question }, { role: 'assistant', content: draftNote(figures) + answer }], { turnStartedAt })
         .catch((err: unknown) => console.warn('[assistant] memory save failed:', err instanceof Error ? err.message : String(err)));
     }
     // FLO-Q Phase 1/3/5: the quality record for this turn. It is written after the ledger settlement so it
