@@ -16082,7 +16082,7 @@
     },
     {
       "id": "command:src/server/commands/vendors.ts:vendor.create#1",
-      "fingerprint": "04952e52288704a73364c45aee6a146f08ac338840347c0a13f5c2d59d499914",
+      "fingerprint": "d84e7fc08b38cd555a4b9c03d4f697502a3e4159d6176fd4080ff3fb292dbbad",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16108,12 +16108,12 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:vendors, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "04952e52288704a73364c45aee6a146f08ac338840347c0a13f5c2d59d499914",
+      "reviewedFingerprint": "d84e7fc08b38cd555a4b9c03d4f697502a3e4159d6176fd4080ff3fb292dbbad",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/vendors.ts:vendor.update#1",
-      "fingerprint": "04952e52288704a73364c45aee6a146f08ac338840347c0a13f5c2d59d499914",
+      "fingerprint": "d84e7fc08b38cd555a4b9c03d4f697502a3e4159d6176fd4080ff3fb292dbbad",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16139,7 +16139,7 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:vendors, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "04952e52288704a73364c45aee6a146f08ac338840347c0a13f5c2d59d499914",
+      "reviewedFingerprint": "d84e7fc08b38cd555a4b9c03d4f697502a3e4159d6176fd4080ff3fb292dbbad",
       "reviewedPolicy": "command-workspace"
     },
     {
@@ -18423,6 +18423,30 @@
     },
     {
       "id": "express-mount:src/server/http/securityMiddleware.ts:app.use (pathless middleware)#7",
+      "fingerprint": "9750626481751f91a678c409b1f0bfc1cf48c3b95856f0bd5462148fddfe6938",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "USE",
+        "pathExpression": "(pathless middleware)",
+        "middleware": [
+          "withoutServerFaultDetails"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "pathless",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/bugs-1513-records-access.test.ts",
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+      ],
+      "assertions": "SEC-13(k)/LB-30: global response filter; on a 5xx answer a string `details` (the thrown message) is logged and removed. It grants nothing and changes no status or route.",
+      "reviewedAtRevision": "28c4939f4fa2dd3c441a4a349b7548efc994107b",
+      "reviewedFingerprint": "9750626481751f91a678c409b1f0bfc1cf48c3b95856f0bd5462148fddfe6938",
+      "reviewedPolicy": "route-unreviewed",
+      "reviewer": "AI #1; checked by an independent audit agent"
+    },
+    {
+      "id": "express-mount:src/server/http/securityMiddleware.ts:app.use (pathless middleware)#8",
       "fingerprint": "49291a27cde6f2d69f11513070c4449906fcb1a20793b67c1bed1d20cbee818f",
       "policy": "route-unreviewed",
       "details": {
@@ -18444,7 +18468,7 @@
       "reviewedPolicy": "route-unreviewed"
     },
     {
-      "id": "express-mount:src/server/http/securityMiddleware.ts:app.use (pathless middleware)#8",
+      "id": "express-mount:src/server/http/securityMiddleware.ts:app.use (pathless middleware)#9",
       "fingerprint": "9f3904958ab7cd272f6b627346b3f93d7f05f7ba48cf06d386d893df96b3e73a",
       "policy": "route-unreviewed",
       "details": {

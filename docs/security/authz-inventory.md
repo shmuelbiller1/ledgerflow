@@ -224,3 +224,6 @@ takes the book currency without a dollar fallback and undoes a payment whose tra
 signing error answers and the payout transfer changed. Re-pinned with the same roles and scopes. `vendor.update`
 now alerts owners and records masked before/after bank details.
 
+2026-12-22 (#1516): one pathless mount added in `securityMiddleware.ts` (`withoutServerFaultDetails`), so the two
+reviewed records after it moved down one position, unchanged. The mount inventory is 112.
+
