@@ -76,8 +76,16 @@ describe('ACC-6: the one admin directory', { skip: !hasDb && 'needs LF_TEST_DATA
   let db: Awaited<ReturnType<(typeof import('../server/db/firestore'))['getDb']>>;
   const createdUserIds: string[] = [];
 
-  const api = (method: string, routePath: string, token: string, body?: unknown) =>
-    callApi(base, method, routePath, { token, body });
+  // This file makes more requests from one address than the per-minute limit allows (how many depends on how
+  // many accounts the database holds), and none of its tests is about that limit: a refused request gets a
+  // fresh app, with its own counter, and is sent once more.
+  let startApp: () => Promise<void>;
+  const api = async (method: string, routePath: string, token: string, body?: unknown) => {
+    const first = await callApi(base, method, routePath, { token, body });
+    if (first.status !== 429) return first;
+    await startApp();
+    return callApi(base, method, routePath, { token, body });
+  };
   // E15: the server issues a previewId and requires it on create for the same input.
   const previewGrant = async (body: Record<string, unknown>, token = adminToken) => {
     const preview = await api('POST', '/api/v1/admin/platform-grants/preview', token, body);
@@ -129,8 +137,11 @@ describe('ACC-6: the one admin directory', { skip: !hasDb && 'needs LF_TEST_DATA
     adminToken = await signTestJwt({ uid: adminUid, email: adminEmail, aal: 'aal2', authTimeOffsetSec: 0, appMetadata: { admin: true, role: 'admin' } });
     targetToken = await signTestJwt({ uid: targetUid, email: targetEmail, aal: 'aal2', appMetadata: {} });
 
-    const app = await createApp();
-    ({ server, base } = await listenOnRandomPort(app));
+    startApp = async () => {
+      await closeServer(server);
+      ({ server, base } = await listenOnRandomPort(await createApp()));
+    };
+    await startApp();
   });
 
   after(async () => {
@@ -887,33 +898,26 @@ describe('ACC-6: the one admin directory', { skip: !hasDb && 'needs LF_TEST_DATA
   });
 
   it('#1456: looking at the list, an account or a workspace writes the access history, also when two views arrive together', async () => {
-    forgetRecentAdminViews();
-    const before = new Date().toISOString();
+    forgetRecentAdminViews(); const before = new Date().toISOString();
     const views = await Promise.all([api('GET', '/api/v1/admin/users?limit=1', adminToken), api('GET', `/api/v1/admin/users/${targetUid}`, adminToken), api('GET', `/api/v1/admin/users/${targetUid}/identity`, adminToken)]);
     assert.deepEqual(views.map(v => v.status), [200, 200, 200]);
     const rows = await db.pool.query<{ data: AccessLogEntry }>(`select data from public."floAccessLog" where data->>'actorUid' = $1 and data->>'at' >= $2 order by data->>'at'`, [adminUid, before]);
-    const entries = rows.rows.map(r => r.data);
-    assert.ok(entries.every(e => e.action === 'view_customer_records' && e.workspaceId === 'system'));
-    const seen = entries.map(e => e.resource);
-    assert.ok(seen.includes('account list (limit=1)') && seen.includes(`account ${targetUid}`), seen.join());
+    const entries = rows.rows.map(r => r.data); assert.ok(entries.every(e => e.action === 'view_customer_records' && e.workspaceId === 'system'));
+    const seen = entries.map(e => e.resource); assert.ok(seen.includes('account list (limit=1)') && seen.includes(`account ${targetUid}`), seen.join());
     // the screen refreshing itself adds no more lines
     const count = async () => (await db.pool.query(`select 1 from public."floAccessLog" where data->>'actorUid' = $1`, [adminUid])).rowCount;
-    const lines = await count();
-    assert.equal((await api('GET', '/api/v1/admin/users?limit=1', adminToken)).status, 200);
+    const lines = await count(); assert.equal((await api('GET', '/api/v1/admin/users?limit=1', adminToken)).status, 200);
     assert.equal(await count(), lines);
     // a typed search is never written, and two searches are two lines
     for (const search of [targetEmail, 'nobody-here@example.test']) assert.equal((await api('GET', `/api/v1/admin/users?limit=1&search=${encodeURIComponent(search)}`, adminToken)).status, 200);
     assert.equal(await count(), (lines ?? 0) + 2);
     const written = await db.pool.query<{ resource: string }>(`select data->>'resource' as resource from public."floAccessLog" where data->>'actorUid' = $1`, [adminUid]);
-    assert.ok(written.rows.every(r => !r.resource.includes('@')), written.rows.map(r => r.resource).join());
-    assert.ok(written.rows.some(r => r.resource === 'account list (limit=1&search=…)'));
+    assert.ok(written.rows.every(r => !r.resource.includes('@')), written.rows.map(r => r.resource).join()); assert.ok(written.rows.some(r => r.resource === 'account list (limit=1&search=…)'));
     // Views that ran together must not fork the history: each line follows one earlier line, and no
     // other line follows that same one. (Other test files write to this log too.)
     for (const entry of entries) {
-      assert.equal((await db.pool.query(`select 1 from public."floAccessLog" where data->>'prevHash' = $1`, [entry.prevHash])).rowCount, 1);
-      if (entry.prevHash === 'GENESIS') continue;
-      const prior = await db.pool.query<{ at: string }>(`select data->>'at' as at from public."floAccessLog" where data->>'entryHash' = $1`, [entry.prevHash]);
-      assert.ok(prior.rows[0].at < entry.at, `${prior.rows[0].at} < ${entry.at}`);
+      assert.equal((await db.pool.query(`select 1 from public."floAccessLog" where data->>'prevHash' = $1`, [entry.prevHash])).rowCount, 1); if (entry.prevHash === 'GENESIS') continue;
+      const prior = await db.pool.query<{ at: string }>(`select data->>'at' as at from public."floAccessLog" where data->>'entryHash' = $1`, [entry.prevHash]); assert.ok(prior.rows[0].at < entry.at, `${prior.rows[0].at} < ${entry.at}`);
     }
   });
 });

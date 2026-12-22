@@ -97,6 +97,7 @@ const Ledger = React.memo(() => {
     id: tx.id,
     kind: tx.type,
     isReversal: Boolean(tx.metadata?.isReversal),
+    deposit: (tx.metadata as { type?: unknown } | undefined)?.type === 'bank-deposit',
     reversedBy: (tx as { reversalEventId?: string }).reversalEventId || undefined,
     autoReverseOn: typeof tx.metadata?.autoReverseOn === 'string' ? tx.metadata.autoReverseOn : undefined,
     adjusting: tx.metadata?.adjusting === true,
