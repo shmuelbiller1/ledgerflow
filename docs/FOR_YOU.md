@@ -15,6 +15,14 @@ removed from this list.
 Last updated: 2026-12-22 (every section compared with the code, the merged PRs and your later decisions).
 
 
+## 22 Dec — #1527 (one approval for a large run): migration to apply
+
+`supabase/migrations/20261222220000_review_manifests.sql` merged with #1527. AI #1 had no database connection in that
+session, so it is **not applied**. It adds one new private table, changes no existing data and is safe to run twice.
+Until then, freezing and approving a large run does not work. Everything else is unaffected.
+
+- [ ] Apply it to the live database (`review_manifests`).
+
 ## 22 Dec — four bugs from #1513: you chose the suggestions
 
 - [x] **Two checkout tabs (LB-05).** The second subscription is cancelled and refunded. Done in #1548.
