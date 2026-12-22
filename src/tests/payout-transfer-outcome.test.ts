@@ -1,0 +1,224 @@
+/**
+ * #1513 LB-01 and LB-02: a vendor payout saves the payment first and sends the bank transfer second.
+ * - Refused by the processor: nothing was sent, so the payment is voided and the bill is open again.
+ * - No answer: the money may have gone, so the payment stays, cannot be voided yet, and asking again cannot pay twice.
+ * - Voided: running the payout again sends nothing.
+ * Figures: one bill of 48,000 minor units, one posting of 48,000, one reversal of 48,000.
+ */
+import assert from 'node:assert/strict';
+import type express from 'express';
+import test from 'node:test';
+import type { Firestore } from '../server/db/firestore';
+import { handlePayoutRun } from '../server/routes/paymentRoutes';
+import { settleUnconfirmedPayouts, type PayoutTransfer } from '../server/services/payoutTransferService';
+import { voidPayment } from '../server/services/paymentVoidService';
+import type { Stripe } from '../server/services/stripeService';
+import { MemoryDb } from './helpers/commandTestUtils';
+
+const WS = 'ws_payout_outcome';
+const UID = 'owner-1';
+const AMOUNT = 48_000;
+const HOUR = 3_600_000;
+const refusal = (statusCode = 400, type = 'StripeInvalidRequestError') => Object.assign(new Error('Insufficient funds'), { type, statusCode });
+const silence = () => Object.assign(new Error('socket hang up'), { type: 'StripeConnectionError' });
+
+/** A processor that remembers what it accepted, by key, the way Stripe does. */
+class Processor {
+  sent: Array<{ id: string; key: string; params: Record<string, unknown>; created: number }> = [];
+  calls = 0;
+  /** what the next calls do: an error before anything is sent, `lost` (sent, the answer is lost), or nothing: it works */
+  next: Array<Error | 'lost' | undefined> = [];
+  listError?: Error;
+  forgetKeys = false;
+  beforeAnswer?: () => Promise<void>;
+  stripe = { transfers: {
+    create: async (params: Record<string, unknown>, options: { idempotencyKey: string }) => {
+      this.calls++;
+      const step = this.next.shift();
+      await this.beforeAnswer?.();
+      if (step instanceof Error) throw step;
+      let row = this.forgetKeys ? undefined : this.sent.find(s => s.key === options.idempotencyKey);
+      if (row) assert.deepEqual(params, row.params, 'a repeated key must repeat the same request');
+      else { row = { id: `tr_${this.sent.length + 1}`, key: options.idempotencyKey, params, created: Date.now() }; this.sent.push(row); }
+      if (step === 'lost') throw silence();
+      return { id: row.id };
+    },
+    list: (query: { destination: string }) => {
+      const { listError, sent } = this;
+      return (async function* rows() {
+        if (listError) throw listError;
+        for (const s of sent) if (s.params.destination === query.destination) yield { id: s.id, metadata: s.params.metadata };
+      })();
+    },
+  } } as unknown as Stripe;
+}
+
+function books(currency = 'USD') {
+  const db = new MemoryDb();
+  const at = '2026-11-15T10:00:00.000Z';
+  db.seed(`workspaces/${WS}`, { id: WS, uid: UID, members: [UID], roles: { [UID]: 'owner' }, currency, baseCurrency: currency, plan: 'pro', bypassBilling: true, createdAt: at });
+  db.seed('chartAccounts/cash', { id: 'cash', workspaceId: WS, name: 'Bank', type: 'asset', category: 'Cash', code: '1010', currency, status: 'active', isActive: true });
+  db.seed('chartAccounts/ap', { id: 'ap', workspaceId: WS, name: 'Accounts Payable', type: 'liability', category: 'Payables', code: '2010', currency, status: 'active', isActive: true });
+  for (const v of ['v1', 'v2']) {
+    db.seed(`vendors/${v}`, { id: v, workspaceId: WS, name: `Vendor ${v}`, stripeConnectAccountId: `acct_${v}` });
+    db.seed(`bills/bill_${v}`, { id: `bill_${v}`, workspaceId: WS, vendorId: v, vendorName: `Vendor ${v}`, number: v, date: '2026-11-01', dueDate: '2099-12-01', status: 'open', amountCents: AMOUNT, totalAmountCents: AMOUNT, amountPaidCents: 0, currency });
+  }
+  return db;
+}
+
+type Answer = { completed: Array<{ vendorId: string; payoutReference: string }>; failed: Array<{ vendorId: string; code?: string; message: string }> };
+async function run(db: MemoryDb, processor: Processor, items: Array<[vendor: string, operationId: string]>): Promise<Answer> {
+  let answer: unknown;
+  const res = { status() { return this; }, json(body: unknown) { answer = body; return this; } };
+  await handlePayoutRun({
+    user: { uid: UID }, body: { workspaceId: WS, cashAccountId: 'cash', paymentDate: '2026-11-20', payouts: items.map(([v, operationId]) => ({
+      vendorId: v, vendorName: `Vendor ${v}`, amountCents: AMOUNT, operationId, allocations: [{ documentId: `bill_${v}`, documentType: 'bill', amountCents: AMOUNT }],
+    })) },
+  } as unknown as express.Request, res as unknown as express.Response, { db: db as unknown as Firestore, stripe: processor.stripe });
+  return answer as Answer;
+}
+const live = (db: MemoryDb) => db as unknown as Firestore;
+const payments = (db: MemoryDb) => db.entries('payments').map(p => p.data as Record<string, unknown> & { payoutTransfer: PayoutTransfer });
+const paid = (db: MemoryDb, v = 'v1') => db.read(`bills/bill_${v}`)!.amountPaidCents;
+/** What the payout left in accounts payable: 48,000 while paid, 0 once undone. */
+const payable = (db: MemoryDb) => db.entries('transactions').flatMap(t => (t.data.lines as Array<{ accountId: string; amountCents: number }>)).filter(l => l.accountId === 'ap').reduce((n, l) => n + l.amountCents, 0);
+const age = (db: MemoryDb, hours: number) => {
+  for (const { id, data } of db.entries('payments')) {
+    const back = new Date(Date.now() - hours * HOUR).toISOString();
+    const transfer = data.payoutTransfer as PayoutTransfer;
+    db.seed(`payments/${id}`, { ...data, createdAt: back, payoutTransfer: { ...transfer, ...(transfer.lastAttemptAt ? { firstAttemptAt: back, lastAttemptAt: back } : {}) } });
+  }
+};
+
+for (const currency of ['USD', 'JPY', 'KWD']) {
+  test(`a refused transfer leaves nothing paid, and a new payout pays the bill once (${currency})`, async () => {
+    const db = books(currency); const bank = new Processor(); bank.next = [refusal()];
+    const first = await run(db, bank, [['v1', 'op-1'], ['v2', 'op-2']]);
+    assert.deepEqual(first.failed.map(f => [f.vendorId, f.code]), [['v1', 'PAYOUT_REFUSED']]);
+    assert.deepEqual(first.completed.map(c => c.vendorId), ['v2'], 'one refusal does not stop the others');
+    assert.equal(paid(db), 0); assert.equal(paid(db, 'v2'), AMOUNT);
+    assert.equal(payable(db), AMOUNT, 'only the second vendor is paid in the books');
+    assert.equal((await run(db, bank, [['v1', 'op-3']])).completed.length, 1);
+    assert.equal(paid(db), AMOUNT); assert.equal(payable(db), 2 * AMOUNT);
+    assert.deepEqual(bank.sent.map(s => [s.params.amount, s.params.currency]), Array(2).fill([AMOUNT, currency.toLowerCase()]));
+  });
+}
+
+test('LB-02: a payout whose payment was voided sends nothing when it is run again', async () => {
+  const db = books(); const bank = new Processor(); bank.next = [refusal()];
+  await run(db, bank, [['v1', 'op-1']]);
+  const calls = bank.calls;
+  const again = await run(db, bank, [['v1', 'op-1']]);
+  assert.equal(again.failed[0].code, 'PAYOUT_VOIDED');
+  assert.equal(bank.calls, calls); assert.equal(bank.sent.length, 0); assert.equal(paid(db), 0);
+});
+
+test('a payout voided while the bank had not answered never claims that nothing was sent', async () => {
+  const db = books(); const bank = new Processor(); bank.next = ['lost'];
+  await run(db, bank, [['v1', 'op-1']]);
+  age(db, 49);
+  await voidPayment(live(db), { workspaceId: WS, uid: UID, paymentId: String(payments(db)[0].id) });
+  const again = await run(db, bank, [['v1', 'op-1']]);
+  assert.equal(again.failed[0].code, 'PAYOUT_VOIDED_UNKNOWN');
+  assert.match(again.failed[0].message, /Check the payment processor/);
+  assert.equal(bank.sent.length, 1);
+});
+
+test('the daily check undoes a payout even after the person who made it lost access', async () => {
+  const db = books(); const bank = new Processor(); bank.next = [silence()];
+  await run(db, bank, [['v1', 'op-1']]);
+  age(db, 2);
+  const [made] = db.entries('payments');
+  db.seed(`payments/${made.id}`, { ...made.data, uid: 'left-the-company' });
+  assert.deepEqual(await settleUnconfirmedPayouts(live(db), bank.stripe), { sent: 0, undone: 1, left: 0 });
+  assert.equal(paid(db), 0);
+});
+
+test('no answer: the bill stays paid, voiding waits, and asking again finds the one transfer', async () => {
+  const db = books(); const bank = new Processor(); bank.next = [undefined, 'lost'];
+  const first = await run(db, bank, [['v2', 'op-2'], ['v1', 'op-1']]);
+  assert.equal(first.failed[0].code, 'PAYOUT_UNCONFIRMED');
+  assert.equal(paid(db), AMOUNT);
+  const waiting = payments(db).find(p => p.vendorId === 'v1')!;
+  await assert.rejects(voidPayment(live(db), { workspaceId: WS, uid: UID, paymentId: String(waiting.id) }), { status: 409 });
+  // asked again on its own, and after the vendor's payout account changed: still the request the bank already has
+  db.seed('vendors/v1', { ...db.read('vendors/v1')!, stripeConnectAccountId: 'acct_changed' });
+  assert.equal((await run(db, bank, [['v1', 'op-1']])).completed[0].payoutReference, 'tr_2');
+  assert.equal(bank.sent.length, 2); assert.equal(payments(db).length, 2); assert.equal(payable(db), 2 * AMOUNT);
+});
+
+for (const [name, error] of [['rate limited', refusal(429, 'StripeRateLimitError')], ['same key still running', refusal(409, 'StripeIdempotencyError')], ['key used for another request', refusal(400, 'StripeIdempotencyError')], ['server error', refusal(500, 'StripeAPIError')]] as const) {
+  test(`${name} is not a refusal: the payment is kept`, async () => {
+    const db = books(); const bank = new Processor(); bank.next = [error];
+    assert.equal((await run(db, bank, [['v1', 'op-1']])).failed[0].code, 'PAYOUT_UNCONFIRMED');
+    assert.equal(paid(db), AMOUNT);
+  });
+}
+
+test('a refusal after an unanswered try does not undo a transfer that went out', async () => {
+  const db = books(); const bank = new Processor(); bank.next = ['lost', refusal(401, 'StripeAuthenticationError')];
+  await run(db, bank, [['v1', 'op-1']]);
+  assert.equal((await run(db, bank, [['v1', 'op-1']])).completed[0].payoutReference, 'tr_1');
+  assert.equal(paid(db), AMOUNT);
+});
+
+test('a refusal after an unanswered try, when the lookup fails too, stays unconfirmed', async () => {
+  const db = books(); const bank = new Processor(); bank.next = ['lost', refusal(401, 'StripeAuthenticationError')];
+  await run(db, bank, [['v1', 'op-1']]);
+  bank.listError = new Error('no access');
+  assert.equal((await run(db, bank, [['v1', 'op-1']])).failed[0].code, 'PAYOUT_UNCONFIRMED');
+  assert.equal(paid(db), AMOUNT);
+});
+
+test('a day later the bank may have forgotten the key: the transfer is looked up, not sent again', async () => {
+  const db = books(); const bank = new Processor(); bank.next = ['lost'];
+  await run(db, bank, [['v1', 'op-1']]);
+  age(db, 30); bank.forgetKeys = true;
+  assert.equal((await run(db, bank, [['v1', 'op-1']])).completed[0].payoutReference, 'tr_1');
+  assert.equal(bank.calls, 1); assert.equal(bank.sent.length, 1);
+});
+
+test('voiding while the transfer is being sent is refused', async () => {
+  const db = books(); const bank = new Processor(); let voided: unknown;
+  bank.beforeAnswer = async () => { voided = await voidPayment(live(db), { workspaceId: WS, uid: UID, paymentId: String(payments(db)[0].id) }).catch(e => (e as { status: number }).status); };
+  assert.equal((await run(db, bank, [['v1', 'op-1']])).completed.length, 1);
+  assert.equal(voided, 409); assert.equal(paid(db), AMOUNT);
+});
+
+test('the daily check stores a transfer that went out, undoes one that did not, and leaves a fresh one alone', async () => {
+  const db = books(); const bank = new Processor(); bank.next = ['lost', silence()];
+  await run(db, bank, [['v1', 'op-1'], ['v2', 'op-2']]);
+  assert.deepEqual(await settleUnconfirmedPayouts(live(db), bank.stripe), { sent: 0, undone: 0, left: 0 });
+  age(db, 5);
+  assert.deepEqual(await settleUnconfirmedPayouts(live(db), bank.stripe), { sent: 1, undone: 1, left: 0 });
+  assert.equal(payments(db).find(p => p.vendorId === 'v1')!.referenceNumber, 'tr_1');
+  assert.equal(paid(db), AMOUNT); assert.equal(paid(db, 'v2'), 0); assert.equal(payable(db), AMOUNT);
+  assert.deepEqual(await settleUnconfirmedPayouts(live(db), bank.stripe), { sent: 0, undone: 0, left: 0 }, 'a second run has nothing to do');
+  assert.equal((await run(db, bank, [['v2', 'op-2']])).failed[0].code, 'PAYOUT_VOIDED');
+});
+
+test('the daily check undoes nothing when the bank cannot be asked', async () => {
+  const db = books(); const bank = new Processor(); bank.next = ['lost'];
+  await run(db, bank, [['v1', 'op-1']]);
+  age(db, 5); bank.listError = silence();
+  assert.deepEqual(await settleUnconfirmedPayouts(live(db), bank.stripe), { sent: 0, undone: 0, left: 1 });
+  assert.equal(paid(db), AMOUNT);
+});
+
+test('a server that stopped before sending: the daily check opens the bill again', async () => {
+  const db = books(); const bank = new Processor();
+  await run(db, bank, [['v1', 'op-1']]);
+  const [{ id, data }] = db.entries('payments');
+  db.seed(`payments/${id}`, { ...data, referenceNumber: '', reference: '', payoutTransfer: { ...(data.payoutTransfer as PayoutTransfer), state: 'pending', firstAttemptAt: undefined, lastAttemptAt: undefined } });
+  age(db, 5);
+  assert.equal((await settleUnconfirmedPayouts(live(db), bank.stripe)).undone, 1);
+  assert.equal(paid(db), 0);
+});
+
+test('LB-03: books with no currency are refused before anything is saved or sent', async () => {
+  const db = books(); const bank = new Processor();
+  const { currency: _c, baseCurrency: _b, ...workspace } = db.read(`workspaces/${WS}`)!;
+  db.seed(`workspaces/${WS}`, workspace);
+  assert.equal((await run(db, bank, [['v1', 'op-1']])).failed.length, 1);
+  assert.equal(bank.calls, 0); assert.equal(payments(db).length, 0);
+});

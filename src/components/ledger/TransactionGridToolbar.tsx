@@ -10,7 +10,8 @@ import { TransactionColumnLayoutControls } from './TransactionColumnLayoutContro
 import { OPTIONAL_COLUMNS } from '../../lib/transactionColumns';
 
 import { cn, resolveAccountName, formatCurrency, getLocalDateISO } from '../../lib/utils';
-import { csvMoney, downloadCsv } from '../../lib/csvExport';
+import { csvMoneyIn, downloadCsv } from '../../lib/csvExport';
+import { useAuthStore } from '../../stores/useAuthStore';
 
 import SavedViewsBar from '../ui/SavedViewsBar';
 import DeepSearchBar from '../ui/DeepSearchBar';
@@ -27,6 +28,7 @@ export function TransactionGridToolbar({ model }: { model: TransactionGridModel 
 
  const [moreOpen, setMoreOpen] = useState(false);
  const journalText = useScreenText(JOURNAL_TOOLBAR_TEXT);
+ const bookCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
  // the More menu gets the shared overlay lifecycle: focus moves in, Tab stays inside, Escape closes, focus returns
  const { dialogProps: { ref: moreRef } } = useDialog<HTMLDivElement>(() => setMoreOpen(false), moreOpen);
  const btn = "min-h-11 md:min-h-0 md:h-9 px-3 inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold text-[var(--text)] hover:border-[var(--brass-line)] shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-wait";
@@ -36,7 +38,7 @@ export function TransactionGridToolbar({ model }: { model: TransactionGridModel 
    const labelCols = currentLabelColumns();
    downloadCsv(`${BRAND.fileSlug}_transactions_${getLocalDateISO()}.csv`,
      ['Date', 'Description', 'Amount', 'Currency', 'Account', 'Project', 'Notes', ...labelCols.headers],
-     transactionsWithBalance.map(t => [t.date, t.description, csvMoney(signedCents(t)), t.currency || 'USD', resolveAccountName(accounts, t.lines?.[0]?.accountId, t.lines?.[0]?.accountName), t.project || '', t.notes || '', ...labelCols.cells(t)]));
+     transactionsWithBalance.map(t => [t.date, t.description, csvMoneyIn(t.currency || bookCurrency)(signedCents(t)), t.currency || bookCurrency || '', resolveAccountName(accounts, t.lines?.[0]?.accountId, t.lines?.[0]?.accountName), t.project || '', t.notes || '', ...labelCols.cells(t)]));
    toast.success(journalText('journal.exported', 'Transactions exported to CSV.'));
  };
  return (<div className="px-4 py-2.5 border-b border-[var(--line)] bg-[var(--surface)] space-y-2">

@@ -62,8 +62,13 @@ describe('F-32 flaky test detector', () => {
     const results = fromPlaywrightJson(json);
     assert.deepEqual(results, [
       { title: 'journeys.spec.ts › W2 › invoice → payment → statement', status: 'passed' },
-      { title: 'journeys.spec.ts › W2 › retry test', status: 'failed' },
+      { title: 'journeys.spec.ts › W2 › retry test', status: 'flaky' },
     ]);
+  });
+
+  test('a test that only passed on a retry, in every run, is flaky and not broken', () => {
+    const report = compareRuns([run(['a', 'flaky']), run(['a', 'flaky'])]);
+    assert.deepEqual([report.flaky.length, report.broken.length, report.clean], [1, 0, false]);
   });
 
   test('the text report says plainly what a person must look at', () => {

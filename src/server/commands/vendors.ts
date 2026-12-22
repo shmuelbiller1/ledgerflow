@@ -1,4 +1,5 @@
 import { WRITERS } from './types';
+import { notify } from '../services/notificationService';
 import { id200, trimmedText, optionalBool, trimmedNonempty, optionalDict, optionalId200, trimmedId200, optionalText200, optionalText100, optionalText500, z } from '../../lib/validation';
 
 import { HttpError } from '../auth/requestUser';
@@ -108,6 +109,19 @@ export const vendorCreateCommand: CommandDefinition<typeof vendorCreateInput, Ve
   },
 };
 
+function sameBank(a: unknown, b: unknown): boolean {
+  const read = (v: unknown) => (v && typeof v === 'object' ? v as Record<string, unknown> : {});
+  return ['accountName', 'accountNumber', 'routingCode'].every(k => String(read(a)[k] ?? '') === String(read(b)[k] ?? ''));
+}
+
+/** Bank details for the trail: the holder's name and the last four characters of each number. */
+function maskedBank(value: unknown): Record<string, string> | null {
+  if (!value || typeof value !== 'object') return null;
+  const bank = value as { accountName?: unknown; accountNumber?: unknown; routingCode?: unknown };
+  const tail = (v: unknown) => (typeof v === 'string' && v ? `••••${v.length > 4 ? v.slice(-4) : ''}` : '');
+  return { accountName: String(bank.accountName ?? ''), accountNumber: tail(bank.accountNumber), routingCode: tail(bank.routingCode) };
+}
+
 export const vendorUpdateCommand: CommandDefinition<typeof vendorUpdateInput, VendorResult> = {
   name: 'vendor.update', apiKeyScope: 'write:vendors',
   input: vendorUpdateInput,
@@ -125,7 +139,23 @@ export const vendorUpdateCommand: CommandDefinition<typeof vendorUpdateInput, Ve
       updatedAt: new Date().toISOString(),
     };
     tx.update(ref, patch);
-    return { vendor: { ...current, ...patch } };
+    const vendor = { ...current, ...patch };
+    const before = maskedBank(current.bankDetails);
+    const after = maskedBank((vendor as { bankDetails?: unknown }).bankDetails);
+    // compared unmasked: two numbers can end in the same four digits
+    // field by field: the stored object's key order differs from the request's
+    if (sameBank(current.bankDetails, (vendor as { bankDetails?: unknown }).bankDetails)) return { vendor };
+    // payments are routed by these: every owner hears of it once it is saved, the one acting included
+    // (a stolen session or key would be that owner)
+    ctx.afterCommit(async () => {
+      await notify(ctx.db, {
+        workspaceId: ctx.workspaceId, kind: 'security.bank_details_changed',
+        title: 'Supplier bank details changed',
+        message: `The bank details of "${String((vendor as { name?: unknown }).name || input.id)}" were changed. Check them before the next payment.`,
+        recordId: input.id, eventKey: `bankdetails:${input.id}:${patch.updatedAt}`,
+      });
+    });
+    return { vendor, bankChange: { before, after } };
   },
   async preview(ctx, input) {
     const vendor = (await ctx.db.collection('vendors').doc(input.id).get()).data();
@@ -136,16 +166,10 @@ export const vendorUpdateCommand: CommandDefinition<typeof vendorUpdateInput, Ve
     };
   },
   audit(_input, result) {
-    // PR-031: payment-critical bank details (the fields a payment is routed by) must be auditable, so
-    // record the current bank details in the trail rather than only "the vendor was updated".
+    // PR-031: payment-critical bank details must be auditable: what they were and became, never a full number
     const vendor = result.vendor;
-    const details: Record<string, unknown> = {};
-    const bank = vendor.bankDetails as { accountName?: string; accountNumber?: string; routingCode?: string } | undefined;
-    if (bank) {
-      details.bankAccount = bank.accountNumber ?? null;
-      details.bankRouting = bank.routingCode ?? null;
-      details.bankAccountName = bank.accountName ?? null;
-    }
+    const change = (result as { bankChange?: unknown }).bankChange;
+    const details: Record<string, unknown> = change ? { bankChange: change } : {};
     return {
       action: 'VENDOR_UPDATED',
       entityType: 'vendors',

@@ -17,7 +17,8 @@ export const signLinkRouter = express.Router({ mergeParams: true });
 const today = () => formatTzDate(new Date(), 'UTC');
 const fail = (res: express.Response, err: unknown, what: string) => {
   if (err instanceof SignError) return res.status(err.status).json({ status: 'error', message: err.message });
-  res.status(500).json({ status: 'error', message: what, details: err instanceof Error ? err.message : String(err) });
+  console.error('[Estimate signing]', what, err);
+  res.status(500).json({ status: 'error', message: what });
 };
 
 signLinkRouter.post('/', async (req, res) => {

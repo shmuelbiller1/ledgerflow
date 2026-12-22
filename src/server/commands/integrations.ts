@@ -284,6 +284,8 @@ export const integrationStripeConnectStartInput = z.object({
   cashAccountId: optionalTrimmedLabel120,
   revenueAccountId: optionalTrimmedLabel120,
   feeAccountId: optionalTrimmedLabel120,
+  /** the bank account Stripe pays out to: a `payout.paid` notice moves the money from the clearing (cash) account to it */
+  payoutBankAccountId: optionalTrimmedLabel120,
 }).strict();
 
 export const integrationStripeConnectStartCommand: CommandDefinition<
@@ -336,6 +338,7 @@ export const integrationStripeConnectStartCommand: CommandDefinition<
         ...(input.cashAccountId ? { cashAccountId: input.cashAccountId } : {}),
         ...(input.revenueAccountId ? { revenueAccountId: input.revenueAccountId } : {}),
         ...(input.feeAccountId ? { feeAccountId: input.feeAccountId } : {}),
+        ...(input.payoutBankAccountId ? { payoutBankAccountId: input.payoutBankAccountId } : {}),
       });
     } catch (err) {
       const status = typeof (err as { status?: unknown })?.status === 'number' ? Number((err as { status?: number }).status) : 500;

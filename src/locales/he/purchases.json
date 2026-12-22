@@ -16,5 +16,7 @@
   "billRecordPage.approvalNotice.waitingApprovalOverLimitAsked": "ממתין לאישור: מעל מגבלת {limit}, ביקש {who} בתאריך {date}.",
   "billRecordPage.billRejectionReason.reason": "הסיבה: ",
   "billRecordPage.nameOf.someone": "מישהו",
-  "billRecordPage.self.approvedTheirOwnOnlyApprover": " — אישר את שלו: המאשר היחיד"
+  "billRecordPage.self.approvedTheirOwnOnlyApprover": " — אישר את שלו: המאשר היחיד",
+  "paymentRun.unconfirmed": "הבנק לא אישר אם התשלום אל {vendors} יצא. אפשר לבדוק שוב: התשלום לא יכול לצאת פעמיים. אם סוגרים את החלון, הבדיקה נעשית בכל יום, והחשבון נפתח מחדש אם שום דבר לא נשלח.",
+  "paymentRun.checkAgain": "לבדוק שוב: {vendors}"
 }
