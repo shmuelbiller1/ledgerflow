@@ -1,7 +1,7 @@
 name: tmp-tick-1470
 
 on:
-  workflow_dispatch:
+  push:
 
 permissions:
   issues: write
