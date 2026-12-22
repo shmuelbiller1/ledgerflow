@@ -13,6 +13,7 @@ import { HttpError } from '../auth/requestUser';
 import { documentPostedByServer } from '../services/serverPostedDocuments';
 import { settlesUnpostedRefusal } from '../services/reconciliationAudit';
 import { stripServerOwnedEntryFields } from '../services/ledgerEditGuards';
+import { refuseEntryFromBilledFile } from '../services/billSourceGuard';
 import { asManualJournal } from '../journalEntryClass';
 import type { CommandContext, CommandDefinition } from './types';
 
@@ -79,6 +80,7 @@ export const journalCreateCommand: CommandDefinition<typeof journalCreateInput, 
       const budgetWarnings = enforceBudgetControl(wsNow, freshWarnings);
       const ref = ctx.db.collection('transactions').doc(prepared.transaction.id);
       if ((await tx.get(ref)).exists) throw new HttpError('Duplicate request processing: Transaction ID already exists', 409);
+      await refuseEntryFromBilledFile(ctx.db, tx, { ...prepared.transaction });
       // QT1: the API transaction quota counts the entries these gated creates save, so the entry is stamped
       // here (the server's marker, never the client's) and nowhere else in the ledger
       ledgerCreate(tx, ref, asManualJournal({

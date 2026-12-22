@@ -1,16 +1,17 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { buildScannedOcrText } from '../lib/documentLibrary';
 import { evidenceContentHash, proposeEvidenceBill } from '../server/integrations/evidenceIntake';
 
-describe('Section D: evidence proposal parsing', () => {
-  function propose(ocrText: string) {
-    return proposeEvidenceBill(
-      { name: 'scan.pdf', contentHash: 'a'.repeat(64) },
-      { id: 'doc_parse', fileUrl: 'data:application/pdf;base64,AA==', metadata: { ocrText } },
-      new Date('2026-12-22T00:00:00Z'),
-    );
-  }
+function propose(ocrText: string) {
+  return proposeEvidenceBill(
+    { name: 'scan.pdf', contentHash: 'a'.repeat(64) },
+    { id: 'doc_parse', fileUrl: 'data:application/pdf;base64,AA==', metadata: { ocrText } },
+    new Date('2026-12-22T00:00:00Z'),
+  );
+}
 
+describe('Section D: evidence proposal parsing', () => {
   it('reads the final total, not the subtotal', () => {
     const proposal = propose('Subtotal 100.00 → Tax 20.00 → Total 120.00');
     assert.equal(proposal.amountCents, 12000);
@@ -110,5 +111,32 @@ describe('Section D: trusted file identity', () => {
       () => evidenceContentHash({ fileUrl: 'https://files.example/a.pdf' }),
       (err: { code?: string }) => err.code === 'SOURCE_VERSION_UNVERIFIED',
     );
+  });
+
+  describe('a file scanned in the Vault', () => {
+    const scan = { vendorName: 'Northwind Supplies', documentNumber: 'NW-123', date: '2026-10-12', currency: 'USD', totalMinor: 3_000 };
+    const read = (change: object = {}) => {
+      const { vendorName, number, date, amountCents, currency, needsReview } = propose(buildScannedOcrText({ ...scan, ...change }));
+      return [vendorName, number, date, amountCents, currency, needsReview];
+    };
+
+    it('keeps the supplier, number, date and total the scan read, in any currency', () => {
+      assert.deepEqual(read(), ['Northwind Supplies', 'NW-123', '2026-10-12', 3_000, 'USD', []]);
+      assert.deepEqual(read({ currency: 'JPY', totalMinor: 4_950, lines: [{ description: 'Total 12.00 USD' }, { description: '99.00' }] }).slice(3), [4_950, 'JPY', []]);
+      assert.deepEqual(read({ currency: 'KWD', totalMinor: 18_250 }).slice(3), [18_250, 'KWD', []]);
+      assert.deepEqual(read({ vendorName: 'DHL', currency: 'EGP', totalMinor: 123_456_789, description: 'Parcels' }), ['DHL', 'NW-123', '2026-10-12', 123_456_789, 'EGP', []]);
+    });
+    it('a scan without a number still makes a bill, with a number of our own', () => {
+      assert.deepEqual(read({ documentNumber: null }), ['Northwind Supplies', 'EVID-AAAAAAAA', '2026-10-12', 3_000, 'USD', []]);
+    });
+    it('what the scan did not read or was not sure of waits for a person', () => {
+      assert.deepEqual(read({ date: null, needsReview: ['date'] }).at(-1), ['date']);
+      assert.deepEqual(read({ date: null }).at(-1), ['date'], 'scanned before the doubts were kept');
+      assert.deepEqual(read({ vendorName: null, needsReview: ['vendorName'] }).at(-1), ['supplier']);
+      assert.deepEqual(read({ needsReview: ['confidence'] }).at(-1), ['the scan was not sure']);
+      assert.deepEqual(read({ totalMinor: null, needsReview: ['total'] }).slice(3), [0, '', ['amount']]);
+      assert.deepEqual(read({ needsReview: ['currency'] }).slice(3), [0, '', ['amount']]);
+      assert.deepEqual(read({ needsReview: ['tax', 'lines[0].amount'] }).at(-1), []);
+    });
   });
 });

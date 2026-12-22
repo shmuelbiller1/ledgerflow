@@ -8,6 +8,7 @@ import { after, before, describe, it } from 'node:test';
 import { looksLikeSameBill } from '../lib/duplicateBills';
 import { Firestore } from '../server/db/firestore';
 import { postDocument } from '../server/services/documentPostService';
+import { commandOrRefuse } from '../server/services/agentRunWorkerSupport';
 import { drainBackgroundJobs, getAgentRun, startEvidenceIntakeRun } from '../server/services/agentRuns';
 
 const url = process.env.LF_TEST_DATABASE_URL;
@@ -106,6 +107,9 @@ describe('Section D: prepared bills next to work done by hand (PostgreSQL)', { s
     const text = (number: string, amount = '$30.00') => `Vendor: Upload Co\nInvoice #${number}\nDate: 2026-12-10\nTotal: ${amount}`;
     const only = async (id: string) => { const run = await start([id]); await work(); return (await steps(run))[0]; };
 
+    const issue = (billId: string) => postDocument(db, { uid: owner, email: `${owner}@example.test` } as never, { collection: 'bills', docId: billId, workspaceId: ws, action: 'update', data: { status: 'pending' }, idempotencyKey: crypto.randomUUID() } as never);
+    const refusedAsEntry = (error: { status?: number; body?: unknown }) => error.status === 409 && /as a journal entry/.test(JSON.stringify(error.body));
+
     it('one becomes a draft bill linked to the file; the same file uploaded again makes no second bill', async () => {
       const first = await addFile('UP1', text('UP-1'), upload);
       const step = await only(first);
@@ -170,8 +174,37 @@ describe('Section D: prepared bills next to work done by hand (PostgreSQL)', { s
       const second = await copyOf(first, 'CPD');
       await only(second);
       await record(second);
-      await assert.rejects(postDocument(db, { uid: owner, email: `${owner}@example.test` } as never, { collection: 'bills', docId: billId!, workspaceId: ws, action: 'update', data: { status: 'pending' }, idempotencyKey: crypto.randomUUID() } as never),
-        (error: { status?: number; body?: unknown }) => error.status === 409 && /as a journal entry/.test(JSON.stringify(error.body)));
+      await assert.rejects(issue(billId!), refusedAsEntry);
+    });
+    it('a copy whose content was replaced since no longer speaks for the first file', async () => {
+      const first = await addFile('RPA', text('RPA-1'), upload);
+      const { billId } = await only(first);
+      const second = await addFile('RPB', text('RPB-1'), { ...upload, fileUrl: (await db.doc(`documents/${first}`).get()).data()!.fileUrl });
+      await only(second);
+      const entry = `vault-receipt-${second}`;
+      await db.doc(`documents/${second}`).update({ fileUrl: `data:application/pdf;base64,${Buffer.from(`%PDF-1.4\nanother ${tag}\n%%EOF\n`).toString('base64')}`, linkedTransactionId: entry });
+      await db.doc(`transactions/${entry}`).create({ id: entry, workspaceId: ws, uid: owner, date: '2026-12-10', description: 'Upload Co', status: 'completed', type: 'actual', currency: 'USD', totalAmountCents: 3_000, metadata: { vaultDocId: second }, lines: entryLines(3_000) });
+      await issue(billId!);
+      assert.equal((await db.doc(`bills/${billId}`).get()).data()?.status, 'pending');
+    });
+    it('the server refuses an entry from a file that has a bill, however old the screen is, and a bill whose entry has no link yet', async () => {
+      const record = (file: string) => commandOrRefuse(db, owner, ws, 'journal.create' as never, crypto.randomUUID(), { transaction: {
+        id: `vault-receipt-${file}`, workspaceId: ws, date: '2026-12-10', description: 'Upload Co', status: 'completed', type: 'actual', currency: 'USD',
+        totalAmountCents: 3_000, metadata: { vaultDocId: file }, lines: entryLines(3_000) } });
+      const billed = await addFile('SRA', text('SRA-1'), upload);
+      const { billId } = await only(billed);
+      await assert.rejects(record(billed), (error: Error & { status?: number }) => error.status === 409 && /already belongs to bill SRA-1/.test(error.message));
+      const copy = await addFile('SRB', text('SRB-1'), { ...upload, fileUrl: (await db.doc(`documents/${billed}`).get()).data()!.fileUrl });
+      await only(copy);
+      await assert.rejects(record(copy), /already belongs to bill SRA-1/);
+      // a bill that is gone, or void, blocks nothing
+      await db.doc(`bills/${billId}`).update({ status: 'void' });
+      await record(copy);
+      // the entry is saved, and the Vault has not put its link on the file yet
+      const other = await addFile('SRC', text('SRC-1'), upload);
+      const made = await only(other);
+      await db.doc(`transactions/vault-receipt-${other}`).create({ id: `vault-receipt-${other}`, workspaceId: ws, uid: owner, date: '2026-12-10', description: 'Upload Co', status: 'completed', type: 'actual', currency: 'USD', totalAmountCents: 3_000, metadata: { vaultDocId: other }, lines: entryLines(3_000) });
+      await assert.rejects(issue(made.billId!), refusedAsEntry);
     });
     it("a supplier's file waits for its own accept or reject, and a rejected one is never used", async () => {
       for (const extra of [{ source: 'vendor_portal', tags: ['inbox', 'vendor_portal'] }, { ...upload, deleteAfter: '2027-01-20T00:00:00.000Z' }]) {

@@ -12,6 +12,8 @@ import {
 import { quarantineSyncException } from './syncQuarantine';
 import { assertStorableFile, assertStorableName, StoredFileRefused } from '../services/storedFileCheck';
 import { printedAmountToMinor } from '../services/receiptOcr';
+import { readScannedText } from '../../lib/scanText';
+import { evidenceContentHash, evidenceSourceVersion, uploadIdentity } from './evidenceIdentity';
 import {
   FOUR_DECIMAL_CURRENCIES,
   THREE_DECIMAL_CURRENCIES,
@@ -125,29 +127,6 @@ export function assertEvidenceFile(doc: EvidenceSourceDocument): void {
   }
 }
 
-/**
- * Hash the stored content, not the row id or a URL's text, so the same bytes through another
- * connector match. A data address carries the bytes. An https address uses the trusted digest from
- * its server-written external link; without that digest the file is refused for review.
- */
-export function evidenceContentHash(doc: Pick<EvidenceSourceDocument, 'fileUrl'>, trustedContentHash?: string | null): string {
-  const fileUrl = String(doc.fileUrl ?? '');
-  const data = /^data:[^;]+;base64,([\s\S]*)$/i.exec(fileUrl);
-  if (data) {
-    const bytes = Buffer.from(data[1].replace(/\s+/g, ''), 'base64');
-    return sha256(bytes);
-  }
-  const trusted = typeof trustedContentHash === 'string' && /^[a-f0-9]{64}$/i.test(trustedContentHash)
-    ? trustedContentHash.toLowerCase()
-    : null;
-  if (trusted) return trusted;
-  throw Object.assign(new Error('This file has no trusted content digest; review it before intake.'), { status: 422, code: 'SOURCE_VERSION_UNVERIFIED' });
-}
-
-export function evidenceSourceVersion(contentHash: string): string {
-  return contentHash.slice(0, 16);
-}
-
 export function evidenceExternalId(doc: EvidenceSourceDocument): string {
   const metadata = doc.metadata && typeof doc.metadata === 'object' ? doc.metadata : {};
   const external = metadata.gmailMessageId || metadata.externalId || metadata.messageId;
@@ -178,7 +157,7 @@ export async function normalizeEvidenceSource(
   if (provider === 'vault') {
     const contentHash = evidenceContentHash(doc);
     const sourceVersion = evidenceSourceVersion(contentHash);
-    return { documentId: doc.id, name, mimeType, sizeBytes, contentHash, sourceVersion, provider, connectionId: UPLOAD_CONNECTION, externalId: `vault:${doc.id}:${sourceVersion}` };
+    return { documentId: doc.id, name, mimeType, sizeBytes, contentHash, sourceVersion, provider, connectionId: UPLOAD_CONNECTION, externalId: uploadIdentity(doc.id, sourceVersion) };
   }
   const externalId = input.link?.externalId || evidenceExternalId(doc);
   const connectionId = input.link?.connectionId || 'gmail:vault';
@@ -421,6 +400,20 @@ export function proposeEvidenceBill(
 ): EvidenceProposal {
   const metadata = doc.metadata && typeof doc.metadata === 'object' ? doc.metadata : {};
   const ocr = typeof metadata.ocrText === 'string' ? metadata.ocrText : '';
+  const fallbackVendor = normalized.name.replace(/\.[a-z0-9]{2,5}$/i, '').replace(/[_-]+/g, ' ').trim().slice(0, 120) || 'Unmatched vendor';
+  const fallbackNumber = `EVID-${normalized.contentHash.slice(0, 8).toUpperCase()}`;
+  // a file scanned in the Vault keeps what the scan read, in a fixed form
+  const scan = readScannedText(ocr);
+  if (scan) {
+    const words: Record<string, string> = { vendorName: 'supplier', total: 'amount', confidence: 'the scan was not sure' };
+    const day = scan.date ?? isoDate(today);
+    return {
+      vendorName: (scan.vendorName || fallbackVendor).slice(0, 120), number: (scan.number || fallbackNumber).slice(0, 60),
+      date: day, dueDate: day, amountCents: scan.amountMinor, currency: scan.currency,
+      confidence: scan.unclear.length ? 0.3 : 0.9,
+      needsReview: [...scan.unclear.map(field => words[field] ?? field), ...(scan.amountMinor > 0 || scan.unclear.includes('total') ? [] : ['amount'])],
+    };
+  }
   const haystack = `${normalized.name}\n${ocr}`;
   const labelledVendor = /\b(?:vendor|supplier|from|merchant)\b\s*[:=-]\s*([^\n\r]{2,80})/i.exec(haystack)?.[1]?.trim();
   const numbered = /\b(?:invoice|bill|receipt)\s*(?:no\.?|number|num|#)[ \t]*[:=#-]?[ \t]*([A-Z0-9][A-Z0-9._/-]{1,30})\b/i.exec(haystack)?.[1]
@@ -437,12 +430,11 @@ export function proposeEvidenceBill(
   const dueDate = dueMatch && /^\d{4}-\d{2}-\d{2}$/.test(dueMatch) ? dueMatch : date;
   const parsed = parseAmountValue(haystack);
   const { currency, cents: amountCents, needsReview } = parsed;
-  const fallbackVendor = normalized.name.replace(/\.[a-z0-9]{2,5}$/i, '').replace(/[_-]+/g, ' ').trim().slice(0, 120) || 'Unmatched vendor';
   const vendorName = (labelledVendor || fallbackVendor).slice(0, 120);
   const confidence = (labelledVendor ? 0.4 : 0.1) + (number ? 0.25 : 0) + (amountCents > 0 ? 0.25 : 0) + (labelledDate ? 0.1 : 0) - (needsReview.length ? 0.3 : 0);
   return {
     vendorName,
-    number: (number || `EVID-${normalized.contentHash.slice(0, 8).toUpperCase()}`).slice(0, 60),
+    number: (number || fallbackNumber).slice(0, 60),
     date,
     dueDate,
     amountCents,
@@ -461,4 +453,4 @@ export function redactEvidenceDiagnostic(input: { documentId: string; version: s
   };
 }
 
-export { externalEntityLinkDocId };
+export { evidenceContentHash, evidenceSourceVersion, externalEntityLinkDocId };
