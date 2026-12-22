@@ -15,6 +15,8 @@ import { operationIdFor, workspaceScope } from '../../lib/serverAction';
 import { recordPayments } from '../../services/bulkDocumentActions';
 import type { Bill, Vendor } from '../../types';
 import { commandErrorMessage, runCommand } from '../../lib/runCommand';
+import { purchases } from '../../locales/areas/purchases';
+import { useArea } from '../../locales/useArea';
 
 const field = 'w-full px-3 py-2 text-sm bg-[var(--ink)] border border-[var(--line)] rounded-lg text-[var(--text)]';
 
@@ -22,6 +24,17 @@ function addDays(date: string, days: number): string {
   const [y, m, d] = date.split('-').map(Number);
   const t = new Date(y, m - 1, d + days);
   return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+}
+
+interface PayoutRun {
+  cashAccountId: string;
+  paymentDate: string;
+  payouts: Array<{ vendorId: string; vendorName: string; amountCents: number; operationId: string; allocations: Array<{ documentId: string; documentType: 'bill'; amountCents: number }> }>;
+}
+interface PayoutRunAnswer {
+  completed?: Array<{ vendorId: string }>;
+  failed?: Array<{ vendorId: string; vendorName: string; message: string; code?: string }>;
+  totalDisbursedCents?: number;
 }
 
 /**
@@ -44,6 +57,9 @@ export default function PaymentRunDialog({ bills, vendors, onClose }: { bills: B
   const [left, setLeft] = useState<Set<string>>(() => new Set());
   const [saving, setSaving] = useState(false);
   const operationIds = useRef(new Map<string, string>());
+  // payouts the bank has not answered for: their bills already left the list above, so they are kept here
+  const [unconfirmed, setUnconfirmed] = useState<PayoutRun[]>([]);
+  const t = useArea(purchases);
   const dirty = dueBy !== initialDueBy || payDate !== today || cashAccountId !== defaultCashAccountId || left.size > 0;
   const requestClose = useGuardedClose(dirty, 'payment run', onClose, true);
   const { dialogProps, titleId } = useDialog(requestClose, true);
@@ -88,40 +104,15 @@ export default function PaymentRunDialog({ bills, vendors, onClose }: { bills: B
     }
   };
 
-  const sendProcessorPayouts = async () => {
-    if (!cashAccountId || payments.length === 0 || saving || missing.length > 0 || missingConnect.length > 0) return;
+  /** Send a payout run, or ask again about one the bank never answered: the same operation ids cannot pay twice. */
+  const sendPayoutRun = async (run: PayoutRun) => {
     const scope = workspaceScope(() => useAuthStore.getState().currentWorkspaceId);
     setSaving(true);
     try {
-      const payoutsPayload = payments.map(p => {
-        const key = JSON.stringify([workspaceId, cashAccountId, payDate, p.partyId, p.amountCents, p.allocations]);
-        const opId = operationIdFor(operationIds.current, key);
-        return {
-          vendorId: p.partyId,
-          vendorName: p.partyName,
-          amountCents: p.amountCents,
-          operationId: opId,
-          allocations: p.allocations.map(a => ({
-            documentId: a.documentId,
-            documentType: 'bill' as const,
-            amountCents: a.amountCents,
-          })),
-        };
-      });
-
       // the answer names the payouts it sent, which the screen ticks off and counts
-      let body: { completed?: Array<{ vendorId: string }>; failed?: Array<{ vendorName: string; message: string }>; totalDisbursedCents?: number };
+      let body: PayoutRunAnswer;
       try {
-        body = await runCommand<{ completed?: Array<{ vendorId: string }>; failed?: Array<{ vendorName: string; message: string }>; totalDisbursedCents?: number }>({
-          path: '/api/v1/payments/payout-run',
-          method: 'POST',
-          body: {
-            workspaceId,
-            cashAccountId,
-            paymentDate: payDate,
-            payouts: payoutsPayload,
-          },
-        }) ?? {};
+        body = await runCommand<PayoutRunAnswer>({ path: '/api/v1/payments/payout-run', method: 'POST', body: { workspaceId, ...run } }) ?? {};
       } catch (error) {
         if (!scope.isCurrent()) return;
         toast.error(commandErrorMessage(error, uiLanguageNow()) || 'Vendor payouts failed');
@@ -129,23 +120,45 @@ export default function PaymentRunDialog({ bills, vendors, onClose }: { bills: B
       }
       if (!scope.isCurrent()) return;
       const completed = body.completed || [];
+      const failed = body.failed || [];
       const completedIds = new Set(completed.map(c => c.vendorId));
-      const paidDocIds = payments
-        .filter(p => completedIds.has(p.partyId))
-        .flatMap(p => p.allocations.map(a => a.documentId));
+      const paidDocIds = run.payouts.filter(p => completedIds.has(p.vendorId)).flatMap(p => p.allocations.map(a => a.documentId));
       if (paidDocIds.length > 0) {
         setLeft(prev => new Set([...prev, ...paidDocIds]));
         toast.success(
           `${completed.length} vendor ACH payout${completed.length === 1 ? '' : 's'} sent (${formatCurrency(body.totalDisbursedCents || 0, currency)})`,
         );
       }
-      for (const f of body.failed || []) {
-        toast.error(`${f.vendorName}: ${f.message}`);
-      }
-      if (!body.failed?.length) onClose();
+      for (const f of failed) toast.error(`${f.vendorName}: ${f.message}`);
+      const withCode = (...codes: string[]) => run.payouts.filter(p => failed.some(f => f.vendorId === p.vendorId && codes.includes(f.code || '')));
+      // nothing was sent and the payment is void: paying the bill again is a new payout, with a new id
+      const over = new Set(withCode('PAYOUT_REFUSED', 'PAYOUT_VOIDED').map(p => p.operationId));
+      for (const [key, id] of operationIds.current) if (over.has(id)) operationIds.current.delete(key);
+      const unanswered = withCode('PAYOUT_UNCONFIRMED');
+      const asked = new Set(run.payouts.map(p => p.operationId));
+      setUnconfirmed(prev => [
+        ...prev.map(r => ({ ...r, payouts: r.payouts.filter(p => !asked.has(p.operationId)) })).filter(r => r.payouts.length > 0),
+        ...(unanswered.length > 0 ? [{ ...run, payouts: unanswered }] : []),
+      ]);
+      if (!failed.length && !unconfirmed.some(r => r.payouts.some(p => !asked.has(p.operationId)))) onClose();
     } finally {
       if (scope.isCurrent()) setSaving(false);
     }
+  };
+
+  const sendProcessorPayouts = async () => {
+    if (!cashAccountId || payments.length === 0 || saving || missing.length > 0 || missingConnect.length > 0) return;
+    await sendPayoutRun({
+      cashAccountId,
+      paymentDate: payDate,
+      payouts: payments.map(p => ({
+        vendorId: p.partyId,
+        vendorName: p.partyName,
+        amountCents: p.amountCents,
+        operationId: operationIdFor(operationIds.current, JSON.stringify([workspaceId, cashAccountId, payDate, p.partyId, p.amountCents, p.allocations])),
+        allocations: p.allocations.map(a => ({ documentId: a.documentId, documentType: 'bill' as const, amountCents: a.amountCents })),
+      })),
+    });
   };
 
   return (
@@ -206,6 +219,18 @@ export default function PaymentRunDialog({ bills, vendors, onClose }: { bills: B
             <p className="text-xs text-[var(--muted)]">
               Live processor payouts are disabled until {missingConnect.map(p => p.partyName).join(', ')} {missingConnect.length === 1 ? 'has' : 'have'} a connected payout account. Use <strong>Pay and download bank file</strong> to upload to online banking.
             </p>
+          )}
+
+          {unconfirmed.length > 0 && (
+            <div role="alert" className="rounded-lg border border-[var(--warn)]/40 p-3 space-y-2">
+              <p className="text-[var(--text)]">{t('paymentRun.unconfirmed', { vendors: unconfirmed.flatMap(r => r.payouts.map(p => p.vendorName)).join(', ') })}</p>
+              {unconfirmed.map(run => (
+                <button key={run.payouts[0].operationId} type="button" disabled={saving} onClick={() => void sendPayoutRun(run)}
+                  className="min-h-11 px-3 py-2 rounded-lg border border-[var(--line)] text-[var(--text)] font-semibold disabled:opacity-50">
+                  {t('paymentRun.checkAgain', { vendors: run.payouts.map(p => p.vendorName).join(', ') })}
+                </button>
+              ))}
+            </div>
           )}
 
           <p className="font-semibold text-[var(--text)]">

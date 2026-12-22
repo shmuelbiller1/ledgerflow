@@ -12,9 +12,9 @@ import { CreditError } from '../services/creditService';
 import { DepositError } from '../services/depositService';
 import { writeServerAuditLog } from '../services/auditLogService';
 
-import { VENDOR_PAYOUT_FEE_CENTS, summarizePaymentVolume } from '../../lib/paymentVolumeFee';
-import { planFor } from '../../lib/plans';
+import { summarizePaymentVolume } from '../../lib/paymentVolumeFee';
 import { getStripe, type Stripe } from '../services/stripeService';
+import { PayoutTransferError, sendPayoutTransfer } from '../services/payoutTransferService';
 import { executeCommand } from '../utils/commandExecutor';
 import {
   paymentApplyCommand, paymentCreditApplyCommand, paymentCreditRefundCommand, paymentCreditsAutoApplyCommand,
@@ -199,8 +199,6 @@ const payoutRunSchema = z.object({
   payouts: z.array(payoutRunItemSchema).min(1).max(200),
 }).strict();
 
-const DEFAULT_PAYOUT_CURRENCY = process.env.DEFAULT_PAYOUT_CURRENCY || 'USD';
-
 /** Strategy 4: Processor-backed vendor ACH/bank payouts initiated directly from a payment run. */
 export async function handlePayoutRun(
   req: express.Request,
@@ -243,7 +241,6 @@ export async function handlePayoutRun(
     const effectiveDate = paymentDate || getDateInTimezoneISO(new Date(), wsTimezone);
     const payoutBatchId = `pob_${effectiveDate.replace(/-/g, '')}_${payouts[0].operationId.slice(-8)}`;
     const plan = String(wsData?.plan || 'free');
-    const wsCurrency = typeof wsData?.currency === 'string' && wsData.currency.trim() ? wsData.currency : DEFAULT_PAYOUT_CURRENCY;
 
     const uniqueVendorIds = Array.from(new Set(payouts.map(p => p.vendorId)));
     const vendorSnaps = uniqueVendorIds.length > 0
@@ -262,15 +259,12 @@ export async function handlePayoutRun(
       platformFeeCents: number;
       payoutReference: string;
     }> = [];
-    const failed: Array<{ vendorId: string; vendorName: string; message: string }> = [];
+    const failed: Array<{ vendorId: string; vendorName: string; message: string; code?: string }> = [];
     let totalDisbursedCents = 0;
     const totalPlatformFeeCents = 0;
 
     for (const item of payouts) {
       try {
-        // A marker-free pending transfer was sent with this historical quote in its metadata.
-        // It was not collected, but retrying Stripe with a different value would conflict.
-        const legacyPayoutFee = Math.min(item.amountCents, VENDOR_PAYOUT_FEE_CENTS[planFor(plan).id]);
         const fp = {
           workspaceId,
           uid: authReq.user.uid,
@@ -288,28 +282,9 @@ export async function handlePayoutRun(
           }
           return dest;
         };
-        const sendTransfer = async (paymentId: string, currency: string, destination: string, metadataVersion: unknown) => {
-          const transfer = await stripe.transfers.create({
-            amount: item.amountCents,
-            currency,
-            destination,
-            description: `Vendor payout (${payoutBatchId}) to ${item.vendorName}`,
-            metadata: {
-              workspaceId,
-              vendorId: item.vendorId,
-              payoutBatchId,
-              operationId: item.operationId,
-              // Legacy pending operations must retry the exact original parameters under the same Stripe key.
-              platformFeeCents: String(metadataVersion === 1 ? 0 : legacyPayoutFee),
-            },
-          }, { idempotencyKey: `payout_${workspaceId}_${item.operationId}`.slice(0, 255) });
-          await db.collection('payments').doc(paymentId).update({
-            reference: transfer.id,
-            referenceNumber: transfer.id,
-            memo: `Processor ACH payout (${payoutBatchId}) · ${transfer.id}`,
-          });
-          return transfer.id;
-        };
+        const sendTransfer = (paymentId: string, destination: string) => sendPayoutTransfer(db, stripe, {
+          workspaceId, uid: authReq.user!.uid, paymentId, operationId: item.operationId, destination, batchId: payoutBatchId,
+        }, plan);
         const recordDone = (paymentId: string, payoutReference: string, baseCents: number) => {
           completed.push({
             vendorId: item.vendorId,
@@ -329,9 +304,8 @@ export async function handlePayoutRun(
           const pid = String(r.paymentId || r.id || item.operationId);
           const storedSnap = await db.collection('payments').doc(pid).get();
           const stored = (storedSnap.exists ? storedSnap.data() : r.payment) || {};
-          const existingRef = typeof stored.referenceNumber === 'string' && stored.referenceNumber ? stored.referenceNumber : r.referenceNumber;
-          const cur = String(stored.currency || wsCurrency).toLowerCase();
-          const ref = existingRef || await sendTransfer(pid, cur, requireConnectDest(), stored.payoutTransferMetadataVersion);
+          const kept = (stored.payoutTransfer as { destination?: string } | undefined)?.destination;
+          const ref = await sendTransfer(pid, stored.status === 'void' || stored.referenceNumber || kept ? kept || '' : requireConnectDest());
           recordDone(pid, ref, Number(r.ledgerTransaction?.totalAmountCents) || item.amountCents);
           continue;
         }
@@ -357,17 +331,18 @@ export async function handlePayoutRun(
           },
           item.operationId,
           fp,
-          { payoutTransferMetadataVersion: 1 },
-        ) as { paymentId?: string; id?: string; payment?: { currency?: string; payoutTransferMetadataVersion?: number }; ledgerTransaction?: { totalAmountCents?: number } };
+          { payoutTransferMetadataVersion: 1, payoutTransfer: { state: 'pending', operationId: item.operationId, batchId: payoutBatchId, destination: dest } },
+        ) as { paymentId?: string; id?: string; ledgerTransaction?: { totalAmountCents?: number } };
         const pid = String(created.paymentId || created.id || item.operationId);
-        const cur = String(created.payment?.currency || wsCurrency).toLowerCase();
-        const ref = await sendTransfer(pid, cur, dest, created.payment?.payoutTransferMetadataVersion);
+        const ref = await sendTransfer(pid, dest);
         recordDone(pid, ref, Number(created.ledgerTransaction?.totalAmountCents) || item.amountCents);
       } catch (itemErr) {
         failed.push({
           vendorId: item.vendorId,
           vendorName: item.vendorName,
           message: itemErr instanceof Error ? itemErr.message : String(itemErr),
+          // what the screen does next: check again, start a new payout, or neither
+          ...(itemErr instanceof PayoutTransferError ? { code: itemErr.code } : {}),
         });
       }
     }
