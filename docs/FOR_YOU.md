@@ -15,6 +15,18 @@ removed from this list.
 Last updated: 2026-12-22 (every section compared with the code, the merged PRs and your later decisions).
 
 
+## 22 Dec — four bugs from #1513 that need your choice
+
+Until you answer, nothing changes for any of them.
+
+- [ ] **Two checkout tabs can start two subscriptions (LB-05).** The second replaces the first and adds credits twice.
+  **Suggested:** cancel the second one and refund it automatically.
+- [ ] **A viewer can use up the workspace's shared AI credits (LB-07).** **Suggested:** viewers cannot spend them.
+- [ ] **Older Stripe notice addresses stop working once the shared secret is set (LB-04).** **Suggested:** drop the
+  old addresses, since no customer has connected one yet. Say if that is wrong.
+- [ ] **Every member can read the payment and customer-portal link codes (LB-28).** The fix needs a database change.
+  **Suggested:** move the codes where only the server reads them, and keep links already sent working.
+
 ## 22 Dec — the server is at its size limit
 
 On 10 Dec you approved a limit of 5,000,000 bytes for the server code. `main` was at 4,992,491 today, and #1528 with
