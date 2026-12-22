@@ -71,7 +71,7 @@ test('a live assistant world boundary returns only exact single-world records an
 
 test('assistant cache entries are isolated by the captured world boundary', async () => {
   const { ReadCache, memoryToolCache } = await import('../server/services/assistantReadCache');
-  const scope = { workspaceId: 'w', sandboxId: 's' };
+  const scope = { workspaceId: 'w', sandboxId: 's', client: 'http', principalId: 'u', effectivePolicy: 'sandbox:bookkeeper:bookkeeper', sourceScope: 'books' };
   const a = ReadCache.key({ ...scope, worldScope: 'world-a' }, 'v', 'search_records', { text: 'x' }, 'd');
   const b = ReadCache.key({ ...scope, worldScope: 'world-b' }, 'v', 'search_records', { text: 'x' }, 'd');
   const unscoped = ReadCache.key(scope, 'v', 'search_records', { text: 'x' }, 'd');

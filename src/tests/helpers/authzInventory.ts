@@ -270,10 +270,10 @@ export function collectAuthzInventory(root = process.cwd()): Surface[] {
     };
     const definitionSource = sources.find(file => file.startsWith('src/server/commands/') && new RegExp(`name:\\s*['"]${command.name.replace('.', '\\.')}['"]`).test(sourceText.get(file)!));
     supplemental('command', command.name, definitionSource ?? 'src/server/commands/defaultRegistry.ts', command.scope === 'person' ? 'command-person' : 'command-workspace', details);
-    supplemental('assistant-proposal-tool', proposedToolName(command.name), 'src/server/services/assistantToolDefinitions.ts', 'assistant-proposal', { command: command.name, ...details });
+    supplemental('assistant-proposal-tool', proposedToolName(command.name), 'src/server/services/agentOperations.ts', 'assistant-proposal', { command: command.name, ...details });
   }
-  supplemental('assistant-proposal-tool', 'propose_batch', 'src/server/services/assistantBatchTool.ts', 'assistant-proposal', { command: 'multiple; each checked against draftableCommands and reviewSandbox', maxSteps: 50 });
-  for (const name of ASSISTANT_READ_TOOL_NAMES) supplemental('assistant-read-tool', name, 'src/server/services/assistantToolDefinitions.ts', 'assistant-read', {});
+  supplemental('assistant-proposal-tool', 'propose_batch', 'src/server/services/agentOperations.ts', 'assistant-proposal', { command: 'multiple; each checked against draftableCommands and reviewSandbox', maxSteps: 50 });
+  for (const name of ASSISTANT_READ_TOOL_NAMES) supplemental('assistant-read-tool', name, 'src/server/services/agentOperations.ts', 'assistant-read', {});
   for (const scope of API_KEY_SCOPE_IDS) supplemental('api-key-scope', scope, 'src/lib/apiScopes.ts', 'api-key-scope', {});
   const occurrences = new Map<string, number>();
   return rows.map(row => {

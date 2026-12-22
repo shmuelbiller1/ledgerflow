@@ -1,7 +1,6 @@
-import { nonempty, id200, integer, optionalText, optionalBool, z } from '../../lib/validation';
+import { integer, optionalText, optionalBool, z } from '../../lib/validation';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
 import { STAGE_KINDS } from '../../lib/stages';
-import { BrandingSchema } from '../../lib/branding';
 import { commandStageReader, recordCommandReads } from '../db/pg/commandStage';
 import { getDb } from '../db/firestore';
 import type { Firestore, Transaction } from '../db/firestore';
@@ -10,13 +9,12 @@ import type { StepPreview } from '../db/pg/sandboxReviewStore';
 import type { EffectIntent } from '../services/sandboxEffects';
 import { captureEffects, refuseSandboxEffect } from '../services/sandboxEffects';
 import type { Request } from 'express';
-import { assertCommandCommitAccess, CommandRefusal, enforcePlanCapacity, handlePreparedCommand, parseCommandInput, resolveCommandDate, type CommandAfterCommit } from '../utils/commandExecutor';
-import { commandRegistry } from './defaultRegistry';
+import { assertCommandCommitAccess, CommandRefusal, enforcePlanCapacity, handlePreparedCommand, resolveCommandDate, type CommandAfterCommit } from '../utils/commandExecutor';
 import { importMapRestoreInput } from './importMaps';
 import { requestPayloadHash } from '../utils/idempotency';
 import { pendingEntries, withMonthlyQuota } from '../quotaMeter';
 import { formatMoney } from '../../lib/moneyFormat';
-import type { AnyCommandDefinition, CommandAuditSummary, CommandRisk } from './types';
+import type { AnyCommandDefinition, CommandAuditSummary } from './types';
 
 /**
  * The admission boundary for sandbox steps. It is not the public command registry: a command is a
@@ -34,120 +32,11 @@ import type { AnyCommandDefinition, CommandAuditSummary, CommandRisk } from './t
  * Drafted stock moves get a provisional `dbSeq` from the overlay trigger (no public sequence is
  * advanced); the accepted replay's posting hash must still equal the preview's.
  */
-// one area per line, so adding an edge case reads as one line in review
-const STEP_AREAS: ReadonlySet<string> = new Set([
-  'alerts', 'asset', 'autorule', 'bill', 'budget', 'chartaccount', 'contact', 'creditnote', 'customer', 'document',
-  'employee', 'entrylink', 'estimate', 'inventory', 'inventoryitem', 'invoice', 'journal', 'journaltemplate', 'loan',
-  'payment', 'payroll', 'period', 'project', 'record', 'reconciliations', 'rma', 'savedlist', 'tag', 'tasks', 'time', 'vendor',
-  'vendorcredit', 'warranty', 'watches',
-]);
-/** Full replacement of display preferences, not a partial patch or a change to currency. */
-const validDisplayLocale = (value: string) => {
-  try { return Intl.getCanonicalLocales(value).length === 1; } catch { return false; }
-};
-export const floMoneyDisplay = z.object({
-  locale: nonempty.max(64).regex(/^[A-Za-z0-9-]+$/).refine(validDisplayLocale, 'Use a valid locale'),
-  negativeStyle: z.enum(['minus', 'accounting']),
-}).strict();
+import { floBranding, floMoneyDisplay, floOpening, floRates, parseAgentStepInput, safeSandboxInverse, stepRisk } from '../services/agentOperations';
+export { floBranding, floMoneyDisplay, floOpening, floRates, safeSandboxInverse, stepCommand, stepCommandNames, stepRisk } from '../services/agentOperations';
 const storedMoneyDisplay = floMoneyDisplay.partial();
-// Inline image payloads can be very large and cannot be meaningfully reviewed in chat.
-export const floBranding = BrandingSchema.omit({ logoDataUrl: true });
-const ratesMap = z.record(id200, integer.nonnegative().safe());
-export const floRates = z.object({ projects: ratesMap.optional(), customers: ratesMap.optional(), people: ratesMap.optional() }).strict()
-  .refine(value => Object.values(value).reduce((count, map) => count + Object.keys(map ?? {}).length, 0) <= 50, 'At most 50 rates per replacement');
-export const floOpening = z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), balances: z.array(z.object({ accountId: nonempty.max(127), amountCents: integer.safe() }).strict()).min(1).max(50) }).strict()
-  .refine(value => value.balances.every(row => row.amountCents !== 0), 'Remove zero balances; use setup complete to start from zero')
-  .refine(value => new Set(value.balances.map(row => row.accountId)).size === value.balances.length, 'List each account once');
 const templateLine = z.object({ accountId: z.string(), debitCents: integer.nonnegative().safe(), creditCents: integer.nonnegative().safe(), dimensions: z.record(z.string(), z.string()).optional() }).strict();
 const storedTemplate = z.object({ id: z.string(), workspaceId: z.string(), kind: z.literal('journalTemplate'), name: z.string(), description: optionalText, adjusting: optionalBool, lines: z.array(templateLine).max(100), createdBy: optionalText, createdAt: optionalText, updatedAt: optionalText }).strict();
-
-/** Individually reviewed commands; neither workspace nor stages is admitted wholesale. */
-const EXTRA_STEPS: ReadonlySet<string> = new Set([
-  'query.ask', 'query.close', 'query.reply', 'stages.define', 'stages.move', 'workspace.branding', 'workspace.brandingprofiles', 'workspace.budgetcontrol', 'workspace.dimensionaxes', 'workspace.dimensionnode', 'workspace.dimensionnodes', 'workspace.importmap', 'workspace.modules', 'workspace.openingbalances', 'workspace.restoremaps', 'workspace.settings', 'workspace.setupcomplete', 'workspace.standardcosting',
-]);
-
-/**
- * FLO-15: period steps that change figures or lock books, budget policy, and complete layout
- * replacement are accepted individually with explicit confirmation and two-step sign-in.
- * This sandbox-only risk classification does not alter the public commands.
- */
-const HIGH_RISK_STEPS: ReadonlySet<string> = new Set([
-  'period.balancesrebuild', 'period.close', 'period.depreciation', 'period.fxrevaluation', 'period.fxrevaluationundo',
-  'payroll.run', 'payroll.undo',
-  'period.reopen', 'period.yearclose', 'query.ask', 'query.reply', 'workspace.budgetcontrol', 'workspace.openingbalances', 'workspace.standardcosting', 'workspace.restoremaps',
-]);
-
-/** Sandbox-only risk escalation; public command risk and permissions stay unchanged. */
-export function stepRisk(name: string): CommandRisk {
-  return HIGH_RISK_STEPS.has(name) ? 'high' : commandRegistry.get(name)?.risk ?? 'high';
-}
-
-/** Commands in an admitted area that still must not be drafted: they touch other people or outside systems directly. */
-// savedlist (FLO-15): who may approve for whom and owner dashboards are access settings, and fact sources
-// fetch outside data; the other saved lists (split rules, price lists, reps, tax profiles, payment types,
-// customer groups, entity profiles) are ordinary work and write inside the step's transaction
-// reconciliations and period (FLO-15): matching, clearing and closing the bank, the book-alert settings, and the
-// month-end work are ordinary work that writes only this workspace's rows, inside the step's own transaction.
-// What stays out, and why (asked in PR #1204, listed for AI #1's review there):
-//  - period.unlock and period.relock: unlocking a locked period is the never list's own entry, refused at the
-//    door and again in the Flo boundary test; every other period command is admitted, and the seven that change
-//    posted figures or lock the books are `risk: 'high'`, so the acceptance gate takes each alone, after the
-//    person confirms, from a two-step sign-in (the checklist and a sign-off are `normal`: they change no figure);
-//  - payroll (FLO-15): a pay run and its undo post or void the payroll entry, so both are `risk: 'high'` and
-//    are taken alone, after the person confirms, from a two-step sign-in (worked figures in
-//    flo15-payroll-steps.test.ts). Approving or sending back a run is the two-person rule's own decision by a
-//    signed-in person; the approval and estimated-posting switches are controls; the provider file import
-//    reads a file the person uploads: all five stay out;
-//  - reportschedule.send and integration.sync/stripeconnect*: an email or a provider call leaves the sandbox;
-//  - journal.intercompany: posts to two workspaces and is not a workspace-scoped sandbox step;
-//  - contact.merge/delete start their own transaction and cannot draft inside the stage;
-//  - journal templates, time rates and logo-free branding use bounded, complete before/after review;
-//  - numbering.update: not scoped to one workspace;
-//  - consolidation.verify and tax.file: they read other companies' books / the year's filings;
-//  - revenue.recognize and lease.capitalize: two-phase, a live job designs the step first;
-//  - query.ask/reply: reviewed individually as high-risk with message and notification intent;
-//    no notification or email is sent until the confirmed transaction commits.
-//  - workspace.budgetcontrol and workspace.restoremaps: high risk, alone after two-step confirmation;
-//    expose policy consequences and every changed or removed layout before accepting.
-//  - workspace.settings: only workspace name, payment term default, non-deleting report notes,
-//    and complete known money-display preferences (not currency);
-//    security, approval, currency, tax, schedules and all other settings stay out.
-//  - workspace.dimensionnode(s): only new active non-consignment values may be drafted; batches
-//    refuse overwrites, duplicates, unknown axes and inactive parents.
-//  - workspace.dimensionaxes: append-only informational axes, retaining every existing axis exactly;
-//    updates, migrations, consignment and broad dimension configuration stay out.
-//  - stages.move: clearing a stage is refused; stage definitions show all before/after lists.
-//  - vendor.portallinkcreate/revoke (G-17): a link that lets someone outside send files into the books'
-//    inbox is made by a signed-in owner or accountant, never drafted, like the other links sent to people.
-//  - vendorupload.accept/reject (G-17): deciding on a file someone outside sent is a signed-in person's call.
-const STEP_DENIED: ReadonlySet<string> = new Set(['estimate.signlink', 'vendor.portallinkcreate', 'vendor.portallinkrevoke', 'vendorupload.accept', 'vendorupload.reject', 'document.remove', 'record.delete', 'journal.intercompany', 'contact.merge', 'contact.delete',
-  'savedlist.approvaldelegate', 'savedlist.roledashboard', 'savedlist.facts', 'period.unlock', 'period.relock',
-  'payroll.approve', 'payroll.reject', 'payroll.approval', 'payroll.posting', 'payroll.import',
-  // Supplier-owned stock needs its own independent assistant-admission review.
-  'inventory.consignmentmove']);
-
-export function stepCommand(name: string) {
-  const command = commandRegistry.get(name);
-  const area = name.split('.')[0] ?? '';
-  if (!command || (!STEP_AREAS.has(area) && !EXTRA_STEPS.has(name)) || STEP_DENIED.has(name) || command.scope === 'person' || command.defaultOperationId) {
-    throw new CommandRefusal('This command is not available as a sandbox step', 409, 'SANDBOX_COMMAND_UNAVAILABLE');
-  }
-  return command;
-}
-
-/** Undo is an immediate direct command, not the reviewed high-risk step flow. Never use it for
- * an excluded or high-risk inverse; the person must use the dedicated screen or a new reviewed step. */
-const SNAPSHOT_UNDO_DENIED = new Set(['workspace.modules', 'stages.define', 'stages.move', 'time.rates']);
-export function safeSandboxInverse(command: string): boolean {
-  // Full snapshots can erase intervening edits; stage move can clear a stage, which Flo refuses.
-  if (SNAPSHOT_UNDO_DENIED.has(command)) return false;
-  try { stepCommand(command); return stepRisk(command) !== 'high'; } catch { return false; }
-}
-
-/** The commands the assistant may draft, for the tool list and the admission test. */
-export function stepCommandNames(): string[] {
-  return commandRegistry.list().map(command => String(command.name)).filter(name => { try { stepCommand(name); return true; } catch { return false; } }).sort(byCodeUnit);
-}
 
 interface StepActor { user: RequestUser; workspaceId: string; workspace: Record<string, unknown> }
 
@@ -157,7 +46,7 @@ async function executeStep(actor: StepActor, db: Firestore, tx: Transaction, com
   const { user, workspaceId, workspace } = actor;
   recordCommandReads(db, 'workspaces', [workspaceId]);
   const role = assertCommandCommitAccess(command, workspace, user, workspaceId);
-  const parsed = parseCommandInput(command, proposed, workspaceId);
+  const parsed = parseAgentStepInput(command, proposed, workspaceId);
   const fields = object(parsed);
   if (command.name === 'stages.move' && (fields?.stage === '' || fields?.stage === null)) {
     throw new CommandRefusal('Clearing a stage is not available as a sandbox step', 409, 'SANDBOX_COMMAND_UNAVAILABLE');
