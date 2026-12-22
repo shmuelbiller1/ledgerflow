@@ -19,26 +19,13 @@ import { runDailyFloRetention } from '../services/floRetentionService';
 import { runDailySellerMetering } from '../services/sellerBillingRunService';
 import { runDailyAgentRuns } from '../services/agentRuns';
 import { runDailyPayoutSettlement } from '../services/payoutTransferService';
+import { runDailyBankMatchingWorkflow, runDailyMonthEndWorkflow, runDailyReceiptWorkflow, runDailyUtilityBillsWorkflow } from '../services/scheduledWorkflows';
 import { getDb, type Firestore } from '../db/firestore';
 
-/**
- * Every background job, once (AUD-05). This is the only list: the Vercel cron route
- * (routes/cronRoutes.ts, called by vercel.json's "crons") and the standalone scheduler
- * (jobs/standaloneScheduler.ts, started by `npm start` / `npm run dev`) both read it, so the two
- * deployments run the same jobs on the same schedule. `src/tests/aud05-job-registry.test.ts` checks
- * vercel.json against CRON_SCHEDULES and that no job is started from anywhere else.
- *
- * The jobs must tolerate being run twice for the same day (a retried cron, a second replica): each
- * one keeps its own "already done for this date" record. The standalone scheduler also claims each
- * run in the database first, so replicas do not run it side by side.
- */
 
-/** One scheduled call: a cron path Vercel requests, and the same time for the standalone timer. */
 export interface CronSchedule {
   id: string;
-  /** what vercel.json calls; cronRoutes.ts serves it under /api/cron */
   path: string;
-  /** five-field cron, UTC; only "M H * * *" (once a day) is supported by the standalone timer */
   schedule: string;
 }
 
@@ -47,19 +34,12 @@ export const CRON_SCHEDULES: readonly CronSchedule[] = [
 ];
 
 export interface BackgroundJob {
-  /** the id the run records and the Settings → Schedule screen (src/lib/jobSchedule.ts) describes */
   id: string;
-  /** the CronSchedule id that runs it */
   cron: string;
   run: () => Promise<unknown>;
-  /**
-   * Also run once when a standalone server starts, and why. Vercel has no start-up, so this is the
-   * one deliberate difference between the two; it is an extra pass, never instead of the daily one.
-   */
   standaloneBootReason?: string;
 }
 
-/** in the order they run */
 export const BACKGROUND_JOBS: readonly BackgroundJob[] = [
   { id: 'maintenance', cron: 'daily', run: runDailyMaintenance },
   {
@@ -80,17 +60,17 @@ export const BACKGROUND_JOBS: readonly BackgroundJob[] = [
     id: 'outboxSweep', cron: 'daily', run: runDailyOutboxSweep,
     standaloneBootReason: 'queued updates and connected-tool deliveries that were waiting while the server was stopped are retried at once instead of the next morning; each delivery is keyed by event id, so an extra pass cannot duplicate',
   },
-  // a payout whose transfer never answered: its id is stored, or the payment is voided and the bill opens again
   { id: 'payoutSettlement', cron: 'daily', run: runDailyPayoutSettlement },
   { id: 'integrationSync', cron: 'daily', run: runDailyIntegrationSync },
   { id: 'retention', cron: 'daily', run: runDailyRetention },
-  // expiry is enforced live by every gate; this pass ends the row and restores the plan mirror
   { id: 'platformGrantExpiry', cron: 'daily', run: runDailyPlatformGrantExpiry },
   { id: 'onboardingEmails', cron: 'daily', run: runDailyOnboardingEmails },
-  // FLO-Q D1/D3: diagnostics after 30 days, Flo quality metadata after 90 days, shared support content
-  // 30 days after its case closes. Due-date paged and idempotent, so a retried run changes nothing twice.
   { id: 'floQualityRetention', cron: 'daily', run: runDailyFloRetention },
   { id: 'sellerMetering', cron: 'daily', run: runDailySellerMetering },
+  { id: 'utilityBills', cron: 'daily', run: runDailyUtilityBillsWorkflow },
+  { id: 'bankMatching', cron: 'daily', run: runDailyBankMatchingWorkflow },
+  { id: 'receiptProcessing', cron: 'daily', run: runDailyReceiptWorkflow },
+  { id: 'monthEndChecklist', cron: 'daily', run: runDailyMonthEndWorkflow },
   {
     id: 'backgroundJobs', cron: 'daily', run: runDailyAgentRuns,
     standaloneBootReason: 'evidence runs queued before a restart, or left with a stopped worker lease, are recovered at once instead of waiting for the next daily pass; completed steps are checkpointed and command keys make replay safe',
@@ -101,14 +81,9 @@ export const jobsFor = (cronId: string): BackgroundJob[] => BACKGROUND_JOBS.filt
 
 export interface CronRunResult {
   failed: boolean;
-  /** 'ok', or 'failed: why', per job id */
   results: Record<string, string>;
 }
 
-/**
- * Runs one schedule's jobs in order; a job that throws is recorded and the next one still runs.
- * The daily run leaves its record (jobRuns/daily_latest) for the status page and Settings → Schedule.
- */
 export async function runCron(cronId: string, options: { db?: Firestore; jobs?: readonly BackgroundJob[] } = {}): Promise<CronRunResult> {
   const startedAt = new Date().toISOString();
   const results: Record<string, string> = {};
@@ -123,7 +98,6 @@ export async function runCron(cronId: string, options: { db?: Firestore; jobs?: 
   }
   const failed = Object.values(results).some(r => r !== 'ok');
   if (cronId === 'daily') {
-    // for the status page (L-17)
     await recordDailyJobRun(options.db || getDb(), startedAt, results).catch(err => console.error('[Cron] could not record the run:', err));
   }
   return { failed, results };

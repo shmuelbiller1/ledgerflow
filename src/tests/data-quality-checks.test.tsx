@@ -217,7 +217,7 @@ describe('DataQualityReportView & DataHealthView UI integration', () => {
     t.mock.timers.enable({ apis: ['Date'], now: new Date('2028-01-01T12:00:00.000Z') });
     const workspace = setComponentWorkspace('owner');
     useAuthStore.setState({ workspaces: [{ ...workspace, currency: 'USD' }] });
-    markComponentCollectionsLoaded('bankLines', 'bills', 'customers', 'inventory', 'invoices', 'payments', 'recurring', 'vendors');
+    markComponentCollectionsLoaded('transactions', 'accounts', 'creditNotes', 'vendorCredits', 'bankLines', 'bills', 'customers', 'inventory', 'invoices', 'payments', 'recurring', 'vendors');
     useLedgerStore.setState({ accounts, transactions: [], customers: [], vendors: [], invoices: [], bills: [], payments: [], recurring: [], bankLines: [],
       inventory: [{ id: 'service-2028', name: 'Rollover service', itemType: 'service', unitPriceCents: 0 } as InventoryItem], truncatedCollections: {},
     });
@@ -241,7 +241,7 @@ describe('DataQualityReportView & DataHealthView UI integration', () => {
     };
     useAuthStore.setState({ currentWorkspaceId: ws.id, workspaces: [ws] });
     markComponentCollectionsLoaded(
-      'bankLines', 'bills', 'customers', 'inventory', 'invoices', 'payments', 'recurring', 'vendors',
+      'transactions', 'accounts', 'creditNotes', 'vendorCredits', 'bankLines', 'bills', 'customers', 'inventory', 'invoices', 'payments', 'recurring', 'vendors',
     );
     useLedgerStore.setState({
       accounts,

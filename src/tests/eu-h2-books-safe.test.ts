@@ -24,3 +24,8 @@ test('EU-H2: what needs doing is said plainly', () => {
   const overdue = booksSafety({ backup: { lastBackupAt: 'x', daysSinceLastBackup: 41, isDue: true, status: 'overdue' }, lockDate: '2026-09-30', findings: [{ severity: 'low' }] });
   assert.deepEqual(overdue.map(r => [r.ok, r.text]), [[false, 'Last backup 41 days ago — time for a new one'], [true, 'Closed through September 2026'], [true, '1 problem found']]);
 });
+
+test('a partial read is never "all well", whatever was found', () => {
+  const partly = booksSafety({ backup: fresh, lockDate: '2026-10-31', findings: [{ severity: 'low' }], partial: true });
+  assert.deepEqual([partly[2].ok, partly[2].text], [false, '1 problem found in the part of the books checked']);
+});

@@ -545,12 +545,11 @@ describe('SEC-13(a,b) Express HTTP middleware & token/webhook boundaries (always
       assert.equal(delivered, 1, 'replayed webhook must not invoke processor twice');
 
       // Also probe the mounted HTTP route /api/webhooks/:provider without connectionId -> 401
-      const httpProbe = await fetch(`${base}/api/webhooks/stripe`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: raw,
-      });
-      assert.equal(httpProbe.status, 401);
+      const probe = (path: string) => fetch(`${base}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: raw });
+      assert.equal((await probe('/api/webhooks/custom')).status, 401);
+      // Stripe has only the shared Connect endpoint: unset, nothing is accepted, a connection id included (#1513 LB-04)
+      assert.equal((await probe('/api/webhooks/stripe')).status, 503);
+      assert.equal((await probe(`/api/webhooks/stripe?connectionId=${connA.id}`)).status, 503);
     } finally {
       unregister();
     }

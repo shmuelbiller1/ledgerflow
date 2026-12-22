@@ -1,0 +1,19 @@
+{
+  "settings.title": "Settings",
+  "settings.description": "Manage your workspace, appearance, backups and integrations.",
+  "settings.searchLabel": "Search settings",
+  "settings.searchPlaceholder": "Find a setting",
+  "settings.whatBooks": "settings that read your books",
+  "settings.sections": "Settings sections",
+  "settings.found": "{count} settings found",
+  "settings.noMatch": "No settings match your search.",
+  "settings.pageStays": "Your current page stays open.",
+  "settings.clearSearch": "Clear search",
+  "settings.sectionRegion": "{section} settings",
+  "settings.loading": "Loading settings…",
+  "settings.group.workspace": "Workspace",
+  "settings.group.accounting": "Accounting",
+  "settings.group.documents": "Documents & sales",
+  "settings.group.automation": "Automation",
+  "settings.group.data": "Data & developer"
+}

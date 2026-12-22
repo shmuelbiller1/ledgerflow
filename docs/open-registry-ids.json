@@ -3483,5 +3483,9 @@
   "docs/FOR_YOU.md:22 Dec — four bugs from #1513 that need your choice": "OPEN-3482",
   "docs/FOR_YOU.md:22 Dec — the server is at its size limit": "OPEN-3483",
   "docs/FOR_YOU.md:22 Dec — #1029 (view-only members and supplier bank accounts): migration to apply, and one question": "OPEN-3484",
-  "docs/coordination/AI-5.md:#1096 re-import after delete: a deleted imported record is never imported again, because the link stays (`recordImportService.ts:232`). Check that the linked record still exists, as `openItemImportService` does. Fixed in": "OPEN-3485"
+  "docs/coordination/AI-5.md:#1096 re-import after delete: a deleted imported record is never imported again, because the link stays (`recordImportService.ts:232`). Check that the linked record still exists, as `openItemImportService` does. Fixed in": "OPEN-3485",
+  "github:1470:H10": "OPEN-3486",
+  "github:1513:LB-37": "OPEN-3487",
+  "github:1513:LB-38": "OPEN-3488",
+  "docs/FOR_YOU.md:22 Dec — four bugs from #1513: you chose the suggestions": "OPEN-3489"
 }

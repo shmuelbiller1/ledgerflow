@@ -7,7 +7,7 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { useUIStore } from '../../stores/useUIStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
-import { runDataChecks } from '../../lib/dataChecks';
+import { useDataCheckFindings } from '../../hooks/useDataCheckFindings';
 import { needsAttention } from '../../lib/needsAttention';
 import { getLocalDateISO } from '../../lib/utils';
 import { useClientQueries } from '../../services/clientQueryActions';
@@ -25,16 +25,15 @@ import { TASK_KIND, type Task } from '../../lib/tasks';
  * says so in one line.
  */
 export default function NeedsAttentionCard() {
-  const transactions = useLedgerStore(s => s.transactions);
-  const accounts = useLedgerStore(s => s.accounts);
   const invoices = useLedgerStore(s => s.invoices);
-  const bills = useLedgerStore(s => s.bills);
-  const recurring = useLedgerStore(s => s.recurring);
-  const inventory = useLedgerStore(s => s.inventory);
   const bankLines = useLedgerStore(s => s.bankLines);
   const payRuns = useLedgerStore(s => s.payRuns);
   const viewer = useCurrentRole() === 'viewer';
-  const { loading } = useLedgerCollections('bankLines', 'bills', 'inventory', 'invoices', 'payRuns', 'recurring');
+  const { loading: ownLoading } = useLedgerCollections('bankLines', 'bills', 'invoices', 'payRuns');
+  const { findings: checked, loading: checksLoading, failed: checksFailed } = useDataCheckFindings();
+  // a list only the checks read may fail without hiding questions, approvals or a bank that needs a new login
+  const loading = ownLoading || (checksLoading && !checksFailed);
+  const findings = useMemo(() => (checksFailed ? [] : checked), [checked, checksFailed]);
   const { data: purchaseOrders } = useCollection<PurchaseOrder>('purchaseOrders', { where: [{ field: 'status', op: '==', value: 'pending_approval' }], limit: 200 });
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   // BG-03: open tasks given to whoever is looking
@@ -76,20 +75,16 @@ export default function NeedsAttentionCard() {
   const rows = useMemo(() => {
     if (!workspace) return [];
     const today = getLocalDateISO();
-    const findings = runDataChecks({
-      transactions: transactions || [], accounts: accounts || [], invoices: invoices || [], bills: bills || [], recurring: recurring || [],
-      inventory: inventory || [], bankLines: bankLines || [], today, baseCurrency: workspace.currency || 'USD', dimensions: workspace.dimensions,
-    });
     const closeByDay = (workspace.alerts as { closeReminderDay?: number | null } | undefined)?.closeReminderDay || undefined;
     return needsAttention({ today, workspace, bankLines: bankLines || [], invoices: invoices || [], findings, closeByDay, questions: queries, payRuns: payRuns || [], purchaseOrders, banks, lastMonthSignOffs: hasSteps ? signOffs : undefined, myTasks });
-  }, [workspace, transactions, accounts, invoices, bills, recurring, inventory, bankLines, queries, payRuns, purchaseOrders, banks, hasSteps, signOffs, myTasks]);
+  }, [workspace, findings, invoices, bankLines, queries, payRuns, purchaseOrders, banks, hasSteps, signOffs, myTasks]);
 
   if (loading || !workspace) return null;
   return (
     <section aria-labelledby="needs-attention-title" className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4">
       <h2 id="needs-attention-title" className="text-sm font-bold text-[var(--text)]">Needs attention</h2>
       {rows.length === 0 ? (
-        <p className="mt-1 text-sm text-[var(--muted)]">{viewer ? 'Nothing found in the items visible to you. Payroll approvals are restricted.' : 'Nothing waiting: the bank is matched and connected, nothing waits for approval and the books have no problems.'}</p>
+        <p className="mt-1 text-sm text-[var(--muted)]">{checksFailed ? 'Some records did not load, so your books were not checked.' : viewer ? 'Nothing found in the items visible to you. Payroll approvals are restricted.' : 'Nothing waiting: the bank is matched and connected, nothing waits for approval and the books have no problems.'}</p>
       ) : (
         <ul className="mt-2 divide-y divide-[var(--line)]">
           {rows.map(row => (

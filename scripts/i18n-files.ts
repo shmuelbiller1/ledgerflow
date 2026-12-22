@@ -118,6 +118,14 @@ export function placeholderNames(text: string): string[] {
   return [...names].sort((a, b) => a.localeCompare(b, 'en'));
 }
 
+/** A translated row that has no place for some of English's `{names}`: exactly which ones, and why. */
+export interface PlaceholderDebt { missing: string[]; why: string }
+
+export function readPlaceholderDebt(rootDir: string): Record<string, PlaceholderDebt> {
+  const file = path.join(rootDir, 'src', 'locales', 'placeholder-debt.json');
+  return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, PlaceholderDebt> : {};
+}
+
 function csvCell(value: string): string {
   return /[",\n\r]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
 }
@@ -234,6 +242,10 @@ export interface ImportResult {
 export function checkImport(rootDir: string, csvText: string, language: string): ImportResult {
   const problems: string[] = [];
   const table = readTable(rootDir);
+  // The rows whose places already differ, with the reason (I18N-2 moved them as they were: no wording
+  // change, so a sentence that dropped a place keeps dropping it). `src/tests/i18n-table.test.ts`
+  // refuses a new one and refuses an entry that has stopped being a mismatch.
+  const debt = readPlaceholderDebt(rootDir);
   const result: ImportResult = { language, written: {}, problems, changed: 0, cleared: 0 };
 
   if (!isLanguage(language)) {
@@ -319,7 +331,8 @@ export function checkImport(rootDir: string, csvText: string, language: string):
     const found = placeholderNames(value);
     const missing = expected.filter(name => !found.includes(name));
     const invented = found.filter(name => !expected.includes(name));
-    if (missing.length > 0 || invented.length > 0) {
+    const recorded = debt[`${row.area}/${id}`]?.missing ?? [];
+    if (invented.length > 0 || missing.some(name => !recorded.includes(name))) {
       const parts: string[] = [];
       if (missing.length > 0) parts.push(`missing ${missing.map(name => `{${name}}`).join(', ')}`);
       if (invented.length > 0) parts.push(`has ${invented.map(name => `{${name}}`).join(', ')}, which the text never fills in`);

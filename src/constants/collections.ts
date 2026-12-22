@@ -1,8 +1,3 @@
-/**
- * Workspace-scoped collections: deleting a workspace deletes these (workspacePurgeService). The
- * browser loads most of them (src/lib/ledgerCollections.ts); rules-coverage-guard.test.ts checks
- * both lists. Audit logs ('auditLogs') are kept permanently for security and compliance audit trails.
- */
 export const WORKSPACE_SCOPED_COLLECTIONS = [
   'transactions',
   'chartAccounts',
@@ -42,11 +37,6 @@ export const WORKSPACE_SCOPED_COLLECTIONS = [
 
 export type WorkspaceScopedCollection = typeof WORKSPACE_SCOPED_COLLECTIONS[number];
 
-/**
- * Other tables that hold a workspace's data (the browser doesn't load them into the store). A
- * workspace purge deletes these too (L-124: bank connections with their tokens, API keys, members,
- * notifications, filed tax returns, purchase orders and email events were left behind).
- */
 export const WORKSPACE_PURGE_EXTRA = [
   'purchaseOrders',
   'deletedProjects', // a deleted project's kept row goes with the workspace that deleted it
@@ -84,11 +74,9 @@ export const WORKSPACE_PURGE_EXTRA = [
   'extensionRecords', // EXT-1 capability-scoped vertical extension state: server-only
   'vendorPortalLinks', // G-17 vendor bill-upload links (token hash only): server-only
   'estimateSignLinks', // PR-020 estimate signing tokens: server-only, absent from member-readable estimates
+  'publicLinkCodes', // LB-28 payment and portal link codes: server-only, moving off member-readable rows
   'vendorUploads', // G-17 vendor bill-upload inbox: server-only, never posted on its own
   'quotaMeters', // QT1 monthly API-quota counters: server-written, goes with the workspace it meters
-  // FLO-Q (#1456): the quality projection of a deleted workspace's answers goes with it. Its own D1
-  // retention (90 days metadata, 30 days diagnostics) is a shorter clock, not a reason to keep it after
-  // the workspace is gone.
   'floExecutions', 'floFeedback', 'floOpportunities', 'floAccessLog',
   'floEmergencyAccess', 'floProposalOutcomes', 'floPreferences',
   'sellerBillingRuns', // #1319 seller metering snapshots: server-written, go with the seller workspace they meter
@@ -97,12 +85,11 @@ export const WORKSPACE_PURGE_EXTRA = [
   'agentClients', // Section E private external-assistant client registrations: go with the workspace
   'agentGrants', // Section E private external-assistant grants: go with the workspace they consent to
   'agentEvidence', // Section E private partner-submitted evidence and review links: go with the workspace
+  'reviewManifests', // Section F frozen review manifests and receipts: server-only, go with the workspace
 ] as const;
 
-/** Everything a workspace purge deletes, in order (the job resumes by position in this list). */
 export const WORKSPACE_PURGE_ORDER: readonly string[] = [...WORKSPACE_SCOPED_COLLECTIONS, ...WORKSPACE_PURGE_EXTRA];
 
-/** Tables a workspace purge leaves alone, and why (workspace-purge-coverage guard). */
 export const KEPT_AFTER_WORKSPACE_PURGE: Record<string, string> = {
   workspaces: 'the workspace row itself is deleted last, after its data',
   auditLogs: 'the audit trail is kept (forensic and legal record), including the purge entry',

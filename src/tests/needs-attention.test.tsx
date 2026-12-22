@@ -114,7 +114,7 @@ describe('On the Overview', () => {
     stubFetch(404);
     setComponentWorkspace('owner');
     useAuthStore.setState(s => ({ workspaces: s.workspaces.map(w => ({ ...w, lockDate: new Date().toISOString().slice(0, 7) + '-01' })) }));
-    markComponentCollectionsLoaded('bankLines', 'bills', 'inventory', 'invoices', 'payRuns', 'recurring');
+    markComponentCollectionsLoaded('bankLines', 'bills', 'inventory', 'invoices', 'payRuns', 'recurring', 'transactions', 'accounts', 'creditNotes', 'vendorCredits', 'customers', 'vendors', 'payments');
     useLedgerStore.setState({ bankLines: [{ id: 'l1', status: 'pending', date: '2026-10-01', amountCents: 100, description: 'x' }] as never, invoices: [], bills: [], transactions: [], accounts: [], recurring: [], inventory: [], payRuns: [] });
     render(<NeedsAttentionCard />);
     assert.ok(screen.getByRole('heading', { name: 'Needs attention' }));
@@ -127,7 +127,7 @@ describe('On the Overview', () => {
     const urls = stubFetch(200, { banks: [{ id: 'b1', institutionName: 'Leumi', status: 'login_required', lastSyncedAt: null }] });
     setComponentWorkspace('owner');
     useAuthStore.setState(s => ({ workspaces: s.workspaces.map(w => ({ ...w, lockDate: '2099-12-31' })) }));
-    markComponentCollectionsLoaded('bankLines', 'bills', 'inventory', 'invoices', 'payRuns', 'recurring');
+    markComponentCollectionsLoaded('bankLines', 'bills', 'inventory', 'invoices', 'payRuns', 'recurring', 'transactions', 'accounts', 'creditNotes', 'vendorCredits', 'customers', 'vendors', 'payments');
     useLedgerStore.setState({ bankLines: [], invoices: [], bills: [], transactions: [], accounts: [], recurring: [], inventory: [], payRuns: [] });
     render(<NeedsAttentionCard />);
     const row = await screen.findByRole('button', { name: /Leumi needs you to log in again/ });
@@ -140,7 +140,7 @@ describe('On the Overview', () => {
     stubFetch(404);
     setComponentWorkspace('owner');
     useAuthStore.setState(s => ({ workspaces: s.workspaces.map(w => ({ ...w, lockDate: '2099-12-31' })) }));
-    markComponentCollectionsLoaded('bankLines', 'bills', 'inventory', 'invoices', 'payRuns', 'recurring');
+    markComponentCollectionsLoaded('bankLines', 'bills', 'inventory', 'invoices', 'payRuns', 'recurring', 'transactions', 'accounts', 'creditNotes', 'vendorCredits', 'customers', 'vendors', 'payments');
     useLedgerStore.setState({ bankLines: [], invoices: [], bills: [], transactions: [], accounts: [], recurring: [], inventory: [], payRuns: [] });
     render(<NeedsAttentionCard />);
     assert.match(document.body.textContent || '', /Nothing waiting/);

@@ -3,15 +3,16 @@ import { errorMessage, HttpError, requestUser } from '../auth/requestUser';
 import { getDb } from '../db/firestore';
 import {
   AgentRunRefused,
-  cancelAgentRun,
   getAgentRun,
-  isStalledRun,
   listAgentRuns,
   scheduleBackgroundDrain,
   startEvidenceIntakeRun,
+  type PublicAgentRun,
 } from '../services/agentRuns';
+import { cancelAgentRun, setAgentRunPaused } from '../services/agentRunControl';
+import { isStalledRun } from '../services/agentRunView';
 
-/** Section D person endpoints: start one evidence-intake run, read its status and cancel it. */
+/** Section D person endpoints: start one evidence-intake run, read its status, pause, resume or cancel it. */
 export const agentRunRouter = express.Router({ mergeParams: true });
 
 type WriterRequest = express.Request & { userRole?: string };
@@ -82,16 +83,32 @@ agentRunRouter.get('/:runId', async (req, res) => {
   }
 });
 
-agentRunRouter.post('/:runId/cancel', requireWriter, async (req, res) => {
-  const { workspaceId, runId } = req.params as Record<string, string>;
+/** One answer for every change to a run: the run as it is now, or 404 when it is not in this workspace. */
+async function answerRun(res: express.Response, change: Promise<PublicAgentRun | null>, fallback: string) {
   try {
-    const run = await cancelAgentRun(getDb(), { workspaceId, runId, actorUid: requestUser(req).uid });
+    const run = await change;
     if (!run) {
       res.status(404).json({ status: 'error', code: 'NOT_FOUND', message: 'That run was not found in this workspace.' });
       return;
     }
     res.json({ status: 'success', run });
   } catch (err) {
-    refused(res, err, 'The run could not be cancelled.');
+    refused(res, err, fallback);
   }
+}
+
+const runOf = (req: express.Request) => {
+  const { workspaceId, runId } = req.params as Record<string, string>;
+  return { workspaceId, runId };
+};
+
+agentRunRouter.post('/:runId/cancel', requireWriter, (req, res) =>
+  answerRun(res, cancelAgentRun(getDb(), { ...runOf(req), actorUid: requestUser(req).uid }), 'The run could not be cancelled.'));
+
+agentRunRouter.post('/:runId/pause', requireWriter, (req, res) =>
+  answerRun(res, setAgentRunPaused(getDb(), { ...runOf(req), paused: true }), 'The run could not be paused.'));
+
+agentRunRouter.post('/:runId/resume', requireWriter, async (req, res) => {
+  await answerRun(res, setAgentRunPaused(getDb(), { ...runOf(req), paused: false }), 'The run could not continue.');
+  scheduleBackgroundDrain(getDb());
 });

@@ -5,7 +5,6 @@ import { attachServerlessWaitUntil } from '../events/outboxDispatcher';
 import {
   backgroundJobDocId,
   backgroundJobPayloadHash,
-  cancelledBackgroundJobRecord,
   claimBackgroundJobs,
   completeBackgroundJob,
   enqueueBackgroundJob,
@@ -24,12 +23,14 @@ import {
   cleanupCancelledDraft,
   commandOrRefuse,
   handleJobFailure,
+  EVIDENCE_ALREADY_LINKED,
   linkEvidenceDocument,
   pruneAgentRuns,
   publishAgentRunNotice,
   saveRunFenced,
   saveRunGuarded,
   settleReservation,
+  similarBillsNote,
   stepOperationId,
   stepProgress,
   updateRunFenced,
@@ -107,6 +108,8 @@ export interface AgentRunRecord {
   startedAt?: string | null;
   completedAt?: string | null;
   retainUntil?: string | null;
+  /** Set while a person has paused the run (agentRunControl.ts). */
+  pausedAt?: string | null;
 }
 
 export interface PublicAgentRun {
@@ -132,6 +135,7 @@ export interface PublicAgentRun {
   updatedAt: string;
   startedAt: string | null;
   completedAt: string | null;
+  pausedAt: string | null;
 }
 
 export class AgentRunRefused extends Error {
@@ -324,50 +328,6 @@ export async function startEvidenceIntakeRun(
   }
   scheduleBackgroundDrain(db);
   return { run: toPublicAgentRun(run), created: true };
-}
-
-export async function cancelAgentRun(
-  db: Firestore,
-  input: { workspaceId: string; runId: string; actorUid: string; now?: Date },
-): Promise<PublicAgentRun | null> {
-  const now = input.now ?? new Date();
-  const nowIso = now.toISOString();
-  const runRef = db.collection('agentRuns').doc(input.runId);
-  const outcome = await db.runTransaction(async tx => {
-    const run = (await tx.get(runRef)).data() as AgentRunRecord | undefined;
-    if (!run || run.workspaceId !== input.workspaceId) return { run: null, changed: false };
-    if (['succeeded', 'failed', 'cancelled'].includes(run.status)) return { run, changed: false };
-    const jobRef = db.collection('backgroundJobs').doc(run.jobId);
-    const job = (await tx.get(jobRef)).data() as BackgroundJobRecord | undefined;
-    if (!job || job.workspaceId !== run.workspaceId) return { run, changed: false };
-    if (job.status === 'succeeded') return { run, changed: false };
-    if (!['dead_letter', 'cancelled'].includes(job.status)) {
-      tx.set(jobRef, cancelledBackgroundJobRecord(job, { now, reason: 'Cancelled by the person who started it.' }));
-    }
-    const cancelled: AgentRunRecord = {
-      ...run,
-      status: 'cancelled',
-      phase: 'done',
-      progress: progressOf(run, 'done'),
-      lastError: 'Cancelled by the person who started it.',
-      lastErrorCode: 'CANCELLED',
-      updatedAt: nowIso,
-      completedAt: nowIso,
-      retainUntil: addDays(nowIso, 30),
-    };
-    tx.set(runRef, cancelled);
-    return { run: cancelled, changed: true };
-  });
-  if (!outcome.run) return null;
-  let result = outcome.run;
-  if (outcome.changed || (result.status === 'cancelled' && !result.usageSettled && result.reservationId)) {
-    const settled = await settleReservation(db, result, false);
-    if (settled.usageSettled !== result.usageSettled) {
-      result = await saveRunGuarded(db, settled);
-    }
-  }
-  if (outcome.changed) await publishAgentRunNotice(db, result).catch(() => undefined);
-  return toPublicAgentRun(result);
 }
 
 /**
@@ -570,6 +530,7 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
         continue;
       }
 
+      const note = await similarBillsNote(db, current.workspaceId, proposal);
       const billData = await commandOrRefuse(db, current.actorUid, current.workspaceId, 'bill.create', stepOperationId(job, 'bill', normalized.contentHash), {
         bill: {
           id: billId,
@@ -618,7 +579,7 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
         throw err;
       }
 
-      step = { ...step, status: 'prepared', billId: createdBillId, linked: true, canonicalDocumentId: match.canonicalDocumentId };
+      step = { ...step, status: 'prepared', billId: createdBillId, linked: true, canonicalDocumentId: match.canonicalDocumentId, ...(note ? { note } : {}) };
       current = { ...current, steps: current.steps.map(entry => entry.documentId === docId ? step! : entry), updatedAt: new Date().toISOString() };
       current.progress = progressOf(current, 'prepare');
       if (!await updateRunFenced(db, job, current, 'prepare')) {
@@ -630,7 +591,9 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
       // A temporary database error must stay retryable instead of failing the file for good.
       if (!isPermanentFailure(err)) throw err;
       const redacted = redactJobError(err);
-      step = { ...step!, status: 'failed', error: redacted.message };
+      // a person linked the file first: their link stays, and the draft made for it is already removed
+      const taken = (err as { code?: string }).code === EVIDENCE_ALREADY_LINKED;
+      step = { ...step!, ...(taken ? { status: 'skipped_duplicate', billId: undefined, note: redacted.message } : { status: 'failed', error: redacted.message }) };
       current = { ...current, steps: current.steps.map(entry => entry.documentId === docId ? step! : entry), updatedAt: new Date().toISOString() };
       current.progress = progressOf(current, current.phase);
       if (!await updateRunFenced(db, job, current, current.phase)) return;
@@ -775,12 +738,6 @@ export function scheduleBackgroundDrain(db: Firestore): void {
   });
   // On Vercel the function may freeze after the response; waitUntil keeps the drain and early retries alive.
   attachServerlessWaitUntil(drain.task);
-}
-
-/** A run nobody is working on: its retry is due, or its worker stopped. Workers save a run far more often than this. */
-const STALLED_AFTER_MS = 15_000;
-export function isStalledRun(run: Pick<PublicAgentRun, 'status' | 'updatedAt'>, now = Date.now()): boolean {
-  return !['succeeded', 'failed', 'cancelled'].includes(run.status) && now - Date.parse(run.updatedAt) > STALLED_AFTER_MS;
 }
 
 /**
