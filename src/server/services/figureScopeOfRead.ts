@@ -50,7 +50,7 @@ export const booksAcross = (before: Books, after: Books): Books => ((before.draf
 
 /** The dates, basis and labels of one read; null when the result states no figure to label. */
 export function scopeOfRead(tool: string, input: Record<string, unknown>, body: unknown, books: Books, today: string): FigureScope | null {
-  if (!body || typeof body !== 'object' || Array.isArray(body) || !readsTheBooks(tool)) return null;
+  if (!body || typeof body !== 'object' || !readsTheBooks(tool)) return null;
   if (RECORD_READS.has(tool)) return books;
   if (tool === 'plan_my_day') return { ...books, period: { startDate: null, endDate: today } };
   if (tool === 'run_report') {

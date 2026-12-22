@@ -33,7 +33,7 @@ describe('C04: the scope of a read comes from the read, not from the model', () 
     assert.deepEqual(scopeOfRead('run_report', { report: 'profit-and-loss', params: { ...year, basis: 'cash', labels: 'location=north' } }, {}, books, today),
       { ...books, period: year, basis: 'cash', labelled: true });
     assert.deepEqual(scopeOfRead('run_report', { report: 'balance-sheet', params: { asOfDate: '2026-06-30' } }, {}, books, today)?.period, { startDate: null, endDate: '2026-06-30' });
-    assert.deepEqual(scopeOfRead('run_report', { report: 'budget-vs-actual', params: { month: '2028-02' } }, {}, books, today)?.period, { startDate: '2028-02-01', endDate: '2028-02-29' });
+    assert.deepEqual(scopeOfRead('run_report', { report: 'budget-vs-actual', params: { month: '2028-02' } }, [], books, today)?.period, { startDate: '2028-02-01', endDate: '2028-02-29' });
     assert.deepEqual(scopeOfRead('run_report', { report: 'aging', params: { type: 'ar' } }, {}, books, today)?.period, { startDate: null, endDate: today }, 'aging is always as of today');
     assert.deepEqual(scopeOfRead('explain_number', { accountIds: ['a'] }, {}, books, today)?.period, { startDate: null, endDate: null }, 'no dates asked is said as no limit');
     assert.deepEqual(scopeOfRead('ask_books', {}, { answer: {}, reading: { filter: { ...year, label: { dimensionId: 'd', value: 'v' } } } }, books, today), { ...books, period: year, labelled: true });
@@ -51,6 +51,7 @@ describe('C04: the scope of a read comes from the read, not from the model', () 
     assert.deepEqual(shapeAgentToolResult('explain_number', { totalCents: 5, lines: [{ description: 'x' }], figureScope: scope }), { totalCents: 5, figureScope: draft(1) });
     assert.deepEqual(shapeAgentToolResult('run_report', { total: 5, extra: 'x', figureScope: scope }), { total: 5, figureScope: draft(1) });
     assert.deepEqual(shapeAgentToolResult('run_report', { extra: 'x', figureScope: scope }), {}, 'no figure, no label');
+    assert.deepEqual(shapeAgentToolResult('run_report', { reportRows: [{ actual: 5 }], extra: 'x', figureScope: scope }), { reportRows: [{ actual: 5 }], figureScope: draft(1) }, 'a report that is a list keeps its rows');
   });
 
   it('the count of drafted changes never backs an amount in the answer', () => {
@@ -225,6 +226,23 @@ describe('C04: over real PostgreSQL', { skip: !hasDb && 'needs LF_TEST_DATABASE_
     const again = await f.turn(QUESTION);
     assert.match(String(again.json.answer), /^50\.00 USD .*Source: posted entries \(/, 'no cached draft figure or label');
     assert.ok(figuresOf(again.json)?.every(s => s.books === 'posted'));
+  });
+
+  it('budget against actual, which answers with a list, keeps its rows and says it counts the draft', async () => {
+    await f.live.doc(`budgets/${f.workspaceId}-b1`).create({ id: `${f.workspaceId}-b1`, workspaceId: f.workspaceId, accountId: f.salesId, amountCents: 9000, period: 'monthly', createdAt: new Date().toISOString() });
+    const ask = () => f.person('POST', `/${f.sandboxId}/tools/run_report`, { report: 'budget-vs-actual', params: { month: '2026-10' } });
+    const period = { startDate: '2026-10-01', endDate: '2026-10-31' };
+    const saved = await ask();
+    assert.equal(saved.status, 200, JSON.stringify(saved.json));
+    assert.equal((saved.json.reportRows as unknown[]).length, 1, JSON.stringify(saved.json));
+    assert.deepEqual(saved.json.figureScope, { books: 'posted', period });
+    const added = await f.person('POST', `/${f.sandboxId}/steps`, { command: 'workspace.openingbalances', input: { date: '2026-01-01', balances: [{ accountId: f.bankId, amountCents: 1000 }] } });
+    assert.equal(added.status, 201, JSON.stringify(added.json));
+    const inDraft = await ask();
+    assert.equal((inDraft.json.reportRows as unknown[]).length, 1);
+    assert.deepEqual(inDraft.json.figureScope, { books: 'with-draft', draftChanges: 1, period });
+    const step = (added.json.steps as Array<{ id: string }>).at(-1)!;
+    assert.equal((await f.person('DELETE', `/${f.sandboxId}/steps/${step.id}`, { revision: added.json.revision })).status, 200);
   });
 
   it('the tool route labels its figures too, and a failed change is counted apart', async () => {

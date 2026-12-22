@@ -639,7 +639,8 @@ export async function executeAgentRead(caller: AgentCaller, handle: AgentBookHan
     if (result.status === 200 && before) {
       const today = formatTzDate(new Date(), typeof currentWorkspace.timezone === 'string' ? currentWorkspace.timezone : 'UTC');
       const figureScope = scopeOfRead(tool, input, result.body, booksAcross(before, await booksNow()), today);
-      if (figureScope) result.body = { ...(result.body as Record<string, unknown>), figureScope };
+      // a report that answers with a plain list (budget against actual) keeps its rows beside the label
+      if (figureScope) result.body = { ...(Array.isArray(result.body) ? { reportRows: result.body } : result.body as Record<string, unknown>), figureScope };
     }
     return { value: result, cache: result.status === 200 };
   });

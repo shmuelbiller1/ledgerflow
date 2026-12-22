@@ -113,6 +113,7 @@ export function shapeAgentToolResult(name: string, body: unknown): unknown {
   const scope = figureScopeOf(data);
   const figureScope = scope ? { figureScope: scope } : {};
   if (name === 'run_report') {
+    if (Array.isArray(data.reportRows)) return { reportRows: data.reportRows, ...figureScope };
     const figures = Object.fromEntries(['current', '1-30', '31-60', '61-90', '90+', 'total']
       .filter(key => typeof data[key] === 'number').map(key => [key, data[key]]));
     return Object.keys(figures).length ? { ...figures, ...figureScope } : figures;
