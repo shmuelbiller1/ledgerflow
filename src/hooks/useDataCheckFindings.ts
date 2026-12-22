@@ -4,6 +4,7 @@ import { useAuthStore } from '../stores/useAuthStore';
 import { getLocalDateISO } from '../lib/utils';
 import { runDataChecks, truncatedInputs, type CheckFinding } from '../lib/dataChecks';
 import { useLedgerCollections } from './useLedgerCollections';
+import { openBooksCurrency } from '../lib/currencyMinorUnits';
 import { useDataNeedsStore } from '../stores/useDataNeedsStore';
 
 /** Everything the checks read: nothing is reported before all of it arrived. */
@@ -35,7 +36,7 @@ export function useDataCheckFindings(): { findings: CheckFinding[]; loading: boo
   const failed = useDataNeedsStore(s => READS.some(key => s.failed[key]));
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   // the books' currency: the workspace's own, else the open books' (the store already resolved an old workspace's)
-  const openBooksCurrency = useLedgerStore(s => s.baseCurrency);
+  const storeCurrency = useLedgerStore(s => s.baseCurrency);
 
   const truncated = useMemo(() => truncatedInputs(truncatedCollections), [truncatedCollections]);
   const findings = useMemo(() => (!workspace ? [] : runDataChecks({
@@ -43,9 +44,9 @@ export function useDataCheckFindings(): { findings: CheckFinding[]; loading: boo
     recurring: recurring || [], inventory: inventory || [], bankLines: bankLines || [], payments: payments || [],
     customers: customers || [], vendors: vendors || [], creditNotes: creditNotes || [], vendorCredits: vendorCredits || [],
     workspaceCountry: workspace.taxProfiles?.books?.place?.country,
-    today: getLocalDateISO(), baseCurrency: workspace.currency || openBooksCurrency, dimensions: workspace.dimensions,
+    today: getLocalDateISO(), baseCurrency: workspace.currency || storeCurrency || openBooksCurrency(), dimensions: workspace.dimensions,
     // EG-10: the browser reads the newest records only; totals over a cut collection are not compared
     truncated,
-  })), [workspace, openBooksCurrency, truncated, transactions, accounts, invoices, bills, recurring, inventory, bankLines, payments, customers, vendors, creditNotes, vendorCredits]);
+  })), [workspace, storeCurrency, truncated, transactions, accounts, invoices, bills, recurring, inventory, bankLines, payments, customers, vendors, creditNotes, vendorCredits]);
   return { findings, loading, failed, partial: truncated.some(key => (READS as readonly string[]).includes(key)) };
 }
