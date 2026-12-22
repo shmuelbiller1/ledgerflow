@@ -67,7 +67,7 @@ export default function JournalView({ journalEntries = [], formatCurrency, canEd
   const entries = useMemo(() => {
     const q = search.trim().toLowerCase();
     return journalEntries
-      .filter(e => !manualOnly || e.kind === 'journal')
+      .filter(e => !manualOnly || e.kind === 'journal' || e.deposit) // a deposit is the person's own action, and undone here
       .filter(e => !adjustingOnly || e.adjusting)
       .filter(e => !q || [e.description, e.reference, ...e.lines.map(l => l.accountName)].some(t => String(t || '').toLowerCase().includes(q)))
       .sort((a, b) => String(b.date).localeCompare(String(a.date)));
