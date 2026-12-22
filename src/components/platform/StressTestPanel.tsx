@@ -38,7 +38,7 @@ export function StressTestPanel({ model }: { model: SystemCommandCenterModel }) 
                 <button
                   type="button"
                   onClick={() => handleTriggerStressEvent('db_timeout')}
-                  className="w-full py-2.5 bg-[var(--neg)]/10 hover:bg-[var(--neg)]/20 rounded-xl text-xs font-black uppercase text-[var(--neg)] border border-[var(--neg)]/30/20 transition-all text-left px-4 flex items-center justify-between"
+                  className="w-full py-2.5 bg-[var(--neg)]/10 hover:border-[var(--neg)] rounded-xl text-xs font-black uppercase text-[var(--neg)] border border-[var(--neg)]/30 transition-all text-left px-4 flex items-center justify-between"
                 >
                   <span>3. GET /admin/telemetry (503 Service Unavailable)</span>
                   <Play aria-hidden="true" size={10} className="text-[var(--neg)] animate-pulse" />

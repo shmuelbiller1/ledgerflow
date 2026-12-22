@@ -278,7 +278,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
               <button
                 type="button"
                 onClick={() => onWriteOffInvoice(inv)}
-                className="p-2.5 bg-[var(--neg)]/10 border border-[var(--neg)]/30 rounded-lg text-[var(--neg)] hover:bg-[var(--neg)]/20 transition-colors"
+                className="p-2.5 bg-[var(--neg)]/10 border border-[var(--neg)]/30 rounded-lg text-[var(--neg)] hover:border-[var(--neg)] transition-colors"
                 title="Write Off Bad Debt"
                 aria-label={`Write off invoice ${inv.number || inv.id}`}
               >
