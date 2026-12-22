@@ -87,9 +87,9 @@ function EmailSettingsContent({ scopeVersion }: { scopeVersion: React.RefObject<
   const [drafts, setDrafts] = useState<EmailTemplates>(() => workspace?.emailTemplates || {});
   const [reminders, setReminders] = useState(() => normalizeReminderSettings(workspace?.reminderSettings));
   const [approval, setApproval] = useState(() => normalizeInvoiceApproval(workspace?.invoiceApproval));
-  const [limitText, setLimitText] = useState(() => approvalLimitUnits(normalizeInvoiceApproval(workspace?.invoiceApproval).thresholdCents));
+  const [limitText, setLimitText] = useState(() => approvalLimitUnits(normalizeInvoiceApproval(workspace?.invoiceApproval).thresholdCents, workspace?.currency));
   const [poApproval, setPoApproval] = useState(() => normalizePoApproval(workspace?.invoiceApproval));
-  const [poLimitText, setPoLimitText] = useState(() => approvalLimitUnits(normalizePoApproval(workspace?.invoiceApproval).thresholdCents));
+  const [poLimitText, setPoLimitText] = useState(() => approvalLimitUnits(normalizePoApproval(workspace?.invoiceApproval).thresholdCents, workspace?.currency));
   // N-11: the bill limit's *stored* value (0 = none stored): an empty box means the default,
   // so a save that never touched bills does not write a billThresholdCents that was not there.
   const [billLimitText, setBillLimitText] = useState(() => billLimitUnits(storedBillCents(workspace?.invoiceApproval), workspace?.currency));
@@ -119,9 +119,9 @@ function EmailSettingsContent({ scopeVersion }: { scopeVersion: React.RefObject<
     Boolean(reminders.monthlyStatements) !== Boolean(savedReminders.monthlyStatements) ||
     daysText !== savedReminders.daysAfterDue.join(', ') ||
     approval.enabled !== savedApproval.enabled ||
-    limitText !== approvalLimitUnits(savedApproval.thresholdCents) ||
+    limitText !== approvalLimitUnits(savedApproval.thresholdCents, workspace?.currency) ||
     poApproval.enabled !== savedPoApproval.enabled ||
-    poLimitText !== approvalLimitUnits(savedPoApproval.thresholdCents) ||
+    poLimitText !== approvalLimitUnits(savedPoApproval.thresholdCents, workspace?.currency) ||
     billLimitText !== billLimitUnits(savedBillCents, workspace?.currency)
   );
 
@@ -189,20 +189,20 @@ function EmailSettingsContent({ scopeVersion }: { scopeVersion: React.RefObject<
    * and a save that never had a bill limit does not invent one.
    */
   const saveApproval = () => {
-    const poNext = normalizePoApproval({ poEnabled: poApproval.enabled, poThresholdCents: parseApprovalLimit(poLimitText) });
+    const poNext = normalizePoApproval({ poEnabled: poApproval.enabled, poThresholdCents: parseApprovalLimit(poLimitText, workspace?.currency) });
     // the bill box parses in the books' currency (Codex P1 on #1160): "5000" in yen books is ¥5,000
     const billTyped = parseBillLimit(billLimitText, workspace?.currency);
     const includeBill = savedBillCents > 0 || billTyped > 0 || billLimitText.trim() !== '';
     const settings = normalizeInvoiceApproval({
       enabled: approval.enabled,
-      thresholdCents: parseApprovalLimit(limitText),
+      thresholdCents: parseApprovalLimit(limitText, workspace?.currency),
       poEnabled: poNext.enabled,
       poThresholdCents: poNext.thresholdCents });
     if (includeBill) settings.billThresholdCents = billTyped;
     setApproval(settings);
-    setLimitText(approvalLimitUnits(settings.thresholdCents));
+    setLimitText(approvalLimitUnits(settings.thresholdCents, workspace?.currency));
     setPoApproval(poNext);
-    setPoLimitText(approvalLimitUnits(poNext.thresholdCents));
+    setPoLimitText(approvalLimitUnits(poNext.thresholdCents, workspace?.currency));
     setBillLimitText(billLimitUnits(settings.billThresholdCents ?? 0, workspace?.currency));
     const billSentence = settings.billThresholdCents
       ? ` Bills over ${formatCurrency(settings.billThresholdCents, workspace?.currency)} wait for an owner or an accountant.`

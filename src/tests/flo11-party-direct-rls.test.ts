@@ -18,9 +18,11 @@ test('direct customer/vendor/invoice/bill/transaction/schedule/account/item/proj
     }
     for (const table of ['customers', 'vendors', 'invoices', 'bills', 'transactions', 'recurring', 'chartAccounts', 'inventory', 'projects', 'estimates', 'purchaseOrders', 'payments', 'creditNotes', 'vendorCredits', 'fixedAssets', 'loans', 'journalEntries', 'periods', 'documents', 'reconciliations', 'stockMoves', 'budgets', 'taxRates']) {
       for (const [uid, allowed, denied] of [[ownerA, a, b], [ownerB, b, a], [viewerA, a, b], [viewerB, b, a]]) {
+        // #1029: a view-only member reads vendors without bank account numbers
+        const source = table === 'vendors' && (uid === viewerA || uid === viewerB) ? 'vendorDirectory' : table;
         const [visible, hidden] = await asPgBrowser(client, uid, async () => [
-          await client.query(`select id,data from public."${table}" where id = $1`, [`${allowed}_${table}`]),
-          await client.query(`select id,data from public."${table}" where id = $1`, [`${denied}_${table}`]),
+          await client.query(`select id,data from public."${source}" where id = $1`, [`${allowed}_${table}`]),
+          await client.query(`select id,data from public."${source}" where id = $1`, [`${denied}_${table}`]),
         ]);
         assert.equal(visible.rowCount, 1);
         assert.equal(visible.rows[0].data.workspaceId, allowed);

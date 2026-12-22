@@ -1,3 +1,5 @@
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
+import { getCurrencyDivisor } from '../../lib/moneyFormat';
 import { resolveAccountRole } from '../../lib/accountUtils';
 import React, { useState, useMemo } from 'react';
 import { TrendingUp, Activity, BarChart, Zap, Calendar, ShieldAlert, CheckCircle2, UserPlus } from 'lucide-react';
@@ -94,6 +96,8 @@ export default function CashFlowPredictor() {
     [thirteenWeek, hireSalaryDollars, hireStartWeek, workspace?.currency],
   );
   
+  // the forecast's figures are in whole units of the books' currency
+  const toMinor = (major: number) => Math.round(major * getCurrencyDivisor(workspace?.currency || openBooksCurrency()));
   const forecastData = useMemo(() => {
     return StrategicEngine.getForecast(transactions.filter(isPostable), accounts, startingCashCents, workspace?.currency);
   }, [transactions, accounts, startingCashCents, workspace?.currency]);
@@ -201,13 +205,13 @@ export default function CashFlowPredictor() {
                        <span className="font-bold text-[var(--text)]">{p.month}</span>
                     </div>
                     <div className="col-span-3 text-right font-mono font-bold text-[var(--pos)] tabular-nums">
-                       +{formatCurrency(p.inflow * 100)}
+                       +{formatCurrency(toMinor(p.inflow), workspace?.currency)}
                     </div>
                     <div className="col-span-3 text-right font-mono font-bold text-[var(--neg)] tabular-nums">
-                       -{formatCurrency(p.outflow * 100)}
+                       -{formatCurrency(toMinor(p.outflow), workspace?.currency)}
                     </div>
                     <div className="col-span-3 text-right font-mono font-bold text-[var(--text)] tabular-nums">
-                       {formatCurrency(p.balance * 100)}
+                       {formatCurrency(toMinor(p.balance), workspace?.currency)}
                     </div>
                   </div>
                 ))}
@@ -229,7 +233,7 @@ export default function CashFlowPredictor() {
                            d.value >= 0 ? "bg-[var(--pos)]/10 hover:bg-[var(--pos)]/10" : "bg-[var(--neg)]/10 hover:bg-[var(--neg)]/10"
                          )} style={{ height: `${height}%` }}>
                             <div className="absolute -top-8 left-1/2 -translate-x-1/2 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity bg-[var(--contrast-bg)] text-[var(--contrast-fg)] text-xs py-1 px-2 rounded whitespace-nowrap pointer-events-none z-10 tabular-nums">
-                               {formatCurrency(d.value * 100)}
+                               {formatCurrency(toMinor(d.value), workspace?.currency)}
                             </div>
                          </div>
                          <div className="text-xs font-bold text-[var(--muted)] uppercase">{d.month.split('-')[1]}</div>

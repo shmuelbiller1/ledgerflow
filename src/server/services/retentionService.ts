@@ -107,8 +107,8 @@ async function deleteAll(db: Firestore, query: Query): Promise<number> {
 }
 
 /** The daily pruning, workspace by workspace under its own settings. */
-export async function applyRetention(db: Firestore, now = new Date()): Promise<{ emailEvents: number; errorLogs: number; held: number; rejectedVendorFiles: number; publicFreeInvoices: number }> {
-  const result = { emailEvents: 0, errorLogs: 0, held: 0, rejectedVendorFiles: 0, publicFreeInvoices: 0 };
+export async function applyRetention(db: Firestore, now = new Date()): Promise<{ emailEvents: number; errorLogs: number; held: number; rejectedVendorFiles: number; publicFreeInvoices: number; agentEvidence: number }> {
+  const result = { emailEvents: 0, errorLogs: 0, held: 0, rejectedVendorFiles: 0, publicFreeInvoices: 0, agentEvidence: 0 };
   const cutoff = (daysKept: number) => new Date(now.getTime() - daysKept * 86_400_000).toISOString();
   const workspaces = await db.collection('workspaces').get();
   for (const doc of workspaces.docs) {
@@ -132,6 +132,19 @@ export async function applyRetention(db: Firestore, now = new Date()): Promise<{
         entityType: 'workspace',
         entityId: doc.id,
         details: { description: `Deleted ${vendorFiles} rejected vendor upload file${vendorFiles === 1 ? '' : 's'}, 30 days after rejection`, count: vendorFiles },
+      }, { db });
+    }
+    const partnerEvidence = await deleteAll(db, db.collection('agentEvidence')
+      .where('workspaceId', '==', doc.id).where('retainUntil', '<=', now.toISOString()));
+    if (partnerEvidence) {
+      result.agentEvidence += partnerEvidence;
+      await writeServerAuditLog({
+        workspaceId: doc.id,
+        uid: 'system:retention',
+        action: 'AGENT_EVIDENCE_DELETED',
+        entityType: 'workspace',
+        entityId: doc.id,
+        details: { description: `Deleted ${partnerEvidence} expired external-assistant evidence record${partnerEvidence === 1 ? '' : 's'} after 90 days`, count: partnerEvidence },
       }, { db });
     }
   }

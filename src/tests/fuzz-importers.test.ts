@@ -113,8 +113,8 @@ describe('F-37 importers are fuzzed', () => {
     assert.throws(() => parseMT940Statement(':61:991332C123,45NTRF'), /not a real calendar date/);
     assert.throws(() => parseMT940Statement(':61:260230C10,00NTRF'), /not a real calendar day|not a real calendar date/);
     // A real leap day is accepted, and the plain case still parses.
-    assert.equal(parseMT940Statement(':61:240229C100,00NTRF')[0].date, '2024-02-29');
-    assert.equal(parseMT940Statement(':61:2609150915C500,00NTRF')[0].amountCents, 50000);
+    assert.equal(parseMT940Statement(':60F:C240101USD0,00\n:61:240229C100,00NTRF')[0].date, '2024-02-29');
+    assert.equal(parseMT940Statement(':60F:C260901USD0,00\n:61:2609150915C500,00NTRF')[0].amountCents, 50000);
   });
 
   test('the fuzz targets cover every importer the queue names', () => {

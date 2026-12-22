@@ -1,0 +1,194 @@
+/**
+ * Section E (#1470): the one shared contract for an external assistant ("partner") connected to a
+ * workspace. The server validates against these values, the settings UI reads the same operations
+ * and limits, and scripts/generate-commands.ts publishes the filtered partner contract, fixtures
+ * and sample client from here. This file is browser-safe: no Node imports and no server state.
+ */
+
+export const PARTNER_CONTRACT_VERSION = '1.0';
+export const PARTNER_SUPPORTED_CONTRACT_VERSIONS = ['1.0'] as const;
+export const PARTNER_TOKEN_PREFIX = 'lfp_';
+export const PARTNER_API_BASE = '/api/v1/agent/v1';
+export const PARTNER_MCP_ENDPOINT = `${PARTNER_API_BASE}/mcp`;
+export const PARTNER_TOKEN_TTL_SECONDS = 15 * 60;
+export const PARTNER_REFRESH_TTL_SECONDS = 30 * 24 * 60 * 60;
+export const PARTNER_CODE_TTL_SECONDS = 10 * 60;
+export const PARTNER_GRANT_DEFAULT_DAYS = 30;
+export const PARTNER_GRANT_MAX_DAYS = 90;
+export const PARTNER_POLICY_VERSION = 'partner-policy-v1';
+
+export const PARTNER_AUDIENCE = 'ledgerflow-agent-api';
+export const PARTNER_ISSUER = 'ledgerflow';
+
+/** Operations a grant can allow. Nothing here approves, posts, pays or deletes. */
+export const PARTNER_OPERATIONS = [
+  { name: 'capabilities.read', version: 1, method: 'GET', path: '/capabilities', write: false, description: 'Read the allowed operations, fields, limits and supported report.' },
+  { name: 'reports.read', version: 1, method: 'GET', path: '/reports/profit-and-loss', write: false, description: 'Read the permitted profit-and-loss figures for a period.' },
+  { name: 'evidence.submit', version: 1, method: 'POST', path: '/evidence', write: true, description: 'Submit one structured piece of evidence under the grant’s allowed source.' },
+  { name: 'bills.propose', version: 1, method: 'POST', path: '/proposals/bill', write: true, description: 'Draft one draft bill proposal in the person’s review sandbox. Never accepts or posts it.' },
+  { name: 'status.read', version: 1, method: 'GET', path: '/status', write: false, description: 'Read the status of the grant’s own evidence and proposal links.' },
+] as const;
+
+export type PartnerOperation = typeof PARTNER_OPERATIONS[number]['name'];
+export const PARTNER_OPERATION_NAMES = PARTNER_OPERATIONS.map(operation => operation.name) as PartnerOperation[];
+/** Default consent is a minimal read subset. Evidence submission and drafting need explicit consent. */
+export const PARTNER_DEFAULT_OPERATIONS: readonly PartnerOperation[] = ['capabilities.read', 'reports.read', 'status.read'];
+export const PARTNER_EXPLICIT_OPERATIONS: readonly PartnerOperation[] = ['evidence.submit', 'bills.propose'];
+
+export const PARTNER_MCP_TOOL_NAMES = [
+  'ledgerflow_capabilities', 'ledgerflow_report_profit_and_loss', 'ledgerflow_submit_evidence',
+  'ledgerflow_propose_bill', 'ledgerflow_list_status', 'ledgerflow_get_status',
+] as const;
+
+export const PARTNER_PROHIBITED_OPERATIONS = [
+  'accept', 'approve', 'reject', 'post', 'publish', 'send', 'pay', 'delete', 'void', 'close-period',
+  'invite-member', 'change-role', 'change-bank', 'accept-sandbox', 'apply-proposal',
+] as const;
+
+export const PARTNER_REPORTS = [
+  { name: 'profit-and-loss', version: 1, parameters: ['startDate', 'endDate', 'basis'], fields: ['totals', 'income', 'expense', 'cogs', 'netIncome'], amountUnit: 'minor-units-of-workspace-currency' },
+] as const;
+export type PartnerReportName = typeof PARTNER_REPORTS[number]['name'];
+export const PARTNER_REPORT_NAMES = PARTNER_REPORTS.map(report => report.name) as PartnerReportName[];
+export const PARTNER_REPORT_FIELDS = ['totals', 'income', 'expense', 'cogs', 'netIncome'] as const;
+export type PartnerReportField = typeof PARTNER_REPORT_FIELDS[number];
+export const PARTNER_DEFAULT_FIELDS: readonly PartnerReportField[] = ['totals'];
+
+/** Allowed evidence source labels. A source is a label only; the server never fetches a partner URL. */
+export const PARTNER_SOURCES_DEFAULT: readonly string[] = ['partner-upload'];
+export const PARTNER_SOURCE_PATTERN = /^[a-z][a-z0-9-]{1,39}$/;
+
+export const PARTNER_BUDGET = {
+  requestsPerDay: { default: 500, min: 1, max: 10_000 },
+  evidencePerDay: { default: 50, min: 0, max: 500 },
+  proposalsPerDay: { default: 20, min: 0, max: 200 },
+} as const;
+export type PartnerBudget = { requestsPerDay: number; evidencePerDay: number; proposalsPerDay: number };
+export const PARTNER_DEFAULT_BUDGET: PartnerBudget = {
+  requestsPerDay: PARTNER_BUDGET.requestsPerDay.default,
+  evidencePerDay: PARTNER_BUDGET.evidencePerDay.default,
+  proposalsPerDay: PARTNER_BUDGET.proposalsPerDay.default,
+};
+
+export const PARTNER_PAGE_SIZE_DEFAULT = 20;
+export const PARTNER_PAGE_SIZE_MAX = 50;
+export const PARTNER_EVIDENCE_RETENTION_DAYS = 90;
+export const PARTNER_RATE_LIMIT_DEFAULT_PER_MINUTE = 120;
+
+export const AGENT_PARTNER_ERROR_HEADER = 'X-Correlation-Id';
+export const AGENT_PARTNER_VERSION_HEADER = 'X-Agent-Contract-Version';
+
+export const PARTNER_ERROR_CODES = [
+  'AGENT_CREDENTIAL_REQUIRED', 'AGENT_TOKEN_INVALID', 'AGENT_GRANT_NOT_FOUND', 'AGENT_GRANT_REVOKED',
+  'AGENT_GRANT_EXPIRED', 'AGENT_GRANT_MISMATCH', 'INVALID_GRANT', 'INVALID_CODE_VERIFIER', 'UNSUPPORTED_VERSION', 'OPERATION_NOT_GRANTED',
+  'REPORT_NOT_GRANTED', 'INVALID_INPUT', 'INVALID_CURSOR', 'IDEMPOTENCY_CONFLICT', 'EVIDENCE_CONFLICT', 'GRANT_BUDGET_EXCEEDED',
+  'RATE_LIMITED', 'ROLE_REQUIRED', 'TWO_STEP_REQUIRED', 'ACCOUNT_NOT_FOUND', 'EVIDENCE_NOT_FOUND',
+  'EVIDENCE_INCOMPLETE', 'EVIDENCE_ALREADY_PROPOSED', 'PROPOSAL_IN_PROGRESS', 'PERSON_ONLY', 'ASSISTANT_WORLD_SCOPE', 'FORBIDDEN', 'NOT_FOUND',
+  'INTERNAL_ERROR', 'METHOD_NOT_ALLOWED', 'MCP_UNSUPPORTED_VERSION', 'MCP_METHOD_NOT_FOUND',
+] as const;
+
+export const PARTNER_ERROR_ENVELOPE = {
+  shape: '{ "status": "error", "code": string, "message": string, "retryable": boolean, "correlationId": string, "details"?: unknown }',
+  headers: { correlation: AGENT_PARTNER_ERROR_HEADER, version: AGENT_PARTNER_VERSION_HEADER },
+  retry: 'Honor Retry-After on 429. Retry 5xx and network failures with the same Idempotency-Key. Never retry a 4xx refusal without changing the request.',
+  pagination: 'Opaque nextCursor from GET /status; pass it as ?cursor=. It is bound to the grant and stops working on revocation.',
+  idempotency: 'Send Idempotency-Key on evidence and bill proposal requests. The same key and same input returns the first result; the same key with different input returns 409 IDEMPOTENCY_CONFLICT; the same source id with different content returns 409 EVIDENCE_CONFLICT.',
+} as const;
+
+export interface PartnerGrantPublic {
+  id: string;
+  clientId: string;
+  clientName: string;
+  clientVersion?: string;
+  personId: string;
+  workspaceId: string;
+  operations: PartnerOperation[];
+  fields: PartnerReportField[];
+  sources: string[];
+  purpose: string;
+  budget: PartnerBudget;
+  status: 'active' | 'revoked' | 'expired';
+  policyVersion: string;
+  oauthFlow: 'authorization_code_pkce' | 'authorization_code';
+  expiresAt: string;
+  createdAt: string;
+  updatedAt: string;
+  revokedAt: string | null;
+  lastAccessAt: string | null;
+  lastError?: { code: string; message: string; at: string } | null;
+  usage: { day: string; requests: number; evidence: number; proposals: number };
+  schedules: [];
+  tokenVersion: number;
+}
+
+export interface PartnerEvidenceInput {
+  source: string;
+  sourceRef: {
+    externalId: string;
+    version?: string;
+    contentHash?: string;
+  };
+  vendorName: string;
+  invoiceNumber?: string;
+  date: string;
+  dueDate?: string;
+  amountCents: number;
+  currency: string;
+  memo?: string;
+  /** The expense or cost-of-goods account the person should review; never posted automatically. */
+  accountId?: string;
+}
+
+export interface PartnerBillProposalInput {
+  evidenceId: string;
+  accountId: string;
+}
+
+export interface PartnerStatusView {
+  id: string;
+  kind: 'evidence' | 'proposal';
+  status: string;
+  evidenceId?: string;
+  proposalId?: string;
+  sandboxId?: string;
+  reviewUrl?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PartnerCapabilities {
+  contractVersion: string;
+  apiVersion: 'v1';
+  policyVersion: string;
+  client: { id: string; name: string; version?: string };
+  workspace: { id: string; currency: string | null };
+  grant: {
+    id: string; operations: PartnerOperation[]; fields: PartnerReportField[]; sources: string[];
+    purpose: string; budget: PartnerBudget; usage: PartnerGrantPublic['usage']; expiresAt: string;
+  };
+  reports: Array<typeof PARTNER_REPORTS[number]>;
+  operations: Array<typeof PARTNER_OPERATIONS[number]>;
+  limits: { pageSizeMax: number; maxRequestBytes: number; rateLimitPerMinute: number };
+  mcp: { endpoint: string; transport: 'streamable-http'; supportedProtocolVersions: string[] };
+  prohibited: readonly string[];
+}
+
+export interface PartnerErrorBody {
+  status: 'error';
+  code: string;
+  message: string;
+  retryable: boolean;
+  correlationId: string;
+  details?: unknown;
+}
+
+export interface PartnerTokenResponse {
+  token_type: 'Bearer';
+  access_token: string;
+  expires_in: number;
+  refresh_token: string;
+  scope: PartnerOperation[];
+  grant_id: string;
+  workspace_id: string;
+  contract_version: string;
+}

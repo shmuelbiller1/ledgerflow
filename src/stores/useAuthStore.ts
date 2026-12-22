@@ -4,6 +4,8 @@ import { Workspace, User as UserProfile } from '../types';
 import { useLedgerStore } from './useLedgerStore';
 import { useSavedViewsStore } from './useSavedViewsStore';
 import { registerBrowserWorkspacePrefs } from '../lib/workspacePrefs';
+import { registerViewOnly } from '../lib/db/viewOnlyReads';
+import { isViewOnlyMember } from '../lib/guestActor';
 import { startGuestDatabase, endGuestDatabase, SAMPLE_WORKSPACE_ID } from '../lib/db/guestDatabase';
 import { runCommand } from '../lib/runCommand';
 
@@ -45,6 +47,13 @@ export const currentIdentity = () => {
   const uid = useAuthStore.getState().user?.uid;
   return uid ? `${uid}#${authSession}` : null;
 };
+
+/** A new tab opens the workspace chosen last in any tab. Call before opening a link that belongs to `workspaceId`. */
+export function openNewTabsIn(workspaceId: string): void {
+  try { localStorage.setItem('ledgerflow_current_workspace', workspaceId); } catch {
+    // Best-effort: with storage blocked the link still opens, and says so when the record is not in the books shown
+  }
+}
 
 export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
@@ -209,6 +218,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 useAuthStore.subscribe((state, previous) => {
   if ((previous.isGuest && !state.isGuest) || (state.user && state.user !== previous.user)) endGuestDatabase();
 });
+
+registerViewOnly(() => isViewOnlyMember(useAuthStore.getState()));
 
 registerBrowserWorkspacePrefs(() => {
   const state = useAuthStore.getState();

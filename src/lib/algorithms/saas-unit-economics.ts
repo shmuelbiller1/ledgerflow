@@ -1,5 +1,6 @@
 import { AlgorithmDefinition, AlgoResult } from './types';
 import { formatCurrency } from '../../lib/moneyFormat';
+import { minorToMajor } from '../../lib/currencyMinorUnits';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 import { byCodeUnit } from '../codeUnitOrder';
 
@@ -100,8 +101,8 @@ export const SAAS_UNIT_ECONOMICS_ALGO: AlgorithmDefinition = {
     const paybackMonths = (arpu * grossMarginPct) > 0 ? (cac / (arpu * grossMarginPct)) : 0;
 
     const chartData = [
-       { Metric: 'LTV ($)', Value: ltv / 100 },
-       { Metric: 'CAC ($)', Value: cac / 100 }
+       { Metric: 'LTV', Value: minorToMajor(ltv, ctx.reportingCurrency) },
+       { Metric: 'CAC', Value: minorToMajor(cac, ctx.reportingCurrency) }
     ];
 
     let ratioColor: string;
@@ -120,13 +121,13 @@ export const SAAS_UNIT_ECONOMICS_ALGO: AlgorithmDefinition = {
         {
           config: {
             xKey: 'Metric',
-            yKeys: [{ key: 'Value', name: 'Dollars per Customer', color: '#14b8a6', type: 'bar' }]
+            yKeys: [{ key: 'Value', name: 'Per customer', color: '#14b8a6', type: 'bar' }]
           },
           data: chartData
         }
       ],
       insights: [
-        `For every $1 spent on acquisition (CAC: $${(cac/100).toFixed(0)}), the entity expects to generate $${(ltv/100).toFixed(0)} in lifetime value.`,
+        `For every 1 spent on acquisition (CAC: ${formatCurrency(cac, ctx.reportingCurrency)}), the entity expects to generate ${formatCurrency(ltv, ctx.reportingCurrency)} in lifetime value.`,
         `The LTV:CAC ratio is ${ltvCacRatio.toFixed(1)}x. A ratio > 3.0x is considered healthy for a SaaS business.`,
         `It takes approximately ${paybackMonths.toFixed(1)} months to recover the CAC based on current gross margins (${(grossMarginPct*100).toFixed(1)}%).`
       ],

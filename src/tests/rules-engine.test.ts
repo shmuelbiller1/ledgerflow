@@ -18,7 +18,8 @@ const tx = (overrides: Partial<Transaction>): Transaction => makeTransaction({
 });
 
 describe('Rule conditions', () => {
-  const t = tx({});
+  // the amounts below are dollars, so the entry says it is in US dollars
+  const t = tx({ currency: 'USD' });
   const matches = (condition: AutoRule['condition'], target = t) => evaluateRuleCondition(rule('r', condition), target);
 
   test('text: contains, starts with, vendor (description or payee), case-insensitive', () => {

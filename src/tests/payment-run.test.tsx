@@ -112,6 +112,33 @@ describe('The payment run dialog', () => {
     assert.equal(closed, 1);
   });
 
+  test('#1513: a payout the bank did not answer stays on the screen and is asked about with the same id; a refused one starts over', async () => {
+    const connected = vendors.map(v => ({ ...v, bankDetails: v.bankDetails ?? { accountNumber: '12345678' }, stripeConnectAccountId: `acct_${v.id}` })) as Vendor[];
+    const answers = [
+      { completed: [], failed: [{ vendorId: 'paper', vendorName: 'Paper Co', message: 'not confirmed', code: 'PAYOUT_UNCONFIRMED' }, { vendorId: 'ink', vendorName: 'Ink Ltd', message: 'refused', code: 'PAYOUT_REFUSED' }] },
+      { completed: [{ vendorId: 'paper' }], failed: [], totalDisbursedCents: 7000 },
+      { completed: [{ vendorId: 'ink' }], failed: [], totalDisbursedCents: 9900 },
+    ];
+    const sent: Array<{ payouts: Array<{ vendorId: string; operationId: string }> }> = [];
+    globalThis.fetch = (async (_input: RequestInfo | URL, init?: RequestInit) => {
+      sent.push(JSON.parse(String(init?.body)));
+      return new Response(JSON.stringify({ status: 'success', ...answers[sent.length - 1] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }) as typeof fetch;
+    let closed = 0;
+    const view = render(<PaymentRunDialog bills={bills} vendors={connected} onClose={() => closed++} />);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Send bank payouts' })); });
+    assert.match(screen.getByRole('alert').textContent || '', /has not confirmed whether the payout to Paper Co went out/);
+    // the saved payment has already taken Paper Co's bills off the list
+    view.rerender(<PaymentRunDialog bills={bills.filter(b => b.vendorId !== 'paper')} vendors={connected} onClose={() => closed++} />);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Check again: Paper Co' })); });
+    assert.deepEqual(sent[1].payouts, [sent[0].payouts.find(p => p.vendorId === 'paper')]);
+    assert.equal(screen.queryByRole('alert'), null);
+    view.rerender(<PaymentRunDialog bills={bills.filter(b => b.vendorId === 'ink')} vendors={connected} onClose={() => closed++} />);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Send bank payouts' })); });
+    const ink = [sent[0], sent[2]].map(s => s.payouts.find(p => p.vendorId === 'ink')!.operationId);
+    assert.notEqual(ink[0], ink[1], 'the refused payout was undone, so paying again is a new one');
+  });
+
   test('nothing due says so', () => {
     stubFetchWithBodies(200, {});
     render(<PaymentRunDialog bills={bills.filter(b => b.id === 'later')} vendors={vendors} onClose={() => {}} />);
@@ -159,6 +186,16 @@ describe('Bank details on the vendor page', () => {
     render(<VendorRecordPage vendorId="paper" onBack={() => {}} />);
     assert.match(document.body.textContent || '', /•••• 5432/);
     assert.doesNotMatch(document.body.textContent || '', /GB82 WEST/);
+  });
+
+  test('#1029: a viewer who is sent only the ending sees the same, and the vendor does not count as missing one', () => {
+    const reduced = vendors.map(v => (v.id === 'paper' ? { ...v, bankDetails: { accountName: 'Paper Co Ltd', accountNumberEnding: '5432' } } : v)) as Vendor[];
+    useLedgerStore.setState({ vendors: reduced });
+    setComponentWorkspace('viewer', 'USD');
+    render(<VendorRecordPage vendorId="paper" onBack={() => {}} />);
+    assert.match(document.body.textContent || '', /•••• 5432/);
+    const { payments } = paymentPlan(bills as never, 'bill', 'USD');
+    assert.ok(!missingBankDetails(payments, id => reduced.find(v => v.id === id)?.bankDetails).some(p => p.partyId === 'paper'));
   });
 });
 

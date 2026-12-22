@@ -1,3 +1,4 @@
+import { minorToMajor, openBooksCurrency } from '../../lib/currencyMinorUnits';
 import { useUIStore } from '../../stores/useUIStore';
 import ChartFrame, { ChartTooltip } from '../charts/ChartFrame';
 import React, { useMemo, useState, useEffect } from 'react';
@@ -59,7 +60,7 @@ const ForensicAudit = React.memo(() => {
     for (let i = 0; i < transactions.length; i++) {
       const t = transactions[i];
       if (!isPostable(t)) continue;
-      const amount = Math.abs(t.totalAmountCents) / 100;
+      const amount = Math.abs(minorToMajor(t.totalAmountCents, t.currency || openBooksCurrency()));
       if (amount >= 1) {
         // High-performance first digit extraction without string conversion
         let firstDigit = amount;

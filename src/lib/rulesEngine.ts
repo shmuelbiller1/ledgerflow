@@ -1,3 +1,4 @@
+import { currencyDigits, minorToMajor, openBooksCurrency } from './currencyMinorUnits';
 import { AutoRule, ChartAccount, DimensionNode, Transaction, TransactionLine } from '../types';
 import { lineLabel } from './canonicalLineDimensions';
 import { lineLabelIsOneOf, withLineLabel } from './dimensionUtils';
@@ -41,7 +42,7 @@ function normalizeDescriptionMatch(value: string): string {
   return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 }
 
-export function evaluateRuleCondition(rule: AutoRule, tx: Transaction): boolean {
+export function evaluateRuleCondition(rule: AutoRule, tx: Transaction, bookCurrency?: string): boolean {
   if (rule.isActive === false || rule.groupIsActive === false) return false;
   const cond = rule.condition;
   if (!cond) return false;
@@ -93,14 +94,16 @@ export function evaluateRuleCondition(rule: AutoRule, tx: Transaction): boolean 
   }
 
   // 5. Amount threshold (>= amount in dollars/cents)
-  const amountDollars = (tx.totalAmountCents || 0) / 100;
+  const currency = tx.currency || bookCurrency || openBooksCurrency();
+  const amountDollars = minorToMajor(tx.totalAmountCents || 0, currency);
   if (cond.amountThreshold !== undefined && cond.amountThreshold !== null && cond.amountThreshold > 0) {
     if (amountDollars < cond.amountThreshold) return false;
   }
 
   // 6. Exact amount match (in dollars)
   if (cond.exactAmount !== undefined && cond.exactAmount !== null && cond.exactAmount > 0) {
-    if (Math.abs(amountDollars - cond.exactAmount) > 0.009) return false;
+    // compared in minor units: a fixed tolerance would cover nine fils in a three-decimal currency
+    if (Math.round(cond.exactAmount * 10 ** currencyDigits(currency)) !== (tx.totalAmountCents || 0)) return false;
   }
 
   // 6b. Min / Max amount cents
@@ -341,7 +344,7 @@ export function dryRunRules(rules: AutoRule[], transactions: Transaction[], cont
     let currentTx = { ...tx };
 
     for (const rule of sortedRules) {
-      if (evaluateRuleCondition(rule, currentTx)) {
+      if (evaluateRuleCondition(rule, currentTx, context?.currency)) {
         const { modifiedTx, changes, recategorization, error } = applyRuleAction(rule, currentTx, context);
         if (error) { errors.push({ transactionId: tx.id, ruleId: rule.id, message: error }); break; }
         if (changes.length > 0) {

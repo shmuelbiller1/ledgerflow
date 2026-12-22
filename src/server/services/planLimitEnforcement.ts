@@ -299,14 +299,22 @@ export async function assertEntityCapacity(
  * route's server authorization, plus a transfer reference once Stripe issued it.
  */
 export function isOnlinePayment(data: WsData): boolean {
+  const status = String(data.status ?? 'completed');
+  // A voided or failed row is not counted. Payout refusal now voids the payment and saves
+  // payoutTransfer.state 'refused'; a retry therefore reserves again and passes capacity admission.
+  if (status === 'void' || status === 'failed') return false;
   const payoutRef = typeof data.reference === 'string' && data.reference.length > 0
     ? data.reference
     : (typeof data.referenceNumber === 'string' ? data.referenceNumber : '');
   const transferStatus = typeof data.payoutTransferStatus === 'string' ? data.payoutTransferStatus : '';
-  // An issued reference proves the transfer was sent. A pending, unknown, or issued status also
-  // counts it: the request may have reached the processor when the response or reference write failed.
-  // Only a confirmed failure (no reference, status 'failed') stays outside monthly usage.
-  if (data.payoutTransferMetadataVersion === 1 && (payoutRef.length > 0 || ['pending', 'unknown', 'issued'].includes(transferStatus))) return true;
+  const payoutTransfer = data.payoutTransfer && typeof data.payoutTransfer === 'object' && !Array.isArray(data.payoutTransfer)
+    ? data.payoutTransfer as WsData
+    : undefined;
+  const transferState = typeof payoutTransfer?.state === 'string' ? payoutTransfer.state : '';
+  // An issued reference proves the transfer was sent. A pending/sending/unknown state also counts:
+  // the request may have reached the processor when the response or reference write failed.
+  // Only a confirmed failure (no reference, void/failed, or refused state) stays outside monthly usage.
+  if (data.payoutTransferMetadataVersion === 1 && (payoutRef.length > 0 || ['pending', 'unknown', 'issued', 'sending', 'sent'].includes(transferStatus) || ['pending', 'sending', 'sent'].includes(transferState))) return true;
   const metadata = data.metadata && typeof data.metadata === 'object' && !Array.isArray(data.metadata)
     ? data.metadata as WsData
     : undefined;

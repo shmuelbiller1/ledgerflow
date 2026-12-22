@@ -16,5 +16,7 @@
   "billRecordPage.approvalNotice.waitingApprovalOverLimitAsked": "Waiting for approval: over the {limit} limit, asked by {who} on {date}.",
   "billRecordPage.billRejectionReason.reason": "Reason: ",
   "billRecordPage.nameOf.someone": "someone",
-  "billRecordPage.self.approvedTheirOwnOnlyApprover": " — approved their own: only approver"
+  "billRecordPage.self.approvedTheirOwnOnlyApprover": " — approved their own: only approver",
+  "paymentRun.unconfirmed": "The bank has not confirmed whether the payout to {vendors} went out. Check again: it cannot be paid twice. If you close this window, it is checked every day, and the bill opens again if nothing was sent.",
+  "paymentRun.checkAgain": "Check again: {vendors}"
 }

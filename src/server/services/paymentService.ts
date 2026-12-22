@@ -1,3 +1,4 @@
+import type { PayoutTransfer } from './payoutTransferService';
 import { rateUsedFor, rateUsedId, type RateUsed } from '../../lib/rateUsed';
 import { BILL_PAID_BEFORE_APPROVAL, billAwaitsApproval } from './billApprovalGuard';
 import { minorUnitRate } from '../../lib/currencyMinorUnits';
@@ -86,6 +87,8 @@ interface PaymentAuthorization {
   payoutTransferMetadataVersion?: 1;
   /** Server-only payment-volume hold to exclude from usage once this payment is counted. */
   volumeReservationId?: string;
+  /** Where the bank transfer of a vendor payout stands, saved with the payment (`payoutTransferService.ts`). */
+  payoutTransfer?: PayoutTransfer;
 }
 
 export async function createPaymentAtomic(rawDb: unknown, payload: CreatePaymentPayload, authorization?: PaymentAuthorization) {
@@ -380,6 +383,7 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
       ...(paymentType ? { paymentType: { id: paymentType.id, name: paymentType.name } } : {}),
       ...(authorization?.payoutTransferMetadataVersion === 1 ? { payoutTransferMetadataVersion: 1 } : {}),
       ...(authorization?.volumeReservationId ? { volumeReservationId: authorization.volumeReservationId } : {}),
+      ...(authorization?.payoutTransfer ? { payoutTransfer: authorization.payoutTransfer } : {}),
       currency: paymentCurrency || baseCurrency,
       exchangeRate: paymentRate,
       status: 'posted',

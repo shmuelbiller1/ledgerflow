@@ -13,7 +13,7 @@ import { gridFieldEditable, gridFieldLabel, gridFields, reconcileGridFocus, type
 import { listStateFromParams, listStateToParams, replaceSearchParams } from '../../lib/listPermalink';
 import { useTransactionColumnLayout } from '../../hooks/useTransactionColumnLayout';
 import { resolveAccountName, formatCurrency, formatDate, getLocalDateISO } from '../../lib/utils';
-import { csvMoneyForBook, downloadCsv } from '../../lib/csvExport';
+import { csvMoneyIn, downloadCsv } from '../../lib/csvExport';
 import { isCashAccount, isInflow, isPostable, lineAmount } from '../../lib/txFilters';
 
 import { useAuditTelemetry } from '../../hooks/useAuditTelemetry';
@@ -358,10 +358,9 @@ function useTransactionGridModel() {
 
   const handleExportCSV = () => {
     const labelCols = currentLabelColumns();
-    const money = csvMoneyForBook(baseCurrency);
     downloadCsv(`ledger_export_${getLocalDateISO()}.csv`,
       ['Date', 'Description', 'Category', 'Project', 'Amount', 'Currency', 'Status', ...labelCols.headers],
-      transactionsWithBalance.map(t => [t.date, t.description, resolveAccountName(accounts, t.lines?.[0]?.accountId, t.lines?.[0]?.accountName), t.project || 'General', money(signedCents(t)), t.currency || '', t.status, ...labelCols.cells(t)]));
+      transactionsWithBalance.map(t => [t.date, t.description, resolveAccountName(accounts, t.lines?.[0]?.accountId, t.lines?.[0]?.accountName), t.project || 'General', csvMoneyIn(t.currency || baseCurrency)(signedCents(t)), t.currency || baseCurrency || '', t.status, ...labelCols.cells(t)]));
     toast.success('Transactions exported');
   };
 

@@ -5,9 +5,13 @@ import { BookOpenCheck, Check, Copy, ExternalLink, Sparkles, ThumbsDown, ThumbsU
 import { ASSISTANT_NAME, sourceLabel, type AnswerSource } from '../../config/assistantIdentity';
 import { useAssistantText, type AssistantString } from './assistantText';
 import { answerLinkHash, type AnswerLink } from '../../lib/assistantRecordLinks';
+import type { FigureScope } from '../../lib/figureScope';
+import { useUiLanguage } from '../../lib/i18n/useUiLanguage';
+import { figureScopeText } from './figureScopeText';
+import { openNewTabsIn } from '../../stores/useAuthStore';
 import { FloFeedbackDialog } from './FloFeedbackDialog';
 
-export interface ChatMessage { id: number; role: 'user' | 'assistant'; text: string; source?: AnswerSource; page?: string; links?: AnswerLink[]; executionId?: string }
+export interface ChatMessage { id: number; role: 'user' | 'assistant'; text: string; source?: AnswerSource; page?: string; links?: AnswerLink[]; figures?: FigureScope[]; executionId?: string }
 
 /**
  * A-287: the model's Markdown, rendered safely. Raw HTML in an answer is never rendered (react-markdown drops it
@@ -59,6 +63,10 @@ export function AssistantMessage({ message, question, workspaceId }: { message: 
   const [rating, setRating] = useState<'up' | 'down' | null>(null);
   const [feedback, setFeedback] = useState<'up' | 'down' | null>(null);
   const t = useAssistantText();
+  const language = useUiLanguage();
+  const scope = message.figures?.length ? figureScopeText(message.figures, t, language) : null;
+  // C04: this answer's links belong to this chat's books
+  const openHere = () => { if (workspaceId) openNewTabsIn(workspaceId); };
   if (message.role === 'user') {
     return <div className="flex justify-end">
       <div className="max-w-[85%] rounded-2xl rounded-ee-sm bg-[var(--brass)] px-4 py-2.5 text-[var(--on-brass)] shadow-sm">
@@ -68,7 +76,7 @@ export function AssistantMessage({ message, question, workspaceId }: { message: 
     </div>;
   }
   const copy = async () => {
-    try { await navigator.clipboard.writeText(message.text); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch {
+    try { await navigator.clipboard.writeText(scope ? `${message.text}\n\n${t('Figures:')} ${scope.text}` : message.text); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch {
       // best-effort: the answer stays on screen to select by hand when the clipboard is unavailable
     }
   };
@@ -78,8 +86,9 @@ export function AssistantMessage({ message, question, workspaceId }: { message: 
       <p className="mb-1 text-xs font-semibold text-[var(--muted)]">{ASSISTANT_NAME}</p>
       <div className="prose prose-sm max-h-[60vh] max-w-none overflow-y-auto break-words text-[var(--text)] [&_table]:my-2 [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto" data-testid="answer-body"
         {...(message.text.length > LONG_ANSWER || hasTable(message.text) ? { tabIndex: 0, role: 'region', 'aria-label': t('Answer, scrolls') } : {})}><AnswerMarkdown text={message.text} />
-        {message.page && <a className="link-affordance" href={`${window.location.pathname}#${message.page}`} target="_blank" rel="noopener noreferrer">{(() => { const [before, after] = t('Open {page} in a new tab').split('{page}'); return <>{before}<bdi>{message.page}</bdi>{after}</>; })()}</a>}
-        {message.links?.map(l => <a key={`${l.type}:${l.id}`} href={`${window.location.pathname}${answerLinkHash(l)}`} target="_blank" rel="noopener noreferrer" className="block">{(() => { const [before, after] = t('Open {record} in a new tab').split('{record}'); return <>{before}<bdi>{l.label}</bdi>{after}</>; })()}</a>)}</div>
+        {message.page && <a className="link-affordance" href={`${window.location.pathname}#${message.page}`} onClick={openHere} onAuxClick={openHere} target="_blank" rel="noopener noreferrer">{(() => { const [before, after] = t('Open {page} in a new tab').split('{page}'); return <>{before}<bdi>{message.page}</bdi>{after}</>; })()}</a>}
+        {message.links?.map(l => <a key={`${l.type}:${l.id}`} href={`${window.location.pathname}${answerLinkHash(l)}`} onClick={openHere} onAuxClick={openHere} target="_blank" rel="noopener noreferrer" className="block">{(() => { const [before, after] = t('Open {record} in a new tab').split('{record}'); return <>{before}<bdi>{l.label}</bdi>{after}</>; })()}</a>)}</div>
+      {scope && <p data-testid="figure-scope" className={`mt-2 break-words text-xs ${scope.counted === 'draft' ? 'font-semibold text-[var(--text)]' : 'text-[var(--muted)]'}`}>{t('Figures:')} {scope.text}</p>}
       <div className="flex flex-wrap items-end justify-between gap-2">
         {message.source && <AnswerBadge source={message.source} />}
         <div className="flex items-center gap-1">

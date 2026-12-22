@@ -15,20 +15,42 @@ removed from this list.
 Last updated: 2026-12-22 (every section compared with the code, the merged PRs and your later decisions).
 
 
+## 22 Dec — four bugs from #1513 that need your choice
+
+Until you answer, nothing changes for any of them.
+
+- [ ] **Two checkout tabs can start two subscriptions (LB-05).** The second replaces the first and adds credits twice.
+  **Suggested:** cancel the second one and refund it automatically.
+- [ ] **A viewer can use up the workspace's shared AI credits (LB-07).** **Suggested:** viewers cannot spend them.
+- [ ] **Older Stripe notice addresses stop working once the shared secret is set (LB-04).** **Suggested:** drop the
+  old addresses, since no customer has connected one yet. Say if that is wrong.
+- [ ] **Every member can read the payment and customer-portal link codes (LB-28).** The fix needs a database change.
+  **Suggested:** move the codes where only the server reads them, and keep links already sent working.
+
+## 22 Dec — the server is at its size limit
+
+On 10 Dec you approved a limit of 5,000,000 bytes for the server code. `main` was at 4,992,491 today, and #1528 with
+#1525 leave about 600 bytes, so the next server feature will fail its check. No single file is wasteful: 831 files,
+the largest 37 KB. The limit is an alarm for screen code slipping into the server, and two other checks in the same
+test catch that directly. A higher limit costs customers nothing.
+
+- [ ] Raise it to 5,500,000 bytes? **Suggested: yes.** Default until you answer: it stays, and each new feature has to
+  cut something first.
+
 ## 22 Dec — #1493 (closing one company at a time): migration to confirm
 
 `supabase/migrations/20261221130000_per_world_period_locks.sql` merged with #1493. The last recorded live check
 (115 files, 21 Dec) was before it, and nothing records it as applied. It makes the database itself refuse postings
 into a single closed company or location.
 
-- [ ] Apply it, or confirm it is already in the live migration history. Default until then: treated as **not applied**.
+- [x] Applied to the live database on 22 Dec (`per_world_period_locks`).
 
 ## 22 Dec — #1511 (who may edit budgets): migration to apply
 
 `supabase/migrations/20261222100000_workspace_budget_editors.sql` merged with #1511. AI #1 had no database connection in
 that session, so it is **not applied**. It only tells the database about the new setting and changes no data.
 
-- [ ] Apply it. Until then, leave "Who can edit budgets" on "Only owners".
+- [x] Applied to the live database on 22 Dec (`workspace_budget_editors`).
 
 ## 22 Dec — #1504 (Flo prepares bills from files): migration to apply
 
@@ -36,7 +58,34 @@ that session, so it is **not applied**. It only tells the database about the new
 connection in that session, so it is **not applied**. It adds two new private tables, changes no existing data and is
 safe to run twice.
 
-- [ ] Apply it. Until then, "Prepare bills" in the Vault only shows an error and changes nothing.
+- [x] Applied to the live database on 22 Dec (`evidence_intake_and_agent_runs`).
+
+## 22 Dec — #1029 (view-only members and supplier bank accounts): migration to apply, and one question
+
+Until now a view-only member could read a supplier's full bank account number straight from the database; the screen only
+hid it. `supabase/migrations/20261222210000_vendor_bank_details_view_only.sql` gives them the last four characters
+instead. It changes no saved data and is safe to run twice. Owners, accountants and bookkeepers see everything as before.
+
+- [x] Applied to the live database on 22 Dec (`vendor_bank_details_view_only`), after #1532 merged.
+- [ ] **May a view-only member see suppliers' tax numbers?** They still can. Tax reports they export (1099, VAT lists)
+  need the number, but in the US it can be a person's Social Security number. Default until you answer: unchanged.
+  **Suggested:** show the last four there too, and leave those exports to people who can edit the books.
+
+## 22 Dec — #1523 (connecting an outside assistant): migration to apply, and one thing to hold
+
+`supabase/migrations/20261222190000_agent_grants.sql` merged with #1523. AI #1 had no database connection in that
+session, so it is **not applied**. It adds new private tables, changes no existing data and is safe to run twice.
+
+- [x] Applied to the live database on 22 Dec (`agent_grants`). The hold below still stands.
+
+**Before a real app (Claude, ChatGPT or another) is connected:** the review of what may be sent out is done (#1530), but
+only our own test apps have been tried. Start with made-up books.
+
+What is in place now, and you can change:
+- A new connection starts read-only. Sending documents and drafting bills need their own tick from the owner.
+- Any plan can connect an app. No plan is required or charged.
+- Books that require two-step sign-in refuse drafts from an app.
+- An app can never approve, post, pay or delete. A signed-in person accepts each draft.
 
 ## 22 Dec — Who is LedgerFlow for first?
 

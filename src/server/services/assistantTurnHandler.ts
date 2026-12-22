@@ -33,7 +33,8 @@ import { assistantModels, chooseModel, routedModelClient } from './assistantMode
 import { sandboxToolCache, type ToolCache } from './assistantReadCache';
 import { answerTurn, routeQuestion } from './assistantRouter';
 import { recordAssistantTurn, type ModelClient } from './assistantTurn';
-import { addAnswerLinks, MAX_FOUND_LINKS, publicAnswerLinks, rankAnswerLinks, recordLinksFromTool, type FoundLink } from '../../lib/assistantRecordLinks';
+import { addAnswerLinks, MAX_FOUND_LINKS, publicAnswerLinks, MAX_ANSWER_LINKS, rankAnswerLinks, recordLinksFromTool, type FoundLink } from '../../lib/assistantRecordLinks';
+import { addFigureScope, figureScopeOf, draftNote, type FigureScope } from '../../lib/figureScope';
 import { CommandRefusal } from '../utils/commandExecutor';
 import { planContext, renderHistory } from './conversationMemory';
 import { appendMessages, readMemorySettings, readMessages, readTurnResult, saveTurnResult } from './conversationStore';
@@ -135,12 +136,16 @@ function liveToolDeclaration(tool: FunctionDeclaration, live: boolean): Function
  * FLO-11: a draft chat reads the draft's books, but a link opens the live screen. Keep a link only when the
  * draft's books and the live books hold the same record with the same contents, so a draft-only or
  * draft-edited record is never linked to what the screen would show instead.
+ *
+ * C04: a live chat (no `draft`) is checked too. Every link must open a record that is in this workspace's
+ * saved books now, not only when a tool read it. Stops at `max`, in the order given.
  */
-export async function sameInLiveBooks(live: Firestore, draft: Firestore, workspaceId: string, links: readonly FoundLink[]): Promise<FoundLink[]> {
+export async function sameInLiveBooks(live: Firestore, draft: Firestore | null, workspaceId: string, links: readonly FoundLink[], max = links.length): Promise<FoundLink[]> {
   const kept: FoundLink[] = [];
   for (const link of links) {
-    const [inLive, inDraft] = await Promise.all([live, draft].map(db => db.collection(link.collection).doc(link.id).get().then(snap => snap.data(), () => undefined)));
-    if (inLive && inLive.workspaceId === workspaceId && JSON.stringify(inLive) === JSON.stringify(inDraft)) kept.push(link);
+    if (kept.length >= max) break;
+    const [inLive, inDraft] = await Promise.all([live, ...(draft ? [draft] : [])].map(db => db.collection(link.collection).doc(link.id).get().then(snap => snap.data(), () => undefined)));
+    if (inLive && inLive.workspaceId === workspaceId && (!draft || JSON.stringify(inLive) === JSON.stringify(inDraft))) kept.push(link);
   }
   return kept;
 }
@@ -192,7 +197,9 @@ const REPLY_SAFE_LIMIT = REPLY_BYTE_LIMIT - 64;
 export function fitReplyBody(body: Record<string, unknown>): Record<string, unknown> {
   const size = (b: Record<string, unknown>) => Buffer.byteLength(JSON.stringify(b));
   if (size(body) <= REPLY_SAFE_LIMIT) return body;
-  const minimal = { status: body.status, answer: body.answer, path: body.path };
+  // C04: what the figures cover stays with them (at most MAX_FIGURE_SCOPES small rows)
+  const figures = body.figures === undefined ? {} : { figures: body.figures };
+  const minimal = { status: body.status, answer: body.answer, path: body.path, ...figures };
   if (size(minimal) <= REPLY_SAFE_LIMIT) return minimal;
   const answer = typeof body.answer === 'string' ? body.answer : '';
   // Truncate by encoded bytes, walking back so a multibyte run that crosses the boundary is not split
@@ -201,11 +208,11 @@ export function fitReplyBody(body: Record<string, unknown>): Record<string, unkn
   let high = answer.length;
   while (low < high) {
     const mid = (low + high + 1) >> 1;
-    const candidate = { status: body.status, answer: answer.slice(0, mid), path: body.path };
+    const candidate = { status: body.status, answer: answer.slice(0, mid), path: body.path, ...figures };
     if (size(candidate) <= REPLY_SAFE_LIMIT) low = mid;
     else high = mid - 1;
   }
-  return { status: body.status, answer: answer.slice(0, low), path: body.path };
+  return { status: body.status, answer: answer.slice(0, low), path: body.path, ...figures };
 }
 
 export function assistantTurnHandler<Sandbox extends { workspaceId: string; sandboxId: string; workspace: Record<string, unknown>; user: RequestUser }>(
@@ -326,10 +333,13 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
 
     // FLO-11: links to records this turn's own record tools returned (these books only), never the model's text
     const links: FoundLink[] = [];
+    // C04: what the figures this turn read cover (saved books or the draft, dates, basis), from the tools
+    const figures: FigureScope[] = [];
     // FLO-Q: the cleaner uses this turn's own books (names, document numbers, amounts) to remove them from
     // anything stored. The list lives for this turn only; nothing here is persisted.
     const onToolResult = (name: string, value: unknown) => {
       addAnswerLinks(links, recordLinksFromTool(name, value), MAX_FOUND_LINKS);
+      addFigureScope(figures, figureScopeOf(value));
       if (toolResultsForQuality.length < 60) toolResultsForQuality.push(value);
     };
     const callTool = async (name: string, args: Record<string, unknown>): Promise<unknown> => {
@@ -471,7 +481,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
     // If the read fails, do not present a guessed balance as settled.
     const after = usage ? await assistantUsage(live, workspaceId, workspace).catch(() => null) : null;
     if (memory?.enabled && metric.ok && turnStartedAt) {
-      await appendMessages(live.pool, workspaceId, user.uid, [{ role: 'user', content: question }, { role: 'assistant', content: answer }], { turnStartedAt })
+      await appendMessages(live.pool, workspaceId, user.uid, [{ role: 'user', content: question }, { role: 'assistant', content: draftNote(figures) + answer }], { turnStartedAt })
         .catch((err: unknown) => console.warn('[assistant] memory save failed:', err instanceof Error ? err.message : String(err)));
     }
     // FLO-Q Phase 1/3/5: the quality record for this turn. It is written after the ledger settlement so it
@@ -526,9 +536,12 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       bookRecords: booksForCleaning.books, amountCents: booksForCleaning.amountCents,
       modelError: interaction.modelError, stepLimitReached: interaction.stepLimitReached,
     });
+    const shownLinks = metric.ok ? await sameInLiveBooks(live, helpers.readOnly ? null : live.forSandbox(sandbox.sandboxId), workspaceId,
+      rankAnswerLinks(links, question, MAX_FOUND_LINKS), MAX_ANSWER_LINKS) : [];
     return reply({
       status: metric.ok ? 'success' : 'error', answer,
-      ...(metric.ok && links.length ? { links: publicAnswerLinks(rankAnswerLinks(helpers.readOnly ? links : await sameInLiveBooks(live, live.forSandbox(sandbox.sandboxId), workspaceId, links), question)) } : {}),
+      ...(metric.ok && links.length ? { links: publicAnswerLinks(shownLinks) } : {}),
+      ...(metric.ok && figures.length ? { figures } : {}),
       ...(history ? { memory: { messages: history.recent.length + (history.summary ? history.summary.toSeq - history.summary.fromSeq + 1 : 0), compressed: history.compressed, historyTokens: history.tokens } } : {}),
       // which model answered stays in the stored metric; the person only sees books vs AI (owner, 29 Nov)
       path: metric.path,

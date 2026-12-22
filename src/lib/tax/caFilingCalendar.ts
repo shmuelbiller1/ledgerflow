@@ -152,6 +152,7 @@ export function caFilingCalendarProblems(rows: CaFilingBandRow[] = CA_FILING_CAL
       const matched = rows.filter(row => row.tax === tax).filter(row =>
         (row.minAnnualRevenueCents === null && row.maxAnnualRevenueCents === null) ||
         ((row.minAnnualRevenueCents === null || cents > row.minAnnualRevenueCents) && (row.maxAnnualRevenueCents === null || cents <= row.maxAnnualRevenueCents)));
+      // currency-fixed: USD (California revenue bands)
       if (matched.length !== 1) problems.push(`${tax}: $${(cents / 100).toLocaleString('en-US')} of revenue matches ${matched.length} bands, expected exactly 1`);
     }
   }

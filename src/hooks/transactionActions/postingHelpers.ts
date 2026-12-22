@@ -1,3 +1,5 @@
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
+import { csvMoneyIn } from '../../lib/csvExport';
 import { resolveAccountRole } from '../../lib/accountUtils';
 import { learnedPatternId } from '../../lib/learnedPatterns';
 import { normalizeLabel } from '../../lib/dimensionUtils';
@@ -183,7 +185,7 @@ export function createPostingHelpers(ctx: ActionContext, runCommand: RunRegister
     // If lines already contain both debits and credits, but have an imbalance > 1 cent,
     // do NOT silently absorb into a System Offset. Reject/throw to protect ledger integrity.
     if (Math.abs(sum) > 1) {
-      throw new Error(`Double-entry balance violation: Transaction lines are out of balance by $${(Math.abs(sum) / 100).toFixed(2)}.`);
+      throw new Error(`Double-entry balance violation: Transaction lines are out of balance by ${csvMoneyIn(openBooksCurrency())(Math.abs(sum))}.`);
     }
 
     // Minor penny rounding adjustment (<= 1 cent)

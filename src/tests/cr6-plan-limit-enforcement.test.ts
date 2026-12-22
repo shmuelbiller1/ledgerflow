@@ -48,14 +48,14 @@ function payoutRunFixture(db: MemoryDb, ws: string, operationId: string, payment
     status: 'open', amountCents: 200_000, totalAmountCents: 200_000, amountPaidCents: 0, currency: 'USD',
   });
   const allocations = [{ documentId: 'bill-1', documentType: 'bill', amountCents: 200_000 }];
-  const req = {
-    user: { uid: owner.uid, email: owner.email, aal: 'aal2', auth_time: Math.floor(Date.now() / 1000) },
-    body: {
-      workspaceId: ws, cashAccountId: 'cash-1', ...(paymentDate ? { paymentDate } : {}),
-      payouts: [{ vendorId: 'v1', vendorName: 'Vendor', amountCents: 200_000, operationId, allocations }],
-    },
-  } as never;
-  const call = async (stripe: { transfers: { create: () => Promise<{ id: string }> } }) => {
+  const call = async (stripe: { transfers: { create: () => Promise<{ id: string }> } }, operation = operationId) => {
+    const req = {
+      user: { uid: owner.uid, email: owner.email, aal: 'aal2', auth_time: Math.floor(Date.now() / 1000) },
+      body: {
+        workspaceId: ws, cashAccountId: 'cash-1', ...(paymentDate ? { paymentDate } : {}),
+        payouts: [{ vendorId: 'v1', vendorName: 'Vendor', amountCents: 200_000, operationId: operation, allocations }],
+      },
+    } as never;
     let status = 0;
     let payload: Record<string, unknown> = {};
     const res = { status(code: number) { status = code; return this; }, json(data: Record<string, unknown>) { status = status || 200; payload = data; return this; } } as never;
@@ -445,13 +445,14 @@ test('CR6 payment volume: a confirmed failed payout transfer is not counted unti
   assert.equal(first.status, 200, JSON.stringify(first.payload));
   assert.equal((first.payload.failed as Array<{ message: string }>)[0]?.message.includes('Transfer rejected'), true);
   const failedStored = db.entries('payments').find(entry => entry.data.payoutTransferMetadataVersion === 1);
-  assert.equal(failedStored?.data.payoutTransferStatus, 'failed', 'a confirmed Stripe 4xx is stored as a confirmed failure');
+  assert.equal(failedStored?.data.status, 'void', 'a confirmed Stripe refusal voids the payment');
+  assert.equal((failedStored?.data.payoutTransfer as { state?: string })?.state, 'refused', 'a confirmed Stripe 4xx is stored as refused');
   assert.equal(await monthlyPaymentVolumeCents(db as never, ws), 0, 'a confirmed failed payout is not counted');
 
-  const retry = await call({ transfers: { create: async () => ({ id: 'tr_retry_ok' }) } });
-  assert.equal(retry.status, 200, JSON.stringify(retry.payload));
-  assert.equal((retry.payload.completed as Array<{ payoutReference: string }>)[0]?.payoutReference, 'tr_retry_ok');
-  assert.equal(await monthlyPaymentVolumeCents(db as never, ws), 200_000, 'the issued transfer is counted after recovery');
+  const fresh = await call({ transfers: { create: async () => ({ id: 'tr_retry_ok' }) } }, 'op-fail-new');
+  assert.equal(fresh.status, 200, JSON.stringify(fresh.payload));
+  assert.equal((fresh.payload.completed as Array<{ payoutReference: string }>)[0]?.payoutReference, 'tr_retry_ok');
+  assert.equal(await monthlyPaymentVolumeCents(db as never, ws), 200_000, 'the issued transfer is counted after a new payout');
 });
 
 test('CR6 payment volume: a confirmed failed payout retry must pass the capacity check again', async () => {
@@ -464,7 +465,8 @@ test('CR6 payment volume: a confirmed failed payout retry must pass the capacity
   assert.equal(first.status, 200, JSON.stringify(first.payload));
   assert.equal((first.payload.failed as Array<unknown>).length, 1);
   const recorded = db.entries('payments').find(entry => entry.data.payoutTransferMetadataVersion === 1);
-  assert.equal(recorded?.data.payoutTransferStatus, 'failed');
+  assert.equal(recorded?.data.status, 'void');
+  assert.equal((recorded?.data.payoutTransfer as { state?: string })?.state, 'refused');
   assert.equal(await monthlyPaymentVolumeCents(db as never, ws), 0, 'the confirmed failure is not counted yet');
 
   // Other volume consumes the remaining allowance before the confirmed failure is retried.
@@ -475,17 +477,22 @@ test('CR6 payment volume: a confirmed failed payout retry must pass the capacity
   assert.equal(retry.payload.code, 'PAYMENT_VOLUME_CAPACITY_EXCEEDED');
   assert.equal(transferCalls, 0, 'the confirmed-failure retry is refused before Stripe is called');
   const stillRecorded = db.entries('payments').find(entry => entry.data.payoutTransferMetadataVersion === 1);
-  assert.equal(stillRecorded?.data.payoutTransferStatus, 'failed');
+  assert.equal(stillRecorded?.data.status, 'void');
+  assert.equal((stillRecorded?.data.payoutTransfer as { state?: string })?.state, 'refused');
   assert.equal(Boolean(stillRecorded?.data.reference), false);
   assert.equal(await monthlyPaymentVolumeCents(db as never, ws), 900_000, 'only the other volume is counted');
 
-  // Within the allowance the same confirmed failure still recovers through its original operation.
+  // Within the allowance the old operation stays voided and sends nothing; a new payout pays once.
   db.seed('payments/other', { workspaceId: ws, status: 'posted', payoutTransferMetadataVersion: 1, reference: 'tr_other', amountCents: 100_000, paymentDate: `${month}-02` });
-  const withinCap = await call({ transfers: { create: async () => { transferCalls += 1; return { id: 'tr_recovered' }; } } });
-  assert.equal(withinCap.status, 200, JSON.stringify(withinCap.payload));
+  const voidedReplay = await call({ transfers: { create: async () => { transferCalls += 1; return { id: 'tr_must_not_send' }; } } });
+  assert.equal(voidedReplay.status, 200, JSON.stringify(voidedReplay.payload));
+  assert.equal((voidedReplay.payload.failed as Array<{ code?: string }>)[0]?.code, 'PAYOUT_VOIDED');
+  assert.equal(transferCalls, 0, 'the voided payout operation sends no transfer');
+  const fresh = await call({ transfers: { create: async () => { transferCalls += 1; return { id: 'tr_recovered' }; } } }, 'op-retry-cap-new');
+  assert.equal(fresh.status, 200, JSON.stringify(fresh.payload));
   assert.equal(transferCalls, 1);
-  assert.equal((withinCap.payload.completed as Array<{ payoutReference: string }>)[0]?.payoutReference, 'tr_recovered');
-  assert.equal(await monthlyPaymentVolumeCents(db as never, ws), 300_000, 'the recovered payout is counted once');
+  assert.equal((fresh.payload.completed as Array<{ payoutReference: string }>)[0]?.payoutReference, 'tr_recovered');
+  assert.equal(await monthlyPaymentVolumeCents(db as never, ws), 300_000, 'the new payout is counted once');
 });
 
 test('CR6 payment volume: an unknown payout outcome is counted and its retry is not refused as new volume', async () => {
@@ -497,7 +504,7 @@ test('CR6 payment volume: an unknown payout outcome is counted and its retry is 
   const first = await call(lostResponse);
   assert.equal(first.status, 200, JSON.stringify(first.payload));
   const stored = db.entries('payments').find(entry => entry.data.payoutTransferMetadataVersion === 1);
-  assert.equal(stored?.data.payoutTransferStatus, 'unknown', 'a lost processor response is stored as an unknown outcome');
+  assert.equal((stored?.data.payoutTransfer as { state?: string })?.state, 'sending', 'a lost processor response stays in sending');
   assert.equal(await monthlyPaymentVolumeCents(db as never, ws), 200_000, 'an unknown outcome counts against the limit');
 
   // Other volume consumes the remaining allowance after the unknown outcome was already counted.
@@ -524,7 +531,7 @@ test('CR6 payment volume: a rejected retry keeps an unknown payout outcome count
   assert.equal(retry.status, 200, JSON.stringify(retry.payload));
   assert.equal((retry.payload.failed as Array<unknown>).length, 1);
   const stored = db.entries('payments').find(entry => entry.data.payoutTransferMetadataVersion === 1);
-  assert.equal(stored?.data.payoutTransferStatus, 'unknown', 'a rejected retry does not turn an unknown outcome into a confirmed failure');
+  assert.equal((stored?.data.payoutTransfer as { state?: string })?.state, 'sending', 'a rejected retry does not turn an unknown outcome into a confirmed failure');
   assert.equal(await monthlyPaymentVolumeCents(db as never, ws), 200_000, 'the possibly successful transfer stays counted');
 });
 
@@ -559,7 +566,7 @@ test('CR6 payment volume: a payout whose reference write fails is counted as unk
     assert.equal(first.status, 200, JSON.stringify(first.payload));
     assert.equal((first.payload.failed as Array<unknown>).length, 1);
     const stored = db.entries('payments').find(entry => entry.data.payoutTransferMetadataVersion === 1);
-    assert.equal(stored?.data.payoutTransferStatus, 'unknown', 'a lost reference write leaves an unknown outcome');
+    assert.equal((stored?.data.payoutTransfer as { state?: string })?.state, 'sending', 'a lost reference write leaves an unknown outcome');
     assert.equal(Boolean(stored?.data.reference), false, 'the failed reference write left no reference');
     assert.equal(await monthlyPaymentVolumeCents(db as never, ws), 200_000, 'the possibly successful transfer is still counted');
 
@@ -567,7 +574,7 @@ test('CR6 payment volume: a payout whose reference write fails is counted as unk
     assert.equal(retry.status, 200, JSON.stringify(retry.payload));
     assert.equal((retry.payload.completed as Array<unknown>).length, 1);
     const recovered = db.entries('payments').find(entry => entry.data.payoutTransferMetadataVersion === 1);
-    assert.equal(recovered?.data.payoutTransferStatus, 'issued');
+    assert.equal((recovered?.data.payoutTransfer as { state?: string })?.state, 'sent');
     assert.equal(await monthlyPaymentVolumeCents(db as never, ws), 200_000, 'recovery does not double count the transfer');
   } finally {
     db.collection = originalCollection;

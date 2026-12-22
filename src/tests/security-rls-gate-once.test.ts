@@ -69,7 +69,8 @@ describe('RLS gates evaluate once per statement (AI#1 perf)', { skip: !hasDb && 
       assert.ok(initPlans >= 2,
         `two_step_login + the admin subquery must both be InitPlan, got ${initPlans}: ${text}`);
       const filters = plan.filter(l => l.includes('Filter:')).join('\n');
-      assert.ok(filters.includes('lf_is_member'),
+      // vendors: only the people who may change them read the full row (#1029), so the lookup asks for the role
+      assert.ok(filters.includes('lf_ws_role') && !filters.includes('lf_can_write'),
         `per-row work stays the membership lookup: ${text}`);
       for (const perRowLeak of ['lf_active_user', 'lf_admin_authority', 'lf_is_platform_admin']) {
         assert.ok(!filters.includes(perRowLeak),

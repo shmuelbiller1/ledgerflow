@@ -170,6 +170,7 @@ function figureFromBase(baseCents: number, row: IlSelfEmploymentNiRow, inputCent
 
 /** The Authority publishes advances as whole shekels; this rounds an estimate to that. */
 export function ilSelfEmploymentNiRoundToShekelCents(cents: number): number {
+  // currency-fixed: ILS (National Insurance advances are whole shekels)
   return Math.round(cents / 100) * 100;
 }
 

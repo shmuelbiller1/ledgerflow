@@ -5,6 +5,7 @@ import helmet from "helmet";
 import { supabaseUrl } from "../auth/supabaseAuth";
 import { isAiStudioProxy } from "./origins";
 import { requestContext } from "./requestContext";
+import { logSafeDetail } from "../utils/logSafe";
 import { getStartupProblems } from "../config/assertStartupConfig";
 
 export const PERMISSIONS_POLICY = 'camera=(), microphone=(self), geolocation=(), usb=(), payment=(self)';
@@ -82,10 +83,23 @@ export function applySecurityMiddleware(app: express.Express, isAllowedOrigin: (
   });
   // D-21: request id + one JSON access line per /api request (replaces the morgan text line).
   app.use(requestContext());
+  app.use(withoutServerFaultDetails);
   // F-29: a server missing a required setting answers every API call with one clear refusal naming the settings,
   // instead of crashing or failing in a different way on each screen. The health check still answers.
   app.use(notConfiguredGuard());
 }
+
+/** LB-30: a 5xx answer's `details` text is the thrown message: it goes to the log, never to the caller. */
+export const withoutServerFaultDetails: express.RequestHandler = (_req, res, next) => {
+  const json = res.json.bind(res);
+  res.json = (body: unknown) => {
+    if (res.statusCode < 500 || !body || typeof body !== 'object' || typeof (body as { details?: unknown }).details !== 'string') return json(body);
+    const { details, ...rest } = body as Record<string, unknown>;
+    console.error('[API fault] %s', logSafeDetail(details));
+    return json(rest);
+  };
+  next();
+};
 
 /** F-29: 503 SERVER_NOT_CONFIGURED for every /api call while startup found required settings missing. */
 export function notConfiguredGuard(problems: () => readonly string[] = getStartupProblems): express.RequestHandler {

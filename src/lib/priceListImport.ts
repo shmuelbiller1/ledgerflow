@@ -9,6 +9,7 @@
  * none means the home currency), Customers (not read here: customers are chosen on the list).
  * Rows that cannot be read are reported with their line number and left out; the rest still import.
  */
+import { currencyDigits } from './currencyMinorUnits';
 import { parseCsv } from './csv';
 import { priceListsProblem, PRICE_LIST_CURRENCY, type PriceList } from './priceLists';
 
@@ -37,17 +38,18 @@ export interface PriceListImportReadResult {
 const headerKey = (text: string) => text.normalize('NFC').toLocaleLowerCase().replace(/[\s_]+/g, '');
 const COLUMNS = { item: ['item', 'sku'], list: ['list', 'pricelist'], price: ['price'], discount: ['discount%', 'discount'], currency: ['currency'] } as const;
 
-/** A decimal amount with at most two places, in whole cents; null when it is not one. */
-export function parseMoneyCents(text: string): number | null {
+/** A decimal amount with no more places than the currency has, in its minor units; null when it is not one. */
+export function parseMoneyCents(text: string, currency?: string): number | null {
   const value = text.trim().replace(/\s/g, '');
-  if (!/^\d+([.,]\d{1,2})?$/.test(value)) return null;
+  const digits = currencyDigits(currency);
+  if (!(digits ? new RegExp(`^\\d+([.,]\\d{1,${digits}})?$`) : /^\d+$/).test(value)) return null;
   const [whole, frac = ''] = value.replace(',', '.').split('.');
-  const cents = Number(whole) * 100 + Number((frac + '00').slice(0, 2));
-  return Number.isSafeInteger(cents) ? cents : null;
+  const minor = Number(whole) * 10 ** digits + Number(frac.padEnd(digits, '0') || 0);
+  return Number.isSafeInteger(minor) ? minor : null;
 }
 
 /** Reads the CSV text. Items are matched to the SKUs the caller passes. */
-export function readPriceListCsv(text: string, items: Array<{ id: string; sku: string }>): PriceListImportReadResult {
+export function readPriceListCsv(text: string, items: Array<{ id: string; sku: string }>, homeCurrency?: string): PriceListImportReadResult {
   const table = parseCsv(String(text || '').replace(/^\uFEFF/, ''));
   const header = (table[0] || []).map(headerKey);
   const find = (names: readonly string[]) => header.findIndex(h => (names as readonly string[]).includes(h));
@@ -77,8 +79,9 @@ export function readPriceListCsv(text: string, items: Array<{ id: string; sku: s
     if (!itemId) return problems.push({ line, message: `No item has the SKU “${sku}”` });
     const row: PriceListImportRow = { line, itemId, list };
     if (at.price >= 0 && String(cells[at.price] || '').trim()) {
-      const cents = parseMoneyCents(String(cells[at.price]));
-      if (cents === null) return problems.push({ line, message: `The price “${cells[at.price]}” is not an amount (up to two decimals)` });
+      const currency = (at.currency >= 0 && String(cells[at.currency] || '').trim().toUpperCase()) || homeCurrency;
+      const cents = parseMoneyCents(String(cells[at.price]), currency);
+      if (cents === null) return problems.push({ line, message: `The price “${cells[at.price]}” is not an amount (up to ${currencyDigits(currency)} decimals)` });
       row.priceCents = cents;
     }
     if (at.discount >= 0 && String(cells[at.discount] || '').trim()) {

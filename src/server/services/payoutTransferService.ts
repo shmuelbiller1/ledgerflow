@@ -1,0 +1,203 @@
+import type Stripe from 'stripe';
+import type { Firestore } from '../db/firestore';
+import { voidPayment } from './paymentVoidService';
+import { VENDOR_PAYOUT_FEE_CENTS } from '../../lib/paymentVolumeFee';
+import { planFor } from '../../lib/plans';
+import { workspaceRole, type PeriodLockSettings } from '../../lib/periodLock';
+
+/**
+ * The bank transfer behind a vendor payout. The payment is saved first and the transfer is sent second, so the
+ * payment carries where the transfer stands:
+ *
+ * - `pending`: saved, never sent;
+ * - `sending`: handed to the processor, no answer stored yet, so the money may or may not have gone;
+ * - `sent`: the processor's transfer id is on the payment;
+ * - `refused`: certainly not sent, so the payment is voided and its bills open again.
+ *
+ * Only a certain "no" voids a payment. An unanswered send is repeated under the same processor key, which can never
+ * pay twice, or looked up at the processor once that key may have expired.
+ */
+export type PayoutTransferState = 'pending' | 'sending' | 'sent' | 'refused';
+export interface PayoutTransfer {
+  state: PayoutTransferState;
+  operationId: string;
+  batchId: string;
+  destination: string;
+  firstAttemptAt?: string;
+  lastAttemptAt?: string;
+}
+
+export type PayoutFailureCode = 'PAYOUT_REFUSED' | 'PAYOUT_NOT_UNDONE' | 'PAYOUT_UNCONFIRMED' | 'PAYOUT_VOIDED' | 'PAYOUT_VOIDED_UNKNOWN';
+export class PayoutTransferError extends Error {
+  constructor(message: string, readonly code: PayoutFailureCode) { super(message); this.name = 'PayoutTransferError'; }
+}
+
+/** The processor keeps a key for at least 24 hours; past this the same key could send a second transfer. */
+const KEY_SAFE_MS = 23 * 3_600_000;
+/** The daily check leaves an attempt alone until no request can still be running. */
+const SETTLE_AFTER_MS = 3_600_000;
+
+type StoredPayment = Record<string, unknown> & { payoutTransfer?: PayoutTransfer };
+type Send = { workspaceId: string; uid: string; paymentId: string; operationId: string; destination: string; batchId: string };
+
+const messageOf = (err: unknown) => (err instanceof Error ? err.message : String(err));
+const referenceOf = (payment: StoredPayment) => (typeof payment.referenceNumber === 'string' ? payment.referenceNumber : '');
+
+/** The processor answered, and the answer is no. A conflict, a rate limit, a 5xx or silence is not an answer. */
+export function isTransferRefusal(err: unknown): boolean {
+  const { type, statusCode } = (err ?? {}) as { type?: unknown; statusCode?: unknown };
+  return ['StripeInvalidRequestError', 'StripeCardError', 'StripeAuthenticationError', 'StripePermissionError'].includes(String(type))
+    && typeof statusCode === 'number' && statusCode >= 400 && statusCode < 500 && statusCode !== 409 && statusCode !== 429;
+}
+
+/** A payment saved before the state was stored: its transfer may have been tried already. */
+function legacyTransfer(payment: StoredPayment, send: Send): PayoutTransfer {
+  const batchId = /\((pob_[^)]+)\)/.exec(String(payment.memo || ''))?.[1] || send.batchId;
+  return { state: 'sending', operationId: send.operationId, batchId, destination: send.destination, firstAttemptAt: String(payment.createdAt || '') || undefined };
+}
+
+async function findTransfer(stripe: Stripe, workspaceId: string, transfer: PayoutTransfer, since: string): Promise<string | null> {
+  const from = Date.parse(since);
+  const created = Number.isFinite(from) ? { created: { gte: Math.floor(from / 1000) - 300 } } : {};
+  for await (const row of stripe.transfers.list({ destination: transfer.destination, limit: 100, ...created })) {
+    if (row.metadata?.operationId === transfer.operationId && row.metadata?.workspaceId === workspaceId) return row.id;
+  }
+  return null;
+}
+
+async function markSent(db: Firestore, paymentId: string, transfer: PayoutTransfer, transferId: string): Promise<string> {
+  await db.collection('payments').doc(paymentId).update({
+    reference: transferId,
+    referenceNumber: transferId,
+    memo: `Processor ACH payout (${transfer.batchId}) · ${transferId}`,
+    payoutTransfer: { ...transfer, state: 'sent' },
+  });
+  return transferId;
+}
+
+/** Certainly not sent, and nobody has tried again since: only then may the payment be undone. */
+async function markRefused(db: Firestore, paymentId: string, transfer: PayoutTransfer): Promise<boolean> {
+  return db.runTransaction(async tx => {
+    const ref = db.collection('payments').doc(paymentId);
+    const now = (await tx.get(ref)).data() as StoredPayment | undefined;
+    if (!now || now.status === 'void' || referenceOf(now)) return false;
+    if (now.payoutTransfer?.state !== transfer.state || now.payoutTransfer.lastAttemptAt !== transfer.lastAttemptAt) return false;
+    tx.update(ref, { payoutTransfer: { ...transfer, state: 'refused' } });
+    return true;
+  });
+}
+
+/** Only a payout never handed to the processor, or refused by it, is known to have sent nothing. */
+const voided = (state?: PayoutTransferState) => state === 'pending' || state === 'refused'
+  ? new PayoutTransferError('This payout was voided, so nothing was sent. Start a new payout to pay the bill.', 'PAYOUT_VOIDED')
+  : new PayoutTransferError('This payout was voided before the bank answered. Check the payment processor before paying this bill again.', 'PAYOUT_VOIDED_UNKNOWN');
+
+const unconfirmed = () => new PayoutTransferError('The bank has not confirmed whether this payout went out. Check it again: it cannot be paid twice.', 'PAYOUT_UNCONFIRMED');
+
+async function undo(db: Firestore, send: Send, transfer: PayoutTransfer, why: string): Promise<never> {
+  if (!await markRefused(db, send.paymentId, transfer)) throw unconfirmed();
+  try {
+    await voidPayment(db, { workspaceId: send.workspaceId, uid: send.uid, paymentId: send.paymentId, reason: `Bank transfer refused: ${why}` });
+  } catch (err) {
+    throw new PayoutTransferError(`The bank transfer was refused (${why}) and nothing was sent, but the payment could not be undone (${messageOf(err)}). Void it so the bill opens again.`, 'PAYOUT_NOT_UNDONE');
+  }
+  throw new PayoutTransferError(`The bank transfer was refused (${why}). Nothing was sent, and the bill is open again.`, 'PAYOUT_REFUSED');
+}
+
+/** Send the transfer of a saved payout, or answer with the one already sent. Throws `PayoutTransferError`. */
+export async function sendPayoutTransfer(db: Firestore, stripe: Stripe, send: Send, plan: string): Promise<string> {
+  const ref = db.collection('payments').doc(send.paymentId);
+  // Voiding reads and writes the same row, so a payment is either voided or being sent, never both.
+  const claim = await db.runTransaction(async tx => {
+    const payment = (await tx.get(ref)).data() as StoredPayment | undefined;
+    if (!payment || payment.workspaceId !== send.workspaceId) throw new Error('Payment not found');
+    if (referenceOf(payment)) return { payment, sent: referenceOf(payment) };
+    if (payment.status === 'void') throw voided(payment.payoutTransfer?.state);
+    if (!payment.currency) throw new Error('This payment has no currency, so its transfer cannot be sent.');
+    const before = payment.payoutTransfer ?? legacyTransfer(payment, send);
+    const now = new Date().toISOString();
+    // A refused transfer is known not to exist, so its next try is a first one.
+    const firstAttemptAt = before.state === 'sending' && before.firstAttemptAt ? before.firstAttemptAt : now;
+    const transfer: PayoutTransfer = { ...before, state: 'sending', firstAttemptAt, lastAttemptAt: now };
+    tx.update(ref, { payoutTransfer: transfer });
+    return { payment, before, transfer };
+  });
+  if (!claim.transfer) return claim.sent!;
+  const { payment, before, transfer } = claim;
+  const triedBefore = before!.state === 'sending';
+
+  if (triedBefore && Date.now() - Date.parse(transfer.firstAttemptAt!) > KEY_SAFE_MS) {
+    const found = await findTransfer(stripe, send.workspaceId, transfer, transfer.firstAttemptAt!).catch(() => { throw unconfirmed(); });
+    if (found) return markSent(db, send.paymentId, transfer, found);
+  }
+
+  let transferId: string;
+  try {
+    const amount = Number(payment!.amountCents);
+    transferId = (await stripe.transfers.create({
+      amount,
+      currency: String(payment!.currency).toLowerCase(),
+      destination: transfer.destination,
+      description: `Vendor payout (${transfer.batchId}) to ${String(payment!.entityName || '')}`,
+      metadata: {
+        workspaceId: send.workspaceId,
+        vendorId: String(payment!.vendorId || ''),
+        payoutBatchId: transfer.batchId,
+        operationId: transfer.operationId,
+        // A payment without the marker was first sent with this quote; the same key must repeat it exactly.
+        platformFeeCents: String(payment!.payoutTransferMetadataVersion === 1 ? 0 : Math.min(amount, VENDOR_PAYOUT_FEE_CENTS[planFor(plan).id])),
+      },
+    }, { idempotencyKey: `payout_${send.workspaceId}_${transfer.operationId}`.slice(0, 255) })).id;
+  } catch (err) {
+    if (!isTransferRefusal(err)) throw unconfirmed();
+    if (triedBefore) {
+      // This "no" answers this try (a wrong key, say), not an earlier one that never answered.
+      const found = await findTransfer(stripe, send.workspaceId, transfer, transfer.firstAttemptAt!).catch(() => { throw unconfirmed(); });
+      if (found) return markSent(db, send.paymentId, transfer, found);
+    }
+    return undo(db, send, transfer, messageOf(err));
+  }
+  // The money is out: if this write fails, checking again finds the same transfer.
+  return markSent(db, send.paymentId, transfer, transferId).catch(() => { throw unconfirmed(); });
+}
+
+/** The person who made the payout, or the workspace owner once that person may no longer void payments. */
+async function voidingUser(db: Firestore, workspaceId: string, creator: string): Promise<string> {
+  const workspace = (await db.collection('workspaces').doc(workspaceId).get()).data() as PeriodLockSettings | undefined;
+  return ['owner', 'accountant', 'bookkeeper'].includes(workspaceRole(workspace, creator)) ? creator : String(workspace?.uid || creator);
+}
+
+/**
+ * Daily: payouts whose screen was closed, or whose server stopped, before an answer was stored. One the processor
+ * has gets its transfer id; one it does not have is voided, so its bill is open again.
+ */
+export async function settleUnconfirmedPayouts(db: Firestore, stripe: Stripe, now = Date.now()): Promise<{ sent: number; undone: number; left: number }> {
+  const result = { sent: 0, undone: 0, left: 0 };
+  const rows = await db.collection('payments').where('payoutTransfer.state', 'in', ['pending', 'sending', 'refused']).get();
+  for (const doc of rows.docs) {
+    const payment = doc.data() as StoredPayment;
+    const transfer = payment.payoutTransfer!;
+    if (payment.status === 'void' || referenceOf(payment)) continue;
+    const at = Date.parse(transfer.lastAttemptAt || String(payment.createdAt || ''));
+    if (!(now - at > SETTLE_AFTER_MS)) continue;
+    const workspaceId = String(payment.workspaceId);
+    try {
+      const found = transfer.state === 'sending' ? await findTransfer(stripe, workspaceId, transfer, transfer.firstAttemptAt!) : null;
+      if (found) { await markSent(db, doc.id, transfer, found); result.sent++; continue; }
+      await undo(db, { workspaceId, uid: await voidingUser(db, workspaceId, String(payment.uid)), paymentId: doc.id, ...transfer }, transfer, 'the processor has no such transfer');
+    } catch (err) {
+      if (err instanceof PayoutTransferError && err.code === 'PAYOUT_REFUSED') result.undone++;
+      else { result.left++; console.error('[payouts] still unconfirmed:', doc.id, messageOf(err)); }
+    }
+  }
+  return result;
+}
+
+/** The daily job. Nothing to settle without a processor. */
+export async function runDailyPayoutSettlement(): Promise<void> {
+  const { getStripe } = await import('./stripeService');
+  let stripe: Stripe;
+  try { stripe = getStripe(); } catch { return; }
+  const { left } = await settleUnconfirmedPayouts((await import('../db/firestore')).getDb(), stripe);
+  if (left) throw new Error(`${left} vendor payout${left === 1 ? '' : 's'} still unconfirmed`);
+}

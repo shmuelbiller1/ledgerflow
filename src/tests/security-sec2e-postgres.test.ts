@@ -447,8 +447,12 @@ describePostgresEs256('SEC-2e: persisted wrong-object and parent-child HTTP refu
         await client.query('SET LOCAL ROLE authenticated');
         await client.query("SELECT set_config('request.jwt.claim.sub', $1, true), set_config('request.jwt.claims', $2, true)", [uid, JSON.stringify({ sub: uid, role: 'authenticated', aal: 'aal2' })]);
         for (const [table, key] of records) {
-          const local = await client.query(`SELECT id FROM public."${table}" WHERE id = $1`, [id(`${key}-${own}`)]);
-          const hidden = await client.query(`SELECT id FROM public."${table}" WHERE id = $1`, [id(`${key}-${foreign}`)]);
+          // #1029: a view-only member reads vendors without bank account numbers, never the full row
+          const directory = table === 'vendors' && uid === ctx.uids.viewerA;
+          const source = directory ? 'vendorDirectory' : table;
+          if (directory) assert.equal((await client.query('SELECT id FROM public.vendors WHERE id = $1', [id(`${key}-${own}`)])).rowCount, 0, 'the full vendor row must be hidden from a viewer');
+          const local = await client.query(`SELECT id FROM public."${source}" WHERE id = $1`, [id(`${key}-${own}`)]);
+          const hidden = await client.query(`SELECT id FROM public."${source}" WHERE id = $1`, [id(`${key}-${foreign}`)]);
           assert.equal(local.rowCount, 1, `${table}: own row must really be readable`);
           assert.equal(hidden.rowCount, 0, `${table}: known foreign id must be hidden`);
           const target = id(`${key}-${foreign}`);

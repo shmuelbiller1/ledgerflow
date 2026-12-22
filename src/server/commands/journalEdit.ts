@@ -142,7 +142,7 @@ export const journalEditCommand: CommandDefinition<typeof editInput, EditResult,
 };
 
 const deleteInput = z.object({ id }).strict();
-type DeleteResult = { deletedId: string; deleted: Record<string, unknown> };
+type DeleteResult = { deletedId: string; deleted: Record<string, unknown>; bookCurrency?: string };
 export const journalDeleteCommand: CommandDefinition<typeof deleteInput, DeleteResult> = {
   name: 'journal.delete', apiKeyScope: 'write:transactions', input: deleteInput, roles: WRITERS, allowPlatformAdmin: true,
   async handler(ctx, tx, input) {
@@ -164,10 +164,10 @@ export const journalDeleteCommand: CommandDefinition<typeof deleteInput, DeleteR
     if (meta.invoiceId || meta.billId || meta.paymentId || meta.creditNoteId || meta.vendorCreditId) fail('Cannot delete a ledger entry posted by a source document; void or reverse the document instead.', 409);
     if (isPostedEntry(data as Partial<Entry>) && !ctx.user.admin) fail('Posted ledger entries cannot be hard-deleted; post a reversing entry via POST /api/v1/transactions/:id/reverse.', 409);
     tx.delete(ref);
-    return { deletedId: input.id, deleted: data };
+    return { deletedId: input.id, deleted: data, ...(typeof ws?.currency === 'string' ? { bookCurrency: ws.currency } : {}) };
   },
   async preview(ctx, input) { const doc = await ctx.db.collection('transactions').doc(input.id).get(); if (!doc.exists || doc.data()?.workspaceId !== ctx.workspaceId) fail('Transaction not found', 404); return { title: `Delete draft transaction ${input.id}`, lines: ['Only an unprotected draft in an open period can be removed'] }; },
-  audit(_input, result) { return { action: 'TRANSACTION_DELETED', entityType: 'transaction', entityId: result.deletedId, description: deletionSentence('transactions', result.deletedId, result.deleted), details: { deleted: deletionSnapshot(result.deleted) } }; },
+  audit(_input, result) { return { action: 'TRANSACTION_DELETED', entityType: 'transaction', entityId: result.deletedId, description: deletionSentence('transactions', result.deletedId, result.deleted, result.bookCurrency), details: { deleted: deletionSnapshot(result.deleted) } }; },
   inverse() { return null; }, risk: 'normal',
   describe: { sentence: 'Delete an unprotected draft journal entry; do not use it to remove a posted entry, which must be reversed.', example: { id: 'tx_draft' }, refusals: [
     { code: 'FORBIDDEN', when: 'The entry is posted or otherwise locked.', next: 'Reverse the entry rather than deleting it.' },

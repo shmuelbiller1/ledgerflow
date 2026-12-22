@@ -1,4 +1,4 @@
-import type { Firestore } from '../db/firestore';
+import type { Firestore, DocumentReference, Transaction } from '../db/firestore';
 import { writeServerAuditLog } from './auditLogService';
 
 /**
@@ -63,21 +63,22 @@ export function retag(tags: unknown, from: string, to: string | null): string[] 
   return out;
 }
 
+/** rows read per statement */
 const BATCH = 300;
 
 /**
  * Rename (or merge into an existing tag of that name, or remove when `to` is null) one tag on every
- * record that has it. Records are changed in batches of up to 300, each in one database transaction;
- * running it again finishes whatever an interruption left. Returns how many records changed.
+ * record that has it, in one database transaction: all of them change or none. Returns how many records changed.
  */
-export async function changeTag(db: Firestore, workspaceId: string, from: string, to: string | null, who: { uid: string; email?: string }): Promise<number> {
+export async function changeTag(db: Firestore, workspaceId: string, from: string, to: string | null, who: { uid: string; email?: string }, outer?: Transaction): Promise<number> {
   const source = from.trim();
   const target = to === null ? null : to.trim();
   if (!source) throw new TagError('Which tag?');
   if (target !== null && !target) throw new TagError('Type the new name');
   if (target !== null && target.length > 50) throw new TagError('Tags are at most 50 characters');
   if (target !== null && target === source) return 0;
-  let changed = 0;
+  // every table is listed first, then all of it changes in one transaction (the caller's, when it has one): never half renamed
+  const refs: DocumentReference[] = [];
   for (const table of Object.keys(TAGGED)) {
     const rows = await db.readRows<{ id: string }>(
       `select d.id from ${db.tableSource(table)} d
@@ -85,27 +86,28 @@ export async function changeTag(db: Firestore, workspaceId: string, from: string
           and exists (select 1 from jsonb_array_elements_text(d.data->'tags') t(tag) where lower(trim(t.tag)) = lower($2))`,
       [workspaceId, source],
     );
-    for (let i = 0; i < rows.length; i += BATCH) {
-      const refs = rows.slice(i, i + BATCH).map(r => db.collection(table).doc(r.id));
-      changed += await db.runTransaction(async t => {
-        const snaps = await t.getAll(...refs);
-        let n = 0;
-        const now = new Date().toISOString();
-        for (const snap of snaps) {
-          const data = snap.data();
-          if (!data || data.workspaceId !== workspaceId) continue;
-          t.update(snap.ref, { tags: retag(data.tags, source, target), updatedAt: now });
-          n++;
-        }
-        return n;
-      });
+    refs.push(...rows.map(r => db.collection(table).doc(r.id) as DocumentReference));
+  }
+  if (!refs.length) return 0;
+  const run = <R>(work: (t: Transaction) => Promise<R>) => outer ? work(outer) : db.runTransaction(work);
+  return run(async t => {
+    // all reads before any write
+    const snaps = [];
+    for (let i = 0; i < refs.length; i += BATCH) snaps.push(...await t.getAll(...refs.slice(i, i + BATCH)));
+    let changed = 0;
+    const now = new Date().toISOString();
+    for (const snap of snaps) {
+      const data = snap.data();
+      if (!data || data.workspaceId !== workspaceId) continue;
+      t.update(snap.ref, { tags: retag(data.tags, source, target), updatedAt: now });
+      changed++;
     }
-  }
-  if (changed > 0) {
-    await writeServerAuditLog({
-      workspaceId, uid: who.uid, email: who.email, action: target === null ? 'tag.removed' : 'tag.renamed', entityType: 'tags', entityId: source,
-      details: { description: target === null ? `Removed the tag "${source}" from ${changed} records` : `Renamed the tag "${source}" to "${target}" on ${changed} records`, from: source, to: target, records: changed },
-    }, { db });
-  }
-  return changed;
+    if (changed > 0) {
+      await writeServerAuditLog({
+        workspaceId, uid: who.uid, email: who.email, action: target === null ? 'tag.removed' : 'tag.renamed', entityType: 'tags', entityId: source,
+        details: { description: target === null ? `Removed the tag "${source}" from ${changed} records` : `Renamed the tag "${source}" to "${target}" on ${changed} records`, from: source, to: target, records: changed },
+      }, { db, tx: t });
+    }
+    return changed;
+  });
 }

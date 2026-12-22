@@ -1,3 +1,4 @@
+import { minorToMajor } from '../currencyMinorUnits';
 import { AlgorithmDefinition, AlgoResult } from './types';
 import { formatCurrency } from '../../lib/moneyFormat';
 import { isPostable, lineAmount } from '../../lib/txFilters';
@@ -50,14 +51,14 @@ export const CURRENCY_EXPOSURE_ALGO: AlgorithmDefinition = {
       totalBaseExposure += absExp;
       currencyExposureData.push({
         currency: curr,
-        exposure: Number.parseFloat((absExp / 100).toFixed(2)),
-        netBaseAmount: Number.parseFloat((netCents / 100).toFixed(2))
+        exposure: minorToMajor(absExp, ctx.reportingCurrency),
+        netBaseAmount: minorToMajor(netCents, ctx.reportingCurrency)
       });
     });
 
     if (totalBaseExposure === 0) {
       return {
-        metrics: [{ label: 'FX Exposure', value: '$0' }],
+        metrics: [{ label: 'FX Exposure', value: formatCurrency(0, ctx.reportingCurrency) }],
         charts: [],
         insights: ['No foreign currency transactions detected. Entity operates purely in base currency with 0% FX risk.']
       };

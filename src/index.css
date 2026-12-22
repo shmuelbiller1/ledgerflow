@@ -231,7 +231,8 @@
            hover:bg-[var(--elevated)] hover:text-[var(--text)] active:brightness-95;
   }
   .btn-danger {
-    @apply bg-[var(--neg)]/10 text-[var(--neg)] border-[var(--neg)]/30 hover:bg-[var(--neg)]/20 active:brightness-95;
+    /* a solid tint of the surface: see-through, it took its text below 4.5:1 on cards and on the page */
+    @apply bg-[color-mix(in_srgb,var(--neg)_10%,var(--surface))] text-[var(--neg)] border-[var(--neg)]/30 hover:border-[var(--neg)] active:brightness-95;
   }
   .btn-icon {
     @apply px-0 min-w-11;
@@ -515,13 +516,14 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
 @layer components {
   /* 1. Pointer over a control. About four buttons in ten had no hover style of their own, so the
         pointer gave no sign of what it was about to press. Those (and only those: anything with a
-        `hover:` class is left alone) get a faint wash of their own text colour, which darkens a
+        `hover:` class, and the shared .btn-* classes which have their own, is left alone) get a faint wash of their own text colour, which darkens a
         light button and lightens a dark one. It is a background *image*, so it lies over whatever
         background colour the button has. Not for touch screens (a tap would leave it stuck), not
         for disabled controls, and not for the full-screen backdrops that close a drawer. */
   @media (hover: hover) {
     :where(button, summary, [role="button"], [role="tab"], [role="option"], [role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"]):where(:not(
-      :disabled, [aria-disabled="true"], [class*="hover:"], [class*="inset-0"], [class*="cursor-default"], [data-reorder-dragging]
+      :disabled, [aria-disabled="true"], [class*="hover:"], [class*="inset-0"], [class*="cursor-default"], [data-reorder-dragging],
+      .btn-primary, .btn-tonal, .btn-quiet, .btn-danger
     )):hover {
       background-image: linear-gradient(color-mix(in srgb, currentColor 9%, transparent), color-mix(in srgb, currentColor 9%, transparent));
     }

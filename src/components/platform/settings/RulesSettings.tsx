@@ -359,7 +359,7 @@ function useRulesSettingsModel() {
     };
 
     setDraftActionPreview(dryRunRules([tempRule], transactions, ruleContext));
-    const matches = transactions.filter(t => evaluateRuleCondition(tempRule, t));
+    const matches = transactions.filter(t => evaluateRuleCondition(tempRule, t, ruleContext.currency));
     setSingleRuleTestResult(matches);
   };
 

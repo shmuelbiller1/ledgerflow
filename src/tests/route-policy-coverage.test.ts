@@ -127,6 +127,7 @@ describe('Route Policy Coverage Suite (D-30 / F-02: Per-Registration & Tenant Wa
       "POST '/api/webhook/stripe'",
       "POST '/api/webhooks/:provider'",
       'POST "/api/v1/telemetry/errors"',
+      "POST '/api/v1/agent/v1/oauth/token'", // #1470 E03: cookie-less grant code/refresh token endpoint; validates PKCE or refresh secret
       'POST CSP_REPORT_PATH',
     ]);
 

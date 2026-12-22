@@ -7,6 +7,17 @@ import { z } from 'zod';
 import { byCodeUnit } from '../src/lib/codeUnitOrder';
 import { commandRegistry } from '../src/server/commands/defaultRegistry';
 import { renderAssistantTools } from '../src/server/services/assistantToolDefinitions';
+import {
+  AGENT_PARTNER_ERROR_HEADER, AGENT_PARTNER_VERSION_HEADER, PARTNER_API_BASE, PARTNER_AUDIENCE,
+  PARTNER_BUDGET, PARTNER_CODE_TTL_SECONDS, PARTNER_CONTRACT_VERSION, PARTNER_DEFAULT_BUDGET,
+  PARTNER_DEFAULT_FIELDS, PARTNER_DEFAULT_OPERATIONS, PARTNER_ERROR_CODES, PARTNER_ERROR_ENVELOPE,
+  PARTNER_EVIDENCE_RETENTION_DAYS, PARTNER_EXPLICIT_OPERATIONS, PARTNER_GRANT_DEFAULT_DAYS,
+  PARTNER_GRANT_MAX_DAYS, PARTNER_ISSUER, PARTNER_MCP_ENDPOINT, PARTNER_MCP_TOOL_NAMES,
+  PARTNER_OPERATIONS, PARTNER_PAGE_SIZE_DEFAULT, PARTNER_PAGE_SIZE_MAX, PARTNER_POLICY_VERSION,
+  PARTNER_PROHIBITED_OPERATIONS, PARTNER_REFRESH_TTL_SECONDS, PARTNER_REPORTS, PARTNER_REPORT_FIELDS,
+  PARTNER_SOURCES_DEFAULT, PARTNER_SOURCE_PATTERN, PARTNER_SUPPORTED_CONTRACT_VERSIONS,
+  PARTNER_TOKEN_PREFIX, PARTNER_TOKEN_TTL_SECONDS,
+} from '../src/lib/agentPartnerContract';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -302,6 +313,7 @@ export function renderCommandArtifacts(
     '',
   ].join('\n');
   return {
+    ...renderPartnerArtifacts(),
     'assistant/tools.json': renderAssistantTools(definitions),
     'assistant/systemPrompt.generated.ts': systemPrompt,
     'src/lib/commands.generated.ts': manifest,
@@ -310,6 +322,256 @@ export function renderCommandArtifacts(
     ...schemaArtifacts,
     'sdk/commands.generated.ts': sdkNames,
     'src/server/commands/openApiSchemas.generated.ts': openApiSchemas,
+  };
+}
+
+/**
+ * Section E (#1470): the filtered partner contract, its compatibility fixtures and a sample client.
+ * Only partner operations, the one permitted report, the consent limits and the error contract are
+ * published; the full command registry and person-only approval paths never enter these artifacts.
+ */
+export function renderPartnerArtifacts(): Record<string, string> {
+  const contract = {
+    name: 'ledgerflow-partner-agent',
+    contractVersion: PARTNER_CONTRACT_VERSION,
+    supportedContractVersions: PARTNER_SUPPORTED_CONTRACT_VERSIONS,
+    policyVersion: PARTNER_POLICY_VERSION,
+    apiBase: PARTNER_API_BASE,
+    mcpEndpoint: PARTNER_MCP_ENDPOINT,
+    authentication: {
+      scheme: 'Bearer', tokenPrefix: PARTNER_TOKEN_PREFIX, tokenTtlSeconds: PARTNER_TOKEN_TTL_SECONDS,
+      refreshTtlSeconds: PARTNER_REFRESH_TTL_SECONDS, audience: PARTNER_AUDIENCE, issuer: PARTNER_ISSUER,
+      oauth: {
+        authorization: 'owner_consent', tokenEndpoint: `${PARTNER_API_BASE}/oauth/token`,
+        flows: ['authorization_code_pkce', 'authorization_code', 'refresh_token'], pkce: 'S256',
+        codeTtlSeconds: PARTNER_CODE_TTL_SECONDS, refreshRotation: true,
+      },
+    },
+    operations: PARTNER_OPERATIONS,
+    defaultOperations: PARTNER_DEFAULT_OPERATIONS,
+    explicitOperations: PARTNER_EXPLICIT_OPERATIONS,
+    prohibitedOperations: PARTNER_PROHIBITED_OPERATIONS,
+    reports: PARTNER_REPORTS,
+    reportFields: { allowed: PARTNER_REPORT_FIELDS, default: PARTNER_DEFAULT_FIELDS },
+    sources: { default: PARTNER_SOURCES_DEFAULT, pattern: PARTNER_SOURCE_PATTERN.source },
+    consent: {
+      defaultDays: PARTNER_GRANT_DEFAULT_DAYS, maxDays: PARTNER_GRANT_MAX_DAYS,
+      budget: PARTNER_BUDGET, defaultBudget: PARTNER_DEFAULT_BUDGET,
+    },
+    limits: {
+      pageSizeDefault: PARTNER_PAGE_SIZE_DEFAULT, pageSizeMax: PARTNER_PAGE_SIZE_MAX,
+      maxRequestBytes: 1_000_000, evidenceRetentionDays: PARTNER_EVIDENCE_RETENTION_DAYS,
+    },
+    headers: {
+      contractVersion: AGENT_PARTNER_VERSION_HEADER, correlation: AGENT_PARTNER_ERROR_HEADER, idempotency: 'Idempotency-Key',
+    },
+    errors: { codes: PARTNER_ERROR_CODES, envelope: PARTNER_ERROR_ENVELOPE },
+    mcp: { endpoint: PARTNER_MCP_ENDPOINT, transport: 'streamable-http', toolNames: PARTNER_MCP_TOOL_NAMES },
+  };
+  const correlation = 'corr-partner-fixture-0001';
+  const fixtures = {
+    contractVersion: PARTNER_CONTRACT_VERSION,
+    generatedBy: 'scripts/generate-commands.ts',
+    fixtures: [
+      {
+        name: 'capabilities',
+        request: { method: 'GET', path: `${PARTNER_API_BASE}/capabilities`, headers: { Authorization: 'Bearer lfp_…', [AGENT_PARTNER_VERSION_HEADER]: PARTNER_CONTRACT_VERSION } },
+        response: {
+          status: 200,
+          body: {
+            status: 'success', contractVersion: PARTNER_CONTRACT_VERSION, apiVersion: 'v1', policyVersion: PARTNER_POLICY_VERSION,
+            client: { id: 'partner-sample', name: 'Partner Sample', version: '1.0.0' },
+            workspace: { id: 'ws_fixture', currency: 'USD' },
+            grant: {
+              id: 'grant_fixture', operations: ['capabilities.read', 'reports.read', 'evidence.submit', 'bills.propose', 'status.read'],
+              fields: ['totals'], sources: ['partner-upload'], purpose: 'Accounts payable assistant', budget: PARTNER_DEFAULT_BUDGET,
+              usage: { day: '2026-12-22', requests: 0, evidence: 0, proposals: 0 }, expiresAt: '2027-01-21T00:00:00.000Z',
+            },
+            reports: PARTNER_REPORTS, operations: PARTNER_OPERATIONS,
+            limits: { pageSizeMax: PARTNER_PAGE_SIZE_MAX, maxRequestBytes: 1_000_000, rateLimitPerMinute: 120 },
+            mcp: { endpoint: PARTNER_MCP_ENDPOINT, transport: 'streamable-http', supportedProtocolVersions: ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'] },
+            prohibited: PARTNER_PROHIBITED_OPERATIONS, correlationId: correlation,
+          },
+        },
+      },
+      {
+        name: 'report-permitted-number',
+        request: { method: 'GET', path: `${PARTNER_API_BASE}/reports/profit-and-loss?startDate=2026-01-01&endDate=2026-12-31&basis=accrual`, headers: { Authorization: 'Bearer lfp_…' } },
+        response: {
+          status: 200,
+          body: {
+            status: 'success', contractVersion: PARTNER_CONTRACT_VERSION, report: 'profit-and-loss', amountUnit: 'minor-units-of-workspace-currency',
+            fields: ['totals'], totals: { income: 120000, expense: 70000, cogs: 20000, grossProfit: 100000, netIncome: 30000 },
+            period: { startDate: '2026-01-01', endDate: '2026-12-31', basis: 'accrual' }, currency: 'USD', cached: false, correlationId: correlation,
+          },
+        },
+      },
+      {
+        name: 'evidence-submitted',
+        request: {
+          method: 'POST', path: `${PARTNER_API_BASE}/evidence`,
+          headers: { Authorization: 'Bearer lfp_…', 'Idempotency-Key': 'ev-1' },
+          body: { source: 'partner-upload', sourceRef: { externalId: 'inv-1001', version: '1', contentHash: 'a'.repeat(64) }, vendorName: 'Northwind Supplies', invoiceNumber: '1001', date: '2026-12-01', dueDate: '2026-12-31', amountCents: 12500, currency: 'USD' },
+        },
+        response: {
+          status: 201,
+          body: { status: 'success', evidenceId: 'ev_fixture', duplicateStatus: 'new', duplicateOfId: null, statusUrl: `${PARTNER_API_BASE}/status/ev_fixture`, createdAt: '2026-12-22T10:00:00.000Z', created: true, correlationId: correlation },
+        },
+      },
+      {
+        name: 'bill-proposal-draft',
+        request: {
+          method: 'POST', path: `${PARTNER_API_BASE}/proposals/bill`,
+          headers: { Authorization: 'Bearer lfp_…', 'Idempotency-Key': 'bill-1' },
+          body: { evidenceId: 'ev_fixture', accountId: 'acct_expense' },
+        },
+        response: {
+          status: 201,
+          body: { status: 'success', proposalId: 'step_fixture', sandboxId: 'sandbox_fixture', stepId: 'step_fixture', reviewUrl: '/?sandboxId=sandbox_fixture&workspaceId=ws_fixture#sandbox-review', proposalStatus: 'awaiting_person_review', evidenceId: 'ev_fixture', created: true, correlationId: correlation },
+        },
+      },
+      {
+        name: 'status-page',
+        request: { method: 'GET', path: `${PARTNER_API_BASE}/status?limit=20`, headers: { Authorization: 'Bearer lfp_…' } },
+        response: {
+          status: 200,
+          body: {
+            status: 'success', items: [
+              { id: 'ev_fixture', kind: 'evidence', status: 'proposed', evidenceId: 'ev_fixture', createdAt: '2026-12-22T10:00:00.000Z', updatedAt: '2026-12-22T10:01:00.000Z' },
+              { id: 'step_fixture', kind: 'proposal', status: 'awaiting_person_review', evidenceId: 'ev_fixture', proposalId: 'step_fixture', sandboxId: 'sandbox_fixture', reviewUrl: '/?sandboxId=sandbox_fixture&workspaceId=ws_fixture#sandbox-review', createdAt: '2026-12-22T10:00:00.000Z', updatedAt: '2026-12-22T10:01:00.000Z' },
+            ], nextCursor: null, correlationId: correlation,
+          },
+        },
+      },
+      {
+        name: 'version-unsupported',
+        request: { method: 'GET', path: `${PARTNER_API_BASE}/capabilities`, headers: { Authorization: 'Bearer lfp_…', [AGENT_PARTNER_VERSION_HEADER]: '9.9' } },
+        response: {
+          status: 400,
+          body: { status: 'error', code: 'UNSUPPORTED_VERSION', message: 'Unsupported agent contract version', retryable: false, details: { supported: PARTNER_SUPPORTED_CONTRACT_VERSIONS, current: PARTNER_CONTRACT_VERSION }, correlationId: correlation },
+        },
+      },
+      {
+        name: 'grant-revoked',
+        request: { method: 'GET', path: `${PARTNER_API_BASE}/status/ev_fixture`, headers: { Authorization: 'Bearer lfp_revoked…' } },
+        response: {
+          status: 401,
+          body: { status: 'error', code: 'AGENT_GRANT_REVOKED', message: 'This grant was revoked', retryable: false, correlationId: correlation },
+        },
+      },
+      {
+        name: 'operation-not-granted',
+        request: { method: 'POST', path: `${PARTNER_API_BASE}/proposals/bill`, headers: { Authorization: 'Bearer lfp_…', 'Idempotency-Key': 'bill-2' }, body: { evidenceId: 'ev_fixture', accountId: 'acct_expense' } },
+        response: {
+          status: 403,
+          body: { status: 'error', code: 'OPERATION_NOT_GRANTED', message: 'This grant does not include bills.propose', retryable: false, details: { required: 'bills.propose' }, correlationId: correlation },
+        },
+      },
+    ],
+  };
+  const client = [
+    '/* Generated by scripts/generate-commands.ts; do not edit by hand. */',
+    "import type {",
+    '  PartnerCapabilities, PartnerEvidenceInput, PartnerBillProposalInput, PartnerStatusView, PartnerTokenResponse,',
+    "} from '../src/lib/agentPartnerContract';",
+    `export const PARTNER_CONTRACT_VERSION = ${safeJson(PARTNER_CONTRACT_VERSION)} as const;`,
+    `export const PARTNER_API_BASE = ${safeJson(PARTNER_API_BASE)} as const;`,
+    `export const PARTNER_MCP_ENDPOINT = ${safeJson(PARTNER_MCP_ENDPOINT)} as const;`,
+    `export const PARTNER_TOKEN_PREFIX = ${safeJson(PARTNER_TOKEN_PREFIX)} as const;`,
+    '',
+    'export class PartnerApiError extends Error {',
+    '  readonly status: number;',
+    '  readonly code: string;',
+    '  readonly correlationId: string;',
+    '  readonly retryable: boolean;',
+    '  readonly details?: unknown;',
+    '  constructor(status: number, body: { code?: string; message?: string; correlationId?: string; retryable?: boolean; details?: unknown }) {',
+    '    super(body.message || `Partner API request failed (${status})`);',
+    '    this.name = "PartnerApiError";',
+    '    this.status = status;',
+    '    this.code = body.code || "INTERNAL_ERROR";',
+    '    this.correlationId = body.correlationId || "";',
+    '    this.retryable = body.retryable === true;',
+    '    this.details = body.details;',
+    '  }',
+    '}',
+    '',
+    'export interface PartnerClientOptions {',
+    '  accessToken: string;',
+    '  baseUrl?: string;',
+    '  contractVersion?: string;',
+    '  correlationId?: string;',
+    '  fetchImpl?: typeof fetch;',
+    '}',
+    '',
+    'export interface PartnerClient {',
+    '  capabilities(): Promise<PartnerCapabilities>;',
+    '  getProfitAndLoss(params?: { startDate?: string; endDate?: string; basis?: "accrual" | "cash" }): Promise<Record<string, unknown>>;',
+    '  submitEvidence(input: PartnerEvidenceInput, idempotencyKey: string): Promise<Record<string, unknown>>;',
+    '  proposeBill(input: PartnerBillProposalInput, idempotencyKey: string): Promise<Record<string, unknown>>;',
+    '  listStatus(query?: { cursor?: string; limit?: number }): Promise<{ items: PartnerStatusView[]; nextCursor: string | null }>;',
+    '  getStatus(id: string): Promise<PartnerStatusView>;',
+    '  mcpUrl(): string;',
+    '}',
+    '',
+    'export async function exchangePartnerCode(options: { grantId: string; clientId: string; code: string; codeVerifier?: string; baseUrl?: string; fetchImpl?: typeof fetch }): Promise<PartnerTokenResponse> {',
+    '  const response = await (options.fetchImpl ?? fetch)(`${options.baseUrl ?? ""}${PARTNER_API_BASE}/oauth/token`, {',
+    '    method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json", "X-LedgerFlow-Request": "1" },',
+    '    body: JSON.stringify({ grant_type: "authorization_code", grant_id: options.grantId, client_id: options.clientId, code: options.code, ...(options.codeVerifier ? { code_verifier: options.codeVerifier } : {}) }),',
+    '  });',
+    '  const body = await response.json() as PartnerTokenResponse & { code?: string; message?: string; correlationId?: string };',
+    '  if (!response.ok) throw new PartnerApiError(response.status, body);',
+    '  return body;',
+    '}',
+    '',
+    'export function createPartnerClient(options: PartnerClientOptions): PartnerClient {',
+    '  const baseUrl = options.baseUrl ?? "";',
+    '  const doFetch = options.fetchImpl ?? fetch;',
+    '  async function request<T>(method: string, path: string, body?: unknown, idempotencyKey?: string): Promise<T> {',
+    '    const headers: Record<string, string> = {',
+    '      Authorization: `Bearer ${options.accessToken}`,',
+    '      Accept: "application/json",',
+    '      [AGENT_PARTNER_VERSION_HEADER]: options.contractVersion ?? PARTNER_CONTRACT_VERSION,',
+    '      ...(options.correlationId ? { [AGENT_PARTNER_ERROR_HEADER]: options.correlationId } : {}),',
+    '      ...(body !== undefined ? { "Content-Type": "application/json" } : {}),',
+    '      ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}),',
+    '    };',
+    '    const response = await doFetch(`${baseUrl}${PARTNER_API_BASE}${path}`, { method, headers, ...(body !== undefined ? { body: JSON.stringify(body) } : {}) });',
+    '    const text = await response.text();',
+    '    let parsed: unknown = {};',
+    '    try { parsed = text ? JSON.parse(text) : {}; } catch { /* keep the refusal status */ }',
+    '    if (!response.ok) throw new PartnerApiError(response.status, parsed as { code?: string; message?: string; correlationId?: string; retryable?: boolean; details?: unknown });',
+    '    return parsed as T;',
+    '  }',
+    '  return {',
+    '    capabilities: () => request<PartnerCapabilities>("GET", "/capabilities"),',
+    '    getProfitAndLoss: (params = {}) => {',
+    '      const query = new URLSearchParams();',
+    '      if (params.startDate) query.set("startDate", params.startDate);',
+    '      if (params.endDate) query.set("endDate", params.endDate);',
+    '      if (params.basis) query.set("basis", params.basis);',
+    '      const suffix = query.toString();',
+    '      return request<Record<string, unknown>>("GET", `/reports/profit-and-loss${suffix ? `?${suffix}` : ""}`);',
+    '    },',
+    '    submitEvidence: (input, idempotencyKey) => request<Record<string, unknown>>("POST", "/evidence", input, idempotencyKey),',
+    '    proposeBill: (input, idempotencyKey) => request<Record<string, unknown>>("POST", "/proposals/bill", input, idempotencyKey),',
+    '    listStatus: (query = {}) => {',
+    '      const search = new URLSearchParams();',
+    '      if (query.cursor) search.set("cursor", query.cursor);',
+    '      if (query.limit) search.set("limit", String(query.limit));',
+    '      const suffix = search.toString();',
+    '      return request<{ items: PartnerStatusView[]; nextCursor: string | null }>("GET", `/status${suffix ? `?${suffix}` : ""}`);',
+    '    },',
+    '    getStatus: (id) => request<PartnerStatusView>("GET", `/status/${encodeURIComponent(id)}`),',
+    '    mcpUrl: () => `${baseUrl}${PARTNER_MCP_ENDPOINT}`,',
+    '  };',
+    '}',
+    '',
+  ].join('\n').replace("[AGENT_PARTNER_VERSION_HEADER]", `[${JSON.stringify(AGENT_PARTNER_VERSION_HEADER)}]`).replace("[AGENT_PARTNER_ERROR_HEADER]", `[${JSON.stringify(AGENT_PARTNER_ERROR_HEADER)}]`);
+  return {
+    'sdk/partner-contract.generated.json': `${safeJson(contract)}\n`,
+    'sdk/partner-contract-fixtures.generated.json': `${safeJson(fixtures)}\n`,
+    'sdk/partner-client.generated.ts': client,
   };
 }
 

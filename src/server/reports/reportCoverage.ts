@@ -8,6 +8,7 @@
 import '../services/registeredReportsService';
 import { listRegisteredReports, reportParamNames } from '../services/registeredReportCore';
 import { ROUTE_CONTRACTS, NEUTRAL_PARAMS, type RouteContract } from './reportContracts';
+import { ROUTE_NOTES } from './reportNotes';
 import type { ReportContract } from './registry/types';
 
 const yes = '✅';
@@ -58,10 +59,11 @@ export function renderReportFilterCoverage(): string {
     for (const c of contracts) {
       out.push(row([`${c.method} \`${c.path}\``, c.params.filter(p => p !== 'workspaceId').map(p => `\`${p}\``).join(', ') || '—', c.dates, c.basis.join(', '), c.figures, openingCell(c), labelCell(c), c.registryId ? `\`registry/${c.registryId}\`` : '']));
     }
-    const notes = contracts.filter(c => c.notes);
+    const noteOf = (c: RouteContract) => ROUTE_NOTES[`${c.mount} ${c.method} ${c.path}`];
+    const notes = contracts.filter(noteOf);
     if (notes.length) {
       out.push('');
-      for (const c of notes) out.push(`- ${c.method} \`${c.path}\`: ${c.notes}`);
+      for (const c of notes) out.push(`- ${c.method} \`${c.path}\`: ${noteOf(c)}`);
     }
   };
   section('Report routes (`/api/v1/reports/*`, also `/api/reports/*`)', ROUTE_CONTRACTS.filter(c => c.mount === 'reports'));
