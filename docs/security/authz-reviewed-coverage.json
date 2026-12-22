@@ -29866,10 +29866,10 @@
     },
     {
       "id": "outbound-call-candidate:src/server/services/secondSubscription.ts:stripe.refunds.create#1",
-      "fingerprint": "cdf7ef2ac9f6b91ae828606c5c910130ce75b2e1feb8cb83a08fc3c6ab8cc7ce",
+      "fingerprint": "6da69eb9a7b424f7b71efeb562f628e464b69740eac7f02e8024f0fabab12c09",
       "policy": "outbound-unreviewed",
       "details": {
-        "targetExpression": "paymentIntent ? { payment_intent: paymentIntent } : { charge: charge! }",
+        "targetExpression": "{ ...(paymentIntent ? { payment_intent: paymentIntent } : { charge: charge! }), metadata: { secondSubscriptionWorkspaceId: workspaceId } }",
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
       "tests": [
@@ -29877,8 +29877,8 @@
         "src/tests/aup15-billing-credit-once.test.ts"
       ],
       "assertions": "SEC-13(l): official Stripe SDK call (stripe.refunds.create in src/server/services/secondSubscription.ts) goes only to Stripe's fixed API with server-managed credentials, outside any database transaction; the ids come from a signature-verified or server-retrieved checkout session of the caller's workspace (#1513 LB-05).",
-      "reviewedAtRevision": "5cb3b8a26df9bc5e1027253ec4d268ccbbd5b9ba",
-      "reviewedFingerprint": "cdf7ef2ac9f6b91ae828606c5c910130ce75b2e1feb8cb83a08fc3c6ab8cc7ce",
+      "reviewedAtRevision": "b6416d381730f123b7017d18db6b97ad295bc09e",
+      "reviewedFingerprint": "6da69eb9a7b424f7b71efeb562f628e464b69740eac7f02e8024f0fabab12c09",
       "reviewedPolicy": "outbound-unreviewed"
     },
     {
