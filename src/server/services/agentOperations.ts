@@ -159,6 +159,7 @@ export function stepCommandNames(): string[] {
 export function draftableCommands(workspace: Record<string, unknown>, user: RequestUser, issuedRole?: string) {
   const role = roleInWorkspace(workspace, user.uid);
   if (!LEDGER_WRITER_ROLES.includes(role) || (issuedRole !== undefined && !LEDGER_WRITER_ROLES.includes(issuedRole))) return [];
+  if (workspace.requireTwoStep === true && user.aal !== 'aal2') return [];
   try { assertWorkspaceActiveForCommand(workspace, 'sandbox.review'); }
   catch (error) { if (error instanceof CommandRefusal) return []; throw error; }
   return stepCommandNames().map(stepCommand).filter(command =>
@@ -503,8 +504,9 @@ export async function executeAgentRead(caller: AgentCaller, handle: AgentBookHan
         const body = parse(rememberedChoicesInput, input);
         return ok({ suggestions: suggestFor(body.command, body.input, await listRemembered(live.pool, workspaceId)) });
       }
-      case 'lookup_us_sales_tax':
+      case 'lookup_us_sales_tax': {
         return ok(await lookupUsSalesTaxForTool(books, workspaceId, parse(lookupUsSalesTaxInput, input), q => lookupUsSalesTaxFor(q, user.uid)));
+      }
       case 'plan_my_day': {
         parse(planMyDayInput, input);
         return ok(await planMyDay(books, workspaceId, formatTzDate(new Date(), typeof currentWorkspace.timezone === 'string' ? currentWorkspace.timezone : 'UTC'),
