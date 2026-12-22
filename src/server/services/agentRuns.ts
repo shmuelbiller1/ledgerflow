@@ -5,7 +5,6 @@ import { attachServerlessWaitUntil } from '../events/outboxDispatcher';
 import {
   backgroundJobDocId,
   backgroundJobPayloadHash,
-  cancelledBackgroundJobRecord,
   claimBackgroundJobs,
   completeBackgroundJob,
   enqueueBackgroundJob,
@@ -109,6 +108,8 @@ export interface AgentRunRecord {
   startedAt?: string | null;
   completedAt?: string | null;
   retainUntil?: string | null;
+  /** Set while a person has paused the run (agentRunControl.ts). */
+  pausedAt?: string | null;
 }
 
 export interface PublicAgentRun {
@@ -134,6 +135,7 @@ export interface PublicAgentRun {
   updatedAt: string;
   startedAt: string | null;
   completedAt: string | null;
+  pausedAt: string | null;
 }
 
 export class AgentRunRefused extends Error {
@@ -326,50 +328,6 @@ export async function startEvidenceIntakeRun(
   }
   scheduleBackgroundDrain(db);
   return { run: toPublicAgentRun(run), created: true };
-}
-
-export async function cancelAgentRun(
-  db: Firestore,
-  input: { workspaceId: string; runId: string; actorUid: string; now?: Date },
-): Promise<PublicAgentRun | null> {
-  const now = input.now ?? new Date();
-  const nowIso = now.toISOString();
-  const runRef = db.collection('agentRuns').doc(input.runId);
-  const outcome = await db.runTransaction(async tx => {
-    const run = (await tx.get(runRef)).data() as AgentRunRecord | undefined;
-    if (!run || run.workspaceId !== input.workspaceId) return { run: null, changed: false };
-    if (['succeeded', 'failed', 'cancelled'].includes(run.status)) return { run, changed: false };
-    const jobRef = db.collection('backgroundJobs').doc(run.jobId);
-    const job = (await tx.get(jobRef)).data() as BackgroundJobRecord | undefined;
-    if (!job || job.workspaceId !== run.workspaceId) return { run, changed: false };
-    if (job.status === 'succeeded') return { run, changed: false };
-    if (!['dead_letter', 'cancelled'].includes(job.status)) {
-      tx.set(jobRef, cancelledBackgroundJobRecord(job, { now, reason: 'Cancelled by the person who started it.' }));
-    }
-    const cancelled: AgentRunRecord = {
-      ...run,
-      status: 'cancelled',
-      phase: 'done',
-      progress: progressOf(run, 'done'),
-      lastError: 'Cancelled by the person who started it.',
-      lastErrorCode: 'CANCELLED',
-      updatedAt: nowIso,
-      completedAt: nowIso,
-      retainUntil: addDays(nowIso, 30),
-    };
-    tx.set(runRef, cancelled);
-    return { run: cancelled, changed: true };
-  });
-  if (!outcome.run) return null;
-  let result = outcome.run;
-  if (outcome.changed || (result.status === 'cancelled' && !result.usageSettled && result.reservationId)) {
-    const settled = await settleReservation(db, result, false);
-    if (settled.usageSettled !== result.usageSettled) {
-      result = await saveRunGuarded(db, settled);
-    }
-  }
-  if (outcome.changed) await publishAgentRunNotice(db, result).catch(() => undefined);
-  return toPublicAgentRun(result);
 }
 
 /**
