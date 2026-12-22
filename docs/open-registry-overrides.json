@@ -91,7 +91,7 @@
     },
     "GitHub #1081:CUR-1": {
       "status": "duplicate",
-      "duplicateOf": "GitHub #1513 LB-13",
+      "duplicateOf": "manual merge — GitHub #1513 LB-13",
       "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-13, which is the row to work from."
     },
     "docs/BUG_PATTERNS.md:silent-catch src/components/assets/MaintenanceLog.tsx:60 — save": {
@@ -432,7 +432,7 @@
     },
     "GitHub #1325:#1094 src/server/routes/paymentRoutes.ts:359 — payout run books the payment before stripe.transfers.create; on transfer failure the booking stays → insufficient Stripe balance: bills show paid, vendor unpaid; paying by b": {
       "status": "duplicate",
-      "duplicateOf": "GitHub #1513 LB-01",
+      "duplicateOf": "manual merge — GitHub #1513 LB-01",
       "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-01, which is the row to work from."
     },
     "GitHub #1513:LB-02": {
@@ -440,7 +440,7 @@
     },
     "GitHub #1329:MA8": {
       "status": "duplicate",
-      "duplicateOf": "GitHub #1513 LB-02",
+      "duplicateOf": "manual merge — GitHub #1513 LB-02",
       "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-02, which is the row to work from."
     },
     "GitHub #1513:LB-03": {
@@ -448,7 +448,7 @@
     },
     "GitHub #1325:#1171 src/server/routes/paymentRoutes.ts:201 — New `DEFAULT_PAYOUT_CURRENCY = env || 'USD'` is a USD fallback the money rule forbids → a workspace with no currency gets real Stripe transfers sent in USD → refuse the payo": {
       "status": "duplicate",
-      "duplicateOf": "GitHub #1513 LB-03",
+      "duplicateOf": "manual merge — GitHub #1513 LB-03",
       "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-03, which is the row to work from."
     },
     "GitHub #1513:LB-04": {
@@ -456,7 +456,7 @@
     },
     "GitHub #1321:W1": {
       "status": "duplicate",
-      "duplicateOf": "GitHub #1513 LB-04",
+      "duplicateOf": "manual merge — GitHub #1513 LB-04",
       "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-04, which is the row to work from."
     },
     "GitHub #1513:LB-05": {
@@ -464,7 +464,7 @@
     },
     "GitHub #1325:#1168 src/server/routes/stripeWebhookRoutes.ts:75 — The \"no second subscription\" guard (billingRoutes 409) only works after a webhook has stored `stripeSubscriptionId`. Checkout's idempotency key includes the plan, so tw": {
       "status": "duplicate",
-      "duplicateOf": "GitHub #1513 LB-05",
+      "duplicateOf": "manual merge — GitHub #1513 LB-05",
       "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-05, which is the row to work from."
     },
     "GitHub #1513:LB-06": {
@@ -472,7 +472,7 @@
     },
     "GitHub #1325:#1168 src/server/services/subscriptionLifecycleService.ts:53 — `p.monthlyUsd * 100 === price.unit_amount` uses a fixed `* 100` (against the repo's money rule) and never checks `price.currency` → a non-USD Stripe price wh": {
       "status": "duplicate",
-      "duplicateOf": "GitHub #1513 LB-06",
+      "duplicateOf": "manual merge — GitHub #1513 LB-06",
       "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-06, which is the row to work from."
     },
     "GitHub #1513:LB-07": {
@@ -480,12 +480,12 @@
     },
     "GitHub #1081:PR-021": {
       "status": "duplicate",
-      "duplicateOf": "GitHub #1513 LB-07",
+      "duplicateOf": "manual merge — GitHub #1513 LB-07",
       "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-07, which is the row to work from."
     },
     "FINDINGS.md:PR-021": {
       "status": "duplicate",
-      "duplicateOf": "GitHub #1513 LB-07",
+      "duplicateOf": "manual merge — GitHub #1513 LB-07",
       "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-07, which is the row to work from."
     },
     "GitHub #1513:LB-08": {
@@ -493,7 +493,7 @@
     },
     "GitHub #1329:UB1": {
       "status": "duplicate",
-      "duplicateOf": "GitHub #1513 LB-08",
+      "duplicateOf": "manual merge — GitHub #1513 LB-08",
       "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-08, which is the row to work from."
     },
     "GitHub #1513:LB-09": {
@@ -501,7 +501,7 @@
     },
     "GitHub #1324:PL1": {
       "status": "duplicate",
-      "duplicateOf": "GitHub #1513 LB-09",
+      "duplicateOf": "manual merge — GitHub #1513 LB-09",
       "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-09, which is the row to work from."
     },
     "GitHub #1513:LB-10": {
@@ -509,7 +509,7 @@
     },
     "GitHub #1332:PL1": {
       "status": "duplicate",
-      "duplicateOf": "GitHub #1513 LB-10",
+      "duplicateOf": "manual merge — GitHub #1513 LB-10",
       "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-10, which is the row to work from."
     },
     "GitHub #1513:LB-11": {
@@ -517,7 +517,7 @@
     },
     "GitHub #1332:PL2": {
       "status": "duplicate",
-      "duplicateOf": "GitHub #1513 LB-11",
+      "duplicateOf": "manual merge — GitHub #1513 LB-11",
       "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-11, which is the row to work from."
     },
     "GitHub #1513:LB-12": {
@@ -525,7 +525,7 @@
     },
     "GitHub #1322:MT1": {
       "status": "duplicate",
-      "duplicateOf": "GitHub #1513 LB-12",
+      "duplicateOf": "manual merge — GitHub #1513 LB-12",
       "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-12, which is the row to work from."
     },
     "GitHub #1513:LB-13": {
@@ -536,7 +536,7 @@
     },
     "GitHub #1081:Fix screen by screen, lowering the baseline in each PR, until every count is 0. — in progress, and the — ➡️ still open, moved 22 Dec to #1513 (LB-14).": {
       "status": "duplicate",
-      "duplicateOf": "GitHub #1513 LB-14",
+      "duplicateOf": "manual merge — GitHub #1513 LB-14",
       "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-14, which is the row to work from."
     },
     "GitHub #1513:LB-15": {
@@ -544,7 +544,7 @@
     },
     "GitHub #1081:Make `currency` required in the money helper signatures last, once the counts are near zero. — ➡️ still open, moved 22 Dec to #1513 (LB-15).": {
       "status": "duplicate",
-      "duplicateOf": "GitHub #1513 LB-15",
+      "duplicateOf": "manual merge — GitHub #1513 LB-15",
       "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-15, which is the row to work from."
     },
     "GitHub #1513:LB-16": {
@@ -552,12 +552,12 @@
     },
     "GitHub #1081:PR-053": {
       "status": "duplicate",
-      "duplicateOf": "GitHub #1513 LB-16",
+      "duplicateOf": "manual merge — GitHub #1513 LB-16",
       "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-16, which is the row to work from."
     },
     "FINDINGS.md:PR-053": {
       "status": "duplicate",
-      "duplicateOf": "GitHub #1513 LB-16",
+      "duplicateOf": "manual merge — GitHub #1513 LB-16",
       "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-16, which is the row to work from."
     },
     "GitHub #1513:LB-17": {
@@ -565,12 +565,12 @@
     },
     "GitHub #1081:PR-048": {
       "status": "duplicate",
-      "duplicateOf": "GitHub #1513 LB-17",
+      "duplicateOf": "manual merge — GitHub #1513 LB-17",
       "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-17, which is the row to work from."
     },
     "FINDINGS.md:PR-048": {
       "status": "duplicate",
-      "duplicateOf": "GitHub #1513 LB-17",
+      "duplicateOf": "manual merge — GitHub #1513 LB-17",
       "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-17, which is the row to work from."
     },
     "GitHub #1513:LB-18": {
@@ -578,12 +578,12 @@
     },
     "GitHub #1081:PR-059": {
       "status": "duplicate",
-      "duplicateOf": "GitHub #1513 LB-18",
+      "duplicateOf": "manual merge — GitHub #1513 LB-18",
       "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-18, which is the row to work from."
     },
     "FINDINGS.md:PR-059": {
       "status": "duplicate",
-      "duplicateOf": "GitHub #1513 LB-18",
+      "duplicateOf": "manual merge — GitHub #1513 LB-18",
       "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-18, which is the row to work from."
     },
     "GitHub #1513:LB-19": {
@@ -591,7 +591,7 @@
     },
     "GitHub #1324:PY1": {
       "status": "duplicate",
-      "duplicateOf": "GitHub #1513 LB-19",
+      "duplicateOf": "manual merge — GitHub #1513 LB-19",
       "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-19, which is the row to work from."
     },
     "GitHub #1513:LB-20": {
@@ -599,7 +599,7 @@
     },
     "GitHub #1329:MA3": {
       "status": "duplicate",
-      "duplicateOf": "GitHub #1513 LB-20",
+      "duplicateOf": "manual merge — GitHub #1513 LB-20",
       "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-20, which is the row to work from."
     },
     "GitHub #1513:LB-21": {
@@ -607,7 +607,7 @@
     },
     "GitHub #1322:IT1": {
       "status": "duplicate",
-      "duplicateOf": "GitHub #1513 LB-21",
+      "duplicateOf": "manual merge — GitHub #1513 LB-21",
       "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-21, which is the row to work from."
     },
     "GitHub #1513:LB-22": {
@@ -615,7 +615,7 @@
     },
     "GitHub #1325:#1096 src/server/services/recordImportService.ts:232 — a row is skipped as \"already linked\" when an externalEntityLinks doc exists, but normal deletes never remove links → delete an imported customer, re-import: it never": {
       "status": "duplicate",
-      "duplicateOf": "GitHub #1513 LB-22",
+      "duplicateOf": "manual merge — GitHub #1513 LB-22",
       "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-22, which is the row to work from."
     },
     "GitHub #1513:LB-23": {
@@ -623,12 +623,12 @@
     },
     "GitHub #1081:PR-023": {
       "status": "duplicate",
-      "duplicateOf": "GitHub #1513 LB-23",
+      "duplicateOf": "manual merge — GitHub #1513 LB-23",
       "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-23, which is the row to work from."
     },
     "FINDINGS.md:PR-023": {
       "status": "duplicate",
-      "duplicateOf": "GitHub #1513 LB-23",
+      "duplicateOf": "manual merge — GitHub #1513 LB-23",
       "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-23, which is the row to work from."
     },
     "GitHub #1513:LB-24": {
@@ -636,12 +636,12 @@
     },
     "GitHub #1081:PR-049": {
       "status": "duplicate",
-      "duplicateOf": "GitHub #1513 LB-24",
+      "duplicateOf": "manual merge — GitHub #1513 LB-24",
       "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-24, which is the row to work from."
     },
     "FINDINGS.md:PR-049": {
       "status": "duplicate",
-      "duplicateOf": "GitHub #1513 LB-24",
+      "duplicateOf": "manual merge — GitHub #1513 LB-24",
       "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-24, which is the row to work from."
     },
     "GitHub #1513:LB-25": {
@@ -649,12 +649,12 @@
     },
     "GitHub #1081:PR-011": {
       "status": "duplicate",
-      "duplicateOf": "GitHub #1513 LB-25",
+      "duplicateOf": "manual merge — GitHub #1513 LB-25",
       "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-25, which is the row to work from."
     },
     "FINDINGS.md:PR-011": {
       "status": "duplicate",
-      "duplicateOf": "GitHub #1513 LB-25",
+      "duplicateOf": "manual merge — GitHub #1513 LB-25",
       "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-25, which is the row to work from."
     },
     "GitHub #1513:LB-26": {
@@ -662,7 +662,7 @@
     },
     "GitHub #1329:MA7": {
       "status": "duplicate",
-      "duplicateOf": "GitHub #1513 LB-26",
+      "duplicateOf": "manual merge — GitHub #1513 LB-26",
       "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-26, which is the row to work from."
     },
     "GitHub #1513:LB-27": {
@@ -670,12 +670,12 @@
     },
     "GitHub #1081:PR-031": {
       "status": "duplicate",
-      "duplicateOf": "GitHub #1513 LB-27",
+      "duplicateOf": "manual merge — GitHub #1513 LB-27",
       "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-27, which is the row to work from."
     },
     "FINDINGS.md:PR-031": {
       "status": "duplicate",
-      "duplicateOf": "GitHub #1513 LB-27",
+      "duplicateOf": "manual merge — GitHub #1513 LB-27",
       "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-27, which is the row to work from."
     },
     "GitHub #1513:LB-28": {
@@ -683,12 +683,12 @@
     },
     "GitHub #1081:PR-020": {
       "status": "duplicate",
-      "duplicateOf": "GitHub #1513 LB-28",
+      "duplicateOf": "manual merge — GitHub #1513 LB-28",
       "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-28, which is the row to work from."
     },
     "FINDINGS.md:PR-020": {
       "status": "duplicate",
-      "duplicateOf": "GitHub #1513 LB-28",
+      "duplicateOf": "manual merge — GitHub #1513 LB-28",
       "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-28, which is the row to work from."
     },
     "GitHub #1513:LB-29": {
@@ -696,12 +696,12 @@
     },
     "GitHub #1081:PR-037": {
       "status": "duplicate",
-      "duplicateOf": "GitHub #1513 LB-29",
+      "duplicateOf": "manual merge — GitHub #1513 LB-29",
       "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-29, which is the row to work from."
     },
     "FINDINGS.md:PR-037": {
       "status": "duplicate",
-      "duplicateOf": "GitHub #1513 LB-29",
+      "duplicateOf": "manual merge — GitHub #1513 LB-29",
       "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-29, which is the row to work from."
     },
     "GitHub #1513:LB-30": {
@@ -709,12 +709,12 @@
     },
     "GitHub #1081:PR-019": {
       "status": "duplicate",
-      "duplicateOf": "GitHub #1513 LB-30",
+      "duplicateOf": "manual merge — GitHub #1513 LB-30",
       "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-30, which is the row to work from."
     },
     "FINDINGS.md:PR-019": {
       "status": "duplicate",
-      "duplicateOf": "GitHub #1513 LB-30",
+      "duplicateOf": "manual merge — GitHub #1513 LB-30",
       "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-30, which is the row to work from."
     },
     "GitHub #1513:LB-31": {
@@ -722,7 +722,7 @@
     },
     "GitHub #1321:W10": {
       "status": "duplicate",
-      "duplicateOf": "GitHub #1513 LB-31",
+      "duplicateOf": "manual merge — GitHub #1513 LB-31",
       "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-31, which is the row to work from."
     },
     "GitHub #1513:LB-32": {
@@ -730,7 +730,7 @@
     },
     "GitHub #1324:CSP1": {
       "status": "duplicate",
-      "duplicateOf": "GitHub #1513 LB-32",
+      "duplicateOf": "manual merge — GitHub #1513 LB-32",
       "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-32, which is the row to work from."
     },
     "GitHub #1513:LB-33": {
@@ -738,7 +738,7 @@
     },
     "GitHub #1324:RL1": {
       "status": "duplicate",
-      "duplicateOf": "GitHub #1513 LB-33",
+      "duplicateOf": "manual merge — GitHub #1513 LB-33",
       "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-33, which is the row to work from."
     },
     "GitHub #1513:LB-34": {
@@ -746,7 +746,7 @@
     },
     "GitHub #1332:FL1": {
       "status": "duplicate",
-      "duplicateOf": "GitHub #1513 LB-34",
+      "duplicateOf": "manual merge — GitHub #1513 LB-34",
       "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-34, which is the row to work from."
     },
     "GitHub #1513:LB-35": {
@@ -754,24 +754,28 @@
     },
     "GitHub #1325:#1314 docs/security/authz-reviewed-coverage.json:~8990 — SEC-13(k) pin for initializeGuestDatabase says \"Independent review of this change requested\"; AI #1's post-merge audit (this issue) is that review → cite it in the": {
       "status": "duplicate",
-      "duplicateOf": "GitHub #1513 LB-35",
+      "duplicateOf": "manual merge — GitHub #1513 LB-35",
       "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-35, which is the row to work from."
     },
     "FINDINGS.md:PR-015": {
-      "status": "done",
-      "evidence": "AI #1 code check 22 Dec on main 7d67986: fixed; ticked with evidence in GitHub #1081 (PR-015)."
+      "status": "duplicate",
+      "evidence": "AI #1 code check 22 Dec on main 7d67986: fixed; ticked with evidence in GitHub #1081 (PR-015).",
+      "duplicateOf": "manual merge — GitHub #1081 PR-015, ticked there as fixed"
     },
     "FINDINGS.md:PR-052": {
-      "status": "done",
-      "evidence": "AI #1 code check 22 Dec on main 7d67986: fixed; ticked with evidence in GitHub #1081 (PR-052)."
+      "status": "duplicate",
+      "evidence": "AI #1 code check 22 Dec on main 7d67986: fixed; ticked with evidence in GitHub #1081 (PR-052).",
+      "duplicateOf": "manual merge — GitHub #1081 PR-052, ticked there as fixed"
     },
     "FINDINGS.md:PR-047": {
-      "status": "done",
-      "evidence": "AI #1 code check 22 Dec on main 7d67986: fixed; ticked with evidence in GitHub #1081 (PR-047)."
+      "status": "duplicate",
+      "evidence": "AI #1 code check 22 Dec on main 7d67986: fixed; ticked with evidence in GitHub #1081 (PR-047).",
+      "duplicateOf": "manual merge — GitHub #1081 PR-047, ticked there as fixed"
     },
     "FINDINGS.md:PR-065": {
-      "status": "done",
-      "evidence": "AI #1 code check 22 Dec on main 7d67986: fixed; ticked with evidence in GitHub #1081 (PR-065)."
+      "status": "duplicate",
+      "evidence": "AI #1 code check 22 Dec on main 7d67986: fixed; ticked with evidence in GitHub #1081 (PR-065).",
+      "duplicateOf": "manual merge — GitHub #1081 PR-065, ticked there as fixed"
     }
   },
   "mergeIds": {
