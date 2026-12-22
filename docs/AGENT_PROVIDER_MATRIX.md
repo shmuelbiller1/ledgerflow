@@ -52,6 +52,8 @@ links stay refused.
   permissions. The daily retention sweep deletes partner evidence past its 90-day `retainUntil`
   date (legal holds stop pruning).
 - The stateless MCP endpoint accepts `POST` only; `GET` and `DELETE` answer `405 METHOD_NOT_ALLOWED`.
+- The profit-and-loss answer carries `books: "posted"` with its `period`, `basis` and `currency`: the
+  figures are the saved books, never a person's unaccepted draft (C04).
 - The partner surface has no accept, approve, post, pay, delete or period-close operation. A bill
   proposal is a `status: draft` step in the consenting person's sandbox; only a signed-in person
   can accept, edit or reject it in the existing review screen.

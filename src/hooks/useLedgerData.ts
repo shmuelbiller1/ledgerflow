@@ -29,6 +29,7 @@ import { effectiveLockDate } from '../lib/periodLock';
 import { LedgerEngine } from '../kernel/ledger/LedgerEngine';
 import { runCommand, type CommandBody } from '../lib/runCommand';
 import { runNamedCommand } from '../lib/commandByName';
+import { isViewOnlyMember } from '../lib/guestActor';
 
 type LedgerState = ReturnType<typeof useLedgerStore.getState>;
 type AnalyticalPattern = LedgerState['analyticalPatternCache'][string];
@@ -274,6 +275,12 @@ export function useLedgerData() {
       }
     };
   }, [userUid, currentWorkspaceId]);
+  // a view-only member reads vendors without bank account numbers (src/lib/db/viewOnlyReads.ts): a changed role reads again
+  const viewOnly = useAuthStore(isViewOnlyMember);
+  useEffect(() => {
+    active.current.get('vendors')?.();
+    active.current.delete('vendors');
+  }, [viewOnly]);
   useEffect(() => {
     if (!userUid || !currentWorkspaceId) return;
     // a failed collection waits for "Try again" (useDataNeedsStore.retry) before starting over
@@ -298,7 +305,7 @@ export function useLedgerData() {
         subscriptions.set(key, unsub);
       }
     }
-  }, [userUid, currentWorkspaceId, asked, failed]);
+  }, [userUid, currentWorkspaceId, asked, failed, viewOnly]);
 
   // A collection that failed on connection trouble is tried again on its own (src/lib/collectionRetry.ts,
   // #96): at the scheduled time, and at once when the browser reports it is online again or the tab

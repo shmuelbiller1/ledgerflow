@@ -120,6 +120,8 @@ function sourceNumbers(results: readonly unknown[], digits: number): Map<string,
       const unit = aging ? 'Cents' : calculator ? 'Major' : '';
       for (const [k, v] of Object.entries(value)) {
         if (calculator && k === 'cents') continue;
+        // C04: the label on a read (how many drafted changes it counts) is not a figure of the books
+        if (k === 'figureScope') continue;
         walk(v, `${key}.${k}${unit}`, depth + 1, ownDigits ?? d, ownCur);
       }
     }

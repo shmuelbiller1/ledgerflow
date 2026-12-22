@@ -12,6 +12,8 @@ export interface VendorBankDetails {
   accountName?: string;
   /** Account number or IBAN */
   accountNumber?: string;
+  /** what a view-only member sees instead of the number (#1029) */
+  accountNumberEnding?: string;
   /** Routing number, sort code or BIC */
   routingCode?: string;
 }
@@ -68,7 +70,7 @@ export function maskAccount(value: string | undefined): string {
 
 /** The vendors in the run without an account number to pay into. */
 export function missingBankDetails(payments: PlannedPayment[], bank: (vendorId: string) => VendorBankDetails | undefined): PlannedPayment[] {
-  return payments.filter(p => !bank(p.partyId)?.accountNumber);
+  return payments.filter(p => { const details = bank(p.partyId); return !details?.accountNumber && details?.accountNumberEnding === undefined; });
 }
 
 const BANK_FILE_HEADERS = ['Payee', 'Account name', 'Account number / IBAN', 'Routing / sort code / BIC', 'Amount', 'Currency', 'Payment date', 'Reference'];

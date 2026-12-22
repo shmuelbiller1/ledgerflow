@@ -187,6 +187,16 @@ describe('Bank details on the vendor page', () => {
     assert.match(document.body.textContent || '', /•••• 5432/);
     assert.doesNotMatch(document.body.textContent || '', /GB82 WEST/);
   });
+
+  test('#1029: a viewer who is sent only the ending sees the same, and the vendor does not count as missing one', () => {
+    const reduced = vendors.map(v => (v.id === 'paper' ? { ...v, bankDetails: { accountName: 'Paper Co Ltd', accountNumberEnding: '5432' } } : v)) as Vendor[];
+    useLedgerStore.setState({ vendors: reduced });
+    setComponentWorkspace('viewer', 'USD');
+    render(<VendorRecordPage vendorId="paper" onBack={() => {}} />);
+    assert.match(document.body.textContent || '', /•••• 5432/);
+    const { payments } = paymentPlan(bills as never, 'bill', 'USD');
+    assert.ok(!missingBankDetails(payments, id => reduced.find(v => v.id === id)?.bankDetails).some(p => p.partyId === 'paper'));
+  });
 });
 
 

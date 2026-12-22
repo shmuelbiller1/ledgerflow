@@ -2284,7 +2284,7 @@
       "operation": "propose_account_importarchive",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "account.importarchive",
@@ -2314,7 +2314,7 @@
       "operation": "propose_account_makerecoverycodes",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "account.makerecoverycodes",
@@ -2347,7 +2347,7 @@
       "operation": "propose_account_merge",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "account.merge",
@@ -2378,7 +2378,7 @@
       "operation": "propose_account_mergepreview",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "account.mergepreview",
@@ -2409,7 +2409,7 @@
       "operation": "propose_account_setnotificationemail",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "account.setnotificationemail",
@@ -2442,7 +2442,7 @@
       "operation": "propose_account_userecoverycode",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "account.userecoverycode",
@@ -2475,7 +2475,7 @@
       "operation": "propose_alerts_update",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "alerts.update",
@@ -2506,7 +2506,7 @@
       "operation": "propose_apikey_provision",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "apikey.provision",
@@ -2536,7 +2536,7 @@
       "operation": "propose_apikey_rename",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "apikey.rename",
@@ -2566,7 +2566,7 @@
       "operation": "propose_apikey_revoke",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "apikey.revoke",
@@ -2596,7 +2596,7 @@
       "operation": "propose_apikey_revokepersonal",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "apikey.revokepersonal",
@@ -2629,7 +2629,7 @@
       "operation": "propose_asset_costaddition",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "asset.costaddition",
@@ -2660,7 +2660,7 @@
       "operation": "propose_asset_dispose",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "asset.dispose",
@@ -2692,7 +2692,7 @@
       "operation": "propose_asset_placeservice",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "asset.placeservice",
@@ -2724,7 +2724,7 @@
       "operation": "propose_asset_transfer",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "asset.transfer",
@@ -2756,7 +2756,7 @@
       "operation": "propose_asset_undispose",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "asset.undispose",
@@ -2788,7 +2788,7 @@
       "operation": "propose_asset_undoplaceservice",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "asset.undoplaceservice",
@@ -2820,7 +2820,7 @@
       "operation": "propose_asset_undotransfer",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "asset.undotransfer",
@@ -2852,7 +2852,7 @@
       "operation": "propose_assistant_forgetmemory",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "assistant.forgetmemory",
@@ -2885,7 +2885,7 @@
       "operation": "propose_assistant_forgetremembered",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "assistant.forgetremembered",
@@ -2917,7 +2917,7 @@
       "operation": "propose_assistant_setmemory",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "assistant.setmemory",
@@ -2950,7 +2950,7 @@
       "operation": "propose_audit_deep",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "audit.deep",
@@ -2982,7 +2982,7 @@
       "operation": "propose_auditlog_append",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "auditlog.append",
@@ -3014,7 +3014,7 @@
       "operation": "propose_autorule_create",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "autorule.create",
@@ -3046,7 +3046,7 @@
       "operation": "propose_autorule_delete",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "autorule.delete",
@@ -3078,7 +3078,7 @@
       "operation": "propose_autorule_group",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "autorule.group",
@@ -3110,7 +3110,7 @@
       "operation": "propose_autorule_learn",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "autorule.learn",
@@ -3142,7 +3142,7 @@
       "operation": "propose_autorule_recordhits",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "autorule.recordhits",
@@ -3174,7 +3174,7 @@
       "operation": "propose_autorule_reset",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "autorule.reset",
@@ -3206,7 +3206,7 @@
       "operation": "propose_autorule_update",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "autorule.update",
@@ -3238,7 +3238,7 @@
       "operation": "propose_bank_reconnect",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "bank.reconnect",
@@ -3270,7 +3270,7 @@
       "operation": "propose_batch",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "multiple; each checked against draftableCommands and reviewSandbox",
@@ -3287,7 +3287,7 @@
       "operation": "propose_bill_create",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "bill.create",
@@ -3319,7 +3319,7 @@
       "operation": "propose_bill_delete",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "bill.delete",
@@ -3351,7 +3351,7 @@
       "operation": "propose_bill_spread",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "bill.spread",
@@ -3383,7 +3383,7 @@
       "operation": "propose_bill_spreadundo",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "bill.spreadundo",
@@ -3415,7 +3415,7 @@
       "operation": "propose_bill_update",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "bill.update",
@@ -3447,7 +3447,7 @@
       "operation": "propose_billing_recordcompute",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "billing.recordcompute",
@@ -3480,7 +3480,7 @@
       "operation": "propose_budget_delete",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "budget.delete",
@@ -3512,7 +3512,7 @@
       "operation": "propose_budget_save",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "budget.save",
@@ -3544,7 +3544,7 @@
       "operation": "propose_chartaccount_create",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "chartaccount.create",
@@ -3575,7 +3575,7 @@
       "operation": "propose_chartaccount_delete",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "chartaccount.delete",
@@ -3606,7 +3606,7 @@
       "operation": "propose_chartaccount_register",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "chartaccount.register",
@@ -3638,7 +3638,7 @@
       "operation": "propose_chartaccount_update",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "chartaccount.update",
@@ -3669,7 +3669,7 @@
       "operation": "propose_consolidation_posteliminations",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "consolidation.posteliminations",
@@ -3701,7 +3701,7 @@
       "operation": "propose_consolidation_postworldeliminations",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "consolidation.postworldeliminations",
@@ -3733,7 +3733,7 @@
       "operation": "propose_consolidation_verify",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "consolidation.verify",
@@ -3765,7 +3765,7 @@
       "operation": "propose_contact_delete",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "contact.delete",
@@ -3797,7 +3797,7 @@
       "operation": "propose_contact_merge",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "contact.merge",
@@ -3828,7 +3828,7 @@
       "operation": "propose_creditnote_create",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "creditnote.create",
@@ -3860,7 +3860,7 @@
       "operation": "propose_creditnote_delete",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "creditnote.delete",
@@ -3892,7 +3892,7 @@
       "operation": "propose_creditnote_update",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "creditnote.update",
@@ -3924,7 +3924,7 @@
       "operation": "propose_customer_balance",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "customer.balance",
@@ -3956,7 +3956,7 @@
       "operation": "propose_customer_create",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "customer.create",
@@ -3988,7 +3988,7 @@
       "operation": "propose_customer_update",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "customer.update",
@@ -4020,7 +4020,7 @@
       "operation": "propose_dimensions_migrate",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "dimensions.migrate",
@@ -4052,7 +4052,7 @@
       "operation": "propose_document_post",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "document.post",
@@ -4084,7 +4084,7 @@
       "operation": "propose_document_remove",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "document.remove",
@@ -4117,7 +4117,7 @@
       "operation": "propose_document_save",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "document.save",
@@ -4149,7 +4149,7 @@
       "operation": "propose_employee_create",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "employee.create",
@@ -4181,7 +4181,7 @@
       "operation": "propose_employee_update",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "employee.update",
@@ -4213,7 +4213,7 @@
       "operation": "propose_entrylink_create",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "entrylink.create",
@@ -4245,7 +4245,7 @@
       "operation": "propose_entrylink_remove",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "entrylink.remove",
@@ -4277,7 +4277,7 @@
       "operation": "propose_estimate_convert",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "estimate.convert",
@@ -4309,7 +4309,7 @@
       "operation": "propose_estimate_dropship",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "estimate.dropship",
@@ -4341,7 +4341,7 @@
       "operation": "propose_estimate_save",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "estimate.save",
@@ -4373,7 +4373,7 @@
       "operation": "propose_estimate_signlink",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "estimate.signlink",
@@ -4405,7 +4405,7 @@
       "operation": "propose_estimate_status",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "estimate.status",
@@ -4437,7 +4437,7 @@
       "operation": "propose_groups_closeperiod",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "groups.closeperiod",
@@ -4470,7 +4470,7 @@
       "operation": "propose_groups_closestatus",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "groups.closestatus",
@@ -4503,7 +4503,7 @@
       "operation": "propose_groups_create",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "groups.create",
@@ -4536,7 +4536,7 @@
       "operation": "propose_groups_delete",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "groups.delete",
@@ -4569,7 +4569,7 @@
       "operation": "propose_groups_keeprates",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "groups.keeprates",
@@ -4602,7 +4602,7 @@
       "operation": "propose_groups_setlinemerges",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "groups.setlinemerges",
@@ -4635,7 +4635,7 @@
       "operation": "propose_groups_share",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "groups.share",
@@ -4668,7 +4668,7 @@
       "operation": "propose_groups_unshare",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "groups.unshare",
@@ -4701,7 +4701,7 @@
       "operation": "propose_groups_update",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "groups.update",
@@ -4734,7 +4734,7 @@
       "operation": "propose_integration_dismissexception",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "integration.dismissexception",
@@ -4765,7 +4765,7 @@
       "operation": "propose_integration_gmailconnectrefresh",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "integration.gmailconnectrefresh",
@@ -4796,7 +4796,7 @@
       "operation": "propose_integration_gmailconnectstart",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "integration.gmailconnectstart",
@@ -4827,7 +4827,7 @@
       "operation": "propose_integration_gmaildisconnect",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "integration.gmaildisconnect",
@@ -4858,7 +4858,7 @@
       "operation": "propose_integration_retryexception",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "integration.retryexception",
@@ -4889,7 +4889,7 @@
       "operation": "propose_integration_stripeconnectrefresh",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "integration.stripeconnectrefresh",
@@ -4920,7 +4920,7 @@
       "operation": "propose_integration_stripeconnectstart",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "integration.stripeconnectstart",
@@ -4951,7 +4951,7 @@
       "operation": "propose_integration_sync",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "integration.sync",
@@ -4982,7 +4982,7 @@
       "operation": "propose_inventory_adjust",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "inventory.adjust",
@@ -5014,7 +5014,7 @@
       "operation": "propose_inventory_categoryrename",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "inventory.categoryrename",
@@ -5046,7 +5046,7 @@
       "operation": "propose_inventory_cogs",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "inventory.cogs",
@@ -5078,7 +5078,7 @@
       "operation": "propose_inventory_consignmentmove",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "inventory.consignmentmove",
@@ -5110,7 +5110,7 @@
       "operation": "propose_inventory_count",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "inventory.count",
@@ -5142,7 +5142,7 @@
       "operation": "propose_inventory_deliver",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "inventory.deliver",
@@ -5174,7 +5174,7 @@
       "operation": "propose_inventory_landedcost",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "inventory.landedcost",
@@ -5205,7 +5205,7 @@
       "operation": "propose_inventory_landedcostundo",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "inventory.landedcostundo",
@@ -5236,7 +5236,7 @@
       "operation": "propose_inventory_return",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "inventory.return",
@@ -5268,7 +5268,7 @@
       "operation": "propose_inventory_revalue",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "inventory.revalue",
@@ -5299,7 +5299,7 @@
       "operation": "propose_inventory_stockclosing",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "inventory.stockclosing",
@@ -5329,7 +5329,7 @@
       "operation": "propose_inventory_stockpolicy",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "inventory.stockpolicy",
@@ -5359,7 +5359,7 @@
       "operation": "propose_inventory_transfer",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "inventory.transfer",
@@ -5391,7 +5391,7 @@
       "operation": "propose_inventory_undodelivery",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "inventory.undodelivery",
@@ -5423,7 +5423,7 @@
       "operation": "propose_inventoryitem_delete",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "inventoryitem.delete",
@@ -5455,7 +5455,7 @@
       "operation": "propose_inventoryitem_field",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "inventoryitem.field",
@@ -5487,7 +5487,7 @@
       "operation": "propose_inventoryitem_save",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "inventoryitem.save",
@@ -5519,7 +5519,7 @@
       "operation": "propose_invite_accept",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "invite.accept",
@@ -5552,7 +5552,7 @@
       "operation": "propose_invoice_create",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "invoice.create",
@@ -5584,7 +5584,7 @@
       "operation": "propose_invoice_delete",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "invoice.delete",
@@ -5616,7 +5616,7 @@
       "operation": "propose_invoice_spread",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "invoice.spread",
@@ -5648,7 +5648,7 @@
       "operation": "propose_invoice_spreadundo",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "invoice.spreadundo",
@@ -5680,7 +5680,7 @@
       "operation": "propose_invoice_update",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "invoice.update",
@@ -5712,7 +5712,7 @@
       "operation": "propose_invoice_writeoff",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "invoice.writeoff",
@@ -5743,7 +5743,7 @@
       "operation": "propose_invoice_writeoffreverse",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "invoice.writeoffreverse",
@@ -5774,7 +5774,7 @@
       "operation": "propose_journal_batchupdate",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "journal.batchupdate",
@@ -5806,7 +5806,7 @@
       "operation": "propose_journal_bulk",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "journal.bulk",
@@ -5838,7 +5838,7 @@
       "operation": "propose_journal_create",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "journal.create",
@@ -5870,7 +5870,7 @@
       "operation": "propose_journal_delete",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "journal.delete",
@@ -5902,7 +5902,7 @@
       "operation": "propose_journal_edit",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "journal.edit",
@@ -5934,7 +5934,7 @@
       "operation": "propose_journal_intercompany",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "journal.intercompany",
@@ -5966,7 +5966,7 @@
       "operation": "propose_journal_recategorize",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "journal.recategorize",
@@ -5998,7 +5998,7 @@
       "operation": "propose_journal_reverse",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "journal.reverse",
@@ -6030,7 +6030,7 @@
       "operation": "propose_journaltemplate_remove",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "journaltemplate.remove",
@@ -6062,7 +6062,7 @@
       "operation": "propose_journaltemplate_save",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "journaltemplate.save",
@@ -6094,7 +6094,7 @@
       "operation": "propose_lease_capitalize",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "lease.capitalize",
@@ -6126,7 +6126,7 @@
       "operation": "propose_loan_payment",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "loan.payment",
@@ -6158,7 +6158,7 @@
       "operation": "propose_notification_read",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "notification.read",
@@ -6188,7 +6188,7 @@
       "operation": "propose_numbering_update",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "numbering.update",
@@ -6219,7 +6219,7 @@
       "operation": "propose_payment_apply",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "payment.apply",
@@ -6251,7 +6251,7 @@
       "operation": "propose_payment_creditapply",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "payment.creditapply",
@@ -6283,7 +6283,7 @@
       "operation": "propose_payment_creditrefund",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "payment.creditrefund",
@@ -6315,7 +6315,7 @@
       "operation": "propose_payment_creditsautoapply",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "payment.creditsautoapply",
@@ -6347,7 +6347,7 @@
       "operation": "propose_payment_deposit",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "payment.deposit",
@@ -6379,7 +6379,7 @@
       "operation": "propose_payment_receive",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "payment.receive",
@@ -6411,7 +6411,7 @@
       "operation": "propose_payment_void",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "payment.void",
@@ -6443,7 +6443,7 @@
       "operation": "propose_payroll_approval",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "payroll.approval",
@@ -6473,7 +6473,7 @@
       "operation": "propose_payroll_approve",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "payroll.approve",
@@ -6504,7 +6504,7 @@
       "operation": "propose_payroll_import",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "payroll.import",
@@ -6535,7 +6535,7 @@
       "operation": "propose_payroll_posting",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "payroll.posting",
@@ -6565,7 +6565,7 @@
       "operation": "propose_payroll_reject",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "payroll.reject",
@@ -6596,7 +6596,7 @@
       "operation": "propose_payroll_run",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "payroll.run",
@@ -6627,7 +6627,7 @@
       "operation": "propose_payroll_undo",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "payroll.undo",
@@ -6658,7 +6658,7 @@
       "operation": "propose_period_balancesrebuild",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "period.balancesrebuild",
@@ -6688,7 +6688,7 @@
       "operation": "propose_period_close",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "period.close",
@@ -6719,7 +6719,7 @@
       "operation": "propose_period_closesteps",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "period.closesteps",
@@ -6750,7 +6750,7 @@
       "operation": "propose_period_depreciation",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "period.depreciation",
@@ -6782,7 +6782,7 @@
       "operation": "propose_period_fxrevaluation",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "period.fxrevaluation",
@@ -6813,7 +6813,7 @@
       "operation": "propose_period_fxrevaluationundo",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "period.fxrevaluationundo",
@@ -6844,7 +6844,7 @@
       "operation": "propose_period_relock",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "period.relock",
@@ -6875,7 +6875,7 @@
       "operation": "propose_period_reopen",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "period.reopen",
@@ -6906,7 +6906,7 @@
       "operation": "propose_period_signoff",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "period.signoff",
@@ -6938,7 +6938,7 @@
       "operation": "propose_period_unlock",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "period.unlock",
@@ -6969,7 +6969,7 @@
       "operation": "propose_period_yearclose",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "period.yearclose",
@@ -6999,7 +6999,7 @@
       "operation": "propose_portal_linkcreate",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "portal.linkcreate",
@@ -7031,7 +7031,7 @@
       "operation": "propose_portal_linkrevoke",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "portal.linkrevoke",
@@ -7063,7 +7063,7 @@
       "operation": "propose_presence_beat",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "presence.beat",
@@ -7096,7 +7096,7 @@
       "operation": "propose_presence_leave",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "presence.leave",
@@ -7129,7 +7129,7 @@
       "operation": "propose_project_create",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "project.create",
@@ -7161,7 +7161,7 @@
       "operation": "propose_project_delete",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "project.delete",
@@ -7193,7 +7193,7 @@
       "operation": "propose_project_restore",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "project.restore",
@@ -7225,7 +7225,7 @@
       "operation": "propose_query_ask",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "query.ask",
@@ -7258,7 +7258,7 @@
       "operation": "propose_query_close",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "query.close",
@@ -7291,7 +7291,7 @@
       "operation": "propose_query_reply",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "query.reply",
@@ -7324,7 +7324,7 @@
       "operation": "propose_reconciliations_bankline",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "reconciliations.bankline",
@@ -7356,7 +7356,7 @@
       "operation": "propose_reconciliations_banklinepay",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "reconciliations.banklinepay",
@@ -7388,7 +7388,7 @@
       "operation": "propose_reconciliations_banklinesplit",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "reconciliations.banklinesplit",
@@ -7420,7 +7420,7 @@
       "operation": "propose_reconciliations_bankrules",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "reconciliations.bankrules",
@@ -7451,7 +7451,7 @@
       "operation": "propose_reconciliations_clear",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "reconciliations.clear",
@@ -7483,7 +7483,7 @@
       "operation": "propose_reconciliations_complete",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "reconciliations.complete",
@@ -7515,7 +7515,7 @@
       "operation": "propose_reconciliations_reconcile",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "reconciliations.reconcile",
@@ -7547,7 +7547,7 @@
       "operation": "propose_record_delete",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "record.delete",
@@ -7579,7 +7579,7 @@
       "operation": "propose_record_fields",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "record.fields",
@@ -7611,7 +7611,7 @@
       "operation": "propose_record_save",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "record.save",
@@ -7643,7 +7643,7 @@
       "operation": "propose_reportschedule_preview",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "reportschedule.preview",
@@ -7674,7 +7674,7 @@
       "operation": "propose_reportschedule_send",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "reportschedule.send",
@@ -7705,7 +7705,7 @@
       "operation": "propose_revenue_recognize",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "revenue.recognize",
@@ -7737,7 +7737,7 @@
       "operation": "propose_rma_move",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "rma.move",
@@ -7769,7 +7769,7 @@
       "operation": "propose_rma_request",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "rma.request",
@@ -7801,7 +7801,7 @@
       "operation": "propose_savedlist_allocationrules",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "savedlist.allocationrules",
@@ -7832,7 +7832,7 @@
       "operation": "propose_savedlist_approvaldelegate",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "savedlist.approvaldelegate",
@@ -7863,7 +7863,7 @@
       "operation": "propose_savedlist_customergroup",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "savedlist.customergroup",
@@ -7894,7 +7894,7 @@
       "operation": "propose_savedlist_entityprofiles",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "savedlist.entityprofiles",
@@ -7925,7 +7925,7 @@
       "operation": "propose_savedlist_facts",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "savedlist.facts",
@@ -7956,7 +7956,7 @@
       "operation": "propose_savedlist_paymenttype",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "savedlist.paymenttype",
@@ -7987,7 +7987,7 @@
       "operation": "propose_savedlist_pricelists",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "savedlist.pricelists",
@@ -8018,7 +8018,7 @@
       "operation": "propose_savedlist_roledashboard",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "savedlist.roledashboard",
@@ -8049,7 +8049,7 @@
       "operation": "propose_savedlist_salesreps",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "savedlist.salesreps",
@@ -8080,7 +8080,7 @@
       "operation": "propose_savedlist_taxprofiles",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "savedlist.taxprofiles",
@@ -8111,7 +8111,7 @@
       "operation": "propose_security_twoperson",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "security.twoperson",
@@ -8141,7 +8141,7 @@
       "operation": "propose_security_twostep",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "security.twostep",
@@ -8171,7 +8171,7 @@
       "operation": "propose_seller_meteringpreview",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "seller.meteringpreview",
@@ -8201,7 +8201,7 @@
       "operation": "propose_seller_meteringrun",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "seller.meteringrun",
@@ -8231,7 +8231,7 @@
       "operation": "propose_seller_provisionclient",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "seller.provisionclient",
@@ -8261,7 +8261,7 @@
       "operation": "propose_seller_saveplan",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "seller.saveplan",
@@ -8291,7 +8291,7 @@
       "operation": "propose_stages_define",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "stages.define",
@@ -8322,7 +8322,7 @@
       "operation": "propose_stages_move",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "stages.move",
@@ -8354,7 +8354,7 @@
       "operation": "propose_support_message",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "support.message",
@@ -8387,7 +8387,7 @@
       "operation": "propose_support_platformstatus",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "support.platformstatus",
@@ -8420,7 +8420,7 @@
       "operation": "propose_support_reply",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "support.reply",
@@ -8453,7 +8453,7 @@
       "operation": "propose_support_status",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "support.status",
@@ -8484,7 +8484,7 @@
       "operation": "propose_support_tags",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "support.tags",
@@ -8517,7 +8517,7 @@
       "operation": "propose_support_ticket",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "support.ticket",
@@ -8550,7 +8550,7 @@
       "operation": "propose_tag_change",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "tag.change",
@@ -8582,7 +8582,7 @@
       "operation": "propose_tasks_create",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "tasks.create",
@@ -8614,7 +8614,7 @@
       "operation": "propose_tasks_remove",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "tasks.remove",
@@ -8647,7 +8647,7 @@
       "operation": "propose_tasks_status",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "tasks.status",
@@ -8680,7 +8680,7 @@
       "operation": "propose_tax_file",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "tax.file",
@@ -8711,7 +8711,7 @@
       "operation": "propose_time_invoice",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "time.invoice",
@@ -8743,7 +8743,7 @@
       "operation": "propose_time_log",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "time.log",
@@ -8776,7 +8776,7 @@
       "operation": "propose_time_move",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "time.move",
@@ -8809,7 +8809,7 @@
       "operation": "propose_time_rates",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "time.rates",
@@ -8840,7 +8840,7 @@
       "operation": "propose_time_remove",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "time.remove",
@@ -8873,7 +8873,7 @@
       "operation": "propose_time_update",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "time.update",
@@ -8906,7 +8906,7 @@
       "operation": "propose_transaction_reset",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "transaction.reset",
@@ -8936,7 +8936,7 @@
       "operation": "propose_user_aikeyremove",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "user.aikeyremove",
@@ -8969,7 +8969,7 @@
       "operation": "propose_user_aikeyset",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "user.aikeyset",
@@ -9002,7 +9002,7 @@
       "operation": "propose_user_preferences",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "user.preferences",
@@ -9032,7 +9032,7 @@
       "operation": "propose_user_provision",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "user.provision",
@@ -9062,7 +9062,7 @@
       "operation": "propose_vendor_balance",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "vendor.balance",
@@ -9094,7 +9094,7 @@
       "operation": "propose_vendor_create",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "vendor.create",
@@ -9126,7 +9126,7 @@
       "operation": "propose_vendor_portallinkcreate",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "vendor.portallinkcreate",
@@ -9157,7 +9157,7 @@
       "operation": "propose_vendor_portallinkrevoke",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "vendor.portallinkrevoke",
@@ -9188,7 +9188,7 @@
       "operation": "propose_vendor_update",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "vendor.update",
@@ -9220,7 +9220,7 @@
       "operation": "propose_vendorcredit_create",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "vendorcredit.create",
@@ -9252,7 +9252,7 @@
       "operation": "propose_vendorcredit_delete",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "vendorcredit.delete",
@@ -9284,7 +9284,7 @@
       "operation": "propose_vendorcredit_update",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "vendorcredit.update",
@@ -9316,7 +9316,7 @@
       "operation": "propose_vendorupload_accept",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "vendorupload.accept",
@@ -9348,7 +9348,7 @@
       "operation": "propose_vendorupload_reject",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "vendorupload.reject",
@@ -9380,7 +9380,7 @@
       "operation": "propose_warranty_update",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "warranty.update",
@@ -9412,7 +9412,7 @@
       "operation": "propose_watches_create",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "watches.create",
@@ -9445,7 +9445,7 @@
       "operation": "propose_watches_remove",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "watches.remove",
@@ -9478,7 +9478,7 @@
       "operation": "propose_webhook_create",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "webhook.create",
@@ -9508,7 +9508,7 @@
       "operation": "propose_webhook_delete",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "webhook.delete",
@@ -9538,7 +9538,7 @@
       "operation": "propose_webhook_replay",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "webhook.replay",
@@ -9568,7 +9568,7 @@
       "operation": "propose_webhook_rotatesecret",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "webhook.rotatesecret",
@@ -9598,7 +9598,7 @@
       "operation": "propose_webhook_test",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "webhook.test",
@@ -9628,7 +9628,7 @@
       "operation": "propose_webhook_update",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "webhook.update",
@@ -9658,7 +9658,7 @@
       "operation": "propose_workspace_addmember",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.addmember",
@@ -9688,7 +9688,7 @@
       "operation": "propose_workspace_apicreate",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.apicreate",
@@ -9718,7 +9718,7 @@
       "operation": "propose_workspace_applytemplate",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.applytemplate",
@@ -9749,7 +9749,7 @@
       "operation": "propose_workspace_branding",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.branding",
@@ -9780,7 +9780,7 @@
       "operation": "propose_workspace_brandingprofiles",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.brandingprofiles",
@@ -9811,7 +9811,7 @@
       "operation": "propose_workspace_budgetcontrol",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.budgetcontrol",
@@ -9841,7 +9841,7 @@
       "operation": "propose_workspace_budgeteditors",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.budgeteditors",
@@ -9871,7 +9871,7 @@
       "operation": "propose_workspace_canceldeletion",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.canceldeletion",
@@ -9901,7 +9901,7 @@
       "operation": "propose_workspace_create",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.create",
@@ -9931,7 +9931,7 @@
       "operation": "propose_workspace_dimensionaxes",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.dimensionaxes",
@@ -9962,7 +9962,7 @@
       "operation": "propose_workspace_dimensionnode",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.dimensionnode",
@@ -9994,7 +9994,7 @@
       "operation": "propose_workspace_dimensionnodes",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.dimensionnodes",
@@ -10026,7 +10026,7 @@
       "operation": "propose_workspace_dimensionnodesmigrate",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.dimensionnodesmigrate",
@@ -10058,7 +10058,7 @@
       "operation": "propose_workspace_importmap",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.importmap",
@@ -10090,7 +10090,7 @@
       "operation": "propose_workspace_importrecords",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.importrecords",
@@ -10122,7 +10122,7 @@
       "operation": "propose_workspace_invite",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.invite",
@@ -10152,7 +10152,7 @@
       "operation": "propose_workspace_modules",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.modules",
@@ -10183,7 +10183,7 @@
       "operation": "propose_workspace_nextnumber",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.nextnumber",
@@ -10215,7 +10215,7 @@
       "operation": "propose_workspace_openingbalances",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.openingbalances",
@@ -10246,7 +10246,7 @@
       "operation": "propose_workspace_removemember",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.removemember",
@@ -10276,7 +10276,7 @@
       "operation": "propose_workspace_restorebackup",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.restorebackup",
@@ -10306,7 +10306,7 @@
       "operation": "propose_workspace_restoremaps",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.restoremaps",
@@ -10338,7 +10338,7 @@
       "operation": "propose_workspace_retention",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.retention",
@@ -10368,7 +10368,7 @@
       "operation": "propose_workspace_revokeinvite",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.revokeinvite",
@@ -10398,7 +10398,7 @@
       "operation": "propose_workspace_savetemplate",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.savetemplate",
@@ -10429,7 +10429,7 @@
       "operation": "propose_workspace_scheduledeletion",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.scheduledeletion",
@@ -10459,7 +10459,7 @@
       "operation": "propose_workspace_settings",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.settings",
@@ -10490,7 +10490,7 @@
       "operation": "propose_workspace_setupcomplete",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.setupcomplete",
@@ -10521,7 +10521,7 @@
       "operation": "propose_workspace_standardcosting",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.standardcosting",
@@ -10552,7 +10552,7 @@
       "operation": "propose_workspace_undoimport",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.undoimport",
@@ -10584,7 +10584,7 @@
       "operation": "propose_workspace_updaterole",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.updaterole",
@@ -10614,7 +10614,7 @@
       "operation": "account_mergepreview",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-read",
       "details": {},
       "relatedTests": [
@@ -10628,7 +10628,7 @@
       "operation": "ask_books",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-read",
       "details": {},
       "relatedTests": [
@@ -10642,7 +10642,7 @@
       "operation": "calculate",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-read",
       "details": {},
       "relatedTests": [
@@ -10656,7 +10656,7 @@
       "operation": "explain_number",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-read",
       "details": {},
       "relatedTests": [
@@ -10670,7 +10670,7 @@
       "operation": "find_command",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-read",
       "details": {},
       "relatedTests": [
@@ -10684,7 +10684,7 @@
       "operation": "get_record",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-read",
       "details": {},
       "relatedTests": [
@@ -10698,7 +10698,7 @@
       "operation": "list_proposals",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-read",
       "details": {},
       "relatedTests": [
@@ -10712,7 +10712,7 @@
       "operation": "list_records",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-read",
       "details": {},
       "relatedTests": [
@@ -10726,7 +10726,7 @@
       "operation": "lookup_us_sales_tax",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-read",
       "details": {},
       "relatedTests": [
@@ -10740,7 +10740,7 @@
       "operation": "plan_my_day",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-read",
       "details": {},
       "relatedTests": [
@@ -10754,7 +10754,7 @@
       "operation": "preview_proposal",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-read",
       "details": {},
       "relatedTests": [
@@ -10768,7 +10768,7 @@
       "operation": "remembered_choices",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-read",
       "details": {},
       "relatedTests": [
@@ -10782,7 +10782,7 @@
       "operation": "reportschedule_preview",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-read",
       "details": {},
       "relatedTests": [
@@ -10796,7 +10796,7 @@
       "operation": "run_report",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-read",
       "details": {},
       "relatedTests": [
@@ -10810,7 +10810,7 @@
       "operation": "search_records",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d474f90bbc4443d863a8a26c06b3977600715f614eb0e3198883a9740e431698",
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "policy": "assistant-read",
       "details": {},
       "relatedTests": [
@@ -11662,7 +11662,7 @@
       "id": "browser-db-function:src/lib/db/firestore.ts:addDoc#1",
       "kind": "browser-db-function",
       "source": "src/lib/db/firestore.ts",
-      "line": 256,
+      "line": 260,
       "operation": "addDoc",
       "fingerprint": "d44586d2525bb7471317683b9f33355b6febeb48d24a2ad92df9706381a37c81",
       "policy": "browser-rls",
@@ -11750,6 +11750,7 @@
         "src/tests/book-alerts.test.ts",
         "src/tests/budget-editors-postgres.test.ts",
         "src/tests/bugs-1513-records-access.test.ts",
+        "src/tests/c05-record-egress.test.ts",
         "src/tests/c56-fact-sources-save.test.ts",
         "src/tests/c78-statement-by-entity-outputs.test.tsx",
         "src/tests/c99-entity-profiles.test.tsx",
@@ -12035,6 +12036,7 @@
         "src/tests/two-person-rule.test.tsx",
         "src/tests/u12-shared-time.test.ts",
         "src/tests/us-sales-tax-filing-dollars.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts",
         "src/tests/vendor-returns.test.ts",
         "src/tests/vertical-accounting-idempotency.test.ts",
         "src/tests/w1-gold.test.ts",
@@ -12064,7 +12066,7 @@
       "id": "browser-db-function:src/lib/db/firestore.ts:deleteDoc#1",
       "kind": "browser-db-function",
       "source": "src/lib/db/firestore.ts",
-      "line": 262,
+      "line": 266,
       "operation": "deleteDoc",
       "fingerprint": "96f5f0ac54412889d47c56f6658025c63d5bd52597162daf46d2fbd001712938",
       "policy": "browser-rls",
@@ -12152,6 +12154,7 @@
         "src/tests/book-alerts.test.ts",
         "src/tests/budget-editors-postgres.test.ts",
         "src/tests/bugs-1513-records-access.test.ts",
+        "src/tests/c05-record-egress.test.ts",
         "src/tests/c56-fact-sources-save.test.ts",
         "src/tests/c78-statement-by-entity-outputs.test.tsx",
         "src/tests/c99-entity-profiles.test.tsx",
@@ -12437,6 +12440,7 @@
         "src/tests/two-person-rule.test.tsx",
         "src/tests/u12-shared-time.test.ts",
         "src/tests/us-sales-tax-filing-dollars.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts",
         "src/tests/vendor-returns.test.ts",
         "src/tests/vertical-accounting-idempotency.test.ts",
         "src/tests/w1-gold.test.ts",
@@ -12466,7 +12470,7 @@
       "id": "browser-db-function:src/lib/db/firestore.ts:getActiveSnapshotListenerCounts#1",
       "kind": "browser-db-function",
       "source": "src/lib/db/firestore.ts",
-      "line": 563,
+      "line": 568,
       "operation": "getActiveSnapshotListenerCounts",
       "fingerprint": "0d3a9c9de6a87568a18cab25698bcaa597f1470e72ac89f08021193f1cd8b24a",
       "policy": "browser-rls",
@@ -12554,6 +12558,7 @@
         "src/tests/book-alerts.test.ts",
         "src/tests/budget-editors-postgres.test.ts",
         "src/tests/bugs-1513-records-access.test.ts",
+        "src/tests/c05-record-egress.test.ts",
         "src/tests/c56-fact-sources-save.test.ts",
         "src/tests/c78-statement-by-entity-outputs.test.tsx",
         "src/tests/c99-entity-profiles.test.tsx",
@@ -12839,6 +12844,7 @@
         "src/tests/two-person-rule.test.tsx",
         "src/tests/u12-shared-time.test.ts",
         "src/tests/us-sales-tax-filing-dollars.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts",
         "src/tests/vendor-returns.test.ts",
         "src/tests/vertical-accounting-idempotency.test.ts",
         "src/tests/w1-gold.test.ts",
@@ -12868,9 +12874,9 @@
       "id": "browser-db-function:src/lib/db/firestore.ts:getDoc#1",
       "kind": "browser-db-function",
       "source": "src/lib/db/firestore.ts",
-      "line": 205,
+      "line": 209,
       "operation": "getDoc",
-      "fingerprint": "831b4c960e732f4c4011b804cd636d29f601b42bfc0edbb35770d254c0292a7d",
+      "fingerprint": "003377f6d086062ccfc5f1166639237b7a6db349c86aaa90e9a3ceb48a5f113c",
       "policy": "browser-rls",
       "details": {},
       "relatedTests": [
@@ -12956,6 +12962,7 @@
         "src/tests/book-alerts.test.ts",
         "src/tests/budget-editors-postgres.test.ts",
         "src/tests/bugs-1513-records-access.test.ts",
+        "src/tests/c05-record-egress.test.ts",
         "src/tests/c56-fact-sources-save.test.ts",
         "src/tests/c78-statement-by-entity-outputs.test.tsx",
         "src/tests/c99-entity-profiles.test.tsx",
@@ -13241,6 +13248,7 @@
         "src/tests/two-person-rule.test.tsx",
         "src/tests/u12-shared-time.test.ts",
         "src/tests/us-sales-tax-filing-dollars.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts",
         "src/tests/vendor-returns.test.ts",
         "src/tests/vertical-accounting-idempotency.test.ts",
         "src/tests/w1-gold.test.ts",
@@ -13270,7 +13278,7 @@
       "id": "browser-db-function:src/lib/db/firestore.ts:getDocs#1",
       "kind": "browser-db-function",
       "source": "src/lib/db/firestore.ts",
-      "line": 218,
+      "line": 222,
       "operation": "getDocs",
       "fingerprint": "287ce92e0e6611b9fddc4dac8979059f21fb40313e1019458f3ba30dbd6b96ca",
       "policy": "browser-rls",
@@ -13358,6 +13366,7 @@
         "src/tests/book-alerts.test.ts",
         "src/tests/budget-editors-postgres.test.ts",
         "src/tests/bugs-1513-records-access.test.ts",
+        "src/tests/c05-record-egress.test.ts",
         "src/tests/c56-fact-sources-save.test.ts",
         "src/tests/c78-statement-by-entity-outputs.test.tsx",
         "src/tests/c99-entity-profiles.test.tsx",
@@ -13643,6 +13652,7 @@
         "src/tests/two-person-rule.test.tsx",
         "src/tests/u12-shared-time.test.ts",
         "src/tests/us-sales-tax-filing-dollars.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts",
         "src/tests/vendor-returns.test.ts",
         "src/tests/vertical-accounting-idempotency.test.ts",
         "src/tests/w1-gold.test.ts",
@@ -13672,7 +13682,7 @@
       "id": "browser-db-function:src/lib/db/firestore.ts:onSnapshot#1",
       "kind": "browser-db-function",
       "source": "src/lib/db/firestore.ts",
-      "line": 397,
+      "line": 402,
       "operation": "onSnapshot",
       "fingerprint": "f564b3b7b4cc99c957fb1460a8ee048d56ceff04c2a03857f563aa94bf469419",
       "policy": "browser-rls",
@@ -13760,6 +13770,7 @@
         "src/tests/book-alerts.test.ts",
         "src/tests/budget-editors-postgres.test.ts",
         "src/tests/bugs-1513-records-access.test.ts",
+        "src/tests/c05-record-egress.test.ts",
         "src/tests/c56-fact-sources-save.test.ts",
         "src/tests/c78-statement-by-entity-outputs.test.tsx",
         "src/tests/c99-entity-profiles.test.tsx",
@@ -14045,6 +14056,7 @@
         "src/tests/two-person-rule.test.tsx",
         "src/tests/u12-shared-time.test.ts",
         "src/tests/us-sales-tax-filing-dollars.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts",
         "src/tests/vendor-returns.test.ts",
         "src/tests/vertical-accounting-idempotency.test.ts",
         "src/tests/w1-gold.test.ts",
@@ -14074,7 +14086,7 @@
       "id": "browser-db-function:src/lib/db/firestore.ts:runTransaction#1",
       "kind": "browser-db-function",
       "source": "src/lib/db/firestore.ts",
-      "line": 328,
+      "line": 332,
       "operation": "runTransaction",
       "fingerprint": "062c80bfe285dd61671cf01ba17ad402d271f3502f7af48c56b8fee8555660c0",
       "policy": "browser-rls",
@@ -14162,6 +14174,7 @@
         "src/tests/book-alerts.test.ts",
         "src/tests/budget-editors-postgres.test.ts",
         "src/tests/bugs-1513-records-access.test.ts",
+        "src/tests/c05-record-egress.test.ts",
         "src/tests/c56-fact-sources-save.test.ts",
         "src/tests/c78-statement-by-entity-outputs.test.tsx",
         "src/tests/c99-entity-profiles.test.tsx",
@@ -14447,6 +14460,7 @@
         "src/tests/two-person-rule.test.tsx",
         "src/tests/u12-shared-time.test.ts",
         "src/tests/us-sales-tax-filing-dollars.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts",
         "src/tests/vendor-returns.test.ts",
         "src/tests/vertical-accounting-idempotency.test.ts",
         "src/tests/w1-gold.test.ts",
@@ -14476,7 +14490,7 @@
       "id": "browser-db-function:src/lib/db/firestore.ts:setDoc#1",
       "kind": "browser-db-function",
       "source": "src/lib/db/firestore.ts",
-      "line": 231,
+      "line": 235,
       "operation": "setDoc",
       "fingerprint": "39ce73899b01468b1fea1634e7bc1d0459b85cca7261252d3ee296d1779d18f9",
       "policy": "browser-rls",
@@ -14564,6 +14578,7 @@
         "src/tests/book-alerts.test.ts",
         "src/tests/budget-editors-postgres.test.ts",
         "src/tests/bugs-1513-records-access.test.ts",
+        "src/tests/c05-record-egress.test.ts",
         "src/tests/c56-fact-sources-save.test.ts",
         "src/tests/c78-statement-by-entity-outputs.test.tsx",
         "src/tests/c99-entity-profiles.test.tsx",
@@ -14849,6 +14864,7 @@
         "src/tests/two-person-rule.test.tsx",
         "src/tests/u12-shared-time.test.ts",
         "src/tests/us-sales-tax-filing-dollars.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts",
         "src/tests/vendor-returns.test.ts",
         "src/tests/vertical-accounting-idempotency.test.ts",
         "src/tests/w1-gold.test.ts",
@@ -14878,7 +14894,7 @@
       "id": "browser-db-function:src/lib/db/firestore.ts:updateDoc#1",
       "kind": "browser-db-function",
       "source": "src/lib/db/firestore.ts",
-      "line": 247,
+      "line": 251,
       "operation": "updateDoc",
       "fingerprint": "d61f3f3d6725798a8a39c851ef9a1cd33d1b49a9f8feda10e9ed79f071858c80",
       "policy": "browser-rls",
@@ -14966,6 +14982,7 @@
         "src/tests/book-alerts.test.ts",
         "src/tests/budget-editors-postgres.test.ts",
         "src/tests/bugs-1513-records-access.test.ts",
+        "src/tests/c05-record-egress.test.ts",
         "src/tests/c56-fact-sources-save.test.ts",
         "src/tests/c78-statement-by-entity-outputs.test.tsx",
         "src/tests/c99-entity-profiles.test.tsx",
@@ -15251,6 +15268,7 @@
         "src/tests/two-person-rule.test.tsx",
         "src/tests/u12-shared-time.test.ts",
         "src/tests/us-sales-tax-filing-dollars.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts",
         "src/tests/vendor-returns.test.ts",
         "src/tests/vertical-accounting-idempotency.test.ts",
         "src/tests/w1-gold.test.ts",
@@ -15280,7 +15298,7 @@
       "id": "browser-db-function:src/lib/db/firestore.ts:writeBatch#1",
       "kind": "browser-db-function",
       "source": "src/lib/db/firestore.ts",
-      "line": 311,
+      "line": 315,
       "operation": "writeBatch",
       "fingerprint": "f2c3ffa93ee8c621d355bf53b6de70cfd912934af1e0d2c6b72b46e8596c158d",
       "policy": "browser-rls",
@@ -15368,6 +15386,7 @@
         "src/tests/book-alerts.test.ts",
         "src/tests/budget-editors-postgres.test.ts",
         "src/tests/bugs-1513-records-access.test.ts",
+        "src/tests/c05-record-egress.test.ts",
         "src/tests/c56-fact-sources-save.test.ts",
         "src/tests/c78-statement-by-entity-outputs.test.tsx",
         "src/tests/c99-entity-profiles.test.tsx",
@@ -15653,6 +15672,7 @@
         "src/tests/two-person-rule.test.tsx",
         "src/tests/u12-shared-time.test.ts",
         "src/tests/us-sales-tax-filing-dollars.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts",
         "src/tests/vendor-returns.test.ts",
         "src/tests/vertical-accounting-idempotency.test.ts",
         "src/tests/w1-gold.test.ts",
@@ -16603,10 +16623,38 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "browser-db-function:src/lib/db/viewOnlyReads.ts:readForRole#1",
+      "kind": "browser-db-function",
+      "source": "src/lib/db/viewOnlyReads.ts",
+      "line": 15,
+      "operation": "readForRole",
+      "fingerprint": "ac81da1ea7ed0b9978e5f9d26010e717326e79e81d496665a8236a809f3c1312",
+      "policy": "browser-rls",
+      "details": {},
+      "relatedTests": [
+        "src/tests/vendor-bank-view-only.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "browser-db-function:src/lib/db/viewOnlyReads.ts:registerViewOnly#1",
+      "kind": "browser-db-function",
+      "source": "src/lib/db/viewOnlyReads.ts",
+      "line": 10,
+      "operation": "registerViewOnly",
+      "fingerprint": "5d6026feb994f1735ad06faef665bf3fc5e165b1fe27b5a6300bbbd7feb1ea76",
+      "policy": "browser-rls",
+      "details": {},
+      "relatedTests": [
+        "src/tests/vendor-bank-view-only.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "browser-rpc-call:src/lib/db/firestore.ts:db.client().rpc(fn, args)#1",
       "kind": "browser-rpc-call",
       "source": "src/lib/db/firestore.ts",
-      "line": 90,
+      "line": 92,
       "operation": "db.client().rpc(fn, args)",
       "fingerprint": "26a72575bd5fc43a3dee22689a2d519a548b61b3038c90cb8bccec247dc5794b",
       "policy": "browser-rls",
@@ -16694,6 +16742,7 @@
         "src/tests/book-alerts.test.ts",
         "src/tests/budget-editors-postgres.test.ts",
         "src/tests/bugs-1513-records-access.test.ts",
+        "src/tests/c05-record-egress.test.ts",
         "src/tests/c56-fact-sources-save.test.ts",
         "src/tests/c78-statement-by-entity-outputs.test.tsx",
         "src/tests/c99-entity-profiles.test.tsx",
@@ -16979,6 +17028,7 @@
         "src/tests/two-person-rule.test.tsx",
         "src/tests/u12-shared-time.test.ts",
         "src/tests/us-sales-tax-filing-dollars.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts",
         "src/tests/vendor-returns.test.ts",
         "src/tests/vertical-accounting-idempotency.test.ts",
         "src/tests/w1-gold.test.ts",
@@ -17008,7 +17058,7 @@
       "id": "browser-rpc-call:src/lib/db/firestore.ts:rpc(ref.firestore, 'lf_batch', { p_ops: [ { op: 'set', table: ref.collectionId, id: ref.id, data: enc.data, merge }, { op: 'update', table: ref.collectionId, id: ref.id, data: {}, unset: enc.unset }, ], }, ref.path, ref.guest)#1",
       "kind": "browser-rpc-call",
       "source": "src/lib/db/firestore.ts",
-      "line": 235,
+      "line": 239,
       "operation": "rpc(ref.firestore, 'lf_batch', { p_ops: [ { op: 'set', table: ref.collectionId, id: ref.id, data: enc.data, merge }, { op: 'update', table: ref.collectionId, id: ref.id, data: {}, unset: enc.unset }, ], }, ref.path, ref.guest)",
       "fingerprint": "3f36dc64337e4088187b8e8756ecfa689726e4f1b565b9b910906c3992af65b2",
       "policy": "browser-rls",
@@ -17096,6 +17146,7 @@
         "src/tests/book-alerts.test.ts",
         "src/tests/budget-editors-postgres.test.ts",
         "src/tests/bugs-1513-records-access.test.ts",
+        "src/tests/c05-record-egress.test.ts",
         "src/tests/c56-fact-sources-save.test.ts",
         "src/tests/c78-statement-by-entity-outputs.test.tsx",
         "src/tests/c99-entity-profiles.test.tsx",
@@ -17381,6 +17432,7 @@
         "src/tests/two-person-rule.test.tsx",
         "src/tests/u12-shared-time.test.ts",
         "src/tests/us-sales-tax-filing-dollars.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts",
         "src/tests/vendor-returns.test.ts",
         "src/tests/vertical-accounting-idempotency.test.ts",
         "src/tests/w1-gold.test.ts",
@@ -17410,7 +17462,7 @@
       "id": "browser-rpc-call:src/lib/db/firestore.ts:rpc(ref.firestore, 'lf_delete', { p_table: ref.collectionId, p_id: ref.id }, ref.path, ref.guest)#1",
       "kind": "browser-rpc-call",
       "source": "src/lib/db/firestore.ts",
-      "line": 263,
+      "line": 267,
       "operation": "rpc(ref.firestore, 'lf_delete', { p_table: ref.collectionId, p_id: ref.id }, ref.path, ref.guest)",
       "fingerprint": "fb65d5702e5a91b41e7e01d8a7f5b99efc8b3078101e75625888d93fa101301b",
       "policy": "browser-rls",
@@ -17498,6 +17550,7 @@
         "src/tests/book-alerts.test.ts",
         "src/tests/budget-editors-postgres.test.ts",
         "src/tests/bugs-1513-records-access.test.ts",
+        "src/tests/c05-record-egress.test.ts",
         "src/tests/c56-fact-sources-save.test.ts",
         "src/tests/c78-statement-by-entity-outputs.test.tsx",
         "src/tests/c99-entity-profiles.test.tsx",
@@ -17783,6 +17836,7 @@
         "src/tests/two-person-rule.test.tsx",
         "src/tests/u12-shared-time.test.ts",
         "src/tests/us-sales-tax-filing-dollars.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts",
         "src/tests/vendor-returns.test.ts",
         "src/tests/vertical-accounting-idempotency.test.ts",
         "src/tests/w1-gold.test.ts",
@@ -17812,7 +17866,7 @@
       "id": "browser-rpc-call:src/lib/db/firestore.ts:rpc(ref.firestore, 'lf_set', { p_table: ref.collectionId, p_id: ref.id, p_data: enc.data, p_merge: merge }, ref.path, ref.guest)#1",
       "kind": "browser-rpc-call",
       "source": "src/lib/db/firestore.ts",
-      "line": 242,
+      "line": 246,
       "operation": "rpc(ref.firestore, 'lf_set', { p_table: ref.collectionId, p_id: ref.id, p_data: enc.data, p_merge: merge }, ref.path, ref.guest)",
       "fingerprint": "e9104f07ab7de488e306f8dc3707a120da8c1a409de5283cfc3aa711d6984eef",
       "policy": "browser-rls",
@@ -17900,6 +17954,7 @@
         "src/tests/book-alerts.test.ts",
         "src/tests/budget-editors-postgres.test.ts",
         "src/tests/bugs-1513-records-access.test.ts",
+        "src/tests/c05-record-egress.test.ts",
         "src/tests/c56-fact-sources-save.test.ts",
         "src/tests/c78-statement-by-entity-outputs.test.tsx",
         "src/tests/c99-entity-profiles.test.tsx",
@@ -18185,6 +18240,7 @@
         "src/tests/two-person-rule.test.tsx",
         "src/tests/u12-shared-time.test.ts",
         "src/tests/us-sales-tax-filing-dollars.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts",
         "src/tests/vendor-returns.test.ts",
         "src/tests/vertical-accounting-idempotency.test.ts",
         "src/tests/w1-gold.test.ts",
@@ -18214,7 +18270,7 @@
       "id": "browser-rpc-call:src/lib/db/firestore.ts:rpc(ref.firestore, 'lf_update', { p_table: ref.collectionId, p_id: ref.id, p_set: enc.set, p_unset: enc.unset, p_inc: enc.inc, p_union: enc.union, p_remove: enc.remove, }, ref.path, ref.guest)#1",
       "kind": "browser-rpc-call",
       "source": "src/lib/db/firestore.ts",
-      "line": 249,
+      "line": 253,
       "operation": "rpc(ref.firestore, 'lf_update', { p_table: ref.collectionId, p_id: ref.id, p_set: enc.set, p_unset: enc.unset, p_inc: enc.inc, p_union: enc.union, p_remove: enc.remove, }, ref.path, ref.guest)",
       "fingerprint": "21caa4cc03f7a81d4d3849adc325beedeca6641b3259a15ad6184bbaf18c9a96",
       "policy": "browser-rls",
@@ -18302,6 +18358,7 @@
         "src/tests/book-alerts.test.ts",
         "src/tests/budget-editors-postgres.test.ts",
         "src/tests/bugs-1513-records-access.test.ts",
+        "src/tests/c05-record-egress.test.ts",
         "src/tests/c56-fact-sources-save.test.ts",
         "src/tests/c78-statement-by-entity-outputs.test.tsx",
         "src/tests/c99-entity-profiles.test.tsx",
@@ -18587,6 +18644,7 @@
         "src/tests/two-person-rule.test.tsx",
         "src/tests/u12-shared-time.test.ts",
         "src/tests/us-sales-tax-filing-dollars.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts",
         "src/tests/vendor-returns.test.ts",
         "src/tests/vertical-accounting-idempotency.test.ts",
         "src/tests/w1-gold.test.ts",
@@ -18616,7 +18674,7 @@
       "id": "browser-rpc-call:src/lib/db/firestore.ts:rpc(this.db, 'lf_batch', { p_ops: this.ops }, 'batch', this.guest)#1",
       "kind": "browser-rpc-call",
       "source": "src/lib/db/firestore.ts",
-      "line": 305,
+      "line": 309,
       "operation": "rpc(this.db, 'lf_batch', { p_ops: this.ops }, 'batch', this.guest)",
       "fingerprint": "a04906fe9c55e4070545d2450687e62cdbf1586dae1ec384270e5b221c6bf9c8",
       "policy": "browser-rls",
@@ -18704,6 +18762,7 @@
         "src/tests/book-alerts.test.ts",
         "src/tests/budget-editors-postgres.test.ts",
         "src/tests/bugs-1513-records-access.test.ts",
+        "src/tests/c05-record-egress.test.ts",
         "src/tests/c56-fact-sources-save.test.ts",
         "src/tests/c78-statement-by-entity-outputs.test.tsx",
         "src/tests/c99-entity-profiles.test.tsx",
@@ -18989,6 +19048,7 @@
         "src/tests/two-person-rule.test.tsx",
         "src/tests/u12-shared-time.test.ts",
         "src/tests/us-sales-tax-filing-dollars.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts",
         "src/tests/vendor-returns.test.ts",
         "src/tests/vertical-accounting-idempotency.test.ts",
         "src/tests/w1-gold.test.ts",
@@ -21594,6 +21654,7 @@
         "src/tests/bf05-phases2-4-consignment.test.tsx",
         "src/tests/bill-record-page.test.tsx",
         "src/tests/bill-stock.test.ts",
+        "src/tests/c05-record-egress.test.ts",
         "src/tests/c78-statement-by-entity-outputs.test.tsx",
         "src/tests/cheque-printing.test.ts",
         "src/tests/clearance-date.test.ts",
@@ -22942,7 +23003,8 @@
       },
       "relatedTests": [
         "src/tests/commands.test.ts",
-        "src/tests/employee-commands.test.ts"
+        "src/tests/employee-commands.test.ts",
+        "src/tests/sandbox-assistant.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -28437,7 +28499,8 @@
         "src/tests/commands.test.ts",
         "src/tests/flo-tool-boundary.test.ts",
         "src/tests/flo11-party-direct-lookup.test.tsx",
-        "src/tests/ledger-integrity-slice3.test.ts"
+        "src/tests/ledger-integrity-slice3.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -28474,7 +28537,8 @@
         "src/tests/commands.test.ts",
         "src/tests/flo11-party-direct-lookup.test.tsx",
         "src/tests/ledger-integrity-slice3.test.ts",
-        "src/tests/sandbox-step-admission.test.ts"
+        "src/tests/sandbox-step-admission.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -29820,6 +29884,7 @@
         "src/tests/a131-entity-hebrew-numbering.test.tsx",
         "src/tests/agent-operations-boundary.test.ts",
         "src/tests/agent8-2026-11-16-p0-audit.test.ts",
+        "src/tests/c04-figure-scope.test.tsx",
         "src/tests/commands-workspace.test.ts",
         "src/tests/flo15-opening-balances.test.ts",
         "src/tests/flo15-workspace-steps.test.ts",
@@ -29970,6 +30035,7 @@
       "relatedTests": [
         "src/tests/a70-dunning-send-and-schedule.test.tsx",
         "src/tests/agent-operations-boundary.test.ts",
+        "src/tests/c04-figure-scope.test.tsx",
         "src/tests/c86-send-day-db-shape.test.ts",
         "src/tests/commands.test.ts",
         "src/tests/defaults-settings.test.tsx",
@@ -32981,7 +33047,7 @@
       "id": "express-mount:src/server/routes/balanceRoutes.ts:balanceRouter.use (pathless middleware)#1",
       "kind": "express-mount",
       "source": "src/server/routes/balanceRoutes.ts",
-      "line": 31,
+      "line": 37,
       "operation": "balanceRouter.use (pathless middleware)",
       "fingerprint": "3c3dde8afe7d8d6585db6a012eb2c2d5f059f85afe08dfe11d536ff5a6c8e98c",
       "policy": "route-unreviewed",
@@ -33002,7 +33068,8 @@
         "src/tests/rcc1-report-consumer-contract.test.tsx",
         "src/tests/report-contract-coverage.test.ts",
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -33010,7 +33077,7 @@
       "id": "express-mount:src/server/routes/balanceRoutes.ts:balanceRouter.use (pathless middleware)#2",
       "kind": "express-mount",
       "source": "src/server/routes/balanceRoutes.ts",
-      "line": 32,
+      "line": 38,
       "operation": "balanceRouter.use (pathless middleware)",
       "fingerprint": "402eb031684cd4b7cde243528932dff30d119e65f167afa2b15076c63a132693",
       "policy": "route-unreviewed",
@@ -33029,7 +33096,8 @@
         "src/tests/rcc1-report-consumer-contract.test.tsx",
         "src/tests/report-contract-coverage.test.ts",
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -33515,7 +33583,7 @@
       "id": "express-mount:src/server/routes/sandboxRoutes.ts:app.use '/api/v1/sandboxes'#1",
       "kind": "express-mount",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 409,
+      "line": 422,
       "operation": "app.use '/api/v1/sandboxes'",
       "fingerprint": "40725a598bbd841983cdccd49fb9088585d637f5a2a24f62d801b670fd3d27b2",
       "policy": "route-unreviewed",
@@ -33552,7 +33620,7 @@
       "id": "express-mount:src/server/routes/sandboxRoutes.ts:app.use '/api/v1/workspaces/:workspaceId/sandboxes'#1",
       "kind": "express-mount",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 408,
+      "line": 421,
       "operation": "app.use '/api/v1/workspaces/:workspaceId/sandboxes'",
       "fingerprint": "9fedfa198d042844fcdc53a016d8b679360e6f057c3c32ecd43cd55239ee15d6",
       "policy": "route-unreviewed",
@@ -33590,7 +33658,7 @@
       "id": "express-mount:src/server/routes/sandboxRoutes.ts:router.use (pathless middleware)#1",
       "kind": "express-mount",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 283,
+      "line": 296,
       "operation": "router.use (pathless middleware)",
       "fingerprint": "b8d5ff1661f7a3955676c71355383bf3c9699066157c8037c9c2d01400a36675",
       "policy": "route-unreviewed",
@@ -33623,7 +33691,7 @@
       "id": "express-mount:src/server/routes/sandboxRoutes.ts:router.use (pathless middleware)#2",
       "kind": "express-mount",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 396,
+      "line": 409,
       "operation": "router.use (pathless middleware)",
       "fingerprint": "99391b4e123fd6a6fc4e31955eeafb5c76b8afc8ddf9dab03fc1e679ec4ba371",
       "policy": "route-unreviewed",
@@ -33658,7 +33726,7 @@
       "id": "express-mount:src/server/routes/sandboxRoutes.ts:router.use `/:sandboxId/${source}`#1",
       "kind": "express-mount",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 159,
+      "line": 172,
       "operation": "router.use `/:sandboxId/${source}`",
       "fingerprint": "d6d30c22d037d1ed5281b1ad25c4beb187c0cbf0406ce3e41ae0e1c4824bd788",
       "policy": "route-unreviewed",
@@ -40670,9 +40738,9 @@
       "id": "express-route:src/server/routes/balanceRoutes.ts:balanceRouter.get '/'#1",
       "kind": "express-route",
       "source": "src/server/routes/balanceRoutes.ts",
-      "line": 49,
+      "line": 55,
       "operation": "balanceRouter.get '/'",
-      "fingerprint": "1c3822990cea3afcd3a890edbcace2d9be369544a27ed4f891ebfdc650d694b4",
+      "fingerprint": "bd40c57c30063f836c38728349a079c450bc89d0414a6c1fb521fb36ba7ebdb7",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -40691,7 +40759,8 @@
         "src/tests/rcc1-report-consumer-contract.test.tsx",
         "src/tests/report-contract-coverage.test.ts",
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -40699,9 +40768,9 @@
       "id": "express-route:src/server/routes/balanceRoutes.ts:balanceRouter.get '/activity'#1",
       "kind": "express-route",
       "source": "src/server/routes/balanceRoutes.ts",
-      "line": 162,
+      "line": 167,
       "operation": "balanceRouter.get '/activity'",
-      "fingerprint": "30e75ef20bd9625fd11ec69492072fe793a057c4ce89e10d863da35d942744a3",
+      "fingerprint": "9bc92de0331f0e5198c00bc0e73c061505a8132a1e41946c8d2963ef8b4bb3e9",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -40720,7 +40789,8 @@
         "src/tests/rcc1-report-consumer-contract.test.tsx",
         "src/tests/report-contract-coverage.test.ts",
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -40728,9 +40798,9 @@
       "id": "express-route:src/server/routes/balanceRoutes.ts:balanceRouter.get '/asset-register'#1",
       "kind": "express-route",
       "source": "src/server/routes/balanceRoutes.ts",
-      "line": 215,
+      "line": 219,
       "operation": "balanceRouter.get '/asset-register'",
-      "fingerprint": "15b25a2c1dfe4e0c9a57df72974867afe0ed16690eceea8a2f90beae3bc2ef3c",
+      "fingerprint": "1eb9b30b50345fa72c2531a0cb185d9cdd4fec7316c4f05d0e8af6dbd9e810b9",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -40749,7 +40819,8 @@
         "src/tests/rcc1-report-consumer-contract.test.tsx",
         "src/tests/report-contract-coverage.test.ts",
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -40757,9 +40828,9 @@
       "id": "express-route:src/server/routes/balanceRoutes.ts:balanceRouter.get '/closed-through'#1",
       "kind": "express-route",
       "source": "src/server/routes/balanceRoutes.ts",
-      "line": 110,
+      "line": 117,
       "operation": "balanceRouter.get '/closed-through'",
-      "fingerprint": "f8988e6923022bed1bea81b389f5a76e6528af54790ec0c81b82fea6b0a609c0",
+      "fingerprint": "9a8a49732b748c6c13d084971123af00640cb3a2d5dfe7775847398dca9e7dec",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -40778,7 +40849,8 @@
         "src/tests/rcc1-report-consumer-contract.test.tsx",
         "src/tests/report-contract-coverage.test.ts",
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -40786,7 +40858,7 @@
       "id": "express-route:src/server/routes/balanceRoutes.ts:balanceRouter.get '/customer-lifetime-value'#1",
       "kind": "express-route",
       "source": "src/server/routes/balanceRoutes.ts",
-      "line": 395,
+      "line": 398,
       "operation": "balanceRouter.get '/customer-lifetime-value'",
       "fingerprint": "a4aeca7dc5706e5964766697c18348c496cbd4fdc45967987cf97ece6738802f",
       "policy": "route-unreviewed",
@@ -40807,7 +40879,8 @@
         "src/tests/rcc1-report-consumer-contract.test.tsx",
         "src/tests/report-contract-coverage.test.ts",
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -40815,9 +40888,9 @@
       "id": "express-route:src/server/routes/balanceRoutes.ts:balanceRouter.get '/dashboard-snapshot'#1",
       "kind": "express-route",
       "source": "src/server/routes/balanceRoutes.ts",
-      "line": 81,
+      "line": 86,
       "operation": "balanceRouter.get '/dashboard-snapshot'",
-      "fingerprint": "3e9d3c8b94f142aa63c936438ff0b710b207846cd6df030ad559def9aaf5e940",
+      "fingerprint": "0bc7bc1b0230c3d02b25123ec5c9ecd4a65c7ed5496711bf183bd245206bc2af",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -40836,7 +40909,8 @@
         "src/tests/rcc1-report-consumer-contract.test.tsx",
         "src/tests/report-contract-coverage.test.ts",
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -40844,7 +40918,7 @@
       "id": "express-route:src/server/routes/balanceRoutes.ts:balanceRouter.get '/depreciation-ledger'#1",
       "kind": "express-route",
       "source": "src/server/routes/balanceRoutes.ts",
-      "line": 280,
+      "line": 283,
       "operation": "balanceRouter.get '/depreciation-ledger'",
       "fingerprint": "842ca0f3aa063fefb7fe2bded065395e024fe51f064a9d6abcc60c6c23161692",
       "policy": "route-unreviewed",
@@ -40865,7 +40939,8 @@
         "src/tests/rcc1-report-consumer-contract.test.tsx",
         "src/tests/report-contract-coverage.test.ts",
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -40873,7 +40948,7 @@
       "id": "express-route:src/server/routes/balanceRoutes.ts:balanceRouter.get '/entry-query'#1",
       "kind": "express-route",
       "source": "src/server/routes/balanceRoutes.ts",
-      "line": 429,
+      "line": 432,
       "operation": "balanceRouter.get '/entry-query'",
       "fingerprint": "595d058873b9427fd3e2b6c7cf7973187a4bc942aacb47ab7345a6d978842388",
       "policy": "route-unreviewed",
@@ -40894,7 +40969,8 @@
         "src/tests/rcc1-report-consumer-contract.test.tsx",
         "src/tests/report-contract-coverage.test.ts",
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -40902,7 +40978,7 @@
       "id": "express-route:src/server/routes/balanceRoutes.ts:balanceRouter.get '/entry-years'#1",
       "kind": "express-route",
       "source": "src/server/routes/balanceRoutes.ts",
-      "line": 442,
+      "line": 445,
       "operation": "balanceRouter.get '/entry-years'",
       "fingerprint": "1c1bc52bd379fb2c91178559b218b7134e0c59c94a6584e3bfccf2e63bba05f9",
       "policy": "route-unreviewed",
@@ -40923,7 +40999,8 @@
         "src/tests/rcc1-report-consumer-contract.test.tsx",
         "src/tests/report-contract-coverage.test.ts",
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -40931,7 +41008,7 @@
       "id": "express-route:src/server/routes/balanceRoutes.ts:balanceRouter.get '/profitability'#1",
       "kind": "express-route",
       "source": "src/server/routes/balanceRoutes.ts",
-      "line": 296,
+      "line": 299,
       "operation": "balanceRouter.get '/profitability'",
       "fingerprint": "0863d34ce17b5a6fb2a840581651611f8bb60d8e7e9c6a439a7b6f734d4c0373",
       "policy": "route-unreviewed",
@@ -40952,7 +41029,8 @@
         "src/tests/rcc1-report-consumer-contract.test.tsx",
         "src/tests/report-contract-coverage.test.ts",
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -40960,7 +41038,7 @@
       "id": "express-route:src/server/routes/balanceRoutes.ts:balanceRouter.get '/registration-threshold'#1",
       "kind": "express-route",
       "source": "src/server/routes/balanceRoutes.ts",
-      "line": 352,
+      "line": 355,
       "operation": "balanceRouter.get '/registration-threshold'",
       "fingerprint": "150741d6995bf90c311a90e406971f2281fc3e74e5cf71e9466e4000b883616f",
       "policy": "route-unreviewed",
@@ -40981,7 +41059,8 @@
         "src/tests/rcc1-report-consumer-contract.test.tsx",
         "src/tests/report-contract-coverage.test.ts",
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -40989,7 +41068,7 @@
       "id": "express-route:src/server/routes/balanceRoutes.ts:balanceRouter.get '/sales-by-item'#1",
       "kind": "express-route",
       "source": "src/server/routes/balanceRoutes.ts",
-      "line": 200,
+      "line": 204,
       "operation": "balanceRouter.get '/sales-by-item'",
       "fingerprint": "abfd8e3f155059b1bc9d9942b710a1958b297f43515b69d41bc02f1206990f62",
       "policy": "route-unreviewed",
@@ -41010,7 +41089,8 @@
         "src/tests/rcc1-report-consumer-contract.test.tsx",
         "src/tests/report-contract-coverage.test.ts",
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -41018,7 +41098,7 @@
       "id": "express-route:src/server/routes/balanceRoutes.ts:balanceRouter.get '/sales-trends'#1",
       "kind": "express-route",
       "source": "src/server/routes/balanceRoutes.ts",
-      "line": 328,
+      "line": 331,
       "operation": "balanceRouter.get '/sales-trends'",
       "fingerprint": "3117863ff3d03e46b24c58a21d98c4e88e7aa0018277cd3c2bd7d270b5d14c01",
       "policy": "route-unreviewed",
@@ -41039,7 +41119,8 @@
         "src/tests/rcc1-report-consumer-contract.test.tsx",
         "src/tests/report-contract-coverage.test.ts",
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -41047,7 +41128,7 @@
       "id": "express-route:src/server/routes/balanceRoutes.ts:balanceRouter.get '/spread-waterfall'#1",
       "kind": "express-route",
       "source": "src/server/routes/balanceRoutes.ts",
-      "line": 369,
+      "line": 372,
       "operation": "balanceRouter.get '/spread-waterfall'",
       "fingerprint": "4a5ff1895aae3c2dfe73f8fdfeebfa8ed7c536e76151cb8947823d01b03feba2",
       "policy": "route-unreviewed",
@@ -41068,7 +41149,8 @@
         "src/tests/rcc1-report-consumer-contract.test.tsx",
         "src/tests/report-contract-coverage.test.ts",
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -41076,7 +41158,7 @@
       "id": "express-route:src/server/routes/balanceRoutes.ts:balanceRouter.get '/top-lines'#1",
       "kind": "express-route",
       "source": "src/server/routes/balanceRoutes.ts",
-      "line": 185,
+      "line": 189,
       "operation": "balanceRouter.get '/top-lines'",
       "fingerprint": "1a5d07e393f6e85d4139459b7d5b3a0c866531bc09630aa7a14ce1274818c014",
       "policy": "route-unreviewed",
@@ -41097,7 +41179,8 @@
         "src/tests/rcc1-report-consumer-contract.test.tsx",
         "src/tests/report-contract-coverage.test.ts",
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -41105,7 +41188,7 @@
       "id": "express-route:src/server/routes/balanceRoutes.ts:balanceRouter.get path#1",
       "kind": "express-route",
       "source": "src/server/routes/balanceRoutes.ts",
-      "line": 232,
+      "line": 235,
       "operation": "balanceRouter.get path",
       "fingerprint": "efb392e2ebe1dbb8d2970686ef169bc9555118ee951abaeecc870a42f6512c53",
       "policy": "route-unreviewed",
@@ -41126,7 +41209,8 @@
         "src/tests/rcc1-report-consumer-contract.test.tsx",
         "src/tests/report-contract-coverage.test.ts",
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -43740,7 +43824,7 @@
       "id": "express-route:src/server/routes/landedCostRoutes.ts:landedCostRouter.post '/'#1",
       "kind": "express-route",
       "source": "src/server/routes/landedCostRoutes.ts",
-      "line": 56,
+      "line": 33,
       "operation": "landedCostRouter.post '/'",
       "fingerprint": "af99d9d7740b2bfbcaa4ad618f0dc2054f0cbecea1413771fb57e5f2f7ecd927",
       "policy": "route-unreviewed",
@@ -43766,7 +43850,7 @@
       "id": "express-route:src/server/routes/landedCostRoutes.ts:landedCostRouter.post '/:entryId/undo'#1",
       "kind": "express-route",
       "source": "src/server/routes/landedCostRoutes.ts",
-      "line": 74,
+      "line": 51,
       "operation": "landedCostRouter.post '/:entryId/undo'",
       "fingerprint": "29615cf4cd0071b650d49314ed6f7df453fa856642e4c8bfd10e9b529c365548",
       "policy": "route-unreviewed",
@@ -46952,7 +47036,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.delete '/:sandboxId/steps/:stepId'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 259,
+      "line": 272,
       "operation": "router.delete '/:sandboxId/steps/:stepId'",
       "fingerprint": "4ab5b641a79c85abf868c5f9d307d73580fbf59417b6b5ba167af23c70d39bf0",
       "policy": "route-unreviewed",
@@ -46990,7 +47074,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.get '/'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 290,
+      "line": 303,
       "operation": "router.get '/'",
       "fingerprint": "a0814d94812b74e4f092f0698f085e9aacb596f5674eb7b928c8083b052f5b9a",
       "policy": "route-unreviewed",
@@ -47028,7 +47112,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.get '/:sandboxId'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 234,
+      "line": 247,
       "operation": "router.get '/:sandboxId'",
       "fingerprint": "a4dc583c173271cf148a495a8ee0b6c08e0275d90be52c10cb8a43d31856a6c5",
       "policy": "route-unreviewed",
@@ -47066,7 +47150,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.get '/:sandboxId/assistant/turn/:turnId'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 350,
+      "line": 363,
       "operation": "router.get '/:sandboxId/assistant/turn/:turnId'",
       "fingerprint": "8431cfc5376e198bab5173dbe63025f6ffc44350e91d26fb4bf8e9b7548c2be8",
       "policy": "route-unreviewed",
@@ -47102,7 +47186,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.get '/:sandboxId/commands'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 236,
+      "line": 249,
       "operation": "router.get '/:sandboxId/commands'",
       "fingerprint": "08cdd2f62010c569dd28ec738274a85879d4fac9b0a0926d3eedc7930eb8f7fd",
       "policy": "route-unreviewed",
@@ -47140,7 +47224,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.get '/:sandboxId/records/:collection'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 171,
+      "line": 184,
       "operation": "router.get '/:sandboxId/records/:collection'",
       "fingerprint": "bac7e3a9119ee5a98ead12e031188087669a8f59a9bc3f596aa3a4c7f763bdd8",
       "policy": "route-unreviewed",
@@ -47178,7 +47262,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.get '/:sandboxId/records/:collection/:recordId'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 188,
+      "line": 201,
       "operation": "router.get '/:sandboxId/records/:collection/:recordId'",
       "fingerprint": "9bc297104e75057d981a196c83b7afd2112e350b965361632b0ce6af51208240",
       "policy": "route-unreviewed",
@@ -47216,7 +47300,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.get '/:sandboxId/tools'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 194,
+      "line": 207,
       "operation": "router.get '/:sandboxId/tools'",
       "fingerprint": "2cab2763600ea9cae09a312a0eff63b114f98cf10edb9eb7811002406d80e3e7",
       "policy": "route-unreviewed",
@@ -47253,7 +47337,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.get '/assistant/turn/:turnId'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 349,
+      "line": 362,
       "operation": "router.get '/assistant/turn/:turnId'",
       "fingerprint": "8cd77be84a6e5d02e3d644f43e98c3f1f01afd1c74c781589c2652bd368484eb",
       "policy": "route-unreviewed",
@@ -47289,7 +47373,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.get '/memory'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 314,
+      "line": 327,
       "operation": "router.get '/memory'",
       "fingerprint": "536ad612793c0d82ef22cc44be7b1197b4e74cd8ad22e7fb1eee40c05cf1bcab",
       "policy": "route-unreviewed",
@@ -47327,7 +47411,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.get '/memory/export'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 322,
+      "line": 335,
       "operation": "router.get '/memory/export'",
       "fingerprint": "b4c5f2bed92c825df3a31c9fdd061a9f835bf6df363198193e5ed102d0ca9caf",
       "policy": "route-unreviewed",
@@ -47365,7 +47449,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.get '/remembered'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 309,
+      "line": 322,
       "operation": "router.get '/remembered'",
       "fingerprint": "123ab1593bf114d04315f2d8923470c62882f054d90b26a0e46a237e13a6a9bf",
       "policy": "route-unreviewed",
@@ -47403,7 +47487,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 331,
+      "line": 344,
       "operation": "router.post '/'",
       "fingerprint": "f32a71d18864053d3c61e51dccf6d0fd872e61d4a46a68e8c1a99f3011f7e85f",
       "policy": "route-unreviewed",
@@ -47441,7 +47525,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/accept'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 369,
+      "line": 382,
       "operation": "router.post '/:sandboxId/accept'",
       "fingerprint": "a464f3e5fd99d0d6d191187b6d879d8bb9cc89f2387bbfcd32d566f496059f70",
       "policy": "route-unreviewed",
@@ -47479,7 +47563,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/assistant/turn'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 352,
+      "line": 365,
       "operation": "router.post '/:sandboxId/assistant/turn'",
       "fingerprint": "d25a2c6634dd7819c1f106aa6b01cb6074503f8cc0ed27b305a0f162b968aa8b",
       "policy": "route-unreviewed",
@@ -47518,7 +47602,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/plan'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 361,
+      "line": 374,
       "operation": "router.post '/:sandboxId/plan'",
       "fingerprint": "f1c8b1ef537cd0772d253dba2d138c69228dbb6ee0c75e702ea00eddb272e38a",
       "policy": "route-unreviewed",
@@ -47556,7 +47640,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/reject'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 376,
+      "line": 389,
       "operation": "router.post '/:sandboxId/reject'",
       "fingerprint": "581811556970b3dec41bf1a4dd69d0804bc87b8e77b7db8f37d1c0f60c2508f2",
       "policy": "route-unreviewed",
@@ -47594,7 +47678,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/steps'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 242,
+      "line": 255,
       "operation": "router.post '/:sandboxId/steps'",
       "fingerprint": "3f0876ce91c3a0a77dead294f509babca738c2852f37136cbee6c49574acd152",
       "policy": "route-unreviewed",
@@ -47632,7 +47716,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/steps/:stepId/undo'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 384,
+      "line": 397,
       "operation": "router.post '/:sandboxId/steps/:stepId/undo'",
       "fingerprint": "1430d5c70c5bcae47620f900df25ea735359c0d0fe24fc95a95c089131419c47",
       "policy": "route-unreviewed",
@@ -47670,7 +47754,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/steps/batch'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 247,
+      "line": 260,
       "operation": "router.post '/:sandboxId/steps/batch'",
       "fingerprint": "c79db00a8e8978de326a5e386636f4d589fe3c5ee1e5a056a7db97312a56897c",
       "policy": "route-unreviewed",
@@ -47708,7 +47792,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/steps/edit-many'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 365,
+      "line": 378,
       "operation": "router.post '/:sandboxId/steps/edit-many'",
       "fingerprint": "1d5fa4616e187629b6beda2ddddd276a289074c705f5f2dc94a4c79df238e291",
       "policy": "route-unreviewed",
@@ -47746,7 +47830,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/token'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 337,
+      "line": 350,
       "operation": "router.post '/:sandboxId/token'",
       "fingerprint": "4b4848863c69be85277f00f934569bbdc4f45f77b80ffe3fe766c2a05adb4869",
       "policy": "route-unreviewed",
@@ -47784,7 +47868,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/tools/:tool'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 200,
+      "line": 213,
       "operation": "router.post '/:sandboxId/tools/:tool'",
       "fingerprint": "90256104e8138a9ca5e294cd11d89e52f6900b58506f2422f8387d1ee6b3de88",
       "policy": "route-unreviewed",
@@ -47822,7 +47906,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/assistant/turn'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 342,
+      "line": 355,
       "operation": "router.post '/assistant/turn'",
       "fingerprint": "e2d868c7a3728e43f69c1be7601b76af533923766cf3a3cd31846096c7523352",
       "policy": "route-unreviewed",
@@ -47859,7 +47943,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.put '/:sandboxId/steps/:stepId'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 255,
+      "line": 268,
       "operation": "router.put '/:sandboxId/steps/:stepId'",
       "fingerprint": "482ee66a6b4870667b92b8894f19f5a90b8cb1cf2fe6ac56e7e6c97f9915598f",
       "policy": "route-unreviewed",
@@ -47897,7 +47981,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.put '/:sandboxId/steps/order'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 251,
+      "line": 264,
       "operation": "router.put '/:sandboxId/steps/order'",
       "fingerprint": "e16ba548d56c0996fe141451a663849af237f5f1201de7051952ec92ee0afe13",
       "policy": "route-unreviewed",
@@ -54473,7 +54557,7 @@
       "id": "outbound-call-candidate:src/server/services/assistantTurnHandler.ts:client.models.generateContent#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/services/assistantTurnHandler.ts",
-      "line": 435,
+      "line": 445,
       "operation": "client.models.generateContent",
       "fingerprint": "5743ebae0e94b745e697e15bf6e976e690787c75fb6ca0801cf958453e742ad0",
       "policy": "outbound-unreviewed",
@@ -54483,6 +54567,7 @@
       },
       "relatedTests": [
         "src/tests/assistant-live-privacy.test.ts",
+        "src/tests/c04-figure-scope.test.tsx",
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo11-other-record-links.test.tsx",
         "src/tests/flo12-turn-idempotency.test.ts",
@@ -56701,6 +56786,21 @@
       "policy": "sql-unreviewed",
       "details": {
         "securityDefiner": true,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "relatedTests": [],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261222210000_vendor_bank_details_view_only.sql:private.lf_vendor_directory_data#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261222210000_vendor_bank_details_view_only.sql",
+      "line": 6,
+      "operation": "private.lf_vendor_directory_data",
+      "fingerprint": "bca43817453baea9e5ffd9daa4c685ceeff0979ec8cee571c66a225cce19d2de",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": false,
         "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
       },
       "relatedTests": [],

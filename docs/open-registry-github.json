@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-22T12:08:52.922Z",
+  "generatedAt": "2026-12-22T16:22:33.094Z",
   "issues": [
     {
       "number": 150,
@@ -2496,8 +2496,8 @@
         },
         {
           "id": null,
-          "checked": false,
-          "text": "Nightly stability completes (link the run)"
+          "checked": true,
+          "text": "Nightly stability completes: fixed in #1525; [this run](https://github.com/shmuelbiller1/ledgerflow/actions/runs/51050931261) finished all 15 shards. It reported 2 flaky browser tests (`ease-of-use-navigation` EU-B1 390px dark, `mfa-management` phone controls), still to fix."
         }
       ]
     },
@@ -2903,13 +2903,13 @@
         },
         {
           "id": "C04",
-          "checked": false,
-          "text": "C04 Label posted versus draft-inclusive figures with dates and scope. Verify record links in the current workspace."
+          "checked": true,
+          "text": "C04 Label posted versus draft-inclusive figures with dates and scope. Verify record links in the current workspace. — fixed in #1528 (42126c140)"
         },
         {
           "id": "C05",
-          "checked": false,
-          "text": "C05 Complete the #1029 field review across results, previews, documents, free text, filters, errors, links and caches using synthetic fixtures."
+          "checked": true,
+          "text": "C05 Complete the #1029 field review across results, previews, documents, free text, filters, errors, links and caches using synthetic fixtures. — fixed in #1530 (10ef1fece); the dashboard address it missed is closed in #1532 (042fad1b9). Reviewed and left as it is: text people type is sent as data. #1029 keeps the wider points."
         },
         {
           "id": "C06",
@@ -3489,6 +3489,10 @@
       "type": "pr",
       "state": "merged"
     },
+    "1029": {
+      "type": "issue",
+      "state": "open"
+    },
     "1038": {
       "type": "pr",
       "state": "merged"
@@ -3596,6 +3600,10 @@
     "1511": {
       "type": "pr",
       "state": "merged"
+    },
+    "1513": {
+      "type": "issue",
+      "state": "open"
     },
     "1523": {
       "type": "pr",

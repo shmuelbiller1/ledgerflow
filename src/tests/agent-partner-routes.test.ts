@@ -283,6 +283,7 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
     assert.equal(reportBody.totals.income, 100000);
     assert.equal(reportBody.totals.expense, 40000);
     assert.equal(reportBody.totals.netIncome, 60000);
+    assert.equal((report.json as { books?: string }).books, 'posted', 'C04: an outside app is told the figures are the saved books, never a draft');
     assert.equal((reportBody as unknown as { income?: unknown }).income, undefined, 'ungranted report fields are not returned');
 
     const cached = await api(base, 'GET', reportPath, partnerToken);

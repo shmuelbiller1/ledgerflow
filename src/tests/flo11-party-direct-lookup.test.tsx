@@ -24,7 +24,9 @@ beforeEach(() => {
   answer = null; fail = false; calls = 0;
   globalThis.fetch = (async (input: RequestInfo | URL) => {
     const url = String(input);
-    if (url.includes('/rest/v1/customers') || url.includes('/rest/v1/vendors')) {
+    // #1029: a view-only member reads vendors from the list without bank account numbers, never the full table
+    assert.ok(!url.includes('/rest/v1/vendors'), 'a viewer asked for full vendor rows');
+    if (url.includes('/rest/v1/customers') || url.includes('/rest/v1/vendorDirectory')) {
       calls++;
       if (fail) return new Response(JSON.stringify({ message: 'Offline' }), { status: 400, headers: { 'content-type': 'application/json' } });
       return new Response(JSON.stringify(answer ? [answer] : []), { status: 200, headers: { 'content-type': 'application/json' } });
