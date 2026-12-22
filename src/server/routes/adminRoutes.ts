@@ -24,6 +24,7 @@ import { registerGiveAccessRoutes } from "./giveAccessRoutes";
 import { registerAdminDirectoryRoutes } from "./adminDirectoryRoutes";
 import { assertPlatformAdminRoleAllowed, assertNotLastPlatformAdmin, stagePlatformAdminRole, syncAdminClaims } from "../services/adminIdentityService";
 import { requireAdminStepUp } from "../services/adminStepUpService";
+import { asked, logAdminView } from "../services/adminViewLog";
 
 const USER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -339,6 +340,7 @@ export function registerAdminRoutes(app: express.Express, ctx: ServerContext): v
       // AUP-19: every row carries its document id (an id stored in the row itself still wins), so an older row
       // written without one is shown instead of making the whole viewer reject the response
       const logs = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      await logAdminView(db, req, `audit log${asked(req)}`);
       
       res.json({ status: "success", logs });
     } catch (err) {
@@ -357,6 +359,7 @@ export function registerAdminRoutes(app: express.Express, ctx: ServerContext): v
       
       const snap = await query.limit(Number(limit)).get();
       const logs = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      await logAdminView(db, req, `error log${asked(req)}`);
       res.json({ status: "success", logs });
     } catch (err) {
       handleApiError(res, err);
@@ -506,6 +509,7 @@ export function registerAdminRoutes(app: express.Express, ctx: ServerContext): v
         ownerUids.includes(g.uid) && platformGrantActive(g, now) &&
         (g.scope === "all_owned_workspaces" || (g.workspaceIds ?? []).includes(workspaceId))
       );
+      await logAdminView(db, req, `workspace ${workspaceId}`);
       res.json({ status: "success", workspace, grants });
     } catch (err) {
       handleApiError(res, err);

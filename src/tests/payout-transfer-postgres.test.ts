@@ -28,7 +28,7 @@ describe('vendor payouts on PostgreSQL', { skip: !process.env.LF_TEST_DATABASE_U
       return row;
     },
     list: () => (async function* rows() { yield* sent; })(),
-  } } as unknown as Stripe;
+  }, accounts: { retrieve: async () => ({}) } } as unknown as Stripe;
   let db: Db;
 
   const save = async (name: string) => {

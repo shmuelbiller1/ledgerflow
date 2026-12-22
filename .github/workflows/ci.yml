@@ -895,8 +895,10 @@ jobs:
           npm_config_production: false
           HUSKY: 0
 
+      # No --with-deps: the runner image already has the Chromium libraries, so it only added extra fonts from
+      # the Ubuntu mirror (20 minutes on 22 Dec, which cancelled a shard). cross-engine keeps it for WebKit.
       - name: Install Playwright Browsers
-        run: sudo rm -f /etc/apt/sources.list.d/microsoft*.list /etc/apt/sources.list.d/microsoft*.sources && node_modules/.bin/playwright install --with-deps chromium
+        run: node_modules/.bin/playwright install chromium
 
       - name: Prepare the test database (Supabase migrations)
         run: npm run db:test-setup
@@ -980,7 +982,7 @@ jobs:
           NODE_ENV: development
           npm_config_production: false
           HUSKY: 0
-      - run: sudo rm -f /etc/apt/sources.list.d/microsoft*.list /etc/apt/sources.list.d/microsoft*.sources && node_modules/.bin/playwright install --with-deps chromium
+      - run: node_modules/.bin/playwright install chromium
       - run: npm run db:test-setup
       - name: Test changed browser specs only (no shell evaluation of filenames)
         run: |

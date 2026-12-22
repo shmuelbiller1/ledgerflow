@@ -1,3 +1,30 @@
+/**
+ * Firestore-compatible data layer on Postgres (server).
+ *
+ * The server was written against firebase-admin's Firestore API. This module implements the
+ * part of that API the server uses, on the Supabase Postgres database, so routes keep their
+ * code: collection / doc / get / set / update / create / delete, queries (where, orderBy,
+ * limit, offset, startAfter / startAt / endAt / endBefore, count, stream), getAll, write
+ * batches and transactions, FieldValue and Timestamp.
+ *
+ * Storage: one table per collection { id text, data jsonb, workspace_id (generated from
+ * data.workspaceId), created_at, updated_at } (see supabase/migrations). The server logs in
+ * with the database password, a role that bypasses row level security, and does its own
+ * permission checks, exactly as it did with firebase-admin. Sandbox handles borrow a connection
+ * only inside a role-scoped transaction and reuse the same query compiler and patch functions.
+ *
+ * Semantics kept from Firestore:
+ * - set() replaces the document; set(..., { merge: true }) merges nested maps; update() takes
+ *   dotted field paths and fails with NOT_FOUND when the document is missing; create() fails
+ *   with ALREADY_EXISTS; delete() of a missing document succeeds.
+ * - FieldValue.serverTimestamp / delete / increment / arrayUnion / arrayRemove.
+ * - Timestamps and Dates are stored as ISO-8601 strings (the app already stores dates that way).
+ * - Queries leave out documents that lack an orderBy field, and are ordered by document id
+ *   last (Firestore's implicit __name__ order), so cursors page deterministically.
+ * - Transactions are SERIALIZABLE and retried on conflicts, like Firestore's: "read a key,
+ *   create it if missing" can't run twice concurrently. Writes are buffered and applied at the
+ *   end, after the reads, as in Firestore.
+ */
 import pg from 'pg';
 import { timePoolQueries } from './slowQueryLog';
 import { Readable } from 'stream';
@@ -14,9 +41,9 @@ import {
 } from './pg/sql';
 import type { Cursor, DocRow, QuerySpec, Runner } from './pg/sql';
 import { buildCreate, buildDelete, buildSet, buildUpdate, liveWriteSql, sandboxWriteSql, type WriteOp } from './pg/writes';
-import { enterSandbox, tableSource, validateSandboxId } from './pg/sandbox';
+import { enterSandbox, indexReads, tableSource, validateSandboxId } from './pg/sandbox';
 import { assertOutsideCommandStage, commandStageId, commandStageReader, recordCommandReads, stageWrites, transactionRunner } from './pg/commandStage';
-import { createSandboxBatch, sandboxBatch, type SandboxBatch } from './pg/sandboxBatch';
+import { createSandboxBatch, sandboxBatch, type SandboxBatch, type SandboxBatchOptions } from './pg/sandboxBatch';
 import {
   AggregateQuery,
   DocumentSnapshot,
@@ -39,6 +66,9 @@ export {
 } from './pg/snapshots';
 export type { AggregateQuerySnapshot, DocumentChange } from './pg/snapshots';
 
+// ---------------------------------------------------------------------------
+// Queries and references
+// ---------------------------------------------------------------------------
 
 type CursorArg = DocumentSnapshot | unknown;
 
@@ -53,6 +83,7 @@ export class Query<T = DocumentData> {
     return new Query<T>(this.firestore, this.collectionId, { ...this.spec, ...change });
   }
 
+  /** @internal */
   get querySpec(): QuerySpec { return this.spec; }
 
   where(field: string | FieldPath, op: WhereFilterOp, value: unknown): Query<T> {
@@ -96,6 +127,7 @@ export class Query<T = DocumentData> {
 
   get(): Promise<QuerySnapshot<T>> { return this.firestore.runQuery(this, null); }
 
+  /** Streams matching documents, reading 1,000 at a time. */
   stream(): Readable {
     return Readable.from(streamPages(this, 1000), { objectMode: true });
   }
@@ -164,6 +196,9 @@ export class DocumentReference<T = DocumentData> {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Transactions
+// ---------------------------------------------------------------------------
 
 interface TxState { failure: unknown }
 
@@ -175,6 +210,11 @@ export class Transaction {
     private readonly state: TxState,
   ) {}
 
+  /**
+   * The database the references read through this transaction must come from. A command's step runs on a
+   * sandbox `db`, so a service that builds a reference from the transaction it was handed (depreciation) used
+   * to read live rows into the draft or throw "a different database scope"; the runner passes its own.
+   */
   get db(): Firestore { return this.firestore; }
 
   get<T = DocumentData>(ref: DocumentReference<T>): Promise<DocumentSnapshot<T>>;
@@ -218,15 +258,22 @@ export class Transaction {
     return { runner: this.runner, state: this.state };
   }
 
+  /** Checks the scoped relations on this transaction's connection, never checking out a second one. */
   tablesExist(...tableNames: string[]): Promise<boolean> {
     return this.firestore.checkTables(tableNames, this.tx());
   }
 
+  /** @internal Applies the buffered writes (called by runTransaction before COMMIT). */
   async flush(): Promise<void> {
     assertOutsideCommandStage();
     await this.firestore.executeOps(this.ops, this.runner, this.state);
   }
 
+  /**
+   * Atomically serializes and reads the next audit hash-chain head for `workspaceId`
+   * on this transaction's checked-out PostgreSQL client (preserving EG-4 single-connection
+   * safety and accounting for any earlier buffered auditLogs writes in `this.ops`).
+   */
   async nextAuditChainHead(workspaceId: string, genesisHash: string): Promise<{ seq: number; prevHash: string }> {
     commandStageReader(this.firestore, this.runner, this);
     if (this.state.failure) throw this.state.failure;
@@ -267,10 +314,15 @@ export class Transaction {
 }
 
 export interface TransactionOptions { maxAttempts?: number; readOnly?: boolean }
+interface AttemptOptions extends TransactionOptions { /** REPEATABLE READ, for a sandbox batch that only drafts. */ snapshot?: boolean }
+// A sandbox review re-runs every draft step in one serializable transaction; 8 attempts ran out under load.
 const SANDBOX_BATCH_RETRIES: TransactionOptions = { maxAttempts: 16 };
 
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
+// ---------------------------------------------------------------------------
+// Connection settings
+// ---------------------------------------------------------------------------
 
 import {
   DATABASE_CA_WARNING,
@@ -288,6 +340,9 @@ export {
   type FirestoreSettings,
 };
 
+// ---------------------------------------------------------------------------
+// Firestore
+// ---------------------------------------------------------------------------
 
 type ScopedConnection = { id: string; connect: () => Promise<pg.PoolClient> };
 type TxContext = { runner: Runner; state: TxState } | null;
@@ -307,17 +362,21 @@ export class Firestore {
     }
   }
 
+  /** firebase-admin compatibility; connection settings come from FirestoreSettings. */
   settings(_settings: unknown): void {}
 
   get sandboxId(): string | undefined { return this.sandbox?.id; }
 
+  /** Server-internal. The caller must first check sandbox ownership and live workspace access. */
   forSandbox(id: string): Firestore {
     if (this.sandbox) throw invalid('Scope sandboxes from the live database handle');
     return new Firestore({}, { id: validateSandboxId(id), connect: () => this.connect() });
   }
 
+  /** @internal Raw SQL readers must take document table names from this helper. */
   tableSource(collectionId: string): string { return tableSource(collectionId, this.sandboxId); }
 
+  /** @internal Trusted, parameterized SELECTs only. In sandbox mode these run under its local role in a read-only transaction. */
   readRows<R extends pg.QueryResultRow>(sql: string, params: unknown[]): Promise<R[]> {
     assertOutsideCommandStage();
     return this.readInScope(null, async tx => (await this.run<R>(tx, sql, params, 'Reading rows')).rows);
@@ -327,6 +386,7 @@ export class Firestore {
     return this.checkTables(tableNames);
   }
 
+  /** @internal Shared by the handle and its transactions. */
   checkTables(tableNames: string[], tx: TxContext = null): Promise<boolean> {
     return this.readInScope(tx, async scoped => {
       if (scoped?.state.failure !== undefined) throw scoped.state.failure;
@@ -338,6 +398,7 @@ export class Firestore {
     });
   }
 
+  /** @internal Do not let a mixed reference change which books a read or write targets. */
   assertSameScope(other: { readonly sandboxId?: string }): void {
     if (this.sandboxId !== other.sandboxId) throw invalid('Document or query belongs to a different database scope');
   }
@@ -347,7 +408,7 @@ export class Firestore {
     if (this.sandbox) throw invalid('A sandbox cannot use the raw database pool');
     if (!this.poolInstance) {
       this.poolInstance = new pg.Pool(poolConfigFromEnv(this.settingsValue));
-      timePoolQueries(this.poolInstance as never);
+      timePoolQueries(this.poolInstance as never); // D-22: slow queries are logged by shape
       this.poolInstance.on('error', err => {
         console.error('[Database] Idle connection error:', err.message);
       });
@@ -370,6 +431,7 @@ export class Firestore {
     return new CollectionReference(this, path);
   }
 
+  /** Every collection is top-level here, so a collection group is the collection itself. */
   collectionGroup(collectionId: string): Query {
     return this.collection(collectionId);
   }
@@ -389,11 +451,14 @@ export class Firestore {
     return this.readDocs(refs, null);
   }
 
-  [sandboxBatch]<R>(work: (batch: SandboxBatch) => Promise<R>): Promise<R> {
+  async [sandboxBatch]<R>(work: (batch: SandboxBatch) => Promise<R>, { draftOnly = false }: SandboxBatchOptions = {}): Promise<R> {
     assertOutsideCommandStage();
     if (this.sandbox) throw invalid('A sandbox batch must start on the server live handle');
-    return this.serializable(runner => work(createSandboxBatch(this, runner, (db, state) => new Transaction(db, runner, state),
-      (db, active) => { if (active) db.scopedRunners.add(runner); else db.scopedRunners.delete(runner); })), SANDBOX_BATCH_RETRIES);
+    return this.serializable(async runner => {
+      await indexReads(runner);
+      return work(createSandboxBatch(this, runner, (db, state) => new Transaction(db, runner, state),
+        (db, active) => { if (active) db.scopedRunners.add(runner); else db.scopedRunners.delete(runner); }, draftOnly));
+    }, { ...SANDBOX_BATCH_RETRIES, snapshot: draftOnly });
   }
 
   async runTransaction<R>(fn: (t: Transaction) => Promise<R>, options: TransactionOptions = {}): Promise<R> {
@@ -402,15 +467,16 @@ export class Firestore {
       const state: TxState = { failure: undefined };
       const t = new Transaction(this, client, state);
       const result = await fn(t);
+      // COMMIT would silently roll back if the callback caught a failed statement.
       if (state.failure !== undefined) throw state.failure;
       await t.flush();
       return result;
     }, options);
   }
 
-  private async serializable<R>(work: (runner: Runner) => Promise<R>, options: TransactionOptions = {}): Promise<R> {
+  private async serializable<R>(work: (runner: Runner) => Promise<R>, options: AttemptOptions = {}): Promise<R> {
     const maxAttempts = Math.max(1, options.maxAttempts ?? 8);
-    const begin = options.readOnly ? 'begin isolation level serializable read only' : 'begin isolation level serializable';
+    const begin = options.snapshot ? 'begin isolation level repeatable read' : options.readOnly ? 'begin isolation level serializable read only' : 'begin isolation level serializable';
     for (let attempt = 1; ; attempt++) {
       try {
         return await this.inTransaction(begin, work);
@@ -431,6 +497,10 @@ export class Firestore {
         this.scopedRunners.add(client);
       }
       const result = await work(client);
+      // A connection lost while COMMIT was in flight leaves the outcome unknown: PostgreSQL may have
+      // committed and only the acknowledgment been lost. Marked so the retry loop never replays the
+      // callback (sql.ts CommitOutcomeUnknown / isRetryable) — a second run could apply the write twice —
+      // and the connection is not handed back to the pool, since it can no longer be trusted.
       try {
         await client.query('commit');
       } catch (err) {
@@ -452,6 +522,7 @@ export class Firestore {
     }
   }
 
+  /** Every sandbox operation, including a single read, checks out a role-scoped connection. */
   private async readInScope<R>(tx: TxContext, work: (tx: TxContext) => Promise<R>): Promise<R> {
     const active = commandStageReader(this, tx?.runner);
     if (tx || active || !this.sandbox) return work(tx || active || null);
@@ -462,6 +533,7 @@ export class Firestore {
     }
   }
 
+  // ----- internals shared by references, queries, batches and transactions -----
 
   private async connect(): Promise<pg.PoolClient> {
     try {
@@ -471,6 +543,7 @@ export class Firestore {
     }
   }
 
+  /** @internal Names of the document tables (from lf_rules, one row per collection). */
   async tables(runner?: Runner, state: TxState | null = null): Promise<Set<string>> {
     const active = commandStageReader(this, runner);
     runner ??= active?.runner;
@@ -523,6 +596,7 @@ export class Firestore {
     return this.poolTableList;
   }
 
+  /** Selects the active transaction runner or rethrows its recorded failure before touching the pool. */
   private runnerForTables(tx: TxContext): { runner: Runner; state: TxState | null } {
     if (tx) {
       if (tx.state.failure !== undefined) {
@@ -533,6 +607,7 @@ export class Firestore {
     return { runner: this.pool, state: null };
   }
 
+  /** Checks whether a collection has a backing document table, logging a one-time warning when absent. */
   private async hasTable(collectionId: string, tx: TxContext = null): Promise<boolean> {
     const { runner, state } = this.runnerForTables(tx);
     const known = (await this.tables(runner, state)).has(collectionId);
@@ -552,6 +627,7 @@ export class Firestore {
     }
   }
 
+  /** @internal */
   readDocs<T>(refs: DocumentReference<T>[], tx: TxContext): Promise<DocumentSnapshot<T>[]> {
     return this.readInScope(tx, scoped => this.readDocsInScope(refs, scoped));
   }
@@ -579,6 +655,7 @@ export class Firestore {
     return refs.map(ref => snapshotFromRow(ref, rows.get(ref.path), readTime));
   }
 
+  /** @internal */
   runQuery<T>(query: Query<T>, tx: TxContext): Promise<QuerySnapshot<T>> {
     return this.readInScope(tx, scoped => this.runQueryInScope(query, scoped));
   }
@@ -599,6 +676,7 @@ export class Firestore {
     return new QuerySnapshot<T>(query, docs, readTime);
   }
 
+  /** @internal */
   countQuery<T>(query: Query<T>, tx: TxContext): Promise<number> {
     return this.readInScope(tx, scoped => this.countQueryInScope(query, scoped));
   }
@@ -613,6 +691,7 @@ export class Firestore {
     const result = await this.run<{ count: string }>(tx, `select count(*) as count from (${inner}) s`, p.values, `Counting ${query.collectionId}`);
     return Number(result.rows[0]?.count || 0);
   }
+  /** @internal Runs writes as one database transaction (a batch, or a single write). */
   async applyWrites(ops: WriteOp[]): Promise<WriteResult[]> {
     assertOutsideCommandStage();
     if (ops.length === 0) return [];
@@ -630,6 +709,7 @@ export class Firestore {
     const writeTime = Timestamp.now();
     return ops.map(() => ({ writeTime }));
   }
+  /** @internal */
   async executeOps(ops: WriteOp[], runner: Runner, state: TxState | null): Promise<void> {
     assertOutsideCommandStage();
     if (state && state.failure !== undefined) {
