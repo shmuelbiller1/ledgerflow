@@ -127,7 +127,7 @@ test('late, failed and out-of-order notices neither grant a refunded checkout no
   t.mock.method(h.stripe.subscriptions, 'retrieve', async (id: string) => ({ id, status: cancelled.includes(id) ? 'canceled' : 'active' }) as never);
   t.mock.method(h.stripe.subscriptions, 'cancel', async (id: string) => { cancelled.push(id); return { id } as never; });
   t.mock.method(h.stripe.invoices, 'retrieve', async (id: string) => ({ amount_paid: 2900, payment_intent: id.replace('in_', 'pi_') }) as never);
-  t.mock.method(h.stripe.refunds, 'create', async (params: { payment_intent?: string }) => { if (refundsFail-- > 0) throw new Error('refunds are down'); refunded.push(String(params.payment_intent)); return { id: 're' } as never; });
+  t.mock.method(h.stripe.refunds, 'create', async (params: { payment_intent?: string }) => { if (refundsFail-- > 0) throw new Error('refunds are down'); refunded.push(String(params.payment_intent)); return { id: `re_${run}`, status: 'succeeded' } as never; });
   t.mock.method(h.stripe.checkout.sessions, 'retrieve', async () => current as never);
   const verify = () => fetch(`${h.origin}/api/v1/billing/verify-session`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ workspaceId, session_id: current.id }) });
   const held = async () => (await ref.get()).data()?.stripeSubscriptionId;
@@ -149,5 +149,8 @@ test('late, failed and out-of-order notices neither grant a refunded checkout no
   await h.send(`evt_a_${run}`, 'checkout.session.completed', session('a'));
   assert.equal(await held(), session('c').subscription);
   assert.deepEqual(refunded, [`pi_ob_${run}`], 'A was granted and used: never refunded');
+  // Stripe later says B's refund did not go through: the owner is told
+  await h.send(`evt_fail_${run}`, 'refund.failed', { id: `re_${run}` });
+  assert.equal((await h.db.collection('auditLogs').where('workspaceId', '==', workspaceId).where('action', '==', 'SECOND_SUBSCRIPTION_REFUND_FAILED').get()).size, 1);
   await ref.delete();
 });

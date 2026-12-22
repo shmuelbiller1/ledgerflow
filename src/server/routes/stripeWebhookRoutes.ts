@@ -6,7 +6,7 @@ import { checkoutSessionClaimId, getStripe, stripeId, type Stripe } from "../ser
 import { recordStripeInvoicePayment } from "../services/onlinePaymentService";
 import { recordInvoicePaymentFailed, recordSubscriptionPaymentFailed } from "../services/paymentFailureService";
 import { planCredits, recordSubscriptionRenewed, recordSubscriptionUpdated } from "../services/subscriptionLifecycleService";
-import { refundSecondSubscription, stillCharging } from "../services/secondSubscription";
+import { refundSecondSubscription, reportFailedRefund, stillCharging } from "../services/secondSubscription";
 import { logger } from "../utils/logger";
 
 /** Routes moved out of server.ts (F-01). Registered before the JSON body parser: Stripe signs the raw body. */
@@ -190,6 +190,9 @@ export function registerStripeWebhookRoutes(app: express.Express, _ctx: ServerCo
             processedAt: FieldValue.serverTimestamp()
           });
         });
+      } else if (event.type === 'refund.failed') {
+        const found = await reportFailedRefund(db, event.data.object as Stripe.Refund);
+        await eventRef.set({ id: eventId, type: event.type, outcome: found ? 'refund_failed' : 'ignored', processedAt: FieldValue.serverTimestamp() });
       } else if (event.type === 'customer.subscription.updated') {
         // cancel at the end of the paid month, resume, status, a plan changed in Stripe
         const outcome = await recordSubscriptionUpdated(db, eventId, event.type, event.data.object as unknown as Parameters<typeof recordSubscriptionUpdated>[3]);

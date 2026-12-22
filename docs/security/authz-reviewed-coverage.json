@@ -26289,7 +26289,7 @@
     },
     {
       "id": "express-route:src/server/routes/stripeWebhookRoutes.ts:app.post '/api/webhook/stripe'#1",
-      "fingerprint": "c748b176840e4ea402f952a851de43934b2ed0f56d83dbdca3a5549217e3eaba",
+      "fingerprint": "4536931df739045d5fb3b2f66ec2dfebb873ba283b6bc9a08f5281540ae434dc",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -26310,7 +26310,7 @@
       ],
       "assertions": "SEC-13(f)/CR7: missing, forged and stale Stripe signatures are refused with 400; verified payment-mode one-off sessions cannot activate a subscription or grant credits, while legacy subscription events retain their existing replay/renewal behavior.",
       "reviewedAtRevision": "881ede6faadaf6a641442de9a7293edc01bda5cb",
-      "reviewedFingerprint": "c748b176840e4ea402f952a851de43934b2ed0f56d83dbdca3a5549217e3eaba",
+      "reviewedFingerprint": "4536931df739045d5fb3b2f66ec2dfebb873ba283b6bc9a08f5281540ae434dc",
       "reviewedPolicy": "route-unreviewed"
     },
     {

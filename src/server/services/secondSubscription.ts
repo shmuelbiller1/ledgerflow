@@ -42,46 +42,66 @@ export async function refundSecondSubscription(db: Firestore, stripe: Stripe, se
     t.set(claim, { sessionId: session.id, workspaceId, source: 'second-subscription', second: 'refunding', claimedAt: FieldValue.serverTimestamp() });
     return 'refunding';
   });
-  if (state !== 'refunding') return state === 'refunded';
+  if (state === 'granted') return false;
+  if (state === 'refunding') {
+    let refundId: string | undefined;
+    const second = await stripe.subscriptions.retrieve(subscriptionId);
+    if (second.status !== 'canceled') {
+      // the webhook and verify-session can both be here: losing that race is not a failure
+      try { await stripe.subscriptions.cancel(subscriptionId); }
+      catch (err) { if ((await stripe.subscriptions.retrieve(subscriptionId)).status !== 'canceled') throw err; }
+    }
 
-  const second = await stripe.subscriptions.retrieve(subscriptionId);
-  if (second.status !== 'canceled') {
-    // the webhook and verify-session can both be here: losing that race is not a failure
-    try { await stripe.subscriptions.cancel(subscriptionId); }
-    catch (err) { if ((await stripe.subscriptions.retrieve(subscriptionId)).status !== 'canceled') throw err; }
-  }
-
-  const invoiceId = stripeId((session as { invoice?: string | { id: string } | null }).invoice) ?? stripeId(second.latest_invoice);
-  if (invoiceId) {
-    const invoice = await stripe.invoices.retrieve(invoiceId) as unknown as { amount_paid?: number; payment_intent?: string | { id: string } | null; charge?: string | { id: string } | null };
-    const paymentIntent = stripeId(invoice.payment_intent);
-    const charge = stripeId(invoice.charge);
-    if ((invoice.amount_paid ?? 0) > 0) {
-      // money was taken and there is nothing to refund it by: fail, so it is not reported as refunded
-      if (!paymentIntent && !charge) throw new Error(`Invoice ${invoiceId} was paid but names no payment to refund`);
-      try {
-        await stripe.refunds.create(paymentIntent ? { payment_intent: paymentIntent } : { charge: charge! }, { idempotencyKey: `second_subscription_${session.id}` });
-      } catch (err) {
-        if ((err as { code?: string } | null)?.code !== 'charge_already_refunded') throw err;
+    const invoiceId = stripeId((session as { invoice?: string | { id: string } | null }).invoice) ?? stripeId(second.latest_invoice);
+    if (invoiceId) {
+      const invoice = await stripe.invoices.retrieve(invoiceId) as unknown as { amount_paid?: number; payment_intent?: string | { id: string } | null; charge?: string | { id: string } | null };
+      const paymentIntent = stripeId(invoice.payment_intent);
+      const charge = stripeId(invoice.charge);
+      if ((invoice.amount_paid ?? 0) > 0) {
+        // money was taken and there is nothing to refund it by: fail, so it is not reported as refunded
+        if (!paymentIntent && !charge) throw new Error(`Invoice ${invoiceId} was paid but names no payment to refund`);
+        try {
+          const refund = await stripe.refunds.create(paymentIntent ? { payment_intent: paymentIntent } : { charge: charge! }, { idempotencyKey: `second_subscription_${session.id}` });
+          if (refund.status === 'failed') throw new Error(`Refund ${refund.id} of invoice ${invoiceId} failed`);
+          refundId = refund.id;
+        } catch (err) {
+          if ((err as { code?: string } | null)?.code !== 'charge_already_refunded') throw err;
+        }
       }
     }
-  }
 
-  // told once, however many times this runs
-  const first = await db.runTransaction(async t => {
-    if ((await t.get(claim)).data()?.second === 'refunded') return false;
-    t.set(claim, { second: 'refunded' }, { merge: true });
-    return true;
-  });
-  if (!first) return true;
-  await writeServerAuditLog({
-    workspaceId, uid: 'system', action: 'SECOND_SUBSCRIPTION_REFUNDED', entityType: 'workspace', entityId: workspaceId,
-    details: { description: 'A second checkout was paid while a plan was already active: the second subscription was cancelled and refunded', sessionId: session.id, subscriptionId },
-  }, { db });
+    // recorded and audited together, once
+    await db.runTransaction(async t => {
+      if ((await t.get(claim)).data()?.second === 'refunded') return;
+      t.set(claim, { second: 'refunded', ...(refundId ? { refundId } : {}) }, { merge: true });
+      await writeServerAuditLog({
+        workspaceId, uid: 'system', action: 'SECOND_SUBSCRIPTION_REFUNDED', entityType: 'workspace', entityId: workspaceId,
+        details: { description: 'A second checkout was paid while a plan was already active: the second subscription was cancelled and refunded', sessionId: session.id, subscriptionId },
+      }, { db, tx: t });
+    });
+  }
+  // on every pass, so a retry finishes a notice that failed; the key keeps it to one
   await notify(db, {
     workspaceId, kind: 'subscription.second_refunded', title: `A second ${BRAND_NAME} payment was refunded`,
-    message: 'This workspace already pays for a plan, so the second subscription was cancelled and its payment refunded. Your plan did not change.',
+    message: 'This workspace already pays for a plan, so the second subscription was cancelled and its payment sent back. It can take a few days to show on the card. Your plan did not change.',
     eventKey: `second-subscription:${session.id}`,
+  });
+  return true;
+}
+
+/** Stripe accepted a refund and later could not make it: the owner is told, since the money is still ours to return. */
+export async function reportFailedRefund(db: Firestore, refund: { id: string }): Promise<boolean> {
+  const found = (await db.collection('stripeProcessedEvents').where('refundId', '==', refund.id).limit(1).get()).docs[0];
+  const workspaceId = found?.data()?.workspaceId;
+  if (!workspaceId) return false;
+  await writeServerAuditLog({
+    workspaceId, uid: 'system', action: 'SECOND_SUBSCRIPTION_REFUND_FAILED', entityType: 'workspace', entityId: workspaceId,
+    details: { description: 'Stripe could not complete the refund of a second subscription payment', refundId: refund.id },
+  }, { db });
+  await notify(db, {
+    workspaceId, kind: 'subscription.second_refunded', title: `A ${BRAND_NAME} refund did not go through`,
+    message: 'The refund of your second plan payment could not be completed by the card company. Contact support so it can be returned another way.',
+    eventKey: `second-subscription-failed:${refund.id}`,
   });
   return true;
 }
