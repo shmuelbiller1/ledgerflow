@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-22T21:46:40.593Z",
+  "generatedAt": "2026-12-22T21:52:54.797Z",
   "issues": [
     {
       "number": 150,
@@ -2927,13 +2927,13 @@
           "id": "D03",
           "checked": false,
           "partial": true,
-          "text": "D03 Detect exact duplicates, probable matches, corrected documents and existing records. Keep similar bills on different dimension values distinct. — partly done in #1504 (5301a6e07): the same file, a changed file and an existing link are recognized. Left: probable matches with existing bills, and similar bills on different labels."
+          "text": "D03 Detect exact duplicates, probable matches, corrected documents and existing records. Keep similar bills on different dimension values distinct. — partly done in #1504 (5301a6e07): the same file, a changed file and an existing link are recognized. #1545 (f8dd80cf8) points out a likely match on the prepared bill. Left: the labels are not compared yet."
         },
         {
           "id": "D04",
           "checked": false,
           "partial": true,
-          "text": "D04 Prevent a manual save and an automated proposal from posting the same source twice. Return the original receipt on retry. — partly done in #1504 (5301a6e07): asking twice returns the same run and makes one bill. Left: proof that a bill typed by hand and a prepared bill cannot both be posted from the same file."
+          "text": "D04 Prevent a manual save and an automated proposal from posting the same source twice. Return the original receipt on retry. — partly done in #1504 (5301a6e07): asking twice returns the same run and makes one bill. #1545 (f8dd80cf8): a file link made by hand always wins over a prepared bill. Left: when the file is linked by hand after the bill was prepared, both bills can still be issued."
         },
         {
           "id": "D05",
@@ -2994,7 +2994,7 @@
           "id": "D15",
           "checked": false,
           "partial": true,
-          "text": "D15 Prove recovery after provider failure, concurrent workers, lost responses, revocation and exhausted quotas. — partly done in #1504 (5301a6e07): concurrent workers, lost answers and a stopped worker. Left: provider failure, access removed during a run, and a used-up allowance."
+          "text": "D15 Prove recovery after provider failure, concurrent workers, lost responses, revocation and exhausted quotas. — partly done in #1504 (5301a6e07): concurrent workers, lost answers and a stopped worker. #1545 (f8dd80cf8) adds provider failure and access removed during a run. Left: a used-up allowance (waits for the D14 decision)."
         },
         {
           "id": "E01",
