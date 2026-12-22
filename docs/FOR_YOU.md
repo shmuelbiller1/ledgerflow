@@ -68,7 +68,7 @@ recurring entries. The normal setting is "warn", which stops nothing.
 
 ## #1423: two pricing questions left
 
-The plan table is final (you, 22 Dec) and in the code (#1518). The monthly email allowance and yearly prices are not built yet.
+The plan table is final (you, 22 Dec) and in the code (#1518, plus the monthly email allowance in this branch). Yearly prices are not built yet.
 
 Still yours: who pays Stripe's card fee on invoices (CR-D1; online card payments stay off until then), and whether the second Supabase project is needed (CR-D2).
 

@@ -11,6 +11,7 @@ import { recordInvoiceView } from '../services/invoiceViewService';
 import { formatTzDate } from '../../lib/calendarDate';
 import {
   paymentVolumeReservationId,
+  PaymentVolumeRateError,
   PlanLimitError,
   releasePaymentVolumeReservation,
   reservePaymentVolumeCapacity,
@@ -199,13 +200,25 @@ publicInvoiceRouter.post('/:token/pay', async (req, res) => {
     const accountingMonth = formatTzDate(new Date(), typeof wsData?.timezone === 'string' ? wsData.timezone : 'UTC').slice(0, 7);
     try {
       await reservePaymentVolumeCapacity(db, invoice.workspaceId, wsData || {}, [
-        { key: reservationKey, amountCents: remainingBalance },
+        {
+          key: reservationKey,
+          amountCents: remainingBalance,
+          currency: String(invoice.currency || wsData?.currency || 'USD'),
+          exchangeRate: typeof invoice.exchangeRate === 'number' ? invoice.exchangeRate : undefined,
+        },
       ], { month: accountingMonth, kind: 'checkout' });
     } catch (err) {
       if (err instanceof PlanLimitError) {
         // An invoice token scopes access to one invoice, not to workspace financial aggregates:
         // keep usage amounts, projections and the cap on authenticated billing surfaces only.
         return res.status(402).json({
+          error: 'Online payment is not available for this invoice right now.',
+          code: err.code,
+        });
+      }
+      if (err instanceof PaymentVolumeRateError) {
+        // Refuse rather than guess an exchange rate or count unlike currencies together.
+        return res.status(409).json({
           error: 'Online payment is not available for this invoice right now.',
           code: err.code,
         });

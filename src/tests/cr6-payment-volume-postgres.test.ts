@@ -135,9 +135,18 @@ describe('CR6 payment volume enforced against real PostgreSQL', { skip: !databas
     assert.equal(transfers, 2, 'the same operation retries the transfer once and does not create a new payment');
     const recovered = await db.collection('payments').doc(String(unknown?.id || '')).get();
     assert.equal(recovered.data()?.payoutTransferStatus, 'issued');
+    assert.equal(recovered.data()?.reference, 'tr_recovered_pg', 'the recovered transfer reference is stored');
+    assert.equal(recovered.data()?.referenceNumber, 'tr_recovered_pg', 'the recovered transfer reference number is stored');
     assert.equal(await monthlyPaymentVolumeCents(db, ws), 1_000_000, 'the recovered payout is counted once');
     const holds = await db.collection('paymentVolumeReservations').where('workspaceId', '==', ws).get();
     assert.equal(holds.size, 0, 'the hold is released after the recorded payout settles');
+
+    // A second retry replays the recorded transfer and sends no duplicate Stripe transfer.
+    const replay = await post('/api/v1/payments/payout-run', body, { 'x-test-uid': uid });
+    assert.equal(replay.status, 200, JSON.stringify(replay.body));
+    assert.equal((replay.body.completed as Array<{ payoutReference: string }>)[0]?.payoutReference, 'tr_recovered_pg');
+    assert.equal(transfers, 2, 'the replay sends no duplicate transfer');
+    assert.equal(await monthlyPaymentVolumeCents(db, ws), 1_000_000, 'the replay does not count the payout again');
   });
 
   it('lets only one of two invoices and a payout spend the last monthly payment-volume headroom', async () => {

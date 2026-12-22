@@ -228,9 +228,19 @@ export class Transaction {
     return this.firestore.runQuery(target, this.tx());
   }
 
-  async getAll<T = DocumentData>(...refs: DocumentReference<T>[]): Promise<DocumentSnapshot<T>[]> {
+  async   getAll<T = DocumentData>(...refs: DocumentReference<T>[]): Promise<DocumentSnapshot<T>[]> {
     if (this.ops.length > 0) throw invalid('Firestore transactions require all reads to be executed before all writes');
     return this.firestore.readDocs(refs.filter(r => r instanceof DocumentReference), this.tx());
+  }
+
+  /**
+   * @internal Trusted, parameterized aggregate SELECT that runs on this transaction's own
+   * connection (all reads before writes). Returns only the columns the caller asks for, so an
+   * aggregate can avoid pulling large JSON bodies into the server.
+   */
+  readRows<R extends pg.QueryResultRow = pg.QueryResultRow>(sql: string, params: unknown[]): Promise<R[]> {
+    if (this.ops.length > 0) throw invalid('Firestore transactions require all reads to be executed before all writes');
+    return this.firestore.readRowsInTransaction(this.runner, this.state, sql, params);
   }
 
   private buffer(op: WriteOp): Transaction {
@@ -379,6 +389,17 @@ export class Firestore {
   readRows<R extends pg.QueryResultRow>(sql: string, params: unknown[]): Promise<R[]> {
     assertOutsideCommandStage();
     return this.readInScope(null, async tx => (await this.run<R>(tx, sql, params, 'Reading rows')).rows);
+  }
+
+  /** @internal Trusted parameterized SELECT on an existing transaction runner (reads only). */
+  async readRowsInTransaction<R extends pg.QueryResultRow>(
+    runner: Runner,
+    state: { failure: unknown },
+    sql: string,
+    params: unknown[],
+  ): Promise<R[]> {
+    if (this.sandbox && !this.scopedRunners.has(runner)) throw invalid('Sandbox queries require a scoped connection');
+    return (await this.run<R>({ runner, state }, sql, params, 'Reading rows')).rows;
   }
 
   tablesExist(...tableNames: string[]): Promise<boolean> {

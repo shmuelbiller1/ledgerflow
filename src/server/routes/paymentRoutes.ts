@@ -15,7 +15,7 @@ import { writeServerAuditLog } from '../services/auditLogService';
 import { VENDOR_PAYOUT_FEE_CENTS, summarizePaymentVolume } from '../../lib/paymentVolumeFee';
 import { planFor } from '../../lib/plans';
 import { getStripe, type Stripe } from '../services/stripeService';
-import { releasePaymentVolumeReservation, reservePaymentVolumeCapacity, PlanLimitError } from '../services/planLimitEnforcement';
+import { isOnlinePayment, PaymentVolumeRateError, releasePaymentVolumeReservation, reservePaymentVolumeCapacity, PlanLimitError } from '../services/planLimitEnforcement';
 import { deriveScopedOperationKey } from '../utils/idempotency';
 import { executeCommand } from '../utils/commandExecutor';
 import {
@@ -253,14 +253,30 @@ export async function handlePayoutRun(
     try {
       const operationKeys = payouts.map(item => deriveScopedOperationKey(workspaceId, 'PAYMENT_CREATE', item.operationId));
       const keySnaps = await db.getAll(...operationKeys.map(key => db.collection('idempotencyKeys').doc(key)));
-      const committedOps = new Set<string>();
+      // A committed operation is excluded from new-volume admission only when its durable payment
+      // row is counted (issued/pending/unknown or with a transfer reference). A confirmed failure
+      // (no reference, status 'failed') is not counted, so retrying it must pass the capacity check
+      // again and reserve atomically before any processor call.
+      const committedCandidates: Array<{ operationId: string; paymentId: string }> = [];
       keySnaps.forEach((snap, index) => {
         if (!snap?.exists) return;
         const old = (snap.data() || {}) as Record<string, unknown>;
         if (old.status !== 'success' || !old.result || typeof old.result !== 'object') return;
         const result = old.result as Record<string, unknown>;
-        if (String(result.paymentId || result.id || '')) committedOps.add(payouts[index].operationId);
+        const paymentId = String(result.paymentId || result.id || '');
+        if (paymentId) committedCandidates.push({ operationId: payouts[index].operationId, paymentId });
       });
+      const committedOps = new Set<string>();
+      if (committedCandidates.length > 0) {
+        const paymentSnaps = await db.getAll(...committedCandidates.map(candidate =>
+          db.collection('payments').doc(candidate.paymentId)));
+        paymentSnaps.forEach((snap, index) => {
+          if (!snap?.exists) return;
+          if (isOnlinePayment((snap.data() || {}) as Record<string, unknown>)) {
+            committedOps.add(committedCandidates[index].operationId);
+          }
+        });
+      }
       const newPayouts = payouts.filter(item => !committedOps.has(item.operationId));
       if (newPayouts.length > 0) {
         const opByKey = new Map(newPayouts.map(item => [`payout:${item.operationId}`, item.operationId]));
@@ -280,6 +296,9 @@ export async function handlePayoutRun(
       if (err instanceof PlanLimitError) {
         return res.status(402).json({ status: 'error', code: err.code, message: err.message, cap: err.cap, current: err.current });
       }
+      if (err instanceof PaymentVolumeRateError) {
+        return res.status(409).json({ status: 'error', code: err.code, message: err.message });
+      }
       throw err;
     }
 
@@ -287,6 +306,10 @@ export async function handlePayoutRun(
     try {
       stripe = deps?.stripe ?? getStripe();
     } catch (stripeErr) {
+      // Nothing reached the processor: release every hold taken above before answering.
+      for (const reservationId of reservationsByOperation.values()) {
+        await releasePaymentVolumeReservation(db, reservationId);
+      }
       return res.status(503).json({
         status: 'error',
         code: 'PROCESSOR_NOT_CONFIGURED',

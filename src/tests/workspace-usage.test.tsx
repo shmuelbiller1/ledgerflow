@@ -64,7 +64,7 @@ describe('Against the database', { skip: !process.env.LF_TEST_DATABASE_URL && 'L
       // quota middleware counts the same way, so the screen and the refusal agree)
       entries: { used: 0, limit: null },
       entities: { used: 1, limit: 10 },
-      firmClients: { used: 1, limit: 5 },
+      firmClients: { used: 0, limit: 5 },
       paymentVolumeCents: { used: 0, limit: 5_000_000, platformFeeBps: 35, reliable: false },
       seats: { used: 2, limit: 5 },
       storageMb: { used: 12, limit: 5000 },

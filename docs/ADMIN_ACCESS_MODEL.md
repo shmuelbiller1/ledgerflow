@@ -269,10 +269,22 @@ the owner.
   counts and the same effective-plan/grant answer (`src/server/services/planLimitEnforcement.ts`):
   storage on `document.save`, email-receipt attachment and vendor portal upload; firm clients on
   `seller.provisionclient`; owned entities on `workspace.create` and `workspace.apicreate`; monthly
-  payment volume on public invoice checkout and vendor payout runs. Refusals are HTTP 402 with stable
+  payment volume on public invoice checkout and vendor payout runs; monthly outbound document/reminder
+  emails against `limits.emailsPerMonth` (50/500/2,500/10,000). Refusals are HTTP 402 with stable
   codes (`STORAGE_CAPACITY_EXCEEDED`, `FIRM_CLIENT_CAPACITY_EXCEEDED`, `ENTITY_CAPACITY_EXCEEDED`,
-  `PAYMENT_VOLUME_CAPACITY_EXCEEDED`) and a plain-language reason; covering grants/legacy bypass
-  still waive the gates. No plan value, price or add-on was changed.
+  `PAYMENT_VOLUME_CAPACITY_EXCEEDED`, `EMAIL_CAPACITY_EXCEEDED`) and a plain-language reason;
+  covering grants/legacy bypass still waive the gates. No plan price or add-on was changed.
+- **CR6 storage aggregate:** live PostgreSQL sums stored file bytes in SQL (`Transaction.readRows`)
+  without loading file bodies; only non-base64 data URIs are read by ID for exact decoded bytes.
+  Memory/sandbox transactions keep the row walk.
+- **CR6 multi-currency payment volume:** the cap currency is the workspace currency (USD when unset);
+  the USD plan allowance converts at the first day of the accounting month and each payment uses its
+  recorded exchange rate. Missing rates refuse 409 `PAYMENT_VOLUME_RATE_UNAVAILABLE` rather than
+  guessing. A confirmed failed payout is excluded from usage, but its retry reserves again and passes
+  the capacity check before Stripe; unknown outcomes stay counted and recoverable until reconciled.
+- **CR6/CR9 usage consistency:** `workspaceUsage` counts entities and firm clients with the same owned,
+  seller-provisioned and non-deleted rules as enforcement, and the rental-unit compatibility field is
+  gone. Trade-neutral guard test added for posting/permission/limit/price code (ANY-6).
 - **E15 preview gate:** `GrantManagementPanel` requires a current, acceptable before/after preview
   (`ok: true`) before creating a grant; a changed form invalidates the preview.
 - **B4 orphan-scan step-up:** `POST /api/v1/admin/integrity/orphan-scan` now requires
