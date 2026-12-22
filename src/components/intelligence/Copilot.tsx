@@ -22,6 +22,7 @@ import { FloDraftSteps } from './FloDraftSteps';
 import VoiceInputButton from './VoiceInputButton';
 import { aiService } from '../../services/aiService';
 import { RECEIPT_READ_MAX_BYTES, receiptRequest } from '../../lib/floReceipt';
+import { requestDraft, shareOpenDrafts } from '../../lib/draftToReview';
 import { floChatSession, useFloChatState, type FloSandbox } from './floChatSession';
 import { safeAnswerLinks } from '../../lib/assistantRecordLinks';
 
@@ -37,12 +38,6 @@ function pageShortcut(text: string): string | undefined {
   return match ? PAGE_SHORTCUTS[match[1].toLowerCase()] : undefined;
 }
 
-/** The review screen validates the requested id against this person's open sandboxes. */
-const reviewSelectionKey = (workspaceId: string) => `lf_assistant_review_${workspaceId}`;
-function rememberAssistantDraft(workspaceId: string, sandboxId: string) {
-  try { sessionStorage.setItem(reviewSelectionKey(workspaceId), sandboxId); return true; } catch { return false; }
-}
-
 export default function Copilot({ preservePage = false }: { preservePage?: boolean }) {
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const user = useAuthStore(s => s.user);
@@ -52,10 +47,10 @@ export default function Copilot({ preservePage = false }: { preservePage?: boole
   // A new component instance drops messages and in-flight results on person/workspace changes.
   if (!workspaceId || !user || guest || user.isAnonymous) return <section className="p-6"><h1 className="text-2xl font-bold">{t('Flo · your AI assistant')}</h1><p className="mt-3">{t('Sign in and select a workspace to use the assistant.')}</p></section>;
   const key = `${user.uid}:${workspaceId}:${canOpenDraft}`;
-  return <AssistantChat key={key} sessionKey={key} workspaceId={workspaceId} preservePage={preservePage} canOpenDraft={canOpenDraft} />;
+  return <AssistantChat key={key} sessionKey={key} workspaceId={workspaceId} uid={user.uid} preservePage={preservePage} canOpenDraft={canOpenDraft} />;
 }
 
-function AssistantChat({ workspaceId, sessionKey, preservePage, canOpenDraft }: { workspaceId: string; sessionKey: string; preservePage: boolean; canOpenDraft: boolean }) {
+function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraft }: { workspaceId: string; uid: string; sessionKey: string; preservePage: boolean; canOpenDraft: boolean }) {
   const id = useId();
   const t = useAssistantText();
   const language = useUiLanguage();
@@ -94,12 +89,13 @@ function AssistantChat({ workspaceId, sessionKey, preservePage, canOpenDraft }: 
       if (!session.currentListVersion(version) || session.getSnapshot().busy || session.getSnapshot().draftBusy) return;
       if (!Array.isArray(data?.sandboxes)) throw new Error(assistantTextIn(uiLanguageNow())('Could not read the available drafts.'));
       session.set('sandboxes', data.sandboxes);
+      shareOpenDrafts(workspaceId, uid, data.sandboxes);
       const id = session.getSnapshot().sandboxId;
       const next = data.sandboxes.some(s => s.id === id) ? id : data.sandboxes[0]?.id || '';
       if (id && id !== next) session.set('messages', []);
       session.set('sandboxId', next);
     }).catch(err => { if (session.currentListVersion(version) && !session.getSnapshot().busy && !session.getSnapshot().draftBusy) session.set('error', assistantErrorText(err, assistantTextIn(uiLanguageNow()), uiLanguageNow(), 'Could not load the assistant.')); });
-  }, [base, listTick, canOpenDraft, session, busy, draftBusy]);
+  }, [base, listTick, canOpenDraft, session, busy, draftBusy, workspaceId, uid]);
 
   /** Opens a draft workspace; returns its id. Asking a first question opens one by itself (Flo agent-first, #1067). */
   const openDraft = async (): Promise<string> => {
@@ -193,10 +189,7 @@ function AssistantChat({ workspaceId, sessionKey, preservePage, canOpenDraft }: 
   };
 
   const openReview = () => {
-    if (sandboxId && !rememberAssistantDraft(workspaceId, sandboxId)) {
-      setError(t('Could not select this draft automatically. Open Assistant drafts from All tools and select the draft there.'));
-      return;
-    }
+    if (sandboxId) requestDraft(workspaceId, uid, sandboxId);
     navigate('sandbox-review');
   };
   return <section data-assistant-exclude className={preservePage ? 'mx-auto w-full max-w-4xl space-y-3 p-3' : 'mx-auto w-full max-w-4xl space-y-5 p-4 md:p-8'} aria-labelledby={`${id}-title`}>

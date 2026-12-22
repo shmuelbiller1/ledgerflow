@@ -26,6 +26,8 @@ export interface StepPreview {
   allocatedIds?: Record<string, string>;
   /** The input the assistant first proposed, kept after a person edits the step. */
   originalInput?: unknown;
+  /** The connected app that sent this step; missing when it came from Flo or the person. */
+  submittedApp?: string;
 }
 
 export interface ReviewStep {

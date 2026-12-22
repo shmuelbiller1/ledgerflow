@@ -67,7 +67,9 @@ async function retryDraftStep(phase: DraftPhase, actor: ReviewActor, step: Store
       throw new CommandRefusal('Editing a step cannot change its record id', 409, 'SANDBOX_STEP_ID_CHANGED');
     }
     await phase.runner.query('release savepoint draft_replay_step');
-    return { ...rebuilt, preview: step.preview.originalInput === undefined ? rebuilt.preview : { ...rebuilt.preview, originalInput: step.preview.originalInput } };
+    // what the rebuild cannot know: the first proposal, and the app that sent it
+    const { originalInput, submittedApp } = step.preview;
+    return { ...rebuilt, preview: { ...rebuilt.preview, ...(originalInput === undefined ? {} : { originalInput }), ...(submittedApp ? { submittedApp } : {}) } };
   } catch (err) {
     const failure = stepFailure(err, step);
     if (strict) throw failure;

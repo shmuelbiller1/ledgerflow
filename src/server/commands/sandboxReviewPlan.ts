@@ -179,7 +179,7 @@ export function duplicateReasons(steps: readonly StoredStep[], workspaceCurrency
   return duplicates;
 }
 
-function isUnresolved(step: StoredStep): boolean {
+export function isUnresolved(step: StoredStep): boolean {
   return step.state !== 'accepted' && step.state !== 'rejected' && step.state !== 'undone';
 }
 

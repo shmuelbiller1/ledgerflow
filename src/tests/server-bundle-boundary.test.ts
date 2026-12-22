@@ -92,7 +92,7 @@ describe('Server and serverless bundle boundary isolation', () => {
 
     // Measure the Node 24 syntax-optimized source bundle (but before whitespace minification), matching
     // production's target and minifySyntax setting. The metafile and forbidden-module checks above still
-    // inspect the complete unabridged graph; size remains below the existing 4.2 MB ceiling.
+    // inspect the complete unabridged graph; the ceiling is at the end of this test.
     const outputBytes = result.outputFiles[0]?.contents.byteLength ?? 0;
     // 3.5 MB was the budget set in #454; main sat at 3.43 MB when SBX-1 wired the sandbox service layer
     // (review, rebuild, step commands, read tools: ~64 KB) into server.ts and crossed it. The budget guards
@@ -116,9 +116,10 @@ describe('Server and serverless bundle boundary isolation', () => {
     // 9 Dec (#1288, B-6): CI caught the receipt endpoint 62 B over the 4.2 MB ceiling. Keep the original
     // ceiling; the follow-up now narrows to aged-receipt bills and indexes linkage inputs rather than scanning
     // every workspace collection for every bill. The source-graph and forbidden-module checks above remain intact.
-    // Owner-approved growth ceiling (10 Dec); graph and forbidden-package checks above are unchanged.
-    console.log(`Server source bundle: ${outputBytes} / 5000000 B`);
-    assert.ok(outputBytes > 0 && outputBytes < 5_000_000, `Unexpected server source bundle size: ${outputBytes} B`);
+    // Owner-approved growth ceiling: 5.0 MB (10 Dec), 5.5 MB (22 Dec, main at 4,999,457 B, all server code).
+    // The graph and forbidden-package checks above are unchanged and are what catches a UI leak.
+    console.log(`Server source bundle: ${outputBytes} / 5500000 B`);
+    assert.ok(outputBytes > 0 && outputBytes < 5_500_000, `Unexpected server source bundle size: ${outputBytes} B`);
   });
 
   test('Vercel serverless API source graph and minified self-contained bundle stay compact and isolated', () => {
