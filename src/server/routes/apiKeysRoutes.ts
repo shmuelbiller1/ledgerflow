@@ -10,6 +10,7 @@ import { maybeScheduleOpportunisticOutboxSweep } from "../events/outboxDispatche
 import { listWebhookDeliveries, listWebhookSubscriptions } from "../events/webhookDeliveryService";
 import { listIntegrationConnections, type IntegrationProvider } from "../integrations/connectionVault";
 import { resolveInternalIdForExternalEntity, type ExternalLinkEntityType } from "../integrations/externalLinks";
+import { connectedPaymentAccount } from "../services/onlinePaymentAccount";
 import { paymentsReady } from "../services/stripeService";
 import { listIntegrationSyncRuns, listSyncExceptions, redactSyncExceptionForClient } from "../integrations/syncQuarantine";
 
@@ -217,7 +218,8 @@ export function registerApiKeysRoutes(app: express.Express, _ctx: ServerContext)
     try {
       const workspaceId = String(req.query.workspaceId || '').trim();
       const db = getDb();
-      const [connections, openExceptions, recentRuns] = await Promise.all([
+      const [canBePaidOnline, connections, openExceptions, recentRuns] = await Promise.all([
+        connectedPaymentAccount(db, workspaceId).then(Boolean),
         listIntegrationConnections(db, workspaceId),
         listSyncExceptions(db, workspaceId, { status: 'open' }),
         listIntegrationSyncRuns(db, workspaceId, 20),
@@ -237,6 +239,8 @@ export function registerApiKeysRoutes(app: express.Express, _ctx: ServerContext)
         connections,
         // whether the platform can take payments at all (the Stripe key is set)
         paymentsReady: paymentsReady(),
+        // and whether this workspace's customers can pay online now: the same check the pay link makes
+        canBePaidOnline,
         openExceptions: openExceptions.slice(0, 100).map(redactSyncExceptionForClient),
         recentRuns,
         ...(resolvedLink ? { resolvedLink } : {}),

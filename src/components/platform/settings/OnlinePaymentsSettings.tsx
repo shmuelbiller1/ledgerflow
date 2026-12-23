@@ -16,24 +16,32 @@ import { useArea } from '../../../locales/useArea';
 import type { ChartAccount } from '../../../types';
 
 interface StripeConnection { id: string; provider: string; status: string; externalAccountId: string | null; metadata?: Record<string, string | number | boolean | null> }
-interface Status { connection: StripeConnection | null; paymentsReady: boolean }
+interface Status { connection: StripeConnection | null; paymentsReady: boolean; canBePaidOnline: boolean }
+type Answer = { connections?: StripeConnection[]; paymentsReady?: boolean; canBePaidOnline?: boolean };
 type AccountField = 'payoutBankAccountId' | 'feeAccountId' | 'revenueAccountId';
 
 const open = (a: ChartAccount) => !a.isArchived && a.isActive !== false;
 const CHOICES: Record<AccountField, (a: ChartAccount) => boolean> = {
-  payoutBankAccountId: a => open(a) && a.type === 'asset' && resolveAccountRole(a) === 'cash' && !/stripe/i.test(a.name),
+  payoutBankAccountId: a => open(a) && a.type === 'asset' && resolveAccountRole(a) === 'cash' && a.subtype !== 'payment_clearing' && !/stripe/i.test(a.name),
   feeAccountId: a => open(a) && a.type === 'expense',
   revenueAccountId: a => open(a) && (a.type === 'income' || (a.type as string) === 'revenue'),
 };
+
+const connectionOf = (answer: Answer): StripeConnection | null => (answer.connections ?? []).find(c => c.provider === 'stripe' && c.status !== 'disconnected') ?? null;
 
 /** Where Stripe sends the person back to: this page (useUIStore reads `stripe`). */
 const comeBack = (how: 'return' | 'refresh') => `${window.location.origin}/?stripe=${how}#settings`;
 
 /** Settings → Get paid online (LB-04): connect the business's own Stripe account and choose where its money is recorded. */
 export default function OnlinePaymentsSettings() {
+  // another company is another page: nothing of the last one, nor a late answer about it, is shown for this one
+  const workspaceId = useAuthStore(s => s.currentWorkspaceId);
+  return <CompanyPayments key={workspaceId} workspaceId={workspaceId} />;
+}
+
+function CompanyPayments({ workspaceId }: { workspaceId: string | null }) {
   const t = useArea(onlinePayments);
   const id = useId();
-  const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const role = useCurrentRole();
   const canChange = role === 'owner' || role === 'accountant';
   const accounts = useLedgerStore(s => s.accounts);
@@ -48,13 +56,22 @@ export default function OnlinePaymentsSettings() {
   const load = useCallback(async (live: () => boolean = () => true) => {
     if (!workspaceId) return;
     try {
-      const answer = await runCommand<{ connections?: StripeConnection[]; paymentsReady?: boolean }>({ path: `/api/v1/integrations?workspaceId=${encodeURIComponent(workspaceId)}` });
-      let connection = (answer.connections ?? []).find(c => c.provider === 'stripe' && c.status !== 'disconnected') ?? null;
-      // just back from Stripe: ask it what is ready now, its own notice can take a moment
-      if (connection && connection.status !== 'connected' && new URLSearchParams(window.location.search).has('stripe')) {
-        connection = (await runNamedCommand<{ connection: StripeConnection }>('integration.stripeconnectrefresh', { connectionId: connection.id }, { workspaceId })).connection;
+      const read = () => runCommand<Answer>({ path: `/api/v1/integrations?workspaceId=${encodeURIComponent(workspaceId)}` });
+      let answer = await read();
+      const connection = connectionOf(answer);
+      // just back from Stripe: ask it what is ready now, its own notice can take a moment. Once: the address is cleaned
+      const cameBack = new URLSearchParams(window.location.search).has('stripe');
+      if (cameBack) window.history.replaceState(window.history.state, '', window.location.pathname + window.location.hash);
+      if (cameBack && connection && connection.status !== 'connected') {
+        try {
+          await runNamedCommand('integration.stripeconnectrefresh', { connectionId: connection.id }, { workspaceId });
+          answer = await read();
+        } catch (err) {
+          // what is saved is still shown, with "Check again" beside it
+          console.warn('[OnlinePayments] Stripe was not asked:', err);
+        }
       }
-      if (live()) { setStatus({ connection, paymentsReady: answer.paymentsReady === true }); setFailed(false); }
+      if (live()) { setStatus({ connection: connectionOf(answer), paymentsReady: answer.paymentsReady === true, canBePaidOnline: answer.canBePaidOnline === true }); setFailed(false); }
     } catch (err) {
       console.warn('[OnlinePayments] status not loaded:', err);
       if (live()) setFailed(true);
@@ -90,8 +107,8 @@ export default function OnlinePaymentsSettings() {
     window.location.assign(answer.onboardingUrl);
   });
   const check = () => run(async () => {
-    const answer = await runNamedCommand<{ connection: StripeConnection }>('integration.stripeconnectrefresh', { connectionId: connection!.id }, { workspaceId: workspaceId! });
-    setStatus(now => (now ? { ...now, connection: answer.connection } : now));
+    await runNamedCommand('integration.stripeconnectrefresh', { connectionId: connection!.id }, { workspaceId: workspaceId! });
+    await load();
     toast.success(t('checked'));
   });
   const save = () => run(async () => {
@@ -106,7 +123,8 @@ export default function OnlinePaymentsSettings() {
       <label htmlFor={`${id}-${name}`} className="micro-label">{label}</label>
       <select id={`${id}-${name}`} value={shown(name)} onChange={e => setChosen(all => ({ ...all, [name]: e.target.value }))}
         aria-describedby={help ? `${id}-${name}-help` : undefined} className="input-field w-full min-h-11 px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)]">
-        <option value="">{t('choose')}</option>
+        {/* an account that is saved can be changed, not taken away: the money has to be recorded somewhere */}
+        {!valueOf(name) && <option value="">{t('choose')}</option>}
         {accounts.filter(CHOICES[name]).map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
       </select>
       {help && <p id={`${id}-${name}-help`} className="mt-1 text-xs text-[var(--muted)]">{help}</p>}
@@ -116,16 +134,18 @@ export default function OnlinePaymentsSettings() {
   const body = () => {
     if (sample) return <p className="text-sm text-[var(--muted)]">{t('sample')}</p>;
     if (!canChange) return <p className="text-sm text-[var(--muted)]">{t('ownersOnly')}</p>;
-    if (failed) return <p role="alert" className="text-sm text-[var(--text)]">{t('loadFailed')} <button type="button" className="btn-secondary" onClick={() => void load()}>{t('tryAgain')}</button></p>;
+    if (failed) return <p role="alert" className="text-sm text-[var(--text)]">{t('loadFailed')} <button type="button" className="btn-tonal" onClick={() => void load()}>{t('tryAgain')}</button></p>;
     if (!status) return <p role="status" className="text-sm text-[var(--muted)]">{t('loading')}</p>;
     if (!connection && !status.paymentsReady) return <p role="status" className="text-sm text-[var(--text)]">{t('notOpen')}</p>;
-    const ready = connection?.status === 'connected' && connection.metadata?.chargesEnabled === true;
+    const ready = status.canBePaidOnline;
+    // Stripe is done with this account, and customers still cannot pay: the platform's key is off, or a second account is in the way
+    const stripeDone = connection?.status === 'connected' && connection.metadata?.chargesEnabled === true;
     const names = new Intl.DisplayNames([uiLanguageNow()], { type: 'region' });
     return (
       <div className="space-y-4">
         {connection && <div role="status" className="space-y-1 text-sm">
           <p className={`font-semibold ${ready ? 'text-[var(--pos)]' : 'text-[var(--warn)]'}`}>
-            {t(ready ? 'statusReady' : connection.status === 'reauth_required' ? 'statusAttention' : 'statusPending')}
+            {t(ready ? 'statusReady' : connection.status === 'reauth_required' ? 'statusAttention' : !stripeDone ? 'statusPending' : status.paymentsReady ? 'statusBlocked' : 'statusClosed')}
           </p>
           {ready && connection.metadata?.payoutsEnabled !== true && <p className="text-[var(--warn)]">{t('payoutsOff')}</p>}
           <p className="text-[var(--muted)]">{t('account')}: <bdi className="font-mono">{connection.externalAccountId}</bdi></p>
@@ -147,8 +167,8 @@ export default function OnlinePaymentsSettings() {
             disabled={busy || (connection ? Object.keys(chosen).length === 0 : (Object.keys(CHOICES) as AccountField[]).some(name => !shown(name)))}>
             {t(connection ? 'save' : 'connect')}
           </button>
-          {connection && (!ready || connection.metadata?.payoutsEnabled !== true) && <button type="button" className="btn-secondary" onClick={() => void goToStripe()} disabled={busy}>{t('continue')}</button>}
-          {connection && <button type="button" className="btn-secondary" onClick={() => void check()} disabled={busy}>{t('check')}</button>}
+          {connection && (!stripeDone || connection.metadata?.payoutsEnabled !== true) && <button type="button" className="btn-tonal" onClick={() => void goToStripe()} disabled={busy}>{t('continue')}</button>}
+          {connection && <button type="button" className="btn-tonal" onClick={() => void check()} disabled={busy}>{t('check')}</button>}
         </div>
         {!connection && <p className="text-xs text-[var(--muted)]">{t('connectHelp')}</p>}
       </div>

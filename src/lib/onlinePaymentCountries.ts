@@ -1,5 +1,9 @@
-/** Countries whose businesses can open a Stripe account to be paid through. Stripe refuses the rest, so they are not offered. */
+/**
+ * Countries whose businesses can be paid through a platform in one of them. Stripe lets a platform pass a customer's
+ * payment on only within this group (US, Canada, UK, Switzerland, European Economic Area); elsewhere an account could be
+ * opened, and the customer's payment would then fail. To be proven in Stripe's sandbox before launch (LB-04).
+ */
 export const ONLINE_PAYMENT_COUNTRIES = [
-  'AE', 'AT', 'AU', 'BE', 'BG', 'CA', 'CH', 'CY', 'CZ', 'DE', 'DK', 'EE', 'ES', 'FI', 'FR', 'GB', 'GR', 'HK', 'HR', 'HU', 'IE',
-  'IT', 'JP', 'LT', 'LU', 'LV', 'MT', 'MX', 'NL', 'NO', 'NZ', 'PL', 'PT', 'RO', 'SE', 'SG', 'SI', 'SK', 'TH', 'US',
+  'AT', 'BE', 'BG', 'CA', 'CH', 'CY', 'CZ', 'DE', 'DK', 'EE', 'ES', 'FI', 'FR', 'GB', 'GR', 'HR', 'HU', 'IE', 'IT', 'LT', 'LU',
+  'LV', 'MT', 'NL', 'NO', 'PL', 'PT', 'RO', 'SE', 'SI', 'SK', 'US',
 ] as const;

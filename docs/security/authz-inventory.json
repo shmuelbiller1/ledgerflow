@@ -24188,7 +24188,7 @@
       "operation": "integration.dismissexception",
       "source": "src/server/commands/integrations.ts",
       "line": 1,
-      "fingerprint": "8ac300704a2832ffd9311ebef47d613a9d55583df6c5e50c304a27c967684305",
+      "fingerprint": "48a56ad72a9c585bca87ef594c55a28b758f9ae9e6ab10b9d34d8e6cae43ac00",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24226,7 +24226,7 @@
       "operation": "integration.gmailconnectrefresh",
       "source": "src/server/commands/integrations.ts",
       "line": 1,
-      "fingerprint": "8ac300704a2832ffd9311ebef47d613a9d55583df6c5e50c304a27c967684305",
+      "fingerprint": "48a56ad72a9c585bca87ef594c55a28b758f9ae9e6ab10b9d34d8e6cae43ac00",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24264,7 +24264,7 @@
       "operation": "integration.gmailconnectstart",
       "source": "src/server/commands/integrations.ts",
       "line": 1,
-      "fingerprint": "8ac300704a2832ffd9311ebef47d613a9d55583df6c5e50c304a27c967684305",
+      "fingerprint": "48a56ad72a9c585bca87ef594c55a28b758f9ae9e6ab10b9d34d8e6cae43ac00",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24302,7 +24302,7 @@
       "operation": "integration.gmaildisconnect",
       "source": "src/server/commands/integrations.ts",
       "line": 1,
-      "fingerprint": "8ac300704a2832ffd9311ebef47d613a9d55583df6c5e50c304a27c967684305",
+      "fingerprint": "48a56ad72a9c585bca87ef594c55a28b758f9ae9e6ab10b9d34d8e6cae43ac00",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24340,7 +24340,7 @@
       "operation": "integration.retryexception",
       "source": "src/server/commands/integrations.ts",
       "line": 1,
-      "fingerprint": "8ac300704a2832ffd9311ebef47d613a9d55583df6c5e50c304a27c967684305",
+      "fingerprint": "48a56ad72a9c585bca87ef594c55a28b758f9ae9e6ab10b9d34d8e6cae43ac00",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24378,7 +24378,7 @@
       "operation": "integration.stripeaccounts",
       "source": "src/server/commands/integrations.ts",
       "line": 1,
-      "fingerprint": "8ac300704a2832ffd9311ebef47d613a9d55583df6c5e50c304a27c967684305",
+      "fingerprint": "48a56ad72a9c585bca87ef594c55a28b758f9ae9e6ab10b9d34d8e6cae43ac00",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24417,7 +24417,7 @@
       "operation": "integration.stripeconnectrefresh",
       "source": "src/server/commands/integrations.ts",
       "line": 1,
-      "fingerprint": "8ac300704a2832ffd9311ebef47d613a9d55583df6c5e50c304a27c967684305",
+      "fingerprint": "48a56ad72a9c585bca87ef594c55a28b758f9ae9e6ab10b9d34d8e6cae43ac00",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24456,7 +24456,7 @@
       "operation": "integration.stripeconnectstart",
       "source": "src/server/commands/integrations.ts",
       "line": 1,
-      "fingerprint": "8ac300704a2832ffd9311ebef47d613a9d55583df6c5e50c304a27c967684305",
+      "fingerprint": "48a56ad72a9c585bca87ef594c55a28b758f9ae9e6ab10b9d34d8e6cae43ac00",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24496,7 +24496,7 @@
       "operation": "integration.sync",
       "source": "src/server/commands/integrations.ts",
       "line": 1,
-      "fingerprint": "8ac300704a2832ffd9311ebef47d613a9d55583df6c5e50c304a27c967684305",
+      "fingerprint": "48a56ad72a9c585bca87ef594c55a28b758f9ae9e6ab10b9d34d8e6cae43ac00",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -40729,7 +40729,7 @@
       "id": "express-route:src/server/routes/apiKeysRoutes.ts:app.delete \"/api/v1/keys/revoke/:keyId\"#1",
       "kind": "express-route",
       "source": "src/server/routes/apiKeysRoutes.ts",
-      "line": 83,
+      "line": 84,
       "operation": "app.delete \"/api/v1/keys/revoke/:keyId\"",
       "fingerprint": "69b0e9d91f9bb04f0ecc365d8322880c4aa759b3072c41d226071c4e6014f66d",
       "policy": "route-unreviewed",
@@ -40757,7 +40757,7 @@
       "id": "express-route:src/server/routes/apiKeysRoutes.ts:app.delete \"/api/v1/user/ai-key\"#1",
       "kind": "express-route",
       "source": "src/server/routes/apiKeysRoutes.ts",
-      "line": 153,
+      "line": 154,
       "operation": "app.delete \"/api/v1/user/ai-key\"",
       "fingerprint": "af09ae2d75c2b02e8d42c861537c945a4cec65b19bfaeedcd9e6e4310b852b32",
       "policy": "route-unreviewed",
@@ -40785,9 +40785,9 @@
       "id": "express-route:src/server/routes/apiKeysRoutes.ts:app.get \"/api/v1/integrations\"#1",
       "kind": "express-route",
       "source": "src/server/routes/apiKeysRoutes.ts",
-      "line": 216,
+      "line": 217,
       "operation": "app.get \"/api/v1/integrations\"",
-      "fingerprint": "a119945157c541e391c099ad07b74f997aa42ab5fadb12dc158569a6372a0b75",
+      "fingerprint": "752f46e28d5c1bf067d48d31bbdc77534d53eb06bfc9c869149e2c881424c79a",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -40814,7 +40814,7 @@
       "id": "express-route:src/server/routes/apiKeysRoutes.ts:app.get \"/api/v1/openapi.json\"#1",
       "kind": "express-route",
       "source": "src/server/routes/apiKeysRoutes.ts",
-      "line": 48,
+      "line": 49,
       "operation": "app.get \"/api/v1/openapi.json\"",
       "fingerprint": "fc15ea3cce1307c627bea5fbad4d3c5e662d86e3ebfe080bfd907381d6584355",
       "policy": "route-unreviewed",
@@ -40838,7 +40838,7 @@
       "id": "express-route:src/server/routes/apiKeysRoutes.ts:app.get \"/api/v1/user/ai-key-status\"#1",
       "kind": "express-route",
       "source": "src/server/routes/apiKeysRoutes.ts",
-      "line": 164,
+      "line": 165,
       "operation": "app.get \"/api/v1/user/ai-key-status\"",
       "fingerprint": "42db50ef63662b4af8fc5a0b3a74e4707f896c50c7bfb2bd359c51333eab0e14",
       "policy": "route-unreviewed",
@@ -40866,7 +40866,7 @@
       "id": "express-route:src/server/routes/apiKeysRoutes.ts:app.get \"/api/v1/webhooks\"#1",
       "kind": "express-route",
       "source": "src/server/routes/apiKeysRoutes.ts",
-      "line": 184,
+      "line": 185,
       "operation": "app.get \"/api/v1/webhooks\"",
       "fingerprint": "7c7151d9d57b5c850ae473abd4fab2e1e7a6017abdc2e36904a02321db8e4360",
       "policy": "route-unreviewed",
@@ -40895,7 +40895,7 @@
       "id": "express-route:src/server/routes/apiKeysRoutes.ts:app.patch \"/api/v1/keys/:keyId\"#1",
       "kind": "express-route",
       "source": "src/server/routes/apiKeysRoutes.ts",
-      "line": 108,
+      "line": 109,
       "operation": "app.patch \"/api/v1/keys/:keyId\"",
       "fingerprint": "f5ea0f546f555a14e08dbf488ea14723c4f0d85ffb0bbaaadda28cb0780fc01f",
       "policy": "route-unreviewed",
@@ -40923,7 +40923,7 @@
       "id": "express-route:src/server/routes/apiKeysRoutes.ts:app.post \"/api/v1/keys/provision\"#1",
       "kind": "express-route",
       "source": "src/server/routes/apiKeysRoutes.ts",
-      "line": 56,
+      "line": 57,
       "operation": "app.post \"/api/v1/keys/provision\"",
       "fingerprint": "ea4de1d6027b5df673cc643af008d684c73249834a9be861293143ce082c810f",
       "policy": "route-unreviewed",
@@ -40953,7 +40953,7 @@
       "id": "express-route:src/server/routes/apiKeysRoutes.ts:app.post \"/api/v1/user/ai-key\"#1",
       "kind": "express-route",
       "source": "src/server/routes/apiKeysRoutes.ts",
-      "line": 129,
+      "line": 130,
       "operation": "app.post \"/api/v1/user/ai-key\"",
       "fingerprint": "7d948ac1622d68e65e17bb18f0b748b4692706a71281c56717d2a88caa6de548",
       "policy": "route-unreviewed",
@@ -54631,7 +54631,7 @@
       "id": "outbound-call-candidate:src/server/integrations/stripeConnectService.ts:stripe.accountLinks.create#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/integrations/stripeConnectService.ts",
-      "line": 244,
+      "line": 246,
       "operation": "stripe.accountLinks.create",
       "fingerprint": "1919052d6b91e89704d6b336a6299b43f354f26133db7b977c43cc2c5dd58798",
       "policy": "outbound-unreviewed",
@@ -54652,9 +54652,9 @@
       "id": "outbound-call-candidate:src/server/integrations/stripeConnectService.ts:stripe.accounts.create#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/integrations/stripeConnectService.ts",
-      "line": 235,
+      "line": 237,
       "operation": "stripe.accounts.create",
-      "fingerprint": "fa2e65fda1eb2b8410d3e2a762a1455d55ce139fb1502e9a30163b4376ba222a",
+      "fingerprint": "19fd703342cb1d506c2421d7924a56d7fde659278e13bf66ed61f1960f0f0c0f",
       "policy": "outbound-unreviewed",
       "details": {
         "targetExpression": "{ type: 'express', country, ...(input.businessEmail ? { email: input.businessEmail } : {}), capabilities: { card_payments: { requested: true }, transfers: { requested: true } }, metadata: { workspaceId: input.workspaceId }, }",
@@ -54673,7 +54673,7 @@
       "id": "outbound-call-candidate:src/server/integrations/stripeConnectService.ts:stripe.accounts.retrieve#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/integrations/stripeConnectService.ts",
-      "line": 234,
+      "line": 236,
       "operation": "stripe.accounts.retrieve",
       "fingerprint": "3d319f3ec9abab48c20bb735f08a35125541a80b78734983ae54a82b1d9ed0ff",
       "policy": "outbound-unreviewed",
@@ -54694,7 +54694,7 @@
       "id": "outbound-call-candidate:src/server/integrations/stripeConnectService.ts:stripe.balanceTransactions.list#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/integrations/stripeConnectService.ts",
-      "line": 382,
+      "line": 384,
       "operation": "stripe.balanceTransactions.list",
       "fingerprint": "053244b7ed9c16423e4d8b5abee6463d8f13659d3ed110915975fad8db6005b6",
       "policy": "outbound-unreviewed",
@@ -54715,7 +54715,7 @@
       "id": "outbound-call-candidate:src/server/integrations/stripeInvoicePayments.ts:stripe.charges.retrieve#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/integrations/stripeInvoicePayments.ts",
-      "line": 39,
+      "line": 56,
       "operation": "stripe.charges.retrieve",
       "fingerprint": "68192cea53cdc9296217381e85dc4651c99422ead781a6e9579b51e1bc9bf094",
       "policy": "outbound-unreviewed",
@@ -54732,7 +54732,7 @@
       "id": "outbound-call-candidate:src/server/integrations/stripeInvoicePayments.ts:stripe.transfers.retrieve#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/integrations/stripeInvoicePayments.ts",
-      "line": 44,
+      "line": 61,
       "operation": "stripe.transfers.retrieve",
       "fingerprint": "d96456d9599fc81f9821fb1cf04a9c9f9aada6a004c3fec4bd5ee8552c3979eb",
       "policy": "outbound-unreviewed",

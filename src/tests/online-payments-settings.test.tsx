@@ -63,7 +63,7 @@ test('connecting asks for the accounts first, suggests what it can, and sends th
 });
 
 test('connected: it says customers can pay, and the accounts can be changed here', async () => {
-  status = { connections: [connection()], paymentsReady: true };
+  status = { connections: [connection()], paymentsReady: true, canBePaidOnline: true };
   useLedgerStore.setState({ accounts: [...accounts, makeChartAccount({ id: 'bank2', name: 'Savings', type: 'asset', category: 'Cash' })] });
   render(<OnlinePaymentsSettings />);
   assert.ok(await screen.findByText('Ready. Customers can pay your invoices online.'));
@@ -75,11 +75,15 @@ test('connected: it says customers can pay, and the accounts can be changed here
 
 test('back from Stripe it asks for the state now; unfinished says what is missing', async () => {
   window.history.replaceState(null, '', '/?stripe=return#settings');
-  status = { connections: [connection({ status: 'pending_auth', metadata: { chargesEnabled: false } })], paymentsReady: true };
+  const unfinished = { connections: [connection({ status: 'pending_auth', metadata: { chargesEnabled: false } })], paymentsReady: true };
+  status = unfinished;
+  answer = () => { status = { connections: [connection()], paymentsReady: true, canBePaidOnline: true }; return { data: {} }; };
   render(<OnlinePaymentsSettings />);
   assert.ok(await screen.findByText('Ready. Customers can pay your invoices online.'));
   assert.match(sent[0].path, /stripeconnectrefresh/);
-  cleanup(); window.history.replaceState(null, '', '/'); sent = [];
+  assert.equal(window.location.search, '', 'a reload does not ask again');
+  assert.equal(window.location.hash, '#settings');
+  cleanup(); sent = []; status = unfinished;
   render(<OnlinePaymentsSettings />);
   assert.ok(await screen.findByText(/Not finished/));
   assert.ok(screen.getByRole('button', { name: 'Continue in Stripe' }));
@@ -99,4 +103,41 @@ test('someone who cannot change it is told who can; a failed load can be tried a
   globalThis.fetch = works;
   await press('Try again');
   await waitFor(() => assert.ok(screen.getByRole('button', { name: 'Connect with Stripe' })));
+});
+
+test('Stripe is done but customers still cannot pay: it never says ready', async () => {
+  for (const [state, text] of [[{ paymentsReady: false }, /online payments are not open yet/], [{ paymentsReady: true }, /more than one Stripe account/]] as const) {
+    status = { connections: [connection()], canBePaidOnline: false, ...state };
+    render(<OnlinePaymentsSettings />);
+    assert.ok(await screen.findByText(text));
+    assert.equal(screen.queryByText(/^Ready/), null);
+    cleanup();
+  }
+});
+
+test('Stripe cannot be asked after coming back: what is saved is shown, with a way to check again', async () => {
+  window.history.replaceState(null, '', '/?stripe=return#settings');
+  status = { connections: [connection({ status: 'pending_auth', metadata: { chargesEnabled: false } })], paymentsReady: true };
+  const works = globalThis.fetch;
+  globalThis.fetch = (async (input, init) => (String(input).includes('stripeconnectrefresh') ? Response.json({ message: 'no' }, { status: 502 }) : works(input, init))) as typeof fetch;
+  render(<OnlinePaymentsSettings />);
+  assert.ok(await screen.findByText(/Not finished/));
+  assert.ok(screen.getByRole('button', { name: 'Check again' }));
+});
+
+test('another company never shows the last one\'s Stripe account, not even from a late answer', async () => {
+  status = { connections: [connection({ externalAccountId: 'acct_first' })], paymentsReady: true, canBePaidOnline: true };
+  render(<OnlinePaymentsSettings />);
+  assert.ok(await screen.findByText('acct_first'));
+  let late = () => {};
+  const works = globalThis.fetch;
+  globalThis.fetch = (async (input, init) => { if (String(input).includes('stripeconnectrefresh')) await new Promise<void>(done => { late = done; }); return works(input, init); }) as typeof fetch;
+  await press('Check again');
+  status = { connections: [], paymentsReady: true };
+  const ws = useAuthStore.getState().workspaces[0];
+  act(() => { useAuthStore.setState({ workspaces: [ws, { ...ws, id: 'second' }], currentWorkspaceId: 'second' }); });
+  assert.equal(screen.queryByText('acct_first'), null);
+  await act(async () => { late(); });
+  assert.ok(await screen.findByRole('button', { name: 'Connect with Stripe' }));
+  assert.equal(screen.queryByText('acct_first'), null);
 });

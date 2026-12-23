@@ -26,5 +26,7 @@
   "payoutsOff": "Stripe cannot pay out to your bank yet. Finish your details in Stripe.",
   "account": "Stripe account",
   "checked": "Status updated.",
-  "feeNote": "The platform fee is taken out of each online payment and recorded in the fee account."
+  "feeNote": "The platform fee is taken out of each online payment and recorded in the fee account.",
+  "statusClosed": "Your Stripe account is ready, but online payments are not open yet.",
+  "statusBlocked": "Your Stripe account is ready, but customers cannot pay yet: this company has more than one Stripe account. Write to support."
 }

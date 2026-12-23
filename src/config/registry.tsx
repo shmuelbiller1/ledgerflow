@@ -13,7 +13,7 @@ import { navigationFor } from './businessNavigation';
 
 import { lazy } from 'react';
 import { withScreenHelp } from './screenHelp';
-import heOnlinePayments from '../locales/he/online-payments.json';
+import heOnlinePayments from '../locales/he/online-payments.json' with { type: 'json' };
 import { SYSTEM_GLOSSARY as sharedSystemGlossary } from './systemGlossary';
 import { discoverPluginModules, extractPluginRouteIds } from './pluginDiscovery';
 import type { ElementType } from 'react';
@@ -662,13 +662,13 @@ export const SETTINGS_TABS_REGISTRY = withScreenHelp([
   { id: 'modules', label: { en: 'Modules', he: 'מודולים' }, componentName: 'ModulesSettingsView', icon: Blocks },
   { id: 'groups', label: { en: 'Groups of books', he: 'קבוצות ספרים' }, componentName: 'GroupsSettingsView', icon: FolderTree },
   { id: 'split-rules', label: { en: 'Split rules', he: 'כללי פיצול' }, componentName: 'AllocationRulesSettingsView', icon: Split },
-  { id: 'online-payments', label: { en: 'Get paid online', he: heOnlinePayments.title }, componentName: 'OnlinePaymentsSettingsView', icon: CreditCard },
   { id: 'price-lists', label: { en: 'Price lists', he: 'מחירונים' }, componentName: 'PriceListsSettingsView', icon: BadgePercent },
   { id: 'price-list-import', label: { en: 'Import price lists', he: 'ייבוא מחירונים' }, componentName: 'PriceListImportView', icon: Upload },
   { id: 'custom-fields', label: { en: 'Custom fields', he: 'שדות מותאמים אישית' }, componentName: 'CustomFieldsSettingsView', icon: ListChecks },
   { id: 'sales-reps', label: { en: 'Sales reps', he: 'אנשי מכירות' }, componentName: 'SalesRepsSettingsView', icon: UserCheck },
   { id: 'stages', label: { en: 'Stages', he: 'שלבים' }, componentName: 'StagesSettingsView', icon: ListChecks },
   { id: 'currencies', label: { en: 'Currencies', he: 'מטבעות' }, componentName: 'CurrenciesSettingsView', icon: Coins },
+  { id: 'online-payments', label: { en: 'Get paid online', he: heOnlinePayments.title }, componentName: 'OnlinePaymentsSettingsView', icon: CreditCard },
   { id: 'export', label: { en: 'Backup & Export', he: 'גיבוי וייצוא' }, componentName: 'ExportView', icon: Database },
   { id: 'shortcuts', label: { en: 'Shortcuts', he: 'קיצורי דרך' }, componentName: 'ShortcutsView', icon: Zap }
 ], 'settings');

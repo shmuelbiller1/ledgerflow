@@ -1,6 +1,7 @@
 /**
  * Stripe Connect business onboarding & payout/charge sync adapter (`#1073 §3 INT-1`).
  */
+import crypto from 'node:crypto';
 import type { Firestore, Transaction } from '../db/firestore';
 import { guardEffect } from '../services/sandboxEffects';
 import { getStripe, type Stripe } from '../services/stripeService';
@@ -44,7 +45,7 @@ export { parseStripeSyncCursor } from './stripeBalanceItems';
 
 export interface StripeConnectClientLike extends StripeInvoicePaymentClient {
   accounts: {
-    create(params: Stripe.AccountCreateParams): Promise<{
+    create(params: Stripe.AccountCreateParams, options?: { idempotencyKey?: string }): Promise<{
       id: string;
       charges_enabled?: boolean;
       payouts_enabled?: boolean;
@@ -226,9 +227,10 @@ export async function startStripeConnectOnboarding(
   guardEffect({ kind: 'integration', action: 'stripe.connect.onboard', target: input.workspaceId }, db);
 
   const stripe = resolveStripeClient(deps.stripe);
-  const existingStripe = (await listIntegrationConnections(db, input.workspaceId)).find(
-    c => c.provider === 'stripe' && c.status !== 'disconnected' && c.externalAccountId,
-  );
+  const all = (await listIntegrationConnections(db, input.workspaceId)).filter(c => c.provider === 'stripe');
+  const existingStripe = all.find(c => c.status !== 'disconnected' && c.externalAccountId);
+  // two people (or two tabs) starting at once get one Stripe account and one connection
+  const attempt = crypto.createHash('sha256').update(`${input.workspaceId}:${all.length}`).digest('hex').slice(0, 32);
 
   const acct = existingStripe?.externalAccountId
     ? await stripe.accounts.retrieve(existingStripe.externalAccountId)
@@ -238,7 +240,7 @@ export async function startStripeConnectOnboarding(
         ...(input.businessEmail ? { email: input.businessEmail } : {}),
         capabilities: { card_payments: { requested: true }, transfers: { requested: true } },
         metadata: { workspaceId: input.workspaceId },
-      });
+      }, { idempotencyKey: `connect_${attempt}_${country}` });
   const connectedAccountId = acct.id;
   const summary = summarizeAccount(acct);
   const link = await stripe.accountLinks.create({
@@ -251,17 +253,17 @@ export async function startStripeConnectOnboarding(
   const existingCredentials = await loadSavedCredentials(db, input.workspaceId, existingStripe?.id);
   const connection = await upsertIntegrationConnection(db, {
     workspaceId: input.workspaceId,
-    connectionId: existingStripe?.id,
+    connectionId: existingStripe?.id ?? `intconn_stripe_${attempt}`,
     provider: 'stripe',
     displayName: input.displayName?.trim() || existingStripe?.displayName || summary.businessName || `Stripe (${connectedAccountId})`,
     externalAccountId: connectedAccountId,
     status: summary.chargesEnabled && summary.detailsSubmitted ? 'connected' : 'pending_auth',
     scopes: ['stripe.connect.express', 'read_balance_transactions'],
     credentials: { ...existingCredentials, extra: { ...(existingCredentials?.extra ?? {}), connectedAccountId } },
+    // only what this changes: the rest is merged as it is saved now
     metadata: {
-      ...((existingStripe?.metadata ?? {}) as Record<string, string | number | boolean | null>),
       connectType: 'express',
-      country,
+      ...(existingStripe?.metadata?.country ? {} : { country }),
       chargesEnabled: summary.chargesEnabled,
       payoutsEnabled: summary.payoutsEnabled,
       detailsSubmitted: summary.detailsSubmitted,
@@ -309,8 +311,8 @@ export async function refreshStripeConnectStatus(
       ...existingCredentials,
       extra: { ...(existingCredentials?.extra ?? {}), connectedAccountId: current.externalAccountId },
     },
+    // only the status: an account chosen while Stripe was answering stays chosen
     metadata: {
-      ...current.metadata,
       chargesEnabled: summary.chargesEnabled,
       payoutsEnabled: summary.payoutsEnabled,
       detailsSubmitted: summary.detailsSubmitted,
@@ -327,17 +329,17 @@ export async function refreshStripeConnectStatus(
 
 /** Saves the chosen accounts on the connection, as it is inside the transaction. */
 export async function saveStripeAccounts<A extends { payoutBankAccountId?: string; feeAccountId?: string; revenueAccountId?: string }>(
-  db: Firestore, tx: Transaction, workspaceId: string, connectionId: string, accounts: A, notUsable: (message: string) => Error, notFound: () => Error,
+  db: Firestore, tx: Transaction, workspaceId: string, connectionId: string, accounts: A, clearing: string, notUsable: (message: string) => Error, notFound: () => Error,
 ): Promise<{ connection: PublicIntegrationConnection; before: A }> {
   const ref = db.collection('integrationConnections').doc(connectionId);
   const record = (await tx.get(ref)).data() as IntegrationConnectionRecord | undefined;
   if (!record || record.workspaceId !== workspaceId || record.provider !== 'stripe' || record.status === 'disconnected') throw notFound();
-  if (accounts.payoutBankAccountId && accounts.payoutBankAccountId === record.metadata?.cashAccountId) {
+  if ((accounts.payoutBankAccountId || record.metadata?.payoutBankAccountId) === clearing) {
     throw notUsable('The bank account for payouts cannot be the Stripe clearing account.');
   }
   const chosen = Object.fromEntries(Object.entries(accounts).filter(([, id]) => Boolean(id))) as Record<string, string>;
   const before = Object.fromEntries(Object.keys(chosen).map(field => [field, record.metadata?.[field] ?? null])) as unknown as A;
-  const next = { metadata: { ...record.metadata, ...chosen }, updatedAt: new Date().toISOString() };
+  const next = { metadata: { ...record.metadata, ...chosen, cashAccountId: clearing }, updatedAt: new Date().toISOString() };
   tx.update(ref, next);
   const { credentialsEncrypted: _secret, ...connection } = { ...record, ...next };
   return { connection, before };
@@ -402,8 +404,8 @@ export function createStripeConnectSyncAdapter(
         const item = buildBalanceTransactionItem(connection.workspaceId, btxn, { cashAccountId, revenueAccountId, feeAccountId }, bookCurrency);
         const transfer = await platformTransferOf(stripe, btxn, connectedAccountId);
         if (transfer) {
-          const paymentId = await bookedInvoicePayment(db, connection.workspaceId, transfer.paymentIntentId);
-          const invoiceItem = invoicePaymentItem(item, btxn, transfer, paymentId, { cashAccountId, feeAccountId });
+          const payment = await bookedInvoicePayment(db, connection.workspaceId, transfer.paymentIntentId);
+          const invoiceItem = invoicePaymentItem(item, btxn, transfer, payment, { cashAccountId, feeAccountId });
           if (invoiceItem) records.push(invoiceItem);
           continue;
         }
@@ -434,7 +436,7 @@ export function createStripeConnectSyncAdapter(
           const paymentIntentId = typeof saved.paymentIntentId === 'string' ? saved.paymentIntentId : null;
           const transfer = { transferId: typeof saved.transferId === 'string' ? saved.transferId : '', paymentIntentId, refund: saved.transferRefund === true };
           const item = invoicePaymentItem(built, row, transfer, await bookedInvoicePayment(db, connection.workspaceId, paymentIntentId), { cashAccountId, feeAccountId });
-          if (!item) throw httpErr('The payment is in the books now and Stripe took no fee, so there is nothing left to book. Mark this item resolved.', 422, 'NOTHING_TO_BOOK');
+          if (!item) throw httpErr('The payment is in the books now and Stripe took no fee, so there is nothing left to book. Dismiss this item.', 422, 'NOTHING_TO_BOOK');
           return item;
         }
         // a historical row parked for another reason is not booked by that retry: it asks about a hand entry first;
