@@ -27,7 +27,7 @@ import { useSuggestedRate } from '../../hooks/useSuggestedRate';
 import { useStartingCurrency } from '../../hooks/useStartingCurrency';
 import CurrencyDefaultNote from '../common/CurrencyDefaultNote';
 import { documentCurrencies } from '../../lib/exchangeRates';
-import { balancedInCurrency, journalLinesInCurrency } from '../../lib/documentCurrencyChange';
+import { balancedInCurrency } from '../../lib/documentCurrencyChange';
 import { firstOfNextMonth, reversalDateProblem, withReversal } from '../../lib/autoReversal';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useUnsavedChangesGuard } from '../../hooks/useUnsavedChangesGuard';
@@ -221,8 +221,8 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
     onChange: (code, known, kept) => {
       setTransactionCurrency(code); setExchangeRate(known?.rate ?? null); setRateTyped(Boolean(known));
       const change = { from: transactionCurrency, to: code, kept }, keep = {};
-      setLines(prev => journalLinesInCurrency(prev, change));
-      journalLinesInCurrency(lines, { ...change, keep });
+      setLines(prev => balancedInCurrency(prev, change));
+      balancedInCurrency(lines, { ...change, keep });
       return keep;
     },
   });

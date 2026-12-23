@@ -451,3 +451,14 @@ test('words added to a picked item keep its price right in another currency', as
   await press('Save & Close');
   assert.equal(saved[0]?.amountCents, 12_500);
 });
+
+test('a balanced journal entry stays balanced in a currency without decimals, and comes back exactly', () => {
+  const row = (id: string, debit: number, credit: number) => ({ id, debit, credit, amountCents: debit || -credit });
+  const entry = [row('a', 50, 0), row('b', 50, 0), row('c', 0, 100)];
+  const keep = {};
+  const yen = balancedInCurrency(entry, { from: 'USD', to: 'JPY', keep });
+  assert.equal(yen.reduce((sum, l) => sum + l.debit - l.credit, 0), 0);
+  assert.deepEqual(balancedInCurrency(yen, { from: 'JPY', to: 'USD', kept: keep }), entry);
+  // an entry still being typed is not "balanced" for the person
+  assert.deepEqual(balancedInCurrency([row('a', 50, 0)], { from: 'USD', to: 'JPY' }).map(l => l.debit), [1]);
+});

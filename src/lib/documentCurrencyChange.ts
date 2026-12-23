@@ -106,6 +106,9 @@ export function balancedInCurrency<L extends { id?: string; debit: number; credi
   return next.map((line, i) => {
     if (i !== largest) return line;
     const debit = line.debit > 0 ? line.debit - over : 0, credit = line.debit > 0 ? 0 : line.credit + over;
+    // the amount as typed is still remembered: only what is shown for it changed
+    const id = line.id || `#${i}`;
+    for (const [key, shown] of [[`${id}.debit`, debit], [`${id}.credit`, credit]] as const) if (change.keep?.[key]) change.keep[key] = { ...change.keep[key], shown };
     return { ...line, debit, credit, amountCents: debit > 0 ? debit : -credit };
   });
 }
