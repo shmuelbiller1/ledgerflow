@@ -33,6 +33,7 @@ import {
   applyDocumentFilters, buildScannedOcrText, documentCounts, documentMonths, documentOcrMatchSnippet,
   documentOwnerLabel, documentFileType, DOCUMENT_LINK_KINDS, type DocumentFileType, type DocumentLinkKind,
 } from '../../lib/documentLibrary';
+import { purchaseTaxClaimable } from '../../lib/tax/purchaseTax';
 import { buildBalancedReceiptTransaction, receiptInOtherCurrency, receiptInOwnUnits, receiptToRecord, validateReceiptPayload } from '../../lib/receiptIngestion';
 
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -48,6 +49,7 @@ function Vault() {
   const bookCurrency = useBookCurrency();
   const uploadId = useId();
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
+  const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const uid = useAuthStore(s => s.user?.uid);
   const transactions = useLedgerStore(s => s.transactions);
   const accounts = useLedgerStore(s => s.accounts);
@@ -274,7 +276,7 @@ function Vault() {
         return;
       }
 
-      const balancedTx = buildBalancedReceiptTransaction(receiptPayload, accounts);
+      const balancedTx = buildBalancedReceiptTransaction(receiptPayload, accounts, undefined, undefined, !purchaseTaxClaimable(workspace, { date: receiptPayload.date }));
       const finalLines = balancedTx.lines;
       const receiptOpId = `vault-receipt-${selectedDoc.id}`.slice(0, 128);
 

@@ -88,7 +88,7 @@ describe('EU-E4: the label filter across report families', () => {
     const period = { startDate: '2000-01-01', endDate: '2100-01-01' };
     const box = (value: string | null) => {
       const scoped = scopeTaxReturnDocuments({ ...all, invoices: [{ ...invoice, status: 'sent', date: '2026-01-10' }] }, value ? { dimensionId: 'location', value } : null);
-      return buildTaxReturn({ ...period, invoices: scoped.invoices as TaxableDocument[], bills: [], creditNotes: [] }).boxes.map(b => b.cents);
+      return buildTaxReturn({ ...period, invoices: scoped.invoices as TaxableDocument[], bills: [], creditNotes: [], claimable: () => true }).boxes.map(b => b.cents);
     };
     assert.deepEqual(box('Tel Aviv').map((c, i) => c + box('Haifa')[i]), box(null));
   });
@@ -152,7 +152,7 @@ describe('EU-E4: the label filter across report families', () => {
       items: [{ ...line('rev', 100, 'Tel Aviv'), taxRate: 1 }, { ...line('rev', 100, 'Haifa'), taxRate: 1 }] };
     const rows = (value: string | null) => {
       const scoped = scopeTaxReturnDocuments({ invoices: [invoice], bills: [], creditNotes: [], vendorCredits: [] }, value ? { dimensionId: 'location', value } : null);
-      return taxByRate({ invoices: scoped.invoices as TaxableDocument[], bills: [], startDate: '2026-01-01', endDate: '2026-12-31' });
+      return taxByRate({ invoices: scoped.invoices as TaxableDocument[], bills: [], startDate: '2026-01-01', endDate: '2026-12-31', claimable: () => true });
     };
     const taxOf = (list: ReturnType<typeof rows>, name: string) => list.find(r => r.name === name)?.salesTaxCents ?? 0;
     for (const name of ['GST', 'PST']) {

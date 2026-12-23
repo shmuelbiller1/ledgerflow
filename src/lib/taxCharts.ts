@@ -3,7 +3,7 @@
  * regroups figures the tax screens already calculate (the return's box 5, the sales-tax-by-place rows, the
  * vendor withholding report); nothing here works out tax.
  */
-import { buildTaxReturn, type TaxableDocument } from './taxReturnDocs';
+import { buildTaxReturn, type TaxableDocument, type TaxClaimable } from './taxReturnDocs';
 import type { SalesTaxPlaceRow } from './tax/salesTaxByPlace';
 import { validWithholdingMonth, vendorWithholdingReport } from './vendorWithholdingReport';
 import type { Payment } from '../types';
@@ -52,9 +52,9 @@ export function periodMonths(startDate: string, endDate: string, max = TAX_CHART
 export interface VatDocuments { invoices: TaxableDocument[]; bills: TaxableDocument[]; creditNotes?: TaxableDocument[]; vendorCredits?: TaxableDocument[] }
 
 /** Box 5 of the return ("Net tax to pay", negative to reclaim) for each month of the period, in the book's currency. */
-export function vatToPayByMonth(documents: VatDocuments, startDate: string, endDate: string, baseCurrency: string): TaxChartRow[] {
+export function vatToPayByMonth(documents: VatDocuments, startDate: string, endDate: string, baseCurrency: string, claimable: TaxClaimable): TaxChartRow[] {
   return periodMonths(startDate, endDate).map(({ month, start, end }) => {
-    const taxReturn = buildTaxReturn({ ...documents, startDate: start, endDate: end, baseCurrency });
+    const taxReturn = buildTaxReturn({ ...documents, startDate: start, endDate: end, baseCurrency, claimable });
     return { id: month, label: month, net: taxReturn.boxes.find(box => box.key === '5')?.cents ?? 0 };
   });
 }

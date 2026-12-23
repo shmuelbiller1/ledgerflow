@@ -362,7 +362,9 @@ export function mapReceiptToCoordinates(
   data: ParsedReceiptData,
   accounts: ChartAccount[],
   matchingEngine?: MatchingEngine,
-  headerDimensions?: { world?: string; class?: string; project?: string }
+  headerDimensions?: { world?: string; class?: string; project?: string },
+  /** the tax cannot be claimed back: it goes where the largest line of the receipt goes (src/lib/tax/purchaseTax.ts) */
+  taxIsCost = false
 ): TransactionLine[] {
   const lines = data.lines || [];
   const vendorName = (data.vendorName || '').trim();
@@ -454,7 +456,8 @@ export function mapReceiptToCoordinates(
   // Tax Line: Post as dedicated line to Tax account
   const taxCents = data.taxAmountCents || 0;
   if (taxCents > 0) {
-    const taxAccount = accounts.find(a =>
+    const largest = taxIsCost ? processedLines.reduce<TransactionLine | undefined>((best, line) => (!best || line.amountCents > best.amountCents ? line : best), undefined) : undefined;
+    const taxAccount = (largest && accounts.find(a => a.id === largest.accountId)) || accounts.find(a =>
       a.role === 'tax' ||
       (resolveAccountRole(a) as string) === 'tax' ||
       ((a.type === 'expense' || a.type === 'liability') && (a.name.toLowerCase().includes('tax') || (a.category && a.category.toLowerCase().includes('tax'))))
@@ -580,7 +583,9 @@ export function buildBalancedReceiptTransaction(
   data: ParsedReceiptData,
   accounts: ChartAccount[],
   matchingEngine?: MatchingEngine,
-  headerDimensions?: { world?: string; class?: string; project?: string }
+  headerDimensions?: { world?: string; class?: string; project?: string },
+  /** the tax cannot be claimed back: it goes where the largest line of the receipt goes (src/lib/tax/purchaseTax.ts) */
+  taxIsCost = false
 ): {
   description: string;
   totalAmountCents: number;
@@ -594,7 +599,7 @@ export function buildBalancedReceiptTransaction(
     throw new Error(validation.error);
   }
 
-  const debitLines = mapReceiptToCoordinates(data, accounts, matchingEngine, headerDimensions);
+  const debitLines = mapReceiptToCoordinates(data, accounts, matchingEngine, headerDimensions, taxIsCost);
 
   // Settlement credit line (Cash / Credit Card payment)
   const totalCents = data.totalAmountCents;

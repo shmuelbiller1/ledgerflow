@@ -220,9 +220,8 @@ export async function recoverExpiredBackgroundJobs(db: Firestore, now = new Date
             'completedAt', $2::text,
             'retainUntil', $3::text
           ), updated_at = now()
-        where status = 'running' and lease_expires_at <= $1 and attempt >= max_attempts
-          and ($4::text is null or workspace_id = $4)`,
-      [nowIso, nowIso, addDays(nowIso, 90), workspaceId ?? null],
+        where status = 'running' and lease_expires_at <= $1 and attempt >= max_attempts${workspaceId ? ' and workspace_id = $4' : ''}`,
+      [nowIso, nowIso, addDays(nowIso, 90), ...(workspaceId ? [workspaceId] : [])],
     );
     return res.rowCount ?? 0;
   }
@@ -233,7 +232,7 @@ export async function recoverExpiredBackgroundJobs(db: Firestore, now = new Date
   let recovered = 0;
   for (const doc of snap.docs) {
     const job = asJob(doc.data());
-    if (!job || !job.leaseExpiresAt || Date.parse(job.leaseExpiresAt) > now.getTime() || job.attempt < job.maxAttempts) continue;
+    if (!job || (workspaceId && job.workspaceId !== workspaceId) || !job.leaseExpiresAt || Date.parse(job.leaseExpiresAt) > now.getTime() || job.attempt < job.maxAttempts) continue;
     await doc.ref.update({
       ...job,
       status: 'dead_letter',

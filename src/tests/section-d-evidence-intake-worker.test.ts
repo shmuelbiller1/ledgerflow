@@ -319,7 +319,7 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
     const job = await findBackgroundJobByKey(db, { workspaceId: ws, kind: EVIDENCE_INTAKE_JOB_KIND, idempotencyKey: `cancel-${tag}` });
     assert.equal(job?.status, 'cancelled');
     assert.equal(job?.payload.reservationId, undefined);
-    assert.equal((await claimBackgroundJobs(db, { workerId: 'worker-after-cancel', now: new Date(Date.now() + 20 * 60_000) })).some(entry => entry.id === job?.id), false);
+    assert.equal((await claimBackgroundJobs(db, { workspaceId: ws, workerId: 'worker-after-cancel', now: new Date(Date.now() + 20 * 60_000) })).some(entry => entry.id === job?.id), false);
     const drained = await drainBackgroundJobs(db, { workspaceId: ws, workerId: 'worker-after-cancel-2', now: () => new Date(Date.now() + 30 * 60_000) });
     assert.equal(drained.claimed, 0);
     assert.equal(await assistantTraceCount(), tracesBefore, 'the cancelled run wrote no model turn');
@@ -818,7 +818,7 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
         };
       },
     });
-    await drainBackgroundJobs(cancelDb as never, { workerId: 'worker-cancel-link', now: () => new Date(Date.now() + 145_000) });
+    await drainBackgroundJobs(cancelDb as never, { workspaceId: ws, workerId: 'worker-cancel-link', now: () => new Date(Date.now() + 145_000) });
     assert.equal(cancelledAfterLink, true, 'the run was cancelled after the link was written');
     const result = await readRun(base, runId);
     assert.equal(result.run.status, 'cancelled');
