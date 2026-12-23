@@ -12,7 +12,7 @@
  */
 import type { Budget, ChartAccount, Transaction } from '../../types';
 import { isIncomeAccount } from '../../lib/accountUtils';
-import { budgetForMonths, budgetInForce, type SavedBudget } from '../../lib/budgetActual';
+import { budgetAccount, budgetForMonths, budgetInForce, type SavedBudget } from '../../lib/budgetActual';
 import { budgetLabel } from '../../lib/budgetByLabel';
 import { isPostable, isTransactionInDateRange, lineAmount } from '../../lib/txFilters';
 import { monthBoundsISO } from '../../lib/calendarDate';
@@ -67,7 +67,9 @@ export interface BudgetActualResult {
   dimensionScope?: {
     dimensionId: string;
     value: string;
+    /** Cost accounts only; income is apart. */
     actualCents: number;
+    incomeCents: number;
     lines: BudgetActualSourceLine[];
     note: string;
   };
@@ -113,35 +115,33 @@ export function computeBudgetActual(input: BudgetActualInput): BudgetActualResul
   // a budget for one label value is compared in Profit by Label; one that has not started, or is for another year, is not this month's
   const budgets = (input.budgets as ReadonlyArray<SavedBudget & { accountId?: string }>).filter(budget =>
     !budgetLabel(budget) && (!budget.targetType || budget.targetType === 'account' || Boolean(budget.accountId)) && budgetInForce(budget, input.month));
-  const rows: BudgetActualRow[] = budgets.map(budget => {
-    const target = budget.targetId || budget.accountId || '';
-    const targetLower = target.toLowerCase();
-    const account = input.accounts.find(a => a.id === target) ?? input.accounts.find(a =>
-       (a.name || '').toLowerCase() === targetLower || (a.code || '').toLowerCase() === targetLower);
-    const accountId = account?.id || target || null;
-    const accountName = account?.name || target || 'Unknown';
+  const rows: BudgetActualRow[] = budgets.flatMap(budget => {
+    // as on the screen: a budget whose account is gone, or shares its name with another, is compared with nothing
+    const account = budgetAccount(budget.targetId || budget.accountId || '', input.accounts);
+    if (!account) return [];
+    const { id: accountId, name: accountName } = account;
     const lines: BudgetActualSourceLine[] = [];
     for (const tx of transactions) {
       const txDocument = documentOf(tx);
       for (const [lineIndex, line] of (tx.lines || []).entries()) {
-        if (line.accountId !== target && (!account || line.accountId !== account.id)) continue;
+        if (line.accountId !== accountId) continue;
         const whole = ownDirection(account) * lineAmount(line, tx, input.bookCurrency);
         if (!whole) continue;
         lines.push({
           key: `${tx.id}:${lineIndex}`, transactionId: tx.id, lineIndex, date: String(tx.date || '').slice(0, 10),
-          description: line.description || tx.description || '', accountId: accountId || line.accountId,
+          description: line.description || tx.description || '', accountId,
           accountName, amountCents: whole, document: txDocument,
         });
       }
     }
     const actual = lines.reduce((sum, line) => sum + line.amountCents, 0);
     const budgetCents = budgetForMonths(budget, [input.month]);
-    return {
-      accountId, accountCode: account?.code || null, accountName, kind: account && isIncomeAccount(account) ? 'income' : 'cost',
+    return [{
+      accountId, accountCode: account.code || null, accountName, kind: isIncomeAccount(account) ? 'income' : 'cost',
       budget: budgetCents, actual, variance: budgetCents - actual,
       percent: budgetCents > 0 ? (actual / budgetCents) * 100 : 0, // currency-fixed: ratio (percentage of budget, not money)
       lines,
-    };
+    }];
   });
   const costs = totalOf(rows.filter(row => row.kind === 'cost'));
   return {

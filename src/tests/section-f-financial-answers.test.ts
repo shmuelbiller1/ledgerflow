@@ -344,3 +344,28 @@ test('ANY-12: two budgets on one account count its spending once in the total', 
   const report = march([saved('a', 'rent', 'monthly', 60_000), saved('b', 'Rent', 'monthly', 40_000)], [move('rent', '2026-03-01', 'rent', 110_000)]);
   assert.deepEqual([report.totalBudget, report.totalActual, report.totalVariance], [100_000, 110_000, -10_000]);
 });
+
+test('ANY-12: the explanation holds each entry once, and a label value\'s income apart from its costs', () => {
+  const north = (tx: Transaction) => ({ ...tx, lines: tx.lines.map(line => ({ ...line, dimensions: { branch: 'North' } })) }) as Transaction;
+  const explained = explainBudgetActual({
+    budgets: [saved('a', 'rent', 'monthly', 60_000), saved('b', 'rent', 'monthly', 40_000), saved('c', 'sales', 'monthly', 90_000)], accounts: shop,
+    transactions: [north(move('rent', '2026-03-01', 'rent', 50_000)), north(move('billed', '2026-03-04', 'sales', -100_000))],
+    month: '2026-03', bookCurrency: 'USD', dimension: { dimensionId: 'branch', value: 'North' },
+  });
+  assert.equal(explained.rows.length, 3);
+  assert.deepEqual(explained.lines.map(line => line.amountCents).sort((a, b) => a - b), [50_000, 100_000], 'two budgets on Rent do not show its entry twice');
+  assert.deepEqual([explained.totalCents, explained.dimensionScope?.actualCents, explained.dimensionScope?.incomeCents], [50_000, 50_000, 100_000]);
+});
+
+test('ANY-12: a budget whose account is gone, or shares its name with another, is compared with nothing', () => {
+  const twins = [...shop, { id: 't1', name: 'Travel', code: '6300', type: 'expense', category: 'Operating' }, { id: 't2', name: 'Travel', code: '6310', type: 'expense', category: 'Operating' }] as ChartAccount[];
+  const of = (target: string) => computeBudgetActual({ budgets: [saved('a', target, 'monthly', 30_000)], accounts: twins, transactions: [move('trip', '2026-03-01', 't1', 7_000)], month: '2026-03', bookCurrency: 'USD' });
+  assert.deepEqual([of('Travel').rows.length, of('Old account').totalBudget], [0, 0]);
+  assert.deepEqual([of('t1').totalActual, of('6300').totalActual], [7_000, 7_000]);
+});
+
+test('ANY-12: a yearly budget that does not say when it began still adds up over the year', () => {
+  const months = Array.from({ length: 12 }, (_, i) => `2026-${String(i + 1).padStart(2, '0')}`);
+  const total = months.reduce((sum, month) => sum + march([saved('a', 'rent', 'yearly', 10_000, { createdAt: undefined })], [], month).totalBudget, 0);
+  assert.equal(total, 10_000);
+});

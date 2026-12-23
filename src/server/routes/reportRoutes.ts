@@ -722,7 +722,7 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
         ...(explanation.dimensionScope ? {
           dimensionScope: {
             dimensionId: explanation.dimensionScope.dimensionId, value: explanation.dimensionScope.value,
-            actualCents: explanation.dimensionScope.actualCents, lineCount: explanation.dimensionScope.lines.length,
+            actualCents: explanation.dimensionScope.actualCents, incomeCents: explanation.dimensionScope.incomeCents, lineCount: explanation.dimensionScope.lines.length,
             note: explanation.dimensionScope.note,
           },
         } : {}),

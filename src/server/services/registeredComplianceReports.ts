@@ -3,7 +3,7 @@
  * (`#1073 §6 RPT-1` Phase 2 & `EG-2`).
  */
 import { z, trimmedNonempty } from '../../lib/validation';
-import { budgetForMonths, type SavedBudget } from '../../lib/budgetActual';
+import { budgetAccount, budgetForMonths, budgetInForce, type SavedBudget } from '../../lib/budgetActual';
 import { isIncomeAccount } from '../../lib/accountUtils';
 import { budgetLabel } from '../../lib/budgetByLabel';
 import { addDaysYMD, getDateInTimezoneISO } from '../../lib/calendarDate';
@@ -83,23 +83,17 @@ export const budgetVsActualReport = defineReport({
       b => !budgetLabel(b) && (!params.budgetId || b.id === params.budgetId) && (b.targetType === 'account' || Boolean(b.accountId)),
     );
 
-    const monthSlices = splitReportPeriods(startDate, endDate, 'months');
+    const months = splitReportPeriods(startDate, endDate, 'months').map(m => m.startDate.slice(0, 7));
     const rows: ReportRow[] = [];
     const seenAccounts = new Set<string>();
     // income and costs are never added together: the total is the costs', income has its own line
     const cost = { budgetCents: 0, actualCents: 0, count: 0 }, income = { budgetCents: 0, actualCents: 0, count: 0 };
 
     for (const b of accountBudgets) {
-      const target = String(b.targetId || b.accountId || '').trim();
-      if (!target) continue;
-      const lower = target.toLowerCase();
-      const matched = accounts.filter(
-        a => a.id === target || a.name.toLowerCase() === lower || (a.code ?? '').toLowerCase() === lower,
-      );
-      const account = matched.find(a => a.id === target) ?? (matched.length === 1 ? matched[0] : undefined);
-      if (!account) continue;
+      const account = budgetAccount(String(b.targetId || b.accountId || ''), accounts);
+      if (!account || (months.length > 0 && !months.some(month => budgetInForce(b, month)))) continue;
 
-      const budgetCents = monthSlices.length ? budgetForMonths(b, monthSlices.map(m => m.startDate.slice(0, 7))) : Math.round(b.amountCents || 0);
+      const budgetCents = months.length ? budgetForMonths(b, months) : Math.round(b.amountCents || 0);
 
       const glAcc = computeGeneralLedger([account], transactions, startDate, endDate, account.id, undefined, baseCurrency).accounts[0];
       const actualCents = glAcc ? glAcc.endingBalanceCents - glAcc.openingBalanceCents : 0;

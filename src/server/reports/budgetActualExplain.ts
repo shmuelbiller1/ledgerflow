@@ -152,15 +152,18 @@ export function explainBudgetActual(input: BudgetActualInput): BudgetActualExpla
   const missingTotal = (type: BudgetUnbudgetedAccount['type']) => missingAccounts
     .reduce((sum, account) => account.type === type ? sum + account.actualCents : sum, 0);
 
-  const lines = rows.flatMap(row => row.lines);
+  // two budgets on one account show the same entries: each is evidence once
+  const once = [...new Map(rows.map(row => [row.accountId, row])).values()];
+  const lines = once.flatMap(row => row.lines);
+  const scoped = (kind: 'income' | 'cost') => once.filter(row => row.kind === kind)
+    .flatMap(row => row.lines).reduce((sum, line) => (line.dimensionValue || UNLABELLED) === dimension?.value ? sum + line.amountCents : sum, 0);
   const dimensionScope = dimension?.value
     ? {
       dimensionId: dimension.dimensionId, value: dimension.value,
-      actualCents: 0, lines: lines.filter(line => (line.dimensionValue || UNLABELLED) === dimension.value),
-      note: 'The budget is for the account, not for this dimension value. This is the value\'s share of actual costs only.',
+      actualCents: scoped('cost'), incomeCents: scoped('income'), lines: lines.filter(line => (line.dimensionValue || UNLABELLED) === dimension.value),
+      note: 'The budget is for the account, not for this dimension value. This is the value\'s share of actual costs only; its income is apart.',
     }
     : undefined;
-  if (dimensionScope) dimensionScope.actualCents = dimensionScope.lines.reduce((sum, line) => sum + line.amountCents, 0);
   return {
     ...report, rows,
     ...(dimensionScope ? { dimensionScope } : {}),

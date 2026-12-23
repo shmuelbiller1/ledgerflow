@@ -112,7 +112,7 @@ export function isReadablePath(path: string, policy: FieldPolicy): boolean {
   return rest.length > 0 && isReadablePath(rest.join('.'), rule.read);
 }
 
-const BUDGET_ROW: FieldPolicy = { accountId: 'read', accountCode: 'read', accountName: 'read', budget: 'read', actual: 'read', variance: 'read', percent: 'read' };
+const BUDGET_ROW: FieldPolicy = { accountId: 'read', accountCode: 'read', accountName: 'read', kind: 'read', budget: 'read', actual: 'read', variance: 'read', percent: 'read' };
 
 /**
  * External response shaping for model-visible tool results. Only the reviewed aggregate fields of

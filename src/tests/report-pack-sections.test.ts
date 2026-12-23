@@ -79,7 +79,7 @@ test('income and costs have their own totals, and more income than planned is no
 test('a month with no budgets says so instead of printing an empty comparison', () => {
   const section = packSection('budget', [], {});
   assert.deepEqual(section.rows, []);
-  assert.deepEqual(section.warnings, ['No budgets are set for the month of this pack, so there is nothing to compare.']);
+  assert.deepEqual(section.warnings, ['No account budgets apply to the month of this pack, so there is nothing to compare.']);
 });
 
 test('stock on hand sums the items’ own values and keeps undated units honest', () => {

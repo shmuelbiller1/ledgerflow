@@ -139,6 +139,9 @@ describe('Report routes', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, () =
     const income = report.rows.find(row => row.id === 'income-total')!.cells;
     assert.deepEqual([income.budgetCents, income.actualCents], [10_000, 9000]);
     assert.equal(report.metadata.budgetCount, 3);
+    // the sales budget starts in June: neither report has it in May
+    const may = await get(`/registry/budget-vs-actual?workspaceId=${ws}&startDate=2026-05-01&endDate=2026-05-31`);
+    assert.deepEqual((may.body as unknown as typeof report).rows.map(row => row.cells.account), ['Rent', 'Rent']);
   });
 
   // AUD-10: report routes cache by URL; each test reads its own URL (`_read`)

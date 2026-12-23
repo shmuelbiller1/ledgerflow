@@ -95,7 +95,7 @@ export function packSection(kind: PackReport, input: unknown, names: Record<stri
     if (!data.isBalanced) warnings.push('The trial balance is not balanced.');
   } else if (kind === 'budget') {
     const data = budgetSchema.parse(input);
-    if (!data.length) warnings.push('No budgets are set for the month of this pack, so there is nothing to compare.');
+    if (!data.length) warnings.push('No account budgets apply to the month of this pack, so there is nothing to compare.');
     // The service answers one row per saved budget and gives each row its account's whole monthly
     // actual, so two budgets on one account would count the same spending twice. The account is the
     // unit: its budgets add up, its actual counts once, and the variance follows from those two.
