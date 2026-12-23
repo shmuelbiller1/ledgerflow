@@ -10,6 +10,7 @@ import {
   type PublicAgentRun,
 } from '../services/agentRuns';
 import { cancelAgentRun, setAgentRunPaused } from '../services/agentRunControl';
+import { allStagedMaterialized, materializeStagedRun } from '../services/agentRunStaging';
 import { isStalledRun } from '../services/agentRunView';
 
 /** Section D person endpoints: start one evidence-intake run, read its status, pause, resume or cancel it. */
@@ -49,6 +50,7 @@ agentRunRouter.post('/', requireWriter, async (req, res) => {
       actorUser: requestUser(req),
       documentIds: body.documentIds,
       idempotencyKey: typeof body.idempotencyKey === 'string' ? body.idempotencyKey : undefined,
+      staging: body.staging,
     });
     res.status(result.created ? 202 : 200).json({ status: 'success', run: result.run, created: result.created });
   } catch (err) {
@@ -111,4 +113,23 @@ agentRunRouter.post('/:runId/pause', requireWriter, (req, res) =>
 agentRunRouter.post('/:runId/resume', requireWriter, async (req, res) => {
   await answerRun(res, setAgentRunPaused(getDb(), { ...runOf(req), paused: false }), 'The run could not continue.');
   scheduleBackgroundDrain(getDb());
+});
+
+/** #1470 D12: materialize staged bills into the signed-in person's review sandbox with fresh access. */
+agentRunRouter.post('/:runId/materialize', requireWriter, async (req, res) => {
+  const { workspaceId, runId } = req.params as Record<string, string>;
+  const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+  try {
+    const result = await materializeStagedRun(getDb(), {
+      workspaceId, runId, actorUser: requestUser(req),
+      documentIds: typeof body.documentId === 'string' && body.documentId.trim() ? [body.documentId.trim()] : undefined,
+    });
+    if (!result) {
+      res.status(404).json({ status: 'error', code: 'NOT_FOUND', message: 'That run was not found in this workspace.' });
+      return;
+    }
+    res.json({ status: 'success', run: result.run, materialized: allStagedMaterialized(result.outcomes), outcomes: result.outcomes });
+  } catch (err) {
+    refused(res, err, 'The staged bills could not be moved to review.');
+  }
 });

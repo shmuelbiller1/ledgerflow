@@ -17,6 +17,7 @@ import {
   type BackgroundJobRecord,
 } from '../jobs/backgroundJobs';
 import { progressOf, scrub, toPublicAgentRun } from './agentRunView';
+import { materializeStagedRun } from './agentRunStaging';
 import {
   addDays,
   RUN_KEPT_DAYS,
@@ -63,7 +64,12 @@ export const EVIDENCE_INTAKE_JOB_KIND = 'evidence.prepare_bills' as const;
 
 export type AgentRunStatus = 'queued' | 'running' | 'waiting_retry' | 'succeeded' | 'failed' | 'cancelled';
 export type AgentRunPhase = 'queued' | 'collect' | 'analyze' | 'prepare' | 'done';
-export type AgentRunStepStatus = 'pending' | 'analyzed' | 'needs_reading' | 'prepared' | 'skipped_duplicate' | 'failed';
+export type AgentRunStepStatus = 'pending' | 'analyzed' | 'needs_reading' | 'prepared' | 'staged' | 'skipped_duplicate' | 'failed';
+
+export interface StagedBillInput {
+  bill: Record<string, unknown> & { id: string };
+  postingDay?: string;
+}
 
 export interface AgentRunStep {
   documentId: string;
@@ -76,6 +82,12 @@ export interface AgentRunStep {
   proposal?: EvidenceProposal;
   billId?: string;
   linked?: boolean;
+  /** #1470 D05: prepared bill input held outside the live books until accepted. */
+  staged?: boolean;
+  stagedBill?: StagedBillInput;
+  /** #1470 D12: human-owned review sandbox step that holds this staged bill. */
+  sandboxId?: string;
+  sandboxStepId?: string;
   note?: string;
   error?: string;
 }
@@ -103,6 +115,8 @@ export interface AgentRunRecord {
   steps: AgentRunStep[];
   reservationId?: string | null;
   usageSettled?: boolean;
+  /** #1470 D05: worker holds prepared bills staged instead of creating live draft bill rows. */
+  staging?: boolean;
   lastError?: string | null;
   lastErrorCode?: string | null;
   createdAt: string;
@@ -129,6 +143,10 @@ export interface PublicAgentRun {
     proposal?: EvidenceProposal;
     billId?: string;
     linked?: boolean;
+    staged?: boolean;
+    sandboxId?: string;
+    sandboxStepId?: string;
+    sandboxUrl?: string;
     note?: string;
     error?: string;
   }>;
@@ -216,11 +234,14 @@ export async function startEvidenceIntakeRun(
     actorUser: RequestUser;
     documentIds: unknown;
     idempotencyKey?: string;
+    staging?: unknown;
     now?: Date;
   },
 ): Promise<{ run: PublicAgentRun; created: boolean }> {
   if (db.sandboxId) throw new AgentRunRefused('Evidence intake requires the live database.', 400, 'LIVE_DATABASE_REQUIRED');
   const documentIds = normalizeDocumentIds(input.documentIds);
+  const staging = input.staging === undefined ? false : input.staging;
+  if (typeof staging !== 'boolean') throw new AgentRunRefused('The staging choice is not valid.', 400, 'INVALID_INPUT');
   const now = input.now ?? new Date();
   const nowIso = now.toISOString();
   const idempotencyKey = String(input.idempotencyKey || '').trim() || `evidence:${crypto.randomUUID()}`;
@@ -228,7 +249,7 @@ export async function startEvidenceIntakeRun(
     throw new AgentRunRefused('The request key is not valid.', 400, 'INVALID_INPUT');
   }
   const sortedIds = [...documentIds].sort((a, b) => a.localeCompare(b));
-  const requestPayloadHash = sha256(JSON.stringify({ sortedIds }));
+  const requestPayloadHash = sha256(JSON.stringify(staging ? { sortedIds, staging: true } : { sortedIds }));
 
   const existingJob = await findBackgroundJobByKey(db, { workspaceId: input.workspaceId, kind: EVIDENCE_INTAKE_JOB_KIND, idempotencyKey });
   if (existingJob) {
@@ -268,6 +289,7 @@ export async function startEvidenceIntakeRun(
     runId,
     documentIds,
     requestHash: requestPayloadHash,
+    ...(staging ? { staging: true } : {}),
   };
   const steps: AgentRunStep[] = docs.map(doc => ({
     documentId: doc.id,
@@ -290,6 +312,7 @@ export async function startEvidenceIntakeRun(
     steps,
     reservationId: null,
     usageSettled: true,
+    ...(staging ? { staging: true } : {}),
     lastError: null,
     lastErrorCode: null,
     createdAt: nowIso,
@@ -385,7 +408,7 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
       };
       current.steps.push(step);
     }
-    if (['prepared', 'skipped_duplicate', 'needs_reading'].includes(step.status)) continue;
+    if (['prepared', 'staged', 'skipped_duplicate', 'needs_reading'].includes(step.status)) continue;
 
     try {
       const snap = await db.collection('documents').doc(docId).get();
@@ -410,7 +433,7 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
       // Two proposed steps that resolve to the same canonical document store one bill link and copy nothing.
       const duplicate = current.steps.find(entry => entry.documentId !== docId
         && entry.canonicalDocumentId === match.canonicalDocumentId
-        && (entry.status === 'analyzed' || entry.status === 'prepared' || entry.status === 'skipped_duplicate'));
+        && (entry.status === 'analyzed' || entry.status === 'prepared' || entry.status === 'staged' || entry.status === 'skipped_duplicate'));
       if (duplicate) {
         step = { ...step, status: 'skipped_duplicate', note: `Same document as ${duplicate.documentId}; one link is kept and the file is not copied.` };
         current = { ...current, steps: current.steps.map(entry => entry.documentId === docId ? step! : entry), updatedAt: new Date().toISOString() };
@@ -527,7 +550,7 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
       }
 
       const note = await preparedBillNote(db, current.workspaceId, proposal, String(sourceDoc.metadata?.ocrText ?? ''));
-      const billData = await commandOrRefuse(db, current.actorUid, current.workspaceId, 'bill.create', stepOperationId(job, 'bill', normalized.contentHash), {
+      const billInput: StagedBillInput = {
         bill: {
           id: billId,
           vendorId: `unmatched:${normalized.contentHash.slice(0, 16)}`,
@@ -546,7 +569,31 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
           },
         },
         postingDay: proposal.date,
-      });
+      };
+      if (current.staging) {
+        // #1470 D05: no live bill row exists while staged; materialize it into the person's sandbox when allowed.
+        let stagedStep: AgentRunStep = {
+          ...step, status: 'staged', staged: true, stagedBill: billInput,
+          note: `${note ? `${note} ` : ''}Held for review; no bill is recorded yet.`,
+        };
+        current = { ...current, steps: current.steps.map(entry => entry.documentId === docId ? stagedStep : entry), updatedAt: new Date().toISOString() };
+        current.progress = progressOf(current, 'prepare');
+        if (!await updateRunFenced(db, job, current, 'prepare')) return;
+        try {
+          await materializeStagedRun(db, { workspaceId: current.workspaceId, runId, actorUser: { uid: current.actorUid }, documentIds: [docId] });
+          current = await getAgentRunRecord(db, current.workspaceId, runId) ?? current;
+          current.progress = progressOf(current, 'prepare');
+        } catch (err) {
+          const message = scrub(err instanceof Error ? err.message : err, 180);
+          stagedStep = { ...stagedStep, note: `${stagedStep.note ?? ''} ${message}`.trim() };
+          current = { ...current, steps: current.steps.map(entry => entry.documentId === docId ? stagedStep : entry), updatedAt: new Date().toISOString() };
+          current.progress = progressOf(current, 'prepare');
+          if (!await updateRunFenced(db, job, current, 'prepare')) return;
+        }
+        handledThisPass++;
+        continue;
+      }
+      const billData = await commandOrRefuse(db, current.actorUid, current.workspaceId, 'bill.create', stepOperationId(job, 'bill', normalized.contentHash), billInput as unknown as Record<string, unknown>);
       const createdBillId = billIdFromResult(billData, billId);
 
       // Checkpoint the created bill before linking; a lost lease or cancel cannot lose its identity.
