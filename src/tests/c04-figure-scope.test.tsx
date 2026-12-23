@@ -239,7 +239,7 @@ describe('C04: over real PostgreSQL', { skip: !hasDb && 'needs LF_TEST_DATABASE_
   });
 
   it('budget against actual, which answers with a list, keeps its rows and says it counts the draft', async () => {
-    await f.live.doc(`budgets/${f.workspaceId}-b1`).create({ id: `${f.workspaceId}-b1`, workspaceId: f.workspaceId, accountId: f.salesId, amountCents: 9000, period: 'monthly', createdAt: new Date().toISOString() });
+    await f.live.doc(`budgets/${f.workspaceId}-b1`).create({ id: `${f.workspaceId}-b1`, workspaceId: f.workspaceId, accountId: f.salesId, amountCents: 9000, period: 'monthly', createdAt: '2026-01-01T00:00:00.000Z' });
     const ask = () => f.person('POST', `/${f.sandboxId}/tools/run_report`, { report: 'budget-vs-actual', params: { month: '2026-10' } });
     const period = { startDate: '2026-10-01', endDate: '2026-10-31' };
     const saved = await ask();
