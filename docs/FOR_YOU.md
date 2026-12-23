@@ -246,6 +246,7 @@ These are built with the default shown. Say so if you want one changed. The full
 **Security and access**
 - API keys cannot close a year, restate FX or change workspace settings. A repeat of the same request without a key within 10 minutes is not posted twice (#942).
 - The four Flo admin pages that show customer content require two-step (21 Dec).
+- LedgerFlow may record clear bank matches by itself, if the owner of the books turns that on. Everything it records is marked and can be undone (23 Dec, `docs/PLAN.md` §20).
 - The “Test environment” banner stays until you allow real books (`VITE_TEST_ENVIRONMENT` = `off` in Vercel).
 - Optional: dismiss code-scanning alerts 24, 25 and 32 in GitHub; they are false positives or development only.
 - Not built: IP allowlist, new-country alert, a log of failed sign-ins, virus-scan service, scans of the live site.
