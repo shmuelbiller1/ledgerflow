@@ -164,6 +164,7 @@ export default function AccountantExportPackView({ startDate: pageStartDate, end
     window.setTimeout(() => {
       try {
         const built = buildAccountantPack({
+          books: workspace,
           workspaceName: workspace?.name || 'Workspace',
           currency,
           startDate,

@@ -25,16 +25,11 @@ Never push to `main`; Claude merges after checking.
 
 ## Rules for every helper AI (written for Codex, AI #2; the same for #3, #4, …)
 
-**A red check is fixed at once (owner, 7 Dec).** The moment any check on your PR turns red (a unit test shard,
-a browser shard, SonarCloud, CodeQL, the quality ratchet, the authz inventory, anything), open its log and start the
-fix. Do not wait for the other jobs to finish: you will have to fix it and push again anyway, and that push restarts
-CI. Read the failure, reproduce it locally, fix it, run that test (and the repo's fast checks) locally, then push.
-"Flake" is not a cause: find why it fails. Never skip, disable, loosen or re-baseline a check to make it green.
-
-**Every comment on your PR is yours to resolve (owner, 7 Dec).** Bot findings (Codex, Gitar, CodeRabbit, SonarCloud,
-CodeQL) and people's comments alike: check each one against the code, fix what is real, reply on the thread with what
-you did or why it is not a problem, and resolve the thread yourself. Do not wait for the owner or AI #1 to do it. A PR
-is ready to merge only when CI is green on its latest commit and no thread is left open.
+**Tests, pushes and review comments (owner, 23 Dec):** follow [`AGENTS.md`](../AGENTS.md) "Fewer test runs, and review
+comments". In short: run only the tests your change reaches; collect everything and push once; a red check is fixed at
+once; after green, push only for a serious finding; a small one goes on the list in #1513 and its thread is answered and
+resolved; `main` is not brought in without a reason. A pull request is ready to merge only when CI is green on its latest
+commit and no thread is left open.
 
 **Keep your queue true (owner, 17 Nov):** at the start of every session, read your own queue top to bottom. Tick each
 item that is already done, with the PR or commit that did it; strike out an item that is a duplicate and name where it
@@ -46,8 +41,6 @@ lives; and mark `[~]` with what is left. An unticked finished item makes the bac
 `apply_migration` (never pasted into the SQL editor, which leaves no record), in date order, and then confirms with
 `list_migrations`. An AI without the Supabase tool asks AI #1 in Messages. Write migrations so they can run twice
 (`create or replace`, `drop … if exists` before `create`, `if not exists`).
-
-**Bot review comments on your own PR (owner rule, 17 Nov):** after every push, read every comment the bots leave on your PR (Gitar, Codex, CodeRabbit, SonarCloud, CodeQL). Fix each real finding in code (with a test when it is a bug), reply on each thread with what you did or why it is not real, and resolve it. Ask for a merge only when CI is green and no bot finding is left open. The lead will not merge a PR with unanswered bot findings.
 
 **Temporary later-backlog lane (owner-authorized, 2026-10-02):** while Claude is paused,
 Codex is taking **P-07 in-app changelog** on `codex/p-07-in-app-changelog`. Scope:
@@ -70,12 +63,9 @@ paused launch work; no coordination update from Claude was needed for this autho
    Never edit a file listed under **Claude is working on**.
 2. Read `AGENTS.md` (money rules). Never change how money is calculated or posted. These tasks
    are clean-up only: the app must behave exactly the same afterwards.
-3. Before opening the pull request, all of these must pass:
-   `npm ci` · `npx tsc --noEmit -p tsconfig.json` · `npm test` · `npm run lint:eslint` · `npm run build`.
-   Database tests are skipped without `LF_TEST_DATABASE_URL`: run them with a local Postgres
-   (`npm run db:test-setup`, then `npm test`, `npm run test:rules`, `npm run test:cov`).
-   **GitHub CI no longer runs on pushes or pull requests** (owner, 5 Oct: Actions minutes are
-   limited). Your local run is the check; CI runs only weekly and by hand.
+3. Before you push: `npx tsc --noEmit -p tsconfig.json`, ESLint on your files, and the tests your change reaches, with a
+   local Postgres for the database ones (`npm run db:test-setup`; they are skipped without `LF_TEST_DATABASE_URL`).
+   GitHub runs the full set on every pull request.
 4. Never change a test's inputs or expected numbers. Never raise `quality-baseline.json` or the
    `--max-warnings` number in `package.json`. When your change lowers the warning count, lower
    `--max-warnings` to the new count and run `npm run ratchet:update`.
@@ -94,8 +84,7 @@ paused launch work; no coordination update from Claude was needed for this autho
 10. **Batch small tasks; run the checks before pushing (strategy audit, 22 Oct).** Each push to a PR is a full CI run.
    The audit counted commits per task: AI #3 needs **1.7**, which batches 5–15 independent tasks in one PR; AI #5 needed
    **7.3**, about one CI run per commit. When your next tasks are independent and small (a reader, a screen, a test), put
-   **up to five in one PR**, and run the whole local check (`tsc`, `npm test` with the database, `npm run lint:eslint`)
-   *before* the first push, not after CI fails. One PR per task is still right for a large or risky task.
+   **up to five in one PR**, and run the checks of step 3 *before* the first push, not after CI fails. One PR per task is still right for a large or risky task.
 
 ## Historical queue snapshots (9 Dec 2026; not active task queues)
 

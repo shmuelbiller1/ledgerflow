@@ -85,7 +85,8 @@ export async function loadPostingContext(db: Firestore, input: {
   const otherNotes = [...new Set(ofInvoice.map(tx => tx.metadata?.creditNoteId).filter((id): id is string => typeof id === 'string' && id !== docId))];
   const ofOtherNotes = (await Promise.all(otherNotes.map(async id => (await db.collection('transactions').where('workspaceId', '==', workspaceId).where('metadata.creditNoteId', '==', id).get()).docs
     .map(d => ({ ...d.data(), id: d.id }) as Transaction)))).flat();
-  // a vendor credit carries its bill's labels, and its goods leave from where the bill's entry brought them
+  // a vendor credit carries its bill's labels, its goods leave from where the bill's entry brought them, and it takes
+  // the tax back the way the bill posted it
   const billId = collection === 'vendorCredits' && typeof document.billId === 'string' ? document.billId : '';
   const bill = billId ? (await db.collection('bills').doc(billId).get()).data() : undefined;
   const bills = bill && bill.workspaceId === workspaceId ? [{ ...bill, id: billId } as Bill] : [];
