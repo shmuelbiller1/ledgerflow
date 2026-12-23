@@ -152,14 +152,16 @@ bank account, Stripe's check of the business, the domain, and the lawyer and acc
    `https://<your domain>/api/webhook/stripe` with these events: `checkout.session.completed`,
    `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `customer.subscription.updated`,
    `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`, `refund.failed`. Put its signing secret in
-   Vercel as `STRIPE_WEBHOOK_SECRET`. In Stripe, switch on the customer portal, which "Manage subscription" opens.
+   Vercel as `STRIPE_WEBHOOK_SECRET`. In Stripe, switch on the customer portal, which "Manage subscription" opens, and allow
+   changing plan and cancelling in it. For plan changes, first create one monthly US dollar price in Stripe for each paid
+   plan, with exactly the amounts in `src/lib/plans.ts`: the app recognises a changed plan by its price.
 4. **Customers paying invoices online** (can come later). Turn on Stripe Connect. Add a second webhook, for events on
    connected accounts, to `https://<your domain>/api/webhooks/stripe` with `account.updated`,
    `account.application.deauthorized`, `payout.paid` and `payout.failed`. Put its signing secret in Vercel as
    `STRIPE_CONNECT_WEBHOOK_SECRET`. The screen where a business connects its Stripe account and chooses its bank account
    is not built yet (LB-04 in #1513); Claude builds it before launch. You also still decide who pays the card fee (#1423 CR-D1).
 5. **Hosting.** Supabase Pro, and a paid Vercel plan (Vercel's free plan is not for business use).
-6. **Redeploy, then check.** `/status` must show Email and Card payments as "Set up". Buy the cheapest plan once with a real
+6. **Redeploy, then check.** `/status` must show Email and Card payments as "Working". Buy the cheapest plan once with a real
    card, see the plan change, then cancel and refund it.
 7. **Take the "Test environment" banner off:** `VITE_TEST_ENVIRONMENT` = `off` in Vercel, then redeploy.
 

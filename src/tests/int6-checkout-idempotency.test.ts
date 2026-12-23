@@ -180,10 +180,12 @@ describe('Checkout sessions with a mocked Stripe', { skip: !url && 'LF_TEST_DATA
     delete process.env.STRIPE_SECRET_KEY;
     try {
       assert.equal(await ready(), false);
-      const res = await post('/api/v1/billing/checkout', { workspaceId: ws, plan: 'pro' });
-      assert.equal(res.status, 503, JSON.stringify(res.body));
-      assert.equal(res.body.code, 'PAYMENTS_NOT_SET_UP');
-      assert.doesNotMatch(res.body.message, /STRIPE|KEY/, 'no setting name reaches the person');
+      for (const [path, body] of [['checkout', { plan: 'pro' }], ['portal', {}], ['verify-session', { session_id: 'cs_1' }]] as const) {
+        const res = await post(`/api/v1/billing/${path}`, { workspaceId: ws, ...body });
+        assert.equal(res.status, 503, `${path}: ${JSON.stringify(res.body)}`);
+        assert.equal(res.body.code, 'PAYMENTS_NOT_SET_UP');
+        assert.doesNotMatch(res.body.message, /STRIPE|KEY/, 'no setting name reaches the person');
+      }
     } finally {
       process.env.STRIPE_SECRET_KEY = key;
       setStripeForTest(client);
