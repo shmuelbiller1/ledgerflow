@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-23T03:48:01.198Z",
+  "generatedAt": "2026-12-23T04:47:12.480Z",
   "issues": [
     {
       "number": 150,
@@ -973,7 +973,7 @@
         {
           "id": "ANY-7",
           "checked": false,
-          "text": "ANY-7 (medium) · A default currency people can change (owner, 23 Dec). Nobody should have to pick a currency each time. Today a form starts in the company's currency, or the customer's or vendor's own. Add two more defaults:"
+          "text": "ANY-7 (medium) · A default currency people can change (owner, 23 Dec). Built in #1570, not merged yet. Owner's rule: a default is changed where it is used, small and neat (now in `AGENTS.md`). Nobody should have to pick a currency each time. Today a form starts in the company's currency, or the customer's or vendor's own. Add two more defaults:"
         }
       ]
     },
@@ -2953,7 +2953,7 @@
         {
           "id": "D07",
           "checked": false,
-          "text": "D07 Preserve bank-feed identity, partial settlements and source cursors. Propose a match when a bank line relates to an existing bill."
+          "text": "D07 Preserve bank-feed identity, partial settlements and source cursors. Propose a match when a bank line relates to an existing bill. — Owner, 23 Dec: a clear match may be recorded without asking when the owner of the books turned that on; every entry says how it was entered and can be undone. Rules and order of work: `docs/PLAN.md` §20."
         },
         {
           "id": "D08",
@@ -3172,7 +3172,7 @@
         {
           "id": "H08",
           "checked": false,
-          "text": "H08 Expand proven workflows to bank matching, receipts and month-end checklists. Keep high-risk actions and external delivery separately controlled."
+          "text": "H08 Expand proven workflows to bank matching, receipts and month-end checklists. Keep high-risk actions and external delivery separately controlled. — Bank matching follows `docs/PLAN.md` §20 (owner, 23 Dec)."
         },
         {
           "id": "H09",

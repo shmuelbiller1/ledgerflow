@@ -3490,5 +3490,13 @@
   "docs/FOR_YOU.md:22 Dec — four bugs from #1513: you chose the suggestions": "OPEN-3489",
   "github:1319:ANY-7": "OPEN-3490",
   "docs/TRACKER.md:TAX-RESALE (Low) The US use-tax review counts stock bought for resale as taxable: `src/lib/tax/usUseTax.ts` has no resale exemption, so a reseller's inventory bills with no tax are estimated as owing use tax. Found with ": "OPEN-3491",
-  "docs/FOR_YOU.md:22 Dec — #1527 (one approval for a large run): migration to apply": "OPEN-3492"
+  "docs/FOR_YOU.md:22 Dec — #1527 (one approval for a large run): migration to apply": "OPEN-3492",
+  "docs/FOR_YOU.md:Launch day: what to add, in order (waiting for your name and company, 23 Dec)": "OPEN-3493",
+  "docs/FOR_YOU.md:Name and domain. Tell Claude the name and domain. The name is in one file, and `docs/RENAMING.md` has the steps.": "OPEN-3494",
+  "docs/FOR_YOU.md:Email. `RESEND_API_KEY` and `EMAIL_FROM` in Vercel, and the same sender in Supabase for sign-up emails.": "OPEN-3495",
+  "docs/FOR_YOU.md:Plans people pay for. `STRIPE_SECRET_KEY` (the live key) in Vercel. In Stripe, add a webhook to": "OPEN-3496",
+  "docs/FOR_YOU.md:Customers paying invoices online (can come later). Turn on Stripe Connect. Add a second webhook, for events on": "OPEN-3497",
+  "docs/FOR_YOU.md:Hosting. Supabase Pro, and a paid Vercel plan (Vercel's free plan is not for business use).": "OPEN-3498",
+  "docs/FOR_YOU.md:Redeploy, then check. `/status` must show Email and Card payments as \"Working\". Buy the cheapest plan once with a real": "OPEN-3499",
+  "docs/FOR_YOU.md:Take the \"Test environment\" banner off: `VITE_TEST_ENVIRONMENT` = `off` in Vercel, then redeploy.": "OPEN-3500"
 }
