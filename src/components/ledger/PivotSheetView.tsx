@@ -2,7 +2,7 @@ import React from 'react';
 import { Table as TableIcon, Search, Download, ChevronDown, ChevronRight, Calculator, Grid3X3, ListCollapse, ExternalLink, Calendar } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn, formatCurrency, resolveAccountName, getLocalDateISO, formatSignedAmount } from '../../lib/utils';
-import { lineAmount } from '../../lib/txFilters';
+import { baseAbsoluteTotal, lineAmount } from '../../lib/txFilters';
 import DrillDownModal from '../layout/DrillDownModal';
 import { csvMoneyForBook, downloadCsv } from '../../lib/csvExport';
 import { PivotExportButtons } from './PivotExportButtons';
@@ -292,7 +292,7 @@ export function PivotSheetView({ homeCurrency, layouts, saveCurrentLayout, apply
                           </td>
                           <td className="px-6 py-2.5 text-right font-mono text-xs font-medium">
                              <span className={((t.type as string) === 'income' || (t.type as string) === 'revenue') ? "text-[var(--pos)]" : "text-[var(--neg)]"}>
-                                {formatSignedAmount(t.totalAmountCents, ((t.type as string) === 'income' || (t.type as string) === 'revenue') ? 'in' : 'out')}
+                                {formatSignedAmount(baseAbsoluteTotal(t, bookCurrency), ((t.type as string) === 'income' || (t.type as string) === 'revenue') ? 'in' : 'out', bookCurrency)}
                              </span>
                           </td>
                        </tr>

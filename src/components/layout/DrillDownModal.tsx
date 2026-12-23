@@ -4,7 +4,7 @@ import { X, Table, Search } from 'lucide-react';
 import { Transaction } from '../../types';
 
 import { cn, formatDate } from '../../lib/utils';
-import { lineAmount } from '../../lib/txFilters';
+import { baseAbsoluteTotal, lineAmount } from '../../lib/txFilters';
 import { useDialog } from '../../hooks/useDialog';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useUIStore } from '../../stores/useUIStore';
@@ -99,7 +99,6 @@ interface DrillDownModalProps {
 
 export default function DrillDownModal({ isOpen, onClose, accountName, transactions, formatCurrency, from, explain }: DrillDownModalProps) {
   const bookCurrency = useBookCurrency();
-  const homeCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
   const [displayLimit, setDisplayLimit] = React.useState(50);
   // the server could not explain it (offline, a guest workspace): the list this screen loaded, said to be partial
   const [explainFailed, setExplainFailed] = React.useState(false);
@@ -168,10 +167,10 @@ rows={transactions.slice(0, displayLimit).map((tx) => { // A statement total is 
                     // lines of those accounts (the caller passes them); a single account's drill-down
                     // keeps matching by its name or id.
                     const amount = explain?.accountIds?.length
-                      ? (tx.lines || []).filter(l => explain.accountIds.includes(l.accountId)).reduce((sum, l) => sum + lineAmount(l, tx, homeCurrency), 0)
+                      ? (tx.lines || []).filter(l => explain.accountIds.includes(l.accountId)).reduce((sum, l) => sum + lineAmount(l, tx, bookCurrency), 0)
                       : (() => {
                         const matchedLine = tx.lines?.find(l => l.accountName === accountName || l.accountId === accountName);
-                        return matchedLine ? matchedLine.amountCents : tx.totalAmountCents;
+                        return matchedLine ? lineAmount(matchedLine, tx, bookCurrency) : baseAbsoluteTotal(tx, bookCurrency);
                       })();
 return { tx, amount }; })}
 rowKey={({ tx }) => tx.id}

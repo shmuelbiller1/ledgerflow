@@ -20,7 +20,7 @@ import { HandOver } from '../collaboration/HandOver';
 import { useHandOvers } from '../collaboration/useHandOvers';
 import { inBackground } from '../../lib/inBackground';
 import { resolveAccountRole } from '../../lib/accountUtils';
-import { isPostable, lineAmount } from '../../lib/txFilters';
+import { baseAbsoluteTotal, isPostable, lineAmount } from '../../lib/txFilters';
 import { commandErrorMessage, runCommand as sendCommand, ServerCommandError, writeWasAccepted } from '../../lib/runCommand';
 import {
   buildConnectedAlgorithmSignals,
@@ -391,7 +391,7 @@ export default function InboxView() {
               {(showAllHighConfidence ? highConfidence : highConfidence.slice(0, 5)).map(t => (
                 <div key={t.id} className="bg-[var(--ink)] border border-[var(--line)] px-3 py-2 rounded-lg text-xs font-medium text-[var(--muted)] flex items-center gap-2">
                   <span className="truncate max-w-[120px]">{t.description}</span>
-                  <span className="font-bold text-[var(--text)] tabular-nums">{formatCurrency(t.totalAmountCents, t.currency || homeCurrency)}</span>
+                  <span className="font-bold text-[var(--text)] tabular-nums">{formatCurrency(baseAbsoluteTotal(t, homeCurrency), homeCurrency)}</span>
                   <span className="text-[var(--pos)] bg-[var(--pos)]/10 px-1.5 py-0.5 rounded text-xs">{t.reason.text}</span>
                 </div>
               ))}
@@ -503,7 +503,7 @@ export default function InboxView() {
                     <button type="button" onClick={() => acceptGuess(t)}
                       aria-label={`Accept ${t.description}: ${t.reason.accountName}`}
                       className="min-h-11 min-w-11 px-3 rounded-lg border border-[var(--line)] text-xs font-semibold hover:border-[var(--brass)]">Accept</button>
-                    <p className="font-mono font-bold text-[var(--text)] tabular-nums">{formatCurrency(t.totalAmountCents, t.currency || homeCurrency)}</p>
+                    <p className="font-mono font-bold text-[var(--text)] tabular-nums">{formatCurrency(baseAbsoluteTotal(t, homeCurrency), homeCurrency)}</p>
                     <HandOver record={entry(t)} hand={hand} />
                   </div>
                 </div>
@@ -531,7 +531,7 @@ export default function InboxView() {
                     <div className="flex justify-between items-start mb-4">
                       <div>
                         <p className="font-bold text-[var(--text)]">{t.description}</p>
-                        <p className="font-mono text-sm text-[var(--muted)] mt-1 tabular-nums">{formatCurrency(t.totalAmountCents, t.currency || homeCurrency)}</p>
+                        <p className="font-mono text-sm text-[var(--muted)] mt-1 tabular-nums">{formatCurrency(baseAbsoluteTotal(t, homeCurrency), homeCurrency)}</p>
                       </div>
                       <span className="text-xs font-bold text-[var(--warn)] bg-[var(--warn-soft)] px-2 py-1 rounded-lg flex items-center gap-1">
                         <MessageSquare size={12} />

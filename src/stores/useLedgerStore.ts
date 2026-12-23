@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { currencyDigits, minorToMajor, openBooksCurrency } from '../lib/currencyMinorUnits';
+import { currencyDigits, minorToMajor, openBooksCurrency, UNNAMED_BOOKS_CURRENCY } from '../lib/currencyMinorUnits';
 import { LedgerEngine } from '../kernel/ledger/LedgerEngine';
 import { DoubleEntryAuditor, AuditResult } from '../services/auditor';
 import { globalEventBus } from '../lib/eventBus';
@@ -633,6 +633,6 @@ if (typeof window !== 'undefined') {
   window.__ledgerStore = useLedgerStore;
   // __ledgerBaseCurrency is left as the page set it (unset reads as USD) until the books' currency changes
   useLedgerStore.subscribe((state) => {
-    window.__ledgerBaseCurrency = state.baseCurrency || openBooksCurrency();
+    window.__ledgerBaseCurrency = state.baseCurrency || UNNAMED_BOOKS_CURRENCY;
   });
 }

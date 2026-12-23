@@ -4,7 +4,7 @@ import { LoadedEntriesOnlyNote } from '../common/LoadedEntriesOnlyNote';
 import { useScenarioStore } from '../../lib/scenarioStore';
 import { GitMerge, GitPullRequest, GitBranch, RotateCcw, Clock, ArrowRight, Trash2, CheckCircle2, Plus, FileText, Activity } from 'lucide-react';
 import { parseLocalDate, formatCurrency, cn, getLocalDateISO, safeConfirm, formatDate, readAmountCents } from '../../lib/utils';
-import { isPostable } from '../../lib/txFilters';
+import { baseAbsoluteTotal, isPostable } from '../../lib/txFilters';
 import { motion, AnimatePresence } from 'motion/react';
 import { toast } from 'sonner';
 import AsyncButton from '../ui/AsyncButton';
@@ -286,7 +286,7 @@ export default function TimeMachine() {
                           <FileText aria-hidden="true" size={14} className="text-[var(--muted)]" />
                           {tx.description || 'Unknown'}
                         </span>
-                        <span className="font-mono text-[var(--text)] font-bold ml-4 tabular-nums">{formatCurrency(tx.totalAmountCents, tx.currency)}</span>
+                        <span className="font-mono text-[var(--text)] font-bold ml-4 tabular-nums">{formatCurrency(baseAbsoluteTotal(tx, bookCurrency), bookCurrency)}</span>
                       </div>
                     ))}
                     {commit.txs.length > 3 && (

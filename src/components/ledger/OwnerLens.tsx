@@ -3,7 +3,7 @@ import React, { useMemo } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { ArrowUpRight, ArrowDownRight, Wallet, ArrowRight, Compass, Sparkles } from 'lucide-react';
 import { explainNetProfit } from '../../lib/algorithms/number-explainer';
-import { isPostable, isIncomeTransaction, isExpenseTransaction } from '../../lib/txFilters';
+import { baseAbsoluteTotal, isPostable, isIncomeTransaction, isExpenseTransaction } from '../../lib/txFilters';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 export default function OwnerLens() {
@@ -22,7 +22,7 @@ export default function OwnerLens() {
       if (!isPostable(t)) return;
       const isInc = isIncomeTransaction(t, accountMap);
       const isExp = isExpenseTransaction(t, accountMap);
-      const amount = Math.abs(t.totalAmountCents || 0);
+      const amount = baseAbsoluteTotal(t, bookCurrency);
 
       if (isInc) {
         moneyIn += amount;
@@ -37,7 +37,7 @@ export default function OwnerLens() {
     
     const left = moneyIn - moneyOut;
     return { moneyIn, moneyOut, left };
-  }, [transactions, accountMap]);
+  }, [transactions, accountMap, bookCurrency]);
 
   const monthStr = new Date().toISOString().slice(0, 7);
   const explainer = useMemo(() => explainNetProfit(transactions, monthStr, accounts), [transactions, monthStr, accounts]);
@@ -129,7 +129,7 @@ export default function OwnerLens() {
             (showAllActivity ? transactions : transactions.slice(0, 5)).map(t => {
               const isInc = isIncomeTransaction(t, accountMap);
               const isExp = isExpenseTransaction(t, accountMap);
-              const amt = Math.abs(t.totalAmountCents || 0);
+              const amt = baseAbsoluteTotal(t, bookCurrency);
               return (
                 <div key={t.id} className="flex items-center justify-between p-4 bg-[var(--panel)] border border-[var(--line)] hover:border-[var(--brass-line)]/60 rounded-xl shadow-xs transition-all">
                   <div className="flex items-center gap-4">
@@ -142,7 +142,7 @@ export default function OwnerLens() {
                     </div>
                   </div>
                   <p className={`font-mono font-bold text-base ${isInc ? 'text-[var(--pos)]' : isExp ? 'text-[var(--neg)]' : 'text-[var(--text)]'}`}>
-                    {formatSignedAmount(amt, isInc ? 'in' : isExp ? 'out' : 'none')}
+                    {formatSignedAmount(amt, isInc ? 'in' : isExp ? 'out' : 'none', bookCurrency)}
                   </p>
                 </div>
               );

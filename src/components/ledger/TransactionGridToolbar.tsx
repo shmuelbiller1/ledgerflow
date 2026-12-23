@@ -41,7 +41,7 @@ export function TransactionGridToolbar({ model }: { model: TransactionGridModel 
    const labelCols = currentLabelColumns();
    downloadCsv(`${BRAND.fileSlug}_transactions_${getLocalDateISO()}.csv`,
      ['Date', 'Description', 'Amount', 'Currency', 'Account', 'Project', 'Notes', enteredLabel, ...labelCols.headers],
-     transactionsWithBalance.map(t => [t.date, t.description, csvMoneyIn(t.currency || bookCurrency)(signedCents(t)), t.currency || bookCurrency || '', resolveAccountName(accounts, t.lines?.[0]?.accountId, t.lines?.[0]?.accountName), t.project || '', t.notes || '', originText(t), ...labelCols.cells(t)]));
+     transactionsWithBalance.map(t => [t.date, t.description, csvMoneyIn(bookCurrency)(signedCents(t)), bookCurrency, resolveAccountName(accounts, t.lines?.[0]?.accountId, t.lines?.[0]?.accountName), t.project || '', t.notes || '', originText(t), ...labelCols.cells(t)]));
    toast.success(journalText('journal.exported', 'Transactions exported to CSV.'));
  };
  return (<div className="px-4 py-2.5 border-b border-[var(--line)] bg-[var(--surface)] space-y-2">

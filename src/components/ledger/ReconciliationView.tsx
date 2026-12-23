@@ -10,7 +10,7 @@ import { cn, formatCurrency, resolveAccountName, formatDate } from '../../lib/ut
 import { bankLineAgeGroup, bankLineAgeLabels, oldestBankLinesFirst } from '../../lib/bankLineAge';
 import { civilMonthDay, getLocalDateISO } from '../../lib/calendarDate';
 import { cashLegForBankLine } from '../../lib/reconciliationSuggestions';
-import { lineAmount } from '../../lib/txFilters';
+import { baseAbsoluteTotal, lineAmount } from '../../lib/txFilters';
 
 
 import AsyncButton from '../ui/AsyncButton';
@@ -353,7 +353,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                         </span>
                       </div>
                       <span className="text-md font-mono font-black tabular-nums tracking-tighter shrink-0 ms-4 text-[var(--text)]">
-                        <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(ltx.totalAmountCents, ltx.currency || homeCurrency)}</bdi>
+                        <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(baseAbsoluteTotal(ltx, homeCurrency), homeCurrency)}</bdi>
                       </span>
                     </motion.button>
                   );
@@ -444,7 +444,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                              <div className="flex-1 min-w-0">
                                <span className="text-xs font-black uppercase text-[var(--brass-text)] dark:text-[var(--brass-text)] font-mono tracking-wider">Matched ledger entry</span>
                                <h4 className="font-bold text-sm text-[var(--text)] break-words">{linkedTx?.description || 'Linked entry no longer found'}</h4>
-                               <p className="text-xs text-[var(--muted)] font-mono mt-0.5 mt-0.5 tabular-nums">Ledger amount: {linkedTx ? linkedCashCents === null ? formatCurrency(linkedTx.totalAmountCents, linkedTx.currency || homeCurrency) : formatCurrency(linkedCashCents, homeCurrency) : 'N/A'}</p>
+                               <p className="text-xs text-[var(--muted)] font-mono mt-0.5 mt-0.5 tabular-nums">Ledger amount: {linkedTx ? linkedCashCents === null ? formatCurrency(baseAbsoluteTotal(linkedTx, homeCurrency), homeCurrency) : formatCurrency(linkedCashCents, homeCurrency) : 'N/A'}</p>
                              </div>
 
                              {/* Revert controls directly */}
@@ -536,7 +536,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                     <span className="text-xs font-mono text-[var(--muted)]">{selectedLedgerTx?.date || 'N/A'}</span>
                     <span className="text-sm font-bold font-mono text-[var(--text)] tabular-nums">
                       {selectedLedgerTx
-                        ? checkSimilarity.ledgerCashCents !== null ? formatCurrency(checkSimilarity.ledgerCashCents, homeCurrency) : formatCurrency(selectedLedgerTx.totalAmountCents, selectedLedgerTx.currency || homeCurrency)
+                        ? checkSimilarity.ledgerCashCents !== null ? formatCurrency(checkSimilarity.ledgerCashCents, homeCurrency) : formatCurrency(baseAbsoluteTotal(selectedLedgerTx, homeCurrency), homeCurrency)
                         : 'N/A'}
                     </span>
                   </div>
@@ -750,7 +750,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                                 <div className="md:col-span-5 overflow-hidden text-right">
                                    <span className="text-xs uppercase tracking-widest font-black text-[var(--muted)] block mb-0.5">Ledger entry</span>
                                    <p className="font-bold text-[var(--text)] break-words text-sm">{matchedLtx.description}</p>
-                                   <p className="text-xs font-semibold text-[var(--muted)] font-mono mt-0.5">{matchedLtx.date} • {formatCurrency(matchedLtx.totalAmountCents, matchedLtx.currency || homeCurrency)}</p>
+                                   <p className="text-xs font-semibold text-[var(--muted)] font-mono mt-0.5">{matchedLtx.date} • {formatCurrency(baseAbsoluteTotal(matchedLtx, homeCurrency), homeCurrency)}</p>
                                    {Math.abs(btx.amountCents) !== Math.abs(matchedLtx.totalAmountCents) && (
                                      <span className="text-xs text-[var(--warn)] font-bold uppercase tracking-wider block mt-1 bg-[var(--warn-soft)] inline-block px-1.5 py-0.5 rounded border border-[var(--warn-line)] tabular-nums">
                                        Diff: {formatCurrency(Math.abs(Math.abs(btx.amountCents) - Math.abs(matchedLtx.totalAmountCents)), homeCurrency)}

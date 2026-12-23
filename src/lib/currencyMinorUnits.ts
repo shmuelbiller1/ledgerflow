@@ -60,10 +60,13 @@ export function amountStep(currency?: string | null): string {
   return digits === 0 ? '1' : (1 / 10 ** digits).toFixed(digits);
 }
 
+/** What books that never named a currency are kept in, in the browser and on the server. The one place it is decided. */
+export const UNNAMED_BOOKS_CURRENCY = 'USD';
+
 /**
  * The open books' currency in the browser (useLedgerStore keeps it on window); USD on the server or before
  * books load. One copy for money formatting and conversion (CUR-1, #1081).
  */
 export function openBooksCurrency(): string {
-  return (typeof window !== 'undefined' && (window as Window & { __ledgerBaseCurrency?: string }).__ledgerBaseCurrency) || 'USD';
+  return (typeof window !== 'undefined' && (window as Window & { __ledgerBaseCurrency?: string }).__ledgerBaseCurrency) || UNNAMED_BOOKS_CURRENCY;
 }

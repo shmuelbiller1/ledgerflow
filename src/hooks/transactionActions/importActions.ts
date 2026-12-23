@@ -245,7 +245,8 @@ export function createImportActions(ctx: ActionContext, posting: PostingHelpers,
       const books = currentWorkspace?.currency || openBooksCurrency();
       const data = receiptInOwnUnits(read, books);
       // an entry keeps its amounts in its own currency; a new one is made in the books'
-      const kept = ((transactionId && existingTransactions?.find(t => t.id === transactionId)?.currency) || books).toUpperCase();
+      const attachedTo = transactionId ? existingTransactions?.find(t => t.id === transactionId) : undefined;
+      const kept = (attachedTo?.currency || books).toUpperCase();
       if (data.currency !== kept) {
         updateParsingItem(parsingId, { status: 'error' });
         toast.error(receiptInOtherCurrency(data.currency, kept), { id: loader });
@@ -282,7 +283,11 @@ export function createImportActions(ctx: ActionContext, posting: PostingHelpers,
 
       if (transactionId) {
         // Attaching receipt to an existing transaction: balance the itemized lines with the settlement leg
-        const balancedLines = balanceTransactionLines(debitLines, data.totalAmountCents || 0);
+        // a journal typed in a foreign currency keeps its lines in the books' and the rate for reference only: these
+        // lines are in the books' already, so that rate must not be applied to them
+        const atHome = kept === books.toUpperCase();
+        const balancedLines = balanceTransactionLines(debitLines, data.totalAmountCents || 0)
+          .map(l => (atHome ? { ...l, exchangeRate: 1, baseAmountCents: l.amountCents } : l));
 
         const success = await handleUpdateTransaction(transactionId, {
           description: data.vendorName,
@@ -305,6 +310,7 @@ export function createImportActions(ctx: ActionContext, posting: PostingHelpers,
           description: data.vendorName || 'Receipt Entry',
           totalAmountCents: data.totalAmountCents,
           taxAmountCents: data.taxAmountCents || 0,
+          currency: books,
           date: data.date || getLocalDateISO(),
           lines: debitLines
         });

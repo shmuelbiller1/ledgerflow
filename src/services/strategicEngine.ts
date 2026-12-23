@@ -162,7 +162,7 @@ export class StrategicEngine {
        const spentCents = transactions.filter(isPostable).reduce((sum, t) => {
           const projectLine = t.lines?.find((l: TransactionLine) => lineLabel(l, 'project') === p.id);
           if (projectLine) {
-             const amt = lineAmount(projectLine, t);
+             const amt = lineAmount(projectLine, t, currency);
              const account = accountMap.get(projectLine.accountId);
              if (isExpenseAccount(account) && amt > 0) {
                return sum + amt;
@@ -223,7 +223,7 @@ export class StrategicEngine {
          const acc = accountMap.get(l.accountId);
          if (isExpenseAccount(acc)) {
            const cat = l.accountName || l.accountId;
-           categoryExposure[cat] = (categoryExposure[cat] || 0) + lineAmount(l, t);
+           categoryExposure[cat] = (categoryExposure[cat] || 0) + lineAmount(l, t, currency);
          }
        });
     });

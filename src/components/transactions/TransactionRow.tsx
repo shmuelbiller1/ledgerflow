@@ -20,7 +20,7 @@ import {
   Paperclip
 } from 'lucide-react';
 import { resolveAccountName, cn, formatDate, formatSignedAmount } from '../../lib/utils';
-import { isCashAccount, isInflow } from '../../lib/txFilters';
+import { baseAbsoluteTotal, isCashAccount, isInflow } from '../../lib/txFilters';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import AsyncButton from '../ui/AsyncButton';
 import CategoryWhyPopover from '../common/CategoryWhyPopover';
@@ -363,7 +363,7 @@ const TransactionRow = React.memo(({
           <span data-testid="tx-amount" className={cn("relative z-10 tabular-nums tracking-tight whitespace-nowrap", isPrivacyMode && "blur-[6px] select-none pointer-events-none opacity-20 transition-all")}>
             {/* sign as well as colour (E-26): money in +, money out − */}
             <InlineEdit kind="money" currency={displayTx.currency} value={displayTx.totalAmountCents} label={`Amount of ${displayTx.description || 'this entry'}`} canEdit={canEditAmount}
-              display={formatSignedAmount(displayTx.totalAmountCents, isInflow(tx, accounts) ? 'in' : 'out')}
+              display={formatSignedAmount(baseAbsoluteTotal(displayTx, bookCurrency), isInflow(tx, accounts) ? 'in' : 'out', bookCurrency)}
               validate={v => (Number(v) > 0 ? null : 'Enter an amount above 0')} onSave={setAmount} inputClassName="text-right w-28" />
           </span>
           {tx.originalCurrency && tx.exchangeRate && (

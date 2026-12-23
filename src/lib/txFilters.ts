@@ -460,6 +460,16 @@ export function baseAbsoluteTotal(tx: Transaction, homeCurrency?: string): numbe
 }
 
 /**
+ * An entry's size in its own currency, the one its line amounts are in. The stored total is in the books' currency
+ * for a foreign entry, so there it is the debit lines as entered.
+ */
+export function entryCurrencyTotal(tx: Transaction, homeCurrency: string): number {
+  const foreign = (tx.currency || homeCurrency).toUpperCase() !== homeCurrency.toUpperCase();
+  const debits = foreign ? (tx.lines || []).reduce((sum, l) => sum + Math.max(0, l.amountCents || 0), 0) : 0;
+  return debits || tx.totalAmountCents || 0;
+}
+
+/**
  * Computes filtered inflow and outflow totals across a set of transactions.
  * Excludes void, draft, and soft-deleted transactions via isPostable,
  * and applies multi-currency exchange rates via lineAmount.

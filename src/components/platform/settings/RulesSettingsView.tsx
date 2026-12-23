@@ -7,6 +7,7 @@ import { EmptyState } from '../../ui/EmptyState';
 import type { RulesSettingsModel } from './RulesSettings';
 import { inBackground } from '../../../lib/inBackground';
 import { useBookCurrency } from '../../../hooks/useBookCurrency';
+import { baseAbsoluteTotal } from '../../../lib/txFilters';
 
 export function RulesSettingsView({ formError, draftActionPreview, formTargetAccountId, setFormTargetAccountId, formBankAccountId, setFormBankAccountId, formTransactionKind, setFormTransactionKind, chartAccounts, bankAccounts, applyError, canEditRules, disabledGroups, groupError, handleToggleGroup, handleRenameGroup, setRulePriority, setRuleText, ruleNames, matchTexts, isUpdatingGroup, formPriority, setFormPriority, withOccurrenceKeys, formId, currentRole, canBuildRules, autoRules, selectedGroup, setSelectedGroup, searchQuery, setSearchQuery, isCreatingRule, closeRuleModal, overlay2DialogProps, overlay2TitleId, editingRule, aiSentence, setAiSentence, isGeneratingAiRule, aiError, aiPreview, setAiPreview, dryRunResult, isTestingRule, setIsTestingRule, overlay1DialogProps, overlay1TitleId, isApplyingExisting, applySuccessMessage, setApplySuccessMessage, formName, setFormName, formGroup, setFormGroup, formDescContains, setFormDescContains, formVendor, setFormVendor, formCategory, setFormCategory, formAmountThreshold, setFormAmountThreshold, formTargetCategory, setFormTargetCategory, formTargetClass, setFormTargetClass, formTargetLocation, setFormTargetLocation, formAddTags, setFormAddTags, formFlagForReview, setFormFlagForReview, formStopOnMatch, setFormStopOnMatch, singleRuleTestResult, groups, filteredRules, handleToggleActive, handleDeleteRule, handleDuplicateRule, openCreateModal, openEditModal, handleSaveRule, handleTestSingleRule, handleGenerateAiRule, handleSaveAiRule, handleRunDryRun, handleApplyToExisting }: RulesSettingsModel) {
   const bookCurrency = useBookCurrency();
@@ -378,7 +379,7 @@ columns={[
                     <div key={JSON.stringify([match.transactionId, match.matchedRule.id])} className="p-3 bg-[var(--panel)] text-xs hover:bg-[var(--surface)] flex items-start justify-between gap-4">
                       <div>
                         <div className="font-semibold text-[var(--text)]">
-                          {match.txOriginal.date} — {match.txOriginal.description} ({formatCurrency(match.txOriginal.totalAmountCents, match.txOriginal.currency || bookCurrency)})
+                          {match.txOriginal.date} — {match.txOriginal.description} ({formatCurrency(baseAbsoluteTotal(match.txOriginal, bookCurrency), bookCurrency)})
                         </div>
                         <div className="text-xs text-[var(--muted)] mt-0.5">
                           Matched rule: <span className="font-medium text-[var(--text)]">"{match.matchedRule.name || match.matchedRule.id}"</span>
@@ -654,7 +655,7 @@ columns={[
                         <div className="max-h-32 overflow-y-auto space-y-1 bg-[var(--panel)] p-2 rounded-sm border border-[var(--line)]">
                           {singleRuleTestResult.slice(0, 5).map(tx => (
                             <div key={tx.id} className="text-xs text-[var(--muted)] truncate">
-                              {tx.date} — {tx.description} ({formatCurrency(tx.totalAmountCents, tx.currency || bookCurrency)})
+                              {tx.date} — {tx.description} ({formatCurrency(baseAbsoluteTotal(tx, bookCurrency), bookCurrency)})
                             </div>
                           ))}
                           {singleRuleTestResult.length > 5 && (

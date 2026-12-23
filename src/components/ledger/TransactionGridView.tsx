@@ -157,7 +157,7 @@ export function TransactionGridView(model: TransactionGridModel) {
             avgAmount={selectedIds.size > 0 ? selectedTransactions.reduce((sum, t) => sum + baseAbsoluteTotal(t, bookCurrency), 0) / selectedIds.size : 0}
             onCopy={() => {
               if (selectedIds.size > 0) {
-                const copyText = selectedTransactions.map(t => `${t.date} | ${t.description} | ${formatCurrency(t.totalAmountCents, t.currency || bookCurrency)}`).join('\n');
+                const copyText = selectedTransactions.map(t => `${t.date} | ${t.description} | ${formatCurrency(baseAbsoluteTotal(t, bookCurrency), bookCurrency)}`).join('\n');
                 void copyWithFeedback(copyText, `Copied payload strings for ${selectedIds.size} lines to clipboard`);
               }
             }}

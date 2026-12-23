@@ -6,7 +6,6 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { receiptInOwnUnits } from '../lib/receiptIngestion';
 import { currencyDigits } from '../lib/currencyMinorUnits';
 import { aiService } from '../services/aiService';
-import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import Vault from '../components/forensics/Vault';
 import AskLoop from '../components/ledger/AskLoop';
@@ -82,11 +81,13 @@ describe('recording a scanned file from Documents', () => {
   });
 });
 
-test('a question about an entry names the amount in the entry\'s own currency', () => {
-  const ws = setComponentWorkspace('owner', 'USD');
-  useLedgerStore.setState({ accounts: [], transactions: [makeTransaction({ id: 'eur', workspaceId: ws.id, description: 'Harbour Print', totalAmountCents: 10_000, currency: 'EUR', exchangeRate: 1.1, status: 'pending', lines: [] } as never)] });
-  useAuthStore.setState({ currentWorkspaceId: ws.id });
-  render(<AskLoop />);
-  assert.match(document.body.textContent || '', /€100\.00/);
-  assert.doesNotMatch(document.body.textContent || '', /\$100\.00/);
-});
+// a stored total is in the books' currency for most entries (#654) and in the entry's own for older ones
+for (const [kind, totalAmountCents] of [['the books\' currency', 11_000], ['its own currency', 10_000]] as const) {
+  test(`a 100.00 euro entry whose total is stored in ${kind} is shown as 110.00 dollars`, () => {
+    const ws = setComponentWorkspace('owner', 'USD');
+    useLedgerStore.setState({ accounts: [], transactions: [makeTransaction({ id: 'eur', workspaceId: ws.id, description: 'Harbour Print', totalAmountCents, currency: 'EUR', exchangeRate: 1.1, status: 'pending',
+      lines: [{ accountId: 'uncategorized', amountCents: 10_000 }, { accountId: 'bank', amountCents: -10_000 }] } as never)] });
+    render(<AskLoop />);
+    assert.match(document.body.textContent || '', /\$110\.00/);
+  });
+}

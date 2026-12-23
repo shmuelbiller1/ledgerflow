@@ -59,7 +59,7 @@ export function receiptInOwnUnits<T extends Partial<ParsedReceiptData>>(read: T,
 /** A scanned receipt as it is checked and recorded: the total is never negative, and an amount it does not show is 0. */
 export function receiptToRecord(read: Partial<ParsedReceiptData> & { category?: string }, vendorName: string): ParsedReceiptData {
   return {
-    vendorName, date: read.date,
+    vendorName, date: read.date, currency: read.currency,
     totalAmountCents: Math.abs(read.totalAmountCents ?? 0),
     taxAmountCents: read.taxAmountCents || 0,
     tipAmountCents: read.tipAmountCents || 0,

@@ -13,7 +13,7 @@ import {
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
-import { amountStep, openBooksCurrency } from '../../lib/currencyMinorUnits';
+import { amountStep, UNNAMED_BOOKS_CURRENCY } from '../../lib/currencyMinorUnits';
 import { typedMinorUnits } from '../../lib/typedMinorUnits';
 import { toast } from 'sonner';
 import AsyncButton from '../ui/AsyncButton';
@@ -21,6 +21,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Labelled } from '../ui/Labelled';
 import { runCommand } from '../../lib/runCommand';
 import { RowTable } from '../ui/RowTable';
+import { baseAbsoluteTotal } from '../../lib/txFilters';
 
 export default function IntercompanyManager() {
   useAuthStore(s => s.user);
@@ -71,8 +72,8 @@ export default function IntercompanyManager() {
   const activeWorkspace = workspaces.find(w => w.id === currentWorkspaceId);
   const otherWorkspaces = workspaces.filter(w => w.id !== currentWorkspaceId);
   // Z-19: between companies in different currencies, say what arrives (never a guessed rate)
-  const targetCurrency = workspaces.find(w => w.id === formData.targetWorkspaceId)?.currency || openBooksCurrency();
-  const sourceCurrency = activeWorkspace?.currency || openBooksCurrency();
+  const targetCurrency = workspaces.find(w => w.id === formData.targetWorkspaceId)?.currency || UNNAMED_BOOKS_CURRENCY;
+  const sourceCurrency = activeWorkspace?.currency || UNNAMED_BOOKS_CURRENCY;
   const crossCurrency = Boolean(formData.targetWorkspaceId) && targetCurrency !== sourceCurrency;
 
   const intercompanyTransactions = useMemo(() => {
@@ -163,7 +164,7 @@ export default function IntercompanyManager() {
         <div className="p-8 bg-[var(--panel)] rounded-xl border-2 border-[var(--line)] shadow-sm">
            <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mb-1">Total Cross-Entity Volume</p>
            <h2 className="text-3xl font-black text-[var(--text)]">
-             {formatCurrency(intercompanyTransactions.reduce((sum, t) => sum + (t.totalAmountCents || 0), 0), sourceCurrency)}
+             {formatCurrency(intercompanyTransactions.reduce((sum, t) => sum + baseAbsoluteTotal(t, sourceCurrency), 0), sourceCurrency)}
            </h2>
            <div className="flex items-center gap-1.5 mt-3 text-xs font-bold text-[var(--pos)]">
              <CheckCircle2 aria-hidden="true" size={14} />
@@ -231,7 +232,7 @@ export default function IntercompanyManager() {
                          {workspaces.find(w => w.id === t.metadata?.targetWorkspaceId)?.name || 'Unknown'}
                        </span> },
               { header: "Description", className: "px-6 py-4", headClassName: "px-6 py-4 text-left", cell: (t) => <p className="text-sm font-medium text-[var(--muted)] truncate max-w-xs">{t.description}</p> },
-              { header: "Amount", align: 'right', className: "px-6 py-4", headClassName: "px-6 py-4", cell: (t) => <span className="text-sm font-black text-[var(--text)]">{formatCurrency(t.totalAmountCents || 0, t.currency || sourceCurrency)}</span> },
+              { header: "Amount", align: 'right', className: "px-6 py-4", headClassName: "px-6 py-4", cell: (t) => <span className="text-sm font-black text-[var(--text)]">{formatCurrency(baseAbsoluteTotal(t, sourceCurrency), sourceCurrency)}</span> },
               { header: "Status", className: "px-6 py-4", headClassName: "px-6 py-4 text-center", cell: (_t) => <div className="flex justify-center">
                          <span className="px-3 py-1 bg-[var(--pos)]/10 text-[var(--pos)] rounded-full text-xs font-black uppercase tracking-widest border border-[var(--pos)]/30 dark:border-[var(--pos)]/30">
                            Synchronized

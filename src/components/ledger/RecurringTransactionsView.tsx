@@ -19,6 +19,7 @@ import { suggestionsFrom } from '../../lib/inlineEdit';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { RecurringTransaction, Transaction } from '../../types';
 import { baseAbsoluteTotal } from '../../lib/txFilters';
+import { scheduleMoney } from '../../lib/recurringBills';
 import { formatCurrency } from '../../lib/utils';
 import { format, parseISO, addDays } from 'date-fns';
 import { cn } from '../../lib/utils';
@@ -170,7 +171,7 @@ export default function RecurringTransactionsView() {
         <div className="bg-[var(--surface)] p-4 rounded-xl border border-[var(--line)]">
           <p className="text-xs text-[var(--muted)] dark:text-[var(--faint)] uppercase font-bold tracking-wider mb-1">Monthly Volume</p>
           <p className="text-2xl font-bold text-[var(--pos)]">
-            {formatCurrency(recurring.filter(r => r.isActive && r.frequency === 'monthly').reduce((acc, curr) => acc + baseAbsoluteTotal({ ...curr.template, lines: [], totalAmountCents: curr.amountCents || 0 } as unknown as Transaction, bookCurrency), 0), bookCurrency)}
+            {formatCurrency(recurring.filter(r => r.isActive && r.frequency === 'monthly').reduce((acc, curr) => acc + baseAbsoluteTotal({ ...scheduleMoney(curr, bookCurrency), lines: [], totalAmountCents: curr.amountCents || 0 } as unknown as Transaction, bookCurrency), 0), bookCurrency)}
           </p>
         </div>
         <div className="bg-[var(--surface)] p-4 rounded-xl border border-[var(--line)]">
@@ -245,7 +246,7 @@ columns={[
                         onSave={v => updateEntity('recurring', rule.id, { nextOccurrence: String(v), anchorDay: Number(String(v).slice(8, 10)) }, 'Next date saved')} />
                     </div>) },
 { header: reportText('r.amount', 'Amount'), headClassName: "px-6 py-4 text-right", className: "px-6 py-4 text-right", cell: rule => (<p className="text-sm font-bold text-[var(--text)]">
-                      {formatCurrency(rule.amountCents || 0, rule.template?.currency || bookCurrency)}
+                      {formatCurrency(rule.amountCents || 0, scheduleMoney(rule, bookCurrency).currency)}
                     </p>) },
 { header: reportText('r.status', 'Status'), headClassName: "px-6 py-4", className: "px-6 py-4", cell: rule => (<><span className={cn(
                       "px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider border",
