@@ -13,37 +13,12 @@ import {
 } from './helpers/secHarness';
 import { evidenceBillId } from '../server/integrations/evidenceIntake';
 import { externalEntityLinkDocId, type ExternalEntityKey } from '../server/integrations/externalLinks';
+import { canonicalJson } from '../server/services/assistantReadCache';
+import { refuseSecondBillFromFile } from '../server/services/billSourceGuard';
+import { partnerApi as api, partnerErrorCode as errorCode, partnerPkce as pkce } from './helpers/partnerApi';
 
 const hasDb = Boolean(process.env.LF_TEST_DATABASE_URL);
 const ALL_OPERATIONS = ['capabilities.read', 'reports.read', 'evidence.submit', 'bills.propose', 'status.read'];
-
-interface ApiResult { status: number; headers: Headers; text: string; json: Record<string, unknown> }
-
-async function api(base: string, method: string, path: string, token?: string, body?: unknown, headers: Record<string, string> = {}): Promise<ApiResult> {
-  const response = await fetch(`${base}${path}`, {
-    method,
-    headers: {
-      'X-LedgerFlow-Request': '1',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
-      ...headers,
-    },
-    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
-  });
-  const text = await response.text();
-  let json: unknown = {};
-  try { json = text ? JSON.parse(text) : {}; } catch { /* keep the refusal */ }
-  return { status: response.status, headers: response.headers, text, json: (json && typeof json === 'object' ? json : {}) as Record<string, unknown> };
-}
-
-function pkce(): { verifier: string; challenge: string } {
-  const verifier = crypto.randomBytes(48).toString('base64url');
-  return { verifier, challenge: crypto.createHash('sha256').update(verifier).digest('base64url') };
-}
-
-function errorCode(result: ApiResult): string {
-  return String((result.json as { code?: string }).code || '');
-}
 
 describe('Section H upgrade compatibility and D02 outside evidence identity', { skip: !hasDb && 'needs LF_TEST_DATABASE_URL' }, () => {
   const tag = crypto.randomBytes(4).toString('hex');
@@ -131,6 +106,18 @@ describe('Section H upgrade compatibility and D02 outside evidence identity', { 
     assert.equal(submitted.status, 201, submitted.text);
     const evidenceId = String((submitted.json as { evidenceId: string }).evidenceId);
 
+    // The payload digest keeps the pre-upgrade format when no subdocument is sent.
+    const legacyHash = crypto.createHash('sha256').update(canonicalJson({
+      source: 'partner-upload', externalId: 'legacy-inv-1', version: null, sourceContentHash: null,
+      vendorName: 'Legacy Vendor', invoiceNumber: 'L-1', date: '2026-04-01', dueDate: '2026-04-30',
+      amountCents: 4200, currency: 'USD',
+    })).digest('hex');
+    const stored = (await db.collection('agentEvidence').doc(evidenceId).get()).data() as { contentHash: string };
+    assert.equal(stored.contentHash, legacyHash, 'legacy payload digest is unchanged');
+    const sameLegacy = await api(base, 'POST', '/api/v1/agent/v1/evidence', token, legacyEvidence, { ...legacyHeaders, 'Idempotency-Key': 'legacy-evidence-key-2' });
+    assert.equal(sameLegacy.status, 200, sameLegacy.text);
+    assert.equal((sameLegacy.json as { duplicateStatus: string }).duplicateStatus, 'duplicate');
+
     // Stored before the upgrade: the record has none of the new identity fields; the proposal must still work.
     await db.pool.query(`update public."agentEvidence" set data = data - 'sourceVersion' - 'documentContentHash' - 'canonicalDocumentId' - 'externalLinkId' where id = $1`, [evidenceId]);
 
@@ -193,7 +180,7 @@ describe('Section H upgrade compatibility and D02 outside evidence identity', { 
     };
 
     const invoiceEvidence = await submit({ externalId: 'file-1', version: '1', subdocumentId: 'invoice' }, 'M-1', 5100);
-    const creditEvidence = await submit({ externalId: 'file-1', version: '1', subdocumentId: 'credit' }, 'M-2', 2700);
+    const creditEvidence = await submit({ externalId: 'file-1', version: '1', subdocumentId: 'credit' }, 'M-2', 5100);
     const mainEvidence = await submit({ externalId: 'file-main', version: '1' }, 'M-3', 6800);
 
     const rows = (await db.collection('agentEvidence').where('workspaceId', '==', ws).get()).docs
@@ -252,5 +239,87 @@ describe('Section H upgrade compatibility and D02 outside evidence identity', { 
     assert.equal(errorCode(duplicate), '');
     assert.equal((duplicate.json as { duplicateStatus: string }).duplicateStatus, 'duplicate');
     assert.equal((duplicate.json as { evidenceId: string }).evidenceId, invoiceEvidence);
+
+    // D04 guard: distinct subdocuments with the same amount can both be issued, while the same subdocument cannot.
+    const creditBill: Record<string, unknown> = bills.find(bill => bill.id === expectedCredit) ?? {};
+    await db.collection('bills').doc(expectedInvoice).update({ status: 'issued' });
+    await db.collection('bills').doc(expectedCredit).update({ status: 'issued' });
+    const workspace = (await db.collection('workspaces').doc(ws).get()).data();
+    const issuedCredit: Record<string, unknown> = { ...creditBill, status: 'issued' };
+    await db.runTransaction(async tx => {
+      await refuseSecondBillFromFile(db, tx, issuedCredit, workspace);
+    });
+    const creditMeta = creditBill.metadata && typeof creditBill.metadata === 'object' ? creditBill.metadata as Record<string, unknown> : {};
+    const sameSubdoc: Record<string, unknown> = { ...issuedCredit, metadata: { ...creditMeta, evidenceSubdocumentId: 'invoice' } };
+    await assert.rejects(
+      () => db.runTransaction(async tx => { await refuseSecondBillFromFile(db, tx, sameSubdoc, workspace); }),
+      (err: unknown) => (err as { status?: number }).status === 409,
+      'the same subdocument cannot be issued twice',
+    );
+  });
+
+  test('D02: cross-grant duplicate is usable, and an existing bill is never overwritten', async () => {
+    const first = await consent('overwrite-partner-a', '1.1.0');
+    const second = await consent('overwrite-partner-b', '1.1.0');
+    const digest = crypto.createHash('sha256').update('shared-across-grants').digest('hex');
+    const body = (externalId: string) => ({
+      source: 'partner-upload', sourceRef: { externalId, contentHash: digest }, vendorName: 'Shared Vendor',
+      invoiceNumber: 'SH-1', date: '2026-06-01', dueDate: '2026-06-30', amountCents: 3900, currency: 'USD',
+    });
+    const a = await api(base, 'POST', '/api/v1/agent/v1/evidence', first.token, body('shared-a'), { 'Idempotency-Key': 'shared-a-key' });
+    assert.equal(a.status, 201, a.text);
+    const aId = String((a.json as { evidenceId: string }).evidenceId);
+    const b = await api(base, 'POST', '/api/v1/agent/v1/evidence', second.token, body('shared-b'), { 'Idempotency-Key': 'shared-b-key' });
+    assert.equal(b.status, 200, b.text);
+    const bId = String((b.json as { evidenceId: string }).evidenceId);
+    assert.notEqual(bId, aId, 'the second grant gets its own usable evidence id');
+    assert.equal((b.json as { duplicateStatus: string }).duplicateStatus, 'duplicate');
+    const bRecord = (await db.collection('agentEvidence').doc(bId).get()).data() as { grantId: string; duplicateOfId: string; canonicalDocumentId: string };
+    assert.equal(bRecord.grantId, second.grantId);
+    assert.equal(bRecord.duplicateOfId, aId);
+    const aRecord = (await db.collection('agentEvidence').doc(aId).get()).data() as { canonicalDocumentId: string };
+    assert.equal(bRecord.canonicalDocumentId, aRecord.canonicalDocumentId);
+
+    await db.pool.query(`delete from sandbox."sandboxSteps" where sandbox_id in (select id from sandbox.sandboxes where workspace_id = $1)`, [ws]).catch(() => {});
+    await db.pool.query(`delete from sandbox.sandboxes where workspace_id = $1`, [ws]).catch(() => {});
+    const propose = async (token: string, evidenceId: string, key: string) => api(base, 'POST', '/api/v1/agent/v1/proposals/bill', token, { evidenceId, accountId: `${ws}_exp` }, { 'Idempotency-Key': key });
+    const proposalA = await propose(first.token, aId, 'shared-prop-a');
+    assert.equal(proposalA.status, 201, proposalA.text);
+    const proposalB = await propose(second.token, bId, 'shared-prop-b');
+    assert.equal(proposalB.status, 201, proposalB.text);
+    const billId = evidenceBillId(ws, digest);
+    const stepA = proposalA.json as { sandboxId: string; stepId: string };
+    const stepB = proposalB.json as { sandboxId: string; stepId: string };
+
+    const reviewA = await api(base, 'GET', `/api/v1/workspaces/${ws}/sandboxes/${stepA.sandboxId}`, ownerToken);
+    assert.equal(reviewA.status, 200, reviewA.text);
+    const acceptedA = await api(base, 'POST', `/api/v1/workspaces/${ws}/sandboxes/${stepA.sandboxId}/accept`, ownerToken, {
+      revision: (reviewA.json as { revision: string }).revision, stepIds: [stepA.stepId],
+    });
+    assert.equal(acceptedA.status, 200, acceptedA.text);
+    const live = (await db.collection('bills').doc(billId).get()).data() as Record<string, unknown>;
+    assert.equal(live.amountCents, 3900);
+
+    // A second acceptance targeting the same existing bill is refused and does not rewrite it.
+    const reviewB = await api(base, 'GET', `/api/v1/workspaces/${ws}/sandboxes/${stepB.sandboxId}`, ownerToken);
+    assert.equal(reviewB.status, 200, reviewB.text);
+    const acceptedB = await api(base, 'POST', `/api/v1/workspaces/${ws}/sandboxes/${stepB.sandboxId}/accept`, ownerToken, {
+      revision: (reviewB.json as { revision: string }).revision, stepIds: [stepB.stepId], confirmRechecked: [stepB.stepId],
+    });
+    assert.equal(acceptedB.status, 409, acceptedB.text);
+    assert.ok(['EVIDENCE_ALREADY_PROPOSED', 'SANDBOX_RECHECK_REQUIRED', 'SANDBOX_POSTING_CHANGED', 'DUPLICATE_RECORD'].includes(errorCode(acceptedB)), acceptedB.text);
+    const unchanged = (await db.collection('bills').doc(billId).get()).data() as Record<string, unknown>;
+    assert.equal(unchanged.amountCents, 3900);
+    assert.equal(unchanged.vendorName, 'Shared Vendor');
+
+    // A fresh proposal from another grant finds the existing bill before drafting and refuses without a new step.
+    const c = await api(base, 'POST', '/api/v1/agent/v1/evidence', second.token, body('shared-c'), { 'Idempotency-Key': 'shared-c-key' });
+    assert.equal(c.status, 200, c.text);
+    const cId = String((c.json as { evidenceId: string }).evidenceId);
+    const proposalC = await propose(second.token, cId, 'shared-prop-c');
+    assert.equal(proposalC.status, 409, proposalC.text);
+    assert.equal(errorCode(proposalC), 'EVIDENCE_ALREADY_PROPOSED');
+    assert.equal((proposalC.json as { details?: { existingBillId?: string } }).details?.existingBillId, billId);
+    assert.equal(((await db.collection('bills').doc(billId).get()).data() as Record<string, unknown>).amountCents, 3900);
   });
 });

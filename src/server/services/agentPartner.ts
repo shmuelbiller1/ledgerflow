@@ -341,7 +341,7 @@ export async function submitPartnerEvidence(
     source: input.source, externalId: input.sourceRef.externalId, version: input.sourceRef.version ?? null,
     sourceContentHash: input.sourceRef.contentHash ?? null, vendorName: input.vendorName, invoiceNumber: input.invoiceNumber ?? null,
     date: input.date, dueDate: input.dueDate ?? null, amountCents: input.amountCents, currency: input.currency,
-    subdocumentId: input.sourceRef.subdocumentId ?? null,
+    ...(input.sourceRef.subdocumentId ? { subdocumentId: input.sourceRef.subdocumentId } : {}),
   }));
   // One document identity shared with the in-app intake path: the file digest when the partner sent
   // one, otherwise the canonical payload digest. A subdocument keeps its own bill source id.
@@ -378,6 +378,28 @@ export async function submitPartnerEvidence(
         throw new AgentGrantRefused('This source id was already submitted with different content', 409, 'EVIDENCE_CONFLICT', {
           existingEvidenceId: duplicate.id, statusUrl: `${PARTNER_API_BASE}/status/${duplicate.id}`,
         });
+      }
+      if (duplicate.grantId !== context.grant.id) {
+        // Another connected app submitted the same document: keep workspace-level deduplication but
+        // give this grant its own usable evidence record with the same canonical identity.
+        const identity = await canonicalPartnerDocument(db, tx, {
+          workspaceId: context.workspaceId, clientId: context.grant.clientId, source: input.source,
+          sourceRef: input.sourceRef, documentContentHash, sourceVersion, at,
+        });
+        const owned: AgentEvidenceRecord = {
+          id: recordId, workspaceId: context.workspaceId, grantId: context.grant.id, clientId: context.grant.clientId,
+          source: input.source, sourceRef: input.sourceRef, vendorName: input.vendorName,
+          ...(input.invoiceNumber ? { invoiceNumber: input.invoiceNumber } : {}),
+          date: input.date, ...(input.dueDate ? { dueDate: input.dueDate } : {}),
+          amountCents: input.amountCents, currency: input.currency, ...(input.memo ? { memo: input.memo } : {}),
+          idempotencyKey, requestHash, contentHash, documentContentHash, sourceVersion,
+          canonicalDocumentId: identity.canonicalDocumentId, externalLinkId: identity.externalLinkId,
+          canonicalSourceId, duplicateStatus: 'duplicate', duplicateOfId: duplicate.id,
+          status: 'submitted', createdBy: context.personId, createdAt: at, updatedAt: at, retainUntil, proposal: null,
+          ...(input.accountId ? { accountId: input.accountId } : {}),
+        };
+        tx.set(collection.doc(recordId), owned);
+        return { evidence: owned, created: false, duplicateStatus: 'duplicate' as const };
       }
       const evidence: AgentEvidenceRecord = {
         ...duplicate, duplicateStatus: 'duplicate', duplicateOfId: duplicate.id,
@@ -631,6 +653,13 @@ export async function proposePartnerBill(
     }
 
     const at = new Date(now).toISOString();
+    const subdocument = evidence.sourceRef.subdocumentId;
+    const documentContentHash = evidence.documentContentHash ?? evidence.contentHash;
+    const sourceVersion = evidence.sourceVersion ?? evidenceSourceVersion(documentContentHash);
+    const canonicalDocumentId = evidence.canonicalDocumentId ?? evidenceCanonicalDocumentId(context.workspaceId, documentContentHash);
+    // Same deterministic bill id as the in-app worker for the first bill of a document, with one
+    // distinct id per subdocument so one file can hold more than one bill.
+    const billId = evidenceBillId(context.workspaceId, documentContentHash, subdocument);
     const openIds = (await listOpenSandboxes(db.pool, context.workspaceId, context.personId)).map(row => row.id);
     const preferred = findOpenSandboxId(liveGrant);
     const candidateIds = preferred && openIds.includes(preferred)
@@ -645,19 +674,24 @@ export async function proposePartnerBill(
       return proposalAnswer(db, found);
     }
 
+    // Never target an existing bill: bill.create would update it in place. Report it instead of overwriting it.
+    const existingBillSnap = await db.collection('bills').doc(billId).get();
+    if (existingBillSnap.exists) {
+      const existingBill = existingBillSnap.data() as Record<string, unknown> | undefined;
+      if (!existingBill || existingBill.workspaceId !== context.workspaceId) {
+        throw new AgentGrantRefused('The existing bill is not in this workspace', 409, 'EVIDENCE_ALREADY_PROPOSED', { existingBillId: billId });
+      }
+      throw new AgentGrantRefused('A bill for this evidence already exists; it was not changed', 409, 'EVIDENCE_ALREADY_PROPOSED', {
+        existingBillId: billId, status: existingBill.status ?? null,
+      });
+    }
+
     const personReq = {
       user: { uid: context.personId, ...(context.grant.personEmail ? { email: context.grant.personEmail } : {}), admin: false },
       headers: {},
     } as unknown as express.Request;
     const sandboxId = await chooseProposalSandbox(db, context, liveGrant, personReq, at);
     const partnerReq = { user: agentRequestUser(context), headers: {} } as unknown as express.Request;
-    const subdocument = evidence.sourceRef.subdocumentId;
-    const documentContentHash = evidence.documentContentHash ?? evidence.contentHash;
-    const sourceVersion = evidence.sourceVersion ?? evidenceSourceVersion(documentContentHash);
-    const canonicalDocumentId = evidence.canonicalDocumentId ?? evidenceCanonicalDocumentId(context.workspaceId, documentContentHash);
-    // Same deterministic bill id as the in-app worker for the first bill of a document, with one
-    // distinct id per subdocument so one file can hold more than one bill.
-    const billId = evidenceBillId(context.workspaceId, documentContentHash, subdocument);
     const sourceRef = `${evidence.canonicalSourceId ?? `${context.grant.clientId}:${evidence.source}:${evidence.sourceRef.externalId}:${evidence.sourceRef.version ?? 'v1'}`}`;
     const billInput = {
       bill: {
