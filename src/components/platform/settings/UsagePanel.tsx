@@ -19,6 +19,8 @@ type UsageMeterRow = {
   limit: number;
   formatValue?: (n: number) => string;
   refusal?: string;
+  /** said instead of a refusal where passing the figure stops nothing */
+  warning?: string;
   assistant?: boolean;
 };
 
@@ -33,7 +35,7 @@ interface Usage {
   entries?: { used: number; limit: number | null };
   entities?: Meter;
   firmClients?: Meter;
-  paymentVolumeCents?: Meter & { platformFeeBps?: number };
+  paymentVolumeCents?: { used: number; limit: number | null; currency?: string; uncounted?: number; platformFeeBps?: number };
   seats: Meter;
   storageMb: Meter;
   /** SBX-2 Part 7: this month's assistant answers that used an AI model, and their cost. */
@@ -46,7 +48,7 @@ export const NEAR_LIMIT = 0.8;
 
 function MeterRows({ rows }: { rows: UsageMeterRow[] }) {
   return <ul className="space-y-2 text-sm">
-    {rows.map(({ label, used, limit, formatValue, refusal }) => {
+    {rows.map(({ label, used, limit, formatValue, refusal, warning }) => {
       const share = limit > 0 ? used / limit : 0;
       const fmt = formatValue || ((n: number) => n.toLocaleString());
       return <li key={label}>
@@ -55,9 +57,10 @@ function MeterRows({ rows }: { rows: UsageMeterRow[] }) {
           <span className="font-mono">{fmt(used)} of {fmt(limit)}</span>
         </div>
         <div className="mt-1 h-1.5 rounded bg-[var(--line)]" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={limit} aria-valuenow={used}>
-          <div className={`h-1.5 rounded ${share >= 1 ? 'bg-[var(--neg)]' : share >= NEAR_LIMIT ? 'bg-[var(--warn)]' : 'bg-[var(--pos)]'}`} style={percentWidthStyle(Math.round(share * 100))} />
+          <div className={`h-1.5 rounded ${share >= 1 && !warning ? 'bg-[var(--neg)]' : share >= NEAR_LIMIT ? 'bg-[var(--warn)]' : 'bg-[var(--pos)]'}`} style={percentWidthStyle(Math.round(share * 100))} />
         </div>
-        {share >= 1 ? <p role={refusal ? 'alert' : 'status'} className="text-xs text-[var(--neg)]">{refusal ?? 'At or above the displayed reference value.'}</p>
+        {warning ? share > 1 && <p role="status" className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">{warning}</p>
+          : share >= 1 ? <p role={refusal ? 'alert' : 'status'} className="text-xs text-[var(--neg)]">{refusal ?? 'At or above the displayed reference value.'}</p>
           : share >= NEAR_LIMIT ? <p className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">{refusal ? 'Near the limit.' : 'Near the displayed reference value.'}</p> : null}
       </li>;
     })}
@@ -75,7 +78,11 @@ function isUsage(value: unknown): value is Usage {
   if (u.tester !== undefined && typeof u.tester !== 'boolean') return false;
   if (u.hasSubscription !== undefined && typeof u.hasSubscription !== 'boolean') return false;
   if (u.paymentStatus !== undefined && !(u.paymentStatus === null || typeof u.paymentStatus === 'string')) return false;
-  if (['entities', 'firmClients', 'paymentVolumeCents'].some(k => u[k] !== undefined && !meter(u[k]))) return false;
+  if (['entities', 'firmClients'].some(k => u[k] !== undefined && !meter(u[k]))) return false;
+  if (u.paymentVolumeCents !== undefined) {
+    const volume = u.paymentVolumeCents as { used?: unknown; limit?: unknown } | null;
+    if (!volume || !number(volume.used) || !(volume.limit === null || number(volume.limit))) return false;
+  }
   if (u.entries !== undefined) {
     if (!u.entries || typeof u.entries !== 'object') return false;
     const entries = u.entries as { used?: unknown; limit?: unknown };
@@ -132,6 +139,12 @@ export default function UsagePanel() {
   if (usage.firmClients) {
     rows.push({ label: 'Accounting-firm clients', used: usage.firmClients.used, limit: usage.firmClients.limit });
   }
+  const volume = usage.paymentVolumeCents;
+  const volumeMoney = (amount: number) => formatCurrency(amount, volume?.currency);
+  if (volume?.currency && volume.limit !== null) {
+    rows.push({ label: 'Online payments this month', used: volume.used, limit: volume.limit, formatValue: volumeMoney,
+      warning: 'More than your plan includes. Your payments keep working.' });
+  }
   rows.push({ label: 'People with access', used: usage.seats.used, limit: usage.seats.limit });
   rows.push({
     label: 'Document storage',
@@ -185,7 +198,8 @@ export default function UsagePanel() {
         </p>}
       </div>}
       {!usage.unlimited && <p className="text-xs text-[var(--muted)]" role="note">Legacy resource figures are informational, not verified storage or billing meters. Displayed reference values do not establish that all related actions are refused; seat rules differ by entry point.</p>}
-      {usage.paymentVolumeCents && !usage.unlimited && <p className="text-xs text-[var(--muted)]" role="note">Payment volume is not available as a verified meter: the legacy total can mix currencies and is not processor settlement.</p>}
+      {volume?.currency && volume.limit === null && !usage.unlimited && <p className="text-xs text-[var(--muted)]" role="note">Online payments this month: {volumeMoney(volume.used)}. There is no exchange rate right now to compare it with your plan.</p>}
+      {volume?.currency && !usage.unlimited && (volume.uncounted ?? 0) > 0 && <p className="text-xs text-[var(--muted)]" role="note">Not counted, because they have no exchange rate: {volume.uncounted} online {volume.uncounted === 1 ? 'payment' : 'payments'}.</p>}
       {(usage.assistant?.unpricedTurns ?? 0) > 0 && <p className="text-xs text-[var(--warn)] dark:text-[var(--warn)]" role="status">
         {usage.assistant!.unpricedTurns} AI {usage.assistant!.unpricedTurns === 1 ? 'turn has' : 'turns have'} incomplete cost estimates. The displayed estimate is incomplete; it does not represent verified provider charges.
       </p>}

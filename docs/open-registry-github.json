@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-23T04:47:12.480Z",
+  "generatedAt": "2026-12-23T05:56:22.596Z",
   "issues": [
     {
       "number": 150,
@@ -2585,8 +2585,7 @@
         },
         {
           "id": "CR6",
-          "checked": false,
-          "partial": true,
+          "checked": true,
           "text": "CR6 (P2) · Several plan limits are shown but not enforced. `planCapacity.ts` has gates for entities, firm clients, rental units, payment volume and storage, with no production callers found for these resources; storage use is read but no writer was found. After CR-D4, inventory and wire only the approved resource limits; remove misleading ones via CR9, not blanket enforcement of the old table. Reuse `plans.ts`, the existing quota/command infrastructure and #1335 A6/B7/E10; one definition, one me"
         },
         {
@@ -2930,9 +2929,8 @@
         },
         {
           "id": "D03",
-          "checked": false,
-          "partial": true,
-          "text": "D03 Detect exact duplicates, probable matches, corrected documents and existing records. Keep similar bills on different dimension values distinct. — partly done in #1504 (5301a6e07): the same file, a changed file and an existing link are recognized. #1545 (f8dd80cf8) points out a likely match on the prepared bill. Left: the labels are not compared yet."
+          "checked": true,
+          "text": "D03 Detect exact duplicates, probable matches, corrected documents and existing records. Keep similar bills on different dimension values distinct. — partly done in #1504 (5301a6e07): the same file, a changed file and an existing link are recognized. #1545 (f8dd80cf8) points out a likely match on the prepared bill. The labels are compared since #1567 (998991eb7) — fixed in #1567 (998991eb7)."
         },
         {
           "id": "D04",
@@ -2986,7 +2984,7 @@
           "id": "D13",
           "checked": false,
           "partial": true,
-          "text": "D13 Schedule opt-in preparation with verified runtime cadence. Integrate recovery, outbox and redacted notifications. — partly done in #1504 (5301a6e07): the daily recovery and the notice. Left: preparation on a schedule the person turns on."
+          "text": "D13 Schedule opt-in preparation with verified runtime cadence. Integrate recovery, outbox and redacted notifications. — partly done in #1504 (5301a6e07): the daily recovery and the notice. Since #1567 (998991eb7) an owner turns on daily preparation of draft bills under Settings → Schedule. Left: its migration on the live database, and one watched daily run there."
         },
         {
           "id": "D14",
@@ -3622,6 +3620,14 @@
     "1527": {
       "type": "pr",
       "state": "merged"
+    },
+    "1567": {
+      "type": "pr",
+      "state": "merged"
+    },
+    "1575": {
+      "type": "pr",
+      "state": "open"
     }
   },
   "stale": []

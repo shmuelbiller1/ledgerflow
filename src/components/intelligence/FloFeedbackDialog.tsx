@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ThumbsDown, ThumbsUp, X } from 'lucide-react';
+import { Check, ThumbsDown, ThumbsUp, X } from 'lucide-react';
 import { useAssistantText } from './assistantText';
 import { useUiLanguage } from '../../lib/i18n/useUiLanguage';
 import { runCommand } from '../../lib/runCommand';
@@ -46,7 +46,16 @@ export interface FloFeedbackDialogProps {
   onSubmitted?: (rating: 'up' | 'down') => void;
 }
 
-const checkbox = 'mt-0.5 h-4 w-4 rounded border-[var(--line)] text-[var(--brass)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brass)]';
+/** A 44 px touch target around the visual 20 px box, so a phone tap hits the control reliably. */
+function TickBox({ checked, disabled = false, onChange }: { checked: boolean; disabled?: boolean; onChange: (next: boolean) => void }) {
+  return <span className="relative inline-flex h-11 w-11 shrink-0 items-center justify-center">
+    <input type="checkbox" checked={checked} disabled={disabled} onChange={event => onChange(event.target.checked)}
+      className="peer absolute inset-0 m-0 h-11 w-11 cursor-pointer opacity-0 disabled:cursor-not-allowed" />
+    <span aria-hidden="true" className="flex h-5 w-5 items-center justify-center rounded border border-[var(--line)] bg-[var(--surface)] peer-checked:border-[var(--brass)] peer-checked:bg-[var(--brass)] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--brass)]">
+      {checked && <Check size={14} className="text-[var(--on-brass)]" />}
+    </span>
+  </span>;
+}
 
 export function FloFeedbackDialog({ workspaceId, executionId, rating, question, answer, onClose, onSubmitted }: FloFeedbackDialogProps) {
   const t = useAssistantText();
@@ -148,9 +157,9 @@ export function FloFeedbackDialog({ workspaceId, executionId, rating, question, 
           <fieldset className="mt-4">
             <legend className="text-sm font-semibold text-[var(--text)]">{t('What went wrong?')}</legend>
             <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
-              {(options?.categories ?? []).map(category => <label key={category.id} className="flex items-start gap-2 text-sm text-[var(--text)]">
-                <input type="checkbox" className={checkbox} checked={categories.includes(category.id)}
-                  onChange={event => setCategories(previous => event.target.checked ? [...previous, category.id] : previous.filter(id => id !== category.id))} />
+              {(options?.categories ?? []).map(category => <label key={category.id} className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-[var(--text)]">
+                <TickBox checked={categories.includes(category.id)}
+                  onChange={checked => setCategories(previous => checked ? [...previous, category.id] : previous.filter(id => id !== category.id))} />
                 <span>{language === 'he' ? category.he : category.label}</span>
               </label>)}
             </div>
@@ -165,14 +174,14 @@ export function FloFeedbackDialog({ workspaceId, executionId, rating, question, 
           <legend className="text-sm font-semibold text-[var(--text)]">{t('What may support see?')}</legend>
           {!allowed && <p className="mt-1 text-xs text-[var(--warn)]">{t('This workspace does not allow sharing book content with support.')}</p>}
           {allowed && reason && <p className="mt-1 text-xs text-[var(--muted)]">{reason}</p>}
-          <label className="mt-2 flex items-start gap-2 text-sm text-[var(--text)]">
-            <input type="checkbox" className={checkbox} checked={share.diagnostics}
-              onChange={event => setShare(previous => ({ ...previous, diagnostics: event.target.checked }))} />
+          <label className={`mt-1 flex min-h-11 cursor-pointer items-center gap-2 text-sm text-[var(--text)]`}>
+            <TickBox checked={share.diagnostics}
+              onChange={checked => setShare(previous => ({ ...previous, diagnostics: checked }))} />
             <span>{t('Technical details (model, timings, checks — no book content)')}</span>
           </label>
-          <label className={`mt-2 flex items-start gap-2 text-sm ${allowed ? 'text-[var(--text)]' : 'text-[var(--muted)]'}`}>
-            <input type="checkbox" className={checkbox} checked={share.questionAndAnswer} disabled={!allowed}
-              onChange={event => setShare(previous => ({ ...previous, questionAndAnswer: event.target.checked }))} />
+          <label className={`mt-1 flex min-h-11 items-center gap-2 text-sm ${allowed ? 'cursor-pointer text-[var(--text)]' : 'text-[var(--muted)]'}`}>
+            <TickBox checked={share.questionAndAnswer} disabled={!allowed}
+              onChange={checked => setShare(previous => ({ ...previous, questionAndAnswer: checked }))} />
             <span>{t('Your question and Flo’s answer (cleaned before it is sent)')}</span>
           </label>
           {share.questionAndAnswer && <div className="mt-2 rounded-lg border border-[var(--line)] bg-[var(--elevated)] p-2 text-xs text-[var(--muted)]">
