@@ -244,8 +244,12 @@ describe('pause and continue a background run (PostgreSQL)', { skip: !url && 'ne
     const fn = `lf_test_retry_${tag}`;
     await db.pool.query(`create sequence public."${fn}_seq"`);
     await db.pool.query(`create function public."${fn}"() returns trigger language plpgsql as $$ begin
-      if new.id = '${docId}' and new.data->>'linkedCollection' = 'bills' and nextval('public."${fn}_seq"') <= 4 then
-        raise exception 'the database is busy' using errcode = '53300';
+      if new.id = '${docId}' then
+        if new.data->>'linkedCollection' = 'bills' then
+          if nextval('public."${fn}_seq"') <= 4 then
+            raise exception 'the database is busy' using errcode = '53300';
+          end if;
+        end if;
       end if; return new; end $$`);
     await db.pool.query(`create trigger "${fn}" before update on public.documents for each row execute function public."${fn}"()`);
     const ctxSymbol = Symbol.for('@vercel/request-context');

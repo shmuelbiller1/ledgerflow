@@ -163,7 +163,7 @@ export default function EvidenceIntakePanel({ documents }: { documents: CloudDoc
   };
 
   const active = run ? isActive(run) : false;
-  const earlier = active ? [] : past.filter(other => other.id !== run?.id);
+  const earlier = active ? [] : past.filter(other => other && other.id !== run?.id);
 
   return (
     <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-3" aria-label="Prepare bills from files">
