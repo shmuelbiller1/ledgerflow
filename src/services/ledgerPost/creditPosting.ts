@@ -8,7 +8,7 @@ import { BookCurrencyMissingError, bookCurrencyFrom } from '../../lib/bookCurren
 import { getAccounts, getTransactions, getWorkspaces, inBaseCurrency, verifyLockDate, resolveAccount, postTxsServerApi, findAccount, getInvoices, postingToday, documentMinorRate, liveDocumentPostings, reversalEntries } from './postingCore';
 import { BILL_ACCRUAL_TYPE, type BillStockLine } from '../../lib/billStock';
 import { validStandardCost } from '../../lib/standardCostSettings';
-import { accountOf, creditEntryLines, lineLabels, sharesLike, sharesOver, type LabelShare } from './creditLabels';
+import { accountOf, creditEntryLines, lineLabels, sharesLike, sharesOver, wholeInvoice, type LabelShare } from './creditLabels';
 import type { EntityMutation, LedgerPostContext, PostableTransaction } from './postingCore';
 
 /**
@@ -117,7 +117,8 @@ export async function postCreditNoteLedger(
     return { amountCents: units > 0 ? roundCents((Number(line?.amountCents) || 0) * rate * g.quantity / units) : 0, dimensions: line?.dimensions, account: line?.account };
   });
   const goodsCents = Math.min(net, priced.reduce((s, g) => s + g.amountCents, 0));
-  const netShares: LabelShare[] = [...(goodsCents > 0 ? sharesOver(priced, goodsCents) : []), ...(net > goodsCents ? sharesOver(invoiced, net - goodsCents) : [])];
+  const whole = wholeInvoice(ofInvoice.find(t => t.metadata?.type === 'invoice-accrual'), accounts, cnTaxAccount?.id, { net, tax: cnTax }, invoiced);
+  const netShares: LabelShare[] = whole?.net ?? [...(goodsCents > 0 ? sharesOver(priced, goodsCents) : []), ...(net > goodsCents ? sharesOver(invoiced, net - goodsCents) : [])];
 
   const cnTx = {
     uid,
@@ -137,7 +138,7 @@ export async function postCreditNoteLedger(
     },
     lines: creditEntryLines([
       { account: salesReturnAccount, description: 'Sales Return / Discount', shares: netShares },
-      ...(cnTax > 0 && cnTaxAccount ? [{ account: cnTaxAccount, description: 'Sales tax reversed by the credit', shares: netShares.length ? sharesLike(netShares, cnTax, -1) : [{ cents: cnTax }] }] : []),
+      ...(cnTax > 0 && cnTaxAccount ? [{ account: cnTaxAccount, description: 'Sales tax reversed by the credit', shares: whole ? whole.tax : netShares.length ? sharesLike(netShares, cnTax, -1) : [{ cents: cnTax }] }] : []),
     ], { account: arAccount, description: 'Accounts Receivable Credit' })
   };
   txsToPost.push(inBaseCurrency(cnTx, workspaceId, context, creditNoteData.metadata?.rateUsed as never));
