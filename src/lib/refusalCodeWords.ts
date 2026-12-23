@@ -9,12 +9,13 @@ import { registerAreaText } from '../locales/table';
 
 registerAreaText('he', refusals.name, refusalsHebrew);
 
-type CapacityRefusalId =
+type AreaRefusalId =
   | 'entityCapacityExceeded'
   | 'firmClientCapacityExceeded'
-  | 'storageCapacityExceeded';
+  | 'storageCapacityExceeded'
+  | 'paymentsNotSetUp';
 
-function capacityRefusal(id: CapacityRefusalId, keepsServerWords = false): RefusalEntry {
+function areaRefusal(id: AreaRefusalId, keepsServerWords = false): RefusalEntry {
   return {
     ...(keepsServerWords ? { keepsServerWords: true } : {}),
     en: {
@@ -53,6 +54,7 @@ export const REFUSAL_CODES: Readonly<Record<string, RefusalEntry>> = {
   SERVER_NOT_CONFIGURED: { keepsServerWords: true,
     en: { title: 'The site is not fully set up', remedy: 'Nothing you did caused this. Tell the site owner; nothing was saved.' },
     he: { title: 'האתר עדיין לא הוגדר במלואו', remedy: 'זה לא נגרם בגללכם. יש לפנות לבעל האתר; דבר לא נשמר.' } },
+  PAYMENTS_NOT_SET_UP: areaRefusal('paymentsNotSetUp'),
   ROLE_REQUIRED: {
     en: { title: 'Your role cannot do this', remedy: 'Ask an owner or admin of these books to do it, or to change your role.' },
     he: { title: 'התפקיד שלכם לא מאפשר את הפעולה', remedy: 'אפשר לבקש מבעל העסק או ממנהל לבצע אותה או לשנות את התפקיד שלכם.' } },
@@ -125,9 +127,9 @@ export const REFUSAL_CODES: Readonly<Record<string, RefusalEntry>> = {
   PLAN_CAPACITY_EXCEEDED: {
     en: { title: 'This plan’s limit is reached', remedy: 'An owner can choose a larger plan in Settings → Billing.' },
     he: { title: 'הגעתם למגבלת המנוי', remedy: 'בעל העסק יכול לבחור מנוי גדול יותר בהגדרות ← חיוב.' } },
-  ENTITY_CAPACITY_EXCEEDED: capacityRefusal('entityCapacityExceeded'),
-  FIRM_CLIENT_CAPACITY_EXCEEDED: capacityRefusal('firmClientCapacityExceeded'),
-  STORAGE_CAPACITY_EXCEEDED: capacityRefusal('storageCapacityExceeded'),
+  ENTITY_CAPACITY_EXCEEDED: areaRefusal('entityCapacityExceeded'),
+  FIRM_CLIENT_CAPACITY_EXCEEDED: areaRefusal('firmClientCapacityExceeded'),
+  STORAGE_CAPACITY_EXCEEDED: areaRefusal('storageCapacityExceeded'),
   CONNECTION_IDENTITY_MISMATCH: {
     en: { title: 'This connection belongs to another account', remedy: 'Reconnect it from the account that set it up.' },
     he: { title: 'החיבור שייך לחשבון אחר', remedy: 'יש לחבר אותו מחדש מהחשבון שהגדיר אותו.' } },

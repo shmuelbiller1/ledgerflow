@@ -26,7 +26,7 @@ function fakeDb(run?: Record<string, unknown>, fail = false) {
 }
 
 const now = new Date('2026-10-02T12:00:00Z');
-const env = { CRON_SECRET: 'x', SUPABASE_URL: 'https://db', STRIPE_SECRET_KEY: 'sk' } as NodeJS.ProcessEnv;
+const env = { CRON_SECRET: 'x', SUPABASE_URL: 'https://db', STRIPE_SECRET_KEY: 'sk', STRIPE_WEBHOOK_SECRET: 'whsec' } as NodeJS.ProcessEnv;
 const state = (s: Awaited<ReturnType<typeof checkSystemStatus>>, id: string) => s.components.find(c => c.id === id)?.state;
 
 describe('System status', () => {
@@ -47,6 +47,13 @@ describe('System status', () => {
     assert.match(failed.components.find(c => c.id === 'jobs')!.detail, /reminders/);
     const late = await checkSystemStatus(fakeDb({ finishedAt: '2026-09-30T06:11:00Z', status: 'ok' }), env, now);
     assert.equal(state(late, 'jobs'), 'degraded');
+  });
+
+  test('a payment key without its webhook secret is a problem; with neither, it is just not set up', async () => {
+    const payments = async (extra: Record<string, string | undefined>) =>
+      state(await checkSystemStatus(fakeDb(), { ...env, ...extra } as NodeJS.ProcessEnv, now), 'payments');
+    assert.equal(await payments({ STRIPE_WEBHOOK_SECRET: undefined }), 'degraded');
+    assert.equal(await payments({ STRIPE_SECRET_KEY: undefined, STRIPE_WEBHOOK_SECRET: undefined }), 'not_configured');
   });
 
   test('the database not answering: not working', async () => {

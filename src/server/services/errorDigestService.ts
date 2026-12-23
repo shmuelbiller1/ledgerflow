@@ -1,3 +1,4 @@
+import { BRAND } from '../../config/brand';
 import { errorMessage } from '../auth/requestUser';
 import { getDb, type DocumentData, type Firestore, type QueryDocumentSnapshot } from '../db/firestore';
 import { sendErrorDigestEmail, ErrorGroupSummary } from './emailService';
@@ -128,7 +129,7 @@ export function aggregateErrorSignatures(rawDocs: DocumentData[]): {
 export async function processErrorDigest(options?: ProcessErrorDigestOptions): Promise<ProcessErrorDigestResult> {
   const hoursBack = options?.hoursBack && options.hoursBack > 0 ? options.hoursBack : 24;
   const cutoffTime = new Date(Date.now() - hoursBack * 60 * 60 * 1000).toISOString();
-  const recipient = options?.recipientEmail || process.env.ADMIN_ALERT_EMAIL || process.env.EMAIL_FROM || 'admin@ledgerflow.app';
+  const recipient = options?.recipientEmail || process.env.ADMIN_ALERT_EMAIL || process.env.EMAIL_FROM || `admin@${BRAND.domain}`;
 
   const db = (options?.dbOverride as Firestore | undefined) || getDb();
   

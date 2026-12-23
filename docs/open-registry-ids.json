@@ -3487,5 +3487,8 @@
   "github:1470:H10": "OPEN-3486",
   "github:1513:LB-37": "OPEN-3487",
   "github:1513:LB-38": "OPEN-3488",
-  "docs/FOR_YOU.md:22 Dec — four bugs from #1513: you chose the suggestions": "OPEN-3489"
+  "docs/FOR_YOU.md:22 Dec — four bugs from #1513: you chose the suggestions": "OPEN-3489",
+  "github:1319:ANY-7": "OPEN-3490",
+  "docs/TRACKER.md:TAX-RESALE (Low) The US use-tax review counts stock bought for resale as taxable: `src/lib/tax/usUseTax.ts` has no resale exemption, so a reseller's inventory bills with no tax are estimated as owing use tax. Found with ": "OPEN-3491",
+  "docs/FOR_YOU.md:22 Dec — #1527 (one approval for a large run): migration to apply": "OPEN-3492"
 }
