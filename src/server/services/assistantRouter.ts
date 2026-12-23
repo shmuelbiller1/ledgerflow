@@ -169,6 +169,9 @@ export function wordCodeAnswer(route: CodeRoute, result: unknown, currency: stri
   return answer && figureScopeOf(result)?.books === 'with-draft' ? answer.replace(/Source: ([a-zA-Z, ]+?)( \(explain this number\))?\.$/, 'Source: $1 and your draft$2.') : answer;
 }
 
+/** "What is my cash balance today / right now?": a balance is already the one of today, so these words change nothing. */
+const NOW_WORDS = new Set(['today', 'now', 'right', 'current', 'currently']);
+
 function wordSavedAnswer(route: CodeRoute, result: unknown, currency: string | null): string | null {
   if (!result || typeof result !== 'object' || 'error' in (result as object)) return null;
   const r = result as Record<string, unknown>;
@@ -189,7 +192,7 @@ function wordSavedAnswer(route: CodeRoute, result: unknown, currency: string | n
     case 'balance': {
       // the result here is the explain report's (no start date), with the reading attached by answerTurn
       const reading = r.reading as { problem?: string | null; unread?: string[]; sense?: 'spent' | 'earned' | 'net'; understood?: { accounts?: string[]; label?: string | null }; filter?: { endDate?: string; label?: unknown; labels?: string } | null } | undefined;
-      if (typeof r.totalCents !== 'number' || !reading || reading.problem || reading.unread?.length) return null;
+      if (typeof r.totalCents !== 'number' || !reading || reading.problem || reading.unread?.some(w => !NOW_WORDS.has(w))) return null;
       const labelled = Boolean(reading.filter?.labels || reading.filter?.label);
       // RCC-1: the explanation says what kind of balance it is; a labelled one must say it leaves the opening balances out
       const completeness = r.completeness as string | undefined;

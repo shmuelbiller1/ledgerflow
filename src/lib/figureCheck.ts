@@ -114,9 +114,11 @@ const digitsOf = (code: unknown): number | undefined => {
 /** Every number in the tool results, plus the totals and averages of each numeric list field. A record's own
  * `currency` decides how its minor units convert (a KWD row in a USD workspace has three decimals). */
 /** The candidate numbers by declared currency ('' for records that declare none). */
-function sourceNumbers(results: readonly unknown[], digits: number): Map<string, number[]> {
+function sourceNumbers(results: readonly unknown[], digits: number, typed: ReadonlySet<number> = new Set()): Map<string, number[]> {
   type Leaf = { n: number; d: number; minor: boolean; major: boolean; cur: string };
   const minorSeen = minorNumbers(results, digits);
+  // "$100 on A and $200 on B": a sum of only the person's own amounts is in the units they wrote, even when a record holds 100 cents
+  const ownSum = (expression: unknown) => typeof expression === 'string' && typed.size > 0 && (expression.match(/\d+(?:\.\d+)?/g) ?? []).every(n => typed.has(Number(n)));
   const leaves: Leaf[] = [];
   const lists = new Map<string, Leaf[]>();
   // `cur` is the record's declared currency ('' when none): totals, averages, sums and differences never mix currencies
@@ -143,7 +145,7 @@ function sourceNumbers(results: readonly unknown[], digits: number): Map<string,
       // currency-fixed: the calculate tool otherwise answers in hundredths ({ cents, amount: cents / 100 }), whatever the workspace currency
       const calculator = typeof record.amount === 'number' && (typeof record.cents === 'number' ? Math.abs(record.amount * 100 - record.cents) < 1e-6
         : typeof record.expression === 'string' && !('currency' in record));
-      const rawDigits = calculator ? sumOfMinor(record.expression, minorSeen, digits) : undefined;
+      const rawDigits = calculator && !ownSum(record.expression) ? sumOfMinor(record.expression, minorSeen, digits) : undefined;
       const ownDigits = calculator ? rawDigits ?? 2 : digitsOf(declared);
       // a calculation has no currency of its own: it backs an amount in any currency ('*')
       const ownCur = calculator ? '*' : digitsOf(declared) === undefined ? cur : String(declared).toUpperCase();
@@ -203,7 +205,6 @@ export function checkFigures(answer: string, toolResults: readonly unknown[], qu
   if (!amounts.length) return { checked: 0, untraced: [] };
   let digits = 2;
   try { if (currency) digits = currencyDigits(currency); } catch { /* unknown code: cents */ }
-  const sources = sourceNumbers(toolResults, digits);
   // amounts the person wrote, with their currency ("EUR 85000" backs EUR 85,000, not USD 85,000)
   const askedAmounts = answerAmounts(question, currency);
   const asked: Array<{ value: number; currency?: string }> = [...askedAmounts];
@@ -212,6 +213,7 @@ export function checkFigures(answer: string, toolResults: readonly unknown[], qu
   // and bare numbers they typed ("pay Beta 850"), in no currency, but not digits inside an identifier ("INV-85000") or a year
   for (const m of rest.matchAll(/(?<![\w\-./#])\d[\d,]*(?:\.\d+)?(?![\w\-/])/g))
     if (!/^(19|20)\d\d$/.test(m[0])) asked.push({ value: Number(m[0].replace(/,/g, '')) });
+  const sources = sourceNumbers(toolResults, digits, new Set(asked.map(a => Math.abs(a.value))));
   const workspace = currency?.toUpperCase() ?? '';
   // an amount matches only figures in its own currency: a record's declared one, or the workspace's for records
   // that declare none ("USD 10" is not backed by KWD 10; the books gave no conversion)

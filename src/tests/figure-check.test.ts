@@ -210,3 +210,10 @@ test('a sum of raw report amounts is read with the digits of its own currency: d
     assert.deepEqual(checkFigures(`Together ${right}.`, named, 'total?', 'USD').untraced, [], `${right} in dollar books`);
   }
 });
+
+test("a sum of the person's own amounts stays in the units they wrote, though a record holds the same whole numbers", () => {
+  const books = [{ amountCents: 100 }, { amountCents: 200 }, { expression: '100 + 200', cents: 30000, amount: 300 }];
+  assert.deepEqual(checkFigures('It would cost $300.', books, 'What would it cost to spend $100 on A and $200 on B?', 'USD').untraced, []);
+  // the same sum when nobody typed those amounts: raw cents of the books
+  assert.deepEqual(checkFigures('Together $300.', books, 'What did A and B cost together?', 'USD').untraced, ['$300']);
+});

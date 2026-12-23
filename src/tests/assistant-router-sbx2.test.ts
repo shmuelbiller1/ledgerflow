@@ -1,6 +1,7 @@
 /** SBX-2 Part 2: the router answers exact book questions with code and sends everything else to the model. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readQuestion } from '../lib/askBooks';
 import { answerTurn, routeQuestion, wordCodeAnswer, type CodeRoute } from '../server/services/assistantRouter';
 import type { ModelClient } from '../server/services/assistantTurn';
 
@@ -179,6 +180,22 @@ test('an exact question is answered by code with no model call; the metric says 
   assert.equal(metric.path, 'code');
   assert.equal(metric.costCents, 0);
   assert.deepEqual(metric.toolsCalled, ['ask_books']);
+});
+
+test('"today", "now" and "current" do not cost a balance its free answer; a word that may change it still does', async () => {
+  const accounts = [{ id: 'acc_cash', name: 'Cash', type: 'asset', category: 'Cash' }] as unknown as Parameters<typeof readQuestion>[1]['accounts'];
+  const ask = async (question: string) => {
+    const { client, calls } = countingModel();
+    const { answer } = await answerTurn({ client, model: 'm', systemPrompt: 's', tools: [], currency: 'USD', now: clock(), question,
+      callTool: async (name, args) => name === 'ask_books' ? { reading: readQuestion(String(args.question), { accounts, dimensions: [], nodes: [], today: '2026-12-23' }) } : { totalCents: 100000 } });
+    return { answer, calls: calls.length };
+  };
+  for (const question of ['What is my cash balance?', 'What is my cash balance today?', 'What is my cash balance now?', 'What is my cash balance right now?', 'What is my current cash balance?']) {
+    const { answer, calls } = await ask(question);
+    assert.equal(calls, 0, question);
+    assert.match(answer, /^1,000\.00 USD/, question);
+  }
+  assert.equal((await ask('What is my petty cash balance?')).calls, 1, '"petty" was not read: the model answers');
 });
 
 test('a balance counts opening balances and earlier years: explain_number runs with no start date', async () => {

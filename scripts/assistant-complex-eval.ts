@@ -122,20 +122,25 @@ async function main() {
   process.env.ASSISTANT_MODEL_BASE_URL = baseUrl;
   const { openAiCompatibleClient } = await import('../src/server/services/openAiCompatibleClient');
   let spend: Spend = { calls: 0, usd: 0, unpriced: 0, inputTokens: 0 }, total = 0, failed = 0;
-  const metered: typeof fetch = async (input, init) => {
+  // every try counts: against the cap, and in the calls, failures and cost of the run
+  const attempt: typeof fetch = async (input, init) => {
     if (total >= cap) throw new Error(`call cap of ${cap} reached`);
     total++; spend.calls++;
-    let res = await fetch(input, init);
-    // "too many requests" is this run being in a hurry, not a wrong answer: wait and ask again
-    for (let wait = 2_000; res.status === 429 && wait <= 32_000; wait *= 2) {
-      await new Promise(resolve => { setTimeout(resolve, Math.max(wait, 1000 * Number(res.headers.get('retry-after') ?? 0)) + (total % 10) * 100); }); // spread, so parallel questions do not return together
-      res = await fetch(input, init);
-    }
+    const res = await fetch(input, init);
     if (!res.ok) failed++;
-    if (res.status === 401) { console.error('The model endpoint answered 401: no key was added. Run with NODE_USE_ENV_PROXY=1.'); process.exit(3); }
     const usage = ((await res.clone().json().catch(() => ({}))) as { usage?: { cost?: number; prompt_tokens?: number } }).usage, cost = usage?.cost;
     spend.inputTokens += usage?.prompt_tokens ?? 0;
     if (typeof cost === 'number') spend.usd += cost; else spend.unpriced++;
+    return res;
+  };
+  const metered: typeof fetch = async (input, init) => {
+    let res = await attempt(input, init);
+    // "too many requests" is this run being in a hurry, not a wrong answer: wait and ask again
+    for (let wait = 2_000; res.status === 429 && wait <= 32_000; wait *= 2) {
+      await new Promise(resolve => { setTimeout(resolve, Math.max(wait, 1000 * Number(res.headers.get('retry-after') ?? 0)) + (total % 10) * 100); }); // spread, so parallel questions do not return together
+      res = await attempt(input, init);
+    }
+    if (res.status === 401) { console.error('The model endpoint answered 401: no key was added. Run with NODE_USE_ENV_PROXY=1.'); process.exit(3); }
     return res;
   };
   const inner = openAiCompatibleClient({ baseUrl, fetchImpl: metered });
