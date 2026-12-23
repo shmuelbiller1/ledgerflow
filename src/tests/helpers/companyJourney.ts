@@ -158,7 +158,7 @@ export async function startCompanies(label: string) {
 
     const report = (path: string, params: Record<string, string>) => get(`/api/v1/reports/${path}`, params);
     /** Balances by account code, in each account's usual direction, without the zero ones. */
-    const byCode = (accounts: Row[], pick: (a: Row) => number) => Object.fromEntries(accounts.map(a => [a.code, pick(a)] as const).filter(([, amount]) => amount !== 0).sort(([a], [b]) => String(a).localeCompare(String(b))));
+    const byCode = (accounts: Row[], pick: (a: Row) => number): Record<string, number> => Object.fromEntries(accounts.map(a => [a.code, pick(a)] as const).filter(([, amount]) => amount !== 0).sort(([a], [b]) => String(a).localeCompare(String(b))));
     const trialBalance = async (asOfDate: string) => {
       const tb = await report('trial-balance', { asOfDate });
       assert.equal(tb.isBalanced, true, 'the trial balance balances');
