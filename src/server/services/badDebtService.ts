@@ -5,6 +5,7 @@ import { ledgerCreate, ledgerMark } from './ledgerDoor';
 import { FieldValue } from '../db/firestore';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { resolveAccountRole } from '../../lib/accountUtils';
+import { tradeFirst } from '../../lib/retainageAccount';
 import { calculateAmountDue } from '../../lib/documentMath';
 import { workspaceRole } from '../../lib/periodLock';
 import { formatTzDate } from '../../lib/calendarDate';
@@ -59,7 +60,7 @@ async function prepare(db: Firestore, t: Transaction, input: Input) {
 function receivablesAccount(invoice: DocumentData, workspace: DocumentData, accounts: ChartAccount[]) {
   const byId = new Map(accounts.map(a => [a.id, a]));
   const mapped = byId.get(String(invoice.arAccountId || '')) || byId.get(String(workspace.defaultAccountMappings?.ar || ''));
-  const ar = mapped || accounts.find(a => resolveAccountRole(a) === 'ar' && !a.isArchived);
+  const ar = mapped || tradeFirst(accounts).find(a => resolveAccountRole(a) === 'ar' && !a.isArchived);
   if (!ar) throw new BadDebtError(400, 'Add an Accounts Receivable account first');
   return ar;
 }

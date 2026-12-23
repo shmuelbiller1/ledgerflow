@@ -1,5 +1,5 @@
 import { isIncomeAccount, resolveAccountRole } from '../../lib/accountUtils';
-import { RETAINAGE_RECEIVABLE_KEYS, isRetainageReceivableAccount } from '../../lib/retainageAccount';
+import { RETAINAGE_RECEIVABLE_KEYS, isRetainageReceivableAccount, tradeFirst } from '../../lib/retainageAccount';
 import { BookCurrencyMissingError, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { roundCents } from '../../lib/cents';
 import { Invoice } from '../../types';
@@ -55,7 +55,7 @@ export async function postInvoiceLedger(
   const mappings = currentWs?.defaultAccountMappings || {};
 
   const arAccount = resolveAccount(
-    accounts,
+    tradeFirst(accounts),
     mappings,
     ['ar', 'accounts receivable', 'receivables', 'receivable'],
     a => a.type === 'asset' && (a.category === 'Receivables' || a.name.toLowerCase().includes('receivable') || a.code === '1100'),

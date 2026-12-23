@@ -1,3 +1,4 @@
+import { tradeFirst } from '../../lib/retainageAccount';
 import { roundCents } from '../../lib/cents';
 import { planReturnEntries, returnableLines, returnProblem } from '../../lib/salesReturns';
 import { isIncomeAccount, resolveAccountRole } from '../../lib/accountUtils';
@@ -41,7 +42,7 @@ export async function postCreditNoteLedger(
   const mappings = currentWs?.defaultAccountMappings || {};
 
   const arAccount = resolveAccount(
-    accounts,
+    tradeFirst(accounts),
     mappings,
     ['ar', 'accounts receivable', 'receivables', 'receivable'],
     a => a.type === 'asset' && (a.category === 'Receivables' || a.name.toLowerCase().includes('receivable') || a.code === '1100'),
@@ -218,7 +219,7 @@ export async function postVendorCreditLedger(
   const mappings = currentWs?.defaultAccountMappings || {};
 
   const apAccount = resolveAccount(
-    accounts,
+    tradeFirst(accounts),
     mappings,
     ['ap', 'accounts payable', 'payables', 'payable'],
     a => a.type === 'liability' && (a.category === 'Payables' || resolveAccountRole(a) === 'ap' || a.code === '2000'),

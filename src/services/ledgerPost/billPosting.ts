@@ -1,5 +1,6 @@
 import { resolveAccountRole } from '../../lib/accountUtils';
 import { BookCurrencyMissingError, bookCurrencyFrom } from '../../lib/bookCurrency';
+import { tradeFirst } from '../../lib/retainageAccount';
 import { roundCents } from '../../lib/cents';
 import { Bill } from '../../types';
 import { calculateDocumentTax, cashPostedWithDocumentCents } from '../../lib/documentMath';
@@ -56,7 +57,7 @@ export async function postBillLedger(
   const mappings = currentWs?.defaultAccountMappings || {};
 
   const apAccount = resolveAccount(
-    accounts,
+    tradeFirst(accounts),
     mappings,
     ['ap', 'accounts payable', 'payables', 'payable'],
     a => a.type === 'liability' && (a.category === 'Payables' || resolveAccountRole(a) === 'ap' || a.code === '2000'),

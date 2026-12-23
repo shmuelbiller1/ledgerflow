@@ -9,6 +9,7 @@ import { isWithholdingAccount } from '../../lib/tax/withholding';
 import { calculateAmountDue, settledStatus } from '../../lib/documentMath';
 import { writeServerAuditLog } from './auditLogService';
 import { resolveAccountRole } from '../../lib/accountUtils';
+import { tradeFirst } from '../../lib/retainageAccount';
 import type { ChartAccount } from '../../types';
 import { assertPostingOpen, workspaceRole, worldValuesOfEntry, worldValuesOfPayload } from '../../lib/periodLock';
 import { isIsoDate } from '../../lib/warehouseRecordUtils';
@@ -329,7 +330,7 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
     const receipt = allocations.some(a => a.documentType === 'invoice') || Boolean(customerId);
     if (!resolvedOffsetAccountId) {
       const role = receipt ? 'ar' : 'ap';
-      resolvedOffsetAccountId = (await chartAccounts()).find(a => resolveAccountRole(a) === role)?.id;
+      resolvedOffsetAccountId = tradeFirst(await chartAccounts()).find(a => resolveAccountRole(a) === role)?.id;
     }
 
     // BE-12: the part not matched to documents waits in Customer Deposits / Vendor Prepayments

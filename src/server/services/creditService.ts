@@ -5,6 +5,7 @@ import { bookCurrencyOf } from './balanceSnapshots';
 import type { DocumentData, Firestore, Transaction as DbTransaction } from '../db/firestore';
 import { calculateAmountDue, settledStatus } from '../../lib/documentMath';
 import { resolveAccountRole } from '../../lib/accountUtils';
+import { tradeFirst } from '../../lib/retainageAccount';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import type { ChartAccount, Transaction } from '../../types';
 import { isPostable } from '../../lib/txFilters';
@@ -144,7 +145,7 @@ function creditFxEntry(db: Firestore, kind: CreditKind, row: NewAllocation, a: C
   const fx = row.realizedFxCents;
   const documentControl = a.document[kind === 'customer' ? 'arAccountId' : 'apAccountId'];
   const mappedId = a.workspace.defaultAccountMappings?.[side.control];
-  const control = accounts.find(x => x.id === documentControl && !x.isArchived) || accounts.find(x => x.id === mappedId) || accounts.find(x => !x.isArchived && resolveAccountRole(x) === side.control);
+  const control = accounts.find(x => x.id === documentControl && !x.isArchived) || accounts.find(x => x.id === mappedId) || tradeFirst(accounts).find(x => !x.isArchived && resolveAccountRole(x) === side.control);
   if (!control) throw new CreditError(400, `Add an ${side.control === 'ar' ? 'Accounts Receivable' : 'Accounts Payable'} account first`);
   const fxAccount = accounts.find(x => !x.isArchived && (resolveAccountRole(x) === 'fx_rounding' || /exchange|fx/i.test(String(x.name || ''))) && ['income', 'expense', 'revenue'].includes(String(x.type).toLowerCase()));
   if (!fxAccount) throw new CreditError(400, 'Add an exchange gain/loss account (category "Rounding Differences") before applying a credit at a different rate');
@@ -475,7 +476,7 @@ export async function refundCredit(db: Firestore, input: RefundCreditInput, oute
     const accountsSnap = await t.get(db.collection('chartAccounts').where('workspaceId', '==', input.workspaceId));
     const accounts = accountsSnap.docs.map(d => ({ ...(d.data() as ChartAccount), id: d.id }));
     const mappedId = workspace.defaultAccountMappings?.[side.control];
-    const control = accounts.find(a => a.id === mappedId) || accounts.find(a => resolveAccountRole(a) === side.control);
+    const control = accounts.find(a => a.id === mappedId) || tradeFirst(accounts).find(a => resolveAccountRole(a) === side.control);
     if (!control) throw new CreditError(400, `Add an ${side.control === 'ar' ? 'Accounts Receivable' : 'Accounts Payable'} account first`);
 
     const description = `${side.label} ${credit.number || input.creditId} refund${input.memo ? `: ${input.memo}` : ''}`;

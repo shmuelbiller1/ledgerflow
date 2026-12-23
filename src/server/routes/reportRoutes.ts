@@ -25,6 +25,7 @@ import { isWorkspaceNotFoundError } from '../reports/readScope';
 import { balanceSheetByLabel, profitByLabel } from '../reports/byLabel';
 import { cashBasisBalanceSheet, cashBasisEntries, type CashBasisPayment } from '../reports/cashBasis';
 import { explainFigure } from '../reports/explain';
+import { budgetLabel } from '../../lib/budgetByLabel';
 import { computeBudgetActual, legacyBudgetReport, type BudgetActualSourceLine } from '../reports/budgetActual';
 import { explainBudgetActual } from '../reports/budgetActualExplain';
 import { recordHash } from '../../lib/recordLinks';
@@ -605,7 +606,8 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
     ]);
     return {
       targetMonth,
-      budgets: budgetsSnap.docs.map((doc) => doc.data() as Budget & { accountId?: string }),
+      // a budget kept for one label value (a job, a branch) is compared in Profit by Label, never with the whole company
+      budgets: budgetsSnap.docs.map((doc) => doc.data() as Budget & { accountId?: string }).filter(b => !budgetLabel(b)),
       accounts: context.accounts,
       transactions: context.transactions,
       bookCurrency: context.baseCurrency,

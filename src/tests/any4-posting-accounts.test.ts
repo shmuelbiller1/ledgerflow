@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { postCreditNoteLedger, postVendorCreditLedger } from '../services/ledgerPost/creditPosting';
+import { postInvoiceLedger } from '../services/ledgerPost/invoicePosting';
 import type { LedgerPostContext } from '../services/ledgerPost/postingCore';
 import type { Bill, ChartAccount, CreditNote, Invoice, VendorCredit, Workspace } from '../types';
 
@@ -15,7 +16,7 @@ const account = (id: string, name: string, type: string, category: string) => ({
 const accounts = [
   account('delivery', 'Delivery income', 'income', 'Income'), account('sales', 'Sales', 'income', 'Income'), account('ar', 'Accounts Receivable', 'asset', 'Receivables'),
   account('tax', 'Sales Tax Payable', 'liability', 'Tax'), account('ap', 'Accounts Payable', 'liability', 'Payables'), account('rent', 'Rent', 'expense', 'Expense'),
-  account('fuel', 'Fuel', 'expense', 'Expense'), account('input', 'Tax Paid', 'asset', 'Tax'),
+  account('fuel', 'Fuel', 'expense', 'Expense'), account('input', 'Tax Paid', 'asset', 'Tax'), account('bank', 'Bank', 'asset', 'Cash'),
 ];
 const north = { location: 'North' }, south = { location: 'South' };
 
@@ -52,5 +53,16 @@ describe('a credit goes back to the accounts and labels of what it credits', () 
     const data = { billId: 'b1', date: '2026-09-20', status: 'open', currency: 'EUR', amountCents: 44_00, taxVersion: 2, taxAmountCents: 4_00 } as Partial<VendorCredit>;
     assert.deepEqual(await lines(c => postVendorCreditLedger('v1', data, ws, 'u1', undefined, c), { bills: [bill] }, { 'input tax': 'input' }), [
       ['ap', 'North', 33_00], ['ap', 'South', 11_00], ['fuel', 'North', -30_00], ['fuel', 'South', -10_00], ['input', 'North', -3_00], ['input', 'South', -1_00]]);
+  });
+});
+
+describe('money kept back until a job is finished has its own receivable', () => {
+  test('what is due now never lands on it, whichever account the chart lists first', async () => {
+    const kept = account('kept', 'Retainage Withheld Receivable', 'asset', 'Receivables');
+    const billed = { number: 'I-9', date: '2026-09-10', status: 'pending', currency: 'EUR', amountCents: 500_00, retainageCents: 50_00, items: [{ id: 'a', description: 'Stage one', quantity: 1, amountCents: 500_00, accountId: 'sales' }] } as unknown as Invoice;
+    for (const chart of [[kept, ...accounts], [...accounts, kept]]) {
+      assert.deepEqual(await lines(async c => { await postInvoiceLedger('i9', billed, ws, 'u1', undefined, c); }, { accounts: chart }), [['ar', '', 450_00], ['kept', '', 50_00], ['sales', '', -500_00]]);
+      assert.deepEqual(await lines(c => postCreditNoteLedger('c9', { ...note, invoiceId: undefined }, ws, 'u1', undefined, c), { accounts: chart }, { revenue: 'sales' }), [['ar', '', -120_00], ['sales', '', 100_00], ['tax', '', 20_00]]);
+    }
   });
 });
