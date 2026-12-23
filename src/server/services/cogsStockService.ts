@@ -128,7 +128,7 @@ function actualValueField(value: unknown, negated = false): { actualValueCents: 
   return { actualValueCents: negated ? -cents : cents };
 }
 
-function billStockIn(tx: LedgerEntry): Array<{ itemId: string; quantity: number; valueCents: number; actualValueCents?: number; line?: number }> {
+function billStockIn(tx: LedgerEntry): Array<{ itemId: string; quantity: number; valueCents: number; actualValueCents?: number; line?: number; locationId?: string }> {
   const lines = tx.metadata?.stockIn;
   if (lines === undefined) return [];
   if (tx.metadata?.type !== BILL_ACCRUAL_TYPE || !Array.isArray(lines) || lines.length > 500) {
@@ -146,6 +146,7 @@ function billStockIn(tx: LedgerEntry): Array<{ itemId: string; quantity: number;
       itemId: l.itemId, quantity, valueCents,
       ...actualValueField(l.actualValueCents),
       ...(Number.isSafeInteger(l.line) && Number(l.line) >= 0 ? { line: Number(l.line) } : {}),
+      ...(typeof l.locationId === 'string' && l.locationId ? { locationId: l.locationId } : {}),
     };
   });
 }
@@ -154,7 +155,7 @@ function billStockIn(tx: LedgerEntry): Array<{ itemId: string; quantity: number;
  * BF-07: the stock a vendor credit sends back (`metadata.stockOut` on its entry, src/lib/vendorReturns.ts):
  * each takes units out at the value its line took off Inventory.
  */
-function vendorReturnOut(tx: LedgerEntry): Array<{ itemId: string; quantity: number; valueCents: number; actualValueCents?: number; line?: number }> {
+function vendorReturnOut(tx: LedgerEntry): Array<{ itemId: string; quantity: number; valueCents: number; actualValueCents?: number; line?: number; locationId?: string }> {
   const lines = tx.metadata?.stockOut;
   if (lines === undefined) return [];
   if (tx.metadata?.type !== 'vendor-credit-issuance' || !Array.isArray(lines) || lines.length > 500) {
@@ -168,7 +169,7 @@ function vendorReturnOut(tx: LedgerEntry): Array<{ itemId: string; quantity: num
       throw new LedgerPostingError(400, 'Each line sent back to a vendor needs the item, a positive quantity and its value in whole cents.');
     }
     // DIM-2 phase 2: the line of the bill the units go back from
-    return { itemId: l.itemId, quantity, valueCents, ...actualValueField(l.actualValueCents), ...(Number.isSafeInteger(l.billLine) && Number(l.billLine) >= 0 ? { line: Number(l.billLine) } : {}) };
+    return { itemId: l.itemId, quantity, valueCents, ...actualValueField(l.actualValueCents), ...(Number.isSafeInteger(l.billLine) && Number(l.billLine) >= 0 ? { line: Number(l.billLine) } : {}), ...(typeof l.locationId === 'string' && l.locationId ? { locationId: l.locationId } : {}) };
   });
 }
 
@@ -333,12 +334,12 @@ export async function prepareStockMoves(
     // J-08: a bill's item lines go back out with it
     for (const line of billStockIn(original)) {
       add(line.itemId, -line.quantity);
-      pending.push({ itemId: line.itemId, quantity: -line.quantity, kind: 'purchase-reversal', entry: reversalOf.get(target) || original, valueCents: -line.valueCents, ...actualValueField(line.actualValueCents, true), location: original.metadata?.locationId as string | undefined, line: line.line, source: original });
+      pending.push({ itemId: line.itemId, quantity: -line.quantity, kind: 'purchase-reversal', entry: reversalOf.get(target) || original, valueCents: -line.valueCents, ...actualValueField(line.actualValueCents, true), location: line.locationId ?? (original.metadata?.locationId as string | undefined), line: line.line, source: original });
     }
     // BF-07: stock sent back to a vendor comes back in when the credit is undone
     for (const line of vendorReturnOut(original)) {
       add(line.itemId, line.quantity);
-      pending.push({ itemId: line.itemId, quantity: line.quantity, kind: 'purchase-return-reversal', entry: reversalOf.get(target) || original, valueCents: line.valueCents, ...actualValueField(line.actualValueCents), location: original.metadata?.locationId as string | undefined, line: line.line, source: original });
+      pending.push({ itemId: line.itemId, quantity: line.quantity, kind: 'purchase-return-reversal', entry: reversalOf.get(target) || original, valueCents: line.valueCents, ...actualValueField(line.actualValueCents), location: line.locationId ?? (original.metadata?.locationId as string | undefined), line: line.line, source: original });
     }
     const effect = stockEffect(original);
     if (!effect) return;
@@ -354,11 +355,11 @@ export async function prepareStockMoves(
     }
     for (const line of vendorReturnOut(tx)) {
       add(line.itemId, -line.quantity);
-      pending.push({ itemId: line.itemId, quantity: -line.quantity, kind: 'purchase-return', entry: tx, valueCents: -line.valueCents, ...actualValueField(line.actualValueCents, true), location: tx.metadata?.locationId as string | undefined, line: line.line, source: tx });
+      pending.push({ itemId: line.itemId, quantity: -line.quantity, kind: 'purchase-return', entry: tx, valueCents: -line.valueCents, ...actualValueField(line.actualValueCents, true), location: line.locationId ?? (tx.metadata?.locationId as string | undefined), line: line.line, source: tx });
     }
     for (const line of billStockIn(tx)) {
       add(line.itemId, line.quantity);
-      pending.push({ itemId: line.itemId, quantity: line.quantity, kind: 'purchase', entry: tx, valueCents: line.valueCents, ...actualValueField(line.actualValueCents), location: tx.metadata?.locationId as string | undefined, line: line.line, source: tx });
+      pending.push({ itemId: line.itemId, quantity: line.quantity, kind: 'purchase', entry: tx, valueCents: line.valueCents, ...actualValueField(line.actualValueCents), location: line.locationId ?? (tx.metadata?.locationId as string | undefined), line: line.line, source: tx });
     }
     const effect = stockEffect(tx);
     if (!effect) continue;

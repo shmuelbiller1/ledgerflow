@@ -16,6 +16,8 @@ export type Row = Record<string, any>; // eslint-disable-line @typescript-eslint
 export type Labels = Record<string, string>;
 /** One line of an entry: account code, amount (debit positive, smallest unit of the books' currency), labels. */
 export type EntryLine = [code: string, amount: number, labels?: Labels];
+/** One line of a document: the same, and what more the form saves on it (an item and its quantity). */
+export type DocumentLine = [...EntryLine, more?: Row] | EntryLine;
 
 export interface CompanySetup {
   name: string;
@@ -112,23 +114,23 @@ export async function startCompanies(label: string) {
     } });
 
     /** An invoice as the form saves it. Each line: income account, amount before tax, labels. */
-    const invoice = async (number: string, customer: string, date: string, dueDate: string, lines: EntryLine[], more: Row = {}) => {
+    const invoice = async (number: string, customer: string, date: string, dueDate: string, lines: DocumentLine[], more: Row = {}) => {
       const customerId = await idOf('customers', customer);
       const net = lines.reduce((sum, [, amount]) => sum + amount, 0);
       await run('document.post', { action: 'create', collection: 'invoices', docId: `${id}_${number}`, data: {
         number, customerId, customerName: customer, date, dueDate, status: 'sent', currency: setup.currency, amountCents: net + (Number(more.taxAmountCents) || 0),
-        items: lines.map(([code, amount, dimensions], i) => ({ id: `l${i + 1}`, description: `Line ${i + 1}`, quantity: 1, rateCents: amount, amountCents: amount, accountId: account(code), ...(dimensions ? { dimensions } : {}) })),
+        items: lines.map(([code, amount, dimensions, line], i) => ({ id: `l${i + 1}`, description: `Line ${i + 1}`, quantity: 1, rateCents: amount, amountCents: amount, accountId: account(code), ...(dimensions ? { dimensions } : {}), ...line })),
         ...more,
       } });
       return `${id}_${number}`;
     };
     /** A bill as the form saves it. */
-    const bill = async (number: string, vendor: string, date: string, dueDate: string, lines: EntryLine[], more: Row = {}) => {
+    const bill = async (number: string, vendor: string, date: string, dueDate: string, lines: DocumentLine[], more: Row = {}) => {
       const vendorId = await idOf('vendors', vendor);
       const net = lines.reduce((sum, [, amount]) => sum + amount, 0);
       await run('document.post', { action: 'create', collection: 'bills', docId: `${id}_${number}`, data: {
         number, vendorId, vendorName: vendor, date, dueDate, status: 'approved', currency: setup.currency, amountCents: net + (Number(more.taxAmountCents) || 0),
-        splits: lines.map(([code, amount, dimensions]) => ({ accountId: account(code), amountCents: amount, description: 'Line', ...(dimensions ? { dimensions } : {}) })),
+        splits: lines.map(([code, amount, dimensions, line]) => ({ accountId: account(code), amountCents: amount, description: 'Line', ...(dimensions ? { dimensions } : {}), ...line })),
         ...more,
       } });
       return `${id}_${number}`;

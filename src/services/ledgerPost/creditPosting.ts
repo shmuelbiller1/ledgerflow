@@ -4,7 +4,9 @@ import { isIncomeAccount, resolveAccountRole } from '../../lib/accountUtils';
 import { CreditNote, VendorCredit } from '../../types';
 import { BookCurrencyMissingError, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { getAccounts, getTransactions, getWorkspaces, inBaseCurrency, verifyLockDate, resolveAccount, postTxsServerApi, findAccount, getInvoices, postingToday, documentMinorRate, liveDocumentPostings, reversalEntries } from './postingCore';
+import { BILL_ACCRUAL_TYPE, type BillStockLine } from '../../lib/billStock';
 import { validStandardCost } from '../../lib/standardCostSettings';
+import { accountOf, creditEntryLines, lineLabels, sharesLike, sharesOver, type LabelShare } from './creditLabels';
 import type { EntityMutation, LedgerPostContext, PostableTransaction } from './postingCore';
 
 /**
@@ -97,6 +99,22 @@ export async function postCreditNoteLedger(
     'Sales Tax Payable'
   ) : null;
 
+  // the credit takes back what the invoice posted, from the accounts and labels the invoice posted it to: goods that
+  // came back are their own invoice line's (at its price), the rest of the credit is shared over the invoice's lines,
+  // as its tax and its payments are. A line with no income account, or a credit with no invoice, uses the default;
+  // an account the workspace chose for sales returns takes them all.
+  const returnsTo = findAccount(accounts, mappings, ['sales returns'], () => false);
+  const net = amount - cnTax;
+  const credited = getInvoices(context).find(i => i.id === creditNoteData.invoiceId);
+  const invoiced = (credited?.items || []).map(l => ({ id: l.id, quantity: l.quantity, amountCents: l.amountCents, dimensions: l.dimensions, account: returnsTo ?? accountOf(l, accounts, isIncomeAccount) }));
+  const priced = (creditNoteData.returnedGoods || []).filter(g => g.quantity > 0).map(g => {
+    const line = invoiced.find(l => l.id === g.invoiceLineId);
+    const units = Number(line?.quantity) || 0;
+    return { amountCents: units > 0 ? roundCents((Number(line?.amountCents) || 0) * rate * g.quantity / units) : 0, dimensions: line?.dimensions, account: line?.account };
+  });
+  const goodsCents = Math.min(net, priced.reduce((s, g) => s + g.amountCents, 0));
+  const netShares: LabelShare[] = [...(goodsCents > 0 ? sharesOver(priced, goodsCents) : []), ...(net > goodsCents ? sharesOver(invoiced, net - goodsCents) : [])];
+
   const cnTx = {
     uid,
     workspaceId,
@@ -113,11 +131,10 @@ export async function postCreditNoteLedger(
       customerId: creditNoteData.customerId,
       type: 'credit-note-issuance'
     },
-    lines: [
-      { accountId: salesReturnAccount.id, accountName: salesReturnAccount.name, amountCents: amount - cnTax, debitCents: amount - cnTax, creditCents: 0, description: 'Sales Return / Discount' },
-      ...(cnTax > 0 && cnTaxAccount ? [{ accountId: cnTaxAccount.id, accountName: cnTaxAccount.name, amountCents: cnTax, debitCents: cnTax, creditCents: 0, description: 'Sales tax reversed by the credit' }] : []),
-      { accountId: arAccount.id, accountName: arAccount.name, amountCents: -amount, debitCents: 0, creditCents: amount, description: 'Accounts Receivable Credit' }
-    ]
+    lines: creditEntryLines([
+      { account: salesReturnAccount, description: 'Sales Return / Discount', shares: netShares },
+      ...(cnTax > 0 && cnTaxAccount ? [{ account: cnTaxAccount, description: 'Sales tax reversed by the credit', shares: netShares.length ? sharesLike(netShares, cnTax) : [{ cents: cnTax }] }] : []),
+    ], { account: arAccount, description: 'Accounts Receivable Credit' })
   };
   txsToPost.push(inBaseCurrency(cnTx, workspaceId, context, creditNoteData.metadata?.rateUsed as never));
 
@@ -281,6 +298,16 @@ export async function postVendorCreditLedger(
     varianceCents = carriedTotal - goodsTotal; // the receipt's variance (actual − standard) goes back
   }
   const rebate = amount - vcTax - goodsTotal;
+  // the credit carries the labels of the bill it credits: goods go back from their own bill line, the rest is shared
+  // over the bill's lines and their expense accounts (a stock or asset line's share uses the default expense account); the units leave the location the bill brought them to
+  const bill = (context?.bills || []).find(b => b.id === vendorCreditData.billId);
+  const labelsOf = (g: { billLine?: number }) => lineLabels(bill?.splits?.[g.billLine ?? -1]);
+  const received = liveDocumentPostings(getTransactions(context), t => Boolean(bill) && t.metadata?.billId === bill!.id && t.metadata?.type === BILL_ACCRUAL_TYPE)
+    .flatMap(t => (t.metadata?.stockIn as BillStockLine[] | undefined) || []);
+  const placeOf = (g: { billLine?: number }) => received.find(r => r.line === g.billLine)?.locationId;
+  const rebatesTo = findAccount(accounts, mappings, ['purchase rebates'], () => false);
+  const rebateShares = rebate !== 0 ? sharesOver(bill?.splits?.map(s => ({ amountCents: s.amountCents, dimensions: s.dimensions, account: rebatesTo ?? (s.itemId || s.landedCost ? undefined : accountOf(s, accounts, a => a.type === 'expense')) })), rebate) : [];
+  const minus = (shares: LabelShare[]) => shares.map(s => ({ ...s, cents: -s.cents }));
 
   const vcTx = {
     uid,
@@ -301,16 +328,15 @@ export async function postVendorCreditLedger(
       // entry is never mistaken for the bill's own)
       // M-21 step 2: stockOut carries the standard value the books relieve at, and — only when it differs —
       // the actual value the return's stock move must use to keep the moving-average basis (the receipt's actual cost)
-      ...(goods.length ? { stockOut: goods.map((g, i) => ({ itemId: g.itemId, quantity: g.quantity, valueCents: carriedValues[i], ...(carriedValues[i] !== goodsBase[i] ? { actualValueCents: goodsBase[i] } : {}), ...(Number.isSafeInteger(g.billLine) ? { billLine: g.billLine } : {}) })) } : {}),
+      ...(goods.length ? { stockOut: goods.map((g, i) => ({ itemId: g.itemId, quantity: g.quantity, valueCents: carriedValues[i], ...(carriedValues[i] !== goodsBase[i] ? { actualValueCents: goodsBase[i] } : {}), ...(Number.isSafeInteger(g.billLine) ? { billLine: g.billLine } : {}), ...(placeOf(g) ? { locationId: placeOf(g) } : {}) })) } : {}),
       ...(goods.length && vendorCreditData.billId ? { returnsFromBillId: vendorCreditData.billId } : {}),
     },
-    lines: [
-      { accountId: apAccount.id, accountName: apAccount.name, amountCents: amount, debitCents: amount, creditCents: 0, description: 'Accounts Payable Reduction' },
-      ...(carriedTotal > 0 && inventoryAccount ? [{ accountId: inventoryAccount.id, accountName: inventoryAccount.name, amountCents: -carriedTotal, debitCents: 0, creditCents: carriedTotal, description: 'Stock sent back to the vendor' }] : []),
-      ...(varianceAccount && varianceCents !== 0 ? [{ accountId: varianceAccount.id, accountName: varianceAccount.name, amountCents: varianceCents, description: 'Purchase price variance reversed on stock sent back to the vendor', exchangeRate: rate }] : []),
-      ...(rebate !== 0 ? [{ accountId: expenseAccount.id, accountName: expenseAccount.name, amountCents: -rebate, debitCents: 0, creditCents: rebate, description: 'Purchase Rebate / Expense Discount' }] : []),
-      ...(vcTax > 0 && vcTaxAccount ? [{ accountId: vcTaxAccount.id, accountName: vcTaxAccount.name, amountCents: -vcTax, debitCents: 0, creditCents: vcTax, description: 'Input tax reversed by the credit' }] : [])
-    ]
+    lines: creditEntryLines([
+      ...(carriedTotal > 0 && inventoryAccount ? [{ account: inventoryAccount, description: 'Stock sent back to the vendor', shares: goods.map((g, i) => ({ cents: -carriedValues[i], dimensions: labelsOf(g) })) }] : []),
+      ...(varianceAccount && varianceCents !== 0 ? [{ account: varianceAccount, description: 'Purchase price variance reversed on stock sent back to the vendor', shares: goods.map((g, i) => ({ cents: carriedValues[i] - goodsBase[i], dimensions: labelsOf(g) })), more: { exchangeRate: rate } }] : []),
+      ...(rebate !== 0 ? [{ account: expenseAccount, description: 'Purchase Rebate / Expense Discount', shares: minus(rebateShares) }] : []),
+      ...(vcTax > 0 && vcTaxAccount ? [{ account: vcTaxAccount, description: 'Input tax reversed by the credit', shares: minus(sharesLike([...goods.map((g, i) => ({ cents: goodsBase[i], dimensions: labelsOf(g) })), ...rebateShares], vcTax)) }] : []),
+    ], { account: apAccount, description: 'Accounts Payable Reduction', first: true })
   };
   txsToPost.push(inBaseCurrency(vcTx, workspaceId, context, vendorCreditData.metadata?.rateUsed as never));
 

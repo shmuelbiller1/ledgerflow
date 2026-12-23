@@ -1,0 +1,56 @@
+/**
+ * #1319 ANY-4: a credit takes back what its invoice (or bill) posted, from the same accounts and labels. Before, it took
+ * the revenue off the first income account of the chart, whatever was sold, and carried no labels, so a branch's own
+ * balance sheet kept revenue and a receivable that no longer existed. Figures worked out by hand.
+ */
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+import { postCreditNoteLedger, postVendorCreditLedger } from '../services/ledgerPost/creditPosting';
+import type { LedgerPostContext } from '../services/ledgerPost/postingCore';
+import type { Bill, ChartAccount, CreditNote, Invoice, VendorCredit, Workspace } from '../types';
+
+const ws = 'w1';
+const account = (id: string, name: string, type: string, category: string) => ({ id, name, type, category, workspaceId: ws }) as ChartAccount;
+// the delivery income and the rent come first in the chart: neither is what is credited below
+const accounts = [
+  account('delivery', 'Delivery income', 'income', 'Income'), account('sales', 'Sales', 'income', 'Income'), account('ar', 'Accounts Receivable', 'asset', 'Receivables'),
+  account('tax', 'Sales Tax Payable', 'liability', 'Tax'), account('ap', 'Accounts Payable', 'liability', 'Payables'), account('rent', 'Rent', 'expense', 'Expense'),
+  account('fuel', 'Fuel', 'expense', 'Expense'), account('input', 'Tax Paid', 'asset', 'Tax'),
+];
+const north = { location: 'North' }, south = { location: 'South' };
+
+async function lines(post: (context: LedgerPostContext) => Promise<void>, more: Partial<LedgerPostContext>, mappings: Record<string, string> = {}) {
+  const context: LedgerPostContext = { accounts, transactions: [], workspaces: [{ id: ws, currency: 'EUR', defaultAccountMappings: mappings } as unknown as Workspace], today: '2026-09-30', capture: [], ...more };
+  await post(context);
+  const posted = context.capture!.flatMap(c => c.txs)[0].lines;
+  assert.equal(posted.reduce((s, l) => s + l.amountCents, 0), 0);
+  return posted.map(l => [l.accountId, l.dimensions?.location ?? '', l.amountCents]).sort((a, b) => String(a).localeCompare(String(b)));
+}
+
+const invoice = { id: 'i1', workspaceId: ws, currency: 'EUR', items: [
+  { id: 'a', description: 'Goods', quantity: 1, amountCents: 600_00, accountId: 'sales', dimensions: north },
+  { id: 'b', description: 'Goods', quantity: 1, amountCents: 300_00, accountId: 'sales', dimensions: south },
+  { id: 'c', description: 'Delivery', quantity: 1, amountCents: 100_00, accountId: 'delivery', dimensions: south },
+] } as unknown as Invoice;
+const note = { invoiceId: 'i1', date: '2026-09-20', status: 'open', currency: 'EUR', amountCents: 120_00, taxVersion: 2, taxAmountCents: 20_00 } as Partial<CreditNote>;
+const credit = (data: Partial<CreditNote>, invoices: Invoice[], mappings?: Record<string, string>) => lines(c => postCreditNoteLedger('c1', data, ws, 'u1', undefined, c), { invoices }, mappings);
+
+describe('a credit goes back to the accounts and labels of what it credits', () => {
+  test('a credit note: 100.00 + tax 20.00, shared 60 / 30 / 10 like the invoice', async () => {
+    assert.deepEqual(await credit(note, [invoice]), [
+      ['ar', 'North', -72_00], ['ar', 'South', -48_00], ['delivery', 'South', 10_00], ['sales', 'North', 60_00], ['sales', 'South', 30_00], ['tax', 'North', 12_00], ['tax', 'South', 8_00]]);
+  });
+
+  test('the account chosen for sales returns takes them all; with no invoice there is nothing to follow', async () => {
+    assert.deepEqual(await credit(note, [invoice], { 'sales returns': 'sales' }), [
+      ['ar', 'North', -72_00], ['ar', 'South', -48_00], ['sales', 'North', 60_00], ['sales', 'South', 40_00], ['tax', 'North', 12_00], ['tax', 'South', 8_00]]);
+    assert.deepEqual(await credit({ ...note, invoiceId: undefined }, [], { revenue: 'sales' }), [['ar', '', -120_00], ['sales', '', 100_00], ['tax', '', 20_00]]);
+  });
+
+  test('a vendor credit: 40.00 + tax 4.00 on a bill of fuel, a quarter of it South', async () => {
+    const bill = { id: 'b1', workspaceId: ws, currency: 'EUR', splits: [{ accountId: 'fuel', amountCents: 300_00, dimensions: north }, { accountId: 'fuel', amountCents: 100_00, dimensions: south }] } as unknown as Bill;
+    const data = { billId: 'b1', date: '2026-09-20', status: 'open', currency: 'EUR', amountCents: 44_00, taxVersion: 2, taxAmountCents: 4_00 } as Partial<VendorCredit>;
+    assert.deepEqual(await lines(c => postVendorCreditLedger('v1', data, ws, 'u1', undefined, c), { bills: [bill] }, { 'input tax': 'input' }), [
+      ['ap', 'North', 33_00], ['ap', 'South', 11_00], ['fuel', 'North', -30_00], ['fuel', 'South', -10_00], ['input', 'North', -3_00], ['input', 'South', -1_00]]);
+  });
+});

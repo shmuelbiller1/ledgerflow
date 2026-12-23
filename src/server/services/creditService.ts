@@ -11,6 +11,7 @@ import { isPostable } from '../../lib/txFilters';
 import { convertMinorUnits } from '../../lib/currencyMinorUnits';
 import { lockMessage, postingLock, worldValuesOfEntry } from '../../lib/periodLock';
 import { formatTzDate } from '../../lib/calendarDate';
+import { payeeLabels } from './paymentOffsetLines';
 import { createHash } from 'crypto';
 import { deriveScopedOperationKey } from '../utils/idempotency';
 import { ALLOCATION_OPERATIONS, AllocationError, allocationId, allocationLedgerReady, assertApplicationDate, baseFigures, recordAllocation, type AllocationSide, type NewAllocation } from './allocationLedger';
@@ -55,6 +56,20 @@ function positiveCents(amountCents: unknown): number {
   return amountCents;
 }
 
+type EntryReads = { get: (q: never) => Promise<{ docs: Array<{ id: string; data: () => DocumentData | undefined }> }> };
+
+/** The credit's own issuance entries in force (not reversed, in the books). */
+async function liveIssuance(db: Firestore, t: EntryReads, kind: CreditKind, workspaceId: string, creditId: string): Promise<DocumentData[]> {
+  const key = kind === 'customer' ? 'creditNoteId' : 'vendorCreditId';
+  const entries = (await t.get(db.collection('transactions').where('workspaceId', '==', workspaceId).where(`metadata.${key}`, '==', creditId) as never)).docs
+    .map(d => ({ ...(d.data() || {}), id: d.id }) as DocumentData);
+  const reversed = new Set(entries.map(e => e.metadata?.reversesTxId || e.metadata?.reversedTransactionId).filter(Boolean).map(String));
+  // only the credit's own issuance counts (a returned-goods stock entry carries the same id), and only if it is in the books
+  const issuance = kind === 'customer' ? 'credit-note-issuance' : 'vendor-credit-issuance';
+  return entries.filter(e => e.metadata?.type === issuance && isPostable(e as Transaction)
+    && !e.metadata?.isReversal && !e.metadata?.reversesTxId && !e.reversalEventId && !reversed.has(String(e.id)));
+}
+
 /**
  * #646: a credit is used only when its own entry is in the books, live (not reversed) and at least as large as
  * the credit (in the books' currency, a cent of rounding allowed). A credit note or vendor credit written from a
@@ -62,17 +77,10 @@ function positiveCents(amountCents: unknown): number {
  * would settle a document or pay out money the ledger never recorded.
  */
 async function postedCreditProblem(
-  db: Firestore, t: { get: (q: never) => Promise<{ docs: Array<{ id: string; data: () => DocumentData | undefined }> }> },
+  db: Firestore, t: EntryReads,
   kind: CreditKind, workspaceId: string, creditId: string, credit: DocumentData, baseCurrency: string,
 ): Promise<string | null> {
-  const key = kind === 'customer' ? 'creditNoteId' : 'vendorCreditId';
-  const entries = (await t.get(db.collection('transactions').where('workspaceId', '==', workspaceId).where(`metadata.${key}`, '==', creditId) as never)).docs
-    .map(d => ({ ...(d.data() || {}), id: d.id }) as DocumentData);
-  const reversed = new Set(entries.map(e => e.metadata?.reversesTxId || e.metadata?.reversedTransactionId).filter(Boolean).map(String));
-  // only the credit's own issuance counts (a returned-goods stock entry carries the same id), and only if it is in the books
-  const issuance = kind === 'customer' ? 'credit-note-issuance' : 'vendor-credit-issuance';
-  const live = entries.filter(e => e.metadata?.type === issuance && isPostable(e as Transaction)
-    && !e.metadata?.isReversal && !e.metadata?.reversesTxId && !e.reversalEventId && !reversed.has(String(e.id)));
+  const live = await liveIssuance(db, t, kind, workspaceId, creditId);
   const label = SIDES[kind].label;
   if (!live.length) return `${label} ${credit.number || creditId} has no entry in the books, so it can't be used. Issue it first.`;
   const posted = live.reduce((sum, e) => sum + Math.abs(Number(e.totalAmountCents) || 0), 0);
@@ -473,9 +481,13 @@ export async function refundCredit(db: Firestore, input: RefundCreditInput, oute
     const description = `${side.label} ${credit.number || input.creditId} refund${input.memo ? `: ${input.memo}` : ''}`;
     const controlLine = { accountId: control.id, accountName: control.name, description };
     const cashLine = { accountId: cash.id || input.cashAccountId, accountName: cash.name, description };
-    const lines = input.kind === 'customer'
+    // the money goes back with the labels the credit was issued with (a credit issued without labels has none here)
+    const issued = (await liveIssuance(db, t as never, input.kind, input.workspaceId, input.creditId))
+      .flatMap(e => (e.lines || []) as NonNullable<Transaction['lines']>).filter(l => l.accountId === control.id)
+      .map(l => ({ cents: Math.abs(l.amountCents), ...(l.dimensions ? { dimensions: l.dimensions } : {}) }));
+    const lines = payeeLabels(issued, 0, input.kind === 'customer'
       ? [{ ...controlLine, amountCents }, { ...cashLine, amountCents: -amountCents }]
-      : [{ ...cashLine, amountCents }, { ...controlLine, amountCents: -amountCents }];
+      : [{ ...cashLine, amountCents }, { ...controlLine, amountCents: -amountCents }]);
     const ledgerTx = await TransactionValidator.validateAndPrepare({
       id: db.collection('transactions').doc().id,
       workspaceId: input.workspaceId,

@@ -26,6 +26,8 @@ export interface LedgerPostContext {
   accounts?: ChartAccount[];
   /** the invoices a credit note's returned goods are checked against (BF-06) */
   invoices?: Invoice[];
+  /** the bill a vendor credit credits: its lines' labels and where its stock came in */
+  bills?: Bill[];
   lockDate?: string | null;
   /** the workspace's partial unlock: a day inside it is open, as in the browser (CodeRabbit on #447) */
   lockException?: { fromDate?: string; toDate?: string } | null;
