@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { workspaceScheduledWorkCommand } from '../server/commands/scheduledWork';
 import type { AnyCommandDefinition } from '../server/commands/types';
-import { SCHEDULED_WORK, scheduledWorkOn, type ScheduledWorkflows } from '../lib/scheduledWork';
+import { recordMatchesOn, SCHEDULED_WORK, scheduledWorkOn, type ScheduledWorkflows } from '../lib/scheduledWork';
 import { runRegisteredCommand } from '../server/utils/commandExecutor';
 import { fakeRequest, MemoryDb, owner, runnerDependencies, seedWorkspace, workspaceId } from './helpers/commandTestUtils';
 
@@ -53,4 +53,34 @@ test('the change is in the audit log and can be put back', () => {
   const result = { workspaceId, work: 'bankMatching' as const, before: false, on: true };
   assert.match((workspaceScheduledWorkCommand.audit({ work: 'bankMatching', on: true }, result) as { description: string }).description, /turned on: a list of bank lines/);
   assert.deepEqual(workspaceScheduledWorkCommand.inverse!({ work: 'bankMatching', on: true }, result), { command: 'workspace.scheduledwork', input: { work: 'bankMatching', on: false } });
+});
+
+test('recording matches: only with an amount, in the currency of the books; the last owner who set it answers for it', async () => {
+  const db = setup({ bankMatching: { enabled: true, byUid: 'someone', at: '2026-12-01T00:00:00.000Z' } });
+  db.seed(`workspaces/${workspaceId}`, { ...db.read(`workspaces/${workspaceId}`), currency: 'KWD' });
+  const code = async (input: unknown) => { const outcome = await run(db, input); return outcome.ok ? 'ok' : outcome.code; };
+  for (const input of [{ work: 'recordMatches', on: true }, { work: 'recordMatches', on: true, askAboveCents: 0 }, { work: 'recordMatches', on: true, askAboveCents: 1.5 },
+    { work: 'recordMatches', on: false, askAboveCents: 5 }, { work: 'bankMatching', on: true, askAboveCents: 5 }]) assert.equal(await code(input), 'INVALID_INPUT', JSON.stringify(input));
+  assert.equal(stored(db)!.recordMatches, undefined);
+
+  assert.equal(await code({ work: 'recordMatches', on: true, askAboveCents: 250125 }), 'ok');
+  const first = recordMatchesOn(db.read(`workspaces/${workspaceId}`), 'KWD')!;
+  assert.deepEqual([first.askAboveCents, first.currency, first.byUid], [250125, 'KWD', owner.uid]);
+  assert.equal(recordMatchesOn(db.read(`workspaces/${workspaceId}`), 'USD'), null, 'an amount in another currency says nothing about these books');
+  assert.equal(stored(db)!.bankMatching!.byUid, 'someone', 'the other work is untouched');
+
+  assert.equal(await code({ work: 'recordMatches', on: true, askAboveCents: 90000 }), 'ok');
+  assert.equal(stored(db)!.recordMatches!.askAboveCents, 90000, 'the amount can be changed while it is on');
+  assert.equal(await code({ work: 'recordMatches', on: false }), 'ok');
+  assert.equal(recordMatchesOn(db.read(`workspaces/${workspaceId}`), 'KWD'), null);
+});
+
+test('recording matches: the history says the amount, and undo puts the earlier one back', () => {
+  const input = { work: 'recordMatches' as const, on: true, askAboveCents: 5000 };
+  const result = { workspaceId, work: 'recordMatches' as const, before: true, on: true, askAboveCents: 5000, askedAboveCents: 1200, currency: 'JPY' };
+  const said = workspaceScheduledWorkCommand.audit(input, result) as { description: string; details: Record<string, unknown> };
+  assert.match(said.description, /without asking, always asking above \D*5,000$/);
+  assert.deepEqual([said.details.askAboveCents, said.details.askedAboveCents, said.details.currency], [5000, 1200, 'JPY']);
+  assert.deepEqual(workspaceScheduledWorkCommand.inverse!(input, result), { command: 'workspace.scheduledwork', input: { work: 'recordMatches', on: true, askAboveCents: 1200 } });
+  assert.deepEqual(workspaceScheduledWorkCommand.inverse!(input, { ...result, before: false }), { command: 'workspace.scheduledwork', input: { work: 'recordMatches', on: false } });
 });

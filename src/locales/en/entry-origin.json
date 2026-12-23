@@ -3,6 +3,7 @@
   "all": "Entered any way",
   "way.person": "By a person",
   "way.bank_line": "From a bank line",
+  "way.auto_match": "By LedgerFlow alone, from a bank line",
   "way.import": "From an imported file",
   "way.recurring": "By a repeating entry",
   "way.flo_draft": "From an accepted Flo draft",

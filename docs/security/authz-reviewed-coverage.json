@@ -16558,7 +16558,7 @@
     },
     {
       "id": "command:src/server/commands/scheduledWork.ts:workspace.scheduledwork#1",
-      "fingerprint": "1161494776c1858c2b87c1db385ae2de656eec18b4ede96948110b939c44ae26",
+      "fingerprint": "788e454e7308c756db5ccf0255e7aaaf09be08db1105703b227a8b8357c1b6e8",
       "policy": "command-workspace",
       "details": {
         "roles": [
