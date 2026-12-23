@@ -34,7 +34,8 @@ export interface PaymentVolumeUsage {
  */
 const MOVED_ONLINE = `(coalesce(data->'metadata'->>'stripeSessionId', '') <> '' or data->'payoutTransfer'->>'state' = 'sent')`;
 /** A payout counts when its transfer was sent, which can be another month than the date a person gave the payment. */
-const PAID_MONTH = `left(coalesce(data->'payoutTransfer'->>'firstAttemptAt', data->>'paymentDate', data->>'date', ''), 7)`;
+const SENT_AT = `data->'payoutTransfer'->>'firstAttemptAt'`;
+const PAID_MONTH = `left(coalesce(${SENT_AT}, data->>'paymentDate', data->>'date', ''), 7)`;
 
 const positive = (value: unknown): number | undefined => {
   const n = Number(value);
@@ -48,20 +49,26 @@ const PLAN_CURRENCY = 'USD';
 export const paymentMonth = (ws: Books, now: Date): string =>
   formatTzDate(now, typeof ws.timezone === 'string' ? ws.timezone : 'UTC').slice(0, 7);
 
+const DAY_MS = 86_400_000;
+
 export async function paymentVolumeUsage(db: Firestore, workspaceId: string, ws: Books, planLimitCents: number, now = new Date(), lookupRate: RateLookup = lookupFreeFxRate): Promise<PaymentVolumeUsage> {
   const currency = bookCurrencyFrom(ws) ?? PLAN_CURRENCY;
   const month = paymentMonth(ws, now);
+  // a sending time is in UTC: the months on either side are read too, and the books' own month is asked below
+  const first = Date.parse(`${month}-01T00:00:00.000Z`);
+  const utcMonths = [new Date(first - DAY_MS).toISOString().slice(0, 7), month, new Date(first + 32 * DAY_MS).toISOString().slice(0, 7)];
   const { rows } = await db.pool.query(
     `select upper(trim(coalesce(data->>'currency', ''))) as currency, coalesce(data->>'paymentExchangeRate', data->>'exchangeRate') as rate,
-            sum((data->>'amountCents')::numeric) as amount, count(*)::int as n
+            ${SENT_AT} as "sentAt", sum((data->>'amountCents')::numeric) as amount, count(*)::int as n
        from ${db.tableSource('payments')}
-      where workspace_id = $1 and ${MOVED_ONLINE} and ${PAID_MONTH} = $2
-      group by 1, 2`,
-    [workspaceId, month],
+      where workspace_id = $1 and ${MOVED_ONLINE} and (${PAID_MONTH} = $2 or (${SENT_AT} is not null and ${PAID_MONTH} = any($3)))
+      group by 1, 2, 3`,
+    [workspaceId, month, utcMonths],
   );
   let used = 0;
   let uncounted = 0;
-  for (const row of rows as Array<{ currency: string; rate: string | null; amount: string; n: number }>) {
+  for (const row of rows as Array<{ currency: string; rate: string | null; sentAt: string | null; amount: string; n: number }>) {
+    if (row.sentAt && paymentMonth(ws, new Date(row.sentAt)) !== month) continue;
     const from = row.currency || currency;
     const rate = from === currency ? 1 : positive(row.rate);
     if (rate === undefined) uncounted += row.n;
@@ -79,7 +86,7 @@ export async function warnPaymentVolume(db: Firestore, now = new Date(), lookupR
   // one day back reaches every time zone's current month; each workspace's own month is asked below
   const { rows } = await db.pool.query(
     `select distinct workspace_id as id from ${db.tableSource('payments')} where ${MOVED_ONLINE} and ${PAID_MONTH} >= $1`,
-    [new Date(now.getTime() - 86_400_000).toISOString().slice(0, 7)],
+    [new Date(now.getTime() - DAY_MS).toISOString().slice(0, 7)],
   );
   let told = 0;
   for (const { id } of rows as Array<{ id: string }>) {

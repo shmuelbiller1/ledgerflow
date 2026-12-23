@@ -63,6 +63,10 @@ describe('online payments this month against the plan', { skip: !process.env.LF_
     assert.deepEqual(await used(yen), { used: 6_500, limit: 1_500_000, currency: 'JPY', uncounted: 1 });
     // 31 March, 16:00 in London is already April in Tokyo
     assert.equal((await used(yen, new Date('2031-03-31T16:00:00.000Z'))).used, 0);
+    // and so is a payout sent then, whatever date its payment has
+    await pay(yen.id, 70, { currency: 'JPY', metadata: {}, payoutTransfer: { state: 'sent', firstAttemptAt: '2031-03-31T16:00:00.000Z' } });
+    assert.equal((await used(yen)).used, 6_500);
+    assert.equal((await used(yen, new Date('2031-04-10T00:00:00.000Z'))).used, 70);
     const own = await books('own', { currency: 'KWD', maxMonthlyPaymentVolumeCents: 777 });
     assert.equal((await used(own)).limit, 777, 'an amount set for this workspace is in its own currency');
     const none = await books('none', { currency: 'CHF' });
