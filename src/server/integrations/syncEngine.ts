@@ -370,15 +370,15 @@ export async function previewIntegrationConnectionSync(
         externalVersion: item.externalVersion ?? null, contentHash,
         commandName: item.commandName, input: item.input,
       };
-      if (item.refusal) {
-        records.push({ ...base, action: 'quarantine', reasonCode: item.refusal.reasonCode, message: item.refusal.message });
-        summary.quarantine++;
-        continue;
-      }
       const ignored = await ignoredDecision(db, input.workspaceId, input.connectionId, item);
       if (ignored) {
         records.push({ ...base, action: 'skip_closed', ignoredExceptionId: ignored.id });
         summary.skipClosed++;
+        continue;
+      }
+      if (item.refusal) {
+        records.push({ ...base, action: 'quarantine', reasonCode: item.refusal.reasonCode, message: item.refusal.message });
+        summary.quarantine++;
         continue;
       }
       const existing = await findExternalEntityLink(db, entityKey);
@@ -389,7 +389,15 @@ export async function previewIntegrationConnectionSync(
           summary.skipUnchanged++;
           continue;
         }
-        const target = item.onExistingLink ? item.onExistingLink(existing) : { commandName: item.commandName, input: item.input };
+        if (!item.onExistingLink) {
+          records.push({
+            ...base, action: 'quarantine', existingInternalId: existing.internalId, reasonCode: 'VALIDATION_REFUSED',
+            message: `External ${item.entityType} ${item.externalId} is already linked to ${existing.internalId}, and no update strategy (onExistingLink) was provided`,
+          });
+          summary.quarantine++;
+          continue;
+        }
+        const target = item.onExistingLink(existing);
         records.push({ ...base, action: 'update', existingInternalId: existing.internalId, commandName: target.commandName, input: target.input });
         summary.update++;
         continue;

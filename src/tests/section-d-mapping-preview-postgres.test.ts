@@ -41,6 +41,7 @@ describe('D06 mapping-only sync preview on PostgreSQL', { skip: !hasDb && 'needs
     for (const [externalId, internalId, externalVersion, contentHash] of [
       ['ext_same', 'cust_same', 'v1', 'hash_same'],
       ['ext_upd', 'cust_upd', 'v1', 'hash_old'],
+      ['ext_nomap', 'cust_nomap', 'v1', 'hash_nomap_old'],
     ] as const) {
       await db.collection('externalEntityLinks').doc(externalEntityLinkDocId({ ...baseKey, externalId })).set({
         id: externalEntityLinkDocId({ ...baseKey, externalId }), ...baseKey, externalId,
@@ -63,7 +64,8 @@ describe('D06 mapping-only sync preview on PostgreSQL', { skip: !hasDb && 'needs
             item('ext_new', 'v1'),
             item('ext_same', 'v1'),
             { ...item('ext_refused', 'v1'), refusal: { reasonCode: 'CURRENCY_MISMATCH' as const, message: 'Needs a rate' } },
-            item('ext_ignored', 'v1'),
+            { ...item('ext_ignored', 'v1'), refusal: { reasonCode: 'VALIDATION_REFUSED' as const, message: 'Would be refused' } },
+            item('ext_nomap', 'v2'),
             {
               ...item('ext_upd', 'v2'),
               commandName: 'customer.create', onExistingLink: () => ({ commandName: 'customer.update', input: { id: 'cust_upd', name: 'Updated Co' } }),
@@ -105,11 +107,15 @@ describe('D06 mapping-only sync preview on PostgreSQL', { skip: !hasDb && 'needs
     assert.deepEqual(byId.get('ext_upd')?.input, { id: 'cust_upd', name: 'Updated Co' });
     assert.equal(byId.get('ext_refused')?.action, 'quarantine');
     assert.equal(byId.get('ext_refused')?.reasonCode, 'CURRENCY_MISMATCH');
-    assert.equal(byId.get('ext_ignored')?.action, 'skip_closed');
+    assert.equal(byId.get('ext_ignored')?.action, 'skip_closed', 'an ignored exception wins over an adapter refusal');
+    assert.equal(byId.get('ext_nomap')?.action, 'quarantine');
+    assert.equal(byId.get('ext_nomap')?.reasonCode, 'VALIDATION_REFUSED');
+    assert.match(byId.get('ext_nomap')?.message || '', /no update strategy/);
     assert.equal(preview.summary.import, 2, 'one record on each preview page');
     assert.equal(preview.summary.update, 1);
     assert.equal(preview.summary.skipUnchanged, 1);
-    assert.ok(preview.summary.skipClosed === 1 && preview.summary.quarantine === 1);
+    assert.equal(preview.summary.skipClosed, 1);
+    assert.equal(preview.summary.quarantine, 2, 'an adapter refusal and a changed link with no update mapping');
 
     const newLinks = await db.collection('externalEntityLinks').where('workspaceId', '==', ws).where('externalId', '==', 'ext_new').get();
     assert.equal(newLinks.size, 0, 'the preview created no external link');
