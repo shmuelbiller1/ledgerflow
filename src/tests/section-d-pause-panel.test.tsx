@@ -69,3 +69,22 @@ test('only scanned files can be picked, linked ones come last, and a file from a
   fireEvent.click(screen.getByRole('button', { name: 'Prepare bills (1)' }));
   await waitFor(() => assert.deepEqual((sent as { documentIds?: string[] })?.documentIds, ['scan0']));
 });
+
+test('what finished while the person was away is still there: the last run with its reasons, and the ones before it', async () => {
+  setComponentWorkspace();
+  const done = { status: 'succeeded', phase: 'done', error: null, updatedAt: '', startedAt: '', pausedAt: null };
+  const count = (total: number, prepared: number) => ({ phase: 'done', total, processed: total, prepared, skippedDuplicates: 0, failed: total - prepared, percent: 100 });
+  const runs = [
+    { ...done, id: 'new', createdAt: '2026-12-22T06:10:00.000Z', completedAt: '2026-12-22T06:12:00.000Z', progress: count(1, 0), steps: [{ documentId: 'd1', name: 'blurred.pdf', status: 'needs_reading', note: 'The total could not be read.' }] },
+    { ...done, id: 'old', createdAt: '2026-12-21T06:10:00.000Z', completedAt: '2026-12-21T06:12:00.000Z', progress: count(2, 2), steps: [{ documentId: 'd2', name: 'older.pdf', status: 'prepared', billId: 'bill_2' }] },
+  ];
+  globalThis.fetch = (async () => new Response(JSON.stringify({ status: 'success', runs }), { status: 200, headers: { 'Content-Type': 'application/json' } })) as typeof fetch;
+  render(<EvidenceIntakePanel documents={[]} />);
+  await screen.findByText('Finished');
+  assert.ok(screen.getByText('The total could not be read.'));
+  assert.equal(screen.queryByRole('button', { name: 'Stop' }), null);
+  fireEvent.click(screen.getByText('Earlier runs (1)'));
+  fireEvent.click(screen.getByText(/2 of 2 prepared/));
+  assert.ok(screen.getByRole('button', { name: 'Open the draft bill for older.pdf' }));
+  assert.equal(screen.queryByText('The total could not be read.'), null);
+});
