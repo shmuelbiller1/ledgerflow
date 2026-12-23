@@ -27,6 +27,7 @@ import { floChatSession, useFloChatState, type FloSandbox } from './floChatSessi
 import { safeAnswerLinks } from '../../lib/assistantRecordLinks';
 import { featureNavigation } from '../../lib/floFeatureNavigation';
 import { featureCatalog } from '../../lib/featureCatalog';
+import { runFeatureAction } from '../../lib/featureActions';
 import { featureSearch } from '../../locales/areas/featureSearch';
 
 type Message = ChatMessage;
@@ -148,6 +149,15 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
         setMessages(previous => [...previous, userMessage, reply]);
         setQuestion(''); setError('');
         return;
+      }
+      if (navigation && 'actionId' in navigation) {
+        if (runFeatureAction(navigation.actionId)) {
+          const userMessage: Message = { id: session.nextId(), role: 'user', text };
+          const reply: Message = { id: session.nextId(), role: 'assistant', text: featureSearch.t('search.open', { name: navigation.label }, ui.language as 'en' | 'he'), source: { kind: 'shortcut' } };
+          setMessages(previous => [...previous, userMessage, reply]);
+          setQuestion(''); setError('');
+          return;
+        }
       }
       if (navigation && 'message' in navigation) {
         if (navigation.page) useUIStore.getState().goToPage(navigation.page);

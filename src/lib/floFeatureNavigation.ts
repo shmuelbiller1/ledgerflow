@@ -1,4 +1,4 @@
-import { sameFeaturePhrase, type FeatureEntry } from './featureSearch';
+import { sameFeaturePhrase, type FeatureActionId, type FeatureEntry } from './featureSearch';
 import { canUseFeature, guidanceFor } from './featureActions';
 import { moduleOfTab, isModuleOn } from './modules';
 import type { PinnedPage } from './pinnedPages';
@@ -10,17 +10,22 @@ function namesFor(entry: FeatureEntry, language: string): string[] {
   return [label, bare, ...(entry.synonyms[language] || []), ...(entry.synonyms.en || [])].filter(Boolean);
 }
 
+export type FeatureNavigation =
+  | { page: PinnedPage }
+  | { actionId: FeatureActionId; label: string }
+  | { message: 'unavailable'; page?: PinnedPage };
+
 /**
  * Flo's page navigation (P2.8): reuse the same catalog as the menu.
- * Go to a page only when the whole request names that page or one of its synonyms, with nothing
- * left over. Everything else ("show me the biggest invoices", "show profit this month") returns
- * null so Flo answers the question instead of opening an unrelated screen.
+ * Go to a page or offer an action only when the whole request names it or one of its synonyms, with
+ * nothing left over. Everything else ("show me the biggest invoices", "show profit this month")
+ * returns null so Flo answers the question instead of opening an unrelated screen.
  */
 export function featureNavigation(
   text: string,
   catalog: readonly FeatureEntry[],
   context: { language?: string; modules?: Record<string, boolean>; isOwner?: boolean; developerMode?: boolean; role?: string | null },
-): { page: PinnedPage } | { message: 'unavailable'; page?: PinnedPage } | null {
+): FeatureNavigation | null {
   const trimmed = text.trim();
   const match = /^(?:open|show|go to|take me to)\s+(?:the\s+)?(.+?)(?:\s+page)?[.!?]?$/i.exec(trimmed)
     || /^(?:where is|how do i get to)\s+(?:the\s+)?(.+?)[.!?]?$/i.exec(trimmed);
@@ -34,5 +39,6 @@ export function featureNavigation(
     return { message: 'unavailable', page: guidanceFor(exact) || undefined };
   }
   if (exact.page) return { page: exact.page };
+  if (exact.actionId) return { actionId: exact.actionId, label: exact.labels[language] || exact.labels.en || exact.id };
   return { message: 'unavailable' };
 }

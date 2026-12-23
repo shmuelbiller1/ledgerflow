@@ -231,11 +231,17 @@ describe('One choice only, bookmarks and breadcrumbs (EASY-5, EASY-7)', () => {
     assert.ok(navigation && 'page' in navigation && navigation.page);
     assert.deepEqual(navigation.page, { tab: 'reports', sub: 'ar-aging' });
     assert.equal(featureNavigation('Find customer Acme', catalog, { language: 'en', role: 'owner', isOwner: true }), null, 'a data question goes to Flo, not page navigation');
-    for (const question of ['show me the biggest invoices', 'open invoices for Acme', 'show profit this month', 'show expenses for March']) {
+    for (const question of [
+      'show me the biggest invoices', 'open invoices for Acme', 'show profit this month', 'show expenses for March',
+      'show profit for March', 'show me the invoices from October', 'show expenses over 500 last month',
+      'where is my money going', 'show me how much Blue Heron owes us', 'show the balance of the bank account',
+      'open invoice INV-1042',
+    ]) {
       assert.equal(featureNavigation(question, catalog, { language: 'en', role: 'owner', isOwner: true }), null, `"${question}" is a question for Flo, not a page name`);
     }
     assert.deepEqual((featureNavigation('open settings', catalog, { language: 'en', role: 'owner', isOwner: true }) as { page: unknown }).page, { tab: 'settings' });
     assert.deepEqual((featureNavigation('open currencies', catalog, { language: 'en', role: 'owner', isOwner: true }) as { page: unknown }).page, { tab: 'settings', sub: 'currencies' });
+    assert.equal((featureNavigation('open new invoice', catalog, { language: 'en', role: 'owner', isOwner: true }) as { actionId: string }).actionId, 'newInvoice');
     render(<AssistantMessage message={{ id: 1, role: 'assistant', text: 'Open who owes me', source: { kind: 'shortcut' }, page: 'reports', pageSub: 'ar-aging' }} />);
     const link = screen.getByRole('link', { name: /Open reports in a new tab/i });
     assert.match(link.getAttribute('href') || '', /#reports\/ar-aging$/);
