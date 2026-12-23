@@ -108,4 +108,25 @@ describe('what settles a document goes where its own entry put it', { skip: !pro
     const at = (code: string, location: string) => lines.filter(l => l.accountId === c.account(code) && l.dimensions?.location === location).reduce((sum, l) => sum + l.amountCents, 0);
     assert.deepEqual(['1225', '1210', '1010'].map(code => [at(code, 'North'), at(code, 'South')]), [[0, 0], [0, 0], [60_00, 40_00]]);
   });
+
+  // a credit of 2 cents, one North and one South, on the old account, in two parts of 1 on new invoices, or one used and one paid back
+  for (const [n, how] of [['11', 'by hand'], ['14', 'automatically'], ['17', 'and paid back']] as const) test(`a cent of each branch, used in two parts, ${how}: neither branch keeps one`, { timeout: 60_000 }, async () => {
+    const lines = async () => (await c.rows('transactions')).flatMap(t => t.lines);
+    const at = async () => { const all = await lines(); return ['North', 'South'].map(location => all.filter(l => l.accountId === c.account('1225') && l.dimensions?.location === location).reduce((sum, l) => sum + l.amountCents, 0)); };
+    const start = await at();
+    await receivable('1225');
+    const old = await c.invoice(`I-${n}a`, 'Acme', '2026-09-01', '2026-09-30', [['4000', 1, { location: 'North' }], ['4000', 1, { location: 'South' }]]);
+    await receivable('');
+    await pay(2, [[old, 2]]);
+    assert.deepEqual(await at(), start);
+    const creditId = `${c.id}_CN-${n}`;
+    await c.run('document.post', { action: 'create', collection: 'creditNotes', docId: creditId, data: { number: `CN-${n}`, customerId, customerName: 'Acme', invoiceId: old, date: '2026-09-11', status: 'open', currency: 'EUR', amountCents: 2, remainingCents: 2 } });
+    assert.deepEqual(await at(), start.map(cents => cents - 1));
+    const [first, second] = [await invoiced('', `I-${n}b`, 1), how === 'and paid back' ? '' : await invoiced('', `I-${n}c`, 1)];
+    if (how === 'automatically') await c.run('payment.creditsautoapply', { kind: 'customer' });
+    else await c.run('payment.creditapply', { kind: 'customer', creditId, documentId: first, amountCents: 1, date: '2026-09-12' });
+    if (how === 'by hand') await c.run('payment.creditapply', { kind: 'customer', creditId, documentId: second, amountCents: 1, date: '2026-09-13' });
+    if (how === 'and paid back') await c.run('payment.creditrefund', { kind: 'customer', creditId, amountCents: 1, cashAccountId: c.account('1010'), date: '2026-09-13' });
+    assert.deepEqual(await at(), start);
+  });
 });
