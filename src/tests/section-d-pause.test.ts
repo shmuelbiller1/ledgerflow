@@ -7,6 +7,7 @@ import { cancelAgentRun, setAgentRunPaused } from '../server/services/agentRunCo
 import { isStalledRun } from '../server/services/agentRunView';
 import { saveRunGuarded } from '../server/services/agentRunWorkerSupport';
 import { drainBackgroundJobs, getAgentRun, startEvidenceIntakeRun, type AgentRunRecord } from '../server/services/agentRuns';
+import { holdBackgroundJobs, type BackgroundJobLock } from './helpers/backgroundJobLock';
 
 const url = process.env.LF_TEST_DATABASE_URL;
 /** Other tests run the daily job for every workspace in this database. Two years ahead, none of them reaches these runs. */
@@ -23,15 +24,17 @@ describe('pause and continue a background run (PostgreSQL)', { skip: !url && 'ne
   const ws = `ws_sdp_${tag}`;
   const owner = `owner_${tag}`;
   let db: Firestore;
+  let jobs: BackgroundJobLock;
 
   before(async () => {
+    jobs = await holdBackgroundJobs();
     db = new Firestore({ connectionString: url, max: 4 });
     await db.doc(`workspaces/${ws}`).create({ uid: owner, name: 'Pause', members: [owner], currency: 'USD', timezone: 'UTC' });
     for (const [key, name, type, category] of [['ap', 'Accounts Payable', 'liability', 'Payables'], ['exp', 'Operating Expense', 'expense', 'Expense'], ['cash', 'Cash', 'asset', 'Cash']]) {
       await db.doc(`chartAccounts/${ws}_${key}`).create({ id: `${ws}_${key}`, workspaceId: ws, name, type, category });
     }
   });
-  after(() => db.terminate());
+  after(async () => { await jobs.release(); await db.terminate(); });
 
   const start = async (...numbers: string[]) => {
     const documentIds: string[] = [];

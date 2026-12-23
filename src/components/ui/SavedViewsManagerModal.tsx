@@ -12,7 +12,7 @@ import { toast } from 'sonner';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { Labelled } from './Labelled';
 import { useLabelCatalog } from '../../hooks/useLabelCatalog';
-import { reportFilterLabels } from '../../lib/dimensionUtils';
+import { labelValueNodes, reportFilterLabels } from '../../lib/dimensionUtils';
 import { filterOfText, rowsOfFilter, type LabelFilterRow } from '../../lib/labelFilterRows';
 import { resolveSavedLabels, savedLabelsText } from '../../lib/labelSearch';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -81,7 +81,11 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
   const labelCatalog = useLabelCatalog();
   const ownLabels = useAuthStore(s => s.getCurrentWorkspace()?.dimensions);
   const [labelRows, setLabelRows] = useState<LabelFilterRow[]>([]);
-  const nameOf = (row: LabelFilterRow) => labelCatalog.nodes.find(n => n.dimensionId === row.dimensionId && n.id === row.value)?.description || row.value;
+  /** its name, or its code when another value has that name too, so saving again keeps the same one */
+  const nameOf = (row: LabelFilterRow) => {
+    const name = labelCatalog.nodes.find(n => n.dimensionId === row.dimensionId && n.id === row.value)?.description;
+    return name && labelValueNodes(name, row.dimensionId, labelCatalog.nodes).byName.length <= 1 ? name : row.value;
+  };
   const [formData, setFormData] = useState<{
     name: string;
     description: string;
@@ -154,7 +158,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
       filter: { ...view.filter }
     };
     setFormData(next);
-    setLabelRows(rowsOfFilter(filterOfText(view.filter.labels)).map(row => ({ ...row, value: nameOf(row) })));
+    setLabelRows(rowsOfFilter(filterOfText(view.filter.labels)).map(row => ({ ...row, value: nameOf(row), beneath: Boolean(row.beneath) })));
     setBaselineJson(JSON.stringify(next));
     setIsCreating(true);
   };

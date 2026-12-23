@@ -6,7 +6,7 @@ import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { LedgerEngine } from '../kernel/ledger/LedgerEngine';
 import { TransactionQueryEngine } from '../lib/TransactionQueryEngine';
-import { entryMeetsLabels, labelTextMatches, readLabelAsks, resolveSavedLabels, savedLabelsOf } from '../lib/labelSearch';
+import { createLabelSearch, entryMeetsLabels, labelTextMatches, readLabelAsks, resolveSavedLabels, savedLabelsOf, searchLabelsOf } from '../lib/labelSearch';
 import { lineAllocationParts, linePartDimensions } from '../lib/labelShares';
 import { scopeTransactionsToExpression } from '../lib/labelExpression';
 import type { SavedViewFilter } from '../stores/useSavedViewsStore';
@@ -74,6 +74,18 @@ describe('the search box', () => {
     assert.deepEqual(search('repairs stamps'), ['stamps'], 'the same for an account named in the search');
   });
 
+  test('either of two with "or"; a misspelt word in an account of two words', () => {
+    assert.deepEqual(search('unit-a or house-10'), ['fence', 'gas']);
+    assert.deepEqual(search('repiars stamps'), ['stamps']);
+  });
+
+  test('an entry described with the words does not hide the one that carries the label, for several words too', () => {
+    const more = [...entries, entry('house-1 roof tiles', {})];
+    const found = TransactionQueryEngine.query({ normalized: LedgerEngine.normalize(more), filterCriteria: null, searchTerm: 'house-1 roof', accounts, activeView: null, dimensionNodes: nodes, dimensions,
+      thresholds: { avg: 0, totalVolume: 0, percentiles: { top10: 0, top25: 0, bottom10: 0 } }, currency: 'USD' }).map(t => t.id).sort();
+    assert.deepEqual(found, ['house-1 roof tiles', 'roof']);
+  });
+
   test('words that name an entry do not hide the entries that carry the label', () => {
     const more = [...entries, entry('note about house-1', {})];
     const found = TransactionQueryEngine.query({ normalized: LedgerEngine.normalize(more), filterCriteria: null, searchTerm: 'house-1', accounts, activeView: null, dimensionNodes: nodes, dimensions,
@@ -103,6 +115,27 @@ describe('reading and keeping what was typed', () => {
     assert.deepEqual(search('', { labels: 'vessel=V1*' }), []);
     assert.match(resolveSavedLabels('vessel=V1*', { dimensions, nodes }).problem || '', /Unknown label/);
   });
+});
+
+test('any label and one named label find the same entry: a share without the label, a tag, a project on the entry', () => {
+  const { finds } = createLabelSearch(nodes);
+  const partly = entry('partly', { dimensions: { property: 'H1' }, splitAllocations: [{ weight: 60, dimensions: { property: 'H2' } }, { weight: 40, dimensions: { tenant: 'SM' } }] } as never);
+  assert.deepEqual([finds(partly, 'house-1'), finds(partly, 'house-1', 'property')], [true, true], 'the 40% is still house-1');
+  const whole = entry('whole', { dimensions: { property: 'H1' }, splitAllocations: [{ weight: 60, dimensions: { property: 'H2' } }, { weight: 40, dimensions: { property: 'H10' } }] } as never);
+  assert.deepEqual([finds(whole, 'house-1'), finds(whole, 'house-1', 'property')], [false, false], 'every share says otherwise');
+  const tagged = entry('tagged', { tags: ['property:U1'] } as never);
+  assert.deepEqual([finds(tagged, 'house-1'), finds(tagged, 'house-1', 'property')], [true, true]);
+});
+
+test('a view made from a search that many values answer still finds them', () => {
+  const many = Array.from({ length: 60 }, (_, i) => node(`B${i}`, 'property', `barn ${String.fromCharCode(97 + (i % 26))}${String.fromCharCode(97 + Math.floor(i / 26))}`));
+  assert.deepEqual(savedLabelsOf('property:barn', { dimensions, nodes: many }), { searchTerm: 'property:barn' }, 'too many to name: the words are kept, and read as in the search box');
+  assert.deepEqual(search('', { searchTerm: 'property:house-1' }), ['gas', 'paint', 'roof']);
+  assert.deepEqual(savedLabelsOf('property:portfolio', { dimensions, nodes }).labels, 'property=P*');
+});
+
+test('a workspace label named like a usual one is its own', () => {
+  assert.equal(readLabelAsks('project:x', searchLabelsOf([{ id: 'job_1', name: 'Project' }])).asks[0].dimensionId, 'job_1');
 });
 
 test('the search and the reports agree on which entries carry a label', () => {

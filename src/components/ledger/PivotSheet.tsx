@@ -3,7 +3,7 @@ import { useState, useMemo, useCallback } from 'react';
 import { Transaction } from '../../types';
 import { resolveAccountName } from '../../lib/utils';
 import { isPostable, isTransactionInDateRange, lineAmount } from '../../lib/txFilters';
-import { levelsAbove } from '../../lib/labelSearch';
+import { labelTextMatches, levelsAbove } from '../../lib/labelSearch';
 import { getLineDimension, DEFAULT_WORKSPACE_DIMENSIONS } from '../../lib/dimensionUtils';
 import { lineAllocationParts } from '../../lib/labelShares';
 import { bookCurrencyFrom, BOOK_CURRENCY_MISSING } from '../../lib/bookCurrency';
@@ -162,7 +162,7 @@ function usePivotSheetModel({ transactions, isEmbedded = false, homeCurrency }: 
         const key = getLineDimensionValue(t, line, groupBy);
 
         if (searchTerm && 
-            !key.toLowerCase().includes(searchTerm.toLowerCase()) && 
+            ![key, ...valuesAbove(t, line, groupBy)].some(name => labelTextMatches(name, searchTerm)) &&
             !t.description.toLowerCase().includes(searchTerm.toLowerCase()) &&
             !(t.payee || '').toLowerCase().includes(searchTerm.toLowerCase())) {
           return;
@@ -222,8 +222,7 @@ function usePivotSheetModel({ transactions, isEmbedded = false, homeCurrency }: 
         const cKey = getLineDimensionValue(t, line, colDim);
 
         if (searchTerm && 
-            !rKey.toLowerCase().includes(searchTerm.toLowerCase()) && 
-            !cKey.toLowerCase().includes(searchTerm.toLowerCase()) &&
+            ![rKey, cKey, ...valuesAbove(t, line, rowDim), ...valuesAbove(t, line, colDim)].some(name => labelTextMatches(name, searchTerm)) &&
             !t.description.toLowerCase().includes(searchTerm.toLowerCase())) {
           return;
         }

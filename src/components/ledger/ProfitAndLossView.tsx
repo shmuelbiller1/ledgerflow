@@ -40,6 +40,7 @@ import StatementChangePanel from '../reporting/StatementChangePanel';
 import ProfitAndLossTrend from './ProfitAndLossTrend';
 import { filterOfRows, labelFilterWords, rowsOfFilter, type LabelFilterRow } from '../../lib/labelFilterRows';
 import { LabelFilterRows } from '../common/LabelFilterRows';
+import { useLabelFilterTexts } from '../reporting/ReportLabelFilter';
 import { plExtraLabelKinds, plLabelFilterFromParams, replacePlLabelParams } from '../../lib/labelBreakdown';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { percentOf } from '../../lib/percentBar';
@@ -85,6 +86,7 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
   const [linkedLabel] = useState(() => (typeof window === 'undefined' ? null : plLabelFilterFromParams(new URLSearchParams(window.location.search))));
   const [labelRows, setLabelRows] = useState<LabelFilterRow[]>(() => rowsOfFilter(linkedLabel));
   const labelFilter = useMemo(() => filterOfRows(labelRows), [labelRows]);
+  const labelTexts = useLabelFilterTexts();
   // the address follows the filter, so a reload or a shared link shows the statement on screen (Codex on #1170); the
   // keys go when the P&L closes, as a filter set here never outlived the page before
   useEffect(() => { replacePlLabelParams(labelFilter); }, [labelFilter]);
@@ -442,7 +444,7 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
               <input aria-label={reportText('r.reporting-period-end-date', 'Reporting period end date')} type="date" value={dateRange.end} onChange={(e) => setDateRange(prev => ({ ...prev, end: e.target.value }))} className="input-field bg-[var(--ink)] min-h-11 min-w-0 w-full border border-[var(--line)] text-xs font-semibold px-2 py-1 rounded-md focus-visible:ring-2 focus-visible:ring-[var(--focus)] outline-none text-[var(--text)] normal-case tracking-normal" />
             </div>
           </div>
-          <LabelFilterRows rows={labelRows} onChange={setLabelRows} labels={labelKinds} nodes={dimensionNodes || []} several />
+          <LabelFilterRows rows={labelRows} onChange={setLabelRows} labels={labelKinds} nodes={dimensionNodes || []} several texts={labelTexts} />
           <label data-filter-group className="flex min-w-0 flex-col gap-1 text-xs font-bold text-[var(--text)]">{reportText('r.basis', 'Basis')}
             <select aria-label={reportText('r.basis', 'Basis')} value={basis} onChange={e => chooseBasis(e.target.value === 'cash' ? 'cash' : 'accrual')} className="input-field bg-[var(--ink)] min-h-11 min-w-0 w-full border border-[var(--line)] text-xs font-semibold px-2 py-1 rounded-md focus-visible:ring-2 focus-visible:ring-[var(--focus)] outline-none text-[var(--text)] normal-case tracking-normal">
               <option value="accrual">{reportText('r.accrual-as-posted', 'Accrual (as posted)')}</option><option value="cash">{reportText('r.cash-when-paid', 'Cash (when paid)')}</option>

@@ -111,14 +111,26 @@ export function createLabelSearch(nodes: readonly DimensionNode[], near?: (typed
     const raw = valueOn(part, tx, dimensionId);
     return raw ? answersTo(raw, dimensionId, text) : text === key(LABEL_UNASSIGNED);
   };
+  /** a label written as a tag, `property:house-1`; the line's own value for that label comes first */
+  const tagAnswers = (tag: string, own: Record<string, string> | undefined, text: string): boolean => {
+    const at = tag ? tag.indexOf(':') : -1;
+    if (at < 1) return false;
+    const label = key(tag.slice(0, at));
+    return !own?.[label] && Boolean(tag.slice(at + 1).trim()) && answersTo(tag.slice(at + 1).trim(), label, text);
+  };
   /** any label of the line: its own values, a split one's shares in place of those they name, else the entry's */
   const lineAnswers = (line: TransactionLine, entryLabels: Record<string, string> | undefined, text: string): boolean => {
     const own = line.dimensions;
-    const shares = Array.isArray(line.splitAllocations) && line.splitAllocations.length ? line.splitAllocations : null;
-    const shared = (label: string) => Boolean(shares?.some(a => a?.dimensions?.[label]));
+    const split = Array.isArray(line.splitAllocations) && line.splitAllocations.length ? line.splitAllocations : null;
+    // weights that share nothing out leave the line whole (labelShares.ts)
+    const weights = split?.map(a => Number(a?.weight) || 0);
+    const shares = weights?.every(w => w >= 0) && weights.some(w => w > 0) ? split : null;
+    // the line's own value stands for every share that names none
+    const shared = (label: string) => Boolean(shares?.every(a => a?.dimensions?.[label]));
     if (shares) for (const share of shares) for (const label in share?.dimensions) if (share.dimensions[label] && answersTo(share.dimensions[label], label, text)) return true;
     if (own) for (const label in own) if (own[label] && !shared(label) && answersTo(own[label], label, text)) return true;
     for (const label of LINE_FIELDS) if (line[label] && !own?.[label] && !shared(label) && answersTo(line[label]!, label, text)) return true;
+    if (line.tags) for (const tag of line.tags) if (tagAnswers(tag, own, text)) return true;
     if (entryLabels) for (const label in entryLabels) {
       if (entryLabels[label] && !own?.[label] && !(line as unknown as Record<string, unknown>)[label] && !shared(label) && answersTo(entryLabels[label], label, text)) return true;
     }
@@ -136,6 +148,7 @@ export function createLabelSearch(nodes: readonly DimensionNode[], near?: (typed
       }
       const entryLabels = (tx as { dimensions?: Record<string, string> }).dimensions;
       for (const line of entry.lines) if (lineAnswers(line, entryLabels, text)) return true;
+      if (tx.tags?.some(tag => tagAnswers(tag, undefined, text))) return true;
       return LINE_FIELDS.some(f => { const raw = tx[`${f}Id` as 'projectId']; return Boolean(raw) && answersTo(raw!, f, text); });
     },
     meets(entry, asks) {
@@ -153,8 +166,9 @@ export function createLabelSearch(nodes: readonly DimensionNode[], near?: (typed
 export type SearchLabels = ReadonlyArray<{ id: string; name?: string }>;
 /** The labels a search understands: the workspace's own, and the usual ones an entry may carry before any is set up. */
 export function searchLabelsOf(own: SearchLabels | null | undefined): SearchLabels {
-  const ids = new Set((own || []).map(d => key(d.id)));
-  return [...[...DEFAULT_WORKSPACE_DIMENSIONS, { id: 'department', name: 'Department' }].filter(d => !ids.has(d.id)), ...(own || [])];
+  // a label the workspace named "Project" is its own, whatever its id
+  const taken = new Set((own || []).flatMap(d => [key(d.id), key(d.name || '')]));
+  return [...[...DEFAULT_WORKSPACE_DIMENSIONS, { id: 'department', name: 'Department' }].filter(d => !taken.has(d.id)), ...(own || [])];
 }
 /** The search box's own words before a colon: a label of the same name does not take them over. */
 export const SEARCH_WORDS: ReadonlySet<string> = new Set(['category', 'account', 'type', 'status', 'payee', 'vendor', 'customer', 'tag', 'code', 'id', 'min', 'max', 'is']);
@@ -196,11 +210,16 @@ export function savedLabelsOf(typed: string, catalog: LabelCatalog, reserved?: R
     const own = catalog.nodes.filter(n => key(n.dimensionId) === key(a.dimensionId));
     const values = own.filter(n => key(n.id) === text || [n.description || '', ...(n.aliases || [])].some(name => labelTextMatches(name, text))).map(n => n.id);
     if (!values.length) return { searchTerm: typed.trim() };
+    // a value beneath another that answered is taken in with it, and need not be named
+    const under = new Set(values.flatMap(v => [...withDescendants(own, own[0].dimensionId, [v])].filter(id => id !== v)));
     const id = `${key(a.dimensionId)}:${a.exclude}`;
     const before = clauses.get(id)?.values || [];
-    clauses.set(id, { dimensionId: a.dimensionId, values: [...new Set([...before, ...values])], beneath: true, ...(a.exclude ? { exclude: true } : {}) });
+    clauses.set(id, { dimensionId: a.dimensionId, values: [...new Set([...before, ...values.filter(v => !under.has(v))])], beneath: true, ...(a.exclude ? { exclude: true } : {}) });
   }
-  return clauses.size ? { labels: formatLabelExpression({ clauses: [...clauses.values()] }), searchTerm: rest } : { searchTerm: typed.trim() };
+  if (!clauses.size) return { searchTerm: typed.trim() };
+  const labels = formatLabelExpression({ clauses: [...clauses.values()] });
+  // more values than one filter may name: the view keeps the words, which it reads as the search box does
+  return resolveSavedLabels(labels, catalog).problem ? { searchTerm: typed.trim() } : { labels, searchTerm: rest };
 }
 
 /** The text a saved view keeps for labels picked by name: by value id where the workspace knows the value. */
@@ -253,9 +272,15 @@ export function labelledCash(tx: Transaction, expr: ResolvedLabelExpression): Tr
 
 /** Whether a line part's value is one a clause covers. */
 function coverage(tx: Transaction, expr: ResolvedLabelExpression, labels: readonly string[]) {
+  const read = valueReader(expr.nodes);
   return (part: TransactionLine, i: number) => {
     const raw = valueOn(part, tx, labels[i]);
-    return expr.clauses[i].keys.has(raw ? stableLabelValue(raw, labels[i], expr.nodes).normalize('NFC').toLowerCase().trim() : '');
+    const { keys, beneath } = expr.clauses[i];
+    if (!raw) return keys.has('');
+    const id = read(raw, labels[i]).id.normalize('NFC').toLowerCase().trim();
+    // "Unassigned" written on a line is no value, unless the workspace has one of that name
+    if (keys.has(id) || (raw === LABEL_UNASSIGNED && keys.has('') && !expr.nodes.some(n => n.id === raw))) return true;
+    return beneath && id.includes('/') && [...keys].some(parent => parent && id.startsWith(`${parent}/`));
   };
 }
 

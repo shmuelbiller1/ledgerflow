@@ -17,6 +17,7 @@ import { claimBackgroundJobs, enqueueBackgroundJob, getBackgroundJob } from '../
 import { drainBackgroundJobs, EVIDENCE_INTAKE_JOB_KIND } from '../server/services/agentRuns';
 import { openSandbox } from '../server/commands/sandboxReview';
 import { evidenceBillId } from '../server/integrations/evidenceIntake';
+import { holdBackgroundJobs, type BackgroundJobLock } from './helpers/backgroundJobLock';
 
 const hasDb = Boolean(process.env.LF_TEST_DATABASE_URL);
 
@@ -34,6 +35,7 @@ describe('Section D evidence staging and sandbox materialization', { skip: !hasD
   let createApp: CreateApp | undefined;
   let savedEnv: Record<string, string | undefined> = {};
   let db: Db;
+  let jobs: BackgroundJobLock;
   let base = '';
   let ownerToken = '';
   let viewerToken = '';
@@ -68,6 +70,7 @@ describe('Section D evidence staging and sandbox materialization', { skip: !hasD
   }
 
   before(async () => {
+    jobs = await holdBackgroundJobs();
     savedEnv = saveEnv();
     setTestEnv('sectiondstage');
     const { getDb } = await import('../server/db/firestore');
@@ -92,6 +95,7 @@ describe('Section D evidence staging and sandbox materialization', { skip: !hasD
   });
 
   after(async () => {
+    await jobs?.release();
     if (server) await new Promise<void>(resolve => server!.close(() => resolve()));
     restoreEnv(savedEnv);
     if (!db) return;

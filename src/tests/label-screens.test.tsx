@@ -68,6 +68,29 @@ describe('LAB-4: a saved view of a label', () => {
     assert.equal(computeSavedViewMetrics(view({ labels: 'property=H1*' }), [rent], accounts, [], [], 'USD', catalog).moneyInCents, 90_000);
   });
 
+  test('a refund lowers what the view counts, with or without a label', () => {
+    const refund = cost('refund', -3_000, { dimensions: { property: 'H1' } });
+    const bought = [entries[0], refund];
+    assert.equal(computeSavedViewMetrics(view({ labels: 'property=H1*' }), bought, accounts, [], [], 'USD', catalog).moneyOutCents, 7_000);
+    assert.equal(computeSavedViewMetrics(view({}), bought, accounts, [], [], 'USD', catalog).moneyOutCents, 7_000);
+  });
+
+  test('a view kept as words counts what the list shows', () => {
+    for (const searchTerm of ['house-1', 'property:house-1']) assert.equal(computeSavedViewMetrics(view({ searchTerm }), entries, accounts, [], [], 'USD', catalog).matchingCount, 3, searchTerm);
+  });
+
+  test('opening one and changing another row keeps "this value only"', async () => {
+    books();
+    useSavedViewsStore.setState({ views: [view({ labels: 'property=H1;tenant=SM' })] });
+    await act(async () => { render(<SavedViewsManagerModal isOpen onClose={() => {}} />); });
+    fireEvent.click(screen.getAllByRole('button', { name: /^Edit/ })[0]);
+    assert.equal((screen.getByLabelText('Label value') as HTMLInputElement).value, 'house-1');
+    assert.equal((screen.getByLabelText('With everything under it') as HTMLInputElement).checked, false);
+    fireEvent.click(screen.getByRole('button', { name: 'Remove label 2' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save View Config' }));
+    assert.equal(useSavedViewsStore.getState().views[0].filter.labels, 'property=H1');
+  });
+
   test('is made in the editor by name and kept by value id', async () => {
     books();
     await act(async () => { render(<SavedViewsManagerModal isOpen onClose={() => {}} />); });
@@ -138,6 +161,9 @@ describe('LAB-6: several labels in one report', () => {
     assert.equal(formatLabelExpression(singleLabelExpression(both)!), 'property=H1*;tenant=SM');
     assert.deepEqual(scopeTransactionsToLabel(entries, both, nodes, 'USD').map(t => t.id), ['roof']);
     assert.deepEqual(scopeTransactionsToLabel(entries, { dimensionId: 'property', value: 'H1', beneath: true }, nodes, 'USD').flatMap(t => t.lines.map(l => l.amountCents)), [10_000, 3_000, 3_000]);
+    const twins = [...nodes, node('U9', 'property', 'unit-a')];
+    const old = cost('old', 700, { dimensions: { property: 'unit-a' } });
+    assert.deepEqual(scopeTransactionsToLabel([old, ...entries], { dimensionId: 'property', value: 'H1', beneath: true }, twins, 'USD').map(t => t.id), ['roof', 'gas', 'paint'], 'an old entry with a name two values share does not empty the report');
     assert.match(sharedLabelRefusal(entries, { dimensionId: 'property', value: 'nowhere', beneath: true }, nodes) || '', /not a value of/, 'said, not shown as zero');
     const params = withPlLabelParams(new URLSearchParams('report=pnl'), both);
     assert.deepEqual(plLabelFilterFromParams(params), both);

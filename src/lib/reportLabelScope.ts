@@ -27,12 +27,12 @@ const labelsNamed = (filter: ReportLabelFilterValue) => [filter, ...(filter.and 
 export function scopeTransactionsToLabel<T extends Transaction>(transactions: readonly T[], filter: ReportLabelFilterValue | null, nodes: readonly DimensionNode[] = [], homeCurrency: string | undefined): T[] {
   if (!filter) return [...transactions];
   if (isExpression(filter)) {
-    try {
-      return scopeTransactionsToExpression(transactions, resolveLabelExpression(singleLabelExpression(filter)!, { dimensions: labelsNamed(filter), nodes, ...(homeCurrency ? { homeCurrency } : {}) }));
-    } catch (error) {
-      if (error instanceof LabelExpressionError) return []; // sharedLabelRefusal says why
-      throw error;
-    }
+    const orNone = <R,>(read: () => R[]): R[] => {
+      try { return read(); } catch (error) { if (error instanceof LabelExpressionError) return []; throw error; } // sharedLabelRefusal says why
+    };
+    const [expr] = orNone(() => [resolveLabelExpression(singleLabelExpression(filter)!, { dimensions: labelsNamed(filter), nodes, ...(homeCurrency ? { homeCurrency } : {}) })]);
+    // one entry at a time: a shared name on an entry of another year must not empty the period on screen
+    return expr ? transactions.flatMap(t => orNone(() => scopeTransactionsToExpression([t], expr))) : [];
   }
   const scoped: T[] = [];
   const key = (v: string) => stableLabelValue(v, filter.dimensionId, nodes).normalize('NFC').toLowerCase();

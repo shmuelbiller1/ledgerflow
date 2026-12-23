@@ -44,3 +44,10 @@ export function hasValuesBeneath(row: LabelFilterRow, nodes: readonly DimensionN
 export function labelFilterWords(filter: ReportLabelFilterValue, dimensions: ReadonlyArray<{ id: string; name?: string }> = []): string {
   return rowsOfFilter(filter).map(r => `${dimensions.find(d => d.id === r.dimensionId)?.name || r.dimensionId} is ${r.value}${r.beneath ? ' (with everything under it)' : ''}`).join('; ');
 }
+
+/** What the picker says; a report gives it in the person's language (ReportLabelFilter.tsx). */
+export const LABEL_FILTER_TEXTS = {
+  label: 'Label', kind: 'Label kind', value: 'Label value', all: 'All', example: 'e.g. Tel Aviv',
+  beneath: 'With everything under it', add: 'Add another label', remove: (n: number) => `Remove label ${n}`,
+};
+export type LabelFilterTexts = typeof LABEL_FILTER_TEXTS;

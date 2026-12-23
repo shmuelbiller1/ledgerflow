@@ -4,7 +4,8 @@ import { Transaction, ChartAccount } from '../types';
 import { useUIStore } from './useUIStore';
 import { isIncomeAccount, resolveAccountRole } from '../lib/accountUtils';
 import type { LabelCatalog } from '../lib/labelExpression';
-import { entryMeetsLabels, labelledCash, labelledParts, resolveSavedLabels } from '../lib/labelSearch';
+import { createLabelSearch, entryMeetsLabels, labelledCash, labelledParts, labelTextMatches, readLabelAsks, resolveSavedLabels } from '../lib/labelSearch';
+import { normalizeSearchText } from '../lib/textNormalization';
 import { isPostable, isIncomeTransaction, isExpenseTransaction, lineAmount, getAbsoluteTotal, baseAbsoluteTotal, isTransactionInDateRange } from '../lib/txFilters';
 
 export interface SavedViewFilter {
@@ -342,7 +343,10 @@ export function computeSavedViewMetrics(
   const filter = view.filter || {};
   const labelled = resolveSavedLabels(filter.labels, { ...labels, ...(homeCurrency ? { homeCurrency } : {}) });
   if (labelled.problem) return { totalMoneyCents: 0, moneyInCents: 0, moneyOutCents: 0, netBalanceCents: 0, matchingCount: 0, averageAmountCents: 0, problem: labelled.problem };
-  const searchLower = (filter.searchTerm || '').toLowerCase();
+  // the words as the list reads them for a view: any of them, a label among them
+  const typed = readLabelAsks(filter.searchTerm || '', labels.dimensions);
+  const words = normalizeSearchText(typed.rest).split(/\s+/).filter(Boolean);
+  const labelSearch = createLabelSearch(labels.nodes);
 
   const accountMap = new Map<string, ChartAccount>();
   accounts.forEach((a) => accountMap.set(a.id, a));
@@ -397,14 +401,11 @@ export function computeSavedViewMetrics(
 
     if (filter.projectId && tx.projectId !== filter.projectId && tx.project !== filter.projectId) return;
 
-    if (searchLower) {
-      const matchDesc = (tx.description || '').toLowerCase().includes(searchLower);
-      const matchPayee = (tx.payee || '').toLowerCase().includes(searchLower);
-      const matchProject = (tx.project || '').toLowerCase().includes(searchLower);
-      const matchLines = tx.lines?.some(
-        (l) => (l.description || '').toLowerCase().includes(searchLower) || (l.accountName || '').toLowerCase().includes(searchLower)
-      );
-      if (!matchDesc && !matchPayee && !matchProject && !matchLines) return;
+    if (typed.asks.length && !labelSearch.meets(tx, typed.asks)) return;
+    if (words.length) {
+      const text = normalizeSearchText([tx.description, tx.payee, tx.id, ...(tx.lines || []).flatMap(l => [l.description, l.accountName, accountMap.get(l.accountId || '')?.name])].filter(Boolean).join('\n'));
+      const names = [tx.project, ...(tx.tags || []), ...(tx.lines || []).flatMap(l => l.tags || [])];
+      if (!words.some(word => text.includes(word) || names.some(name => name && labelTextMatches(name, word)) || labelSearch.finds(tx, word))) return;
     }
 
     matchingCount++;
@@ -434,7 +435,7 @@ export function computeSavedViewMetrics(
       }
     });
 
-    if (txIncomeCents > 0 || txExpenseCents > 0) {
+    if (txIncomeCents !== 0 || txExpenseCents !== 0) {
       moneyInCents += txIncomeCents;
       moneyOutCents += txExpenseCents;
       totalSumCents += (txIncomeCents - txExpenseCents);

@@ -207,7 +207,7 @@ export default function GeneralLedgerView({ startDate: pageStartDate, endDate: p
         <div className="hidden print:block">
           <h1 className="text-xl font-bold">{reportText('r.general-ledger', 'General Ledger')}</h1>
           <p className="text-xs">{selectedAccountId === 'all' ? reportText('r.all-accounts', 'All accounts') : accounts.find(a => a.id === selectedAccountId)?.name || reportText('r.account', 'Account')} · {reportDates.periodText(startDate, endDate)}</p>
-          {labelFilter && !capped && <p className="text-xs">{reportText('r.only', 'Only')} {labelFilterWords(labelFilter, labelDimensions)}{reportText('r.opening-balances-not-carried-by-a-label-are-left', '; opening balances not carried by a label are left out.')}</p>}
+          {labelFilter && !capped && <p className="text-xs">{reportText('r.only', 'Only')} {labelFilter.and || labelFilter.beneath ? labelFilterWords(labelFilter, labelDimensions) : `${labelFilter.dimensionId} = ${labelFilter.value}`}{reportText('r.opening-balances-not-carried-by-a-label-are-left', '; opening balances not carried by a label are left out.')}</p>}
         </div>
       <RangeReportSourceNote source={source} testId="general-ledger-source" what={reportText('r.these-balances-and-lines', 'these balances and lines')} />
       {/* Header */}
