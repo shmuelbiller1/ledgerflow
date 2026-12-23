@@ -58,6 +58,7 @@ export interface AgentClientRecord {
   name: string;
   version?: string;
   redirectUri?: string;
+  grantId?: string;
   status: 'active' | 'disabled';
   createdBy: string;
   createdAt: string;
@@ -274,8 +275,6 @@ export function publicGrantView(grant: AgentGrantRecord, now = Date.now()): Part
 }
 
 const idPart = (value: string) => Buffer.from(value, 'utf8').toString('base64url');
-export const agentGrantIdFor = (workspaceId: string, clientId: string) =>
-  `grant_${idPart(`${workspaceId}\u001f${clientId}`)}`;
 export const agentClientIdFor = (workspaceId: string, clientId: string) =>
   `client_${idPart(`${workspaceId}\u001f${clientId}`)}`;
 
@@ -301,12 +300,12 @@ export async function consentAgentGrant(
   await requireWorkspaceOwner(db, workspaceId, actor.uid);
   const at = new Date(now).toISOString();
   const clientId = agentClientIdFor(workspaceId, input.clientId);
-  const grantId = agentGrantIdFor(workspaceId, input.clientId);
   const clientRef = db.collection(AGENT_CLIENTS_COLLECTION).doc(clientId);
-  const grantRef = db.collection(AGENT_GRANTS_COLLECTION).doc(grantId);
+  const candidateGrantId = `grant_${randomToken(16)}`;
+  let grantId = candidateGrantId;
   // The code carries its grant id so a standard OAuth client that only sends `code` (not our
   // grant_id extension) can still exchange it. The stored hash covers the whole value.
-  const code = `${grantId}.${randomToken(24)}`;
+  let code = '';
   const expiresAt = new Date(now + (input.expiresInDays ?? PARTNER_GRANT_DEFAULT_DAYS) * 24 * 60 * 60 * 1000).toISOString();
   const codeExpiresAt = new Date(now + PARTNER_CODE_TTL_SECONDS * 1000).toISOString();
   const operations = [...new Set<PartnerOperation>([
@@ -319,13 +318,17 @@ export async function consentAgentGrant(
   };
   let grant: AgentGrantRecord | undefined;
   await db.runTransaction(async tx => {
+    const existingClient = (await tx.get(clientRef)).data() as AgentClientRecord | undefined;
+    grantId = existingClient?.grantId ?? candidateGrantId;
+    const grantRef = db.collection(AGENT_GRANTS_COLLECTION).doc(grantId);
+    code = `${grantId}.${randomToken(24)}`;
     const previous = (await tx.get(grantRef)).data() as AgentGrantRecord | undefined;
     const reconsent = Boolean(previous);
     const client: AgentClientRecord = {
       id: clientId, workspaceId, clientId: input.clientId, name: input.clientName,
       ...(input.clientVersion ? { version: input.clientVersion } : {}),
       ...(input.redirectUri ? { redirectUri: input.redirectUri } : {}),
-      status: 'active', createdBy: actor.uid,
+      grantId, status: 'active', createdBy: actor.uid,
       createdAt: at, updatedAt: at,
     };
     tx.set(clientRef, client, { merge: true });

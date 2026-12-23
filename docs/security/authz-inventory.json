@@ -56548,12 +56548,12 @@
       "source": "src/server/jobs/jobRegistry.ts",
       "line": 75,
       "operation": "'partnerWorkSchedules'",
-      "fingerprint": "2cee0eac4d7d67823b957a9c16a7ad2998fe887506698de090675499cd94affd",
+      "fingerprint": "afd2f2ae50023fc5dafdc8ed13468527b855db12ddc973847820c7ddd3d057ff",
       "policy": "job-privileged",
       "details": {
         "id": "'partnerWorkSchedules'",
         "cron": "'daily'",
-        "run": "async () => runDuePartnerWorkRequests(getDb())",
+        "run": "runDailyPartnerWorkRequests",
         "standaloneBootReason": "'outside-assistant work schedules that fell due while the server was stopped are run once at boot; each schedule records its last run slot so an extra pass cannot duplicate'"
       },
       "relatedTests": [
