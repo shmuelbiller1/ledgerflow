@@ -73,7 +73,6 @@ export interface AgentEvidenceRecord {
   } | null;
   proposalClaim?: { id: string; at: string } | null;
 }
-
 // ── Validation ───────────────────────────────────────────────────────────────────────────────
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD').refine(value => {
@@ -140,7 +139,6 @@ function canonicalJson(value: unknown): string {
 }
 
 const sha256 = (value: string) => crypto.createHash('sha256').update(value).digest('hex');
-
 // ── Capabilities ─────────────────────────────────────────────────────────────────────────────
 
 export function partnerCapabilities(context: AgentGrantContext): PartnerCapabilities {
@@ -170,7 +168,6 @@ export function partnerCapabilities(context: AgentGrantContext): PartnerCapabili
     prohibited: PARTNER_PROHIBITED_OPERATIONS,
   };
 }
-
 // ── Run one partner operation through the shared boundary ────────────────────────────────────
 
 export async function runPartnerOperation<T>(
@@ -196,7 +193,6 @@ export async function runPartnerOperation<T>(
     throw error;
   }
 }
-
 // ── One report: profit-and-loss through C's tool surface ────────────────────────────────────
 
 function projectReport(body: Record<string, unknown>, fields: PartnerReportField[]): Record<string, unknown> {
@@ -273,7 +269,6 @@ export async function partnerReadReport(
   await assertAgentGrantUsable(db, { grantId: context.grant.id, workspaceId: context.workspaceId, personId: context.personId, tokenVersion: context.grant.tokenVersion, now: options.now });
   return { report: { ...projectReport(body, context.fields), books: figureScopeOf(body)?.books ?? null, period: { startDate: params.startDate ?? null, endDate: params.endDate ?? null, basis: params.basis ?? 'accrual' }, currency: String(context.workspace.currency).toUpperCase() }, cached: result.cached };
 }
-
 // ── Evidence submission ──────────────────────────────────────────────────────────────────────
 
 /** Resolve and claim the canonical document identity for one partner evidence record inside its transaction. */
@@ -429,7 +424,6 @@ export async function submitPartnerEvidence(
   await assertAgentGrantUsable(db, { grantId: context.grant.id, workspaceId: context.workspaceId, personId: context.personId, tokenVersion: context.grant.tokenVersion, now });
   return { ...result, statusUrl: `${PARTNER_API_BASE}/status/${result.evidence.id}` };
 }
-
 // ── One bill proposal into the person's review sandbox ───────────────────────────────────────
 
 export interface PartnerProposalResult {
@@ -719,7 +713,6 @@ export async function proposePartnerBill(
     await releaseEvidenceProposalClaim(db, input.evidenceId, claimId).catch(() => { /* the claim expires on its own */ });
   }
 }
-
 // ── Status and opaque pagination ─────────────────────────────────────────────────────────────
 
 function signCursor(payload: string): string {
