@@ -208,8 +208,8 @@ export function InvoiceMoreOptionsSection({
         </div>
         <div className="space-y-2">
           <label htmlFor="inv-exchange-rate" className="micro-label">Exchange Rate</label>
-          <ExchangeRateInput id="inv-exchange-rate" rate={rateShown} onRate={onRate} errorId={fieldErrors['inv-exchange-rate'] ? 'inv-exchange-rate-error' : undefined}
-            className="input-field w-full px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none font-mono" />{fieldError('inv-exchange-rate')}
+          <ExchangeRateInput key={currency} id="inv-exchange-rate" rate={rateShown} onRate={onRate} errorId={fieldErrors['inv-exchange-rate'] ? 'inv-exchange-rate-error' : undefined}
+            size="px-4 py-3 font-mono" />{fieldError('inv-exchange-rate')}
           {rateNote && <p role="status" className="text-xs text-[var(--muted)] px-2">{rateNote}</p>}
         </div>
       </div>

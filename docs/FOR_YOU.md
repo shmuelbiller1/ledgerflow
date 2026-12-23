@@ -12,7 +12,7 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-22 (every section compared with the code, the merged PRs and your later decisions).
+Last updated: 2026-12-23 (Launch day added; every section was compared with the code on 22 Dec).
 
 
 ## 22 Dec — #1527 (one approval for a large run): migration to apply
@@ -34,10 +34,7 @@ Until then, freezing and approving a large run does not work. Everything else is
 - [x] `supabase/migrations/20261222233000_move_public_link_codes.sql` (from #1560) applied to the live database on 23 Dec.
   No codes were on the live rows, so nothing had to move.
 
-**Two settings only you can change (after #1548):**
-- [ ] In Vercel, add `STRIPE_CONNECT_WEBHOOK_SECRET` (the signing secret of the Stripe **Connect** endpoint). Until
-  then Stripe's payout and disconnect notices are refused.
-- [ ] In Stripe, add the `refund.failed` event to the **main** webhook, so a refund that fails is reported.
+The two Stripe settings that were listed here are now in "Launch day" below (you, 23 Dec: no Stripe before launch).
 
 ## 22 Dec — #1493 (closing one company at a time): migration to confirm
 
@@ -137,6 +134,39 @@ Flo will be able to prepare draft bills from files while you are away. The first
 
 **`SUPABASE_ACCESS_TOKEN` and `SUPABASE_PROJECT_REF` are not set,** so two other nightly checks are red without checking anything: "Backup verification", which only looks at Supabase's own backups (S-19), and the check that live database changes match the code (#1419). Not urgent. Create a token at supabase.com → Account → Access Tokens, then add both in GitHub → Settings → Secrets and variables → Actions. The second is the project's reference ID (Supabase → Project Settings → General). Never paste the token in a chat.
 
+## Launch day: what to add, in order (waiting for your name and company, 23 Dec)
+
+You decided on 23 Dec: no Stripe and no paying customers until testers say it is ready. Nothing here is needed for testers.
+Without these settings the app says "not set up" or "not open yet" and everything else works.
+
+**Start these early. They depend on other people and can take days:** the company (LLC) and its tax number, a business
+bank account, Stripe's check of the business, the domain, and the lawyer and accountant items under "Before real customers".
+
+**On the day:**
+
+1. **Name and domain.** Tell Claude the name and domain. The name is in one file, and `docs/RENAMING.md` has the steps.
+   Then add the domain in Vercel and Supabase, and set `APP_URL` in Vercel to `https://<your domain>`.
+2. **Email.** `RESEND_API_KEY` and `EMAIL_FROM` in Vercel, and the same sender in Supabase for sign-up emails.
+   Create the support mailbox that `src/config/brand.ts` names, because people are told to write to it.
+3. **Plans people pay for.** `STRIPE_SECRET_KEY` (the live key) in Vercel. In Stripe, add a webhook to
+   `https://<your domain>/api/webhook/stripe` with these events: `checkout.session.completed`,
+   `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `customer.subscription.updated`,
+   `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`, `refund.failed`. Put its signing secret in
+   Vercel as `STRIPE_WEBHOOK_SECRET`. In Stripe, switch on the customer portal, which "Manage subscription" opens, and allow
+   changing plan and cancelling in it. For plan changes, first create one monthly US dollar price in Stripe for each paid
+   plan, with exactly the amounts in `src/lib/plans.ts`: the app recognises a changed plan by its price.
+4. **Customers paying invoices online** (can come later). Turn on Stripe Connect. Add a second webhook, for events on
+   connected accounts, to `https://<your domain>/api/webhooks/stripe` with `account.updated`,
+   `account.application.deauthorized`, `payout.paid` and `payout.failed`. Put its signing secret in Vercel as
+   `STRIPE_CONNECT_WEBHOOK_SECRET`. The screen where a business connects its Stripe account and chooses its bank account
+   is not built yet (LB-04 in #1513); Claude builds it before launch. You also still decide who pays the card fee (#1423 CR-D1).
+5. **Hosting.** Supabase Pro, and a paid Vercel plan (Vercel's free plan is not for business use).
+6. **Redeploy, then check.** `/status` must show Email and Card payments as "Working". Buy the cheapest plan once with a real
+   card, see the plan change, then cancel and refund it.
+7. **Take the "Test environment" banner off:** `VITE_TEST_ENVIRONMENT` = `off` in Vercel, then redeploy.
+
+A practice run with Stripe's free sandbox keys, which move no real money, can be done any day before this.
+
 ## Before inviting testers — a few minutes on the live site (needs you)
 
 `docs/FIRST_TESTERS_GATE.md` lists the exact checks (G-01, G-02, G-05, G-06). While signed in as owner, also create and rename a label, edit a customer, save a setting, and upload and remove an attachment. If anything says "permission denied", tell Claude what you clicked.
@@ -166,7 +196,7 @@ What the code does now is written in `docs/QUOTA_LIMIT_INVENTORY.md`: ordinary p
 ## Only when you want the feature (waiting)
 
 - **Bank feeds:** `PLAID_*` keys and `PLAID_WEBHOOK_URL` = `https://<your domain>/api/webhook/plaid` in Vercel.
-- **Online card payments:** turn on Stripe Connect, and put the sandbox keys `STRIPE_SECRET_KEY` and `VITE_STRIPE_PUBLIC_KEY` in Vercel.
+- **Online card payments:** see "Launch day", steps 3 and 4.
 - **App connections (Composio):** `COMPOSIO_API_KEY` through the secure form. Shopify also needs your own Shopify app.
   Checked again 22 Dec. **Default: keep Composio, test with a test mailbox only, no real customer mail yet.** The Gmail receipts part is built (#1264) but has never run with a real key.
   - Composio was broken into in May 2026: 5,001 GitHub connections leaked and 5,241 API keys may have been. It has since rebuilt that part, and outside firms checked it ([its report](https://composio.dev/blog/composio-may-2026-security-incident)). It still holds the sign-ins and no longer lets you take them out, so leaving it later means customers connect again.

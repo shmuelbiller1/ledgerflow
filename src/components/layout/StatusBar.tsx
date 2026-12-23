@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '../../config/brand';
 import React, { useMemo } from 'react';
 import { cn } from '../../lib/utils';
 import { useUIStore } from '../../stores/useUIStore';
@@ -37,7 +38,7 @@ export default function StatusBar() {
             )} 
           />
           <span className="font-semibold uppercase tracking-wider leading-none text-[var(--muted)]">
-            {isOnline ? "ledgerflow ONLINE" : "OFFLINE MODE"}
+            {isOnline ? `${BRAND_NAME} online` : "OFFLINE MODE"}
           </span>
         </div>
         <span className="text-[var(--brass-text)]">·</span>

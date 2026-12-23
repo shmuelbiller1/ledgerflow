@@ -625,7 +625,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
                       setBill(prev => ({ ...prev, exchangeRate: rate ?? 1, metadata: { ...prev.metadata, rateUsed: used } }));
                     }}
                     errorId={fieldErrors['bill-exchange-rate'] ? 'bill-exchange-rate-error' : undefined}
-                    className="input-field w-full px-5 py-3.5 bg-[var(--ink)] border border-[var(--line)] rounded-xl outline-none font-bold" />
+                    size="px-5 py-3.5 font-bold" />
                   {fieldError('bill-exchange-rate')}
                   <p role="status" className="text-xs text-[var(--muted)] px-2">{rateNote ? `${rateNote}. ` : ''}{currencyText('rateIsEstimate')}</p>
                 </div>

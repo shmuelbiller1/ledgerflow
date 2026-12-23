@@ -1,3 +1,4 @@
+import { BRAND } from '../../config/brand';
 import { requireLiveDb } from '../db/firestore';
 import type { Firestore, Transaction } from '../db/firestore';
 import { digestEmail, emailMode, noticeEmail, type NotificationEmailMode } from '../../lib/notificationEmail';
@@ -30,7 +31,7 @@ export async function setNotificationEmail(db: Firestore, uid: string, mode: Not
   return (await db.runTransaction(t => setNotificationEmailInTransaction(db, t, uid, mode))).mode;
 }
 
-const appUrl = () => { try { return getTrustedAppUrl(); } catch { return 'https://ledgerflow.app'; } };
+const appUrl = () => { try { return getTrustedAppUrl(); } catch { return `https://${BRAND.domain}`; } };
 
 async function logNoticeEmail(db: Firestore, event: Record<string, unknown>) {
   const ref = db.collection('emailEvents').doc();
