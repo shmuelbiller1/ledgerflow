@@ -11603,7 +11603,7 @@
     },
     {
       "id": "command:src/server/commands/dimensions.ts:workspace.dimensionaxes#1",
-      "fingerprint": "f3df3f2007201d885227eed5dcc392ab1533504f6252d4152c507d2715f0cae9",
+      "fingerprint": "e87f9c8acf8f3783737ed0fb36ab3a421faa6fbd189fa57f25f45ac96130e9b6",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11626,14 +11626,14 @@
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/bf05-phase1-consignee-locations.test.tsx"
       ],
-      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "aa363820f8cd3e7dac6a37187e8efe39decfcdfe",
+      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed for #1319 ANY-16 and the value of moved stock: optional input fields and wording only; roles, scope, risk and authorization metadata unchanged; the referenced tests were run and pass.",
+      "reviewedAtRevision": "dc392155c40190b11091d1ca8a1a4d4d70d1ecde",
       "reviewedFingerprint": "f3df3f2007201d885227eed5dcc392ab1533504f6252d4152c507d2715f0cae9",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/dimensions.ts:workspace.dimensionnode#1",
-      "fingerprint": "f3df3f2007201d885227eed5dcc392ab1533504f6252d4152c507d2715f0cae9",
+      "fingerprint": "e87f9c8acf8f3783737ed0fb36ab3a421faa6fbd189fa57f25f45ac96130e9b6",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11657,14 +11657,14 @@
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/bf05-phase1-consignee-locations.test.tsx"
       ],
-      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "aa363820f8cd3e7dac6a37187e8efe39decfcdfe",
+      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed for #1319 ANY-16 and the value of moved stock: optional input fields and wording only; roles, scope, risk and authorization metadata unchanged; the referenced tests were run and pass.",
+      "reviewedAtRevision": "dc392155c40190b11091d1ca8a1a4d4d70d1ecde",
       "reviewedFingerprint": "f3df3f2007201d885227eed5dcc392ab1533504f6252d4152c507d2715f0cae9",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/dimensions.ts:workspace.dimensionnodes#1",
-      "fingerprint": "f3df3f2007201d885227eed5dcc392ab1533504f6252d4152c507d2715f0cae9",
+      "fingerprint": "e87f9c8acf8f3783737ed0fb36ab3a421faa6fbd189fa57f25f45ac96130e9b6",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11688,14 +11688,14 @@
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/bf05-phase1-consignee-locations.test.tsx"
       ],
-      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "aa363820f8cd3e7dac6a37187e8efe39decfcdfe",
+      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed for #1319 ANY-16 and the value of moved stock: optional input fields and wording only; roles, scope, risk and authorization metadata unchanged; the referenced tests were run and pass.",
+      "reviewedAtRevision": "dc392155c40190b11091d1ca8a1a4d4d70d1ecde",
       "reviewedFingerprint": "f3df3f2007201d885227eed5dcc392ab1533504f6252d4152c507d2715f0cae9",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/dimensions.ts:workspace.dimensionnodesmigrate#1",
-      "fingerprint": "f3df3f2007201d885227eed5dcc392ab1533504f6252d4152c507d2715f0cae9",
+      "fingerprint": "e87f9c8acf8f3783737ed0fb36ab3a421faa6fbd189fa57f25f45ac96130e9b6",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11719,8 +11719,8 @@
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/bf05-phase1-consignee-locations.test.tsx"
       ],
-      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "aa363820f8cd3e7dac6a37187e8efe39decfcdfe",
+      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed for #1319 ANY-16 and the value of moved stock: optional input fields and wording only; roles, scope, risk and authorization metadata unchanged; the referenced tests were run and pass.",
+      "reviewedAtRevision": "dc392155c40190b11091d1ca8a1a4d4d70d1ecde",
       "reviewedFingerprint": "f3df3f2007201d885227eed5dcc392ab1533504f6252d4152c507d2715f0cae9",
       "reviewedPolicy": "command-workspace"
     },
@@ -13207,7 +13207,7 @@
     },
     {
       "id": "command:src/server/commands/inventoryFlow.ts:inventory.consignmentmove#1",
-      "fingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "fingerprint": "4bb4afa1059d09c65d660fd2a4c4d253b1d284f629c7a69b98dc562804d3f4be",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13231,14 +13231,14 @@
         "src/tests/bf05-phases2-4-consignment.test.tsx",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "BF-05 Phase 2 & SEC-13(j): inventory.consignmentmove refuses unauthenticated (401), viewer (403 ROLE_REQUIRED), and cross-workspace callers (403 NOT_A_MEMBER), enforces consignor-location validation, and allows owner/accountant/bookkeeper. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence. Static re-review for transactional budget fix: roles, scope, risk, and authorization metadata unchanged; existing authorization tests retained, runtime re-verification pending CI.",
-      "reviewedAtRevision": "d3c5f7f7cb4023b8e45f2b90924e2d4b56a5b728",
+      "assertions": "BF-05 Phase 2 & SEC-13(j): inventory.consignmentmove refuses unauthenticated (401), viewer (403 ROLE_REQUIRED), and cross-workspace callers (403 NOT_A_MEMBER), enforces consignor-location validation, and allows owner/accountant/bookkeeper. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence. Static re-review for transactional budget fix: roles, scope, risk, and authorization metadata unchanged; existing authorization tests retained, runtime re-verification pending CI. Re-reviewed for #1319 ANY-16 and the value of moved stock: optional input fields and wording only; roles, scope, risk and authorization metadata unchanged; the referenced tests were run and pass.",
+      "reviewedAtRevision": "dc392155c40190b11091d1ca8a1a4d4d70d1ecde",
       "reviewedFingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/inventoryFlow.ts:inventory.deliver#1",
-      "fingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "fingerprint": "4bb4afa1059d09c65d660fd2a4c4d253b1d284f629c7a69b98dc562804d3f4be",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13261,14 +13261,14 @@
       "tests": [
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
-      "assertions": "Signed-out/forged JWT refused 401; cross-workspace ownerA->wsB refused 403; viewer refused 403; strict schema & stock-role contract verified. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence. Static re-review for transactional budget fix: roles, scope, risk, and authorization metadata unchanged; existing authorization tests retained, runtime re-verification pending CI.",
-      "reviewedAtRevision": "d3c5f7f7cb4023b8e45f2b90924e2d4b56a5b728",
+      "assertions": "Signed-out/forged JWT refused 401; cross-workspace ownerA->wsB refused 403; viewer refused 403; strict schema & stock-role contract verified. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence. Static re-review for transactional budget fix: roles, scope, risk, and authorization metadata unchanged; existing authorization tests retained, runtime re-verification pending CI. Re-reviewed for #1319 ANY-16 and the value of moved stock: optional input fields and wording only; roles, scope, risk and authorization metadata unchanged; the referenced tests were run and pass.",
+      "reviewedAtRevision": "dc392155c40190b11091d1ca8a1a4d4d70d1ecde",
       "reviewedFingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/inventoryFlow.ts:inventory.landedcost#1",
-      "fingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "fingerprint": "4bb4afa1059d09c65d660fd2a4c4d253b1d284f629c7a69b98dc562804d3f4be",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13290,14 +13290,14 @@
       "tests": [
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
-      "assertions": "Signed-out/forged JWT refused 401; cross-workspace ownerA->wsB refused 403; viewer/bookkeeper refused 403; accountant/owner contract verified. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence. Static re-review for transactional budget fix: roles, scope, risk, and authorization metadata unchanged; existing authorization tests retained, runtime re-verification pending CI.",
-      "reviewedAtRevision": "d3c5f7f7cb4023b8e45f2b90924e2d4b56a5b728",
+      "assertions": "Signed-out/forged JWT refused 401; cross-workspace ownerA->wsB refused 403; viewer/bookkeeper refused 403; accountant/owner contract verified. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence. Static re-review for transactional budget fix: roles, scope, risk, and authorization metadata unchanged; existing authorization tests retained, runtime re-verification pending CI. Re-reviewed for #1319 ANY-16 and the value of moved stock: optional input fields and wording only; roles, scope, risk and authorization metadata unchanged; the referenced tests were run and pass.",
+      "reviewedAtRevision": "dc392155c40190b11091d1ca8a1a4d4d70d1ecde",
       "reviewedFingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/inventoryFlow.ts:inventory.landedcostundo#1",
-      "fingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "fingerprint": "4bb4afa1059d09c65d660fd2a4c4d253b1d284f629c7a69b98dc562804d3f4be",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13319,14 +13319,14 @@
       "tests": [
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
-      "assertions": "Signed-out/forged JWT refused 401; cross-workspace ownerA->wsB refused 403; viewer/bookkeeper refused 403; accountant/owner contract verified. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence. Static re-review for transactional budget fix: roles, scope, risk, and authorization metadata unchanged; existing authorization tests retained, runtime re-verification pending CI.",
-      "reviewedAtRevision": "d3c5f7f7cb4023b8e45f2b90924e2d4b56a5b728",
+      "assertions": "Signed-out/forged JWT refused 401; cross-workspace ownerA->wsB refused 403; viewer/bookkeeper refused 403; accountant/owner contract verified. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence. Static re-review for transactional budget fix: roles, scope, risk, and authorization metadata unchanged; existing authorization tests retained, runtime re-verification pending CI. Re-reviewed for #1319 ANY-16 and the value of moved stock: optional input fields and wording only; roles, scope, risk and authorization metadata unchanged; the referenced tests were run and pass.",
+      "reviewedAtRevision": "dc392155c40190b11091d1ca8a1a4d4d70d1ecde",
       "reviewedFingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/inventoryFlow.ts:inventory.return#1",
-      "fingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "fingerprint": "4bb4afa1059d09c65d660fd2a4c4d253b1d284f629c7a69b98dc562804d3f4be",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13349,14 +13349,14 @@
       "tests": [
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
-      "assertions": "Signed-out/forged JWT refused 401; cross-workspace ownerA->wsB refused 403; viewer refused 403; strict schema & stock-role contract verified. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence. Static re-review for transactional budget fix: roles, scope, risk, and authorization metadata unchanged; existing authorization tests retained, runtime re-verification pending CI.",
-      "reviewedAtRevision": "d3c5f7f7cb4023b8e45f2b90924e2d4b56a5b728",
+      "assertions": "Signed-out/forged JWT refused 401; cross-workspace ownerA->wsB refused 403; viewer refused 403; strict schema & stock-role contract verified. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence. Static re-review for transactional budget fix: roles, scope, risk, and authorization metadata unchanged; existing authorization tests retained, runtime re-verification pending CI. Re-reviewed for #1319 ANY-16 and the value of moved stock: optional input fields and wording only; roles, scope, risk and authorization metadata unchanged; the referenced tests were run and pass.",
+      "reviewedAtRevision": "dc392155c40190b11091d1ca8a1a4d4d70d1ecde",
       "reviewedFingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/inventoryFlow.ts:inventory.stockclosing#1",
-      "fingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "fingerprint": "4bb4afa1059d09c65d660fd2a4c4d253b1d284f629c7a69b98dc562804d3f4be",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13377,14 +13377,14 @@
       "tests": [
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
-      "assertions": "Signed-out/forged JWT refused 401; cross-workspace ownerA->wsB refused 403; viewer/bookkeeper/accountant refused 403; owner-only contract verified. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence. Static re-review for transactional budget fix: roles, scope, risk, and authorization metadata unchanged; existing authorization tests retained, runtime re-verification pending CI.",
-      "reviewedAtRevision": "d3c5f7f7cb4023b8e45f2b90924e2d4b56a5b728",
+      "assertions": "Signed-out/forged JWT refused 401; cross-workspace ownerA->wsB refused 403; viewer/bookkeeper/accountant refused 403; owner-only contract verified. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence. Static re-review for transactional budget fix: roles, scope, risk, and authorization metadata unchanged; existing authorization tests retained, runtime re-verification pending CI. Re-reviewed for #1319 ANY-16 and the value of moved stock: optional input fields and wording only; roles, scope, risk and authorization metadata unchanged; the referenced tests were run and pass.",
+      "reviewedAtRevision": "dc392155c40190b11091d1ca8a1a4d4d70d1ecde",
       "reviewedFingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/inventoryFlow.ts:inventory.stockpolicy#1",
-      "fingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "fingerprint": "4bb4afa1059d09c65d660fd2a4c4d253b1d284f629c7a69b98dc562804d3f4be",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13406,14 +13406,14 @@
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts"
       ],
-      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper, accountant] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence. Static re-review for transactional budget fix: roles, scope, risk, and authorization metadata unchanged; existing authorization tests retained, runtime re-verification pending CI.",
-      "reviewedAtRevision": "d3c5f7f7cb4023b8e45f2b90924e2d4b56a5b728",
+      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper, accountant] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence. Static re-review for transactional budget fix: roles, scope, risk, and authorization metadata unchanged; existing authorization tests retained, runtime re-verification pending CI. Re-reviewed for #1319 ANY-16 and the value of moved stock: optional input fields and wording only; roles, scope, risk and authorization metadata unchanged; the referenced tests were run and pass.",
+      "reviewedAtRevision": "dc392155c40190b11091d1ca8a1a4d4d70d1ecde",
       "reviewedFingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/inventoryFlow.ts:inventory.transfer#1",
-      "fingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "fingerprint": "4bb4afa1059d09c65d660fd2a4c4d253b1d284f629c7a69b98dc562804d3f4be",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13436,14 +13436,14 @@
       "tests": [
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
-      "assertions": "Signed-out/forged JWT refused 401; cross-workspace ownerA->wsB refused 403; viewer refused 403; strict schema & stock-role contract verified. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence. Static re-review for transactional budget fix: roles, scope, risk, and authorization metadata unchanged; existing authorization tests retained, runtime re-verification pending CI.",
-      "reviewedAtRevision": "d3c5f7f7cb4023b8e45f2b90924e2d4b56a5b728",
+      "assertions": "Signed-out/forged JWT refused 401; cross-workspace ownerA->wsB refused 403; viewer refused 403; strict schema & stock-role contract verified. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence. Static re-review for transactional budget fix: roles, scope, risk, and authorization metadata unchanged; existing authorization tests retained, runtime re-verification pending CI. Re-reviewed for #1319 ANY-16 and the value of moved stock: optional input fields and wording only; roles, scope, risk and authorization metadata unchanged; the referenced tests were run and pass.",
+      "reviewedAtRevision": "dc392155c40190b11091d1ca8a1a4d4d70d1ecde",
       "reviewedFingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/inventoryFlow.ts:inventory.undodelivery#1",
-      "fingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "fingerprint": "4bb4afa1059d09c65d660fd2a4c4d253b1d284f629c7a69b98dc562804d3f4be",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13466,8 +13466,8 @@
       "tests": [
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
-      "assertions": "Signed-out/forged JWT refused 401; cross-workspace ownerA->wsB refused 403; viewer refused 403; strict schema & stock-role contract verified. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence. Static re-review for transactional budget fix: roles, scope, risk, and authorization metadata unchanged; existing authorization tests retained, runtime re-verification pending CI.",
-      "reviewedAtRevision": "d3c5f7f7cb4023b8e45f2b90924e2d4b56a5b728",
+      "assertions": "Signed-out/forged JWT refused 401; cross-workspace ownerA->wsB refused 403; viewer refused 403; strict schema & stock-role contract verified. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence. Static re-review for transactional budget fix: roles, scope, risk, and authorization metadata unchanged; existing authorization tests retained, runtime re-verification pending CI. Re-reviewed for #1319 ANY-16 and the value of moved stock: optional input fields and wording only; roles, scope, risk and authorization metadata unchanged; the referenced tests were run and pass.",
+      "reviewedAtRevision": "dc392155c40190b11091d1ca8a1a4d4d70d1ecde",
       "reviewedFingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
       "reviewedPolicy": "command-workspace"
     },
@@ -23466,7 +23466,7 @@
     },
     {
       "id": "express-route:src/server/routes/inventoryRoutes.ts:router.put '/stock-policy'#1",
-      "fingerprint": "1e099cf79c35ce9ff662e30ac1a033ce35151d776b8c8fdd83f36de466f941e4",
+      "fingerprint": "499d485e2158f157d2e00915fd6499a2464ad4463a6597d2c888f909ab487ff7",
       "policy": "route-unreviewed",
       "details": {
         "method": "PUT",
@@ -23484,8 +23484,8 @@
         "src/tests/security-sec13h-ledger-period-and-inventory-routes.test.ts",
         "src/tests/aud09-outside-routers.test.ts"
       ],
-      "assertions": "SEC-13(h): accounting/period/ledger-CRUD/inventory/prepaid/lease/payment/consolidation/document/open-item/repost/revenue route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and writer/accountant/owner role gates on live DB.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
+      "assertions": "SEC-13(h): accounting/period/ledger-CRUD/inventory/prepaid/lease/payment/consolidation/document/open-item/repost/revenue route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and writer/accountant/owner role gates on live DB. Re-reviewed for #1319 ANY-16 and the value of moved stock: optional input fields and wording only; roles, scope, risk and authorization metadata unchanged; the referenced tests were run and pass.",
+      "reviewedAtRevision": "dc392155c40190b11091d1ca8a1a4d4d70d1ecde",
       "reviewedFingerprint": "1e099cf79c35ce9ff662e30ac1a033ce35151d776b8c8fdd83f36de466f941e4",
       "reviewedPolicy": "route-unreviewed"
     },
