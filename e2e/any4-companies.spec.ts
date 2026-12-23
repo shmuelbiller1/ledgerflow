@@ -9,7 +9,7 @@ import { stockJourneyServer } from './support/stockJourneyServer';
  * The month behind it (bills, bank, close, each branch's balance sheet) is src/tests/any4-*-postgres.test.ts.
  *
  * Worked by hand: one invoice of 1,250 (whole dollars or whole yen), paid in full, no cost: profit 1,250, all of it the
- * first place's. In dollars that is 125,000 cents; yen has no smaller unit, so it is 1,250. Pounds and Canadian dollars are as dollars.
+ * first place's. In dollars that is 125,000 cents; yen has no smaller unit, so it is 1,250. The other currencies here have two decimals, as dollars do.
  */
 test.use({ reducedMotion: 'reduce', timezoneId: 'UTC' });
 
@@ -18,6 +18,8 @@ const COMPANIES = [
   { name: 'Lumen Tide Clinics', kind: 'Clinic or practice', axis: 'location', label: 'Location', currency: 'JPY', timezone: 'Asia/Tokyo', places: ['Aobadai', 'Kitahama', 'Tenjin'], more: true, sells: 'Patient Service Revenue', line: 'Company check-ups', minor: 1_250, shown: '¥1,250' },
   { name: 'Paper Lantern Goods', kind: 'Online store', axis: 'location', label: 'Fulfilment location', currency: 'GBP', timezone: 'Europe/London', places: ['Dock Four', 'Canal Yard'], more: false, sells: 'Online Sales', line: 'Shop window order', minor: 125_000, shown: '£1,250.00' },
   { name: 'Cobalt Ridge Builders', kind: 'Construction', axis: 'project', label: 'Project', currency: 'CAD', timezone: 'America/Toronto', places: ['Boathouse', 'Granary', 'Schoolroom'], more: false, sells: 'Progress Contract Revenue', line: 'Stage one', minor: 125_000, shown: 'CA$1,250.00' },
+  { name: 'Quartz Lane Studio', kind: 'Agency', axis: 'project', label: 'Project', currency: 'AUD', timezone: 'Australia/Sydney', places: ['Website', 'Booking app', 'Brand refresh'], more: false, sells: 'Custom Dev Milestone Billings', line: 'Site plan', minor: 125_000, shown: 'A$1,250.00' },
+  { name: 'Harbourline Group', kind: 'Group of companies', axis: 'world', label: 'Company', currency: 'EUR', timezone: 'Europe/Vienna', places: ['Oven Street Bakery', 'Two Colour Print', 'Harbour Rowing Club'], more: true, sells: 'Management Fees Received', line: 'Help with the books', minor: 125_000, shown: '€1,250.00' },
 ];
 
 for (const company of COMPANIES) test(`${company.name}: set up, invoice for one place, payment, profit`, async ({ page }, testInfo) => {
