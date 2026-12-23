@@ -7,14 +7,26 @@ import { parentProblem } from './labelTree';
 
 const norm = (value: string) => value.normalize('NFC').toLowerCase().trim();
 
+/** ANY-7: sets (or clears, with null) the currency new documents carrying this label value start in. */
+export async function setLabelCurrencyInline(
+  dimensionId: string, nodeId: string, currency: string | null, adapter: DimensionNodeActionAdapter = defaultDimensionNodeAdapter,
+): Promise<void> {
+  const session = adapter.session();
+  if (!session?.canWriteNodes) throw new Error('Your workspace role cannot edit dimension labels.');
+  await adapter.updateNode(session.workspaceId, dimensionId, nodeId, { defaultCurrency: currency, updatedAt: new Date().toISOString() });
+  assertSameSession(adapter, session);
+  adapter.setNodes(adapter.getNodes().map((n: DimensionNode) =>
+    (n.id === nodeId && norm(n.dimensionId) === norm(dimensionId) ? { ...n, defaultCurrency: currency } : n)));
+}
+
+/** One parent change per label at a time, so each loop check sees the writes before it. */
+const queues = new Map<string, Promise<unknown>>();
+
 /**
  * EU-E3: sets (or clears, with null) the parent of a label value. Refuses a loop, a parent from
  * another label and an archived parent before anything is written. `rename` optionally gives the
  * value its new own name in the same write (the "/" conversion), never on its own.
  */
-/** One parent change per label at a time, so each loop check sees the writes before it. */
-const queues = new Map<string, Promise<unknown>>();
-
 export function setDimensionNodeParentInline(
   dimensionId: string,
   nodeId: string,

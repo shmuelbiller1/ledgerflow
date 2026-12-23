@@ -25,8 +25,10 @@ const LAYOUT_PREFIXES = [
   '["lf_report_periods_v1"',
 ] as const;
 const LAYOUT_KEYS = ['lf_speed_dials', 'ledgerflow_speed_dial_tools'] as const;
+/** "My usual currency" (personalCurrency.ts): copied to the profile like the setup, but kept by a layout reset. */
+export const PERSONAL_CURRENCY_PREFIX = 'lf_currency_default_v1:';
 /** Families whose key names the person they belong to; another person's are never copied, put back or reset. */
-const PERSON_SCOPED = ['ledgerflow:button-order:v1:', 'ledgerflow:bookmarks:v1:', 'lf_dashboard_layout_v1:', '["lf_list_columns_v1"', 'lf_tx_layout_', 'lf_tx_hidden_columns_', 'lf_chart_kind_v1:', '["lf_report_order_v1"', '["lf_report_periods_v1"'] as const;
+const PERSON_SCOPED = ['ledgerflow:button-order:v1:', 'ledgerflow:bookmarks:v1:', 'lf_dashboard_layout_v1:', '["lf_list_columns_v1"', 'lf_tx_layout_', 'lf_tx_hidden_columns_', 'lf_chart_kind_v1:', '["lf_report_order_v1"', '["lf_report_periods_v1"', PERSONAL_CURRENCY_PREFIX] as const;
 // Pinned pages are not here: they already follow the person through report preferences
 // (useReportPreferencesSync), and the reset clears them there.
 
@@ -46,7 +48,7 @@ export function isLayoutKey(key: string): boolean {
   return (LAYOUT_KEYS as readonly string[]).includes(key) || LAYOUT_PREFIXES.some(p => key.startsWith(p));
 }
 export function isSyncedKey(key: string): boolean {
-  return isLayoutKey(key) || (APPEARANCE_KEYS as readonly string[]).includes(key);
+  return isLayoutKey(key) || (APPEARANCE_KEYS as readonly string[]).includes(key) || key.startsWith(PERSONAL_CURRENCY_PREFIX);
 }
 /** A person-scoped key belongs to `uid` only when it names them; unscoped keys are this browser's. */
 export function belongsTo(key: string, uid: string | undefined): boolean {

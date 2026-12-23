@@ -11,7 +11,10 @@ import {
   setDimensionNodeAliasesInline,
   setDimensionNodeStatusInline } from '../../../lib/dimensionNodeActions';
 import { slashConversionPlan, treeOrder } from '../../../lib/labelTree';
-import { LabelParentSelect, SlashConversionOffer } from './LabelTreeControls';
+import { LabelCurrencySelect, LabelParentSelect, SlashConversionOffer } from './LabelTreeControls';
+import { useBookCurrency } from '../../../hooks/useBookCurrency';
+import { currencyDefaultText } from '../../../locales/areas/currency-default';
+import { useArea } from '../../../locales/useArea';
 import { attempt, identityScope } from '../../../lib/serverAction';
 import { RecordInlineField } from '../../ui/RecordInlineField';
 import { WorkspaceDimensionName } from './WorkspaceDimensionName';
@@ -81,6 +84,8 @@ function DimensionsSettingsContent() {
   const role = useCurrentRole();
   const canWrite = hasRoleAtLeast(role, 'bookkeeper');
   const canAdmin = hasRoleAtLeast(role, 'accountant');
+  const home = useBookCurrency();
+  const currencyText = useArea(currencyDefaultText);
   const currentWorkspace = useAuthStore(s => s.getCurrentWorkspace());
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
   const setWorkspaces = useAuthStore(s => s.setWorkspaces);
@@ -632,6 +637,7 @@ columns={[
                               <RecordInlineField collection="dimensionNodes" record={node} documentId={`${currentWorkspaceId}_${dim.id}_${node.id}`} field="description" label={`Label ${dim.id} ${node.id}`} canEdit={canWrite} />
                             </div>) },
 { header: "Parent", headClassName: "py-2 px-3", className: "py-2.5 px-3", cell: ({ node }) => (<LabelParentSelect dimensionId={dim.id} node={node} nodes={dimensionNodes} canWrite={canWrite} onChanged={() => setDimensionNodes(useLedgerStore.getState().dimensionNodes)} />) },
+{ header: currencyText('labelColumn'), headClassName: "py-2 px-3", className: "py-2.5 px-3", cell: ({ node }) => (<LabelCurrencySelect dimensionId={dim.id} node={node} home={home} canWrite={canWrite} onChanged={() => setDimensionNodes(useLedgerStore.getState().dimensionNodes)} />) },
 { header: "Aliases (CSV)", headClassName: "py-2 px-3", className: "py-2.5 px-3", cell: ({ node }) => (canWrite ? <EditableNodeAliases initialValue={(node.aliases || []).join(', ')} onCommit={newVal => { void handleUpdateNodeAliases(node.id, dim.id, newVal); }} /> : <span>{(node.aliases || []).join(', ')}</span>) },
 { header: "Status", headClassName: "py-2 px-3 w-28", className: "py-2.5 px-3", cell: ({ node }) => (node.status === 'archived' ? (
                               <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-[var(--warn)]/10 text-[var(--warn)] text-xs font-bold rounded-full">

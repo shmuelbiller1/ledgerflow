@@ -7,7 +7,7 @@ export const COMMAND_INPUT_SCHEMA = {
     "nodes": {
       "maxItems": 450,
       "type": "array",
-      "items": COMMAND_SCHEMA_PARTS.part_7fd2bd6d7e6f18d698b0331f5b5122db98fbec2a033f203bdd53f8c969104f90
+      "items": COMMAND_SCHEMA_PARTS.part_11553a5189ccb79b3892e21e53b9adf237bfdaed188179c786c227f99ff8f9c7
     },
     "clearLegacy": COMMAND_SCHEMA_PARTS.part30
   },

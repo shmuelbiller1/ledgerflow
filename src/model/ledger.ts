@@ -60,6 +60,8 @@ export interface DimensionNode {
   createdAt?: string;
   /** BF-05: marks a Location label value as ours held at a customer (`at-customer`) or supplier-owned held here (`from-supplier`). */
   consignment?: ConsignmentLocationMark | null;
+  /** ANY-7: the currency a new document carrying this value starts in (lib/currencyDefaults.ts); values under it follow it */
+  defaultCurrency?: string | null;
 }
 
 export interface SplitAllocation {
