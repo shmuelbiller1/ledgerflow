@@ -13,5 +13,22 @@
   "monthEndChecklist.what": "A notice with the steps left while last month is still open.",
   "on": "Turned on. It starts with the next daily run.",
   "off": "Turned off",
-  "ownersChange": "Only owners change this."
+  "ownersChange": "Only owners change this.",
+  "alone.title": "Record certain payments for me",
+  "alone.what": "Once a day, a bank line that can only be the payment of one open invoice or bill is recorded without asking. The name and the exact amount must fit, and nothing else may fit.",
+  "alone.never": "It never pays, sends, files or deletes anything, and never changes a closed month. Each entry says it came in this way and can be undone.",
+  "alone.above": "Always ask me above",
+  "alone.turnOn": "Turn on",
+  "alone.turnOff": "Turn off",
+  "alone.save": "Save amount",
+  "alone.isOn": "On. It asks you about anything above {amount}.",
+  "alone.isOff": "Off. Every payment waits for you.",
+  "alone.since": "Set by {who} on {date}.",
+  "alone.you": "you",
+  "alone.otherOwner": "another owner",
+  "alone.stopped": "It is on but does nothing, because the person who set it is no longer an owner of these books. Turn it on again to use it.",
+  "alone.currency": "It is on but does nothing, because the amount was set in another currency. Set it again.",
+  "alone.saved": "Saved. It counts from the next daily run.",
+  "alone.turnedOff": "Turned off. What is already recorded stays.",
+  "alone.needCurrency": "Set the currency of these books first."
 }

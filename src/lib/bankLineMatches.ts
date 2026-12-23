@@ -15,17 +15,23 @@ export interface WaitingBankLine {
   amountCents: number;
   currency: string; accountId?: string;
   bankChange?: string; suggestion?: BankRuleSuggestion | null;
+  /** its bank is still sending a long history, so the line may yet be corrected or withdrawn */
+  stillReading?: boolean;
+  /** recorded alone before, and a person took it back */
+  undone?: boolean;
 }
 export interface OpenDocument {
   id: string; kind: 'invoice' | 'bill'; number?: string; partyId?: string; partyName?: string;
   currency: string; dueCents: number; date?: string;
+  /** a bill over the approval limit that nobody approved yet */
+  waitsForApproval?: boolean;
 }
 /** Money an entry already in the books moved on a bank account, for entries no bank line is matched to. */
 export interface RecordedMovement { entryId: string; date: string; accountId: string; amountCents: number }
 export interface MatchParty { id: string; kind: 'customer' | 'vendor'; name?: string }
 
 export type AskReason = 'severalDocuments' | 'severalLines' | 'notNamed' | 'namesAnother' | 'alreadyRecorded'
-  | 'beforeDocument' | 'otherCurrency' | 'ruleSaysOther' | 'bankChanged' | 'tooMany';
+  | 'beforeDocument' | 'otherCurrency' | 'ruleSaysOther' | 'bankChanged' | 'stillReading' | 'otherSplit' | 'undone' | 'notApproved' | 'tooMany';
 export interface BankLineMatch {
   line: Pick<WaitingBankLine, 'id' | 'date' | 'description' | 'amountCents' | 'currency' | 'accountId'>;
   documents: OpenDocument[];
@@ -65,6 +71,16 @@ const numbered = (text: string[], number: string | undefined) => {
   return words.join('').length >= 4 && /\p{N}/u.test(number ?? '') && says(text, words);
 };
 
+/** The same amount could also be an even share of one of the party's other documents, or two of them paid together. */
+function otherSplit(others: OpenDocument[], cents: number): boolean {
+  const dues = new Set<number>();
+  for (const { dueCents } of others) {
+    if ([2, 3, 4].some(share => Math.abs(dueCents - cents * share) < share) || dues.has(cents - dueCents)) return true;
+    dues.add(dueCents);
+  }
+  return false;
+}
+
 export function matchBankLines(input: MatchInput): BankLineMatch[] {
   const { home, documents, movements, parties, incomplete } = input;
   const key = (kind: string, currency: string, cents: number) => `${kind}|${currency}|${cents}`;
@@ -73,6 +89,8 @@ export function matchBankLines(input: MatchInput): BankLineMatch[] {
     const at = key(doc.kind, doc.currency, doc.dueCents);
     open.set(at, [...(open.get(at) ?? []), doc]);
   }
+  const ofParty = new Map<string, OpenDocument[]>();
+  for (const doc of documents) if (doc.partyId) ofParty.set(`${doc.kind}|${doc.partyId}`, [...(ofParty.get(`${doc.kind}|${doc.partyId}`) ?? []), doc]);
   const recorded = new Map<number, RecordedMovement[]>();
   for (const move of movements) recorded.set(move.amountCents, [...(recorded.get(move.amountCents) ?? []), move]);
 
@@ -91,11 +109,15 @@ export function matchBankLines(input: MatchInput): BankLineMatch[] {
     if (fits.length > 1) reasons.add('severalDocuments');
     if (line.currency !== home) reasons.add('otherCurrency');
     if (line.bankChange) reasons.add('bankChanged');
+    if (line.stillReading) reasons.add('stillReading');
+    if (line.undone) reasons.add('undone');
+    if (fits.some(fit => fit.waitsForApproval)) reasons.add('notApproved');
     if (incomplete) reasons.add('tooMany');
     const rule = line.suggestion;
     const ruleNames = !!rule?.contactId && fits.some(fit => fit.partyId === rule.contactId) && (!rule.contactKind || rule.contactKind === partyKind);
     if (!fits.some(fit => fit.partyId && (says(text, ownWords(fit.partyName)) || numbered(text, fit.number))) && !ruleNames) reasons.add('notNamed');
     if ((rule?.contactId && !ruleNames) || partyWords.some(party => party.kind === partyKind && !fits.some(fit => fit.partyId === party.id) && says(text, party.words))) reasons.add('namesAnother');
+    if (!numbered(text, doc.number) && otherSplit((ofParty.get(`${kind}|${doc.partyId}`) ?? []).filter(other => !fits.includes(other) && other.currency === line.currency), Math.abs(line.amountCents))) reasons.add('otherSplit');
     // a rule that books the line straight to an account and an open document cannot both be right
     if (rule?.accountId) reasons.add('ruleSaysOther');
     const lineDay = day(line.date), docDay = day(doc.date);

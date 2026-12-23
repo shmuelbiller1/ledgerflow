@@ -83,7 +83,8 @@ for (const width of [390, 1280])
       await page.goto("/#dashboard");
       await expect(
         page.getByRole("heading", { name: "Dashboard", exact: true }),
-      ).toBeVisible();
+        // the first page a fresh server builds can take longer than one step (nightly run, #1579)
+      ).toBeVisible({ timeout: 30_000 });
       // Inject a signed-in owner at the auth boundary; no form is saved and no real backend is used.
       await page.evaluate(async () => {
         const path = performance

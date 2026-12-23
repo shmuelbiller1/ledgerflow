@@ -43,7 +43,21 @@ test('anything else that could be right means a person decides', () => {
   assert.deepEqual(only({ lines: [line({ date: '2026-11-30' })] }), ask('beforeDocument'));
   assert.deepEqual(only({ lines: [line({ date: '' })] }), ask('beforeDocument'));
   assert.deepEqual(only({ lines: [line({ bankChange: 'modified' })] }), ask('bankChanged'));
+  assert.deepEqual(only({ lines: [line({ stillReading: true })] }), ask('stillReading'));
+  assert.deepEqual(only({ lines: [line({ undone: true })] }), ask('undone'));
+  const bill = invoice({ id: 'b1', kind: 'bill', number: 'B-778', partyId: 'v1', partyName: 'Orchid Print Shop', waitsForApproval: true });
+  assert.deepEqual(only({ lines: [line({ amountCents: -45000, description: 'ORCHID PRINT SHOP' })], documents: [bill] }), ask('notApproved'));
   assert.deepEqual(only({ incomplete: true }), ask('tooMany'));
+});
+
+test('the same money could be half of another invoice, or two of them together: a person decides, unless the bank names the number', () => {
+  const half = invoice({ id: 'i2', number: 'INV-1050', dueCents: 90000 });
+  const pair = [invoice({ id: 'i3', number: 'INV-1051', dueCents: 20000 }), invoice({ id: 'i4', number: 'INV-1052', dueCents: 25000 })];
+  assert.deepEqual(only({ documents: [invoice(), half] }), ask('otherSplit'));
+  assert.deepEqual(only({ documents: [invoice(), ...pair] }), ask('otherSplit'));
+  assert.deepEqual(only({ documents: [invoice(), half, ...pair], lines: [line({ description: 'BLUE HERON CATERING INV-1042' })] }), CLEAR);
+  assert.deepEqual(only({ documents: [invoice(), { ...half, partyId: 'c2', partyName: 'Kestrel Coffee' }] }), CLEAR, 'somebody else');
+  assert.deepEqual(only({ documents: [invoice(), { ...half, dueCents: 70000 }] }), CLEAR, 'another open invoice alone is no doubt');
 });
 
 test('two bank lines of one amount: neither is clear, because one invoice cannot take both', () => {
