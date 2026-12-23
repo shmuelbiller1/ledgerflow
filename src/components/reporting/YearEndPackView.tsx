@@ -15,7 +15,6 @@
 import { useMemo, useState } from 'react';
 import { Printer } from 'lucide-react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
-import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import type { LedgerKey } from '../../lib/ledgerCollections';
 import { buildYearEndPack, type YearEndSection } from '../../lib/yearEndPack';

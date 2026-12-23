@@ -5,7 +5,7 @@ import {useDialog} from '../../../hooks/useDialog';
 import {useAuthStore} from '../../../stores/useAuthStore';
 import {useLedgerStore} from '../../../stores/useLedgerStore';
 import {useLedgerCollections} from '../../../hooks/useLedgerCollections';
-import {csvMoney,downloadCsv} from '../../../lib/csvExport';
+import {csvMoneyIn,downloadCsv} from '../../../lib/csvExport';
 import {getLocalDateISO} from '../../../lib/utils';
 import {validCustomReportPeriod} from '../../../lib/reportCustomPeriod';
 import {ledgerExportTable,recordExportTable,bankExportLines,generateQIF,trialBalanceExportTable,type ExportKind,type TrialBalanceLayout} from '../../../lib/workspaceExports';
@@ -65,7 +65,7 @@ export default function WorkspaceExportDialog({onClose}:{onClose:()=>void}){
     const table=trialBalanceExportTable(source.transactions,source.accounts,endDate,tbLayout,exportCurrency);
     downloadCsv(filename+'.csv',table.headers,table.rows);
     // a trial balance that does not balance is still downloaded, but never silently
-    if(table.debitCents!==table.creditCents)setError(`Downloaded, but debits (${csvMoney(table.debitCents)}) and credits (${csvMoney(table.creditCents)}) differ by ${csvMoney(Math.abs(table.debitCents-table.creditCents))}. Data Health shows the entries that don't balance.`);
+    if(table.debitCents!==table.creditCents)setError(`Downloaded, but debits (${csvMoneyIn(exportCurrency)(table.debitCents)}) and credits (${csvMoneyIn(exportCurrency)(table.creditCents)}) differ by ${csvMoneyIn(exportCurrency)(Math.abs(table.debitCents-table.creditCents))}. Data Health shows the entries that don't balance.`);
    }else if(kind!=='bank'){
     const table=kind==='ledger'?ledgerExportTable(source.transactions,source.accounts,{startDate,endDate},exportCurrency):recordExportTable(source[kind]);
     downloadCsv(filename+'.csv',table.headers,table.rows);

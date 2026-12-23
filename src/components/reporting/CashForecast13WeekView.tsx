@@ -95,7 +95,7 @@ export default function CashForecast13WeekView() {
   />;
 }
 
-export function CashForecast13WeekPanel({ report, currency = 'USD', asOf, onAsOfChange, openingCashText = '0', onOpeningCashChange, loading = false, partial = false, validDay = true, openingCashValid = true }: {
+export function CashForecast13WeekPanel({ report, currency = openBooksCurrency(), asOf, onAsOfChange, openingCashText = '0', onOpeningCashChange, loading = false, partial = false, validDay = true, openingCashValid = true }: {
   report: CashForecastReport | null;
   currency?: string;
   asOf: string;

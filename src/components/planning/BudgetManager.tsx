@@ -41,7 +41,7 @@ import { EmptyState } from '../ui/EmptyState';
 import { LoadingState } from '../ui/LoadingState';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
-import { percentWidthStyle } from '../../lib/percentBar';
+import { percentWidthStyle, percentOf } from '../../lib/percentBar';
 import { useScreenText } from '../../lib/i18n/screenText';
 import { BUDGETS_TEXT } from '../../lib/i18n/screens/budgetsText';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
@@ -183,7 +183,7 @@ function BudgetManager() {
       }, 0);
       
       const variance = budget.amountCents - actualCents;
-      const percentUsed = budget.amountCents > 0 ? (actualCents / budget.amountCents) * 100 : 0;
+      const percentUsed = budget.amountCents > 0 ? percentOf(actualCents, budget.amountCents) : 0;
 
       return {
         ...budget,

@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { PackageSearch } from 'lucide-react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
-import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { csvMoneyForBook, downloadCsv } from '../../lib/csvExport';

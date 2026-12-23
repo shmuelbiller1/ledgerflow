@@ -4,7 +4,6 @@ import { LucideIcon } from 'lucide-react';
 import type { LedgerState } from '../../stores/useLedgerStore';
 import { isCollectionCapped, type LedgerKey } from '../../lib/ledgerCollections';
 import { useLedgerStore } from '../../stores/useLedgerStore';
-import { useAuthStore } from '../../stores/useAuthStore';
 import { PartyReportLayout, ColumnDef } from './PartyReportLayout';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { getFiscalYearBounds } from '../../lib/fiscalCalendar';

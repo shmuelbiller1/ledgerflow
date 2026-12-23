@@ -1,4 +1,4 @@
-import { validateReceiptPayload, mapReceiptToCoordinates } from '../../lib/receiptIngestion';
+import { validateReceiptPayload, mapReceiptToCoordinates, receiptInOtherCurrency, receiptInOwnUnits } from '../../lib/receiptIngestion';
 import { collection, doc } from '../../lib/db/firestore';
 import { db } from '../../firebase';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -16,6 +16,7 @@ import type { ActionContext, ImportedTransaction, ImportedBankLine } from './sha
 import type { PostingHelpers } from './postingHelpers';
 import type { EntryActions } from './entryActions';
 import { runCommand } from '../../lib/runCommand';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 /** Bringing entries in: statement/file import and receipt reading. (F-05, moved from useTransactionActions.) */
 export function createImportActions(ctx: ActionContext, posting: PostingHelpers, entries: EntryActions) {
@@ -234,11 +235,20 @@ export function createImportActions(ctx: ActionContext, posting: PostingHelpers,
       const { analyticalPatternCache, accounts, autoRules, transactions: existingTransactions } = useLedgerStore.getState();
       const currentWorkspace = getCurrentWorkspace();
       const labels = accounts.map(a => a.name);
-      const data = await aiService.parseReceipt(file, userKey, analyticalPatternCache, labels);
+      const read = await aiService.parseReceipt(file, userKey, analyticalPatternCache, labels);
       
-      if (!data) {
+      if (!read) {
         updateParsingItem(parsingId, { status: 'error' });
         toast.error(`Extraction failed for ${file.name}`, { id: loader });
+        return;
+      }
+      const books = currentWorkspace?.currency || openBooksCurrency();
+      const data = receiptInOwnUnits(read, books);
+      // an entry keeps its amounts in its own currency; a new one is made in the books'
+      const kept = ((transactionId && existingTransactions?.find(t => t.id === transactionId)?.currency) || books).toUpperCase();
+      if (data.currency !== kept) {
+        updateParsingItem(parsingId, { status: 'error' });
+        toast.error(receiptInOtherCurrency(data.currency, kept), { id: loader });
         return;
       }
 

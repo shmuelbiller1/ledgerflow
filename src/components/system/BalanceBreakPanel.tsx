@@ -2,7 +2,6 @@ import React, { useMemo } from 'react';
 import { AlertTriangle, CheckCircle2, Scale } from 'lucide-react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useUIStore } from '../../stores/useUIStore';
-import { useAuthStore } from '../../stores/useAuthStore';
 import { findBalanceBreak } from '../../lib/balanceBreak';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { useBookCurrency } from '../../hooks/useBookCurrency';

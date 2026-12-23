@@ -19,6 +19,7 @@ import { STATEMENT_COLLECTIONS, useBrowserProvenance } from '../../hooks/useBrow
 import { provenanceFromResponse } from '../../lib/reportProvenance';
 import { useReportLabelFilter } from '../reporting/ReportLabelFilter';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { percentOf } from '../../lib/percentBar';
 
 interface CashFlowViewProps {
   /** Period and comparison chosen on the Reports page; the view follows them when given. */
@@ -408,7 +409,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
                            <div className="flex items-center gap-4">
                              {isComparative && section.prev.total !== 0 && (
                                 <span className={cn("text-xs opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity", section.data.total >= section.prev.total ? "text-[var(--pos)]" : "text-[var(--neg)]")}>
-                                   {(((section.data.total - section.prev.total) / Math.abs(section.prev.total)) * 100).toFixed(1)}{reportText('r.vs-prior', '% vs Prior')}
+                                   {(percentOf(section.data.total - section.prev.total, Math.abs(section.prev.total))).toFixed(1)}{reportText('r.vs-prior', '% vs Prior')}
                                 </span>
                              )}
                              <span className="font-mono tabular-nums text-[var(--text)]">{formatCurrency(section.data.total, bookCurrency)}</span>

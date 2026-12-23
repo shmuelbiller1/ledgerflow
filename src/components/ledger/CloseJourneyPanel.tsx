@@ -8,6 +8,7 @@ import { cn, formatCurrency } from '../../lib/utils';
 import ReportTableScroll from '../reporting/ReportTableScroll';
 import CloseReportLink from './CloseReportLink';
 import { RowTable } from '../ui/RowTable';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const STATUS: Record<CloseJourneyStatus, { label: string; tone: string; icon: React.ReactNode }> = {
   done: { label: 'Done', tone: 'text-[var(--pos)]', icon: <CheckCircle2 className="w-5 h-5 text-[var(--pos)]" aria-hidden="true" /> },
@@ -23,7 +24,7 @@ const STATUS: Record<CloseJourneyStatus, { label: string; tone: string; icon: Re
  * remains the place where items are signed off and the month is closed.
  */
 export default function CloseJourneyPanel({
-  month, state, items, accounts, bankLines, invoices, bills, journalEntries, currency = 'USD', partial = false,
+  month, state, items, accounts, bankLines, invoices, bills, journalEntries, currency = openBooksCurrency(), partial = false,
 }: {
   month: string;
   state: MonthCloseState;

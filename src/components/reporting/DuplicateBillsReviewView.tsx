@@ -57,7 +57,7 @@ export default function DuplicateBillsReviewView() {
   return <DuplicateBillsReviewPanel review={review} currency={workspace?.currency || openBooksCurrency()} loading={loading} partial={partial} />;
 }
 
-export function DuplicateBillsReviewPanel({ review, currency = 'USD', loading = false, partial = false }: {
+export function DuplicateBillsReviewPanel({ review, currency = openBooksCurrency(), loading = false, partial = false }: {
   review: DuplicateBillReview;
   currency?: string;
   loading?: boolean;

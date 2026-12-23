@@ -10,7 +10,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Project } from '../../types';
 import { cn, formatCurrency } from '../../lib/utils';
 import { GripVertical, CheckCircle, Target, Users, PlayCircle, Clock, Archive } from 'lucide-react';
-import { percentWidthStyle } from '../../lib/percentBar';
+import { percentWidthStyle, percentOf } from '../../lib/percentBar';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 interface ProjectPipelineProps {
@@ -165,7 +165,7 @@ export default function ProjectPipeline({ projects, onUpdateProject }: ProjectPi
               <AnimatePresence>
                 {stageProjects.map((project) => {
                   const stats = projectStats[project.id];
-                  const progress = stats.budgetCents > 0 ? (stats.expenseCents / stats.budgetCents) * 100 : 0;
+                  const progress = stats.budgetCents > 0 ? percentOf(stats.expenseCents, stats.budgetCents) : 0;
 
                   return (
                   <motion.div

@@ -25,6 +25,7 @@ import { planFor } from '../../lib/plans';
 import { useScreenText } from '../../lib/i18n/screenText';
 import { FORECAST_TEXT } from '../../lib/i18n/screens/forecastText';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { percentOf } from '../../lib/percentBar';
 
 /** The first and last day of the month `date` falls in. */
 const monthRange = (date: string): [string, string] => {
@@ -227,7 +228,7 @@ export default function CashFlowPredictor() {
              <div className="flex h-64 items-end gap-2 mt-4">
                 {historicalData.map(d => {
                    const max = Math.max(...historicalData.map(h => Math.abs(h.value)), 1);
-                   const height = (Math.abs(d.value) / max) * 100;
+                   const height = percentOf(Math.abs(d.value), max);
                    return (
                       <div key={d.month} className="flex-1 flex flex-col justify-end items-center gap-2 group relative">
                          <div className={cn(

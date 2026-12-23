@@ -27,6 +27,7 @@ import { useUIStore } from '../../stores/useUIStore';
 
 import type { useReconciliationModel } from './useReconciliationModel';
 import { percentWidthStyle } from '../../lib/percentBar';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 export function ReconciliationView(model: ReturnType<typeof useReconciliationModel>) {
  const { accounts, onMatch, onIgnore, onAddFromBank, selectedBankId, setSelectedBankId, selectedLedgerId, setSelectedLedgerId, showAutoConfirm, setShowAutoConfirm, isProcessing, isAutoReconciling, viewMode, setViewMode, searchQuery, setSearchQuery, bankLineAction, setBankLineAction, selectedAccountId, setSelectedAccountId, selectedBatchIds, setSelectedBatchIds, safeTransactions, cashAccounts, cashAccountIds, unmatchedBankLines, matchedBankLines, reconciledPercent, unclearedLedgerTransactions, optimizedMatches, executeSelectedBatchMatches, handleAutoReconcile, handleUndoAlignment, selectedBankLine, selectedLedgerTx, checkSimilarity, filteredBankFeed, filteredLedgerEntries } = model;
@@ -36,7 +37,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
  const [bankOrder, setBankOrder] = useState<'needs-you' | 'age'>('needs-you');
  const today = getLocalDateISO();
  const workspaceId = useAuthStore(s => s.currentWorkspaceId);
- const homeCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
+ const homeCurrency = useBookCurrency();
  // the server's bank-line update is for ledger writers (owner, accountant, bookkeeper); a viewer sees the note as text
  const canWriteNotes = hasRoleAtLeast(useCurrentRole(), 'bookkeeper');
  // I-22: the server's bank-line update (reconciliations.bankline) accepts a note; the screen shows it at once
@@ -352,7 +353,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                         </span>
                       </div>
                       <span className="text-md font-mono font-black tabular-nums tracking-tighter shrink-0 ms-4 text-[var(--text)]">
-                        <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(ltx.totalAmountCents)}</bdi>
+                        <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(ltx.totalAmountCents, ltx.currency || homeCurrency)}</bdi>
                       </span>
                     </motion.button>
                   );
@@ -443,7 +444,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                              <div className="flex-1 min-w-0">
                                <span className="text-xs font-black uppercase text-[var(--brass-text)] dark:text-[var(--brass-text)] font-mono tracking-wider">Matched ledger entry</span>
                                <h4 className="font-bold text-sm text-[var(--text)] break-words">{linkedTx?.description || 'Linked entry no longer found'}</h4>
-                               <p className="text-xs text-[var(--muted)] font-mono mt-0.5 mt-0.5 tabular-nums">Ledger amount: {linkedTx ? formatCurrency(linkedCashCents ?? linkedTx.totalAmountCents) : 'N/A'}</p>
+                               <p className="text-xs text-[var(--muted)] font-mono mt-0.5 mt-0.5 tabular-nums">Ledger amount: {linkedTx ? linkedCashCents === null ? formatCurrency(linkedTx.totalAmountCents, linkedTx.currency || homeCurrency) : formatCurrency(linkedCashCents, homeCurrency) : 'N/A'}</p>
                              </div>
 
                              {/* Revert controls directly */}
@@ -535,7 +536,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                     <span className="text-xs font-mono text-[var(--muted)]">{selectedLedgerTx?.date || 'N/A'}</span>
                     <span className="text-sm font-bold font-mono text-[var(--text)] tabular-nums">
                       {selectedLedgerTx
-                        ? formatCurrency(checkSimilarity.ledgerCashCents !== null ? checkSimilarity.ledgerCashCents : selectedLedgerTx.totalAmountCents)
+                        ? checkSimilarity.ledgerCashCents !== null ? formatCurrency(checkSimilarity.ledgerCashCents, homeCurrency) : formatCurrency(selectedLedgerTx.totalAmountCents, selectedLedgerTx.currency || homeCurrency)
                         : 'N/A'}
                     </span>
                   </div>
@@ -574,7 +575,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                               ? "No matching cash leg"
                               : checkSimilarity.amountDiff === 0
                                 ? "Amounts match"
-                                : `${formatCurrency(Math.abs(checkSimilarity.amountDiff))} difference`}
+                                : `${formatCurrency(Math.abs(checkSimilarity.amountDiff), homeCurrency)} difference`}
                           </strong>
                         </span>
                       </div>
@@ -749,10 +750,10 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                                 <div className="md:col-span-5 overflow-hidden text-right">
                                    <span className="text-xs uppercase tracking-widest font-black text-[var(--muted)] block mb-0.5">Ledger entry</span>
                                    <p className="font-bold text-[var(--text)] break-words text-sm">{matchedLtx.description}</p>
-                                   <p className="text-xs font-semibold text-[var(--muted)] font-mono mt-0.5">{matchedLtx.date} • {formatCurrency(matchedLtx.totalAmountCents)}</p>
+                                   <p className="text-xs font-semibold text-[var(--muted)] font-mono mt-0.5">{matchedLtx.date} • {formatCurrency(matchedLtx.totalAmountCents, matchedLtx.currency || homeCurrency)}</p>
                                    {Math.abs(btx.amountCents) !== Math.abs(matchedLtx.totalAmountCents) && (
                                      <span className="text-xs text-[var(--warn)] font-bold uppercase tracking-wider block mt-1 bg-[var(--warn-soft)] inline-block px-1.5 py-0.5 rounded border border-[var(--warn-line)] tabular-nums">
-                                       Diff: {formatCurrency(Math.abs(Math.abs(btx.amountCents) - Math.abs(matchedLtx.totalAmountCents)))}
+                                       Diff: {formatCurrency(Math.abs(Math.abs(btx.amountCents) - Math.abs(matchedLtx.totalAmountCents)), homeCurrency)}
                                      </span>
                                    )}
 

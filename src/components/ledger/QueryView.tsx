@@ -13,7 +13,6 @@ import { Transaction } from '../../types';
 import { Labelled } from '../ui/Labelled';
 import { csvMoneyIn, downloadCsv } from '../../lib/csvExport';
 import { ENTRY_QUERY_TEXT_MAX, typedAmountCents } from '../../lib/entryQuery';
-import { useAuthStore } from '../../stores/useAuthStore';
 import { useReportText } from '../reporting/useReportText';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 

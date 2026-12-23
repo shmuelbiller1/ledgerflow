@@ -6,8 +6,10 @@ import { useTransactionActions } from '../../hooks/useTransactionActions';
 import { formatCurrency } from '../../lib/utils';
 import { toast } from 'sonner';
 import { inBackground } from '../../lib/inBackground';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 export default function AskLoop() {
+  const bookCurrency = useBookCurrency();
   const transactions = useLedgerStore(s => s.transactions);
   const accounts = useLedgerStore(s => s.accounts);
   const capped = useLedgerStore(s => Boolean(s.truncatedCollections?.transactions));
@@ -113,7 +115,7 @@ export default function AskLoop() {
           </div>
         ) : (
           pendingTransactions.map(tx => {
-            const formattedAmt = formatCurrency(tx.totalAmountCents);
+            const formattedAmt = formatCurrency(tx.totalAmountCents, tx.currency || bookCurrency);
             const questionText = `Was this ${formattedAmt} payment to "${tx.description}" a business expense or personal draw?`;
 
             return (

@@ -27,6 +27,7 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { isCollectionCapped } from '../../lib/ledgerCollections';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 /** Edit in place (I-22): one field of an account. System accounts keep their code (the database refuses it). */
 async function saveAccountField(account: ChartAccount, field: 'name' | 'code' | 'description' | 'category', value: string | number) {
@@ -66,7 +67,7 @@ interface ChartOfAccountsViewProps {
 export default function ChartOfAccountsView({ accounts: allAccounts, searchTerm, formatCurrency, onDrillDown, onDeleteAccount, onAddAccount }: ChartOfAccountsViewProps) {
   const requestedAccount = useUIStore(s => s.focusRecord?.type === 'account' ? s.focusRecord.id : null);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
-  const bookCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
+  const bookCurrency = useBookCurrency();
   const actor = useAuthStore(s => workspaceActor(s)?.uid || '');
   const guestKey = useGuestSessionKey();
   const guest = useAuthStore(s => s.isGuest && !s.user);
@@ -258,7 +259,7 @@ columns={[
 { header: reportText('r.balance', 'Balance'), headClassName: "p-4 font-bold text-xs text-[var(--muted)] text-right", cellProps: ({ account }) => ({ "className": cn(
             "p-4 text-right font-bold font-mono text-xs tabular-nums",
             account.balanceCents < 0 ? "text-[var(--neg)]" : "text-[var(--text)]"
-          ) }), cell: ({ account }) => (formatCurrency(account.balanceCents)) },
+          ) }), cell: ({ account }) => (formatCurrency(account.balanceCents, bookCurrency)) },
 { header: <span className="sr-only">Actions</span>, headClassName: "p-4 w-10", className: "p-4 text-right relative", cell: ({ account }) => (<>{canEdit && <button aria-label={`Account options for ${account.name}`}
               onClick={(e) => {
                 e.stopPropagation();

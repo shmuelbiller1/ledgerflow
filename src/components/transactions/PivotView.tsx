@@ -1,7 +1,7 @@
 import React from 'react';
 import { ChevronRight } from 'lucide-react';
 import { cn, formatCurrency } from '../../lib/utils';
-import { percentWidthStyle } from '../../lib/percentBar';
+import { percentWidthStyle, percentOf } from '../../lib/percentBar';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 interface PivotViewProps {
@@ -38,7 +38,7 @@ export default function PivotView({ pivotData }: PivotViewProps) {
             <div className="w-full bg-[var(--surface)] h-1.5 rounded-full overflow-hidden">
               <div 
                 className="bg-[var(--warn)] h-full rounded-full" 
-                style={percentWidthStyle((Math.abs(item.value) / 1000) * 100)}
+                style={percentWidthStyle(percentOf(Math.abs(item.value), 1000))}
               />
             </div>
           </div>

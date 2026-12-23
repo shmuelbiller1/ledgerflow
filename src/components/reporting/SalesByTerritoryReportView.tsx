@@ -49,7 +49,7 @@ export default function SalesByTerritoryReportView({ startDate = '', endDate = '
     currency={workspace?.currency || openBooksCurrency()} loading={loading} partial={partial} validPeriod={validPeriod} />;
 }
 
-export function SalesByTerritoryPanel({ report, from = '', to = '', locationLabel = 'Location', currency = 'USD', loading = false, partial = false, validPeriod = true }: {
+export function SalesByTerritoryPanel({ report, from = '', to = '', locationLabel = 'Location', currency = openBooksCurrency(), loading = false, partial = false, validPeriod = true }: {
   report: SalesByTerritoryReport | null;
   from?: string;
   to?: string;

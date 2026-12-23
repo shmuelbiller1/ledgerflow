@@ -10,6 +10,7 @@ import { isPostable, calculateTransactionImpact, lineAmount, isExpenseAccount, i
 import { byCodeUnit } from '../lib/codeUnitOrder';
 import { minorToMajor } from '../lib/currencyMinorUnits';
 import { formatMoney } from '../lib/moneyFormat';
+import { percentOf } from '../lib/percentBar';
 
 export interface Insight {
   type: string;
@@ -233,7 +234,7 @@ export class StrategicEngine {
           insights.push({
              type: "risk",
              title: "Structural Concentration",
-             description: `Sector '${cat}' represents ${((amt / totalExposure) * 100).toFixed(1)}% of total capital flow. Diversification recommended.`,
+             description: `Sector '${cat}' represents ${(percentOf(amt, totalExposure)).toFixed(1)}% of total capital flow. Diversification recommended.`,
              impact: "high",
              confidence: 0.92
           });
@@ -280,7 +281,7 @@ export class StrategicEngine {
       insights.push({
         type: "efficiency",
         title: "Mathematical Goal Seek",
-        description: `To reach break-even status, a ${((gap / (data.metrics.kpis.revenue || 1)) * 100).toFixed(1)}% increase in revenue OR a ${((gap / safeExpenses) * 100).toFixed(1)}% reduction in overhead is required.`,
+        description: `To reach break-even status, a ${(percentOf(gap, data.metrics.kpis.revenue || 1)).toFixed(1)}% increase in revenue OR a ${(percentOf(gap, safeExpenses)).toFixed(1)}% reduction in overhead is required.`,
         impact: "high",
         confidence: 1.0
       });

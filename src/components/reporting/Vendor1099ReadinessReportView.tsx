@@ -57,7 +57,7 @@ export default function Vendor1099ReadinessReportView() {
     loading={loading} partial={partial} validYear={validYear} />;
 }
 
-export function Vendor1099ReadinessPanel({ report, currency = 'USD', taxYearText, onTaxYearChange, loading = false, partial = false, validYear = true }: {
+export function Vendor1099ReadinessPanel({ report, currency = openBooksCurrency(), taxYearText, onTaxYearChange, loading = false, partial = false, validYear = true }: {
   report: VendorReadinessReport | null;
   currency?: string;
   taxYearText: string;

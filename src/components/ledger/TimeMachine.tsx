@@ -4,7 +4,6 @@ import { LoadedEntriesOnlyNote } from '../common/LoadedEntriesOnlyNote';
 import { useScenarioStore } from '../../lib/scenarioStore';
 import { GitMerge, GitPullRequest, GitBranch, RotateCcw, Clock, ArrowRight, Trash2, CheckCircle2, Plus, FileText, Activity } from 'lucide-react';
 import { parseLocalDate, formatCurrency, cn, getLocalDateISO, safeConfirm, formatDate, readAmountCents } from '../../lib/utils';
-import { useAuthStore } from '../../stores/useAuthStore';
 import { isPostable } from '../../lib/txFilters';
 import { motion, AnimatePresence } from 'motion/react';
 import { toast } from 'sonner';

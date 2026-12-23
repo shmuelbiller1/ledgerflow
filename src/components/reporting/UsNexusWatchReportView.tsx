@@ -47,7 +47,7 @@ export default function UsNexusWatchReportView({ asOfDate: pageAsOfDate }: { asO
   return <UsNexusWatchPanel watch={watch} currency={workspace?.currency || openBooksCurrency()} asOf={asOf} onAsOfChange={setAsOf} loading={loading} partial={partial} />;
 }
 
-export function UsNexusWatchPanel({ watch, currency = 'USD', asOf, onAsOfChange, loading = false, partial = false }: {
+export function UsNexusWatchPanel({ watch, currency = openBooksCurrency(), asOf, onAsOfChange, loading = false, partial = false }: {
   watch: UsNexusWatch | null;
   currency?: string;
   asOf: string;

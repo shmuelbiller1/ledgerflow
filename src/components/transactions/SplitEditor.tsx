@@ -16,6 +16,7 @@ import {
 } from '../../lib/dimensionNodeActions';
 import { Labelled } from '../ui/Labelled';
 import { useAccountRanking } from '../../hooks/useBestFirst';
+import { percentOf } from '../../lib/percentBar';
 
 /** Assigns deterministic React keys to repeated split lines even when lines lack explicit IDs. */
 function withOccurrenceKeys<T>(items: readonly T[], identity: (item: T) => string) {
@@ -227,7 +228,7 @@ export default function SplitEditor({
                   </div>
 
                   <div className="text-right font-mono text-xs font-black text-[var(--muted)] tabular-nums">
-                    {((line.amountCents / (transaction.totalAmountCents || 1)) * 100).toFixed(1)}%
+                    {(percentOf(line.amountCents, transaction.totalAmountCents || 1)).toFixed(1)}%
                   </div>
 
                   <div className="flex items-center gap-1">

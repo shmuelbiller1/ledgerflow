@@ -6,7 +6,6 @@ import ReportSchedule from './ReportSchedule';
 import React, { useMemo, useState } from 'react';
 import { CheckCircle2, Download, Plus, Scale } from 'lucide-react';
 import { toast } from 'sonner';
-import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useEntityOperations } from '../../hooks/useEntityOperations';

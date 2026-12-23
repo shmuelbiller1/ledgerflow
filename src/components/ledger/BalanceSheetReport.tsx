@@ -24,6 +24,7 @@ import BalanceSheetComposition from './BalanceSheetComposition';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { fill as fillText } from '../reporting/useReportText';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { percentOf } from '../../lib/percentBar';
 
 /** R-7: the one sentence above the accounts, in the reader's language. */
 function fillChangeSentence(
@@ -272,7 +273,7 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
         compareStartDate={columnCompareStartDate} compareEndDate={priorDate}
         mode={columnMode} onModeChange={setColumnMode} showPercent={showPercent} onPercentChange={setShowPercent}
         totalData={currentData} previousTotalData={prevData} totalAuthoritative={isServerAuthoritative}
-        formatMoney={formatCurrency} sortBy={sortBy} sortDir={sortDir} onSort={toggleSort}
+        formatMoney={cents => formatCurrency(cents, bookCurrency)} sortBy={sortBy} sortDir={sortDir} onSort={toggleSort}
         onDrillDown={(accountName, selectedTransactions) => setDrillDownTarget({ accountName, transactions: selectedTransactions })} />}
       {/* D-54: the composition of the statement on screen (cash basis: once the server's answer is in) */}
       {(basis === 'accrual' || cashReady) && <BalanceSheetComposition data={currentData} accounts={accounts} asOfDate={asOfDate} currency={workspaceCurrency} />}
@@ -312,7 +313,7 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
                 <span className="text-lg font-mono font-bold text-[var(--text)] tracking-tight block tabular-nums whitespace-nowrap"><bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(currentData.totalAssets, bookCurrency)}</bdi></span>
                 {isComparative && prevData.totalAssets !== 0 && (
                   <span className={cn("text-xs font-bold block mt-1", currentData.totalAssets >= prevData.totalAssets ? "text-[var(--pos)]" : "text-[var(--neg)]")}>
-                    {(((currentData.totalAssets - prevData.totalAssets) / Math.abs(prevData.totalAssets)) * 100).toFixed(1)}% vs Prior
+                    {(percentOf(currentData.totalAssets - prevData.totalAssets, Math.abs(prevData.totalAssets))).toFixed(1)}% vs Prior
                   </span>
                 )}
               </div>
@@ -419,7 +420,7 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
                         <span className="font-mono text-xs text-[var(--text)] tabular-nums whitespace-nowrap">prev: <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(prevData.netIncome, bookCurrency)}</bdi></span>
                         {prevData.netIncome !== 0 && (
                           <span className="text-xs font-bold text-[var(--text)]">
-                            {(((currentData.netIncome - prevData.netIncome) / Math.abs(prevData.netIncome)) * 100).toFixed(1)}%
+                            {(percentOf(currentData.netIncome - prevData.netIncome, Math.abs(prevData.netIncome))).toFixed(1)}%
                           </span>
                         )}
                       </div>

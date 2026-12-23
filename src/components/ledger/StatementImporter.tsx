@@ -42,6 +42,7 @@ import StatementFormatControls from './StatementFormatControls';
 import { BRAND_NAME } from '../../config/brand';
 import { runCommand } from '../../lib/runCommand';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
+import { receiptInOtherCurrency, receiptInOwnUnits } from '../../lib/receiptIngestion';
 function withOccurrenceKeys<T>(items: readonly T[], identity: (item: T) => string) {
   const occurrences = new Map<string, number>();
   return items.map(item => {
@@ -214,8 +215,11 @@ function StatementImporterContent({
         processResults(read.lines, reportedFile, read.physicalLines);
         toast.success(`Loaded ${read.lines.length} bank entries from ${file.name}. Review before importing.`, { id: loader });
       } else if (fileType.startsWith('image/')) {
-        const result = await aiService.parseReceipt(file, undefined, patternCache, labels);
+        const read = await aiService.parseReceipt(file, undefined, patternCache, labels);
         if (!sameSession()) return;
+        const books = useAuthStore.getState().getCurrentWorkspace()?.currency || openBooksCurrency();
+        const result = read && receiptInOwnUnits(read, books);
+        if (result && result.currency !== books.toUpperCase()) throw new Error(receiptInOtherCurrency(result.currency, books));
         if (result) {
           results = [{
             date: result.date || getLocalDateISO(),

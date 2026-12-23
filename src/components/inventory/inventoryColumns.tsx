@@ -18,6 +18,8 @@ export type EconomicInventoryItem = ReturnType<typeof StrategicEngine.analyzeUni
 export type InventoryRowItem = InventoryItem & Partial<EconomicInventoryItem>;
 
 export interface InventoryColumnDeps {
+  /** the books' currency: stock is kept in it */
+  currency: string;
   workspaceId: string | null;
   items: InventoryItem[];
   categories: string[];
@@ -39,7 +41,7 @@ export interface InventoryColumnDeps {
 
 export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<InventoryRowItem, unknown>[] {
   const {
-    workspaceId, items, categories, imageRefresh, showRuleIntel, canChangeStock, standardCostingEnabled, canPostStock, canRevalue,
+    currency, workspaceId, items, categories, imageRefresh, showRuleIntel, canChangeStock, standardCostingEnabled, canPostStock, canRevalue,
     onSaveField, onCountItem, onRevalueItem, onCogsItem, onAdjustItem, onHistoryItem, onEditItem, onDeleteItem,
   } = deps;
 
@@ -132,7 +134,7 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
             <div className={cn(!item.isAnalysisAccurate && 'opacity-30 grayscale')}>
               <div className="flex items-center gap-1.5 mb-1">
                 <span className={cn('text-sm font-black font-mono tabular-nums', item.anomaly ? 'text-[var(--neg)] dark:text-[var(--neg)]' : 'text-[var(--text)]')}>
-                  {formatCurrency(trueCost)}
+                  {formatCurrency(trueCost, currency)}
                 </span>
                 {integrity > 75 && <ShieldCheck aria-hidden="true" size={12} className="text-[var(--pos)]" />}
                 {item.anomaly && <AlertTriangle aria-hidden="true" size={10} className="text-[var(--neg)]" />}
@@ -140,18 +142,18 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
               </div>
               <div className="flex flex-col gap-0.5">
                 <p className="text-xs text-[var(--muted)] font-bold uppercase tracking-tighter tabular-nums">
-                  Base (Pack): {formatCurrency(item.landedCostStructure.base)}
+                  Base (Pack): {formatCurrency(item.landedCostStructure.base, currency)}
                 </p>
                 {item.unitsPerPackage && item.unitsPerPackage > 1 && (
                   <p className="text-xs font-black text-[var(--pos)] dark:text-[var(--pos)] uppercase tracking-tighter tabular-nums">
-                    {formatCurrency(Math.round(trueCost / item.unitsPerPackage))} / {item.measurementUnit || 'unit'}
+                    {formatCurrency(Math.round(trueCost / item.unitsPerPackage), currency)} / {item.measurementUnit || 'unit'}
                   </p>
                 )}
                 <p className={cn('text-xs font-bold uppercase tracking-tighter tabular-nums', item.landedCostStructure.direct > 0 ? 'text-[var(--brass-text)] dark:text-[var(--brass-text)]' : 'text-[var(--muted)]')}>
-                  Direct: +{formatCurrency(item.landedCostStructure.direct)}
+                  Direct: +{formatCurrency(item.landedCostStructure.direct, currency)}
                 </p>
                 <p className="text-xs text-[var(--muted)] font-bold uppercase tracking-tighter tabular-nums">
-                  Indirect: +{formatCurrency(item.landedCostStructure.indirect)}
+                  Indirect: +{formatCurrency(item.landedCostStructure.indirect, currency)}
                 </p>
               </div>
             </div>
@@ -162,7 +164,7 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
             <InlineEdit
               kind="money"
               value={item.unitCostCents}
-              display={formatCurrency(item.unitCostCents)}
+              display={formatCurrency(item.unitCostCents, currency)}
               label={`Unit cost of ${item.name}`}
               canEdit={canChangeStock && !(item.quantityAtHand > 0)}
               onSave={v => onSaveField(item, 'unitCostCents', v)}
@@ -174,7 +176,7 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
                 <InlineEdit
                   kind="money"
                   value={item.standardCostCents}
-                  display={item.standardCostCents === undefined ? undefined : formatCurrency(item.standardCostCents)}
+                  display={item.standardCostCents === undefined ? undefined : formatCurrency(item.standardCostCents, currency)}
                   placeholder="Set standard"
                   label={`Standard cost of ${item.name}`}
                   canEdit={canChangeStock && !(standardCostingEnabled && item.quantityAtHand > 0)}
@@ -202,7 +204,7 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
             )}
             {item.unitsPerPackage && item.unitsPerPackage > 1 && (
               <span className="text-xs font-black text-[var(--pos)] dark:text-[var(--pos)] tracking-widest mt-0.5 uppercase tabular-nums">
-                {formatCurrency(Math.round(item.unitCostCents / item.unitsPerPackage))} / {item.measurementUnit || 'unit'}
+                {formatCurrency(Math.round(item.unitCostCents / item.unitsPerPackage), currency)} / {item.measurementUnit || 'unit'}
               </span>
             )}
           </div>
@@ -229,7 +231,7 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
                 </div>
                 {item.arbitrage.saving > 0 && item.isAnalysisAccurate && (
                   <span className="text-xs font-black text-[var(--pos)] animate-pulse bg-[var(--pos)]/10 px-1 rounded tabular-nums">
-                    -{formatCurrency(item.arbitrage.saving)} Saving
+                    -{formatCurrency(item.arbitrage.saving, currency)} Saving
                   </span>
                 )}
               </div>
@@ -240,7 +242,7 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
                 <div className="flex items-center justify-between gap-4">
                   <span className="text-xs font-bold text-[var(--muted)] truncate max-w-[80px]">{item.arbitrage.bestVendor}</span>
                   <span className="text-xs font-black text-[var(--text)] font-mono italic tabular-nums">
-                    {item.arbitrage.bestPrice > 0 ? formatCurrency(item.arbitrage.bestPrice) : '---'}
+                    {item.arbitrage.bestPrice > 0 ? formatCurrency(item.arbitrage.bestPrice, currency) : '---'}
                   </span>
                 </div>
               </div>
@@ -280,7 +282,7 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
             <InlineEdit
               kind="money"
               value={item.unitPriceCents}
-              display={formatCurrency(item.unitPriceCents)}
+              display={formatCurrency(item.unitPriceCents, currency)}
               label={`Price of ${item.name}`}
               canEdit={canChangeStock}
               onSave={v => onSaveField(item, 'unitPriceCents', v)}
@@ -288,7 +290,7 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
             />
             {item.unitsPerPackage && item.unitsPerPackage > 1 && (
               <span className="text-xs font-bold text-[var(--warn)] dark:text-[var(--warn)] tracking-widest mt-0.5 uppercase tabular-nums">
-                {formatCurrency(Math.round(item.unitPriceCents / item.unitsPerPackage))} / {item.measurementUnit || 'unit'}
+                {formatCurrency(Math.round(item.unitPriceCents / item.unitsPerPackage), currency)} / {item.measurementUnit || 'unit'}
               </span>
             )}
           </div>

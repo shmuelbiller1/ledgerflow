@@ -50,7 +50,7 @@ export function BalanceSheetAccountRows({
       {rows.map(row => {
         if (row.kind === 'subtotal') return (
           <AccountGroupSubtotal key={row.key} label={row.label} depth={row.depth}
-            amount={subtotals.get(row.member.id)?.amount || 0} formatMoney={formatCurrency} />
+            amount={subtotals.get(row.member.id)?.amount || 0} formatMoney={cents => formatCurrency(cents, bookCurrency)} />
         );
         const acc = row.member;
         const curVal = balances[acc.id] || 0;

@@ -121,7 +121,7 @@ export default function UsQuarterJourneyReportView() {
   />;
 }
 
-export function UsQuarterJourneyPanel({ journey, currency = 'USD', quarterText, onQuarterChange, loading = false, partial = false }: {
+export function UsQuarterJourneyPanel({ journey, currency = openBooksCurrency(), quarterText, onQuarterChange, loading = false, partial = false }: {
   journey: UsQuarter | null;
   currency?: string;
   quarterText: string;

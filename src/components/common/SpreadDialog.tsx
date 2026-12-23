@@ -17,7 +17,7 @@ const inputClass = 'w-full p-2 bg-[var(--panel)] border border-[var(--line)] rou
 /** Parse user-typed spread amount into integer minor units of `currency` without `* 100` scaling bugs on JPY/KWD. */
 function readSpreadMinorUnits(text: string, currency: string): number | null {
   const digits = currencyDigits(currency);
-  if (digits === 2) return readAmountCents(text);
+  if (digits === 2) return readAmountCents(text, { currency });
   const cleaned = text.trim().replace(/[\s,](?=\d{3}(\D|$))/g, '');
   if (!cleaned) return null;
   const m = /^(\d+)(?:\.(\d+))?$/.exec(cleaned);

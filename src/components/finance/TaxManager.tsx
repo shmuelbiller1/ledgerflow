@@ -37,6 +37,7 @@ import { sumActivity, type ActivityByMonth } from '../../lib/periodActivity';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { percentOf } from '../../lib/percentBar';
 
 /**
  * L-123 step 3e: the year's gross income, expenses and sales tax from activity per account per month: a line's
@@ -356,7 +357,7 @@ function TaxManager({
           </p>
           <div className="mt-4 flex items-center gap-2 text-xs font-black text-[var(--brass-text)] uppercase tracking-widest bg-[var(--brass-soft)] p-2 rounded-lg border border-[var(--brass-line)] w-fit">
              <Calculator size={12} />
-             Basis: {((taxMetrics.estimatedTax / Math.max(1, taxMetrics.netProfit)) * 100).toFixed(1)}% Eff. Factor
+             Basis: {(percentOf(taxMetrics.estimatedTax, Math.max(1, taxMetrics.netProfit))).toFixed(1)}% Eff. Factor
           </div>
           {taxMetrics.rateSource !== 'set' && (
             <p role="note" className="mt-3 text-xs text-[var(--text)] relative z-10">

@@ -4,7 +4,6 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { formatCurrency, readAmountCents } from '../../lib/utils';
 import { currencyDigits } from '../../lib/currencyMinorUnits';
-import { useAuthStore } from '../../stores/useAuthStore';
 import { hourlyProblem, isHourly } from '../../lib/hourlyPay';
 import { useHandOvers } from '../collaboration/useHandOvers';
 import type { Employee } from '../../types';
@@ -16,7 +15,6 @@ import { useBookCurrency } from '../../hooks/useBookCurrency';
  * For hourly pay: the rate and whose time it is (the person in this workspace who logs it).
  */
 export function HourlyPayCell({ employee, canWrite }: { employee: Employee; canWrite: boolean }) {
-  const bookCurrency = useBookCurrency();
   const [open, setOpen] = useState(false);
   useLedgerCollections('employees');
   const employees = useLedgerStore(s => s.employees);
@@ -24,7 +22,7 @@ export function HourlyPayCell({ employee, canWrite }: { employee: Employee; canW
   const { people } = useHandOvers();
   const initialHourly = isHourly(employee);
   // review #1062: the rate is in the books' currency and its minor units (whole yen, three-decimal dinars)
-  const currency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
+  const currency = useBookCurrency();
   const initialRate = employee.hourlyRateCents ? String(employee.hourlyRateCents / 10 ** currencyDigits(currency)) : '';
   const initialTimeUid = employee.timeUid || '';
   const [hourly, setHourly] = useState(initialHourly);
@@ -62,13 +60,13 @@ export function HourlyPayCell({ employee, canWrite }: { employee: Employee; canW
         setError('');
         setOpen(true);
       }} className="text-xs font-normal text-[var(--muted)] hover:underline disabled:no-underline">
-        {isHourly(employee) ? `Hourly, ${formatCurrency(employee.hourlyRateCents || 0, bookCurrency)} an hour` : 'Salary'}<span className="sr-only">: how {employee.name} is paid</span>
+        {isHourly(employee) ? `Hourly, ${formatCurrency(employee.hourlyRateCents || 0, currency)} an hour` : 'Salary'}<span className="sr-only">: how {employee.name} is paid</span>
       </button>
       {open && (
         <div {...dialogProps} className="fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50">
           <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-md w-full p-5 space-y-3 text-xs text-left font-sans">
             <h2 id={titleId} className="text-base font-bold text-[var(--text)]">How {employee.name} is paid</h2>
-            <label className="flex items-center gap-2"><input type="radio" name={`pay-${employee.id}`} checked={!hourly} onChange={() => setHourly(false)} />A yearly salary ({formatCurrency(employee.salaryCents || 0, bookCurrency)})</label>
+            <label className="flex items-center gap-2"><input type="radio" name={`pay-${employee.id}`} checked={!hourly} onChange={() => setHourly(false)} />A yearly salary ({formatCurrency(employee.salaryCents || 0, currency)})</label>
             <label className="flex items-center gap-2"><input type="radio" name={`pay-${employee.id}`} checked={hourly} onChange={() => setHourly(true)} />By the hour, from their approved time on Time</label>
             {hourly && (
               <div className="space-y-2 pl-6">

@@ -2,7 +2,6 @@ import { useDialog } from '../../hooks/useDialog';
 import { ModalShell } from '../ui/ModalShell';
 import { isTransactionInDateRange, isPostable, lineAmount } from '../../lib/txFilters';
 import { useLedgerStore } from '../../stores/useLedgerStore';
-import { useAuthStore } from '../../stores/useAuthStore';
 import { TruthEngine } from '../../modules/integrity/TruthEngine';
 import React,
  { useState, useMemo } from 'react';

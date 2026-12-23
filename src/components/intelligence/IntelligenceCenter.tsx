@@ -26,7 +26,7 @@ import { FINANCIAL_ALGORITHMS } from '../../lib/financial-algorithms';
 import { ANALYTICAL_LENSES_REGISTRY, LENS_COMPONENTS } from '../../config/registry';
 import { ViewErrorBoundary } from '../common/ViewErrorBoundary';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
-import { percentWidthStyle } from '../../lib/percentBar';
+import { percentWidthStyle, percentOf } from '../../lib/percentBar';
 import { chartColor, chartColors } from '../../lib/chartPalette';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
@@ -85,7 +85,7 @@ export default function AnalyticalCenter() {
       const income = Number(metric.income);
       const expense = Number(metric.expense);
       const profit = (income - expense);
-      const margin = income > 0 ? (profit / income) * 100 : 0;
+      const margin = income > 0 ? percentOf(profit, income) : 0;
       return { id: p.id, name: p.name, profit: minorToMajor(profit, openBooksCurrency()), margin, expense: minorToMajor(expense, openBooksCurrency()) };
     }).sort((a, b) => b.profit - a.profit);
   }, [runningBalances, projects]);

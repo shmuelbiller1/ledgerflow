@@ -14,7 +14,7 @@ import { useBookCurrency } from '../../hooks/useBookCurrency';
 /** the period choices as the screen names them, for the workbook's header */
 export function PivotSheetView({ homeCurrency, layouts, saveCurrentLayout, applyLayout, removeLayout, transactions, isEmbedded, accounts, activeDimensions, pivotMode, setPivotMode, rowDim, setRowDim, colDim, setColDim, groupBy, setGroupBy, searchTerm, setSearchTerm, period, setPeriod, customStartDate, setCustomStartDate, customEndDate, setCustomEndDate, expandedGroups, drillDownTarget, setDrillDownTarget, toggleGroup, scopedTransactions, formatDimensionDisplay, groupedData, matrixData }: PivotSheetModel) {
   const bookCurrency = useBookCurrency();
-  const csvMoney = csvMoneyForBook(homeCurrency);
+  const cellMoney = csvMoneyForBook(homeCurrency);
   return (
     <div className={cn(
       "flex flex-col h-full bg-[var(--surface)] animate-fadeIn text-left",
@@ -112,7 +112,7 @@ export function PivotSheetView({ homeCurrency, layouts, saveCurrentLayout, apply
                       const lines = (t.lines && t.lines.length > 0)
                         ? t.lines
                         : [{ accountId: '', accountName: '', amountCents: t.totalAmountCents }];
-                      return lines.map(l => [t.date, t.id, t.description, t.payee || '', resolveAccountName(accounts, l.accountId, l.accountName), csvMoney(lineAmount(l, t, homeCurrency) || 0)]);
+                      return lines.map(l => [t.date, t.id, t.description, t.payee || '', resolveAccountName(accounts, l.accountId, l.accountName), cellMoney(lineAmount(l, t, homeCurrency) || 0)]);
                     }));
                 }}
                 className="h-9 px-3 border border-[var(--line)] hover:border-[var(--line)] bg-[var(--surface)] hover:bg-[var(--ink)] rounded-xl flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer shrink-0"

@@ -10,7 +10,7 @@ import { ProjectInlineDetails } from './ProjectInlineDetails';
 import { BrainCircuit, Pencil, Plus, Search, FolderKanban, Trash2, Target, Users, BookOpen, DollarSign, BarChart3, Calendar, LayoutDashboard, List } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn, minorToMajor, parseAmountToCents, formatCurrency } from '../../lib/utils';
-import { isPostable } from '../../lib/txFilters';
+import { baseAbsoluteTotal, isPostable } from '../../lib/txFilters';
 import AsyncButton from '../ui/AsyncButton';
 import ProjectPipeline from './ProjectPipeline';
 import { Labelled } from '../ui/Labelled';
@@ -20,7 +20,7 @@ import { projectTasksFromProject } from '../../lib/projectTemplates';
 import { splitRuleProblems, splitRulesSaveProblem, formatSplitPercentage } from '../../lib/projectSplitRules';
 import type { ProjectsModel } from './Projects';
 import { inBackground } from '../../lib/inBackground';
-import { percentWidthStyle } from '../../lib/percentBar';
+import { percentWidthStyle, percentOf } from '../../lib/percentBar';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 const ProjectProfitability = lazy(() => import('../ledger/ProjectProfitabilityView'));
@@ -127,7 +127,7 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
           )}
           {filteredProjects.map((project) => {
             const stats = projectStats[project.id];
-            const progress = stats.budgetCents > 0 ? (stats.expenseCents / stats.budgetCents) * 100 : 0;
+            const progress = stats.budgetCents > 0 ? percentOf(stats.expenseCents, stats.budgetCents) : 0;
 
             return (
               <motion.div
@@ -277,7 +277,7 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                               transactions.filter(t =>
                                 isPostable(t) && selectedProject && isProjectTx(t, selectedProject) &&
                                 (t.metadata?.vendorId === vendor.id || t.payee?.toLowerCase() === vendor.name.toLowerCase())
-                              ).reduce((sum, t) => sum + Math.abs(t.totalAmountCents), 0), projectCurrency
+                              ).reduce((sum, t) => sum + baseAbsoluteTotal(t, projectCurrency), 0), projectCurrency
                             )}
                           </p>
                           <p className="text-xs text-[var(--muted)] uppercase tracking-wider">Settled</p>

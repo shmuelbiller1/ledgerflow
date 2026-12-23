@@ -3,6 +3,7 @@ import { MatchingEngine } from './MatchingEngine';
 import { matchDeepLabel, decomposeHierarchicalLabel, setLineDimension } from './dimensionUtils';
 import { resolveAccountRole } from './accountUtils';
 import { formatMoney } from './moneyFormat';
+import { currencyDigits } from './currencyMinorUnits';
 
 export interface ReceiptLineItem {
   description: string;
@@ -31,6 +32,47 @@ export interface ParsedReceiptData {
   confidence?: number;
   lines?: ReceiptLineItem[];
 }
+
+const RECEIPT_AMOUNTS = ['totalAmountCents', 'taxAmountCents', 'tipAmountCents', 'discountAmountCents', 'serviceChargeAmountCents', 'roundingAdjustmentCents'] as const;
+
+/**
+ * A receipt as the reader answers it, with every amount in the minor units of the receipt's own currency. The reader
+ * writes major units x 100 whatever the currency (`legacyCents`, server/services/receiptOcr.ts), so ¥1,000 arrives as
+ * 100000. A receipt that names no currency is in `booksCurrency`. The caller compares `currency` with the books' (or the
+ * entry's) before it posts: an amount in another currency is never booked as if it were the books' money.
+ */
+export function receiptInOwnUnits<T extends Partial<ParsedReceiptData>>(read: T, booksCurrency: string): T & { currency: string } {
+  const currency = (read.currency || booksCurrency).trim().toUpperCase();
+  const scale = 10 ** currencyDigits(currency);
+  const minor = (value: number) => Math.round(value * scale / 100);
+  const out = { ...read, currency } as T & { currency: string };
+  for (const field of RECEIPT_AMOUNTS) if (typeof read[field] === 'number') (out as Record<string, unknown>)[field] = minor(read[field] as number);
+  if (read.lines) {
+    out.lines = read.lines.map(line => ({
+      ...line, ...(typeof line.amountCents === 'number' ? { amountCents: minor(line.amountCents) } : {}),
+      ...(typeof line.unitPriceCents === 'number' ? { unitPriceCents: minor(line.unitPriceCents) } : {}),
+    }));
+  }
+  return out;
+}
+
+/** A scanned receipt as it is checked and recorded: the total is never negative, and an amount it does not show is 0. */
+export function receiptToRecord(read: Partial<ParsedReceiptData> & { category?: string }, vendorName: string): ParsedReceiptData {
+  return {
+    vendorName, date: read.date,
+    totalAmountCents: Math.abs(read.totalAmountCents ?? 0),
+    taxAmountCents: read.taxAmountCents || 0,
+    tipAmountCents: read.tipAmountCents || 0,
+    discountAmountCents: read.discountAmountCents || 0,
+    serviceChargeAmountCents: read.serviceChargeAmountCents || 0,
+    roundingAdjustmentCents: read.roundingAdjustmentCents || 0,
+    categorySuggestion: read.category || read.categorySuggestion,
+    lines: read.lines || [],
+  };
+}
+
+export const receiptInOtherCurrency = (receipt: string, books: string) =>
+  `This receipt is in ${receipt} and the amount here is kept in ${books}. Enter it as a bill in ${receipt}, so the rate that was charged is kept.`;
 
 /**
  * Computes the canonical expected total cents for a receipt:

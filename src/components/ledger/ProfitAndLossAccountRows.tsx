@@ -7,6 +7,7 @@ import type { AccountGroupLayoutRow, AccountGroupMember } from '../../lib/accoun
 import { AccountGroupRow, AccountGroupSubtotal } from './AccountGroupControls';
 import type { ExplainRequest } from '../layout/DrillDownModal';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { percentOf } from '../../lib/percentBar';
 
 /** A P&L line as the report holds it, plus the id the account-group rows carry. */
 export interface ProfitAndLossRow extends AccountGroupMember {
@@ -50,13 +51,13 @@ export function ProfitAndLossAccountRows<Row extends ProfitAndLossRow>({
       {rows.map(row => {
         if (row.kind === 'subtotal') return (
           <AccountGroupSubtotal key={row.key} label={row.label} depth={row.depth}
-            amount={subtotals.get(row.member.id)?.amount || 0} formatMoney={formatCurrency} />
+            amount={subtotals.get(row.member.id)?.amount || 0} formatMoney={cents => formatCurrency(cents, bookCurrency)} />
         );
         const acc = row.member;
         const id = acc.id;
         const priorBalance = priorAccounts?.[id]?.balance || 0;
         const balance = acc.balance || 0;
-        const variance = isComparative && priorBalance !== 0 ? ((balance - priorBalance) / Math.abs(priorBalance)) * 100 : null;
+        const variance = isComparative && priorBalance !== 0 ? percentOf(balance - priorBalance, Math.abs(priorBalance)) : null;
         const green = variance !== null && (greenWhen === 'up' ? variance >= 0 : variance <= 0);
 
         return (

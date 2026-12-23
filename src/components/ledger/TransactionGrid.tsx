@@ -15,7 +15,7 @@ import { listStateFromParams, listStateToParams, replaceSearchParams } from '../
 import { useTransactionColumnLayout } from '../../hooks/useTransactionColumnLayout';
 import { resolveAccountName, formatCurrency, formatDate, getLocalDateISO } from '../../lib/utils';
 import { csvMoneyIn, downloadCsv } from '../../lib/csvExport';
-import { isCashAccount, isInflow, isPostable, lineAmount } from '../../lib/txFilters';
+import { baseAbsoluteTotal, isCashAccount, isInflow, isPostable, lineAmount } from '../../lib/txFilters';
 
 import { useAuditTelemetry } from '../../hooks/useAuditTelemetry';
 import { useOneAtATime } from '../../hooks/useOneAtATime';
@@ -196,12 +196,12 @@ function useTransactionGridModel() {
     for (let i = 0; i < len; i++) {
       const t = filtered[i];
       if (selectedIds.has(t.id)) {
-        sum += (t.totalAmountCents || 0);
+        sum += baseAbsoluteTotal(t, baseCurrency);
         count++;
       }
     }
     return { sum, mean: count > 0 ? sum / count : 0 };
-  }, [selectedIds, transactionsWithBalance]);
+  }, [selectedIds, transactionsWithBalance, baseCurrency]);
 
   const [activeFilterColumn, setActiveFilterColumn] = useState<string | null>(null);
   const [columnSearchTerms, setColumnSearchTerms] = useState<Record<string, string>>({});
@@ -325,8 +325,8 @@ function useTransactionGridModel() {
     // The column is named the way the screen names it (a screen reader must not say "amountCents"),
     // and it comes first: the row's facts are the same whichever cell is highlighted.
     const column = gridFieldLabel(focusedCell.field);
-    return `Row ${index + 1} of ${transactionsWithBalance.length}, ${column} column: ${formatDate(tx.date)}, ${tx.description}, ${formatCurrency(tx.totalAmountCents)}`;
-  }, [focusedCell, transactionsWithBalance]);
+    return `Row ${index + 1} of ${transactionsWithBalance.length}, ${column} column: ${formatDate(tx.date)}, ${tx.description}, ${formatCurrency(tx.totalAmountCents, tx.currency || baseCurrency)}`;
+  }, [focusedCell, transactionsWithBalance, baseCurrency]);
 
   const toggleSelection = useCallback((id: string) => {
     setSelectedIds(prev => {

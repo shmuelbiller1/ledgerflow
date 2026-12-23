@@ -6,7 +6,6 @@ import { toast } from 'sonner';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { formatCurrency, readAmountCents } from '../../lib/utils';
-import { useAuthStore } from '../../stores/useAuthStore';
 import type { TimeRates } from '../../lib/timeEntries';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 

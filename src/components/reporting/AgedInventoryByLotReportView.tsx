@@ -4,7 +4,6 @@
  */
 import React, { useMemo, useState } from 'react';
 import { Clock, Download } from 'lucide-react';
-import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useCollection } from '../../hooks/useCollection';

@@ -135,7 +135,7 @@ const Sidebar = React.memo(({
       hint: 'The total of every account in each type, as recorded in your books. The balance sheet shows the detail.',
       items: [{ id: 'main', name: 'Main ledger', color: SERIES_COLORS[0], amount: formatCurrency(0, bookCurrency) }],
     };
-  }, [realProjects, accounts]);
+  }, [realProjects, accounts, bookCurrency]);
 
   React.useEffect(() => {
     if (!uiStore.isSidebarOpen) return;

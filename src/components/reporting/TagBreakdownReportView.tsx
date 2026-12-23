@@ -8,7 +8,6 @@ import { EmptyState } from '../ui/EmptyState';
 import { csvMoneyForBook } from '../../lib/csvExport';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useReportText } from './useReportText';
-import { useAuthStore } from '../../stores/useAuthStore';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 interface Props {

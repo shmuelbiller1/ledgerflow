@@ -5,7 +5,6 @@ import { calculateSafeToSpend } from '../../lib/algorithms/tax-set-aside';
 import { convertMinorUnits, currencyDigits } from '../../lib/currencyMinorUnits';
 import { calculateAmountDue } from '../../lib/documentMath';
 import { useLedgerStore } from '../../stores/useLedgerStore';
-import { useAuthStore } from '../../stores/useAuthStore';
 import { Landmark, Sparkles, Info, AlertTriangle, ShieldAlert, CheckCircle2, ArrowRight } from 'lucide-react';
 import { addToDateISO, formatCurrency, getLocalDateISO, cn } from '../../lib/utils';
 import { isPostable, lineAmount } from '../../lib/txFilters';
@@ -14,7 +13,6 @@ import { percentWidthStyle } from '../../lib/percentBar';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 export function TaxReserveWidget() {
-  const bookCurrency = useBookCurrency();
   const transactions = useLedgerStore(s => s.transactions);
   const rawAccounts = useLedgerStore(s => s.accounts);
   const computedAccounts = useLedgerStore(s => s.computedAccounts);
@@ -23,7 +21,7 @@ export function TaxReserveWidget() {
   }, [computedAccounts, rawAccounts]);
   const bills = useLedgerStore(s => s.bills);
   useLedgerCollections('bills');
-  const booksCurrency = useAuthStore(s => s.getCurrentWorkspace())?.currency;
+  const booksCurrency = useBookCurrency();
 
   // Mode: 'simple' vs 'autopilot'
   const [mode, setMode] = useState<'simple' | 'autopilot'>('simple');
@@ -158,7 +156,7 @@ export function TaxReserveWidget() {
     }
 
     return {
-      text: `All checks passed! You can safely deploy up to ${formatCurrency(autopilotSafeToSpendCents, bookCurrency)} today without impacting tax reserves, upcoming bills, or your safety buffer.`,
+      text: `All checks passed! You can safely deploy up to ${formatCurrency(autopilotSafeToSpendCents, booksCurrency)} today without impacting tax reserves, upcoming bills, or your safety buffer.`,
       severity: 'safe'
     };
   }, [autopilotSafeToSpendCents, liquidCash, estimatedTax, totalCommittedBillsCents, nextPayday, overdraftProbability, booksCurrency]);
@@ -216,19 +214,19 @@ export function TaxReserveWidget() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="p-4 bg-[var(--surface)]/60 border border-[var(--line)] rounded-xl flex flex-col justify-center">
               <p className="font-mono text-xs uppercase tracking-widest text-[var(--muted)] font-semibold mb-1">Liquid Cash Balance</p>
-              <p className="font-mono text-xl font-bold text-[var(--text)] tabular-nums">{formatCurrency(liquidCash, bookCurrency)}</p>
+              <p className="font-mono text-xl font-bold text-[var(--text)] tabular-nums">{formatCurrency(liquidCash, booksCurrency)}</p>
             </div>
             
             <div className="p-4 bg-[var(--surface)]/60 border border-[var(--line)] rounded-xl flex flex-col justify-center">
               <p className="font-mono text-xs uppercase tracking-widest text-[var(--muted)] font-semibold mb-1 flex items-center gap-1">
                 Est. Tax Set-Aside <span className="text-xs text-[var(--brass-text)] bg-[var(--brass-soft)] px-1 py-0.2 rounded border border-[var(--brass-line)]/40">{taxRate}%</span>
               </p>
-              <p className="font-mono text-xl font-bold text-[var(--neg)] tabular-nums">{formatCurrency(estimatedTax, bookCurrency)}</p>
+              <p className="font-mono text-xl font-bold text-[var(--neg)] tabular-nums">{formatCurrency(estimatedTax, booksCurrency)}</p>
             </div>
             
             <div className="p-4 bg-gradient-to-br from-[var(--brass-soft)]/40 via-[var(--brass-soft)]/10 to-[var(--surface)] border border-[var(--brass-line)] rounded-xl flex flex-col justify-center shadow-xs">
               <p className="font-mono text-xs uppercase tracking-widest text-[var(--brass-text)] font-bold mb-1">Safe to Spend</p>
-              <p className="font-mono text-xl font-bold text-[var(--text)] tabular-nums">{formatCurrency(simpleSafeToSpendCents, bookCurrency)}</p>
+              <p className="font-mono text-xl font-bold text-[var(--text)] tabular-nums">{formatCurrency(simpleSafeToSpendCents, booksCurrency)}</p>
             </div>
           </div>
 
@@ -292,7 +290,7 @@ export function TaxReserveWidget() {
                       <p className="text-xs text-[var(--faint)]">Sum of bank & checking accounts</p>
                     </div>
                   </div>
-                  <span className="font-bold text-[var(--text)] tabular-nums">{formatCurrency(liquidCash, bookCurrency)}</span>
+                  <span className="font-bold text-[var(--text)] tabular-nums">{formatCurrency(liquidCash, booksCurrency)}</span>
                 </div>
 
                 {/* 2. Tax Set Aside */}
@@ -305,7 +303,7 @@ export function TaxReserveWidget() {
                         <p className="text-xs text-[var(--faint)]">Running margin based on net profits</p>
                       </div>
                     </div>
-                    <span className="font-bold text-[var(--neg)] tabular-nums">-{formatCurrency(estimatedTax, bookCurrency)}</span>
+                    <span className="font-bold text-[var(--neg)] tabular-nums">-{formatCurrency(estimatedTax, booksCurrency)}</span>
                   </div>
                   {/* Slider */}
                   <div className="pl-7 pr-2 flex items-center gap-3">
@@ -332,7 +330,7 @@ export function TaxReserveWidget() {
                         <p className="text-xs text-[var(--faint)]">Unpaid outlays pre-funding safety lock</p>
                       </div>
                     </div>
-                    <span className="font-bold text-[var(--warn)] tabular-nums">-{formatCurrency(totalCommittedBillsCents, bookCurrency)}</span>
+                    <span className="font-bold text-[var(--warn)] tabular-nums">-{formatCurrency(totalCommittedBillsCents, booksCurrency)}</span>
                   </div>
 
                   {/* Payday Date and bill count */}
@@ -357,7 +355,7 @@ export function TaxReserveWidget() {
                       {upcomingBillsList.map(b => (
                         <div key={b.id} className="flex items-center justify-between text-xs text-[var(--muted)] bg-[var(--panel)]/50 p-1.5 rounded border border-[var(--line)]/50">
                           <span className="truncate max-w-[160px]">{b.vendorName || 'Vendor'} (#{b.number || 'Bill'})</span>
-                          <span className="shrink-0 font-semibold tabular-nums">{formatCurrency(convertMinorUnits(calculateAmountDue(b) || 0, b.exchangeRate && b.exchangeRate > 0 ? b.exchangeRate : 1, b.currency || booksCurrency, booksCurrency), bookCurrency)} <span className="text-xs text-[var(--faint)]">({b.dueDate})</span></span>
+                          <span className="shrink-0 font-semibold tabular-nums">{formatCurrency(convertMinorUnits(calculateAmountDue(b) || 0, b.exchangeRate && b.exchangeRate > 0 ? b.exchangeRate : 1, b.currency || booksCurrency, booksCurrency), booksCurrency)} <span className="text-xs text-[var(--faint)]">({b.dueDate})</span></span>
                         </div>
                       ))}
                     </div>
@@ -374,7 +372,7 @@ export function TaxReserveWidget() {
                         <p className="text-xs text-[var(--faint)]">Holding back minor amounts for annual spikes</p>
                       </div>
                     </div>
-                    <span className="font-bold text-[var(--brass-text)] tabular-nums">-{formatCurrency(totalIrregularReservesCents, bookCurrency)}</span>
+                    <span className="font-bold text-[var(--brass-text)] tabular-nums">-{formatCurrency(totalIrregularReservesCents, booksCurrency)}</span>
                   </div>
 
                   {/* Mini-Reserve Pill Toggles */}
@@ -394,7 +392,7 @@ export function TaxReserveWidget() {
                         <div className="min-w-0 flex-1">
                           <p className="text-xs font-bold truncate leading-tight">{item.name}</p>
                           <p className="text-xs font-mono text-[var(--faint)] tabular-nums">
-                            {formatCurrency(Math.round(item.annualCost * Math.pow(10, currencyDigits(booksCurrency))), bookCurrency)}/yr ({formatCurrency(Math.round(((item.annualCost * Math.pow(10, currencyDigits(booksCurrency))) / item.periodDays) * 30), bookCurrency)}/mo)
+                            {formatCurrency(Math.round(item.annualCost * Math.pow(10, currencyDigits(booksCurrency))), booksCurrency)}/yr ({formatCurrency(Math.round(((item.annualCost * Math.pow(10, currencyDigits(booksCurrency))) / item.periodDays) * 30), booksCurrency)}/mo)
                           </p>
                         </div>
                         <span className={cn(
@@ -416,7 +414,7 @@ export function TaxReserveWidget() {
                         <p className="text-xs text-[var(--faint)]">Locked emergency cash safety floor</p>
                       </div>
                     </div>
-                    <span className="font-bold text-[var(--brass-text)] tabular-nums">-{formatCurrency(bufferCents, bookCurrency)}</span>
+                    <span className="font-bold text-[var(--brass-text)] tabular-nums">-{formatCurrency(bufferCents, booksCurrency)}</span>
                   </div>
                   {/* Slider */}
                   <div className="pl-7 pr-2 flex items-center gap-3">
@@ -430,7 +428,7 @@ export function TaxReserveWidget() {
                       onChange={(e) => setSafetyBuffer(Number(e.target.value))}
                       className="flex-1 accent-[var(--brass)] h-1 bg-[var(--line)] rounded-lg appearance-none cursor-pointer"
                     />
-                    <span className="text-xs font-bold text-[var(--brass-text)] bg-[var(--brass-soft)] px-1.5 py-0.5 rounded border border-[var(--brass-line)]/50 shrink-0 w-14 text-center tabular-nums">{formatCurrency(bufferCents, bookCurrency)}</span>
+                    <span className="text-xs font-bold text-[var(--brass-text)] bg-[var(--brass-soft)] px-1.5 py-0.5 rounded border border-[var(--brass-line)]/50 shrink-0 w-14 text-center tabular-nums">{formatCurrency(bufferCents, booksCurrency)}</span>
                   </div>
                 </div>
 
@@ -444,7 +442,7 @@ export function TaxReserveWidget() {
                     "text-xl font-bold font-mono tracking-tight",
                     autopilotSafeToSpendCents > 0 ? "text-[var(--pos)]" : "text-[var(--neg)]"
                   )}>
-                    {formatCurrency(autopilotSafeToSpendCents, bookCurrency)}
+                    {formatCurrency(autopilotSafeToSpendCents, booksCurrency)}
                   </span>
                 </div>
               </div>
@@ -500,7 +498,7 @@ export function TaxReserveWidget() {
                     />
                     <div className="space-y-0.5">
                       <p className="font-semibold text-[var(--text)]">Auto-Transfer Outlay Reserves</p>
-                      <p className="text-xs text-[var(--muted)]">Sweep {formatCurrency(totalIrregularReservesCents + estimatedTax, bookCurrency)} to secondary secure vault envelope.</p>
+                      <p className="text-xs text-[var(--muted)]">Sweep {formatCurrency(totalIrregularReservesCents + estimatedTax, booksCurrency)} to secondary secure vault envelope.</p>
                     </div>
                   </div>
 
@@ -513,7 +511,7 @@ export function TaxReserveWidget() {
                     />
                     <div className="space-y-0.5">
                       <p className="font-semibold text-[var(--text)]">Lock Pre-funded Bill Balances</p>
-                      <p className="text-xs text-[var(--muted)]">Lock {formatCurrency(totalCommittedBillsCents, bookCurrency)} matching {upcomingBillsList.length} impending bills due before payday.</p>
+                      <p className="text-xs text-[var(--muted)]">Lock {formatCurrency(totalCommittedBillsCents, booksCurrency)} matching {upcomingBillsList.length} impending bills due before payday.</p>
                     </div>
                   </div>
 
