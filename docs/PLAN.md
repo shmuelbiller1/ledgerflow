@@ -575,5 +575,5 @@ amount above the limit, and a line the bank later changed or withdrew.
 with the right answers. Any wrong match among the clear ones is a bug to fix first. Tests cover: the same line twice, two workers at
 once, a line the bank withdrew, a closed month, a removed person, yen and dinar books, and two sets of books.
 
-**Order of work:** (1) "how it was entered" on every entry, with the filter (done, #1573); (2) matches proposed every day; (3) the switch
+**Order of work:** (1) "how it was entered" on every entry, with the filter (done, #1573); (2) matches proposed every day (done, #1577); (3) the switch
 and recording alone; (4) the weekly page. Checklist: #1470 D07 and H08.
