@@ -251,16 +251,24 @@ export async function startCompanies(label: string) {
     return { id, run, refused, colleague, get, rows, account, codeOf, addAccount, readChart, importRows, idOf, entry, invoice, bill, importStatement, bankLine, payFromLine, matches, report, trialBalance, booksAgree, byCode, healthProblems, reconcile, refusedAsClosed, closeMonth };
   }
 
+  /** A group of books belongs to the person, not to one of its companies. */
+  const groupSummary = async (params: Record<string, string>): Promise<Row> => {
+    const answer = await callApi(base, 'GET', `/api/v1/reports/group-summary?${new URLSearchParams(params)}`, { token });
+    assert.equal(answer.status, 200, `group summary: ${JSON.stringify(answer.json)}`);
+    return answer.json as Row;
+  };
+
   const stop = async () => {
     await closeServer(server);
     for (const table of ROWS) await db.pool.query(`delete from public.${quoteIdent(table)} where workspace_id = any($1)`, [made]).catch(() => undefined);
+    await db.pool.query(`delete from public."workspaceGroups" where data->>'ownerUid' = $1`, [owner]);
     await db.pool.query('delete from public.workspaces where id = any($1)', [made]);
     await db.pool.query('delete from public.users where id = any($1)', [people]);
     await db.pool.query('delete from auth.users where id = any($1::uuid[])', [people]);
     setSigningKeysForTests(null);
     restoreEnv(env);
   };
-  return { db, owner, base, token, company, stop };
+  return { db, owner, base, token, company, groupSummary, stop };
 }
 export type Companies = Awaited<ReturnType<typeof startCompanies>>;
 export type Company = Awaited<ReturnType<Companies['company']>>;

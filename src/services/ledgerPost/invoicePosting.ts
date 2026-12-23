@@ -1,4 +1,4 @@
-import { isIncomeAccount, resolveAccountRole } from '../../lib/accountUtils';
+import { isBetweenCompanies, isIncomeAccount, resolveAccountRole } from '../../lib/accountUtils';
 import { RETAINAGE_RECEIVABLE_KEYS, isRetainageReceivableAccount, tradeFirst } from '../../lib/retainageAccount';
 import { BookCurrencyMissingError, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { roundCents } from '../../lib/cents';
@@ -58,7 +58,7 @@ export async function postInvoiceLedger(
     tradeFirst(accounts),
     mappings,
     ['ar', 'accounts receivable', 'receivables', 'receivable'],
-    a => a.type === 'asset' && (a.category === 'Receivables' || a.name.toLowerCase().includes('receivable') || a.code === '1100'),
+    a => a.type === 'asset' && !isBetweenCompanies(a) && (a.category === 'Receivables' || a.name.toLowerCase().includes('receivable') || a.code === '1100'),
     'Accounts Receivable (A/R)'
   );
 

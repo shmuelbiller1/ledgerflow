@@ -4,7 +4,7 @@
  * server services); when it is not set, the posting picks an account by itself, and `automatic`
  * says which one (the same rule), so the page shows what will really happen.
  */
-import { isUndepositedFundsAccount, resolveAccountRole } from './accountUtils';
+import { isBetweenCompanies, isUndepositedFundsAccount, resolveAccountRole } from './accountUtils';
 import { tradeFirst } from './retainageAccount';
 import { advanceAccount } from './advancePayments';
 import { deferredRevenueAccount, prepaidAccount } from './prepaidSchedule';
@@ -52,7 +52,7 @@ export const DEFAULT_ACCOUNT_SLOTS: DefaultAccountSlot[] = [
   {
     key: 'ar', label: 'Accounts receivable', hint: 'What customers owe: invoices, payments received, credit notes',
     fits: a => role(a) === 'ar' || a.type === 'asset',
-    automatic: accounts => tradeFirst(accounts).find(a => a.type === 'asset' && (a.category === 'Receivables' || name(a).includes('receivable') || a.code === '1100')),
+    automatic: accounts => tradeFirst(accounts).find(a => a.type === 'asset' && !isBetweenCompanies(a) && (a.category === 'Receivables' || name(a).includes('receivable') || a.code === '1100')),
   },
   {
     key: 'ap', label: 'Accounts payable', hint: 'What you owe vendors: bills, payments made, vendor credits',

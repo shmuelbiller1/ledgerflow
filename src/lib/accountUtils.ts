@@ -18,6 +18,12 @@ export function isIncomeAccount(account: { type?: string } | undefined | null): 
  */
 const NOT_SUPPLIER_DEBT = /\b(?:tax(?:es)?|vat|gst|withh\w*|payroll|wages?|salar(?:y|ies)|social|national insurance|pensions?|benefits?|garnish\w*|deductions?|superannuation|dividends?|interest|loans?|notes?|mortgages?|leases?)\b/;
 
+/**
+ * Money between the companies of a group: the account an intercompany transfer opens is filed under Receivables or
+ * Payables, but it is not what customers owe or suppliers are owed, so no invoice, bill or payment belongs on it.
+ */
+export const isBetweenCompanies = (account: { name?: string; role?: string }) => account.role === 'intercompany' || /\bintercompany\b/i.test(account.name || '');
+
 export function resolveAccountRole(account: ChartAccount | undefined | null): AccountRole {
   if (!account) return 'unknown';
 
@@ -35,6 +41,8 @@ export function resolveAccountRole(account: ChartAccount | undefined | null): Ac
   if (type === 'cost_of_goods' || category === 'cogs' || category === 'direct costs' || name.includes('cost of goods') || name.includes('cogs')) {
     return 'cogs';
   }
+
+  if ((type === 'asset' || type === 'liability') && isBetweenCompanies(account)) return type;
 
   if (type === 'asset') {
     if (subtype === 'undeposited_funds' || name.includes('undeposited')) return 'asset';

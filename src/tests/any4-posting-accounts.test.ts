@@ -6,6 +6,9 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { postCreditNoteLedger, postVendorCreditLedger } from '../services/ledgerPost/creditPosting';
+import { resolveAccountRole } from '../lib/accountUtils';
+import { BUSINESS_TEMPLATES } from '../lib/businessTemplates';
+import { postBillLedger } from '../services/ledgerPost/billPosting';
 import { postInvoiceLedger } from '../services/ledgerPost/invoicePosting';
 import type { LedgerPostContext } from '../services/ledgerPost/postingCore';
 import type { Bill, ChartAccount, CreditNote, Invoice, VendorCredit, Workspace } from '../types';
@@ -64,5 +67,30 @@ describe('money kept back until a job is finished has its own receivable', () =>
       assert.deepEqual(await lines(async c => { await postInvoiceLedger('i9', billed, ws, 'u1', undefined, c); }, { accounts: chart }), [['ar', '', 450_00], ['kept', '', 50_00], ['sales', '', -500_00]]);
       assert.deepEqual(await lines(c => postCreditNoteLedger('c9', { ...note, invoiceId: undefined }, ws, 'u1', undefined, c), { accounts: chart }, { revenue: 'sales' }), [['ar', '', -120_00], ['sales', '', 100_00], ['tax', '', 20_00]]);
     }
+  });
+});
+
+describe('what another company of the group owes is not what customers owe', () => {
+  const dueFrom = { ...account('dueFrom', 'Intercompany Due From Kasumi Paper', 'asset', 'Receivables'), role: 'intercompany' } as ChartAccount;
+  const dueTo = { ...account('dueTo', 'Intercompany Due To Harbourline', 'liability', 'Payables'), role: 'intercompany' } as ChartAccount;
+
+  test('an invoice and a bill never land on the loan between two sets of books, whichever account comes first', async () => {
+    const chart = [dueFrom, dueTo, ...accounts];
+    const billed = { number: 'I-8', date: '2026-09-10', status: 'pending', currency: 'EUR', amountCents: 80_00, items: [{ id: 'a', description: 'Paper', quantity: 1, amountCents: 80_00, accountId: 'sales' }] } as unknown as Invoice;
+    assert.deepEqual(await lines(async c => { await postInvoiceLedger('i8', billed, ws, 'u1', undefined, c); }, { accounts: chart }), [['ar', '', 80_00], ['sales', '', -80_00]]);
+    const owed = { number: 'B-8', date: '2026-09-10', status: 'approved', currency: 'EUR', amountCents: 70_00, splits: [{ accountId: 'rent', amountCents: 70_00 }] } as unknown as Bill;
+    assert.deepEqual(await lines(async c => { await postBillLedger('b8', owed, ws, 'u1', undefined, c); }, { accounts: chart }), [['ap', '', -70_00], ['rent', '', 70_00]]);
+    assert.deepEqual(await lines(async c => { await postInvoiceLedger('i8', billed, ws, 'u1', undefined, c); }, { accounts: chart }, { ar: 'dueFrom' }), [['dueFrom', '', 80_00], ['sales', '', -80_00]], 'an account the owner chose is still used');
+    await assert.rejects(postInvoiceLedger('i8', billed, ws, 'u1', undefined, { accounts: chart.filter(a => a.id !== 'ar'), transactions: [], workspaces: [{ id: ws, currency: 'EUR' } as Workspace], today: '2026-09-30', capture: [] }), /Missing Accounts Receivable/, 'with no other account it says so');
+  });
+
+  test('the ready-made list for a group of companies gets a receivable for its customers', () => {
+    const list = BUSINESS_TEMPLATES.holding_company.accounts as ChartAccount[];
+    assert.deepEqual(list.filter(a => resolveAccountRole(a) === 'ar').map(a => a.name), ['Accounts Receivable']);
+  });
+
+  test('named for it or marked for it, it is an ordinary asset or debt; a receivable of customers stays one', () => {
+    const unmarked = account('old', 'Intercompany Receivables', 'asset', 'Receivables');
+    assert.deepEqual([dueFrom, dueTo, unmarked, ...accounts.filter(a => ['ar', 'ap'].includes(a.id))].map(resolveAccountRole), ['asset', 'liability', 'asset', 'ar', 'ap']);
   });
 });

@@ -1,4 +1,4 @@
-import { resolveAccountRole } from '../../lib/accountUtils';
+import { isBetweenCompanies, resolveAccountRole } from '../../lib/accountUtils';
 import { BookCurrencyMissingError, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { tradeFirst } from '../../lib/retainageAccount';
 import { roundCents } from '../../lib/cents';
@@ -60,7 +60,7 @@ export async function postBillLedger(
     tradeFirst(accounts),
     mappings,
     ['ap', 'accounts payable', 'payables', 'payable'],
-    a => a.type === 'liability' && (a.category === 'Payables' || resolveAccountRole(a) === 'ap' || a.code === '2000'),
+    a => a.type === 'liability' && !isBetweenCompanies(a) && (a.category === 'Payables' || resolveAccountRole(a) === 'ap' || a.code === '2000'),
     'Accounts Payable (A/P)'
   );
 
