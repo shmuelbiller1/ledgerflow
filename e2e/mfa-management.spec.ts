@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 
 // Contract and browser behavior only: no live authenticator is enrolled by this fixture.
 test.beforeEach(async ({ page }) => {
+  test.setTimeout(90_000);
   await page.route('**/api/**', route => route.fulfill({ status: 200, json: {} }));
   // This account already has saved recovery codes, so adding a second authenticator keeps them.
   await page.route('**/api/v1/account/recovery-codes', route => route.fulfill({ status: 200, json: route.request().method() === 'GET' ? { status: 'success', left: 10, total: 10 } : { status: 'success', codes: Array.from({ length: 10 }, (_, i) => `abcde-fgh${i}k`) } }));
@@ -10,7 +11,10 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/#settings');
   const guest = page.getByRole('button', { name: 'Continue as Guest' });
   if (await guest.isVisible()) await guest.click();
-  await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
+  // On a busy machine loading a screen's code takes longer than the 5 seconds one check gets (H-30). Loading is waited
+  // for on its own; what the panel then shows is still checked within the normal time.
+  const loading = { timeout: 30_000 };
+  await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible(loading);
   await page.evaluate(async () => {
     const authPath = '/src/stores/useAuthStore.ts';
     const uiPath = '/src/stores/useUIStore.ts';
@@ -31,7 +35,9 @@ test.beforeEach(async ({ page }) => {
     useAuthStore.setState({ user, isGuest: false, currentWorkspaceId: 'mfa-browser', workspaces: [{ id: 'mfa-browser', uid: user.uid, name: 'MFA test', currency: 'USD', businessType: 'custom', createdAt: '2026-01-01' }] });
     useUIStore.setState({ activeSettingsTab: 'security' });
   });
-  await expect(page.getByRole('region', { name: 'Two-step login' }).getByText('Two-step login is on (1 authenticator).')).toBeVisible();
+  const panel = page.getByRole('region', { name: 'Two-step login' });
+  await expect(panel).toBeVisible(loading);
+  await expect(panel.getByText('Two-step login is on (1 authenticator).')).toBeVisible();
 });
 
 test('keyboard enrollment and verified removal retain focus, status and retry', async ({ page }) => {

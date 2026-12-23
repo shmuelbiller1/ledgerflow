@@ -24,6 +24,7 @@ export const NOTIFICATION_TYPES = {
   'payment.received': { label: 'A customer payment was received', roles: BOOKS, tab: 'payments' },
   'payment.failed': { label: "A customer's online payment did not go through", roles: BOOKS, tab: 'sales' },
   'subscription.payment_failed': { label: `The ${BRAND_NAME} plan could not be charged`, roles: OWNER, tab: 'settings' },
+  'plan.payment_volume': { label: "Online payments this month passed the plan's amount (they keep working)", roles: OWNER, tab: 'settings' },
   'subscription.second_refunded': { label: `A second ${BRAND_NAME} plan payment was refunded`, roles: OWNER, tab: 'settings' },
   'email.bounced': { label: 'An email to a customer bounced or was marked as spam', roles: BOOKS, tab: 'sales' },
   'bank.disconnected': { label: 'A bank connection needs to be reconnected', roles: BOOKS, tab: 'banking' },
