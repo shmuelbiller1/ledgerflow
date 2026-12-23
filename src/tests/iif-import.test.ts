@@ -15,7 +15,7 @@ import { decodeIifBytes, readIif } from '../lib/iifImport';
 const fixture = (name: string) => readFileSync(new URL('./fixtures/iif/' + name, import.meta.url), 'utf8');
 
 test('E-29 reads the four list sections into the app\'s own import columns', () => {
-  const result = readIif(fixture('lists.iif'));
+  const result = readIif(fixture('lists.iif'), 'USD');
   assert.deepEqual(result.counts, { accounts: 5, customers: 2, vendors: 1, items: 2 });
 
   assert.deepEqual(result.tables.accounts[0], ['Name', 'Code', 'Type', 'Category', 'Subtype', 'Description', 'Currency']);
@@ -32,10 +32,15 @@ test('E-29 reads the four list sections into the app\'s own import columns', () 
   assert.deepEqual(result.tables.items[2], ['Paper box', 'PAP-1', 'A box of paper', '40.00', '25.00', '', 'INVENTORY']);
 });
 
-test('E-29 transaction sections are refused and counted, never imported into a list', () => {
-  const result = readIif(fixture('lists.iif'));
-  assert.equal(result.transactionsRefused, 2, 'one TRNS record and one SPL split were refused');
-  // no table row carries the journal's amount or its memo
+test('E-29 transaction groups are structured for review, never imported into a list', () => {
+  const result = readIif(fixture('lists.iif'), 'USD');
+  // one TRNS + one SPL, and the block does not balance (-100.00 + -100.00 ≠ 0), so it is refused
+  assert.equal(result.transactionsRefused, 1, 'one group is refused (the fixture journal is out of balance)');
+  const group = result.transactions.find(g => g.line === 20);
+  assert.ok(group, 'the fixture journal is parsed as a structured group');
+  assert.equal(group.issues.length, 1);
+  assert.match(group.issues[0], /does not balance.*add up to -\$200.00/);
+  // the lists tables carry list rows only: the journal's money never reaches them
   const everyCell = Object.values(result.tables).flat(2).join('|');
   assert.equal(everyCell.includes('Paper'), true, 'the item description legitimately contains "Paper box"');
   assert.equal(everyCell.includes('-100.00'), false);
@@ -43,7 +48,7 @@ test('E-29 transaction sections are refused and counted, never imported into a l
 });
 
 test('E-29 a row it cannot read is reported with its line, never guessed', () => {
-  const result = readIif(fixture('lists.iif'));
+  const result = readIif(fixture('lists.iif'), 'USD');
   assert.equal(result.skipped.length, 2);
   const accounts = result.skipped.find(entry => entry.type === 'ACCNT');
   assert.equal(accounts?.line, 8);
@@ -54,7 +59,7 @@ test('E-29 a row it cannot read is reported with its line, never guessed', () =>
 });
 
 test('E-29 the tables feed the shared importer unchanged: the chart of accounts parses, no row invents stock', () => {
-  const { tables } = readIif(fixture('lists.iif'));
+  const { tables } = readIif(fixture('lists.iif'), 'USD');
   const accountsHeader = tables.accounts[0];
   const accountsMapping = guessMapping('accounts', accountsHeader);
   const preparedAccounts = prepareImport('accounts', applyMapping('accounts', tables.accounts.slice(1), accountsMapping));
@@ -88,15 +93,15 @@ test('E-29 an unknown section is named once and skipped; a file with no sections
     'CLASS\tRetail\tX1',
     '!CUST\tNAME\tEMAIL',
     'CUST\tAcme\ta@example.com',
-  ].join('\n'));
+  ].join('\n'), 'USD');
   assert.deepEqual(result.unknownSections, ['!CLASS', 'CLASS']);
   assert.equal(result.counts.customers, 1);
-  assert.throws(() => readIif('name,email\nAcme,a@example.com'), /does not look like a QuickBooks IIF file/);
-  assert.throws(() => readIif('   '), /file is empty/);
+  assert.throws(() => readIif('name,email\nAcme,a@example.com', 'USD'), /does not look like a QuickBooks IIF file/);
+  assert.throws(() => readIif('   ', 'USD'), /file is empty/);
 });
 
 test('E-29 a section that is not in the file yields its header and zero rows, so the screen can say so', () => {
-  const result = readIif(['!HDR\tPROD', '!ACCNT\tNAME\tACCNTTYPE', 'ACCNT\tCash\tBANK'].join('\n'));
+  const result = readIif(['!HDR\tPROD', '!ACCNT\tNAME\tACCNTTYPE', 'ACCNT\tCash\tBANK'].join('\n'), 'USD');
   assert.equal(result.counts.accounts, 1);
   assert.equal(result.counts.customers, 0);
   assert.deepEqual(result.tables.customers, [['Name', 'Email', 'Phone', 'Address', 'Currency', 'Notes', 'Payment terms']]);
@@ -114,7 +119,7 @@ test.describe('IIF files in QuickBooks Desktop\'s real export shape (#1477)', ()
       ['ACCNT', 'Quotes', 'NONPOSTING', '', ''],
       ['!INVITEM', 'NAME', 'INVITEMTYPE', 'DESC', 'PRICE', 'COST', ''],
       ['INVITEM', 'Hedge trim', 'SERV', 'Per hour', '45.00', '0.00', ''],
-    ]));
+    ]), 'USD');
     assert.equal(result.counts.accounts, 3);
     assert.deepEqual(result.tables.accounts.slice(1).map(r => r[2]), ['Income', 'Expense', 'Other Expense']);
     assert.equal(result.counts.items, 1);
@@ -131,13 +136,14 @@ test.describe('IIF files in QuickBooks Desktop\'s real export shape (#1477)', ()
       ['TRNS', 'CHECK', '3/3/2010', 'Main Checking', '-70'],
       ['SPL', 'CHECK', '3/3/2010', 'Fuel', '70'],
       ['ENDTRNS'],
-    ]));
-    assert.equal(result.transactionsRefused, 2);
+    ]), 'USD');
+    assert.equal(result.transactions.length, 1);
+    assert.equal(result.transactionsRefused, 0, 'the one group is balanced and readable');
     assert.equal(result.counts.accounts, 0);
   });
 
   test.it('still rejects a file that is not IIF at all', () => {
-    assert.throws(() => readIif('name,amount\nA,1\n'), /does not look like/);
+    assert.throws(() => readIif('name,amount\nA,1\n', 'USD'), /does not look like/);
   });
 });
 

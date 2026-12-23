@@ -169,7 +169,8 @@ describe('Repair Board Verification: Phase 2-4 Accounting, Security & Algorithms
     const result = IntercompanyEliminationEngine.generateConsolidatedSummary(
       transactions,
       isIncomeLine,
-      isExpenseLine
+      isExpenseLine,
+      'USD'
     );
 
     assert.strictEqual(result.eliminatedTransferCents, 500000, 'Eliminated intercompany transfers should equal $5,000');

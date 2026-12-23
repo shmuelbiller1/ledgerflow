@@ -6,6 +6,8 @@ import { fill, useReportText } from '../reporting/useReportText';
 import type { AccountGroupLayoutRow, AccountGroupMember } from '../../lib/accountGroups';
 import { AccountGroupRow, AccountGroupSubtotal } from './AccountGroupControls';
 import type { ExplainRequest } from '../layout/DrillDownModal';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { percentOf } from '../../lib/percentBar';
 
 /** A P&L line as the report holds it, plus the id the account-group rows carry. */
 export interface ProfitAndLossRow extends AccountGroupMember {
@@ -24,7 +26,7 @@ interface ProfitAndLossAccountRowsProps<Row extends ProfitAndLossRow> {
   /** Income reads an increase as good, an expense a decrease. */
   greenWhen: 'up' | 'down';
   drillSign: 1 | -1;
-  formatCurrency: (cents: number) => string;
+  formatCurrency: (cents: number, currency: string) => string;
   collapsedGroups: Set<string>;
   onToggleGroup: (accountId: string) => void;
   onDrillDown: (target: { accountName: string; transactions: Transaction[]; explain?: ExplainRequest }) => void;
@@ -42,19 +44,20 @@ export function ProfitAndLossAccountRows<Row extends ProfitAndLossRow>({
   rows, subtotals, priorAccounts, isComparative, greenWhen, drillSign, formatCurrency,
   collapsedGroups, onToggleGroup, onDrillDown, transactions, startDate, endDate, labelFilter,
 }: ProfitAndLossAccountRowsProps<Row>) {
+  const bookCurrency = useBookCurrency();
   const reportText = useReportText();
   return (
     <>
       {rows.map(row => {
         if (row.kind === 'subtotal') return (
           <AccountGroupSubtotal key={row.key} label={row.label} depth={row.depth}
-            amount={subtotals.get(row.member.id)?.amount || 0} formatMoney={formatCurrency} />
+            amount={subtotals.get(row.member.id)?.amount || 0} formatMoney={cents => formatCurrency(cents, bookCurrency)} />
         );
         const acc = row.member;
         const id = acc.id;
         const priorBalance = priorAccounts?.[id]?.balance || 0;
         const balance = acc.balance || 0;
-        const variance = isComparative && priorBalance !== 0 ? ((balance - priorBalance) / Math.abs(priorBalance)) * 100 : null;
+        const variance = isComparative && priorBalance !== 0 ? percentOf(balance - priorBalance, Math.abs(priorBalance)) : null;
         const green = variance !== null && (greenWhen === 'up' ? variance >= 0 : variance <= 0);
 
         return (
@@ -85,10 +88,10 @@ export function ProfitAndLossAccountRows<Row extends ProfitAndLossRow>({
                 </span>
               </div>
               <div className="flex flex-col items-end shrink-0">
-                <span className="font-mono text-[var(--text)] text-xs font-semibold tabular-nums"><bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(balance)}</bdi></span>
+                <span className="font-mono text-[var(--text)] text-xs font-semibold tabular-nums"><bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(balance, bookCurrency)}</bdi></span>
                 {isComparative && (
                   <div className="flex items-center gap-1.5 mt-0.5">
-                    <span className="font-mono text-xs text-[var(--muted)] tabular-nums">{reportText('r.prev', 'prev: ')}<bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(priorBalance)}</bdi></span>
+                    <span className="font-mono text-xs text-[var(--muted)] tabular-nums">{reportText('r.prev', 'prev: ')}<bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(priorBalance, bookCurrency)}</bdi></span>
                     {variance !== null && (
                       <span className={cn('text-xs font-bold', green ? 'text-[var(--pos)]' : 'text-[var(--neg)]')}>
                         {variance >= 0 ? '+' : ''}{variance.toFixed(1)}%

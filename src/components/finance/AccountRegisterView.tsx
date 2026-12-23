@@ -14,6 +14,7 @@ import { calculateAccountRegisterBalances, visibleAccountRegisterEntries } from 
 import { useServerOpening } from '../../hooks/useServerOpening';
 import { BookOpen, Search, CheckCircle2, Circle, Filter, Building2 } from 'lucide-react';
 import { useReportText } from '../reporting/useReportText';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 export const AccountRegisterView: React.FC = () => {
   const reportText = useReportText();
@@ -23,7 +24,7 @@ export const AccountRegisterView: React.FC = () => {
   // L-123 step 3: the header balance = the server's sum through the oldest loaded day + the loaded entries after it
   const serverOpening = useServerOpening(transactions);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId) || '';
-  const homeCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
+  const homeCurrency = useBookCurrency();
   const role = useCurrentRole();
   const canClear = role === 'owner' || role === 'accountant' || role === 'bookkeeper';
   // the entry being marked cleared, and the day the bank cleared it (CA-04)
@@ -243,7 +244,7 @@ export const AccountRegisterView: React.FC = () => {
         <div className="bg-[var(--surface-sunken)] p-3 rounded-lg border border-[var(--border)]">
           <span className="text-xs text-[var(--text-muted)] font-medium">Opening Balance</span>
           <p className="text-base font-semibold mt-0.5 tabular-nums">
-            {formatCurrency(selectedAccount?.openingBalanceCents || 0)}
+            {formatCurrency(selectedAccount?.openingBalanceCents || 0, homeCurrency)}
           </p>
         </div>
         <div className="bg-[var(--surface-sunken)] p-3 rounded-lg border border-[var(--border)]">
@@ -252,13 +253,13 @@ export const AccountRegisterView: React.FC = () => {
             "text-base font-semibold mt-0.5",
             (registerCalculation.endingBalanceMinor - (selectedAccount?.openingBalanceCents || 0)) >= 0 ? "text-[var(--pos)]" : "text-[var(--neg)]"
           )}>
-            {formatCurrency(registerCalculation.endingBalanceMinor - (selectedAccount?.openingBalanceCents || 0))}
+            {formatCurrency(registerCalculation.endingBalanceMinor - (selectedAccount?.openingBalanceCents || 0), homeCurrency)}
           </p>
         </div>
         <div className="bg-[var(--surface-sunken)] p-3 rounded-lg border border-[var(--border)]">
           <span className="text-xs text-[var(--text-muted)] font-medium">Current Register Balance</span>
           <p className="text-base font-bold text-[var(--accent)] mt-0.5 tabular-nums">
-            {formatCurrency(registerCalculation.endingBalanceMinor)}
+            {formatCurrency(registerCalculation.endingBalanceMinor, homeCurrency)}
           </p>
         </div>
         <div className="bg-[var(--surface-sunken)] p-3 rounded-lg border border-[var(--border)]">

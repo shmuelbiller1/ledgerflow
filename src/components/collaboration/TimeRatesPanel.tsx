@@ -6,8 +6,8 @@ import { toast } from 'sonner';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { formatCurrency, readAmountCents } from '../../lib/utils';
-import { useAuthStore } from '../../stores/useAuthStore';
 import type { TimeRates } from '../../lib/timeEntries';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 type Kind = 'people' | 'customers' | 'projects';
 const KIND_LABEL: Record<Kind, string> = { projects: 'A project', customers: 'A customer', people: 'A person' };
@@ -25,7 +25,7 @@ export default function TimeRatesPanel({ workspaceId, rates, onSaved, people }: 
   const [id, setId] = useState('');
   const [amount, setAmount] = useState('');
   // MU-01: hourly rates are in the books' currency's minor units (whole yen, three-decimal dinars)
-  const currency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const currency = useBookCurrency();
   const names: Record<Kind, Array<{ id: string; name: string }>> = {
     projects: (projects || []).map(p => ({ id: p.id, name: p.name })),
     customers: (customers || []).map(c => ({ id: c.id, name: c.name })),

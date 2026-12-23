@@ -2,6 +2,7 @@ import { AlgorithmDefinition, AlgoResult } from './types';
 import { formatCurrency } from '../../lib/moneyFormat';
 import { convertMinorUnits, minorToMajor } from '../currencyMinorUnits';
 import { isPostable, lineAmount } from '../../lib/txFilters';
+import { percentOf } from '../percentBar';
 
 export const PARETO_ANALYSIS_ALGO: AlgorithmDefinition = {
   id: 'intelligence_pareto',
@@ -92,7 +93,7 @@ export const PARETO_ANALYSIS_ALGO: AlgorithmDefinition = {
       const volume = entityVolume[entity];
       cumulativeVolume += volume;
       
-      const cumulativePct = totalVolume > 0 ? (cumulativeVolume / totalVolume) * 100 : 0;
+      const cumulativePct = totalVolume > 0 ? percentOf(cumulativeVolume, totalVolume) : 0;
       
       if (cumulativeVolume <= target80 || entitiesTo80 === 0) { // Catch the one that crosses the line
          if (cumulativeVolume >= target80 && entitiesTo80 === 0) {

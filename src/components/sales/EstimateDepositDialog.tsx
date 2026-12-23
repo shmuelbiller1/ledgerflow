@@ -10,6 +10,7 @@ import { advanceAccount } from '../../lib/advancePayments';
 import { formatCurrency, formatDecimal, getLocalDateISO, readAmountCents } from '../../lib/utils';
 import type { Estimate } from '../../types';
 import { runCommand } from '../../lib/runCommand';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const field = 'w-full px-3 py-2 text-sm bg-[var(--ink)] border border-[var(--line)] rounded-lg text-[var(--text)]';
 const SHARES = [25, 50, 100];
@@ -24,7 +25,7 @@ const percentOf = (minorUnits: number, share: number) => Math.round((minorUnits 
 export default function EstimateDepositDialog({ estimate, onClose }: { estimate: Estimate & { currency?: string }; onClose: () => void }) {
   const workspaceId = useAuthStore(s => s.currentWorkspaceId) || '';
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
-  const currency = estimate.currency || workspace?.currency || 'USD';
+  const currency = estimate.currency || workspace?.currency || openBooksCurrency();
   const accounts = useLedgerStore(s => s.accounts);
   const bankAccounts = useMemo(() => (accounts || []).filter(a => !a.isArchived && resolveAccountRole(a) === 'cash'), [accounts]);
   const depositsAccount = useMemo(() => advanceAccount(accounts || [], 'received', workspace?.defaultAccountMappings), [accounts, workspace]);

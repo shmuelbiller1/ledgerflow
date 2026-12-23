@@ -14,6 +14,7 @@ import ReportTableScroll from './ReportTableScroll';
 import type { PurchaseOrder } from '../../types';
 import { RowTable } from '../ui/RowTable';
 import { useReportText, fill } from './useReportText';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const field = 'min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]';
 const percent = (value: number | null | undefined) => (value === null || value === undefined ? 'Not measured' : `${value.toFixed(2)}%`);
@@ -52,7 +53,7 @@ function VendorScorecardContent({ endDate = '', orders, ordersLoading = false }:
   const from = chosenFrom ?? `${to.slice(0, 4)}-01-01`;
   const valid = validCustomReportPeriod({ startDate: from, endDate: to });
   const [vendorSearch, setVendorSearch] = useState('');
-  const homeCurrency = workspace?.currency || 'USD';
+  const homeCurrency = workspace?.currency || openBooksCurrency();
 
   const rows = useMemo(() => {
     if (!valid) return [];

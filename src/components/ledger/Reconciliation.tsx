@@ -2,6 +2,7 @@ import { LinkedRecordBoundary } from '../common/LinkedRecordPage';
 import React from 'react';
 import { useReconciliationModel } from './useReconciliationModel';
 import { ReconciliationView } from './ReconciliationView';
+import { BankMatchesPanel } from './BankMatchesPanel';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 
@@ -19,6 +20,8 @@ function Reconciliation() {
           <ScreenDataNotice failedKeys={dataHealth.failedKeys} message={dataHealth.message} onRetry={dataHealth.retry} what="reconciliation" />
         </div>
       )}
+      <BankMatchesPanel onChoose={line => model.setBankLineAction({ mode: 'pay', line })}
+        onShow={id => { model.setViewMode('pending'); model.setSelectedBankId(id); }} />
       <ReconciliationView {...model} />
     </div>
   );

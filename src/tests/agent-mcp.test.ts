@@ -102,7 +102,7 @@ describe('Section E: MCP translation layer', { skip: !hasDb && 'needs LF_TEST_DA
     const challenge = crypto.createHash('sha256').update(verifier).digest('base64url');
     const input: AgentConsentInput = {
       clientId: 'mcp-partner', clientName: 'MCP Partner', clientVersion: '1.0.0', purpose: 'MCP test assistant',
-      operations: ['capabilities.read', 'reports.read', 'evidence.submit', 'bills.propose', 'status.read'],
+      operations: ['capabilities.read', 'reports.read', 'evidence.submit', 'bills.propose', 'work.request', 'status.read'],
       fields: ['totals'], sources: ['partner-upload'], expiresInDays: 30, codeChallenge: challenge, codeChallengeMethod: 'S256',
     };
     const consented = await consentAgentGrant(db, ws, { uid: owner, email: `owner_${tag}@sectionemcp.test` }, input);
@@ -168,7 +168,9 @@ describe('Section E: MCP translation layer', { skip: !hasDb && 'needs LF_TEST_DA
     const listed = await mcp(base, token, { jsonrpc: '2.0', id: 10, method: 'tools/list' }, { 'mcp-protocol-version': '2025-06-18' });
     assert.equal(listed.status, 200, listed.text);
     const tools = (rpcResult(listed).tools as Array<{ name: string; annotations?: { readOnlyHint?: boolean } }>);
-    assert.deepEqual(tools.map(tool => tool.name), [...MCP_TOOL_NAMES]);
+    // This connection was not given the books or the prepare list, so it is not told about those tools either.
+    const notGiven = ['ledgerflow_list_records', 'ledgerflow_get_record', 'ledgerflow_search_records', 'ledgerflow_read_report', 'ledgerflow_find_action', 'ledgerflow_prepare'];
+    assert.deepEqual(tools.map(tool => tool.name), MCP_TOOL_NAMES.filter(name => !notGiven.includes(name)));
     assert.equal(tools.some(tool => /accept|approve|post|pay/i.test(tool.name)), false);
 
     const personAuth = await mcp(base, ownerToken, { jsonrpc: '2.0', id: 11, method: 'tools/list' });
@@ -263,7 +265,7 @@ describe('Section E: MCP translation layer', { skip: !hasDb && 'needs LF_TEST_DA
     const tokens = await exchangeAgentGrantCode(db, { grantId: consented.grant.id, clientId: 'mcp-read-only', code: consented.authorizationCode });
     const listed = await mcp(base, tokens.access_token, { jsonrpc: '2.0', id: 30, method: 'tools/list' }, { 'mcp-protocol-version': '2025-06-18' });
     const names = (rpcResult(listed).tools as Array<{ name: string }>).map(tool => tool.name);
-    assert.deepEqual(names, ['ledgerflow_capabilities', 'ledgerflow_report_profit_and_loss', 'ledgerflow_list_status', 'ledgerflow_get_status']);
+    assert.deepEqual(names, ['ledgerflow_capabilities', 'ledgerflow_report_profit_and_loss', 'ledgerflow_report_balance_sheet', 'ledgerflow_report_trial_balance', 'ledgerflow_report_cash_flow', 'ledgerflow_list_status', 'ledgerflow_get_status']);
     const evidence = await mcp(base, tokens.access_token, {
       jsonrpc: '2.0', id: 31, method: 'tools/call',
       params: { name: 'ledgerflow_submit_evidence', arguments: { source: 'partner-upload', sourceRef: { externalId: 'x' }, vendorName: 'X', date: '2026-03-15', amountCents: 1, currency: 'USD' } },

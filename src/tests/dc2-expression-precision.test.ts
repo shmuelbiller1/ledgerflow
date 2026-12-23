@@ -30,6 +30,6 @@ test('DC2: Flo calculate and practice quick-split retain their explicit cents-on
   const { calculate } = await import('../server/services/sandboxTools');
   const { tryEvaluateAmountInput } = await import('../lib/practiceAutomation');
   assert.deepEqual(calculate({ expression: '1.005 * 1' }), { expression: '1.005 * 1', cents: 101, amount: 1.01 });
-  assert.deepEqual(tryEvaluateAmountInput('1.005 * 1'), { ok: true, cents: 101 });
+  assert.deepEqual(tryEvaluateAmountInput('1.005 * 1', 'USD'), { ok: true, cents: 101 });
   assert.deepEqual(calculate({ expression: '0.001 * 1' }), { expression: '0.001 * 1', cents: 0, amount: 0 });
 });

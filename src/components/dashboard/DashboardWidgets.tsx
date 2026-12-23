@@ -20,7 +20,7 @@ import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { AGING_BUCKETS, partyStats } from '../../lib/aging';
 import { reportVariance, reportPercent } from '../../lib/reportColumns';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
-import { isPostable, isTransactionInDateRange } from '../../lib/txFilters';
+import { baseAbsoluteTotal, isPostable, isTransactionInDateRange } from '../../lib/txFilters';
 import { useScenarioStore } from '../../lib/scenarioStore';
 import BankFeedHealth from './BankFeedHealth';
 import DashboardTrendChart from './DashboardTrendChart';
@@ -373,7 +373,7 @@ function ScopedDashboardWidgets({ children, afterTopBar, viewsBar }: { children?
     if (id === 'feeds') return <BankFeedHealth key={snapshotForWorkspace?.at || 0} />;
     if (id === 'banks') return <><p className="text-sm">Posted ledger balances including opening balances, as of {period.endDate}, in base currency.</p><ul>{data.current.banks.map(bank => <li key={bank.id}><button type="button" onClick={() => useUIStore.getState().openRecord({ type: 'account', id: bank.id })} className="min-h-11 flex justify-between gap-3 w-full text-start"><bdi className="min-w-0 break-words">{bank.name}</bdi><span className="shrink-0 tabular-nums">{formatCurrency(bank.cents, currency)}</span></button></li>)}</ul>{data.current.banks.length === 0 && <p>No cash-role accounts.</p>}</>;
     if (id === 'summary') return <dl>{data.current.summary.map(row => <div key={row.label} className="flex justify-between gap-2 py-2"><dt>{row.label}<span className="block text-xs text-[var(--muted)]">{row.scope}</span></dt><dd className="tabular-nums">{formatCurrency(row.cents, currency)}</dd></div>)}</dl>;
-    if (id === 'recent') return <ul>{recent.map(tx => <li key={tx.id}><button type="button" onClick={() => useUIStore.getState().openRecord({ type: 'transaction', id: tx.id })} className="min-h-11 w-full text-start py-2"><bdi className="break-words">{tx.description || 'Transaction'}</bdi><span className="block text-sm text-[var(--muted)]">{tx.date} · {formatCurrency(tx.totalAmountCents, tx.currency)}</span></button></li>)}{recent.length === 0 && <li>No posted transactions in this range.</li>}</ul>;
+    if (id === 'recent') return <ul>{recent.map(tx => <li key={tx.id}><button type="button" onClick={() => useUIStore.getState().openRecord({ type: 'transaction', id: tx.id })} className="min-h-11 w-full text-start py-2"><bdi className="break-words">{tx.description || 'Transaction'}</bdi><span className="block text-sm text-[var(--muted)]">{tx.date} · {formatCurrency(baseAbsoluteTotal(tx, currency), currency)}</span></button></li>)}{recent.length === 0 && <li>No posted transactions in this range.</li>}</ul>;
     return <><p>{data.current.balanced && !data.current.orphanCount ? 'Balanced' : 'Review needed'}</p><p className="text-sm">Statement balance at {period.endDate}. {data.current.orphanCount} orphaned account lines.</p><a href={reportLink('trial-balance')} onPointerEnter={() => preloadReportView('trial-balance')} onFocus={() => preloadReportView('trial-balance')} onClick={event => openReportInSpa(event, 'trial-balance')} className="link-affordance min-h-11 inline-flex items-center">Open trial balance</a></>;
   };
   const renderWidgetCard = (id: DashboardWidget) => {

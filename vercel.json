@@ -25,7 +25,11 @@
       "destination": "/api/index"
     },
     {
-      "source": "/((?!api/|assets/).*)",
+      "source": "/.well-known/(oauth-protected-resource|oauth-authorization-server)(.*)",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/((?!api/|assets/|\\.well-known/oauth-).*)",
       "destination": "/index.html"
     }
   ],

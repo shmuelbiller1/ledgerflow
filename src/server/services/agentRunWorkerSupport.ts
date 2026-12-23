@@ -43,7 +43,8 @@ export function stepOperationId(job: Pick<BackgroundJobRecord, 'id' | 'attempt'>
   return `evrun_${sha256([job.id, job.attempt, step, key].join('\u001f')).slice(0, 40)}`;
 }
 
-function syntheticReq(actorUid: string, opId: string, body: Record<string, unknown>): Request {
+/** A request in a person's name for work they turned on; `opId` makes the same work happen once. */
+export function syntheticReq(actorUid: string, opId: string, body: Record<string, unknown>): Request {
   const headers: Record<string, string> = { 'idempotency-key': opId, 'x-operation-id': opId };
   return {
     method: 'POST',

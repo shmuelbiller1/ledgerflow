@@ -12,6 +12,7 @@ import {
 } from '../../lib/agedReceivablesByRep';
 import ReportSchedule from './ReportSchedule';
 import { useReportText } from './useReportText';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 /**
  * A-187: aged receivables by sales rep. The A/R Aging figures grouped by the rep who looks after
@@ -29,7 +30,7 @@ export default function AgedReceivablesByRepReportView() {
   const [asOf, setAsOf] = useState(getLocalDateISO());
 
   const bucketNames: Record<string, string> = { current: reportText('r.bucket.current', 'Current'), d1_30: reportText('r.bucket.d1_30', '1–30 days'), d31_60: reportText('r.bucket.d31_60', '31–60 days'), d61_90: reportText('r.bucket.d61_90', '61–90 days'), d90plus: reportText('r.bucket.d90plus', 'Over 90 days') };
-  const home = workspace?.currency || 'USD';
+  const home = workspace?.currency || openBooksCurrency();
   const reps = useMemo(() => workspace?.salesReps || [], [workspace]);
   const rows = useMemo(() => agedReceivablesByRep({
     customers: customers.filter(c => !workspaceId || c.workspaceId === workspaceId),

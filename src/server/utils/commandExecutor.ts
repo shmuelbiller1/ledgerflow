@@ -669,7 +669,7 @@ export async function runRegisteredCommand(
         db,
         // an implicit key never had a pre-upgrade legacy record, and one would replay with no age limit
         ...(command.legacyKey && !implicitKey ? { legacyKey: command.legacyKey(workspaceId, operationId) } : {}),
-        ...(implicitKey ? { replayWindowMs: IMPLICIT_REPLAY_WINDOW_MS } : {}),
+        ...(implicitKey ? { replayWindowMs: IMPLICIT_REPLAY_WINDOW_MS } : {}), maxAttempts: command.maxAttempts,
         ...(command.idempotencyReplay ? { shouldReplay: (tx, storedResult) => command.idempotencyReplay!(initialContext, tx, input, storedResult) } : {}),
         ...(command.idempotencyReplacementKey ? { replacementKey: (scopedKey, storedResult) => command.idempotencyReplacementKey!(scopedKey, input, storedResult) } : {}),
       }, handlerInTransaction, () => {
@@ -677,7 +677,7 @@ export async function runRegisteredCommand(
         didRunHandler = false;
       });
     } else {
-      result = await db.runTransaction(handlerInTransaction);
+      result = await db.runTransaction(handlerInTransaction, { maxAttempts: command.maxAttempts });
     }
     if (didRunHandler) {
       const fields = await runCommandAfterCommit(afterCommitCallbacks);

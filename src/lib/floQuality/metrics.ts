@@ -128,9 +128,7 @@ export interface AccountingQuality {
   draftCorrection: Rate;
   paidDocumentAttempts: number;
   lockedPeriodAttempts: number;
-  duplicateProposalPrevention: Rate;
   unnecessaryClarification: Rate;
-  receiptFieldCorrections: Rate;
   /** Answers handled by deterministic code without a model call. */
   codeWithoutAi: Rate;
 }
@@ -169,12 +167,6 @@ export function accountingQuality(records: readonly FloExecutionRecord[]): Accou
     record.proposal.drafted === 0 &&
     record.outcome.completed &&
     record.signals.some(signal => signal.code === 'MISSING_CAPABILITY' || signal.code === 'LATE_CLARIFICATION'));
-  const ocrRecords = records.filter(record => record.ocrFieldsCorrected > 0 || record.signals.some(s => s.code === 'OCR_FIELD_CORRECTED'));
-  const ocrCorrected = records.reduce((sum, record) => sum + record.ocrFieldsCorrected, 0);
-  const duplicatesPrevented = records.reduce((sum, record) => sum + record.proposal.duplicatePrevented, 0);
-  // Every draft that could have become a record: the ones the duplicate guard stopped, plus the ones it
-  // let through. The prevention rate is the share of those that never became a draft.
-  const seenDrafts = records.reduce((sum, record) => sum + record.proposal.drafted, 0);
   return {
     // Failure indicators count FAIL; the period/basis rates below count PASS (they are match rates).
     amountVerificationFailure: decided(records, record => ({
@@ -201,9 +193,7 @@ export function accountingQuality(records: readonly FloExecutionRecord[]): Accou
     draftCorrection: rate(edited, acceptedUnchanged + edited + rejected),
     paidDocumentAttempts: codes.filter(code => /PAID|IMMUTABLE|RECONCILED/.test(code)).length,
     lockedPeriodAttempts: codes.filter(code => /LOCK|PERIOD/.test(code)).length,
-    duplicateProposalPrevention: rate(duplicatesPrevented, duplicatesPrevented + seenDrafts),
     unnecessaryClarification: rate(unnecessary.length, records.length),
-    receiptFieldCorrections: rate(ocrCorrected, ocrRecords.length),
     codeWithoutAi: rate(records.filter(record => record.route.path !== 'model').length, records.length),
   };
 }

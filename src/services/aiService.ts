@@ -1,3 +1,4 @@
+import { baseAbsoluteTotal } from '../lib/txFilters';
 import { minorToMajor, openBooksCurrency } from '../lib/currencyMinorUnits';
 import type { ParsedReceiptData } from '../lib/receiptIngestion';
 import type { ResolvedEntry } from '../lib/intentResolver';
@@ -131,11 +132,12 @@ class AIService {
   }
 
   async generateForecast(transactions: Transaction[], horizon: number, _userApiKey?: string) {
+    const books = openBooksCurrency();
     try {
-      return await this.callBackend<{ points: { date: string; value: number }[]; confidence: number | null; degraded?: boolean; anomalies: unknown[] }>('generate-forecast', { transactions: transactions.map(t => ({ ...t, currency: t.currency || openBooksCurrency() })), horizon });
+      return await this.callBackend<{ points: { date: string; value: number }[]; confidence: number | null; degraded?: boolean; anomalies: unknown[] }>('generate-forecast', { transactions: transactions.map(t => ({ ...t, totalAmountCents: baseAbsoluteTotal(t, books), currency: books })), horizon });
     } catch {
       return {
-        points: transactions.map(t => ({ date: t.date, value: minorToMajor(t.totalAmountCents, t.currency || openBooksCurrency()) })),
+        points: transactions.map(t => ({ date: t.date, value: minorToMajor(baseAbsoluteTotal(t, books), books) })),
         confidence: null,
         degraded: true,
         anomalies: []

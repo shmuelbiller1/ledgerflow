@@ -1,5 +1,6 @@
 import { AlgorithmDefinition } from './types';
 import { Transaction } from '../../types';
+import { percentOf } from '../percentBar';
 
 export function learnCrossDimensionRules(transactions: readonly Transaction[]) {
   // Vendor -> Category/Account mapping frequency
@@ -30,7 +31,7 @@ export function learnCrossDimensionRules(transactions: readonly Transaction[]) {
     if (accEntries.length > 0) {
       const topAcc = accEntries[0][0];
       const accTotal = Object.values(vendorToAccountFreq[vendor]).reduce((a, b) => a + b, 0);
-      const confidence = Math.round((accEntries[0][1] / accTotal) * 100);
+      const confidence = Math.round(percentOf(accEntries[0][1], accTotal));
       const topProj = projEntries[0] ? projEntries[0][0] : 'general';
 
       if (confidence >= 60 && vendor !== 'generic') {

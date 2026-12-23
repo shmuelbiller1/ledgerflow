@@ -16,6 +16,7 @@ import { downloadCsv } from '../../lib/csvExport';
 import ReportTableScroll from './ReportTableScroll';
 import type { Estimate } from '../../types';
 import { fill, useReportText } from './useReportText';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const field = 'min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]';
 const CURRENT = 'current';
@@ -52,7 +53,7 @@ export default function QuoteVersionsReportView() {
   const [toIndex, setToIndex] = useState<string>(CURRENT);
   const [busy, setBusy] = useState(false);
   const [savedVersions, setSavedVersions] = useState<Record<string, ReturnType<typeof quoteVersionsFromMetadata>>>({});
-  const homeCurrency = (workspace?.currency || 'USD').toUpperCase();
+  const homeCurrency = (workspace?.currency || openBooksCurrency()).toUpperCase();
   const currencyOf = useCallback((estimate: Estimate) => (estimate as Estimate & { currency?: string }).currency || homeCurrency, [homeCurrency]);
 
   const withVersions = useMemo(() => (estimates as Estimate[]).map(estimate => {

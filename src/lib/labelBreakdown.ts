@@ -111,3 +111,12 @@ export function plLabelFilterFromParams(params: URLSearchParams): { dimensionId:
   const value = (params.get(PL_LABEL_VALUE_PARAM) || '').trim();
   return dimensionId && value ? { dimensionId, value } : null;
 }
+
+/** Writes the P&L's label filter into the address (or removes it), keeping every other parameter. */
+export function replacePlLabelParams(filter: { dimensionId: string; value: string } | null): void {
+  if (typeof window === 'undefined') return;
+  const url = new URL(window.location.href);
+  const query = withPlLabelParams(url.searchParams, filter).toString();
+  const next = `${url.pathname}${query ? `?${query}` : ''}${url.hash}`;
+  if (next !== `${url.pathname}${url.search}${url.hash}`) window.history.replaceState(window.history.state, '', next);
+}

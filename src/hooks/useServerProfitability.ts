@@ -12,6 +12,7 @@ import { grossMarginByItemGroup, monthsBetween } from '../lib/grossMarginByGroup
 import { salesTrends, trendWindowStart, type TrendRow } from '../lib/documentTrends';
 import { profitabilityLines, type ProfitabilityBy, type ProfitabilityInput, type ProfitabilityLine } from '../lib/profitabilityLines';
 import { useServerRangeReport, type RangeReportRead, type RangeReportSource } from './useServerRangeReport';
+import { useBookCurrency } from './useBookCurrency';
 
 /**
  * The loaded inputs of the invoice-based reports (profitability, customer gross profit), the workspace's own records
@@ -22,7 +23,7 @@ function useInvoiceReportInputs(from: string | undefined) {
   useLedgerCollections('customers', 'inventory', 'invoices', 'creditNotes');
   const guest = useAuthStore(s => s.isGuest && !s.user);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId) || '';
-  const baseCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const baseCurrency = useBookCurrency();
   const customers = useLedgerStore(s => s.customers);
   const invoices = useLedgerStore(s => s.invoices);
   const creditNotes = useLedgerStore(s => s.creditNotes);

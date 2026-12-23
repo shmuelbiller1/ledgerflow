@@ -1,4 +1,5 @@
 import { RowTable } from '../ui/RowTable';
+import { syncAllSteps, type BankSyncAnswer } from '../../lib/bankSyncSteps';
 import { runCommand, ServerCommandError } from '../../lib/runCommand';
 import { refusalCodeOf } from '../../lib/refusalCodes';
 import { useDialog } from '../../hooks/useDialog';
@@ -20,6 +21,7 @@ import { isPostable } from '../../lib/txFilters';
 import CategoryWhyPopover from '../common/CategoryWhyPopover';
 import PlaidConnectButton from '../finance/PlaidConnectButton';
 import { resolveAccountRole } from '../../lib/accountUtils';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 interface BankFeedRow {
   id: string; date: string; description: string; amountCents: number; category?: string; accountId?: string; confidence?: number; matchSource?: string; dimensions?: Record<string, string>;
@@ -45,6 +47,7 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
   onImport,
   onClose
 }) => {
+  const bookCurrency = useBookCurrency();
   const { dialogProps: overlayDialogProps, titleId: overlayTitleId } = useDialog(onClose, true);
   const [file, setFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
@@ -113,7 +116,7 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
     if (!user) return;
     setIsUploading(true);
     try {
-      const data = await runCommand<PlaidSyncAnswer>({ path: '/api/v1/plaid/sync', method: 'POST', body: { workspaceId: currentWorkspaceId } });
+      const data = await syncAllSteps(bankIds => runCommand<BankSyncAnswer>({ path: '/api/v1/plaid/sync', method: 'POST', body: { workspaceId: currentWorkspaceId, ...(bankIds ? { bankIds } : {}) } }));
       if (Array.isArray(data.needsReconnect) && data.needsReconnect.length > 0) {
         toast.warning(`${data.needsReconnect.length} bank connection(s) need you to log in again: open Banking → Reconnect.`);
       }
@@ -470,7 +473,7 @@ columns={[
                           </button>) },
 { header: "Date", headClassName: "px-4 py-4 font-black text-[var(--muted)] uppercase tracking-widest text-xs", className: "px-4 py-4 text-xs font-mono font-bold text-[var(--muted)]", cell: ({ tx }) => (tx.date) },
 { header: "Description", rowHeader: true, headClassName: "px-4 py-4 font-black text-[var(--muted)] uppercase tracking-widest text-xs", className: "px-4 py-4 font-black text-[var(--text)] italic uppercase tracking-tight text-xs", cell: ({ tx }) => (tx.description) },
-{ header: "Amount", headClassName: "px-4 py-4 font-black text-[var(--muted)] uppercase tracking-widest text-xs", className: "px-4 py-4 font-mono font-black text-[var(--text)] text-sm tabular-nums", cell: ({ tx }) => (formatCurrency(tx.amountCents)) },
+{ header: "Amount", headClassName: "px-4 py-4 font-black text-[var(--muted)] uppercase tracking-widest text-xs", className: "px-4 py-4 font-mono font-black text-[var(--text)] text-sm tabular-nums", cell: ({ tx }) => (formatCurrency(tx.amountCents, bookCurrency)) },
 { header: "Suggested category", headClassName: "px-4 py-4 font-black text-[var(--muted)] uppercase tracking-widest text-xs", className: "px-4 py-4", cell: ({ tx }) => (isMapping ? (
                             <div className="h-2 w-24 bg-[var(--ink)] animate-pulse rounded-full" />
                           ) : (
@@ -530,14 +533,5 @@ columns={[
     </div>
   );
 };
-
-/** What a Plaid sync answers: the rows, plus the connections that need attention. */
-interface PlaidSyncAnswer {
-  synced?: number;
-  failed?: unknown[];
-  needsReconnect?: unknown[];
-  busy?: unknown[];
-  [key: string]: unknown;
-}
 
 export default BankFeedImport;

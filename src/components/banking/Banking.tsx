@@ -8,6 +8,7 @@ import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { useCurrentRole, hasRoleAtLeast } from '../../hooks/useCurrentRole';
 import { Building, CheckCircle2, RefreshCw, Landmark, ArrowRightLeft, ArrowDownToLine, ArrowUpFromLine } from 'lucide-react';
 import { toast } from 'sonner';
+import { syncAllSteps } from '../../lib/bankSyncSteps';
 import { getIdToken } from '../../firebase';
 import { cn } from '../../lib/utils';
 import PlaidConnectButton from '../finance/PlaidConnectButton';
@@ -71,27 +72,31 @@ export default function Banking() {
   const handleSyncNow = async (accountName: string, accountId: string) => {
     setSyncingAccountId(accountId);
     try {
-      const token = await getIdToken();
-      const res = await fetch('/api/v1/plaid/sync', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({ workspaceId, accountId })
+      let ok = false;
+      const data = await syncAllSteps(async bankIds => {
+        const token = await getIdToken();
+        const res = await fetch('/api/v1/plaid/sync', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({ workspaceId, accountId, ...(bankIds ? { bankIds } : {}) })
+        });
+        ok = res.ok;
+        return res.json();
       });
-      const data = await res.json();
       // stale-async: a sync answered after the books changed belongs to the other books; say nothing here
       if (useAuthStore.getState().currentWorkspaceId !== workspaceId) return;
-      setNeedsReconnect(Array.isArray(data.needsReconnect) ? data.needsReconnect : []);
-      if (res.ok && Array.isArray(data.failed) && data.failed.length > 0) toast.warning(`${data.failed.length} bank connection(s) could not be synced: see Connected banks for why.`);
-      const busy = res.ok && Array.isArray(data.busy) ? data.busy.length : 0;
+      setNeedsReconnect(Array.isArray(data.needsReconnect) ? data.needsReconnect as { bankId: string; institutionName: string }[] : []);
+      if (ok && Array.isArray(data.failed) && data.failed.length > 0) toast.warning(`${data.failed.length} bank connection(s) could not be synced: see Connected banks for why.`);
+      const busy = ok && Array.isArray(data.busy) ? data.busy.length : 0;
       if (busy > 0) toast.info(`${busy} bank connection(s) are being synced by another request: try again in a moment.`);
-      if (res.ok && (data.success || (busy > 0 && Number(data.synced) > 0))) {
+      if (ok && (data.success || (busy > 0 && Number(data.synced) > 0))) {
         toast.success(`Synchronized ${accountName} with bank feed.`);
-      } else if (res.ok && busy === 0) {
+      } else if (ok && busy === 0) {
         toast.info(data.message || 'Bank feed synced. No new transactions.');
-      } else if (!res.ok) {
+      } else if (!ok) {
         // a busy-only answer is a 200 and already said "try again" above; only a failed request is an error (Codex on #455)
         toast.error(`Bank feed error: ${data.error || data.message || 'Failed to sync with institution.'}`);
       }

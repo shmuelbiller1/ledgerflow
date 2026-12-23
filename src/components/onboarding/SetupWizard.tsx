@@ -7,21 +7,24 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useUIStore } from '../../stores/useUIStore';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { saveWorkspaceSettings, saveWorkspaceAxes } from '../../lib/workspaceSettingsSave';
-import { runNamedCommand } from '../../lib/commandByName';
-import { guestSession, SAMPLE_WORKSPACE_ID } from '../../lib/db/guestDatabase';
-import { localGet, localSet } from '../../lib/db/localStore';
-import { MULTI_ENTITY_BLUEPRINTS, getMultiEntityBlueprint, multiEntityBlueprintInputs } from '../../lib/multiEntityBlueprints';
-import { BUSINESS_TEMPLATES } from '../../lib/businessTemplates';
+import { deriveDimensionAxisId, registerDimensionNodeInline } from '../../lib/dimensionNodeActions';
 import { describeError } from '../../lib/errorRemedies';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { modulesForBusiness } from '../../lib/modules';
-import { businessPresetName, monthNames, setupText, setupTextWith } from '../../lib/i18n/setupTranslations';
-import { templateDescriptionHe, templateNameHe } from '../../lib/i18n/onboardingTemplateCopy';
+import { monthNames, setupText, setupTextWith } from '../../lib/i18n/setupTranslations';
 import { directionOf, useUiLanguage } from '../../lib/i18n/useUiLanguage';
+import { LABEL_CHOICES, addMissingLabels, presetForBusiness, suggestedLabels } from '../../lib/businessPresets';
+import { businessKinds } from '../../lib/businessKinds';
+import { withLabelRole } from '../../lib/labelRoles';
+import type { DimensionDefinition } from '../../types';
+import { BusinessKindsField, ChartTemplatesField, LabelChoicesField } from './SetupChoices';
+import { labelChoices, namesOf, type ChosenLabel } from './setupLabels';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
-import { BUSINESS_PRESETS, presetForBusiness, presetDimensions } from '../../lib/businessPresets';
-import { labelRole } from '../../lib/labelRoles';
-/** Business type selects optional starter accounts and labels; opening figures live on Overview. */
+/**
+ * The kinds of business (as many as fit) suggest starter accounts and labels; the person ticks what they want, and any
+ * label goes with any business. Opening figures live on Overview.
+ */
 const STEP_KEYS = ['setup.step.business', 'setup.step.chart', 'setup.step.done'] as const;
 const CURRENCIES = ['USD', 'EUR', 'GBP', 'ILS', 'CAD', 'AUD', 'CHF', 'JPY', 'INR'];
 
@@ -36,6 +39,9 @@ function supportedTimeZones(): string[] {
 function timeZones(current: string): string[] {
   return [...new Set([current, 'UTC', ...supportedTimeZones()])];
 }
+
+/** The labels a person sees and picks: the account category is the system's own. */
+const ownDimensions = (dimensions: DimensionDefinition[] | undefined) => (dimensions || []).filter(d => d.id !== 'category');
 
 interface Props {
   /** The wizard started writing: keep it on screen until it is finished. */
@@ -58,16 +64,26 @@ export default function SetupWizard({ onStarted, onDone }: Props) {
     try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch { return 'UTC'; }
   }, []);
   const [name, setName] = useState(workspace?.name || '');
-  const [currency, setCurrency] = useState(workspace?.currency || 'USD');
+  const [currency, setCurrency] = useState(workspace?.currency || openBooksCurrency());
   const [timezone, setTimezone] = useState(workspace?.timezone || deviceZone);
   const [fiscalStart, setFiscalStart] = useState(workspace?.fiscalYearStartMonth || 1);
-  const [businessType, setBusinessType] = useState(() => presetForBusiness(workspace?.businessType)?.id || '');
-  const [templateId, setTemplateId] = useState(() => accounts.length ? '' : (presetForBusiness(workspace?.businessType)?.id || ''));
-  const [blueprintId, setBlueprintId] = useState('');
-  const chosenBlueprint = blueprintId ? getMultiEntityBlueprint(blueprintId) : undefined;
-  // The labels the chosen template contributes; the self-balancing one is named only when the preset has it.
-  const chosenLabels = presetForBusiness(businessType)?.labels ?? [];
-  const selfBalancingLabel = chosenLabels.find(d => labelRole(d) === 'self-balancing');
+  const [kinds, setKinds] = useState<string[]>(() => businessKinds(workspace).filter(id => presetForBusiness(id)));
+  const [templates, setTemplates] = useState<string[]>(() => accounts.length ? [] : kinds);
+  // what the person ticked, typed or added themselves; everything else follows the kinds of business
+  const [ticked, setTicked] = useState<Record<string, boolean>>({});
+  const [ownBalance, setOwnBalance] = useState<Record<string, boolean>>({});
+  const [names, setNames] = useState<Record<string, string>>({});
+  const [ownLabels, setOwnLabels] = useState<DimensionDefinition[]>([]);
+
+  // as they were when this step opened: a retry after a half-saved step still holds the names that were typed
+  const [existing, setExisting] = useState(() => ownDimensions(workspace?.dimensions));
+  const suggested = suggestedLabels(kinds);
+  const offered = [...labelChoices(suggested, language), ...ownLabels].filter(d => !existing.some(e => e.id === d.id));
+  const chosen: ChosenLabel[] = offered.filter(d => ticked[d.id] ?? suggested.some(s => s.id === d.id)).map(d => {
+    const role = suggested.find(s => s.id === d.id)?.role || d.role || 'informational';
+    const wanted = d.id in ownBalance ? (ownBalance[d.id] ? 'self-balancing' : 'informational') : role;
+    return { label: withLabelRole([d], d.id, wanted)[0], names: names[d.id] || '' };
+  });
   if (!workspace) return null;
   if (role !== 'owner' && role !== 'accountant') {
     return (
@@ -93,56 +109,58 @@ export default function SetupWizard({ onStarted, onDone }: Props) {
     }
   };
 
+  const toggleKind = (id: string) => {
+    const next = kinds.includes(id) ? kinds.filter(kind => kind !== id) : [...kinds, id];
+    setKinds(next);
+    setTemplates(next);
+  };
+
+  const addOwnLabel = (label: string) => {
+    const known = offered.find(d => d.name.toLowerCase() === label.toLowerCase());
+    if (existing.some(d => d.name.toLowerCase() === label.toLowerCase())) return;
+    const id = known?.id || deriveDimensionAxisId(label, [...existing, ...LABEL_CHOICES, ...ownLabels, { id: 'category', name: 'Category' }]);
+    if (!known) setOwnLabels(labels => [...labels, { id, name: label }]);
+    setTicked(all => ({ ...all, [id]: true }));
+  };
+
   const saveBusiness = () => run(async () => {
     const workspaceId = workspace.id;
+    const businessType = kinds[0];
     // the axes are not a setting (they have their own command); the rest of the step is
-    let dimensions = presetDimensions(workspace.dimensions, businessType);
-    const inputs = chosenBlueprint ? multiEntityBlueprintInputs(chosenBlueprint) : null;
-    if (inputs) {
-      // Blueprint axes are merged by stable axis id: keep existing settings, apply the preset role/identity.
-      // No tax profile, registration or legal fact is written here; the person must supply real values.
-      const byId = new Map(dimensions.map(axis => [axis.id, axis]));
-      for (const axis of inputs.dimensions) {
-        const existing = byId.get(axis.id);
-        byId.set(axis.id, { ...(existing || {}), ...axis, sortOrder: existing?.sortOrder ?? axis.sortOrder } as (typeof dimensions)[number]);
-      }
-      dimensions = [...byId.values()];
-    }
-    const fields = { businessType, name: name.trim() || workspace.name, currency, timezone, fiscalYearStartMonth: fiscalStart, fiscalYearStartDay: 1 };
-    const axesChanged = JSON.stringify(dimensions) !== JSON.stringify(workspace.dimensions);
-    const changed = businessType !== workspace.businessType || axesChanged || fields.name !== workspace.name || currency !== workspace.currency || timezone !== workspace.timezone
+    const dimensions = addMissingLabels(workspace.dimensions, chosen.map(c => c.label));
+    const fields = { businessType, businessTypes: kinds, name: name.trim() || workspace.name, currency, timezone, fiscalYearStartMonth: fiscalStart, fiscalYearStartDay: 1 };
+    const axesChanged = chosen.length > 0;
+    const kindsChanged = kinds.join() !== businessKinds(workspace).join();
+    const changed = kindsChanged || axesChanged || fields.name !== workspace.name || currency !== workspace.currency || timezone !== workspace.timezone
       || fiscalStart !== (workspace.fiscalYearStartMonth || 1);
     if (axesChanged) await saveWorkspaceAxes(workspaceId, dimensions);
-    if (inputs) {
-      // Preserve any existing value: create-only never replaces a real label with sample data.
-      for (const item of inputs.nodes) {
-        const node = item.node;
-        if (guestSession()) {
-          const rowId = `${SAMPLE_WORKSPACE_ID}_${node.dimensionId}_${node.id}`;
-          if (await localGet('dimensionNodes', rowId)) continue;
-          await localSet('dimensionNodes', rowId, { ...node, workspaceId: SAMPLE_WORKSPACE_ID, createdAt: new Date().toISOString() }, { merge: true });
-        } else {
-          await runNamedCommand('workspace.dimensionnode', { node, createOnly: true }, { workspaceId });
-        }
+    for (const { label, names: typed } of chosen) {
+      // a name these books already have is found, never made twice
+      for (const value of namesOf(typed)) {
+        // a name is saved in the books that are open: other books opened meanwhile never get it
+        if (useAuthStore.getState().currentWorkspaceId !== workspaceId) return;
+        await registerDimensionNodeInline(label.id, value, [], undefined, { preserveArchived: true });
       }
     }
     if (changed) {
       await saveWorkspaceSettings(workspaceId, fields);
-      const nextModules = businessType && businessType !== workspace.businessType ? modulesForBusiness(businessType) : workspace.modules;
-      if (businessType && businessType !== workspace.businessType) {
+      const nextModules = kindsChanged ? modulesForBusiness(kinds) : workspace.modules;
+      if (kindsChanged) {
         await runCommand({ path: `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/modules`, method: 'PUT', body: { modules: nextModules } });
       }
       const store = useAuthStore.getState();
       if (store.currentWorkspaceId && store.currentWorkspaceId !== workspaceId) return;
       store.setWorkspaces(store.workspaces.map(w => (w.id === workspaceId ? { ...w, ...fields, dimensions, ...(nextModules ? { modules: nextModules } : {}) } : w)));
     }
+    setExisting(ownDimensions(dimensions));
     setStep(1);
   });
 
   const applyChart = () => run(async () => {
-    if (templateId) {
-      await call('apply-template', { templateId });
-      if (templateId !== businessType) await saveWorkspaceSettings(workspace.id, { businessType });
+    if (templates.length > 0) {
+      const businessType = kinds[0] || templates[0];
+      await call('apply-template', templates.length === 1 ? { templateId: templates[0] } : { templateIds: templates });
+      if (templates[0] !== businessType) await saveWorkspaceSettings(workspace.id, { businessType });
       const store = useAuthStore.getState();
       store.setWorkspaces(store.workspaces.map(w => w.id === workspace.id ? { ...w, businessType } : w));
     }
@@ -181,53 +199,17 @@ export default function SetupWizard({ onStarted, onDone }: Props) {
         {step === 0 && (
           <section className="space-y-4" aria-labelledby="setup-business">
             <h2 id="setup-business" className="text-lg font-semibold">{t('setup.business.heading')}</h2>
-            <fieldset className="grid gap-2 sm:grid-cols-2">
-              <legend className="text-sm text-[var(--muted)] mb-3">{t('setup.business.legend')}</legend>
-              {BUSINESS_PRESETS.map(preset => <label key={preset.id} className="flex items-center gap-3 min-h-11 p-3 rounded-lg border border-[var(--line)]">
-                <input type="radio" name="business-type" checked={businessType === preset.id} onChange={() => { setBusinessType(preset.id); setTemplateId(preset.id); }} />
-                {businessPresetName(preset.id, preset.name, language)}
-              </label>)}
-            </fieldset>
+            <BusinessKindsField kinds={kinds} onToggle={toggleKind} language={language} />
             {/* EU-A4: people moving from another package start with their own books, not a blank set */}
             <div className="rounded-lg border border-[var(--line)] bg-[var(--ink)] p-3 text-sm flex flex-wrap items-center gap-3" data-testid="setup-coming-from">
               <span className="flex-1 min-w-[12rem]">{t('setup.comingFrom')}</span>
               <button type="button" onClick={() => { useUIStore.getState().goToPage({ tab: 'settings', sub: 'import' }); onDone(); }} disabled={busy}
                 className="min-h-11 px-3 rounded-lg border border-[var(--line)] font-semibold">{t('setup.comingFrom.button')}</button>
             </div>
-            {/* What the template writes into the person's own chart stays as stored; only the sentence is translated.
-                The label's name is data (a person may have renamed it), so it is passed in, not translated —
-                and the self-balancing sentence appears only for the preset that has such a label. */}
-            <p className="text-sm text-[var(--muted)]">
-              {setupTextWith('setup.suggestedLabels', language, { labels: chosenLabels.map(d => d.name).join(language === 'he' ? ' ו' : ' and ') || t('setup.labels.none') })}
-              {selfBalancingLabel ? setupTextWith('setup.suggestedLabels.selfBalancing', language, { label: selfBalancingLabel.name }) : null}
-            </p>
-            <fieldset className="space-y-2 rounded-lg border border-[var(--line)] p-3">
-              <legend className="micro-label">{t('setup.blueprint.heading')}</legend>
-              <p className="text-xs text-[var(--muted)]">{t('setup.blueprint.legend')}</p>
-              <label className="flex min-h-11 items-center gap-3">
-                <input type="radio" name="multi-entity-blueprint" checked={!blueprintId} onChange={() => setBlueprintId('')} />
-                {t('setup.blueprint.none')}
-              </label>
-              {MULTI_ENTITY_BLUEPRINTS.map(bp => (
-                <div key={bp.id} className="space-y-1">
-                  <label className="flex min-h-11 items-center gap-3">
-                    <input type="radio" name="multi-entity-blueprint" checked={blueprintId === bp.id} onChange={() => setBlueprintId(bp.id)} aria-describedby={`blueprint-${bp.id}-details`} />
-                    {t(`setup.blueprint.option.${bp.id}`)}
-                  </label>
-                  {blueprintId === bp.id && (
-                    <div id={`blueprint-${bp.id}-details`} className="ml-6 space-y-1 text-xs text-[var(--muted)]">
-                      <p>{bp.description}</p>
-                      <p><span className="font-semibold">{t('setup.blueprint.axes')}:</span> {bp.axes.map(a => `${a.name} (${a.id}${a.isWorld ? ', world' : ''}, ${a.role})`).join(' · ')}</p>
-                      <p><span className="font-semibold">{t('setup.blueprint.values')}:</span> {bp.nodes.map(n => `${n.id} (${n.dimensionId})`).join(' · ')}</p>
-                      <ul className="list-disc pl-4">
-                        {bp.setupNotes.map(note => <li key={note}>{note}</li>)}
-                      </ul>
-                      <p>{t('setup.blueprint.taxNote')}</p>
-                    </div>
-                  )}
-                </div>
-              ))}
-            </fieldset>
+            <LabelChoicesField chosen={chosen} existing={existing} offered={offered} language={language} onAdd={addOwnLabel}
+              onToggle={id => setTicked(all => ({ ...all, [id]: !chosen.some(c => c.label.id === id) }))}
+              onNames={(id, text) => setNames(all => ({ ...all, [id]: text }))}
+              onOwnBalance={(id, own) => setOwnBalance(all => ({ ...all, [id]: own }))} />
             <div className="space-y-1">
               <label htmlFor="setup-name" className="micro-label">{t('setup.field.name')}</label>
               <input id="setup-name" className={['input-field', field].filter(Boolean).join(' ')} value={name} onChange={e => setName(e.target.value)} />
@@ -255,7 +237,7 @@ export default function SetupWizard({ onStarted, onDone }: Props) {
             <p className="text-xs text-[var(--muted)]">{t('setup.currencyLocked')}</p>
             <div className="flex justify-between">
               <button type="button" className="btn-tonal min-h-11" onClick={startFromZero} disabled={busy}>{t('setup.skip')}</button>
-              <button type="button" className="btn-primary min-h-11 bg-[var(--text)] text-[var(--surface)]" onClick={saveBusiness} disabled={busy || !businessType}>{busy ? t('setup.saving') : t('setup.next')}</button>
+              <button type="button" className="btn-primary min-h-11 bg-[var(--text)] text-[var(--surface)]" onClick={saveBusiness} disabled={busy || kinds.length === 0}>{busy ? t('setup.saving') : t('setup.next')}</button>
             </div>
           </section>
         )}
@@ -266,27 +248,10 @@ export default function SetupWizard({ onStarted, onDone }: Props) {
             {accounts.length > 0 && (
               <p className="text-sm text-[var(--muted)]">{setupTextWith('setup.chart.existing', language, { count: accounts.length })}</p>
             )}
-            <fieldset className="space-y-2">
-              <legend className="micro-label">{t('setup.chart.legend')}</legend>
-              {accounts.length > 0 && (
-                <div className="flex items-start gap-2 p-3 rounded-lg border border-[var(--line)]">
-                  <input id="tpl-keep" type="radio" name="template" checked={templateId === ''} onChange={() => setTemplateId('')} />
-                  <label htmlFor="tpl-keep" className="text-sm font-semibold">{t('setup.chart.keep')}</label>
-                </div>
-              )}
-              {Object.values(BUSINESS_TEMPLATES).map(template => (
-                <div key={template.id} className="flex items-start gap-2 p-3 rounded-lg border border-[var(--line)]">
-                  <input id={`tpl-${template.id}`} type="radio" name="template" checked={templateId === template.id} onChange={() => setTemplateId(template.id)} aria-describedby={`tpl-${template.id}-desc`} />
-                  <div className="text-sm">
-                    <label htmlFor={`tpl-${template.id}`} className="font-semibold">{language === 'he' ? (templateNameHe(template.id) ?? template.name) : template.name}</label>
-                    <p id={`tpl-${template.id}-desc`} className="text-xs text-[var(--muted)]">{language === 'he' ? (templateDescriptionHe(template.id) ?? template.description) : template.description}</p>
-                  </div>
-                </div>
-              ))}
-            </fieldset>
+            <ChartTemplatesField templates={templates} hasAccounts={accounts.length > 0} onChange={setTemplates} language={language} />
             <div className="flex justify-between">
               <button type="button" className="btn-tonal min-h-11" onClick={() => setStep(0)} disabled={busy}>{t('setup.back')}</button>
-              <button type="button" className="btn-primary min-h-11 bg-[var(--text)] text-[var(--surface)]" onClick={applyChart} disabled={busy || (!templateId && accounts.length === 0)}>
+              <button type="button" className="btn-primary min-h-11 bg-[var(--text)] text-[var(--surface)]" onClick={applyChart} disabled={busy || (templates.length === 0 && accounts.length === 0)}>
                 {busy ? t('setup.applying') : t('setup.next')}
               </button>
             </div>

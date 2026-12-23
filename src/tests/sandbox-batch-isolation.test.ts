@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, before, describe, test, type TestContext } from 'node:test';
+import type { PoolClient } from 'pg';
 import type { UserRequest } from '../server/auth/requestUser';
 import { openSandbox, reviewSandbox, type SandboxReviewIntent } from '../server/commands/sandboxReview';
 import { Firestore } from '../server/db/firestore';
@@ -45,16 +46,21 @@ describe('Drafts of different workspaces side by side (PostgreSQL)', { skip: !ur
   async function begins(t: TestContext, work: () => Promise<unknown>): Promise<string[]> {
     const seen: string[] = [];
     const connect = live.pool.connect.bind(live.pool);
-    const spy = t.mock.method(live.pool, 'connect', async () => {
-      const client = await connect();
-      return new Proxy(client, { get(target, key) {
-        const value = Reflect.get(target, key, target) as unknown;
-        if (typeof value !== 'function') return value;
-        return (...args: unknown[]) => {
-          if (key === 'query' && typeof args[0] === 'string' && args[0].startsWith('begin')) seen.push(args[0]);
-          return (value as (...rest: unknown[]) => unknown).apply(target, args);
-        };
-      } });
+    const wrap = (client: PoolClient) => new Proxy(client, { get(target, key) {
+      const value = Reflect.get(target, key, target) as unknown;
+      if (typeof value !== 'function') return value;
+      return (...args: unknown[]) => {
+        if (key === 'query' && typeof args[0] === 'string' && args[0].startsWith('begin')) seen.push(args[0]);
+        return (value as (...rest: unknown[]) => unknown).apply(target, args);
+      };
+    } });
+    const spy = t.mock.method(live.pool, 'connect', (...args: unknown[]) => {
+      type ConnectCallback = (err: Error | undefined, client: PoolClient | undefined, done: (release?: unknown) => void) => void;
+      const callback = args.find((arg): arg is ConnectCallback => typeof arg === 'function');
+      if (!callback) return connect().then(wrap);
+      return connect((err, client, done) => {
+        callback(err, err ? client : client ? wrap(client) : client, done);
+      });
     });
     try { await work(); } finally { spy.mock.restore(); }
     return seen;

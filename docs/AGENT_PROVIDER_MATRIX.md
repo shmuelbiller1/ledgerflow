@@ -1,36 +1,80 @@
 # External assistant provider matrix (#1470 Section E)
 
 This matrix records the external assistant clients checked against the partner grant surface.
-Last verification date: **2026-12-22** (focused CI tests; re-run and update the date when a client
-version or flow is re-verified).
+Last verification date: **2026-12-23** (focused CI tests on real PostgreSQL; re-run and update the
+date when a client version or flow is re-verified).
 
 ## Surface tested
 
-- Versioned HTTP API: `/api/v1/agent/v1` (`X-Agent-Contract-Version: 1.0`; an unknown version is
-  refused with `UNSUPPORTED_VERSION`).
+- Versioned HTTP API: `/api/v1/agent/v1` (`X-Agent-Contract-Version: 1.1`; `1.0` is still accepted
+  and answered with the current version header; an unknown version is refused with
+  `UNSUPPORTED_VERSION`).
 - Remote MCP endpoint: `/api/v1/agent/v1/mcp`, streamable HTTP, stateless JSON responses, SDK
   `@modelcontextprotocol/sdk` 1.32.3. Supported MCP protocol versions: `2025-11-25`, `2025-06-18`,
-  `2025-03-26`, `2024-11-05`; an unknown `MCP-Protocol-Version` header or initialize version is
-  refused with `MCP_UNSUPPORTED_VERSION`.
-- OAuth-style flow: owner consent in **Settings > Developer > Connected external assistants**
-  registers the client and issues a one-time authorization code (10 minutes). The token endpoint
-  `/api/v1/agent/v1/oauth/token` exchanges the code for a 15-minute `lfp_` bearer token and a
-  rotating 30-day refresh token. PKCE S256 is used when the owner supplies a `code_challenge`;
-  the current Settings consent form does **not** send a challenge, so grants made there use the
-  `authorization_code` flow without PKCE. Clients that require PKCE must supply `codeChallenge`
-  and `codeChallengeMethod: "S256"` through the API or the generated sample client.
-- Scope: the grant's chosen operations. Default consent is the minimal read subset
-  (`capabilities.read`, `reports.read`, `status.read`); `evidence.submit` and `bills.propose`
-  require explicit consent (`bills.propose` also requires `evidence.submit`). Every request
-  re-checks the live grant, expiry, token version, workspace membership and client status.
+  `2025-03-26`, `2024-11-05`; an `initialize` for another version is answered with the
+  latest one listed here (the client decides); an unknown `MCP-Protocol-Version` header is refused with
+  `MCP_UNSUPPORTED_VERSION`.
+- Automatic sign-in (OAuth discovery and dynamic client registration):
+  - `GET /.well-known/oauth-authorization-server` (RFC 8414) and
+    `GET /.well-known/oauth-protected-resource` (RFC 9728), plus API aliases under
+    `/api/v1/agent/v1/.well-known/...`, publish authorization, token, registration and MCP
+    resource metadata for the requesting origin.
+  - `POST /api/v1/agent/v1/oauth/register` (RFC 7591) registers a public client
+    (`token_endpoint_auth_method: none`, no secret) with validated redirect URIs
+    (HTTPS or loopback HTTP) and optional operation scope. Secured-client registration is refused.
+  - `GET /api/v1/agent/v1/oauth/client?client_id=…&redirect_uri=…` returns the same public
+    metadata for the consent screen. `GET /oauth/authorize` is the signed-in owner consent page;
+    it calls `POST /api/v1/agent/v1/oauth/authorize` after approval and redirects with `code`,
+    `state` and `grant_id`.
+  - PKCE S256 is required for the standard OAuth flow. `POST /api/v1/agent/v1/oauth/token`
+    accepts JSON or `application/x-www-form-urlencoded`; a registered public client does not need
+    to send `grant_id` or `client_id` because both are derived from the one-time code or refresh
+    token. Tokens are 15-minute `lfp_` bearer tokens with rotating 30-day refresh tokens. The
+    token and registration endpoints are cookie-less and do not require the browser CSRF header.
+- Manual owner consent in **Settings > Developer > Connected external assistants** remains
+  available as a fallback. It registers a client and issues a one-time authorization code
+  (10 minutes); the form does not send a PKCE challenge, so grants made there use the
+  `authorization_code` flow without PKCE. Clients that require PKCE use discovery/registration
+  and the consent page or API.
+- Scope: the grant's chosen operations, derived on every request from the declared partner
+  operations, grant, token scope, the person's current workspace role, the partner policy and the
+  workspace's effective plan limits. Default consent is the minimal read subset
+  (`capabilities.read`, `reports.read`, `status.read`); `evidence.submit`, `bills.propose`,
+  `work.request`, `books.read` and `drafts.prepare` require explicit consent (`bills.propose` also requires `evidence.submit`).
+  Owner decision continued from #1523: no plan gate is applied in this section; the explicit plan
+  table maps every current plan to the same operation set.
+- Reports and reads: the four contract reports (`profit-and-loss`, `balance-sheet`,
+  `trial-balance`, `cash-flow`) read through the typed report/balance readers with per-report
+  parameter allowlists. Reports expose only granted `totals` fields by default and never return
+  individual records.
+- Reading the books (`books.read`, chosen by the owner): lists, single records, search and the full reports, through the
+  same reader Flo uses, at most 1,000 rows an answer. Tax and identity numbers, bank details and payroll are never in an
+  answer, long numbers inside typed text are cut, and none of them can be guessed through a filter, an order or a search.
+- Preparing work (`drafts.prepare`, chosen by the owner): the app finds an action by plain words and sends up to 50 steps at
+  once. They wait in one draft for each connection, marked with the app's name, until a person accepts, changes or drops
+  each one. Left out: actions that need the person's second step, deleting and removing, payroll and employees, closing or
+  opening a month, and the settings of the books (labels are allowed). One connection works in one set of books only,
+  and the owner can keep it to some kinds of work (sales, purchases, payments, bank, entries, stock, projects, details).
+- Work requests and schedules: an outside app can ask the consenting person to review evidence or
+  prepare a draft bill (`work.request`), optionally daily/weekly/monthly in UTC. Saved work
+  requests are idempotent and visible in owner settings; owners can pause, resume or delete a
+  schedule. A due schedule runs once per slot and only creates a reminder or a draft proposal; it
+  never accepts, posts or pays, and a new draft counts against the app's daily allowance.
+- Accountant handoff: an owner can hand unresolved proposed partner evidence to one named
+  workspace accountant (`POST/GET/DELETE /api/v1/workspaces/:workspaceId/accountant-handoffs`).
+  The handoff creates a separate projection sandbox owned by the accountant. The original owner
+  step is refused while the handoff is active; the accountant opens the
+  copy and presses Accept or Reject (that takes the item's single claim), and the decision is reflected in partner status. Revoking the handoff, handoff expiry
+  or revoking the source grant blocks access.
 
 ## Matrix
 
 | Client | Tested version | Plan | OAuth flow | Scope tested | Supported operations | Known limitations | Last verified |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| LedgerFlow partner sample client (generated `sdk/partner-client.generated.ts`, HTTP) | 1.0.0 | Any workspace plan; no plan gate is applied in this section (see owner decisions) | Authorization code + PKCE S256; refresh token rotation | Explicit: `capabilities.read`, `reports.read`, `evidence.submit`, `bills.propose`, `status.read`; default read subset also tested | Capabilities, profit-and-loss report (`startDate`, `endDate`, `basis`; `totals` field), evidence submission (idempotent, duplicate detection), one draft bill proposal into the person's review sandbox, status list (opaque cursor) and status link | Only `profit-and-loss`; only `totals` report field by default; one draft proposal per evidence; no accept/approve/post/pay; no delete or period close; partner cannot satisfy two-step sign-in so workspaces with `requireTwoStep` refuse writes and cached reads; the Settings consent form does not send a PKCE challenge yet (use the API/sample client for `authorization_code_pkce`) | 2026-12-22 |
-| LedgerFlow partner MCP client (SDK streamable HTTP, stateless JSON) | `@modelcontextprotocol/sdk` 1.32.3; protocol `2025-06-18` and `2025-11-25` negotiation | Same as HTTP | Same `lfp_` bearer grant token on every MCP request (token obtained from the HTTP OAuth token endpoint) | Explicit all five operations; tool list is filtered to the grant's operations | `ledgerflow_capabilities`, `ledgerflow_report_profit_and_loss`, `ledgerflow_submit_evidence`, `ledgerflow_propose_bill`, `ledgerflow_list_status`, `ledgerflow_get_status` — each calls the same shared service as HTTP | Stateless JSON mode only (no SSE resumability/sessions); tool errors use MCP `isError: true` with structured JSON; no MCP resource or prompt endpoints; idempotency key is a tool argument (defaults to the request correlation ID) | 2026-12-22 |
-| Generic external assistant (Claude, ChatGPT, Cursor, other MCP hosts) | Not live-tested in this repository | Not plan-gated in this section | OAuth as above (host must support a custom token endpoint or the owner can supply the `lfp_` token directly); settings-created consent is non-PKCE until the host/API supplies a challenge | Not verified per host | Same contract as above | Provider-specific connector setup, redirect handling and UI are not verified here; treat as unverified until a host-level test is recorded in this matrix | Not yet |
+| LedgerFlow partner sample client (generated `sdk/partner-client.generated.ts`, HTTP) | 1.0.0 | Any workspace plan; no plan gate is applied in this section (see owner decisions) | Manual authorization code + PKCE S256; refresh token rotation; discovery and dynamic public-client registration via generated helper/fixtures | Explicit all eight operations; default read subset also tested | Capabilities, all four permitted reports with per-report parameters (`totals` fields), evidence submission (idempotent, duplicate detection), draft bill proposal into the person's review sandbox, work requests with optional schedules, reading the books, preparing drafts, status list (opaque cursor) and status links | Only granted report fields (`totals` by default); one draft proposal per evidence; no accept/approve/post/pay; no delete or period close; partner cannot satisfy two-step sign-in so workspaces with `requireTwoStep` refuse writes and cached reads; manual Settings consent is non-PKCE (use discovery/consent page or API for `authorization_code_pkce`) | 2026-12-23 |
+| LedgerFlow partner MCP client (SDK streamable HTTP, stateless JSON) | `@modelcontextprotocol/sdk` 1.32.3; protocol `2025-06-18` and `2025-11-25` negotiation | Same as HTTP | Same `lfp_` bearer grant token on every MCP request (token obtained from discovery/registration/authorize or manual consent) | Explicit all eight operations; tool list is filtered to the grant's operations and current role/sandbox admission | `ledgerflow_capabilities`, `ledgerflow_report_profit_and_loss`, `ledgerflow_report_balance_sheet`, `ledgerflow_report_trial_balance`, `ledgerflow_report_cash_flow`, `ledgerflow_list_records`, `ledgerflow_get_record`, `ledgerflow_search_records`, `ledgerflow_read_report`, `ledgerflow_find_action`, `ledgerflow_prepare`, `ledgerflow_submit_evidence`, `ledgerflow_propose_bill`, `ledgerflow_request_work`, `ledgerflow_list_status`, `ledgerflow_get_status` — each calls the same shared service as HTTP | Stateless JSON mode only (no SSE resumability/sessions); tool errors use MCP `isError: true` with structured JSON; no MCP resource or prompt endpoints; idempotency key is a tool argument (defaults to the request correlation ID) | 2026-12-23 |
+| Registered OAuth public client (local compatibility test, discovery → registration → authorize → form token → API/MCP) | Test fixture `lfapp_…`; standard authorization code + PKCE S256, form-urlencoded token exchange, refresh rotation | Same as HTTP | Automatic discovery, dynamic registration, consent page/authorize endpoint, standard token endpoint without `grant_id`/`client_id` | Explicit all eight operations | Same contract as HTTP and MCP | Verified with the local fixture and generated request/response fixtures, not against a vendor-hosted connector | 2026-12-23 |
+| Generic external assistant (Claude, ChatGPT, Cursor, other MCP hosts) | **Not live-tested in this repository** | Not plan-gated in this section | OAuth as above (host must follow RFC 8414/9728 discovery, RFC 7591 registration, PKCE S256 and custom authorization/token endpoints; the owner can also supply the `lfp_` token directly) | Not verified per host | Same contract as above | Provider-specific connector setup, redirect handling, UI, client-side PKCE and token storage are not verified here. **Shmuel decision / host-level test needed before claiming live support.** Treat as unverified until a host-level test is recorded in this matrix | Not yet |
 
 ## File import fallback
 
@@ -44,7 +88,8 @@ links stay refused.
 
 - Revocation in Settings marks the grant revoked, increments its token version and clears its
   code and refresh hashes. Existing access and refresh tokens, cached report answers, status
-  cursors/links, review-sandbox drafting attempts and any job using the grant context are refused.
+  cursors/links, saved schedules, review-sandbox drafting attempts, active accountant handoffs and
+  any job using the grant context are refused.
 - Partner credentials (`lfp_`) are refused by person sign-in, API key and sandbox assistant
   middleware; person JWTs, API keys (`lf_`) and assistant tokens (`lfa_`) are refused by the
   partner surface.
@@ -52,10 +97,10 @@ links stay refused.
   permissions. The daily retention sweep deletes partner evidence past its 90-day `retainUntil`
   date (legal holds stop pruning).
 - The stateless MCP endpoint accepts `POST` only; `GET` and `DELETE` answer `405 METHOD_NOT_ALLOWED`.
-- The profit-and-loss answer carries `books: "posted"` with its `period`, `basis` and `currency`: the
-  figures are the saved books, never a person's unaccepted draft (C04).
+- Report answers carry `books: \"posted\"` with their period, basis and currency: the figures are
+  the saved books, never a person's unaccepted draft (C04).
 - The partner surface has no accept, approve, post, pay, delete or period-close operation. A bill
   proposal is a `status: draft` step in the consenting person's sandbox; only a signed-in person
-  can accept, edit or reject it in the existing review screen.
-- Accountants and bookkeepers keep the existing person review and acceptance flow; handoff of
-  partner evidence to the accountant queue is not added in this section (E10 remains separate).
+  can accept, edit or reject it in the existing review screen, or a named accountant with an
+  explicit, active handoff and the single decision claim can decide the accountant projection.
+  An outside app can never claim or decide a handoff item.

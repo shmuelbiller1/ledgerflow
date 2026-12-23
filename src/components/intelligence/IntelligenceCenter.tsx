@@ -26,8 +26,9 @@ import { FINANCIAL_ALGORITHMS } from '../../lib/financial-algorithms';
 import { ANALYTICAL_LENSES_REGISTRY, LENS_COMPONENTS } from '../../config/registry';
 import { ViewErrorBoundary } from '../common/ViewErrorBoundary';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
-import { percentWidthStyle } from '../../lib/percentBar';
+import { percentWidthStyle, percentOf } from '../../lib/percentBar';
 import { chartColor, chartColors } from '../../lib/chartPalette';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 // -------------------------------------------------------------
 // Interactive D3 Ledger Volumetric Flow & Activity Visualizer
@@ -37,6 +38,7 @@ import { chartColor, chartColors } from '../../lib/chartPalette';
 // Core Redesigned Analytical Channels
 // -------------------------------------------------------------
 export default function AnalyticalCenter() {
+  const bookCurrency = useBookCurrency();
   const transactions = useLedgerStore(s => s.transactions);
   const rawAccounts = useLedgerStore(s => s.accounts);
   const computedAccounts = useLedgerStore(s => s.computedAccounts);
@@ -83,7 +85,7 @@ export default function AnalyticalCenter() {
       const income = Number(metric.income);
       const expense = Number(metric.expense);
       const profit = (income - expense);
-      const margin = income > 0 ? (profit / income) * 100 : 0;
+      const margin = income > 0 ? percentOf(profit, income) : 0;
       return { id: p.id, name: p.name, profit: minorToMajor(profit, openBooksCurrency()), margin, expense: minorToMajor(expense, openBooksCurrency()) };
     }).sort((a, b) => b.profit - a.profit);
   }, [runningBalances, projects]);
@@ -364,7 +366,7 @@ export default function AnalyticalCenter() {
                         {metrics.kpis.runwayMonths.toFixed(1)} Months
                       </p>
                       <p className="text-xs text-[var(--muted)] font-mono tracking-tight leading-normal whitespace-nowrap truncate">
-                        At {formatCurrency(Math.round(metrics.kpis.burnRate * 30))}/Mo burn
+                        At {formatCurrency(Math.round(metrics.kpis.burnRate * 30), bookCurrency)}/Mo burn
                       </p>
                     </div>
                   </div>
@@ -452,7 +454,7 @@ export default function AnalyticalCenter() {
                              },
                              { 
                                title: 'Average Burn Rate', 
-                               text: `Average operational burn sits at ${formatCurrency((metrics.kpis.burnRate * 30))}/Mo.`, 
+                               text: `Average operational burn sits at ${formatCurrency((metrics.kpis.burnRate * 30), bookCurrency)}/Mo.`, 
                                status: 'AUDITED',
                                color: 'border-[var(--brass)]'
                              },

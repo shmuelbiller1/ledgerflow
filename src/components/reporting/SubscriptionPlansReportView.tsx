@@ -9,6 +9,7 @@ import { downloadCsv } from '../../lib/csvExport';
 import ReportTableScroll from './ReportTableScroll';
 import { RowTable } from '../ui/RowTable';
 import { useReportText, fill } from './useReportText';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const field = 'min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]';
 
@@ -36,14 +37,14 @@ export function SubscriptionPlansPanel({ from = '', to = '' }: { from?: string; 
   const report: SubscriptionPlansReport = useMemo(() => subscriptionPlans({
     plans: plans.filter(plan => !workspaceId || plan.workspaceId === workspaceId),
     customers: customers.filter(customer => !workspaceId || customer.workspaceId === workspaceId),
-    homeCurrency: workspace?.currency || 'USD',
+    homeCurrency: workspace?.currency || openBooksCurrency(),
     from: from || undefined,
     to: to || undefined,
   }), [plans, customers, workspaceId, workspace, from, to]);
 
   const rows = status === 'all' ? report.rows : report.rows.filter(row => row.status === status);
   const partial = truncated.recurring || failed.recurring || truncated.customers || failed.customers;
-  const home = workspace?.currency || 'USD';
+  const home = workspace?.currency || openBooksCurrency();
 
   return <section aria-label={reportText('r.subscription-plans', 'Subscription plans')} className="p-4 space-y-4 min-w-0">
     <h2>{reportText('r.subscription-plans', 'Subscription plans')}</h2>

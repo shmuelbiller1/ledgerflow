@@ -1,0 +1,237 @@
+/**
+ * #1470 E12 (docs/PLAN.md §21, level "Prepare"): an outside assistant uses Flo's own list of actions to prepare drafts.
+ *
+ * It finds an action by plain words, sees what the action needs, and sends up to 50 of them at once. They wait in one draft
+ * per connection, marked with the app's name, until a person accepts, changes or drops each one. Nothing here records:
+ * the drafts go through `reviewSandbox` `add-batch`, the same door Flo uses, with the live grant checked again inside it.
+ *
+ * Left out for an outside assistant, whatever the person's role allows: actions that need the person's second step, deleting
+ * and removing, payroll and employees, closing or opening a month, and the settings of the books. The owner can keep a
+ * connection to some kinds of work as well.
+ */
+import type express from 'express';
+import { z } from 'zod';
+import type { Firestore } from '../db/firestore';
+import {
+  AGENT_GRANTS_COLLECTION, AgentGrantRefused, agentRequestUser, assertAgentGrantUsable, requireAgentOperation,
+  type AgentGrantContext, type AgentGrantRecord, type AgentPreparedDraft,
+} from '../auth/agentGrant';
+import { reviewSandbox } from '../commands/sandboxReview';
+import { isUnresolved } from '../commands/sandboxReviewPlan';
+import { listOpenSandboxes, stepsOf, type StoredStep } from '../db/pg/sandboxReviewStore';
+import { stepRisk } from '../commands/sandboxStepCommands';
+import { CommandRefusal } from '../utils/commandExecutor';
+import { getTrustedAppUrl } from '../utils/urlHelper';
+import { draftableCommands, findAssistantCommands } from './agentOperations';
+import { canonicalJson, chooseProposalSandbox, parseIdempotencyKey, requirePartnerWriter, sha256 } from './agentPartner';
+import { cutLongNumbers } from './partnerRecordView';
+import { notify } from './notificationService';
+import { isSensitiveKey } from './sandboxTools';
+import type { PartnerDraftStep, PartnerDraftView, PartnerStatusView, PartnerWorkKind } from '../../lib/agentPartnerContract';
+
+/** Every area an outside assistant may prepare, and the kind of work it is. An area that is not here is not for it. */
+const KIND_OF_AREA = new Map<string, PartnerWorkKind>(Object.entries({
+  invoice: 'sales', estimate: 'sales', customer: 'sales', creditnote: 'sales', rma: 'sales', warranty: 'sales', savedlist: 'sales',
+  bill: 'purchases', vendor: 'purchases', vendorcredit: 'purchases',
+  payment: 'payments', loan: 'payments',
+  reconciliations: 'bank', autorule: 'bank',
+  journal: 'entries', journaltemplate: 'entries', chartaccount: 'entries', budget: 'entries', asset: 'entries', tag: 'entries', workspace: 'entries',
+  inventory: 'stock', inventoryitem: 'stock',
+  project: 'projects', time: 'projects', tasks: 'projects',
+  record: 'details', document: 'details', entrylink: 'details', stages: 'details', alerts: 'details', watches: 'details',
+}));
+/** Labels are part of everyday work; every other setting of the books stays with its people. */
+const PARTNER_SETTINGS = new Set(['workspace.dimensionnode', 'workspace.dimensionnodes']);
+const PERSON_ONLY = new Set(['time.rates', 'savedlist.entityprofiles', 'savedlist.taxprofiles', 'savedlist.allocationrules']);
+
+/** `work` is the owner's choice for this connection; without one it may prepare every kind. */
+export function partnerMayPrepare(command: string, work?: readonly PartnerWorkKind[]): boolean {
+  const [area] = command.split('.');
+  const kind = KIND_OF_AREA.get(area);
+  if (!kind || (work && !work.includes(kind)) || PERSON_ONLY.has(command)) return false;
+  if (area === 'workspace' && !PARTNER_SETTINGS.has(command)) return false;
+  if (/\.(delete|remove)$/.test(command)) return false;
+  return stepRisk(command) !== 'high';
+}
+
+/** Bank details, tax and identity numbers are entered by a person; the path of the first one found, or null. */
+export function privateField(value: unknown, path = ''): string | null {
+  if (!value || typeof value !== 'object') return null;
+  for (const [key, inner] of Object.entries(value as Record<string, unknown>)) {
+    const at = path ? `${path}.${key}` : key;
+    if (!Array.isArray(value) && isSensitiveKey(key) && inner !== null && inner !== undefined && inner !== '') return at;
+    const found = privateField(inner, at);
+    if (found) return found;
+  }
+  return null;
+}
+
+const BOOKS_KEY = /^(workspaceId|.+WorkspaceIds?)$/;
+
+/** The path of the first id of other books inside an input, or null: a connection belongs to one set of books. */
+export function otherBooks(value: unknown, workspaceId: string, path = ''): string | null {
+  if (!value || typeof value !== 'object') return null;
+  for (const [key, inner] of Object.entries(value as Record<string, unknown>)) {
+    const at = path ? `${path}.${key}` : key;
+    if (!Array.isArray(value) && BOOKS_KEY.test(key) && inner !== undefined && inner !== null && [inner].flat().some(id => id !== workspaceId)) return at;
+    const found = otherBooks(inner, workspaceId, at);
+    if (found) return found;
+  }
+  return null;
+}
+
+/** Some records name the books they belong to. The connection already says which, so the assistant never has to. */
+export function inOwnBooks(schema: z.ZodType, input: Record<string, unknown>, workspaceId: string): Record<string, unknown> {
+  const parsed = schema.safeParse(input);
+  if (parsed.success) return input;
+  const missing = parsed.error.issues.filter(issue => issue.path.at(-1) === 'workspaceId');
+  if (!missing.length) return input;
+  const filled = structuredClone(input);
+  for (const issue of missing) {
+    let at: unknown = filled;
+    for (const key of issue.path.slice(0, -1)) at = (at as Record<PropertyKey, unknown> | undefined)?.[key];
+    if (at && typeof at === 'object' && (at as Record<string, unknown>).workspaceId === undefined) (at as Record<string, unknown>).workspaceId = workspaceId;
+  }
+  return filled;
+}
+
+/** What an action needs, without the books' own id, which the server fills in. */
+export function withoutBooksId(value: unknown): unknown {
+  if (Array.isArray(value)) return value.filter(row => row !== 'workspaceId').map(withoutBooksId);
+  if (!value || typeof value !== 'object') return value;
+  return Object.fromEntries(Object.entries(value).filter(([key]) => key !== 'workspaceId').map(([key, inner]) => [key, withoutBooksId(inner)]));
+}
+
+export const partnerFindInput = z.object({
+  words: z.string().trim().min(1).max(200),
+  limit: z.number().int().min(1).max(5).optional(),
+}).strict();
+
+export const partnerPrepareInput = z.object({
+  steps: z.array(z.object({
+    action: z.string().min(3).max(120),
+    input: z.record(z.string(), z.unknown()),
+  }).strict()).min(1).max(50),
+}).strict();
+
+function commandsFor(context: AgentGrantContext) {
+  return draftableCommands(context.workspace, agentRequestUser(context), context.role).filter(command => partnerMayPrepare(command.name, context.grant.work));
+}
+
+export function partnerFindAction(context: AgentGrantContext, raw: unknown): { actions: Array<{ action: string; description: string; inputSchema: unknown }> } {
+  requireAgentOperation(context, 'drafts.prepare');
+  const parsed = partnerFindInput.safeParse(raw ?? {});
+  if (!parsed.success) throw new AgentGrantRefused('Say in a few words what to do', 400, 'INVALID_INPUT', parsed.error.issues);
+  const commands = commandsFor(context);
+  return {
+    actions: findAssistantCommands(commands, parsed.data.words, parsed.data.limit ?? 3).map(({ command }) => {
+      const found = commands.find(row => row.name === command)!;
+      const { sentence, example, refusals } = found.describe;
+      return {
+        action: command,
+        description: [sentence, `Example input: ${JSON.stringify(withoutBooksId(example))}`, ...refusals.map(row => `${row.code}: ${row.when} ${row.next}`)].join('\n'),
+        inputSchema: withoutBooksId(z.toJSONSchema(found.input, { io: 'input', unrepresentable: 'any' })),
+      };
+    }),
+  };
+}
+
+const DRAFTS_KEPT = 100;
+const stepView = (step: StoredStep): PartnerDraftStep => ({
+  stepId: step.id, action: step.command, title: cutLongNumbers(step.preview.title), lines: (step.preview.lines ?? []).map(cutLongNumbers),
+  status: isUnresolved(step) ? (step.state === 'pending' ? 'awaiting_person_review' : step.state === 'needs-recheck' ? 'needs_recheck' : 'failed') : step.state,
+  ...(step.failureReason ? { reason: cutLongNumbers(step.failureReason) } : {}),
+});
+
+/** A link that works outside the app: the person may read it in their assistant. */
+function reviewLink(workspaceId: string, sandboxId: string): string {
+  const path = `/?sandboxId=${encodeURIComponent(sandboxId)}&workspaceId=${encodeURIComponent(workspaceId)}#sandbox-review`;
+  try { return `${getTrustedAppUrl()}${path}`; } catch { return path; }
+}
+
+const stepsOfDraft = async (db: Firestore, draft: Pick<AgentPreparedDraft, 'id' | 'sandboxId'>) =>
+  (await stepsOf(db.pool, draft.sandboxId)).filter(step => step.preview.submittedDraft === draft.id);
+
+function draftView(context: AgentGrantContext, draft: AgentPreparedDraft, steps: StoredStep[], created: boolean): PartnerDraftView {
+  return { draftId: draft.id, sandboxId: draft.sandboxId, reviewUrl: reviewLink(context.workspaceId, draft.sandboxId), created, recorded: false, steps: steps.map(stepView) };
+}
+
+/**
+ * Keep which draft an idempotency key belongs to before anything is drafted, so an answer lost on the way is found again.
+ * The steps carry the draft's id, and the review service adds a draft id only once, also when two copies of a request race.
+ */
+async function reserveDraft(db: Firestore, context: AgentGrantContext, draft: AgentPreparedDraft): Promise<AgentPreparedDraft> {
+  const ref = db.collection(AGENT_GRANTS_COLLECTION).doc(context.grant.id);
+  let kept = draft;
+  await db.runTransaction(async tx => {
+    kept = draft;
+    const grant = (await tx.get(ref)).data() as AgentGrantRecord | undefined;
+    if (!grant || grant.workspaceId !== context.workspaceId) throw new AgentGrantRefused('This grant no longer exists', 401, 'AGENT_GRANT_NOT_FOUND');
+    const rows = grant.drafts ?? [];
+    const found = rows.find(row => row.id === draft.id);
+    if (found && found.requestHash !== draft.requestHash) {
+      throw new AgentGrantRefused('That Idempotency-Key was already used with different steps', 409, 'IDEMPOTENCY_CONFLICT');
+    }
+    if (found && found.sandboxId === draft.sandboxId) { kept = found; return; }
+    kept = found ? { ...found, sandboxId: draft.sandboxId } : draft;
+    tx.set(ref, { ...grant, drafts: [...rows.filter(row => row.id !== draft.id), kept].slice(-DRAFTS_KEPT) }, { merge: false });
+  });
+  return kept;
+}
+
+export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantContext, raw: unknown, idempotencyKeyHeader: unknown, now = Date.now()): Promise<PartnerDraftView> {
+  requireAgentOperation(context, 'drafts.prepare');
+  requirePartnerWriter(context, 'This person’s role cannot prepare drafts');
+  const parsed = partnerPrepareInput.safeParse(raw ?? {});
+  if (!parsed.success) throw new AgentGrantRefused('Give 1 to 50 steps, each with an action and its input', 400, 'INVALID_INPUT', parsed.error.issues);
+  const key = parseIdempotencyKey(idempotencyKeyHeader);
+  const allowed = new Map<string, z.ZodType>(commandsFor(context).map(command => [command.name, command.input]));
+  parsed.data.steps.forEach((step, index) => {
+    if (!allowed.has(step.action)) throw new AgentGrantRefused(`This connection cannot prepare ${step.action}. Find an action it can prepare first.`, 403, 'OPERATION_NOT_GRANTED', { step: index, action: step.action });
+    const field = privateField(step.input);
+    if (field) throw new AgentGrantRefused('Bank details and tax or identity numbers are entered by a person in the books. Leave them out.', 422, 'INVALID_INPUT', { step: index, field });
+    const books = otherBooks(step.input, context.workspaceId);
+    if (books) throw new AgentGrantRefused('This connection works in one set of books only. Leave the id of the books out.', 422, 'INVALID_INPUT', { step: index, field: books });
+  });
+  const live = await assertAgentGrantUsable(db, { grantId: context.grant.id, workspaceId: context.workspaceId, personId: context.personId, tokenVersion: context.grant.tokenVersion, now });
+  const at = new Date(now).toISOString();
+  const id = `dr_${sha256(`${context.workspaceId}\u001f${context.grant.id}\u001f${key}`).slice(0, 40)}`;
+  const requestHash = sha256(canonicalJson(parsed.data));
+  const earlier = (live.drafts ?? []).find(row => row.id === id);
+  if (earlier) {
+    if (earlier.requestHash !== requestHash) throw new AgentGrantRefused('That Idempotency-Key was already used with different steps', 409, 'IDEMPOTENCY_CONFLICT');
+    const steps = await stepsOfDraft(db, earlier);
+    if (steps.length) return draftView(context, earlier, steps, false);
+  }
+  const personReq = { user: { uid: context.personId, ...(context.grant.personEmail ? { email: context.grant.personEmail } : {}), admin: false }, headers: {} } as unknown as express.Request;
+  const open = earlier && (await listOpenSandboxes(db.pool, context.workspaceId, context.personId)).some(row => row.id === earlier.sandboxId);
+  const sandboxId = open ? earlier.sandboxId : await chooseProposalSandbox(db, context, live, personReq, at);
+  const draft = await reserveDraft(db, context, { id, requestHash, sandboxId, createdAt: earlier?.createdAt ?? at });
+  let steps: StoredStep[];
+  try {
+    const review = await reviewSandbox({ user: agentRequestUser(context), headers: {} } as unknown as express.Request, { workspaceId: context.workspaceId, sandboxId },
+      { kind: 'add-batch', steps: parsed.data.steps.map(step => ({ command: step.action, input: inOwnBooks(allowed.get(step.action)!, step.input, context.workspaceId) })), draftId: id }, db);
+    steps = (review.steps as StoredStep[]).filter(step => step.preview.submittedDraft === id);
+  } catch (error) {
+    if (error instanceof CommandRefusal) throw new AgentGrantRefused(cutLongNumbers(error.message), error.status, error.code || 'INVALID_INPUT', error.details);
+    throw error;
+  }
+  // One notice a day for each draft, however many times the assistant adds to it.
+  await notify(db, {
+    workspaceId: context.workspaceId, workspace: context.workspace, kind: 'draft.ready', onlyUids: [context.personId],
+    title: `${context.grant.clientName} prepared work for you to check`, message: 'Nothing is recorded until you accept it.',
+    eventKey: `drafts:${sandboxId}:${at.slice(0, 10)}`, recordId: sandboxId,
+  });
+  return draftView(context, draft, steps, true);
+}
+
+/** How a draft stands: every step's own answer, and one word for all of them. */
+export async function draftStatus(db: Firestore, context: AgentGrantContext, draft: AgentPreparedDraft): Promise<PartnerStatusView> {
+  const steps = await stepsOfDraft(db, draft);
+  const states = new Set(steps.map(step => stepView(step).status));
+  const status = steps.length === 0 ? 'not_prepared' : steps.some(isUnresolved) ? 'awaiting_person_review' : states.size === 1 ? [...states][0] : 'decided';
+  return {
+    id: draft.id, kind: 'draft', status, sandboxId: draft.sandboxId, reviewUrl: reviewLink(context.workspaceId, draft.sandboxId),
+    steps: steps.map(stepView), createdAt: draft.createdAt, updatedAt: draft.createdAt,
+  };
+}

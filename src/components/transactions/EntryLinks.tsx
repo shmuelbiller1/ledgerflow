@@ -8,6 +8,8 @@ import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { formatCurrency } from '../../lib/utils';
 import { MAX_LINK_NOTE, otherEnd, type EntryLink } from '../../lib/entryLinks';
 import { runCommand, type CommandBody } from '../../lib/runCommand';
+import { baseAbsoluteTotal } from '../../lib/txFilters';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
@@ -32,6 +34,7 @@ export default function EntryLinks({ transactionId }: { transactionId: string })
 }
 
 function EntryLinksForScope({ workspaceId, uid, transactionId }: { workspaceId: string; uid: string; transactionId: string }) {
+  const bookCurrency = useBookCurrency();
   const role = useCurrentRole();
   const transactions = useLedgerStore(s => s.transactions);
   const openRecord = useUIStore(s => s.openRecord);
@@ -66,7 +69,7 @@ function EntryLinksForScope({ workspaceId, uid, transactionId }: { workspaceId: 
   if (!workspaceId || !uid || (!canLink && currentRead?.links && links.length === 0)) return null;
   const describe = (id: string) => {
     const t = (transactions || []).find(x => x.id === id);
-    return t ? `${t.date} · ${t.description || 'Entry'} · ${formatCurrency(t.totalAmountCents || 0, t.currency)}` : 'An entry not loaded here';
+    return t ? `${t.date} · ${t.description || 'Entry'} · ${formatCurrency(baseAbsoluteTotal(t, bookCurrency), bookCurrency)}` : 'An entry not loaded here';
   };
   const linked = new Set(links.map(l => otherEnd(l, transactionId)));
   const choices = [...(transactions || [])].filter(t => t.id !== transactionId && !linked.has(t.id)).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 300);

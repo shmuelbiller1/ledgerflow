@@ -106,6 +106,9 @@ const PINNED_INDIRECT_HELPER_CALLER_TESTS = [
   'src/tests/d1-admin-grant-api-matrix.test.ts',
   'src/tests/helpers/sec13RouteMatrix.ts',
   'src/tests/member-sign-in-facts-945.test.ts',
+  // #1470 C01/C02/E03/E07/E09/E10: outside-assistant suites mint person JWTs with the test harness
+  'src/tests/outside-assistant-c-e-postgres.test.ts',
+  'src/tests/outside-assistant-sdk-postgres.test.ts',
   // QT1 × #1335 (#1340): boots the live route harness for a revoke/expiry between the middleware read and the save
   'src/tests/qt1-entitlement-contract-pg.test.ts',
   // QT1 (#1337): the same harness, for the monthly quota's concurrency/batch/route cases
@@ -117,6 +120,8 @@ const PINNED_INDIRECT_HELPER_CALLER_TESTS = [
   'src/tests/scheduled-work-postgres.test.ts',
   'src/tests/sec11-restore-proof.test.ts',
   'src/tests/section-d-evidence-intake-worker.test.ts',
+  // #1470 D02/H03: the same harness, for partner evidence identity and upgrade compatibility on real PostgreSQL
+  'src/tests/section-h-upgrade-compatibility.test.ts',
   'src/tests/security-s11-session-hardening.test.ts',
   'src/tests/security-s26-admin-audit.test.ts',
   'src/tests/security-s42-assistant-scopes.test.ts',

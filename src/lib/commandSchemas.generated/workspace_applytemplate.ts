@@ -5,6 +5,12 @@ export const COMMAND_INPUT_SCHEMA = {
   "type": "object",
   "properties": {
     "templateId": COMMAND_SCHEMA_PARTS.part_0eb2e3b6e08c031d561e617da88331cbd7d5e2e9c5db1648dfaa11b45b3e81f0,
+    "templateIds": {
+      "minItems": 1,
+      "maxItems": 30,
+      "type": "array",
+      "items": COMMAND_SCHEMA_PARTS.part_0eb2e3b6e08c031d561e617da88331cbd7d5e2e9c5db1648dfaa11b45b3e81f0
+    },
     "accounts": {
       "maxItems": 500,
       "type": "array",

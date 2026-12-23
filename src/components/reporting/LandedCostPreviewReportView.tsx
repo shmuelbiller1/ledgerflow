@@ -26,6 +26,7 @@ import ReportSchedule from './ReportSchedule';
 import LandedCostPostPanel from './LandedCostPostPanel';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { useReportText, fill } from './useReportText';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 /** Code names, form numbers, paths and identifiers shown as-is: they are not words to translate (EU-G1). */
 const CODE_NAMES = { c0: 'SKU' } as const;
@@ -49,7 +50,7 @@ export default function LandedCostPreviewReportView() {
   const reportText = useReportText();
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
-  const homeCurrency = (workspace?.currency || 'USD').toUpperCase();
+  const homeCurrency = (workspace?.currency || openBooksCurrency()).toUpperCase();
   const { loading } = useLedgerCollections('bills', 'inventory', 'vendors');
 
   const bills = useLedgerStore(s => s.bills) as Bill[];

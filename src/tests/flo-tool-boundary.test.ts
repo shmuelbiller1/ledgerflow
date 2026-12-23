@@ -44,7 +44,7 @@ const NEVER_COMMANDS = [
   'workspace.addmember', 'workspace.removemember', 'workspace.invite', 'workspace.revokeinvite', 'workspace.updaterole', 'workspace.budgeteditors', 'workspace.scheduledwork',
   'workspace.apicreate', 'workspace.create', 'workspace.scheduledeletion', 'workspace.canceldeletion', 'workspace.restorebackup',
   'workspace.retention', 'journal.intercompany', 'period.unlock', 'period.relock', 'transaction.reset', 'billing.recordcompute',
-  'integration.stripeconnectstart', 'integration.stripeconnectrefresh', 'portal.linkcreate', 'portal.linkrevoke',
+  'integration.stripeconnectstart', 'integration.stripeconnectrefresh', 'integration.stripeaccounts', 'portal.linkcreate', 'portal.linkrevoke',
   'vendor.portallinkcreate', 'vendor.portallinkrevoke', 'vendorupload.accept', 'vendorupload.reject',
   'estimate.signlink', 'document.remove', 'record.delete', 'assistant.setmemory', 'assistant.forgetmemory', 'assistant.forgetremembered',
 ];

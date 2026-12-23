@@ -122,6 +122,8 @@ export interface CommandDefinition<Schema extends z.ZodType = z.ZodType, Result 
   /** Resolve an effective date when the command's input omits one (for example, today's workspace-local date). */
   resolveDate?(ctx: Omit<CommandContext, 'prepared' | 'afterCommit'>, input: z.output<Schema>): string | undefined;
   capacity?: MeteredResource;
+  /** Tries after a clash with another write. Only for a command that rewrites whole tables and so clashes far more often. */
+  maxAttempts?: number;
   /** Extra read-only input-dependent authorization, including before idempotent replay. Commit must recheck. */
   authorizeInput?(ctx: Omit<CommandContext, 'prepared' | 'afterCommit'>, input: z.output<Schema>): Promise<void>;
   /** Read-only work needed to prepare the transaction (for example a ledger preview/build). */

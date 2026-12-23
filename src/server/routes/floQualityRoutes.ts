@@ -32,7 +32,7 @@ import { DEFAULT_SHARE, FEEDBACK_CATEGORIES, contentSharingDecision, sharingExpl
 import { verifyAccessLogChain, type AccessLogEntry, type EmergencyMinutes, type EmergencyReason } from '../../lib/floQuality/access';
 import { buildRegressionCase, caseIdFromSignal, renderCaseYaml } from '../../lib/floQuality/regression';
 import {
-  listAccessLog, logFloAccess, readFloContent, recordFloFeedback,
+  listAccessLog, logFloAccess, previewFloFeedback, readFloContent, recordFloFeedback,
   workspaceQualitySettings, writeContentSharingPolicy, writeDiagnosticsPreference,
 } from '../services/floQualityService';
 import {
@@ -58,6 +58,7 @@ const feedbackBody = z.object({
     previousMessages: z.array(z.object({ role: z.enum(['person', 'flo']), text: z.string().max(8000) }).strict()).max(40).optional(),
     selectedAccountingDetails: z.record(z.string().max(80), z.union([z.string().max(500), z.number(), z.boolean(), z.null()])).optional(),
   }).strict().optional(),
+  language: z.enum(['en', 'he']).optional(),
 }).strict();
 
 const daysQuery = (value: unknown, fallback = 7): number => {
@@ -123,6 +124,21 @@ export function createFloQualityPersonRouter(live: Firestore = getDb()): express
         role: settings.role,
         policy: settings.policy,
       });
+    } catch (error) { send(res, error); }
+  });
+
+  router.post('/feedback/preview', async (req, res) => {
+    try {
+      const parsed = feedbackBody.safeParse(req.body);
+      if (!parsed.success) throw new CommandRefusal('Check the rating and the shared details', 400, 'INVALID_INPUT', parsed.error.issues);
+      const { workspaceId } = await memberWorkspace(live, req);
+      const result = await previewFloFeedback(live, requestUser(req), {
+        ...parsed.data,
+        workspaceId,
+        ...(parsed.data.share ? { share: parsed.data.share } : {}),
+        ...(parsed.data.sharedText ? { sharedText: parsed.data.sharedText } : {}),
+      });
+      res.json({ status: 'success', share: result.share, decision: result.decision, preview: result.preview, cleaned: result.cleaned });
     } catch (error) { send(res, error); }
   });
 
@@ -410,6 +426,9 @@ export function registerFloQualityAdminRoutes(app: express.Express, live: Firest
         createdBy: me.actorEmail || me.actorUid,
       });
       await live.collection('floRegressionCases').doc(built.id).set({ ...built, workspaceId: 'system' });
+      await decideOpportunity(live, {
+        id: String(req.params.id), actorUid: me.actorUid, status: 'test_created', regressionCaseId: built.id,
+      });
       await logFloAccess(live, {
         ...me, mode: 'standard', action: 'create_regression_test', workspaceId: 'system',
         resource: built.id, purpose: `regression draft for ${String(opportunity.code ?? 'signal')}`,

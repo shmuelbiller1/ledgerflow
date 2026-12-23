@@ -19,6 +19,7 @@ import RecordNotesPanel from '../common/RecordNotesPanel';
 import type { InventoryItem } from '../../types';
 
 import ItemImagePanel from './ItemImagePanel';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 interface InventoryItemDialogProps {
   open: boolean;
@@ -42,7 +43,7 @@ interface InventoryItemDialogProps {
 }
 
 /** The add / edit item form of the Inventory screen (F-16: moved out of Inventory.tsx). */
-export default function InventoryItemDialog({ open, editingItem, categories, taxCodes = [], allItems = [], canChangeStock, stockActionsAvailable = true, currency = 'USD', onClose, onSubmit, onItemImageChange, onAdjust, onRevalue }: InventoryItemDialogProps) {
+export default function InventoryItemDialog({ open, editingItem, categories, taxCodes = [], allItems = [], canChangeStock, stockActionsAvailable = true, currency = openBooksCurrency(), onClose, onSubmit, onItemImageChange, onAdjust, onRevalue }: InventoryItemDialogProps) {
   const { formRef, clearFieldError } = useNativeFormErrors(open);
   // ISS-130: with stock on hand the cost is on the books; it changes by a revaluation, never by this form
   // ISS-130: stock above zero has a value on the books; its cost changes only through a revaluation

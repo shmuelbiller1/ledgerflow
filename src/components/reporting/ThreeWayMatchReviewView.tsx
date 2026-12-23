@@ -11,6 +11,7 @@ import { downloadCsv } from '../../lib/csvExport';
 import ReportTableScroll from './ReportTableScroll';
 import { RowTable } from '../ui/RowTable';
 import { useReportText, fill } from './useReportText';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const field = 'min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]';
 const STATUS_LABEL: Record<ThreeWayStatus, string> = {
@@ -56,7 +57,7 @@ export function ThreeWayMatchReviewPanel({ from = '', to = '', orders, ordersLoa
 
   const partial = truncated.bills || failed.bills || truncated.vendors || failed.vendors || orders.length >= 500;
   const loading = loadingLedger || ordersLoading;
-  const home = workspace?.currency || 'USD';
+  const home = workspace?.currency || openBooksCurrency();
 
   return <section aria-label={reportText('r.three-way-match-review', 'Three-way match review')} className="p-4 space-y-4 min-w-0">
     <h2>{reportText('r.three-way-match-review', 'Three-way match review')}</h2>

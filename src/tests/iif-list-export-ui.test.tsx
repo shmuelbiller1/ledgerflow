@@ -94,7 +94,7 @@ test('E-53 the downloaded file holds the verified lists, and what was left out i
   await waitFor(() => assert.ok(blob.current, 'the IIF blob was produced'));
 
   const text = await blob.current!.text();
-  assert.match(text, /^!HDR\tPROD\tVER\tREL\tIIF\tEDITION\n/);
+  assert.match(text, /^!HDR\tPROD\tVER\tREL\tIIFVER\tDATE\tTIME\tACCTNT\tACCNTNT\tSPLITTIME\n/);
   assert.ok(!text.includes('!TRNS'), 'no transaction sections');
   assert.ok(!text.includes('100000'), 'no account balance');
   assert.ok(!text.includes('999'), 'no stock quantity');
@@ -104,7 +104,7 @@ test('E-53 the downloaded file holds the verified lists, and what was left out i
   assert.match(text, /INVITEM\tPaper box\tINVENTORY\t\t\t40\.00\t25\.00\tPAP-1\n/);
 
   // and the file reads back through the E-29 reader — the round-trip on screen data
-  const read = readIif(text);
+  const read = readIif(text, 'USD');
   assert.deepEqual(read.counts, { accounts: 1, customers: 1, vendors: 0, items: 1 });
   assert.deepEqual(read.skipped, []);
   assert.equal(read.transactionsRefused, 0);

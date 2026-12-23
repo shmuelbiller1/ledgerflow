@@ -22,7 +22,9 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 
 import { VirtualRow } from './TransactionGridShared';
 import type { TransactionGridModel } from './TransactionGrid';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 export function TransactionGridBody({ model }: { model: TransactionGridModel }) {
+  const bookCurrency = useBookCurrency();
  const incomplete = useLedgerStore(state => state.isDataTruncated);
  const baseCurrency = useLedgerStore(state => state.baseCurrency);
  const { naturalColumnOrder, columnOrder, stats, formId, filterCriteria, onFilterApplied, setSearchTerm, viewMode, selectedIds, setSelectedIds, sortConfig, handleSort, transactionsWithBalance, totalBalancedSum, selectedMetricsResult, activeFilterColumn, setActiveFilterColumn, columnSearchTerms, setColumnSearchTerms, show, columnFilterValues, toggleColumnFilter, pivotData, isMobileGrid, isTabletGrid, rowHeight, gridCols, itemData, itemKey, navigationFields, gridAnnouncement, onGridFocusChange, onGridEdit, focusedCell, editingCell } = model;
@@ -464,7 +466,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                        ? "text-[var(--pos)]"
                        : "text-[var(--neg)]"
                    , "tabular-nums")}>
-                     {formatCurrency(totalBalancedSum)}
+                     {formatCurrency(totalBalancedSum, bookCurrency)}
                    </p>
                  </div>
                  {selectedIds.size > 0 && (
@@ -474,13 +476,13 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                         <div className="flex items-baseline gap-2 text-[var(--pos)] whitespace-nowrap">
                           <p className="text-xs font-medium uppercase tracking-wider truncate text-[var(--contrast-fg)]/70">Sum ({selectedIds.size})</p>
                           <p className="text-sm font-bold font-mono tracking-tighter tabular-nums">
-                            {formatCurrency(selectedMetricsResult.sum)}
+                            {formatCurrency(selectedMetricsResult.sum, bookCurrency)}
                           </p>
                         </div>
                         <div className="flex items-baseline gap-2 text-[var(--contrast-fg)]/60 whitespace-nowrap">
                           <p className="text-xs font-medium uppercase tracking-wider truncate text-[var(--contrast-fg)]/70">Average</p>
                           <p className="text-sm font-bold font-mono tracking-tighter uppercase tabular-nums">
-                            {formatCurrency(selectedMetricsResult.mean)}
+                            {formatCurrency(selectedMetricsResult.mean, bookCurrency)}
                           </p>
                         </div>
                      </div>

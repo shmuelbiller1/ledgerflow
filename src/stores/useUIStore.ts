@@ -261,7 +261,8 @@ export const useUIStore = create<UIState>((set, get) => ({
       return 'radar';
     }
   })(),
-  activeSettingsTab: 'billing',
+  // Stripe sends the person back to the page they left from (Settings → Get paid online)
+  activeSettingsTab: typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('stripe') ? 'online-payments' : 'billing',
   activeReportTab: 'pnl',
   groupSummaryRequest: null,
   lexiconOverrides: (() => {

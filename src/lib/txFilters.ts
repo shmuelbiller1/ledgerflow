@@ -160,8 +160,10 @@ export function settleHomeCurrency(t: Pick<Transaction, 'lines' | 'exchangeRate'
   const base = lines.map(l => Math.round((l.amountCents || 0) * factorOf(l)));
   const residual = base.reduce((a, b) => a + b, 0);
   if (residual === 0) {
-    // reports convert a line without a home amount at its bare rate, which is wrong across decimals
-    if (shifted) lines.forEach((l, i) => { l.baseAmountCents = base[i]; });
+    // A line without a home amount is converted when it is read, by helpers that are not always told the books'
+    // currency and then assume its decimals (DOCUMENT_HOME_CURRENCY). Where that would be wrong (yen or dinar
+    // books, or an entry in a currency with other decimals) the home amount is written down here (LB-13).
+    if (shifted || currencyDigits(home) !== currencyDigits(DOCUMENT_HOME_CURRENCY)) lines.forEach((l, i) => { l.baseAmountCents = base[i]; });
     return;
   }
   // INT-5, the rule: only rounding at ONE rate is settled here (at most a cent per line). Foreign lines
@@ -455,6 +457,16 @@ export function baseAbsoluteTotal(tx: Transaction, homeCurrency?: string): numbe
   return Array.isArray(tx.lines) && tx.lines.length > 0
     ? getAbsoluteTotal(tx, homeCurrency)
     : toHomeMinor(Math.abs(tx.totalAmountCents || 0), tx.exchangeRate ?? 1, (tx as { currency?: string }).currency, homeCurrency);
+}
+
+/**
+ * An entry's size in its own currency, the one its line amounts are in. The stored total is in the books' currency
+ * for a foreign entry, so there it is the debit lines as entered.
+ */
+export function entryCurrencyTotal(tx: Transaction, homeCurrency: string): number {
+  const foreign = (tx.currency || homeCurrency).toUpperCase() !== homeCurrency.toUpperCase();
+  const debits = foreign ? (tx.lines || []).reduce((sum, l) => sum + Math.max(0, l.amountCents || 0), 0) : 0;
+  return debits || tx.totalAmountCents || 0;
 }
 
 /**

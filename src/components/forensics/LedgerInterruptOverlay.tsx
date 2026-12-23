@@ -6,8 +6,10 @@ import { globalEventBus } from '../../lib/eventBus';
 import { useUIStore } from '../../stores/useUIStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { formatCurrency } from '../../lib/utils';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 export default function LedgerInterruptOverlay() {
+  const bookCurrency = useBookCurrency();
   const [activeAlert, setActiveAlert] = useState<{ severity: string; result: NonNullable<ReturnType<typeof useLedgerStore.getState>['auditResult']> } | null>(null);
   const [isDismissed, setIsDismissed] = useState(false);
   const { dialogProps: overlayDialogProps, titleId: overlayTitleId } = useDialog(() => setIsDismissed(true), !!activeAlert && !isDismissed);
@@ -107,11 +109,11 @@ export default function LedgerInterruptOverlay() {
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
                   <div className="space-y-1">
                     <p className="text-xs text-[var(--muted)] font-bold uppercase tracking-wider">Total Debits</p>
-                    <p className="text-lg font-black font-mono text-[var(--faint)] tabular-nums">{formatCurrency(result?.totalDebits || 0)}</p>
+                    <p className="text-lg font-black font-mono text-[var(--faint)] tabular-nums">{formatCurrency(result?.totalDebits || 0, bookCurrency)}</p>
                   </div>
                   <div className="space-y-1">
                     <p className="text-xs text-[var(--muted)] font-bold uppercase tracking-wider">Total Credits</p>
-                    <p className="text-lg font-black font-mono text-[var(--faint)] tabular-nums">{formatCurrency(result?.totalCredits || 0)}</p>
+                    <p className="text-lg font-black font-mono text-[var(--faint)] tabular-nums">{formatCurrency(result?.totalCredits || 0, bookCurrency)}</p>
                   </div>
                   <div className="space-y-1">
                     <p className="text-xs text-[var(--muted)] font-bold uppercase tracking-wider">Trial Balance</p>
@@ -136,7 +138,7 @@ export default function LedgerInterruptOverlay() {
                     {result?.imbalances?.map((imb) => (
                       <div key={JSON.stringify(['imbalance', imb.type, imb.id])} className="flex items-center justify-between text-xs p-3.5 bg-[var(--neg)]/20 border border-[var(--neg)]/30/10 rounded-xl">
                         <span className="font-mono text-[var(--faint)]">UUID: {imb.id.substring(0, 8)}... ({imb.type})</span>
-                        <span className="text-[var(--neg)] font-bold font-mono tabular-nums">Imbalance: {formatCurrency(imb.diff)}</span>
+                        <span className="text-[var(--neg)] font-bold font-mono tabular-nums">Imbalance: {formatCurrency(imb.diff, bookCurrency)}</span>
                       </div>
                     ))}
                     {!result?.hashChainValid && (

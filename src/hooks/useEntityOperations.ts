@@ -33,6 +33,7 @@ import { postingToday } from '../services/ledgerPost/postingCore';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import type { Customer, Estimate, Invoice } from '../types';
+import { useBookCurrency } from './useBookCurrency';
 
 interface EntityInput {
   customerId?: string;
@@ -112,7 +113,7 @@ function documentDataAndOverride(data: Record<string, unknown>): { document: Rec
 export function useEntityOperations() {
   const user = useAuthStore(workspaceActor);
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
-  const homeCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const homeCurrency = useBookCurrency();
   const role = useCurrentRole();
   const analyticalPatternCache = useLedgerStore(s => s.analyticalPatternCache);
 

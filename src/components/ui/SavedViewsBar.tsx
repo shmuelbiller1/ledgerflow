@@ -1,7 +1,6 @@
 import React, { useId, useState } from 'react';
 import { useSavedViewsStore, computeSavedViewMetrics } from '../../stores/useSavedViewsStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
-import { useAuthStore } from '../../stores/useAuthStore';
 import { formatCurrency } from '../../lib/utils';
 import { 
   Wallet, TrendingUp, TrendingDown, Tag, Clock, ShieldAlert, 
@@ -11,6 +10,7 @@ import { cn } from '../../lib/utils';
 import SavedViewsManagerModal from './SavedViewsManagerModal';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { focusOnMount } from '../../lib/focusOnMount';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 const ICON_MAP: Record<string, React.ElementType> = {
   Wallet,
@@ -45,7 +45,7 @@ export default function SavedViewsBar({ currentSearchTerm, className, compact = 
   const accounts = useLedgerStore(s => s.accounts);
   const invoices = useLedgerStore(s => s.invoices);
   const bills = useLedgerStore(s => s.bills);
-  const bookCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
+  const bookCurrency = useBookCurrency();
   useLedgerCollections('bills', 'invoices');
 
   const [isManagerOpen, setIsManagerOpen] = useState(false);
@@ -149,7 +149,7 @@ export default function SavedViewsBar({ currentSearchTerm, className, compact = 
                     </div>
 
                     {!compact && <span className="text-xs font-bold mt-0.5 text-[var(--text-secondary)] tabular-nums">
-                      {formatCurrency(metrics.totalMoneyCents)}
+                      {formatCurrency(metrics.totalMoneyCents, bookCurrency)}
                       <span className="text-xs font-normal text-[var(--muted)] ml-1">
                         ({metrics.matchingCount})
                       </span>

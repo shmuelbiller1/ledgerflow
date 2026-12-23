@@ -9,7 +9,7 @@
  * with the line stamped humanEdited instead.
  * Without a suggestion the first expense account (Rent) is pre-filled, as before.
  */
-import { stubFetchWithBodies } from './helpers/dom';
+import { stubBankPageFetch as stubFetchWithBodies } from './helpers/dom';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';

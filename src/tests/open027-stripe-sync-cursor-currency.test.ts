@@ -156,14 +156,14 @@ describe('Stripe Connect sync (OPEN-027, OPEN-028, H2)', () => {
     const connectionId = await connect(db, stripe);
     const adapter = createStripeConnectSyncAdapter({ stripe });
     const connection = (await db.collection('integrationConnections').doc(connectionId).get()).data() as PublicIntegrationConnection;
-    const page1 = await adapter.pullPage({ connection, credentials: {}, cursor: null, pageSize: 2, bookCurrency: 'USD' });
+    const page1 = await adapter.pullPage({ db: db as unknown as Firestore, connection, credentials: {}, cursor: null, pageSize: 2, bookCurrency: 'USD' });
     assert.deepEqual(page1.records.map(r => r.externalId), ['txn_p4', 'txn_p3']);
-    const page2 = await adapter.pullPage({ connection, credentials: {}, cursor: page1.nextCursor, pageSize: 2, bookCurrency: 'USD' });
-    const page3 = await adapter.pullPage({ connection, credentials: {}, cursor: page2.nextCursor, pageSize: 2, bookCurrency: 'USD' });
+    const page2 = await adapter.pullPage({ db: db as unknown as Firestore, connection, credentials: {}, cursor: page1.nextCursor, pageSize: 2, bookCurrency: 'USD' });
+    const page3 = await adapter.pullPage({ db: db as unknown as Firestore, connection, credentials: {}, cursor: page2.nextCursor, pageSize: 2, bookCurrency: 'USD' });
     assert.deepEqual([...page2.records, ...page3.records].map(r => r.externalId), ['txn_p2', 'txn_p1', 'txn_p0']);
     assert.equal(page3.hasMore, false);
     rows.push(charge('txn_new', 1764600000));
-    const next = await adapter.pullPage({ connection, credentials: {}, cursor: page3.nextCursor, pageSize: 2, bookCurrency: 'USD' });
+    const next = await adapter.pullPage({ db: db as unknown as Firestore, connection, credentials: {}, cursor: page3.nextCursor, pageSize: 2, bookCurrency: 'USD' });
     assert.ok(next.records.some(r => r.externalId === 'txn_new'), 'the next run lists the new charge');
     assert.ok(!next.records.some(r => r.externalId === 'txn_p0'), 'and not the old ones below the floor');
   });

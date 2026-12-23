@@ -24,6 +24,7 @@ import { readXeroDocumentsCsv, type XeroDateOrder, type XeroDocumentKind, type X
 import { useLedgerStore } from '../../../stores/useLedgerStore';
 import { allSettledWrites } from '../../../lib/serverAction';
 import { RowTable } from '../../ui/RowTable';
+import { openBooksCurrency } from '../../../lib/currencyMinorUnits';
 
 const KIND_LABEL: Record<XeroDocumentKind, string> = { invoices: 'Sales invoices', bills: 'Bills' };
 
@@ -71,7 +72,7 @@ export default function XeroDocumentsImport({ onSave, labelsIo }: XeroDocumentsI
   const canImport = role !== 'viewer';
   const canAddLabelType = hasRoleAtLeast(role, 'accountant');
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
-  const currency = workspace?.currency || 'USD';
+  const currency = workspace?.currency || openBooksCurrency();
   const { addEntity } = useEntityOperations();
   const { loading } = useLedgerCollections('customers', 'vendors', 'invoices', 'bills', 'accounts');
 
