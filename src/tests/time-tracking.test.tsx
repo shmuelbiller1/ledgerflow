@@ -64,6 +64,9 @@ describe('The rules', () => {
     assert.equal(label(['location'], 'pr1'), undefined, 'the books have no Project label');
     assert.equal(label(['project']), undefined, 'time on no project');
     assert.equal(label(['project'], 'gone'), undefined);
+    // another value with the project's name does not win over the value with its id
+    const website = projectLabelOf([{ id: 'P2', name: 'Website' }], [{ id: 'project' }], [['P1', 'Website'], ['P2', 'Booking app']].map(([id, description]) => ({ id, description, dimensionId: 'project' })) as never);
+    assert.deepEqual(website('P2'), { project: 'P2' });
   });
 });
 
