@@ -5,6 +5,7 @@ import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { availableBudget } from '../../lib/availableBudget';
 import type { SavedBudget } from '../../lib/budgetActual';
 import { formatCurrency } from '../../lib/utils';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { useServerActivity } from '../../hooks/useServerActivity';
 import { monthEnd } from '../../lib/periodActivity';
 
@@ -21,8 +22,10 @@ function budgetWindow(date: string): [string, string] {
  * $800.00 left of $2,000.00", amber when this amount would go over. Nothing when the account has no
  * budget for that date. Amounts in the home currency.
  */
-export function BudgetLeft({ accountId, date, addingCents = 0, excludeDocumentId, currency }: { accountId: string; date: string; addingCents?: number; excludeDocumentId?: string; currency?: string }) {
+export function BudgetLeft({ accountId, date, addingCents = 0, excludeDocumentId, currency: given }: { accountId: string; date: string; addingCents?: number; excludeDocumentId?: string; currency?: string }) {
   useLedgerCollections('budgets');
+  const booksOwn = useBookCurrency();
+  const currency = given || booksOwn;
   const budgets = useLedgerStore(s => s.budgets) as SavedBudget[];
   const accounts = useLedgerStore(s => s.accounts);
   const transactions = useLedgerStore(s => s.transactions);

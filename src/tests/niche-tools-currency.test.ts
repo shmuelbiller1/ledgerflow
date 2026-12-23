@@ -10,6 +10,7 @@ import { buildAlgorithmContext } from '../lib/algorithms/types';
 import { LOAN_AMORTIZATION_ALGO, SUBSCRIPTION_AUDIT_ALGO, DEDUCTION_FINDER_ALGO, PROPERTY_PNL_ALGO } from '../lib/algorithms/niche-tools';
 import { FENWICK_TIME_TRAVEL_ALGO } from '../lib/algorithms/fenwick';
 import { detectRecurrences } from '../lib/algorithms/recurrence';
+import { PARETO_ANALYSIS_ALGO } from '../lib/algorithms/pareto-analysis';
 import type { ChartAccount, Transaction } from '../types';
 
 const ctxFor = (currency: string, transactions: Transaction[] = [], accounts: ChartAccount[] = []) =>
@@ -95,4 +96,11 @@ test('an old euro entry with no stored home amount counts in yen in the tools', 
   const audit = SUBSCRIPTION_AUDIT_ALGO.compute(ctxFor('JPY', entries, cashAndExpense), {});
   assert.equal((audit.charts?.[0]?.data as Array<{ AnnualEst: number }>)[0].AnnualEst, 192_000);
   assert.equal(detectRecurrences(entries, 'JPY')[0]?.medianAmount, 16_000);
+});
+
+test('the 80/20 tool applies an exchange rate once', () => {
+  const entry = { id: '1', date: '2026-03-01', status: 'completed', payee: 'Acme', description: 'Acme', currency: 'USD', exchangeRate: 3.7, totalAmountCents: 37_000,
+    lines: [{ accountId: 'exp', amountCents: 10_000, baseAmountCents: 37_000 }, { accountId: 'bank', amountCents: -10_000, baseAmountCents: -37_000 }] } as unknown as Transaction;
+  const result = PARETO_ANALYSIS_ALGO.compute(ctxFor('ILS', [entry], cashAndExpense), { analyzeRevenue: 0 });
+  assert.equal((result.charts?.[0]?.data as Array<{ Volume: number }>)[0].Volume, 370, 'applied twice it was 1,369');
 });

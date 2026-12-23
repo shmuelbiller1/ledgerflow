@@ -62,4 +62,14 @@ describe('Under the account where money is entered', () => {
     rerender(<BudgetLeft accountId="bank" date="2026-10-20" addingCents={100_000} currency="USD" />);
     assert.equal(screen.queryByRole('status'), null);
   });
+
+  test('a form that names no currency gets the books\' own: a 100.00 dollar entry at 150 is 15,000 yen', () => {
+    setComponentWorkspace('bookkeeper', 'JPY');
+    const old = makeTransaction({ id: 'usd', date: '2026-10-03', status: 'completed', currency: 'USD', exchangeRate: 150,
+      lines: [{ accountId: 'rent', amountCents: 10_000 }, { accountId: 'bank', amountCents: -10_000 }] } as never);
+    useLedgerStore.setState({ budgets: [{ ...budgets[0], amountCents: 100_000 }], accounts, transactions: [old] } as never);
+    markComponentCollectionsLoaded('budgets');
+    render(<BudgetLeft accountId="rent" date="2026-10-20" />);
+    assert.equal(screen.getByRole('status').textContent, 'Rent, October 2026: ¥85,000 left of ¥100,000');
+  });
 });
