@@ -16,7 +16,8 @@ import {
   redactJobError,
   type BackgroundJobRecord,
 } from '../jobs/backgroundJobs';
-import { progressOf, scrub, toPublicAgentRun } from './agentRunView';
+import { progressOf, publicAgentRunView, scrub, toPublicAgentRun } from './agentRunView';
+import { openWorkspaceSandboxIds } from '../db/pg/sandboxReviewStore';
 import { materializeStagedRun } from './agentRunStaging';
 import {
   addDays,
@@ -194,7 +195,7 @@ async function getAgentRunRecord(db: Firestore, workspaceId: string, runId: stri
 
 export async function getAgentRun(db: Firestore, workspaceId: string, runId: string): Promise<PublicAgentRun | null> {
   const run = await getAgentRunRecord(db, workspaceId, runId);
-  return run ? toPublicAgentRun(run) : null;
+  return run ? toPublicAgentRun(run, await openWorkspaceSandboxIds(db.pool, workspaceId)) : null;
 }
 
 export async function listAgentRuns(db: Firestore, workspaceId: string, limit = 20): Promise<PublicAgentRun[]> {
@@ -204,11 +205,12 @@ export async function listAgentRuns(db: Firestore, workspaceId: string, limit = 
     .orderBy('createdAt', 'desc')
     .limit(capped)
     .get();
+  const openSandboxIds = await openWorkspaceSandboxIds(db.pool, workspaceId);
   return snap.docs
     .map(doc => doc.data() as AgentRunRecord)
     .filter(run => run.workspaceId === workspaceId)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-    .map(toPublicAgentRun);
+    .map(run => toPublicAgentRun(run, openSandboxIds));
 }
 
 function normalizeDocumentIds(input: unknown): string[] {
@@ -260,7 +262,7 @@ export async function startEvidenceIntakeRun(
       throw new AgentRunRefused('That request key was already used with different files.', 409, 'IDEMPOTENCY_CONFLICT');
     }
     const existingRun = await getAgentRunRecord(db, input.workspaceId, agentRunIdForJob(input.workspaceId, existingJob.id));
-    if (existingRun) return { run: toPublicAgentRun(existingRun), created: false };
+    if (existingRun) return { run: await publicAgentRunView(db, existingRun), created: false };
     throw new AgentRunRefused('The existing run could not be loaded.', 409, 'RUN_NOT_FOUND');
   }
 
@@ -342,7 +344,7 @@ export async function startEvidenceIntakeRun(
   if (!enqueued.created) {
     // A concurrent start won the queue key: return the run it created.
     const existingRun = await getAgentRunRecord(db, input.workspaceId, agentRunIdForJob(input.workspaceId, enqueued.job.id));
-    if (existingRun) return { run: toPublicAgentRun(existingRun), created: false };
+    if (existingRun) return { run: await publicAgentRunView(db, existingRun), created: false };
     throw new AgentRunRefused('That request is already queued.', 409, 'IDEMPOTENCY_CONFLICT');
   }
 
@@ -352,7 +354,7 @@ export async function startEvidenceIntakeRun(
     console.warn('[agentRuns] queued notice could not be staged:', scrub(err instanceof Error ? err.message : err));
   }
   scheduleBackgroundDrain(db);
-  return { run: toPublicAgentRun(run), created: true };
+  return { run: await publicAgentRunView(db, run), created: true };
 }
 
 /**

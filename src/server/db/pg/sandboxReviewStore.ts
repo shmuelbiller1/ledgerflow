@@ -161,6 +161,13 @@ export async function ownsOpenSandbox(runner: Runner, binding: SandboxBinding): 
 export interface OpenSandboxSummary { id: string; createdAt: string; expiresAt: string; pendingSteps: number }
 
 /** The person's own open sandboxes in one workspace, newest first: what the review screen lists. */
+export async function openWorkspaceSandboxIds(runner: Runner, workspaceId: string): Promise<Set<string>> {
+  const { rows } = await runner.query<{ id: string }>(`
+    select id from sandbox.sandboxes
+    where workspace_id = $1 and status = 'open' and expires_at > statement_timestamp()`, [workspaceId]);
+  return new Set(rows.map(row => row.id));
+}
+
 export async function listOpenSandboxes(runner: Runner, workspaceId: string, personId: string): Promise<OpenSandboxSummary[]> {
   const { rows } = await runner.query<{ id: string; created_at: string; expires_at: string; pending: number }>(`
     select s.id, s.created_at::text as created_at, s.expires_at::text as expires_at,

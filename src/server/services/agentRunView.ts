@@ -1,4 +1,6 @@
 import { SecurityService } from '../../services/securityService';
+import type { Firestore } from '../db/firestore';
+import { openWorkspaceSandboxIds } from '../db/pg/sandboxReviewStore';
 import type {
   AgentRunPhase,
   AgentRunProgress,
@@ -32,7 +34,7 @@ export function scrub(value: unknown, max = 300): string {
     .slice(0, max);
 }
 
-export function toPublicAgentRun(run: AgentRunRecord): PublicAgentRun {
+export function toPublicAgentRun(run: AgentRunRecord, openSandboxIds: ReadonlySet<string>): PublicAgentRun {
   return {
     id: run.id,
     status: run.status,
@@ -51,7 +53,8 @@ export function toPublicAgentRun(run: AgentRunRecord): PublicAgentRun {
       ...(step.staged ? { staged: true } : {}),
       ...(step.sandboxId ? { sandboxId: step.sandboxId } : {}),
       ...(step.sandboxStepId ? { sandboxStepId: step.sandboxStepId } : {}),
-      ...(step.sandboxId ? { sandboxUrl: `/?sandboxId=${encodeURIComponent(step.sandboxId)}&workspaceId=${encodeURIComponent(run.workspaceId)}#sandbox-review` } : {}),
+      ...(step.sandboxId && openSandboxIds.has(step.sandboxId)
+        ? { sandboxUrl: `/?sandboxId=${encodeURIComponent(step.sandboxId)}&workspaceId=${encodeURIComponent(run.workspaceId)}#sandbox-review` } : {}),
       ...(step.note ? { note: step.note } : {}),
       ...(step.error ? { error: step.error } : {}),
     })),
@@ -68,4 +71,9 @@ export function toPublicAgentRun(run: AgentRunRecord): PublicAgentRun {
 const STALLED_AFTER_MS = 15_000;
 export function isStalledRun(run: Pick<PublicAgentRun, 'status' | 'updatedAt'> & { pausedAt?: string | null }, now = Date.now()): boolean {
   return !run.pausedAt && !['succeeded', 'failed', 'cancelled'].includes(run.status) && now - Date.parse(run.updatedAt) > STALLED_AFTER_MS;
+}
+
+/** A run view that links a draft only while its sandbox is still open; a stale link is left out. */
+export async function publicAgentRunView(db: Firestore, run: AgentRunRecord): Promise<PublicAgentRun> {
+  return toPublicAgentRun(run, await openWorkspaceSandboxIds(db.pool, run.workspaceId));
 }

@@ -1,6 +1,6 @@
 import type { Firestore } from '../db/firestore';
 import { cancelledBackgroundJobRecord, type BackgroundJobRecord } from '../jobs/backgroundJobs';
-import { progressOf, toPublicAgentRun } from './agentRunView';
+import { progressOf, publicAgentRunView } from './agentRunView';
 import { addDays, cleanupUnrecordedDrafts, publishAgentRunNotice, saveRunGuarded, settleReservation } from './agentRunWorkerSupport';
 import { AgentRunRefused, type AgentRunRecord, type PublicAgentRun } from './agentRuns';
 
@@ -51,7 +51,7 @@ export async function cancelAgentRun(
     await cleanupUnrecordedDrafts(db, result);
     await publishAgentRunNotice(db, result).catch(() => undefined);
   }
-  return toPublicAgentRun(result);
+  return publicAgentRunView(db, result);
 }
 
 /**
@@ -71,7 +71,7 @@ export async function setAgentRunPaused(
 ): Promise<PublicAgentRun | null> {
   const nowIso = (input.now ?? new Date()).toISOString();
   const runRef = db.collection('agentRuns').doc(input.runId);
-  return db.runTransaction(async tx => {
+  const result = await db.runTransaction(async tx => {
     const run = (await tx.get(runRef)).data() as AgentRunRecord | undefined;
     if (!run || run.workspaceId !== input.workspaceId) return null;
     const jobRef = db.collection('backgroundJobs').doc(run.jobId);
@@ -80,7 +80,7 @@ export async function setAgentRunPaused(
       throw new AgentRunRefused(input.paused ? 'This run is already finished, so it cannot be paused.' : 'This run is already finished, so it cannot continue.', 409, 'RUN_FINISHED');
     }
     // asked twice: the first answer stands
-    if (Boolean(run.pausedAt) === input.paused) return toPublicAgentRun(run);
+    if (Boolean(run.pausedAt) === input.paused) return run;
     tx.set(jobRef, {
       ...job,
       status: 'queued',
@@ -94,6 +94,7 @@ export async function setAgentRunPaused(
     } satisfies BackgroundJobRecord);
     const next: AgentRunRecord = { ...run, status: 'queued', pausedAt: input.paused ? nowIso : null, updatedAt: nowIso };
     tx.set(runRef, next);
-    return toPublicAgentRun(next);
+    return next;
   });
+  return result ? publicAgentRunView(db, result) : null;
 }

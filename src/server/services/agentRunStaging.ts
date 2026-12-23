@@ -3,8 +3,8 @@ import type express from 'express';
 import type { Firestore } from '../db/firestore';
 import type { RequestUser } from '../auth/requestUser';
 import { openSandbox, reviewSandbox } from '../commands/sandboxReview';
-import { listOpenSandboxes, MAX_PENDING_STEPS, stepsOf } from '../db/pg/sandboxReviewStore';
-import { toPublicAgentRun } from './agentRunView';
+import { isUnresolved, listOpenSandboxes, MAX_PENDING_STEPS, stepsOf } from '../db/pg/sandboxReviewStore';
+import { publicAgentRunView } from './agentRunView';
 import type { AgentRunRecord, AgentRunStep, PublicAgentRun, StagedBillInput } from './agentRuns';
 
 export interface StagedMaterializeOutcome {
@@ -50,13 +50,13 @@ function capacityOutcome(err: unknown): StagedMaterializeOutcome | null {
 }
 
 function stepForBill(steps: Awaited<ReturnType<typeof stepsOf>>, billId: string) {
-  return steps.find(step => step.command === 'bill.create'
+  return steps.find(step => isUnresolved(step) && step.command === 'bill.create'
     && (step.input as { bill?: { id?: string } } | undefined)?.bill?.id === billId);
 }
 
 /** Deterministic UUID for a staged review step, so a concurrent or retried materialize cannot add a second one. */
-function stagedStepId(sandboxId: string, billId: string, kind: 'bill' | 'link'): string {
-  const hash = crypto.createHash('sha256').update(`${sandboxId}\u001f${billId}\u001f${kind}`).digest('hex');
+function stagedStepId(sandboxId: string, billId: string, kind: 'bill' | 'link', attempt = 0): string {
+  const hash = crypto.createHash('sha256').update(`${sandboxId}\u001f${billId}\u001f${kind}\u001f${attempt}`).digest('hex');
   const uuid = `${hash.slice(0, 12)}4${hash.slice(13, 16)}8${hash.slice(17, 32)}`;
   return `${uuid.slice(0, 8)}-${uuid.slice(8, 12)}-${uuid.slice(12, 16)}-${uuid.slice(16, 20)}-${uuid.slice(20, 32)}`;
 }
@@ -112,12 +112,23 @@ async function materializeOne(
   const linkStep = await linkStepFor(docId, billId, billInput, input.workspaceId, db);
 
   const draftIn = async (sandboxId: string): Promise<StagedMaterializeOutcome> => {
+    const existing = await stepsOf(db.pool, sandboxId);
+    // A rejected draft keeps its row and step id, so the next materialization gets the next attempt id.
+    let attempt = existing.filter(step => step.command === 'bill.create'
+      && (step.input as { bill?: { id?: string } } | undefined)?.bill?.id === billId).length;
+    let billStepId = '';
+    let linkStepId = '';
+    do {
+      billStepId = stagedStepId(sandboxId, billId, 'bill', attempt);
+      linkStepId = stagedStepId(sandboxId, billId, 'link', attempt);
+      attempt += 1;
+    } while (existing.some(step => step.id === billStepId || step.id === linkStepId));
     const steps = [
-      { command: 'bill.create', input: billInput, stepId: stagedStepId(sandboxId, billId, 'bill') },
-      ...(linkStep ? [{ ...linkStep, stepId: stagedStepId(sandboxId, billId, 'link') }] : []),
+      { command: 'bill.create', input: billInput, stepId: billStepId },
+      ...(linkStep ? [{ ...linkStep, stepId: linkStepId }] : []),
     ];
     const review = await reviewSandbox(req, { workspaceId: input.workspaceId, sandboxId }, { kind: 'add-batch', steps }, db);
-    const step = stepForBill(review.steps, billId);
+    const step = review.steps.find(row => row.id === billStepId);
     if (!step) throw Object.assign(new Error('The staged bill step was not drafted in the sandbox.'), { status: 500, code: 'STAGED_BILL_MISSING' });
     return { materialized: true, sandboxId, sandboxStepId: step.id };
   };
@@ -169,9 +180,7 @@ export async function materializeStagedRun(
   for (const step of targets) {
     const outcome = await materializeOne(db, { workspaceId: input.workspaceId, actorUser: input.actorUser, step });
     outcomes[step.documentId] = outcome;
-    const note = outcome.materialized
-      ? step.note
-      : [step.note, outcome.message].filter(Boolean).join(' ');
+    const note = outcome.materialized ? step.note : outcome.message;
     const live = outcome.materialized && outcome.billId !== undefined;
     await db.runTransaction(async tx => {
       const ref = db.collection('agentRuns').doc(input.runId);
@@ -192,7 +201,7 @@ export async function materializeStagedRun(
   }
   const final = (await db.collection('agentRuns').doc(input.runId).get()).data() as AgentRunRecord | undefined;
   if (!final || final.workspaceId !== input.workspaceId) return null;
-  return { run: toPublicAgentRun(final), outcomes };
+  return { run: await publicAgentRunView(db, final), outcomes };
 }
 
 export function allStagedMaterialized(outcomes: Record<string, StagedMaterializeOutcome>): boolean {

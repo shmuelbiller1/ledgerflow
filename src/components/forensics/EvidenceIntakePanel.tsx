@@ -8,6 +8,7 @@ import ExpandableSection from '../ui/ExpandableSection';
 import ScheduledWorkSetting from '../platform/ScheduledWorkSetting';
 import { formatDate } from '../../lib/utils';
 import type { CloudDocument } from '../../types';
+import { useAssistantText } from '../intelligence/assistantText';
 import {
   changeEvidenceIntakeRun,
   materializeStagedEvidenceRun,
@@ -38,6 +39,7 @@ const STATUS_TEXT: Record<PublicAgentRun['status'], string> = {
 /** One person-triggered action: prepare draft bills from selected Vault files and show run state. */
 export default function EvidenceIntakePanel({ documents }: { documents: CloudDocument[] }) {
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
+  const t = useAssistantText();
   // a supplier's file is accepted or rejected in its own list
   const usable = useMemo(() => documents.filter(doc => doc.source !== 'vendor_portal' && !doc.deleteAfter), [documents]);
   const files = useMemo(() => usable.filter(wasScanned).sort((a, b) => Number(isLinked(a)) - Number(isLinked(b))), [usable]);
@@ -125,7 +127,7 @@ export default function EvidenceIntakePanel({ documents }: { documents: CloudDoc
       setRun(next);
     } catch (err) {
       if (useAuthStore.getState().currentWorkspaceId !== requestWorkspace) return;
-      toast.error(err instanceof Error && err.message ? err.message : 'The staged bills could not be moved to review.');
+      toast.error(err instanceof Error && err.message ? err.message : t('The staged bills could not be moved to review.'));
     } finally {
       if (useAuthStore.getState().currentWorkspaceId === requestWorkspace) setMaterializing(false);
     }
@@ -171,7 +173,7 @@ export default function EvidenceIntakePanel({ documents }: { documents: CloudDoc
       {files.length > 0 && (
         <label className="flex items-center gap-2 text-xs text-[var(--muted)] cursor-pointer">
           <input type="checkbox" checked={holdForReview} onChange={event => setHoldForReview(event.target.checked)} disabled={active} />
-          Hold prepared bills for review in a sandbox; no live draft bill is created until you accept
+          {t('Hold prepared bills for review in a sandbox; no live draft bill is created until you accept')}
         </label>
       )}
 
@@ -217,12 +219,9 @@ export default function EvidenceIntakePanel({ documents }: { documents: CloudDoc
                   {step.billId
                     ? <button type="button" onClick={() => useUIStore.getState().openRecord({ type: 'bill', id: step.billId! })} aria-label={`Open the draft bill for ${step.name}`} className="h-10 px-1 font-bold underline">Open draft</button>
                     : step.staged
-                      ? <span className="flex items-center gap-2">
-                        {step.sandboxUrl && <a href={step.sandboxUrl} className="h-10 px-1 font-bold underline">Review draft</a>}
-                        <button type="button" disabled={materializing} onClick={() => void materialize()} className="h-10 px-1 font-bold underline disabled:opacity-50">
-                          {step.sandboxUrl ? 'New review draft' : 'Move to review'}
-                        </button>
-                      </span>
+                      ? step.sandboxUrl
+                        ? <a href={step.sandboxUrl} className="h-10 px-1 font-bold underline">{t('Review draft')}</a>
+                        : <button type="button" disabled={materializing} onClick={() => void materialize()} className="h-10 px-1 font-bold underline disabled:opacity-50">{t('Move to review')}</button>
                       : <span className="text-[var(--muted)]">{step.status.replace('_', ' ')}</span>}
                   {(step.error || step.note) && <span className={`w-full ${step.error ? 'text-[var(--warn)]' : 'text-[var(--muted)]'}`}>{step.error || step.note}</span>}
                 </li>

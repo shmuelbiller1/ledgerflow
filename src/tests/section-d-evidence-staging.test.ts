@@ -191,6 +191,11 @@ describe('Section D evidence staging and sandbox materialization', { skip: !hasD
     const oldSandbox = beforeRun.steps.find(row => row.documentId === docId)!.sandboxId!;
     assert.ok(oldSandbox);
     await db.pool.query(`update sandbox.sandboxes set expires_at = now() - interval '1 day' where id = $1`, [oldSandbox]);
+    const staleView = await request(base, 'GET', `/api/v1/workspaces/${ws}/agent-runs/${read.runId}`, ownerToken);
+    assert.equal(staleView.status, 200, staleView.text);
+    const staleStep = (staleView.json as { run: { steps: Array<{ documentId: string; sandboxUrl?: string }> } }).run.steps
+      .find(row => row.documentId === docId)!;
+    assert.equal(staleStep.sandboxUrl, undefined, 'an expired sandbox URL is left out of the run view');
 
     const retried = await request(base, 'POST', `/api/v1/workspaces/${ws}/agent-runs/${read.runId}/materialize`, ownerToken, {});
     assert.equal(retried.status, 200, retried.text);
@@ -212,6 +217,43 @@ describe('Section D evidence staging and sandbox materialization', { skip: !hasD
     const docBills = (await db.collection('bills').where('workspaceId', '==', ws).get()).docs
       .filter(row => (row.data()!.metadata as { evidenceDocumentId?: string } | undefined)?.evidenceDocumentId === docId);
     assert.equal(docBills.length, 0, 'still no live bill before acceptance');
+  });
+
+  test('a rejected staged draft can be materialized again as one new open step', async () => {
+    const docId = `doc_reject_${tag}`;
+    const hash = await addDoc(docId, 'Rejected Vendor');
+    const read = await startStaged(docId, `stage-reject-${tag}`);
+    const beforeRun = JSON.parse(read.text).run as { steps: Array<{ documentId: string; sandboxId: string; sandboxStepId: string }> };
+    const before = beforeRun.steps.find(row => row.documentId === docId)!;
+    const review = await request(base, 'GET', `/api/v1/workspaces/${ws}/sandboxes/${before.sandboxId}`, ownerToken);
+    assert.equal(review.status, 200, review.text);
+    const rejected = await request(base, 'POST', `/api/v1/workspaces/${ws}/sandboxes/${before.sandboxId}/reject`, ownerToken, {
+      revision: (review.json as { revision: string }).revision,
+    });
+    assert.equal(rejected.status, 200, rejected.text);
+
+    const retried = await request(base, 'POST', `/api/v1/workspaces/${ws}/agent-runs/${read.runId}/materialize`, ownerToken, {});
+    assert.equal(retried.status, 200, retried.text);
+    const retriedBody = retried.json as {
+      materialized: boolean;
+      run: { steps: Array<{ documentId: string; status: string; sandboxId?: string; sandboxStepId?: string }> };
+    };
+    assert.equal(retriedBody.materialized, true);
+    const after = retriedBody.run.steps.find(row => row.documentId === docId)!;
+    assert.equal(after.status, 'staged');
+    assert.ok(after.sandboxId && after.sandboxStepId && after.sandboxStepId !== before.sandboxStepId, 'a rejected step is replaced by a new open step');
+    const billId = evidenceBillId(ws, hash);
+    const counts = await db.pool.query<{ state: string; n: number }>(
+      `select state, count(*)::int as n from sandbox."sandboxSteps"
+        where sandbox_id in (select id from sandbox.sandboxes where workspace_id = $1)
+          and command_name = 'bill.create' and input->'bill'->>'id' = $2
+        group by state order by state`, [ws, billId]);
+    assert.deepEqual(counts.rows, [{ state: 'pending', n: 1 }, { state: 'rejected', n: 1 }], 'one rejected draft and one new open draft');
+    const nextReview = await request(base, 'GET', `/api/v1/workspaces/${ws}/sandboxes/${after.sandboxId}`, ownerToken);
+    const nextStep = (nextReview.json as { steps: Array<{ id: string; state: string; input: { bill: { id: string } } }> }).steps
+      .find(row => row.id === after.sandboxStepId)!;
+    assert.equal(nextStep.state, 'pending');
+    assert.equal(nextStep.input.bill.id, billId);
   });
 
   test('occupied sandboxes keep the staged bill, and fresh access is required to materialize it later', async () => {
