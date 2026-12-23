@@ -1,10 +1,12 @@
 # QuickBooks Desktop IIF transaction import (E-54, #1477 Q7)
 
-**Where:** Settings → Import data → a QuickBooks Desktop `.iif` file → the **Transactions in this
-file** section (`src/components/platform/settings/ImportIifTransactions.tsx`). Code: `src/lib/
-iifTransactions.ts` (reader), `src/lib/iifTransactionPlan.ts` (review/preview plan). The lists part
-of an IIF file is untouched (E-29): lists never post, and this section is the only path that posts
-transactions.
+**Where:** Settings → Import data → a QuickBooks Desktop `.iif` file → the **Classes in this file**
+section (`src/components/platform/settings/ImportIifClasses.tsx`) and the **Transactions in this
+file** section (`src/components/platform/settings/ImportIifTransactions.tsx`) of the same panel. Code:
+`src/lib/iifImport.ts` (lists reader + `!CLASS` reader), `src/lib/iifTransactions.ts` (transaction
+reader), `src/lib/iifTransactionPlan.ts` (review/preview plan). The list-shaped sections of an IIF file
+(`!ACCNT`, `!CUST`, `!VEND`, `!ITEM`) are untouched here (E-29): lists never post, and this panel is the
+only path that posts transactions.
 
 ## What it is
 
@@ -42,13 +44,28 @@ same ids: the screen skips them up front and reports them ("N of these transacti
 the books and will be skipped"), and the server refuses any that appear anyway — a duplicate is
 never posted twice.
 
+## Classes (the `!CLASS` section)
+
+The **Classes in this file** section above the transactions section reads the `!CLASS` section — every
+class the file names (name, parent, description, file line) — and treats it as the books' **Class**
+label, never as list records. Nothing is posted by this section. Preview runs through the same
+`planLabelImport` the QBO/Xero importers use (`src/lib/labelImport.ts`): the count of values missing
+from the books, the values already there, and the class rows that cannot be used (bad name, etc.).
+Adding runs through `prepareImportLabels` (`src/lib/importLineLabels.ts`) with the same role gate as
+the other label importers (new label values need an owner or accountant). Classes with problems are
+refused whole — the books are never handed a class the plan cannot use. A class row with no `NAME` is
+skipped with its line number by the reader; a row before the `!CLASS` column header is refused with
+its line number.
+
+The transactions section never reads the Class section: classes are the books' label, transactions are
+posted by the transaction path, and no class value can leak into a transaction group.
+
 ## Limits
 
 - Unbalanced, unreadable and account-missing groups are never posted; fix the file and choose it
   again. There is no "import what you can" for refused groups — the file is reviewed whole.
-- Classes are not imported: this app stores classes as labels, and the QBO/Xero label import wires
-  those separately. A `!CLASS` section is listed under "Not imported (sections this import does
-  not handle)" by the lists reader.
+- Classes are the books' Class label, added as labels by the section above; they are not list records
+  and are not part of the transactions path.
 - Same-file duplicate groups are told apart by occurrence; two identical groups in different files
   of the same workspace are the same source and are detected as duplicates.
 - The lists export never writes transactions (docs/IIF_LIST_EXPORT.md); this path is the
