@@ -8,7 +8,7 @@ import { requestUser, type RequestUser } from '../auth/requestUser';
 import { getDb, isWorkspaceMemberData, type Firestore } from '../db/firestore';
 import { validateSandboxId } from '../db/pg/sandbox';
 import { sandboxBatch, type SandboxBatch } from '../db/pg/sandboxBatch';
-import { boundWorkspace, clearDraft, createBinding, draftBytes, isUnresolved, lockBinding, MAX_PENDING_STEPS, ownsOpenSandbox, saveStep, stepsOf, updateBinding, type StoredStep } from '../db/pg/sandboxReviewStore';
+import { boundWorkspace, clearDraft, createBinding, keepDraftOpen, draftBytes, isUnresolved, lockBinding, MAX_PENDING_STEPS, ownsOpenSandbox, saveStep, stepsOf, updateBinding, type StoredStep } from '../db/pg/sandboxReviewStore';
 import { buildReviewPlan, planAcceptance, planSelection, summarizeAmounts, CommandRefusalLite, type AcceptanceIntent, type PlanAccount } from './sandboxReviewPlan';
 import type { DimensionDefinition } from '../../types';
 import { reportFilterLabels } from '../../lib/dimensionUtils';
@@ -225,13 +225,13 @@ function response(id: string, steps: StoredStep[], outcome: SandboxReview['outco
 }
 
 /** Internal person-only entry points. No public header, token or route can opt in. */
-export async function openSandbox(req: Request, workspaceId: string, db: Firestore = getDb()): Promise<SandboxReview> {
+export async function openSandbox(req: Request, workspaceId: string, db: Firestore = getDb(), forApp = false): Promise<SandboxReview> {
   const user = person(req);
   if (user.assistantSandboxId) throw new CommandRefusal('Only the person can open a sandbox', 403, 'ASSISTANT_CANNOT_COMMIT');
   const binding = { id: randomUUID(), personId: user.uid, workspaceId };
   return db[sandboxBatch](async batch => {
     const workspace = await requireLiveAccess(batch, user, workspaceId);
-    const created = await createBinding(batch.runner, binding);
+    const created = await createBinding(batch.runner, binding, forApp);
     if (created === 'person-limit') throw new CommandRefusal('You already have three open sandboxes', 409, 'SANDBOX_LIMIT');
     if (created === 'workspace-limit') throw new CommandRefusal('This workspace is at its 50 MB sandbox storage limit', 409, 'SANDBOX_STORAGE_LIMIT');
     return response(binding.id, [], 'review', [], [], { workspace, personId: user.uid, submittedBy: userLabel(user) });
@@ -554,6 +554,7 @@ export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxR
       result = await editDraft(batch, db, actor, all, active, clearsCopy ? { kind: 'reject', revision: intent.revision } : intent, issuedRole !== undefined || assistantClaims(req) !== undefined);
     }
     const closed = result.outcome === 'closed';
+    if (submittedApp) await keepDraftOpen(batch.runner, id);
     const bytes = closed ? 0 : await batch.draft(id, phase => draftBytes(phase.runner));
     if (!await updateBinding(batch.runner, binding, bytes, Date.now() - started, closed)) {
       throw new CommandRefusal('This workspace would exceed its 50 MB sandbox storage limit', 409, 'SANDBOX_STORAGE_LIMIT');

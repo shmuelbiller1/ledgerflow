@@ -4,6 +4,8 @@ import { toast } from 'sonner';
 import { runCommand, ServerCommandError } from '../../lib/runCommand';
 import { formatCurrency } from '../../lib/moneyFormat';
 import { getLocalDateISO } from '../../lib/calendarDate';
+import { useReviewLink } from '../../hooks/useReviewLink';
+import { PreparedWork } from './PreparedWork';
 import { onDraftRequested, shareOpenDrafts, takeRequestedDraft, type OpenDraft } from '../../lib/draftToReview';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -139,6 +141,8 @@ function propertyOf(step: Step, projects: Array<{ id: string; name?: string }>):
 export default function SandboxReviewView() {
   const uid = useAuthStore(s => s.user?.uid);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
+  const { link, leave } = useReviewLink();
+  if (link?.draft && uid) return <PreparedWork key={`${uid}:${link.draft}`} link={link} onAll={leave} />;
   return <DraftReview key={`${uid}:${workspaceId}`} />;
 }
 
@@ -222,7 +226,7 @@ function DraftReview() {
         }
         setGone(requested !== '' && !body.sandboxes.some(s => s.id === requested));
         setSandboxId(current => requested && body.sandboxes.some(s => s.id === requested) ? requested
-          : current && body.sandboxes.some(s => s.id === current) ? current : (body.sandboxes[0]?.id || ''));
+          : current && body.sandboxes.some(s => s.id === current) ? current : ((body.sandboxes.find(s => s.pendingSteps > 0) ?? body.sandboxes[0])?.id || ''));
       })
       .catch(err => { if (on) setError(message(err)); });
     return () => { on = false; };
@@ -511,12 +515,12 @@ function DraftReview() {
             <>
               <label className="sr-only" htmlFor="sandbox-pick">{t('Sandbox')}</label>
               <select id="sandbox-pick" className="input-field px-2 py-1.5 text-sm" value={sandboxId} onChange={e => setSandboxId(e.target.value)}>
-                {open.map(s => <option key={s.id} value={s.id}>{t('{opened} · {count} pending · {id}', { opened: when(s.createdAt), count: s.pendingSteps, id: s.id })}</option>)}
+                {open.map(s => <option key={s.id} value={s.id}>{s.app ? t('{app} · {count} pending', { app: s.app, count: s.pendingSteps }) : t('{opened} · {count} pending · {id}', { opened: when(s.createdAt), count: s.pendingSteps, id: s.id })}</option>)}
               </select>
             </>
           )}
           <button type="button" className={button} onClick={refresh} disabled={!base || busy}><RefreshCw className="inline w-3.5 h-3.5 me-1" aria-hidden="true" />{t('Recheck')}</button>
-          <button type="button" className={button} onClick={() => void openNew()} disabled={busy || (open?.length ?? 0) >= 3}>{t('Open a sandbox')}</button>
+          <button type="button" className={button} onClick={() => void openNew()} disabled={busy || (open ?? []).filter(s => !s.app).length >= 3}>{t('Open a sandbox')}</button>
         </div>
       </div>
       {!workspaceId && <p className="text-sm text-[var(--muted)]">{t("Sign in to a workspace to see the assistant's drafts.")}</p>}

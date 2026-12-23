@@ -25547,6 +25547,7 @@
         "src/tests/outbox-and-webhooks.test.ts",
         "src/tests/outside-assistant-books-postgres.test.ts",
         "src/tests/palette-role-filter.test.ts",
+        "src/tests/prepared-work-page.test.tsx",
         "src/tests/qt1-entitlement-contract-pg.test.ts",
         "src/tests/qt1-journal-create-marker.test.ts",
         "src/tests/qt1-monthly-api-quota-pg.test.ts",
