@@ -114,7 +114,7 @@ test('the execution trace tab opens the existing admin route and shows masked me
     const path = String(input);
     paths.push(path);
     if (path.includes('/admin/flo/overview')) return Response.json({ overview, accounting, promptModel, opportunities: [], executions: [execution] });
-    if (path.includes('/admin/flo/executions/flo-exec-ui-1')) return Response.json({ status: 'success', execution, proposals: [{ stepId: 'step-1', command: 'bill.create', risk: 'normal', state: 'accepted_unchanged' }], diagnosticsAvailable: true });
+    if (path.includes('/admin/flo/executions/flo-exec-ui-1')) return Response.json({ status: 'success', execution, proposals: [{ stepId: 'step-1', command: 'example.command', risk: 'normal', state: 'accepted_unchanged' }], diagnosticsAvailable: true });
     if (path.includes('/admin/flo/feedback')) return Response.json({ feedback: [] });
     if (path.includes('/admin/flo/access-log')) return Response.json({ entries: [], chain: { valid: true } });
     if (path.includes('/admin/flo/emergency')) return Response.json({ grants: [] });
