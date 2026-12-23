@@ -372,5 +372,13 @@
   "Remove this step": "Remove this step",
   "Loading…": "Loading…",
   "{names} and {count} more": "{names} and {count} more",
-  "Keep an amount on at least one document: the payment takes its currency from it. To leave it out, remove this step.": "Keep an amount on at least one document: the payment takes its currency from it. To leave it out, remove this step."
+  "Keep an amount on at least one document: the payment takes its currency from it. To leave it out, remove this step.": "Keep an amount on at least one document: the payment takes its currency from it. To leave it out, remove this step.",
+  "Earlier messages (cleaned before it is sent)": "Earlier messages (cleaned before it is sent)",
+  "Selected accounting details (cleaned before it is sent)": "Selected accounting details (cleaned before it is sent)",
+  "Report preview": "Report preview",
+  "This is what will be sent. Nothing has been sent yet.": "This is what will be sent. Nothing has been sent yet.",
+  "Included": "Included",
+  "Not sent": "Not sent",
+  "Preparing preview…": "Preparing preview…",
+  "The preview could not be prepared.": "The preview could not be prepared."
 }

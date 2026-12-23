@@ -28,6 +28,15 @@ function stubFetch(decision = options.decision) {
     const path = String(input);
     calls.push({ path, body: init?.body ? JSON.parse(String(init.body)) as Record<string, unknown> : undefined });
     if (path.endsWith('/flo/feedback/options')) return Response.json({ ...options, decision });
+    if (path.endsWith('/flo/feedback/preview')) return Response.json({
+      status: 'success', share: { diagnostics: true, questionAndAnswer: true, previousMessages: true, selectedAccountingDetails: true }, decision,
+      preview: { items: [
+        { label: 'Your question and Flo’s answer', detail: '[INVOICE_1] was paid.', included: true },
+        { label: 'Earlier messages', detail: 'Hi [CUSTOMER_1]', included: true },
+        { label: 'Accounting details', detail: 'basis: accrual', included: true },
+      ], retention: [], sending: true },
+      cleaned: { questionAndAnswer: '[INVOICE_1] was paid.', previousMessages: 'Hi [CUSTOMER_1]', selectedAccountingDetails: 'basis: accrual', diagnostics: 'app=1' },
+    });
     if (path.endsWith('/flo/feedback')) return Response.json({ feedbackId: 'flo-feedback-1', ticketId: 'feedback-abcd1234', reference: 'ABCD1234' }, { status: 201 });
     return Response.json({ message: 'missing' }, { status: 404 });
   }) as typeof fetch;
@@ -58,6 +67,39 @@ test('an answer with an execution id can be rated; the dialog sends only what wa
   assert.deepEqual(post.body.categories, ['wrong_calculation']);
   assert.deepEqual(post.body.share, { diagnostics: true, questionAndAnswer: true, previousMessages: false, selectedAccountingDetails: false });
   assert.deepEqual(post.body.sharedText, { questionAndAnswer: { question: 'Was INV-1003 paid?', answer: 'Yes — INV-1003 was paid.' } });
+});
+
+test('the report dialog has checkboxes for earlier messages and accounting details, and Preview shows the server-cleaned report before Send', async () => {
+  const calls = stubFetch();
+  render(<AssistantMessage message={{ ...answer, figures: [{ books: 'posted', period: { startDate: '2026-11-01', endDate: '2026-11-30' }, basis: 'accrual' }] }}
+    question="Was INV-1003 paid?" previousMessages={[{ role: 'person', text: 'Hi, I am checking November.' }, { role: 'flo', text: 'Ready.' }]} workspaceId="w" />);
+  fireEvent.click(screen.getByRole('button', { name: 'Not helpful' }));
+  const dialog = await screen.findByRole('dialog');
+  const inside = within(dialog);
+  await waitFor(() => assert.ok(inside.getByText('Wrong calculation')));
+  fireEvent.click(inside.getByRole('checkbox', { name: /Earlier messages/ }));
+  fireEvent.click(inside.getByRole('checkbox', { name: /Selected accounting details/ }));
+  fireEvent.click(inside.getByRole('checkbox', { name: /Your question and Flo’s answer/ }));
+  fireEvent.click(inside.getByRole('button', { name: 'Preview' }));
+  const preview = await inside.findByTestId('report-preview');
+  assert.ok(within(preview).getByText('Report preview'));
+  assert.ok(within(preview).getByText(/\[INVOICE_1\] was paid\./));
+  assert.ok(within(preview).getAllByText(/Hi \[CUSTOMER_1\]/).length > 0);
+  assert.ok(within(preview).getAllByText(/basis: accrual/).length > 0);
+  assert.equal(calls.some(call => call.path.endsWith('/flo/feedback') && call.body?.rating), false, 'Preview writes nothing');
+  const previewCall = calls.find(call => call.path.endsWith('/flo/feedback/preview'));
+  assert.ok(previewCall?.body);
+  assert.equal(previewCall.body.language, 'en');
+  assert.deepEqual(previewCall.body.share, { diagnostics: true, questionAndAnswer: true, previousMessages: true, selectedAccountingDetails: true });
+  assert.ok(previewCall.body.sharedText);
+  fireEvent.click(inside.getByRole('button', { name: 'Send' }));
+  assert.ok(await inside.findByText(/ABCD1234/));
+  const post = calls.find(call => call.path.endsWith('/flo/feedback') && call.body?.rating);
+  assert.deepEqual(post?.body?.sharedText, {
+    questionAndAnswer: { question: 'Was INV-1003 paid?', answer: 'Yes — INV-1003 was paid.' },
+    previousMessages: [{ role: 'person', text: 'Hi, I am checking November.' }, { role: 'flo', text: 'Ready.' }],
+    selectedAccountingDetails: { books: 'posted', period: '2026-11-01..2026-11-30', basis: 'accrual' },
+  });
 });
 
 test('an answer with no execution id has no thumbs: there is nothing to attach a rating to', () => {

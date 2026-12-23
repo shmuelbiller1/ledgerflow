@@ -281,7 +281,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
     // the quality record and any feedback all name the same answer. An unclaimed live read gets its own id.
     const executionId = execution?.attemptId ?? newFloExecutionId();
     const toolResultsForQuality: unknown[] = [];
-    const proposalQuality = { drafted: 0, highRiskAttempts: 0, blockedAttempts: 0, unsafeAttempts: 0, duplicatePrevented: 0, heavilyEdited: 0, rejected: 0, duplicateDrafts: 0 };
+    const proposalQuality = { drafted: 0, highRiskAttempts: 0, blockedAttempts: 0, unsafeAttempts: 0, duplicateDrafts: 0 };
     const policyRefusalCodes: string[] = [];
     const draftedSignatures = new Set<string>();
     const noteProposalRefusal = (error: unknown) => {

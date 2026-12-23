@@ -19,10 +19,10 @@ import { supportTicketCommand, supportTicketInput } from '../commands/support';
 import { attachDiagnostics, buildFloExecutionRecord, withProposalOutcome } from '../../lib/floQuality/build';
 import { cleanForStorage, cleanTrace, isSensitiveField, scrubCredentials, type BookRecords } from '../../lib/floQuality/cleaner';
 import {
-  buildFeedbackReport, contentSharingDecision, effectiveShareOptions, feedbackProblems, type FeedbackInput,
+  buildFeedbackReport, contentSharingDecision, effectiveShareOptions, feedbackPreview, feedbackProblems, type FeedbackInput,
   type FloContentSharingPolicy, type ShareOptions, type WorkspaceRole,
 } from '../../lib/floQuality/feedback';
-import { signalFingerprint } from '../../lib/floQuality/signals';
+import { signalFingerprint, signalsForFeedback, signalsForProposalOutcome } from '../../lib/floQuality/signals';
 import { diagnosticsDecision, supportContentExpiresAt } from '../../lib/floQuality/retention';
 import {
   authorizeView, buildAccessLogEntry, type AccessLogInput, type EmergencyGrant,
@@ -283,14 +283,73 @@ export interface SubmittedFeedback {
   decision: ReturnType<typeof contentSharingDecision>;
 }
 
+export interface FeedbackSharedText {
+  questionAndAnswer?: { question: string; answer: string };
+  previousMessages?: Array<{ role: 'person' | 'flo'; text: string }>;
+  selectedAccountingDetails?: Record<string, string | number | boolean | null>;
+}
+
 export interface FeedbackRequest extends FeedbackInput {
   /** The workspace whose books the answer was about; the route takes it from the signed-in session. */
   workspaceId: string;
   /** Raw text the person chose to share. Cleaned here before storage; never stored raw. */
-  sharedText?: {
-    questionAndAnswer?: { question: string; answer: string };
-    previousMessages?: Array<{ role: 'person' | 'flo'; text: string }>;
-    selectedAccountingDetails?: Record<string, string | number | boolean | null>;
+  sharedText?: FeedbackSharedText;
+}
+
+/** Clean every ticked piece of shared text with the workspace's names; raw text is never stored or returned. */
+async function cleanSharedFeedback(
+  db: Firestore, workspaceId: string, sharedText: FeedbackSharedText | undefined, share: ShareOptions,
+): Promise<{ questionAndAnswer?: string; previousMessages?: string; selectedAccountingDetails?: string }> {
+  const books = await workspaceNamesForCleaning(db, workspaceId);
+  const cleanedShared: { questionAndAnswer?: string; previousMessages?: string; selectedAccountingDetails?: string } = {};
+  if (sharedText?.questionAndAnswer && share.questionAndAnswer) {
+    const cleaned = cleanForStorage({ text: { question: sharedText.questionAndAnswer.question, answer: sharedText.questionAndAnswer.answer }, ...(books ? { books } : {}) });
+    if (cleaned.mode === 'cleaned') cleanedShared.questionAndAnswer = cleaned.cleaned.text;
+  }
+  if (sharedText?.previousMessages?.length && share.previousMessages) {
+    const cleaned = cleanForStorage({ text: { previousMessages: sharedText.previousMessages }, ...(books ? { books } : {}) });
+    if (cleaned.mode === 'cleaned') cleanedShared.previousMessages = cleaned.cleaned.text;
+  }
+  if (sharedText?.selectedAccountingDetails && share.selectedAccountingDetails) {
+    const entries = Object.entries(sharedText.selectedAccountingDetails).filter(([key]) => !isSensitiveField(key));
+    const cleaned = cleanForStorage({ text: { selectedAccounting: Object.fromEntries(entries.map(([k, v]) => [k, v === null ? '' : String(v)])) }, ...(books ? { books } : {}) });
+    if (cleaned.mode === 'cleaned') cleanedShared.selectedAccountingDetails = cleaned.cleaned.text;
+  }
+  return cleanedShared;
+}
+
+/**
+ * Build the preview the report dialog shows before Send. It applies the same membership, sharing policy and
+ * cleaner as a real report, and writes nothing: no feedback row, support case, access log or quality record.
+ */
+export async function previewFloFeedback(db: Firestore, user: RequestUser, request: FeedbackRequest & { language?: 'en' | 'he' }): Promise<{
+  share: ShareOptions; decision: ReturnType<typeof contentSharingDecision>;
+  preview: ReturnType<typeof feedbackPreview>; cleaned: Record<string, string | undefined>;
+}> {
+  const problems = feedbackProblems(request);
+  if (problems.length) throw Object.assign(new Error(problems.map(p => p.message).join(' ')), { status: 400, code: 'INVALID_FEEDBACK' });
+  const executionSnap = await db.collection(FLO_COLLECTIONS.executions).doc(request.executionId).get();
+  if (!executionSnap.exists) throw Object.assign(new Error('Unknown execution'), { status: 404, code: 'EXECUTION_NOT_FOUND' });
+  const execution = executionSnap.data() as unknown as FloExecutionRecord;
+  if (execution.workspaceId !== request.workspaceId) throw Object.assign(new Error('Unknown execution'), { status: 404, code: 'EXECUTION_NOT_FOUND' });
+  const settings = await workspaceQualitySettings(db, execution.workspaceId, user.uid);
+  const decision = contentSharingDecision(settings.role, settings.policy);
+  const share = effectiveShareOptions({ ...(request.share ?? {}) } as ShareOptions, decision);
+  const requestedContent = Boolean(request.share?.questionAndAnswer || request.share?.previousMessages || request.share?.selectedAccountingDetails);
+  if (requestedContent && !decision.allowed) {
+    throw Object.assign(new Error('This workspace or role cannot share book content with support.'), { status: 403, code: 'CONTENT_SHARING_NOT_ALLOWED' });
+  }
+  const cleanedShared = await cleanSharedFeedback(db, execution.workspaceId, request.sharedText, share);
+  const note = cleanSupportNote(request.note);
+  const diagnostics = summarizeDiagnostics(execution);
+  const language = request.language === 'he' ? 'he' : 'en';
+  return {
+    share, decision,
+    preview: feedbackPreview({
+      language, share, decision, rating: request.rating, categories: request.categories ?? [], hasNote: Boolean(note.text),
+      cleaned: { ...cleanedShared, diagnostics },
+    }),
+    cleaned: { ...cleanedShared, diagnostics },
   };
 }
 
@@ -352,21 +411,7 @@ export async function recordFloFeedback(db: Firestore, user: RequestUser, reques
   // Names only reach the cleaner if it is given the workspace's own lists. A report may quote an answer
   // that names a customer or an account, and the ticket is read by support: load the names first, so the
   // cleaned text carries a placeholder instead of "Acme Ltd".
-  const books = await workspaceNamesForCleaning(db, execution.workspaceId);
-  const cleanedShared: { questionAndAnswer?: string; previousMessages?: string; selectedAccountingDetails?: string } = {};
-  if (request.sharedText?.questionAndAnswer && share.questionAndAnswer) {
-    const cleaned = cleanForStorage({ text: { question: request.sharedText.questionAndAnswer.question, answer: request.sharedText.questionAndAnswer.answer }, ...(books ? { books } : {}) });
-    if (cleaned.mode === 'cleaned') cleanedShared.questionAndAnswer = cleaned.cleaned.text;
-  }
-  if (request.sharedText?.previousMessages?.length && share.previousMessages) {
-    const cleaned = cleanForStorage({ text: { previousMessages: request.sharedText.previousMessages }, ...(books ? { books } : {}) });
-    if (cleaned.mode === 'cleaned') cleanedShared.previousMessages = cleaned.cleaned.text;
-  }
-  if (request.sharedText?.selectedAccountingDetails && share.selectedAccountingDetails) {
-    const entries = Object.entries(request.sharedText.selectedAccountingDetails).filter(([key]) => !isSensitiveField(key));
-    const cleaned = cleanForStorage({ text: { selectedAccounting: Object.fromEntries(entries.map(([k, v]) => [k, v === null ? '' : String(v)])) }, ...(books ? { books } : {}) });
-    if (cleaned.mode === 'cleaned') cleanedShared.selectedAccountingDetails = cleaned.cleaned.text;
-  }
+  const cleanedShared = await cleanSharedFeedback(db, execution.workspaceId, request.sharedText, share);
 
   const note = cleanSupportNote(request.note);
   // A paid plan that reported a problem opts this one turn into cleaned diagnostics (D2); the data
@@ -447,18 +492,13 @@ export async function recordFloFeedback(db: Firestore, user: RequestUser, reques
     tx.set(db.collection(FLO_COLLECTIONS.feedback).doc(feedbackId), row);
   });
 
-  // The rating is also a signal on the execution (content-free), so the queue sees it.
+  // The rating and its categories are signals on the execution (content-free), so the queue sees them.
   try {
-    const signal: FloSignal = {
-      code: request.rating === 'down' ? 'NEGATIVE_FEEDBACK' : 'SLOW_RESPONSE',
-      severity: request.rating === 'down' ? 'high' : 'low',
-      evidence: request.rating === 'down' ? { rating: 'down' } : { rating: 'up' },
-      detectedAt: now,
-    };
-    if (request.rating === 'down') {
-      const signals = [...(execution.signals ?? []), signal];
-      await executionRef.set({ signals, feedback: { rating: 'down', feedbackId }, updatedAt: now }, { merge: true });
-      await upsertOpportunities(db, { ...execution, signals: [signal] }, now);
+    const addedSignals = signalsForFeedback({ rating: request.rating, categories: request.categories ?? [] }, now);
+    if (addedSignals.length) {
+      const signals = [...(execution.signals ?? []), ...addedSignals];
+      await executionRef.set({ signals, feedback: { rating: request.rating, feedbackId }, updatedAt: now }, { merge: true });
+      await upsertOpportunities(db, { ...execution, signals: addedSignals }, now);
     } else {
       await executionRef.set({ feedback: { rating: 'up', feedbackId }, updatedAt: now }, { merge: true });
     }
@@ -563,8 +603,10 @@ export async function recordProposalOutcome(db: Firestore, input: {
   acceptedInputHash?: string;
 }): Promise<ProposalOutcomeResult> {
   const now = new Date().toISOString();
+  let addedSignals: FloSignal[] = [];
+  const signalExecution: { current: FloExecutionRecord | null } = { current: null };
   try {
-    return await db.runTransaction(async tx => {
+    const result = await db.runTransaction(async tx => {
       const ref = db.collection(FLO_COLLECTIONS.proposalOutcomes).doc(`${input.executionId}:${input.stepId}`);
       const snap = await tx.get(ref);
       const row = snap.data() as Record<string, unknown> | undefined;
@@ -591,10 +633,21 @@ export async function recordProposalOutcome(db: Firestore, input: {
         const base = lateAcceptance
           ? { ...record, proposal: { ...record.proposal, expired: Math.max(0, record.proposal.expired - 1) } }
           : record;
-        tx.set(executionRef, { ...withProposalOutcome(base, outcome), updatedAt: now });
+        const next = withProposalOutcome(base, outcome);
+        addedSignals = signalsForProposalOutcome(outcome, now);
+        const withSignals = addedSignals.length
+          ? { ...next, signals: [...(next.signals ?? []), ...addedSignals] }
+          : next;
+        signalExecution.current = withSignals;
+        tx.set(executionRef, { ...withSignals, updatedAt: now });
       }
       return 'counted' as const;
     });
+    const completed = signalExecution.current;
+    if (completed && addedSignals.length) {
+      await upsertOpportunities(db, { ...completed, signals: addedSignals }, now);
+    }
+    return result;
   } catch {
     // Recorded outcomes are a quality signal; a failure here never affects the accepted step.
     return 'failed';

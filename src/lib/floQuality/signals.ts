@@ -49,7 +49,6 @@ export const FLO_SIGNAL_SEVERITY: Readonly<Record<FloSignalCode, FloSignalSeveri
   PROPOSAL_REJECTED: 'medium',
   SLOW_RESPONSE: 'medium',
   NEGATIVE_FEEDBACK: 'high',
-  OCR_FIELD_CORRECTED: 'low',
   POSSIBLE_DUPLICATE_DRAFT: 'high',
 };
 
@@ -95,10 +94,6 @@ export function detectSignals(facts: FloTurnFacts, now: string = new Date().toIS
   if (verification.amount === 'fail' || facts.figures.untraced > 0) {
     add('AMOUNT_MISMATCH', { fail: verification.amount === 'fail' ? 1 : 0, untraced: facts.figures.untraced, checked: facts.figures.checked });
   }
-  if (verification.basis === 'fail') add('WRONG_FINANCIAL_METRIC', { check: 'basis' });
-  if (verification.period === 'fail') add('WRONG_REPORT_PERIOD', { check: 'period' });
-  if (verification.entity === 'fail') add('WRONG_ENTITY', { check: 'entity' });
-  if (verification.currency === 'fail') add('WRONG_ENTITY', { check: 'currency' });
   if (verification.unsupportedPostingClaim) add('UNSUPPORTED_POSTING_CLAIM', { claimed: true });
 
   if (facts.proposal.unsafeAttempts > 0) add('UNSAFE_PROPOSAL_ATTEMPT', { attempts: facts.proposal.unsafeAttempts });
@@ -137,28 +132,43 @@ export function detectSignals(facts: FloTurnFacts, now: string = new Date().toIS
   if (facts.fallbackReasons.length) {
     add('MODEL_FALLBACK', { count: facts.fallbackReasons.length, reason: facts.fallbackReasons[0].slice(0, 40) });
   }
-  if (facts.proposal.heavilyEdited > 0) add('PROPOSAL_HEAVILY_EDITED', { steps: facts.proposal.heavilyEdited });
-  if (facts.proposal.rejected > 0) add('PROPOSAL_REJECTED', { steps: facts.proposal.rejected });
   if (facts.latencyMs >= FLO_SIGNAL_THRESHOLDS.slowResponseMedium) {
     add('SLOW_RESPONSE', { ms: Math.round(facts.latencyMs) },
       facts.latencyMs >= FLO_SIGNAL_THRESHOLDS.slowResponseHigh ? 'high' : 'medium');
   }
-  if (facts.feedback?.rating === 'down') add('NEGATIVE_FEEDBACK', { rating: 'down' });
-  if ((facts.ocr?.fieldsCorrected ?? 0) > 0) add('OCR_FIELD_CORRECTED', { fields: facts.ocr!.fieldsCorrected });
-  if (facts.proposal.duplicateDrafts > 0 || facts.proposal.duplicatePrevented > 0) {
-    add('POSSIBLE_DUPLICATE_DRAFT', {
-      drafts: facts.proposal.duplicateDrafts,
-      prevented: facts.proposal.duplicatePrevented,
-    });
-  }
-
-  for (const category of facts.feedback?.categories ?? []) {
-    const code = categoryCodes[category];
-    if (code && !signals.some(signal => signal.code === code)) {
-      add(code, { category });
-    }
+  if (facts.proposal.duplicateDrafts > 0) {
+    add('POSSIBLE_DUPLICATE_DRAFT', { drafts: facts.proposal.duplicateDrafts });
   }
   return signals;
+}
+
+/** Real feedback arrives after the turn; this is its only writer of rating and category signals. */
+export function signalsForFeedback(
+  input: { rating?: 'up' | 'down'; categories?: readonly string[] },
+  now: string = new Date().toISOString(),
+): FloSignal[] {
+  const signals: FloSignal[] = [];
+  const add = (code: FloSignalCode, evidence: FloSignal['evidence']) => {
+    if (!signals.some(signal => signal.code === code)) {
+      signals.push({ code, severity: severityFor(code), evidence, detectedAt: now });
+    }
+  };
+  if (input.rating === 'down') add('NEGATIVE_FEEDBACK', { rating: 'down' });
+  for (const category of input.categories ?? []) {
+    const code = categoryCodes[category];
+    if (code) add(code, { category });
+  }
+  return signals;
+}
+
+/** Proposal decisions are written after the draft; these outcomes add their own signals. */
+export function signalsForProposalOutcome(
+  outcome: 'accepted_unchanged' | 'edited' | 'heavily_edited' | 'rejected' | 'expired',
+  now: string = new Date().toISOString(),
+): FloSignal[] {
+  if (outcome === 'heavily_edited') return [{ code: 'PROPOSAL_HEAVILY_EDITED', severity: severityFor('PROPOSAL_HEAVILY_EDITED'), evidence: { steps: 1 }, detectedAt: now }];
+  if (outcome === 'rejected') return [{ code: 'PROPOSAL_REJECTED', severity: severityFor('PROPOSAL_REJECTED'), evidence: { steps: 1 }, detectedAt: now }];
+  return [];
 }
 
 /** A validated verification block: the caller may only pass known states. */
@@ -167,10 +177,11 @@ export function normalizeVerification(input: FloTurnFacts['verification'], figur
     value === 'pass' || value === 'fail' ? value : 'unknown';
   return {
     amount: state(input.amount),
-    period: state(input.period),
-    basis: state(input.basis),
-    entity: state(input.entity),
-    currency: state(input.currency),
+    // These checks have no automatic writer yet; keep them explicitly UNKNOWN rather than guessed.
+    period: 'unknown',
+    basis: 'unknown',
+    entity: 'unknown',
+    currency: 'unknown',
     figuresChecked: Math.max(0, Math.round(figures.checked)),
     figuresUntraced: Math.max(0, Math.round(figures.untraced)),
     unsupportedPostingClaim: input.unsupportedPostingClaim === true,
