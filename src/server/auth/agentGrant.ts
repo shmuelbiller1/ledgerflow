@@ -22,13 +22,13 @@ import { writeServerAuditLog } from '../services/auditLogService';
 import type { RequestUser } from './requestUser';
 import {
   PARTNER_AUDIENCE, PARTNER_BUDGET, PARTNER_CODE_TTL_SECONDS, PARTNER_CONTRACT_VERSION, PARTNER_DEFAULT_OPERATIONS, PARTNER_DEFAULT_FIELDS,
-  PARTNER_DEFAULT_BUDGET, PARTNER_GRANT_DEFAULT_DAYS, PARTNER_GRANT_MAX_DAYS, PARTNER_ISSUER, PARTNER_OPERATION_NAMES,
+  PARTNER_DEFAULT_BUDGET, PARTNER_GRANT_DEFAULT_DAYS, PARTNER_GRANT_MAX_DAYS, PARTNER_ISSUER, PARTNER_OPERATION_NAMES, PARTNER_WORK_KINDS, type PartnerWorkKind,
   PARTNER_POLICY_VERSION, PARTNER_REFRESH_TTL_SECONDS, PARTNER_REPORT_FIELDS, PARTNER_SOURCE_PATTERN,
   PARTNER_SOURCES_DEFAULT, PARTNER_TOKEN_PREFIX, PARTNER_TOKEN_TTL_SECONDS, type PartnerBudget, type PartnerGrantPublic,
   type PartnerOperation, type PartnerReportField, type PartnerSchedule, type PartnerTokenResponse, type PartnerWorkRequestView,
 } from '../../lib/agentPartnerContract';
 import { effectivePlanLimits } from '../services/planLimitEnforcement';
-import { derivePartnerAllowedOperations, isPartnerOperationDeclared, isPartnerWriteOperation } from '../services/partnerPolicy';
+import { derivePartnerAllowedOperations, isPartnerOperationDeclared, needsWriterRole } from '../services/partnerPolicy';
 
 export const AGENT_GRANTS_COLLECTION = 'agentGrants';
 export const AGENT_CLIENTS_COLLECTION = 'agentClients';
@@ -67,6 +67,9 @@ export interface AgentClientRecord {
 
 export interface AgentGrantUsage { day: string; requests: number; evidence: number; proposals: number }
 
+/** E12: one call that prepared drafts. The steps themselves live in the person's review sandbox and carry this id. */
+export interface AgentPreparedDraft { id: string; requestHash: string; sandboxId: string; createdAt: string }
+
 export interface AgentGrantRecord {
   id: string;
   workspaceId: string;
@@ -77,6 +80,8 @@ export interface AgentGrantRecord {
   personId: string;
   personEmail?: string;
   operations: PartnerOperation[];
+  /** E12: the kinds of work it may prepare; missing = all */
+  work?: PartnerWorkKind[];
   fields: PartnerReportField[];
   sources: string[];
   purpose: string;
@@ -104,6 +109,8 @@ export interface AgentGrantRecord {
   lastError?: { code: string; message: string; at: string } | null;
   schedules: PartnerSchedule[];
   workRequests?: PartnerWorkRequestView[];
+  /** the latest prepared drafts, newest last */
+  drafts?: AgentPreparedDraft[];
   createdAtBy?: string;
 }
 
@@ -215,6 +222,8 @@ const codeHash = (code: string) => secretDigest(code);
 const operationSchema = z.enum(PARTNER_OPERATION_NAMES as [PartnerOperation, ...PartnerOperation[]]);
 const fieldSchema = z.enum(PARTNER_REPORT_FIELDS as unknown as [PartnerReportField, ...PartnerReportField[]]);
 
+export const partnerWorkSchema = z.array(z.enum(PARTNER_WORK_KINDS)).min(1).max(PARTNER_WORK_KINDS.length);
+
 export const agentConsentSchema = z.object({
   clientId: z.string().trim().min(3).max(64).regex(/^[a-z0-9][a-z0-9._-]{2,63}$/),
   clientName: z.string().trim().min(1).max(80),
@@ -222,6 +231,7 @@ export const agentConsentSchema = z.object({
   redirectUri: z.string().trim().url().max(500).optional(),
   purpose: z.string().trim().min(3).max(200),
   operations: z.array(operationSchema).max(10).optional(),
+  work: partnerWorkSchema.optional(),
   fields: z.array(fieldSchema).max(10).optional(),
   sources: z.array(z.string().regex(PARTNER_SOURCE_PATTERN)).min(1).max(10).optional(),
   budget: z.object({
@@ -259,7 +269,7 @@ export function grantEffectiveStatus(grant: AgentGrantRecord, now = Date.now()):
 export function publicGrantView(grant: AgentGrantRecord, now = Date.now()): PartnerGrantPublic {
   return {
     id: grant.id, clientId: grant.clientId, clientName: grant.clientName, clientVersion: grant.clientVersion,
-    personId: grant.personId, workspaceId: grant.workspaceId, operations: grant.operations, fields: grant.fields,
+    personId: grant.personId, workspaceId: grant.workspaceId, operations: grant.operations, ...(grant.work ? { work: grant.work } : {}), fields: grant.fields,
     sources: grant.sources, purpose: grant.purpose, budget: grant.budget, status: grantEffectiveStatus(grant, now),
     policyVersion: grant.policyVersion, oauthFlow: grant.oauthFlow, expiresAt: grant.expiresAt,
     createdAt: grant.createdAt, updatedAt: grant.updatedAt, revokedAt: grant.revokedAt ?? null,
@@ -350,7 +360,8 @@ export async function consentAgentGrant(
       ...(input.clientVersion ? { clientVersion: input.clientVersion } : {}),
       ...(input.redirectUri ? { redirectUri: input.redirectUri } : {}),
       personId: actor.uid, ...(actor.email ? { personEmail: actor.email } : {}),
-      operations, fields: [...new Set(input.fields ?? PARTNER_DEFAULT_FIELDS)], sources: [...new Set(input.sources ?? PARTNER_SOURCES_DEFAULT)],
+      operations, ...(input.work && operations.includes('drafts.prepare') ? { work: PARTNER_WORK_KINDS.filter(kind => input.work!.includes(kind)) } : {}),
+      fields: [...new Set(input.fields ?? PARTNER_DEFAULT_FIELDS)], sources: [...new Set(input.sources ?? PARTNER_SOURCES_DEFAULT)],
       purpose: input.purpose, budget, status: 'active', policyVersion: PARTNER_POLICY_VERSION,
       oauthFlow: input.codeChallenge ? 'authorization_code_pkce' : 'authorization_code',
       expiresAt, createdAt: previous?.createdAt ?? at, updatedAt: at, revokedAt: null, revokedBy: null,
@@ -360,6 +371,7 @@ export async function consentAgentGrant(
       usage: emptyUsage(new Date(now)), lastAccessAt: previous?.lastAccessAt ?? null, lastError: null,
       // Allowing the app again without work requests also stops the work it had scheduled.
       schedules: (previous?.schedules ?? []).map(schedule => operations.includes('work.request') ? schedule : { ...schedule, enabled: false, updatedAt: at }), workRequests: previous?.workRequests ?? [],
+      drafts: previous?.drafts ?? [],
       createdAtBy: previous?.createdAtBy ?? actor.uid,
     };
     grant = nextGrant;
@@ -370,7 +382,7 @@ export async function consentAgentGrant(
       entityType: 'agentGrant', entityId: grantId,
       details: {
         description: `${reconsent ? 'Re-consented' : 'Consented'} external assistant "${input.clientName}" (${input.clientId})`,
-        clientId: input.clientId, clientName: input.clientName, operations: nextGrant.operations,
+        clientId: input.clientId, clientName: input.clientName, operations: nextGrant.operations, ...(nextGrant.work ? { work: nextGrant.work } : {}),
         fields: nextGrant.fields, sources: nextGrant.sources, expiresAt: nextGrant.expiresAt,
         tokenVersion: nextGrant.tokenVersion, reconsent,
       },
@@ -612,7 +624,8 @@ export async function resolveAgentGrantContext(db: Firestore, claims: AgentAcces
   return {
     grant, client, workspace, workspaceId: grant.workspaceId, personId: grant.personId, role, plan: plan.plan,
     grantOperations, tokenScope, operations,
-    fields: grant.fields, sources: grant.sources, purpose: grant.purpose, budget: grant.budget, claims,
+    // the full read includes every figure of the main reports
+    fields: operations.includes('books.read') ? [...PARTNER_REPORT_FIELDS] : grant.fields, sources: grant.sources, purpose: grant.purpose, budget: grant.budget, claims,
   };
 }
 
@@ -630,7 +643,7 @@ export function requireAgentOperation(context: AgentGrantContext, operation: Par
   if (!context.grantOperations.includes(operation) || !context.tokenScope.includes(operation)) {
     throw new AgentGrantRefused(`This grant does not include ${operation}`, 403, 'OPERATION_NOT_GRANTED', { required: operation });
   }
-  if (!isPartnerWriteOperation(operation) && !context.operations.includes(operation)) {
+  if (!needsWriterRole(operation) && !context.operations.includes(operation)) {
     // A read refused by the plan/policy derivation has no narrower reason to hide.
     throw new AgentGrantRefused(`This grant does not include ${operation}`, 403, 'PLAN_OPERATION_NOT_AVAILABLE', { required: operation, plan: context.plan });
   }

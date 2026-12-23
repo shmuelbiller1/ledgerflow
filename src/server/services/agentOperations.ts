@@ -39,7 +39,7 @@ import { booksAcross, booksOfRead, readsTheBooks, scopeOfRead } from './figureSc
 import { effectivePlanLimits } from './planLimitEnforcement';
 import { PARTNER_PLAN_OPERATIONS } from './partnerPolicy';
 import { planFor, type PlanId } from '../../lib/plans';
-import { PARTNER_REPORTS, PARTNER_REPORT_NAMES as CONTRACT_PARTNER_REPORT_NAMES } from '../../lib/agentPartnerContract';
+import { PARTNER_BOOK_REPORTS, PARTNER_REPORTS, PARTNER_REPORT_NAMES as CONTRACT_PARTNER_REPORT_NAMES } from '../../lib/agentPartnerContract';
 
 // ── Draftable commands: admission, risk overrides, narrowed Flo definitions ─────────────────────
 
@@ -318,7 +318,9 @@ export function findAssistantCommands(commands: readonly AnyCommandDefinition[],
   });
   const weight = terms.map((_, i) => Math.log(commands.length + 1) - Math.log(scored.filter(hit => hit.score[i] > 0).length + 1));
   for (const hit of scored) hit.total = hit.score.reduce((sum, n, i) => sum + n * weight[i], 0);
-  const rank = (hits: typeof scored) => hits.sort((a, b) => b.matched - a.matched || b.total - a.total || byCodeUnit(a.command.name, b.command.name));
+  // "new customer" names a thing and no other verb: making one comes before the other things that fit as well
+  const makes = (hit: typeof scored[number]) => Number(/\.create$/.test(hit.command.name));
+  const rank = (hits: typeof scored) => hits.sort((a, b) => b.matched - a.matched || b.total - a.total || makes(b) - makes(a) || byCodeUnit(a.command.name, b.command.name));
   const exact = scored.filter(hit => hit.matched === terms.length);
   const loose = !exact.length && !options.strict && terms.length >= 3
     ? scored.filter(hit => hit.matched >= Math.min(3, Math.ceil(terms.length / 2))) : [];
@@ -337,6 +339,10 @@ const PARTNER_REPORT_PARAMS_BY_REPORT = new Map<string, ReadonlySet<string>>(
   PARTNER_REPORTS.map(report => [report.name, new Set<string>(report.parameters)]),
 );
 
+/** With `books.read`: records, and the registered reports whose own contract checks every parameter. */
+const PARTNER_BOOK_TOOLS: ReadonlySet<string> = new Set(['list_records', 'get_record', 'search_records']);
+const PARTNER_BOOK_REPORT_PATHS: ReadonlySet<string> = new Set(PARTNER_BOOK_REPORTS.map(id => `registry/${id}`));
+
 export interface AgentCaller {
   /** The authenticated person or assistant-token principal. */
   user: RequestUser;
@@ -347,6 +353,8 @@ export interface AgentCaller {
   plan?: string;
   /** The assistant token's role at issue time (absent for a signed-in person). */
   issuedRole?: string;
+  /** An outside assistant's owner let it read the books in full (`books.read`). */
+  readsBooks?: boolean;
   /** Captured effective policy partition for cache keys (role + boundary). */
   effectivePolicy?: string;
 }
@@ -399,6 +407,8 @@ export function readOperationRefusal(caller: AgentCaller, tool: string, args: Re
     return new CommandRefusal('This assistant is limited to one world; this read tool cannot guarantee a world-only result.', 403, 'ASSISTANT_WORLD_SCOPE');
   }
   if (caller.policy === 'partner') {
+    if (caller.readsBooks && PARTNER_BOOK_TOOLS.has(tool)) return undefined; // collections and fields: sandboxTools.ts `partner`
+    if (caller.readsBooks && tool === 'run_report' && (args.source ?? 'reports') === 'reports' && PARTNER_BOOK_REPORT_PATHS.has(String(args.report))) return undefined;
     if (tool !== 'run_report') return new CommandRefusal('This read is not available to an external assistant', 403, 'PARTNER_READ_UNAVAILABLE');
     const source = args.source ?? 'reports';
     if (source !== 'reports' || typeof args.report !== 'string' || !PARTNER_REPORT_NAMES.has(args.report)) {
@@ -555,9 +565,9 @@ export async function executeAgentRead(caller: AgentCaller, handle: AgentBookHan
   const binding = { id: sandboxId, workspaceId, personId: user.uid };
   const ok = (body: unknown) => ({ status: 200, body });
 
-  // Partner callers only reach the run_report case above; for the other record tools use the most
-  // restrictive live policy so a future mistake cannot widen partner visibility into raw records.
-  const recordReadPolicy = caller.policy === 'partner' ? 'live-assistant' : caller.policy;
+  // An outside assistant sees records through its own view (partnerRecordView.ts). With a world boundary the narrow live view
+  // is used instead: it is the one that checks the boundary on every line.
+  const recordReadPolicy = caller.policy === 'partner' && worldScope ? 'live-assistant' : caller.policy;
   const compute = async (): Promise<{ status: number; body: unknown }> => {
     switch (tool) {
       case 'list_records': return ok(await listRecords(books, workspaceId, input, recordReadPolicy, worldScope));

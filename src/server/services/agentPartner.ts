@@ -22,6 +22,7 @@ import {
 } from '../auth/agentGrant';
 import { parseIdempotencyKey, requirePartnerWriter, type AgentEvidenceRecord } from './agentPartnerEvidence';
 import { executeAgentRead } from './agentOperations';
+import { partnerReader } from './agentBooks';
 import { notify } from './notificationService';
 import { figureScopeOf } from '../../lib/figureScope';
 import { CommandRefusal } from '../utils/commandExecutor';
@@ -104,7 +105,7 @@ export function partnerCapabilities(context: AgentGrantContext): PartnerCapabili
     client: { id: context.grant.clientId, name: context.grant.clientName, ...(context.grant.clientVersion ? { version: context.grant.clientVersion } : {}) },
     workspace: { id: context.workspaceId, currency: workspaceCurrency },
     grant: {
-      id: context.grant.id, operations: context.operations, fields: context.fields, sources: context.sources,
+      id: context.grant.id, operations: context.operations, ...(context.grant.work ? { work: context.grant.work } : {}), fields: context.fields, sources: context.sources,
       purpose: context.purpose, budget: context.budget,
       usage: context.grant.usage ?? { day: new Date().toISOString().slice(0, 10), requests: 0, evidence: 0, proposals: 0 },
       expiresAt: context.grant.expiresAt, plan: context.plan, schedules: context.grant.schedules ?? [],
@@ -208,29 +209,12 @@ export async function partnerReadReport(
   if (typeof context.workspace.currency !== 'string' || !context.workspace.currency.trim()) {
     throw new AgentGrantRefused('The workspace currency is not set', 409, 'INVALID_INPUT', { reason: 'WORKSPACE_CURRENCY_MISSING' });
   }
-  const caller = {
-    user: { uid: context.personId, ...(context.grant.personEmail ? { email: context.grant.personEmail } : {}), admin: false, agentGrantId: context.grant.id, agentGrantVersion: context.grant.tokenVersion },
-    workspaceId: context.workspaceId,
-    workspace: context.workspace,
-    policy: 'partner' as const,
-    issuedRole: context.role,
-    plan: context.plan,
-    effectivePolicy: `partner:${context.grant.id}:v${context.grant.tokenVersion}:${context.role}:${context.plan}`,
-  };
-  // Cache scope only: booksVersion casts the sandbox scope to uuid, so derive a stable uuid from
-  // the grant id. It is not a real sandbox binding and grants no sandbox rights.
-  const cacheScopeId = sha256(`partner-read:${context.grant.id}`);
-  const cacheSandboxId = `${cacheScopeId.slice(0, 8)}-${cacheScopeId.slice(8, 12)}-${cacheScopeId.slice(12, 16)}-${cacheScopeId.slice(16, 20)}-${cacheScopeId.slice(20, 32)}`;
-  const handle = { live: db, books: db, workspaceId: context.workspaceId, sandboxId: cacheSandboxId };
+  const { caller, handle, options: readOptions } = partnerReader(db, context);
   let result: { status: number; body: unknown; cached: boolean };
   try {
     result = await executeAgentRead(caller, handle, 'run_report', {
       report: definition.name, source: 'reports', params: query,
-    }, {
-      namespace: 'partner',
-      client: `partner:${context.grant.clientId}`,
-      timeZone: typeof context.workspace.timezone === 'string' ? context.workspace.timezone : 'UTC',
-    });
+    }, readOptions);
   } catch (error) {
     if (error instanceof CommandRefusal) {
       throw new AgentGrantRefused(error.message, error.status, error.code === 'ASSISTANT_READ_UNAVAILABLE' ? 'REPORT_NOT_GRANTED' : (error.code || 'FORBIDDEN'), error.details);
@@ -372,7 +356,7 @@ async function releaseEvidenceProposalClaim(db: Firestore, evidenceId: string, c
 }
 
 /** One grant-level claim serializes opening a review sandbox, so parallel proposals share one sandbox. */
-async function chooseProposalSandbox(
+export async function chooseProposalSandbox(
   db: Firestore, context: AgentGrantContext, liveGrant: AgentGrantRecord, personReq: express.Request, at: string,
 ): Promise<string> {
   const grantRef = db.collection(AGENT_GRANTS_COLLECTION).doc(context.grant.id);

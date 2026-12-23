@@ -1,5 +1,5 @@
 {
-  "contractVersion": "1.1",
+  "contractVersion": "1.2",
   "generatedBy": "scripts/generate-commands.ts",
   "fixtures": [
     {
@@ -9,14 +9,14 @@
         "path": "/api/v1/agent/v1/capabilities",
         "headers": {
           "Authorization": "Bearer lfp_…",
-          "X-Agent-Contract-Version": "1.1"
+          "X-Agent-Contract-Version": "1.2"
         }
       },
       "response": {
         "status": 200,
         "body": {
           "status": "success",
-          "contractVersion": "1.1",
+          "contractVersion": "1.2",
           "apiVersion": "v1",
           "policyVersion": "partner-policy-v1",
           "client": {
@@ -141,6 +141,14 @@
               "description": "Read one permitted scoped financial report for a period or date."
             },
             {
+              "name": "books.read",
+              "version": 1,
+              "method": "POST",
+              "path": "/books/{read}",
+              "write": false,
+              "description": "Read entries, invoices, bills, customers, vendors, bank lines, other records and reports with detail. Tax numbers and full bank numbers stay hidden."
+            },
+            {
               "name": "evidence.submit",
               "version": 1,
               "method": "POST",
@@ -155,6 +163,14 @@
               "path": "/proposals/bill",
               "write": true,
               "description": "Draft one draft bill proposal in the person’s review sandbox. Never accepts or posts it."
+            },
+            {
+              "name": "drafts.prepare",
+              "version": 1,
+              "method": "POST",
+              "path": "/drafts",
+              "write": true,
+              "description": "Find an action and prepare up to 50 of them as drafts for the person to accept, change or drop. Never records them."
             },
             {
               "name": "work.request",
@@ -222,7 +238,7 @@
         "status": 200,
         "body": {
           "status": "success",
-          "contractVersion": "1.1",
+          "contractVersion": "1.2",
           "report": "profit-and-loss",
           "amountUnit": "minor-units-of-workspace-currency",
           "fields": [
@@ -259,7 +275,7 @@
         "status": 200,
         "body": {
           "status": "success",
-          "contractVersion": "1.1",
+          "contractVersion": "1.2",
           "report": "balance-sheet",
           "amountUnit": "minor-units-of-workspace-currency",
           "fields": [
@@ -315,8 +331,10 @@
           "scopes_supported": [
             "capabilities.read",
             "reports.read",
+            "books.read",
             "evidence.submit",
             "bills.propose",
+            "drafts.prepare",
             "work.request",
             "status.read"
           ],
@@ -461,6 +479,85 @@
       }
     },
     {
+      "name": "books-list",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/agent/v1/books/list",
+        "headers": {
+          "Authorization": "Bearer lfp_…"
+        },
+        "body": {
+          "collection": "invoices",
+          "limit": 1
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "status": "success",
+          "result": {
+            "records": [
+              {
+                "id": "inv_fixture",
+                "number": "INV-1001",
+                "customerName": "Northwind Supplies",
+                "status": "sent",
+                "amountCents": 12500,
+                "currency": "USD"
+              }
+            ],
+            "booksCurrency": "USD",
+            "amountUnit": "minor units of the record’s own currency, else of booksCurrency"
+          },
+          "correlationId": "corr-partner-fixture-0001"
+        }
+      }
+    },
+    {
+      "name": "drafts-prepared",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/agent/v1/drafts",
+        "headers": {
+          "Authorization": "Bearer lfp_…",
+          "Idempotency-Key": "draft-0001"
+        },
+        "body": {
+          "steps": [
+            {
+              "action": "customer.create",
+              "input": {
+                "customer": {
+                  "name": "Northwind Supplies"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 201,
+        "body": {
+          "status": "success",
+          "draftId": "dr_fixture",
+          "sandboxId": "sandbox_fixture",
+          "reviewUrl": "https://books.example/?sandboxId=sandbox_fixture&workspaceId=ws_fixture#sandbox-review",
+          "created": true,
+          "recorded": false,
+          "steps": [
+            {
+              "stepId": "step_fixture",
+              "action": "customer.create",
+              "title": "New customer: Northwind Supplies",
+              "lines": [],
+              "status": "awaiting_person_review"
+            }
+          ],
+          "correlationId": "corr-partner-fixture-0001"
+        }
+      }
+    },
+    {
       "name": "status-page",
       "request": {
         "method": "GET",
@@ -519,9 +616,10 @@
           "details": {
             "supported": [
               "1.0",
-              "1.1"
+              "1.1",
+              "1.2"
             ],
-            "current": "1.1"
+            "current": "1.2"
           },
           "correlationId": "corr-partner-fixture-0001"
         }

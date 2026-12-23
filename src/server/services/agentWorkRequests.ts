@@ -22,6 +22,7 @@ import {
   canonicalJson, decodeAgentCursor, encodeAgentCursor, parseIdempotencyKey, proposalStatusWithHandoff, proposePartnerBill, runPartnerOperation,
   requirePartnerWriter, sha256, statusViewOf, type AgentEvidenceRecord,
 } from './agentPartner';
+import { draftStatus } from './agentPrepare';
 
 export interface PartnerWorkRequestRecord extends PartnerWorkRequestView {
   idempotencyKey: string;
@@ -381,15 +382,17 @@ export async function partnerListStatus(
   const limit = Math.min(Math.max(input.limit ?? PARTNER_PAGE_SIZE_DEFAULT, 1), PARTNER_PAGE_SIZE_MAX);
   const offset = input.cursor ? decodeAgentCursor(input.cursor, context.grant.id) : 0;
   const all = await db.collection(AGENT_EVIDENCE_COLLECTION).where('workspaceId', '==', context.workspaceId).get();
-  const rows = all.docs.map(doc => doc.data() as AgentEvidenceRecord)
-    .filter(record => record.grantId === context.grant.id)
-    .sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : a.id.localeCompare(b.id)));
+  const rows = [
+    ...all.docs.map(doc => doc.data() as AgentEvidenceRecord).filter(record => record.grantId === context.grant.id)
+      .map(record => ({ id: record.id, createdAt: record.createdAt, view: () => statusViewOf(db, record) })),
+    ...(context.grant.drafts ?? []).map(draft => ({ id: draft.id, createdAt: draft.createdAt, view: () => draftStatus(db, context, draft) })),
+  ].sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : a.id.localeCompare(b.id)));
   const page = rows.slice(offset, offset + limit);
   const nextOffset = offset + page.length;
   // Re-check the live grant before releasing the page: revocation stops status links too.
   await assertAgentGrantUsable(db, { grantId: context.grant.id, workspaceId: context.workspaceId, personId: context.personId, tokenVersion: context.grant.tokenVersion, now });
   return {
-    items: await Promise.all(page.map(record => statusViewOf(db, record))),
+    items: await Promise.all(page.map(row => row.view())),
     nextCursor: nextOffset < rows.length ? encodeAgentCursor(context.grant.id, nextOffset) : null,
   };
 }
@@ -405,6 +408,12 @@ export async function partnerGetStatus(db: Firestore, context: AgentGrantContext
       ...(view.reviewUrl ? { reviewUrl: view.reviewUrl } : {}), workRequestId: view.id,
       createdAt: view.createdAt, updatedAt: view.updatedAt,
     };
+  }
+  const draft = (context.grant.drafts ?? []).find(row => row.id === id);
+  if (draft) {
+    const view = await draftStatus(db, context, draft);
+    await assertAgentGrantUsable(db, { grantId: context.grant.id, workspaceId: context.workspaceId, personId: context.personId, tokenVersion: context.grant.tokenVersion, now });
+    return view;
   }
   const all = await db.collection(AGENT_EVIDENCE_COLLECTION).where('workspaceId', '==', context.workspaceId).get();
   const record = all.docs.map(doc => doc.data() as AgentEvidenceRecord)
