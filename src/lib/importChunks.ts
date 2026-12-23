@@ -34,3 +34,32 @@ export function importChunks<T>(rows: readonly T[], firstRowNumber: number, size
 export function chunkIssues<T extends { row: number }>(issues: readonly T[], chunk: ImportChunk<unknown>): Array<T & { row: number }> {
   return issues.map(issue => ({ ...issue, row: chunk.firstRowNumber + (issue.row - 2) }));
 }
+
+/**
+ * One chosen file being imported. Its chunks get a stable identity, so a retry replays what is already saved. The same
+ * file chosen again, or a chunk whose batch was undone, is new work: replaying the old answer would restore nothing.
+ */
+export class ImportRun {
+  private readonly file: string = globalThis.crypto.randomUUID();
+  private readonly batches = new Map<string, { kind: string; index: number }>();
+  private readonly undoCount = new Map<string, number>();
+
+  /** What makes this chunk's request different from one with the same rows. */
+  identity(kind: string, index: number): [string, number] {
+    return [this.file, this.undoCount.get(`${kind}:${index}`) ?? 0];
+  }
+
+  saved(batchId: string, kind: string, index: number): void {
+    this.batches.set(batchId, { kind, index });
+  }
+
+  /** The chunk whose batch was undone, to be sent again; undefined when it came from another file. */
+  undone(batchId: string): { kind: string; index: number } | undefined {
+    const chunk = this.batches.get(batchId);
+    if (!chunk) return undefined;
+    this.batches.delete(batchId);
+    const key = `${chunk.kind}:${chunk.index}`;
+    this.undoCount.set(key, (this.undoCount.get(key) ?? 0) + 1);
+    return chunk;
+  }
+}

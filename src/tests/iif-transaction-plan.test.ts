@@ -4,8 +4,9 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseIifTransactions } from '../lib/iifTransactions';
-import { planIifTransactions, iifTransactionIds, iifPostingTransactions, findIifAccount } from '../lib/iifTransactionPlan';
+import { parseIifAmount, parseIifTransactions } from '../lib/iifTransactions';
+import { planIifTransactions, iifTransactionIds, iifPostingTransactions, findIifAccount, MAX_ENTRY_LINES } from '../lib/iifTransactionPlan';
+import { TransactionSchema } from '../schemas';
 
 const ACCOUNTS = [
   { id: 'checking', uid: 'u', workspaceId: 'ws', code: '1010', name: 'Checking', type: 'asset', balanceCents: 0 },
@@ -219,4 +220,23 @@ test('Q7: the balance rule refuses a group whose TRNS and splits do not sum to z
   assert.equal(ready.length, 0);
   assert.equal(refused.length, 1);
   assert.match(refused[0].reasons.join(' '), /does not balance/);
+});
+
+test('Q7: an amount with other signs or words in it is refused, never read as another number', () => {
+  for (const bad of ['1e3', '-1e3', '12 pcs', '1,50', '1.2.3', '5-', '--5', '1e3 CR', '(5']) assert.equal(parseIifAmount(bad, 'USD'), null, bad);
+  const good: Array<[string, string, number]> = [['-70', 'USD', -7000], ['1,234.50', 'USD', 123450], ['(12.00)', 'USD', -1200], ['-$5', 'USD', -500], ['7.00 CR', 'USD', -700], ['5000', 'JPY', 5000], ['1.234', 'KWD', 1234]];
+  for (const [text, currency, minor] of good) assert.equal(parseIifAmount(text, currency), minor, `${text} ${currency}`);
+});
+
+test('Q7: a transaction with more lines than one entry can have is refused, and the longest allowed one is not', async () => {
+  const file = (splits: number) => parseIifTransactions([
+    '!TRNS\tTRNSTYPE\tDATE\tACCNT\tAMOUNT', '!SPL\tTRNSTYPE\tDATE\tACCNT\tAMOUNT',
+    `TRNS\tJOURNAL\t12/20/2026\tChecking\t-${splits}`, ...Array.from({ length: splits }, () => 'SPL\tJOURNAL\t12/20/2026\tOffice Costs\t1'), 'ENDTRNS',
+  ].join('\n'), 'USD');
+  const { ready } = planIifTransactions(file(MAX_ENTRY_LINES - 1), ACCOUNTS);
+  assert.equal(ready[0].lines.length, MAX_ENTRY_LINES);
+  const entryFor = (lines: unknown[]) => ({ ...iifPostingTransactions(ready, ['tx-1'], { workspaceId: 'ws', userId: 'u', bookCurrency: 'USD' })[0], lines });
+  assert.equal(TransactionSchema.safeParse(entryFor(ready[0].lines)).success, true);
+  assert.equal(TransactionSchema.safeParse(entryFor([...ready[0].lines, ready[0].lines[0]])).success, false, 'the limit here is the server\'s');
+  assert.match(planIifTransactions(file(MAX_ENTRY_LINES), ACCOUNTS).refused[0].reasons.join(' '), /line 3: this transaction has 101 lines; one entry can have 100 at most/);
 });

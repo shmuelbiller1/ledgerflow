@@ -9,6 +9,9 @@
 import type { IifTransactionGroup } from './iifTransactions';
 import { transactionSourceId } from './iifTransactions';
 
+/** The most lines one entry may have (`TransactionSchema`): the TRNS line and 99 splits. */
+export const MAX_ENTRY_LINES = 100;
+
 export interface AccountLike {
   id: string;
   name?: string;
@@ -85,6 +88,9 @@ export function planIifTransactions(groups: readonly IifTransactionGroup[], acco
       const account = matches.length === 1 ? matches[0] : undefined;
       if (account) lines.push({ accountId: account.id, accountName: account.name ?? split.account, amountCents: split.amountCents });
     }
+
+    // the server refuses a longer entry, and with it every other one sent in the same request
+    if (group.splits.length + 1 > MAX_ENTRY_LINES) reasons.push(`line ${group.line}: this transaction has ${group.splits.length + 1} lines; one entry can have ${MAX_ENTRY_LINES} at most, so split it in QuickBooks first`);
 
     // A ready group needs its TRNS line and all its splits to exist; anything refused is named.
     if (reasons.length > 0) {

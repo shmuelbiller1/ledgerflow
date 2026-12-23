@@ -84,9 +84,13 @@ function headerMap(parts: string[]): Map<string, number> {
   return map;
 }
 
+/** Digits with an optional sign, currency sign, thousands commas and decimals, or the same in brackets. */
+const AMOUNT = /^[+-]?\p{Sc}?[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?$/u;
+
 /**
  * Money as QuickBooks writes it: a plain signed decimal ("-70", "500.00"), optionally with a
- * "CR"/"DR" suffix like QuickBooks' own export writes.
+ * "CR"/"DR" suffix like QuickBooks' own export writes. Anything else ("1e3", "12 pcs") is not an amount:
+ * the shared reader drops what it does not know, so 1e3 would be read as 13.
  */
 export function parseIifAmount(raw: string, currency: string): number | null {
   let s = String(raw ?? '').trim();
@@ -94,11 +98,16 @@ export function parseIifAmount(raw: string, currency: string): number | null {
   const suffix = /(CR|DR)$/i.exec(s);
   if (suffix) {
     s = s.slice(0, s.length - suffix[0].length).trim();
-    const parsed = parseMoneyCents(s, currency);
+    const parsed = readAmount(s, currency);
     if (parsed === null) return null;
     return suffix[1].toUpperCase() === 'CR' ? -Math.abs(parsed) : Math.abs(parsed);
   }
-  return parseMoneyCents(s, currency);
+  return readAmount(s, currency);
+}
+
+function readAmount(text: string, currency: string): number | null {
+  const compact = text.replace(/\s/g, '');
+  return AMOUNT.test(/^\(.*\)$/.test(compact) ? compact.slice(1, -1) : compact) ? parseMoneyCents(compact, currency) : null;
 }
 
 /** Intuit IIF dates are US-order: MM/DD/YYYY (2- or 4-digit year), or YYYY-MM-DD as written. */

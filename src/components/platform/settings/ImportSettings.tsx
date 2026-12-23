@@ -18,7 +18,7 @@ import { useLedgerCollections } from '../../../hooks/useLedgerCollections';
 import { useDataNeedsStore } from '../../../stores/useDataNeedsStore';
 import { isCollectionCapped } from '../../../lib/ledgerCollections';
 import { reconcileImportCounts } from '../../../lib/importCountReconciliation';
-import { importChunks, chunkIssues, type ImportChunk } from '../../../lib/importChunks';
+import { ImportRun, importChunks, chunkIssues, type ImportChunk } from '../../../lib/importChunks';
 import { contentKey } from '../../../lib/migrationImport';
 import ImportDuplicateChoices from './ImportDuplicateChoices';
 import { duplicatesToSend, importDoneMessage, undoDoneMessage, type DuplicateChoice, type DuplicateOutcome, type ImportMatch } from '../../../lib/importDuplicateChoices';
@@ -108,6 +108,7 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
   const [recent, setRecent] = useState<RecentImport[]>([]);
   const [recentVersion, setRecentVersion] = useState(0);
   // Q6: chunk indexes the server has already saved for THIS file — a retry sends only the others.
+  const importRun = useRef(new ImportRun());
   const committedChunks = useRef<Set<number> | null>(null);
   const active = useRef(true);
   const readVersion = useRef(0);
@@ -229,6 +230,7 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
   const onFile = async (file: File | undefined) => {
     if (!file || pendingAction.current || !isCurrent()) return;
     const version = ++readVersion.current;
+    importRun.current = new ImportRun();
     const isCurrentRead = () => isCurrent() && readVersion.current === version;
     clearFile();
     resetResults();
@@ -294,10 +296,13 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
   const deliverChunk = async (chunk: ImportChunk<unknown>, dryRun: boolean, signal: AbortSignal) => {
     const duplicates = duplicatesForChunk(chunk);
     const body = { kind, rows: chunk.rows, dryRun, ...(stockCents > 0 ? { openingDate } : {}), ...(duplicates ? { duplicates } : {}) };
-    // A stable idempotency key per chunk (retry replays, never re-creates) — the same idiom as the IIF/QBO paths.
-    const idempotencyKey = `import_${await contentKey([workspaceId, kind, chunk.index, chunk.rows, duplicates, stockCents > 0 ? openingDate : null])}`;
+    // A retry of a chunk replays and never re-creates. A check writes nothing and has no key: with the import's key,
+    // the import after it would be refused as another request. A file chosen again, or a chunk that was undone, is new.
+    const run = importRun.current;
+    const headers: Record<string, string> = dryRun ? {} : { 'Idempotency-Key': `import_${await contentKey([workspaceId, kind, chunk.index, chunk.rows, duplicates, stockCents > 0 ? openingDate : null, ...run.identity(kind, chunk.index)])}` };
     try {
-      const res = await post<ImportResult>(`/api/v1/workspaces/${encodeURIComponent(workspaceId)}/import-records`, body, signal, { 'Idempotency-Key': idempotencyKey });
+      const res = await post<ImportResult>(`/api/v1/workspaces/${encodeURIComponent(workspaceId)}/import-records`, body, signal, headers);
+      if (!dryRun && res.batchId) run.saved(res.batchId, kind, chunk.index);
       return { chunk, res, issues: [] as ImportIssue[], message: '' };
     } catch (err) {
       const issuesFromServer = (err as { issues?: ImportIssue[] }).issues;
@@ -330,14 +335,11 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
       const issues = chunkOutcomes.flatMap(outcome => outcome.res ? [] : chunkIssues(outcome.issues, outcome.chunk));
       const created = chunkOutcomes.reduce((sum, outcome) => sum + (outcome.res?.created ?? 0), 0);
       const updated = chunkOutcomes.reduce((sum, outcome) => sum + (outcome.res?.updated ?? 0), 0);
-      const skipped = chunkOutcomes.flatMap(outcome => outcome.res?.skipped ?? []);
+      const skipped = chunkOutcomes.flatMap(outcome => chunkIssues(outcome.res?.skipped ?? [], outcome.chunk));
       const openingStock = chunkOutcomes.reduce((sum, outcome) => sum + (outcome.res?.openingStockCents ?? 0), 0);
       const batchIds = chunkOutcomes.map(outcome => outcome.res?.batchId).filter((id): id is string => Boolean(id));
       // matches carry chunk-local rows; re-base them to the file's row numbers before rendering
-      const matchesValue = chunkOutcomes.flatMap(outcome => (outcome.res?.matches ?? []).map(match => ({
-        ...match,
-        row: outcome.chunk.firstRowNumber + (match.row - 2),
-      })));
+      const matchesValue = chunkOutcomes.flatMap(outcome => chunkIssues(outcome.res?.matches ?? [], outcome.chunk));
       const result: ImportResult = { created, updated, skipped, batchId: batchIds.length === 1 ? batchIds[0] : null, batchIds: batchIds.length > 1 ? batchIds : undefined, openingStockCents: openingStock, dryRun, errors: issues, matches: matchesValue };
 
       if (dryRun) {
@@ -389,6 +391,9 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
       if (!isCurrent()) return;
       toast.success(undoDoneMessage(res));
       if (result?.batchId === batchId) setResult(null);
+      // a part of the file still open here: Import sends it again, as new work
+      const undone = importRun.current.undone(batchId);
+      if (undone?.kind === kind) committedChunks.current?.delete(undone.index);
       loadRecent();
     } catch (err) {
       if (!isCurrent()) return;

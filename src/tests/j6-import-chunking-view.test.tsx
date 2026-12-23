@@ -161,3 +161,43 @@ test('Q7: chunk 2 refused — the retry sends only chunk 2, never the rows chunk
   assert.deepEqual(rowsSent, [2000, 10, 10], 'chunk 1 sent once; chunk 2 sent twice; chunk 2 always the file’s tail');
   assert.equal(importBodies[2].duplicates, undefined, 'chunk 2’s retry carries no duplicate choice — the matching row is in committed chunk 1');
 });
+
+test('Q7: a check has no import key, a skipped row names its file row, and an undone part is sent again as new work', async () => {
+  const sent: Array<{ dryRun: boolean; rows: number; key: string | null }> = [];
+  let refuseTail = true;
+  globalThis.fetch = async (input, init) => {
+    const url = String(input);
+    const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+    if (url.endsWith('/import-records')) {
+      const body = JSON.parse(String(init?.body));
+      const rows = (body.rows as unknown[]).length;
+      sent.push({ dryRun: body.dryRun, rows, key: new Headers(init?.headers).get('Idempotency-Key') });
+      if (!body.dryRun && rows === 10 && refuseTail) return json({ message: 'refused', details: [{ row: 3, message: 'Name is missing' }] }, 400);
+      return json({ created: rows, batchId: body.dryRun ? null : `imp_${rows}`, openingStockCents: 0, dryRun: body.dryRun,
+        skipped: body.dryRun && rows === 10 ? [{ row: 2, message: 'Already there: "Customer 2001"' }] : [] });
+    }
+    if (url.endsWith('/undo')) return json({ removed: 2000, kept: [] });
+    return json({});
+  };
+  render(<ImportSettings />);
+  const settle = () => act(async () => { await new Promise(r => setTimeout(r, 100)); });
+  const importNow = async () => { fireEvent.click(screen.getByRole('button', { name: /Import \d+ customers/i })); await settle(); };
+  await upload(customersTable());
+  await screen.findByText(/2 batches/);
+  fireEvent.click(screen.getByRole('button', { name: /Check against existing customers/i }));
+  await settle();
+  assert.deepEqual(sent.map(s => [s.dryRun, s.key]), [[true, null], [true, null]]);
+  assert.equal(screen.queryByText(/Skipped in check/), null, 'file row 2002 is outside the preview, so no other row is marked');
+  await importNow();
+  await importNow();
+  const imports = () => sent.filter(s => !s.dryRun);
+  assert.deepEqual(imports().map(s => s.rows), [2000, 10, 10], 'the saved part is not sent again');
+  assert.equal(imports()[1].key, imports()[2].key, 'a retry keeps its key');
+  fireEvent.click(screen.getAllByRole('button', { name: /Undo this import/i })[0]);
+  await settle();
+  refuseTail = false;
+  await importNow();
+  assert.deepEqual(imports().slice(3).map(s => s.rows), [2000, 10], 'the undone part goes again');
+  assert.notEqual(imports()[3].key, imports()[0].key, 'as new work, not a replay of the undone import');
+  assert.equal(imports()[4].key, imports()[1].key);
+});
