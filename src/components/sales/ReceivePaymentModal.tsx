@@ -9,7 +9,10 @@ import { isUndepositedFundsAccount } from '../../lib/accountUtils';
 import { fitsPaymentAccount, paymentModeAccountId } from '../../lib/accountDefaults';
 import { normalizePaymentTypes } from '../../lib/paymentTypes';
 import { useAuthStore } from '../../stores/useAuthStore';
-import { formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { amountStep, formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { keepRate } from '../../lib/rateFormat';
+import { currencyDefaultText } from '../../locales/areas/currency-default';
+import { useArea } from '../../locales/useArea';
 import { toast } from 'sonner';
 import { calculateAmountDue } from '../../lib/documentMath';
 import { describePaymentRefusal } from '../../lib/paymentRefusals';
@@ -33,6 +36,8 @@ const freshPaymentDraft = () => ({
   reference: '',
   depositAccountId: '',
   allocationsMap: {} as Record<string, string>,
+  /** what the bank really received or charged, in the books' currency, as typed; null until the person types it */
+  bankText: null as string | null,
   dayRate: null as number | null,
   dayRateSource: 'typed' as 'typed' | 'last-used' | 'live' | 'books-on-date',
   withholding: null as Withholding | null,
@@ -74,11 +79,12 @@ export default function ReceivePaymentModal({
   const [contactId, setContactId] = usePageSyncedState(defaultsKey, defaultContactId, defaultContactId);
   const [draft, setDraft] = useState(freshPaymentDraft);
   const patchDraft = (patch: Partial<ReturnType<typeof freshPaymentDraft>>) => setDraft(prev => ({ ...prev, ...patch }));
-  const { date, amountDollars, method, paymentTypeId, reference, depositAccountId, allocationsMap, dayRate, dayRateSource, withholding, rateTyped, prefillSource } = draft;
+  const { date, amountDollars, method, paymentTypeId, reference, depositAccountId, allocationsMap, bankText, dayRate: filledRate, dayRateSource, withholding, rateTyped, prefillSource } = draft;
   // CC-09: one of the workspace's payment types, if chosen; its method is `method`
   const paymentTypes = normalizePaymentTypes(useAuthStore(s => s.getCurrentWorkspace()?.paymentTypes));
   const [isSubmitting, setIsSubmitting] = useState(false);
   const homeCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const currencyText = useArea(currencyDefaultText);
 
   const resetDraft = () => {
     setDirty(false);
@@ -163,6 +169,11 @@ export default function ReceivePaymentModal({
     currency: payCurrency, homeCurrency, enabled: isForeign && !rateTyped,
     docs: [...(invoices || []), ...(bills || [])], onRate: (rate, from) => patchDraft({ dayRate: rate, dayRateSource: from.source }), date,
   });
+  // the real rate is what the bank did, not the day's market rate: the amount it received or charged decides it
+  const homeDigits = currencyDigits(homeCurrency);
+  const bankCents = Math.round((Number.parseFloat(bankText ?? '') || 0) * 10 ** homeDigits);
+  const dayRate = isForeign && bankCents > 0 && paymentAmountCents > 0
+    ? bankCents / paymentAmountCents / minorUnitRate(1, payCurrency, homeCurrency) : filledRate;
   const bookedCents = payDoc ? Math.round(paymentAmountCents * minorUnitRate(payDoc.rate, payCurrency, homeCurrency)) : 0;
   const arrivedCents = dayRate ? Math.round(paymentAmountCents * minorUnitRate(dayRate, payCurrency, homeCurrency)) : bookedCents;
   const fxCents = (direction === 'received' ? 1 : -1) * (arrivedCents - bookedCents);
@@ -399,8 +410,8 @@ export default function ReceivePaymentModal({
               <input
                 id="pay-amount"
                 type="number"
-                step="0.01"
-                min="0.01"
+                step={amountStep(payCurrency)}
+                min={amountStep(payCurrency)}
                 placeholder="0.00"
                 value={amountDollars}
                 onChange={e => { setDirty(true); patchDraft({ amountDollars: e.target.value }); }}
@@ -411,11 +422,25 @@ export default function ReceivePaymentModal({
 
             {isForeign && (
               <div>
+                <label htmlFor="pay-bank-amount" className="block text-xs font-semibold text-[var(--text)] mb-1">
+                  {currencyText(direction === 'received' ? 'bankReceived' : 'bankCharged', { currency: homeCurrency })}
+                </label>
+                <input id="pay-bank-amount" type="number" step={amountStep(homeCurrency)} min="0"
+                  value={bankText ?? (dayRate && paymentAmountCents > 0 ? minorToMajor(arrivedCents, homeCurrency).toFixed(homeDigits) : '')}
+                  onChange={e => { setDirty(true); patchDraft({ bankText: e.target.value, rateTyped: true, dayRateSource: 'typed' }); }}
+                  aria-describedby="pay-bank-amount-help"
+                  className="input-field w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)] font-mono" />
+                <p id="pay-bank-amount-help" className="mt-1 text-xs text-[var(--muted)]">{currencyText(bankCents > 0 ? 'bankActual' : 'bankEstimate')}</p>
+              </div>
+            )}
+
+            {isForeign && (
+              <div>
                 <label htmlFor="pay-day-rate" className="block text-xs font-semibold text-[var(--text)] mb-1">
                   {homeCurrency} for 1 {payCurrency} on the payment day
                 </label>
-                <input id="pay-day-rate" type="number" step="0.000001" min="0" placeholder={String(payDoc?.rate || '')}
-                  value={dayRate ?? ''} onChange={e => { setDirty(true); const n = Number.parseFloat(e.target.value); patchDraft({ rateTyped: true, dayRateSource: 'typed', dayRate: Number.isFinite(n) && n > 0 ? n : null }); }}
+                <input id="pay-day-rate" type="number" step="any" min="0" placeholder={String(payDoc?.rate || '')}
+                  value={dayRate ? keepRate(dayRate) : ''} onChange={e => { setDirty(true); const n = Number.parseFloat(e.target.value); patchDraft({ bankText: null, rateTyped: true, dayRateSource: 'typed', dayRate: Number.isFinite(n) && n > 0 ? n : null }); }}
                   className="input-field w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)] font-mono" />
                 <p className="mt-1 text-xs text-[var(--muted)]" role="status">
                   {dayRate
@@ -546,7 +571,7 @@ export default function ReceivePaymentModal({
                         id={`alloc-${docItem.id}`}
                         aria-label={`Allocation amount for document ${docItem.number}`}
                         type="number"
-                        step="0.01"
+                        step={amountStep(docItem.currency)}
                         min="0"
                         max={minorToMajor(docItem.remainingCents, docItem.currency).toFixed(currencyDigits(docItem.currency))}
                         placeholder="0.00"

@@ -12569,6 +12569,17 @@
                   }
                 ]
               },
+              "defaultCurrency": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z]{3}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "createdAt": {
                 "type": "string",
                 "maxLength": 40
@@ -12701,6 +12712,17 @@
                   }
                 ]
               },
+              "defaultCurrency": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z]{3}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "updatedAt": {
                 "type": "string",
                 "maxLength": 40
@@ -12821,6 +12843,17 @@
                           "additionalProperties": false
                         }
                       ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "defaultCurrency": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[A-Za-z]{3}$"
                     },
                     {
                       "type": "null"
@@ -12959,6 +12992,17 @@
                           "additionalProperties": false
                         }
                       ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "defaultCurrency": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[A-Za-z]{3}$"
                     },
                     {
                       "type": "null"

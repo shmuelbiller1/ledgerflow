@@ -1,10 +1,14 @@
 import { useDocumentDefaults } from '../../hooks/useDocumentDefaults';
+import { useStartingCurrency } from '../../hooks/useStartingCurrency';
+import CurrencyDefaultNote from '../common/CurrencyDefaultNote';
+import { currencyDefaultText } from '../../locales/areas/currency-default';
+import { useArea } from '../../locales/useArea';
 import { matchPartyByName } from '../../lib/contacts';
 import { documentDefaultsOf } from '../../lib/documentDefaults';
 import { InvoiceModalFooter, InvoiceMoreOptionsSection } from './InvoiceModalOptionsAndFooter';
 import { useDialog } from '../../hooks/useDialog';
 import { useSuggestedRate } from '../../hooks/useSuggestedRate';
-import { documentCurrencies } from '../../lib/exchangeRates';
+import { documentCurrencies, rateMissing } from '../../lib/exchangeRates';
 import { latestDocumentFor } from '../../lib/repeatDocument';
 import { calculateDueDate, isFixedTerm, termsForCustomer } from '../../lib/paymentTerms';
 import { isArchivedParty } from '../../lib/contacts';
@@ -210,6 +214,13 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
   const totals = documentTotals(total, invoice.discountCents || 0, taxCode, pricesIncludeTax, taxRounding);
   const depositCents = depositAppliedCents({ amountCents: totals.amountCents, depositCents: invoice.depositCents });
   const currency = invoice.currency || workspaceCurrency;
+  const currencyText = useArea(currencyDefaultText);
+  const currencyParty = safeCustomers.find(c => c.id === invoice.customerId);
+  const starting = useStartingCurrency({
+    isOpen, isNew: !editingExisting && !initialInvoice?.currency, party: currencyParty, lines: items, home: workspaceCurrency, current: currency,
+    untouched: items.every(i => !i.amountCents && !i.rateCents),
+    onStart: code => setInvoice(prev => ({ ...prev, currency: code, exchangeRate: 1 })),
+  });
   // the rate fills itself in for another currency until the person types one (BA-06, I-23)
   const [rateTyped, setRateTyped] = useState(false);
   const rateNote = useSuggestedRate({
@@ -243,6 +254,11 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
     if (customProblem) { toast.error(customProblem); return; }
     if (!invoice.customerId) {
       showFieldError('inv-customer', 'Please select a customer');
+      return;
+    }
+    // a draft posts nothing yet; an unchanged saved invoice keeps what it was booked at
+    if (actionStatus !== 'draft' && (!editingExisting || currency !== (initialInvoice?.currency || workspaceCurrency)) && rateMissing(invoice, currency, workspaceCurrency)) {
+      showFieldError('inv-exchange-rate', currencyText('rateNeeded', { currency, home: workspaceCurrency }));
       return;
     }
     if ((invoice.depositCents || 0) > totals.amountCents) {
@@ -385,7 +401,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
                     // the existing customer the typed name means (exact first; a capitals/spaces match only when it is the only one)
                     const cust = matchPartyByName(safeCustomers, e.target.value, [initialInvoice?.customerId]).party;
                     // a new invoice starts in the customer's currency (Y-22); an existing one keeps its own
-                    const custCurrency = cust && !editingExisting ? (cust.currency || workspaceCurrency) : null;
+                    const custCurrency = cust && !editingExisting ? starting.forParty(cust) : null;
                     const currencyChange = custCurrency && custCurrency !== currency ? { currency: custCurrency, exchangeRate: 1 } : {};
                     // a new invoice takes the customer's usual terms, and the due date follows (I-23)
                     const terms = !editingExisting ? termsForCustomer(cust as { id: string; paymentTerms?: string; groupId?: string } | undefined, pastInvoices, customerGroups) : null;
@@ -504,11 +520,16 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
             workspaceCurrency={workspaceCurrency}
             currency={currency}
             currencyChoices={currencyChoices}
+            onCurrencyPicked={starting.markPicked}
+            typedRate={starting.typedRate}
+            rememberRate={starting.rememberRate}
+            currencyNote={!editingExisting && <CurrencyDefaultNote current={currency} home={workspaceCurrency} start={starting.start} labels={starting.labels}
+              party={currencyParty ? { id: currencyParty.id, name: currencyParty.name, collection: 'customers' } : null} />}
             paymentTermDays={paymentTermDays}
             setTermsInherited={setTermsInherited}
             setDueDateEdited={setDueDateEdited}
             setRateTyped={setRateTyped}
-            rateNote={rateNote}
+            rateNote={currency === workspaceCurrency ? null : `${rateNote ? `${rateNote}. ` : ''}${currencyText('rateIsEstimate')}`}
             memo={memo}
             setMemo={setMemo}
             terms={terms}

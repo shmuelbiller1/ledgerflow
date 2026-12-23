@@ -24,6 +24,8 @@ import AsyncButton from '../ui/AsyncButton';
 import { MatchingEngine } from '../../lib/MatchingEngine';
 import { SpellChecker } from '../../lib/algorithms';
 import { useSuggestedRate } from '../../hooks/useSuggestedRate';
+import { useStartingCurrency } from '../../hooks/useStartingCurrency';
+import CurrencyDefaultNote from '../common/CurrencyDefaultNote';
 import { documentCurrencies } from '../../lib/exchangeRates';
 import { firstOfNextMonth, reversalDateProblem, withReversal } from '../../lib/autoReversal';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -198,6 +200,11 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
   });
   const currencyChoices = useMemo(() => documentCurrencies(baseCurrency || 'USD', transactionCurrency, usedRates), [baseCurrency, transactionCurrency, usedRates]);
   const chooseCurrency = (code: string) => { setTransactionCurrency(code); setExchangeRate(null); setRateTyped(false); };
+  const starting = useStartingCurrency({
+    // a copied entry's amounts are already in the book's currency
+    isOpen, isNew: !initialEntry, lines, home: baseCurrency, current: transactionCurrency,
+    untouched: lines.every(l => !Number(l.debit) && !Number(l.credit)), onStart: chooseCurrency,
+  });
   const analyticalPatternCache = useLedgerStore(s => s.analyticalPatternCache);
   const autoRules = useLedgerStore(s => s.autoRules);
   const matchingThreshold = useLedgerStore(s => s.matchingThreshold);
@@ -570,13 +577,14 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
                    <select 
                      id="je-currency"
                      value={transactionCurrency}
-                     onChange={(e) => chooseCurrency(e.target.value)}
+                     onChange={(e) => { starting.markPicked(); chooseCurrency(e.target.value); }}
                      className="input-field w-full px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:border-[var(--focus)] focus:bg-[var(--surface)] transition-all font-bold appearance-none text-[var(--text)] cursor-pointer"
                    >
                      {currencyChoices.map(cur => (
                        <option key={cur} value={cur}>{cur}</option>
                      ))}
                    </select>
+                   <CurrencyDefaultNote current={transactionCurrency} home={baseCurrency} start={starting.start} labels={starting.labels} />
                 </div>
                 
                 {transactionCurrency !== baseCurrency && (
