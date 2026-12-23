@@ -19,6 +19,7 @@
  * Status is 'calculation' throughout: reference rows for a claim suggestion, not a filing, a tax
  * calculation or a decision that a trip is deductible.
  */
+import { formatDecimal } from '../moneyFormat';
 import { US_MILEAGE_RATES } from './usMileageRates';
 
 export type RateCountry = 'US' | 'GB';
@@ -133,8 +134,8 @@ export const PER_DIEM_ROWS: PerDiemRow[] = [
 
 /** The rate text a claim line takes ("0.45", "0.655"), built from the row's thousandths. */
 export function rateTextFromThousandths(rateThousandths: number): string {
-  const value = rateThousandths / 1000;
-  return rateThousandths % 10 ? value.toFixed(3) : value.toFixed(2);
+  // a rate per mile or km in thousandths of the money unit: at least two decimals, three when it has them
+  return (rateThousandths / 1000).toFixed(rateThousandths % 10 ? 3 : 2);
 }
 
 export interface MileageSuggestion {
@@ -190,7 +191,7 @@ export function perDiemRateFor(input: { country: string; date: string; currency:
   if (!row) return null;
   return {
     row,
-    dailyText: (row.dailyCents / 100).toFixed(2),
+    dailyText: formatDecimal(row.dailyCents, row.currency),
     matchesCurrency: row.currency === input.currency,
   };
 }
@@ -205,7 +206,7 @@ export function rateSuggestionText(s: MileageSuggestion | PerDiemSuggestion, dat
   const source = `${s.row.source.authority}, ${s.row.source.url}, read ${s.row.source.retrieved}`;
   const amount = 'rateText' in s
     ? `${s.row.currency} ${s.rateText} per ${s.row.unit === 'mi' ? 'mile' : 'km'}`
-    : `${s.row.currency} ${(s.row.dailyCents / 100).toFixed(2)} a day (${s.row.area})`;
+    : `${s.row.currency} ${formatDecimal(s.row.dailyCents, s.row.currency)} a day (${s.row.area})`;
   const notFilled = 'matchesUnit' in s && !s.matchesUnit
     ? ` The rate is per ${s.row.unit === 'mi' ? 'mile' : 'km'}, so it does not fill this ${s.row.unit === 'mi' ? 'kilometre' : 'mile'} line.`
     : !s.matchesCurrency

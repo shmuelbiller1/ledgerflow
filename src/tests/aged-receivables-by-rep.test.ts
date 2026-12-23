@@ -36,7 +36,7 @@ const reps = [
   { id: 'sr_eli002', name: 'Eli', commissionPercent: 6, customerIds: ['c2'] },
 ];
 
-const report = agedReceivablesByRep({ customers, invoices: invoices as never, reps, asOf: '2026-10-22' });
+const report = agedReceivablesByRep({ baseCurrency: 'USD', customers, invoices: invoices as never, reps, asOf: '2026-10-22' });
 
 test('a rep group is the sum of its customers aging buckets, by hand', () => {
   const Dana = report.find(r => r.repName === 'Dana')!;

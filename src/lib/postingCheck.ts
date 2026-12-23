@@ -101,8 +101,8 @@ function check(
   return out;
 }
 
-export function findPostingMismatches(input: { invoices: Invoice[]; bills: Bill[]; creditNotes?: CreditNote[]; vendorCredits?: VendorCredit[]; transactions: Transaction[]; baseCurrency?: string }): PostingMismatch[] {
-  const baseCurrency = input.baseCurrency || 'USD';
+export function findPostingMismatches(input: { invoices: Invoice[]; bills: Bill[]; creditNotes?: CreditNote[]; vendorCredits?: VendorCredit[]; transactions: Transaction[]; baseCurrency: string }): PostingMismatch[] {
+  const baseCurrency = input.baseCurrency;
   const invoices = check('invoice', input.invoices.map(i => ({ ...i, party: i.customerName })), activeAccruals(input.transactions, 'invoiceId', 'invoice-accrual'), baseCurrency);
   const bills = check('bill', input.bills.map(b => ({ ...b, party: b.vendorName })), activeAccruals(input.transactions, 'billId', 'bill-accrual'), baseCurrency);
   // #643: an issued credit note or vendor credit is checked the same way (a draft or void one posts nothing)

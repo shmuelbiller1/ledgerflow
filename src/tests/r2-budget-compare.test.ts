@@ -48,7 +48,7 @@ describe('R-2: budget figures for the P&L', () => {
   test('the export names the budget column Budget, not Previous', () => {
     const period = { id: 'p', label: 'March', startDate: '2026-03-01', endDate: '2026-03-31' };
     const data = budgetPL([], accounts, '2026-03-01', '2026-03-31');
-    const csv = statementColumnCsv([], [{ period, data, previousData: data } as never], false, true, accounts, 'Budget');
+    const csv = statementColumnCsv([], [{ period, data, previousData: data } as never], false, true, accounts, 'Budget', 'USD');
     assert.ok(csv.headers.includes('March (2026-03-01 to 2026-03-31) Budget'), csv.headers.join(' | '));
     assert.equal(csv.headers.some(h => h.endsWith(' Previous')), false);
   });

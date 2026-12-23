@@ -152,22 +152,22 @@ test('the Texas return for the quarter, box by box', () => {
 });
 
 test('the same quarter with nothing in it owes nothing and files nothing', () => {
-  const state = usQuarterJourney({ quarter: QUARTER, today: TODAY, profiles, order: ['world'], customers, invoices: [], creditNotes: [] })
+  const state = usQuarterJourney({ currency: 'USD', quarter: QUARTER, today: TODAY, profiles, order: ['world'], customers, invoices: [], creditNotes: [] })
     .steps.find(s => s.id === 'state-returns')!;
   const r = state.returns[0];
   assert.deepEqual([r.grossSalesCents, r.taxableSalesCents, r.taxCollectedCents, r.documentCount], [0, 0, 0, 0]);
   assert.equal(r.filed, false);
   // no tax and no documents: nothing is waiting, so the step is not flagged
-  assert.equal(usQuarterJourney({ quarter: QUARTER, today: TODAY, profiles, order: ['world'], customers, invoices: [], creditNotes: [] })
+  assert.equal(usQuarterJourney({ currency: 'USD', quarter: QUARTER, today: TODAY, profiles, order: ['world'], customers, invoices: [], creditNotes: [] })
     .steps.find(s => s.id === 'close')!.status, 'attention');
 });
 
 test('a return the server recorded for the quarter counts as filed', () => {
-  const open = usQuarterJourney({
+  const open = usQuarterJourney({ currency: 'USD',
     quarter: QUARTER, today: TODAY, profiles, order: ['world'], customers, invoices, creditNotes,
   }).steps.find(s => s.id === 'state-returns')!;
   assert.equal(open.returns[0].filed, false);
-  const recorded = usQuarterJourney({
+  const recorded = usQuarterJourney({ currency: 'USD',
     quarter: QUARTER, today: TODAY, profiles, order: ['world'], customers, invoices, creditNotes,
     filedPeriods: [{ startDate: '2026-07-01', endDate: '2026-09-30' }],
   });
@@ -175,7 +175,7 @@ test('a return the server recorded for the quarter counts as filed', () => {
   assert.equal(recorded.steps.find(s => s.id === 'state-returns')!.status, 'done');
   assert.match(recorded.steps.find(s => s.id === 'state-returns')!.detail, /recorded as filed/);
   // a filed record for another period does not count for this one
-  const other = usQuarterJourney({
+  const other = usQuarterJourney({ currency: 'USD',
     quarter: QUARTER, today: TODAY, profiles, order: ['world'], customers, invoices, creditNotes,
     filedPeriods: [{ startDate: '2026-04-01', endDate: '2026-06-30' }],
   });
@@ -191,20 +191,20 @@ test('the certificate check behind the quarter’s zero-tax sales', () => {
   // the Houston resale certificate is good for the whole quarter, so it is counted but not flagged
   assert.match(step.detail, /3 zero-tax sale\(s\) to a US customer: 1 without a recorded certificate, 1 after the certificate’s last day/);
   // with a good certificate on every zero-tax sale the step is done
-  const all = usQuarterJourney({
+  const all = usQuarterJourney({ currency: 'USD',
     quarter: QUARTER, today: TODAY, profiles, order: ['world'], customers,
     invoices: [doc('i2', 'houston', 50000, 0, [], { date: '2026-08-15' })],
   }).steps.find(s => s.id === 'certificates')!;
   assert.equal(all.status, 'done');
   // no zero-tax sale at all: the step does not apply
-  const none = usQuarterJourney({ quarter: QUARTER, today: TODAY, profiles, order: ['world'], customers, invoices: [doc('i1', 'austin', 108250, 8250, [])] })
+  const none = usQuarterJourney({ currency: 'USD', quarter: QUARTER, today: TODAY, profiles, order: ['world'], customers, invoices: [doc('i1', 'austin', 108250, 8250, [])] })
     .steps.find(s => s.id === 'certificates')!;
   assert.equal(none.status, 'not-applicable');
 });
 
 test('W8-GOLD: a zero-tax sale exempt by its product (Texas groceries) needs no certificate; a free-text or unloaded line still does', () => {
   const grocery = [{ id: 'itm-food', productTaxCategory: 'groceries' }, ...items];
-  const step = (lines: Array<{ itemId?: string }>, list = grocery) => usQuarterJourney({
+  const step = (lines: Array<{ itemId?: string }>, list = grocery) => usQuarterJourney({ currency: 'USD',
     quarter: QUARTER, today: TODAY, profiles, order: ['world'], customers, items: list,
     invoices: [doc('i7', 'dallas-none', 25000, 0, [], { date: '2026-09-10', items: lines } as Partial<UsSalesDocument>)],
   }).steps.find(s => s.id === 'certificates')!;
@@ -224,12 +224,12 @@ test('use tax on the quarter’s untaxed purchases', () => {
   assert.equal(step.figures.find(f => f.label === 'Estimated use tax')!.cents, 6250);
   assert.equal(step.figures.find(f => f.label === 'Base to review')!.cents, 30000);
   // a state with no state sales tax has no state use tax here
-  const none = usQuarterJourney({ quarter: QUARTER, today: TODAY, profiles, order: ['world'], customers, useTaxState: 'OR', bills, items })
+  const none = usQuarterJourney({ currency: 'USD', quarter: QUARTER, today: TODAY, profiles, order: ['world'], customers, useTaxState: 'OR', bills, items })
     .steps.find(s => s.id === 'use-tax')!;
   assert.equal(none.status, 'not-applicable');
   assert.match(none.detail, /no state sales tax/);
   // with nothing untaxed left to review the step is done
-  const done = usQuarterJourney({ quarter: QUARTER, today: TODAY, profiles, order: ['world'], customers, bills: [], items })
+  const done = usQuarterJourney({ currency: 'USD', quarter: QUARTER, today: TODAY, profiles, order: ['world'], customers, bills: [], items })
     .steps.find(s => s.id === 'use-tax')!;
   assert.equal(done.status, 'done');
 });
@@ -242,7 +242,7 @@ test('the 1099 preview for the quarter’s tax year', () => {
   assert.equal(step.figures.find(f => f.label === 'Vendors over threshold')!.count, 1);
   assert.match(step.detail, /1 vendor\(s\) are at or over the 2026 threshold/);
   // a year where nobody reached the threshold is done
-  const below = usQuarterJourney({
+  const below = usQuarterJourney({ currency: 'USD',
     quarter: QUARTER, today: TODAY, profiles, order: ['world'], customers, vendors, payments: [payments[1]],
   }).steps.find(s => s.id === 'form-1099')!;
   assert.equal(below.status, 'done');
@@ -255,7 +255,7 @@ test('closing the quarter’s months', () => {
   assert.match(step.detail, /Still open: 2026-09/);
   // every month closed and the return recorded as filed: the close step is done, but the quarter is
   // not ready while use tax, certificates or the 1099 preview still need a person
-  const closed = usQuarterJourney({
+  const closed = usQuarterJourney({ currency: 'USD',
     quarter: QUARTER, today: TODAY, profiles, order: ['world'], customers, invoices, creditNotes, bills, items, vendors, payments,
     periods: [{ month: '2026-07', state: 'soft' }, { month: '2026-08', state: 'hard' }, { month: '2026-09', state: 'hard' }],
     filedReturns: ['sales_tax:US-TX:3200'],
@@ -264,7 +264,7 @@ test('closing the quarter’s months', () => {
   assert.equal(closed.readyToClose, false);
   assert.equal(closed.nextStep, 'use-tax');
   // a quarter with nothing waiting anywhere: every step is done or does not apply
-  const clean = usQuarterJourney({
+  const clean = usQuarterJourney({ currency: 'USD',
     quarter: QUARTER, today: TODAY, profiles, order: ['world'], customers,
     periods: [{ month: '2026-07', state: 'soft' }, { month: '2026-08', state: 'hard' }, { month: '2026-09', state: 'hard' }],
     filedReturns: ['sales_tax:US-TX:3200'],
@@ -292,7 +292,7 @@ test('the whole journey in order, with the screen that does each step', () => {
 });
 
 test('without a permit the journey says so instead of inventing a return', () => {
-  const j = usQuarterJourney({ quarter: QUARTER, today: TODAY, profiles: { books: profiles.books }, order: ['world'], customers, invoices, creditNotes });
+  const j = usQuarterJourney({ currency: 'USD', quarter: QUARTER, today: TODAY, profiles: { books: profiles.books }, order: ['world'], customers, invoices, creditNotes });
   assert.equal(j.steps.find(s => s.id === 'permits')!.status, 'attention');
   assert.equal(j.steps.find(s => s.id === 'state-returns')!.status, 'not-applicable');
   assert.equal(j.steps.find(s => s.id === 'state-returns')!.returns.length, 0);
@@ -301,16 +301,16 @@ test('without a permit the journey says so instead of inventing a return', () =>
 });
 
 test('a quarter that is not written as one is reported, not guessed', () => {
-  const j = usQuarterJourney({ quarter: 'Q3', today: TODAY });
+  const j = usQuarterJourney({ currency: 'USD', quarter: 'Q3', today: TODAY });
   assert.deepEqual(j.problems, ['A quarter is written as 2026-Q3.']);
   assert.equal(j.readyToClose, false);
   assert.equal(j.steps.find(s => s.id === 'state-returns')!.status, 'not-applicable');
-  const bad = usQuarterJourney({ quarter: QUARTER, today: 'yesterday' });
+  const bad = usQuarterJourney({ currency: 'USD', quarter: QUARTER, today: 'yesterday' });
   assert.deepEqual(bad.problems, ['Today is a YYYY-MM-DD date.']);
 });
 
 test('a quarter before the 1099 table says so instead of asking a table with no row', () => {
-  const j = usQuarterJourney({ quarter: '2019-Q2', today: '2019-07-05', profiles, order: ['world'], customers, vendors, payments });
+  const j = usQuarterJourney({ currency: 'USD', quarter: '2019-Q2', today: '2019-07-05', profiles, order: ['world'], customers, vendors, payments });
   assert.equal(j.taxYear, 2019);
   const step = j.steps.find(s => s.id === 'form-1099')!;
   assert.equal(step.status, 'not-applicable');
@@ -382,7 +382,7 @@ test('AF-004 (#518): unplaced sales of two selling entities with their own permi
 });
 
 // #627: the certificate step reads the seller and the destination exactly as the state return does
-const certStep = (invoice: UsSalesDocument, people = customers, taxProfiles = profiles) => usQuarterJourney({
+const certStep = (invoice: UsSalesDocument, people = customers, taxProfiles = profiles) => usQuarterJourney({ currency: 'USD',
   quarter: QUARTER, today: TODAY, profiles: taxProfiles, order: ['world'], customers: people,
   items: [{ id: 'digital', productTaxCategory: 'digital-goods' }, { id: 'plain', productTaxCategory: 'general' }],
   invoices: [invoice],

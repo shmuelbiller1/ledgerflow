@@ -305,7 +305,7 @@ export function statementColumnCsv(
   compare: boolean,
   accounts: ChartAccount[] = [],
   compareLabel = "Previous",
-  currency = "USD",
+  currency: string,
 ): { headers: string[]; rows: string[][] } {
   // a local writer in the statement's own currency, named apart from the two-decimal csvMoney helper
   const money = csvMoneyForCurrency(currency.trim().toUpperCase());

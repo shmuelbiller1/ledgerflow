@@ -54,9 +54,9 @@ export function computeAgedInventoryByLot(input: {
   items?: InventoryItem[];
   invoices?: Invoice[];
   asOfDate: string;
-  defaultCurrency?: string;
+  defaultCurrency: string;
 }): AgedLotRow[] {
-  const { purchaseOrders, items = [], invoices = [], asOfDate, defaultCurrency = 'USD' } = input;
+  const { purchaseOrders, items = [], invoices = [], asOfDate, defaultCurrency } = input;
   const itemNames = new Map(items.map(i => [i.id, i.name]));
   const soldByItemLot = new Map<string, number>();
 
@@ -78,7 +78,7 @@ export function computeAgedInventoryByLot(input: {
   for (const po of purchaseOrders || []) {
     if (po.status === 'cancelled') continue;
     const itemByPoLine = new Map((po.items || []).map(li => [li.id, li]));
-    const ccy = String(po.currency || defaultCurrency || 'USD').toUpperCase();
+    const ccy = String(po.currency || defaultCurrency).toUpperCase();
     for (const gr of po.receipts || []) {
       const rDay = String(gr.receivedDate || '').slice(0, 10);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(rDay) || rDay > asOfDate) continue;

@@ -38,7 +38,7 @@
   "setup.field.currency": "מטבע הבית",
   "setup.field.fiscal": "שנת הכספים מתחילה בחודש",
   "setup.field.timezone": "אזור זמן",
-  "setup.currencyLocked": "לא ניתן לשנות את מטבע הבית לאחר שנרשמו תנועות.",
+  "setup.currencyLocked": "לאחר שנרשמו תנועות אפשר רק לתקן מטבע בית שנבחר בטעות (הגדרות ← מטבעות).",
   "setup.skip": "דילוג על ההגדרה",
   "setup.next": "הבא",
   "setup.saving": "שומר…",

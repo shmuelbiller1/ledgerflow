@@ -1,3 +1,4 @@
+import { booksCurrency } from '../../lib/bookCurrency';
 import express from 'express';
 import { getDb } from '../db/firestore';
 import { generateDocumentPdf } from '../services/pdfService';
@@ -47,10 +48,10 @@ brandingRouter.post('/preview', async (req, res) => {
     const workspace = snap.data() || {};
     const pdf = await generateDocumentPdf('invoice', {
       number: 'INV-SAMPLE', date: formatTzDate(new Date(), typeof workspace.timezone === 'string' ? workspace.timezone : 'UTC'), paymentTerms: 'net_30', customerName: 'Sample Customer Ltd',
-      currency: String(workspace.currency || 'USD'),
+      currency: booksCurrency(workspace),
       items: [{ description: 'Consulting services', quantity: 10, amountCents: 100000 }, { description: 'Materials', quantity: 1, amountCents: 25000 }],
       amountCents: 125000,
-    }, { name: String(workspace.name || ''), currency: String(workspace.currency || 'USD'), branding: compactBranding(parsed.data) }, { paymentUrl: 'https://example.com/i/sample' });
+    }, { name: String(workspace.name || ''), currency: booksCurrency(workspace), branding: compactBranding(parsed.data) }, { paymentUrl: 'https://example.com/i/sample' });
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', 'inline; filename="branding_preview.pdf"');
     res.send(pdf);

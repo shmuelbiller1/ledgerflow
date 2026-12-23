@@ -96,6 +96,7 @@ export function receiptAmountText(minor: number, currency: string): string {
  * `currency`: 125 "cents" of a KWD receipt is 1.25 KWD = 1,250 fils; 1,000 "cents" of JPY is ¥10.
  */
 export function readerCentsToMinor(cents: number, currency: string): number {
+  // currency-fixed: the receipt reader answers in hundredths whatever the currency
   return Math.round(Math.abs(cents) * 10 ** currencyDigits(currency) / 100);
 }
 

@@ -189,7 +189,7 @@ describe('Repost check', () => {
   });
 
   test('finds missing, doubled, left-over and wrong-amount entries; a correct one is fine', () => {
-    const issues = findPostingMismatches({
+    const issues = findPostingMismatches({ baseCurrency: 'USD',
       invoices: [
         inv({ id: 'ok', number: 'INV-1', amountCents: 5000, status: 'sent' }),
         inv({ id: 'missing', number: 'INV-2', amountCents: 5000, status: 'sent' }),
@@ -223,7 +223,7 @@ describe('Repost check', () => {
   });
 
   test('bills: the payable side is checked', () => {
-    const issues = findPostingMismatches({
+    const issues = findPostingMismatches({ baseCurrency: 'USD',
       invoices: [],
       bills: [makeBill({ currency: 'USD', id: 'b1', number: 'B-1', vendorId: 'v', vendorName: 'Supplier', amountCents: 7000, status: 'pending', dueDate: '2026-04-01' } as never)],
       transactions: [makeTransaction({ currency: 'USD', id: 'tb', date: '2026-03-01', status: 'completed', metadata: { billId: 'b1', type: 'bill-accrual' }, lines: [{ id: 'x', accountId: 'exp', amountCents: 6000 }, { id: 'y', accountId: 'ap', amountCents: -6000 }] })],

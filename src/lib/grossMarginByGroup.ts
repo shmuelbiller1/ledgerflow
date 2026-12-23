@@ -66,7 +66,7 @@ export function grossMarginByItemGroup(input: {
   items: InventoryItem[];
   transactions: Transaction[];
   accounts: ChartAccount[];
-  baseCurrency?: string;
+  baseCurrency: string;
   /** YYYY-MM months to show, in order (kept to at most 36) */
   months: string[];
 }): { months: string[]; rows: GroupMarginRow[]; totals: GroupMonth[] } {

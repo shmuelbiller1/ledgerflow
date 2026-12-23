@@ -12387,6 +12387,30 @@
       }
     },
     {
+      "name": "propose_workspace_correctcurrency",
+      "description": "Propose workspace.correctcurrency for review; never apply it to the live books. Correct a home currency that was picked wrong when the books were opened: every number stays and only its currency name changes; do not use it for a business that moved to another currency or to convert amounts.\nExample input: {\"from\":\"USD\",\"to\":\"EUR\"}\nCONFLICT: The books hold something that shows the old currency was right, or that cannot be renamed: another currency, a rate, a closed month, a tax return, pay runs, a bank’s own lines, an online payment, linked books or prepared work. Read the reasons in the answer; if the business really moved, open new books from the day it moved.\nINVALID_INPUT: The new currency is unknown or the same as the old one. Choose another currency from the list.\nROLE_REQUIRED: The caller is not the workspace owner. Ask the owner to correct it.\nPERSON_ONLY: The call came from an API key. Sign in and correct it in Settings → Currencies.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 3
+          },
+          "to": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 3
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "propose_workspace_create",
       "description": "Propose workspace.create for review; never apply it to the live books. Open a new empty workspace that you own; do not use it to copy, import or seed another workspace’s books — an import is its own command.\nExample input: {\"name\":\"Personal Workspace\",\"businessType\":\"personal\",\"currency\":\"USD\",\"personal\":true}\nINVALID_INPUT: The currency is not three letters, or the input carries unexpected fields. Send a name, a business type and a three-letter currency: the workspace’s amounts are kept in it, so there is no default.\nENTITY_CAPACITY_EXCEEDED: The person already owns the number of workspaces their plan allows. Upgrade the workspace plan in Settings → Billing & Plan to create more workspaces.\nUNAUTHENTICATED: The request has no signed-in person. Sign in and run the command again.",
       "parametersJsonSchema": {

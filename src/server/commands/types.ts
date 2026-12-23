@@ -27,6 +27,8 @@ export interface CommandPreview {
   lines: string[];
   /** Populated for commands that affect the ledger; amounts are whole cents. */
   accounts?: Array<{ accountId: string; accountName?: string; amountCents: number; description?: string }>;
+  /** The numbers in `lines`, for a screen that says them in the person's own language. */
+  counts?: Record<string, number>;
 }
 
 export interface CommandAuditSummary {

@@ -27,7 +27,7 @@ const TRUTH: Record<'customer' | 'item', string[]> = {
   item: ['Gadget 1500/500/1000', 'Widget 3000/1000/2000'],
 };
 const input = (ws: string, loadedOnly = false) => ({
-  customers: clients(ws), invoices: loadedOnly ? invoices(ws).slice(2) : invoices(ws), items: stock(ws),
+  baseCurrency: 'USD', customers: clients(ws), invoices: loadedOnly ? invoices(ws).slice(2) : invoices(ws), items: stock(ws),
   transactions: loadedOnly ? entries(ws).slice(1) : entries(ws), accounts: chart(ws), projects: [], startDate: from, endDate: to,
 });
 

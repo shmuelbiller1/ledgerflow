@@ -73,14 +73,15 @@ export function splitRuleProblems(rules: readonly SplitRuleLine[]): SplitRulePro
     }
   });
 
+  const twoDecimals = (pct: number) => Number(pct.toFixed(2));
   // the total is checked last, so a line's own problem is read before the sum it would have changed
   const total = rules.reduce((sum, rule) => sum + (Number.isFinite(rule.percentage) ? rule.percentage : 0), 0);
   if (!problems.length && Math.abs(total - 100) > 0.005) {
     problems.push({
       kind: 'total-not-100', total,
       message: total < 100
-        ? `The shares add up to ${Number(total.toFixed(2))}%: ${Number((100 - total).toFixed(2))}% of the project belongs to nobody.`
-        : `The shares add up to ${Number(total.toFixed(2))}%: more than the whole project.`,
+        ? `The shares add up to ${twoDecimals(total)}%: ${twoDecimals(100 - total)}% of the project belongs to nobody.`
+        : `The shares add up to ${twoDecimals(total)}%: more than the whole project.`,
     });
   }
   return problems;

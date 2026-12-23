@@ -97,7 +97,7 @@ describe('Close checklist', () => {
   const lines = (cents: number) => [{ id: 'l1', accountId: 'cash', amountCents: cents }, { id: 'l2', accountId: 'rev', amountCents: -cents }];
 
   test('drafts and an unbalanced trial balance block the close; the rest needs a sign-off', () => {
-    const items = buildCloseChecklist({
+    const items = buildCloseChecklist({ baseCurrency: 'USD',
       month: '2026-03',
       transactions: [
         makeTransaction({ id: 't1', date: '2026-03-05', status: 'completed', lines: lines(500) }),
@@ -120,7 +120,7 @@ describe('Close checklist', () => {
   });
 
   test('ready when nothing blocks and every item needing attention is signed off', () => {
-    const items = buildCloseChecklist({
+    const items = buildCloseChecklist({ baseCurrency: 'USD',
       month: '2026-03',
       transactions: [makeTransaction({ id: 't1', date: '2026-03-05', status: 'completed', lines: lines(500) })],
       bankLines: [{ date: '2026-03-02', status: 'pending' }],
@@ -128,7 +128,7 @@ describe('Close checklist', () => {
     });
     assert.match(readyToClose(items).reason || '', /Bank lines matched/);
     assert.deepEqual(readyToClose(items, { reconcile: { by: 'a@x.test', at: '2026-04-02T10:00:00Z' } }), { ready: true });
-    const unbalanced = buildCloseChecklist({ month: '2026-03', transactions: [makeTransaction({ id: 'x', date: '2026-03-01', status: 'completed', lines: [{ id: 'l', accountId: 'cash', amountCents: 5 }] })], bankLines: [], invoices: [], bills: [] });
+    const unbalanced = buildCloseChecklist({ baseCurrency: 'USD', month: '2026-03', transactions: [makeTransaction({ id: 'x', date: '2026-03-01', status: 'completed', lines: [{ id: 'l', accountId: 'cash', amountCents: 5 }] })], bankLines: [], invoices: [], bills: [] });
     assert.equal(unbalanced.find(i => i.id === 'trial-balance')?.status, 'blocker');
   });
 });
@@ -319,9 +319,9 @@ describe('Depreciation', () => {
   });
 
   test('the close checklist asks for the run when an asset is behind', () => {
-    const items = buildCloseChecklist({ month: '2026-03', transactions: [], bankLines: [], invoices: [], bills: [], assets: [asset({ accumulatedDepreciationCents: 10000 })] });
+    const items = buildCloseChecklist({ baseCurrency: 'USD', month: '2026-03', transactions: [], bankLines: [], invoices: [], bills: [], assets: [asset({ accumulatedDepreciationCents: 10000 })] });
     assert.equal(items.find(i => i.id === 'depreciation')?.count, 1);
-    const upToDate = buildCloseChecklist({ month: '2026-03', transactions: [], bankLines: [], invoices: [], bills: [], assets: [asset({ accumulatedDepreciationCents: 20000 })] });
+    const upToDate = buildCloseChecklist({ baseCurrency: 'USD', month: '2026-03', transactions: [], bankLines: [], invoices: [], bills: [], assets: [asset({ accumulatedDepreciationCents: 20000 })] });
     assert.equal(upToDate.find(i => i.id === 'depreciation')?.status, 'done');
   });
 });

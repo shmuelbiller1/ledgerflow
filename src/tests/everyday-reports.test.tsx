@@ -34,7 +34,7 @@ test('supplier period summary preserves overpayment credit balances and prior ac
 test('invalid/reversed report dates refuse computation',()=>{
  assert.throws(()=>partyPeriodSummary('customer',empty,{startDate:'2024-02-30',endDate:'2024-03-01'}));
  assert.throws(()=>accountBalancesAsOf([],[],'2024-02-30'));
- assert.throws(()=>paymentPeriodByInvoiceDate([],{startDate:'2024-03-01',endDate:'2024-02-29'}));
+ assert.throws(()=>paymentPeriodByInvoiceDate([],{startDate:'2024-03-01',endDate:'2024-02-29'}, 'USD'));
 });
 test('as-of balances include opening and posted history but exclude drafts and later dates',()=>{
  const accounts=[makeChartAccount({openingBalanceCents:1000})];
@@ -42,7 +42,7 @@ test('as-of balances include opening and posted history but exclude drafts and l
  assert.equal(accountBalancesAsOf(accounts,transactions,'2024-02-29')[0].cents,1150);
 });
 test('payment periods select by invoice issue date and retain later settlements and exact civil days',()=>{
- const rows=paymentPeriodByInvoiceDate([makeInvoice({id:'paid',number:'חשבונית A',date:'2024-02-29',paymentDate:'2024-04-01',status:'paid',amountCents:1000}),makeInvoice({id:'older',date:'2024-02-28',paymentDate:'2024-03-01',status:'paid'}),makeInvoice({id:'partial',date:'2024-03-01',paymentDate:'2024-03-02',status:'partially_paid'}),makeInvoice({id:'missing',date:'2024-03-01',status:'paid'})],period);
+ const rows=paymentPeriodByInvoiceDate([makeInvoice({id:'paid',number:'חשבונית A',date:'2024-02-29',paymentDate:'2024-04-01',status:'paid',amountCents:1000}),makeInvoice({id:'older',date:'2024-02-28',paymentDate:'2024-03-01',status:'paid'}),makeInvoice({id:'partial',date:'2024-03-01',paymentDate:'2024-03-02',status:'partially_paid'}),makeInvoice({id:'missing',date:'2024-03-01',status:'paid'})],period, 'USD');
  assert.equal(rows.length,1);assert.equal(rows[0].days,32);assert.equal(rows[0].cents,1000);assert.match(rows[0].label,/חשבונית A/);
 });
 test('summary screen scopes workspace, searches Hebrew without changing labels and blocks incomplete exports',()=>{
@@ -72,7 +72,7 @@ test('inactive items distinguish exact day boundary, no recorded sale, drafts, f
 
 test('customer gross profit delegates exact item amounts and preserves estimated costs and unknown parties',()=>{
  const line={id:'l1',itemId:'item',description:'Item',quantity:2,rateCents:500,amountCents:1000,unitCostCents:100,accountId:'revenue'};
- const rows=customerGrossProfit({customers:[makeCustomer({name:'לקוח A'})],invoices:[makeInvoice({id:'a',date:'2024-03-01',items:[line]}),makeInvoice({id:'draft',date:'2024-03-01',status:'draft',items:[line]}),makeInvoice({id:'other',customerId:'deleted',date:'2024-03-01',items:[{...line,id:'l2',amountCents:0,quantity:1}]})],items:[],transactions:[],accounts:[],startDate:'2024-03-01',endDate:'2024-03-31'});
+ const rows=customerGrossProfit({ baseCurrency: 'USD',customers:[makeCustomer({name:'לקוח A'})],invoices:[makeInvoice({id:'a',date:'2024-03-01',items:[line]}),makeInvoice({id:'draft',date:'2024-03-01',status:'draft',items:[line]}),makeInvoice({id:'other',customerId:'deleted',date:'2024-03-01',items:[{...line,id:'l2',amountCents:0,quantity:1}]})],items:[],transactions:[],accounts:[],startDate:'2024-03-01',endDate:'2024-03-31'});
  const row=rows.find(row=>row.id==='cust-1');assert.equal(row?.salesCents,1000);assert.equal(row?.costCents,200);assert.equal(row?.marginCents,800);assert.equal(row?.marginPct,80);assert.equal(row?.costIsEstimate,true);
  assert.equal(rows.find(row=>row.id==='deleted')?.marginPct,null);
  assert.match(rows.find(row=>row.id==='deleted')?.name||'',/Unknown customer/);
@@ -93,7 +93,7 @@ test('payment-method summary preserves enum methods, FX, existing status rules a
 
 test('sales and vendor trends keep twelve-month boundaries, partial end months, FX and unknown parties',()=>{
  const item={id:'l',itemId:'i',description:'Item',quantity:1,rateCents:100,amountCents:100,accountId:'revenue'};
- const input={customers:[makeCustomer({name:'לקוח A'})],invoices:[makeInvoice({id:'outside',date:'2023-03-31',items:[item]}),makeInvoice({id:'first',date:'2023-04-01',items:[item]}),makeInvoice({id:'current',date:'2024-03-15',items:[item],exchangeRate:2}),makeInvoice({id:'later',date:'2024-03-16',items:[item]})],items:[],transactions:[],accounts:[]};
+ const input={baseCurrency:'USD',customers:[makeCustomer({name:'לקוח A'})],invoices:[makeInvoice({id:'outside',date:'2023-03-31',items:[item]}),makeInvoice({id:'first',date:'2023-04-01',items:[item]}),makeInvoice({id:'current',date:'2024-03-15',items:[item],exchangeRate:2}),makeInvoice({id:'later',date:'2024-03-16',items:[item]})],items:[],transactions:[],accounts:[]};
  const rows=salesTrends(input,'2024-03-15','customer');assert.deepEqual(rows.map(row=>[row.month,row.cents]),[['2023-04',100],['2024-03',200]]);
  assert.equal(salesTrends(input,'2024-03-15','item')[1].cents,200);
  const purchases=purchaseTrendsByVendor([makeVendor()], [makeBill({id:'a',date:'2023-04-01',amountCents:500}),makeBill({id:'b',date:'2024-03-15',vendorId:'missing',amountCents:500,exchangeRate:2}),makeBill({id:'c',date:'2024-03-16',amountCents:500}),makeBill({id:'open',date:'2024-03-01',amountCents:8000,metadata:{type:'opening-balance'}})],'2024-03-15','USD');

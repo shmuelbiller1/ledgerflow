@@ -406,5 +406,9 @@
   "Needs reading": "דורש קריאה",
   "No proposal": "אין הצעה",
   "Draft proposal": "הצעת טיוטה",
-  "Proposal turned into a draft": "ההצעה הפכה לטיוטה"
+  "Proposal turned into a draft": "ההצעה הפכה לטיוטה",
+  "Review draft": "בדיקת הטיוטה",
+  "Move to review": "העברה לבדיקה",
+  "Hold prepared bills for review in a sandbox; no live draft bill is created until you accept": "החזקת חשבונות ספק מוכנים לבדיקה בסביבת עבודה; לא נוצרת טיוטת חשבון ספק עד שתאשרו",
+  "The staged bills could not be moved to review.": "לא ניתן היה להעביר את החשבונות המוכנים לבדיקה."
 }

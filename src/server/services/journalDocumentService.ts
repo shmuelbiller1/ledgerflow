@@ -17,6 +17,7 @@
  * Nothing here decides what the entry is; the caller names the account pair, the amount and the
  * audit line, so the same machinery serves a lease, a revenue recognition and anything like them.
  */
+import { booksCurrency } from '../../lib/bookCurrency';
 import type { z, ZodType } from 'zod';
 import { assertPeriodOpen, FieldValue, isWorkspaceMemberData, validateWorkspaceMember } from '../db/firestore';
 import type { Firestore, Transaction } from '../db/firestore';
@@ -98,7 +99,7 @@ export async function prepareJournalDocument<Schema extends ZodType>(
   const txDate = sentDate && /^\d{4}-\d{2}-\d{2}$/.test(sentDate) ? sentDate : getDateInTimezoneISO(new Date(), wsTimezone);
 
   // 2. Validate period lock
-  const wsCurrency = typeof wsData?.currency === 'string' && wsData.currency ? wsData.currency : 'USD';
+  const wsCurrency = booksCurrency(wsData);
   const totalAmountCents = spec.totalAmountCents(input);
   const tx = {
     id: db.collection('transactions').doc().id,

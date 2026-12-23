@@ -74,12 +74,13 @@ function containsCommandRunnerCall(node: ts.Node): boolean {
   // what they store writes its own access-log line. The routes that call them are covered by
   // src/tests/flo-quality-routes.test.ts.
   //
-  // `startEvidenceIntakeRun`, `cancelAgentRun` and `setAgentRunPaused` are the Section D workflow door
-  // (src/server/services/agentRuns.ts, agentRunControl.ts). They write only the private queue and run-progress records, never
-  // a ledger, bank or document record: the worker later runs `bill.create` and `document.save` through
-  // `runRegisteredCommand` with the starter's identity and live authorization. The queue needs its own
-  // commit-time key and lease fencing, not a book-command transaction. Their routes are covered by
-  // src/tests/section-d-evidence-intake-worker.test.ts and section-d-pause.test.ts.
+  // `startEvidenceIntakeRun`, `cancelAgentRun`, `setAgentRunPaused` and `materializeStagedRun` are the Section D workflow door
+  // (src/server/services/agentRuns.ts, agentRunControl.ts, agentRunStaging.ts). They write only the private queue, run-progress and
+  // review-sandbox overlay records, never a live ledger, bank, bill or document record: the worker later drafts through
+  // `runRegisteredCommand`, staged bills enter the sandbox overlay, and accepting that overlay replays each step through the
+  // shared command runner with the person's identity and live authorization. The queue needs its own commit-time key and lease
+  // fencing, and the sandbox overlay its own revision, not a book-command transaction. Their routes are covered by
+  // src/tests/section-d-evidence-intake-worker.test.ts, section-d-pause.test.ts and section-d-evidence-staging.test.ts.
   // `freezeReviewManifest` and `approveManifestGroup` are the Section F manifest door (commands/reviewManifest.ts):
   // freezing writes only the private reviewManifests row, and approval replays each frozen group through
   // `reviewSandbox`, the same proposal door as above. The manifest routes are covered by
@@ -89,7 +90,7 @@ function containsCommandRunnerCall(node: ts.Node): boolean {
   const commandRunners = new Set(['executeCommand', 'previewCommand', 'runLegacyCommand', 'handleCreatePayment', 'openSandbox', 'reviewSandbox', 'undoSandboxStep',
     'freezeReviewManifest', 'approveManifestGroup', 'freezeNamedWorkspaceManifests', 'approveNamedWorkspaceManifests',
     'recordFloFeedback', 'writeContentSharingPolicy', 'writeDiagnosticsPreference', 'recordProposalOutcome',
-    'startEvidenceIntakeRun', 'cancelAgentRun', 'setAgentRunPaused']);
+    'startEvidenceIntakeRun', 'cancelAgentRun', 'setAgentRunPaused', 'materializeStagedRun']);
   const visit = (child: ts.Node) => {
     if (ts.isCallExpression(child) && commandRunners.has(callName(child) || '')) found = true;
     if (!found) ts.forEachChild(child, visit);

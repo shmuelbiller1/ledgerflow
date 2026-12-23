@@ -37,12 +37,12 @@ for (const style of ['minus', 'accounting'] as const) {
     const view = render(<div dir="rtl"><StatementColumns kind="pl" title="Profit and Loss" accounts={accounts} transactions={transactions}
       startDate="2024-02-01" endDate="2024-02-29" compare={false} mode="total" onModeChange={() => {}}
       showPercent onPercentChange={() => {}} totalData={total} previousTotalData={total} totalAuthoritative
-      formatMoney={formatCurrency} onSort={() => {}} onDrillDown={() => {}} /></div>);
+      formatMoney={cents => formatCurrency(cents, undefined)} onSort={() => {}} onDrillDown={() => {}} /></div>);
     for (const name of ['מכירות Sales', 'Net income']) {
       const row = view.getByRole('row', { name: new RegExp(name) });
       const amount = row.querySelector('td.text-right bdi')!;
       isolated(amount);
-      assert.equal(amount.textContent, formatCurrency(-123456));
+      assert.equal(amount.textContent, formatCurrency(-123456, undefined));
       assert.match(amount.textContent || '', /1,234\.56/);
       assert.ok(amount.textContent?.includes('₪'));
       if (style === 'accounting') assert.ok(amount.textContent?.startsWith('(') && amount.textContent.endsWith(')'));
@@ -57,14 +57,14 @@ test('Hebrew receivables rows, grand totals and actual document-detail amounts r
   useLedgerStore.setState({ customers: [makeCustomer({ name: 'לקוח Customer' })], invoices: [makeInvoice({ number: 'חשבונית-12', amountCents: 123456, currency: 'ILS', dueDate: '2024-01-31' })] });
   const view = render(<div dir="rtl"><PartyAgingReportView side="customer" /></div>);
   const row = view.getByRole('row', { name: /לקוח Customer/ });
-  const amount = Array.from(row.querySelectorAll('td.text-right bdi')).find(cell => cell.textContent === formatCurrency(123456))!;
+  const amount = Array.from(row.querySelectorAll('td.text-right bdi')).find(cell => cell.textContent === formatCurrency(123456, undefined))!;
   isolated(amount);
   const total = view.getByRole('row', { name: /Grand Total/ });
   for (const money of total.querySelectorAll('bdi')) { isolated(money); assert.ok(money.parentElement?.classList.contains('text-right')); }
   fireEvent.click(within(row).getByRole('button', { name: 'Open לקוח Customer' }));
   const dialog = view.getByRole('dialog');
   assert.ok(within(dialog).getByText('#חשבונית-12'));
-  const displays = Array.from(dialog.querySelectorAll('bdi')).filter(cell => cell.textContent === formatCurrency(123456));
+  const displays = Array.from(dialog.querySelectorAll('bdi')).filter(cell => cell.textContent === formatCurrency(123456, undefined));
   assert.equal(displays.length, 4, 'owed, document total, still owed and all-documents total');
   displays.forEach(isolated);
 });
