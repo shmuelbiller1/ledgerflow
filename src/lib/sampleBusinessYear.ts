@@ -15,6 +15,7 @@ import type {
 } from '../types';
 import { itemDetails, stockHistoryProblem, type ItemDetails, type StockMove } from './stockMoves';
 import { isPostable, lineAmount } from './txFilters';
+import { allocateCents } from '../kernel/templates/TransactionTemplates';
 
 export interface SampleBusinessYearOptions {
   year?: number;
@@ -460,6 +461,9 @@ export function buildSampleBusinessYear(options: SampleBusinessYearOptions = {})
       const isIlVendor = String((vendor.metadata as { taxPlace?: { country?: string } } | undefined)?.taxPlace?.country || '') === 'IL';
       const taxCents = isIlVendor ? Math.round(netCents * 0.18) : 0;
       const grossCents = netCents + taxCents;
+      // each line's share of the tax, to the cent
+      const nets = linkedPo ? delivered.map(d => d.quantity * d.rateCents) : [netCents];
+      const taxShares = taxCents > 0 ? allocateCents(taxCents, nets) : nets.map(() => 0);
       const withheldCents = isIlVendor ? Math.round(netCents * 0.05) : 0;
       const paid = m < 10 || b % 3 !== 0;
       // one vendor rebate a month, used against that vendor's bill
@@ -484,14 +488,16 @@ export function buildSampleBusinessYear(options: SampleBusinessYearOptions = {})
         amountPaidCents: settledCents, settledByRecordsCents: settledCents, purchaseOrderId: linkedPo?.id, withholdingAmountCents: withheldCents,
         ledgerTransactionId: billTx.id, notes: b % 6 === 0 ? `Checked against delivery docket ${seq}` : undefined,
         ...(linkedPo ? { metadata: { poId: linkedPo.id, poNumber: linkedPo.poNumber } } : {}),
-        items: linkedPo
+        // the lines the app's own bill editor and posting read; amounts include the tax
+        pricesIncludeTax: true,
+        splits: linkedPo
           ? delivered.map((d, idx) => ({
-            id: `bl-${seq}-${idx + 1}`, itemId: d.line.itemId, description: d.line.description, quantity: d.quantity,
-            rateCents: d.rateCents, unitPriceCents: d.rateCents, amountCents: d.quantity * d.rateCents, accountId: 'acc-inventory',
+            accountId: 'acc-inventory', amountCents: nets[idx] + taxShares[idx], description: `${linkedPo.poNumber}: ${d.line.description}`,
+            itemId: d.line.itemId, quantity: d.quantity, orderLine: idx, orderQuantity: d.quantity,
           }))
           : [{
-            id: `bl-${seq}-1`, description: `${accountById.get(expAccount)?.name} — ${monthKey}`,
-            quantity: 1, rateCents: expenseRate, unitPriceCents: expenseRate, amountCents: netCents, accountId: expAccount,
+            accountId: expAccount, amountCents: grossCents, description: `${accountById.get(expAccount)?.name} — ${monthKey}`,
+            ...(locDim ? { dimensions: locDim } : {}),
           }],
       } as unknown as Bill;
       bills.push(bill);
@@ -500,7 +506,8 @@ export function buildSampleBusinessYear(options: SampleBusinessYearOptions = {})
       if (rebateCents) {
         addBalancedEntry(billDate, `Vendor credit VC-${monthKey}`, [
           { accountId: 'acc-ap', amountCents: rebateCents },
-          { accountId: 'acc-freight', amountCents: -rebateCents, dimensions: { location: LOCATIONS[m % LOCATIONS.length] } },
+          // where the app posts a rebate with no goods sent back: cost of goods sold
+          { accountId: 'acc-cogs', amountCents: -rebateCents, dimensions: { location: LOCATIONS[m % LOCATIONS.length] } },
         ], { metadata: { vendorCreditId: `vc-${monthKey}` } });
         vendorCredits.push({
           id: `vc-${monthKey}`, workspaceId: wsId, number: `VC-${monthKey}`, billId,
