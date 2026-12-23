@@ -100,7 +100,7 @@ secrets) fell back to `SYSTEM_SALT`. On 21 Dec Claude added a temporary `FIELD_E
 (normal, not Sensitive; production + preview) and redeployed, with your OK. Its value is in that chat's
 history, so it is temporary. Nothing was encrypted at the time (0 bank/app connections).
 
-- [ ] **You, when your PC can reach Vercel:** replace it with a value only you have seen (32+ random
+- [x] **Done by you, 23 Dec** (you said so in chat; the value itself can't be checked from here): replace it with a value only you have seen (32+ random
   characters, e.g. from Proton Pass). Do this **before** any bank or app connection is saved: then you
   can just edit the value and redeploy. If something has been saved by then, follow
   `docs/runbooks/key-rotation.md` (add `FIELD_ENCRYPTION_KEY_V3`, re-encrypt, keep the old one until done).
@@ -140,7 +140,9 @@ You decided on 23 Dec: no Stripe and no paying customers until testers say it is
 Without these settings the app says "not set up" or "not open yet" and everything else works.
 
 **Start these early. They depend on other people and can take days:** the company (LLC) and its tax number, a business
-bank account, Stripe's check of the business, the domain, and the lawyer and accountant items under "Before real customers".
+bank account, Stripe's check of the business, the domain, Plaid's approval for real banks, and the lawyer and accountant
+items under "Before real customers". Bank connections and email wait for the name and the domain (you, 23 Dec). Until then
+people import a bank file and upload their receipts.
 
 **On the day:**
 
@@ -165,7 +167,8 @@ bank account, Stripe's check of the business, the domain, and the lawyer and acc
    card, see the plan change, then cancel and refund it.
 7. **Take the "Test environment" banner off:** `VITE_TEST_ENVIRONMENT` = `off` in Vercel, then redeploy.
 
-A practice run with Stripe's free sandbox keys, which move no real money, can be done any day before this.
+A practice run with Stripe's free sandbox keys, which move no real money, can be done any day before this. The same goes for
+Plaid's free sandbox, which has made-up banks.
 
 ## Before inviting testers — a few minutes on the live site (needs you)
 
@@ -243,6 +246,7 @@ These are built with the default shown. Say so if you want one changed. The full
 **Security and access**
 - API keys cannot close a year, restate FX or change workspace settings. A repeat of the same request without a key within 10 minutes is not posted twice (#942).
 - The four Flo admin pages that show customer content require two-step (21 Dec).
+- LedgerFlow may record clear bank matches by itself, if the owner of the books turns that on. Everything it records is marked and can be undone (23 Dec, `docs/PLAN.md` §20).
 - The “Test environment” banner stays until you allow real books (`VITE_TEST_ENVIRONMENT` = `off` in Vercel).
 - Optional: dismiss code-scanning alerts 24, 25 and 32 in GitHub; they are false positives or development only.
 - Not built: IP allowlist, new-country alert, a log of failed sign-ins, virus-scan service, scans of the live site.
