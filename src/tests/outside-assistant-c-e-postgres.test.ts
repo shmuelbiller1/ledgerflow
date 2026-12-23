@@ -15,7 +15,7 @@ import {
 } from './helpers/secHarness';
 import { reviewSandbox } from '../server/commands/sandboxReview';
 import { derivePartnerAllowedOperations, PARTNER_PLAN_OPERATIONS } from '../server/services/partnerPolicy';
-import { runDuePartnerWorkRequests } from '../server/services/agentPartner';
+import { runDuePartnerWorkRequests } from '../server/services/agentWorkRequests';
 import { PARTNER_OPERATION_NAMES } from '../lib/agentPartnerContract';
 
 const hasDb = Boolean(process.env.LF_TEST_DATABASE_URL);

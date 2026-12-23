@@ -23,10 +23,12 @@ import {
   type AgentRequest,
 } from '../auth/agentGrant';
 import {
-  partnerCapabilities, partnerGetStatus, partnerGetWorkRequest, partnerListStatus, partnerListWorkRequests, parsePartnerReportQuery,
+  partnerCapabilities, parsePartnerReportQuery,
   partnerReadReport, partnerReportDefinition, partnerReportParamsFor, proposePartnerBill, runPartnerOperation, submitPartnerEvidence,
-  createPartnerWorkRequest, setPartnerScheduleEnabled, removePartnerSchedule,
 } from '../services/agentPartner';
+import {
+  partnerGetStatus, partnerListStatus, partnerListWorkRequests, createPartnerWorkRequest, setPartnerScheduleEnabled, removePartnerSchedule,
+} from '../services/agentWorkRequests';
 import {
   authorizeOAuthClient, getOAuthClient, oauthAuthorizationServerMetadata, oauthClientMetadata,
   oauthProtectedResourceMetadata, registerOAuthClient,

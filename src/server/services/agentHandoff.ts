@@ -16,11 +16,11 @@ import { z } from 'zod';
 import type { Firestore } from '../db/firestore';
 import { isWorkspaceMemberData } from '../db/firestore';
 import { CommandRefusal } from '../utils/commandExecutor';
-import { saveStep, stepsOf, type StoredStep } from '../db/pg/sandboxReviewStore';
+import { stepsOf, type StoredStep } from '../db/pg/sandboxReviewStore';
 import { openSandbox, reviewSandbox, type SandboxReviewIntent } from '../commands/sandboxReview';
 import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedgerWriter';
 import { AGENT_EVIDENCE_COLLECTION, AGENT_GRANTS_COLLECTION, AgentGrantRefused, assertAgentGrantUsable, type AgentGrantRecord } from '../auth/agentGrant';
-import { PARTNER_HANDOFF_CLAIM_TTL_SECONDS, type PartnerWorkRequestView } from '../../lib/agentPartnerContract';
+import { PARTNER_HANDOFF_CLAIM_TTL_SECONDS } from '../../lib/agentPartnerContract';
 import type { AgentEvidenceRecord } from './agentPartner';
 
 export interface HandoffState {
@@ -184,7 +184,7 @@ export async function createAccountantHandoff(
     throw error;
   });
   const at = new Date(now).toISOString();
-  const handoffId = `ho_${crypto.createHash('sha256').update(`${workspaceId}\u001f${input.accountantId}\u001f${prepared.map(row => row.evidence.id).sort().join(',')}\u001f${now}`).digest('hex').slice(0, 32)}`;
+  const handoffId = `ho_${crypto.createHash('sha256').update(`${workspaceId}\u001f${input.accountantId}\u001f${prepared.map(row => row.evidence.id).sort((a, b) => a.localeCompare(b)).join(',')}\u001f${now}`).digest('hex').slice(0, 32)}`;
   const expiresAt = new Date(now + (input.expiresInHours ?? 24) * 60 * 60 * 1000).toISOString();
   const handoff: HandoffState = {
     id: handoffId, workspaceId, fromUid: actor.uid, toUid: input.accountantId, grantedBy: actor.uid,
@@ -213,9 +213,12 @@ export async function createAccountantHandoff(
   }
 
   await db.runTransaction(async tx => {
+    const reads = [];
     for (const item of items) {
       const ref = db.collection(AGENT_EVIDENCE_COLLECTION).doc(item.evidenceId);
-      const fresh = (await tx.get(ref)).data() as HandoffEvidenceRecord | undefined;
+      reads.push({ item, ref, fresh: (await tx.get(ref)).data() as HandoffEvidenceRecord | undefined });
+    }
+    for (const { item, ref, fresh } of reads) {
       if (!fresh || fresh.workspaceId !== workspaceId) throw new AgentGrantRefused('Evidence not found', 404, 'EVIDENCE_NOT_FOUND');
       tx.set(ref, {
         ...fresh,
@@ -262,9 +265,12 @@ export async function revokeAccountantHandoff(
   if (!rows.length) throw new AgentGrantRefused('Handoff not found', 404, 'HANDOFF_NOT_FOUND');
   const at = new Date(now).toISOString();
   await db.runTransaction(async tx => {
+    const reads = [];
     for (const row of rows) {
       const ref = db.collection(AGENT_EVIDENCE_COLLECTION).doc(row.id);
-      const fresh = (await tx.get(ref)).data() as HandoffEvidenceRecord | undefined;
+      reads.push({ ref, fresh: (await tx.get(ref)).data() as HandoffEvidenceRecord | undefined });
+    }
+    for (const { ref, fresh } of reads) {
       if (!fresh?.handoff || fresh.handoff.id !== handoffId) continue;
       tx.set(ref, { ...fresh, handoff: { ...fresh.handoff, status: 'revoked', updatedAt: at }, decisionClaim: null, updatedAt: at }, { merge: false });
     }
@@ -286,19 +292,16 @@ export async function revokeHandoffsForGrant(
   if (!rows.length) return;
   const at = new Date(now).toISOString();
   await db.runTransaction(async tx => {
+    const reads = [];
     for (const row of rows) {
       const ref = db.collection(AGENT_EVIDENCE_COLLECTION).doc(row.id);
-      const fresh = (await tx.get(ref)).data() as HandoffEvidenceRecord | undefined;
+      reads.push({ ref, fresh: (await tx.get(ref)).data() as HandoffEvidenceRecord | undefined });
+    }
+    for (const { ref, fresh } of reads) {
       if (!fresh?.handoff || fresh.handoff.status !== 'active') continue;
       tx.set(ref, { ...fresh, handoff: { ...fresh.handoff, status: 'revoked', updatedAt: at }, decisionClaim: null, updatedAt: at }, { merge: false });
     }
   });
-}
-
-async function activeHandoffRows(db: Firestore, workspaceId: string, handoffId: string): Promise<HandoffEvidenceRecord[]> {
-  const rows = (await evidenceForWorkspace(db, workspaceId)).filter(row => row.handoff?.id === handoffId);
-  if (!rows.length) throw new AgentGrantRefused('Handoff not found', 404, 'HANDOFF_NOT_FOUND');
-  return rows;
 }
 
 /** The named accountant takes the single active decision claim on one projected item. */
@@ -403,6 +406,7 @@ export async function prepareHandoffAction(
   const at = new Date(now).toISOString();
   const consumedAt = at;
   await db.runTransaction(async tx => {
+    const reads = [];
     for (const row of rows) {
       const handoff = row.handoff!;
       const projection = handoff.projection;
@@ -412,7 +416,9 @@ export async function prepareHandoffAction(
       const touches = selected.has(stepId) || (intent.kind === 'reorder' && isProjection);
       if (!touches) continue;
       const ref = db.collection(AGENT_EVIDENCE_COLLECTION).doc(row.id);
-      const fresh = (await tx.get(ref)).data() as HandoffEvidenceRecord | undefined;
+      reads.push({ row, ref, isProjection, isOriginal, stepId, fresh: (await tx.get(ref)).data() as HandoffEvidenceRecord | undefined });
+    }
+    for (const { row, ref, isOriginal, stepId, fresh } of reads) {
       if (!fresh?.handoff) continue;
       if (isOriginal) {
         const handoffStatus = effectiveHandoffStatus(fresh.handoff, now);
@@ -446,9 +452,12 @@ export async function finishHandoffAction(db: Firestore, guard: HandoffActionGua
   if (!guard.decisions.length) return;
   const at = new Date(now).toISOString();
   await db.runTransaction(async tx => {
+    const reads = [];
     for (const decision of guard.decisions) {
       const ref = db.collection(AGENT_EVIDENCE_COLLECTION).doc(decision.evidenceId);
-      const fresh = (await tx.get(ref)).data() as HandoffEvidenceRecord | undefined;
+      reads.push({ decision, ref, fresh: (await tx.get(ref)).data() as HandoffEvidenceRecord | undefined });
+    }
+    for (const { decision, ref, fresh } of reads) {
       if (!fresh?.handoff || fresh.handoff.id !== decision.handoffId) continue;
       tx.set(ref, {
         ...fresh,
@@ -463,9 +472,12 @@ export async function restoreHandoffClaims(db: Firestore, guard: HandoffActionGu
   if (!guard.decisions.length) return;
   const at = new Date(now).toISOString();
   await db.runTransaction(async tx => {
+    const reads = [];
     for (const decision of guard.decisions) {
       const ref = db.collection(AGENT_EVIDENCE_COLLECTION).doc(decision.evidenceId);
-      const fresh = (await tx.get(ref)).data() as HandoffEvidenceRecord | undefined;
+      reads.push({ decision, ref, fresh: (await tx.get(ref)).data() as HandoffEvidenceRecord | undefined });
+    }
+    for (const { decision, ref, fresh } of reads) {
       if (!fresh?.decisionClaim || fresh.decisionClaim.id !== decision.claimId || fresh.decisionClaim.state !== 'applying') continue;
       tx.set(ref, { ...fresh, decisionClaim: { ...fresh.decisionClaim, state: 'active', expiresAt: new Date(now + PARTNER_HANDOFF_CLAIM_TTL_SECONDS * 1000).toISOString() }, updatedAt: at }, { merge: false });
     }

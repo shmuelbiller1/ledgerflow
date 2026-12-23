@@ -40,7 +40,7 @@ export default function OAuthAuthorizePage() {
   useEffect(() => {
     if (missing) return;
     let active = true;
-    (async () => {
+    void (async () => {
       try {
         const search = new URLSearchParams({ client_id: clientId, redirect_uri: redirectUri });
         const body = await runCommand<ClientInfoResponse>({ path: `/api/v1/agent/v1/oauth/client?${search.toString()}` });

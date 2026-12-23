@@ -146,8 +146,8 @@ export function agentGrantKey(label: string): Buffer {
 }
 
 const sign = (payload: string) => crypto.createHmac('sha256', agentGrantKey('token')).update(payload).digest('base64url');
-const digest = (value: string) => crypto.createHash('sha256').update(value).digest('hex');
-const hashPasswordValue = (value: string) => crypto.createHash('sha256').update(value).digest('hex');
+const digest = (value: string) => crypto.createHmac('sha256', agentGrantKey('digest')).update(value).digest('hex');
+const secretDigest = (value: string) => crypto.createHmac('sha256', agentGrantKey('secret')).update(value).digest('hex');
 
 function constantTimeEqualHex(a: string, b: string): boolean {
   const left = Buffer.from(a, 'utf8');
@@ -208,7 +208,7 @@ export function verifyPkceS256(verifier: string, challenge: string): boolean {
 }
 
 const randomToken = (bytes = 32) => crypto.randomBytes(bytes).toString('base64url');
-const codeHash = (code: string) => hashPasswordValue(code);
+const codeHash = (code: string) => secretDigest(code);
 
 // ── Consent input and public views ────────────────────────────────────────────────────────────
 
@@ -441,7 +441,7 @@ async function issueTokensForGrant(db: Firestore, grantRef: DocumentReference,
     if (expected.requireRefresh && fresh.refreshHash !== expected.refreshHash) {
       throw new AgentGrantRefused('The refresh token is invalid or expired', 400, 'INVALID_GRANT');
     }
-    tx.set(grantRef, { ...fresh, refreshHash: hashPasswordValue(refreshToken), refreshExpiresAt, updatedAt }, { merge: false });
+    tx.set(grantRef, { ...fresh, refreshHash: secretDigest(refreshToken), refreshExpiresAt, updatedAt }, { merge: false });
   });
   const access = issueAgentAccessToken({
     grantId: grant.id, clientId: grant.clientId, personId: grant.personId, workspaceId: grant.workspaceId,
@@ -501,7 +501,7 @@ export async function exchangeAgentGrantCode(db: Firestore, input: TokenExchange
     issuedFrom = fresh;
     tx.set(grantRef, {
       ...fresh, codeUsedAt: updatedAt, codeHash: null, codeChallenge: null, codeChallengeMethod: null,
-      refreshHash: hashPasswordValue(refreshToken), refreshExpiresAt, updatedAt,
+      refreshHash: secretDigest(refreshToken), refreshExpiresAt, updatedAt,
     }, { merge: false });
   });
   const grant = issuedFrom!;
@@ -525,7 +525,7 @@ export async function refreshAgentGrantToken(db: Firestore, input: { grantId?: s
   if (status === 'revoked') throw new AgentGrantRefused('This grant was revoked', 401, 'AGENT_GRANT_REVOKED');
   if (status === 'expired') throw new AgentGrantRefused('This grant has expired', 401, 'AGENT_GRANT_EXPIRED');
   if (!grant.refreshHash || !grant.refreshExpiresAt || Date.parse(grant.refreshExpiresAt) <= now
-    || !input.refreshToken || !constantTimeEqualHex(hashPasswordValue(input.refreshToken), grant.refreshHash)) {
+    || !input.refreshToken || !constantTimeEqualHex(secretDigest(input.refreshToken), grant.refreshHash)) {
     throw new AgentGrantRefused('The refresh token is invalid or expired', 400, 'INVALID_GRANT');
   }
   return issueTokensForGrant(db, grantRef, grant, now, grant.operations, { requireRefresh: true, refreshHash: grant.refreshHash });

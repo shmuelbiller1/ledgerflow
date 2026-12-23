@@ -18,7 +18,7 @@ import { runDailyOnboardingEmails } from '../services/onboardingEmailService';
 import { runDailyFloRetention } from '../services/floRetentionService';
 import { runDailySellerMetering } from '../services/sellerBillingRunService';
 import { runDailyAgentRuns } from '../services/agentRuns';
-import { runDuePartnerWorkRequests } from '../services/agentPartner';
+import { runDuePartnerWorkRequests } from '../services/agentWorkRequests';
 import { runDailyPayoutSettlement } from '../services/payoutTransferService';
 import { runDailyBankMatchingWorkflow, runDailyMonthEndWorkflow, runDailyReceiptWorkflow, runDailyUtilityBillsWorkflow } from '../services/scheduledWorkflows';
 import { getDb, type Firestore } from '../db/firestore';

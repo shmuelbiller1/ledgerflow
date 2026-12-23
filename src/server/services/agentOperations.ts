@@ -545,7 +545,7 @@ export async function executeAgentRead(caller: AgentCaller, handle: AgentBookHan
       }
       case 'run_report': {
         const { report, source, params } = parse(runReportInput, input);
-        const query = { ...params, workspaceId };
+        const query = { ...Object.fromEntries(Object.entries(params).map(([key, value]) => [key, String(value)])), workspaceId };
         const readInput = { live, books, user, workspaceId, query };
         if (source === 'reports') {
           const result = await readReport(readInput, report, query);

@@ -43,3 +43,8 @@ the new `outside-assistant-c-e-postgres.test.ts` passed. Existing assertion desc
 kept and their recorded fingerprints updated to the new source fingerprint. This is the author's
 re-check, not an independent security review; AI #1 review of server authorization and #4 of
 financial effects is still requested.
+
+CI follow-up: `run_report` now converts tool parameters to text before the report/balance route
+contract check, so an unsupported label parameter still gets the contract's 400 refusal instead of
+being dropped. Only that read-path line changed in `agentOperations.ts`; the same 271 reviewed
+associations were re-pinned with unchanged policy, roles, scope, risk and API-key metadata.

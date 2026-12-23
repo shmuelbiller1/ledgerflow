@@ -15,7 +15,7 @@ import { addDaysYMD, getDateInTimezoneISO } from '../../lib/calendarDate';
 import { isOpenBill, isOpenInvoice, isPostable, lineAmount } from '../../lib/txFilters';
 import { agingBucket, daysOverdue, outstandingBaseCents } from '../../lib/aging';
 import { openingDebitCents } from '../../lib/accountUtils';
-import { LabelExpressionError, scopeTransactionsToExpression, type LabelExpression, type ResolvedLabelExpression, FULL_LABEL_SUPPORT } from '../../lib/labelExpression';
+import { LabelExpressionError, scopeTransactionsToExpression, type ResolvedLabelExpression, FULL_LABEL_SUPPORT } from '../../lib/labelExpression';
 import { trendWindowStart } from '../../lib/documentTrends';
 import { validCustomReportPeriod } from '../../lib/reportCustomPeriod';
 import { PROFITABILITY_BY, type ProfitabilityBy } from '../../lib/profitabilityLines';
@@ -23,7 +23,8 @@ import { ENTRY_QUERY_TEXT_MAX } from '../../lib/entryQuery';
 import type { RequestUser } from '../auth/requestUser';
 import type { DocumentData, Firestore, Query } from '../db/firestore';
 import type { Bill, Budget, ChartAccount, Invoice, Transaction as LedgerTransaction } from '../../types';
-import { reportReadScope, isWorkspaceNotFoundError, type ReportReadScope } from './readScope';
+import { reportReadScope, isWorkspaceNotFoundError } from './readScope';
+import { contractProblem, routeContract } from './reportContracts';
 import { errorMessage } from '../auth/requestUser';
 import {
   computeBalanceSheet, computeCashFlow, computeGeneralLedger, computeProfitAndLoss, computeTrialBalance, isCashFlowCashAccount,
@@ -433,10 +434,22 @@ async function readRegistered(input: ReportReadInput, reportId: string, query: R
   } catch (error) { return errorResult(error, 'Failed to execute registered report'); }
 }
 
+function trimSlashes(path: string): string {
+  let start = 0; let end = path.length;
+  while (start < end && path.charCodeAt(start) === 47) start++;
+  while (end > start && path.charCodeAt(end - 1) === 47) end--;
+  return path.slice(start, end);
+}
+
 /** One typed reader for every report route the assistant service can call. */
 export async function readReport(input: ReportReadInput, reportPath: string, query: Record<string, unknown>): Promise<ReaderResult> {
-  const report = reportPath.replace(/^\/+|\/+$/g, '');
+  const report = trimSlashes(reportPath);
   if (report.startsWith('registry/')) return readRegistered(input, report.slice('registry/'.length), query);
+  const contract = routeContract('reports', 'GET', `/${report}`);
+  if (contract) {
+    const problem = contractProblem(contract, query);
+    if (problem) return fail(400, problem.message, { code: problem.code, details: { unsupported: problem.unsupported, accepted: contract.params } });
+  }
   switch (report) {
     case 'profit-and-loss': case 'pl': return readProfitAndLoss(input, query);
     case 'balance-sheet': return readBalanceSheet(input, query);
@@ -503,8 +516,13 @@ async function authorizedBalance(input: BalanceReadInput, workspaceId: string): 
 /** One typed reader for every balance route contract. */
 export async function readBalance(input: BalanceReadInput): Promise<ReaderResult> {
   const query = input.query;
-  const path = input.path.replace(/^\/+|\/+$/g, '');
+  const path = trimSlashes(input.path);
   const workspaceIdRaw = typeof query.workspaceId === 'string' ? query.workspaceId : '';
+  const contract = routeContract('balances', 'GET', `/${path}`);
+  if (contract) {
+    const problem = contractProblem(contract, query);
+    if (problem) return fail(400, problem.message, { code: problem.code, details: { unsupported: problem.unsupported, accepted: contract.params } });
+  }
   try {
     if (path === '') {
       const asOf = date(query.asOf);

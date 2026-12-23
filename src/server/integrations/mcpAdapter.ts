@@ -15,9 +15,10 @@ import type { Firestore } from '../db/firestore';
 import { BRAND } from '../../config/brand';
 import { agentGrantContext, AgentGrantRefused, recordAgentGrantError, requireAgentOperation, type AgentGrantContext, type AgentRequest } from '../auth/agentGrant';
 import {
-  partnerCapabilities, partnerGetStatus, partnerListStatus, partnerReadReport, parsePartnerReportQuery,
-  proposePartnerBill, runPartnerOperation, submitPartnerEvidence, createPartnerWorkRequest,
+  partnerCapabilities, partnerReadReport, parsePartnerReportQuery,
+  proposePartnerBill, runPartnerOperation, submitPartnerEvidence,
 } from '../services/agentPartner';
+import { partnerGetStatus, partnerListStatus, createPartnerWorkRequest } from '../services/agentWorkRequests';
 import { errorEnvelope, normalizeAgentError } from '../services/agentPartnerErrors';
 import { PARTNER_API_BASE, PARTNER_CONTRACT_VERSION, PARTNER_MCP_TOOL_NAMES, PARTNER_REPORTS, type PartnerReportName } from '../../lib/agentPartnerContract';
 
