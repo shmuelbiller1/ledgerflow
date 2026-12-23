@@ -72,6 +72,37 @@ for (const dark of [false, true]) {
     expect(errors).toEqual([]);
   });
 
+  test(`feedback report dialog at 390 px, ${name}: tap targets fit and pass axe`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const { errors } = await mountJourney(page, {
+      workspaceId: 'phone', ledger: {},
+      mounts: [{ module: '/src/components/intelligence/AssistantMessage.tsx', exportName: 'AssistantMessage', props: {
+        message: { id: 1, role: 'assistant', text: 'Revenue is 120.00 for November.', executionId: 'flo-exec-phone' },
+        question: 'What was my revenue?', workspaceId: 'phone',
+      } }],
+      api: ({ url, method }) => {
+        if (url.endsWith('/flo/feedback/options')) return { json: {
+          categories: [{ id: 'wrong_calculation', label: 'Wrong calculation', he: 'חישוב שגוי' }],
+          decision: { allowed: true, reason: 'allowed', policy: 'members' },
+          retention: { en: { metadata: 'Metadata is kept for 90 days.', cleaned: 'Cleaned text is kept for 30 days.', support: 'Shared content is kept while the case is open.', never: 'Never used to train models.', training: 'Not used for training.' },
+            he: { metadata: 'Metadata is kept for 90 days.', cleaned: 'Cleaned text is kept for 30 days.', support: 'Shared content is kept while the case is open.', never: 'Never used to train models.', training: 'Not used for training.' } },
+          plan: 'free', diagnosticsPreference: 'default', role: 'owner', policy: 'members',
+          explanation: { en: 'Anyone in this workspace with a writing role may share content.', he: 'כל מי שיש לו תפקיד כתיבה יכול לשתף תוכן.' },
+        } };
+        if (url.endsWith('/flo/feedback') && method === 'POST') return { json: { feedbackId: 'flo-feedback-phone', shared: {} }, status: 201 };
+        return null;
+      },
+    });
+    await theme(page, dark);
+    await page.getByRole('button', { name: 'Not helpful' }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByText('Wrong calculation')).toBeVisible();
+    expect(await phoneProblems(page, '[role="dialog"]')).toEqual({ small: [], clipped: [], sideways: false });
+    expect(await seriousAxe(page, '[role="dialog"]')).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+
   test(`assistant panel with Flo's drafted changes at 390 px, ${name}: fits and passes axe`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     const { errors } = await mountJourney(page, { workspaceId: 'phone', ledger: {}, mounts: [{ module: '/src/components/intelligence/Copilot.tsx' }], api });
