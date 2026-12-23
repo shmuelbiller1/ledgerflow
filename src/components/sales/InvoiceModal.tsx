@@ -224,11 +224,9 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
   const savedCurrency = initialInvoice?.currency || workspaceCurrency;
   // a line picked from the catalogue keeps the catalogue's price as the currency or the rate changes
   const pricing = { currency, rate: rateMissing(invoice, currency, workspaceCurrency) ? 0 : invoice.exchangeRate ?? 1 };
-  const catalogue = useCataloguePrices(inventoryItems, { customerId: invoice.customerId, home: workspaceCurrency, savedDraft: initialInvoice?.status === 'draft' });
-  const setRate = (rate: number | undefined, used: Record<string, unknown> | undefined) => {
+  const catalogue = useCataloguePrices<InvoiceEditorLine>({ items: inventoryItems, customerId: invoice.customerId, home: workspaceCurrency, pricing, document: initialInvoice, isOpen, setLines: setItems });
+  const setRate = (rate: number | undefined, used: Record<string, unknown> | undefined) =>
     setInvoice(prev => ({ ...prev, exchangeRate: rate ?? 1, metadata: { ...prev.metadata, rateUsed: used } }));
-    setItems(prev => catalogue.reprice(prev, pricing, { currency, rate: rate ?? 0 }));
-  };
   const starting = useStartingCurrency({
     isOpen, isNew: !editingExisting && !initialInvoice?.currency, party: currencyParty, lines: items, home: workspaceCurrency, current: currency,
     untouched: [...items, ...(initialInvoice?.items || [])].every(i => !i.amountCents && !i.rateCents) && !invoice.discountCents && !invoice.depositCents && !invoice.retainageCents,
@@ -236,7 +234,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
     onChange: (code, known, kept) => {
       const change = { from: currency, to: code, kept }, keep = {};
       setInvoice(prev => documentInCurrency(prev, change, known));
-      setItems(prev => catalogue.reprice(prev, pricing, { currency: code, rate: code === workspaceCurrency ? 1 : known?.rate ?? 0 }, linesInCurrency(prev, change)));
+      setItems(prev => linesInCurrency(prev, change));
       setRateTyped(Boolean(known));
       documentInCurrency(invoice, { ...change, keep }); linesInCurrency(items, { ...change, keep });
       return keep;
@@ -317,6 +315,8 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
         }),
         metadata: {
           ...(invoice.metadata || {}),
+          // a draft's catalogue lines still follow the catalogue when it is opened again (useCataloguePrices.ts)
+          catalogueLines: actionStatus === 'draft' && Object.keys(catalogue.followed).length ? catalogue.followed : undefined,
           customFields: invoiceCustomValues,
           ...(receipt ? { saleReceipt: true } : {}),
           memo,
@@ -350,7 +350,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
   // F-9/P2-63: refresh, back and closing the tab ask here; armed only for an open form with edits (Gitar #1033)
   useUnsavedChangesGuard(dirty, 'You have unsaved changes to this invoice. Leave anyway?', isOpen);
   // EU-B3: the open form is kept in this browser until it is saved or discarded (files are not kept)
-  const draftValue = { invoice, items, memo, terms, currencyPicked: starting.picked, catalogueLines: catalogue.lines };
+  const draftValue = { invoice, items, memo, terms, currencyPicked: starting.picked, catalogueLines: catalogue.followed };
   const restoreDraft = (kept: typeof draftValue) => {
     // a new invoice keeps the number it was just given; the kept one may have been used since
     setInvoice(prev => ({ ...kept.invoice, ...(prev.id ? {} : { number: prev.number }) }));
@@ -358,7 +358,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
     setItems(kept.items); setMemo(kept.memo); setTerms(kept.terms); setDirty(true);
     // the rate typed and the currency chosen before stay the person's own (a draft from before this was kept: chosen)
     const typed = rateWasTyped(kept.invoice);
-    setRateTyped(typed); catalogue.setLines(kept.catalogueLines || {});
+    setRateTyped(typed); catalogue.restored(kept.catalogueLines);
     starting.restored(kept.invoice.currency || workspaceCurrency, kept.currencyPicked ?? true,
       typed ? { rate: kept.invoice.exchangeRate ?? 1, used: kept.invoice.metadata?.rateUsed as Record<string, unknown> } : undefined);
   };

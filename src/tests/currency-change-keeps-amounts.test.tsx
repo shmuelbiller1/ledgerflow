@@ -328,3 +328,58 @@ test('a journal entry opened again does not keep the last one\'s typed rate', ()
   view.rerender(journal(true));
   assert.notEqual(rate().value, '1.5');
 });
+
+const DESK = { id: 'desk', uid: 'u', workspaceId: WS, sku: 'D', reorderPoint: 0, createdAt: '', name: 'Desk', itemType: 'stock', unitPriceCents: 10_000, unitCostCents: 0, quantityAtHand: 5 } as InventoryItem;
+const typeRate = (text: string) => { for (let n = 1; n <= text.length; n++) set('inv-exchange-rate', text.slice(0, n)); };
+
+test('a saved draft waiting for a rate gets its catalogue price once the rate is typed, key by key', async () => {
+  useLedgerStore.setState({ inventory: [DESK] });
+  invoice({ customerId: 'c-none', customerName: 'Plain Buyer' });
+  set('inv-currency', 'GBP');
+  change('Item / Description', 'Desk');
+  await press('Save Draft');
+  const kept = saved[0] as Partial<Invoice>;
+  assert.equal(kept.amountCents, 0);
+  cleanup();
+  invoice({ ...kept, id: 'd', status: 'draft' });
+  typeRate('1.25');
+  await press('Save & Close');
+  assert.equal(saved[1]?.amountCents, 8_000);
+  assert.equal((saved[1]?.metadata as Record<string, unknown>).catalogueLines, undefined, 'only a draft keeps it');
+});
+
+test('a free line stays free: on a copied invoice, and when 0 is typed over the catalogue price', async () => {
+  useLedgerStore.setState({ inventory: [DESK] });
+  invoice({ status: 'draft', customerId: 'c-none', customerName: 'Plain Buyer', items: [line(5_000), { ...line(0), id: 'free', description: 'Desk', itemId: 'desk' }] });
+  set('inv-currency', 'EUR'); typeRate('1.25');
+  await press('Save & Close');
+  assert.equal(saved[0]?.amountCents, 5_000);
+  cleanup();
+  invoice({ customerId: 'c-none', customerName: 'Plain Buyer' });
+  change('Item / Description', 'Desk');
+  change('Rate (USD)', '0');
+  set('inv-currency', 'EUR'); typeRate('1.25');
+  await press('Save & Close');
+  assert.equal(saved[1]?.amountCents, 0);
+});
+
+test('an item picked before the customer takes that customer\'s own price', async () => {
+  const ws = useAuthStore.getState().getCurrentWorkspace()!;
+  useAuthStore.setState({ workspaces: [{ ...ws, priceLists: [{ id: 'pl_berlin1', name: 'Berlin', currency: 'CAD', customerIds: ['c-cad'], prices: { desk: 8_000 } }] } as never] });
+  useLedgerStore.setState({ inventory: [DESK] });
+  invoice();
+  change('Item / Description', 'Desk');
+  change('Customer', 'Maple');
+  typeRate('0.75');
+  await press('Save & Close');
+  assert.deepEqual([saved[0]?.currency, saved[0]?.amountCents], ['CAD', 8_000]);
+});
+
+test('"Apply to oldest first" keeps the third decimal of a dinar', async () => {
+  useLedgerStore.setState({ invoices: [makeInvoice({ workspaceId: WS, id: 'k', number: 'INV-1', customerId: 'c-none', status: 'sent', currency: 'KWD', exchangeRate: 3.2, amountCents: 1_234, date: '2026-08-01' })] });
+  render(<ReceivePaymentModal isOpen onClose={() => {}} defaultContactId="c-none" defaultDocumentId="k" />);
+  await screen.findByLabelText('Your bank received (USD)');
+  set('alloc-k', '');
+  fireEvent.click(screen.getByRole('button', { name: /oldest first/i }));
+  assert.equal(value('alloc-k'), '1.234');
+});

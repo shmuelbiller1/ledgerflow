@@ -11,7 +11,6 @@ import { normalizePaymentTypes } from '../../lib/paymentTypes';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { amountStep, formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { keepRate } from '../../lib/rateFormat';
-import { sameNumberIn } from '../../lib/documentCurrencyChange';
 import { currencyDefaultText } from '../../locales/areas/currency-default';
 import { useArea } from '../../locales/useArea';
 import { toast } from 'sonner';
@@ -164,7 +163,8 @@ export default function ReceivePaymentModal({
   const payCurrency = payDoc?.currency || homeCurrency;
   // BM-04: amounts typed in the payment's currency, in its own decimals (whole yen, three-decimal dinars)
   const digits = currencyDigits(payCurrency);
-  const toMinor = (text: string) => { const p = Number.parseFloat(text); return Number.isNaN(p) || p <= 0 ? 0 : Math.round(p * 10 ** digits); };
+  const minorIn = (text: string, places: number) => { const p = Number.parseFloat(text); return Number.isNaN(p) || p <= 0 ? 0 : Math.round(p * 10 ** places); };
+  const toMinor = (text: string) => minorIn(text, digits);
   const paymentAmountCents = toMinor(amountDollars);
   const totalAllocatedCents = Object.values(allocationsMap).reduce((sum, val) => sum + toMinor(val), 0);
 
@@ -198,7 +198,7 @@ export default function ReceivePaymentModal({
     // typed is that many of it, also when nothing was applied yet and the form was in the books' currency
     const target = (payDoc ?? openDocs.find(d => d.id === defaultDocumentId) ?? openDocs[0])?.currency;
     if (!target) return;
-    let remainingToDistribute = sameNumberIn(paymentAmountCents, payCurrency, target);
+    let remainingToDistribute = minorIn(amountDollars, currencyDigits(target));
     const nextMap: Record<string, string> = {};
 
     for (const docItem of openDocs.filter(d => d.currency === target)) {

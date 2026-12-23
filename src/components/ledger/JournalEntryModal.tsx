@@ -281,7 +281,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
   const dimensionsShown = showDimensions || lines.some(l => labelRuleAccounts.has(l.accountId));
 
   const createJournalLine = (): JournalEditorLine =>
-    toEditorLine({ class: '', location: '', project: '', dimensions: {} }, `added-${nextLineKey.current++}`);
+    toEditorLine({ class: '', location: '', project: '', dimensions: {} }, `added-${crypto.randomUUID()}`);
 
   const { formRef, showFieldError } = useNativeFormErrors(isOpen);
 
