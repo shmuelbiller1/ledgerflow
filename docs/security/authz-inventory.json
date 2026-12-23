@@ -2162,7 +2162,7 @@
       "path": "/api/workspaces/:workspaceId/export"
     }
   ],
-  "sourceRevision": "3e827a025aa35b21ff2d350d8af343ce8a86bccb",
+  "sourceRevision": "85b29dd14aebe53f4592152394ea54c6af498161",
   "entries": [
     {
       "id": "api-key-scope:src/lib/apiScopes.ts:brain:analyze#1",
@@ -41269,7 +41269,7 @@
       "source": "src/server/routes/agentRunRoutes.ts",
       "line": 61,
       "operation": "agentRunRouter.get '/'",
-      "fingerprint": "294ec5332b64370fd0be261984d0bb0713f07c363dcef27ba4e46c9f368a0bdc",
+      "fingerprint": "dc97b28a2560fbfbdd723b532b9f39333817dbd9c2d9c35384fa4de6337f6737",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -41290,7 +41290,7 @@
       "source": "src/server/routes/agentRunRoutes.ts",
       "line": 71,
       "operation": "agentRunRouter.get '/:runId'",
-      "fingerprint": "b34f85f46cdd30698cd36b0f353097252f473d9389752f9b7137e48b945f792d",
+      "fingerprint": "15901160d72857bd34bcbbeb5217abd00940720b7a921632f31821b813392e53",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -41380,7 +41380,7 @@
       "source": "src/server/routes/agentRunRoutes.ts",
       "line": 110,
       "operation": "agentRunRouter.post '/:runId/pause'",
-      "fingerprint": "8cff02e97ade073721f5f9019eadf22d508fb3ce0f5eeff250af5bf13450aeea",
+      "fingerprint": "a606dbddb39085df872033676da4f137b48a20836e3145988759336afcec97b7",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -41403,7 +41403,7 @@
       "source": "src/server/routes/agentRunRoutes.ts",
       "line": 113,
       "operation": "agentRunRouter.post '/:runId/resume'",
-      "fingerprint": "14ba33a3c0cbd3c06cf1c000f56439049d77b5eacb53f7b9081f62d524c3ceeb",
+      "fingerprint": "ee0ae4d56dba54502a119f3f68d8b71c2b38a8c9fcc30f374afbf6e2194048ac",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
