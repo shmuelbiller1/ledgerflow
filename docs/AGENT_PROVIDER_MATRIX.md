@@ -11,8 +11,9 @@ date when a client version or flow is re-verified).
   `UNSUPPORTED_VERSION`).
 - Remote MCP endpoint: `/api/v1/agent/v1/mcp`, streamable HTTP, stateless JSON responses, SDK
   `@modelcontextprotocol/sdk` 1.32.3. Supported MCP protocol versions: `2025-11-25`, `2025-06-18`,
-  `2025-03-26`, `2024-11-05`; an unknown `MCP-Protocol-Version` header or initialize version is
-  refused with `MCP_UNSUPPORTED_VERSION`.
+  `2025-03-26`, `2024-11-05`; an `initialize` for another version is answered with the
+  latest one listed here (the client decides); an unknown `MCP-Protocol-Version` header is refused with
+  `MCP_UNSUPPORTED_VERSION`.
 - Automatic sign-in (OAuth discovery and dynamic client registration):
   - `GET /.well-known/oauth-authorization-server` (RFC 8414) and
     `GET /.well-known/oauth-protected-resource` (RFC 9728), plus API aliases under

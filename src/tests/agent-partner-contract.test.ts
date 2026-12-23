@@ -134,7 +134,7 @@ describe('partner contract artifacts', () => {
       calls.push({ url: String(url), init: init ?? {} });
       return new Response(JSON.stringify({
         token_type: 'Bearer', access_token: 'lfp_new', expires_in: 900, refresh_token: 'r'.repeat(40),
-        scope: ['capabilities.read'], grant_id: 'grant_1', workspace_id: 'ws_1', contract_version: PARTNER_CONTRACT_VERSION,
+        scope: 'capabilities.read', grant_id: 'grant_1', workspace_id: 'ws_1', contract_version: PARTNER_CONTRACT_VERSION,
       }), { status: 200, headers: { 'content-type': 'application/json' } });
     };
     const tokens = await exchangePartnerCode({ grantId: 'grant_1', clientId: 'partner-sample', code: 'code_12345678', codeVerifier: 'v'.repeat(43), fetchImpl: exchangeFetch as typeof fetch });

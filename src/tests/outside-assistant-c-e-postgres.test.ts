@@ -155,7 +155,9 @@ describe('Outside assistant C01/C02/E03/E07/E09/E10 (PostgreSQL)', { skip: !hasD
     const badRedirect = await api(base, 'POST', '/api/v1/agent/v1/oauth/register', undefined, { client_name: 'Bad', redirect_uris: ['http://evil.example/cb'] });
     assert.equal(badRedirect.status, 400, badRedirect.text);
     const secretAttempt = await api(base, 'POST', '/api/v1/agent/v1/oauth/register', undefined, { client_name: 'Secret', redirect_uris: ['http://127.0.0.1:8765/callback'], token_endpoint_auth_method: 'client_secret_basic' });
-    assert.equal(secretAttempt.status, 400, secretAttempt.text);
+    assert.equal(secretAttempt.status, 201, secretAttempt.text);
+    assert.equal(secretAttempt.json.token_endpoint_auth_method, 'none', 'an app that asks for a secret is told it signs in without one');
+    assert.equal(secretAttempt.text.includes('client_secret'), false);
 
     const registered = await api(base, 'POST', '/api/v1/agent/v1/oauth/register', undefined, {
       client_name: 'MCP Host', redirect_uris: ['http://127.0.0.1:8765/callback', 'http://localhost:8765/callback'],
@@ -332,6 +334,13 @@ describe('Outside assistant C01/C02/E03/E07/E09/E10 (PostgreSQL)', { skip: !hasD
     assert.equal(projectionReview.status, 200, projectionReview.text);
     const projectionRevision = String(projectionReview.json.revision);
     const accountantPerson = { user: { uid: accountant, email: `accountant_${tag}@outsideassistant.test`, admin: false }, headers: {} } as unknown as Parameters<typeof reviewSandbox>[0];
+    // A review that changed underneath records nothing, so the item must stay open for the accountant.
+    const stale = await reviewSandbox(accountantPerson, { workspaceId: ws, sandboxId: item.projectionSandboxId }, { kind: 'accept', stepIds: [item.stepId], revision: 'an-older-revision' }, db);
+    assert.equal(stale.outcome, 'review-changed');
+    const stillOpen = await api(base, 'GET', `/api/v1/workspaces/${ws}/accountant-handoffs`, accountantToken);
+    const openItem = (stillOpen.json.handoffs as Array<{ id: string; items: Array<{ decisionStatus: string; claim: { state: string } | null }> }>).find(row => row.id === handoff.id)!.items[0];
+    assert.equal(openItem.decisionStatus, 'pending', 'nothing was recorded, so it is not "applied"');
+    assert.equal(openItem.claim?.state, 'active');
     const decided = await reviewSandbox(accountantPerson, { workspaceId: ws, sandboxId: item.projectionSandboxId }, { kind: 'accept', stepIds: [item.stepId], revision: projectionRevision }, db);
     assert.ok(decided.revision);
 
@@ -370,5 +379,25 @@ describe('Outside assistant C01/C02/E03/E07/E09/E10 (PostgreSQL)', { skip: !hasD
     assert.equal((revoked.json.handoff as { status: string }).status, 'revoked');
     const claimAfter = await api(base, 'POST', `/api/v1/workspaces/${ws}/accountant-handoffs/${handoffId}/items/${secondEvidenceId}/claim`, accountantToken);
     assert.ok(claimAfter.status === 409 || claimAfter.status === 404, claimAfter.text);
+  });
+  test('E10: two hand-overs at once leave one review copy, and it cannot be cleared without a claim', async () => {
+    const submitted = await api(base, 'POST', '/api/v1/agent/v1/evidence', partnerToken, {
+      ...evidenceBody, sourceRef: { externalId: `inv-two-${tag}` }, invoiceNumber: `3003-${tag}`,
+    }, { 'Idempotency-Key': `ev-${tag}-two` });
+    assert.equal(submitted.status, 201, submitted.text);
+    const id = String(submitted.json.evidenceId);
+    const proposed = await api(base, 'POST', '/api/v1/agent/v1/proposals/bill', partnerToken, { evidenceId: id, accountId: `${ws}_exp` }, { 'Idempotency-Key': `bill-${tag}-two` });
+    assert.equal(proposed.status, 201, proposed.text);
+    const both = await Promise.all([1, 2].map(() => api(base, 'POST', `/api/v1/workspaces/${ws}/accountant-handoffs`, ownerToken, { accountantId: accountant, evidenceIds: [id] })));
+    assert.equal(both.filter(result => result.status === 201).length, 1, both.map(result => result.text).join('\n'));
+    const open = await db.pool.query(`select s.id from sandbox.sandboxes s join sandbox."sandboxSteps" t on t.sandbox_id = s.id
+      where s.workspace_id = $1 and s.person_id = $2 and t.state not in ('accepted', 'rejected', 'undone') and t.input::text like $3`, [ws, accountant, `%${id}%`]);
+    assert.equal(open.rowCount, 1, 'the losing copy is closed');
+
+    const handoff = both.find(result => result.status === 201)!.json.handoff as { items: Array<{ projectionSandboxId: string }> };
+    const accountantPerson = { user: { uid: accountant, email: `accountant_${tag}@outsideassistant.test`, admin: false }, headers: {} } as unknown as Parameters<typeof reviewSandbox>[0];
+    const scope = { workspaceId: ws, sandboxId: handoff.items[0].projectionSandboxId };
+    const { revision } = await reviewSandbox(accountantPerson, scope, { kind: 'review' }, db);
+    await assert.rejects(reviewSandbox(accountantPerson, scope, { kind: 'reject', revision }, db), (error: unknown) => (error as { code?: string }).code === 'HANDOFF_CLAIM_REQUIRED');
   });
 });

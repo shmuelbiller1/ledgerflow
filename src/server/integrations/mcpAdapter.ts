@@ -239,14 +239,10 @@ export function createMcpHandler(getDb: () => Firestore): express.RequestHandler
           instructions: `${BRAND.name} partner tools for this grant. Base HTTP API: ${PARTNER_API_BASE}. This server never accepts, approves, posts or moves money.`,
         },
       );
-      // Version negotiation: the SDK answers initialize with the client's requested version when
-      // supported, else the latest supported version. Refuse an unknown requested version explicitly
-      // instead of silently pretending it is supported.
+      // Version negotiation, as MCP defines it: answer with the requested version when it is supported,
+      // else with the latest one this server speaks, and the client decides whether to go on.
       server.setRequestHandler(InitializeRequestSchema, async request => {
         const requested = request.params.protocolVersion;
-        if (typeof requested === 'string' && !MCP_PROTOCOL_VERSIONS.includes(requested)) {
-          throw new AgentGrantRefused('Unsupported MCP protocol version', 400, 'MCP_UNSUPPORTED_VERSION', { supported: MCP_PROTOCOL_VERSIONS });
-        }
         const protocolVersion = MCP_PROTOCOL_VERSIONS.includes(requested) ? requested : MCP_PROTOCOL_VERSIONS[0];
         return {
           protocolVersion,

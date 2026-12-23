@@ -180,13 +180,13 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
     assert.equal(errorCode(wrong), 'INVALID_CODE_VERIFIER');
     const tokens = await exchange(grantId, body.authorizationCode, verifier);
     assert.equal(tokens.status, 200, tokens.text);
-    const tokenBody = tokens.json as { token_type: string; access_token: string; expires_in: number; refresh_token: string; scope: string[]; contract_version: string };
+    const tokenBody = tokens.json as { token_type: string; access_token: string; expires_in: number; refresh_token: string; scope: string; contract_version: string };
     assert.equal(tokenBody.token_type, 'Bearer');
     assert.ok(tokenBody.access_token.startsWith('lfp_'));
     assert.equal(tokenBody.expires_in, 900);
     assert.ok(tokenBody.refresh_token.length >= 32);
     assert.equal(tokenBody.contract_version, '1.1');
-    assert.deepEqual(tokenBody.scope, ALL_OPERATIONS);
+    assert.equal(tokenBody.scope, ALL_OPERATIONS.join(' '));
     partnerToken = tokenBody.access_token;
     refreshToken = tokenBody.refresh_token;
 

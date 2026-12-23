@@ -450,6 +450,7 @@ export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxR
   const handoffGuard = await handoff.prepareHandoffAction(db, scope.workspaceId, id, user, intent);
   let result: SandboxReview;
   let callbacks: CommandAfterCommit[];
+  let committed = false;
   try {
   ({ result, callbacks } = await db[sandboxBatch](async batch => {
     const started = Date.now();
@@ -520,11 +521,15 @@ export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxR
     }
     return { result, callbacks };
   }, { draftOnly: intent.kind !== 'accept' }));
+  committed = true;
+  const { done, open } = handoff.settledHandoffDecisions(handoffGuard, result.steps);
+  await handoff.finishHandoffAction(db, done);
+  await handoff.restoreHandoffClaims(db, open);
   await runCommandAfterCommit(callbacks);
-  await handoff.finishHandoffAction(db, handoffGuard);
   return result;
   } catch (error) {
-    await handoff.restoreHandoffClaims(db, handoffGuard).catch(() => { /* the claim expires on its own */ });
+    // After the commit the entry is recorded: reopening the item would offer it for recording again.
+    if (!committed) await handoff.restoreHandoffClaims(db, handoffGuard).catch(() => { /* the claim expires on its own */ });
     throw error;
   }
 }

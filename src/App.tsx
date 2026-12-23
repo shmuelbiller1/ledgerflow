@@ -6,7 +6,7 @@ import { auth } from './firebase';
 import { onAuthStateChanged, onSecondFactorRequired, onPasswordRecovery, setNewPassword, verifySecondFactor, signOut, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, signInWithPasskey, passkeysOff, createUserWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification, recordPolicyAcceptance } from './lib/db/auth';
 import { hasAcceptedCurrentPolicy } from './lib/legal/policy';
 import { PolicyAcceptanceScreen } from './components/legal/PolicyAcceptanceScreen';
-import OAuthAuthorizePage from './components/OAuthAuthorizePage';
+import { CONNECT_PATH, forgetConnectLink, rememberConnectLink, takeConnectLink } from './lib/pendingConnect';
 import { Toaster, toast } from 'sonner';
 import { motion } from 'motion/react';
 
@@ -133,6 +133,7 @@ function ResilientBackgroundMount({
 const PublicInvoicePage = lazy(() => import('./components/sales/PublicInvoicePage'));
 const PublicEstimatePage = lazy(() => import('./components/sales/PublicEstimatePage'));
 const CustomerPortalPage = lazy(() => import('./components/sales/CustomerPortalPage'));
+const OAuthAuthorizePage = lazy(() => import('./components/OAuthAuthorizePage'));
 const StatusPage = lazy(() => import('./components/system/StatusPage'));
 // D-25: the shared UI pieces in light and dark, development builds only (the production build drops this import)
 const ComponentGallery = import.meta.env.DEV ? lazy(() => import('./components/dev/ComponentGallery')) : null;
@@ -401,6 +402,14 @@ const shortcutMap = useMemo(() => {
       void loadRootLayout().catch((err) => { console.warn('[App] RootLayout preload deferred:', err); });
     }
   }, [user, isGuest]);
+  // Google and Microsoft sign-in come back to the front page: go on to the app the person was connecting
+  useEffect(() => {
+    if (isInitializing) return;
+    if (!user) { rememberConnectLink(); return; }
+    if (window.location.pathname === CONNECT_PATH) { forgetConnectLink(); return; }
+    const link = window.location.pathname === '/' ? takeConnectLink() : null;
+    if (link) window.location.replace(link);
+  }, [user, isInitializing]);
   // Y-30: a workspace this person is in may require two-step login this session has not passed
   const twoStep = useTwoStepSetup(user?.uid ?? null, !user || user.isAnonymous || isGuest || Boolean(pendingSecondFactor));
   // The account must have accepted the current Terms and Privacy Policy (src/lib/legal/policy.ts).
@@ -639,10 +648,12 @@ const shortcutMap = useMemo(() => {
     );
   }
 
-  if (window.location.pathname === '/oauth/authorize') {
+  if (window.location.pathname === CONNECT_PATH) {
     return (
       <FallbackBoundary>
-        <OAuthAuthorizePage />
+        <Suspense fallback={<InitializationScreen language={language} />}>
+          <OAuthAuthorizePage />
+        </Suspense>
         <Toaster theme="light" position="top-right" expand={false} richColors closeButton />
       </FallbackBoundary>
     );

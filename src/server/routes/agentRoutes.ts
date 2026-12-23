@@ -41,7 +41,7 @@ import { getTrustedAppUrl } from '../utils/urlHelper';
 import { errorEnvelope, normalizeAgentError } from '../services/agentPartnerErrors';
 import { createMcpHandler } from '../integrations/mcpAdapter';
 import {
-  AGENT_PARTNER_ERROR_HEADER, AGENT_PARTNER_VERSION_HEADER, PARTNER_AUTHORIZATION_SERVER_METADATA_PATH, PARTNER_CONTRACT_VERSION,
+  AGENT_PARTNER_ERROR_HEADER, AGENT_PARTNER_VERSION_HEADER, PARTNER_API_BASE, PARTNER_AUTHORIZATION_SERVER_METADATA_PATH, PARTNER_CONTRACT_VERSION,
   PARTNER_OAUTH_CLIENT_INFO_ENDPOINT, PARTNER_OAUTH_REGISTER_ENDPOINT, PARTNER_PROTECTED_RESOURCE_METADATA_PATH,
   PARTNER_RATE_LIMIT_DEFAULT_PER_MINUTE, PARTNER_REPORT_NAMES, PARTNER_SUPPORTED_CONTRACT_VERSIONS,
 } from '../../lib/agentPartnerContract';
@@ -65,8 +65,17 @@ export const agentCorrelation: express.RequestHandler = (req, res, next) => {
   next();
 };
 
+/** RFC 9728 section 5.1: a 401 says where to sign in, which is how an assistant starts connecting by itself. */
+function signInChallenge(req: express.Request): string | undefined {
+  try {
+    return `Bearer resource_metadata="${getTrustedAppUrl(req)}${PARTNER_PROTECTED_RESOURCE_METADATA_PATH}${PARTNER_API_BASE}/mcp"`;
+  } catch { return undefined; }
+}
+
 function sendAgentError(req: express.Request, res: express.Response, error: ReturnType<typeof normalizeAgentError>): void {
   const correlationId = correlationFor(req);
+  const challenge = error.status === 401 ? signInChallenge(req) : undefined;
+  if (challenge) res.setHeader('WWW-Authenticate', challenge);
   if (error.retryAfter) res.setHeader('Retry-After', String(error.retryAfter));
   res.status(error.status).json(errorEnvelope(error, correlationId));
 }
@@ -98,6 +107,14 @@ export async function agentErrorHandler(error: unknown, req: express.Request, re
   sendAgentError(req, res, normalized);
 }
 
+/** The token address answers in OAuth's words too (RFC 6749 section 5.2), so an app knows to ask the person again. */
+function sendTokenError(req: express.Request, res: express.Response, error: ReturnType<typeof normalizeAgentError>): void {
+  const oauthCode = error.status >= 500 ? 'server_error' : error.code === 'INVALID_INPUT' ? 'invalid_request'
+    : error.code === 'UNSUPPORTED_GRANT_TYPE' ? 'unsupported_grant_type' : 'invalid_grant';
+  res.setHeader('Cache-Control', 'no-store');
+  res.status(error.status).json({ ...errorEnvelope(error, correlationFor(req)), error: oauthCode, error_description: error.message });
+}
+
 const tokenRequestSchema = z.discriminatedUnion('grant_type', [
   z.object({
     grant_type: z.literal('authorization_code'), grant_id: z.string().trim().min(1).max(240).optional(),
@@ -124,7 +141,7 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
   const agentAuthenticate = createAgentAuthenticate(getDbFn);
   const mcpHandler = createMcpHandler(getDbFn);
   const registerLimiter = rateLimit({
-    windowMs: 60 * 1000, limit: 60, standardHeaders: true, legacyHeaders: false,
+    windowMs: 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false,
     handler: (_req, res) => res.status(429).json({ status: 'error', code: 'RATE_LIMITED', message: 'Too many client registrations. Please slow down.', retryable: true, correlationId: crypto.randomUUID() }),
   });
   const sendSettingsError = (res: express.Response, error: unknown) => {
@@ -160,7 +177,7 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
       res.json(oauthClientMetadata(record));
     } catch (error) {
       const normalized = normalizeAgentError(error);
-      res.status(normalized.status).json({ ...errorEnvelope(normalized, correlationFor(req)), error: normalized.code, error_description: normalized.message });
+      res.status(normalized.status).json({ ...errorEnvelope(normalized, correlationFor(req)), error: normalized.status >= 500 ? 'server_error' : 'invalid_client_metadata', error_description: normalized.message });
     }
   });
 
@@ -192,12 +209,14 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
     try {
       const parsed = tokenRequestSchema.safeParse(req.body);
       if (!parsed.success) {
-        sendAgentError(req, res, { status: 400, code: 'INVALID_INPUT', message: 'Invalid token request', details: parsed.error.issues, retryable: false });
+        const type = (req.body as { grant_type?: unknown } | undefined)?.grant_type;
+        const unsupported = typeof type === 'string' && type !== 'authorization_code' && type !== 'refresh_token';
+        sendTokenError(req, res, { status: 400, code: unsupported ? 'UNSUPPORTED_GRANT_TYPE' : 'INVALID_INPUT', message: unsupported ? 'Unsupported grant type' : 'Invalid token request', details: parsed.error.issues, retryable: false });
         return;
       }
       const input = parsed.data;
       const tokens = input.grant_type === 'authorization_code'
-        ? await exchangeAgentGrantCode(db, { ...(input.grant_id ? { grantId: input.grant_id } : {}), ...(input.client_id ? { clientId: input.client_id } : {}), code: input.code, codeVerifier: input.code_verifier })
+        ? await exchangeAgentGrantCode(db, { ...(input.grant_id ? { grantId: input.grant_id } : {}), ...(input.client_id ? { clientId: input.client_id } : {}), code: input.code, codeVerifier: input.code_verifier, ...(input.redirect_uri ? { redirectUri: input.redirect_uri } : {}) })
         : await refreshAgentGrantToken(db, { ...(input.grant_id ? { grantId: input.grant_id } : {}), ...(input.client_id ? { clientId: input.client_id } : {}), refreshToken: input.refresh_token });
       res.setHeader('Cache-Control', 'no-store');
       res.setHeader('Pragma', 'no-cache');
@@ -205,7 +224,7 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
     } catch (error) {
       const normalized = normalizeAgentError(error);
       if (normalized.status >= 500) console.error('[agent] token endpoint failed', correlationFor(req), error instanceof Error ? error.message : error);
-      sendAgentError(req, res, normalized);
+      sendTokenError(req, res, normalized);
     }
   });
 

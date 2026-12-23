@@ -415,7 +415,7 @@ export async function revokeAgentGrant(
   return publicGrantView(revoked!, now);
 }
 
-interface TokenExchangeInput { grantId?: string; clientId?: string; code?: string; refreshToken?: string; codeVerifier?: string }
+interface TokenExchangeInput { grantId?: string; clientId?: string; code?: string; refreshToken?: string; codeVerifier?: string; redirectUri?: string }
 
 /** Our credentials carry the grant id before the first dot, so a standard OAuth client need not send grant_id. */
 function grantIdFromCredential(value: string | undefined): string | undefined {
@@ -452,7 +452,7 @@ async function issueTokensForGrant(db: Firestore, grantRef: DocumentReference,
   }, now);
   return {
     token_type: 'Bearer', access_token: access.token, expires_in: access.expiresIn, refresh_token: refreshToken,
-    scope, grant_id: grant.id, workspace_id: grant.workspaceId, contract_version: PARTNER_CONTRACT_VERSION,
+    scope: scope.join(' '), grant_id: grant.id, workspace_id: grant.workspaceId, contract_version: PARTNER_CONTRACT_VERSION,
   };
 }
 
@@ -471,6 +471,10 @@ export async function exchangeAgentGrantCode(db: Firestore, input: TokenExchange
   }
   if (!constantTimeEqualHex(codeHash(input.code), pre.codeHash)) {
     throw new AgentGrantRefused('The authorization code is invalid', 400, 'INVALID_GRANT');
+  }
+  // RFC 6749 section 4.1.3: the code belongs to the address it was sent to.
+  if (input.redirectUri !== undefined && pre.redirectUri && pre.redirectUri !== input.redirectUri) {
+    throw new AgentGrantRefused('The redirect address does not match the one that was approved', 400, 'INVALID_GRANT');
   }
   if (pre.oauthFlow === 'authorization_code_pkce') {
     if (!pre.codeChallenge || !input.codeVerifier || !verifyPkceS256(input.codeVerifier, pre.codeChallenge)) {
@@ -514,7 +518,7 @@ export async function exchangeAgentGrantCode(db: Firestore, input: TokenExchange
   }, now);
   return {
     token_type: 'Bearer', access_token: access.token, expires_in: access.expiresIn, refresh_token: refreshToken,
-    scope: grant.operations, grant_id: grant.id, workspace_id: grant.workspaceId, contract_version: PARTNER_CONTRACT_VERSION,
+    scope: grant.operations.join(' '), grant_id: grant.id, workspace_id: grant.workspaceId, contract_version: PARTNER_CONTRACT_VERSION,
   };
 }
 

@@ -202,17 +202,25 @@ export async function createAccountantHandoff(
   }
 
   // The owner's original step is no longer theirs to apply; the projection is the only active copy.
-  for (const row of prepared) {
+  const closeOriginal = async (row: typeof prepared[number]): Promise<void> => {
     const ownerReq = { user: { uid: row.evidence.createdBy || row.evidence.handoff?.fromUid || actor.uid, admin: false }, headers: {} } as unknown as express.Request;
-    try {
-      const current = await reviewSandbox(ownerReq, { workspaceId, sandboxId: row.original.sandboxId }, { kind: 'review' }, db);
-      await reviewSandbox(ownerReq, { workspaceId, sandboxId: row.original.sandboxId }, { kind: 'reject', stepIds: [row.original.step.id], revision: current.revision }, db);
-    } catch {
-      // If the original sandbox closed meanwhile, the projection still owns the only open copy.
+    const original = { workspaceId, sandboxId: row.original.sandboxId };
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        const current = await reviewSandbox(ownerReq, original, { kind: 'review' }, db);
+        const after = await reviewSandbox(ownerReq, original, { kind: 'reject', stepIds: [row.original.step.id], revision: current.revision }, db);
+        if (after.outcome !== 'review-changed') return;
+      } catch (error) {
+        // A sandbox that closed meanwhile holds no open copy. The step itself is checked below.
+        if (!(error instanceof CommandRefusal)) throw error;
+        break;
+      }
     }
-  }
+    const step = (await stepsOf(db.pool, original.sandboxId)).find(item => item.id === row.original.step.id);
+    if (step?.state === 'accepted') throw new AgentGrantRefused('An item was already decided', 409, 'HANDOFF_ALREADY_DECIDED', { evidenceId: row.evidence.id });
+  };
 
-  await db.runTransaction(async tx => {
+  const saveHandoff = () => db.runTransaction(async tx => {
     const reads = [];
     for (const item of items) {
       const ref = db.collection(AGENT_EVIDENCE_COLLECTION).doc(item.evidenceId);
@@ -220,12 +228,26 @@ export async function createAccountantHandoff(
     }
     for (const { item, ref, fresh } of reads) {
       if (!fresh || fresh.workspaceId !== workspaceId) throw new AgentGrantRefused('Evidence not found', 404, 'EVIDENCE_NOT_FOUND');
+      // Two owners can hand over the same item at the same moment: the first one saved wins, and the
+      // other copy is closed below, so one bill never has two open review copies.
+      if (fresh.handoff && (fresh.handoff.decision || effectiveHandoffStatus(fresh.handoff, now) === 'active')) {
+        throw new AgentGrantRefused('This item was handed over a moment ago', 409, 'HANDOFF_ACTIVE', { evidenceId: item.evidenceId });
+      }
       tx.set(ref, {
         ...fresh,
         handoff: { ...handoff, projection: item.projection }, decisionClaim: null, updatedAt: at,
       }, { merge: false });
     }
   });
+  try {
+    for (const row of prepared) await closeOriginal(row);
+    await saveHandoff();
+  } catch (error) {
+    await reviewSandbox(accountantReq, { workspaceId, sandboxId: projection.id }, { kind: 'review' }, db)
+      .then(open => reviewSandbox(accountantReq, { workspaceId, sandboxId: projection.id }, { kind: 'reject', revision: open.revision }, db))
+      .catch(closeError => console.error('[agent] could not close an unused review copy', closeError instanceof Error ? closeError.message : closeError));
+    throw error;
+  }
 
   const rows = await evidenceForWorkspace(db, workspaceId);
   return handoffView({ ...handoff, projection: items[0]?.projection }, rows, now);
@@ -369,7 +391,7 @@ export async function releaseHandoffClaim(
 }
 
 export interface HandoffActionGuard {
-  decisions: Array<{ evidenceId: string; handoffId: string; claimId: string; outcome: 'applied' | 'rejected' }>;
+  decisions: Array<{ evidenceId: string; handoffId: string; claimId: string; stepId: string; outcome: 'applied' | 'rejected' }>;
   consumedAt: string;
 }
 
@@ -398,9 +420,11 @@ export async function prepareHandoffAction(
   else if (intent.kind === 'edit-many' || intent.kind === 'reorder' || intent.kind === 'accept' || intent.kind === 'reject') {
     for (const stepId of intent.stepIds ?? []) selected.add(stepId);
   }
-  // Accept without stepIds accepts every unresolved step in the sandbox.
-  if (intent.kind === 'accept' && intent.stepIds === undefined) {
-    for (const row of rows) if (row.handoff?.projection?.sandboxId === sandboxId && row.handoff.projection.stepId) selected.add(row.handoff.projection.stepId);
+  // Accept or reject without stepIds covers every unresolved step in the sandbox, so each open item needs its claim.
+  if (isDecision && intent.stepIds === undefined) {
+    for (const row of rows) {
+      if (row.handoff?.projection?.sandboxId === sandboxId && !row.handoff.decision) selected.add(row.handoff.projection.stepId);
+    }
   }
   const decisions: HandoffActionGuard['decisions'] = [];
   const at = new Date(now).toISOString();
@@ -442,10 +466,24 @@ export async function prepareHandoffAction(
         throw error;
       }
       tx.set(ref, { ...fresh, decisionClaim: { ...claim, state: 'applying', expiresAt: new Date(now + 60_000).toISOString() }, updatedAt: at }, { merge: false });
-      decisions.push({ evidenceId: row.id, handoffId: fresh.handoff.id, claimId: claim.id, outcome: intent.kind === 'accept' ? 'applied' : 'rejected' });
+      decisions.push({ evidenceId: row.id, handoffId: fresh.handoff.id, claimId: claim.id, stepId, outcome: intent.kind === 'accept' ? 'applied' : 'rejected' });
     }
   });
   return { decisions, consumedAt };
+}
+
+/**
+ * Splits the claimed items by what the sandbox really holds now. An accept can come back without applying
+ * anything (the review changed, or a step was skipped); such an item must stay open, never read "applied".
+ */
+export function settledHandoffDecisions(guard: HandoffActionGuard, steps: ReadonlyArray<Pick<StoredStep, 'id' | 'state'>>): { done: HandoffActionGuard; open: HandoffActionGuard } {
+  const stateOf = new Map(steps.map(step => [step.id, step.state]));
+  const isDone = (decision: HandoffActionGuard['decisions'][number]) =>
+    stateOf.get(decision.stepId) === (decision.outcome === 'applied' ? 'accepted' : 'rejected');
+  return {
+    done: { ...guard, decisions: guard.decisions.filter(isDone) },
+    open: { ...guard, decisions: guard.decisions.filter(decision => !isDone(decision)) },
+  };
 }
 
 export async function finishHandoffAction(db: Firestore, guard: HandoffActionGuard, now = Date.now()): Promise<void> {

@@ -10,8 +10,10 @@ import { toast } from 'sonner';
 import { runCommand } from '../../../lib/runCommand';
 import { useAuthStore } from '../../../stores/useAuthStore';
 import { copyWithFeedback } from '../../../lib/clipboard';
+import { useArea } from '../../../locales/useArea';
+import { connectAppWords } from '../../../locales/areas/connect-app';
 import {
-  PARTNER_DEFAULT_OPERATIONS, PARTNER_DEFAULT_FIELDS, PARTNER_GRANT_DEFAULT_DAYS, PARTNER_GRANT_MAX_DAYS,
+  PARTNER_API_BASE, PARTNER_DEFAULT_OPERATIONS, PARTNER_DEFAULT_FIELDS, PARTNER_GRANT_DEFAULT_DAYS, PARTNER_GRANT_MAX_DAYS,
   PARTNER_OPERATIONS, PARTNER_SOURCES_DEFAULT, PARTNER_OPERATION_NAMES,
   type PartnerGrantPublic, type PartnerOperation,
 } from '../../../lib/agentPartnerContract';
@@ -28,6 +30,8 @@ interface ConsentResponse {
 const sourceText = (sources: string[]) => sources.join(', ');
 
 export default function ConnectedAppsPanel() {
+  const words = useArea(connectAppWords);
+  const assistantAddress = `${window.location.origin}${PARTNER_API_BASE}/mcp`;
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const userId = useAuthStore(s => s.user?.uid ?? null);
   const [grants, setGrants] = useState<PartnerGrantPublic[]>([]);
@@ -175,6 +179,17 @@ export default function ConnectedAppsPanel() {
         <button type="button" onClick={() => void load()} disabled={loading || !workspaceId} className="btn-tonal text-xs min-h-9 px-3 flex items-center gap-2">
           <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> Refresh
         </button>
+      </div>
+
+      <div className="space-y-2 rounded-xl border border-[var(--line)] p-4">
+        <h3 className="text-sm font-bold text-[var(--text)]">{words('address.title')}</h3>
+        <p className="text-sm text-[var(--muted)] max-w-2xl">{words('address.how')}</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <code dir="ltr" className="rounded border border-[var(--line)] px-2 py-1 font-mono text-xs break-all">{assistantAddress}</code>
+          <button type="button" className="btn-tonal min-h-11 px-3 text-xs flex items-center gap-1" onClick={() => void copyWithFeedback(assistantAddress, words('address.copied'))}>
+            <Copy size={14} /> {words('address.copy')}
+          </button>
+        </div>
       </div>
 
       {error && <p role="alert" className="text-xs text-[var(--neg)]">{error}</p>}

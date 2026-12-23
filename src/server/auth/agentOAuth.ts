@@ -50,28 +50,31 @@ const redirectUriSchema = z.string().trim().min(8).max(500).url().refine(value =
   } catch { return false; }
 }, 'Use an https redirect URI, or http on localhost/127.0.0.1 for a local client');
 
+/** Empty text counts as "not given": several clients register `client_uri: ""`. */
+const optionalClientText = (max: number) => z.string().trim().max(max).optional().catch(undefined);
+
+/**
+ * RFC 7591: a server ignores metadata it does not understand and answers with what it registered.
+ * So unknown fields, grant types and sign-in methods are dropped here instead of refusing the app;
+ * only the name, the redirect addresses and `authorization_code` decide.
+ */
 export const oauthRegistrationSchema = z.object({
-  client_name: z.string().trim().min(1).max(80),
+  client_name: z.string().trim().min(1).max(200).transform(name => name.slice(0, 80)).default('Unnamed app'),
   redirect_uris: z.array(redirectUriSchema).min(1).max(10),
-  grant_types: z.array(z.enum(['authorization_code', 'refresh_token'])).min(1).max(2).optional(),
-  response_types: z.array(z.literal('code')).min(1).max(1).optional(),
-  token_endpoint_auth_method: z.literal('none').optional(),
-  scope: z.string().trim().max(500).optional(),
-  client_uri: z.string().trim().url().max(500).optional(),
-  logo_uri: z.string().trim().url().max(500).optional(),
-  contacts: z.array(z.string().trim().email().max(200)).max(5).optional(),
-  software_id: z.string().trim().max(120).optional(),
-  software_version: z.string().trim().max(40).optional(),
-}).strict();
+  grant_types: z.array(z.string().max(100)).max(10).optional(),
+  response_types: z.array(z.string().max(100)).max(10).optional(),
+  scope: z.string().trim().max(1000).optional(),
+  software_version: optionalClientText(40),
+});
 
 function scopesOf(scope: string | undefined): PartnerOperation[] | undefined {
   if (scope === undefined) return undefined;
   const values = [...new Set(scope.split(/\s+/).filter(Boolean))];
   if (!values.length) return undefined;
-  if (values.some(value => !(PARTNER_OPERATION_NAMES as string[]).includes(value))) {
-    throw new AgentGrantRefused('The requested scope contains an unknown operation', 400, 'INVALID_INPUT', { supported: PARTNER_OPERATION_NAMES });
-  }
-  return values as PartnerOperation[];
+  // RFC 6749 section 3.3: scopes this server does not know (such as offline_access) are left out, and
+  // the answer names what was granted. A request with nothing known falls back to the read-only default.
+  const known = values.filter((value): value is PartnerOperation => (PARTNER_OPERATION_NAMES as string[]).includes(value));
+  return known.length ? known : undefined;
 }
 
 function clientDocId(clientId: string): string {
@@ -99,10 +102,9 @@ export async function registerOAuthClient(db: Firestore, rawInput: unknown, now 
   if (new Set(input.redirect_uris).size !== input.redirect_uris.length) {
     throw new AgentGrantRefused('List each redirect URI once', 400, 'INVALID_INPUT');
   }
-  const grantTypes = input.grant_types ?? ['authorization_code', 'refresh_token'];
-  if (!grantTypes.includes('authorization_code') || grantTypes.includes('refresh_token') && !grantTypes.includes('authorization_code')) {
-    if (!grantTypes.includes('authorization_code')) throw new AgentGrantRefused('authorization_code is the supported grant type', 400, 'INVALID_INPUT');
-  }
+  const grantTypes = (input.grant_types?.length ? input.grant_types : ['authorization_code', 'refresh_token'])
+    .filter(type => type === 'authorization_code' || type === 'refresh_token');
+  if (!grantTypes.includes('authorization_code')) throw new AgentGrantRefused('authorization_code is the supported grant type', 400, 'INVALID_INPUT');
   const scope = scopesOf(input.scope);
   const at = new Date(now).toISOString();
   const clientId = `lfapp_${crypto.randomBytes(18).toString('base64url')}`;
@@ -117,13 +119,34 @@ export async function registerOAuthClient(db: Firestore, rawInput: unknown, now 
   return record;
 }
 
+/** RFC 8252 section 7.3: an app on this computer may come back on another port of the same loopback address. */
+export function redirectMatches(registered: string, asked: string): boolean {
+  if (registered === asked) return true;
+  try {
+    const a = new URL(registered); const b = new URL(asked);
+    return a.protocol === 'http:' && b.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(a.hostname)
+      && a.hostname === b.hostname && a.pathname === b.pathname && a.search === b.search
+      && !b.hash && !b.username && !b.password;
+  } catch { return false; }
+}
+
+/** Registering needs no account, so a registration nobody ever approved is removed after thirty days. */
+export async function removeUnusedOAuthClients(db: Firestore, now = Date.now()): Promise<number> {
+  const removed = await db.pool.query(
+    `delete from public."agentClients" c where c.data->>'kind' = 'oauth_registration' and c.data->>'createdAt' < $1
+       and not exists (select 1 from public."agentClients" used where used.data->>'clientId' = c.data->>'clientId' and used.id <> c.id)`,
+    [new Date(now - 30 * 86_400_000).toISOString()],
+  );
+  return removed.rowCount ?? 0;
+}
+
 export async function getOAuthClient(db: Firestore, clientId: string, redirectUri?: string): Promise<OAuthClientRecord> {
   if (!/^lfapp_[A-Za-z0-9_-]{16,80}$/.test(clientId)) throw new AgentGrantRefused('Unknown OAuth client', 401, 'INVALID_GRANT');
   const record = (await db.collection(AGENT_CLIENTS_COLLECTION).doc(clientDocId(clientId)).get()).data() as unknown as OAuthClientRecord | undefined;
   if (!record || record.kind !== 'oauth_registration' || record.clientId !== clientId || record.status !== 'active') {
     throw new AgentGrantRefused('Unknown OAuth client', 401, 'INVALID_GRANT');
   }
-  if (redirectUri !== undefined && !record.redirectUris.includes(redirectUri)) {
+  if (redirectUri !== undefined && !record.redirectUris.some(registered => redirectMatches(registered, redirectUri))) {
     throw new AgentGrantRefused('redirect_uri does not match the registered client', 400, 'INVALID_GRANT');
   }
   return record;

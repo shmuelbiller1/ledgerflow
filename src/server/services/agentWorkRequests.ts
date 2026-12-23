@@ -10,6 +10,7 @@ import {
   recordAgentGrantError, requireAgentOperation, resolveAgentGrantContext, type AgentAccessClaims,
   type AgentGrantContext, type AgentGrantRecord,
 } from '../auth/agentGrant';
+import { removeUnusedOAuthClients } from '../auth/agentOAuth';
 import { notify } from './notificationService';
 import { daysInMonth } from '../../lib/calendarDate';
 import {
@@ -318,6 +319,7 @@ export async function runDuePartnerWorkRequests(db: Firestore, now = Date.now())
 /** Registered daily job entry point. */
 export async function runDailyPartnerWorkRequests(): Promise<void> {
   await runDuePartnerWorkRequests(getDb());
+  await removeUnusedOAuthClients(getDb());
 }
 
 /** Row helper used by status lookup so a work request id resolves to its own view. */

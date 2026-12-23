@@ -247,7 +247,8 @@ export interface PartnerTokenResponse {
   access_token: string;
   expires_in: number;
   refresh_token: string;
-  scope: PartnerOperation[];
+  /** Space-separated operations, as OAuth 2.0 (RFC 6749 section 5.1) defines it. */
+  scope: string;
   grant_id: string;
   workspace_id: string;
   contract_version: string;
