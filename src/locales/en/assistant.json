@@ -380,5 +380,7 @@
   "Included": "Included",
   "Not sent": "Not sent",
   "Preparing preview…": "Preparing preview…",
-  "The preview could not be prepared.": "The preview could not be prepared."
+  "The preview could not be prepared.": "The preview could not be prepared.",
+  "Only the most recent {count} earlier messages can be shared.": "Only the most recent {count} earlier messages can be shared.",
+  "Messages longer than {count} characters are shortened before sharing.": "Messages longer than {count} characters are shortened before sharing."
 }

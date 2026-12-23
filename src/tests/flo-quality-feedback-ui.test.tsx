@@ -102,6 +102,77 @@ test('the report dialog has checkboxes for earlier messages and accounting detai
   });
 });
 
+test('a preview response that arrives after the report changed is discarded', async () => {
+  const pending: Array<(response: Response) => void> = [];
+  const previews: string[] = [];
+  globalThis.fetch = (async (input, init) => {
+    const path = String(input);
+    if (path.endsWith('/flo/feedback/options')) return Response.json(options);
+    if (path.endsWith('/flo/feedback/preview')) {
+      const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+      previews.push(JSON.stringify(body));
+      return await new Promise<Response>(resolve => pending.push(resolve));
+    }
+    return Response.json({ message: 'missing' }, { status: 404 });
+  }) as typeof fetch;
+  const previewResponse = (detail: string) => Response.json({
+    status: 'success', share: { diagnostics: true, questionAndAnswer: true, previousMessages: true, selectedAccountingDetails: false }, decision: options.decision,
+    preview: { items: [{ label: 'Your question and Flo’s answer', detail, included: true }], retention: [], sending: true },
+    cleaned: { questionAndAnswer: detail, diagnostics: 'app=1' },
+  });
+  render(<AssistantMessage message={answer} question="Was INV-1003 paid?" previousMessages={[{ role: 'person', text: 'Earlier note' }]} workspaceId="w" />);
+  fireEvent.click(screen.getByRole('button', { name: 'Not helpful' }));
+  const dialog = await screen.findByRole('dialog');
+  const inside = within(dialog);
+  await waitFor(() => assert.ok(inside.getByText('Wrong calculation')));
+  fireEvent.click(inside.getByRole('checkbox', { name: /Your question and Flo’s answer/ }));
+  fireEvent.click(inside.getByRole('button', { name: 'Preview' }));
+  await waitFor(() => assert.equal(pending.length, 1));
+  // The report changes while the first preview request is still in flight.
+  fireEvent.click(inside.getByRole('checkbox', { name: /Earlier messages/ }));
+  pending.shift()!(previewResponse('Stale preview'));
+  await new Promise(resolve => setTimeout(resolve, 20));
+  assert.equal(inside.queryByTestId('report-preview'), null, 'the stale preview is not shown');
+  await waitFor(() => assert.equal((inside.getByRole('button', { name: 'Preview' }) as HTMLButtonElement).disabled, false));
+  fireEvent.click(inside.getByRole('button', { name: 'Preview' }));
+  await waitFor(() => assert.equal(pending.length, 1));
+  pending.shift()!(previewResponse('Fresh preview'));
+  const preview = await inside.findByTestId('report-preview');
+  assert.ok(within(preview).getByText('Fresh preview'));
+  assert.equal(within(preview).queryByText('Stale preview'), null);
+  assert.equal(previews.length, 2);
+  const firstPreview = JSON.parse(previews[0]!) as { share: { previousMessages: boolean }; sharedText: Record<string, unknown> };
+  const secondPreview = JSON.parse(previews[1]!) as { share: { previousMessages: boolean }; sharedText: { previousMessages?: unknown[] } };
+  assert.equal(firstPreview.share.previousMessages, false);
+  assert.equal('previousMessages' in firstPreview.sharedText, false);
+  assert.equal(secondPreview.share.previousMessages, true);
+  assert.equal(secondPreview.sharedText.previousMessages?.length, 1);
+});
+
+test('the report dialog trims earlier messages to the endpoint limits and says what was omitted', async () => {
+  const calls = stubFetch();
+  const previousMessages = Array.from({ length: 45 }, (_, index) => ({
+    role: index % 2 === 0 ? 'person' as const : 'flo' as const,
+    text: index === 44 ? 'L'.repeat(9000) : `earlier message ${index}`,
+  }));
+  render(<AssistantMessage message={answer} question="Was INV-1003 paid?" previousMessages={previousMessages} workspaceId="w" />);
+  fireEvent.click(screen.getByRole('button', { name: 'Not helpful' }));
+  const dialog = await screen.findByRole('dialog');
+  const inside = within(dialog);
+  await waitFor(() => assert.ok(inside.getByText('Wrong calculation')));
+  assert.ok(inside.getByText('Only the most recent 40 earlier messages can be shared.'));
+  assert.ok(inside.getByText('Messages longer than 8000 characters are shortened before sharing.'));
+  fireEvent.click(inside.getByRole('checkbox', { name: /Earlier messages/ }));
+  fireEvent.click(inside.getByRole('button', { name: 'Send' }));
+  assert.ok(await inside.findByText(/ABCD1234/));
+  const post = calls.find(call => call.path.endsWith('/flo/feedback') && call.body?.rating);
+  const shared = post?.body?.sharedText as { previousMessages?: Array<{ role: string; text: string }> } | undefined;
+  assert.equal(shared?.previousMessages?.length, 40);
+  assert.equal(shared?.previousMessages?.[0]?.text, 'earlier message 5');
+  assert.equal(shared?.previousMessages?.[39]?.text.length, 8000);
+  assert.ok(shared?.previousMessages?.every(message => message.text.length <= 8000));
+});
+
 test('an answer with no execution id has no thumbs: there is nothing to attach a rating to', () => {
   render(<AssistantMessage message={{ id: 2, role: 'assistant', text: 'Hello' }} workspaceId="w" />);
   assert.equal(screen.queryByRole('button', { name: 'Helpful' }), null);

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Check, ThumbsDown, ThumbsUp, X } from 'lucide-react';
 import { useAssistantText } from './assistantText';
 import { useUiLanguage } from '../../lib/i18n/useUiLanguage';
@@ -71,6 +71,9 @@ function TickBox({ checked, disabled = false, onChange }: { checked: boolean; di
   </span>;
 }
 
+const PREVIOUS_MESSAGES_MAX = 40;
+const PREVIOUS_MESSAGE_CHARS_MAX = 8000;
+
 export function FloFeedbackDialog({ workspaceId, executionId, rating, question, answer, previousMessages, accountingDetails, onClose, onSubmitted }: FloFeedbackDialogProps) {
   const t = useAssistantText();
   const language = useUiLanguage();
@@ -84,7 +87,14 @@ export function FloFeedbackDialog({ workspaceId, executionId, rating, question, 
   const [preview, setPreview] = useState<PreviewResponse | null>(null);
   const [error, setError] = useState('');
   const [sent, setSent] = useState<SubmitResponse | null>(null);
-  const hasPreviousMessages = Boolean(previousMessages?.length);
+  const previewRevision = useRef(0);
+  const allPreviousMessages = previousMessages ?? [];
+  const boundedPreviousMessages = allPreviousMessages.slice(-PREVIOUS_MESSAGES_MAX)
+    .map(message => ({ ...message, text: message.text.slice(0, PREVIOUS_MESSAGE_CHARS_MAX) }));
+  const omittedPreviousCount = Math.max(0, allPreviousMessages.length - PREVIOUS_MESSAGES_MAX);
+  const shortenedPreviousCount = allPreviousMessages.slice(-PREVIOUS_MESSAGES_MAX)
+    .filter(message => message.text.length > PREVIOUS_MESSAGE_CHARS_MAX).length;
+  const hasPreviousMessages = allPreviousMessages.length > 0;
   const hasAccountingDetails = Boolean(accountingDetails && Object.keys(accountingDetails).length);
 
   // A half-written report is a draft: leaving asks first, so the note and the ticked boxes are not lost.
@@ -96,10 +106,16 @@ export function FloFeedbackDialog({ workspaceId, executionId, rating, question, 
   // thrown away by a keystroke.
   const { dialogProps, titleId } = useDialog(close, true);
 
+  /** Any change to the report invalidates a shown or in-flight preview, so a stale one can never return. */
+  const changeReport = () => {
+    previewRevision.current += 1;
+    setPreview(null);
+  };
+
   /** Switching the rating also drops what that rating hides, so nothing invisible is ever sent (FLO-Q P1). */
   const chooseRating = (value: 'up' | 'down') => {
     setChosen(value);
-    setPreview(null);
+    changeReport();
     if (value === 'up') {
       setNote('');
       setCategories([]);
@@ -107,7 +123,7 @@ export function FloFeedbackDialog({ workspaceId, executionId, rating, question, 
   };
 
   const changeShare = (key: keyof typeof share, value: boolean) => {
-    setPreview(null);
+    changeReport();
     setShare(previous => ({ ...previous, [key]: value }));
   };
 
@@ -127,7 +143,7 @@ export function FloFeedbackDialog({ workspaceId, executionId, rating, question, 
   const reportBody = () => {
     const sharedText: Record<string, unknown> = {};
     if (share.questionAndAnswer) sharedText.questionAndAnswer = { question: question ?? '', answer };
-    if (share.previousMessages && previousMessages?.length) sharedText.previousMessages = previousMessages;
+    if (share.previousMessages && boundedPreviousMessages.length) sharedText.previousMessages = boundedPreviousMessages;
     if (share.selectedAccountingDetails && accountingDetails && Object.keys(accountingDetails).length) {
       sharedText.selectedAccountingDetails = accountingDetails;
     }
@@ -144,6 +160,7 @@ export function FloFeedbackDialog({ workspaceId, executionId, rating, question, 
 
   const previewReport = async () => {
     if (previewBusy || busy) return;
+    const revision = previewRevision.current;
     setPreviewBusy(true);
     setError('');
     try {
@@ -152,8 +169,10 @@ export function FloFeedbackDialog({ workspaceId, executionId, rating, question, 
         method: 'POST',
         body: { ...reportBody(), language },
       });
+      if (revision !== previewRevision.current) return;
       setPreview(response);
     } catch (err) {
+      if (revision !== previewRevision.current) return;
       setPreview(null);
       setError(err instanceof Error ? err.message : t('The preview could not be prepared.'));
     } finally { setPreviewBusy(false); }
@@ -207,13 +226,13 @@ export function FloFeedbackDialog({ workspaceId, executionId, rating, question, 
             <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
               {(options?.categories ?? []).map(category => <label key={category.id} className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-[var(--text)]">
                 <TickBox checked={categories.includes(category.id)}
-                  onChange={checked => { setPreview(null); setCategories(previous => checked ? [...previous, category.id] : previous.filter(id => id !== category.id)); }} />
+                  onChange={checked => { changeReport(); setCategories(previous => checked ? [...previous, category.id] : previous.filter(id => id !== category.id)); }} />
                 <span>{language === 'he' ? category.he : category.label}</span>
               </label>)}
             </div>
           </fieldset>
           <label className="mt-4 block text-sm font-semibold text-[var(--text)]">{t('Anything else? (optional)')}
-            <textarea value={note} onChange={event => { setPreview(null); setNote(event.target.value.slice(0, 2000)); }} rows={3}
+            <textarea value={note} onChange={event => { changeReport(); setNote(event.target.value.slice(0, 2000)); }} rows={3}
               className="input-field mt-1 w-full" />
           </label>
         </>}
@@ -237,6 +256,8 @@ export function FloFeedbackDialog({ workspaceId, executionId, rating, question, 
               onChange={checked => changeShare('previousMessages', checked)} />
             <span>{t('Earlier messages (cleaned before it is sent)')}</span>
           </label>
+          {omittedPreviousCount > 0 && <p className="text-xs text-[var(--muted)]">{t('Only the most recent {count} earlier messages can be shared.', { count: PREVIOUS_MESSAGES_MAX })}</p>}
+          {shortenedPreviousCount > 0 && <p className="text-xs text-[var(--muted)]">{t('Messages longer than {count} characters are shortened before sharing.', { count: PREVIOUS_MESSAGE_CHARS_MAX })}</p>}
           <label className={`mt-1 flex min-h-11 items-center gap-2 text-sm ${allowed && hasAccountingDetails ? 'cursor-pointer text-[var(--text)]' : 'text-[var(--muted)]'}`}>
             <TickBox checked={share.selectedAccountingDetails} disabled={!allowed || !hasAccountingDetails}
               onChange={checked => changeShare('selectedAccountingDetails', checked)} />

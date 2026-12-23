@@ -380,5 +380,7 @@
   "Included": "נכלל",
   "Not sent": "לא נשלח",
   "Preparing preview…": "מכין תצוגה מקדימה…",
-  "The preview could not be prepared.": "לא ניתן להכין את התצוגה המקדימה."
+  "The preview could not be prepared.": "לא ניתן להכין את התצוגה המקדימה.",
+  "Only the most recent {count} earlier messages can be shared.": "רק {count} ההודעות האחרונות ביותר ניתן לשתף.",
+  "Messages longer than {count} characters are shortened before sharing.": "הודעות ארוכות מ-{count} תווים מקצרות לפני השיתוף."
 }

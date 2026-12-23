@@ -518,6 +518,46 @@ test('proposal outcomes write their own signals after the turn, and feedback wri
   assert.ok(!feedbackSignals.includes('OCR_FIELD_CORRECTED'));
 });
 
+test('a retried proposal outcome publishes only from the attempt that committed it', async () => {
+  const { db, rows } = memoryDb();
+  await seedWorkspace(db);
+  await recordFloExecution(db, {
+    executionId: 'flo-exec-retry-signal', workspaceId: 'w', uid: 'owner', plan: 'free', scope: 'sandbox', facts, metric,
+    versions: floVersions({}), consent: { level: 'metadata', source: 'default', policyVersion: 'flo-policy-1' },
+  });
+  await recordProposalDrafted(db, {
+    workspaceId: 'w', executionId: 'flo-exec-retry-signal', proposalId: 'proposal-retry',
+    steps: [{ stepId: 'step-1', command: 'demo.action.one', risk: 'normal', inputHash: 'drafted-hash' }],
+  });
+  let firstAttempt = true;
+  const retrying = Object.create(db) as Firestore;
+  Object.defineProperty(retrying, 'runTransaction', {
+    value: async (work: (tx: unknown) => Promise<unknown>) => {
+      if (!firstAttempt) return db.runTransaction(work as never);
+      firstAttempt = false;
+      // The first attempt reads and stages writes, then loses a serialization conflict: its writes are discarded.
+      await work({
+        get: (ref: { get: () => Promise<unknown> }) => ref.get(),
+        set: async () => {},
+        delete: async () => {},
+      } as never);
+      // Another caller commits the same rejection before this transaction retries.
+      assert.equal(await recordProposalOutcome(db, {
+        workspaceId: 'w', executionId: 'flo-exec-retry-signal', stepId: 'step-1', outcome: 'rejected',
+      }), 'counted');
+      return db.runTransaction(work as never);
+    },
+  });
+  assert.equal(await recordProposalOutcome(retrying, {
+    workspaceId: 'w', executionId: 'flo-exec-retry-signal', stepId: 'step-1', outcome: 'rejected',
+  }), 'already');
+  const opportunities = [...rows('floOpportunities').values()].filter(row => row.code === 'PROPOSAL_REJECTED');
+  assert.equal(opportunities.length, 1);
+  assert.equal(opportunities[0]!.count, 1, 'the discarded attempt did not increment the opportunity');
+  const signals = (rows('floExecutions').get('flo-exec-retry-signal')!.signals as Array<{ code: string }>).filter(signal => signal.code === 'PROPOSAL_REJECTED');
+  assert.equal(signals.length, 1);
+});
+
 test('consent that cannot be read fails closed to metadata, not to the plan default', async () => {
   const { db } = memoryDb();
   const failing = {

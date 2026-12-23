@@ -603,19 +603,18 @@ export async function recordProposalOutcome(db: Firestore, input: {
   acceptedInputHash?: string;
 }): Promise<ProposalOutcomeResult> {
   const now = new Date().toISOString();
-  let addedSignals: FloSignal[] = [];
-  const signalExecution: { current: FloExecutionRecord | null } = { current: null };
+  type OutcomeTx = { result: ProposalOutcomeResult; publish?: { execution: FloExecutionRecord; signals: FloSignal[] } };
   try {
-    const result = await db.runTransaction(async tx => {
+    const transaction = await db.runTransaction(async (tx): Promise<OutcomeTx> => {
       const ref = db.collection(FLO_COLLECTIONS.proposalOutcomes).doc(`${input.executionId}:${input.stepId}`);
       const snap = await tx.get(ref);
       const row = snap.data() as Record<string, unknown> | undefined;
-      if (!snap.exists || !row || row.workspaceId !== input.workspaceId) return 'missing' as const;
+      if (!snap.exists || !row || row.workspaceId !== input.workspaceId) return { result: 'missing' };
       const state = String(row.state ?? 'pending');
       const lateAcceptance = state === 'expired'
         && (input.outcome === 'accepted_unchanged' || input.outcome === 'edited' || input.outcome === 'heavily_edited');
       if (state !== 'pending' && !lateAcceptance) {
-        return (state === 'expired' && input.outcome === 'expired' ? 'repeat' : 'already') as 'repeat' | 'already';
+        return { result: state === 'expired' && input.outcome === 'expired' ? 'repeat' : 'already' };
       }
       const drafted = typeof row.inputHash === 'string' ? row.inputHash : undefined;
       const edited = Boolean(input.acceptedInputHash && drafted && input.acceptedInputHash !== drafted);
@@ -634,20 +633,20 @@ export async function recordProposalOutcome(db: Firestore, input: {
           ? { ...record, proposal: { ...record.proposal, expired: Math.max(0, record.proposal.expired - 1) } }
           : record;
         const next = withProposalOutcome(base, outcome);
-        addedSignals = signalsForProposalOutcome(outcome, now);
+        const addedSignals = signalsForProposalOutcome(outcome, now);
         const withSignals = addedSignals.length
           ? { ...next, signals: [...(next.signals ?? []), ...addedSignals] }
           : next;
-        signalExecution.current = withSignals;
         tx.set(executionRef, { ...withSignals, updatedAt: now });
+        return { result: 'counted', ...(addedSignals.length ? { publish: { execution: withSignals, signals: addedSignals } } : {}) };
       }
-      return 'counted' as const;
+      return { result: 'counted' };
     });
-    const completed = signalExecution.current;
-    if (completed && addedSignals.length) {
-      await upsertOpportunities(db, { ...completed, signals: addedSignals }, now);
+    // Publish only from the attempt that committed the outcome; an aborted retry attempt cannot leak a signal.
+    if (transaction.publish) {
+      await upsertOpportunities(db, { ...transaction.publish.execution, signals: transaction.publish.signals }, now);
     }
-    return result;
+    return transaction.result;
   } catch {
     // Recorded outcomes are a quality signal; a failure here never affects the accepted step.
     return 'failed';
