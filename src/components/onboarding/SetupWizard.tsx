@@ -135,7 +135,11 @@ export default function SetupWizard({ onStarted, onDone }: Props) {
     if (axesChanged) await saveWorkspaceAxes(workspaceId, dimensions);
     for (const { label, names: typed } of chosen) {
       // a name these books already have is found, never made twice
-      for (const value of namesOf(typed)) await registerDimensionNodeInline(label.id, value, [], undefined, { preserveArchived: true });
+      for (const value of namesOf(typed)) {
+        // a name is saved in the books that are open: other books opened meanwhile never get it
+        if (useAuthStore.getState().currentWorkspaceId !== workspaceId) return;
+        await registerDimensionNodeInline(label.id, value, [], undefined, { preserveArchived: true });
+      }
     }
     if (changed) {
       await saveWorkspaceSettings(workspaceId, fields);

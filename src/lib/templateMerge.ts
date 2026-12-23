@@ -35,16 +35,21 @@ export function mergedTemplateAccounts(templateIds: readonly string[]): Template
   const codes = new Set<string>();
   const once = new Set<number>();
   for (const id of new Set(templateIds)) {
+    // only the first bank, receivable or payable of a list stands for the one that is already there: a list that
+    // keeps two bank accounts apart does so on purpose
+    const here = new Set<number>();
     for (const account of BUSINESS_TEMPLATES[id]?.accounts || []) {
       const name = sameName(account.name);
       const kind = onceOf(account);
-      if (names.has(name) || (kind >= 0 && once.has(kind))) continue;
+      const first = kind >= 0 && !here.has(kind);
+      if (first) here.add(kind);
+      if (names.has(name) || (first && once.has(kind))) continue;
       const code = account.code && codes.has(account.code) ? freeCode(account.code, codes) : account.code;
       merged.push(code === account.code ? account : { ...account, code });
       names.add(name);
       if (code) codes.add(code);
-      if (kind >= 0) once.add(kind);
     }
+    for (const kind of here) once.add(kind);
   }
   return merged.sort((a, b) => String(a.code || '').localeCompare(String(b.code || '')));
 }

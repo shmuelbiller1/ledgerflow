@@ -102,6 +102,18 @@ test('any label goes with any business: several companies, an own label, names, 
   assert.doesNotMatch(JSON.stringify(calls), /taxProfiles|taxRegistration|vatNumber|legalForm/, 'nothing legal or about tax is made up');
 });
 
+test('names typed for one company never reach the books opened while they are being saved', async () => {
+  const calls = stubFetchWithBodies(200, { status: 'success' });
+  render(<SetupWizard onStarted={() => {}} onDone={() => {}} />);
+  fireEvent.click(screen.getByLabelText('Shop'));
+  fireEvent.change(screen.getByLabelText('Location: names (optional)'), { target: { value: 'North, South' } });
+  const saving = next();
+  useAuthStore.setState({ currentWorkspaceId: 'other-books' });
+  await saving;
+  assert.deepEqual(inputOf(calls, 'workspace.dimensionnode'), []);
+  assert.deepEqual(calls.filter(c => JSON.stringify(c).includes('other-books')), []);
+});
+
 test('one chart from several lists keeps every account, gives each its own number and makes no second bank, customer or vendor balance', () => {
   for (const ids of [['retail', 'service'], ['hospitality', 'logistics', 'nonprofit'], Object.keys(BUSINESS_TEMPLATES)]) {
     const merged = mergedTemplateAccounts(ids);
@@ -119,6 +131,8 @@ test('one chart from several lists keeps every account, gives each its own numbe
       assert.equal(account.code![0], original.code![0], `${account.name} stays among its own kind of number`);
     }
   }
+  // a list that keeps two bank accounts apart still does, whichever list comes first
+  for (const ids of [['enterprise_saas', 'retail'], ['retail', 'enterprise_saas']]) assert.ok(mergedTemplateAccounts(ids).some(a => a.name === 'Regional Operating Accounts'));
   assert.deepEqual(mergedTemplateAccounts(['retail', 'retail']).length, BUSINESS_TEMPLATES.retail.accounts.length);
 });
 
