@@ -318,17 +318,12 @@ async function cleanSharedFeedback(
   return cleanedShared;
 }
 
-/**
- * Build the preview the report dialog shows before Send. It applies the same membership, sharing policy and
- * cleaner as a real report, and writes nothing: no feedback row, support case, access log or quality record.
- */
-export async function previewFloFeedback(db: Firestore, user: RequestUser, request: FeedbackRequest & { language?: 'en' | 'he' }): Promise<{
-  share: ShareOptions; decision: ReturnType<typeof contentSharingDecision>;
-  preview: ReturnType<typeof feedbackPreview>; cleaned: Record<string, string | undefined>;
-}> {
+/** Load the execution, apply the sharing policy and clean the shared text, for both preview and Send. */
+async function prepareFeedback(db: Firestore, user: RequestUser, request: FeedbackRequest) {
   const problems = feedbackProblems(request);
   if (problems.length) throw Object.assign(new Error(problems.map(p => p.message).join(' ')), { status: 400, code: 'INVALID_FEEDBACK' });
-  const executionSnap = await db.collection(FLO_COLLECTIONS.executions).doc(request.executionId).get();
+  const executionRef = db.collection(FLO_COLLECTIONS.executions).doc(request.executionId);
+  const executionSnap = await executionRef.get();
   if (!executionSnap.exists) throw Object.assign(new Error('Unknown execution'), { status: 404, code: 'EXECUTION_NOT_FOUND' });
   const execution = executionSnap.data() as unknown as FloExecutionRecord;
   if (execution.workspaceId !== request.workspaceId) throw Object.assign(new Error('Unknown execution'), { status: 404, code: 'EXECUTION_NOT_FOUND' });
@@ -339,17 +334,34 @@ export async function previewFloFeedback(db: Firestore, user: RequestUser, reque
   if (requestedContent && !decision.allowed) {
     throw Object.assign(new Error('This workspace or role cannot share book content with support.'), { status: 403, code: 'CONTENT_SHARING_NOT_ALLOWED' });
   }
+  // Names only reach the cleaner if it is given the workspace's own lists. A report may quote an answer
+  // that names a customer or an account, and the ticket is read by support: load the names first, so the
+  // cleaned text carries a placeholder instead of "Acme Ltd".
   const cleanedShared = await cleanSharedFeedback(db, execution.workspaceId, request.sharedText, share);
   const note = cleanSupportNote(request.note);
+  // A paid plan that reported a problem opts this one turn into cleaned diagnostics (D2); the data
+  // already exists in the person's report, so nothing new is recorded for it.
   const diagnostics = summarizeDiagnostics(execution);
+  return { executionRef, execution, settings, decision, share, cleanedShared, note, diagnostics };
+}
+
+/**
+ * Build the preview the report dialog shows before Send. It applies the same membership, sharing policy and
+ * cleaner as a real report, and writes nothing: no feedback row, support case, access log or quality record.
+ */
+export async function previewFloFeedback(db: Firestore, user: RequestUser, request: FeedbackRequest & { language?: 'en' | 'he' }): Promise<{
+  share: ShareOptions; decision: ReturnType<typeof contentSharingDecision>;
+  preview: ReturnType<typeof feedbackPreview>; cleaned: Record<string, string | undefined>;
+}> {
+  const { decision, share, cleanedShared, note, diagnostics } = await prepareFeedback(db, user, request);
   const language = request.language === 'he' ? 'he' : 'en';
+  const cleaned = { ...cleanedShared, diagnostics };
   return {
     share, decision,
     preview: feedbackPreview({
-      language, share, decision, rating: request.rating, categories: request.categories ?? [], hasNote: Boolean(note.text),
-      cleaned: { ...cleanedShared, diagnostics },
+      language, share, decision, rating: request.rating, categories: request.categories ?? [], hasNote: Boolean(note.text), cleaned,
     }),
-    cleaned: { ...cleanedShared, diagnostics },
+    cleaned,
   };
 }
 
@@ -391,32 +403,7 @@ async function workspaceNamesForCleaning(db: Firestore, workspaceId: string): Pr
  * A bare rating needs no content and is always allowed.
  */
 export async function recordFloFeedback(db: Firestore, user: RequestUser, request: FeedbackRequest): Promise<SubmittedFeedback> {
-  const problems = feedbackProblems(request);
-  if (problems.length) throw Object.assign(new Error(problems.map(p => p.message).join(' ')), { status: 400, code: 'INVALID_FEEDBACK' });
-  const executionRef = db.collection(FLO_COLLECTIONS.executions).doc(request.executionId);
-  const executionSnap = await executionRef.get();
-  if (!executionSnap.exists) throw Object.assign(new Error('Unknown execution'), { status: 404, code: 'EXECUTION_NOT_FOUND' });
-  const execution = executionSnap.data() as unknown as FloExecutionRecord;
-  if (execution.workspaceId !== request.workspaceId) {
-    throw Object.assign(new Error('Unknown execution'), { status: 404, code: 'EXECUTION_NOT_FOUND' });
-  }
-  const settings = await workspaceQualitySettings(db, execution.workspaceId, user.uid);
-  const decision = contentSharingDecision(settings.role, settings.policy);
-  const share = effectiveShareOptions({ ...(request.share ?? {}) } as ShareOptions, decision);
-  const requestedContent = Boolean(request.share?.questionAndAnswer || request.share?.previousMessages || request.share?.selectedAccountingDetails);
-  if (requestedContent && !decision.allowed) {
-    throw Object.assign(new Error('This workspace or role cannot share book content with support.'), { status: 403, code: 'CONTENT_SHARING_NOT_ALLOWED' });
-  }
-
-  // Names only reach the cleaner if it is given the workspace's own lists. A report may quote an answer
-  // that names a customer or an account, and the ticket is read by support: load the names first, so the
-  // cleaned text carries a placeholder instead of "Acme Ltd".
-  const cleanedShared = await cleanSharedFeedback(db, execution.workspaceId, request.sharedText, share);
-
-  const note = cleanSupportNote(request.note);
-  // A paid plan that reported a problem opts this one turn into cleaned diagnostics (D2); the data
-  // already exists in the person's report, so nothing new is recorded for it.
-  const diagnostics = summarizeDiagnostics(execution);
+  const { executionRef, execution, settings, decision, share, cleanedShared, note, diagnostics } = await prepareFeedback(db, user, request);
   const report = buildFeedbackReport({
     executionId: request.executionId, rating: request.rating, categories: request.categories ?? [],
     ...(note.text ? { note: note.text } : {}), share, decision,
