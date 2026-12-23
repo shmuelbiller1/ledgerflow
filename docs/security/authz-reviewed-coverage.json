@@ -17746,7 +17746,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceSettingsPanel.ts:workspace.settings#1",
-      "fingerprint": "30848f1682dbfb4c9bb79b2a9680ca8792ef3df404d7d2f1ad554e569b55e3b0",
+      "fingerprint": "3b338a80af0e5ff2e5ff251af780ec44a9d4468a25d8fb4cba052a82475ac77f",
       "policy": "command-workspace",
       "details": {
         "roles": [

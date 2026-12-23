@@ -38,7 +38,7 @@
   "setup.field.currency": "Home currency",
   "setup.field.fiscal": "Financial year starts in",
   "setup.field.timezone": "Time zone",
-  "setup.currencyLocked": "The home currency can't be changed once there are entries.",
+  "setup.currencyLocked": "Once there are entries, the home currency can only be corrected if it was picked wrong (Settings → Currencies).",
   "setup.skip": "Skip setup",
   "setup.next": "Next",
   "setup.saving": "Saving…",

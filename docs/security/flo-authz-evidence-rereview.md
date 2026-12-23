@@ -84,3 +84,11 @@ security review.
 The author re-checked the four reviewed associations of `workspaceApi.ts`. `workspace.restorebackup` is tried up to 16
 times after a clash with another write (it was 8): it rewrites every table of a set of books in one transaction. Who may
 run it, its scope, risk and policy did not change. This is the author's re-check, not an independent security review.
+
+## Correcting a home currency picked wrong (#1319 ANY-8 a)
+
+The author re-checked the reviewed association of `workspaceSettingsPanel.ts`: only the words of its refusal changed.
+The new command `workspace.correctcurrency` is for the workspace owner, for people only (no API key), and never for Flo or
+an outside assistant. `correct-currency-postgres.test.ts` covers a member who is not the owner, a page left open, two
+corrections at once, a neighbour's books and every kind of books it refuses. This is the author's re-check, not an
+independent security review.

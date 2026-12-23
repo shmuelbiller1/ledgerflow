@@ -10062,6 +10062,36 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "assistant-proposal-tool:src/server/services/agentOperations.ts:propose_workspace_correctcurrency#1",
+      "kind": "assistant-proposal-tool",
+      "operation": "propose_workspace_correctcurrency",
+      "source": "src/server/services/agentOperations.ts",
+      "line": 1,
+      "fingerprint": "a2a5e03f739993a235e6fbd60521fcbdff9dcdb7c08f6202d6ec63b6004bced1",
+      "policy": "assistant-proposal",
+      "details": {
+        "command": "workspace.correctcurrency",
+        "roles": [
+          "owner"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/agent-operations-boundary.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "assistant-proposal-tool:src/server/services/agentOperations.ts:propose_workspace_create#1",
       "kind": "assistant-proposal-tool",
       "operation": "propose_workspace_create",
@@ -11978,6 +12008,7 @@
         "src/tests/construction-in-progress.test.tsx",
         "src/tests/contact-merge.test.ts",
         "src/tests/copy-mark.test.ts",
+        "src/tests/correct-currency-postgres.test.ts",
         "src/tests/cr1-payment-volume-currency.test.ts",
         "src/tests/cr5-seat-policy.test.ts",
         "src/tests/cr6-grant-preview-effects.test.ts",
@@ -12402,6 +12433,7 @@
         "src/tests/construction-in-progress.test.tsx",
         "src/tests/contact-merge.test.ts",
         "src/tests/copy-mark.test.ts",
+        "src/tests/correct-currency-postgres.test.ts",
         "src/tests/cr1-payment-volume-currency.test.ts",
         "src/tests/cr5-seat-policy.test.ts",
         "src/tests/cr6-grant-preview-effects.test.ts",
@@ -12826,6 +12858,7 @@
         "src/tests/construction-in-progress.test.tsx",
         "src/tests/contact-merge.test.ts",
         "src/tests/copy-mark.test.ts",
+        "src/tests/correct-currency-postgres.test.ts",
         "src/tests/cr1-payment-volume-currency.test.ts",
         "src/tests/cr5-seat-policy.test.ts",
         "src/tests/cr6-grant-preview-effects.test.ts",
@@ -13250,6 +13283,7 @@
         "src/tests/construction-in-progress.test.tsx",
         "src/tests/contact-merge.test.ts",
         "src/tests/copy-mark.test.ts",
+        "src/tests/correct-currency-postgres.test.ts",
         "src/tests/cr1-payment-volume-currency.test.ts",
         "src/tests/cr5-seat-policy.test.ts",
         "src/tests/cr6-grant-preview-effects.test.ts",
@@ -13674,6 +13708,7 @@
         "src/tests/construction-in-progress.test.tsx",
         "src/tests/contact-merge.test.ts",
         "src/tests/copy-mark.test.ts",
+        "src/tests/correct-currency-postgres.test.ts",
         "src/tests/cr1-payment-volume-currency.test.ts",
         "src/tests/cr5-seat-policy.test.ts",
         "src/tests/cr6-grant-preview-effects.test.ts",
@@ -14098,6 +14133,7 @@
         "src/tests/construction-in-progress.test.tsx",
         "src/tests/contact-merge.test.ts",
         "src/tests/copy-mark.test.ts",
+        "src/tests/correct-currency-postgres.test.ts",
         "src/tests/cr1-payment-volume-currency.test.ts",
         "src/tests/cr5-seat-policy.test.ts",
         "src/tests/cr6-grant-preview-effects.test.ts",
@@ -14522,6 +14558,7 @@
         "src/tests/construction-in-progress.test.tsx",
         "src/tests/contact-merge.test.ts",
         "src/tests/copy-mark.test.ts",
+        "src/tests/correct-currency-postgres.test.ts",
         "src/tests/cr1-payment-volume-currency.test.ts",
         "src/tests/cr5-seat-policy.test.ts",
         "src/tests/cr6-grant-preview-effects.test.ts",
@@ -14946,6 +14983,7 @@
         "src/tests/construction-in-progress.test.tsx",
         "src/tests/contact-merge.test.ts",
         "src/tests/copy-mark.test.ts",
+        "src/tests/correct-currency-postgres.test.ts",
         "src/tests/cr1-payment-volume-currency.test.ts",
         "src/tests/cr5-seat-policy.test.ts",
         "src/tests/cr6-grant-preview-effects.test.ts",
@@ -15370,6 +15408,7 @@
         "src/tests/construction-in-progress.test.tsx",
         "src/tests/contact-merge.test.ts",
         "src/tests/copy-mark.test.ts",
+        "src/tests/correct-currency-postgres.test.ts",
         "src/tests/cr1-payment-volume-currency.test.ts",
         "src/tests/cr5-seat-policy.test.ts",
         "src/tests/cr6-grant-preview-effects.test.ts",
@@ -15794,6 +15833,7 @@
         "src/tests/construction-in-progress.test.tsx",
         "src/tests/contact-merge.test.ts",
         "src/tests/copy-mark.test.ts",
+        "src/tests/correct-currency-postgres.test.ts",
         "src/tests/cr1-payment-volume-currency.test.ts",
         "src/tests/cr5-seat-policy.test.ts",
         "src/tests/cr6-grant-preview-effects.test.ts",
@@ -17170,6 +17210,7 @@
         "src/tests/construction-in-progress.test.tsx",
         "src/tests/contact-merge.test.ts",
         "src/tests/copy-mark.test.ts",
+        "src/tests/correct-currency-postgres.test.ts",
         "src/tests/cr1-payment-volume-currency.test.ts",
         "src/tests/cr5-seat-policy.test.ts",
         "src/tests/cr6-grant-preview-effects.test.ts",
@@ -17594,6 +17635,7 @@
         "src/tests/construction-in-progress.test.tsx",
         "src/tests/contact-merge.test.ts",
         "src/tests/copy-mark.test.ts",
+        "src/tests/correct-currency-postgres.test.ts",
         "src/tests/cr1-payment-volume-currency.test.ts",
         "src/tests/cr5-seat-policy.test.ts",
         "src/tests/cr6-grant-preview-effects.test.ts",
@@ -18018,6 +18060,7 @@
         "src/tests/construction-in-progress.test.tsx",
         "src/tests/contact-merge.test.ts",
         "src/tests/copy-mark.test.ts",
+        "src/tests/correct-currency-postgres.test.ts",
         "src/tests/cr1-payment-volume-currency.test.ts",
         "src/tests/cr5-seat-policy.test.ts",
         "src/tests/cr6-grant-preview-effects.test.ts",
@@ -18442,6 +18485,7 @@
         "src/tests/construction-in-progress.test.tsx",
         "src/tests/contact-merge.test.ts",
         "src/tests/copy-mark.test.ts",
+        "src/tests/correct-currency-postgres.test.ts",
         "src/tests/cr1-payment-volume-currency.test.ts",
         "src/tests/cr5-seat-policy.test.ts",
         "src/tests/cr6-grant-preview-effects.test.ts",
@@ -18866,6 +18910,7 @@
         "src/tests/construction-in-progress.test.tsx",
         "src/tests/contact-merge.test.ts",
         "src/tests/copy-mark.test.ts",
+        "src/tests/correct-currency-postgres.test.ts",
         "src/tests/cr1-payment-volume-currency.test.ts",
         "src/tests/cr5-seat-policy.test.ts",
         "src/tests/cr6-grant-preview-effects.test.ts",
@@ -19290,6 +19335,7 @@
         "src/tests/construction-in-progress.test.tsx",
         "src/tests/contact-merge.test.ts",
         "src/tests/copy-mark.test.ts",
+        "src/tests/correct-currency-postgres.test.ts",
         "src/tests/cr1-payment-volume-currency.test.ts",
         "src/tests/cr5-seat-policy.test.ts",
         "src/tests/cr6-grant-preview-effects.test.ts",
@@ -21203,6 +21249,36 @@
       },
       "relatedTests": [
         "src/tests/derived-commands.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/server/commands/correctCurrency.ts:workspace.correctcurrency#1",
+      "kind": "command",
+      "operation": "workspace.correctcurrency",
+      "source": "src/server/commands/correctCurrency.ts",
+      "line": 1,
+      "fingerprint": "ac92d6cb97ddf476f4ef7722f5b09de901fbe285891b27e55b36b98973ca020f",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/correct-currency-postgres.test.ts",
+        "src/tests/flo-tool-boundary.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -30758,7 +30834,7 @@
       "operation": "workspace.settings",
       "source": "src/server/commands/workspaceSettingsPanel.ts",
       "line": 1,
-      "fingerprint": "30848f1682dbfb4c9bb79b2a9680ca8792ef3df404d7d2f1ad554e569b55e3b0",
+      "fingerprint": "3b338a80af0e5ff2e5ff251af780ec44a9d4468a25d8fb4cba052a82475ac77f",
       "policy": "command-workspace",
       "details": {
         "roles": [
