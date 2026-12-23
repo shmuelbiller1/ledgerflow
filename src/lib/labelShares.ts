@@ -87,3 +87,14 @@ export function lineAllocationParts(line: TransactionLine, dimensionIds: readonl
     dimensions: { ...(line.dimensions || {}), ...(alloc?.dimensions || {}) },
   }));
 }
+
+/**
+ * The same parts as `lineAllocationParts` for a question about labels only: the amounts are left as they are (never sum
+ * them), which saves the sharing out when a search asks it of every entry in the books.
+ */
+export function linePartDimensions(line: TransactionLine, dimensionIds: readonly string[]): TransactionLine[] {
+  const allocs = Array.isArray(line.splitAllocations) ? line.splitAllocations : [];
+  if (!allocs.some(a => dimensionIds.some(id => a?.dimensions?.[id]))) return [line];
+  if (!shares(1, allocs.map(a => Number(a?.weight) || 0))) return [line];
+  return allocs.map(alloc => ({ ...line, dimensions: { ...(line.dimensions || {}), ...(alloc?.dimensions || {}) } }));
+}

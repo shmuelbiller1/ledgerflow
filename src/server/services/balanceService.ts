@@ -41,7 +41,9 @@ import { computeExpenseByCategory, computeIncomeBySource, computeMonthlyAverages
 import { computeSalesByItem, type SalesByItemReport } from '../reports/itemReports';
 import { computeTransactionsByReference, type TransactionsByReference } from '../reports/referenceReport';
 import { computeGeneralLedger } from '../reports/computeReports';
-import { entryMatches, ENTRY_QUERY_LIMIT, type EntryQuery } from '../../lib/entryQuery';
+import { entryMatcher, ENTRY_QUERY_LIMIT, type EntryQuery } from '../../lib/entryQuery';
+import { searchLabelsOf } from '../../lib/labelSearch';
+import { loadLabelCatalog } from '../reports/labelledReports';
 import { balancesAsOf, DATE, entryOf, nextDay, type Entry } from './balanceSnapshots';
 
 export {
@@ -474,9 +476,12 @@ export async function generalLedgerOver(db: Firestore, workspaceId: string, from
  */
 export async function entryQueryOver(db: Firestore, workspaceId: string, from: string, to: string, query: Omit<EntryQuery, 'startDate' | 'endDate'>): Promise<{ entries: Transaction[]; total: number; entriesRead: number }> {
   const { entries } = await accountsAndEntriesFrom(db, workspaceId, from, to, true);
-  const homeCurrency = await homeCurrencyOf(db, workspaceId);
-  const q: EntryQuery = { ...query, startDate: from, endDate: to };
-  const hits = (entries as Transaction[]).filter(e => entryMatches(e, q, homeCurrency)).sort((a, b) => (b.date || '').localeCompare(a.date || '') || (a.id || '').localeCompare(b.id || ''));
+  const workspace = (await db.collection('workspaces').doc(workspaceId).get()).data() || {};
+  const homeCurrency = booksCurrency(workspace);
+  // the text finds entries by label too, as the screen does with the entries it holds
+  const labels = query.searchTerm ? await loadLabelCatalog(db, workspaceId, workspace) : undefined;
+  const matches = entryMatcher({ ...query, startDate: from, endDate: to }, homeCurrency, labels && { ...labels, dimensions: searchLabelsOf(labels.dimensions) });
+  const hits = (entries as Transaction[]).filter(matches).sort((a, b) => (b.date || '').localeCompare(a.date || '') || (a.id || '').localeCompare(b.id || ''));
   return { entries: hits.slice(0, ENTRY_QUERY_LIMIT), total: hits.length, entriesRead: entries.length };
 }
 

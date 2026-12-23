@@ -43,7 +43,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
   // with no control left to clear it (Codex P2 on #1160).
   const capped = useLedgerStore(s => Boolean(s.truncatedCollections?.transactions));
   const nodes = useLedgerStore(s => s.dimensionNodes);
-  const { filter: labelFilter, control: labelControl, dimensions: labelDimensions } = useReportLabelFilter();
+  const { filter: labelFilter, control: labelControl, dimensions: labelDimensions } = useReportLabelFilter({ several: true });
   const effectiveFilter = capped ? null : labelFilter;
   const accounts = useMemo(() => {
     return computedAccounts && computedAccounts.length > 0 ? computedAccounts : rawAccounts;

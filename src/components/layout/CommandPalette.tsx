@@ -17,7 +17,7 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { recentWorkspaceIds, rememberWorkspace, switcherRows } from '../../lib/workspaceSwitcher';
 import { parseNaturalLanguageEntry, ParsedCommandIntent } from '../../lib/algorithms/nl-parser';
 import { useShallow } from 'zustand/react/shallow';
-import { DimensionNode } from '../../types';
+import type { DimensionNode, Transaction } from '../../types';
 import { getLocalDateISO, resolveAccountName, formatCurrency } from '../../lib/utils';
 import { useTransactionActions } from '../../hooks/useTransactionActions';
 import { useEntityOperations } from '../../hooks/useEntityOperations';
@@ -32,7 +32,7 @@ import { inBackground } from '../../lib/inBackground';
 import { isCollectionCapped } from '../../lib/ledgerCollections';
 import { fitsTypedEntry, planTypedEntry } from '../../lib/typedEntryPlan';
 import { useBankRules } from '../../hooks/useBankRules';
-import { lineLabelText } from '../../lib/dimensionUtils';
+import { createLabelSearch } from '../../lib/labelSearch';
 
 interface CommandPaletteProps {
   isOpen: boolean;
@@ -219,16 +219,14 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
     const dimensionNodes: DimensionNode[] = useLedgerStore.getState().dimensionNodes || [];
     const accounts = useLedgerStore.getState().accounts;
     
-    // Check if the query matches a DimensionNode
-    const matchedDimensionNodes = dimensionNodes.filter((n: DimensionNode) => 
-      match(n.id) || match(n.description) || matchArray(n.aliases)
-    ).map((n: DimensionNode) => n.id);
+    // #1319 LAB-1, 2: an entry is found by its labels, the values above them and its split shares (labelSearch.ts)
+    const labelSearch = createLabelSearch(dimensionNodes);
+    const labelled = (entry: Pick<Transaction, 'lines'>) => searchTerms.length > 0 && searchTerms.every(term => labelSearch.finds(entry, term));
 
     // 1. Transactions
     ledger.transactions.filter(isPostable).forEach(t => {
-      const hasMatchedDim = t.dimensions && matchedDimensionNodes.length > 0 && Object.values(t.dimensions).some(val => matchedDimensionNodes.includes(val as string));
       
-      if (match(t.description) || matchArray(t.tags) || match(t.payee) || match(t.id) || hasMatchedDim) {
+      if (match(t.description) || matchArray(t.tags) || match(t.payee) || match(t.id)) {
         const absAmount = baseAbsoluteTotal(t, booksCurrency);
         results.push({
           id: `tx-${t.id}`,
@@ -244,8 +242,7 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
         // Search inside lines
         for (const line of t.lines) {
           const accName = resolveAccountName(accounts, line.accountId, line.accountName);
-          const lineHasMatchedDim = line.dimensions && matchedDimensionNodes.length > 0 && Object.values(line.dimensions).some(val => matchedDimensionNodes.includes(val as string));
-          if (match(line.description) || match(accName) || matchArray(line.tags) || match(lineLabelText(line, 'project', dimensionNodes)) || match(lineLabelText(line, 'class', dimensionNodes)) || match(lineLabelText(line, 'location', dimensionNodes)) || lineHasMatchedDim) {
+          if (match(line.description) || match(accName) || matchArray(line.tags) || labelled({ ...t, lines: [line] })) {
             const amount = lineAmount(line, t, booksCurrency);
             results.push({
               id: `tx-line-${t.id}-${line.accountId}`,

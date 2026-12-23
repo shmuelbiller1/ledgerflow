@@ -2,7 +2,9 @@ import type { AppTab } from '../types';
 import { create } from 'zustand';
 import { Transaction, ChartAccount } from '../types';
 import { useUIStore } from './useUIStore';
-import { resolveAccountRole } from '../lib/accountUtils';
+import { isIncomeAccount, resolveAccountRole } from '../lib/accountUtils';
+import type { LabelCatalog } from '../lib/labelExpression';
+import { entryMeetsLabels, labelledCash, labelledParts, resolveSavedLabels } from '../lib/labelSearch';
 import { isPostable, isIncomeTransaction, isExpenseTransaction, lineAmount, getAbsoluteTotal, baseAbsoluteTotal, isTransactionInDateRange } from '../lib/txFilters';
 
 export interface SavedViewFilter {
@@ -24,6 +26,8 @@ export interface SavedViewFilter {
   payee?: string;
   isTaxDeductibleOnly?: boolean;
   hasAttachmentOnly?: boolean;
+  /** #1319 LAB-4: the labels an entry must carry, in the reports' text form with value ids (`property=H1*;tenant=SM`) */
+  labels?: string;
 }
 
 export interface SavedView {
@@ -47,6 +51,8 @@ export interface ViewMetrics {
   netBalanceCents: number;
   matchingCount: number;
   averageAmountCents: number;
+  /** why the view's labels can no longer be read (a label was deleted), so nothing is counted */
+  problem?: string;
 }
 
 const DEFAULT_PRESET_VIEWS: SavedView[] = [
@@ -330,9 +336,12 @@ export function computeSavedViewMetrics(
   accounts: ChartAccount[] = [],
   _invoices: unknown[] = [],
   _bills: unknown[] = [],
-  homeCurrency?: string
+  homeCurrency?: string,
+  labels: LabelCatalog = { dimensions: [], nodes: [] },
 ): ViewMetrics {
   const filter = view.filter || {};
+  const labelled = resolveSavedLabels(filter.labels, { ...labels, ...(homeCurrency ? { homeCurrency } : {}) });
+  if (labelled.problem) return { totalMoneyCents: 0, moneyInCents: 0, moneyOutCents: 0, netBalanceCents: 0, matchingCount: 0, averageAmountCents: 0, problem: labelled.problem };
   const searchLower = (filter.searchTerm || '').toLowerCase();
 
   const accountMap = new Map<string, ChartAccount>();
@@ -343,7 +352,8 @@ export function computeSavedViewMetrics(
   let totalSumCents = 0;
   let matchingCount = 0;
 
-  transactions.forEach((tx) => {
+  transactions.forEach((whole) => {
+    let tx = whole;
     if (!tx || !isPostable(tx)) return;
 
     const absAmt = baseAbsoluteTotal(tx, homeCurrency); // review on #1070: the bounds are in the books' currency
@@ -374,8 +384,9 @@ export function computeSavedViewMetrics(
       if (!touchesAccountType) return;
     }
 
-    const cashLines = filter.cashOnly ? (tx.lines || []).filter(l => resolveAccountRole(accountMap.get(l.accountId || '')) === 'cash') : null;
-    if (cashLines && !cashLines.length) return;
+    const ownCashLines = filter.cashOnly ? (tx.lines || []).filter(l => resolveAccountRole(accountMap.get(l.accountId || '')) === 'cash') : null;
+    if (ownCashLines && !ownCashLines.length) return;
+    if (labelled.expr && !entryMeetsLabels(tx, labelled.expr)) return;
 
     if (filter.isTaxDeductibleOnly) {
       const isTaxTag = tx.lines?.some((l) => l.tags?.some((t) => t.toLowerCase().includes('tax')));
@@ -398,6 +409,10 @@ export function computeSavedViewMetrics(
 
     matchingCount++;
 
+    // a view of house-1 counts house-1's lines, and its share of a split one, as its reports do
+    if (labelled.expr) tx = { ...whole, lines: filter.cashOnly ? labelledCash(whole, labelled.expr) : (whole.lines || []).flatMap(l => labelledParts(l, whole, labelled.expr!)) };
+    const cashLines = ownCashLines && (tx.lines || []).filter(l => ownCashLines.some(own => own.accountId === l.accountId));
+
     if (cashLines) {
       const moved = cashLines.reduce((sum, l) => sum + lineAmount(l, tx, homeCurrency), 0);
       if (moved > 0) moneyInCents += moved; else moneyOutCents -= moved;
@@ -412,7 +427,7 @@ export function computeSavedViewMetrics(
     tx.lines?.forEach((l) => {
       const acc = l.accountId ? accountMap.get(l.accountId) : null;
       const amt = lineAmount(l, tx, homeCurrency);
-      if (acc?.type === 'revenue') {
+      if (isIncomeAccount(acc)) {
         txIncomeCents += (-amt); // Revenue is credit normal
       } else if (acc?.type === 'expense' || acc?.type === 'cost_of_goods') {
         txExpenseCents += amt; // Expense is debit normal

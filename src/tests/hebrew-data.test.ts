@@ -20,7 +20,7 @@ import type { DimensionNode } from '../types';
 const purchase = makeTransaction({ id: 'hebrew-purchase', description: 'קניית מחשב Office', payee: 'ספק מחשבים', project: 'פרויקט Alpha', tags: ['מחלקה/פיתוח/צוות א'], totalAmountCents: 12345, lines: [{ accountId: 'acc-1', accountName: 'ציוד Office', description: 'מחשב ThinkPad', amountCents: 12345, class: 'מחלקה פיתוח', location: 'תל אביב' }] });
 const other = makeTransaction({ id: 'other-purchase', description: 'שכירות משרד', payee: 'בעל בית', project: 'פרויקט Beta', totalAmountCents: 20000, lines: [{ accountId: 'rent', accountName: 'שכירות', amountCents: 20000 }] });
 function query(searchTerm: string) {
-  return TransactionQueryEngine.query({ normalized: LedgerEngine.normalize([purchase, other]), filterCriteria: null, searchTerm, accounts: [makeChartAccount({ name: 'ציוד Office' })], activeView: null, dimensionNodes: [], reverseDimensionIndex: new Map(), thresholds: { avg: 0, totalVolume: 0, percentiles: { top10: 0, top25: 0, bottom10: 0 } } }).map(t => t.id);
+  return TransactionQueryEngine.query({ normalized: LedgerEngine.normalize([purchase, other]), filterCriteria: null, searchTerm, accounts: [makeChartAccount({ name: 'ציוד Office' })], activeView: null, dimensionNodes: [], thresholds: { avg: 0, totalVolume: 0, percentiles: { top10: 0, top25: 0, bottom10: 0 } } }).map(t => t.id);
 }
 
 test('Hebrew similarity retains merchant identity instead of discarding it', () => {

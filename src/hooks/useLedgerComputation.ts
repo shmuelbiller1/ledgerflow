@@ -20,7 +20,9 @@ export function useLedgerComputation(
   sortConfig?: { key: string, direction: 'asc' | 'desc' } | null
 ) {
   const user = useAuthStore(s => s.user);
-  const bookCurrency = useAuthStore(s => s.getCurrentWorkspace())?.currency;
+  const workspace = useAuthStore(s => s.getCurrentWorkspace());
+  const bookCurrency = workspace?.currency;
+  const workspaceDimensions = workspace?.dimensions;
   const dimensionNodes = useLedgerStore(s => s.dimensionNodes);
   
   const scenarios = useScenarioStore(state => state.scenarios);
@@ -167,31 +169,6 @@ export function useLedgerComputation(
   // Pre-normalize for speed
   const normalized = useMemo(() => LedgerEngine.normalize(sortedExpandedTransactions), [sortedExpandedTransactions]);
 
-  // True O(1) Reverse Index for Dimension Lookup (Performance Optimization for 100k+ scaling)
-  const reverseDimensionIndex = useMemo(() => {
-    const idx = new Map<string, Set<string>>();
-    for (let i = 0; i < normalized.length; i++) {
-      const t = normalized[i];
-      if (t.dimensions) {
-        for (const nodeId of Object.values(t.dimensions)) {
-          if (!idx.has(nodeId as string)) idx.set(nodeId as string, new Set());
-          idx.get(nodeId as string)!.add(t.id);
-        }
-      }
-      if (t.lines) {
-        for (const line of t.lines) {
-          if (line.dimensions) {
-            for (const nodeId of Object.values(line.dimensions)) {
-              if (!idx.has(nodeId as string)) idx.set(nodeId as string, new Set());
-              idx.get(nodeId as string)!.add(t.id);
-            }
-          }
-        }
-      }
-    }
-    return idx;
-  }, [normalized]);
-
   const thresholds = useMemo(() => {
     if (normalized.length === 0) return { avg: 0, totalVolume: 0, percentiles: { top10: 0, top25: 0, bottom10: 0 } };
     
@@ -218,12 +195,12 @@ export function useLedgerComputation(
       accounts,
       activeView,
       dimensionNodes,
-      reverseDimensionIndex,
+      dimensions: workspaceDimensions,
       thresholds,
       userUid: user?.uid,
       currency: bookCurrency
     });
-  }, [normalized, filterCriteria, searchTerm, accounts, activeView, dimensionNodes, reverseDimensionIndex, thresholds, user?.uid, bookCurrency]);
+  }, [normalized, filterCriteria, searchTerm, accounts, activeView, dimensionNodes, workspaceDimensions, thresholds, user?.uid, bookCurrency]);
 
   const chronologicalRunningBalances = useMemo(() => {
     // Chronologically compute historical running balance for every transaction to ensure mathematical stability.

@@ -2,7 +2,8 @@ import { useBookCurrency } from './useBookCurrency';
 import { useMemo } from 'react';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useLedgerCollections } from './useLedgerCollections';
-import { entryMatches, type EntryQuery } from '../lib/entryQuery';
+import { useLabelCatalog } from './useLabelCatalog';
+import { entryMatcher, type EntryQuery } from '../lib/entryQuery';
 import { useServerRangeReport, type RangeReportSource } from './useServerRangeReport';
 import type { Transaction } from '../types';
 
@@ -18,6 +19,7 @@ const parseMatches = (body: Record<string, unknown>): Matches | null =>
  */
 export function useServerEntryQuery(input: EntryQuery): { results: Transaction[]; total: number; source: RangeReportSource } {
   const bookCurrency = useBookCurrency();
+  const labels = useLabelCatalog();
   useLedgerCollections('transactions');
   // whole cents for the server and the loaded matches alike: a part cent never widens the range, so a minimum rounds
   // up and a maximum down (19.994 → at least 2000 cents). QueryView converts the typed text exactly
@@ -29,9 +31,9 @@ export function useServerEntryQuery(input: EntryQuery): { results: Transaction[]
     [input]);
   const transactions = useLedgerStore(s => s.transactions);
   const loaded = useMemo(() => {
-    const entries = (transactions || []).filter(tx => entryMatches(tx, filter, bookCurrency));
+    const entries = (transactions || []).filter(entryMatcher(filter, bookCurrency, labels));
     return { entries, total: entries.length };
-  }, [transactions, filter, bookCurrency]);
+  }, [transactions, filter, bookCurrency, labels]);
   const query = useMemo(() => {
     const q: Record<string, string> = {};
     if (filter.searchTerm) q.q = filter.searchTerm;
