@@ -96,7 +96,7 @@ export function AgentQuestions({ workspaceId, alone = false }: { workspaceId: st
               <fieldset key={question.id} disabled={busy} className="space-y-2 border-t border-[var(--line)] pt-3">
                 <legend className="float-start w-full text-sm font-medium text-[var(--text)]" dir="auto">{question.question}</legend>
                 {question.line && <p className="clear-both text-sm text-[var(--muted)]">{assistantDate(question.line.date, language)} · <bdi>{question.line.description}</bdi> · <bdi className="tabular-nums">{formatCurrency(question.line.amountCents, question.line.currency)}</bdi></p>}
-                <div className="clear-both flex flex-wrap gap-x-4 gap-y-1">
+                <div className="clear-both flex flex-col sm:flex-row sm:flex-wrap gap-x-4 gap-y-1">
                   {options.map(option => (
                     <label key={option.key} className="inline-flex min-h-11 items-center gap-2 text-sm text-[var(--text)]">
                       <input type="radio" name={field} className="accent-[var(--brass)]" checked={reply.pick === option.key} onChange={() => change(question.id, { pick: option.key })} /> <bdi>{option.label}</bdi>
