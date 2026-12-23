@@ -33,7 +33,8 @@ export interface PaymentVolumeUsage {
  * Voiding the entry later does not bring that money back, so the entry's own status is not asked.
  */
 const MOVED_ONLINE = `(coalesce(data->'metadata'->>'stripeSessionId', '') <> '' or data->'payoutTransfer'->>'state' = 'sent')`;
-const PAID_MONTH = `left(coalesce(data->>'paymentDate', data->>'date', ''), 7)`;
+/** A payout counts when its transfer was sent, which can be another month than the date a person gave the payment. */
+const PAID_MONTH = `left(coalesce(data->'payoutTransfer'->>'firstAttemptAt', data->>'paymentDate', data->>'date', ''), 7)`;
 
 const positive = (value: unknown): number | undefined => {
   const n = Number(value);

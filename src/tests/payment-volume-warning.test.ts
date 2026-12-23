@@ -48,7 +48,10 @@ describe('online payments this month against the plan', { skip: !process.env.LF_
     await pay(ws.id, 7, { metadata: {}, payoutTransfer: { state: 'pending' } });
     await pay(ws.id, 7, { metadata: {} });
     await pay(ws.id, 7, { paymentDate: '2031-02-28' });
-    assert.deepEqual(await used(ws), { used: 1_230, limit: FREE, currency: 'USD', uncounted: 0 });
+    // a payout belongs to the month its transfer was sent, whatever date the payment has
+    await pay(ws.id, 4, { metadata: {}, paymentDate: '2031-02-28', payoutTransfer: { state: 'sent', firstAttemptAt: '2031-03-02T10:00:00.000Z' } });
+    await pay(ws.id, 7, { metadata: {}, payoutTransfer: { state: 'sent', firstAttemptAt: '2031-02-27T10:00:00.000Z' } });
+    assert.deepEqual(await used(ws), { used: 1_234, limit: FREE, currency: 'USD', uncounted: 0 });
   });
 
   it('works in the books\' currency and month', async () => {
