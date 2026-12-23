@@ -172,7 +172,8 @@ people import a bank file and upload their receipts.
    connected accounts, to `https://<your domain>/api/webhooks/stripe` with `account.updated`,
    `account.application.deauthorized`, `payout.paid` and `payout.failed`. Put its signing secret in Vercel as
    `STRIPE_CONNECT_WEBHOOK_SECRET`. A business connects its own Stripe account and chooses its bank account in
-   Settings → Get paid online (built in #1575). Try it once in Stripe's sandbox before the first real payment. You also still decide who
+   Settings → Get paid online (built in #1575). Try it once in Stripe's sandbox before the first real payment. For now it is offered
+   to businesses in the US, Canada, the UK, Switzerland and the European Economic Area only. You also still decide who
    pays the card fee (#1423 CR-D1).
 5. **Hosting.** Supabase Pro, and a paid Vercel plan (Vercel's free plan is not for business use).
 6. **Redeploy, then check.** `/status` must show Email and Card payments as "Working". Buy the cheapest plan once with a real
