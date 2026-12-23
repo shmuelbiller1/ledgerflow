@@ -74,11 +74,19 @@ function personOnly(req: Request, action: string): string {
   return user.uid;
 }
 
+/**
+ * Refusals given before the caller's access to the workspace is settled. They all read the same, so
+ * they never tell an outsider what exists there. Any later refusal (another named reviewer, an item
+ * outside bulk approval, two-step sign-in) is about a workspace that is open, and says so.
+ */
+const ACCESS_REFUSALS = new Set(['FORBIDDEN', 'ROLE_REQUIRED', 'MANIFEST_ACCESS_DENIED', 'GROUP_WORKSPACE_MISMATCH']);
+
 function refusal(error: unknown, fallback: string): { status: number; code: string; message: string } {
   const e = error as { status?: number; code?: string; message?: string };
   const status = typeof e?.status === 'number' ? e.status : 500;
   const code = typeof e?.code === 'string' && e.code ? e.code : status === 403 ? 'FORBIDDEN' : status === 404 ? 'NOT_FOUND' : status === 400 ? 'INVALID_INPUT' : 'ERROR';
   const message = status >= 500 ? fallback : String(e?.message || fallback);
+  if (status === 403 && ACCESS_REFUSALS.has(code)) return { status, code: 'NOT_OPEN', message: 'This workspace is not open to you.' };
   return { status, code, message };
 }
 
@@ -133,8 +141,8 @@ export async function freezeNamedWorkspaceManifests(
       if (row.status >= 500) console.error('[named-approvals] freeze failed', workspaceId, error);
       results.push({
         workspaceId, status: 'refused',
-        code: row.status === 403 ? 'NOT_OPEN' : row.code,
-        message: row.status === 403 ? 'This workspace is not open to you.' : row.message,
+        code: row.code,
+        message: row.message,
       });
     }
   }
@@ -191,8 +199,8 @@ export async function approveNamedWorkspaceManifests(
       results.push({
         workspaceId, manifestId: decision.manifestId, groupId: decision.groupId,
         status: 'refused',
-        code: row.status === 403 ? 'NOT_OPEN' : row.code,
-        message: row.status === 403 ? 'This workspace is not open to you.' : row.message,
+        code: row.code,
+        message: row.message,
       });
     }
   }

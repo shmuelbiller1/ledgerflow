@@ -75,6 +75,17 @@ describe('#1470 F09 named-workspace bulk approval on PostgreSQL', { skip: !url &
     assert.equal(manifestA.crossWorkspace, false);
     assert.equal(manifestB.crossWorkspace, false);
 
+    // A refusal that is not about access keeps its own reason; one that is stays silent.
+    const forOther = await freezeNamedWorkspaceManifests(req, { workspaces: [selA], reviewerUid: other.uid, ttlSeconds: 900 }, live);
+    const named = forOther.results[0].manifest!;
+    const notReviewer = await approveNamedWorkspaceManifests(req, {
+      decisions: [{ workspaceId: wsA, manifestId: named.id, groupId: named.groups[0].groupId }], confirmNamedWorkspaces: [wsA],
+    }, live);
+    assert.equal(notReviewer.results[0].code, 'REVIEWER_REQUIRED');
+    assert.equal(notReviewer.results[0].message, 'Only the named reviewer can approve');
+    const outsider = await freezeNamedWorkspaceManifests(req, { workspaces: [selHidden] }, live);
+    assert.deepEqual([outsider.results[0].code, outsider.results[0].message], ['NOT_OPEN', 'This workspace is not open to you.']);
+
     const decisions = [
       { workspaceId: wsA, manifestId: manifestA.id, groupId: manifestA.groups[0].groupId },
       { workspaceId: wsB, manifestId: manifestB.id, groupId: manifestB.groups[0].groupId },

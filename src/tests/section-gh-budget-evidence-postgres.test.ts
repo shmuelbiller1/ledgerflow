@@ -17,7 +17,7 @@ interface ExplainBody {
   period: { month: string; startDate: string; endDate: string };
   basis: string; currency: string;
   budget: number; actual: number; variance: number;
-  totals: { budget: number; actual: number; variance: number; unbudgetedActual: number; allActivityActual: number };
+  totals: { budget: number; actual: number; variance: number; unbudgetedCosts: number; unbudgetedIncome: number };
   rows: Array<{ accountName: string; budget: number; actual: number; variance: number; lineCount: number;
     dimensions?: Array<{ value: string; actualCents: number; lineCount: number }>; unassignedCents?: number }>;
   lines: Array<{ key: string; transactionId: string; lineIndex: number; date: string; accountId: string; amountCents: number; dimensionValue?: string }>;
@@ -26,7 +26,7 @@ interface ExplainBody {
   totalCents: number; entries: number;
   filter: { workspaceId: string; month: string; dimensionId?: string; value?: string; entityDimension?: boolean };
   dimensionScope?: { dimensionId: string; value: string; actualCents: number; note: string };
-  missingBudgets: { accounts: Array<{ accountName: string; actualCents: number; note: string }>; actualCents: number; note: string };
+  missingBudgets: { accounts: Array<{ accountName: string; type: string; actualCents: number; note: string }>; costCents: number; incomeCents: number; note: string };
 }
 
 describe('#1470 G budget vs actual evidence', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, () => {
@@ -124,7 +124,7 @@ describe('#1470 G budget vs actual evidence', { skip: !url && 'LF_TEST_DATABASE_
     assert.equal(first.body.missingBudgets.accounts[0].accountName, 'Rent');
     assert.equal(first.body.missingBudgets.accounts[0].actualCents, 5000);
     assert.match(first.body.missingBudgets.accounts[0].note, /No budget exists/);
-    assert.equal(first.body.totals.unbudgetedActual, 5000);
+    assert.equal(first.body.totals.unbudgetedCosts, 5000);
     assert.equal(first.body.page.totalLines, 4, 'paged evidence includes the unbudgeted rent line');
     assert.equal(first.body.page.totalPages, 4);
     assert.equal(first.body.page.hasMore, true);
@@ -166,8 +166,8 @@ describe('#1470 G budget vs actual evidence', { skip: !url && 'LF_TEST_DATABASE_
     const only = await get(`/budget-vs-actual/explain?workspaceId=${ws}&month=2026-09&_read=gonly`);
     assert.equal(only.status, 200, only.body.message);
     assert.equal(only.body.actual, 0);
-    assert.equal(only.body.totals.unbudgetedActual, 5000);
-    assert.equal(only.body.totals.allActivityActual, 5000);
+    assert.equal(only.body.totals.unbudgetedCosts, 5000);
+    assert.equal(only.body.totals.unbudgetedIncome, 0);
     assert.equal(only.body.missingBudgets.accounts.length, 1);
     assert.equal(only.body.page.totalLines, 1);
     assert.equal(only.body.page.totalPages, 1);
