@@ -21609,6 +21609,7 @@
       "relatedTests": [
         "src/tests/bf05-phase1-consignee-locations.test.tsx",
         "src/tests/bf05-phases2-4-consignment.test.tsx",
+        "src/tests/business-presets.test.tsx",
         "src/tests/cmd1-command-contract.test.ts",
         "src/tests/currency-defaults.test.tsx",
         "src/tests/derived-commands.test.ts",
@@ -21655,6 +21656,7 @@
         "src/tests/agent-operations-boundary.test.ts",
         "src/tests/bf05-phase1-consignee-locations.test.tsx",
         "src/tests/bf05-phases2-4-consignment.test.tsx",
+        "src/tests/business-presets.test.tsx",
         "src/tests/cmd1-command-contract.test.ts",
         "src/tests/currency-defaults.test.tsx",
         "src/tests/derived-commands.test.ts",
@@ -29354,7 +29356,7 @@
       "operation": "workspace.applytemplate",
       "source": "src/server/commands/workspaceAdmin.ts",
       "line": 1,
-      "fingerprint": "907cc1af31e88bdb62025597c8c6f129f2eb31a46c6905604b7962689a714c35",
+      "fingerprint": "a100eaf26ab35b207689295ff6b1dc7712e5ff55bc4caec149f23959a3b28015",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -29387,7 +29389,7 @@
       "operation": "workspace.importrecords",
       "source": "src/server/commands/workspaceAdmin.ts",
       "line": 1,
-      "fingerprint": "907cc1af31e88bdb62025597c8c6f129f2eb31a46c6905604b7962689a714c35",
+      "fingerprint": "a100eaf26ab35b207689295ff6b1dc7712e5ff55bc4caec149f23959a3b28015",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -29422,7 +29424,7 @@
       "operation": "workspace.invite",
       "source": "src/server/commands/workspaceAdmin.ts",
       "line": 1,
-      "fingerprint": "907cc1af31e88bdb62025597c8c6f129f2eb31a46c6905604b7962689a714c35",
+      "fingerprint": "a100eaf26ab35b207689295ff6b1dc7712e5ff55bc4caec149f23959a3b28015",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -29455,7 +29457,7 @@
       "operation": "workspace.savetemplate",
       "source": "src/server/commands/workspaceAdmin.ts",
       "line": 1,
-      "fingerprint": "907cc1af31e88bdb62025597c8c6f129f2eb31a46c6905604b7962689a714c35",
+      "fingerprint": "a100eaf26ab35b207689295ff6b1dc7712e5ff55bc4caec149f23959a3b28015",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -29488,7 +29490,7 @@
       "operation": "workspace.scheduledeletion",
       "source": "src/server/commands/workspaceAdmin.ts",
       "line": 1,
-      "fingerprint": "907cc1af31e88bdb62025597c8c6f129f2eb31a46c6905604b7962689a714c35",
+      "fingerprint": "a100eaf26ab35b207689295ff6b1dc7712e5ff55bc4caec149f23959a3b28015",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -29523,7 +29525,7 @@
       "operation": "workspace.undoimport",
       "source": "src/server/commands/workspaceAdmin.ts",
       "line": 1,
-      "fingerprint": "907cc1af31e88bdb62025597c8c6f129f2eb31a46c6905604b7962689a714c35",
+      "fingerprint": "a100eaf26ab35b207689295ff6b1dc7712e5ff55bc4caec149f23959a3b28015",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -29558,7 +29560,7 @@
       "operation": "workspace.updaterole",
       "source": "src/server/commands/workspaceAdmin.ts",
       "line": 1,
-      "fingerprint": "907cc1af31e88bdb62025597c8c6f129f2eb31a46c6905604b7962689a714c35",
+      "fingerprint": "a100eaf26ab35b207689295ff6b1dc7712e5ff55bc4caec149f23959a3b28015",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -30551,7 +30553,7 @@
       "operation": "workspace.settings",
       "source": "src/server/commands/workspaceSettingsPanel.ts",
       "line": 1,
-      "fingerprint": "d27833bcbac3c6abe066db0c927db865062a041d11b03f680ba571ac953dc420",
+      "fingerprint": "30848f1682dbfb4c9bb79b2a9680ca8792ef3df404d7d2f1ad554e569b55e3b0",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -30573,6 +30575,7 @@
       "relatedTests": [
         "src/tests/a70-dunning-send-and-schedule.test.tsx",
         "src/tests/agent-operations-boundary.test.ts",
+        "src/tests/business-presets.test.tsx",
         "src/tests/c04-figure-scope.test.tsx",
         "src/tests/c86-send-day-db-shape.test.ts",
         "src/tests/commands.test.ts",

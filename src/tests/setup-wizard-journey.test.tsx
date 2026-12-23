@@ -115,14 +115,12 @@ describe('A-234: set-up wizard saves every step and keeps the values', () => {
 
     // ---- Step 2, "Chart of accounts": the chosen template is applied on the server
     assert.ok(screen.getByRole('heading', { name: 'Chart of accounts' }));
-    const templateRadios = Array.from(document.querySelectorAll<HTMLInputElement>('input[name="template"]'))
-      .filter(input => input.id !== 'tpl-keep');
-    assert.ok(templateRadios.length > 0, 'at least one starter template is offered');
-    fireEvent.click(templateRadios[0]);
+    const ticked = Array.from(document.querySelectorAll<HTMLInputElement>('input[name="template"]:checked')).map(input => input.id);
+    assert.deepEqual(ticked, ['tpl-service'], 'the list for the chosen kind of business is ticked');
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Next' })); });
     const templateWrite = server.calls.find(c => c.url.endsWith('/apply-template'));
     assert.ok(templateWrite, 'the chart step was saved');
-    assert.equal((templateWrite!.body as { templateId: string }).templateId, templateRadios[0].id.replace('tpl-', ''));
+    assert.equal((templateWrite!.body as { templateId: string }).templateId, 'service');
 
     // Setup finishes without requiring migration figures; the optional overview editor keeps the same API.
     assert.ok(server.calls.some(c => c.url.endsWith('/setup-complete')));

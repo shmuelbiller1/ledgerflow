@@ -32,6 +32,7 @@ export const TEMPLATE_COPY_HE: Readonly<Record<string, { name: string; descripti
   personal: { name: 'עושר אישי / משק בית', description: 'מתאים למעקב אחר הוצאות אישיות, השקעות ותקציב הבית.' },
   multi_brand_ecommerce: { name: 'מסחר אלקטרוני רב־מותגי', description: 'מתאים למותגים מקוונים שעוקבים אחר ערוצי מכירה, אתרי אספקה ומלאי.' },
   regional_distributor: { name: 'מפיץ אזורי', description: 'מתאים להפצה סיטונאית עם מחסנים אזוריים, הובלה ומלאי.' },
+  general: { name: '\u05db\u05dc \u05e2\u05e1\u05e7', description: '\u05d7\u05e9\u05d1\u05d5\u05e0\u05d5\u05ea \u05d9\u05d5\u05de\u05d9\u05d5\u05de\u05d9\u05d9\u05dd \u05e9\u05de\u05ea\u05d0\u05d9\u05de\u05d9\u05dd \u05dc\u05e8\u05d5\u05d1 \u05d4\u05e2\u05e1\u05e7\u05d9\u05dd.' },
 };
 
 export function templateNameHe(id: string): string | undefined {
