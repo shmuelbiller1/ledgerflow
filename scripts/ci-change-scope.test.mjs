@@ -104,11 +104,11 @@ test('the plan answers "what runs for this change" without reading the YAML', ()
   const runs = files => new Set(planJobs(classifyChangedPaths(files))
     .filter(step => step.runs).flatMap(step => step.jobs));
   const docs = runs([M('docs/PLAN.md')]);
-  assert.deepEqual([...docs].sort(), ['changes', 'docs_checks', 'e2e']);
+  assert.deepEqual([...docs].sort(), ['changes', 'docs_checks', 'e2e', 'flo_gate']);
   const unitOnly = runs([M('src/tests/posting.test.ts')]);
-  assert.deepEqual([...unitOnly].sort(), ['changes', 'currencies', 'e2e', 'timezones', 'unit', 'unit_gate', 'validate']);
+  assert.deepEqual([...unitOnly].sort(), ['changes', 'currencies', 'e2e', 'flo_gate', 'timezones', 'unit', 'unit_gate', 'validate']);
   const specOnly = runs([M('e2e/reports.spec.ts')]);
-  assert.deepEqual([...specOnly].sort(), ['changes', 'currencies', 'e2e', 'e2e_targeted', 'timezones', 'unit', 'unit_gate', 'validate']);
+  assert.deepEqual([...specOnly].sort(), ['changes', 'currencies', 'e2e', 'e2e_targeted', 'flo_gate', 'timezones', 'unit', 'unit_gate', 'validate']);
   const source = runs([M('src/App.tsx')]);
   for (const job of ['build', 'e2e_shards', 'unit', 'timezones', 'validate']) assert.ok(source.has(job), job);
   const text = formatPlan(classifyChangedPaths([M('src/App.tsx')]));
@@ -197,7 +197,7 @@ test('a draft pull request runs the quick tier: no time-zone, currency or full b
   assert.deepEqual(withSpec.targeted_specs, ['e2e/reports.spec.ts']);
   assert.ok(runs([M('src/App.tsx'), M('e2e/cross-engine-security.spec.ts')], 'quick').has('security_cross_engine'));
   // docs stay docs, and the build decision does not change
-  assert.deepEqual([...runs([M('docs/PLAN.md')], 'quick')].sort(), ['changes', 'docs_checks', 'e2e']);
+  assert.deepEqual([...runs([M('docs/PLAN.md')], 'quick')].sort(), ['changes', 'docs_checks', 'e2e', 'flo_gate']);
   assert.equal(applyTier(classifyChangedPaths([M('src/App.tsx')]), 'quick').build_mode, 'full');
   // anything but "quick" is the full tier, and an unreadable diff stays full
   assert.equal(applyTier(classifyChangedPaths([M('src/App.tsx')]), 'nonsense').browser_mode, 'full');

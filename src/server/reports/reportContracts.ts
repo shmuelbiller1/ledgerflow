@@ -54,6 +54,7 @@ export const ROUTE_CONTRACTS: readonly RouteContract[] = [
     { registryId: 'cash-flow-statement' }),
   r('/general-ledger', ['startDate', 'endDate', 'accountId', ...LABEL_PARAMS], { ...period('activity-and-balance'), openingBalances: 'included', labels: LEDGER_LABELS_BALANCE }, { registryId: 'general-ledger' }),
   r('/budget-vs-actual', ['month'], period(), { registryId: 'budget-vs-actual' }),
+  r('/budget-vs-actual/explain', ['month', 'dimensionId', 'value', 'page', 'pageSize'], period()),
   r('/aging', ['type'], asOf('documents', 'not-applicable'), { registryId: 'ar-aging-summary' }),
   r('/statement', ['type', 'contactId', 'startDate', 'endDate', 'entity'], period('activity-and-balance')),
   // ── explain this number and label breakdowns ──────────────────────────────────────────────────────────────────

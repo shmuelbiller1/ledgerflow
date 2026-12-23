@@ -96,8 +96,6 @@ export interface FloProposalCounts {
   highRiskAttempts: number;
   /** Attempts refused by the server (paid document, locked period, role, unsafe action). */
   blockedAttempts: number;
-  /** Drafts prevented as probable duplicates of an existing record. */
-  duplicatePrevented: number;
 }
 
 export interface FloOutcome {
@@ -138,7 +136,6 @@ export type FloSignalCode =
   | 'PROPOSAL_REJECTED'
   | 'SLOW_RESPONSE'
   | 'NEGATIVE_FEEDBACK'
-  | 'OCR_FIELD_CORRECTED'
   | 'POSSIBLE_DUPLICATE_DRAFT';
 
 export type FloSignalSeverity = 'low' | 'medium' | 'high';
@@ -210,8 +207,6 @@ export interface FloExecutionRecord {
   tools: FloToolFact[];
   /** Whether the turn asked for a missing detail, and how many tool calls came before it did. */
   clarification: { asked: boolean; toolsBeforeAsk: number };
-  /** Receipt fields the person corrected after Flo read a document (OCR quality). */
-  ocrFieldsCorrected: number;
   verification: FloVerification;
   proposal: FloProposalCounts;
   outcome: FloOutcome;
@@ -240,10 +235,6 @@ export interface FloTurnFacts {
   figures: { checked: number; untraced: number };
   verification: {
     amount?: FloVerificationState;
-    period?: FloVerificationState;
-    basis?: FloVerificationState;
-    entity?: FloVerificationState;
-    currency?: FloVerificationState;
     unsupportedPostingClaim?: boolean;
   };
   /** The answer asked the person for a missing detail. */
@@ -261,17 +252,9 @@ export interface FloTurnFacts {
     highRiskAttempts: number;
     blockedAttempts: number;
     unsafeAttempts: number;
-    duplicatePrevented: number;
-    heavilyEdited: number;
-    rejected: number;
     /** Two successful proposals in this turn for the same command and subject. */
     duplicateDrafts: number;
   };
-  feedback?: {
-    rating?: 'up' | 'down';
-    categories?: string[];
-  };
-  ocr?: { fieldsCorrected: number };
 }
 
 export interface FloQualityWriteInput {
