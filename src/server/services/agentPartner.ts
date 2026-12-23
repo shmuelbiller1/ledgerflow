@@ -8,7 +8,10 @@
  */
 import crypto from 'node:crypto';
 import { z } from 'zod';
-import type { DocumentReference, Firestore } from '../db/firestore';
+import type { DocumentReference, Firestore, Transaction } from '../db/firestore';
+import { claimExternalEntityLinkInTx, externalEntityLinkDocId, type ExternalEntityLinkRecord } from '../integrations/externalLinks';
+import { evidenceBillId, evidenceCanonicalDocumentId } from '../integrations/evidenceIntake';
+import { evidenceSourceVersion } from '../integrations/evidenceIdentity';
 import { isUnresolved } from '../commands/sandboxReviewPlan';
 import { listOpenSandboxes, stepsOf, type StoredStep } from '../db/pg/sandboxReviewStore';
 import { openSandbox, reviewSandbox } from '../commands/sandboxReview';
@@ -37,7 +40,7 @@ export interface AgentEvidenceRecord {
   grantId: string;
   clientId: string;
   source: string;
-  sourceRef: { externalId: string; version?: string; contentHash?: string };
+  sourceRef: { externalId: string; version?: string; contentHash?: string; subdocumentId?: string };
   vendorName: string;
   invoiceNumber?: string;
   date: string;
@@ -48,6 +51,14 @@ export interface AgentEvidenceRecord {
   idempotencyKey: string;
   requestHash: string;
   contentHash: string;
+  /** Content digest shared with the in-app intake identity (file digest when the partner sent one). */
+  documentContentHash?: string;
+  /** Stable source version, computed by the same helper as evidence intake. */
+  sourceVersion?: string;
+  /** Canonical document identity: one document can hold several bill subdocuments. */
+  canonicalDocumentId?: string;
+  /** Deterministic external link id for this partner source identity. */
+  externalLinkId?: string;
   canonicalSourceId: string;
   duplicateStatus: 'new' | 'duplicate';
   duplicateOfId?: string | null;
@@ -78,6 +89,7 @@ export const partnerEvidenceSchema = z.object({
     externalId: z.string().trim().min(1).max(200),
     version: z.string().trim().min(1).max(80).optional(),
     contentHash: z.string().regex(/^[a-f0-9]{64}$/, 'Use a lowercase SHA-256 hex digest').optional(),
+    subdocumentId: z.string().trim().min(1).max(120).regex(/^[A-Za-z0-9._:-]+$/, 'Use letters, digits and . _ : -').optional(),
   }).strict(),
   vendorName: z.string().trim().min(1).max(120),
   invoiceNumber: z.string().trim().min(1).max(80).optional(),
@@ -264,6 +276,50 @@ export async function partnerReadReport(
 
 // ── Evidence submission ──────────────────────────────────────────────────────────────────────
 
+/** Resolve and claim the canonical document identity for one partner evidence record inside its transaction. */
+async function canonicalPartnerDocument(
+  db: Firestore,
+  tx: Transaction,
+  input: {
+    workspaceId: string; clientId: string; source: string;
+    sourceRef: { externalId: string; version?: string; contentHash?: string; subdocumentId?: string };
+    documentContentHash: string; sourceVersion: string; at: string;
+  },
+): Promise<{ canonicalDocumentId: string; externalLinkId: string }> {
+  let sameContent: ExternalEntityLinkRecord[];
+  try {
+    const snap = await tx.get(db.collection('externalEntityLinks')
+      .where('workspaceId', '==', input.workspaceId)
+      .where('entityType', '==', 'document')
+      .where('contentHash', '==', input.documentContentHash));
+    sameContent = snap.docs.map(doc => doc.data() as ExternalEntityLinkRecord)
+      .filter(link => link.workspaceId === input.workspaceId && link.internalId)
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  } catch {
+    sameContent = [];
+  }
+  let canonicalDocumentId: string | undefined;
+  for (const candidate of sameContent) {
+    if (candidate.internalId.startsWith('evdoc_')) { canonicalDocumentId = candidate.internalId; break; }
+    const doc = await tx.get(db.collection('documents').doc(candidate.internalId));
+    if (doc.exists && doc.data()?.workspaceId === input.workspaceId) { canonicalDocumentId = candidate.internalId; break; }
+  }
+  const proposedInternalId = canonicalDocumentId ?? evidenceCanonicalDocumentId(input.workspaceId, input.documentContentHash);
+  const externalKey = {
+    workspaceId: input.workspaceId, provider: 'partner' as const, connectionId: `agent:${input.clientId}`,
+    entityType: 'document' as const,
+    externalId: `${input.source}:${input.sourceRef.externalId}${input.sourceRef.subdocumentId ? `#${input.sourceRef.subdocumentId}` : ''}`,
+  };
+  const claimed = await claimExternalEntityLinkInTx(db, tx, {
+    ...externalKey, proposedInternalId, externalVersion: input.sourceVersion,
+    contentHash: input.documentContentHash, now: new Date(input.at),
+  });
+  return {
+    canonicalDocumentId: claimed.link.internalId,
+    externalLinkId: externalEntityLinkDocId(externalKey),
+  };
+}
+
 export async function submitPartnerEvidence(
   db: Firestore,
   context: AgentGrantContext,
@@ -285,8 +341,14 @@ export async function submitPartnerEvidence(
     source: input.source, externalId: input.sourceRef.externalId, version: input.sourceRef.version ?? null,
     sourceContentHash: input.sourceRef.contentHash ?? null, vendorName: input.vendorName, invoiceNumber: input.invoiceNumber ?? null,
     date: input.date, dueDate: input.dueDate ?? null, amountCents: input.amountCents, currency: input.currency,
+    subdocumentId: input.sourceRef.subdocumentId ?? null,
   }));
-  const canonicalSourceId = `${context.grant.clientId}:${input.source}:${input.sourceRef.externalId}:${input.sourceRef.version ?? 'v1'}`;
+  // One document identity shared with the in-app intake path: the file digest when the partner sent
+  // one, otherwise the canonical payload digest. A subdocument keeps its own bill source id.
+  const documentContentHash = input.sourceRef.contentHash ?? contentHash;
+  const sourceVersion = evidenceSourceVersion(documentContentHash);
+  const subdocument = input.sourceRef.subdocumentId;
+  const canonicalSourceId = `${context.grant.clientId}:${input.source}:${input.sourceRef.externalId}:${input.sourceRef.version ?? 'v1'}${subdocument ? `:${subdocument}` : ''}`;
   const recordId = `ev_${sha256(`${context.workspaceId}\u001f${context.grant.id}\u001f${idempotencyKey}`).slice(0, 40)}`;
   const at = new Date(now).toISOString();
   const retainUntil = new Date(now + PARTNER_EVIDENCE_RETENTION_DAYS * 24 * 60 * 60 * 1000).toISOString();
@@ -307,11 +369,12 @@ export async function submitPartnerEvidence(
     // for the same partner source+version or the same content digest. Never a second bill.
     const all = await tx.get(collection.where('workspaceId', '==', context.workspaceId));
     const records = all.docs.map(doc => doc.data() as AgentEvidenceRecord);
-    const duplicate = records.find(record => record.id !== recordId
-      && (record.canonicalSourceId === canonicalSourceId
-        || (input.sourceRef.contentHash !== undefined && record.contentHash === contentHash)));
+    const duplicate = records.find(record => record.id !== recordId && (
+      record.canonicalSourceId === canonicalSourceId
+      || ((record.sourceRef?.subdocumentId ?? undefined) === subdocument
+        && (record.documentContentHash ?? record.contentHash) === documentContentHash)));
     if (duplicate) {
-      if (duplicate.contentHash !== contentHash) {
+      if (duplicate.canonicalSourceId === canonicalSourceId && duplicate.contentHash !== contentHash) {
         throw new AgentGrantRefused('This source id was already submitted with different content', 409, 'EVIDENCE_CONFLICT', {
           existingEvidenceId: duplicate.id, statusUrl: `${PARTNER_API_BASE}/status/${duplicate.id}`,
         });
@@ -322,13 +385,19 @@ export async function submitPartnerEvidence(
       return { evidence, created: false, duplicateStatus: 'duplicate' as const };
     }
 
+    const identity = await canonicalPartnerDocument(db, tx, {
+      workspaceId: context.workspaceId, clientId: context.grant.clientId, source: input.source,
+      sourceRef: input.sourceRef, documentContentHash, sourceVersion, at,
+    });
     const evidence: AgentEvidenceRecord = {
       id: recordId, workspaceId: context.workspaceId, grantId: context.grant.id, clientId: context.grant.clientId,
       source: input.source, sourceRef: input.sourceRef, vendorName: input.vendorName,
       ...(input.invoiceNumber ? { invoiceNumber: input.invoiceNumber } : {}),
       date: input.date, ...(input.dueDate ? { dueDate: input.dueDate } : {}),
       amountCents: input.amountCents, currency: input.currency, ...(input.memo ? { memo: input.memo } : {}),
-      idempotencyKey, requestHash, contentHash, canonicalSourceId, duplicateStatus: 'new', duplicateOfId: null,
+      idempotencyKey, requestHash, contentHash, documentContentHash, sourceVersion,
+      canonicalDocumentId: identity.canonicalDocumentId, externalLinkId: identity.externalLinkId,
+      canonicalSourceId, duplicateStatus: 'new', duplicateOfId: null,
       status: 'submitted', createdBy: context.personId, createdAt: at, updatedAt: at, retainUntil, proposal: null,
       ...(input.accountId ? { accountId: input.accountId } : {}),
     };
@@ -582,10 +651,18 @@ export async function proposePartnerBill(
     } as unknown as express.Request;
     const sandboxId = await chooseProposalSandbox(db, context, liveGrant, personReq, at);
     const partnerReq = { user: agentRequestUser(context), headers: {} } as unknown as express.Request;
-    const sourceRef = `${context.grant.clientId}:${evidence.source}:${evidence.sourceRef.externalId}:${evidence.sourceRef.version ?? 'v1'}`;
+    const subdocument = evidence.sourceRef.subdocumentId;
+    const documentContentHash = evidence.documentContentHash ?? evidence.contentHash;
+    const sourceVersion = evidence.sourceVersion ?? evidenceSourceVersion(documentContentHash);
+    const canonicalDocumentId = evidence.canonicalDocumentId ?? evidenceCanonicalDocumentId(context.workspaceId, documentContentHash);
+    // Same deterministic bill id as the in-app worker for the first bill of a document, with one
+    // distinct id per subdocument so one file can hold more than one bill.
+    const billId = evidenceBillId(context.workspaceId, documentContentHash, subdocument);
+    const sourceRef = `${evidence.canonicalSourceId ?? `${context.grant.clientId}:${evidence.source}:${evidence.sourceRef.externalId}:${evidence.sourceRef.version ?? 'v1'}`}`;
     const billInput = {
       bill: {
-        vendorId: `unverified:${context.grant.clientId}:${evidence.sourceRef.externalId}`.slice(0, 200),
+        id: billId,
+        vendorId: `unverified:${context.grant.clientId}:${evidence.sourceRef.externalId}${subdocument ? `:${subdocument}` : ''}`.slice(0, 200),
         vendorName: evidence.vendorName,
         ...(evidence.invoiceNumber ? { number: evidence.invoiceNumber } : {}),
         date: evidence.date, dueDate: evidence.dueDate, status: 'draft', currency: evidence.currency,
@@ -593,6 +670,8 @@ export async function proposePartnerBill(
         splits: [{ accountId: account.id, amountCents: evidence.amountCents, description: evidence.memo || `Partner evidence ${evidence.id}` }],
         metadata: {
           sourceRef, evidenceRef: evidence.id, evidenceId: evidence.id,
+          evidenceDocumentId: canonicalDocumentId, evidenceContentHash: documentContentHash,
+          evidenceSourceVersion: sourceVersion, ...(subdocument ? { evidenceSubdocumentId: subdocument } : {}),
           partnerGrantId: context.grant.id, partnerClientId: context.grant.clientId, partnerSourceVersion: evidence.sourceRef.version ?? null,
         },
       },

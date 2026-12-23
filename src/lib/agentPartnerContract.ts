@@ -127,6 +127,8 @@ export interface PartnerEvidenceInput {
     externalId: string;
     version?: string;
     contentHash?: string;
+    /** A stable subdocument identity when one file holds more than one bill (for example an invoice and a credit). */
+    subdocumentId?: string;
   };
   vendorName: string;
   invoiceNumber?: string;
