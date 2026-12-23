@@ -117,6 +117,8 @@ const PINNED_INDIRECT_HELPER_CALLER_TESTS = [
   'src/tests/scheduled-work-postgres.test.ts',
   'src/tests/sec11-restore-proof.test.ts',
   'src/tests/section-d-evidence-intake-worker.test.ts',
+  // #1470 D05/D12: the same harness, for staging and sandbox materialization on real PostgreSQL
+  'src/tests/section-d-evidence-staging.test.ts',
   'src/tests/security-s11-session-hardening.test.ts',
   'src/tests/security-s26-admin-audit.test.ts',
   'src/tests/security-s42-assistant-scopes.test.ts',
