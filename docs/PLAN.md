@@ -491,6 +491,18 @@ the functions, not of the screens.
 5. **Countries are separate from trades.** The US and Israel are the deepest today. Elsewhere, bookkeeping works and tax
    help is thinner; the product says so.
 
+**Currency, for every business (owner, 23 Dec).** One business works in one currency, another in five at once, and another
+moves to a new country. What each of them needs:
+
+| Need | Where it stands |
+|---|---|
+| Several currencies at once | Works: each invoice, bill, entry and bank account can have its own; totals are in the home currency. |
+| A label value or company (an LLC, a branch) that brings its own currency | Works for new invoices, bills and entries, and a branch follows its company (#1570). It is optional and can be changed on every form. |
+| Companies with separate books in different currencies, added up in one | Works: Group Summary. |
+| A report of one set of books, or of one label value, in another currency | Not built: ANY-9 in #1319. |
+| The wrong home currency was picked at the start | Not built, refused today: ANY-8 (a). First to build. |
+| The business moves to another home currency | Not built, refused today: ANY-8 (b): new books from a chosen day, the balances carried over, the old years kept and one click away. |
+
 **How we know it stays general: six test companies**, taken through the same steps (set up, import, invoice, bill, bank
 match, month close, reports, ask Flo):
 
