@@ -577,3 +577,45 @@ once, a line the bank withdrew, a closed month, a removed person, yen and dinar 
 
 **Order of work:** (1) "how it was entered" on every entry, with the filter (done, #1573); (2) matches proposed every day (done, #1577); (3) the switch
 and recording alone; (4) the weekly page. Checklist: #1470 D07 and H08.
+
+## 21. An outside agent can keep the whole set of books (owner, 23 Dec)
+
+The goal in the owner's words: an agent does all the bookkeeping, and in the books a person can see what the agent did,
+marked as the agent's, and can change it.
+
+**Where it stands.** An outside assistant (Claude, ChatGPT or another) can connect through a sign-in page (#1587). It can
+read the totals of four reports, hand in a bill's details, and prepare one kind of draft: a bill. Flo, the assistant inside
+LedgerFlow, can already prepare 151 of the 265 actions, and all of them go through one shared check of role, plan and limits.
+So the doorway is built, and the work left is to open the same rooms to an outside agent. No second set of tools is made.
+
+**Three levels, chosen by the owner of the books for each app, and changed or stopped at any time:**
+
+| Level | What the agent may do |
+|---|---|
+| 1. Look | Read reports, entries, invoices, bills, customers, vendors, bank lines and open questions. Supplier tax numbers and full bank numbers stay hidden. |
+| 2. Prepare | Prepare everything Flo can prepare: invoices, bills, payments received, journal entries, bank matches, categories, labels, month-end steps. A person accepts all of it at once, some of it, or none, and can change a line first. |
+| 3. Record alone | Record without waiting, inside the limits below. What falls outside goes to level 2 by itself instead of being refused. |
+
+**Limits at level 3** (the same rules as §20, in the same code): off at the start; the owner picks an "always ask me above
+this" amount, and there is no built-in one; a new customer or vendor, another currency, and anything LedgerFlow itself is not
+sure about is asked. **Never at any level:** pay, send, file, delete, change a closed month, change who has access. Documents
+an agent reads can contain text meant to trick it, so these limits are kept by the server, never by the agent's good behaviour.
+
+**What the person sees**
+
+- Each entry an agent made carries the agent's name, the reason it gave, the document or bank line it came from, the time,
+  and who allowed it. The server writes this; the agent cannot leave it out or change it.
+- "How it was entered" can be filtered by agent, on the entries, in the history and in the download.
+- One page per agent: everything it did since the last look, what it is waiting on, and what it was refused. Each line can be
+  left, changed, or undone. An undo adds a reversing entry, so both stay in the history. One button undoes a whole run.
+- The weekly page of §20 shows the agents' work and LedgerFlow's own together.
+
+**Order of work** (checklist: #1470 E11 to E14)
+
+1. Level 1 in full, chosen on the sign-in page.
+2. Level 2: the outside door uses the same list of actions as Flo.
+3. The page per agent, with undo. It comes before level 3, so that nothing is ever recorded alone without a place to check it.
+4. Level 3, sharing its switch, limits and marks with §20 step 3. It first runs in "would have recorded" mode on made-up books,
+   and any wrong entry among the clear ones is a bug to fix first.
+
+Steps 1 to 3 go ahead. Step 4 is built with its switch off, and the owner confirms its limits before anyone can turn it on.

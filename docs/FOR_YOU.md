@@ -15,6 +15,16 @@ removed from this list.
 Last updated: 2026-12-23 (Launch day added; every section was compared with the code on 22 Dec).
 
 
+## 23 Dec — May an outside agent record in the books without asking you each time? (PLAN §21)
+
+You said your goal is an agent that does the whole bookkeeping, marked so you can check and change it. The plan has three levels
+for each connected app: look, prepare, record alone. Looking and preparing are being built now. The question is only about the third.
+Example: the agent sees a phone bill you get every month. At level 2 it waits for your OK. At level 3 it records it, and you see it
+on the agent's page, marked, with an undo button.
+
+- [ ] Default until you answer: it is built with the switch off. If you say yes, each owner of a set of books can turn it on, with an
+  "always ask me above this" amount they pick. It never pays, sends, files, deletes, or changes a closed month.
+
 ## 23 Dec — Who may connect the Stripe account? (#1575)
 
 The new page "Get paid online" lets the owner **or an accountant** connect the Stripe account. Whoever connects it decides where your customers' money goes. Example: an accountant connects a Stripe account by mistake that is not yours, and a customer's payment lands there. Should only the owner connect it? The accountant would still choose which accounts the money is recorded in. **Default until you answer:** as it was before (owner or accountant). AI #1 suggests owner only. Nothing can go wrong before the Stripe key is added.
