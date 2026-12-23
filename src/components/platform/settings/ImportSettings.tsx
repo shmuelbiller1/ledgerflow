@@ -131,10 +131,10 @@ type ReadImportFile =
   | { type: 'iif'; iif: IifReadResult }
   | { type: 'spreadsheet'; cells: string[][]; contacts: ContactFileRead | null };
 
-async function readImportFile(file: File, kind: ImportKind): Promise<ReadImportFile> {
+async function readImportFile(file: File, kind: ImportKind, currency: string): Promise<ReadImportFile> {
   const lower = file.name.toLowerCase();
   if (lower.endsWith('.iif') || lower.endsWith('.qbi')) {
-    return { type: 'iif', iif: readIif(decodeIifBytes(await file.arrayBuffer())) };
+    return { type: 'iif', iif: readIif(decodeIifBytes(await file.arrayBuffer()), currency) };
   }
   const isContact = kind === 'customers' || kind === 'vendors';
   if (lower.endsWith('.vcf')) {
@@ -319,7 +319,7 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
     setFileError('');
     setReadingFile(file.name);
     try {
-      const upload = await readImportFile(file, kind);
+      const upload = await readImportFile(file, kind, bookCurrency);
       if (!isCurrentRead()) return;
       if (upload.type === 'iif') {
         const rowsForKind = upload.iif.tables[kind];
@@ -370,6 +370,21 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
     return Object.keys(local).length ? local : undefined;
   };
 
+  // One chunk is one ordinary validated request, in file order. The refusal is reported with the
+  // chunk's rows' problems; the caller keeps the rest of the file importing. This helper only exists
+  // so the loop carries no write of its own — the per-chunk refusal is handled here, in one place.
+  const deliverChunk = async (chunk: ImportChunk<unknown>, dryRun: boolean, signal: AbortSignal) => {
+    const duplicates = duplicatesForChunk(chunk);
+    const body = { kind, rows: chunk.rows, dryRun, ...(stockCents > 0 ? { openingDate } : {}), ...(duplicates ? { duplicates } : {}) };
+    try {
+      const res = await post<ImportResult>(`/api/v1/workspaces/${encodeURIComponent(workspaceId)}/import-records`, body, signal);
+      return { chunk, res, issues: [] as ImportIssue[], message: '' };
+    } catch (err) {
+      const issuesFromServer = (err as { issues?: ImportIssue[] }).issues;
+      return { chunk, res: null, issues: issuesFromServer ?? [], message: err instanceof Error ? err.message : '' };
+    }
+  };
+
   const send = (dryRun: boolean) => ready && runPending(async signal => {
     setCheck(null);
     setServerIssues([]);
@@ -379,15 +394,7 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
       const chunkOutcomes: Array<{ chunk: ImportChunk<unknown>; res: ImportResult | null; issues: ImportIssue[]; message: string }> = [];
       for (const chunk of chunks) {
         if (!isCurrent()) return;
-        const duplicates = duplicatesForChunk(chunk);
-        const body = { kind, rows: chunk.rows, dryRun, ...(stockCents > 0 ? { openingDate } : {}), ...(duplicates ? { duplicates } : {}) };
-        try {
-          const res = await post<ImportResult>(`/api/v1/workspaces/${encodeURIComponent(workspaceId)}/import-records`, body, signal);
-          chunkOutcomes.push({ chunk, res, issues: [], message: '' });
-        } catch (err) {
-          const issuesFromServer = (err as { issues?: ImportIssue[] }).issues;
-          chunkOutcomes.push({ chunk, res: null, issues: issuesFromServer ?? [], message: err instanceof Error ? err.message : '' });
-        }
+        chunkOutcomes.push(await deliverChunk(chunk, dryRun, signal));
       }
       if (!isCurrent()) return;
 

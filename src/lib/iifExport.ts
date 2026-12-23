@@ -29,6 +29,7 @@
  * the second record); an archived or nameless record is not written and is counted with the
  * reason instead of being dropped quietly.
  */
+import { BRAND } from '../config/brand';
 import type { ChartAccount, Customer, Vendor, InventoryItem } from '../types';
 
 export interface IifExportLists {
@@ -109,7 +110,7 @@ export function buildIifExport(lists: IifExportLists, now: Date = new Date()): I
   const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
   const lines: string[] = [
     ['!HDR', 'PROD', 'VER', 'REL', 'IIFVER', 'DATE', 'TIME', 'ACCTNT', 'ACCNTNT', 'SPLITTIME'].join('\t'),
-    ['HDR', 'LedgerFlow', 'Version 1.0', 'Release 1', '1', date, time, 'N', '', ''].join('\t'),
+    ['HDR', BRAND.name, 'Version 1.0', 'Release 1', '1', date, time, 'N', '', ''].join('\t'),
   ];
   const skipped: IifExportResult['skipped'] = [];
   const counts: IifExportResult['counts'] = { accounts: 0, customers: 0, vendors: 0, items: 0 };

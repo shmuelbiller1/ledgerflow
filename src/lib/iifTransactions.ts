@@ -157,7 +157,7 @@ function formatAmount(cents: number): string {
  * A group is returned even when it has issues — the caller reports and refuses it; the rest of the
  * file is read untouched.
  */
-export function parseIifTransactions(content: string, currency = 'USD'): IifTransactionGroup[] {
+export function parseIifTransactions(content: string, currency: string): IifTransactionGroup[] {
   const lines = content.split(/\r?\n/);
   const groups: IifTransactionGroup[] = [];
   const headers: { TRNS: Map<string, number>; SPL: Map<string, number> } = { TRNS: new Map(), SPL: new Map() };

@@ -25,6 +25,7 @@ import {
   type IifTransactionPlan, type ReadyGroup, type RefusedGroup,
 } from '../../../lib/iifTransactionPlan';
 import { migrationChunks, contentKey } from '../../../lib/migrationImport';
+import { ok, failed, type ActionResult } from '../../../lib/serverAction';
 import type { IifReadResult } from '../../../lib/iifImport';
 import type { IifTransactionGroup } from '../../../lib/iifTransactions';
 import { RowTable } from '../../ui/RowTable';
@@ -103,8 +104,8 @@ export default function ImportIifTransactions({ workspaceId, userId, iif }: Impo
   const alreadySavedCount = readyWithIds.filter(({ id }) => id && savedIds.has(id)).length;
   const pending = toImport.length;
 
-  const importTransactions = async () => {
-    if (pending === 0 || importing) return;
+  const importTransactions = async (): Promise<ActionResult<ImportResult>> => {
+    if (pending === 0 || importing) return failed('Nothing to import');
     const controller = new AbortController();
     runRef.current = controller;
     setImporting(true);
@@ -120,7 +121,7 @@ export default function ImportIifTransactions({ workspaceId, userId, iif }: Impo
       let alreadySaved = readyWithIds.filter(({ id }) => id && savedIds.has(id)).length;
       const alreadyThere = (e: unknown) => /already exists/i.test((e as Error)?.message || '');
       for (const { key: chunkKey, chunk } of chunks) {
-        if (controller.signal.aborted) return;
+        if (controller.signal.aborted) return failed('Import cancelled');
         try {
           await runCommand({
             path: '/api/v1/transactions/bulk',
@@ -147,12 +148,14 @@ export default function ImportIifTransactions({ workspaceId, userId, iif }: Impo
           }
         }
       }
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted) return failed('Import cancelled');
       toast.success(`Imported ${posted} transaction${posted === 1 ? '' : 's'} from the IIF file.${alreadySaved > 0 ? ` ${alreadySaved} already in the books and were skipped.` : ''}`);
       setResult({ posted, skipped: alreadySaved });
+      return ok({ posted, skipped: alreadySaved });
     } catch (err) {
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted) return failed('Import cancelled');
       toast.error('Failed to import transactions: ' + ((err as Error).message || 'Unknown error'));
+      return failed(err);
     } finally {
       runRef.current = null;
       if (!controller.signal.aborted) setImporting(false);

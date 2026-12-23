@@ -96,9 +96,11 @@ export function decodeIifBytes(bytes: ArrayBuffer | Uint8Array): string {
 
 /**
  * Reads an IIF file into import tables.
+ * `currency` is the currency the file's amounts are in (the books' own currency in the app); there is
+ * no default because the IIF format does not declare one — the caller must say.
  * Throws only when the file is not IIF at all; everything else is reported in `skipped`.
  */
-export function readIif(content: string): IifReadResult {
+export function readIif(content: string, currency: string): IifReadResult {
   if (!content.trim()) throw new Error('The file is empty.');
   const lines = content.split(/\r?\n/);
   const tables: Record<IifKind, string[][]> = {
@@ -113,7 +115,7 @@ export function readIif(content: string): IifReadResult {
   let sawHeader = false;
   let sawTransactionSection = false;
 
-  const transactions = parseIifTransactions(content);
+  const transactions = parseIifTransactions(content, currency);
   const transactionsRefused = transactions.filter(group => group.issues.length > 0).length;
 
   for (let index = 0; index < lines.length; index++) {

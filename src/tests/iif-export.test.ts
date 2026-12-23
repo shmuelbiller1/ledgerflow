@@ -88,7 +88,7 @@ test('E-53 written lists read back through the E-29 reader with nothing refused 
     items: [item({ name: 'Paper box', sku: 'PAP-1', unitPriceCents: 40_00, unitCostCents: 25_00 })],
   });
 
-  const read = readIif(text);
+  const read = readIif(text, 'USD');
   assert.deepEqual(read.counts, counts);
   assert.equal(read.transactionsRefused, 0);
   assert.deepEqual(read.skipped, []);
@@ -148,7 +148,7 @@ test('E-53 an empty workspace still exports a valid list file with zero-count se
   const { text, counts, skipped } = buildIifExport({});
   assert.deepEqual(counts, { accounts: 0, customers: 0, vendors: 0, items: 0 });
   assert.deepEqual(skipped, []);
-  const read = readIif(text);
+  const read = readIif(text, 'USD');
   assert.deepEqual(read.counts, counts);
   assert.deepEqual(read.skipped, []);
 });
