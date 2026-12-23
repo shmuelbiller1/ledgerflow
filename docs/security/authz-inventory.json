@@ -26217,6 +26217,7 @@
       },
       "relatedTests": [
         "src/tests/advance-payments.test.ts",
+        "src/tests/any4-clinic-group-postgres.test.ts",
         "src/tests/aud09-outside-routers.test.ts",
         "src/tests/audit-il01-il02-form856.test.ts",
         "src/tests/audit-pm01-04-payment-allocations.test.ts",
@@ -27324,6 +27325,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/any4-clinic-group-postgres.test.ts",
         "src/tests/flo15-area-steps.test.ts",
         "src/tests/odoo-gap-bank-statement-matrix.test.ts",
         "src/tests/open148-bank-line-posted-entry-postgres.test.ts",
@@ -27365,6 +27367,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/any4-clinic-group-postgres.test.ts",
         "src/tests/flo15-area-steps.test.ts",
         "src/tests/odoo-gap-bank-statement-matrix.test.ts",
         "src/tests/open148-bank-line-posted-entry.test.ts",

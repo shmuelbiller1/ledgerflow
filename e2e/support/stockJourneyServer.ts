@@ -4,11 +4,11 @@ import { JOURNEY_USER, setLedgerField } from './journeyFixture';
 import type { CapturedMail, StockTables } from './stockJourneyApp';
 
 /** Isolate the real TSX server/DB from Playwright's browser-module transformer. */
-export async function stockJourneyServer(workspaceId: string) {
+export async function stockJourneyServer(workspaceId: string, { emptyBooks = false }: { emptyBooks?: boolean } = {}) {
   if (!process.env.LF_TEST_DATABASE_URL) throw new Error('Set LF_TEST_DATABASE_URL to isolated test Postgres.');
   const child = fork(new URL('./stockJourneyApp.ts', import.meta.url), [], {
     execArgv: ['--import', 'tsx'], silent: true,
-    env: { ...process.env, NODE_ENV: 'test', SYSTEM_SALT: 'test-ledgerflow-salt-32b-deterministic', W13_WORKSPACE_ID: workspaceId, W13_TEST_UID: JOURNEY_USER.uid },
+    env: { ...process.env, NODE_ENV: 'test', SYSTEM_SALT: 'test-ledgerflow-salt-32b-deterministic', W13_WORKSPACE_ID: workspaceId, W13_TEST_UID: JOURNEY_USER.uid, W13_EMPTY_BOOKS: emptyBooks ? '1' : '' },
   });
   const waiting = new Map<number, { resolve: (value: unknown) => void; reject: (error: Error) => void }>();
   let sequence = 0, diagnostics = '';
