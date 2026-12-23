@@ -10,6 +10,7 @@ import { maybeScheduleOpportunisticOutboxSweep } from "../events/outboxDispatche
 import { listWebhookDeliveries, listWebhookSubscriptions } from "../events/webhookDeliveryService";
 import { listIntegrationConnections, type IntegrationProvider } from "../integrations/connectionVault";
 import { resolveInternalIdForExternalEntity, type ExternalLinkEntityType } from "../integrations/externalLinks";
+import { paymentsReady } from "../services/stripeService";
 import { listIntegrationSyncRuns, listSyncExceptions, redactSyncExceptionForClient } from "../integrations/syncQuarantine";
 
 /** The db surface `renameKeyLookup` needs, so a test can pass a fake. */
@@ -234,6 +235,8 @@ export function registerApiKeysRoutes(app: express.Express, _ctx: ServerContext)
       res.json({
         status: 'success',
         connections,
+        // whether the platform can take payments at all (the Stripe key is set)
+        paymentsReady: paymentsReady(),
         openExceptions: openExceptions.slice(0, 100).map(redactSyncExceptionForClient),
         recentRuns,
         ...(resolvedLink ? { resolvedLink } : {}),

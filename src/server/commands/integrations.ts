@@ -8,6 +8,7 @@ import type {
 import {
   createStripeConnectSyncAdapter,
   refreshStripeConnectStatus,
+  saveStripeAccounts,
   startStripeConnectOnboarding,
   type StartStripeConnectOnboardingResult,
 } from '../integrations/stripeConnectService';
@@ -31,8 +32,10 @@ import {
   type PublicSyncExceptionRecord,
   type SyncExceptionRecord,
 } from '../integrations/syncQuarantine';
+import { clearingAccountId } from '../services/onlinePaymentService';
+import { stripeConnectionOf } from '../services/onlinePaymentAccount';
 import { CommandRefusal } from '../utils/commandExecutor';
-import type { AnyCommandDefinition, CommandDefinition } from './types';
+import type { AnyCommandDefinition, CommandContext, CommandDefinition } from './types';
 
 const ADMIN_ROLES = ['owner', 'accountant'] as const;
 
@@ -275,6 +278,28 @@ export const integrationDismissExceptionCommand: CommandDefinition<
   },
 };
 
+/** The accounts Stripe's money is recorded in: each has to be this workspace's own, open, and of the kind that fits. */
+const STRIPE_ACCOUNT_KINDS = {
+  cashAccountId: { types: ['asset'], what: 'clearing account', kind: 'an asset account' },
+  payoutBankAccountId: { types: ['asset'], what: 'bank account for payouts', kind: 'a bank account' },
+  feeAccountId: { types: ['expense'], what: 'fee account', kind: 'an expense account' },
+  revenueAccountId: { types: ['income', 'revenue'], what: 'sales account', kind: 'an income account' },
+} as const;
+type StripeAccounts = Partial<Record<keyof typeof STRIPE_ACCOUNT_KINDS, string | undefined>>;
+
+async function checkStripeAccounts(db: CommandContext['db'], workspaceId: string, accounts: StripeAccounts): Promise<void> {
+  for (const [field, { types, what, kind }] of Object.entries(STRIPE_ACCOUNT_KINDS)) {
+    const id = accounts[field as keyof StripeAccounts];
+    if (!id) continue;
+    const account = (await db.collection('chartAccounts').doc(id).get()).data();
+    const fits = account?.workspaceId === workspaceId && !account.isArchived && account.isActive !== false && (types as readonly string[]).includes(String(account.type).toLowerCase());
+    if (!fits) throw new CommandRefusal(`The ${what} has to be ${kind} in this workspace that is in use.`, 422, 'ACCOUNT_NOT_USABLE');
+  }
+  if (accounts.payoutBankAccountId && accounts.payoutBankAccountId === accounts.cashAccountId) {
+    throw new CommandRefusal('The bank account for payouts cannot be the Stripe clearing account.', 422, 'ACCOUNT_NOT_USABLE');
+  }
+}
+
 export const integrationStripeConnectStartInput = z.object({
   returnUrl: trimmedText.min(8).max(500),
   refreshUrl: trimmedText.min(8).max(500),
@@ -326,6 +351,10 @@ export const integrationStripeConnectStartCommand: CommandDefinition<
     };
   },
   async prepare(ctx, input) {
+    await checkStripeAccounts(ctx.db, ctx.workspaceId, input);
+    // payments, fees and payouts have to meet in one clearing account: the one online payments are booked to
+    const kept = (await stripeConnectionOf(ctx.db, ctx.workspaceId))?.metadata?.cashAccountId;
+    const cashAccountId = input.cashAccountId ?? (typeof kept === 'string' && kept ? kept : await clearingAccountId(ctx.db, ctx.workspaceId));
     try {
       return await startStripeConnectOnboarding(ctx.db, {
         workspaceId: ctx.workspaceId,
@@ -335,7 +364,7 @@ export const integrationStripeConnectStartCommand: CommandDefinition<
         ...(input.country ? { country: input.country } : {}),
         ...(input.businessEmail ? { businessEmail: input.businessEmail } : {}),
         ...(input.displayName ? { displayName: input.displayName } : {}),
-        ...(input.cashAccountId ? { cashAccountId: input.cashAccountId } : {}),
+        cashAccountId,
         ...(input.revenueAccountId ? { revenueAccountId: input.revenueAccountId } : {}),
         ...(input.feeAccountId ? { feeAccountId: input.feeAccountId } : {}),
         ...(input.payoutBankAccountId ? { payoutBankAccountId: input.payoutBankAccountId } : {}),
@@ -439,6 +468,51 @@ export const integrationStripeConnectRefreshCommand: CommandDefinition<
   inverse() {
     return null;
   },
+};
+
+export const integrationStripeAccountsInput = z.object({
+  connectionId: trimmedLabel120,
+  payoutBankAccountId: optionalTrimmedLabel120,
+  feeAccountId: optionalTrimmedLabel120,
+  revenueAccountId: optionalTrimmedLabel120,
+}).strict();
+
+type StripeAccountsResult = { connection: PublicIntegrationConnection; before: { payoutBankAccountId?: string; feeAccountId?: string; revenueAccountId?: string } };
+
+/** LB-04: which accounts payouts, fees and other Stripe sales are recorded in, without going through Stripe again. */
+export const integrationStripeAccountsCommand: CommandDefinition<typeof integrationStripeAccountsInput, StripeAccountsResult> = {
+  name: 'integration.stripeaccounts',
+  apiKeyScope: 'write:workspaces',
+  input: integrationStripeAccountsInput,
+  roles: [...ADMIN_ROLES],
+  peopleOnly: true,
+  risk: 'normal',
+  describe: {
+    sentence: 'Choose the bank account Stripe pays into and the accounts its fees and other sales are recorded in; do not use it to connect Stripe.',
+    example: { connectionId: 'intconn_demo_stripe', payoutBankAccountId: 'acct_checking', feeAccountId: 'acct_bank_fees' },
+    refusals: [
+      ...integrationAdminRefusals('choose the Stripe accounts'),
+      { code: 'ACCOUNT_NOT_USABLE', when: 'An account is not in this workspace, is closed, or is of another kind.', next: 'Choose an open bank, expense or income account of this workspace.' },
+    ],
+  },
+  async preview(ctx, input) {
+    await checkStripeAccounts(ctx.db, ctx.workspaceId, input);
+    return { title: 'Choose the accounts for Stripe', lines: ['Payouts, fees and other Stripe sales from now on are recorded in the chosen accounts', 'Entries already in the books stay as they are'] };
+  },
+  async handler(ctx, tx, input) {
+    const { connectionId, ...accounts } = input;
+    await checkStripeAccounts(ctx.db, ctx.workspaceId, accounts);
+    return saveStripeAccounts(ctx.db, tx, ctx.workspaceId, connectionId, accounts, message => new CommandRefusal(message, 422, 'ACCOUNT_NOT_USABLE'), () => new CommandRefusal('Stripe Connect connection not found in this workspace.', 404, 'NOT_FOUND'));
+  },
+  audit(input, result) {
+    const { connectionId: _id, ...accounts } = input;
+    return {
+      action: 'INTEGRATION_STRIPE_ACCOUNTS_CHANGED', entityType: 'integrationConnection', entityId: result.connection.id,
+      description: `Changed the accounts Stripe payouts, fees and sales are recorded in for ${result.connection.displayName}`,
+      details: { from: result.before, to: accounts },
+    };
+  },
+  inverse() { return null; },
 };
 
 function composioRefusal(err: unknown, fallback: string): CommandRefusal {
@@ -631,6 +705,7 @@ export const integrationCommands: readonly AnyCommandDefinition[] = [
   integrationDismissExceptionCommand,
   integrationStripeConnectStartCommand,
   integrationStripeConnectRefreshCommand,
+  integrationStripeAccountsCommand,
   integrationGmailConnectStartCommand,
   integrationGmailConnectRefreshCommand,
   integrationGmailDisconnectCommand,

@@ -87,6 +87,7 @@ export const REGISTERED_COMMAND_NAMES: readonly string[] = [
   'integration.gmailconnectstart',
   'integration.gmaildisconnect',
   'integration.retryexception',
+  'integration.stripeaccounts',
   'integration.stripeconnectrefresh',
   'integration.stripeconnectstart',
   'integration.sync',

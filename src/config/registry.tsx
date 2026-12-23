@@ -13,6 +13,7 @@ import { navigationFor } from './businessNavigation';
 
 import { lazy } from 'react';
 import { withScreenHelp } from './screenHelp';
+import heOnlinePayments from '../locales/he/online-payments.json';
 import { SYSTEM_GLOSSARY as sharedSystemGlossary } from './systemGlossary';
 import { discoverPluginModules, extractPluginRouteIds } from './pluginDiscovery';
 import type { ElementType } from 'react';
@@ -661,6 +662,7 @@ export const SETTINGS_TABS_REGISTRY = withScreenHelp([
   { id: 'modules', label: { en: 'Modules', he: 'מודולים' }, componentName: 'ModulesSettingsView', icon: Blocks },
   { id: 'groups', label: { en: 'Groups of books', he: 'קבוצות ספרים' }, componentName: 'GroupsSettingsView', icon: FolderTree },
   { id: 'split-rules', label: { en: 'Split rules', he: 'כללי פיצול' }, componentName: 'AllocationRulesSettingsView', icon: Split },
+  { id: 'online-payments', label: { en: 'Get paid online', he: heOnlinePayments.title }, componentName: 'OnlinePaymentsSettingsView', icon: CreditCard },
   { id: 'price-lists', label: { en: 'Price lists', he: 'מחירונים' }, componentName: 'PriceListsSettingsView', icon: BadgePercent },
   { id: 'price-list-import', label: { en: 'Import price lists', he: 'ייבוא מחירונים' }, componentName: 'PriceListImportView', icon: Upload },
   { id: 'custom-fields', label: { en: 'Custom fields', he: 'שדות מותאמים אישית' }, componentName: 'CustomFieldsSettingsView', icon: ListChecks },
@@ -699,6 +701,7 @@ export const SETTINGS_COMPONENTS: Record<string, ElementType> = {
   'ModulesSettingsView': lazy(() => import('../components/platform/settings/ModulesSettings')),
   'GroupsSettingsView': lazy(() => import('../components/platform/settings/GroupsSettings')),
   'AllocationRulesSettingsView': lazy(() => import('../components/platform/settings/AllocationRulesSettings')),
+  'OnlinePaymentsSettingsView': lazy(() => import('../components/platform/settings/OnlinePaymentsSettings')),
   'PriceListsSettingsView': lazy(() => import('../components/platform/settings/PriceListsSettings')),
   'SalesRepsSettingsView': lazy(() => import('../components/platform/settings/SalesRepsSettings')),
   'StagesSettingsView': lazy(() => import('../components/platform/settings/StagesSettings')),
