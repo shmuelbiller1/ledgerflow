@@ -46885,6 +46885,7 @@
         "src/tests/batch6-945-rpt1-xlsx-int1-eg2.test.tsx",
         "src/tests/batch6-pr1097-review-fixes.test.tsx",
         "src/tests/book-currency-refusal.test.ts",
+        "src/tests/books-agree-through-server.test.ts",
         "src/tests/bugfix-regressions.test.ts",
         "src/tests/c78-statement-by-entity-outputs.test.tsx",
         "src/tests/eg3-period-closing.test.ts",
