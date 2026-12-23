@@ -328,8 +328,16 @@ export function hasEvidenceOcrText(doc: Pick<EvidenceSourceDocument, 'metadata'>
   return typeof ocr === 'string' && ocr.trim().length > 0;
 }
 
-export function evidenceBillId(workspaceId: string, contentHash: string): string {
-  return `evbill_${sha256(`${workspaceId}\u001f${contentHash}`).slice(0, 32)}`;
+export function evidenceBillId(workspaceId: string, contentHash: string, subdocumentId?: string): string {
+  const key = subdocumentId
+    ? `${workspaceId}\u001f${contentHash}\u001f${subdocumentId}`
+    : `${workspaceId}\u001f${contentHash}`;
+  return `evbill_${sha256(key).slice(0, 32)}`;
+}
+
+/** Same canonical document id the intake path uses for an external file digest, shared by partner evidence. */
+export function evidenceCanonicalDocumentId(workspaceId: string, contentHash: string): string {
+  return `evdoc_${sha256(`${workspaceId}\u001f${contentHash}`).slice(0, 32)}`;
 }
 
 function isoDate(value: Date): string {
