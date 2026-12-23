@@ -7,6 +7,7 @@ import { MONEY_LOCALES, moneyText, type MoneyDisplaySettings } from '../../../li
 import { settingsWords } from '../../../locales/areas/settings';
 import { useArea } from '../../../locales/useArea';
 import { fillNodes } from '../../../locales/fillNodes';
+import { openBooksCurrency } from '../../../lib/currencyMinorUnits';
 
 /**
  * How money is shown in this workspace (BB-05 localisation; BM-01 symbol placement, BM-02
@@ -25,7 +26,7 @@ export default function MoneyDisplayPanel() {
   if (!workspace) return null;
   const canChange = role === 'owner' || role === 'accountant';
   const current: MoneyDisplaySettings = workspace.moneyDisplay || {};
-  const currency = workspace.currency || 'USD';
+  const currency = workspace.currency || openBooksCurrency();
   const sample = (settings: MoneyDisplaySettings) => `${moneyText(123456789, currency, 2, settings)} · ${moneyText(-123456, currency, 2, settings)}`;
 
   const save = async (change: MoneyDisplaySettings) => {

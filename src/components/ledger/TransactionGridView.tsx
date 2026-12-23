@@ -23,6 +23,8 @@ import { inBackground } from '../../lib/inBackground';
 import { useEffect, useRef, useState } from 'react';
 import { ledgerWords } from '../../locales/areas/ledger';
 import { useArea } from '../../locales/useArea';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { baseAbsoluteTotal } from '../../lib/txFilters';
 
 /**
  * Desktop: the card takes the window height from where it starts, so only the table rows scroll and the
@@ -46,6 +48,7 @@ function useFillWindowHeight() {
 }
 export function TransactionGridView(model: TransactionGridModel) {
  const words = useArea(ledgerWords);
+  const bookCurrency = useBookCurrency();
  const { filterCriteria, onFilterApplied, txActions, onUpdate, isCompactMode, editingDetailsTx, setEditingDetailsTx, isReverseModeModal, setIsReverseModeModal, lockDate, selectedIds, setSelectedIds, parsingQueue, setParsingQueue, splittingTxId, setSplittingTxId, accounts, projects, dragActive, splittingTransaction, selectedTransactions, handleBulkUpdate, bulkBusy, handleDrag, handleDrop } = model;
  const clearFocusRecord = useUIStore(s => s.clearFocusRecord);
  const { ref: fillRef, style: fillStyle } = useFillWindowHeight();
@@ -153,11 +156,11 @@ export function TransactionGridView(model: TransactionGridModel) {
         {selectedIds.size > 0 && (
           <SelectionBar
             selectedCount={selectedIds.size}
-            totalAmount={selectedTransactions.reduce((sum, t) => sum + t.totalAmountCents, 0)}
-            avgAmount={selectedIds.size > 0 ? selectedTransactions.reduce((sum, t) => sum + t.totalAmountCents, 0) / selectedIds.size : 0}
+            totalAmount={selectedTransactions.reduce((sum, t) => sum + baseAbsoluteTotal(t, bookCurrency), 0)}
+            avgAmount={selectedIds.size > 0 ? selectedTransactions.reduce((sum, t) => sum + baseAbsoluteTotal(t, bookCurrency), 0) / selectedIds.size : 0}
             onCopy={() => {
               if (selectedIds.size > 0) {
-                const copyText = selectedTransactions.map(t => `${t.date} | ${t.description} | ${formatCurrency(t.totalAmountCents)}`).join('\n');
+                const copyText = selectedTransactions.map(t => `${t.date} | ${t.description} | ${formatCurrency(baseAbsoluteTotal(t, bookCurrency), bookCurrency)}`).join('\n');
                 void copyWithFeedback(copyText, words('transactionGridView.copiedPayloadStringsLinesClipboard', { count: selectedIds.size }));
               }
             }}

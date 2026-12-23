@@ -235,6 +235,8 @@ export function returnAuthorizationCapacityProblem(
       reserved.set(line.invoiceLineId, total);
     }
   }
+  // currency-fixed: a quantity, not money; quantities are compared in hundredths of a unit
+  const units = (hundredths: number) => (hundredths / 100).toFixed(2);
   for (const line of input.lines) {
     const sold = Math.round(line.soldQuantity * 100);
     const requested = Math.round(line.quantity * 100);
@@ -243,7 +245,7 @@ export function returnAuthorizationCapacityProblem(
       return `${line.description}: invoice or return quantity cannot be verified to two decimal places.`;
     const used = reserved.get(line.invoiceLineId) || 0;
     if (used > sold || requested > sold - used)
-      return `${line.description}: ${(used / 100).toFixed(2)} already requested or returned; only ${(Math.max(0, sold - used) / 100).toFixed(2)} of ${line.soldQuantity} sold remain available for a new RMA.`;
+      return `${line.description}: ${units(used)} already requested or returned; only ${units(Math.max(0, sold - used))} of ${line.soldQuantity} sold remain available for a new RMA.`;
   }
   return null;
 }

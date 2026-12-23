@@ -23,9 +23,9 @@ export const CURRENCY_EXPOSURE_ALGO: AlgorithmDefinition = {
        if (!isPostable(tx)) return;
 
        const rate = tx.exchangeRate && tx.exchangeRate > 0 && tx.exchangeRate !== 1 ? tx.exchangeRate : 1;
-       const currencyCode = tx.currency || (rate !== 1 ? 'FX' : 'USD');
+       const currencyCode = tx.currency || (rate !== 1 ? 'FX' : ctx.reportingCurrency);
        
-       if (rate !== 1 || (currencyCode !== 'USD' && currencyCode !== 'FX')) {
+       if (rate !== 1 || (currencyCode !== ctx.reportingCurrency && currencyCode !== 'FX')) {
           sourceTransactionIds.add(tx.id);
           tx.lines.forEach(line => {
              // Focus on monetary balance sheet items (assets & liabilities) or net lines

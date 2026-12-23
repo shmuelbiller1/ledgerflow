@@ -9,6 +9,7 @@ import { AGE_BUCKETS, type StockAge } from '../../lib/stockMoves';
 import { useReportText, fill } from './useReportText';
 import { LoadingState } from '../ui/LoadingState';
 import ReportEmptyState from './ReportEmptyState';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const field = 'min-h-11 px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]';
 const qty = (n: number) => (n ? String(Math.round(n * 1e6) / 1e6) : '');
@@ -23,7 +24,7 @@ export default function StockAgingReportView() {
   const dates = useReportDates();
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const [asOf, setAsOf] = useState(getLocalDateISO());
-  const currency = workspace?.currency || 'USD';
+  const currency = workspace?.currency || openBooksCurrency();
   const key = workspace && /^\d{4}-\d{2}-\d{2}$/.test(asOf) ? new URLSearchParams({ workspaceId: workspace.id, asOf }).toString() : '';
 
   const { rows: items, loading, failed, error, retry } = useReportList(

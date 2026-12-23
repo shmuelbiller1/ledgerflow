@@ -12,7 +12,7 @@
   "registry.recurring.label": "פריטים מחזוריים",
   "registry.query-builder.label": "חיפוש מתקדם",
   "registry.banking.label": "חיבורי בנק",
-  "registry.audit-trail.label": "יומן ביקורת",
+  "registry.audit-trail.label": "מי עשה מה (יומן ביקורת)",
   "registry.client-queries.label": "שאלות על תנועות",
   "registry.tasks.label": "משימות",
   "registry.reconciliation.label": "התאמות",

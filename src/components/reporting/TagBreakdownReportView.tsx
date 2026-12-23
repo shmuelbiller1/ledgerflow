@@ -8,7 +8,7 @@ import { EmptyState } from '../ui/EmptyState';
 import { csvMoneyForBook } from '../../lib/csvExport';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useReportText } from './useReportText';
-import { useAuthStore } from '../../stores/useAuthStore';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { reportingWords } from '../../locales/areas/reporting';
 import { useArea } from '../../locales/useArea';
 
@@ -26,7 +26,7 @@ export const TagBreakdownReportView: React.FC<Props> = ({
   const t = useArea(reportingWords);
   const reportText = useReportText();
   // #910: the file is in the book's currency, so its decimals come from that currency (JPY yen, KWD fils)
-  const bookCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const bookCurrency = useBookCurrency();
   const moneyCell = useMemo(() => csvMoneyForBook(bookCurrency), [bookCurrency]);
   const start = startDate || (selectedYear ? `${selectedYear}-01-01` : undefined);
   const end = endDate || (selectedYear ? `${selectedYear}-12-31` : undefined);
@@ -46,10 +46,10 @@ export const TagBreakdownReportView: React.FC<Props> = ({
       </span>
     ) },
     { id: 'count', accessorFn: row => row.count, header: reportText('r.tagged-items', 'Tagged Items'), cell: info => <span className="font-mono">{String(info.getValue())}</span> },
-    { id: 'income', accessorFn: row => row.incomeCents, header: reportText('r.revenue-inflow', 'Revenue Inflow'), cell: info => <span className="font-mono text-[var(--pos)]">{formatCurrency(Number(info.getValue()))}</span> },
-    { id: 'expense', accessorFn: row => row.expenseCents, header: reportText('r.expense-outflow', 'Expense Outflow'), cell: info => <span className="font-mono text-[var(--neg)]">{formatCurrency(Number(info.getValue()))}</span> },
+    { id: 'income', accessorFn: row => row.incomeCents, header: reportText('r.revenue-inflow', 'Revenue Inflow'), cell: info => <span className="font-mono text-[var(--pos)]">{formatCurrency(Number(info.getValue()), bookCurrency)}</span> },
+    { id: 'expense', accessorFn: row => row.expenseCents, header: reportText('r.expense-outflow', 'Expense Outflow'), cell: info => <span className="font-mono text-[var(--neg)]">{formatCurrency(Number(info.getValue()), bookCurrency)}</span> },
     { id: 'net', accessorFn: row => row.netCents, header: reportText('r.net-financial-impact', 'Net Financial Impact'), cell: info => (
-      <span className={`font-mono font-bold ${Number(info.getValue()) >= 0 ? 'text-[var(--pos)]' : 'text-[var(--neg)]'}`}>{formatCurrency(Number(info.getValue()))}</span>
+      <span className={`font-mono font-bold ${Number(info.getValue()) >= 0 ? 'text-[var(--pos)]' : 'text-[var(--neg)]'}`}>{formatCurrency(Number(info.getValue()), bookCurrency)}</span>
     ) },
   ];
 

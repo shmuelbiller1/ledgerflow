@@ -1,3 +1,4 @@
+import { documentCurrency } from '../../lib/bookCurrency';
 import type { DocumentData, Firestore } from '../db/firestore';
 import type { InvoiceApprovalRecord } from '../../lib/invoiceApproval';
 import { formatMoney as formatCurrency } from '../../lib/moneyFormat';
@@ -26,7 +27,8 @@ export async function notifyApproval(db: Firestore, input: { workspaceId: string
   const approval = (invoice.approval || {}) as InvoiceApprovalRecord;
   const number = String(invoice.number || 'an invoice');
   const who = invoice.customerName ? ` for ${String(invoice.customerName)}` : '';
-  const amount = typeof invoice.amountCents === 'number' ? ` (${formatCurrency(invoice.amountCents, String(invoice.currency || 'USD'))})` : '';
+  const books = invoice.currency ? undefined : (await db.collection('workspaces').doc(input.workspaceId).get()).data();
+  const amount = typeof invoice.amountCents === 'number' ? ` (${formatCurrency(invoice.amountCents, documentCurrency(invoice, books))})` : '';
   const when = event === 'requested' ? approval.requestedAt : approval.decidedAt;
   const note = approval.note ? `: "${String(approval.note).slice(0, 200)}"` : '';
   await notify(db, {

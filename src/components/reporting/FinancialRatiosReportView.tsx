@@ -32,7 +32,7 @@ export default function FinancialRatiosReportView({startDate='',endDate='',compa
  const previous=useMemo(()=>new Map(compared&&!loading?financialRatiosReport(scoped.accounts,periodEntries(scoped.transactions,serverOpening,compareStartDate,workspace||undefined),{startDate:compareStartDate,endDate:compareEndDate},groups).map(row=>[row.id,row.value]):[]),[scoped,compared,loading,compareStartDate,compareEndDate,groups,serverOpening,workspace]);
  const serverAsOf=valid&&opensForPeriod(scoped.transactions,serverOpening,startDate,workspace||undefined)&&(!compared||opensForPeriod(scoped.transactions,serverOpening,compareStartDate,workspace||undefined))?serverOpening?.asOf||'':'';
  const toggle=(group:keyof RatioGroups,id:string)=>setSelection({key,groups:{...groups,[group]:groups[group].includes(id)?groups[group].filter(value=>value!==id):[...groups[group],id]}});
- const display=(value:number|null|undefined,unit:string)=>value===null||value===undefined?t('financialRatiosReportView.undefined'):`${value.toFixed(2)} ${unit}`;
+ const display=(ratio:number|null|undefined,unit:string)=>ratio===null||ratio===undefined?t('financialRatiosReportView.undefined'):`${ratio.toFixed(2)} ${unit}`;
  const accountsPartial = usePartialReportInputs(['accounts']);
  const historyPartial = usePartialReportInputs(['transactions']);
  // A confirmed opening balance can cover a known transactions cap, never a failed read.

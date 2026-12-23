@@ -15,7 +15,7 @@ import { listStateFromParams, listStateToParams, replaceSearchParams } from '../
 import { useTransactionColumnLayout } from '../../hooks/useTransactionColumnLayout';
 import { resolveAccountName, formatCurrency, formatDate, getLocalDateISO } from '../../lib/utils';
 import { csvMoneyIn, downloadCsv } from '../../lib/csvExport';
-import { isCashAccount, isInflow, isPostable, lineAmount } from '../../lib/txFilters';
+import { baseAbsoluteTotal, isCashAccount, isInflow, isPostable, lineAmount } from '../../lib/txFilters';
 
 import { useAuditTelemetry } from '../../hooks/useAuditTelemetry';
 import { useOneAtATime } from '../../hooks/useOneAtATime';
@@ -199,12 +199,12 @@ function useTransactionGridModel() {
     for (let i = 0; i < len; i++) {
       const t = filtered[i];
       if (selectedIds.has(t.id)) {
-        sum += (t.totalAmountCents || 0);
+        sum += baseAbsoluteTotal(t, baseCurrency);
         count++;
       }
     }
     return { sum, mean: count > 0 ? sum / count : 0 };
-  }, [selectedIds, transactionsWithBalance]);
+  }, [selectedIds, transactionsWithBalance, baseCurrency]);
 
   const [activeFilterColumn, setActiveFilterColumn] = useState<string | null>(null);
   const [columnSearchTerms, setColumnSearchTerms] = useState<Record<string, string>>({});
@@ -328,8 +328,8 @@ function useTransactionGridModel() {
     // The column is named the way the screen names it (a screen reader must not say "amountCents"),
     // and it comes first: the row's facts are the same whichever cell is highlighted.
     const column = gridFieldLabel(focusedCell.field);
-    return words('transactionGrid.rowColumn', { index: index + 1, count: transactionsWithBalance.length, column, date: formatDate(tx.date), description: tx.description, amount: formatCurrency(tx.totalAmountCents) });
-  }, [focusedCell, transactionsWithBalance, words]);
+    return words('transactionGrid.rowColumn', { index: index + 1, count: transactionsWithBalance.length, column, date: formatDate(tx.date), description: tx.description, amount: formatCurrency(baseAbsoluteTotal(tx, baseCurrency), baseCurrency) });
+  }, [focusedCell, transactionsWithBalance, baseCurrency, words]);
 
   const toggleSelection = useCallback((id: string) => {
     setSelectedIds(prev => {
@@ -347,25 +347,26 @@ function useTransactionGridModel() {
     smartFilteredTransactions.filter(isPostable).forEach(t => {
       const key = resolveAccountName(accounts, t.lines?.[0]?.accountId, t.lines?.[0]?.accountName);
       if (!groups[key]) groups[key] = { total: 0, count: 0 };
-      groups[key].total += t.totalAmountCents;
+      groups[key].total += baseAbsoluteTotal(t, baseCurrency);
       groups[key].count += 1;
     });
     return Object.entries(groups).map(([name, data]) => ({ name, value: data.total, count: data.count })).sort((a, b) => b.value - a.value);
-  }, [smartFilteredTransactions, accounts]);
+  }, [smartFilteredTransactions, accounts, baseCurrency]);
 
   const selectedTransactions = useMemo(() =>
     transactions.filter(t => selectedIds.has(t.id)),
     [transactions, selectedIds]
   );
 
-  // amounts signed like the list: money in positive, money out negative (E-26)
-  const signedCents = (t: Transaction) => (isInflow(t, accounts) ? 1 : -1) * (t.totalAmountCents || 0);
+  // amounts signed like the list: money in positive, money out negative (E-26), in the books' currency: a stored total
+  // is in it for most entries and in the entry's own for older ones, so it is worked out from the lines
+  const signedCents = (t: Transaction) => (isInflow(t, accounts) ? 1 : -1) * baseAbsoluteTotal(t, baseCurrency);
 
   const handleExportCSV = () => {
     const labelCols = currentLabelColumns();
     downloadCsv(`ledger_export_${getLocalDateISO()}.csv`,
       ['Date', 'Description', 'Category', 'Project', 'Amount', 'Currency', 'Status', enteredLabel, ...labelCols.headers],
-      transactionsWithBalance.map(t => [t.date, t.description, resolveAccountName(accounts, t.lines?.[0]?.accountId, t.lines?.[0]?.accountName), t.project || 'General', csvMoneyIn(t.currency || baseCurrency)(signedCents(t)), t.currency || baseCurrency || '', t.status, originText(t), ...labelCols.cells(t)]));
+      transactionsWithBalance.map(t => [t.date, t.description, resolveAccountName(accounts, t.lines?.[0]?.accountId, t.lines?.[0]?.accountName), t.project || 'General', csvMoneyIn(baseCurrency)(signedCents(t)), baseCurrency || '', t.status, originText(t), ...labelCols.cells(t)]));
     toast.success(words('transactionGrid.transactionsExported'));
   };
 

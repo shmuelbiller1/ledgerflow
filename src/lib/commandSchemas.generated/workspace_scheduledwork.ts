@@ -11,10 +11,12 @@ export const COMMAND_INPUT_SCHEMA = {
         "utilityBills",
         "bankMatching",
         "receiptProcessing",
-        "monthEndChecklist"
+        "monthEndChecklist",
+        "recordMatches"
       ]
     },
-    "on": COMMAND_SCHEMA_PARTS.part30
+    "on": COMMAND_SCHEMA_PARTS.part30,
+    "askAboveCents": COMMAND_SCHEMA_PARTS.part157
   },
   "required": [
     "work",

@@ -18,6 +18,7 @@ import { RowTable } from '../ui/RowTable';
 import { useReportText, fill } from './useReportText';
 import { reportingWords } from '../../locales/areas/reporting';
 import { useArea } from '../../locales/useArea';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 /** Code names, form numbers, paths and identifiers shown as-is: they are not words to translate (EU-G1). */
 const CODE_NAMES = { c0: 'W-9' } as const;
@@ -38,7 +39,7 @@ export default function Vendor1099ReadinessReportView() {
   const workspace = useAuthStore(state => state.getCurrentWorkspace());
   const { loading } = useLedgerCollections('vendors', 'payments');
   const [taxYearText, setTaxYearText] = useState(String(new Date().getFullYear()));
-  const homeCurrency = workspace?.currency || 'USD';
+  const homeCurrency = workspace?.currency || openBooksCurrency();
   const validYear = YEAR.test(taxYearText) && Number(taxYearText) >= 2020 && Number(taxYearText) <= 2099;
 
   // A-295: a year past the threshold table's last row says the tables need updating (the lookup would throw)
@@ -58,7 +59,7 @@ export default function Vendor1099ReadinessReportView() {
     loading={loading} partial={partial} validYear={validYear} />;
 }
 
-export function Vendor1099ReadinessPanel({ report, currency = 'USD', taxYearText, onTaxYearChange, loading = false, partial = false, validYear = true }: {
+export function Vendor1099ReadinessPanel({ report, currency = openBooksCurrency(), taxYearText, onTaxYearChange, loading = false, partial = false, validYear = true }: {
   report: VendorReadinessReport | null;
   currency?: string;
   taxYearText: string;

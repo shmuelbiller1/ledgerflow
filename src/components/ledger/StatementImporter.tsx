@@ -43,6 +43,8 @@ import { BRAND_NAME } from '../../config/brand';
 import { runCommand } from '../../lib/runCommand';
 import { reconcileWords } from '../../locales/areas/reconcile';
 import { useArea } from '../../locales/useArea';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
+import { receiptInOtherCurrency, receiptInOwnUnits } from '../../lib/receiptIngestion';
 function withOccurrenceKeys<T>(items: readonly T[], identity: (item: T) => string) {
   const occurrences = new Map<string, number>();
   return items.map(item => {
@@ -182,7 +184,7 @@ function StatementImporterContent({
         const isOfx = fileName.endsWith('.ofx') || fileName.endsWith('.qfx');
         const isCamt = fileName.endsWith('.xml') || fileName.endsWith('.camt053');
         if (fileName.endsWith('.qif') && !qifDateOrder) throw new Error(words('statementImporter.chooseQifDateOrderBefore'));
-        const currency = useAuthStore.getState().getCurrentWorkspace()?.currency || 'USD';
+        const currency = useAuthStore.getState().getCurrentWorkspace()?.currency || openBooksCurrency();
         if (fileName.endsWith('.qif') && getCurrencyDivisor(currency) !== 100) throw new Error(words('statementImporter.qifImportSupportsTwoDecimal'));
         if ((isOfx || isCamt) && getCurrencyDivisor(currency) !== 100) throw new Error(words('statementImporter.ofxQfxCamt053Import'));
         // B-5: each reader also reports the physical line on which every transaction starts.
@@ -196,7 +198,7 @@ function StatementImporterContent({
         if (!israeliDateOrder) throw new Error(words('statementImporter.chooseStatementDateOrderBefore'));
         const content = await file.text();
         if (!sameSession()) return;
-        const currency = useAuthStore.getState().getCurrentWorkspace()?.currency || 'USD';
+        const currency = useAuthStore.getState().getCurrentWorkspace()?.currency || openBooksCurrency();
         if (getCurrencyDivisor(currency) !== 100)
           throw new Error(words('statementImporter.israeliBankCsvImportRequires'));
         const read = readIsraeliBankCsvWithLines(content, israeliDateOrder);
@@ -208,7 +210,7 @@ function StatementImporterContent({
         // E-27: deliberate bank selection; particularly important for Wells Fargo's headerless export.
         const content = await file.text();
         if (!sameSession()) return;
-        const currency = useAuthStore.getState().getCurrentWorkspace()?.currency || 'USD';
+        const currency = useAuthStore.getState().getCurrentWorkspace()?.currency || openBooksCurrency();
         if (getCurrencyDivisor(currency) !== 100)
           throw new Error(words('statementImporter.selectedUsBankCsvImport'));
         assertReadableText(content, file.name);
@@ -216,8 +218,11 @@ function StatementImporterContent({
         processResults(read.lines, reportedFile, read.physicalLines);
         toast.success(words('statementImporter.loadedBankEntriesFromReview', { count: read.lines.length, name: file.name }), { id: loader });
       } else if (fileType.startsWith('image/')) {
-        const result = await aiService.parseReceipt(file, undefined, patternCache, labels);
+        const read = await aiService.parseReceipt(file, undefined, patternCache, labels);
         if (!sameSession()) return;
+        const books = useAuthStore.getState().getCurrentWorkspace()?.currency || openBooksCurrency();
+        const result = read && receiptInOwnUnits(read, books);
+        if (result && result.currency !== books.toUpperCase()) throw new Error(receiptInOtherCurrency(result.currency, books));
         if (result) {
           results = [{
             date: result.date || getLocalDateISO(),
@@ -347,7 +352,7 @@ function StatementImporterContent({
     setIsParsing(true);
     try {
       const labels = accounts.map(a => a.name);
-      const results = IntentResolver.resolveEntry(rawText, { accounts: accounts.map(a => ({ id: a.id, name: a.name })), ruleCache: patternCache });
+      const results = IntentResolver.resolveEntry(rawText, { accounts: accounts.map(a => ({ id: a.id, name: a.name })), ruleCache: patternCache, currency: bookCurrency });
       if (results && results.length > 0) {
         processResults(results as unknown as StatementResult[]);
       } else {

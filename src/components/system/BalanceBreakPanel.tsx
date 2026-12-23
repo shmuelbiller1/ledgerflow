@@ -2,12 +2,12 @@ import React, { useMemo } from 'react';
 import { AlertTriangle, CheckCircle2, Scale } from 'lucide-react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useUIStore } from '../../stores/useUIStore';
-import { useAuthStore } from '../../stores/useAuthStore';
 import { findBalanceBreak } from '../../lib/balanceBreak';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { fillNodes } from '../../locales/fillNodes';
 import { useArea } from '../../locales/useArea';
 import { systemWords } from '../../locales/areas/system';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 /**
  * Since when don't the books balance? (A-4, CA-34): the panel on Data Health that answers it. When
@@ -23,7 +23,7 @@ export default function BalanceBreakPanel() {
   const t = useArea(systemWords);
   const transactions = useLedgerStore(s => s.transactions);
   const accounts = useLedgerStore(s => s.accounts);
-  const currency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const currency = useBookCurrency();
   const openRecord = useUIStore(s => s.openRecord);
   const today = getLocalDateISO();
 

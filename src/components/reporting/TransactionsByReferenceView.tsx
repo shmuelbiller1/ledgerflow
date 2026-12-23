@@ -4,7 +4,6 @@ import { Hash } from 'lucide-react';
 import { toast } from 'sonner';
 import { usePageSyncedState } from '../../hooks/usePageSyncedState';
 import { useUIStore } from '../../stores/useUIStore';
-import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { PartyReportLayout, ColumnDef } from './PartyReportLayout';
 import { formatCurrency } from '../../lib/utils';
@@ -16,6 +15,7 @@ import { RangeReportSourceNote } from './RangeReportSourceNote';
 import { useReportText, fill } from './useReportText';
 import { reportingWords } from '../../locales/areas/reporting';
 import { useArea } from '../../locales/useArea';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 /**
  * Transactions by Reference (J-06): posted entries listed under their reference: a cheque or bank
@@ -25,7 +25,7 @@ export const TransactionsByReferenceView: React.FC<{ startDate?: string; endDate
   const t = useArea(reportingWords);
   const reportText = useReportText();
   const openRecord = useUIStore(s => s.openRecord);
-  const currency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const currency = useBookCurrency();
   // #910 family: summary amounts are in the book currency, so the file's decimals come from it
   const moneyCell = csvMoneyForBook(currency);
   const periodKey = JSON.stringify([pageStartDate, pageEndDate]);

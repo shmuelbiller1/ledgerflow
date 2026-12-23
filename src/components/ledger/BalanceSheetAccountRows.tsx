@@ -8,6 +8,7 @@ import type { ExplainRequest } from '../layout/DrillDownModal';
 import { statementsWords } from '../../locales/areas/statements';
 import { useArea } from '../../locales/useArea';
 import { fillNodes } from '../../locales/fillNodes';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 export interface BalanceSheetDrillTarget {
   accountName: string;
@@ -29,7 +30,7 @@ interface BalanceSheetAccountRowsProps {
   greenWhen: 'up' | 'down';
   /** Shown under an account that has no category of its own. */
   fallbackCategory: string;
-  formatCurrency: (cents: number) => string;
+  formatCurrency: (cents: number, currency: string) => string;
   collapsedGroups: Set<string>;
   onToggleGroup: (accountId: string) => void;
   onDrillDown: (target: BalanceSheetDrillTarget) => void;
@@ -47,12 +48,13 @@ export function BalanceSheetAccountRows({
   formatCurrency, collapsedGroups, onToggleGroup, onDrillDown, transactions, asOfDate,
 }: BalanceSheetAccountRowsProps) {
   const words = useArea(statementsWords);
+  const bookCurrency = useBookCurrency();
   return (
     <>
       {rows.map(row => {
         if (row.kind === 'subtotal') return (
           <AccountGroupSubtotal key={row.key} label={row.label} depth={row.depth}
-            amount={subtotals.get(row.member.id)?.amount || 0} formatMoney={formatCurrency} />
+            amount={subtotals.get(row.member.id)?.amount || 0} formatMoney={cents => formatCurrency(cents, bookCurrency)} />
         );
         const acc = row.member;
         const curVal = balances[acc.id] || 0;
@@ -85,10 +87,10 @@ export function BalanceSheetAccountRows({
                 </div>
               </div>
               <div className="flex flex-col items-end shrink-0 ms-2">
-                <span className="font-mono font-bold text-[var(--text)] text-xs tabular-nums whitespace-nowrap"><bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(curVal)}</bdi></span>
+                <span className="font-mono font-bold text-[var(--text)] text-xs tabular-nums whitespace-nowrap"><bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(curVal, bookCurrency)}</bdi></span>
                 {isComparative && (
                   <div className="flex items-center gap-1.5 mt-0.5">
-                    <span className="font-mono text-xs text-[var(--muted)] tabular-nums whitespace-nowrap">{fillNodes(words('balanceSheetAccountRows.prev'), { amount: <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(prVal)}</bdi> })}</span>
+                    <span className="font-mono text-xs text-[var(--muted)] tabular-nums whitespace-nowrap">{fillNodes(words('balanceSheetAccountRows.prev'), { amount: <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(prVal, bookCurrency)}</bdi> })}</span>
                     {pct !== null && prVal !== 0 && (
                       <span className={cn('text-xs font-bold', green ? 'text-[var(--pos)]' : 'text-[var(--neg)]')}>
                         {pct >= 0 ? '+' : ''}{pct.toFixed(1)}%

@@ -21,6 +21,7 @@ import { useLedgerComputation } from '../../hooks/useLedgerComputation';
 import { useTimeout } from '../../hooks/useTimeout';
 import { ledgerWords } from '../../locales/areas/ledger';
 import { useArea } from '../../locales/useArea';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 export const GridEditor = ({
   value,
@@ -131,7 +132,7 @@ export interface VirtualRowProps extends ListChildComponentProps {
     onEditDetails?: (tx: Transaction) => void;
     onReverseAndCorrect?: (tx: Transaction) => void;
     dateFormat: string;
-    formatCurrency: (cents: number) => string;
+    formatCurrency: (cents: number, currency: string) => string;
     gridCols: string;
     hiddenColumns: ReadonlySet<string>;
     columnLayout: ColumnLayout;
@@ -209,12 +210,12 @@ export const VirtualRow = React.memo(({ index, style, data }: VirtualRowProps) =
             <div data-editor-column="amount" style={editorStyle('amount')} className="relative z-[70] pointer-events-auto">
               <GridEditor
                 label={t('transactionGridShared.transactionAmount')}
-                value={minorToMajor(tx.totalAmountCents, tx.currency || 'USD')}
+                value={minorToMajor(tx.totalAmountCents, tx.currency || openBooksCurrency())}
                 type="number"
                 onSave={(v) => {
                   // the server works the total out from the lines: change both lines (L-147); only
                   // entries typed in by hand (I-22), the same rule as editing in the row
-                  const next = amountChange(tx, TruthEngine.parseAmountToCents(v || '0', tx.currency || 'USD'));
+                  const next = amountChange(tx, TruthEngine.parseAmountToCents(v || '0', tx.currency || openBooksCurrency()));
                   if (next) data.onUpdate?.(tx.id, next);
                   else if (!isHandEntered(tx)) toast.info(t('transactionGridShared.entryComesFromInvoiceBill'));
                   else toast.info(t('transactionGridShared.enterAmountAbove0Entry'));

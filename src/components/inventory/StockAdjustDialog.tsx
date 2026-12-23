@@ -14,6 +14,7 @@ import { StockAccountFields } from './StockAccountFields';
 import { stockFieldClass, stockLabelClass } from './stockStyles';
 import { inventoryWords } from '../../locales/areas/inventory';
 import { useArea } from '../../locales/useArea';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 type AdjustKind = keyof typeof STOCK_CHANGE_LABELS;
 
@@ -46,7 +47,7 @@ export default function StockAdjustDialog({ item, workspaceId, accounts, currenc
   const initialInvId = inventoryChoices[0]?.id || '';
   const initialOffsetId = defaultOffsetAccount(accounts, initialKind)?.id || '';
   const initialQty = initialQuantity ? String(initialQuantity) : '';
-  const initialCost = item.unitCostCents ? formatDecimal(item.unitCostCents, currency || 'USD') : '';
+  const initialCost = item.unitCostCents ? formatDecimal(item.unitCostCents, currency || openBooksCurrency()) : '';
   const [initialDate] = useState(getLocalDateISO);
   const [kind, setKind] = useState<AdjustKind>(initialKind);
   const [direction, setDirection] = useState<'add' | 'remove'>('remove');
@@ -81,7 +82,7 @@ export default function StockAdjustDialog({ item, workspaceId, accounts, currenc
   const amount = Number(quantity);
   const sign = kind === 'adjustment' && direction === 'remove' ? -1 : 1;
   const quantityChange = Number.isFinite(amount) && amount > 0 ? sign * amount : 0;
-  const costCents = kind === 'purchase' ? TruthEngine.parseAmountToCents(unitCost || '0', currency || 'USD') : item.unitCostCents || 0;
+  const costCents = kind === 'purchase' ? TruthEngine.parseAmountToCents(unitCost || '0', currency || openBooksCurrency()) : item.unitCostCents || 0;
   const valueCents = stockChangeValueCents(quantityChange, costCents);
   const after = (item.quantityAtHand || 0) + quantityChange;
   const problem = !inventoryAccountId ? t('stockAdjustDialog.addInventoryAccountChartAccounts')

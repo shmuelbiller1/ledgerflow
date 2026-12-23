@@ -88,6 +88,7 @@ export function portionOf(asset: { purchasePriceCents?: number; salvageValueCent
  */
 export function retainedCostAdditions<A extends { amountCents: number }>(additions: A[] | undefined, percentLeaving: number): A[] {
   const kept = 100 - percentLeaving;
+  // currency-fixed: a percentage of the amount, in its own minor units
   return (Array.isArray(additions) ? additions : []).map(a => ({ ...a, amountCents: Math.round(Number(a.amountCents) * kept / 100) }));
 }
 

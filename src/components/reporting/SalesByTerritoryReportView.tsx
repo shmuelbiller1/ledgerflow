@@ -14,6 +14,7 @@ import type { DimensionDefinition } from '../../types';
 import { useReportText, fill } from './useReportText';
 import { reportingWords } from '../../locales/areas/reporting';
 import { useArea } from '../../locales/useArea';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const field = 'min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]';
 
@@ -42,16 +43,16 @@ export default function SalesByTerritoryReportView({ startDate = '', endDate = '
       dimensionNodes,
       startDate: startDate || undefined,
       endDate: endDate || undefined,
-      homeCurrency: workspace?.currency || 'USD',
+      homeCurrency: workspace?.currency || openBooksCurrency(),
     });
   }, [invoices, dimensionNodes, workspaceId, workspace?.currency, dimension.id, startDate, endDate, validPeriod]);
 
   const partial = usePartialReportInputs(['invoices']);
   return <SalesByTerritoryPanel report={report} from={startDate} to={endDate} locationLabel={dimension.name || dimension.label || t('salesByTerritoryReportView.location')}
-    currency={workspace?.currency || 'USD'} loading={loading} partial={partial} validPeriod={validPeriod} />;
+    currency={workspace?.currency || openBooksCurrency()} loading={loading} partial={partial} validPeriod={validPeriod} />;
 }
 
-export function SalesByTerritoryPanel({ report, from = '', to = '', locationLabel = reportingWords.t('salesByTerritoryReportView.location'), currency = 'USD', loading = false, partial = false, validPeriod = true }: {
+export function SalesByTerritoryPanel({ report, from = '', to = '', locationLabel = reportingWords.t('salesByTerritoryReportView.location'), currency = openBooksCurrency(), loading = false, partial = false, validPeriod = true }: {
   report: SalesByTerritoryReport | null;
   from?: string;
   to?: string;

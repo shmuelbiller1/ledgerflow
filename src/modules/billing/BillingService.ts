@@ -76,7 +76,7 @@ export const useBillingStore = create<BillingState>()(
 
 export const BillingAPI = {
   // External API wrapper for Stripe/payment processing
-  async chargeUser(amountCents: number, currency: string = 'USD') {
+  async chargeUser(amountCents: number, currency: string) {
     // Integrate Stripe or equivalent here to process real logic
     console.debug(`Processing charge of ${amountCents} ${currency} for usage.`);
     return true; 

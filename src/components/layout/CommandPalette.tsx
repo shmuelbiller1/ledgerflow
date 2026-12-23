@@ -21,7 +21,7 @@ import { DimensionNode } from '../../types';
 import { getLocalDateISO, resolveAccountName, formatCurrency } from '../../lib/utils';
 import { useTransactionActions } from '../../hooks/useTransactionActions';
 import { useEntityOperations } from '../../hooks/useEntityOperations';
-import { isPostable, lineAmount } from '../../lib/txFilters';
+import { isPostable, lineAmount, baseAbsoluteTotal } from '../../lib/txFilters';
 import { useTimeout } from '../../hooks/useTimeout';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useDialog } from '../../hooks/useDialog';
@@ -232,11 +232,11 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
       const hasMatchedDim = t.dimensions && matchedDimensionNodes.length > 0 && Object.values(t.dimensions).some(val => matchedDimensionNodes.includes(val as string));
       
       if (match(t.description) || matchArray(t.tags) || match(t.payee) || match(t.id) || hasMatchedDim) {
-        const absAmount = Math.abs(t.totalAmountCents || 0);
+        const absAmount = baseAbsoluteTotal(t, booksCurrency);
         results.push({
           id: `tx-${t.id}`,
           type: 'data',
-          label: `${t.description || words('commandPalette.kind.transaction')} - ${formatCurrency(absAmount, t.currency)}`,
+          label: `${t.description || words('commandPalette.kind.transaction')} - ${formatCurrency(absAmount, booksCurrency)}`,
           category: `${words('commandPalette.kind.transaction')} • ${t.date} ${t.tags ? '• ' + t.tags.join(', ') : ''}`,
           actionId: 'switch-tab',
           record: { type: 'transaction', id: t.id },
@@ -254,7 +254,7 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
               id: `tx-line-${t.id}-${line.accountId}`,
               type: 'data',
               label: words('commandPalette.in', { description: line.description || t.description, accName }),
-              category: `${words('commandPalette.kind.transactionLine')} • ${formatCurrency(Math.abs(amount), t.currency || booksCurrency)} ${line.tags ? '• ' + line.tags.join(', ') : ''}`,
+              category: `${words('commandPalette.kind.transactionLine')} • ${formatCurrency(Math.abs(amount), booksCurrency)} ${line.tags ? '• ' + line.tags.join(', ') : ''}`,
               actionId: 'switch-tab',
               record: { type: 'transaction', id: t.id },
               payload: { tab: 'transactions', id: t.id },

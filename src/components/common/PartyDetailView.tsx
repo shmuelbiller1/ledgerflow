@@ -31,6 +31,7 @@ import PartyLinkPanel from './PartyLinkPanel';
 import UnappliedPayments from './UnappliedPayments';
 import { contactsWords } from '../../locales/areas/contacts';
 import { useArea } from '../../locales/useArea';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 export interface PartyDetailViewProps {
   partyId: string;
@@ -55,7 +56,7 @@ export function PartyDetailView({ partyId, side, onBack, onNewDocument, scopedLi
   const invoices = useLedgerStore(s => s.invoices);
   const bills = useLedgerStore(s => s.bills);
   const payments = useLedgerStore(s => s.payments);
-  const baseCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const baseCurrency = useBookCurrency();
   // Literal keys keep the collection-loading guard able to audit this shared, two-sided screen.
   const { loading } = useLedgerCollections('bills', 'customers', 'invoices', 'payments', 'vendors');
   const dataHealth = useScreenDataHealth(['bills', 'customers', 'invoices', 'payments', 'vendors']);

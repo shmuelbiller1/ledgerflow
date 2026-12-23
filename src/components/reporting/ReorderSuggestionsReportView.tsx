@@ -20,6 +20,7 @@ import type { InventoryItem, PurchaseOrder } from '../../types';
 import { useReportText, fill } from './useReportText';
 import { reportingWords } from '../../locales/areas/reporting';
 import { useArea } from '../../locales/useArea';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const CSV_HEADERS = ['Vendor', 'Item', 'SKU', 'On hand', 'Reorder point', 'Suggested quantity', 'Unit', 'Unit cost (minor units)', 'Value (minor units)', 'Unit cost source', 'Currency'];
 const LOCATION_CSV_HEADERS = ['Vendor', 'Item', 'SKU', 'Location', 'On hand', 'Minimum', 'Maximum', 'Suggested quantity', 'Unit', 'Unit cost (minor units)', 'Value (minor units)', 'Unit cost source', 'Currency'];
@@ -59,7 +60,7 @@ export default function ReorderSuggestionsReportView({ loadItemMoves }: { loadIt
   const [movesFailure, setMovesFailure] = useState<{ key: string; message: string } | null>(null);
   const nodes = useLedgerStore(state => state.dimensionNodes || []);
 
-  const home = workspace?.currency || 'USD';
+  const home = workspace?.currency || openBooksCurrency();
   const today = getLocalDateISO();
   const locationName = useCallback((id: string) => (!id ? reportingWords.t('cycleCountReportView.noLocation') : resolveDimensionLabel(nodes, 'location', id)), [nodes]);
 

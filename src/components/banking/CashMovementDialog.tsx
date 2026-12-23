@@ -22,6 +22,7 @@ import { ArrowDownToLine, ArrowUpFromLine, X } from 'lucide-react';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
 import { bankingWords } from '../../locales/areas/banking';
 import { useArea } from '../../locales/useArea';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 interface CashMovementDialogProps {
   isOpen: boolean;
@@ -106,7 +107,7 @@ const CashMovementDialog: React.FC<CashMovementDialogProps> = ({ isOpen, onClose
       amountCents: cents, date,
       cashAccount: { id: cashAccount.id, name: cashAccount.name },
       counterAccount: { id: counterAccount.id, name: counterAccount.name },
-      currency: getCurrentWorkspace()?.currency || 'USD',
+      currency: getCurrentWorkspace()?.currency || openBooksCurrency(),
       description: description.trim() || undefined,
       contactName: contactName.trim() || undefined,
       reference: reference.trim() || undefined,

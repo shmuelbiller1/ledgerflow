@@ -18,6 +18,9 @@ export interface StepPreview extends CommandPreview {
   originalInput?: unknown;
   /** The connected app that sent this step, as named when the person allowed it; set by the server only. */
   submittedApp?: string;
+  submittedAppId?: string;
+  /** The call of that app the step came with (agentPrepare.ts); set by the server only. */
+  submittedDraft?: string;
 }
 export interface StoredStep {
   id: string;
@@ -38,13 +41,20 @@ const MAX_OPEN_SANDBOXES = 3;
 const MAX_OPEN_DRAFT_BYTES = 50_000_000;
 export const isUnresolved = (step: StoredStep) => step.state !== 'accepted' && step.state !== 'rejected' && step.state !== 'undone';
 
-export async function createBinding(runner: Runner, binding: SandboxBinding): Promise<'created' | 'person-limit' | 'workspace-limit'> {
+/** The name of the connected app this draft belongs to, or null: `s` is a row of sandbox.sandboxes. */
+const APP_OF_DRAFT = `(select g.data->>'clientName' from public."agentGrants" g where g.workspace_id = s.workspace_id and g.data->>'openSandboxId' = s.id::text limit 1)`;
+
+/**
+ * A person may have three drafts of their own open. A connected app has one running draft, which is not one of the three
+ * (`forApp`; `chooseProposalSandbox` lets each connection hold only one at a time).
+ */
+export async function createBinding(runner: Runner, binding: SandboxBinding, forApp = false): Promise<'created' | 'person-limit' | 'workspace-limit'> {
   if (await openDraftBytes(runner, binding.workspaceId, binding.id) >= MAX_OPEN_DRAFT_BYTES) return 'workspace-limit';
   // Predicate reads and writes share the serializable batch: concurrent creates cannot exceed the cap.
   const res = await runner.query(`insert into sandbox.sandboxes (id, workspace_id, person_id)
-    select $1, $2, $3 where (select count(*) from sandbox.sandboxes
-      where person_id = $3 and status = 'open' and expires_at > statement_timestamp()) < $4`,
-  [binding.id, binding.workspaceId, binding.personId, MAX_OPEN_SANDBOXES]);
+    select $1, $2, $3 where $5 or (select count(*) from sandbox.sandboxes s
+      where s.person_id = $3 and s.status = 'open' and s.expires_at > statement_timestamp() and ${APP_OF_DRAFT} is null) < $4`,
+  [binding.id, binding.workspaceId, binding.personId, MAX_OPEN_SANDBOXES, forApp]);
   return res.rowCount === 1 ? 'created' : 'person-limit';
 }
 
@@ -145,6 +155,11 @@ export async function updateBinding(runner: Runner, binding: SandboxBinding, byt
   return true;
 }
 
+/** A connected app keeps adding to its running draft, so new work always has the full seven days. */
+export async function keepDraftOpen(runner: Runner, id: string): Promise<void> {
+  await runner.query(`update sandbox.sandboxes set expires_at = greatest(expires_at, statement_timestamp() + interval '7 days') where id = $1`, [id]);
+}
+
 export async function boundWorkspace(runner: Runner, workspaceId: string): Promise<Record<string, unknown> | undefined> {
   const { rows: [row] } = await runner.query<{ data: Record<string, unknown> }>('select data from public."workspaces" where id = $1', [workspaceId]);
   return row?.data;
@@ -158,15 +173,24 @@ export async function ownsOpenSandbox(runner: Runner, binding: SandboxBinding): 
   return res.rowCount === 1;
 }
 
-export interface OpenSandboxSummary { id: string; createdAt: string; expiresAt: string; pendingSteps: number }
+export interface OpenSandboxSummary { id: string; createdAt: string; expiresAt: string; pendingSteps: number; app?: string }
 
-/** The person's own open sandboxes in one workspace, newest first: what the review screen lists. */
+/** Keys of unresolved steps in one person's open sandboxes: where the run view may show a review link. */
+export async function openSandboxStepKeys(runner: Runner, workspaceId: string, personId: string): Promise<Set<string>> {
+  const { rows } = await runner.query<{ sandboxId: string; stepId: string }>(`
+    select s.id as "sandboxId", st.id as "stepId" from sandbox.sandboxes s
+    join sandbox."sandboxSteps" st on st.sandbox_id = s.id
+    where s.workspace_id = $1 and s.person_id = $2 and s.status = 'open' and s.expires_at > statement_timestamp()
+      and st.state not in ('accepted', 'rejected', 'undone')`, [workspaceId, personId]);
+  return new Set(rows.map(row => `${row.sandboxId}\u001f${row.stepId}`));
+}
+
 export async function listOpenSandboxes(runner: Runner, workspaceId: string, personId: string): Promise<OpenSandboxSummary[]> {
-  const { rows } = await runner.query<{ id: string; created_at: string; expires_at: string; pending: number }>(`
-    select s.id, s.created_at::text as created_at, s.expires_at::text as expires_at,
+  const { rows } = await runner.query<{ id: string; created_at: string; expires_at: string; pending: number; app: string | null }>(`
+    select s.id, ${APP_OF_DRAFT} as app, s.created_at::text as created_at, s.expires_at::text as expires_at,
       (select count(*)::int from sandbox."sandboxSteps" st where st.sandbox_id = s.id and st.state in ('pending', 'needs-recheck', 'failed')) as pending
     from sandbox.sandboxes s
     where s.workspace_id = $1 and s.person_id = $2 and s.status = 'open' and s.expires_at > statement_timestamp()
     order by s.created_at desc`, [workspaceId, personId]);
-  return rows.map(row => ({ id: row.id, createdAt: row.created_at, expiresAt: row.expires_at, pendingSteps: row.pending }));
+  return rows.map(row => ({ id: row.id, createdAt: row.created_at, expiresAt: row.expires_at, pendingSteps: row.pending, ...(row.app ? { app: row.app } : {}) }));
 }

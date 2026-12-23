@@ -7,12 +7,13 @@ import { MaintenanceLog } from './MaintenanceLog';
 import { assetTagAdapter } from '../../lib/assetTagAdapter';
 import { assetsWords } from '../../locales/areas/assets';
 import { useArea } from '../../locales/useArea';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const TEXT_FIELDS = () => ([['name', assetsWords.t('assetInlineDetails.name')], ['assetTag', assetsWords.t('assetInlineDetails.tag')], ['location', assetsWords.t('assetInlineDetails.location')], ['category', assetsWords.t('assetInlineDetails.category')]] as const);
 /** X-08, X-06: the warranty, insurance and next service dates, reminded 30 days before (src/lib/assetReminders.ts). */
 const DATE_FIELDS = () => ([['warrantyExpires', assetsWords.t('assetInlineDetails.warrantyEnds'), assetsWords.t('assetInlineDetails.addWarrantyEnd')], ['insuranceRenews', assetsWords.t('assetInlineDetails.insuranceRenews'), assetsWords.t('assetInlineDetails.addInsuranceRenewal')], ['nextServiceDue', assetsWords.t('assetInlineDetails.nextService'), assetsWords.t('assetInlineDetails.addNextService')]] as const);
 
-export function AssetInlineDetails({ asset, currency = 'USD' }: { asset: FixedAsset & { location?: string; category?: string }; currency?: string }) {
+export function AssetInlineDetails({ asset, currency = openBooksCurrency() }: { asset: FixedAsset & { location?: string; category?: string }; currency?: string }) {
   const t = useArea(assetsWords);
   const due = assetRemindersDue(asset, getLocalDateISO());
   return (

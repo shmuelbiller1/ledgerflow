@@ -17,6 +17,7 @@ import { paymentMethodLabel } from './paymentMethodLabel';
 import { useReportDates } from './useReportDates';
 import { useReportText } from './useReportText';
 import ExpandableSection from '../ui/ExpandableSection';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 interface Props { startDate?: string; endDate?: string; compareStartDate?: string; compareEndDate?: string }
 type MethodRows = ReturnType<typeof paymentMethodSummary>;
@@ -45,7 +46,7 @@ export default function PaymentMethodSummaryView({ startDate = '', endDate = '',
   const customers = useLedgerStore(s => s.customers), payments = useLedgerStore(s => s.payments);
   const truncatedCollections = useLedgerStore(s => s.truncatedCollections), isDataTruncated = useLedgerStore(s => s.isDataTruncated);
   const failed = useDataNeedsStore(s => s.failed);
-  const workspace = useAuthStore(s => s.currentWorkspaceId), currency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const workspace = useAuthStore(s => s.currentWorkspaceId), currency = useBookCurrency();
   const identity = useAuthStore(currentIdentity), guest = useAuthStore(s => s.isGuest);
   // The flow panel reads payments alone. Waiting for customers must not make a complete
   // payment register unavailable; failed reads are provisional, not still loading.

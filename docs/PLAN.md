@@ -491,6 +491,18 @@ the functions, not of the screens.
 5. **Countries are separate from trades.** The US and Israel are the deepest today. Elsewhere, bookkeeping works and tax
    help is thinner; the product says so.
 
+**Currency, for every business (owner, 23 Dec).** One business works in one currency, another in five at once, and another
+moves to a new country. What each of them needs:
+
+| Need | Where it stands |
+|---|---|
+| Several currencies at once | Works: each invoice, bill, entry and bank account can have its own; totals are in the home currency. |
+| A label value or company (an LLC, a branch) that brings its own currency | Works for new invoices, bills and entries, and a branch follows its company (#1570). It is optional and can be changed on every form. |
+| Companies with separate books in different currencies, added up in one | Works: Group Summary. |
+| A report of one set of books, or of one label value, in another currency | Not built: ANY-9 in #1319. |
+| The wrong home currency was picked at the start | Built (#1599): the owner corrects it in Settings and the numbers stay the same. Refused, with the reason, once the old currency was really used (another currency in the books, a bank feed, online payments, a closed month). |
+| The business moves to another home currency | Not built, refused today: ANY-8 (b): new books from a chosen day, the balances carried over, the old years kept and one click away. |
+
 **How we know it stays general: six test companies**, taken through the same steps (set up, import, invoice, bill, bank
 match, month close, reports, ask Flo):
 
@@ -576,17 +588,17 @@ with the right answers. Any wrong match among the clear ones is a bug to fix fir
 once, a line the bank withdrew, a closed month, a removed person, yen and dinar books, and two sets of books.
 
 **Order of work:** (1) "how it was entered" on every entry, with the filter (done, #1573); (2) matches proposed every day (done, #1577); (3) the switch
-and recording alone; (4) the weekly page (the page "Who did what" in §21). Checklist: #1470 D07 and H08.
+and recording alone (done for bank lines that match one invoice or bill, #1591; lines covered by an approved rule are left); (4) the weekly page (the page "Who did what" in §21). Checklist: #1470 D07 and H08.
 
 ## 21. An outside agent can keep the whole set of books (owner, 23 Dec)
 
 The goal in the owner's words: an agent does all the bookkeeping, and in the books a person can see what the agent did,
 marked as the agent's, and can change it.
 
-**Where it stands.** An outside assistant (Claude, ChatGPT or another) can connect through a sign-in page (#1587). It can
-read the totals of four reports, hand in a bill's details, and prepare one kind of draft: a bill. Flo, the assistant inside
-LedgerFlow, can already prepare 151 of the 265 actions, and all of them go through one shared check of role, plan and limits.
-So the doorway is built, and the work left is to open the same rooms to an outside agent. No second set of tools is made.
+**Where it stands.** An outside assistant (Claude, ChatGPT or another) can connect through a sign-in page (#1587). Since
+#1595 it can read the whole books at the level the owner chose, and prepare every action Flo can prepare, for a person to
+accept. Both go through one shared check of role, plan and limits; there is no second set of tools. So levels 1 and 2 below
+are built. Left: the page "Who did what", the link to the prepared work, and level 3, which waits for the owner's limits.
 
 **Three levels, chosen by the owner of the books for each app, and changed or stopped at any time:**
 

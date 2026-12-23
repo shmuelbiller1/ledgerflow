@@ -16,9 +16,10 @@ import { RowTable } from '../ui/RowTable';
 import { useReportText, fill } from './useReportText';
 import { reportingWords } from '../../locales/areas/reporting';
 import { useArea } from '../../locales/useArea';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const field = 'min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]';
-const percent = (value: number | null | undefined) => (value === null || value === undefined ? reportingWords.t('vendorScorecardReportView.notMeasured') : `${value.toFixed(2)}%`);
+const percent = (pct: number | null | undefined) => (pct === null || pct === undefined ? reportingWords.t('vendorScorecardReportView.notMeasured') : `${pct.toFixed(2)}%`);
 
 /**
  * A-47: vendor scorecard. Per vendor: on-time delivery against the expected date, price changes
@@ -55,7 +56,7 @@ function VendorScorecardContent({ endDate = '', orders, ordersLoading = false }:
   const from = chosenFrom ?? `${to.slice(0, 4)}-01-01`;
   const valid = validCustomReportPeriod({ startDate: from, endDate: to });
   const [vendorSearch, setVendorSearch] = useState('');
-  const homeCurrency = workspace?.currency || 'USD';
+  const homeCurrency = workspace?.currency || openBooksCurrency();
 
   const rows = useMemo(() => {
     if (!valid) return [];

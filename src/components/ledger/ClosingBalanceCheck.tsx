@@ -9,6 +9,7 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { runCommand } from '../../lib/runCommand';
 import { closeWords } from '../../locales/areas/close';
 import { useArea } from '../../locales/useArea';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 /**
  * Closing balance check (CA-06): a closed month's balances on its last day, worked out again by
@@ -25,7 +26,7 @@ export default function ClosingBalanceCheck({ workspaceId, month, currency }: { 
   const t = useArea(closeWords);
   const [result, setResult] = useState<CheckResult | null>(null);
   const [error, setError] = useState('');
-  const money = (cents: number) => formatCurrency(cents, currency || 'USD');
+  const money = (cents: number) => formatCurrency(cents, currency || openBooksCurrency());
 
   useEffect(() => {
     if (!workspaceId) return;

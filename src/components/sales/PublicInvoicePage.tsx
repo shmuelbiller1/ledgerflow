@@ -11,7 +11,8 @@ import { publicPagesWords } from '../../locales/areas/public-pages';
 import { useArea } from '../../locales/useArea';
 /** The invoice as the public link returns it, with what is still due. */
 /** `payOnline`: the business connected its own Stripe account, so this invoice can be paid online (fail closed). */
-type PublicInvoice = Invoice & { remainingBalanceCents?: number; payOnline?: boolean };
+/** What the server sends for a pay link; it always names the currency (publicInvoiceRoutes). */
+type PublicInvoice = Invoice & { currency: string; remainingBalanceCents?: number; payOnline?: boolean };
 
 export default function PublicInvoicePage() {
   const t = useArea(publicPagesWords);
@@ -35,7 +36,7 @@ export default function PublicInvoicePage() {
     // A dead link is answered 404 *with a sentence for the customer in it* ("Invoice not found", "This invoice was
     // cancelled"), so the refusal body is what the page shows — not a generic failure line.
     runCommand<{ invoice?: Invoice }>({ path: `/api/v1/invoices/public/${token}`, token: null })
-      .then(data => setInvoice(data?.invoice as Invoice))
+      .then(data => setInvoice(data?.invoice as PublicInvoice))
       .catch(err => {
         const said = err instanceof ServerCommandError ? (err.body as { error?: string } | null)?.error : null;
         if (!said) console.error(err);
@@ -85,7 +86,7 @@ export default function PublicInvoicePage() {
     );
   }
 
-  const currency = invoice.currency || 'USD';
+  const currency = invoice.currency;
   const dueCents = invoice.remainingBalanceCents ?? Math.max(0, invoice.amountCents - (invoice.depositCents || 0) - (invoice.amountPaidCents || 0));
   const isPaid = invoice.status === 'paid' || dueCents <= 0;
 

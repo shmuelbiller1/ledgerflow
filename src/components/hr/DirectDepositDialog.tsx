@@ -10,6 +10,7 @@ import type { Employee, PayRun } from '../../types';
 import { saveEmployee } from '../../lib/recordWrites';
 import { hrWords } from '../../locales/areas/hr';
 import { useArea } from '../../locales/useArea';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const field = 'px-2 py-1 border border-[var(--line)] rounded text-xs';
 const companyKey = (workspaceId: string) => `lf_ach_company:${workspaceId}`;
@@ -77,7 +78,7 @@ export function DirectDepositDialog({ run, workspace, onClose }: { run: PayRun; 
     link.click();
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 0);
-    toast.success(t(file.entries === 1 ? 'directDepositDialog.1DepositUploadFileYour' : 'directDepositDialog.depositsUploadFileYourBank', { entries: file.entries, amount: formatCurrency(file.totalCents, workspace.currency || 'USD') }));
+    toast.success(t(file.entries === 1 ? 'directDepositDialog.1DepositUploadFileYour' : 'directDepositDialog.depositsUploadFileYourBank', { entries: file.entries, amount: formatCurrency(file.totalCents, workspace.currency || openBooksCurrency()) }));
   };
 
   return (
@@ -176,7 +177,7 @@ export function DirectDepositDialog({ run, workspace, onClose }: { run: PayRun; 
             {
               header: t('directDepositDialog.netPay'),
               headClassName: 'text-right py-1', className: 'py-1 text-right font-mono',
-              cell: (l) => formatCurrency(l.netCents, workspace.currency || 'USD'),
+              cell: (l) => formatCurrency(l.netCents, workspace.currency || openBooksCurrency()),
             },
             {
               header: <span className="sr-only">{t('directDepositDialog.change')}</span>,

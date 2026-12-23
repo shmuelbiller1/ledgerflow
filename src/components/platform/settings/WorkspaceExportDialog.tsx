@@ -5,7 +5,7 @@ import {useDialog} from '../../../hooks/useDialog';
 import {useAuthStore} from '../../../stores/useAuthStore';
 import {useLedgerStore} from '../../../stores/useLedgerStore';
 import {useLedgerCollections} from '../../../hooks/useLedgerCollections';
-import {csvMoney,downloadCsv} from '../../../lib/csvExport';
+import {csvMoneyIn,downloadCsv} from '../../../lib/csvExport';
 import {getLocalDateISO} from '../../../lib/utils';
 import {validCustomReportPeriod} from '../../../lib/reportCustomPeriod';
 import {ledgerExportTable,recordExportTable,bankExportLines,generateQIF,trialBalanceExportTable,type ExportKind,type TrialBalanceLayout} from '../../../lib/workspaceExports';
@@ -17,11 +17,12 @@ import { BRAND } from '../../../config/brand';
 import { readVerifiedBackup } from '../../../hooks/useServerExport';
 import { settingsImportWords } from '../../../locales/areas/settings-import';
 import { useArea } from '../../../locales/useArea';
+import { useBookCurrency } from '../../../hooks/useBookCurrency';
 interface Source {accounts:ChartAccount[];customers:Customer[];vendors:Vendor[];transactions:Transaction[]}
 export default function WorkspaceExportDialog({onClose}:{onClose:()=>void}){
  const t = useArea(settingsImportWords);
  const {dialogProps,titleId}=useDialog(onClose);
- const workspace=useAuthStore(state=>state.currentWorkspaceId),uid=useAuthStore(state=>state.user?.uid),currency=useAuthStore(state=>state.getCurrentWorkspace()?.currency)||'USD';
+ const workspace=useAuthStore(state=>state.currentWorkspaceId),uid=useAuthStore(state=>state.user?.uid),currency=useBookCurrency();
  const scope=`${uid}:${workspace}`,initialScope=useRef(scope);
  const abort=useRef<AbortController|null>(null),pending=useRef(false);
  const [kind,setKind]=useState<ExportKind>('ledger'),[format,setFormat]=useState<'csv'|'ofx'|'qif'>('csv');
@@ -67,7 +68,7 @@ export default function WorkspaceExportDialog({onClose}:{onClose:()=>void}){
     const table=trialBalanceExportTable(source.transactions,source.accounts,endDate,tbLayout,exportCurrency);
     downloadCsv(filename+'.csv',table.headers,table.rows);
     // a trial balance that does not balance is still downloaded, but never silently
-    if(table.debitCents!==table.creditCents)setError(t('workspaceExportDialog.downloadedButDebitsCreditsDiffer', { csvMoney: csvMoney(table.debitCents), csvMoney2: csvMoney(table.creditCents), csvMoney3: csvMoney(Math.abs(table.debitCents-table.creditCents)) }));
+    if(table.debitCents!==table.creditCents)setError(t('workspaceExportDialog.downloadedButDebitsCreditsDiffer', { csvMoney: csvMoneyIn(exportCurrency)(table.debitCents), csvMoney2: csvMoneyIn(exportCurrency)(table.creditCents), csvMoney3: csvMoneyIn(exportCurrency)(Math.abs(table.debitCents-table.creditCents)) }));
    }else if(kind!=='bank'){
     const table=kind==='ledger'?ledgerExportTable(source.transactions,source.accounts,{startDate,endDate},exportCurrency):recordExportTable(source[kind]);
     downloadCsv(filename+'.csv',table.headers,table.rows);

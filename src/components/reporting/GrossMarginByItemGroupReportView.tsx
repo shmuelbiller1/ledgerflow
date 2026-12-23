@@ -12,6 +12,7 @@ import { useReportDates } from './useReportDates';
 import { RangeReportSourceNote } from './RangeReportSourceNote';
 import { useServerItemGroupMargin } from '../../hooks/useServerProfitability';
 import { useReportText, fill } from './useReportText';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const pctText = (value: number | null) => (value === null ? '—' : `${value.toFixed(1)}%`);
 
@@ -31,7 +32,7 @@ export default function GrossMarginByItemGroupReportView() {
   const thisYear = Number(getLocalDateISO().slice(0, 4));
   const [year, setYear] = useState(thisYear);
 
-  const home = workspace?.currency || 'USD';
+  const home = workspace?.currency || openBooksCurrency();
   const [detail, setDetail] = useState<{ workspace?: string; group: string; month: string } | null>(null);
   const { report, source, pending, retry } = useServerItemGroupMargin(year);
 

@@ -12,6 +12,7 @@ import ReportEmptyState from './ReportEmptyState';
 import { LoadingState } from '../ui/LoadingState';
 import { reportingWords } from '../../locales/areas/reporting';
 import { useArea } from '../../locales/useArea';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 type Kind = 'asset' | 'liability' | 'equity';
 interface Sheet { assets: Record<string, number>; liabilities: Record<string, number>; equity: Record<string, number>; totalAssets: number; totalLiabilities: number; totalEquity: number; netIncome: number; totalClaims: number; isBalanced: boolean }
@@ -38,7 +39,7 @@ export default function LabelBalanceSheetReportView() {
   const value = picked && picked.dimensionId === dimensionId ? picked.value : values[0]?.id || '';
   const [endDate, setEndDate] = useState(getLocalDateISO());
   const [result, setResult] = useState<{ key: string; report?: Report; error?: string } | null>(null);
-  const currency = workspace?.currency || 'USD';
+  const currency = workspace?.currency || openBooksCurrency();
   const key = workspace && dimensionId && value && endDate ? new URLSearchParams({ workspaceId: workspace.id, dimensionId, value, endDate }).toString() : '';
 
   useEffect(() => {

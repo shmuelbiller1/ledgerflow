@@ -9,6 +9,7 @@ import { runCommand } from '../../lib/runCommand';
 import { closeWords } from '../../locales/areas/close';
 import { useArea } from '../../locales/useArea';
 import { fillNodes } from '../../locales/fillNodes';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 /**
  * EG-3 (docs/design/EG-3-period-closing.md): the period-closing documents the server wrote when each year was closed,
@@ -22,7 +23,7 @@ export default function PeriodClosingPanel({ workspaceId, currency, onOpenMonth 
   const [closings, setClosings] = useState<Closing[] | null>(null);
   const [chosen, setChosen] = useState('');
   const [error, setError] = useState('');
-  const money = (cents: number) => formatCurrency(cents, currency || 'USD');
+  const money = (cents: number) => formatCurrency(cents, currency || openBooksCurrency());
 
   useEffect(() => {
     if (!workspaceId) return;

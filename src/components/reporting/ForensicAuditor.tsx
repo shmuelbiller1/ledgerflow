@@ -1,11 +1,13 @@
+import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { minorToMajor } from '../../lib/currencyMinorUnits';
 import React,
  { useMemo, useState } from 'react';
 import { ShieldAlert, Fingerprint, Zap, AlertTriangle, CheckCircle2, Loader2, FileText } from 'lucide-react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { LoadedEntriesOnlyNote } from '../common/LoadedEntriesOnlyNote';
 import { AnomalyDetector } from '../../lib/algorithms';
-import { formatDecimal, cn, getLocalDateISO } from '../../lib/utils';
-import { isPostable } from '../../lib/txFilters';
+import { formatCurrency, cn, getLocalDateISO } from '../../lib/utils';
+import { isPostable, baseAbsoluteTotal } from '../../lib/txFilters';
 import { ledgerComplianceStats } from '../../lib/forensicChecks';
 import { toast } from 'sonner';
 import { useTimeout } from '../../hooks/useTimeout';
@@ -24,19 +26,16 @@ const BENFORD_DIGITS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 export default function ForensicAuditor({ isEmbedded = false }: { isEmbedded?: boolean }) {
   const words = useArea(reportingWords);
   const reportText = useSharedReportText();
+  const bookCurrency = useBookCurrency();
   const transactions = useLedgerStore(s => s.transactions);
   const capped = useLedgerStore(s => Boolean(s.truncatedCollections?.transactions));
   const [isRunning, setIsRunning] = useState(false);
   const { setSafeTimeout } = useTimeout();
 
   const forensicData = useMemo(() => {
-    const amounts = transactions.filter(isPostable).map(t => {
-      const absTotal = Math.abs(t.totalAmountCents || 0);
-      const normalized = Math.round(absTotal * (t.exchangeRate || 1));
-      return normalized / 100;
-    });
+    const amounts = transactions.filter(isPostable).map(t => minorToMajor(baseAbsoluteTotal(t, bookCurrency), bookCurrency));
     return AnomalyDetector.detectBenfordAnomaly(amounts);
-  }, [transactions]);
+  }, [transactions, bookCurrency]);
 
   const expectedDist = [30.1, 17.6, 12.5, 9.7, 7.9, 6.7, 5.8, 5.1, 4.6];
 
@@ -81,8 +80,8 @@ export default function ForensicAuditor({ isEmbedded = false }: { isEmbedded?: b
         logContent += "3. CHRONOLOGICAL DATA DRAIN LINE ITEMS:\n";
         const postableTxs = transactions.filter(isPostable);
         postableTxs.slice(-50).forEach((t, i) => {
-           const amount = formatDecimal(t.totalAmountCents);
-           logContent += ` - [T-${postableTxs.length - i}] Date: ${t.date} | Payee: ${t.payee || t.description || 'N/A'} | Amount: $${amount}\n`;
+           const amount = formatCurrency(baseAbsoluteTotal(t, bookCurrency), bookCurrency);
+           logContent += ` - [T-${postableTxs.length - i}] Date: ${t.date} | Payee: ${t.payee || t.description || 'N/A'} | Amount: ${amount}\n`;
         });
         
         logContent += "\n" + separator;

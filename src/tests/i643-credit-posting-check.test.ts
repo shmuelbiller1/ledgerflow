@@ -27,7 +27,7 @@ const creditNotes = [cn('cn-ok'), cn('cn-missing'), cn('cn-dup'), cn('cn-amt'), 
 const vendorCredits = [vc('vc-ok'), vc('vc-missing'), vc('vc-dup'), vc('vc-amt'), vc('vc-void', 'void')];
 
 test('#643: credit notes and vendor credits are checked against the ledger like invoices and bills', () => {
-  const found = findPostingMismatches({ invoices: [], bills: [], creditNotes, vendorCredits, transactions });
+  const found = findPostingMismatches({ baseCurrency: 'USD', invoices: [], bills: [], creditNotes, vendorCredits, transactions });
   const by = Object.fromEntries(found.map(m => [m.id, m]));
   assert.equal(by['cn-ok'], undefined);
   assert.equal(by['vc-ok'], undefined);
@@ -44,15 +44,15 @@ test('#643: credit notes and vendor credits are checked against the ledger like 
 
 test('#643: a reversed credit-note entry no longer counts', () => {
   const reversal = { id: 'r1', workspaceId: 'w', date: '2026-03-11', status: 'posted', metadata: { isReversal: true, reversesTxId: 't1' }, lines: [] } as unknown as Transaction;
-  const found = findPostingMismatches({ invoices: [], bills: [], creditNotes: [cn('cn-ok')], transactions: [cnEntry('t1', 'cn-ok', 12000), reversal] });
+  const found = findPostingMismatches({ baseCurrency: 'USD', invoices: [], bills: [], creditNotes: [cn('cn-ok')], transactions: [cnEntry('t1', 'cn-ok', 12000), reversal] });
   assert.equal(found[0]?.issue, 'missing');
 });
 
 test('#643: the month-end checklist counts them and says so', () => {
-  const items = buildCloseChecklist({ month: '2026-03', transactions, bankLines: [], invoices: [], bills: [], creditNotes, vendorCredits });
+  const items = buildCloseChecklist({ baseCurrency: 'USD', month: '2026-03', transactions, bankLines: [], invoices: [], bills: [], creditNotes, vendorCredits });
   const postings = items.find(i => i.id === 'postings')!;
   assert.equal(postings.count, 8);
   assert.equal(postings.title, 'Invoices, bills and credits match the ledger');
-  const clean = buildCloseChecklist({ month: '2026-03', transactions: [cnEntry('t1', 'cn-ok', 12000)], bankLines: [], invoices: [], bills: [], creditNotes: [cn('cn-ok')] }).find(i => i.id === 'postings')!;
+  const clean = buildCloseChecklist({ baseCurrency: 'USD', month: '2026-03', transactions: [cnEntry('t1', 'cn-ok', 12000)], bankLines: [], invoices: [], bills: [], creditNotes: [cn('cn-ok')] }).find(i => i.id === 'postings')!;
   assert.equal(clean.detail, 'Every invoice, bill, credit note and vendor credit is in the ledger once, with the right amount.');
 });

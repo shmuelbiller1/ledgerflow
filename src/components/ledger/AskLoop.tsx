@@ -8,9 +8,12 @@ import { toast } from 'sonner';
 import { inBackground } from '../../lib/inBackground';
 import { ledgerWords } from '../../locales/areas/ledger';
 import { useArea } from '../../locales/useArea';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { baseAbsoluteTotal } from '../../lib/txFilters';
 
 export default function AskLoop() {
   const words = useArea(ledgerWords);
+  const bookCurrency = useBookCurrency();
   const transactions = useLedgerStore(s => s.transactions);
   const accounts = useLedgerStore(s => s.accounts);
   const capped = useLedgerStore(s => Boolean(s.truncatedCollections?.transactions));
@@ -114,7 +117,7 @@ export default function AskLoop() {
           </div>
         ) : (
           pendingTransactions.map(tx => {
-            const formattedAmt = formatCurrency(tx.totalAmountCents);
+            const formattedAmt = formatCurrency(baseAbsoluteTotal(tx, bookCurrency), bookCurrency);
             const questionText = words('askLoop.wasPaymentBusinessExpensePersonal', { formattedAmt, description: tx.description });
 
             return (

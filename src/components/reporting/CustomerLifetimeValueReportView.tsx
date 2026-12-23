@@ -14,6 +14,7 @@ import ReportSchedule from './ReportSchedule';
 import { useReportText, fill } from './useReportText';
 import { reportingWords } from '../../locales/areas/reporting';
 import { useArea } from '../../locales/useArea';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const field = 'min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]';
 
@@ -47,7 +48,7 @@ export function CustomerLifetimeValuePanel({ from = '', asOf }: { from?: string;
 
   const inputsPartial = usePartialReportInputs(['customers', 'invoices', 'creditNotes', 'inventory', 'transactions', 'accounts']);
   const partial = source !== 'server' && inputsPartial;
-  const currency = workspace?.currency || 'USD';
+  const currency = workspace?.currency || openBooksCurrency();
 
   return <section aria-label={reportText('r.customer-lifetime-value', 'Customer lifetime value')} className="p-4 space-y-4 min-w-0">
     <h2>{reportText('r.customer-lifetime-value', 'Customer lifetime value')}</h2>

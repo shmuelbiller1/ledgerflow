@@ -19,6 +19,7 @@ import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { downloadCsv } from '../../lib/csvExport';
 import { toolsWords } from '../../locales/areas/tools';
 import { useArea } from '../../locales/useArea';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 type ParameterValue = AlgoInput['defaultValue'];
 type DateRangeValue = Extract<AlgoInput, { kind: 'dateRange' }>['defaultValue'];
@@ -58,7 +59,7 @@ export default function ToolSandbox({ toolId, onClose }: ToolSandboxProps) {
   const employees = useLedgerStore(state => state.employees || []);
   const budgets = useLedgerStore(state => state.budgets || []);
   const customers = useLedgerStore(state => state.customers || []);
-  const baseCurrency = useLedgerStore(state => state.baseCurrency || 'USD');
+  const baseCurrency = useLedgerStore(state => state.baseCurrency || openBooksCurrency());
   useLedgerCollections('bills', 'budgets', 'customers', 'employees', 'invoices', 'payments', 'vendors');
   const reportingCurrency = baseCurrency;
   

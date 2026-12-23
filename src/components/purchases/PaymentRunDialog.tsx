@@ -18,6 +18,7 @@ import { commandErrorMessage, runCommand } from '../../lib/runCommand';
 import { purchases } from '../../locales/areas/purchases';
 import { useArea } from '../../locales/useArea';
 import { fillNodes } from '../../locales/fillNodes';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 const field = 'w-full px-3 py-2 text-sm bg-[var(--ink)] border border-[var(--line)] rounded-lg text-[var(--text)]';
 
@@ -46,7 +47,7 @@ interface PayoutRunAnswer {
  */
 export default function PaymentRunDialog({ bills, vendors, onClose }: { bills: Bill[]; vendors: Vendor[]; onClose: () => void }) {
   const workspaceId = useAuthStore(s => s.currentWorkspaceId) || '';
-  const currency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const currency = useBookCurrency();
   const accounts = useLedgerStore(s => s.accounts);
   const bankAccounts = useMemo(() => (accounts || []).filter(a => !a.isArchived && resolveAccountRole(a) === 'cash'), [accounts]);
   const [today] = useState(getLocalDateISO);

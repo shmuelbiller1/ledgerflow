@@ -20,6 +20,7 @@ import type { PayRun } from '../../types';
 import { hrWords } from '../../locales/areas/hr';
 import { useArea } from '../../locales/useArea';
 import { payFrequencyWord } from './payFrequencyWord';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 async function call(workspaceId: string, path: string, method: 'POST' | 'PUT' | 'DELETE', body?: unknown) {
   return runCommand<{ transactionId?: string; required?: boolean }>({
@@ -52,7 +53,7 @@ export default function PayRunApprovals() {
   const twoPerson = twoPersonOn(workspace);
   const canDecide = isOwner || (twoPerson && role === 'accountant');
   const waiting = payRuns.filter(r => r.status === 'awaiting_approval').sort((a, b) => a.date.localeCompare(b.date));
-  const currency = workspace.currency || 'USD';
+  const currency = workspace.currency || openBooksCurrency();
   const change = (runId: string, patch: Partial<PayRun>) => setPayRuns(payRuns.map(r => (r.id === runId ? { ...r, ...patch } : r)));
 
   const posting = workspace.payrollPosting === true;

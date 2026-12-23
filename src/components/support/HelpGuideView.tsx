@@ -181,7 +181,8 @@ const GUIDE_SECTIONS: SectionDoc[] = [
       supportWords.t('helpGuideView.forecasterForecasterMonteCarloCash'),
       supportWords.t('helpGuideView.askYourBooksCopilotNatural'),
       supportWords.t('helpGuideView.accountRegisterRegisterSingleAccount'),
-      supportWords.t('helpGuideView.auditTrailAuditTrailLog'),
+      supportWords.t('helpGuideView.whoDidWhatAuditTrail'),
+      supportWords.t('helpGuideView.technicalRecordButtonThatPage'),
       supportWords.t('helpGuideView.apiPlatformApiHubManage')
     ]; },
     get tips() { return [

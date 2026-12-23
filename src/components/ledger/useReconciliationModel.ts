@@ -17,6 +17,7 @@ import type { BankLineActionTarget } from './BankLineActionDialog';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { reconcileWords } from '../../locales/areas/reconcile';
 import { useArea } from '../../locales/useArea';
+import { percentOf } from '../../lib/percentBar';
 
 export function useReconciliationModel() {
   const t = useArea(reconcileWords);
@@ -74,7 +75,7 @@ export function useReconciliationModel() {
   const reconciledPercent = useMemo(() => {
     const matched = matchedBankLines.length;
     const total = matched + unmatchedBankLines.length;
-    return total === 0 ? 0 : Math.round((matched / total) * 100);
+    return total === 0 ? 0 : Math.round(percentOf(matched, total));
   }, [matchedBankLines, unmatchedBankLines]);
 
   // Uncleared internal ledger transactions (excluding void and reconciled)

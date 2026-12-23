@@ -12,6 +12,7 @@ const majorUnits = (minor: number, currency: string): number => {
 };
 import type { ChartAccount } from '../../types';
 import { isOutflow, isInflow, transactionDate } from '../txFilters';
+import { percentOf } from '../percentBar';
 
 // 1. Mortgage / Loan Amortization Schedule
 export const LOAN_AMORTIZATION_ALGO: AlgorithmDefinition = {
@@ -407,7 +408,7 @@ export const PROJECT_PROFITABILITY_ALGO: AlgorithmDefinition = {
     const list: { Project: string; Revenue: number; NetProfit: number; MarginPct: number }[] = [];
     projMap.forEach((val, p) => {
       const net = val.revCents - val.expCents;
-      const marginPct = val.revCents > 0 ? Math.round((net / val.revCents) * 100) : 0;
+      const marginPct = val.revCents > 0 ? Math.round(percentOf(net, val.revCents)) : 0;
       list.push({
         Project: p,
         Revenue: majorUnits(val.revCents, ctx.reportingCurrency),

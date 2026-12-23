@@ -12,6 +12,7 @@ import { useRecordChoices } from './recordChoices';
 import { collaborationWords } from '../../locales/areas/collaboration';
 import { useArea } from '../../locales/useArea';
 import { fillNodes } from '../../locales/fillNodes';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const field = 'px-2 py-1.5 text-sm border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]';
 
@@ -43,7 +44,7 @@ export default function WatchingPanel() {
   const [version, setVersion] = useState(0);
   const [type, setType] = useState<RecordType | ''>('');
   const [id, setId] = useState('');
-  const choices = useRecordChoices(type, workspace?.currency || 'USD');
+  const choices = useRecordChoices(type, workspace?.currency || openBooksCurrency());
   const listKey = JSON.stringify([workspaceId, uid, version]);
   const watches = list?.key === listKey ? list.watches : undefined;
   const loadError = list?.key === listKey ? list.error : undefined;

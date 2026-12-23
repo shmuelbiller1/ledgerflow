@@ -65,6 +65,7 @@ import { runCommand } from '../../lib/runCommand';
 import { confirmUnsavedLeave } from '../../hooks/useDialog';
 import { salesWords } from '../../locales/areas/sales';
 import { useArea } from '../../locales/useArea';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 // #1333 P0.1: Keep the existing EstimatesView in Sales; lazy-load it to preserve the Sales chunk.
 const EstimatesTab = React.lazy(() => import('./EstimatesView'));
@@ -93,7 +94,7 @@ export default function Sales() {
   const payments = useLedgerStore(s => s.payments);
   const creditNotes = useLedgerStore(s => s.creditNotes);
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
-  const homeCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const homeCurrency = useBookCurrency();
   const approvalSettings = useAuthStore(s => s.getCurrentWorkspace()?.invoiceApproval);
   const canDecideApproval = isApproverRole(useCurrentRole());
   const { loading } = useLedgerCollections('creditNotes', 'customers', 'invoices', 'payments');

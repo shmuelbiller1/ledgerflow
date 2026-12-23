@@ -126,7 +126,7 @@ function BillPanel({ selectedYear, startDate, endDate }: Props) {
   const accounts = useLedgerStore(s => s.accounts);
   const bills = useLedgerStore(s => s.bills);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId) || '';
-  const currency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const currency = useBookCurrency();
   const capped = useLedgerStore(s => s.truncatedCollections);
   const listIncomplete = Boolean(capped?.bills || capped?.chartAccounts) ||
     bills.length >= LEDGER_COLLECTIONS.bills.cap || accounts.length >= LEDGER_COLLECTIONS.accounts.cap;

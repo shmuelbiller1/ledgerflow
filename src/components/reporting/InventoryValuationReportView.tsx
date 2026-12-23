@@ -21,6 +21,7 @@ import { StockClosingPanel } from './StockClosingPanel';
 import { useReportText, fill } from './useReportText';
 import { reportingWords } from '../../locales/areas/reporting';
 import { useArea } from '../../locales/useArea';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 type Row = InventoryValuationRow & { unknownReason?: string };
 /** the start of any stock history: `itemDetails` from here has nothing before it */
@@ -78,7 +79,7 @@ function ValuationFigures({ asOfDate: pageAsOfDate }: { asOfDate?: string }) {
   const report = useMemo(() => computeInventoryValuation(inventory || [], accounts || [], transactions || [], valuationDate, standardCosting),
     [inventory, accounts, transactions, valuationDate, standardCosting]);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
-  const currency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const currency = useBookCurrency();
   const unknownCap = useLedgerStore(s => s.isDataTruncated && !Object.values(s.truncatedCollections).some(Boolean));
   const chartCapped = useLedgerStore(s => isCollectionCapped(s.truncatedCollections, 'accounts'));
   const ledgerPartial = useLedgerStore(s => isCollectionCapped(s.truncatedCollections, 'transactions')) || chartCapped || unknownCap;
@@ -131,12 +132,12 @@ function ValuationFigures({ asOfDate: pageAsOfDate }: { asOfDate?: string }) {
     if (past && !asOf) { toast.error(historyError ? t('inventoryValuationReportView.stockNotAvailable', { asOfDate, historyError }) : t('inventoryValuationReportView.stockHistoryStillBeingRead', { asOfDate })); return; }
     // what the file holds: the stock on the date from the history (unknowns say so, never 0), or today's stock
     try {
-      const csvMoney = csvMoneyForCurrency(currency.trim().toUpperCase());
+      const cellMoney = csvMoneyForCurrency(currency.trim().toUpperCase());
       downloadCsv(past ? `inventory_valuation_as_of_${asOfDate}.csv` : `inventory_valuation_${today}.csv`,
         ['Item', 'SKU', 'Category', past ? `On hand ${asOfDate}` : 'On hand', 'Unit cost', 'Value', 'Share %'],
         shown.map(r => r.unknownReason
           ? [r.name, r.sku, r.category, 'unknown', 'unknown', 'unknown', `unknown: ${r.unknownReason}`]
-          : [r.name, r.sku, r.category, r.quantity, csvMoney(r.unitCostCents), csvMoney(r.valueCents), r.sharePct]));
+          : [r.name, r.sku, r.category, r.quantity, cellMoney(r.unitCostCents), cellMoney(r.valueCents), r.sharePct]));
     } catch {
       toast.error(reportText('r.report-csv-unavailable', 'CSV could not be created. Check the book currency and report amounts.'));
       return;

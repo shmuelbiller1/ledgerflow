@@ -25,9 +25,11 @@ import { useServerActivity } from '../../hooks/useServerActivity';
 import { countActivity, sumActivity } from '../../lib/periodActivity';
 import { financeWords } from '../../locales/areas/finance';
 import { useArea } from '../../locales/useArea';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 function FiscalPeriodManager() {
   const words = useArea(financeWords);
+  const bookCurrency = useBookCurrency();
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
   const workspaces = useAuthStore(s => s.workspaces);
   const setWorkspaces = useAuthStore(s => s.setWorkspaces);
@@ -246,7 +248,7 @@ function FiscalPeriodManager() {
                         "text-xs font-mono font-bold",
                         runPeriodAudit(periods.find(p => p.id === selectedPeriod)!).netImpact >= 0 ? "text-[var(--pos)]" : "text-[var(--neg)]"
                       )}>
-                        {formatCurrency(runPeriodAudit(periods.find(p => p.id === selectedPeriod)!).netImpact)}
+                        {formatCurrency(runPeriodAudit(periods.find(p => p.id === selectedPeriod)!).netImpact, bookCurrency)}
                       </span>
                     </div>
                     <div className="flex items-center justify-between pt-2 border-t border-[var(--line)]">

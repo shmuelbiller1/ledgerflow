@@ -63,6 +63,7 @@ import { inBackground } from '../../lib/inBackground';
 import { ReceiptFollowUpInbox } from './ReceiptFollowUpInbox';
 import { purchases } from '../../locales/areas/purchases';
 import { useArea } from '../../locales/useArea';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 const NO_VENDORS: Vendor[] = [];
 const NO_BILLS: Bill[] = [];
@@ -100,7 +101,7 @@ export default function Purchases() {
   const [openingOpen, setOpeningOpen] = useState(false);
   const [pickedBills, setPickedBills] = useState<Set<string>>(() => new Set());
   const pdfWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
-  const homeCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const homeCurrency = useBookCurrency();
   // J-15: the lists' "Export CSV" — shown rows in the shown order, hidden columns left out, money in its currency's decimals
   const billExport = useMemo(() => billListExport(homeCurrency, purchasesText('action.exportCsv', 'Export CSV')), [homeCurrency, purchasesText]);
   const vendorExport = useMemo(() => vendorListExport(homeCurrency, purchasesText('action.exportCsv', 'Export CSV')), [homeCurrency, purchasesText]);

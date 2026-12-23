@@ -11,7 +11,7 @@ test('the entries are read a few times, however many customers and months there 
   const transactions = new Proxy(year.transactions, {
     get(target, key, receiver) { if (key === Symbol.iterator) reads++; return Reflect.get(target, key, receiver) as unknown; },
   }) as Transaction[];
-  const input = { customers: year.customers, invoices: year.invoices, creditNotes: year.creditNotes, items: year.inventory, transactions, accounts: year.accounts, baseCurrency: year.workspace.currency };
+  const input = { customers: year.customers, invoices: year.invoices, creditNotes: year.creditNotes, items: year.inventory, transactions, accounts: year.accounts, baseCurrency: year.workspace.currency! };
   const credited = new Set(year.creditNotes.map(note => note.customerId)).size;
   for (const group of ['customer', 'item'] as const) {
     reads = 0;

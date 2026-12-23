@@ -14,7 +14,7 @@ const kit: InventoryItem={...part,id:'kit',name:'ערכה Kit',sku:'KIT',measure
 beforeEach(()=>{setComponentWorkspace();useAuthStore.setState({user:null,isGuest:true});});afterEach(()=>cleanup());
 function mount(item:InventoryItem=kit){
  let saved:Record<string,string>|undefined;
- render(<InventoryItemDialog open editingItem={item} allItems={[item,part,{...part,id:'nested',name:'Nested',bundleParts:[{itemId:'part',quantity:1}]}]} categories={[]} canChangeStock={false} onAdjust={()=>{}} onClose={()=>{}} onSubmit={event=>{event.preventDefault();saved=Object.fromEntries(Array.from(new window.FormData(event.currentTarget).entries()).map(([key,value])=>[key,String(value)]));}}/>);
+ render(<InventoryItemDialog open currency="USD" editingItem={item} allItems={[item,part,{...part,id:'nested',name:'Nested',bundleParts:[{itemId:'part',quantity:1}]}]} categories={[]} canChangeStock={false} onAdjust={()=>{}} onClose={()=>{}} onSubmit={event=>{event.preventDefault();saved=Object.fromEntries(Array.from(new window.FormData(event.currentTarget).entries()).map(([key,value])=>[key,String(value)]));}}/>);
  return ()=>saved;
 }
 function choose(quantity:string){fireEvent.change(screen.getByLabelText('Item to add as a bundle part'),{target:{value:'part'}});fireEvent.change(screen.getByLabelText('How many of the part one bundle holds'),{target:{value:quantity}});}

@@ -11,7 +11,7 @@ import type { LucideIcon } from 'lucide-react';
 import type { ChartAccount } from '../../types';
 import type { ReconciliationResult } from './ReconciliationWizard';
 import { cn, reportError, OperationType, formatCurrency, readAmountCents } from '../../lib/utils';
-import { amountStep, minorToMajor } from '../../lib/currencyMinorUnits';
+import { amountStep, minorToMajor, openBooksCurrency } from '../../lib/currencyMinorUnits';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 import { accountParentProblem, allowedParentAccounts } from '../../lib/accountGroups';
 import { format } from 'date-fns';
@@ -76,13 +76,14 @@ import { useServerOpening } from '../../hooks/useServerOpening';
 import { entriesAfter, withServerOpening } from '../../lib/serverBalances';
 import { ledgerWords } from '../../locales/areas/ledger';
 import { useArea } from '../../locales/useArea';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 const Ledger = React.memo(() => {
   const words = useArea(ledgerWords);
   const formId = useId();
   const user = useAuthStore(s => s.user);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
-  const bookCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const bookCurrency = useBookCurrency();
   const transactions = useLedgerStore(s => s.transactions);
   const rawAccounts = useLedgerStore(s => s.accounts);
   const computedAccounts = useLedgerStore(s => s.computedAccounts);
@@ -275,7 +276,7 @@ const Ledger = React.memo(() => {
               date: (newAccount.asOfDate || format(new Date(), 'yyyy-MM-dd')).slice(0, 10),
               description: `Opening balance for ${newAccount.name}`,
               totalAmountCents: Math.abs(signedAmt),
-              currency: useAuthStore.getState().getCurrentWorkspace()?.currency || 'USD',
+              currency: useAuthStore.getState().getCurrentWorkspace()?.currency || openBooksCurrency(),
               exchangeRate: 1,
               status: 'completed',
               type: 'journal',
@@ -373,7 +374,7 @@ const Ledger = React.memo(() => {
             <Activity aria-hidden="true" size={14} className="text-[var(--brass-text)]" />
           </div>
           <p className={cn("text-2xl font-mono font-bold tracking-tight mt-1 truncate", totalProfitCents >= 0 ? "text-[var(--pos)]" : "text-[var(--neg)]")}>
-            {formatCurrency(totalProfitCents)}
+            {formatCurrency(totalProfitCents, bookCurrency)}
           </p>
           <div className="mt-3 flex items-center gap-1.5 text-xs font-mono text-[var(--muted)]">
              <Activity aria-hidden="true" size={12} className="text-[var(--brass-text)] shrink-0" />
@@ -688,7 +689,7 @@ const Ledger = React.memo(() => {
                 <div className="p-4 md:p-8 bg-[var(--ink)] rounded-xl border border-[var(--line)] space-y-6">
                   <div className="flex justify-between items-center">
                     <span className="text-[var(--muted)] text-sm font-medium">{words('ledger.netIncome')}</span>
-                    <span className="font-black text-[var(--text)] text-lg tabular-nums">{formatCurrency(totalProfitCents)}</span>
+                    <span className="font-black text-[var(--text)] text-lg tabular-nums">{formatCurrency(totalProfitCents, bookCurrency)}</span>
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-[var(--muted)] text-sm font-medium">{words('ledger.unreconciledItems')}</span>

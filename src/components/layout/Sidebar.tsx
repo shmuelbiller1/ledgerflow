@@ -19,6 +19,7 @@ import { useButtonOrder } from '../../hooks/useButtonOrder';
 import { useDragReorder } from '../../hooks/useDragReorder';
 
 import { BRAND_NAME } from '../../config/brand';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { businessKinds } from '../../lib/businessKinds';
 import { layoutWords } from '../../locales/areas/layout';
 import { useArea } from '../../locales/useArea';
@@ -63,6 +64,7 @@ const Sidebar = React.memo(({
   onAction 
 }: SidebarProps) => {
   const words = useArea(layoutWords);
+  const bookCurrency = useBookCurrency();
   const uiStore = useUIStore();
   const { isInstallable, promptInstall } = usePWAInstall();
   const user = useAuthStore(s => s.user);
@@ -106,7 +108,7 @@ const Sidebar = React.memo(({
           id: project.id,
           name: project.name,
           color: (project as typeof project & { color?: string }).color || SERIES_COLORS[index % SERIES_COLORS.length],
-          amount: formatCurrency(project.budgetCents || (project as typeof project & { spentCents?: number }).spentCents || 0),
+          amount: formatCurrency(project.budgetCents || (project as typeof project & { spentCents?: number }).spentCents || 0, bookCurrency),
         })),
       };
     }
@@ -126,7 +128,7 @@ const Sidebar = React.memo(({
           id: type,
           name: accountTypeName(type),
           color: SERIES_COLORS[index % SERIES_COLORS.length],
-          amount: formatCurrency(total),
+          amount: formatCurrency(total, bookCurrency),
         })),
       };
     }
@@ -135,9 +137,9 @@ const Sidebar = React.memo(({
       kind: 'accountTypes' as const,
       title: words('sidebar.balancesAccountType'),
       hint: words('sidebar.totalEveryAccountEachType'),
-      items: [{ id: 'main', name: words('sidebar.mainLedger'), color: SERIES_COLORS[0], amount: formatCurrency(0) }],
+      items: [{ id: 'main', name: words('sidebar.mainLedger'), color: SERIES_COLORS[0], amount: formatCurrency(0, bookCurrency) }],
     };
-  }, [realProjects, accounts, words]);
+  }, [realProjects, accounts, bookCurrency, words]);
 
   React.useEffect(() => {
     if (!uiStore.isSidebarOpen) return;

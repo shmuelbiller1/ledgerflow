@@ -48,7 +48,7 @@ const profiles: TaxProfiles = {
   books: { place: { country: 'US', state: 'TX' }, registrations: [{ kind: 'sales_tax', number: '320001', place: { country: 'US', state: 'TX' } }] },
   labels: { 'world:ny': { registrations: [{ kind: 'sales_tax', number: 'NY-1', place: { country: 'US', state: 'NY' }, validFrom: '2026-01-01' }] } },
 };
-const watch = usNexusWatch({ asOf: '2026-10-20', invoices, creditNotes, customers, profiles, order: ['world'] });
+const watch = usNexusWatch({ currency: 'USD', asOf: '2026-10-20', invoices, creditNotes, customers, profiles, order: ['world'] });
 const state = (code: string) => watch.states.find(s => s.state === code)!;
 
 test('CON-2 worked figures: Texas at exactly 80% is flagged, not crossed; a credit note lowers sales, not the count', () => {
@@ -92,7 +92,7 @@ describe('CON-2 on the screen', () => {
   });
 
   test('no sales: said plainly', () => {
-    render(<UsNexusWatchPanel watch={usNexusWatch({ asOf: '2026-10-20', invoices: [], customers: [] })} asOf="2026-10-20" onAsOfChange={() => {}} />);
+    render(<UsNexusWatchPanel watch={usNexusWatch({ currency: 'USD', asOf: '2026-10-20', invoices: [], customers: [] })} asOf="2026-10-20" onAsOfChange={() => {}} />);
     assert.match(screen.getByRole('status').textContent || '', /No posted sale to a customer with a US tax place in these two years\./);
     assert.equal(screen.queryByRole('table'), null);
   });
@@ -115,7 +115,7 @@ test('CON-2 review: a sale counts where it went — its own tax place or ship-to
     inv('own', 'tx', '2026-04-02', 2_000_000, { metadata: { taxPlace: { country: 'US', state: 'WA' } } }), // the invoice's own place
     inv('plain', 'tx', '2026-04-03', 3_000_000),                                                       // no place of its own: the customer's
   ];
-  const w = usNexusWatch({ asOf: '2026-10-20', invoices: docs, customers });
+  const w = usNexusWatch({ currency: 'USD', asOf: '2026-10-20', invoices: docs, customers });
   assert.deepEqual(w.states.map(s => [s.state, s.thisYear!.salesCents]).sort(), [['CA', 1_000_000], ['TX', 3_000_000], ['WA', 2_000_000]]);
 });
 
@@ -126,13 +126,13 @@ test('CON-2 review: each selling entity is watched on its own — two $300,000 T
     labels: { 'world:sub': { name: 'Sub LLC', place: { country: 'US', state: 'TX' }, registrations: [{ kind: 'sales_tax', number: 'OK-1', place: { country: 'US', state: 'OK' } }] } },
   };
   const docs = [inv('p', 'tx', '2026-05-01', 30_000_000), inv('s', 'tx', '2026-05-02', 30_000_000, { dimensions: { world: 'sub' } })];
-  const w = usNexusWatch({ asOf: '2026-10-20', invoices: docs, customers, profiles: two, order: ['world'] });
+  const w = usNexusWatch({ currency: 'USD', asOf: '2026-10-20', invoices: docs, customers, profiles: two, order: ['world'] });
   assert.deepEqual(w.states.map(s => [s.entityName, s.state, s.thisYear!.salesCents, s.thisYear!.ratio, s.crossed, s.permit]).sort(),
     [['Parent Inc', 'TX', 30_000_000, 0.6, false, true], ['Sub LLC', 'TX', 30_000_000, 0.6, false, false]]);
 });
 
 test('CON-2 review: a state with no economic-nexus test says so, never "Below 80%"', () => {
-  const w = usNexusWatch({ asOf: '2026-10-20', invoices: [inv('or', 'or', '2026-05-01', 5_000_000)], customers: [{ id: 'or', metadata: { taxPlace: { country: 'US', state: 'OR' } } }] });
+  const w = usNexusWatch({ currency: 'USD', asOf: '2026-10-20', invoices: [inv('or', 'or', '2026-05-01', 5_000_000)], customers: [{ id: 'or', metadata: { taxPlace: { country: 'US', state: 'OR' } } }] });
   assert.deepEqual([w.states[0].state, w.states[0].noTest, w.states[0].warning], ['OR', true, false]);
   render(<UsNexusWatchPanel watch={w} asOf="2026-10-20" onAsOfChange={() => {}} />);
   const row = within(screen.getByRole('table')).getAllByRole('row')[1].textContent || '';
@@ -147,7 +147,7 @@ describe('CON-2 review on the screen', () => {
     const { useLedgerStore } = await import('../stores/useLedgerStore');
     const { useAuthStore } = await import('../stores/useAuthStore');
     const { useDataNeedsStore } = await import('../stores/useDataNeedsStore');
-    useAuthStore.setState({ currentWorkspaceId: 'w' } as never);
+    useAuthStore.setState({ currentWorkspaceId: 'w', workspaces: [{ id: 'w', currency: 'USD' }] } as never);
     useLedgerStore.setState({ invoices: [], creditNotes: [], customers: [], truncatedCollections: { customers: true } } as never);
     useDataNeedsStore.setState({ loaded: { invoices: true, creditNotes: true, customers: true }, loadedWorkspaceId: 'w', failed: {} } as never);
     const { default: UsNexusWatchReportView } = await import('../components/reporting/UsNexusWatchReportView');
@@ -172,7 +172,7 @@ test('#255 review: an invoice\'s entity comes from its lines; lines naming two e
     // $50,000 with one line for each entity: no entity can be assumed
     inv('mix', 'tx', '2026-05-03', 5_000_000, { items: [{ dimensions: { world: 'sub' } }, { dimensions: {} }] }),
   ];
-  const w = usNexusWatch({ asOf: '2026-10-20', invoices: docs, customers, profiles: twoEntities, order: ['world'] });
+  const w = usNexusWatch({ currency: 'USD', asOf: '2026-10-20', invoices: docs, customers, profiles: twoEntities, order: ['world'] });
   assert.deepEqual(w.states.map(s => [s.entityName, s.thisYear!.salesCents]).sort(), [['Parent Inc', 10_000_000], ['Sub LLC', 20_000_000]]);
   assert.equal(w.mixedEntityDocuments, 1);
 });
@@ -181,6 +181,6 @@ test('#255 review: a credit note follows its invoice\'s entity and state, not th
   // Sub LLC sold $200,000 shipped to Oklahoma; a $30,000 credit on it lowers Sub LLC's Oklahoma sales to $170,000
   const sale = inv('sub', 'tx', '2026-05-01', 20_000_000, { items: [{ dimensions: { world: 'sub' } }], shippingAddress: { country: 'US', state: 'OK' } });
   const credit = { ...inv('cn', 'tx', '2026-06-01', 3_000_000), invoiceId: 'sub' };
-  const w = usNexusWatch({ asOf: '2026-10-20', invoices: [sale], creditNotes: [credit], customers, profiles: twoEntities, order: ['world'] });
+  const w = usNexusWatch({ currency: 'USD', asOf: '2026-10-20', invoices: [sale], creditNotes: [credit], customers, profiles: twoEntities, order: ['world'] });
   assert.deepEqual(w.states.map(s => [s.entityName, s.state, s.thisYear!.salesCents, s.thisYear!.orders]), [['Sub LLC', 'OK', 17_000_000, 1]]);
 });

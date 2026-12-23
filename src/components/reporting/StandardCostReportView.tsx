@@ -20,6 +20,7 @@ import type { InventoryItem } from '../../types';
 import ReportSchedule from './ReportSchedule';
 import ReportEmptyState from './ReportEmptyState';
 import { useReportText, fill } from './useReportText';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const CSV_HEADERS = [
   'Item',
@@ -36,7 +37,7 @@ export default function StandardCostReportView() {
   const reportText = useReportText();
   const inventory = useLedgerStore(s => s.inventory) as InventoryItem[];
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
-  const currency = useAuthStore(s => s.workspaces?.find(w => w.id === s.currentWorkspaceId)?.currency || 'USD');
+  const currency = useAuthStore(s => s.workspaces?.find(w => w.id === s.currentWorkspaceId)?.currency || openBooksCurrency());
   const setActiveTab = useUIStore(s => s.setActiveTab);
   const { loading } = useLedgerCollections('inventory');
 

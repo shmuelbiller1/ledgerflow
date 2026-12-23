@@ -27,6 +27,7 @@ import { RowTable } from '../../ui/RowTable';
 import { settingsImportWords } from '../../../locales/areas/settings-import';
 import { useArea } from '../../../locales/useArea';
 import { fillNodes } from '../../../locales/fillNodes';
+import { openBooksCurrency } from '../../../lib/currencyMinorUnits';
 
 const KIND_LABEL: Record<XeroDocumentKind, string> = { get invoices() { return settingsImportWords.t('xeroDocumentsImport.salesInvoices'); }, get bills() { return settingsImportWords.t('xeroDocumentsImport.bills'); } };
 
@@ -75,7 +76,7 @@ export default function XeroDocumentsImport({ onSave, labelsIo }: XeroDocumentsI
   const canImport = role !== 'viewer';
   const canAddLabelType = hasRoleAtLeast(role, 'accountant');
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
-  const currency = workspace?.currency || 'USD';
+  const currency = workspace?.currency || openBooksCurrency();
   const { addEntity } = useEntityOperations();
   const { loading } = useLedgerCollections('customers', 'vendors', 'invoices', 'bills', 'accounts');
 

@@ -1,6 +1,7 @@
 /**
  * Stripe Connect business onboarding & payout/charge sync adapter (`#1073 §3 INT-1`).
  */
+import { fromStripeAmount } from '../../lib/stripeAmount';
 import crypto from 'node:crypto';
 import type { Firestore, Transaction } from '../db/firestore';
 import { guardEffect } from '../services/sandboxEffects';
@@ -39,6 +40,8 @@ import {
   parseStripeSyncCursor,
   PAYOUT_BALANCE_TYPES,
   type StripeSyncCursor,
+  inBookUnits,
+  unknownUnits,
 } from './stripeBalanceItems';
 
 export { parseStripeSyncCursor } from './stripeBalanceItems';
@@ -398,7 +401,8 @@ export function createStripeConnectSyncAdapter(
         : { v: 2, floor: Math.max(position.floor, top - FLOOR_LOOKBACK_SECONDS, 0), top, after: null, wide: position.wide };
 
       const records: ExternalSyncItem[] = [];
-      for (const btxn of page.data) {
+      for (const listed of page.data) {
+        const btxn = inBookUnits(listed);
         // Payouts are booked from their own webhook (payout.paid / payout.failed), never twice here.
         if (PAYOUT_BALANCE_TYPES.has(btxn.type) || btxn.amount === 0) continue;
         const item = buildBalanceTransactionItem(connection.workspaceId, btxn, { cashAccountId, revenueAccountId, feeAccountId }, bookCurrency);
@@ -466,26 +470,28 @@ export function createStripeConnectSyncAdapter(
         );
       }
       const payoutId = typeof saved.payoutId === 'string' && saved.payoutId.trim() ? saved.payoutId.trim() : externalId;
-      const rawAmount =
+      const savedAmount =
         typeof saved.amountCents === 'number' && Number.isFinite(saved.amountCents)
           ? Math.round(saved.amountCents)
           : typeof saved.amount === 'number' && Number.isFinite(saved.amount)
             ? Math.round(saved.amount)
             : 0;
-      if (!payoutId || rawAmount <= 0) return null;
       const currency = typeof saved.currency === 'string' && saved.currency.trim() ? saved.currency.trim().toUpperCase() : '';
+      // a payout saved before amounts were converted holds Stripe's own units
+      const amountCents = saved.units === 'book' ? savedAmount : fromStripeAmount(savedAmount, currency);
+      if (!payoutId || savedAmount <= 0) return null;
 
       const item = buildPayoutSyncItem({
         workspaceId: connection.workspaceId,
         payoutId,
-        amountCents: rawAmount,
+        amountCents: amountCents ?? savedAmount,
         currency,
         dateIso: typeof saved.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(saved.date) ? saved.date : new Date().toISOString().slice(0, 10),
         description: typeof saved.description === 'string' && saved.description.trim() ? saved.description.trim() : `Stripe payout ${payoutId}`,
         clearingAccountId,
         payoutBankAccountId,
       });
-      const refusal = currencyRefusal(currency, bookCurrency ?? '', `Stripe payout ${payoutId}`);
+      const refusal = currencyRefusal(currency, bookCurrency ?? '', `Stripe payout ${payoutId}`) ?? (amountCents === null ? unknownUnits(`Stripe payout ${payoutId}`, currency) : null);
       return refusal ? { ...item, refusal } : item;
     },
   };
@@ -704,7 +710,10 @@ export function createStripeConnectWebhookProcessor(): InboundWebhookProcessor {
       const dateIso = eventDateIso(obj);
       const description = typeof obj.description === 'string' && obj.description.trim() ? obj.description.trim() : `Stripe payout ${payoutId}`;
       const wsSnap = await db.collection('workspaces').doc(connection.workspaceId).get();
-      const refusal = currencyRefusal(currency, bookCurrencyFrom(wsSnap.data()) ?? '', `Stripe payout ${payoutId}`);
+      const amountCents = fromStripeAmount(rawAmount, currency);
+      // amounts are saved in the books' units, and say so, for the retry
+      const saved = amountCents === null ? { amountCents: rawAmount, amount: rawAmount } : { amountCents, amount: amountCents, units: 'book' };
+      const refusal = currencyRefusal(currency, bookCurrencyFrom(wsSnap.data()) ?? '', `Stripe payout ${payoutId}`) ?? (amountCents === null ? unknownUnits(`Stripe payout ${payoutId}`, currency) : null);
       if (refusal) {
         // a payout booked before this check existed names its entry, so that entry is corrected, not doubled
         const link = await findExternalEntityLink(db, { workspaceId: connection.workspaceId, provider: 'stripe', connectionId: connection.id, entityType: 'transaction', externalId: payoutId });
@@ -718,7 +727,7 @@ export function createStripeConnectWebhookProcessor(): InboundWebhookProcessor {
           message: link
             ? `${refusal.message} It was already booked earlier, as entry ${link.internalId}: correct that entry instead of recording it again, then mark this item resolved.`
             : refusal.message,
-          payload: { kind: 'stripe_payout', payoutId, amountCents: rawAmount, amount: rawAmount, currency, date: dateIso, description },
+          payload: { kind: 'stripe_payout', payoutId, ...saved, currency, date: dateIso, description },
           keepClosed: true,
         });
         return;
@@ -733,7 +742,7 @@ export function createStripeConnectWebhookProcessor(): InboundWebhookProcessor {
           externalId: payoutId,
           reasonCode: 'UNMAPPED_ACCOUNT',
           message: 'Stripe payout received before cashAccountId and payoutBankAccountId were mapped on the connection.',
-          payload: { kind: 'stripe_payout', payoutId, amountCents: rawAmount, amount: rawAmount, currency, date: dateIso, description },
+          payload: { kind: 'stripe_payout', payoutId, ...saved, currency, date: dateIso, description },
           keepClosed: true,
         });
         return;
@@ -742,7 +751,7 @@ export function createStripeConnectWebhookProcessor(): InboundWebhookProcessor {
       const item = buildPayoutSyncItem({
         workspaceId: connection.workspaceId,
         payoutId,
-        amountCents: rawAmount,
+        amountCents: saved.amountCents,
         currency,
         dateIso,
         description,

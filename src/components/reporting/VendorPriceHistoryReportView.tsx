@@ -11,6 +11,7 @@ import ReportTableScroll from './ReportTableScroll';
 import { RowTable } from '../ui/RowTable';
 import { fill, useReportText } from './useReportText';
 import { reportingWords } from '../../locales/areas/reporting';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const field = 'min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]';
 const TREND_LABEL: Record<ReturnType<typeof priceTrend>, string> = {
@@ -60,12 +61,12 @@ export function VendorPriceHistoryPanel({ from = '', to = '' }: { from?: string;
       vendorId: vendorId || undefined,
       from: windowValid ? from : undefined,
       to: windowValid ? to : undefined,
-      homeCurrency: workspace?.currency || 'USD',
+      homeCurrency: workspace?.currency || openBooksCurrency(),
     }).filter(row => !search || row.itemName.toLowerCase().includes(search) || (row.sku || '').toLowerCase().includes(search));
   }, [bills, vendors, items, workspaceId, workspace, vendorId, itemFilter, from, to, valid, windowValid]);
 
   const partial = truncated.bills || failed.bills || truncated.vendors || failed.vendors || truncated.inventory || failed.inventory;
-  const currency = workspace?.currency || 'USD';
+  const currency = workspace?.currency || openBooksCurrency();
   const keyOf = (row: VendorPriceRow) => `${row.vendorId}:${row.itemId}:${row.currency}`;
   const charted = rows.find(row => keyOf(row) === chartKey) || rows[0];
 

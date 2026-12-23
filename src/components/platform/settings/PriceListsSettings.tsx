@@ -14,6 +14,7 @@ import { WORLD_CURRENCIES } from '../../../lib/exchangeRates';
 import { addUse, rankStrings, todayKey, type Uses } from '../../../lib/suggestionRanking';
 import { settingsWords } from '../../../locales/areas/settings';
 import { useArea } from '../../../locales/useArea';
+import { openBooksCurrency } from '../../../lib/currencyMinorUnits';
 
 const field = 'px-2 py-1.5 text-sm border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]';
 
@@ -65,7 +66,7 @@ export default function PriceListsSettings() {
   }, [otherLists, bookCode]);
   if (!workspace) return null;
   const lists = workspace.priceLists || [];
-  const currency = workspace.currency || 'USD';
+  const currency = workspace.currency || openBooksCurrency();
   const itemName = (id: string) => (items || []).find(i => i.id === id)?.name || id;
   const customerName = (id: string) => (customers || []).find(c => c.id === id)?.name || id;
 

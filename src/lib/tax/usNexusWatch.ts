@@ -86,10 +86,10 @@ export function usNexusWatch(input: {
   /** the label order that finds a document's selling entity (World / Entity first) */
   order?: string[];
   /** the workspace (home) currency the figures are in; the thresholds are US dollars */
-  currency?: string;
+  currency: string;
 }): UsNexusWatch {
   const asOf = input.asOf.slice(0, 10);
-  const currency = (input.currency || 'USD').toUpperCase();
+  const currency = input.currency.toUpperCase();
   if (currency !== 'USD') {
     return { asOf, states: [], unplacedDocuments: 0, problem: `The state thresholds are in US dollars and these books are kept in ${currency}, so the sales cannot be compared with them here. Nothing is converted at a guessed rate.` };
   }

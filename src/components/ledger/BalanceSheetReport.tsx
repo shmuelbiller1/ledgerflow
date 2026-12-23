@@ -26,6 +26,8 @@ import { fill as fillText } from '../reporting/useReportText';
 import { statementsWords } from '../../locales/areas/statements';
 import { useArea } from '../../locales/useArea';
 import { fillNodes } from '../../locales/fillNodes';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { percentOf } from '../../lib/percentBar';
 
 /** R-7: the one sentence above the accounts, in the reader's language. */
 function fillChangeSentence(
@@ -40,6 +42,7 @@ function fillChangeSentence(
 
 export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, showPercent, setShowPercent, columnStartDate, columnCompareStartDate, accounts, formatCurrency, formId, transactions, asOfDate, setAsOfDate, isComparative, setIsComparative, priorDate, setPriorDate, sortBy, sortDir, drillDownTarget, setDrillDownTarget, basis, chooseBasis, cashReady, provenance, loadingStates, isServerAuthoritative, loadServerReport, toggleSort, labels, currentData, prevData, exportBalanceSheet }: BalanceSheetModel) {
   const words = useArea(statementsWords);
+  const bookCurrency = useBookCurrency();
 
   // C-95: the totals open the posted entries they are made of (the server explains the same figure).
   // On cash basis the server's totals carry cash adjustments the posted lines do not hold (unapplied
@@ -201,7 +204,7 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
             <div className="text-right">
               <span className="block text-xs font-bold text-[var(--muted)] uppercase tracking-widest leading-none mb-1">{words('balanceSheetReport.as', { priorDate })}</span>
               <span className="block text-xs font-mono font-medium text-[var(--muted)] tabular-nums whitespace-nowrap">
-                <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(prevData.totalAssets)}</bdi> {fillNodes(words('balanceSheetReport.assetsClaims'), { amount: <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(prevData.totalClaims)}</bdi> })}
+                <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(prevData.totalAssets, bookCurrency)}</bdi> {fillNodes(words('balanceSheetReport.assetsClaims'), { amount: <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(prevData.totalClaims, bookCurrency)}</bdi> })}
               </span>
             </div>
           )}
@@ -274,7 +277,7 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
         compareStartDate={columnCompareStartDate} compareEndDate={priorDate}
         mode={columnMode} onModeChange={setColumnMode} showPercent={showPercent} onPercentChange={setShowPercent}
         totalData={currentData} previousTotalData={prevData} totalAuthoritative={isServerAuthoritative}
-        formatMoney={formatCurrency} sortBy={sortBy} sortDir={sortDir} onSort={toggleSort}
+        formatMoney={cents => formatCurrency(cents, bookCurrency)} sortBy={sortBy} sortDir={sortDir} onSort={toggleSort}
         onDrillDown={(accountName, selectedTransactions) => setDrillDownTarget({ accountName, transactions: selectedTransactions })} />}
       {/* D-54: the composition of the statement on screen (cash basis: once the server's answer is in) */}
       {(basis === 'accrual' || cashReady) && <BalanceSheetComposition data={currentData} accounts={accounts} asOfDate={asOfDate} currency={workspaceCurrency} />}
@@ -311,10 +314,10 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
                  <span className="text-[var(--text)] font-bold uppercase tracking-wider text-xs">{words('balanceSheetReport.total', { assetsLabel: labels.assetsLabel })}</span>
               </div>
               <div className="text-end">
-                <span className="text-lg font-mono font-bold text-[var(--text)] tracking-tight block tabular-nums whitespace-nowrap"><bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(currentData.totalAssets)}</bdi></span>
+                <span className="text-lg font-mono font-bold text-[var(--text)] tracking-tight block tabular-nums whitespace-nowrap"><bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(currentData.totalAssets, bookCurrency)}</bdi></span>
                 {isComparative && prevData.totalAssets !== 0 && (
                   <span className={cn("text-xs font-bold block mt-1", currentData.totalAssets >= prevData.totalAssets ? "text-[var(--pos)]" : "text-[var(--neg)]")}>
-                    {words('balanceSheetReport.vsPrior', { value: (((currentData.totalAssets - prevData.totalAssets) / Math.abs(prevData.totalAssets)) * 100).toFixed(1) })}
+                    {words('balanceSheetReport.vsPrior', { value: (percentOf(currentData.totalAssets - prevData.totalAssets, Math.abs(prevData.totalAssets))).toFixed(1) })}
                   </span>
                 )}
               </div>
@@ -360,12 +363,12 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
                 {Boolean(currentData.notApplied) && (
                   <div className="flex justify-between items-center p-3 text-xs text-[var(--text)]">
                     <span>{words('balanceSheetReport.paidNotYetAppliedInvoice')}</span>
-                    <span className="font-mono tabular-nums whitespace-nowrap"><bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(currentData.notApplied || 0)}</bdi></span>
+                    <span className="font-mono tabular-nums whitespace-nowrap"><bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(currentData.notApplied || 0, bookCurrency)}</bdi></span>
                   </div>
                 )}
                 <div className="flex flex-wrap justify-between items-center pt-2 text-[var(--muted)] text-xs font-bold uppercase tracking-wider">
                   <span>{words('balanceSheetReport.subTotalLiabilities')}</span>
-                  <span className="font-mono font-semibold tabular-nums whitespace-nowrap"><bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(currentData.totalLiabilities)}</bdi></span>
+                  <span className="font-mono font-semibold tabular-nums whitespace-nowrap"><bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(currentData.totalLiabilities, bookCurrency)}</bdi></span>
                   <button
                     type="button"
                     onClick={() => drillTotal({ name: words('balanceSheetReport.subTotal', { liabilitiesLabel: labels.liabilitiesLabel }), accountIds: totalIds(currentData.liabilities), expectedCents: currentData.totalLiabilities, sign: -1, endDate: asOfDate || undefined })}
@@ -414,14 +417,14 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
                   </div>
                   <div className="flex flex-col items-end shrink-0 ms-2">
                     <span className="font-mono font-bold text-xs text-[var(--text)] tabular-nums whitespace-nowrap">
-                      <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(currentData.netIncome)}</bdi>
+                      <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(currentData.netIncome, bookCurrency)}</bdi>
                     </span>
                     {isComparative && (
                       <div className="flex items-center gap-1.5 mt-0.5">
-                        <span className="font-mono text-xs text-[var(--text)] tabular-nums whitespace-nowrap">{fillNodes(words('balanceSheetAccountRows.prev'), { amount: <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(prevData.netIncome)}</bdi> })}</span>
+                        <span className="font-mono text-xs text-[var(--text)] tabular-nums whitespace-nowrap">{fillNodes(words('balanceSheetAccountRows.prev'), { amount: <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(prevData.netIncome, bookCurrency)}</bdi> })}</span>
                         {prevData.netIncome !== 0 && (
                           <span className="text-xs font-bold text-[var(--text)]">
-                            {(((currentData.netIncome - prevData.netIncome) / Math.abs(prevData.netIncome)) * 100).toFixed(1)}%
+                            {(percentOf(currentData.netIncome - prevData.netIncome, Math.abs(prevData.netIncome))).toFixed(1)}%
                           </span>
                         )}
                       </div>
@@ -431,7 +434,7 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
 
                 <div className="flex flex-wrap justify-between items-center pt-2 text-[var(--muted)] text-xs font-bold uppercase tracking-wider">
                   <span>{words('balanceSheetReport.subTotalEquity')}</span>
-                  <span className="font-mono font-semibold tabular-nums whitespace-nowrap"><bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(currentData.totalEquity + currentData.netIncome)}</bdi></span>
+                  <span className="font-mono font-semibold tabular-nums whitespace-nowrap"><bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(currentData.totalEquity + currentData.netIncome, bookCurrency)}</bdi></span>
                   <button
                     type="button"
                     onClick={() => drillTotal({
@@ -467,7 +470,7 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
               </div>
               <div className="ms-auto text-end shrink-0">
                 <span className="text-lg font-mono font-bold text-[var(--text)] tracking-tight block tabular-nums whitespace-nowrap">
-                  <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(currentData.totalClaims)}</bdi>
+                  <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(currentData.totalClaims, bookCurrency)}</bdi>
                 </span>
                 {isComparative && prevData.totalClaims !== 0 && (
                   <span className={cn("text-xs font-bold block mt-1", currentData.totalClaims >= prevData.totalClaims ? "text-[var(--pos)]" : "text-[var(--neg)]")}>
@@ -487,7 +490,7 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
           title={changeSection === 'assets'
             ? reportText('r.what-moved-in-total-assets', 'What moved in total assets')
             : reportText('r.what-moved-in-total-liabilities', 'What moved in total liabilities')}
-          summary={fillChangeSentence(reportText, changeSection === 'assets' ? labels.assetsLabel : labels.liabilitiesLabel, formatCurrency(sectionChange.currentTotalCents), formatCurrency(sectionChange.priorTotalCents), formatCurrency(sectionChange.changeCents), priorDate, asOfDate)}
+          summary={fillChangeSentence(reportText, changeSection === 'assets' ? labels.assetsLabel : labels.liabilitiesLabel, formatCurrency(sectionChange.currentTotalCents, bookCurrency), formatCurrency(sectionChange.priorTotalCents, bookCurrency), formatCurrency(sectionChange.changeCents, bookCurrency), priorDate, asOfDate)}
           change={sectionChange}
           source={{ kind: 'movement', start: movementDays.start, end: movementDays.end }}
           sign={1}

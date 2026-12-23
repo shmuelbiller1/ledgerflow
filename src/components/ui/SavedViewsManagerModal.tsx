@@ -3,7 +3,6 @@ import React, { useState, useMemo, useId } from 'react';
 import { useSavedViewsStore, computeSavedViewMetrics, SavedView, SavedViewFilter } from '../../stores/useSavedViewsStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { formatCurrency, parseAmountToCents, cn } from '../../lib/utils';
-import { useAuthStore } from '../../stores/useAuthStore';
 import { minorToMajor } from '../../lib/currencyMinorUnits';
 import { 
   X, Plus, Star, Check, Trash2, Edit3, Copy, Search, Filter, Eye,
@@ -15,6 +14,7 @@ import { Labelled } from './Labelled';
 import { uiWords } from '../../locales/areas/ui';
 import { useArea } from '../../locales/useArea';
 import { fillNodes } from '../../locales/fillNodes';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 const AVAILABLE_ICONS = [
   { name: 'Wallet', icon: Wallet, get label() { return uiWords.t('savedViewsManagerModal.walletCash'); } },
@@ -74,7 +74,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
   const [baselineJson, setBaselineJson] = useState('');
 
   // MU-01: the bounds are compared with an entry's size in the books' currency, so they are typed in its minor units
-  const bookCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
+  const bookCurrency = useBookCurrency();
   const [formData, setFormData] = useState<{
     name: string;
     description: string;
@@ -590,12 +590,12 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
                       <div className="flex items-center justify-between md:justify-end gap-5 w-full md:w-auto border-t md:border-t-0 pt-3 md:pt-0 border-[var(--line)]">
                         <div className="text-right">
                           <div className="text-base font-bold text-[var(--text)] tracking-tight tabular-nums">
-                            {formatCurrency(metrics.totalMoneyCents)}
+                            {formatCurrency(metrics.totalMoneyCents, bookCurrency)}
                           </div>
                           <div className="text-xs text-[var(--muted)] flex items-center justify-end gap-2 mt-0.5">
                             <span>{t('savedViewsManagerModal.entries', { matchingCount: metrics.matchingCount })}</span>
                             <span>•</span>
-                            <span className="text-[var(--pos)] font-medium tabular-nums">+{formatCurrency(metrics.moneyInCents)}</span>
+                            <span className="text-[var(--pos)] font-medium tabular-nums">+{formatCurrency(metrics.moneyInCents, bookCurrency)}</span>
                           </div>
                         </div>
 

@@ -4,6 +4,7 @@ import { currencyChartValue, formatCurrency, parseLocalDate } from '../../lib/ut
 import { lineAmount } from '../../lib/txFilters';
 import { calculateDocumentTax, calculateDocumentNet } from '../documentMath';
 import { convertMinorUnits } from '../currencyMinorUnits';
+import { percentOf } from '../percentBar';
 
 /**
  * Normalizes taxRate input into a canonical decimal fraction (e.g. 8.25% -> 0.0825).
@@ -73,7 +74,7 @@ export const SALES_TAX_LIABILITY_ALGO: AlgorithmDefinition = {
     const sourcingRule = inputs['sourcingRule'] || 'destination';
     const period = inputs['period'];
     const selectedJurisdiction = inputs['jurisdiction'];
-    const baseCurrency = ctx.reportingCurrency || 'USD';
+    const baseCurrency = ctx.reportingCurrency;
 
     let startDate: Date | null = null;
     let endDate: Date | null = null;
@@ -219,7 +220,7 @@ export const SALES_TAX_LIABILITY_ALGO: AlgorithmDefinition = {
       ],
       insights: [
         `Generated ${basis.toUpperCase()} sales tax liability report across ${rows.length} jurisdictions.`,
-        `Effective blended sales tax rate across taxable sales: ${totalTaxableSales > 0 ? ((totalTaxCollected / totalTaxableSales) * 100).toFixed(2) : 0}%.`
+        `Effective blended sales tax rate across taxable sales: ${totalTaxableSales > 0 ? (percentOf(totalTaxCollected, totalTaxableSales)).toFixed(2) : 0}%.`
       ],
       rows,
       sourceTransactionIds: Array.from(sourceTransactionIds)

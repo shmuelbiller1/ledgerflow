@@ -19,6 +19,7 @@ import { isTransactionInDateRange } from '../../lib/txFilters';
 import { useReportText } from '../reporting/useReportText';
 import { ledgerWords } from '../../locales/areas/ledger';
 import { useArea } from '../../locales/useArea';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 function keyedLedgerEntries(entries: ReturnType<typeof computeGeneralLedger>['accounts'][number]['entries']) {
   const occurrences = new Map<string, number>();
@@ -37,6 +38,7 @@ type LedgerAccount = ReturnType<typeof computeGeneralLedger>['accounts'][number]
 /** One account's ledger. #642: a busy account (the bank) draws its first page of lines at once; printing draws them all. */
 function AccountLedgerCard({ acc, resetKey, dateText }: { acc: LedgerAccount; resetKey: string; dateText: (date: string) => string }) {
   const words = useArea(ledgerWords);
+  const bookCurrency = useBookCurrency();
   const reportText = useReportText();
   const keyed = useMemo(() => keyedLedgerEntries(acc.entries), [acc.entries]);
   // fifty lines per account at first: a ledger of forty accounts would otherwise draw thousands of rows at once
@@ -60,25 +62,25 @@ function AccountLedgerCard({ acc, resetKey, dateText }: { acc: LedgerAccount; re
           <div>
             <span className="text-[var(--muted)] mr-1">{reportText('r.opening', 'Opening:')}</span>
             <span className="font-semibold text-[var(--text)]">
-              {formatCurrency(acc.openingBalanceCents)}
+              {formatCurrency(acc.openingBalanceCents, bookCurrency)}
             </span>
           </div>
           <div>
             <span className="text-[var(--muted)] mr-1">{reportText('r.period-debits', 'Period Debits:')}</span>
             <span className="font-semibold text-[var(--pos)]">
-              +{formatCurrency(acc.periodDebitsCents)}
+              +{formatCurrency(acc.periodDebitsCents, bookCurrency)}
             </span>
           </div>
           <div>
             <span className="text-[var(--muted)] mr-1">{reportText('r.period-credits', 'Period Credits:')}</span>
             <span className="font-semibold text-[var(--neg)]">
-              -{formatCurrency(acc.periodCreditsCents)}
+              -{formatCurrency(acc.periodCreditsCents, bookCurrency)}
             </span>
           </div>
           <div className="pl-2 border-l border-[var(--line)]">
             <span className="text-[var(--muted)] mr-1">{reportText('r.ending', 'Ending:')}</span>
             <span className="font-bold text-[var(--text)]">
-              {formatCurrency(acc.endingBalanceCents)}
+              {formatCurrency(acc.endingBalanceCents, bookCurrency)}
             </span>
           </div>
         </div>
@@ -123,17 +125,17 @@ function AccountLedgerCard({ acc, resetKey, dateText }: { acc: LedgerAccount; re
               {
                 header: reportText('r.debit', 'Debit'),
                 headClassName: 'py-2.5 px-4 text-right', className: 'py-2 px-4 text-right text-[var(--pos)]',
-                cell: ({ entry }) => (entry.debitCents > 0 ? formatCurrency(entry.debitCents) : '-'),
+                cell: ({ entry }) => (entry.debitCents > 0 ? formatCurrency(entry.debitCents, bookCurrency) : '-'),
               },
               {
                 header: reportText('r.credit', 'Credit'),
                 headClassName: 'py-2.5 px-4 text-right', className: 'py-2 px-4 text-right text-[var(--neg)]',
-                cell: ({ entry }) => (entry.creditCents > 0 ? formatCurrency(entry.creditCents) : '-'),
+                cell: ({ entry }) => (entry.creditCents > 0 ? formatCurrency(entry.creditCents, bookCurrency) : '-'),
               },
               {
                 header: reportText('r.running-balance', 'Running Balance'),
                 headClassName: 'py-2.5 px-4 text-right', className: 'py-2 px-4 text-right font-bold text-[var(--text)]',
-                cell: ({ entry }) => formatCurrency(entry.runningBalanceCents),
+                cell: ({ entry }) => formatCurrency(entry.runningBalanceCents, bookCurrency),
               },
             ]}
           />

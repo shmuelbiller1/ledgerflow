@@ -241,6 +241,7 @@ export const COMMAND_INPUT_SCHEMA_NAMES = {
   "workspace.budgetcontrol": "CommandInput_workspace_budgetcontrol",
   "workspace.budgeteditors": "CommandInput_workspace_budgeteditors",
   "workspace.canceldeletion": "CommandInput_workspace_canceldeletion",
+  "workspace.correctcurrency": "CommandInput_workspace_correctcurrency",
   "workspace.create": "CommandInput_workspace_create",
   "workspace.dimensionaxes": "CommandInput_workspace_dimensionaxes",
   "workspace.dimensionnode": "CommandInput_workspace_dimensionnode",

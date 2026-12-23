@@ -5,6 +5,7 @@
  *
  * Pure read-only aggregation: mutates nothing and posts nothing.
  */
+import { booksCurrency } from './bookCurrency';
 import type { Bill, Invoice, PurchaseOrder, Transaction, Workspace } from '../types';
 import type { ClientQuery } from './clientQueries';
 import { approvalStatus } from './invoiceApproval';
@@ -34,7 +35,7 @@ export function buildAccountantQueue(input: {
   workspace?: Partial<Workspace> | null;
 }): AccountantQueueItem[] {
   const { queries, invoices, purchaseOrders, bills, transactions, workspace } = input;
-  const home = workspace?.currency || 'USD';
+  const home = booksCurrency(workspace);
   const items: AccountantQueueItem[] = [];
 
   // 1. Open entry questions (BD-07)

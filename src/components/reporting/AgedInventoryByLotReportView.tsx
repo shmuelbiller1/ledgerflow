@@ -4,7 +4,6 @@
  */
 import React, { useMemo, useState } from 'react';
 import { Clock, Download } from 'lucide-react';
-import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useCollection } from '../../hooks/useCollection';
@@ -26,6 +25,7 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { useReportText, fill } from './useReportText';
 import { reportingWords } from '../../locales/areas/reporting';
 import { useArea } from '../../locales/useArea';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 const field = 'w-full px-3 py-2 text-sm bg-[var(--panel)] border border-[var(--line)] rounded-lg text-[var(--text)]';
 
@@ -43,7 +43,7 @@ export default function AgedInventoryByLotReportView({
     limit: 500,
   });
   const purchaseOrders = purchaseOrdersProp ?? loadedOrders;
-  const workspaceCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const workspaceCurrency = useBookCurrency();
 
   const [asOfDate, setAsOfDate] = useState(() => getLocalDateISO());
   const [bucketFilter, setBucketFilter] = useState<'ALL' | LotAgeBucketKey>('ALL');

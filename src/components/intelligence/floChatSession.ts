@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { useAuthStore } from '../../stores/useAuthStore';
 import type { ChatMessage } from './AssistantMessage';
 
-export interface FloSandbox { id: string; createdAt: string; expiresAt: string; pendingSteps: number }
+export interface FloSandbox { id: string; createdAt: string; expiresAt: string; pendingSteps: number; app?: string }
 interface ChatState {
   sandboxes: FloSandbox[] | null;
   sandboxId: string;

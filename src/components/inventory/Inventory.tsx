@@ -317,6 +317,7 @@ function InventoryForSession() {
   );
 
   const inventoryColumns = useMemo(() => buildInventoryColumns({
+    currency: baseCurrency,
     workspaceId,
     items,
     categories,
@@ -333,7 +334,7 @@ function InventoryForSession() {
     onAdjustItem: setAdjustItem,
     onHistoryItem: setHistoryItem,
     onEditItem: setEditingItem,
-    onDeleteItem: handleDelete }), [workspaceId, items, categories, imageRefresh, showRuleIntel, canChangeStock, standardCostingEnabled, canPostStock, canRevalue, saveItemField, countItem, setRevalueItem, handleDelete]);
+    onDeleteItem: handleDelete }), [baseCurrency, workspaceId, items, categories, imageRefresh, showRuleIntel, canChangeStock, standardCostingEnabled, canPostStock, canRevalue, saveItemField, countItem, setRevalueItem, handleDelete]);
 
   const closeItemDialog = () => { setIsAdding(false); setEditingItem(null); };
 

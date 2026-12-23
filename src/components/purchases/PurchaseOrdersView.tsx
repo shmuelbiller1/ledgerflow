@@ -28,7 +28,7 @@ import { isArchivedParty } from '../../lib/contacts';
 import { formatCurrency, formatDate, formatDecimal, formatTzDate, readAmountCents } from '../../lib/utils';
 import { typedMinorUnits } from '../../lib/typedMinorUnits';
 import { toast } from 'sonner';
-import { amountStep } from '../../lib/currencyMinorUnits';
+import { amountStep, openBooksCurrency } from '../../lib/currencyMinorUnits';
 import BillModal from './BillModal';
 import AttachmentsPanel from '../common/AttachmentsPanel';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
@@ -91,7 +91,7 @@ export const PurchaseOrdersView: React.FC = () => {
     setPoBaseDate(today);
     setPoItems([newLine()]);
   };
-  const poCurrency = workspace?.currency || 'USD';
+  const poCurrency = workspace?.currency || openBooksCurrency();
   // an order keeps its own currency; the match compares amounts in it
   const currencyOfOrder = (poId: string) => purchaseOrders.find(p => p.id === poId)?.currency || poCurrency;
   // K-23 + A-120: evaluate PO approval threshold against the draft total in the workspace currency
@@ -104,8 +104,8 @@ export const PurchaseOrdersView: React.FC = () => {
   const asRequest = poOrderNeedsApproval(role, {
     totalAmountCents: draftPoTotalCents,
     settings: workspace?.invoiceApproval,
-    currency: workspace?.currency || 'USD',
-    workspaceCurrency: workspace?.currency || 'USD',
+    currency: workspace?.currency || openBooksCurrency(),
+    workspaceCurrency: workspace?.currency || openBooksCurrency(),
   });
   const [receivingPO, setReceivingPO] = useState<PurchaseOrder | null>(null);
   const [receivedCondition, setReceivedCondition] = useState<GoodsReceipt['items'][number]['condition']>('good');
@@ -151,7 +151,7 @@ export const PurchaseOrdersView: React.FC = () => {
       poNumber, vendorId: vendor.id, vendorName: vendor.name, issueDate: today, expectedDeliveryDate: poExpectedDate,
       status: asRequest ? 'pending_approval' : 'approved', ...(asRequest ? { approvalStatus: 'pending' } : {}),
       items, totalAmountCents: items.reduce((sum, i) => sum + i.totalCents, 0),
-      currency: workspace?.currency || 'USD', receipts: [],
+      currency: workspace?.currency || openBooksCurrency(), receipts: [],
     }, asRequest ? t('purchaseOrdersView.purchaseOrderSentApproval', { poNumber }) : t('purchaseOrdersView.purchaseOrderSaved', { poNumber }));
     setSaving(false);
     if (saved) resetNewPo();

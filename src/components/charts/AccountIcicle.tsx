@@ -8,6 +8,7 @@ import ExpandableSection from '../ui/ExpandableSection';
 import { chartColor, chartColors } from '../../lib/chartPalette';
 import { chartsWords } from '../../locales/areas/charts';
 import { useArea } from '../../locales/useArea';
+import { percentOf } from '../../lib/percentBar';
 
 export default function AccountIcicle({ members, currency }: { members: BalanceMember[]; currency?: string }) {
   const t = useArea(chartsWords);
@@ -26,7 +27,7 @@ export default function AccountIcicle({ members, currency }: { members: BalanceM
     <p className="text-sm">{t('accountIcicle.closingBalancesFromTrialBalance')}</p>
     <nav aria-label={t('accountIcicle.accountChartZoom')} className="flex flex-wrap gap-2">{breadcrumbs.map(node => <button key={node.data.id} type="button" className="min-h-11 px-3 border rounded" onClick={() => { setZoom(node.data.id); setInspect(undefined); }}><bdi>{node.data.label}</bdi></button>)}</nav>
     {root.value ? <div role="region" aria-label={t('accountIcicle.accountIcicleBlocks')} tabIndex={0} className="overflow-x-auto">{/* NOSONAR: S6845 — tabIndex on scrollable region is the intentional axe scrollable-region-focusable pattern */}<div className="relative" style={{ width, height: levels * 48 }}>{nodes.filter(node => (node.value || 0) > 0).map((node, index) => <button type="button" key={node.data.id} aria-label={`${node.data.label}: ${formatCurrency(node.data.cents, currency)}${node.children?.length ? ', zoom in' : ''}`} onClick={() => { if (node.children?.length) { setZoom(node.data.id); setInspect(undefined); } }} onFocus={() => setInspect(node.data.id)} onBlur={() => setInspect(undefined)} onPointerEnter={() => setInspect(node.data.id)} onPointerLeave={() => setInspect(undefined)} className="absolute min-h-11 border border-[var(--panel)] overflow-hidden text-left px-1 text-xs focus-visible:z-10 focus-visible:outline-2" style={{ left: node.x0, width: node.x1 - node.x0, minWidth: 44, top: node.y0, height: 48, background: chartColor(index), color: chartColors.onFill }}><bdi>{node.data.label}</bdi></button>)}</div></div> : <p role="status">{t('accountIcicle.noNonZeroAccountBalances')}</p>}
-    {active && <ChartTooltip active currency={currency} series={[{ key: 'cents', name: t('accountIcicle.balance') }, { key: 'share', name: t('accountIcicle.shareParent'), unit: 'percent' }]} payload={[{ dataKey: 'cents', value: active.data.cents, payload: { id: active.data.id, label: active.data.label } }, ...(active.parent && active.parent.data.cents !== 0 ? [{ dataKey: 'share', value: Number((active.data.cents / active.parent.data.cents * 100).toFixed(1)) }] : [])]} />}
+    {active && <ChartTooltip active currency={currency} series={[{ key: 'cents', name: t('accountIcicle.balance') }, { key: 'share', name: t('accountIcicle.shareParent'), unit: 'percent' }]} payload={[{ dataKey: 'cents', value: active.data.cents, payload: { id: active.data.id, label: active.data.label } }, ...(active.parent && active.parent.data.cents !== 0 ? [{ dataKey: 'share', value: Number((percentOf(active.data.cents, active.parent.data.cents)).toFixed(1)) }] : [])]} />}
     <ExpandableSection title={t('accountIcicle.accountBalancesTable')} className="rounded-lg"><div role="region" aria-label={t('accountIcicle.accountBalancesTableScroll')} tabIndex={0} className="overflow-x-auto">{/* NOSONAR: S6845 — tabIndex on scrollable region is the intentional axe scrollable-region-focusable pattern */}<RowTable
       caption={(<>{t('accountIcicle.signedAccountBalancesParentShares')}</>)}
       rows={full.descendants()}
@@ -38,7 +39,7 @@ export default function AccountIcicle({ members, currency }: { members: BalanceM
       columns={[
         { header: t('accountIcicle.accountGroup'), className: "text-left font-normal", headClassName: "", cell: (node) => <bdi>{node.ancestors().reverse().map(parent => parent.data.label).join(' / ')}</bdi> },
         { header: t('accountIcicle.balance'), className: "text-right tabular-nums", headClassName: "", cell: (node) => formatCurrency(node.data.cents, currency) },
-        { header: t('accountIcicle.shareParent'), className: "text-right", headClassName: "", cell: (node) => node.parent && node.parent.data.cents !== 0 ? `${(node.data.cents / node.parent.data.cents * 100).toFixed(1)}%` : '—' },
+        { header: t('accountIcicle.shareParent'), className: "text-right", headClassName: "", cell: (node) => node.parent && node.parent.data.cents !== 0 ? `${(percentOf(node.data.cents, node.parent.data.cents)).toFixed(1)}%` : '—' },
       ]}
     /></div></ExpandableSection>
   </section>;

@@ -18,7 +18,7 @@ import { useArea } from '../../locales/useArea';
  */
 type StepState = 'pending' | 'accepted' | 'rejected' | 'needs-recheck' | 'failed' | 'undone';
 type StepCategory = 'ready' | 'needsInput' | 'duplicates' | 'separateConfirmation' | 'completed' | 'needsRecheck' | 'failed';
-interface StepPreview { title: string; lines: string[]; accounts?: Array<{ accountId: string; accountName?: string; amountCents: number; description?: string }>; effectiveDate?: string }
+interface StepPreview { submittedApp?: string; submittedDraft?: string; title: string; lines: string[]; accounts?: Array<{ accountId: string; accountName?: string; amountCents: number; description?: string }>; effectiveDate?: string }
 interface Step { id: string; command: string; preview: StepPreview; state: StepState; failureReason: string | null }
 interface ReviewPlan { categories: Record<StepCategory, string[]>; skipped?: Array<{ stepId: string; reason: string; message: string }> }
 interface Review { id: string; revision: string; steps: Step[]; plan?: ReviewPlan }
@@ -35,12 +35,13 @@ const isMissing = (err: unknown) => err instanceof ServerCommandError && err.sta
 
 const OPEN: ReadonlySet<StepState> = new Set(['pending', 'needs-recheck', 'failed']);
 
-export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency, locked = false, onBeforeChange, onAfterChange }: { base: string; sandboxId: string; tick: number; onChanged?: () => void; currency?: string; locked?: boolean; onBeforeChange?: () => boolean; onAfterChange?: () => void }) {
+export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency, locked = false, onBeforeChange, onAfterChange, draftId }: { /** only the work a connected app sent together (#1470 E15) */ draftId?: string; base: string; sandboxId: string; tick: number; onChanged?: () => void; currency?: string; locked?: boolean; onBeforeChange?: () => boolean; onAfterChange?: () => void }) {
   const words = useArea(intelligenceWords);
   const [review, setReview] = useState<Review | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [loadFailed, setLoadFailed] = useState(false);
+  const [missing, setMissing] = useState(false);
   const [confirming, setConfirming] = useState<{ stepId: string; preview: StepPreview } | null>(null);
   const path = `${base}/${encodeURIComponent(sandboxId)}`;
   const t = useAssistantText();
@@ -62,7 +63,7 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency, lock
     let current = true;
     runCommand({ path, parse: parseReview })
       .then(next => { if (current) { setReview(next); setLoadFailed(false); } })
-      .catch(err => { if (current) setLoadFailed(!isMissing(err)); });
+      .catch(err => { if (current) { setLoadFailed(!isMissing(err)); setMissing(isMissing(err)); } });
     return () => { current = false; };
   }, [path, tick]);
 
@@ -91,7 +92,9 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency, lock
 
   const shown = review && review.id === sandboxId ? review : null;
   const plan = shown?.plan;
-  const open = shown?.steps.filter(s => OPEN.has(s.state)) ?? [];
+  const mine = shown?.steps.filter(s => !draftId || s.preview.submittedDraft === draftId) ?? [];
+  const app = draftId ? mine[0]?.preview.submittedApp ?? '' : '';
+  const open = mine.filter(s => OPEN.has(s.state));
   const categoryOf = (step: Step): StepCategory | null => {
     if (plan) {
       for (const key of Object.keys(plan.categories) as StepCategory[]) if (plan.categories[key].includes(step.id)) return key;
@@ -127,28 +130,43 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency, lock
   // a failed reload only matters when there are changes on screen to keep
   // a failed load always shows, with Try again: the changes may still be saved even when none are on screen (Codex #1075)
   const reloadFailed = loadFailed;
+  if (draftId && (missing || (shown && !mine.length))) return <p role="status" className="text-sm text-[var(--text)]">{t('The draft you asked for is closed or has expired.')}</p>;
+  if (draftId && shown && !open.length) {
+    const accepted = mine.filter(s => s.state === 'accepted').length;
+    return <p role="status" className="text-sm text-[var(--text)]">{t('Done: {accepted} recorded, {removed} not. You can close this page.', { accepted, removed: mine.length - accepted })}</p>;
+  }
   if (!open.length && !confirming && !error && !reloadFailed) return null;
+  const failedText = (step: Step): string => {
+    const reason = step.failureReason;
+    if (draftId) return reason ? t('Nothing was applied: this change can no longer be made ({reason}). Remove it, or ask {name} to prepare it again.', { reason, name: app })
+      : t('Nothing was applied: this change can no longer be made. Remove it, or ask {name} to prepare it again.', { name: app });
+    return reason ? t('Nothing was applied: this change can no longer be made ({reason}). Remove it, or ask Flo to draft it again.', { reason })
+      : t('Nothing was applied: this change can no longer be made. Remove it, or ask Flo to draft it again.');
+  };
   const button = 'inline-flex min-h-11 items-center gap-1 rounded-lg border border-[var(--line)] px-3 text-sm font-semibold disabled:opacity-50';
-  return <section aria-label={t('Changes Flo drafted')} className="space-y-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3">
+  return <section aria-label={draftId ? t('Work {name} prepared', { name: app }) : t('Changes Flo drafted')} className="space-y-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h2 className="text-sm font-semibold text-[var(--text)]">{open.length === 1 ? t('Waiting for you: 1 change') : t('Waiting for you: {count} changes', { count: open.length })}</h2>
-      {ready.length > 1 && <button type="button" className={button} disabled={busy || locked} onClick={() => void act('accept')}>
+      {!draftId && ready.length > 1 && <button type="button" className={button} disabled={busy || locked} onClick={() => void act('accept')}>
         <Check aria-hidden="true" size={16} /> {t('Accept all')}</button>}
+      {draftId && ready.length > 0 && <button type="button" className="btn-primary" disabled={busy || locked} onClick={() => void act('accept', ready.map(s => s.id))}>
+        <Check aria-hidden="true" size={16} /> {ready.length > 1 ? t('Accept all {count}', { count: ready.length }) : t('Accept')}</button>}
     </div>
+    {app && <p className="text-sm text-[var(--text)]">{t('Work {name} prepared', { name: app })}</p>}
     <p className="text-xs text-[var(--muted)]">{t('Nothing changes in your books until you accept.')}</p>
     {/* the same warning as the drafts screen: the server accepts what a step depends on with it (Codex #1075) */}
     {open.length > 1 && <p className="text-xs text-[var(--muted)]">{t('Accepting a change also accepts the earlier changes it depends on.')}</p>}
     {error && <p role="alert" className="text-sm text-[var(--neg)] dark:text-[var(--neg)]">{error}</p>}
-    {reloadFailed && <p role="alert" className="text-sm text-[var(--neg)] dark:text-[var(--neg)]">{t("Could not load Flo's changes. Anything Flo drafted is still saved.")}
+    {reloadFailed && <p role="alert" className="text-sm text-[var(--neg)] dark:text-[var(--neg)]">{draftId ? t('Could not load this work. It is still saved.') : t("Could not load Flo's changes. Anything Flo drafted is still saved.")}
       <button type="button" className="ms-2 underline" onClick={() => void load()}>{t('Try again')}</button></p>}
     <ul className="space-y-2">
       {open.map(step => <li key={step.id} className="rounded-lg border border-[var(--line)] p-2 text-sm">
         <p className="font-medium text-[var(--text)]">{step.preview.title}</p>
-        {step.state === 'needs-recheck' && <p className="text-[var(--warn)] dark:text-[var(--warn)]">{t('The books changed since Flo drafted this. Check it before accepting.')}</p>}
+        {step.state === 'needs-recheck' && <p className="text-[var(--warn)] dark:text-[var(--warn)]">{draftId ? t('The books changed since {name} prepared this. Check it before accepting.', { name: app }) : t('The books changed since Flo drafted this. Check it before accepting.')}</p>}
         {categoryOf(step) !== 'needsRecheck' && categoryOf(step) !== 'failed' && reasonFor(step) && (
           <p className={categoryOf(step) === 'separateConfirmation' ? 'text-[var(--warn)] dark:text-[var(--warn)]' : 'text-[var(--muted)]'}>{reasonFor(step)}</p>
         )}
-        {step.state === 'failed' && <p role="status" className="text-[var(--neg)] dark:text-[var(--neg)]">{step.failureReason ? t('Nothing was applied: this change can no longer be made ({reason}). Remove it, or ask Flo to draft it again.', { reason: step.failureReason }) : t('Nothing was applied: this change can no longer be made. Remove it, or ask Flo to draft it again.')}</p>}
+        {step.state === 'failed' && <p role="status" className="text-[var(--neg)] dark:text-[var(--neg)]">{failedText(step)}</p>}
         <ul className="list-disc ps-5 text-[var(--muted)]">{step.preview.lines.map(line => <li key={line}>{line}</li>)}</ul>
         {/* the posting itself, as the server will record it, so a person checks the real change, not Flo's words (Codex #1075) */}
         {step.preview.effectiveDate && <p className="text-xs text-[var(--muted)]">{t('Dated {day}', { day: assistantDate(step.preview.effectiveDate, language) })}</p>}
@@ -157,7 +175,7 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency, lock
             <bdi>{line.accountName || line.accountId}</bdi><span className="tabular-nums">{currency ? formatCurrency(line.amountCents, currency) : words('floDraftSteps.currencyUnavailable')}</span></li>)}
         </ul> : null}
         <div className="mt-2 flex flex-wrap gap-2">
-          {acceptable(step) && <button type="button" className={button} disabled={busy || locked} onClick={() => void act('accept', [step.id])}><Check aria-hidden="true" size={16} /> {t('Accept')}</button>}
+          {acceptable(step) && !(draftId && ready.length === 1 && ready[0].id === step.id) && <button type="button" className={button} disabled={busy || locked} onClick={() => void act('accept', [step.id])}><Check aria-hidden="true" size={16} /> {t('Accept')}</button>}
           <button type="button" className={button} disabled={busy || locked} onClick={() => void act('reject', [step.id])}><X aria-hidden="true" size={16} /> {t('Remove')}</button>
         </div>
       </li>)}

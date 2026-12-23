@@ -11,6 +11,7 @@ import { stockMovementText } from './stockMovementText';
 import ReportEmptyState from './ReportEmptyState';
 import { useReportText } from './useReportText';
 import { LoadingState } from '../ui/LoadingState';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const field = 'min-h-11 px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]';
 const qty = (n: number) => String(Math.round(n * 1e6) / 1e6);
@@ -29,7 +30,7 @@ export default function InventoryDetailsReportView() {
   const openRecord = useUIStore(s => s.openRecord);
   const [startDate, setStartDate] = useState(`${getLocalDateISO().slice(0, 7)}-01`);
   const [endDate, setEndDate] = useState(getLocalDateISO());
-  const currency = workspace?.currency || 'USD';
+  const currency = workspace?.currency || openBooksCurrency();
   const key = workspace && startDate && endDate && startDate <= endDate ? new URLSearchParams({ workspaceId: workspace.id, startDate, endDate }).toString() : '';
 
   const { rows: items, loading, failed, error, retry } = useReportList(

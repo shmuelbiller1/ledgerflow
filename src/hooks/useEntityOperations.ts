@@ -35,6 +35,7 @@ import { useLedgerStore } from '../stores/useLedgerStore';
 import type { Customer, Estimate, Invoice } from '../types';
 import { actionsWords } from '../locales/areas/actions';
 import { useArea } from '../locales/useArea';
+import { useBookCurrency } from './useBookCurrency';
 
 interface EntityInput {
   customerId?: string;
@@ -115,7 +116,7 @@ export function useEntityOperations() {
   const t = useArea(actionsWords);
   const user = useAuthStore(workspaceActor);
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
-  const homeCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const homeCurrency = useBookCurrency();
   const role = useCurrentRole();
   const analyticalPatternCache = useLedgerStore(s => s.analyticalPatternCache);
 

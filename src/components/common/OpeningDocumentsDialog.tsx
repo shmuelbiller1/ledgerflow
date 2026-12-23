@@ -14,6 +14,7 @@ import { BRAND_NAME } from '../../config/brand';
 import { commandErrorMessage, runCommand, ServerCommandError } from '../../lib/runCommand';
 import { contactsWords } from '../../locales/areas/contacts';
 import { useArea } from '../../locales/useArea';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 /**
  * Opening invoices or bills (CA-08, on the EG-14 import): paste the unpaid invoices (bills) of the old system from a
  * spreadsheet — contact, number, date, due date, amount still owed — check them, and add them. The dialog makes no
@@ -60,7 +61,7 @@ function ScopedOpeningDocumentsDialog({ side, onClose }: { side: 'customer' | 'v
   const inFlight = useRef(false);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const captureScope = () => identityScope(currentIdentity, () => useAuthStore.getState().currentWorkspaceId);
-  const currency = workspace?.currency || 'USD';
+  const currency = workspace?.currency || openBooksCurrency();
   const startDate = workspace?.openingBalanceDate;
   const [text, setText] = useState('');
   const requestClose = useGuardedClose(text.trim() !== '', side === 'customer' ? t('openingDocumentsDialog.openingInvoices') : t('openingDocumentsDialog.openingBills'), onClose);

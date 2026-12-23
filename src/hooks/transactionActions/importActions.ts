@@ -1,4 +1,4 @@
-import { validateReceiptPayload, mapReceiptToCoordinates } from '../../lib/receiptIngestion';
+import { validateReceiptPayload, mapReceiptToCoordinates, receiptInOtherCurrency, receiptInOwnUnits } from '../../lib/receiptIngestion';
 import { collection, doc } from '../../lib/db/firestore';
 import { db } from '../../firebase';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -17,6 +17,7 @@ import type { PostingHelpers } from './postingHelpers';
 import type { EntryActions } from './entryActions';
 import { runCommand } from '../../lib/runCommand';
 import { actionsWords } from '../../locales/areas/actions';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 /** Bringing entries in: statement/file import and receipt reading. (F-05, moved from useTransactionActions.) */
 export function createImportActions(ctx: ActionContext, posting: PostingHelpers, entries: EntryActions) {
@@ -235,11 +236,21 @@ export function createImportActions(ctx: ActionContext, posting: PostingHelpers,
       const { analyticalPatternCache, accounts, autoRules, transactions: existingTransactions } = useLedgerStore.getState();
       const currentWorkspace = getCurrentWorkspace();
       const labels = accounts.map(a => a.name);
-      const data = await aiService.parseReceipt(file, userKey, analyticalPatternCache, labels);
+      const read = await aiService.parseReceipt(file, userKey, analyticalPatternCache, labels);
       
-      if (!data) {
+      if (!read) {
         updateParsingItem(parsingId, { status: 'error' });
         toast.error(actionsWords.t('importActions.extractionFailed', { name: file.name }), { id: loader });
+        return;
+      }
+      const books = currentWorkspace?.currency || openBooksCurrency();
+      const data = receiptInOwnUnits(read, books);
+      // an entry keeps its amounts in its own currency; a new one is made in the books'
+      const attachedTo = transactionId ? existingTransactions?.find(t => t.id === transactionId) : undefined;
+      const kept = (attachedTo?.currency || books).toUpperCase();
+      if (data.currency !== kept) {
+        updateParsingItem(parsingId, { status: 'error' });
+        toast.error(receiptInOtherCurrency(data.currency, kept), { id: loader });
         return;
       }
 
@@ -273,7 +284,11 @@ export function createImportActions(ctx: ActionContext, posting: PostingHelpers,
 
       if (transactionId) {
         // Attaching receipt to an existing transaction: balance the itemized lines with the settlement leg
-        const balancedLines = balanceTransactionLines(debitLines, data.totalAmountCents || 0);
+        // a journal typed in a foreign currency keeps its lines in the books' and the rate for reference only: these
+        // lines are in the books' already, so that rate must not be applied to them
+        const referenceRate = kept === books.toUpperCase() && (attachedTo?.exchangeRate ?? 1) !== 1;
+        const balancedLines = balanceTransactionLines(debitLines, data.totalAmountCents || 0)
+          .map(l => (referenceRate ? { ...l, exchangeRate: 1, baseAmountCents: l.amountCents } : l));
 
         const success = await handleUpdateTransaction(transactionId, {
           description: data.vendorName,
@@ -296,6 +311,7 @@ export function createImportActions(ctx: ActionContext, posting: PostingHelpers,
           description: data.vendorName || 'Receipt Entry',
           totalAmountCents: data.totalAmountCents,
           taxAmountCents: data.taxAmountCents || 0,
+          currency: books,
           date: data.date || getLocalDateISO(),
           lines: debitLines
         });

@@ -13,6 +13,7 @@ import { RowTable } from '../ui/RowTable';
 import { useReportText, fill } from './useReportText';
 import { reportingWords } from '../../locales/areas/reporting';
 import { useArea } from '../../locales/useArea';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const field = 'min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]';
 
@@ -36,7 +37,7 @@ export default function PurchasePriceVarianceReportView({ startDate = '', endDat
       items: items.filter(item => !workspaceId || item.workspaceId === workspaceId),
       from: startDate || undefined,
       to: endDate || undefined,
-      homeCurrency: workspace?.currency || 'USD',
+      homeCurrency: workspace?.currency || openBooksCurrency(),
     });
   }, [bills, vendors, items, workspaceId, workspace?.currency, startDate, endDate, validPeriod]);
 

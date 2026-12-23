@@ -14,6 +14,7 @@ import { saveEmployee } from '../../lib/recordWrites';
 import { hrWords } from '../../locales/areas/hr';
 import { useArea } from '../../locales/useArea';
 import { payFrequencyWord } from './payFrequencyWord';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 type Saved = Pick<Employee, 'ptoHoursPerYear' | 'ptoOpeningHours' | 'ptoTaken'>;
 
@@ -35,6 +36,7 @@ function keyed(list: TimeOff[]) {
 
 export function TimeOffCell({ employee, runs, canWrite }: { employee: Employee; runs: PayRun[]; canWrite: boolean }) {
   const words = useArea(hrWords);
+  const bookCurrency = useBookCurrency();
   const [open, setOpen] = useState(false);
   const [perYear, setPerYear] = useState('');
   const [opening, setOpening] = useState('');
@@ -107,7 +109,7 @@ export function TimeOffCell({ employee, runs, canWrite }: { employee: Employee; 
   return (
     <>
       <div className="font-mono text-[var(--text)]">{hasPto ? `${pto.balanceHours} h` : <span className="text-[var(--muted)]">{words('timeOffCell.notSet')}</span>}</div>
-      {hasPto && <div className="text-xs text-[var(--muted)]">{words('timeOffCell.worth', { amount: formatCurrency(pto.valueCents) })}</div>}
+      {hasPto && <div className="text-xs text-[var(--muted)]">{words('timeOffCell.worth', { amount: formatCurrency(pto.valueCents, bookCurrency) })}</div>}
       <button type="button" onClick={start} className="mt-1 text-xs font-semibold text-[var(--text)] hover:underline">
         {words('timeOffCell.timeOff2')}<span className="sr-only"> {words('deductionsCell.of', { name: employee.name })}</span>
       </button>
@@ -119,7 +121,7 @@ export function TimeOffCell({ employee, runs, canWrite }: { employee: Employee; 
               <button type="button" onClick={closeDialog} className="text-[var(--muted)] hover:text-[var(--text)]">{words('deductionsCell.close')}</button>
             </div>
             <p role="status" className="text-sm text-[var(--text)]">
-              {words(pto.runs === 1 ? 'timeOffCell.hoursAvailableWorthBroughtEarned' : 'timeOffCell.hoursAvailableWorthBroughtEarned2', { balanceHours: pto.balanceHours, amount: formatCurrency(pto.valueCents), ptoOpeningHours: employee.ptoOpeningHours || 0, earnedHours: pto.earnedHours, runs: pto.runs, takenHours: pto.takenHours })}
+              {words(pto.runs === 1 ? 'timeOffCell.hoursAvailableWorthBroughtEarned' : 'timeOffCell.hoursAvailableWorthBroughtEarned2', { balanceHours: pto.balanceHours, amount: formatCurrency(pto.valueCents, bookCurrency), ptoOpeningHours: employee.ptoOpeningHours || 0, earnedHours: pto.earnedHours, runs: pto.runs, takenHours: pto.takenHours })}
             </p>
             {error && <p role="alert" className="text-sm text-[var(--neg)]">{error}</p>}
 

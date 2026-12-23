@@ -64,7 +64,6 @@
   "helpGuideView.apiPlatformApiHubManage": "פלטפורמת API‏ (api-hub): ניהול כתובות webhook, אסימוני API וחיבורים לתוכנות אחרות.",
   "helpGuideView.askYourBooksCopilotNatural": "שאלו את הספרים (copilot): שאלות כספיות בשפה חופשית, זיהוי דפוסים וניתוח הספרים.",
   "helpGuideView.attachReceiptsDragDropDocument": "צרפו קבלות או גררו קובצי מסמכים.",
-  "helpGuideView.auditTrailAuditTrailLog": "יומן הביקורת (audit-trail): תיעוד של כל כתיבה, היפוך ושינוי של משתמש. כל רשומה נושאת את הגיבוב של זו שלפניה, ולכן רשומה שנערכה או חסרה מתגלה כשבודקים את השרשרת; זו ראיה לשינוי, לא הוכחה שלא היה שינוי.",
   "helpGuideView.budgetsBudgetsEstablishDepartmentAccount": "תקציבים (budgets): קביעת תקציבים למחלקות ולחשבונות ומעקב בזמן אמת אחר הסטייה מהביצוע.",
   "helpGuideView.clickPreviewPdfGenerateDownload": "לחצו על \"תצוגה מקדימה של PDF\" כדי ליצור ולהוריד מסמך PDF רשמי ומעוצב.",
   "helpGuideView.completeReferenceIndexAll37": "אינדקס מלא של כל 37 המסכים והכלים הזמינים במערכת.",
@@ -151,5 +150,7 @@
   "releaseNotes.tag.TaxPreview": "תצוגה מקדימה למס",
   "releaseNotes.tag.Onboarding": "תחילת עבודה",
   "releaseNotes.tag.Accessibility": "נגישות",
-  "releaseNotes.tag.Controls": "בקרות"
+  "releaseNotes.tag.Controls": "בקרות",
+  "helpGuideView.whoDidWhatAuditTrail": "מי עשה מה (audit-trail): כל שינוי, ומי עשה אותו. לכל יישום מחובר ול־Flo יש שם וצבע משלו, רואים מי האדם שאישר, ואפשר לבטל את מה שנוסף, שינוי אחד או טיוטה שלמה.",
+  "helpGuideView.technicalRecordButtonThatPage": "תיעוד טכני (כפתור באותו עמוד): תיעוד של כל כתיבה, היפוך ושינוי של משתמש. כל רשומה נושאת את הגיבוב של זו שלפניה, ולכן רשומה שנערכה או חסרה מתגלה כשבודקים את השרשרת; זו ראיה לשינוי, לא הוכחה שלא היה שינוי."
 }

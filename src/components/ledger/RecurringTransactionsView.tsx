@@ -17,7 +17,9 @@ import {
 import InlineEdit from '../ui/InlineEdit';
 import { suggestionsFrom } from '../../lib/inlineEdit';
 import { useLedgerStore } from '../../stores/useLedgerStore';
-import { RecurringTransaction } from '../../types';
+import { RecurringTransaction, Transaction } from '../../types';
+import { baseAbsoluteTotal } from '../../lib/txFilters';
+import { scheduleMoney } from '../../lib/recurringBills';
 import { formatCurrency } from '../../lib/utils';
 import { format, parseISO, addDays } from 'date-fns';
 import { cn } from '../../lib/utils';
@@ -37,6 +39,7 @@ import { useUIStore } from '../../stores/useUIStore';
 import { useReportText } from '../reporting/useReportText';
 import { ledgerWords } from '../../locales/areas/ledger';
 import { useArea } from '../../locales/useArea';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 /**
  * Recurring invoices and entries. The daily job (src/server/services/recurringService.ts) runs
@@ -47,6 +50,7 @@ const FREQUENCIES: RecurringTransaction['frequency'][] = ['daily', 'weekly', 'mo
 
 export default function RecurringTransactionsView() {
   const t = useArea(ledgerWords);
+  const bookCurrency = useBookCurrency();
   const reportText = useReportText();
   const allRecurring = useLedgerStore(s => s.recurring);
   const requestedId = useUIStore(s => s.focusRecord?.type === 'recurring' ? s.focusRecord.id : null);
@@ -170,7 +174,7 @@ export default function RecurringTransactionsView() {
         <div className="bg-[var(--surface)] p-4 rounded-xl border border-[var(--line)]">
           <p className="text-xs text-[var(--muted)] dark:text-[var(--faint)] uppercase font-bold tracking-wider mb-1">{t('recurringTransactionsView.monthlyVolume')}</p>
           <p className="text-2xl font-bold text-[var(--pos)]">
-            {formatCurrency(recurring.filter(r => r.isActive && r.frequency === 'monthly').reduce((acc, curr) => acc + (curr.amountCents || 0), 0))}
+            {formatCurrency(recurring.filter(r => r.isActive && r.frequency === 'monthly').reduce((acc, curr) => acc + baseAbsoluteTotal({ ...scheduleMoney(curr, bookCurrency), lines: [], totalAmountCents: curr.amountCents || 0 } as unknown as Transaction, bookCurrency), 0), bookCurrency)}
           </p>
         </div>
         <div className="bg-[var(--surface)] p-4 rounded-xl border border-[var(--line)]">
@@ -245,7 +249,7 @@ columns={[
                         onSave={v => updateEntity('recurring', rule.id, { nextOccurrence: String(v), anchorDay: Number(String(v).slice(8, 10)) }, t('recurringTransactionsView.nextDateSaved'))} />
                     </div>) },
 { header: reportText('r.amount', 'Amount'), headClassName: "px-6 py-4 text-right", className: "px-6 py-4 text-right", cell: rule => (<p className="text-sm font-bold text-[var(--text)]">
-                      {formatCurrency(rule.amountCents || 0)}
+                      {formatCurrency(rule.amountCents || 0, scheduleMoney(rule, bookCurrency).currency)}
                     </p>) },
 { header: reportText('r.status', 'Status'), headClassName: "px-6 py-4", className: "px-6 py-4", cell: rule => (<><span className={cn(
                       "px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider border",

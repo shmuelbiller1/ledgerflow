@@ -15,6 +15,7 @@ import { errorMessage } from './shared';
 import type { PostingHelpers } from './postingHelpers';
 import { reconcileCreateDefaults, type ReconcileCreateChoice } from '../../lib/bankRules';
 import { actionsWords } from '../../locales/areas/actions';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 /** Bank reconciliation: match, ignore, create from a bank line, undo, automatic matching. (F-05, moved from useTransactionActions.) */
 export function createReconcileActions(ctx: ActionContext, posting: PostingHelpers) {
@@ -108,7 +109,7 @@ export function createReconcileActions(ctx: ActionContext, posting: PostingHelpe
         totalAmountCents: Math.abs(bankLine.amountCents),
         // the entry is in the line's currency, else the books' (the server's default is USD) (CodeRabbit on #439)
         currency: (bankLine as { currency?: string }).currency
-          || (useAuthStore.getState().workspaces.find(w => w.id === currentWorkspaceId) as { currency?: string } | undefined)?.currency || 'USD',
+          || (useAuthStore.getState().workspaces.find(w => w.id === currentWorkspaceId) as { currency?: string } | undefined)?.currency || openBooksCurrency(),
         status: 'reconciled',
         type: 'actual',
         createdAt: new Date().toISOString(),
@@ -168,7 +169,7 @@ export function createReconcileActions(ctx: ActionContext, posting: PostingHelpe
     try {
       const loaded = useLedgerStore.getState();
       // a line in another currency waits for a person: its amount is not in the books' currency (AF-001)
-      const home = (useAuthStore.getState().workspaces.find(w => w.id === currentWorkspaceId) as { currency?: string } | undefined)?.currency || 'USD';
+      const home = (useAuthStore.getState().workspaces.find(w => w.id === currentWorkspaceId) as { currency?: string } | undefined)?.currency || openBooksCurrency();
       const bankLines = (scope?.bankLines ?? loaded.bankLines ?? []).filter(l => l.status === 'pending'
         && (!(l as { currency?: string }).currency || String((l as { currency?: string }).currency).toUpperCase() === home.toUpperCase())
         // a Plaid line from an account not tied to a ledger account has no bank to match against (CodeRabbit on #439)

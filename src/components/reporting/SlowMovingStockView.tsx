@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { PackageSearch } from 'lucide-react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
-import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { csvMoneyForBook, downloadCsv } from '../../lib/csvExport';
@@ -23,7 +22,7 @@ const field = 'px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)]
 export const SlowMovingStockView: React.FC = () => {
   const t = useArea(reportingWords);
   // #910 family: unit cost and value are in the book currency, so the file's decimals come from it
-  const moneyCell = csvMoneyForBook(useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD');
+  const moneyCell = csvMoneyForBook(useBookCurrency());
   const reportText = useReportText();
   // R-11 / #926: stock value is in the book currency, so the amounts follow it
   const bookCurrency = useBookCurrency();

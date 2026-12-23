@@ -13,7 +13,7 @@ import {
   Brain,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
-import { isPostable, lineAmount } from '../../lib/txFilters';
+import { baseAbsoluteTotal, isPostable, lineAmount } from '../../lib/txFilters';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { LoadedEntriesOnlyNote } from '../common/LoadedEntriesOnlyNote';
 import { formatCurrency } from '../../lib/moneyFormat';
@@ -61,7 +61,7 @@ const ForensicAudit = React.memo(() => {
     for (let i = 0; i < transactions.length; i++) {
       const t = transactions[i];
       if (!isPostable(t)) continue;
-      const amount = Math.abs(minorToMajor(t.totalAmountCents, t.currency || openBooksCurrency()));
+      const amount = minorToMajor(baseAbsoluteTotal(t, openBooksCurrency()), openBooksCurrency());
       if (amount >= 1) {
         // High-performance first digit extraction without string conversion
         let firstDigit = amount;

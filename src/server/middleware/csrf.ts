@@ -36,7 +36,11 @@ export function csrfProtection(options: CsrfOptions) {
 
     // External partner apps exchange a one-time code or refresh token here without cookies. The
     // endpoint authenticates the code/refresh credential and bearer grants never authorize writes.
-    if (path === '/api/v1/agent/v1/oauth/token' || path === '/api/v1/agent/v1/oauth/token/') {
+    if (path === '/api/v1/agent/v1/oauth/token' || path === '/api/v1/agent/v1/oauth/token/'
+      || path === '/api/v1/agent/v1/oauth/register' || path === '/api/v1/agent/v1/oauth/register/'
+      // An assistant's first call has no credential; it must get the 401 that says where to sign in.
+      // This address never reads a cookie or a person session, only an lfp_ grant token.
+      || path === '/api/v1/agent/v1/mcp' || path === '/api/v1/agent/v1/mcp/') {
       return next();
     }
 

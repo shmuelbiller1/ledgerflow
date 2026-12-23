@@ -86,7 +86,7 @@ describe('Sales by Item: unknown is not zero', () => {
     fireEvent.click(retry);
     assert.ok(screen.getByText('Loading report records…'));
     assert.ok(!screen.queryByText(empty));
-    finish(Response.json(computeSalesByItem({ invoices: [], accounts: [], transactions: [], items: [] })));
+    finish(Response.json(computeSalesByItem({ baseCurrency: 'USD', invoices: [], accounts: [], transactions: [], items: [] })));
     assert.ok(await screen.findByText(empty));
     assert.match(screen.getByTestId('sales-by-item-source').textContent || '', /read from the server/);
     assert.ok(!screen.queryByRole('button', { name: /retry|try again/i }));
@@ -99,7 +99,7 @@ describe('Sales by Item: unknown is not zero', () => {
     render(<SalesByItem selectedYear={2026} />);
     await waitFor(() => assert.equal(responses.length, 1));
     act(() => useAuthStore.setState({ currentWorkspaceId: 'book-b' }));
-    await act(async () => { responses[0](Response.json(computeSalesByItem({ invoices: [], accounts: [], transactions: [], items: [] }))); });
+    await act(async () => { responses[0](Response.json(computeSalesByItem({ baseCurrency: 'USD', invoices: [], accounts: [], transactions: [], items: [] }))); });
     assert.ok(!screen.queryByText(empty));
     act(() => useAuthStore.setState({ currentWorkspaceId: 'component-workspace' }));
     await waitFor(() => assert.equal(responses.length, 2));
@@ -112,7 +112,7 @@ describe('Sales by Item: unknown is not zero', () => {
   it('keeps a labelled previous nonempty result during a live refresh, but never across a book switch', async () => {
     const ws = 'component-workspace';
     const items = stock(ws);
-    const full = computeSalesByItem({ invoices: invoices(ws), transactions: entries(ws), accounts: chart(ws), items });
+    const full = computeSalesByItem({ baseCurrency: 'USD', invoices: invoices(ws), transactions: entries(ws), accounts: chart(ws), items });
     useLedgerStore.setState({ truncatedCollections: { invoices: true } });
     stubFetch(200, full);
     render(<SalesByItem selectedYear={Number(Y)} />);

@@ -12,19 +12,19 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 import { computePeriodPayroll } from '../../lib/payroll-engine';
 import { DEFAULT_GARNISHMENT_PERCENT, deductionProblem, KIND_LABEL, type DeductionKind, type EmployeeDeduction } from '../../lib/payrollDeductions';
 import { formatCurrency, readAmountCents } from '../../lib/utils';
-import { useAuthStore } from '../../stores/useAuthStore';
 import type { Employee } from '../../types';
 import { saveEmployee } from '../../lib/recordWrites';
 import { hrWords } from '../../locales/areas/hr';
 import { useArea } from '../../locales/useArea';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 async function save(employee: Employee, deductions: EmployeeDeduction[]) {
   await saveEmployee(employee.workspaceId, employee.id, { deductions });
   useLedgerStore.setState(state => ({ employees: state.employees.map(e => (e.id === employee.id ? { ...e, deductions } : e)) }));
 }
 
-const describe = (d: EmployeeDeduction) => {
-  const how = d.amountCents !== undefined ? hrWords.t('deductionsCell.payPeriod', { amount: formatCurrency(d.amountCents) }) : hrWords.t(d.kind === 'garnishment' ? 'deductionsCell.disposableEarnings' : 'deductionsCell.grossPay', { percent: String(d.percent) });
+const describe = (d: EmployeeDeduction, currency: string) => {
+  const how = d.amountCents !== undefined ? hrWords.t('deductionsCell.payPeriod', { amount: formatCurrency(d.amountCents, currency) }) : hrWords.t(d.kind === 'garnishment' ? 'deductionsCell.disposableEarnings' : 'deductionsCell.grossPay', { percent: String(d.percent) });
   if (d.kind === 'pre_tax' && d.ficaExempt) return hrWords.t('deductionsCell.section125OutsideSocialSecurity', { how });
   return d.kind === 'garnishment' ? hrWords.t('deductionsCell.mostDisposableEarnings', { how, maxPercent: d.maxPercent ?? DEFAULT_GARNISHMENT_PERCENT }) : how;
 };
@@ -40,7 +40,7 @@ export function DeductionsCell({ employee, canWrite }: { employee: Employee; can
   const [section125, setSection125] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const currency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
+  const currency = useBookCurrency();
   const deductionDirty = canWrite && Boolean(
     name.trim() ||
     value.trim() ||
@@ -101,7 +101,7 @@ export function DeductionsCell({ employee, canWrite }: { employee: Employee; can
 
   return (
     <>
-      {total > 0 && <div className="text-xs text-[var(--muted)]">{t('deductionsCell.afterDeducted', { amount: formatCurrency(total) })}</div>}
+      {total > 0 && <div className="text-xs text-[var(--muted)]">{t('deductionsCell.afterDeducted', { amount: formatCurrency(total, currency) })}</div>}
       <button type="button" onClick={start} className="mt-1 text-xs font-semibold text-[var(--text)] hover:underline">
         {t('deductionsCell.deductions')}<span className="sr-only"> {t('deductionsCell.of', { name: employee.name })}</span>
       </button>
@@ -113,23 +113,23 @@ export function DeductionsCell({ employee, canWrite }: { employee: Employee; can
               <button type="button" onClick={closeDialog} className="text-[var(--muted)] hover:text-[var(--text)]">{t('deductionsCell.close')}</button>
             </div>
             <p role="status" className="text-sm text-[var(--text)]">
-              {t('deductionsCell.payPeriodGrossTaxesDeducted', { amount: formatCurrency(period.grossPayCents), amount2: formatCurrency(period.totalWithholdingCents), amount3: formatCurrency(total), amount4: formatCurrency(period.netPayCents) })}
+              {t('deductionsCell.payPeriodGrossTaxesDeducted', { amount: formatCurrency(period.grossPayCents, currency), amount2: formatCurrency(period.totalWithholdingCents, currency), amount3: formatCurrency(total, currency), amount4: formatCurrency(period.netPayCents, currency) })}
             </p>
             {error && <p role="alert" className="text-sm text-[var(--neg)]">{error}</p>}
 
             {list.length === 0 && !employee.preTaxDeductionsCents ? <p className="text-[var(--muted)]">{t('deductionsCell.noDeductions')}</p> : (
               <ul aria-label={t('deductionsCell.deductions3', { name: employee.name })} className="divide-y divide-[var(--line)] border-y border-[var(--line)]">
                 {employee.preTaxDeductionsCents ? (
-                  <li className="py-1.5">{t('deductionsCell.preTaxDeductionsPayPeriod', { amount: formatCurrency(employee.preTaxDeductionsCents) })}</li>
+                  <li className="py-1.5">{t('deductionsCell.preTaxDeductionsPayPeriod', { amount: formatCurrency(employee.preTaxDeductionsCents, currency) })}</li>
                 ) : null}
                 {list.map(d => {
                   const line = taken.get(d.id);
                   return (
                     <li key={d.id} className="flex items-start justify-between gap-2 py-1.5">
                       <span>
-                        <span className="font-semibold">{d.name}</span> · {KIND_LABEL[d.kind]} · {describe(d)}
+                        <span className="font-semibold">{d.name}</span> · {KIND_LABEL[d.kind]} · {describe(d, currency)}
                         {line && line.cents < line.requestedCents && (
-                          <span className="block text-[var(--warn)]">{t(d.kind === 'garnishment' ? 'deductionsCell.periodTakesLimitPayLeft' : 'deductionsCell.periodTakesNotEnoughPay', { amount: formatCurrency(line.cents), amount2: formatCurrency(line.requestedCents) })}</span>
+                          <span className="block text-[var(--warn)]">{t(d.kind === 'garnishment' ? 'deductionsCell.periodTakesLimitPayLeft' : 'deductionsCell.periodTakesNotEnoughPay', { amount: formatCurrency(line.cents, currency), amount2: formatCurrency(line.requestedCents, currency) })}</span>
                         )}
                       </span>
                       {canWrite && (

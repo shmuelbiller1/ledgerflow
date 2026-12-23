@@ -14,6 +14,7 @@ import { RowTable } from '../ui/RowTable';
 import { useReportText } from './useReportText';
 import { reportingWords } from '../../locales/areas/reporting';
 import { useArea } from '../../locales/useArea';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const field = 'min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]';
 const CSV_HEADERS = ['Claim date', 'Person', 'State', 'Account', 'Line', 'Amount', 'Finding', 'Rule', 'What it asks'];
@@ -49,7 +50,7 @@ export default function ExpensePolicyReportView({ endDate = '' }: { endDate?: st
   const to = endDate || getLocalDateISO();
   const valid = validCustomReportPeriod({ startDate: to, endDate: to });
   const from = chosenFrom && validCustomReportPeriod({ startDate: chosenFrom, endDate: chosenFrom }) ? chosenFrom : `${to.slice(0, 4)}-01-01`;
-  const currency = workspace?.currency || 'USD';
+  const currency = workspace?.currency || openBooksCurrency();
 
   const { policy, dropped } = useMemo(() => parseExpensePolicy({ [EXPENSE_POLICY_METADATA_KEY]: workspace?.expensePolicy }), [workspace?.expensePolicy]);
   const scoped = useMemo(() => bills.filter(bill => (!workspaceId || bill.workspaceId === workspaceId) && claimOf(bill as never) && (!valid || (bill.date || '') >= from && (bill.date || '') <= to)), [bills, workspaceId, from, to, valid]);

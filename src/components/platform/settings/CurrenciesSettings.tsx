@@ -9,10 +9,12 @@ import { ISO_CURRENCY_REFERENCE, ISO_CURRENCY_REFERENCE_AS_OF, searchIsoCurrency
 import { isOpenBill, isOpenInvoice } from '../../../lib/txFilters';
 import { formatDate } from '../../../lib/utils';
 import FxRevaluationPanel from '../../finance/FxRevaluationPanel';
+import CorrectHomeCurrency from './CorrectHomeCurrency';
 import { RowTable } from '../../ui/RowTable';
 import { settingsWords } from '../../../locales/areas/settings';
 import { useArea } from '../../../locales/useArea';
 import { fillNodes } from '../../../locales/fillNodes';
+import { openBooksCurrency } from '../../../lib/currencyMinorUnits';
 
 /**
  * Settings → Currencies (BB-02): the workspace's own currency, every other currency its invoices and
@@ -28,7 +30,7 @@ export default function CurrenciesSettings() {
   const bills = useLedgerStore(s => s.bills);
   const goToPage = useUIStore(s => s.goToPage);
   useLedgerCollections('bills', 'invoices');
-  const home = workspace?.currency || 'USD';
+  const home = workspace?.currency || openBooksCurrency();
   const [currencySearch, setCurrencySearch] = useState('');
   const referenceRows = useMemo(() => searchIsoCurrencyReference(currencySearch), [currencySearch]);
   const rows = useMemo(() => currenciesInUse(home, [
@@ -101,6 +103,7 @@ export default function CurrenciesSettings() {
         )}
       </section>
       {rows.some(r => r.open > 0) && <FxRevaluationPanel />}
+      <CorrectHomeCurrency key={workspace.id} />
     </section>
   );
 }

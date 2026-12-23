@@ -41,6 +41,7 @@ import { AccountGroupToggle } from "./AccountGroupControls";
 import { formatLabelExpression, singleLabelExpression } from "../../lib/labelExpression";
 import { statementsWords } from '../../locales/areas/statements';
 import { useArea } from '../../locales/useArea';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 interface StatementColumnsProps {
   kind: StatementKind;
@@ -99,7 +100,7 @@ export function StatementColumns(props: StatementColumnsProps) {
   } = props;
   const reportDates = useReportDates();
   const reportText = useReportText();
-  const currency = useAuthStore(state => state.getCurrentWorkspace()?.currency) || 'USD';
+  const currency = useBookCurrency();
   const workspaceDimensions = useAuthStore(state => state.getCurrentWorkspace()?.dimensions);
   const formId = useId();
   // K-14: a group starts open, so a report with groups shows every account it showed before.

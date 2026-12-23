@@ -12,6 +12,7 @@ import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import { salesWords } from '../../locales/areas/sales';
 import { useArea } from '../../locales/useArea';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 /**
  * Email an invoice or a payment reminder to the customer, and see every email sent for it
@@ -41,7 +42,7 @@ export default function InvoiceEmailDialog({ invoice, onClose }: { invoice: Invo
   // BE-04: over the approval limit the invoice may not go out on its own; the dialog says why, and
   // for someone allowed to sign, sending it *is* the approval.
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
-  const approvalState = approvalStatus(invoice, workspace?.invoiceApproval, workspace?.currency || 'USD');
+  const approvalState = approvalStatus(invoice, workspace?.invoiceApproval, workspace?.currency || openBooksCurrency());
   const held = approvalState === 'awaiting' || approvalState === 'rejected';
   const canSign = isApproverRole(useCurrentRole());
   const [to, setTo] = useState(() => String(invoice.metadata?.sentTo || customer?.email || ''));

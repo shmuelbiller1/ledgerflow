@@ -91,25 +91,25 @@ describe('L-123 step 3c: balance screens read the server opening', () => {
     render(<TrialBalanceView accounts={chart} formatCurrency={formatCurrency} onDrillDown={() => {}} />);
     await waitFor(() => assert.ok(screen.getByTestId('tb-balances-source')));
     assert.match(screen.getByTestId('tb-balances-source').textContent || '', /through 2026-02-05/);
-    for (const cents of [100_000, 16_500, 33_500, 150_000]) assert.ok(text().includes(formatCurrency(cents)), `${formatCurrency(cents)} shown`);
+    for (const cents of [100_000, 16_500, 33_500, 150_000]) assert.ok(text().includes(formatCurrency(cents, undefined)), `${formatCurrency(cents, undefined)} shown`);
     cleanup();
     useLedgerStore.setState({ serverOpening: null });
     render(<TrialBalanceView accounts={chart} formatCurrency={formatCurrency} onDrillDown={() => {}} />);
-    await waitFor(() => assert.ok(text().includes(formatCurrency(53_500))));
-    assert.ok(!text().includes(formatCurrency(150_000)));
+    await waitFor(() => assert.ok(text().includes(formatCurrency(53_500, undefined))));
+    assert.ok(!text().includes(formatCurrency(150_000, undefined)));
     assert.equal(screen.queryByTestId('tb-balances-source'), null);
   });
 
   test('balance sheet at 2026-03-31: assets 116,500 and net income 116,500 (46,500 loaded alone)', async () => {
     render(<BalanceSheetView accounts={chart} formatCurrency={formatCurrency} asOfDate="2026-03-31" />);
     await waitFor(() => assert.ok(screen.getByTestId('bs-balances-source')));
-    assert.ok(text().includes(formatCurrency(116_500)), 'assets / net income 116,500');
-    assert.ok(text().includes(formatCurrency(100_000)) && text().includes(formatCurrency(16_500)), 'Cash 100,000, box 16,500');
-    assert.ok(!text().includes(formatCurrency(46_500)));
+    assert.ok(text().includes(formatCurrency(116_500, undefined)), 'assets / net income 116,500');
+    assert.ok(text().includes(formatCurrency(100_000, undefined)) && text().includes(formatCurrency(16_500, undefined)), 'Cash 100,000, box 16,500');
+    assert.ok(!text().includes(formatCurrency(46_500, undefined)));
     cleanup();
     useLedgerStore.setState({ serverOpening: null });
     render(<BalanceSheetView accounts={chart} formatCurrency={formatCurrency} asOfDate="2026-03-31" />);
-    await waitFor(() => assert.ok(text().includes(formatCurrency(46_500))));
+    await waitFor(() => assert.ok(text().includes(formatCurrency(46_500, undefined))));
     assert.equal(screen.queryByTestId('bs-balances-source'), null);
   });
 
@@ -117,10 +117,10 @@ describe('L-123 step 3c: balance screens read the server opening', () => {
     render(<AccountBalancesAsOfView asOfDate="2026-03-31" compareEndDate="2026-01-31" />);
     await waitFor(() => assert.ok(screen.getByTestId('balances-asof-source')));
     const row = (name: string) => screen.getByRole('rowheader', { name }).closest('tr')!.textContent || '';
-    assert.ok(row('Cash').includes(`${formatCurrency(100_000)}${formatCurrency(0)} / ${formatCurrency(100_000)}`), row('Cash'));
-    assert.ok(row('Petty cash box').startsWith(`1015Petty cash boxasset${formatCurrency(16_500)}`), row('Petty cash box'));
-    assert.ok(row('Sales').includes(formatCurrency(150_000)), row('Sales'));
-    assert.ok(row('Rent').includes(formatCurrency(33_500)), row('Rent'));
+    assert.ok(row('Cash').includes(`${formatCurrency(100_000, undefined)}${formatCurrency(0, undefined)} / ${formatCurrency(100_000, undefined)}`), row('Cash'));
+    assert.ok(row('Petty cash box').startsWith(`1015Petty cash boxasset${formatCurrency(16_500, undefined)}`), row('Petty cash box'));
+    assert.ok(row('Sales').includes(formatCurrency(150_000, undefined)), row('Sales'));
+    assert.ok(row('Rent').includes(formatCurrency(33_500, undefined)), row('Rent'));
     // the server covers the cap, so the "incomplete" alert is not shown
     assert.equal(screen.queryByText(/These balances are provisional/), null);
   });

@@ -13,6 +13,7 @@ import { isLate, MAX_TASK_NOTE, MAX_TASK_TITLE, sortTasks, TASK_RECORD_TYPES, ta
 import type { RecordType } from '../../lib/recordLinks';
 import { collaborationWords } from '../../locales/areas/collaboration';
 import { useArea } from '../../locales/useArea';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 interface Person { uid: string; role: string; email?: string }
 type Show = 'mine' | 'open' | 'done';
@@ -53,7 +54,7 @@ export default function TasksView() {
   const [draft, setDraft] = useState({ title: '', note: '', assignee: '', due: '', recordType: '' as RecordType | '', recordId: '' });
   const [busy, setBusy] = useState(false);
   const workspaceId = workspace?.id || '';
-  const choices = useRecordChoices(draft.recordType, workspace?.currency || 'USD');
+  const choices = useRecordChoices(draft.recordType, workspace?.currency || openBooksCurrency());
   const today = getLocalDateISO();
 
   useEffect(() => {

@@ -11,6 +11,7 @@ import { RowTable } from '../ui/RowTable';
 import { useReportText, fill } from './useReportText';
 import ExpandableSection from '../ui/ExpandableSection';
 import { reportingWords } from '../../locales/areas/reporting';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 interface Line { key: string; date: string; description: string; payee?: string; accountName: string; amountCents: number; document: { type: 'invoice' | 'bill' | 'transaction'; id: string } | null; bankMatched: boolean; attachments: number }
 interface Explanation { lines: Line[]; totalCents: number; entries: number }
@@ -35,7 +36,7 @@ export default function AskBooksView() {
   const [reading, setReading] = useState<AskReading | null>(null);
   const [filter, setFilter] = useState<AskFilter | null>(null);
   const [result, setResult] = useState<{ key: string; data?: Explanation; error?: string } | null>(null);
-  const currency = workspace?.currency || 'USD';
+  const currency = workspace?.currency || openBooksCurrency();
   const live = useMemo(() => (accounts || []).filter(a => !a.isArchived).sort((a, b) => a.name.localeCompare(b.name)), [accounts]);
   const dimensions = workspace?.dimensions || [];
 

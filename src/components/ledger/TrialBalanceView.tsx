@@ -38,6 +38,7 @@ import { RowTable } from '../ui/RowTable';
 import { useReportText, fill } from '../reporting/useReportText';
 import { statementsWords } from '../../locales/areas/statements';
 import { useArea } from '../../locales/useArea';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 /** the trial balance worked out here also reads the journal entries */
 const TB_COLLECTIONS = [...STATEMENT_COLLECTIONS, 'journalEntries'] as const;
@@ -45,7 +46,7 @@ const TB_COLLECTIONS = [...STATEMENT_COLLECTIONS, 'journalEntries'] as const;
 interface TrialBalanceViewProps {
   asOfDate?: string;
   accounts: ChartAccount[];
-  formatCurrency: (val: number) => string;
+  formatCurrency: (val: number, currency: string) => string;
   /**
    * N-12: with the account's figure, so the drill-down explains it from the server.
    * C-95: a total sends every account it adds up (`accountIds`) and a name; no expected figure,
@@ -59,6 +60,7 @@ type SortDir = 'asc' | 'desc';
 
 export default function TrialBalanceView({ accounts, formatCurrency, onDrillDown, asOfDate: pageAsOfDate }: TrialBalanceViewProps) {
   const t = useArea(statementsWords);
+  const bookCurrency = useBookCurrency();
   const reportText = useReportText();
   const transactions = useLedgerStore(s => s.transactions || []);
   const journalEntries = useLedgerStore(s => s.journalEntries || []);
@@ -438,11 +440,11 @@ export default function TrialBalanceView({ accounts, formatCurrency, onDrillDown
         <div className="flex flex-wrap items-center gap-6">
           <div className="text-start sm:text-right">
             <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider mb-0.5">{reportText('r.total-debits', 'Total Debits')}</p>
-            <p className="text-base font-bold font-mono text-[var(--text)] tabular-nums"><bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(trialBalance.totalDebits)}</bdi></p>
+            <p className="text-base font-bold font-mono text-[var(--text)] tabular-nums"><bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(trialBalance.totalDebits, bookCurrency)}</bdi></p>
           </div>
           <div className="text-start sm:text-right">
             <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider mb-0.5">{reportText('r.total-credits', 'Total Credits')}</p>
-            <p className="text-base font-bold font-mono text-[var(--text)] tabular-nums"><bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(trialBalance.totalCredits)}</bdi></p>
+            <p className="text-base font-bold font-mono text-[var(--text)] tabular-nums"><bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(trialBalance.totalCredits, bookCurrency)}</bdi></p>
           </div>
           <motion.div 
             animate={trialBalance.isBalanced ? {} : { x: [0, -4, 4, -4, 4, 0] }}
@@ -527,9 +529,9 @@ export default function TrialBalanceView({ accounts, formatCurrency, onDrillDown
                   })}
                   title={reportText('r.open-every-posted-line-behind-the-total-debit-co', 'Open every posted line behind the total debit column')}
                   className="min-h-11 underline decoration-dotted underline-offset-2 hover:text-[var(--brass-text)] focus-visible:text-[var(--focus)]"
-                >{formatCurrency(trialBalance.totalDebits)}<span className="sr-only"> {reportText('r.see-the-posted-lines-behind-the-total-debit-colu', '— see the posted lines behind the total debit column')}</span></button>
+                >{formatCurrency(trialBalance.totalDebits, bookCurrency)}<span className="sr-only"> {reportText('r.see-the-posted-lines-behind-the-total-debit-colu', '— see the posted lines behind the total debit column')}</span></button>
                 {/* Codex #600 P2: the print stylesheet hides buttons, so the paper carries the total as text */}
-                <span data-testid="tb-total-debits-print" className="hidden print:inline">{formatCurrency(trialBalance.totalDebits)}</span>
+                <span data-testid="tb-total-debits-print" className="hidden print:inline">{formatCurrency(trialBalance.totalDebits, bookCurrency)}</span>
               </td>
               <td className="px-5 py-3.5 text-right font-mono text-sm font-bold text-[var(--text)] tabular-nums">
                 <button
@@ -541,9 +543,9 @@ export default function TrialBalanceView({ accounts, formatCurrency, onDrillDown
                   })}
                   title={reportText('r.open-every-posted-line-behind-the-total-credit-c', 'Open every posted line behind the total credit column')}
                   className="min-h-11 underline decoration-dotted underline-offset-2 hover:text-[var(--brass-text)] focus-visible:text-[var(--focus)]"
-                >{formatCurrency(trialBalance.totalCredits)}<span className="sr-only"> {reportText('r.see-the-posted-lines-behind-the-total-credit-col', '— see the posted lines behind the total credit column')}</span></button>
+                >{formatCurrency(trialBalance.totalCredits, bookCurrency)}<span className="sr-only"> {reportText('r.see-the-posted-lines-behind-the-total-credit-col', '— see the posted lines behind the total credit column')}</span></button>
                 {/* Codex #600 P2: the print stylesheet hides buttons, so the paper carries the total as text */}
-                <span data-testid="tb-total-credits-print" className="hidden print:inline">{formatCurrency(trialBalance.totalCredits)}</span>
+                <span data-testid="tb-total-credits-print" className="hidden print:inline">{formatCurrency(trialBalance.totalCredits, bookCurrency)}</span>
               </td>
             </tr>}
           columns={[
@@ -588,8 +590,8 @@ export default function TrialBalanceView({ accounts, formatCurrency, onDrillDown
               cell: row => {
                 const debit = row.kind === 'subtotal' ? groupedLines.subtotals.get(row.member.id)?.debit || 0 : row.member.debit;
                 return row.kind === 'subtotal'
-                  ? debit > 0 ? <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(debit)}</bdi> : '—'
-                  : debit > 0 ? formatCurrency(debit) : '—';
+                  ? debit > 0 ? <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(debit, bookCurrency)}</bdi> : '—'
+                  : debit > 0 ? formatCurrency(debit, bookCurrency) : '—';
               },
             },
             {
@@ -599,8 +601,8 @@ export default function TrialBalanceView({ accounts, formatCurrency, onDrillDown
               cell: row => {
                 const credit = row.kind === 'subtotal' ? groupedLines.subtotals.get(row.member.id)?.credit || 0 : row.member.credit;
                 return row.kind === 'subtotal'
-                  ? credit > 0 ? <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(credit)}</bdi> : '—'
-                  : credit > 0 ? formatCurrency(credit) : '—';
+                  ? credit > 0 ? <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(credit, bookCurrency)}</bdi> : '—'
+                  : credit > 0 ? formatCurrency(credit, bookCurrency) : '—';
               },
             },
           ]}

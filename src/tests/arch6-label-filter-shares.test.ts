@@ -70,7 +70,7 @@ describe('ARCH-6 step 2b: project profitability shares split cost lines', () => 
       ] },
       { accountId: 'cash', amountCents: -10_000 },
     ]);
-    const rows = computeProjectProfitability({ invoices: [], transactions: [bill], accounts });
+    const rows = computeProjectProfitability({ baseCurrency: 'USD', invoices: [], transactions: [bill], accounts });
     const cost = Object.fromEntries(rows.map(r => [r.project, r.expenseCents]));
     assert.deepEqual(cost, { Kitchen: 2_500, Roof: 7_500 });
   });

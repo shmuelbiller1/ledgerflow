@@ -16,17 +16,20 @@ export const MonthNavigator: React.FC<MonthNavigatorProps> = ({
   className = '',
 }) => {
   const t = useArea(uiWords);
-  const activeDate = useMemo(() => {
-    if (!currentDate) return new Date();
-    return typeof currentDate === 'string' ? parseLocalDate(currentDate) : currentDate;
+  // the month as written in the date: read through a moment in the workspace's time zone, a device behind that zone
+  // showed the month before, "next" stayed where it was and "previous" skipped one (#1319 ANY-4)
+  const [year, month] = useMemo(() => {
+    const iso = typeof currentDate === 'string' && currentDate ? currentDate : currentDate ? calendarDateISO(currentDate as Date) : getLocalDateISO();
+    return iso.split('-').map(Number);
   }, [currentDate]);
 
-  const monthLabel = useMemo(() => {
-    return activeDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-  }, [activeDate]);
+  const monthLabel = useMemo(
+    () => new Date(year, month - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
+    [year, month],
+  );
 
   const stepMonth = (offset: number) => {
-    const nextDate = new Date(activeDate.getFullYear(), activeDate.getMonth() + offset, 1);
+    const nextDate = new Date(year, month - 1 + offset, 1);
     const { start, end } = monthBoundsISO(calendarDateISO(nextDate));
     onMonthChange({ start, end, date: nextDate });
   };

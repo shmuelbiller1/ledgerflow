@@ -28,6 +28,7 @@ import type { Invoice } from '../../types';
 import { useReportText, fill } from './useReportText';
 import { reportingWords } from '../../locales/areas/reporting';
 import { useArea } from '../../locales/useArea';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const DAY_MS = 86_400_000;
 const wholeDays = (fromIso: string, toIso: string) =>
@@ -82,7 +83,7 @@ export default function DunningLettersReportView() {
   const [language, setLanguage] = useState<DunningLanguage>('en');
 
 
-  const home = workspace?.currency || 'USD';
+  const home = workspace?.currency || openBooksCurrency();
   const company = workspace?.name || t('dunningLettersReportView.ourCompany');
   const today = getLocalDateISO();
 

@@ -120,10 +120,10 @@ export function reviewUseTax(input: {
   from: string;
   to: string;
   workspaceId?: string;
-  homeCurrency?: string;
+  homeCurrency: string;
 }): UseTaxReview {
   const state = (input.state || '').toUpperCase();
-  const home = (input.homeCurrency || 'USD').toUpperCase();
+  const home = input.homeCurrency.toUpperCase();
   const skipped = { taxCharged: 0, otherCurrency: 0, undated: 0, notRecorded: 0 };
   const base: UseTaxReview = { state, from: input.from, to: input.to, rows: [], totals: { taxableCents: 0, unclearCents: 0, estimatedUseTaxCents: 0 }, skipped };
   if (!state) return { ...base, problem: 'Choose the state the purchases are used in.' };

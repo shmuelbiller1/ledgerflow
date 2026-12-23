@@ -25,6 +25,7 @@ import { BRAND } from '../../../config/brand';
 import { settingsImportWords } from '../../../locales/areas/settings-import';
 import { useArea } from '../../../locales/useArea';
 import { fillNodes } from '../../../locales/fillNodes';
+import { openBooksCurrency } from '../../../lib/currencyMinorUnits';
 
 interface RestoreFile { name: string; text: string }
 
@@ -66,7 +67,7 @@ async function partialCopy(workspaceId: string) {
     metadata: {
       transactionCount: state.transactions.filter(isPostable).length,
       totalCount: state.transactions.length,
-      currency: state.baseCurrency || 'USD',
+      currency: state.baseCurrency || openBooksCurrency(),
       serverAuthoritative: false,
     },
   };

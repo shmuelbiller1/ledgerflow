@@ -9,6 +9,7 @@ import { isPostable } from '../lib/txFilters';
 import { resolveAccountRole } from '../lib/accountUtils';
 import { actionsWords } from '../locales/areas/actions';
 import { useArea } from '../locales/useArea';
+import { percentOf } from '../lib/percentBar';
 
 /**
  * A pure pseudo-uniform in [0, 1) from two coordinates (sine-hash). Deterministic, so the runway
@@ -207,18 +208,19 @@ export function useAuditTelemetry(transactions: Transaction[] = [], accounts: Ch
 
     // Financial Ratio Calculations
     metrics.kpis.grossMargin = metrics.kpis.revenue > 0 
-      ? Math.round(((metrics.kpis.revenue - cogs) / metrics.kpis.revenue) * 100) 
+      ? Math.round(percentOf(metrics.kpis.revenue - cogs, metrics.kpis.revenue)) 
       : 0;
     
     metrics.kpis.operatingMargin = metrics.kpis.revenue > 0 
-      ? Math.round(((metrics.kpis.revenue - metrics.kpis.expenses) / metrics.kpis.revenue) * 100) 
+      ? Math.round(percentOf(metrics.kpis.revenue - metrics.kpis.expenses, metrics.kpis.revenue)) 
       : 0;
 
     metrics.kpis.currentRatio = currentLiabilities > 0 ? Number((currentAssets / currentLiabilities).toFixed(2)) : 0;
     metrics.kpis.quickRatio = currentLiabilities > 0 ? Number((quickAssets / currentLiabilities).toFixed(2)) : 0;
 
     // Advanced Ratios (The "2x Better" Layer)
-    metrics.kpis.cashVelocity = metrics.kpis.revenue > 0 ? Number((metrics.kpis.revenue / (metrics.kpis.totalCash || 1e-6)).toFixed(2)) : 0;
+    const turnover = metrics.kpis.revenue / (metrics.kpis.totalCash || 1e-6);
+    metrics.kpis.cashVelocity = metrics.kpis.revenue > 0 ? Number(turnover.toFixed(2)) : 0;
     
     // Anomaly Detection optimization: only process if we have significant data
     if (safeTxs.length > 0) {
@@ -270,7 +272,7 @@ export function useAuditTelemetry(transactions: Transaction[] = [], accounts: Ch
     }
 
     metrics.kpis.yieldEfficiency = metrics.kpis.revenue > metrics.kpis.expenses 
-      ? Math.round((metrics.kpis.netCash / metrics.kpis.revenue) * 100) 
+      ? Math.round(percentOf(metrics.kpis.netCash, metrics.kpis.revenue)) 
       : 0;
 
     // Monte Carlo Runway Implementation - Grounded in actual volatility

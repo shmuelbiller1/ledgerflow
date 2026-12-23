@@ -16,6 +16,7 @@ import { RowTable } from '../ui/RowTable';
 import { useReportText, fill } from './useReportText';
 import { reportingWords } from '../../locales/areas/reporting';
 import { useArea } from '../../locales/useArea';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const field = 'min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]';
 const MAX_LINE_ROWS = 200;
@@ -43,7 +44,7 @@ export default function CashForecast13WeekView() {
   const { loading } = useLedgerCollections('invoices', 'bills', 'recurring');
   const [asOf, setAsOf] = useState(getLocalDateISO());
   const [openingCashText, setOpeningCashText] = useState('0');
-  const homeCurrency = workspace?.currency || 'USD';
+  const homeCurrency = workspace?.currency || openBooksCurrency();
 
   const openingCashCents = centsFromText(openingCashText, homeCurrency);
   const validDay = /^\d{4}-\d{2}-\d{2}$/.test(asOf);
@@ -97,7 +98,7 @@ export default function CashForecast13WeekView() {
   />;
 }
 
-export function CashForecast13WeekPanel({ report, currency = 'USD', asOf, onAsOfChange, openingCashText = '0', onOpeningCashChange, loading = false, partial = false, validDay = true, openingCashValid = true }: {
+export function CashForecast13WeekPanel({ report, currency = openBooksCurrency(), asOf, onAsOfChange, openingCashText = '0', onOpeningCashChange, loading = false, partial = false, validDay = true, openingCashValid = true }: {
   report: CashForecastReport | null;
   currency?: string;
   asOf: string;

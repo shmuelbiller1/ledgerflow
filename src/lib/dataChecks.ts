@@ -215,7 +215,7 @@ export const DATA_CHECKS: DataCheck[] = [
     run: ({ invoices, bills, baseCurrency }) => [
       ...invoices.map(d => ({ d, type: 'invoice' as const })),
       ...bills.map(d => ({ d, type: 'bill' as const })),
-    ].filter(({ d }) => d.currency && d.currency !== baseCurrency && !(Number(d.exchangeRate) > 0 && d.exchangeRate !== 1) && d.status !== 'draft' && d.status !== 'void')
+    ].filter(({ d }) => d.currency && d.currency.toUpperCase() !== (baseCurrency || '').toUpperCase() && !(Number(d.exchangeRate) > 0 && d.exchangeRate !== 1) && d.status !== 'draft' && d.status !== 'void')
       .map(({ d, type }) => ({
         id: `fx-${type}-${d.id}`, checkId: 'foreign-without-rate', severity: 'high' as const,
         title: `${type === 'invoice' ? 'Invoice' : 'Bill'} ${label(d)} is in ${d.currency} at rate 1`,

@@ -20,6 +20,8 @@ import { provenanceFromResponse } from '../../lib/reportProvenance';
 import { useReportLabelFilter } from '../reporting/ReportLabelFilter';
 import { statementsWords } from '../../locales/areas/statements';
 import { useArea } from '../../locales/useArea';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { percentOf } from '../../lib/percentBar';
 
 interface CashFlowViewProps {
   /** Period and comparison chosen on the Reports page; the view follows them when given. */
@@ -31,6 +33,7 @@ interface CashFlowViewProps {
 
 export default function CashFlowView({ startDate, endDate, compareStartDate, compareEndDate }: CashFlowViewProps = {}) {
   const words = useArea(statementsWords);
+  const bookCurrency = useBookCurrency();
   const reportText = useReportText();
   const formId = useId();
   const transactions = useLedgerStore(s => s.transactions);
@@ -398,21 +401,21 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
                      <div className="pl-4 space-y-3">
                         <div className="flex justify-between items-center text-sm">
                            <span className="text-[var(--muted)] font-medium">{reportText('r.cash-inflows', 'Cash Inflows')}</span>
-                           <span className="font-mono tabular-nums">{formatCurrency(section.data.inflow)}</span>
+                           <span className="font-mono tabular-nums">{formatCurrency(section.data.inflow, bookCurrency)}</span>
                         </div>
                         <div className="flex justify-between items-center text-sm">
                            <span className="text-[var(--muted)] font-medium">{reportText('r.cash-outflows', 'Cash Outflows')}</span>
-                           <span className="font-mono tabular-nums text-[var(--neg)]/80">({formatCurrency(section.data.outflow)})</span>
+                           <span className="font-mono tabular-nums text-[var(--neg)]/80">({formatCurrency(section.data.outflow, bookCurrency)})</span>
                         </div>
                         <div className="flex justify-between items-center border-t border-[var(--line)] pt-2 font-bold cursor-default hover:bg-[var(--ink)] p-1 -mx-1 px-1 rounded transition-colors group">
                            <span className="text-[var(--text)] text-sm">{labels.netSectionLabel(section.label)}</span>
                            <div className="flex items-center gap-4">
                              {isComparative && section.prev.total !== 0 && (
                                 <span className={cn("text-xs opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity", section.data.total >= section.prev.total ? "text-[var(--pos)]" : "text-[var(--neg)]")}>
-                                   {(((section.data.total - section.prev.total) / Math.abs(section.prev.total)) * 100).toFixed(1)}{reportText('r.vs-prior', '% vs Prior')}
+                                   {(percentOf(section.data.total - section.prev.total, Math.abs(section.prev.total))).toFixed(1)}{reportText('r.vs-prior', '% vs Prior')}
                                 </span>
                              )}
-                             <span className="font-mono tabular-nums text-[var(--text)]">{formatCurrency(section.data.total)}</span>
+                             <span className="font-mono tabular-nums text-[var(--text)]">{formatCurrency(section.data.total, bookCurrency)}</span>
                            </div>
                         </div>
                      </div>
@@ -429,11 +432,11 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
                  {isComparative && prevData.netChange !== 0 && (
                     <div className="text-right">
                        <span className="block text-xs font-bold text-[var(--muted)] uppercase tracking-widest">{reportText('r.prior-delta', 'Prior Delta')}</span>
-                       <span className="font-mono text-sm text-[var(--muted)]">{formatCurrency(prevData.netChange)}</span>
+                       <span className="font-mono text-sm text-[var(--muted)]">{formatCurrency(prevData.netChange, bookCurrency)}</span>
                     </div>
                  )}
                  <span className={cn("text-3xl font-black font-mono tracking-tighter", currentData.netChange >= 0 ? "text-[var(--pos)]" : "text-[var(--neg)]", "tabular-nums")}>
-                    {formatCurrency(currentData.netChange)}
+                    {formatCurrency(currentData.netChange, bookCurrency)}
                  </span>
                </div>
            </div>

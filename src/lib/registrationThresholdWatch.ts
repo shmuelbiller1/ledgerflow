@@ -15,6 +15,7 @@ import { canonicalRegistrationThresholdActivity, REGISTRATION_THRESHOLD_ACTIVITI
 import { getLineDimension, validateSplitAllocations } from './dimensionUtils';
 import { isPostable, isRevenueAccount, isTransferTransaction, lineAmount, transactionDate } from './txFilters';
 import { validCustomReportPeriod } from './reportCustomPeriod';
+import { percentOf } from './percentBar';
 
 const BOOKS_ENTITY = '\u0000books';
 const RULES: Array<Rule<RegistrationThresholdEffect>> = registrationThresholdPack().rules.filter(
@@ -366,7 +367,7 @@ export function registrationThresholdWatch(input: RegistrationThresholdWatchInpu
         const baseCurrency = input.baseCurrency?.toUpperCase();
         const comparable = Boolean(baseCurrency && baseCurrency === rule.effect.currency);
         const evaluatedCents = salesCents + undecidedCents;
-        const progressPercent = comparable ? salesCents / rule.effect.thresholdCents * 100 : null;
+        const progressPercent = comparable ? percentOf(salesCents, rule.effect.thresholdCents) : null;
         const remainingCents = comparable ? rule.effect.thresholdCents - salesCents : null;
         const result = !comparable ? 'currency-mismatch' : salesCents > rule.effect.thresholdCents ? 'over' : evaluatedCents > rule.effect.thresholdCents ? 'potentially-over' : salesCents === rule.effect.thresholdCents ? 'at' : 'below';
         rows.push({

@@ -11,7 +11,7 @@ import { USE_TAX_CSV_HEADERS, reviewUseTax, reviewUseTaxCsvRows, usUseTaxPack, t
 const items = [{ id: 'groceries', productTaxCategory: 'groceries' }, { id: 'general' }, { id: 'rx', productTaxCategory: 'prescription-medicine' }];
 const line = (itemId: string, amountCents: number) => ({ itemId, amountCents });
 const march = (bills: UseTaxBill[], extra: { workspaceId?: string; homeCurrency?: string } = {}) =>
-  reviewUseTax({ bills, items, state: 'tn', from: '2026-03-01', to: '2026-03-31', ...extra });
+  reviewUseTax({ bills, items, state: 'tn', from: '2026-03-01', to: '2026-03-31', homeCurrency: 'USD', ...extra });
 
 const counted: UseTaxBill[] = [
   // groceries 100.00 at 4% = 4.00; general 200.00 at 7% = 14.00; prescription 50.00 exempt → 18.00
@@ -75,14 +75,14 @@ describe('D-36 use tax review', () => {
   });
 
   test('a date with no state rate: listed for review, nothing estimated', () => {
-    const review = reviewUseTax({ bills: [{ id: 'old', vendorName: 'Old Co', date: '1999-12-15', amountCents: 5_000 }], items, state: 'TN', from: '1999-12-01', to: '1999-12-31' });
+    const review = reviewUseTax({ homeCurrency: 'USD', bills: [{ id: 'old', vendorName: 'Old Co', date: '1999-12-15', amountCents: 5_000 }], items, state: 'TN', from: '1999-12-01', to: '1999-12-31' });
     assert.deepEqual(review.rows.map(r => [r.rate, r.unclearCents, r.estimatedUseTaxCents, r.note]), [[undefined, 5_000, 0, 'no state rate is known for this date; review on the state’s own return']]);
     assert.equal(reviewUseTaxCsvRows(review)[0][7], '');
   });
 
   test('a request it cannot run says why, with empty totals', () => {
     const empty = { taxableCents: 0, unclearCents: 0, estimatedUseTaxCents: 0 };
-    const ask = (state: string, from = '2026-03-01', to = '2026-03-31') => reviewUseTax({ bills: counted, items, state, from, to });
+    const ask = (state: string, from = '2026-03-01', to = '2026-03-31') => reviewUseTax({ homeCurrency: 'USD', bills: counted, items, state, from, to });
     assert.deepEqual([ask('').problem, ask('').totals, ask('').rows], ['Choose the state the purchases are used in.', empty, []]);
     assert.equal(ask('OR').problem, 'OR has no state sales tax, so this table has no state use tax for it; local rules are not concluded here.');
     assert.equal(ask('ZZ').problem, 'ZZ is not in the state sales-tax table (A-22), so no rate is known here.');

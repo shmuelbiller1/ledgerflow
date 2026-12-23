@@ -1,3 +1,4 @@
+import { booksCurrency } from '../../lib/bookCurrency';
 import type { Firestore, Transaction as DbTransaction } from '../db/firestore';
 import { ledgerCreate, ledgerMark } from './ledgerDoor';
 import { FieldValue } from '../db/firestore';
@@ -73,7 +74,7 @@ export async function transferAsset(db: Firestore, input: TransferInput, outerTx
         const ledgerTx = await TransactionValidator.validateAndPrepare({
           id: db.collection('transactions').doc().id,
           workspaceId: input.workspaceId, uid: input.uid, date: input.date, description,
-          totalAmountCents: asset.purchasePriceCents || 0, currency: String(workspace.currency || 'USD'), exchangeRate: 1, status: 'completed', type: 'journal',
+          totalAmountCents: asset.purchasePriceCents || 0, currency: booksCurrency(workspace), exchangeRate: 1, status: 'completed', type: 'journal',
           metadata: { type: 'asset-transfer', assetId: asset.id },
           lines: lines.map(l => ({ ...l, description })),
         }, { workspaceId: input.workspaceId, user: { uid: input.uid }, wsData: workspace }, undefined, t);

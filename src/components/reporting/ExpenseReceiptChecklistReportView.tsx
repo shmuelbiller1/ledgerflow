@@ -16,6 +16,7 @@ import { RowTable } from '../ui/RowTable';
 import { useReportText, fill } from './useReportText';
 import { reportingWords } from '../../locales/areas/reporting';
 import { useArea } from '../../locales/useArea';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 /** A-133: expense claims are bills; linked file metadata is loaded without selecting file contents. */
 export default function ExpenseReceiptChecklistReportView({ startDate = '', endDate = '' }: { startDate?: string; endDate?: string }) {
@@ -75,7 +76,7 @@ export default function ExpenseReceiptChecklistReportView({ startDate = '', endD
     attachmentIndexComplete,
     from: startDate || undefined,
     to: endDate || undefined,
-    homeCurrency: workspace?.currency || 'USD',
+    homeCurrency: workspace?.currency || openBooksCurrency(),
   }), [scopedBills, currentAttachmentSnapshot?.rows, attachmentIndexComplete, startDate, endDate, workspace?.currency]);
 
   const loading = attachmentLoading;

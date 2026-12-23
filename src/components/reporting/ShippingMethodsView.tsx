@@ -8,7 +8,6 @@ import { TanStackDataGrid } from '../ui/TanStackDataGrid';
 import React, { useMemo, useState } from 'react';
 import { Download, Plus, Trash2, Truck } from 'lucide-react';
 import { toast } from 'sonner';
-import { useAuthStore } from '../../stores/useAuthStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
@@ -26,6 +25,7 @@ import {
 import { fill, useReportText } from './useReportText';
 import { reportingWords } from '../../locales/areas/reporting';
 import { useArea } from '../../locales/useArea';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 const field = 'w-full px-3 py-2 text-sm bg-[var(--panel)] border border-[var(--line)] rounded-lg text-[var(--text)]';
 const COMMON_CURRENCIES = ['USD', 'ILS', 'EUR', 'GBP', 'CAD', 'AUD'];
@@ -37,7 +37,7 @@ export default function ShippingMethodsView() {
   const capped = useLedgerStore(s => s.truncatedCollections.inventory);
   const failed = useDataNeedsStore(s => s.failed.inventory);
   const { loading } = useLedgerCollections('inventory');
-  const workspaceCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const workspaceCurrency = useBookCurrency();
   const canWrite = useCurrentRole() !== 'viewer';
   const { addEntity, deleteEntity } = useEntityOperations();
 

@@ -41,7 +41,7 @@ function accountExportRow(acc: ChartAccount, curBal: number, prvBal: number, isC
 
 interface BalanceSheetViewProps {
   accounts: ChartAccount[];
-  formatCurrency: (val: number) => string;
+  formatCurrency: (val: number, currency: string) => string;
   /** As-of date and comparison chosen on the Reports page; the view follows them when given. */
   asOfDate?: string;
   compareEndDate?: string;

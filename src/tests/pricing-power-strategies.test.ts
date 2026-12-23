@@ -200,7 +200,7 @@ describe('Strategy 1 — Measured No-Touch Rate, Calibrated Auto-Post & Connecte
       { id: 'c2', uid: 'u1', workspaceId: 'ws', date: '2026-10-02', description: 'POS DEBIT GOOGLE WORKSPACE', totalAmountCents: 3000, status: 'completed', type: 'actual', lines: [] },
     ] as unknown as Transaction[];
 
-    const clusters = groupSimilarUnreviewedLines(pending, backgroundCorpus);
+    const clusters = groupSimilarUnreviewedLines(pending, backgroundCorpus, 'USD');
     assert.equal(clusters.length, 1);
     assert.equal(clusters[0].count, 2);
     assert.equal(clusters[0].totalAbsAmountCents, 9000);
@@ -217,7 +217,7 @@ describe('Strategy 1 — Measured No-Touch Rate, Calibrated Auto-Post & Connecte
     assert.equal(readiness.score, 100);
     assert.equal(readiness.grade, 'ready');
 
-    const expr = tryEvaluateAmountInput('(120 + 30) / 3');
+    const expr = tryEvaluateAmountInput('(120 + 30) / 3', 'USD');
     assert.deepEqual(expr, { ok: true, cents: 5000 });
 
     const signals = buildConnectedAlgorithmSignals({ transactions: backgroundCorpus });

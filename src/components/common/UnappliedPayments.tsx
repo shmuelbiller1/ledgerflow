@@ -11,6 +11,7 @@ import { formatCurrency, formatDecimal, getLocalDateISO, readAmountCents } from 
 import { applicableDocuments, suggestApplication, unappliedPayments, type AdvancePayment, type ApplicableDocument } from '../../lib/advancePayments';
 import { contactsWords } from '../../locales/areas/contacts';
 import { useArea } from '../../locales/useArea';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 
 /**
@@ -29,7 +30,7 @@ export default function UnappliedPayments({ side, partyId, scopedWorkspaceId }: 
   const bills = useMemo(() => (scopedWorkspaceId === undefined ? allBills : allBills.filter(b => b.workspaceId === scopedWorkspaceId)) as unknown as ApplicableDocument[], [allBills, scopedWorkspaceId]);
   useLedgerCollections('payments', received ? 'invoices' : 'bills');
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
-  const baseCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const baseCurrency = useBookCurrency();
   const role = useCurrentRole();
   const canApply = role === 'owner' || role === 'accountant' || role === 'bookkeeper';
   const [openId, setOpenId] = useState<string | null>(null);

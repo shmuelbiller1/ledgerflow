@@ -2,7 +2,6 @@ import { useDialog } from '../../hooks/useDialog';
 import { ModalShell } from '../ui/ModalShell';
 import { isTransactionInDateRange, isPostable, lineAmount } from '../../lib/txFilters';
 import { useLedgerStore } from '../../stores/useLedgerStore';
-import { useAuthStore } from '../../stores/useAuthStore';
 import { TruthEngine } from '../../modules/integrity/TruthEngine';
 import React,
  { useState, useMemo } from 'react';
@@ -26,6 +25,7 @@ import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { Labelled } from '../ui/Labelled';
 import { reconcileWords } from '../../locales/areas/reconcile';
 import { useArea } from '../../locales/useArea';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 /** What a finished reconciliation reports back (saved by the Ledger screen). */
 export interface ReconciliationResult {
@@ -42,7 +42,7 @@ interface ReconciliationWizardProps {
   onClose: () => void;
   accounts: ChartAccount[];
   onComplete: (data: ReconciliationResult) => Promise<void> | void;
-  formatCurrency: (val: number) => string;
+  formatCurrency: (val: number, currency: string) => string;
 }
 
 /** A typed statement balance, accounting brackets allowed; 0 when it does not read as an amount. */
@@ -96,7 +96,7 @@ export default function ReconciliationWizard({ isOpen, onClose, accounts, onComp
 
   // MU-01: the statement balance is read in the books' currency minor units (¥ whole, KWD three decimals),
   // the same units as the cleared movements (lineAmount, home currency) and the server's completion check
-  const reconCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const reconCurrency = useBookCurrency();
 
   // BR-01: the transactions eligible for this account and statement date, with no search filter —
   // the search only hides rows from the screen, it must never change what the reconciliation adds up.
@@ -284,15 +284,15 @@ export default function ReconciliationWizard({ isOpen, onClose, accounts, onComp
                 <div className="grid grid-cols-4 gap-6">
                   <div className="p-7 bg-[var(--ink)] rounded-xl border border-[var(--line)] shadow-inner">
                     <p className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.2em] mb-2 italic">{words('reconciliationWizard.statementEndingBalance2')}</p>
-                    <p className="text-xl font-black text-[var(--text)] font-mono italic tracking-tight tabular-nums">{formatCurrency(stats.targetBalance)}</p>
+                    <p className="text-xl font-black text-[var(--text)] font-mono italic tracking-tight tabular-nums">{formatCurrency(stats.targetBalance, reconCurrency)}</p>
                   </div>
                   <div className="p-7 bg-[var(--ink)] rounded-xl border border-[var(--line)] shadow-inner">
                     <p className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.2em] mb-2 italic">{words('reconciliationWizard.clearedSession')}</p>
-                    <p className="text-xl font-black text-[var(--text)] font-mono italic tracking-tight tabular-nums">{formatCurrency(stats.cleared)}</p>
+                    <p className="text-xl font-black text-[var(--text)] font-mono italic tracking-tight tabular-nums">{formatCurrency(stats.cleared, reconCurrency)}</p>
                   </div>
                   <div className="p-7 bg-[var(--ink)] rounded-xl border border-[var(--line)] shadow-inner">
                     <p className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.2em] mb-2 italic">{words('reconciliationWizard.bookBalance')}</p>
-                    <p className="text-xl font-black text-[var(--text)] font-mono italic tracking-tight tabular-nums">{formatCurrency(stats.currentBalance)}</p>
+                    <p className="text-xl font-black text-[var(--text)] font-mono italic tracking-tight tabular-nums">{formatCurrency(stats.currentBalance, reconCurrency)}</p>
                   </div>
                   <div className={cn(
                     "p-7 rounded-xl border transition-all shadow-lg",
@@ -305,7 +305,7 @@ export default function ReconciliationWizard({ isOpen, onClose, accounts, onComp
                     <p className={cn(
                       "text-xl font-black font-mono italic",
                       Math.abs(stats.difference) < 1 ? "text-[var(--brass-text)]" : "text-[var(--neg)]"
-                    )}>{formatCurrency(stats.difference)}</p>
+                    )}>{formatCurrency(stats.difference, reconCurrency)}</p>
                   </div>
                 </div>
 
@@ -350,7 +350,7 @@ export default function ReconciliationWizard({ isOpen, onClose, accounts, onComp
                           </div>
                         </div>
                         <p className="text-sm font-black font-mono text-[var(--text)] italic tracking-tight tabular-nums">
-                          {formatCurrency(t.relevantAmountCents)}
+                          {formatCurrency(t.relevantAmountCents, reconCurrency)}
                         </p>
                       </button>
                     ))}

@@ -41,14 +41,17 @@ import { secureId } from '../../lib/secureId';
 import { addEmployee } from '../../lib/recordWrites';
 import { hrWords } from '../../locales/areas/hr';
 import { useArea } from '../../locales/useArea';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const PayrollViewContent: React.FC = () => {
   const t = useArea(hrWords);
+  const bookCurrency = useBookCurrency();
   const employees = useLedgerStore(s => (s.employees || []) as Employee[]);
   const payRuns = useLedgerStore(s => (s.payRuns || []) as PayRun[]);
   const setPayRuns = useLedgerStore(s => s.setPayRuns);
   const accounts = useLedgerStore(s => s.accounts) as ChartAccount[];
-  const baseCurrency = useLedgerStore(s => s.baseCurrency) || 'USD';
+  const baseCurrency = useLedgerStore(s => s.baseCurrency) || openBooksCurrency();
   useLedgerCollections('employees', 'payRuns');
   const getCurrentWorkspace = useAuthStore(s => s.getCurrentWorkspace);
   const user = useAuthStore(s => s.user);
@@ -322,7 +325,7 @@ const PayrollViewContent: React.FC = () => {
         employerTaxCents: data.employerTaxCents, deductionsCents: data.deductionsCents };
       setPayRuns([...payRuns.filter(r => r.id !== record.id), record]);
       setIsGeneratingRun(false);
-      setSuccessMessage(t(waits ? 'payrollView.payRunSentApprovalOwner' : 'payrollView.payRunPostedTotalCost', { date: formatDate(runPayDate), amount: formatCurrency(data.costCents), amount2: formatCurrency(data.netCents) }));
+      setSuccessMessage(t(waits ? 'payrollView.payRunSentApprovalOwner' : 'payrollView.payRunPostedTotalCost', { date: formatDate(runPayDate), amount: formatCurrency(data.costCents, bookCurrency), amount2: formatCurrency(data.netCents, bookCurrency) }));
       setSafeTimeout(() => setSuccessMessage(null), 5000);
     } catch (err) {
       setPostError(commandErrorMessage(err, uiLanguageNow()));
@@ -503,7 +506,7 @@ const PayrollViewContent: React.FC = () => {
                   cell: ({ row: { original: { emp } } }) => (
                     <div className="text-right font-mono font-medium text-[var(--text)]">
                       <>
-                        {isHourly(emp) ? '' : formatCurrency(emp.salaryCents || 0)}
+                        {isHourly(emp) ? '' : formatCurrency(emp.salaryCents || 0, bookCurrency)}
                         <div>
                           <HourlyPayCell employee={emp} canWrite={canWrite} />
                         </div>
@@ -516,7 +519,7 @@ const PayrollViewContent: React.FC = () => {
                   cell: ({ row: { original: { emp, est } } }) => (
                     <div className="text-right font-mono font-bold text-[var(--pos)]">
                       <>
-                        {formatCurrency(est.netPayCents)}
+                        {formatCurrency(est.netPayCents, bookCurrency)}
                         <div className="font-normal">
                           <DeductionsCell employee={emp} canWrite={canWrite} />
                         </div>
@@ -530,9 +533,9 @@ const PayrollViewContent: React.FC = () => {
                     <div className="text-right font-mono text-[var(--text)]">
                       {ytd.get(emp.id) ? (
                         <>
-                          <div>{t('payrollView.gross', { amount: formatCurrency(ytd.get(emp.id)!.grossCents) })}</div>
+                          <div>{t('payrollView.gross', { amount: formatCurrency(ytd.get(emp.id)!.grossCents, bookCurrency) })}</div>
                           <div className="text-xs text-[var(--muted)]">
-                            {t(ytd.get(emp.id)!.runs === 1 ? 'payrollView.withheldNet1Run' : 'payrollView.withheldNetRuns', { amount: formatCurrency(ytd.get(emp.id)!.withheldCents), amount2: formatCurrency(ytd.get(emp.id)!.netCents), runs: ytd.get(emp.id)!.runs })}
+                            {t(ytd.get(emp.id)!.runs === 1 ? 'payrollView.withheldNet1Run' : 'payrollView.withheldNetRuns', { amount: formatCurrency(ytd.get(emp.id)!.withheldCents, bookCurrency), amount2: formatCurrency(ytd.get(emp.id)!.netCents, bookCurrency), runs: ytd.get(emp.id)!.runs })}
                           </div>
                         </>
                       ) : (
@@ -568,7 +571,7 @@ const PayrollViewContent: React.FC = () => {
               <p className="text-[var(--muted)] mt-0.5">{t(necThresholdCents(thisYear) !== undefined ? 'payrollView.contractorsPaidMoreYearPosted' : 'payrollView.noIrs1099NecThreshold', { amount: formatCurrency(necThresholdCents(thisYear)!, 'USD'), thisYear })}</p>
               <ul className="mt-2 divide-y divide-[var(--line)]">
                 {necList.map(c => (
-                  <li key={c.employeeId} className="py-1.5 flex justify-between"><span>{c.name}</span><span className="font-mono">{formatCurrency(c.paidCents)}</span></li>
+                  <li key={c.employeeId} className="py-1.5 flex justify-between"><span>{c.name}</span><span className="font-mono">{formatCurrency(c.paidCents, bookCurrency)}</span></li>
                 ))}
               </ul>
             </section>

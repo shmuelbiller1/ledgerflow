@@ -39,13 +39,13 @@ test('worked figures: the customer moves to Oklahoma; the $300,000 sale stays in
   const sale = (id: string, extra: Partial<NexusSaleDocument> = {}): NexusSaleDocument =>
     ({ id, customerId: 'c1', date: '2026-05-01', status: 'sent', taxVersion: 2, amountCents: 30_000_000, taxAmountCents: 0, ...extra });
   const now = [{ id: 'c1', metadata: { taxPlace: OK } }];
-  const kept = usNexusWatch({ asOf: '2026-10-20', invoices: [sale('s1', { metadata: { taxPlace: TX } })], customers: now });
+  const kept = usNexusWatch({ currency: 'USD', asOf: '2026-10-20', invoices: [sale('s1', { metadata: { taxPlace: TX } })], customers: now });
   assert.deepEqual(kept.states.map(s => [s.state, s.thisYear!.salesCents]), [['TX', 30_000_000]]);
   // an invoice saved before the snapshot existed is placed by the customer's place now
-  const older = usNexusWatch({ asOf: '2026-10-20', invoices: [sale('s0')], customers: now });
+  const older = usNexusWatch({ currency: 'USD', asOf: '2026-10-20', invoices: [sale('s0')], customers: now });
   assert.deepEqual(older.states.map(s => [s.state, s.thisYear!.salesCents]), [['OK', 30_000_000]]);
   // a cleared snapshot (null) falls back to the customer's place as well
-  const cleared = usNexusWatch({ asOf: '2026-10-20', invoices: [sale('s2', { metadata: { taxPlace: null } })], customers: now });
+  const cleared = usNexusWatch({ currency: 'USD', asOf: '2026-10-20', invoices: [sale('s2', { metadata: { taxPlace: null } })], customers: now });
   assert.deepEqual(cleared.states.map(s => s.state), ['OK']);
 });
 

@@ -43,6 +43,7 @@ import CustomFieldInputs from '../ui/CustomFieldInputs';
 import { customFieldRequiredProblem, type CustomFieldDef } from '../../lib/customFields';
 import { addUse, rankBest, todayKey, type Uses } from '../../lib/suggestionRanking';
 import { salesWords } from '../../locales/areas/sales';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 interface InvoiceModalProps {
   isOpen: boolean;
@@ -91,7 +92,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
   const defaults = useDocumentDefaults(initialInvoice?.id, isOpen, safeAccounts);
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
   const currentWorkspace = useAuthStore(s => s.getCurrentWorkspace());
-  const workspaceCurrency = currentWorkspace?.currency || 'USD';
+  const workspaceCurrency = currentWorkspace?.currency || openBooksCurrency();
   const invoiceCustomFields = (currentWorkspace?.customFields || []) as CustomFieldDef[];
   const inventoryItems = useLedgerStore(s => s.inventory || []);
   const { loading: inventoryLoading } = useLedgerCollections('inventory', 'invoices'); const inventoryCapped = useLedgerStore(s => Boolean(s.truncatedCollections?.inventory));

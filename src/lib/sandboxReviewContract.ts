@@ -28,6 +28,9 @@ export interface StepPreview {
   originalInput?: unknown;
   /** The connected app that sent this step; missing when it came from Flo or the person. */
   submittedApp?: string;
+  submittedAppId?: string;
+  /** The call of that app the step came with; steps of one call belong together. */
+  submittedDraft?: string;
 }
 
 export interface ReviewStep {

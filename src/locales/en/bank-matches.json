@@ -34,5 +34,12 @@
   "why.tooMany": "Not everything could be compared.",
   "failed": "The matches could not be loaded.",
   "again": "Try again",
-  "more": "Show {count} more"
+  "more": "Show {count} more",
+  "why.undone": "It was recorded before and taken back.",
+  "why.notApproved": "The bill is not approved yet.",
+  "why.stillReading": "The bank is still sending its history.",
+  "alone.on": "Payments up to {amount} that fit exactly one are recorded for you once a day.",
+  "alone.offer": "These can be recorded for you once a day.",
+  "alone.open": "See the setting",
+  "why.otherSplit": "It could also be part of another one, or two of them together."
 }

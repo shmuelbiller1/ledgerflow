@@ -10,6 +10,7 @@ import { paymentPlan, type BulkDocument, type BulkSide } from '../../lib/bulkDoc
 import { recordPayments } from '../../services/bulkDocumentActions';
 import { uiWords } from '../../locales/areas/ui';
 import { useArea } from '../../locales/useArea';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 interface BulkPaymentDialogProps {
   side: BulkSide;
@@ -26,7 +27,7 @@ interface BulkPaymentDialogProps {
 export default function BulkPaymentDialog({ side, documents, onClose, onDone }: BulkPaymentDialogProps) {
   const t = useArea(uiWords);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId) || '';
-  const currency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const currency = useBookCurrency();
   const accounts = useLedgerStore(s => s.accounts);
   const bankAccounts = useMemo(() => accounts.filter(a => !a.isArchived && resolveAccountRole(a) === 'cash'), [accounts]);
   const defaultCashAccountId = bankAccounts[0]?.id || '';

@@ -3,7 +3,7 @@
  * created and nothing changes it afterwards, so a person can find everything that came in one way. Entries from
  * before this was recorded have none, and are shown as not recorded, never as a guess.
  */
-export const ENTRY_CHANNELS = ['person', 'bank_line', 'import', 'recurring', 'flo_draft', 'app_draft', 'api', 'system'] as const;
+export const ENTRY_CHANNELS = ['person', 'bank_line', 'auto_match', 'import', 'recurring', 'flo_draft', 'app_draft', 'api', 'system'] as const;
 export type EntryChannel = typeof ENTRY_CHANNELS[number];
 
 export interface EntryOrigin {
@@ -12,8 +12,13 @@ export interface EntryOrigin {
   command?: string;
   /** the connected app or API key, by the name its owner gave it */
   app?: string;
+  /** `app_draft` only: the connection's own id, because two connections may carry one name */
+  appId?: string;
   /** the record it came from, such as a bank line or a repeating entry */
   from?: { kind: string; id: string };
+  /** `auto_match` only: the one invoice or bill that fitted the bank line, and the owner who had the switch on */
+  pays?: { kind: 'invoice' | 'bill'; id: string };
+  switchedOnBy?: string;
 }
 
 /** The filter's value for entries made before the way in was recorded. */

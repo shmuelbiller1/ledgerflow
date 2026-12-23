@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-23T16:02:37.334Z",
+  "generatedAt": "2026-12-23T19:40:25.533Z",
   "issues": [
     {
       "number": 150,
@@ -90,6 +90,16 @@
           "id": null,
           "checked": true,
           "text": "Existing stateless Flo behavior remains unchanged when OFF (currently `Copilot.tsx` sends only `{question}`; `assistantTurnHandler.ts` accepts just a question and does not load prior messages). Keep working for viewers and read-only users as permitted. — fixed in #1071."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "Ask once, at the moment it would help, whether Flo should remember this conversation (still off until the person says yes). — `docs/PLAN.md` §22."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "When a person corrects the same thing twice in the same way, offer to make it a rule with one press. What the books learned is available to Flo and to connected apps alike, as a suggestion and never as a permission. — `docs/PLAN.md` §22."
         },
         {
           "id": null,
@@ -947,8 +957,8 @@
         },
         {
           "id": "ANY-2",
-          "checked": false,
-          "text": "ANY-2 (medium) · Suggested labels for the 16 ready-made charts that have none (`businessPresets.ts`), including restaurants, clinics, factories, farms, transport, franchises and holding companies, and an \"Other\" choice where the person names their own labels."
+          "checked": true,
+          "text": "ANY-2 (medium) · Suggested labels for the 16 ready-made charts that have none (`businessPresets.ts`), including restaurants, clinics, factories, farms, transport, franchises and holding companies, and an \"Other\" choice where the person names their own labels. — fixed in #1589 (4120eeccc): 24 kinds of business, as many as fit; all but \"Personal or household\" and \"Something else\" suggest labels, and any kind can take any label or the person's own word."
         },
         {
           "id": "ANY-3",
@@ -974,6 +984,16 @@
           "id": "ANY-7",
           "checked": true,
           "text": "ANY-7 (medium) · A default currency people can change (owner, 23 Dec). Fixed in #1570 (784cd22f7); its migration is on the live database. Defaults for tax code, account and payment terms are not built; they were only to stay possible. Owner's rule: a default is changed where it is used, small and neat (now in `AGENTS.md`). Nobody should have to pick a currency each time. Today a form starts in the company's currency, or the customer's or vendor's own. Add two more defaults:"
+        },
+        {
+          "id": "ANY-8",
+          "checked": false,
+          "text": "ANY-8 (medium) · Change the home currency after the start (owner, 23 Dec: it must work for every business, also one that moves). Today it is refused once there is one entry, because every amount is stored in that currency: a plain switch would turn $1,000.00 into €1,000.00, and ¥1,000 into $10.00. Two safe ways instead of only \"no\", and the setup and settings screens say which one is possible:"
+        },
+        {
+          "id": "ANY-9",
+          "checked": false,
+          "text": "ANY-9 (medium) · See a report in another currency (owner, 23 Dec). Several currencies in one set of books already work: invoices, bills, entries and bank accounts can each have their own, a label value or company can have its own default (ANY-7), and companies with separate books in different currencies are added up in one (Group Summary). Missing: any report of one set of books, or of one label value such as an LLC, shown in a currency the person picks, starting in that label value's default. F"
         }
       ]
     },
@@ -2665,9 +2685,8 @@
         },
         {
           "id": null,
-          "checked": false,
-          "partial": true,
-          "text": "Share checkboxes: technical diagnostics (default on), my question and Flo's answer, previous messages, selected accounting details. A Preview button shows exactly what will be sent and what won't. — partly done in #1466 (265c6a1); checked in the code 22 Dec. Left: the dialog has no boxes for previous messages or selected accounting details (the server accepts them), and its preview shows the original text, not the cleaned text that is sent"
+          "checked": true,
+          "text": "Share checkboxes: technical diagnostics (default on), my question and Flo's answer, previous messages, selected accounting details. A Preview button shows exactly what will be sent and what won't. — partly done in #1466 (265c6a1); checked in the code 22 Dec. Was left: the dialog has no boxes for previous messages or selected accounting details (the server accepts them), and its preview shows the original text, not the cleaned text that is sent Fixed in #1582 (fcd9838dd)."
         },
         {
           "id": null,
@@ -2681,20 +2700,18 @@
         },
         {
           "id": null,
-          "checked": false,
-          "text": "EN/HE, 390px phone, keyboard, light/dark."
+          "checked": true,
+          "text": "EN/HE, 390px phone, keyboard, light/dark. Fixed in #1582 (fcd9838dd). Checked at 390 px with the keyboard, in both languages."
         },
         {
           "id": null,
-          "checked": false,
-          "partial": true,
-          "text": "Quality-signal framework. Detectors are signals for investigation, not proof: — partly done in #1466 (265c6a1); checked in the code 22 Dec. Left: all 21 codes exist, but several never get data: OCR corrections, heavily edited or rejected drafts, prevented duplicates, and the period, entity and currency checks (some appear only when a person picks that category)"
+          "checked": true,
+          "text": "Quality-signal framework. Detectors are signals for investigation, not proof: — partly done in #1466 (265c6a1); checked in the code 22 Dec. Was left: all 21 codes exist, but several never get data: OCR corrections, heavily edited or rejected drafts, prevented duplicates, and the period, entity and currency checks (some appear only when a person picks that category) Fixed in #1582 (fcd9838dd). Signals that had no source were removed; the rest have a writer."
         },
         {
           "id": null,
-          "checked": false,
-          "partial": true,
-          "text": "Group similar events into \"improvement opportunities\" with counts and severity: Investigate / Create test / Assign issue / Mark resolved. — partly done in #1466 (265c6a1); checked in the code 22 Dec. Left: no \"Create test\" button, and \"Assign issue\" is only a GitHub search link"
+          "checked": true,
+          "text": "Group similar events into \"improvement opportunities\" with counts and severity: Investigate / Create test / Assign issue / Mark resolved. — partly done in #1466 (265c6a1); checked in the code 22 Dec. Was left: no \"Create test\" button, and \"Assign issue\" is only a GitHub search link Fixed in #1582 (fcd9838dd). \"Create test\" button added; linking an issue stays a search link."
         },
         {
           "id": null,
@@ -2728,9 +2745,8 @@
         },
         {
           "id": null,
-          "checked": false,
-          "partial": true,
-          "text": "Execution trace view (metadata only by default): the timeline of steps, tools, retries, verification and quality signals, with masked org/user IDs. — partly done in #1466 (265c6a1); checked in the code 22 Dec. Left: the server route exists, but no screen opens it"
+          "checked": true,
+          "text": "Execution trace view (metadata only by default): the timeline of steps, tools, retries, verification and quality signals, with masked org/user IDs. — partly done in #1466 (265c6a1); checked in the code 22 Dec. Was left: the server route exists, but no screen opens it Fixed in #1566 (16d529601): a screen opens the trace."
         },
         {
           "id": null,
@@ -2745,15 +2761,13 @@
         },
         {
           "id": null,
-          "checked": false,
-          "partial": true,
-          "text": "From an opportunity or report: \"Create synthetic regression test\" builds a YAML/fixture case with fictional data (fixture, question, expected values, must / must_not) for developer review before it joins the suite. — partly done in #1466 (265c6a1); checked in the code 22 Dec. Left: the server route exists, but no button calls it"
+          "checked": true,
+          "text": "From an opportunity or report: \"Create synthetic regression test\" builds a YAML/fixture case with fictional data (fixture, question, expected values, must / must_not) for developer review before it joins the suite. — partly done in #1466 (265c6a1); checked in the code 22 Dec. Was left: the server route exists, but no button calls it Fixed in #1582 (fcd9838dd)."
         },
         {
           "id": null,
-          "checked": false,
-          "partial": true,
-          "text": "Run the suite before any change to the prompt, model, routing, tool descriptions, report logic, verifier or proposal validation. Track recurrence of fixed problems. — partly done in #1466 (265c6a1); checked in the code 22 Dec. Left: the `--gate` check is run by hand; CI does not run it"
+          "checked": true,
+          "text": "Run the suite before any change to the prompt, model, routing, tool descriptions, report logic, verifier or proposal validation. Track recurrence of fixed problems. — partly done in #1466 (265c6a1); checked in the code 22 Dec. Was left: the `--gate` check is run by hand; CI does not run it Fixed in #1582 (fcd9838dd). It runs in CI on every pull request."
         },
         {
           "id": null,
@@ -2883,13 +2897,12 @@
           "id": "C01",
           "checked": false,
           "partial": true,
-          "text": "C01 Extract typed readers from Express dispatch with amount, evidence, refusal and policy parity. — partly done in #1500 (6e9c530): one service runs all 15 read tools with the same limits. Left: reports and balances still go through their Express routers inside the service."
+          "text": "C01 Extract typed readers from Express dispatch with amount, evidence, refusal and policy parity. — partly done in #1500 (6e9c530): one service runs all 15 read tools with the same limits. The outside apps use the same shared reports since #1587 (1c94fef5c). Left: reports and balances still go through their Express routers inside the service."
         },
         {
           "id": "C02",
-          "checked": false,
-          "partial": true,
-          "text": "C02 Derive allowed operations from current command definitions, runtime role, grant, policy, plan and sandbox admission. Recheck every call. — partly done in #1500 (6e9c530): operations come from the command definitions, role, grant and sandbox admission, checked again on every call. Left: the plan."
+          "checked": true,
+          "text": "C02 Derive allowed operations from current command definitions, runtime role, grant, policy, plan and sandbox admission. Recheck every call. — partly done in #1500 (6e9c530): operations come from the command definitions, role, grant and sandbox admission, checked again on every call. The rest is fixed in #1587 (1c94fef5c): the plan is part of the same check, and every plan has the same operations today."
         },
         {
           "id": "C03",
@@ -2925,7 +2938,7 @@
           "id": "D02",
           "checked": false,
           "partial": true,
-          "text": "D02 Introduce versioned source identity and provenance across Gmail, direct uploads and outside assistants. Support multiple documents per bill and multiple bills per document. — partly done in #1504 (5301a6e07): Gmail Vault files get a content hash, a version and a source identity. Files people upload themselves work too since #1559 (994764063): the same file never makes a second bill or entry, also when it was uploaded twice, and an unclear scan stays open for a person. Left: files from outsid"
+          "text": "D02 Introduce versioned source identity and provenance across Gmail, direct uploads and outside assistants. Support multiple documents per bill and multiple bills per document. — partly done in #1504 (5301a6e07): Gmail Vault files get a content hash, a version and a source identity. Files people upload themselves work too since #1559 (994764063): the same file never makes a second bill or entry, also when it was uploaded twice, and an unclear scan stays open for a person. Files from outside assi"
         },
         {
           "id": "D03",
@@ -2951,7 +2964,8 @@
         {
           "id": "D07",
           "checked": false,
-          "text": "D07 Preserve bank-feed identity, partial settlements and source cursors. Propose a match when a bank line relates to an existing bill. — Owner, 23 Dec: a clear match may be recorded without asking when the owner of the books turned that on; every entry says how it was entered and can be undone. Rules and order of work: `docs/PLAN.md` §20."
+          "partial": true,
+          "text": "D07 Preserve bank-feed identity, partial settlements and source cursors. Propose a match when a bank line relates to an existing bill. — Owner, 23 Dec: a clear match may be recorded without asking when the owner of the books turned that on; every entry says how it was entered and can be undone. Rules and order of work: `docs/PLAN.md` §20. Partly done: how each entry came in (#1573, 51a7e9422) and proposed matches with the reason (#1577, dc808b4be). Step 3 is in #1591 (4407ce1ad): once a day, cer"
         },
         {
           "id": "D08",
@@ -2984,7 +2998,7 @@
           "id": "D13",
           "checked": false,
           "partial": true,
-          "text": "D13 Schedule opt-in preparation with verified runtime cadence. Integrate recovery, outbox and redacted notifications. — partly done in #1504 (5301a6e07): the daily recovery and the notice. Since #1567 (998991eb7) an owner turns on daily preparation of draft bills under Settings → Schedule. Left: its migration on the live database, and one watched daily run there."
+          "text": "D13 Schedule opt-in preparation with verified runtime cadence. Integrate recovery, outbox and redacted notifications. — partly done in #1504 (5301a6e07): the daily recovery and the notice. Since #1567 (998991eb7) an owner turns on daily preparation of draft bills under Settings → Schedule. Its migration is live (23 Dec). Left: one watched daily run there."
         },
         {
           "id": "D14",
@@ -3010,9 +3024,8 @@
         },
         {
           "id": "E03",
-          "checked": false,
-          "partial": true,
-          "text": "E03 Expose versioned HTTP capabilities, scoped reports, evidence submission, work requests, drafting, review links and status. — partly done in #1523 (33213c5d1): capabilities, one report (profit and loss), evidence, one draft bill, review links and status. Left: work requests, and more reports."
+          "checked": true,
+          "text": "E03 Expose versioned HTTP capabilities, scoped reports, evidence submission, work requests, drafting, review links and status. — partly done in #1523 (33213c5d1): capabilities, one report (profit and loss), evidence, one draft bill, review links and status. The rest is fixed in #1587 (1c94fef5c): four reports, work requests and their schedules."
         },
         {
           "id": "E04",
@@ -3031,9 +3044,8 @@
         },
         {
           "id": "E07",
-          "checked": false,
-          "partial": true,
-          "text": "E07 Add connected-app settings with last access, usage, schedules, errors and immediate revocation. Block further access through caches and workers. — partly done in #1523 (33213c5d1): last access, usage, errors and immediate revocation, which also stops saved answers and review links. Left: schedules (the list is always empty)."
+          "checked": true,
+          "text": "E07 Add connected-app settings with last access, usage, schedules, errors and immediate revocation. Block further access through caches and workers. — partly done in #1523 (33213c5d1): last access, usage, errors and immediate revocation, which also stops saved answers and review links. The rest is fixed in #1587 (1c94fef5c): schedules can be seen, paused and deleted in Settings."
         },
         {
           "id": "E08",
@@ -3045,12 +3057,48 @@
           "id": "E09",
           "checked": false,
           "partial": true,
-          "text": "E09 Maintain a tested compatibility matrix for additional clients and connectors. Offer file import where integration is unavailable. — partly done in #1523 (33213c5d1): the matrix is in `docs/AGENT_PROVIDER_MATRIX.md`, with file import as the fallback. Left: no real app (Claude, ChatGPT, Cursor) has been tested."
+          "text": "E09 Maintain a tested compatibility matrix for additional clients and connectors. Offer file import where integration is unavailable. — partly done in #1523 (33213c5d1): the matrix is in `docs/AGENT_PROVIDER_MATRIX.md`, with file import as the fallback. An app can now find the sign-in and register by itself, checked with the official MCP client (#1587, 1c94fef5c). Left: no real app (Claude, ChatGPT, Cursor) has been tested."
         },
         {
           "id": "E10",
+          "checked": true,
+          "text": "E10 Support accountant handoff with explicit review authority, separate projections and a single active decision claim. — fixed in #1587 (1c94fef5c): the owner hands work to one named accountant, who decides in their own copy; one decision per item."
+        },
+        {
+          "id": "E11",
+          "checked": true,
+          "text": "E11 Let a connected app read the books in full, at the level the owner chose: reports with detail, entries, invoices, bills, customers, vendors and bank lines. Keep supplier tax numbers and full bank numbers hidden. — Owner, 23 Dec: `docs/PLAN.md` §21. Fixed in #1595 (6ae21f11b)."
+        },
+        {
+          "id": "E12",
           "checked": false,
-          "text": "E10 Support accountant handoff with explicit review authority, separate projections and a single active decision claim."
+          "partial": true,
+          "text": "E12 Let a connected app prepare every action Flo can prepare, through the same admission list and checks, for a person to accept, change or drop. A few tools (read, search for an action, prepare, record, status) and not one per action. — `docs/PLAN.md` §21 and §22. The owner can also limit a connection to some kinds of work, and a change to a closed month is kept as a question for the owner instead of being lost (owner, 23 Dec). Partly done in #1595 (6ae21f11b): the small set of tools, the same "
+        },
+        {
+          "id": "E13",
+          "checked": false,
+          "text": "E13 One page \"Who did what\" (the audit trail made easy): each connected agent has its own name and light background colour, people stay plain but can be filtered by name and role; filter by name, change and undo (one line or a whole run), and what waits or was refused. The sign-in page asks what to call the connection. Everyday screens show nothing extra. The server writes who, why, from what and who allowed it. — Owner, 23 Dec: `docs/PLAN.md` §21."
+        },
+        {
+          "id": "E14",
+          "checked": false,
+          "text": "E14 Record alone inside the owner's limits, sharing the switch, limits and marks of §20 step 3; outside them the work becomes a draft. Off at the start; the owner confirms the limits first. — `docs/PLAN.md` §21."
+        },
+        {
+          "id": "E15",
+          "checked": false,
+          "text": "E15 A link from the outside app that opens exactly the prepared work, already checked, with one Accept button, also on a phone. One running draft for each connection, so a steady agent does not use up a person's three drafts. — `docs/PLAN.md` §22."
+        },
+        {
+          "id": "E16",
+          "checked": false,
+          "text": "E16 Recording what the person approved on the outside app's screen, in two steps (prepare, then record that same work). LedgerFlow cannot see that press, so it is off at the start, has the limits of E14 and is marked \"through (name of the connection)\". — `docs/PLAN.md` §22."
+        },
+        {
+          "id": "E17",
+          "checked": false,
+          "text": "E17 Fewer interruptions: a waiting draft is checked again by itself when nothing about it changed; an agent asks its questions together, once, and an answer can become a rule; at most one notice a day, and only when something needs a person. — `docs/PLAN.md` §22. An unclear bank line can be answered with a short reply: in the app first, by email once LedgerFlow has its own address."
         },
         {
           "id": "F01",
@@ -3094,23 +3142,23 @@
         },
         {
           "id": "F09",
-          "checked": false,
-          "text": "F09 Extend to named workspaces only after single-workspace proof. Verify authority and report independent results per company."
+          "checked": true,
+          "text": "F09 Extend to named workspaces only after single-workspace proof. Verify authority and report independent results per company. — fixed in #1562 (ec3aae2ab)"
         },
         {
           "id": "G01",
-          "checked": false,
-          "text": "G01 Share budget and actual calculations with journal-line evidence. Preserve current sign conventions and posting rules."
+          "checked": true,
+          "text": "G01 Share budget and actual calculations with journal-line evidence. Preserve current sign conventions and posting rules. — fixed in #1562 (ec3aae2ab)"
         },
         {
           "id": "G02",
-          "checked": false,
-          "text": "G02 Return period, basis, currency, budget, actual, variance and authorized source links. Retain exact totals across pages."
+          "checked": true,
+          "text": "G02 Return period, basis, currency, budget, actual, variance and authorized source links. Retain exact totals across pages. — fixed in #1562 (ec3aae2ab)"
         },
         {
           "id": "G03",
-          "checked": false,
-          "text": "G03 Attribute actuals by any dimension and by entity using saved allocations. Report unassigned amounts and missing budgets honestly."
+          "checked": true,
+          "text": "G03 Attribute actuals by any dimension and by entity using saved allocations. Report unassigned amounts and missing budgets honestly. — fixed in #1562 (ec3aae2ab)"
         },
         {
           "id": "G04",
@@ -3124,8 +3172,8 @@
         },
         {
           "id": "G06",
-          "checked": false,
-          "text": "G06 Prove $600 budget, $720 actual, −$120 variance and $70 month-over-month increase as different figures. Repeat with credits, split lines, FX and revoked access."
+          "checked": true,
+          "text": "G06 Prove $600 budget, $720 actual, −$120 variance and $70 month-over-month increase as different figures. Repeat with credits, split lines, FX and revoked access. — fixed in #1562 (ec3aae2ab)"
         },
         {
           "id": "H10",
@@ -3144,8 +3192,8 @@
         },
         {
           "id": "H03",
-          "checked": false,
-          "text": "H03 Test upgrades with an older client and outstanding drafts. Regenerate derived artifacts and reject incompatible silent changes."
+          "checked": true,
+          "text": "H03 Test upgrades with an older client and outstanding drafts. Regenerate derived artifacts and reject incompatible silent changes. — done in #1585 (c23ef2323): an older app and a draft made before the upgrade still work after it, tested on a real database."
         },
         {
           "id": "H04",
@@ -3170,7 +3218,8 @@
         {
           "id": "H08",
           "checked": false,
-          "text": "H08 Expand proven workflows to bank matching, receipts and month-end checklists. Keep high-risk actions and external delivery separately controlled. — Bank matching follows `docs/PLAN.md` §20 (owner, 23 Dec)."
+          "partial": true,
+          "text": "H08 Expand proven workflows to bank matching, receipts and month-end checklists. Keep high-risk actions and external delivery separately controlled. — Bank matching follows `docs/PLAN.md` §20 (owner, 23 Dec). Proof for the first workflows is in #1562 (ec3aae2ab). Left: bank matching (PLAN §20 steps 2 to 4)."
         },
         {
           "id": "H09",
@@ -3214,14 +3263,14 @@
         },
         {
           "id": "Q6",
-          "checked": false,
-          "text": "Q6 Volume: 10,000+ rows import within the request limits, with missing fields reported per row, not a silent skip."
+          "checked": true,
+          "text": "Q6 Volume: 10,000+ rows import within the request limits, with missing fields reported per row, not a silent skip. — fixed in #1552 (e8990de7d)"
         },
         {
           "id": "Q7",
           "checked": false,
           "partial": true,
-          "text": "Q7 IIF import: lists (accounts, customers, vendors, items, classes) and transactions (TRNS/SPL/ENDTRNS groups that must balance). Every imported transaction goes through the existing review/preview path before posting; an unbalanced group is refused with its line numbers. Duplicate re-import is detected by source id. — lists part done in #1479 (adb74aa): INVITEM, INC/EXP/OTHEXP/OTHINC, Windows-1252, transaction-only files; transaction import still open"
+          "text": "Q7 IIF import: lists (accounts, customers, vendors, items, classes) and transactions (TRNS/SPL/ENDTRNS groups that must balance). Every imported transaction goes through the existing review/preview path before posting; an unbalanced group is refused with its line numbers. Duplicate re-import is detected by source id. — lists part done in #1479 (adb74aa): INVITEM, INC/EXP/OTHEXP/OTHINC, Windows-1252, transaction-only files; transaction import still open Update: transactions import with review sin"
         },
         {
           "id": "Q8",
@@ -3232,7 +3281,7 @@
     },
     {
       "number": 1513,
-      "title": "Bugs left from the code audits, by topic (7 open)",
+      "title": "Bugs left from the code audits, by topic (2 open)",
       "state": "open",
       "owner": "unassigned",
       "checkboxes": [
@@ -3253,7 +3302,7 @@
         },
         {
           "id": "LB-04",
-          "checked": false,
+          "checked": true,
           "text": "LB-04 [P1] Stripe notices about payouts and disconnects: the shared secret works, but older per-connection addresses stop working once it is set, and `payout.paid` still needs its setting. Where: `inboundWebhookGateway.ts:268`. How it moved: found 10 Dec, partly fixed in #1358 (#1321 W1) → checked 22 Dec, still open. Old addresses removed in #1548 (7c21f6f99). Left: no screen lets you choose the bank account Stripe pays out to (`payoutBankAccountId`, `src/server/commands/integrations.ts:288`), s"
         },
         {
@@ -3293,8 +3342,8 @@
         },
         {
           "id": "LB-09",
-          "checked": false,
-          "text": "LB-09 [P3] The first bank sync gives up for good above 100,000 entries. Where: `plaidRoutes.ts:213`. How it moved: found 10 Dec (#1324 PL1) → checked 22 Dec, still open."
+          "checked": true,
+          "text": "LB-09 [P3] The first bank sync gives up for good above 100,000 entries. Where: `plaidRoutes.ts:213`. How it moved: found 10 Dec (#1324 PL1) → checked 22 Dec, still open. Fixed in #1572 (174832709)."
         },
         {
           "id": "LB-10",
@@ -3313,13 +3362,14 @@
         },
         {
           "id": "LB-13",
-          "checked": false,
-          "text": "LB-13 [P2] Totals and filters still fall back to US dollars when no home currency is passed. Where: `txFilters.ts:112,157`. How it moved: CUR-1, partly fixed in #1366 (#1081 CUR-1) → checked 22 Dec, still open."
+          "checked": true,
+          "text": "LB-13 [P2] Totals and filters still fall back to US dollars when no home currency is passed. Where: `txFilters.ts:112,157`. How it moved: CUR-1, partly fixed in #1366 (#1081 CUR-1) → checked 22 Dec, still open. Fixed in #1572 (174832709)."
         },
         {
           "id": "LB-14",
           "checked": false,
-          "text": "LB-14 [P2] Work through the remaining money spots screen by screen until the count is 0, on the yen and dinar test books too. Today: 795 (291 dollar fallbacks, 288 with no currency, 152 fixed ×100, 64 fixed two decimals). Where: `currency-baseline.json`. How it moved: started 29 Nov at a higher count; 834 on 16 Dec (#1081) → checked 22 Dec, still open."
+          "partial": true,
+          "text": "LB-14 [P2] Work through the remaining money spots screen by screen until the count is 0, on the yen and dinar test books too. Today (23 Dec): 614 (280 dollar fallbacks, 255 with no currency, 62 fixed ×100, 17 fixed two decimals). Where: `currency-baseline.json`. How it moved: started 29 Nov at a higher count; 834 on 16 Dec (#1081) → 795 on 22 Dec → 614 on 23 Dec (#1525, amounts that were 100 or 10 times off fixed on the way, and #1572). → 117 in #1590 (6f944a698): every screen is done, and recei"
         },
         {
           "id": "LB-15",
@@ -3373,8 +3423,8 @@
         },
         {
           "id": "LB-25",
-          "checked": false,
-          "text": "LB-25 [P3] Old payment-posting code that no screen uses is still there. Remove it. Where: `paymentPosting.ts`. How it moved: found 29 Nov (#1081 PR-011) → checked 22 Dec, still open."
+          "checked": true,
+          "text": "LB-25 [P3] Old payment-posting code that no screen uses is still there. Remove it. Where: `paymentPosting.ts`. How it moved: found 29 Nov (#1081 PR-011) → checked 22 Dec, still open. Fixed in #1572 (174832709)."
         },
         {
           "id": "LB-26",
@@ -3438,7 +3488,7 @@
     {
       "number": 1579,
       "title": "Nightly full CI failed on main",
-      "state": "open",
+      "state": "closed",
       "owner": "unassigned",
       "checkboxes": []
     }
@@ -3634,7 +3684,7 @@
     },
     "1575": {
       "type": "pr",
-      "state": "open"
+      "state": "merged"
     }
   },
   "stale": []

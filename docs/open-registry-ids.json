@@ -3503,5 +3503,21 @@
   "docs/FOR_YOU.md:23 Dec — #1567 (work Flo does each day): migration to apply": "OPEN-3502",
   "docs/FOR_YOU.md:23 Dec — database updates: AI #1 runs them itself (your decision)": "OPEN-3503",
   "tracker:docs/TRACKER.md:H-32": "OPEN-3504",
-  "GitHub #1579:Nightly full CI failed on main": "OPEN-3505"
+  "GitHub #1579:Nightly full CI failed on main": "OPEN-3505",
+  "GitHub #1067:Ask once, at the moment it would help, whether Flo should remember this conversation (still off until the person says yes). — `docs/PLAN.md` §22.": "OPEN-3506",
+  "GitHub #1067:When a person corrects the same thing twice in the same way, offer to make it a rule with one press. What the books learned is available to Flo and to connected apps alike, as a suggestion and never as a permission. — `d": "OPEN-3507",
+  "GitHub #1456:EN/HE, 390px phone, keyboard, light/dark. Fixed in #1582 (fcd9838dd). Checked at 390 px with the keyboard, in both languages.": "OPEN-3508",
+  "GitHub #1456:Quality-signal framework. Detectors are signals for investigation, not proof: — partly done in #1466 (265c6a1); checked in the code 22 Dec. Was left: all 21 codes exist, but several never get data: OCR corrections, heavi": "OPEN-3509",
+  "GitHub #1456:Group similar events into \"improvement opportunities\" with counts and severity: Investigate / Create test / Assign issue / Mark resolved. — partly done in #1466 (265c6a1); checked in the code 22 Dec. Was left: no \"Create": "OPEN-3510",
+  "GitHub #1456:Execution trace view (metadata only by default): the timeline of steps, tools, retries, verification and quality signals, with masked org/user IDs. — partly done in #1466 (265c6a1); checked in the code 22 Dec. Was left: ": "OPEN-3511",
+  "github:1470:E11": "OPEN-3512",
+  "github:1470:E12": "OPEN-3513",
+  "github:1470:E13": "OPEN-3514",
+  "github:1470:E14": "OPEN-3515",
+  "github:1470:E15": "OPEN-3516",
+  "github:1470:E16": "OPEN-3517",
+  "github:1470:E17": "OPEN-3518",
+  "docs/FOR_YOU.md:23 Dec — May an outside agent record in the books without asking you each time? (PLAN §21)": "OPEN-3519",
+  "github:1319:ANY-8": "OPEN-3520",
+  "github:1319:ANY-9": "OPEN-3521"
 }

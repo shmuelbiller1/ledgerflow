@@ -430,7 +430,7 @@ return (<MoneyInput
                   <EditorFieldError id={`inv-item-desc-${idx}`} errors={fieldErrors} />
                   <datalist id={`invoice-inventory-list-${idx}`}>
                     {inventoryItems.map(item => (
-                      <option key={item.id} value={item.name}>{item.sku ? `[${item.sku}] ` : ''}{item.name} · {formatCurrency(item.unitPriceCents)} {t('documentLineEditor.stock', { quantityAtHand: item.quantityAtHand })}</option>
+                      <option key={item.id} value={item.name}>{item.sku ? `[${item.sku}] ` : ''}{item.name} · {formatCurrency(item.unitPriceCents, workspaceCurrency)} {t('documentLineEditor.stock', { quantityAtHand: item.quantityAtHand })}</option>
                     ))}
                   </datalist>
                 </div>

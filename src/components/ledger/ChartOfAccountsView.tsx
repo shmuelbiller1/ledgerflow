@@ -29,6 +29,7 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 import { isCollectionCapped } from '../../lib/ledgerCollections';
 import { ledgerWords } from '../../locales/areas/ledger';
 import { useArea } from '../../locales/useArea';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 /** Edit in place (I-22): one field of an account. System accounts keep their code (the database refuses it). */
 async function saveAccountField(account: ChartAccount, field: 'name' | 'code' | 'description' | 'category', value: string | number) {
@@ -58,7 +59,7 @@ const byCode = (a: ChartAccount, b: ChartAccount) => (a.code || '').localeCompar
 interface ChartOfAccountsViewProps {
   accounts: ChartAccount[];
   searchTerm: string;
-  formatCurrency: (val: number) => string;
+  formatCurrency: (val: number, currency: string) => string;
   onDrillDown: (accountName: string) => void;
   onDeleteAccount: (id: string) => void;
   /** opens the add-account form — the empty chart's "Add your first account" action (A-262) */
@@ -69,7 +70,7 @@ export default function ChartOfAccountsView({ accounts: allAccounts, searchTerm,
   const t = useArea(ledgerWords);
   const requestedAccount = useUIStore(s => s.focusRecord?.type === 'account' ? s.focusRecord.id : null);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
-  const bookCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
+  const bookCurrency = useBookCurrency();
   const actor = useAuthStore(s => workspaceActor(s)?.uid || '');
   const guestKey = useGuestSessionKey();
   const guest = useAuthStore(s => s.isGuest && !s.user);
@@ -261,7 +262,7 @@ columns={[
 { header: reportText('r.balance', 'Balance'), headClassName: "p-4 font-bold text-xs text-[var(--muted)] text-right", cellProps: ({ account }) => ({ "className": cn(
             "p-4 text-right font-bold font-mono text-xs tabular-nums",
             account.balanceCents < 0 ? "text-[var(--neg)]" : "text-[var(--text)]"
-          ) }), cell: ({ account }) => (formatCurrency(account.balanceCents)) },
+          ) }), cell: ({ account }) => (formatCurrency(account.balanceCents, bookCurrency)) },
 { header: <span className="sr-only">{t('chartOfAccountsView.actions')}</span>, headClassName: "p-4 w-10", className: "p-4 text-right relative", cell: ({ account }) => (<>{canEdit && <button aria-label={t('chartOfAccountsView.accountOptions', { name: account.name })}
               onClick={(e) => {
                 e.stopPropagation();

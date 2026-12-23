@@ -44,6 +44,7 @@ import DocumentLineEditor, { type BillEditorLine } from '../common/DocumentLineE
 import { normalizeDimensionsMap } from '../../lib/dimensionNodeActions';
 import { useUnsavedChangesGuard } from '../../hooks/useUnsavedChangesGuard';
 import { purchases } from '../../locales/areas/purchases';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 /** What the dialog saves: the bill, and for a new one whether it repeats (BE-08; never stored on the bill). */
 export type BillDraft = Partial<Bill> & { recurringInterval?: 'weekly' | 'monthly' | 'quarterly' | 'yearly'; attachmentFiles?: File[] };
@@ -187,7 +188,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
 
   // Tax: a purchase tax code (Settings → Tax); reverse charge means the vendor charges none
   const currentWorkspace = useAuthStore(s => s.getCurrentWorkspace());
-  const workspaceCurrency = currentWorkspace?.currency || 'USD';
+  const workspaceCurrency = currentWorkspace?.currency || openBooksCurrency();
   const billCustomFields = (currentWorkspace?.customFields || []) as CustomFieldDef[];
   const billCustomValues = ((bill.metadata as Record<string, unknown> | undefined)?.customFields || {}) as Record<string, unknown>;
   // Q-05: a saved split rule whose text the vendor or a line contains is suggested, with why; applying it
@@ -301,7 +302,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
       : 0;
     const isReviewingPending = initialBill?.status === 'pending' && total > 0 && total <= savedTotalCents;
     const approval = evaluateApprovalRequirement(
-      { ...bill, amountCents: billBookCents({ ...bill, amountCents: total }, workspace?.currency || 'USD') } as Bill,
+      { ...bill, amountCents: billBookCents({ ...bill, amountCents: total }, workspace?.currency || openBooksCurrency()) } as Bill,
       'bill',
       { id: 'rule_1', workspaceId: wsId, entityType: 'bill', thresholdCents: billLimit, approverRoles: ['owner', 'accountant'], autoApproveBelowThreshold: true }
     );
@@ -314,7 +315,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
     const heldForApproval = !isReviewingPending && approval.requiresApproval && actionStatus === 'approved';
     if (heldForApproval) {
       finalStatus = 'pending';
-      toast.info(t('billModal.billAmountExceedsApprovalLimit', { amount: formatCurrency(billLimit, workspace?.currency || 'USD') }));
+      toast.info(t('billModal.billAmountExceedsApprovalLimit', { amount: formatCurrency(billLimit, workspace?.currency || openBooksCurrency()) }));
       addComment({
         workspaceId: wsId,
         entityType: 'bill',

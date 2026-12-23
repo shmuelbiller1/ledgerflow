@@ -30,6 +30,8 @@ import DepreciationScheduleTable from './DepreciationScheduleTable';
 import { assetCandidates } from '../../lib/assetFromBill';
 import { assetsWords } from '../../locales/areas/assets';
 import { useArea } from '../../locales/useArea';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 /**
  * Fixed asset register (R-06). Assets are saved in the database ('assets'); depreciation is posted
@@ -49,6 +51,7 @@ const byName = (pattern: RegExp, type: string) => (a: ChartAccount) => pattern.t
 
 export const FixedAssetsView: React.FC = () => {
   const words = useArea(assetsWords);
+  const bookCurrency = useBookCurrency();
   const assets = useLedgerStore(s => s.assets) as FixedAsset[] | undefined;
   const accounts = useLedgerStore(s => s.accounts) as ChartAccount[] | undefined;
   const bills = useLedgerStore(s => s.bills);
@@ -117,11 +120,11 @@ export const FixedAssetsView: React.FC = () => {
   const chart = useMemo(() => (accounts || []).filter(a => !a.isArchived), [accounts]);
   const assetAccounts = chart.filter(a => String(a.type).toLowerCase() === 'asset');
   const expenseAccounts = chart.filter(a => ['expense', 'cost_of_goods'].includes(String(a.type).toLowerCase()));
-  const fromBills = useMemo(() => assetCandidates(bills || [], chart, list, workspace?.currency || 'USD'), [bills, chart, list, workspace]);
+  const fromBills = useMemo(() => assetCandidates(bills || [], chart, list, workspace?.currency || openBooksCurrency()), [bills, chart, list, workspace]);
   const pickBillLine = (key: string) => {
     const c = fromBills.find(x => `${x.billId}#${x.line}` === key);
     if (!c) { setForm(f => ({ ...f, source: '' })); return; }
-    setForm(f => ({ ...f, source: key, name: c.name, cost: formatDecimal(c.costCents, workspace?.currency || 'USD'), purchaseDate: c.date || f.purchaseDate, assetAccountId: c.accountId }));
+    setForm(f => ({ ...f, source: key, name: c.name, cost: formatDecimal(c.costCents, workspace?.currency || openBooksCurrency()), purchaseDate: c.date || f.purchaseDate, assetAccountId: c.accountId }));
   };
 
   const totals = useMemo(() => {
@@ -189,8 +192,8 @@ export const FixedAssetsView: React.FC = () => {
     if (!isAmountText(form.cost, { complete: true })) return toast.error(words('fixedAssetsView.enterAssetNameItsCost'));
     if (form.salvage.trim() && !isAmountText(form.salvage, { complete: true })) return toast.error(words('fixedAssetsView.salvageValueMustBeBetween'));
     // MU-01: typed in the workspace currency, so its own minor units (¥ whole, KWD three decimals)
-    const cost = parseAmountToCents(form.cost, { currency: workspace?.currency || 'USD' });
-    const salvage = parseAmountToCents(form.salvage, { currency: workspace?.currency || 'USD' });
+    const cost = parseAmountToCents(form.cost, { currency: workspace?.currency || openBooksCurrency() });
+    const salvage = parseAmountToCents(form.salvage, { currency: workspace?.currency || openBooksCurrency() });
     const years = Number(form.years);
     if (!form.name.trim() || cost <= 0) return toast.error(words('fixedAssetsView.enterAssetNameItsCost'));
     if (salvage < 0 || salvage > cost) return toast.error(words('fixedAssetsView.salvageValueMustBeBetween'));
@@ -226,7 +229,7 @@ export const FixedAssetsView: React.FC = () => {
         body: {},
       });
       toast.success(data.assets
-        ? words(data.assets === 1 ? 'fixedAssetsView.postedDepreciation1Asset' : 'fixedAssetsView.postedDepreciationAssets', { amount: formatCurrency(data.totalCents), runMonth, assets: data.assets })
+        ? words(data.assets === 1 ? 'fixedAssetsView.postedDepreciation1Asset' : 'fixedAssetsView.postedDepreciationAssets', { amount: formatCurrency(data.totalCents, bookCurrency), runMonth, assets: data.assets })
         : words('fixedAssetsView.nothingPostEverythingUpDate', { runMonth }));
     } catch (err) {
       toast.error(commandErrorMessage(err, uiLanguageNow()));
@@ -271,7 +274,7 @@ export const FixedAssetsView: React.FC = () => {
         ].map(card => (
           <div key={card.label} className="p-4 rounded-lg border border-[var(--line)] bg-[var(--surface)]">
             <div className="text-xs font-semibold text-[var(--muted)] uppercase">{card.label}</div>
-            <div className="text-xl font-mono font-bold text-[var(--text)] mt-1.5">{formatCurrency(card.value)}</div>
+            <div className="text-xl font-mono font-bold text-[var(--text)] mt-1.5">{formatCurrency(card.value, bookCurrency)}</div>
             <div className="text-xs text-[var(--muted)] mt-1">{card.note}</div>
           </div>
         ))}
@@ -312,9 +315,9 @@ columnScope="fixed-assets"
 columnLabel={words('fixedAssetsView.fixedAssets')}
 rowHeaderColumn="asset"
 hidePaginationOnSinglePage
-renderDetail={asset => (scheduleOf === asset.id && (<DepreciationScheduleTable asset={asset} currency={workspace?.currency || 'USD'} />))}
+renderDetail={asset => (scheduleOf === asset.id && (<DepreciationScheduleTable asset={asset} currency={workspace?.currency || openBooksCurrency()} />))}
 columns={[
-{ id: 'asset', header: words('fixedAssetsView.asset'), accessorFn: asset => asset.name, cell: ({ row: { original: asset } }) => (<><AssetInlineDetails asset={asset} currency={workspace?.currency || 'USD'} />
+{ id: 'asset', header: words('fixedAssetsView.asset'), accessorFn: asset => asset.name, cell: ({ row: { original: asset } }) => (<><AssetInlineDetails asset={asset} currency={workspace?.currency || openBooksCurrency()} />
                     <div className="text-xs text-[var(--muted)] font-normal">{asset.status === 'in_progress' ? words('fixedAssetsView.beingBuiltConstructionProgress') : asset.depreciationMethod === 'declining-balance' ? words('fixedAssetsView.decliningBalance') : words('fixedAssetsView.straightLine')}{asset.status === 'disposed' ? ` ${words('fixedAssetsView.disposed')}` : ''}</div>
                     {asset.placedInService && <div className="text-xs text-[var(--muted)] font-normal">{words('fixedAssetsView.serviceSinceBuildingStarted', { date: formatDate(asset.placedInService.date), date2: formatDate(asset.placedInService.startedOn) })}</div>}
                     {(asset.transfers || []).slice(-1).map(m => (
@@ -322,7 +325,7 @@ columns={[
                     ))}
                     {(asset.partialDisposals || []).map(p => (
                       <div key={p.transactionId} className="text-xs text-[var(--muted)] font-normal">
-                        {words(p.proceedsCents > 0 ? 'fixedAssetsView.sold' : 'fixedAssetsView.scrapped', { percent: p.percent, date: formatDate(p.date) })}{p.gainLossCents ? ` · ${p.gainLossCents > 0 ? 'gain' : 'loss'} ${formatCurrency(Math.abs(p.gainLossCents))}` : ''}
+                        {words(p.proceedsCents > 0 ? 'fixedAssetsView.sold' : 'fixedAssetsView.scrapped', { percent: p.percent, date: formatDate(p.date) })}{p.gainLossCents ? ` · ${p.gainLossCents > 0 ? 'gain' : 'loss'} ${formatCurrency(Math.abs(p.gainLossCents), bookCurrency)}` : ''}
                       </div>
                     ))}
                     <button type="button" aria-expanded={scheduleOf === asset.id} onClick={() => setScheduleOf(scheduleOf === asset.id ? '' : asset.id)}
@@ -330,12 +333,12 @@ columns={[
                       {scheduleOf === asset.id ? words('fixedAssetsView.hideSchedule') : words('fixedAssetsView.schedule')}<span className="sr-only"> {words('fixedAssetsView.of', { name: asset.name })}</span>
                     </button></>) },
 { id: 'bought', header: words('fixedAssetsView.bought'), accessorFn: asset => asset.purchaseDate, cell: ({ row: { original: asset } }) => (formatDate(asset.purchaseDate)) },
-{ id: 'cost', header: words('fixedAssetsView.cost'), accessorFn: asset => asset.purchasePriceCents, cell: ({ row: { original: asset } }) => (<div className="text-end tabular-nums">{formatCurrency(asset.purchasePriceCents)}</div>) },
+{ id: 'cost', header: words('fixedAssetsView.cost'), accessorFn: asset => asset.purchasePriceCents, cell: ({ row: { original: asset } }) => (<div className="text-end tabular-nums">{formatCurrency(asset.purchasePriceCents, bookCurrency)}</div>) },
 { id: 'life', header: words('fixedAssetsView.life'), accessorFn: asset => asset.usefulLifeYears, cell: ({ row: { original: asset } }) => (<div className="text-end tabular-nums">{<>{words('fixedAssetsView.yr', { usefulLifeYears: asset.usefulLifeYears })}</>}</div>) },
-{ id: 'depreciated', header: words('fixedAssetsView.depreciated'), accessorFn: asset => asset.accumulatedDepreciationCents, cell: ({ row: { original: asset } }) => (<div className="text-end tabular-nums">{formatCurrency(asset.accumulatedDepreciationCents || 0)}</div>) },
-{ id: 'book-value', header: words('depreciationScheduleTable.bookValue'), accessorFn: asset => (asset.purchasePriceCents || 0) - (asset.accumulatedDepreciationCents || 0), enableSorting: false, cell: ({ row: { original: asset } }) => (<div className="text-end tabular-nums">{asset.status === 'disposed' ? '—' : formatCurrency((asset.purchasePriceCents || 0) - (asset.accumulatedDepreciationCents || 0))}</div>) },
+{ id: 'depreciated', header: words('fixedAssetsView.depreciated'), accessorFn: asset => asset.accumulatedDepreciationCents, cell: ({ row: { original: asset } }) => (<div className="text-end tabular-nums">{formatCurrency(asset.accumulatedDepreciationCents || 0, bookCurrency)}</div>) },
+{ id: 'book-value', header: words('depreciationScheduleTable.bookValue'), accessorFn: asset => (asset.purchasePriceCents || 0) - (asset.accumulatedDepreciationCents || 0), enableSorting: false, cell: ({ row: { original: asset } }) => (<div className="text-end tabular-nums">{asset.status === 'disposed' ? '—' : formatCurrency((asset.purchasePriceCents || 0) - (asset.accumulatedDepreciationCents || 0), bookCurrency)}</div>) },
 { id: 'posted-through', header: words('fixedAssetsView.postedThrough'), accessorFn: asset => asset.depreciatedThrough, cell: ({ row: { original: asset } }) => (asset.status === 'disposed' && asset.disposedOn
-                      ? <>{words((asset.disposalProceedsCents || 0) > 0 ? 'fixedAssetsView.sold2' : 'fixedAssetsView.scrapped2', { date: formatDate(asset.disposedOn) })}{asset.disposalGainLossCents ? ` · ${asset.disposalGainLossCents > 0 ? 'gain' : 'loss'} ${formatCurrency(Math.abs(asset.disposalGainLossCents))}` : ''}</>
+                      ? <>{words((asset.disposalProceedsCents || 0) > 0 ? 'fixedAssetsView.sold2' : 'fixedAssetsView.scrapped2', { date: formatDate(asset.disposedOn) })}{asset.disposalGainLossCents ? ` · ${asset.disposalGainLossCents > 0 ? 'gain' : 'loss'} ${formatCurrency(Math.abs(asset.disposalGainLossCents), bookCurrency)}` : ''}</>
                       : asset.status === 'in_progress' ? words('fixedAssetsView.beingBuiltSince', { date: formatDate(asset.purchaseDate) }) : asset.depreciatedThrough || words('depreciationScheduleTable.notYet')) },
 ...(canWrite ? [{ id: 'actions', header: words('fixedAssetsView.actions'), enableSorting: false, cell: ({ row: { original: asset } }: { row: { original: FixedAsset } }) => (<div className="text-end tabular-nums">{<>{asset.status !== 'disposed' ? (
                         <button type="button" onClick={() => setDisposing(asset)} className="text-xs font-semibold text-[var(--brass-text)] hover:underline">
@@ -346,7 +349,7 @@ columns={[
                           {words('fixedAssetsView.undoDisposal')}<span className="sr-only"> {words('fixedAssetsView.of', { name: asset.name })}</span>
                         </button>
                       ) : null}
-                      {workspace && <ConstructionActions asset={asset} accounts={chart} workspaceId={workspace.id} today={today} currency={workspace.currency || 'USD'} />}
+                      {workspace && <ConstructionActions asset={asset} accounts={chart} workspaceId={workspace.id} today={today} currency={workspace.currency || openBooksCurrency()} />}
                       {asset.status !== 'disposed' && (
                         <button type="button" onClick={() => setMoving(asset)} className="block ml-auto mt-1 text-xs font-semibold text-[var(--brass-text)] hover:underline">
                           {words('fixedAssetsView.move')}<span className="sr-only"> {asset.name}</span>
@@ -368,10 +371,10 @@ columns={[
       )}
 
       {disposing && workspace && (
-        <DisposeAssetDialog asset={disposing} accounts={chart} workspaceId={workspace.id} today={today} currency={workspace.currency || 'USD'} onClose={() => setDisposing(null)} />
+        <DisposeAssetDialog asset={disposing} accounts={chart} workspaceId={workspace.id} today={today} currency={workspace.currency || openBooksCurrency()} onClose={() => setDisposing(null)} />
       )}
       {moving && workspace && (
-        <TransferAssetDialog asset={moving} accounts={chart} workspaceId={workspace.id} today={today} currency={workspace.currency || 'USD'} onClose={() => setMoving(null)} />
+        <TransferAssetDialog asset={moving} accounts={chart} workspaceId={workspace.id} today={today} currency={workspace.currency || openBooksCurrency()} onClose={() => setMoving(null)} />
       )}
 
       {isAdding && (

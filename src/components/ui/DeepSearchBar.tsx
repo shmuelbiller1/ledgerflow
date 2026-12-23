@@ -5,6 +5,7 @@ import { cn } from '../../lib/utils';
 import { useTimeout } from '../../hooks/useTimeout';
 import { uiWords } from '../../locales/areas/ui';
 import { useArea } from '../../locales/useArea';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 interface DeepSearchBarProps {
   value: string;
@@ -33,6 +34,7 @@ const SEARCH_OPERATORS = [
 
 export default function DeepSearchBar({ value, onChange, metrics, placeholder = uiWords.t('deepSearchBar.searchEntriesEG500'), className }: DeepSearchBarProps) {
   const t = useArea(uiWords);
+  const bookCurrency = useBookCurrency();
   const [isFocused, setIsFocused] = useState(false);
   const [showHelper, setShowHelper] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -81,7 +83,7 @@ export default function DeepSearchBar({ value, onChange, metrics, placeholder = 
         {value.trim() && metrics && (
           <div className="flex items-center gap-2 pl-2 border-l border-[var(--line)] shrink-0">
             <span className="text-xs font-bold text-[var(--brass-text)] bg-[var(--brass)]/15 px-2 py-0.5 rounded-md tabular-nums">
-              {formatCurrency(metrics.totalExposure)}
+              {formatCurrency(metrics.totalExposure, bookCurrency)}
             </span>
             <span className="text-xs text-[var(--muted)] font-mono">
               {t('deepSearchBar.found', { count: metrics.count })}

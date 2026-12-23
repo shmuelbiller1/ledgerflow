@@ -20,7 +20,7 @@ export interface SalesByTerritoryInput {
   dimensionNodes?: readonly DimensionNode[];
   startDate?: string;
   endDate?: string;
-  homeCurrency?: string;
+  homeCurrency: string;
 }
 
 export interface SalesByTerritoryRow {
@@ -89,7 +89,7 @@ export function salesByTerritory(input: SalesByTerritoryInput): SalesByTerritory
       const locationName = canonical ? resolveDimensionLabel(nodes as DimensionNode[], dimensionId, raw) : NO_LOCATION_LABEL;
       const bucket = buckets.get(key) || { locationValue: canonical || undefined, locationName, salesCents: 0, invoices: new Set<string>(), lineCount: 0 };
       const amountCents = Number.isFinite(line.amountCents) ? line.amountCents : 0;
-      bucket.salesCents += toBaseCents(amountCents, invoice.exchangeRate, invoice.currency, input.homeCurrency || 'USD');
+      bucket.salesCents += toBaseCents(amountCents, invoice.exchangeRate, invoice.currency, input.homeCurrency);
       bucket.invoices.add(invoice.id);
       bucket.lineCount++;
       buckets.set(key, bucket);

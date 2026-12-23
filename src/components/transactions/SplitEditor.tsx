@@ -19,6 +19,9 @@ import { useAccountRanking } from '../../hooks/useBestFirst';
 import { transactionsWords } from '../../locales/areas/transactions';
 import { useArea } from '../../locales/useArea';
 import { fillNodes } from '../../locales/fillNodes';
+import { percentOf } from '../../lib/percentBar';
+import { entryCurrencyTotal } from '../../lib/txFilters';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 /** Assigns deterministic React keys to repeated split lines even when lines lack explicit IDs. */
 function withOccurrenceKeys<T>(items: readonly T[], identity: (item: T) => string) {
@@ -49,6 +52,10 @@ export default function SplitEditor({
 }: SplitEditorProps) {
   const t = useArea(transactionsWords);
   const editorId = useId();
+  const bookCurrency = useBookCurrency();
+  // the lines are in the entry's own currency, so the total they must add up to is too
+  const currency = transaction.currency || bookCurrency;
+  const entryTotalCents = entryCurrencyTotal(transaction, bookCurrency);
   const accountRanking = useAccountRanking(accounts);
   const workspaceDimensions = useAuthStore(s => s.getCurrentWorkspace()?.dimensions);
   const dimensionNodes = useLedgerStore(s => s.dimensionNodes || []);
@@ -61,7 +68,7 @@ export default function SplitEditor({
   const [lines, setLines] = useState<TransactionLine[]>(
     transaction.lines?.length > 0 
       ? [...transaction.lines] 
-      : [{ accountId: '', accountName: '', amountCents: transaction.totalAmountCents }]
+      : [{ accountId: '', accountName: '', amountCents: entryTotalCents }]
   );
   const [initialSignature] = useState(() => JSON.stringify(lines));
   const splitDirty = JSON.stringify(lines) !== initialSignature;
@@ -75,7 +82,9 @@ export default function SplitEditor({
   const nextLineKey = useRef(0);
 
   const totalCents = lines.reduce((sum, l) => sum + l.amountCents, 0);
-  const diff = transaction.totalAmountCents - totalCents;
+  // an entry with both its sides adds up to nothing; one side on its own adds up to the entry's total
+  const twoSided = transaction.lines?.some(l => l.amountCents > 0) && transaction.lines.some(l => l.amountCents < 0);
+  const diff = (twoSided ? 0 : entryTotalCents) - totalCents;
   const isBalanced = diff === 0;
 
   const lineKeysRef = useRef(lineKeys);
@@ -143,7 +152,7 @@ export default function SplitEditor({
                <Layers aria-hidden="true" className="text-[var(--brass-text)]" size={20} />
                {t('splitEditor.splitTransactionLines')}
             </h2>
-            <p className="text-xs text-[var(--muted)] mt-1 font-black uppercase tracking-[0.2em]">{transaction.description} • {formatCurrency(transaction.totalAmountCents, transaction.currency)}</p>
+            <p className="text-xs text-[var(--muted)] mt-1 font-black uppercase tracking-[0.2em]">{transaction.description} • {formatCurrency(entryTotalCents, currency)}</p>
           </div>
           <button aria-label={t('splitEditor.close')} onClick={requestClose} className="p-2 hover:bg-[var(--contrast-bg)] rounded-full transition-colors text-[var(--muted)] hover:text-[var(--contrast-fg)]"><X aria-hidden="true" size={20} /></button>
         </div>
@@ -208,9 +217,9 @@ export default function SplitEditor({
                       aria-label={t('splitEditor.unitPriceSplitLine', { idx: idx + 1 })}
                       type="number"
                       placeholder={t('splitEditor.price')}
-                      step={amountStep(transaction.currency)}
-                      value={line.unitPriceCents ? minorToMajor(line.unitPriceCents, transaction.currency) : ''}
-                      onChange={(e) => updateLine(idx, { unitPriceCents: TruthEngine.parseAmountToCents(e.target.value || '0', transaction.currency) })}
+                      step={amountStep(currency)}
+                      value={line.unitPriceCents ? minorToMajor(line.unitPriceCents, currency) : ''}
+                      onChange={(e) => updateLine(idx, { unitPriceCents: TruthEngine.parseAmountToCents(e.target.value || '0', currency) })}
                       className="input-field w-20 px-2 py-1.5 bg-[var(--ink)] border border-[var(--line)] rounded-lg text-xs font-mono text-right text-[var(--muted)] focus:border-[var(--focus)] outline-none"
                     />
                   </div>
@@ -220,18 +229,18 @@ export default function SplitEditor({
                     <input 
                       aria-label={t('splitEditor.amountSplitLine', { idx: idx + 1 })}
                       type="number"
-                      step={amountStep(transaction.currency)}
-                      value={minorToMajor(line.amountCents, transaction.currency)}
+                      step={amountStep(currency)}
+                      value={minorToMajor(line.amountCents, currency)}
                       onChange={(e) => {
                         // MU-01: minor units of the transaction's own currency
-                        updateLine(idx, { amountCents: parseAmountToCents(e.target.value, { currency: transaction.currency }) });
+                        updateLine(idx, { amountCents: parseAmountToCents(e.target.value, { currency }) });
                       }}
                       className="input-field w-full pl-6 pr-3 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-sm font-mono text-right text-[var(--text)] focus:border-[var(--focus)] focus:ring-1 focus:ring-[var(--focus)] outline-none transition-all"
                     />
                   </div>
 
                   <div className="text-right font-mono text-xs font-black text-[var(--muted)] tabular-nums">
-                    {((line.amountCents / (transaction.totalAmountCents || 1)) * 100).toFixed(1)}%
+                    {(percentOf(line.amountCents, entryTotalCents || 1)).toFixed(1)}%
                   </div>
 
                   <div className="flex items-center gap-1">
@@ -393,7 +402,7 @@ export default function SplitEditor({
               ) : (
                 <>
                   <AlertCircle aria-hidden="true" size={14} className="animate-bounce" />
-                  {t('splitEditor.discrepancy', { amount: formatCurrency(diff, transaction.currency) })}
+                  {t('splitEditor.discrepancy', { amount: formatCurrency(diff, currency) })}
                 </>
               )}
             </div>

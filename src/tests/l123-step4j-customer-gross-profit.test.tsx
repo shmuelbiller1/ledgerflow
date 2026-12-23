@@ -30,7 +30,7 @@ const brief = (rows: Row[]) => rows.map(r => `${r.name} ${r.salesCents}/${r.cost
 const TRUTH = ['Acme 3000/1000/2000', 'Beta 1500/500/1000'];
 const prevFrom = `${Y - 1}-01-01`, prevTo = `${Y - 1}-12-31`;
 const input = (ws: string, loadedOnly = false, startDate = from, endDate = to) => ({
-  customers: clients(ws), invoices: loadedOnly ? invoices(ws).slice(2) : invoices(ws), items: stock(ws),
+  baseCurrency: 'USD', customers: clients(ws), invoices: loadedOnly ? invoices(ws).slice(2) : invoices(ws), items: stock(ws),
   transactions: loadedOnly ? entries(ws).slice(1) : entries(ws), accounts: chart(ws), startDate, endDate,
 });
 

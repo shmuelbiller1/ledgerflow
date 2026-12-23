@@ -25,6 +25,7 @@ import PartyOpeningBalance from './PartyOpeningBalance';
 import type { PartySide } from './PartyModal';
 import type { Customer, Vendor } from '../../types';
 import { contactsWords } from '../../locales/areas/contacts';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 /** Scoped to one party by its React key: switching customer/vendor resets the draft to that party's
  * stored values, while a failed save for the same party keeps the user's edits and blocks re-entry. */
@@ -72,7 +73,7 @@ export default function PartyProfilePanel({ side, party }: { side: PartySide; pa
   const { updateEntity } = useEntityOperations();
   const user = useAuthStore(s => s.user);
   const currentWorkspace = useAuthStore(s => s.getCurrentWorkspace());
-  const workspaceCurrency = currentWorkspace?.currency || 'USD';
+  const workspaceCurrency = currentWorkspace?.currency || openBooksCurrency();
   const partyCustomFields = (currentWorkspace?.customFields || []) as CustomFieldDef[];
   const role = useCurrentRole();
   // I-23: the tags used on the workspace's customers and vendors, most used first (any case is one tag); both

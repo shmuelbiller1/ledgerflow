@@ -26,6 +26,7 @@ import { printElementById } from '../../lib/printRoot';
 import { fill, useReportText } from './useReportText';
 import { reportingWords } from '../../locales/areas/reporting';
 import { useArea } from '../../locales/useArea';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 interface SourceEntry {
   key: string;
@@ -46,7 +47,7 @@ function DeliveryNotesContent({ embedded }: { embedded: boolean }) {
   const reportText = useReportText();
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
-  const homeCurrency = (workspace?.currency || 'USD').toUpperCase();
+  const homeCurrency = (workspace?.currency || openBooksCurrency()).toUpperCase();
   const truncated = useLedgerStore(s => s.truncatedCollections);
   const failed = useDataNeedsStore(s => s.failed);
   const { loading } = useLedgerCollections('estimates', 'invoices', 'inventory', 'customers');

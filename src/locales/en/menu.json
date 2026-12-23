@@ -12,7 +12,7 @@
   "registry.recurring.label": "Recurring Items",
   "registry.query-builder.label": "Advanced search",
   "registry.banking.label": "Bank Connections",
-  "registry.audit-trail.label": "Audit Trail",
+  "registry.audit-trail.label": "Who did what (audit trail)",
   "registry.client-queries.label": "Questions about Entries",
   "registry.tasks.label": "Tasks",
   "registry.reconciliation.label": "Reconcile",

@@ -6,7 +6,7 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { resolveAccountRole } from '../../lib/accountUtils';
 import { formatCurrency, minorToMajor, readAmountCents } from '../../lib/utils';
-import { convertMinorUnits, currencyDigits } from '../../lib/currencyMinorUnits';
+import { convertMinorUnits, currencyDigits, openBooksCurrency } from '../../lib/currencyMinorUnits';
 import { DEFAULT_ACCOUNT_SLOTS, accountInUse } from '../../lib/accountDefaults';
 import { deferredRevenueAccount, documentLine, prepaidAccount, spreadPlan, spreadProblem } from '../../lib/prepaidSchedule';
 import type { ChartAccount } from '../../types';
@@ -19,7 +19,7 @@ const inputClass = 'w-full p-2 bg-[var(--panel)] border border-[var(--line)] rou
 /** Parse user-typed spread amount into integer minor units of `currency` without `* 100` scaling bugs on JPY/KWD. */
 function readSpreadMinorUnits(text: string, currency: string): number | null {
   const digits = currencyDigits(currency);
-  if (digits === 2) return readAmountCents(text);
+  if (digits === 2) return readAmountCents(text, { currency });
   const cleaned = text.trim().replace(/[\s,](?=\d{3}(\D|$))/g, '');
   if (!cleaned) return null;
   const m = /^(\d+)(?:\.(\d+))?$/.exec(cleaned);
@@ -74,7 +74,7 @@ export default function SpreadDialog({ kind, document: doc, onClose }: { kind: '
   const storedAccounts = useLedgerStore(s => s.accounts);
   const accounts = useMemo(() => (storedAccounts || []).filter(a => !a.isArchived), [storedAccounts]);
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
-  const currency = workspace?.currency || 'USD';
+  const currency = workspace?.currency || openBooksCurrency();
   const mappings = workspace?.defaultAccountMappings;
   const choices = useMemo(() => accounts.filter(a => resolveAccountRole(a) === side.role), [accounts, side]);
   const holdChoices = useMemo(() => accounts.filter(side.holdFits), [accounts, side]);

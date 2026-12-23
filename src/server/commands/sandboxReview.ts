@@ -8,7 +8,7 @@ import { requestUser, type RequestUser } from '../auth/requestUser';
 import { getDb, isWorkspaceMemberData, type Firestore } from '../db/firestore';
 import { validateSandboxId } from '../db/pg/sandbox';
 import { sandboxBatch, type SandboxBatch } from '../db/pg/sandboxBatch';
-import { boundWorkspace, clearDraft, createBinding, draftBytes, isUnresolved, lockBinding, MAX_PENDING_STEPS, ownsOpenSandbox, saveStep, stepsOf, updateBinding, type StoredStep } from '../db/pg/sandboxReviewStore';
+import { boundWorkspace, clearDraft, createBinding, keepDraftOpen, draftBytes, isUnresolved, lockBinding, MAX_PENDING_STEPS, ownsOpenSandbox, saveStep, stepsOf, updateBinding, type StoredStep } from '../db/pg/sandboxReviewStore';
 import { buildReviewPlan, planAcceptance, planSelection, summarizeAmounts, CommandRefusalLite, type AcceptanceIntent, type PlanAccount } from './sandboxReviewPlan';
 import type { DimensionDefinition } from '../../types';
 import { reportFilterLabels } from '../../lib/dimensionUtils';
@@ -33,14 +33,15 @@ function planGate(selected: readonly StoredStep[], intent: AcceptanceIntent, ris
 
 type Revision = { revision: string };
 export type SandboxReviewIntent =
-  | { kind: 'add'; command: string; input: unknown }
+  | { kind: 'add'; command: string; input: unknown; stepId?: string }
   /**
    * FLO-12: one turn's whole batch ("match these 12 bank lines", "send all the overdue reminders") becomes
    * separate reviewable steps, so the person accepts, edits or drops each one on its own. Each entry is
    * drafted exactly as a single add would be — same admission, same role and effect checks, same overlay
    * transaction — and an entry that cannot be drafted refuses the whole call and leaves nothing behind.
    */
-  | { kind: 'add-batch'; steps: readonly { command: string; input: unknown }[] }
+  /** `draftId`: an outside assistant's own call; its steps are added once however often it is sent. Read only for a partner grant. */
+  | { kind: 'add-batch'; steps: readonly { command: string; input: unknown; stepId?: string }[]; draftId?: string }
   | { kind: 'review' }
   | ({ kind: 'edit'; stepId: string; input: unknown } & Revision)
   | ({ kind: 'edit-many'; stepIds: readonly string[]; patch: ReviewBulkPatch } & Revision)
@@ -88,22 +89,30 @@ function person(req: Request, options: { allowAgentGrant?: boolean } = {}): Requ
 }
 
 /**
- * Section E: a partner grant may only draft one bill proposal into the person's sandbox. It can
- * never accept, edit, reorder, reject or undo, even in its own sandbox. The live grant is checked
+ * Section E: a partner grant may only draft into the person's sandbox: one bill proposal, or the actions its
+ * connection may prepare (E12, agentPrepare.ts). It can never accept, edit, reorder, reject or undo, even in its own sandbox. The live grant is checked
  * again here so a revoked grant cannot finish a draft started just before revocation. Returns the app's
  * name from that grant, never from the request, so the review can say who sent the step.
  */
-async function assertPartnerMayDo(user: RequestUser, intent: SandboxReviewIntent, db: Firestore, workspaceId: string): Promise<string | undefined> {
+async function assertPartnerMayDo(user: RequestUser, intent: SandboxReviewIntent, db: Firestore, workspaceId: string): Promise<{ submittedApp: string; submittedAppId: string } | undefined> {
   if (!user.agentGrantId) return undefined;
-  if (intent.kind !== 'add' || intent.command !== 'bill.create') {
-    throw new CommandRefusal('A partner grant can only propose a draft bill for the person to review', 403, 'PARTNER_CANNOT_COMMIT');
+  const prepares = intent.kind === 'add-batch' && Boolean(intent.draftId);
+  if (!prepares && (intent.kind !== 'add' || intent.command !== 'bill.create')) {
+    throw new CommandRefusal('A partner grant can only prepare drafts for the person to review', 403, 'PARTNER_CANNOT_COMMIT');
   }
   if (typeof user.agentGrantVersion !== 'number') {
     throw new CommandRefusal('This partner grant is no longer active', 401, 'AGENT_GRANT_REVOKED');
   }
   try {
     const { assertAgentGrantUsable } = await import('../auth/agentGrant');
-    return (await assertAgentGrantUsable(db, { grantId: user.agentGrantId, workspaceId, personId: user.uid, tokenVersion: user.agentGrantVersion })).clientName;
+    const grant = await assertAgentGrantUsable(db, { grantId: user.agentGrantId, workspaceId, personId: user.uid, tokenVersion: user.agentGrantVersion });
+    if (intent.kind === 'add-batch') {
+      const { partnerMayPrepare } = await import('../services/agentPrepare');
+      if (!grant.operations.includes('drafts.prepare') || intent.steps.some(step => !partnerMayPrepare(step.command, grant.work))) {
+        throw new CommandRefusal('This connection cannot prepare that action', 403, 'PARTNER_CANNOT_COMMIT');
+      }
+    }
+    return { submittedApp: grant.clientName, submittedAppId: grant.id };
   } catch (error) {
     const refusal = error as { message?: string; status?: number; code?: string; details?: unknown };
     if (refusal?.code && typeof refusal.status === 'number') {
@@ -115,6 +124,15 @@ async function assertPartnerMayDo(user: RequestUser, intent: SandboxReviewIntent
 
 /** The intents an assistant token may send: drafting only. Nothing here reaches the real books. */
 const ASSISTANT_INTENTS: ReadonlySet<SandboxReviewIntent['kind']> = new Set(['add', 'add-batch', 'review', 'edit', 'reorder', 'reject']);
+
+/** Which fields of a refused step were wrong, so an outside assistant can correct them; nothing of the books is in it. */
+function inputProblems(err: unknown): { fields?: Array<{ field: string; problem: string }> } {
+  const issues = (err as { issues?: unknown })?.issues ?? (err as { details?: unknown })?.details;
+  if (!Array.isArray(issues)) return {};
+  const fields = (issues as Array<{ path?: unknown; message?: unknown }>).filter(issue => Array.isArray(issue?.path) && typeof issue.message === 'string')
+    .slice(0, 10).map(issue => ({ field: (issue.path as unknown[]).join('.'), problem: String(issue.message) }));
+  return fields.length ? { fields } : {};
+}
 
 /** FLO-12: how many steps one batch call may draft at once. The sandbox itself holds MAX_PENDING_STEPS. */
 export const MAX_BATCH_STEPS = 50;
@@ -207,13 +225,13 @@ function response(id: string, steps: StoredStep[], outcome: SandboxReview['outco
 }
 
 /** Internal person-only entry points. No public header, token or route can opt in. */
-export async function openSandbox(req: Request, workspaceId: string, db: Firestore = getDb()): Promise<SandboxReview> {
+export async function openSandbox(req: Request, workspaceId: string, db: Firestore = getDb(), forApp = false): Promise<SandboxReview> {
   const user = person(req);
   if (user.assistantSandboxId) throw new CommandRefusal('Only the person can open a sandbox', 403, 'ASSISTANT_CANNOT_COMMIT');
   const binding = { id: randomUUID(), personId: user.uid, workspaceId };
   return db[sandboxBatch](async batch => {
     const workspace = await requireLiveAccess(batch, user, workspaceId);
-    const created = await createBinding(batch.runner, binding);
+    const created = await createBinding(batch.runner, binding, forApp);
     if (created === 'person-limit') throw new CommandRefusal('You already have three open sandboxes', 409, 'SANDBOX_LIMIT');
     if (created === 'workspace-limit') throw new CommandRefusal('This workspace is at its 50 MB sandbox storage limit', 409, 'SANDBOX_STORAGE_LIMIT');
     return response(binding.id, [], 'review', [], [], { workspace, personId: user.uid, submittedBy: userLabel(user) });
@@ -293,9 +311,19 @@ async function applySelection(batch: SandboxBatch, actor: ReviewActor, all: Stor
       const { value } = await batch.live({ ids: new Map(Object.entries(step.preview.allocatedIds)), writable,
         expectedLive: { workspaceId: actor.workspaceId, writes: step.dependencies.filter(ref => ref.written), creates: step.recordIds } },
       async (db, tx) => {
+        const proposedBill = step.command === 'bill.create'
+          ? (step.input as { bill?: { id?: string; metadata?: { partnerGrantId?: string } } } | undefined)?.bill : undefined;
+        if (proposedBill?.id && proposedBill.metadata?.partnerGrantId) {
+          const existing = await tx.get(db.collection('bills').doc(proposedBill.id));
+          if (existing.exists && existing.data()?.workspaceId === actor.workspaceId) {
+            throw new CommandRefusal('A bill for this evidence already exists; it was not overwritten', 409, 'EVIDENCE_ALREADY_PROPOSED', {
+              existingBillId: proposedBill.id,
+            });
+          }
+        }
         // an accepted draft says so on what it posts: whose draft, and which one
         const app = step.preview.submittedApp;
-        const replay = await withEntryOrigin({ via: app ? 'app_draft' : 'flo_draft', ...(app ? { app } : {}), command: command.name, from: { kind: 'draft', id } },
+        const replay = await withEntryOrigin({ via: app ? 'app_draft' : 'flo_draft', ...(app ? { app, ...(step.preview.submittedAppId ? { appId: step.preview.submittedAppId } : {}) } : {}), command: command.name, from: { kind: 'draft', id } },
           () => replayReviewedStep(actor, db, tx, command, step.input, callbacks));
         const basis = (preview: typeof replay.preview) => requestPayloadHash([preview.entityId, preview.effectiveDate, preview.ledgerHash, preview.effects,
           // only a command that decides its posting without ledger rows adds anything: every other step's
@@ -307,7 +335,7 @@ async function applySelection(batch: SandboxBatch, actor: ReviewActor, all: Stor
         return replay;
       });
       await saveStep(batch.runner, id, { ...step, ...value, state: 'accepted',
-        preview: { ...value.preview, allocatedIds: step.preview.allocatedIds, ...(step.preview.submittedApp ? { submittedApp: step.preview.submittedApp } : {}) } });
+        preview: { ...value.preview, allocatedIds: step.preview.allocatedIds, ...(step.preview.submittedApp ? { submittedApp: step.preview.submittedApp, ...(step.preview.submittedAppId ? { submittedAppId: step.preview.submittedAppId } : {}) } : {}), ...(step.preview.submittedDraft ? { submittedDraft: step.preview.submittedDraft } : {}) } });
     } catch (err) {
       throw stepFailure(err, step);
     }
@@ -443,9 +471,16 @@ export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxR
   assertAssistantMayDo(user, id, intent);
   const submittedApp = await assertPartnerMayDo(user, intent, db, scope.workspaceId);
   const binding = { id, workspaceId: scope.workspaceId, personId: user.uid };
-  const addId = randomUUID();
+  const addId = intent.kind === 'add' && intent.stepId ? intent.stepId : randomUUID();
   const ids = new Map<string, string>();
-  const { result, callbacks } = await db[sandboxBatch](async batch => {
+  // E10: projection steps need an active claim and original handed-off steps cannot be decided again.
+  const handoff = await import('../services/agentHandoff');
+  const handoffGuard = await handoff.prepareHandoffAction(db, scope.workspaceId, id, user, intent);
+  let result: SandboxReview;
+  let callbacks: CommandAfterCommit[];
+  let committed = false;
+  try {
+  ({ result, callbacks } = await db[sandboxBatch](async batch => {
     const started = Date.now();
     const workspace = await requireLiveAccess(batch, user, binding.workspaceId);
     rememberPlanAccounts(workspace, await planAccountsOf(db, binding.workspaceId, batch.runner));
@@ -479,23 +514,34 @@ export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxR
         const step = { id: addId, position: (all.at(-1)?.position ?? 0) + 1, command: intent.command, input: intent.input, attemptId: execution?.attemptId ?? null };
         try {
           const drafted = await saveDraftStep(phase, actor, step, ids);
-          if (submittedApp) drafted.preview.submittedApp = submittedApp;
+          Object.assign(drafted.preview, submittedApp);
           await saveStep(phase.runner, id, drafted);
         }
         catch (err) { throw stepFailure(err, step); }
       });
       result = response(id, await stepsOf(batch.runner, id), 'review', [], [], { workspace, personId: user.uid, submittedBy: userLabel(user) });
     } else if (intent.kind === 'add-batch') {
+      const draftId = submittedApp ? intent.draftId : undefined;
+      // the same call sent again (its answer was lost, or two copies raced for the lock): its steps are already here
+      if (draftId && all.some(step => step.preview.submittedDraft === draftId)) return { result: current, callbacks };
       assertBatchShape(intent.steps, active.length);
       // one overlay transaction for the whole batch: a step that cannot draft refuses the call and leaves
       // nothing behind, exactly like a single add
       await batch.draft(id, async phase => {
         for (const [index, entry] of intent.steps.entries()) {
-          const step = { id: randomUUID(), position: (all.at(-1)?.position ?? 0) + index + 1, command: entry.command, input: entry.input, attemptId: execution?.attemptId ?? null };
+          if (entry.stepId && all.some(existing => existing.id === entry.stepId)) continue;
+          const step = { id: entry.stepId ?? randomUUID(), position: (all.at(-1)?.position ?? 0) + index + 1, command: entry.command, input: entry.input, attemptId: execution?.attemptId ?? null };
           // each entry allocates its own new record ids: the slot map is per step, so two entries of the
           // same command never propose the same new document id
-          try { await saveStep(phase.runner, id, await saveDraftStep(phase, actor, step, new Map())); }
-          catch (err) { throw stepFailure(err, step); }
+          try {
+            const drafted = await saveDraftStep(phase, actor, step, new Map());
+            if (submittedApp) Object.assign(drafted.preview, submittedApp, draftId ? { submittedDraft: draftId } : {});
+            await saveStep(phase.runner, id, drafted);
+          } catch (err) {
+            const failure = stepFailure(err, step);
+            // an outside assistant knows its steps by their place in the call, not by an id it never got
+            throw draftId ? new CommandRefusal(failure.message, failure.status, failure.code, { step: index, action: entry.command, ...inputProblems(err) }) : failure;
+          }
         }
       });
       result = response(id, await stepsOf(batch.runner, id), 'review', [], [], { workspace, personId: user.uid, submittedBy: userLabel(user) });
@@ -505,17 +551,28 @@ export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxR
     } else if (intent.kind === 'accept') {
       result = await applySelection(batch, actor, all, active, intent, callbacks);
     } else {
-      result = await editDraft(batch, db, actor, all, active, intent, issuedRole !== undefined || assistantClaims(req) !== undefined);
+      const clearsCopy = intent.kind === 'reject' && handoffGuard.isCopy && active.every(step => intent.stepIds?.includes(step.id));
+      result = await editDraft(batch, db, actor, all, active, clearsCopy ? { kind: 'reject', revision: intent.revision } : intent, issuedRole !== undefined || assistantClaims(req) !== undefined);
     }
     const closed = result.outcome === 'closed';
+    if (submittedApp) await keepDraftOpen(batch.runner, id);
     const bytes = closed ? 0 : await batch.draft(id, phase => draftBytes(phase.runner));
     if (!await updateBinding(batch.runner, binding, bytes, Date.now() - started, closed)) {
       throw new CommandRefusal('This workspace would exceed its 50 MB sandbox storage limit', 409, 'SANDBOX_STORAGE_LIMIT');
     }
     return { result, callbacks };
-  }, { draftOnly: intent.kind !== 'accept' });
+  }, { draftOnly: intent.kind !== 'accept' }));
+  committed = true;
+  const { done, open } = handoff.settledHandoffDecisions(handoffGuard, result.steps);
+  await handoff.finishHandoffAction(db, done);
+  await handoff.restoreHandoffClaims(db, open);
   await runCommandAfterCommit(callbacks);
   return result;
+  } catch (error) {
+    // After the commit the entry is recorded: reopening the item would offer it for recording again.
+    if (!committed) await handoff.restoreHandoffClaims(db, handoffGuard).catch(() => { /* the claim expires on its own */ });
+    throw error;
+  }
 }
 
 /**

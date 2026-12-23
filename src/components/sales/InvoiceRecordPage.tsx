@@ -30,6 +30,7 @@ import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { salesWords } from '../../locales/areas/sales';
 import { useArea } from '../../locales/useArea';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 interface InvoiceRecordPageProps {
   invoiceId: string;
@@ -78,7 +79,7 @@ export default function InvoiceRecordPage({
   const language = useUIStore(s => s.language);
   const openRecord = useUIStore(s => s.openRecord);
   const approvalSettings = useAuthStore(s => s.getCurrentWorkspace()?.invoiceApproval);
-  const homeCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const homeCurrency = useBookCurrency();
   const canEdit = useCurrentRole() !== 'viewer';
   const { updateEntity } = useEntityOperations();
   const draftCreditNoteFromInvoice = useDraftCreditNoteFromInvoice();

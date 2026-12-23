@@ -9,14 +9,17 @@ import { Link2, Trash2, Copy, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { runCommand } from '../../../lib/runCommand';
 import { useAuthStore } from '../../../stores/useAuthStore';
+import { formatCurrency } from '../../../lib/moneyFormat';
 import { copyWithFeedback } from '../../../lib/clipboard';
+import { useArea } from '../../../locales/useArea';
+import { connectAppWords } from '../../../locales/areas/connect-app';
+import WorkKindChoices from './WorkKindChoices';
 import {
-  PARTNER_DEFAULT_OPERATIONS, PARTNER_DEFAULT_FIELDS, PARTNER_GRANT_DEFAULT_DAYS, PARTNER_GRANT_MAX_DAYS,
-  PARTNER_OPERATIONS, PARTNER_SOURCES_DEFAULT, PARTNER_OPERATION_NAMES,
-  type PartnerGrantPublic, type PartnerOperation,
+  PARTNER_API_BASE, PARTNER_DEFAULT_OPERATIONS, PARTNER_DEFAULT_FIELDS, PARTNER_GRANT_DEFAULT_DAYS, PARTNER_GRANT_MAX_DAYS,
+  PARTNER_OPERATIONS, PARTNER_SOURCES_DEFAULT, PARTNER_OPERATION_NAMES, PARTNER_WORK_KINDS,
+  type PartnerGrantPublic, type PartnerOperation, type PartnerWorkKind,
 } from '../../../lib/agentPartnerContract';
 import { settingsAccessWords } from '../../../locales/areas/settings-access';
-import { useArea } from '../../../locales/useArea';
 import { fillNodes } from '../../../locales/fillNodes';
 
 interface ConsentResponse {
@@ -32,6 +35,8 @@ const sourceText = (sources: string[]) => sources.join(', ');
 
 export default function ConnectedAppsPanel() {
   const t = useArea(settingsAccessWords);
+  const words = useArea(connectAppWords);
+  const assistantAddress = `${window.location.origin}${PARTNER_API_BASE}/mcp`;
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const userId = useAuthStore(s => s.user?.uid ?? null);
   const [grants, setGrants] = useState<PartnerGrantPublic[]>([]);
@@ -45,6 +50,7 @@ export default function ConnectedAppsPanel() {
   const [expiresInDays, setExpiresInDays] = useState(String(PARTNER_GRANT_DEFAULT_DAYS));
   const [sources, setSources] = useState(sourceText([...PARTNER_SOURCES_DEFAULT]));
   const [operations, setOperations] = useState<PartnerOperation[]>([...PARTNER_DEFAULT_OPERATIONS]);
+  const [work, setWork] = useState<PartnerWorkKind[]>([...PARTNER_WORK_KINDS]);
   const [consent, setConsent] = useState<(ConsentResponse & { workspaceId: string; userId: string }) | null>(null);
   const requestSeq = useRef(0);
   const sameScope = useCallback((scopeWorkspaceId: string, scopeUserId: string) =>
@@ -104,6 +110,7 @@ export default function ConnectedAppsPanel() {
           clientId: clientId.trim(), clientName: clientName.trim(), ...(clientVersion.trim() ? { clientVersion: clientVersion.trim() } : {}),
           purpose: purpose.trim(),
           operations: operations.length ? operations : [...PARTNER_DEFAULT_OPERATIONS],
+          ...(operations.includes('drafts.prepare') && work.length < PARTNER_WORK_KINDS.length ? { work } : {}),
           fields: [...PARTNER_DEFAULT_FIELDS],
           sources: sources.split(',').map(item => item.trim()).filter(Boolean),
           expiresInDays: Number(expiresInDays || PARTNER_GRANT_DEFAULT_DAYS),
@@ -118,6 +125,32 @@ export default function ConnectedAppsPanel() {
       const message = err instanceof Error ? err.message : t('connectedAppsPanel.consentCouldNotBeSaved');
       setError(message);
       toast.error(message);
+    } finally { setBusy(false); }
+  };
+
+  const toggleSchedule = async (grantId: string, scheduleId: string, enabled: boolean) => {
+    if (!workspaceId || !userId) return;
+    setBusy(true);
+    try {
+      await runCommand({ path: `/api/v1/workspaces/${workspaceId}/connected-apps/${grantId}/schedules/${scheduleId}`, method: 'PATCH', body: { enabled } });
+      toast.success(t(enabled ? 'connectedAppsPanel.scheduleResumed' : 'connectedAppsPanel.schedulePaused'));
+      await load();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t('connectedAppsPanel.scheduleNotUpdated'));
+    } finally { setBusy(false); }
+  };
+
+  const removeSchedule = async (grantId: string, scheduleId: string): Promise<{ ok: boolean }> => {
+    if (!workspaceId || !userId) return { ok: false };
+    setBusy(true);
+    try {
+      await runCommand({ path: `/api/v1/workspaces/${workspaceId}/connected-apps/${grantId}/schedules/${scheduleId}`, method: 'DELETE' });
+      toast.success(t('connectedAppsPanel.scheduleDeleted'));
+      await load();
+      return { ok: true };
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t('connectedAppsPanel.scheduleNotDeleted'));
+      return { ok: false };
     } finally { setBusy(false); }
   };
 
@@ -153,6 +186,17 @@ export default function ConnectedAppsPanel() {
         <button type="button" onClick={() => void load()} disabled={loading || !workspaceId} className="btn-tonal text-xs min-h-9 px-3 flex items-center gap-2">
           <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> {t('accessReviewPanel.refresh')}
         </button>
+      </div>
+
+      <div className="space-y-2 rounded-xl border border-[var(--line)] p-4">
+        <h3 className="text-sm font-bold text-[var(--text)]">{words('address.title')}</h3>
+        <p className="text-sm text-[var(--muted)] max-w-2xl">{words('address.how')}</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <code dir="ltr" className="rounded border border-[var(--line)] px-2 py-1 font-mono text-xs break-all">{assistantAddress}</code>
+          <button type="button" className="btn-tonal min-h-11 px-3 text-xs flex items-center gap-1" onClick={() => void copyWithFeedback(assistantAddress, words('address.copied'))}>
+            <Copy size={14} /> {words('address.copy')}
+          </button>
+        </div>
       </div>
 
       {error && <p role="alert" className="text-xs text-[var(--neg)]">{error}</p>}
@@ -209,7 +253,8 @@ export default function ConnectedAppsPanel() {
               );
             })}
           </div>
-          <p className="text-xs text-[var(--muted)]">{t('connectedAppsPanel.reportFieldsTotalsOnlyGrant')}</p>
+          {operations.includes('drafts.prepare') && <WorkKindChoices value={work} onChange={setWork} disabled={busy} />}
+          <p className="text-xs text-[var(--muted)]">{t('connectedAppsPanel.appOnlyDoesWhatTicked')}</p>
         </fieldset>
         <button type="submit" disabled={busy || !workspaceId} className="btn-primary text-sm min-h-10 px-4 disabled:opacity-50">
           {busy ? t('aISettings.saving') : t('connectedAppsPanel.giveConsent')}
@@ -227,9 +272,29 @@ export default function ConnectedAppsPanel() {
                 <p className="text-xs text-[var(--muted)]">{t('connectedAppsPanel.purpose', { purpose: grant.purpose })}</p>
                 <p className="text-xs text-[var(--muted)]">{fillNodes(t('connectedAppsPanel.grantIdClientId2'), { id: <code className="font-mono text-[var(--text)]">{grant.id}</code>, clientId: <code className="font-mono text-[var(--text)]">{grant.clientId}</code> })}</p>
                 <p className="text-xs text-[var(--muted)]">{fillNodes(t('connectedAppsPanel.statusExpiresSources'), { status: <span className="font-bold uppercase">{grant.status}</span>, value: new Date(grant.expiresAt).toLocaleString(), sources: grant.sources.join(', ') })}</p>
-                <p className="text-xs text-[var(--muted)]">{t('connectedAppsPanel.operationsFields', { operations: grant.operations.join(', '), fields: grant.fields.join(', ') })}</p>
+                <p className="text-xs text-[var(--muted)]">{t('connectedAppsPanel.operationsFields', { operations: `${grant.operations.join(', ')}${grant.work ? ` (${grant.work.join(', ')})` : ''}`, fields: grant.fields.join(', ') })}</p>
                 <p className="text-xs text-[var(--muted)]">{grant.lastAccessAt ? t('connectedAppsPanel.lastAccessTodayRequestsEvidence', { value: new Date(grant.lastAccessAt).toLocaleString(), requests: grant.usage?.requests ?? 0, requestsPerDay: grant.budget.requestsPerDay, evidence: grant.usage?.evidence ?? 0, evidencePerDay: grant.budget.evidencePerDay, proposals: grant.usage?.proposals ?? 0, proposalsPerDay: grant.budget.proposalsPerDay }) : t('connectedAppsPanel.lastAccessNeverTodayRequests', { requests: grant.usage?.requests ?? 0, requestsPerDay: grant.budget.requestsPerDay, evidence: grant.usage?.evidence ?? 0, evidencePerDay: grant.budget.evidencePerDay, proposals: grant.usage?.proposals ?? 0, proposalsPerDay: grant.budget.proposalsPerDay })}</p>
-                <p className="text-xs text-[var(--muted)]">{grant.lastError ? t('connectedAppsPanel.schedulesNoneDraftNeedsPerson', { code: grant.lastError.code, value: new Date(grant.lastError.at).toLocaleString() }) : t('connectedAppsPanel.schedulesNoneDraftNeedsPerson2')}</p>
+                <p className="text-xs text-[var(--muted)]">{grant.lastError ? t('connectedAppsPanel.lastError', { code: grant.lastError.code, value: new Date(grant.lastError.at).toLocaleString() }) : t('connectedAppsPanel.lastErrorNone')}</p>
+                {grant.schedules?.length > 0 && (
+                  <div className="space-y-1 pt-1">
+                    <p className="text-xs font-bold text-[var(--text)]">{t('connectedAppsPanel.schedules', { count: grant.schedules.length })}</p>
+                    {grant.schedules.map(schedule => (
+                      <div key={schedule.id} className="flex flex-wrap items-center gap-2 text-xs text-[var(--muted)]">
+                        <span className="font-mono">{t(schedule.enabled ? 'connectedAppsPanel.scheduleActive' : 'connectedAppsPanel.schedulePausedNext', { kind: schedule.kind, frequency: schedule.frequency, time: schedule.timeUtc, next: new Date(schedule.nextRunAt).toLocaleString() })}</span>
+                        <button type="button" disabled={busy || grant.status === 'revoked'} className="btn-tonal text-xs min-h-7 px-2 disabled:opacity-50" onClick={() => void toggleSchedule(grant.id, schedule.id, !schedule.enabled)}>{t(schedule.enabled ? 'connectedAppsPanel.pause' : 'connectedAppsPanel.resume')}</button>
+                        <button type="button" disabled={busy || grant.status === 'revoked'} className="btn-tonal text-xs min-h-7 px-2 text-[var(--neg)] disabled:opacity-50" onClick={() => void removeSchedule(grant.id, schedule.id)}>{t('connectedAppsPanel.delete')}</button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {grant.workRequests?.length > 0 && (
+                  <div className="space-y-1 pt-1">
+                    <p className="text-xs font-bold text-[var(--text)]">{t('connectedAppsPanel.workRequests', { count: grant.workRequests.length })}</p>
+                    {grant.workRequests.slice(-5).map(request => (
+                      <p key={request.id} className="text-xs text-[var(--muted)]"><span className="font-mono">{request.kind}</span> · {request.status} · {request.about ? `${request.about.vendorName}${request.about.invoiceNumber ? ` ${request.about.invoiceNumber}` : ''}, ${request.about.date}, ${formatCurrency(request.about.amountCents, request.about.currency)}` : t('connectedAppsPanel.evidence', { id: request.evidenceId })}{request.note ? ` · ${request.note}` : ''}</p>
+                    ))}
+                  </div>
+                )}
               </div>
               <button type="button" disabled={busy || grant.status === 'revoked'} onClick={() => void revoke(grant.id)}
                 className="btn-tonal text-xs min-h-9 px-3 flex items-center gap-2 text-[var(--neg)] disabled:opacity-50">

@@ -64,7 +64,6 @@
   "helpGuideView.apiPlatformApiHubManage": "API Platform (api-hub): Manage webhook endpoints, API tokens, and programmatic integrations.",
   "helpGuideView.askYourBooksCopilotNatural": "Ask your books (copilot): Natural language financial queries, pattern recognition, and ledger analysis.",
   "helpGuideView.attachReceiptsDragDropDocument": "Attach receipts or drag-and-drop document files.",
-  "helpGuideView.auditTrailAuditTrailLog": "Audit Trail (audit-trail): A log of every write, reversal, and user modification. Each record carries the hash of the one before it, so an edited or missing record shows when the chain is checked; it is evidence of tampering, not proof that none happened.",
   "helpGuideView.budgetsBudgetsEstablishDepartmentAccount": "Budgets (budgets): Establish department and account fiscal budgets and track real-time variance against actuals.",
   "helpGuideView.clickPreviewPdfGenerateDownload": "Click \"Preview PDF\" to generate and download an official formatted PDF document.",
   "helpGuideView.completeReferenceIndexAll37": "Complete reference index of all 37 views and tools available across the platform.",
@@ -151,5 +150,7 @@
   "releaseNotes.tag.TaxPreview": "Tax preview",
   "releaseNotes.tag.Onboarding": "Onboarding",
   "releaseNotes.tag.Accessibility": "Accessibility",
-  "releaseNotes.tag.Controls": "Controls"
+  "releaseNotes.tag.Controls": "Controls",
+  "helpGuideView.whoDidWhatAuditTrail": "Who did what (audit-trail): Every change with who made it. Each connected app and Flo has its own name and colour, you see which person said yes, and what was added can be undone, one change or a whole draft.",
+  "helpGuideView.technicalRecordButtonThatPage": "Technical record (a button on that page): A log of every write, reversal, and user modification. Each record carries the hash of the one before it, so an edited or missing record shows when the chain is checked; it is evidence of tampering, not proof that none happened."
 }

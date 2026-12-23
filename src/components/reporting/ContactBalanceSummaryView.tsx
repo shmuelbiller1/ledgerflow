@@ -19,6 +19,7 @@ import {
 import { useReportText } from './useReportText';
 import { reportingWords } from '../../locales/areas/reporting';
 import { useArea } from '../../locales/useArea';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 /**
  * Contact Balance Summary (J-03): every customer and vendor with what they owe you, what you owe
@@ -41,7 +42,7 @@ export const ContactBalanceSummaryView: React.FC<{ asOfDate?: string }> = ({ asO
   const readiness = useCurrentReportReadiness(COLLECTIONS);
   const { ready } = readiness;
   const partial = usePartialReportInputs(COLLECTIONS);
-  const currency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const currency = useBookCurrency();
   // #910 family: both sides are computed in the book currency, so the file's decimals come from it
   const moneyCell = csvMoneyForBook(currency);
   useLedgerCollections('bills', 'creditNotes', 'customers', 'invoices', 'payments', 'vendorCredits', 'vendors');

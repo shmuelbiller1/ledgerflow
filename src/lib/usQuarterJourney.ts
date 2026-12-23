@@ -147,7 +147,7 @@ export interface UsQuarterInput {
   /** today, YYYY-MM-DD: used only to say whether a due date has passed */
   today: string;
   /** the workspace currency label; every figure is whole cents of it */
-  currency?: string;
+  currency: string;
   profiles?: TaxProfiles | null;
   /** label order for the seller profile, the World/Entity dimension first (as on the invoice screens) */
   order?: string[];
@@ -264,9 +264,7 @@ export function usQuarterJourney(input: UsQuarterInput): UsQuarter {
   const invoices = input.invoices || [];
   const creditNotes = input.creditNotes || [];
   const currency = input.currency;
-  // Every figure is whole cents of the book's currency. A caller that names none still gets the
-  // dollar default the money text always had (formatMoney's own fallback), stated once, here.
-  const homeCurrency = input.currency || 'USD';
+  const homeCurrency = input.currency;
   const filed = new Set(input.filedReturns || []);
   const quarterKey = quarter?.quarter || '';
 

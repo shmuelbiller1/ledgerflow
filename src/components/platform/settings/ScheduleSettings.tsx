@@ -5,6 +5,7 @@ import type { ScheduledJobView, ScheduleView } from '../../../lib/jobSchedule';
 import { SCHEDULED_WORK } from '../../../lib/scheduledWork';
 import { scheduledWork } from '../../../locales/areas/scheduled-work';
 import { useArea } from '../../../locales/useArea';
+import RecordMatchesSetting from '../RecordMatchesSetting';
 import ScheduledWorkSetting from '../ScheduledWorkSetting';
 import { settingsRulesWords } from '../../../locales/areas/settings-rules';
 
@@ -129,6 +130,7 @@ export default function ScheduleSettings() {
         <p className="text-xs text-[var(--muted)]">{t('intro')}</p>
         <ScheduledWorkSetting works={SCHEDULED_WORK} />
       </div>
+      <RecordMatchesSetting />
     </section>
   );
 }

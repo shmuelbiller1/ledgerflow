@@ -20,6 +20,7 @@ import ChartFrame, { type ChartSeries } from '../charts/ChartFrame';
 import FinancialSeriesPlot from '../charts/FinancialSeriesPlot';
 import { reportingWords } from '../../locales/areas/reporting';
 import { useArea } from '../../locales/useArea';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 type Section = 'income' | 'cogs' | 'expense';
 interface Column { value: string; income: number; cogs: number; grossProfit: number; expense: number; netIncome: number; accounts: Record<string, number> }
@@ -54,7 +55,7 @@ export default function LabelProfitReportView() {
   const [endDate, setEndDate] = useState(getLocalDateISO());
   const [result, setResult] = useState<{ key: string; report?: Report; error?: string } | null>(null);
   const [drill, setDrill] = useState<{ name: string; explain: ExplainRequest } | null>(null);
-  const currency = workspace?.currency || 'USD';
+  const currency = workspace?.currency || openBooksCurrency();
   const key = workspace && dimensionId && startDate && endDate && startDate <= endDate ? new URLSearchParams({ workspaceId: workspace.id, dimensionId, startDate, endDate }).toString() : '';
 
   useEffect(() => {

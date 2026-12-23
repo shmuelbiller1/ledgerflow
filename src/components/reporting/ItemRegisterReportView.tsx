@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { ShowMoreRows } from '../common/ShowMoreRows';
 import { usePagedRows } from '../../hooks/usePagedRows';
-import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useUIStore } from '../../stores/useUIStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
@@ -15,6 +14,7 @@ import { isCollectionCapped } from '../../lib/ledgerCollections';
 import { CappedCollectionsNote } from '../common/LoadedEntriesOnlyNote';
 import { reportingWords } from '../../locales/areas/reporting';
 import { useArea } from '../../locales/useArea';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 const field = 'px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]';
 const qty = (n: number) => String(Math.round(n * 1e6) / 1e6);
@@ -28,7 +28,7 @@ export default function ItemRegisterReportView() {
   const words = useArea(reportingWords);
   const reportText = useReportText();
   const { loading } = useLedgerCollections('inventory', 'invoices', 'bills');
-  const home = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const home = useBookCurrency();
   const items = useLedgerStore(s => s.inventory);
   const truncated = useLedgerStore(s => s.truncatedCollections);
   const invoices = useLedgerStore(s => s.invoices);

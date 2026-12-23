@@ -28,6 +28,7 @@ import ExpandableSection from '../ui/ExpandableSection';
 import { useReportText, fill } from './useReportText';
 import { reportingWords } from '../../locales/areas/reporting';
 import { useArea } from '../../locales/useArea';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 /** A ledger can hold tens of thousands of lines; the screen and the printed pack show this many, the CSV has every row. */
 const LEDGER_PREVIEW_ROWS = 500;
@@ -142,7 +143,7 @@ export default function AccountantExportPackView({ startDate: pageStartDate, end
   const alive = useRef(true);
   useEffect(() => () => { alive.current = false; }, []);
 
-  const currency = workspace?.currency || 'USD';
+  const currency = workspace?.currency || openBooksCurrency();
   const validPeriod = /^\d{4}-\d{2}-\d{2}$/.test(startDate) && /^\d{4}-\d{2}-\d{2}$/.test(endDate) && startDate <= endDate;
   const capped = useMemo(() => isGuest || loading ? [] : ([...COLLECTIONS, 'transactions', 'accounts'] as LedgerKey[])
     .filter(key => isCollectionCapped(truncated, key) || failed[key] || !loaded[key]), [isGuest, loading, truncated, failed, loaded]);
