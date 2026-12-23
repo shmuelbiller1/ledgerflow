@@ -199,7 +199,7 @@ describe('Outside assistant C01/C02/E03/E07/E09/E10 (PostgreSQL)', { skip: !hasD
     partnerToken = String(tokens.json.access_token);
     assert.ok(partnerToken.startsWith('lfp_'));
     assert.equal(tokens.json.grant_id, grantId);
-    assert.equal(tokens.json.contract_version, '1.1');
+    assert.equal(tokens.json.contract_version, '1.2');
 
     const refreshed = await formToken({ grant_type: 'refresh_token', refresh_token: String(tokens.json.refresh_token) });
     assert.equal(refreshed.status, 200, refreshed.text);

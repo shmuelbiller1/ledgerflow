@@ -34,6 +34,11 @@ export function isPartnerWriteOperation(operation: PartnerOperation): boolean {
   return WRITE_OPERATIONS.has(operation);
 }
 
+/** Reading every record needs what the books' own screens need from someone who works in them. */
+export function needsWriterRole(operation: PartnerOperation): boolean {
+  return operation === 'books.read' || isPartnerWriteOperation(operation);
+}
+
 export function isPartnerOperationDeclared(operation: string): operation is PartnerOperation {
   return (PARTNER_OPERATION_NAMES as readonly string[]).includes(operation)
     && !(PARTNER_PROHIBITED_OPERATIONS as readonly string[]).includes(operation);
@@ -61,11 +66,8 @@ export function derivePartnerAllowedOperations(input: PartnerOperationDerivation
     if (input.policy !== 'partner') return false;
     if (!granted.has(operation) || !scoped.has(operation)) return false;
     if (!planAllowed.has(operation)) return false;
-    if (isPartnerWriteOperation(operation)) {
-      if (!LEDGER_WRITER_ROLES.includes(role)) return false;
-      if (!sandboxAllowed) return false;
-    }
-    return true;
+    if (needsWriterRole(operation) && !LEDGER_WRITER_ROLES.includes(role)) return false;
+    return !isPartnerWriteOperation(operation) || sandboxAllowed;
   });
 }
 
@@ -75,9 +77,8 @@ export function partnerOperationRefusalReason(
   operation: PartnerOperation,
 ): 'OPERATION_NOT_GRANTED' | 'ROLE_REQUIRED' | 'TWO_STEP_REQUIRED' | 'PLAN_OPERATION_NOT_AVAILABLE' {
   if (!input.grantOperations.includes(operation) || !input.tokenScope.includes(operation)) return 'OPERATION_NOT_GRANTED';
+  if (needsWriterRole(operation) && !LEDGER_WRITER_ROLES.includes(input.role ?? roleInWorkspace(input.workspace, ''))) return 'ROLE_REQUIRED';
   if (isPartnerWriteOperation(operation)) {
-    const role = input.role ?? roleInWorkspace(input.workspace, '');
-    if (!LEDGER_WRITER_ROLES.includes(role)) return 'ROLE_REQUIRED';
     if (!(input.sandboxAdmitted ?? input.workspace.requireTwoStep !== true)) return 'TWO_STEP_REQUIRED';
   }
   if (!PARTNER_PLAN_OPERATIONS[planFor(input.plan).id].includes(operation)) return 'PLAN_OPERATION_NOT_AVAILABLE';
