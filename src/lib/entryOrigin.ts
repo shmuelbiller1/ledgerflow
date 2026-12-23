@@ -12,6 +12,8 @@ export interface EntryOrigin {
   command?: string;
   /** the connected app or API key, by the name its owner gave it */
   app?: string;
+  /** `app_draft` only: the connection's own id, because two connections may carry one name */
+  appId?: string;
   /** the record it came from, such as a bank line or a repeating entry */
   from?: { kind: string; id: string };
   /** `auto_match` only: the one invoice or bill that fitted the bank line, and the owner who had the switch on */

@@ -60,6 +60,16 @@ describe('connecting an outside assistant', () => {
     assert.deepEqual(sent!.work, ['sales']);
   });
 
+  test('it goes in the books under the name the owner gives it', async () => {
+    render(<OAuthAuthorizePage />);
+    await screen.findByText(/Helpful Robot/);
+    const name = screen.getByLabelText(/What to call it/) as HTMLInputElement;
+    assert.equal(name.value, 'Helpful Robot');
+    fireEvent.change(name, { target: { value: 'Month-end helper' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Allow' }));
+    await waitFor(() => assert.equal(sent?.name, 'Month-end helper'));
+  });
+
   test('only books you own are offered; drafting brings handing in; the length is sent', async () => {
     render(<OAuthAuthorizePage />);
     await screen.findByText(/Helpful Robot/);

@@ -12,6 +12,7 @@ import { badDebtRouter } from './badDebtRoutes';
 import { prepaidRouter, revenueSpreadRouter } from './prepaidRoutes';
 import { attachmentRouter } from './attachmentRoutes';
 import { agentRunRouter } from './agentRunRoutes';
+import { whoDidWhatRouter } from './whoDidWhatRoutes';
 import { receiptFollowUpRouter } from './receiptFollowUpRoutes';
 import { incomingEventRouter } from './incomingEventRoutes';
 import { tagRouter } from './tagRoutes';
@@ -174,6 +175,7 @@ workspaceRouter.use('/:workspaceId/numbering', requireWorkspaceRole(['owner', 'a
 // Remove a file kept with a record (K-07). Every member reaches it; who may remove which file is checked in the route
 workspaceRouter.use('/:workspaceId/attachments', requireWorkspaceRole(['owner', 'accountant', 'bookkeeper', 'viewer']), attachmentRouter);
 // B-6: read-only receipt follow-up; scoped to the open workspace, readable by every member.
+workspaceRouter.use('/:workspaceId/who-did-what', requireWorkspaceRole(['owner', 'accountant', 'bookkeeper', 'viewer']), whoDidWhatRouter); // #1470 E13, read only
 workspaceRouter.use('/:workspaceId/receipt-follow-up', requireWorkspaceRole(['owner', 'accountant', 'bookkeeper', 'viewer']), receiptFollowUpRouter);
 // What Stripe and the email provider told us about this workspace (K-37): read only, owners and accountants
 workspaceRouter.use('/:workspaceId/incoming-events', requireWorkspaceRole(['owner', 'accountant']), incomingEventRouter);

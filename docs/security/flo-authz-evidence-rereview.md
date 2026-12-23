@@ -105,5 +105,5 @@ independent security review.
 Policy and metadata are identical for all 284. The 18 test files these records cite were run at `7aa0a2834` against a local
 PostgreSQL 16: 193 passed, none failed or skipped. An independent reviewer should still confirm.
 
-PR #1592, later that day: main was merged in (#1585, #1590, #1595, then #1586, #1596, #1599) and the same 284 records were re-checked. The three changes listed under
+PR #1592, later that day: main was merged in (#1585, #1590, #1595, then #1586, #1596, #1599, then #1597, #1598) and the same 284 records were re-checked. The three changes listed under
 "PR #1592" above are still the only difference from main in those files, and the 18 cited test files passed again each time.
