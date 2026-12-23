@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, Circle, X } from 'lucide-react';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -44,6 +44,11 @@ export default function FirstWeekChecklist() {
   const goToPage = useUIStore(state => state.goToPage);
   const [dismissed, setDismissed] = useState(() => loadFirstWeekDismissed(userId, workspaceId));
   const [profitAndLossVisited, setProfitAndLossVisited] = useState(() => loadProfitAndLossVisited(userId, workspaceId));
+  useEffect(() => {
+    const reopen = () => setDismissed(false);
+    window.addEventListener('ledgerflow:setup-reopen', reopen);
+    return () => window.removeEventListener('ledgerflow:setup-reopen', reopen);
+  }, []);
 
   const steps = useMemo(() => evaluateFirstWeekChecklist({
     workspaceId: workspaceId || '', accounts, customers, invoices, payments, bankLines, profitAndLossVisited,

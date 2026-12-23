@@ -1,0 +1,243 @@
+import { APP_TABS, REPORT_TABS_REGISTRY, SCREEN_TABS_REGISTRY, SETTINGS_TABS_REGISTRY } from '../config/registry';
+import { pageIndex, type PageEntry } from '../config/pageIndex';
+import { isModuleOn, moduleOfTab, type Modules } from './modules';
+import { featureSearch } from '../locales/areas/featureSearch';
+import { actionNeedsEdit, featureRoleCanEdit } from './featureActions';
+import type { FeatureActionId, FeatureAreaId, FeatureAvailability, FeatureEntry } from './featureSearch';
+import type { PinnedPage } from './pinnedPages';
+import type { NewRecordType } from './recordLinks';
+
+export interface FeatureCatalogOptions {
+  language?: string;
+  developerMode?: boolean;
+  modules?: Modules;
+  isOwner?: boolean;
+  role?: string | null;
+}
+
+function text(id: string, language: string): string {
+  const value = featureSearch.t(id as Parameters<typeof featureSearch.t>[0], undefined, language as 'en' | 'he');
+  return value === id ? '' : value;
+}
+
+function commaList(id: string, language: string): string[] {
+  return text(id, language).split(/[,،]/).map(value => value.trim()).filter(Boolean);
+}
+
+export function featureAreaLabel(area: FeatureAreaId, language = 'en'): string {
+  return text(`area.${area}`, language);
+}
+
+/** Logical business areas (P2.3). Reports and settings stay in their own areas. */
+export function areaForPage(page: PinnedPage): FeatureAreaId {
+  const tab = page.tab;
+  if (tab === 'sales' || tab === 'estimates' || tab === 'payments') return 'sales';
+  if (tab === 'purchases' || tab === 'purchase-orders') return 'purchases';
+  if (tab === 'banking' || tab === 'reconciliation') return 'banking';
+  if (tab === 'reports' || tab === 'charts' || tab === 'forecaster' || tab === 'budgets' || tab === 'projects' || tab === 'intelligence') return 'reports';
+  if (tab === 'settings' || tab === 'support' || tab === 'help' || tab === 'glossary' || tab === 'vault' || tab === 'pricing' || tab === 'api-hub' || tab === 'system-command-center' || tab === 'data-health') return 'settings';
+  if (tab === 'transactions' || tab === 'ledger' || tab === 'register' || tab === 'assets' || tab === 'credit-notes' || tab === 'intercompany' || tab === 'recurring' || tab === 'audit-trail' || tab === 'client-queries' || tab === 'tasks' || tab === 'time' || tab === 'month-end-close' || tab === 'fiscal-periods' || tab === 'query-builder' || tab === 'inbox' || tab === 'dashboard' || tab === 'copilot' || tab === 'practice') return 'accounting';
+  return 'other';
+}
+
+export function featureIdForPage(page: PinnedPage): string {
+  return `page:${page.tab}${page.sub ? `:${page.sub}` : ''}`;
+}
+
+const PAGE_SYNONYM_ID: Record<string, string> = {
+  sales: 'page.sales.synonyms', estimates: 'page.estimates.synonyms', purchases: 'page.purchases.synonyms',
+  'purchase-orders': 'page.purchase-orders.synonyms', banking: 'page.banking.synonyms', reconciliation: 'page.reconciliation.synonyms',
+  transactions: 'page.transactions.synonyms', reports: 'page.reports.synonyms', settings: 'page.settings.synonyms',
+  customers: 'page.customers.synonyms', 'credit-notes': 'page.credit-notes.synonyms',
+};
+
+function pageSynonyms(page: PinnedPage, enLabel: string, heLabel: string): Record<string, string[]> {
+  const key = page.sub ? page.sub : page.tab;
+  const id = PAGE_SYNONYM_ID[key];
+  const base = id ? { en: commaList(id, 'en'), he: commaList(id, 'he') } : { en: [], he: [] };
+  return {
+    en: [...new Set([...base.en, enLabel])],
+    he: [...new Set([...base.he, heLabel])],
+  };
+}
+
+function pageAvailability(entry: PageEntry, opts: FeatureCatalogOptions): FeatureAvailability {
+  if (entry.disabledModuleId) return 'module-off';
+  const tab = entry.page.tab;
+  const registered = (APP_TABS as ReadonlyArray<{ id: string; requiresOwner?: boolean; developerOnly?: boolean }>).find(t => t.id === tab);
+  if (registered?.developerOnly && !opts.developerMode) return 'developer-only';
+  if (registered?.requiresOwner && !opts.isOwner) return 'permission-limited';
+  return 'available';
+}
+
+function pageToFeature(entry: PageEntry, language: string, opts: FeatureCatalogOptions): FeatureEntry {
+  const enLabel = pageLabelIn(entry, 'en');
+  const heLabel = pageLabelIn(entry, 'he');
+  const availability = pageAvailability(entry, opts);
+  const labels = { en: enLabel, he: heLabel };
+  const guidancePage: PinnedPage | undefined =
+    availability === 'module-off' ? { tab: 'settings', sub: 'modules' }
+      : availability === 'developer-only' ? { tab: 'settings', sub: 'developer' }
+        : undefined;
+  return {
+    id: entry.disabledModuleId ? `module:${entry.disabledModuleId}` : featureIdForPage(entry.page),
+    kind: 'page',
+    area: areaForPage(entry.page),
+    labels,
+    descriptions: { en: '', he: '' },
+    synonyms: pageSynonyms(entry.page, enLabel, heLabel),
+    keywords: entry.keywords,
+    page: availability === 'available' || entry.disabledModuleId ? entry.page : (entry.page.tab === 'settings' ? entry.page : undefined),
+    availability,
+    disabledModuleId: entry.disabledModuleId,
+    guidancePage,
+  };
+}
+
+function pageLabelIn(entry: PageEntry, language: string): string {
+  // pageIndex labels come from the registry (both languages); settings/report entries already carry
+  // the requested language, so rebuild the other language from the registry when it differs.
+  if (entry.page.tab === 'reports' && entry.page.sub) {
+    const report = (REPORT_TABS_REGISTRY as ReadonlyArray<{ id: string; label: Record<string, string> }>).find(r => r.id === entry.page.sub);
+    const name = report?.label[language] || report?.label.en;
+    if (name) return `${text('page.reportPrefix', 'en')}: ${name}`;
+  }
+  if (entry.page.tab === 'settings' && entry.page.sub) {
+    const setting = (SETTINGS_TABS_REGISTRY as ReadonlyArray<{ id: string; label: Record<string, string> }>).find(s => s.id === entry.page.sub);
+    const name = setting?.label[language] || setting?.label.en;
+    if (name) return `${text('page.settingsPrefix', 'en')}: ${name}`;
+  }
+  if (entry.disabledModuleId) return entry.label;
+  const tab = (APP_TABS as ReadonlyArray<{ id: string; label: Record<string, string> }>).find(t => t.id === entry.page.tab)
+    || (SCREEN_TABS_REGISTRY as ReadonlyArray<{ id: string; label: Record<string, string> }>).find(t => t.id === entry.page.tab);
+  return tab?.label[language] || tab?.label.en || entry.label;
+}
+
+interface ActionSpec {
+  id: FeatureActionId;
+  kind: 'action' | 'page';
+  area: FeatureAreaId;
+  record?: NewRecordType;
+  page?: PinnedPage;
+  needsEdit?: boolean;
+  needsOwner?: boolean;
+  moduleId?: string;
+}
+
+const ACTION_SPECS: readonly ActionSpec[] = [
+  { id: 'newInvoice', kind: 'action', area: 'sales', record: 'invoice', needsEdit: true },
+  { id: 'newBill', kind: 'action', area: 'purchases', record: 'bill', needsEdit: true },
+  { id: 'newCustomer', kind: 'action', area: 'sales', record: 'customer', needsEdit: true },
+  { id: 'newVendor', kind: 'action', area: 'purchases', record: 'vendor', needsEdit: true },
+  { id: 'journalEntry', kind: 'action', area: 'accounting', record: 'journalEntry', needsEdit: true },
+  { id: 'recordExpense', kind: 'action', area: 'accounting', needsEdit: true },
+  { id: 'importBank', kind: 'action', area: 'banking', needsEdit: true },
+  { id: 'reconcile', kind: 'page', area: 'banking', page: { tab: 'reconciliation' } },
+  { id: 'estimateToInvoice', kind: 'page', area: 'sales', page: { tab: 'estimates' }, moduleId: 'estimates' },
+  { id: 'bringBooks', kind: 'action', area: 'accounting', needsEdit: true },
+  { id: 'severalCompanies', kind: 'page', area: 'settings', page: { tab: 'settings', sub: 'groups' } },
+  { id: 'whoOwesMe', kind: 'page', area: 'sales', page: { tab: 'reports', sub: 'ar-aging' } },
+  { id: 'whoDoIOwe', kind: 'page', area: 'purchases', page: { tab: 'reports', sub: 'ap-aging' } },
+];
+
+function actionAvailability(spec: ActionSpec, opts: FeatureCatalogOptions): FeatureAvailability {
+  if (spec.needsOwner && !opts.isOwner) return 'permission-limited';
+  if (spec.needsEdit && !featureRoleCanEdit(opts.role)) return 'permission-limited';
+  if (spec.moduleId && !isModuleOn(opts.modules, spec.moduleId)) return 'module-off';
+  if (spec.page) {
+    const moduleId = moduleOfTab(spec.page.tab);
+    if (moduleId && !isModuleOn(opts.modules, moduleId)) return 'module-off';
+  }
+  if (spec.record) {
+    const tab = spec.record === 'invoice' ? 'sales' : spec.record === 'bill' ? 'purchases' : spec.record === 'customer' ? 'sales' : spec.record === 'vendor' ? 'purchases' : 'ledger';
+    const moduleId = moduleOfTab(tab);
+    if (moduleId && !isModuleOn(opts.modules, moduleId)) return 'module-off';
+  }
+  return 'available';
+}
+
+function actionToFeature(spec: ActionSpec, language: string, opts: FeatureCatalogOptions): FeatureEntry {
+  const key = `feature.${spec.id}`;
+  const availability = actionAvailability(spec, opts);
+  const labels = { en: text(`${key}.name`, 'en'), he: text(`${key}.name`, 'he') };
+  const descriptions = { en: text(`${key}.description`, 'en'), he: text(`${key}.description`, 'he') };
+  const synonyms = { en: commaList(`${key}.synonyms`, 'en'), he: commaList(`${key}.synonyms`, 'he') };
+  const guidancePage: PinnedPage | undefined =
+    availability === 'module-off' ? { tab: 'settings', sub: 'modules' }
+      : availability === 'permission-limited' && spec.needsOwner ? { tab: 'settings', sub: 'groups' } : undefined;
+  return {
+    id: `action:${spec.id}`,
+    kind: spec.kind === 'page' ? 'page' : 'action',
+    area: spec.area,
+    labels,
+    descriptions,
+    synonyms,
+    keywords: `${spec.id} ${text(`${key}.name`, 'en')} ${text(`${key}.name`, 'he')}`,
+    page: availability === 'available' ? spec.page : undefined,
+    actionId: spec.id,
+    availability,
+    disabledModuleId: spec.moduleId,
+    guidancePage,
+  };
+}
+
+/**
+ * The one customer-facing feature catalog (P2.2/P2.3): pages, reports, settings and the main jobs
+ * derived from the existing registries and the text table. No separate list of destinations.
+ */
+export function featureCatalog(opts: FeatureCatalogOptions = {}): FeatureEntry[] {
+  const language = opts.language || 'en';
+  const pages = pageIndex(language, { developerMode: opts.developerMode, modules: opts.modules, isAdmin: opts.isOwner });
+  const byId = new Map<string, FeatureEntry>();
+  for (const entry of pages) {
+    const feature = pageToFeature(entry, language, opts);
+    // A disabled module page from pageIndex already points to Settings → Modules.
+    if (feature.availability === 'module-off' && entry.disabledModuleId) {
+      feature.page = entry.page;
+      feature.guidancePage = entry.page;
+      feature.keywords = `${feature.keywords || ''} ${entry.disabledModuleId} ${entry.label}`;
+    }
+    byId.set(feature.id, feature);
+  }
+  // Owner-only and developer-only screens are omitted from pageIndex when not allowed. List them as
+  // explainable unavailable entries instead of pretending they do not exist (P2.9).
+  for (const tab of SCREEN_TABS_REGISTRY as ReadonlyArray<{ id: string; label: Record<string, string>; requiresOwner?: boolean; developerOnly?: boolean }>) {
+    if (tab.id === 'accept-invite') continue;
+    const id = featureIdForPage({ tab: tab.id });
+    if (byId.has(id)) continue;
+    const isOwnerOnly = Boolean(tab.requiresOwner && !opts.isOwner);
+    const isDeveloperOnly = Boolean(tab.developerOnly && !opts.developerMode);
+    if (!isOwnerOnly && !isDeveloperOnly) continue;
+    const availability: FeatureAvailability = isOwnerOnly ? 'permission-limited' : 'developer-only';
+    byId.set(id, {
+      id,
+      kind: 'page',
+      area: areaForPage({ tab: tab.id }),
+      labels: { en: tab.label.en || tab.id, he: tab.label.he || tab.label.en || tab.id },
+      descriptions: { en: '', he: '' },
+      synonyms: { en: [], he: [] },
+      availability,
+      guidancePage: availability === 'developer-only' ? { tab: 'settings', sub: 'developer' } : undefined,
+    });
+  }
+  for (const spec of ACTION_SPECS) {
+    const feature = actionToFeature(spec, language, opts);
+    if (spec.id === 'recordExpense' && feature.availability === 'permission-limited') {
+      // shown as permission-limited; the click check explains it
+    }
+    byId.set(feature.id, feature);
+  }
+  return [...byId.values()];
+}
+
+/** Pages from the catalog only (for menus that list navigation entries, not actions). */
+export function catalogPages(catalog: readonly FeatureEntry[]): FeatureEntry[] {
+  return catalog.filter(entry => entry.kind === 'page');
+}
+
+/** Resolve a stable action id back to its catalog entry, if it exists in this workspace. */
+export function findFeature(id: string, catalog: readonly FeatureEntry[]): FeatureEntry | undefined {
+  return catalog.find(entry => entry.id === id);
+}
+
+export { actionNeedsEdit };

@@ -25,6 +25,9 @@ import { RECEIPT_READ_MAX_BYTES, receiptRequest } from '../../lib/floReceipt';
 import { requestDraft, shareOpenDrafts } from '../../lib/draftToReview';
 import { floChatSession, useFloChatState, type FloSandbox } from './floChatSession';
 import { safeAnswerLinks } from '../../lib/assistantRecordLinks';
+import { featureNavigation } from '../../lib/floFeatureNavigation';
+import { featureCatalog } from '../../lib/featureCatalog';
+import { featureSearch } from '../../locales/areas/featureSearch';
 
 type Message = ChatMessage;
 
@@ -55,6 +58,7 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
   const t = useAssistantText();
   const language = useUiLanguage();
   const [session] = useState(() => floChatSession(sessionKey));
+  const currentRole = useCurrentRole();
   const { sandboxes, sandboxId, messages, question, busy, draftBusy, error, listTick, draftTick } = useFloChatState(session);
   const setSandboxId = (value: string) => session.set('sandboxId', value);
   const setMessages = (value: Message[] | ((old: Message[]) => Message[])) => session.set('messages', value);
@@ -131,6 +135,25 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
       setMessages(previous => [...previous, userMessage, reply]);
       setQuestion(''); setError('');
       return;
+    }
+    if (preservePage) {
+      const ui = useUIStore.getState();
+      const auth = useAuthStore.getState();
+      const context = { language: ui.language, developerMode: ui.developerMode, modules: auth.getCurrentWorkspace()?.modules, isOwner: auth.isAdmin, role: currentRole };
+      const navigation = featureNavigation(text, featureCatalog(context), context);
+      if (navigation && 'page' in navigation && navigation.page) {
+        const target = navigation.page;
+        const userMessage: Message = { id: session.nextId(), role: 'user', text };
+        const reply: Message = { id: session.nextId(), role: 'assistant', text: t('Open this page in a new tab. Return to this tab to continue your current work.'), source: { kind: 'shortcut' }, page: target.tab };
+        setMessages(previous => [...previous, userMessage, reply]);
+        setQuestion(''); setError('');
+        return;
+      }
+      if (navigation && 'message' in navigation) {
+        if (navigation.page) useUIStore.getState().goToPage(navigation.page);
+        setError(featureSearch.t(navigation.page ? 'guidance.permission' : 'search.noResults', undefined, ui.language as 'en' | 'he'));
+        return;
+      }
     }
     if (sharePage && !pageText?.trim()) { setError(t('Capture or enter page text to share, or turn page sharing off.')); return; }
     const context = sharePage ? maskCardNumbers(pageText!.trim()).slice(0, PAGE_TEXT_LIMIT) : '';

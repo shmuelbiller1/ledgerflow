@@ -1,0 +1,90 @@
+import './helpers/dom';
+import test, { afterEach, beforeEach, describe } from 'node:test';
+import assert from 'node:assert/strict';
+import React from 'react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import AllToolsMenu from '../components/layout/AllToolsMenu';
+import FeedbackWidget from '../components/support/FeedbackWidget';
+import { useAuthStore } from '../stores/useAuthStore';
+import { useUIStore } from '../stores/useUIStore';
+import { setComponentWorkspace } from './helpers/componentFixtures';
+import { resetButtonOrderCacheForTests } from '../hooks/useButtonOrder';
+import { registerAreaText } from '../locales/table';
+import heFeature from '../locales/he/feature-search.json';
+
+registerAreaText('he', 'feature-search', heFeature);
+
+describe('feature search in the menu and support (P2.8, P3)', () => {
+  beforeEach(() => {
+    setComponentWorkspace('owner');
+    useAuthStore.setState({ isAdmin: true });
+    useUIStore.setState({ isProMode: false, developerMode: true, language: 'en', pinnedPages: [], activeTab: 'dashboard' as never, newRecord: null, isQuickEntryOpen: false, isImporterOpen: false });
+    localStorage.clear();
+    resetButtonOrderCacheForTests();
+  });
+  afterEach(cleanup);
+
+  test('All tools finds a job by what the person wants to do and opens it', () => {
+    render(<AllToolsMenu onSelect={() => {}} />);
+    fireEvent.change(screen.getByLabelText('Find a tool'), { target: { value: 'send an invoice' } });
+    const actions = screen.getAllByRole('button', { name: /New invoice/ });
+    fireEvent.click(actions[0]);
+    assert.equal(useUIStore.getState().newRecord, 'invoice');
+    assert.equal(useUIStore.getState().activeTab, 'sales');
+  });
+
+  test('All tools finds a misspelt tool name and can pin the page from the result', () => {
+    render(<AllToolsMenu onSelect={() => {}} />);
+    fireEvent.change(screen.getByLabelText('Find a tool'), { target: { value: 'brandng' } });
+    const pins = screen.getAllByRole('button', { name: /Add Settings: Branding/ });
+    fireEvent.click(pins[0]);
+    assert.equal(useUIStore.getState().pinnedPages.length, 1);
+    assert.equal(useUIStore.getState().pinnedPages[0].tab, 'settings');
+    assert.match(String(useUIStore.getState().pinnedPages[0].sub), /brand/);
+  });
+
+  test('the menu search is focusable and its results are keyboard buttons at 390px width', () => {
+    const original = window.innerWidth;
+    Object.defineProperty(window, 'innerWidth', { value: 390, configurable: true });
+    try {
+      render(<AllToolsMenu onSelect={() => {}} />);
+      const input = screen.getByLabelText('Find a tool');
+      input.focus();
+      assert.equal(document.activeElement, input);
+      fireEvent.change(input, { target: { value: 'match bank lines' } });
+      const action = screen.getAllByRole('button', { name: /Match bank lines/ })[0];
+      assert.equal(action.tagName, 'BUTTON');
+      assert.equal(action.tabIndex, 0);
+    } finally { Object.defineProperty(window, 'innerWidth', { value: original, configurable: true }); }
+  });
+
+  test('support feedback suggests features locally and keeps the draft when opened', async () => {
+    render(<FeedbackWidget />);
+    await act(async () => { window.dispatchEvent(new window.Event('ledgerflow:feedback')); });
+    fireEvent.click(screen.getByLabelText('A tool or feature is missing'));
+    const label = await screen.findByLabelText('What tool or feature do you need, and what would you use it for?');
+    fireEvent.change(label, { target: { value: 'I need to send estimtes to a customer' } });
+    await waitFor(() => assert.ok(screen.getByText(/You may be looking for/)), { timeout: 1500 });
+    assert.ok(screen.getByText(/Estimates & Quotes/));
+    const openButtons = screen.getAllByRole('button', { name: 'Open feature' });
+    assert.ok(openButtons.length >= 1);
+    assert.ok(screen.getAllByRole('button', { name: 'Add to my shortcuts' }).length >= 1);
+    fireEvent.click(openButtons[0]);
+    assert.equal(useUIStore.getState().activeTab, 'estimates');
+    // draft stays in the device store for this workspace
+    assert.match(String(localStorage.getItem('ledgerflow:unfinished:v1:["test-user","component-workspace"]')), /send estimtes/);
+    await act(async () => { window.dispatchEvent(new window.Event('ledgerflow:feedback')); });
+    await screen.findByLabelText('What tool or feature do you need, and what would you use it for?');
+    assert.equal((screen.getByLabelText('What tool or feature do you need, and what would you use it for?') as HTMLTextAreaElement).value, 'I need to send estimtes to a customer');
+  });
+
+  test('unrelated bug text shows no suggestions and can still be sent', async () => {
+    render(<FeedbackWidget />);
+    await act(async () => { window.dispatchEvent(new window.Event('ledgerflow:feedback')); });
+    const label = await screen.findByLabelText('What happened?');
+    fireEvent.change(label, { target: { value: 'The page crashed with an error code' } });
+    await new Promise(resolve => setTimeout(resolve, 350));
+    assert.equal(screen.queryByText(/You may be looking for/), null);
+    assert.equal((screen.getByRole('button', { name: 'Send' }) as HTMLButtonElement).disabled, false);
+  });
+});

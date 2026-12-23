@@ -11,6 +11,8 @@ import { APP_TABS, isTabVisible } from '../../config/registry';
 import { DAILY_TOOL_IDS, DAILY_TOOL_LABELS } from '../../config/businessNavigation';
 import AllToolsMenu from './AllToolsMenu';
 import BookmarksGroup from './BookmarksGroup';
+import MostUsedGroup from './MostUsedGroup';
+import UnfinishedWorkPanel from './UnfinishedWorkPanel';
 import DraftsToReview from './DraftsToReview';
 import { isViewOnlyMember } from '../../lib/guestActor';
 import WorkspaceSwitcher from './WorkspaceSwitcher';
@@ -186,6 +188,7 @@ const Sidebar = React.memo(({
       {/* Navigation Groups */}
       <div className="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-4 mt-1">
          <BookmarksGroup expanded={uiStore.isSidebarOpen} />
+         <MostUsedGroup expanded={uiStore.isSidebarOpen} />
          <nav aria-label="Daily tools" className="space-y-1">
            {dailyTabs.map(tab => {
              const Icon = tab.icon;
@@ -216,6 +219,7 @@ const Sidebar = React.memo(({
            </nav>}
            {recommendations.length > 0 && <ButtonOrderNote listName="recommended tools" isCustom={recommendedOrder.isCustom} onReset={recommendedOrder.reset} status={recommendedReorder.status} storageError={recommendedOrder.storageError} />}
            <AllToolsMenu key={`${uid}:${currentWorkspaceId}`} onSelect={setActiveTab} activeTab={activeTab} />
+           <UnfinishedWorkPanel key={`${uid}:${currentWorkspaceId}`} />
          </>}
          {!uiStore.isSidebarOpen && <button type="button" aria-label="Show all tools" title="Show all tools" className="min-h-11 w-full rounded-lg" onClick={() => uiStore.setSidebarOpen(true)}><LayoutGrid aria-hidden="true" size={16} /></button>}
 

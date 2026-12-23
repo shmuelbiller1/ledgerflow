@@ -1,4 +1,6 @@
 import PinnedPagesBar from '../../components/layout/PinnedPagesBar';
+import Breadcrumbs from '../../components/layout/Breadcrumbs';
+import { useMostUsedTracker } from '../../hooks/useMostUsedTracker';
 import type { AppTab, FilterCriteria } from '../../types';
 import React, { Suspense } from 'react';
 import { cn, getLocalDateISO } from '../../lib/utils';
@@ -41,6 +43,7 @@ const FloatingAssistant = createRetryableLazy(() => import('../../components/int
 /** Authenticated and guest workspace shell hosting navigation, views, and global overlays. */
 export function RootLayout() {
   const { handleAction } = useCommandDispatcher();
+  useMostUsedTracker();
   useServerOpeningSync(); // L-123 step 3b: the server's balances behind computedAccounts
   const txActions = useTransactionActions();
   const ai = useAIActions();
@@ -171,6 +174,7 @@ export function RootLayout() {
         <PendingDeletionBanner />
         <DataStatusBar />
         {!isFocusMode && <Header onLogout={handleLogout} onLoginPrompt={handleLoginPrompt} />}
+        {!isFocusMode && <Breadcrumbs />}
         {!isFocusMode && <PinnedPagesBar />}
         {!isFocusMode && <ModuleSubNav activeTab={activeTab as unknown as string} onTabChange={setActiveTab as unknown as (tabId: string) => void} />}
         
