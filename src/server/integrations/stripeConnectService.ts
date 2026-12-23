@@ -1,7 +1,8 @@
 /**
  * Stripe Connect business onboarding & payout/charge sync adapter (`#1073 §3 INT-1`).
  */
-import type { Firestore } from '../db/firestore';
+import crypto from 'node:crypto';
+import type { Firestore, Transaction } from '../db/firestore';
 import { guardEffect } from '../services/sandboxEffects';
 import { getStripe, type Stripe } from '../services/stripeService';
 import { ingestExternalRecordViaCommand } from './commandIngestion';
@@ -11,6 +12,7 @@ import {
   listIntegrationConnections,
   markConnectionReauthRequired,
   upsertIntegrationConnection,
+  type IntegrationConnectionRecord,
   type PublicIntegrationConnection,
 } from './connectionVault';
 import { findExternalEntityLink } from './externalLinks';
@@ -26,6 +28,7 @@ import {
   type IntegrationSyncAdapter,
 } from './syncEngine';
 import { quarantineSyncException, resolveSyncException, syncExceptionDocId } from './syncQuarantine';
+import { bookedInvoicePayment, invoicePaymentItem, platformTransferOf, type StripeInvoicePaymentClient } from './stripeInvoicePayments';
 import { bookCurrencyFrom } from '../../lib/bookCurrency';
 import { BRAND_NAME } from '../../config/brand';
 import {
@@ -40,9 +43,9 @@ import {
 
 export { parseStripeSyncCursor } from './stripeBalanceItems';
 
-export interface StripeConnectClientLike {
+export interface StripeConnectClientLike extends StripeInvoicePaymentClient {
   accounts: {
-    create(params: Stripe.AccountCreateParams): Promise<{
+    create(params: Stripe.AccountCreateParams, options?: { idempotencyKey?: string }): Promise<{
       id: string;
       charges_enabled?: boolean;
       payouts_enabled?: boolean;
@@ -65,7 +68,7 @@ export interface StripeConnectClientLike {
   };
   balanceTransactions?: {
     list(
-      params: { limit: number; starting_after?: string; created?: { gte?: number } },
+      params: { limit: number; starting_after?: string; created?: { gte?: number }; expand?: string[] },
       options?: { stripeAccount?: string },
     ): Promise<{
       data: Array<{
@@ -78,6 +81,8 @@ export interface StripeConnectClientLike {
         type: string;
         status?: string;
         description?: string | null;
+        /** the charge or refund behind the row (expanded) */
+        source?: unknown;
       }>;
       has_more: boolean;
     }>;
@@ -222,9 +227,10 @@ export async function startStripeConnectOnboarding(
   guardEffect({ kind: 'integration', action: 'stripe.connect.onboard', target: input.workspaceId }, db);
 
   const stripe = resolveStripeClient(deps.stripe);
-  const existingStripe = (await listIntegrationConnections(db, input.workspaceId)).find(
-    c => c.provider === 'stripe' && c.status !== 'disconnected' && c.externalAccountId,
-  );
+  const all = (await listIntegrationConnections(db, input.workspaceId)).filter(c => c.provider === 'stripe');
+  const existingStripe = all.find(c => c.status !== 'disconnected' && c.externalAccountId);
+  // two people (or two tabs) starting at once get one Stripe account and one connection
+  const attempt = crypto.createHash('sha256').update(`${input.workspaceId}:${all.length}`).digest('hex').slice(0, 32);
 
   const acct = existingStripe?.externalAccountId
     ? await stripe.accounts.retrieve(existingStripe.externalAccountId)
@@ -234,7 +240,7 @@ export async function startStripeConnectOnboarding(
         ...(input.businessEmail ? { email: input.businessEmail } : {}),
         capabilities: { card_payments: { requested: true }, transfers: { requested: true } },
         metadata: { workspaceId: input.workspaceId },
-      });
+      }, { idempotencyKey: `connect_${attempt}_${country}` });
   const connectedAccountId = acct.id;
   const summary = summarizeAccount(acct);
   const link = await stripe.accountLinks.create({
@@ -247,17 +253,17 @@ export async function startStripeConnectOnboarding(
   const existingCredentials = await loadSavedCredentials(db, input.workspaceId, existingStripe?.id);
   const connection = await upsertIntegrationConnection(db, {
     workspaceId: input.workspaceId,
-    connectionId: existingStripe?.id,
+    connectionId: existingStripe?.id ?? `intconn_stripe_${attempt}`,
     provider: 'stripe',
     displayName: input.displayName?.trim() || existingStripe?.displayName || summary.businessName || `Stripe (${connectedAccountId})`,
     externalAccountId: connectedAccountId,
     status: summary.chargesEnabled && summary.detailsSubmitted ? 'connected' : 'pending_auth',
     scopes: ['stripe.connect.express', 'read_balance_transactions'],
     credentials: { ...existingCredentials, extra: { ...(existingCredentials?.extra ?? {}), connectedAccountId } },
+    // only what this changes: the rest is merged as it is saved now
     metadata: {
-      ...((existingStripe?.metadata ?? {}) as Record<string, string | number | boolean | null>),
       connectType: 'express',
-      country,
+      ...(existingStripe?.metadata?.country ? {} : { country }),
       chargesEnabled: summary.chargesEnabled,
       payoutsEnabled: summary.payoutsEnabled,
       detailsSubmitted: summary.detailsSubmitted,
@@ -305,8 +311,8 @@ export async function refreshStripeConnectStatus(
       ...existingCredentials,
       extra: { ...(existingCredentials?.extra ?? {}), connectedAccountId: current.externalAccountId },
     },
+    // only the status: an account chosen while Stripe was answering stays chosen
     metadata: {
-      ...current.metadata,
       chargesEnabled: summary.chargesEnabled,
       payoutsEnabled: summary.payoutsEnabled,
       detailsSubmitted: summary.detailsSubmitted,
@@ -320,6 +326,24 @@ export async function refreshStripeConnectStatus(
   return { connection };
 }
 
+
+/** Saves the chosen accounts on the connection, as it is inside the transaction. */
+export async function saveStripeAccounts<A extends { payoutBankAccountId?: string; feeAccountId?: string; revenueAccountId?: string }>(
+  db: Firestore, tx: Transaction, workspaceId: string, connectionId: string, accounts: A, clearing: string, notUsable: (message: string) => Error, notFound: () => Error,
+): Promise<{ connection: PublicIntegrationConnection; before: A }> {
+  const ref = db.collection('integrationConnections').doc(connectionId);
+  const record = (await tx.get(ref)).data() as IntegrationConnectionRecord | undefined;
+  if (!record || record.workspaceId !== workspaceId || record.provider !== 'stripe' || record.status === 'disconnected') throw notFound();
+  if ((accounts.payoutBankAccountId || record.metadata?.payoutBankAccountId) === clearing) {
+    throw notUsable('The bank account for payouts cannot be the Stripe clearing account.');
+  }
+  const chosen = Object.fromEntries(Object.entries(accounts).filter(([, id]) => Boolean(id))) as Record<string, string>;
+  const before = Object.fromEntries(Object.keys(chosen).map(field => [field, record.metadata?.[field] ?? null])) as unknown as A;
+  const next = { metadata: { ...record.metadata, ...chosen, cashAccountId: clearing }, updatedAt: new Date().toISOString() };
+  tx.update(ref, next);
+  const { credentialsEncrypted: _secret, ...connection } = { ...record, ...next };
+  return { connection, before };
+}
 
 /** Review on #1428: a refund or fee from before this connection booked them waits for a person, whatever else refuses it. */
 function historicalItem(item: ExternalSyncItem, btxn: { type: string; id: string }): ExternalSyncItem {
@@ -338,7 +362,7 @@ export function createStripeConnectSyncAdapter(
   deps: { stripe?: StripeConnectClientLike } = {},
 ): IntegrationSyncAdapter {
   return {
-    async pullPage({ connection, cursor, pageSize, bookCurrency }) {
+    async pullPage({ db, connection, cursor, pageSize, bookCurrency }) {
       const stripe = resolveStripeClient(deps.stripe);
       const connectedAccountId = connection.externalAccountId;
       if (!stripe.balanceTransactions || !connectedAccountId) {
@@ -360,6 +384,7 @@ export function createStripeConnectSyncAdapter(
       const page = await stripe.balanceTransactions.list(
         {
           limit: pageSize,
+          expand: ['data.source'],
           ...(position.floor > 0 ? { created: { gte: position.floor } } : {}),
           ...(position.after ? { starting_after: position.after } : {}),
         },
@@ -377,6 +402,13 @@ export function createStripeConnectSyncAdapter(
         // Payouts are booked from their own webhook (payout.paid / payout.failed), never twice here.
         if (PAYOUT_BALANCE_TYPES.has(btxn.type) || btxn.amount === 0) continue;
         const item = buildBalanceTransactionItem(connection.workspaceId, btxn, { cashAccountId, revenueAccountId, feeAccountId }, bookCurrency);
+        const transfer = await platformTransferOf(stripe, btxn, connectedAccountId);
+        if (transfer) {
+          const payment = await bookedInvoicePayment(db, connection.workspaceId, transfer.paymentIntentId);
+          const invoiceItem = invoicePaymentItem(item, btxn, transfer, payment, { cashAccountId, feeAccountId });
+          if (invoiceItem) records.push(invoiceItem);
+          continue;
+        }
         if (btxn.type !== 'charge' && btxn.type !== 'payment' && btxn.created < position.wide) {
           // Made before this connection booked refunds and fees: it may already have been entered by hand, so
           // it is listed instead of booked; the row remembers it, so a retry after another refusal (a missing
@@ -389,7 +421,7 @@ export function createStripeConnectSyncAdapter(
 
       return { records, nextCursor: JSON.stringify(nextPosition), hasMore: page.has_more };
     },
-    async fetchEntity({ connection, entityType, externalId, exception, bookCurrency }) {
+    async fetchEntity({ db, connection, entityType, externalId, exception, bookCurrency }) {
       if (entityType !== 'transaction') return null;
       const saved = asObj(exception?.sanitizedPayload);
       const meta = asObj(connection.metadata);
@@ -400,6 +432,13 @@ export function createStripeConnectSyncAdapter(
         const feeAccountId = typeof meta.feeAccountId === 'string' ? meta.feeAccountId : '';
         if (!row || !cashAccountId || !revenueAccountId) return null;
         const built = buildBalanceTransactionItem(connection.workspaceId, row, { cashAccountId, revenueAccountId, feeAccountId }, bookCurrency);
+        if (saved.invoicePayment === true) {
+          const paymentIntentId = typeof saved.paymentIntentId === 'string' ? saved.paymentIntentId : null;
+          const transfer = { transferId: typeof saved.transferId === 'string' ? saved.transferId : '', paymentIntentId, refund: saved.transferRefund === true };
+          const item = invoicePaymentItem(built, row, transfer, await bookedInvoicePayment(db, connection.workspaceId, paymentIntentId), { cashAccountId, feeAccountId });
+          if (!item) throw httpErr('The payment is in the books now and Stripe took no fee, so there is nothing left to book. Dismiss this item.', 422, 'NOTHING_TO_BOOK');
+          return item;
+        }
         // a historical row parked for another reason is not booked by that retry: it asks about a hand entry first;
         // retrying the item that asks (VALIDATION_REFUSED) is the person's answer
         if (saved.historical === true && exception?.reasonCode !== 'VALIDATION_REFUSED') return historicalItem(built, row);

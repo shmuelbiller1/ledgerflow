@@ -82,9 +82,8 @@ test('A-234 browser: the set-up wizard saves every step and re-opens on the save
 
   // ---- Step 2, “Chart of accounts”: the chosen template is applied on the server
   await expect(page.getByRole('heading', { name: 'Chart of accounts' })).toBeVisible();
-  const template = Object.values(BUSINESS_TEMPLATES)[0];
-  expect(template, 'a starter template exists').toBeTruthy();
-  await page.locator(`#tpl-${template.id}`).check();
+  const template = BUSINESS_TEMPLATES.service;
+  await expect(page.getByLabel(template.name, { exact: true })).toBeChecked();
   await page.getByRole('button', { name: 'Next', exact: true }).click();
 
   await expect.poll(

@@ -153,23 +153,26 @@ export async function storePlaidSync(db: Firestore, input: {
   /** the sync's hold on the bank (claimPlaidSyncLease): every chunk checks it is still this sync's */
   leaseId?: string;
   modified?: PlaidBankLine[]; removed?: string[];
+  /** rows the bank sent again (LB-09): one that is stored with something else is corrected, an equal one is left alone */
+  resent?: PlaidBankLine[];
 }): Promise<{ stored: number; corrected: number; removed: number; flagged: number }> {
   // (Codex on #439) a long history is stored in bounded chunks; every chunk but the last carries no cursor,
   // so the cursor still never moves past a row that is not stored. A failure after some chunks keeps
   // those rows; the next sync brings them again and they are skipped as already stored.
   // corrections and deletions are chunked too (Codex on #439): applying one twice changes nothing, so a
   // retry after a part-done run is safe; only the very last transaction carries the cursor
-  type Chunk = { lines: PlaidBankLine[]; modified: PlaidBankLine[]; removed: string[] };
+  type Chunk = { lines: PlaidBankLine[]; modified: PlaidBankLine[]; removed: string[]; resent?: PlaidBankLine[] };
   const chunks: Chunk[] = [];
   const slices = <T>(list: T[]) => { const out: T[][] = []; for (let i = 0; i < list.length; i += PLAID_STORE_CHUNK) out.push(list.slice(i, i + PLAID_STORE_CHUNK)); return out; };
   for (const lines of slices(input.lines)) chunks.push({ lines, modified: [], removed: [] });
+  for (const resent of slices(input.resent || [])) chunks.push({ lines: [], modified: [], removed: [], resent });
   for (const modified of slices(input.modified || [])) chunks.push({ lines: [], modified, removed: [] });
   for (const removed of slices(input.removed || [])) chunks.push({ lines: [], modified: [], removed });
   if (chunks.length === 0) chunks.push({ lines: [], modified: [], removed: [] });
   const total = { stored: 0, corrected: 0, removed: 0, flagged: 0 };
   for (let c = 0; c < chunks.length; c++) {
     const last = c === chunks.length - 1;
-    const r = await storePlaidChunk(db, { ...input, ...chunks[c], bankUpdate: last ? input.bankUpdate : undefined });
+    const r = await storePlaidChunk(db, { ...input, resent: undefined, ...chunks[c], bankUpdate: last ? input.bankUpdate : undefined });
     total.stored += r.stored; total.corrected += r.corrected; total.removed += r.removed; total.flagged += r.flagged;
   }
   return total;
@@ -179,6 +182,8 @@ async function storePlaidChunk(db: Firestore, input: {
   workspaceId: string; uid: string; bankRef: { id: string }; lines: PlaidBankLine[]; bankUpdate?: Record<string, unknown>;
   expectedCursor?: string; leaseId?: string;
   modified?: PlaidBankLine[]; removed?: string[];
+  /** rows the bank sent again (LB-09): one that is stored with something else is corrected, an equal one is left alone */
+  resent?: PlaidBankLine[];
 }): Promise<{ stored: number; corrected: number; removed: number; flagged: number }> {
   const result = { stored: 0, corrected: 0, removed: 0, flagged: 0 };
   await db.runTransaction(async (t) => {
@@ -220,8 +225,9 @@ async function storePlaidChunk(db: Firestore, input: {
       l => !existingLinks.has(externalEntityLinkDocId(plaidKeyFor(l.importIdentity))),
     );
     const changes = [
-      ...(input.modified || []).map(line => ({ kind: 'modified' as const, line, id: line.id })),
-      ...(input.removed || []).map(txId => ({ kind: 'removed' as const, line: undefined, id: `plaid_${crypto.createHash('sha256').update(`${input.workspaceId}:${txId}`).digest('hex').slice(0, 40)}` })),
+      ...(input.modified || []).map(line => ({ kind: 'modified' as const, line, id: line.id, resent: false })),
+      ...(input.resent || []).map(line => ({ kind: 'modified' as const, line, id: line.id, resent: true })),
+      ...(input.removed || []).map(txId => ({ kind: 'removed' as const, line: undefined, resent: false, id: `plaid_${crypto.createHash('sha256').update(`${input.workspaceId}:${txId}`).digest('hex').slice(0, 40)}` })),
     ];
     const changeSnaps = changes.length > 0 ? await t.getAll(...changes.map(c => db.collection('bankLines').doc(c.id))) : [];
     // (CodeRabbit on #439) a correction for a row that was never stored is the only copy Plaid will send
@@ -251,6 +257,8 @@ async function storePlaidChunk(db: Firestore, input: {
       const current = snap?.exists ? snap.data() || {} : undefined;
       // only this workspace's Plaid lines; a correction for a row never stored is a new line next time Plaid sends it
       if (!current || current.workspaceId !== input.workspaceId || current.source !== 'plaid') return;
+      const { line } = change;
+      if (change.resent && line && (['date', 'description', 'amountCents', 'currency'] as const).every(field => current[field] === line[field])) return;
       const ref = db.collection('bankLines').doc(change.id);
       const open = (current.status ?? 'pending') === 'pending' && !current.matchedTransactionId;
       if (!open) {

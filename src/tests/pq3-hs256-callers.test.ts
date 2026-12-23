@@ -106,6 +106,9 @@ const PINNED_INDIRECT_HELPER_CALLER_TESTS = [
   'src/tests/d1-admin-grant-api-matrix.test.ts',
   'src/tests/helpers/sec13RouteMatrix.ts',
   'src/tests/member-sign-in-facts-945.test.ts',
+  // #1470 C01/C02/E03/E07/E09/E10: outside-assistant suites mint person JWTs with the test harness
+  'src/tests/outside-assistant-c-e-postgres.test.ts',
+  'src/tests/outside-assistant-sdk-postgres.test.ts',
   // QT1 × #1335 (#1340): boots the live route harness for a revoke/expiry between the middleware read and the save
   'src/tests/qt1-entitlement-contract-pg.test.ts',
   // QT1 (#1337): the same harness, for the monthly quota's concurrency/batch/route cases

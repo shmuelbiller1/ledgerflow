@@ -2,8 +2,9 @@ import './helpers/dom';
 import test, { beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { BUSINESS_PRESETS, presetDimensions } from '../lib/businessPresets';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { BUSINESS_PRESETS, LABEL_CHOICES, presetDimensions, suggestedLabels } from '../lib/businessPresets';
+import { mergedTemplateAccounts } from '../lib/templateMerge';
 import { BUSINESS_TEMPLATES } from '../lib/businessTemplates';
 import { labelRole } from '../lib/labelRoles';
 import { stubFetchWithBodies } from './helpers/dom';
@@ -35,8 +36,10 @@ for (const preset of BUSINESS_PRESETS) {
     const settingsWrite = calls.find(c => c.url.includes('/commands/workspace.settings'))!.body as { input: Record<string, unknown> };
     assert.equal(settingsWrite.input.businessType, preset.id);
     assert.equal('dimensions' in settingsWrite.input, false, 'the axes are not a setting');
-    const axesWrite = calls.find(c => c.url.includes('/commands/workspace.dimensionaxes'))!.body as { input: { dimensions: typeof preset.labels } };
-    const stored = axesWrite.input.dimensions;
+    assert.deepEqual(settingsWrite.input.businessTypes, [preset.id]);
+    const axesWrite = calls.find(c => c.url.includes('/commands/workspace.dimensionaxes'))?.body as { input: { dimensions: typeof preset.labels } } | undefined;
+    assert.equal(Boolean(axesWrite), preset.labels.length > 0, 'a kind that suggests no labels writes none');
+    const stored = axesWrite?.input.dimensions || [];
     for (const dimension of preset.labels) assert.deepEqual(stored.find(d => d.id === dimension.id), dimension);
     assert.ok((screen.getByLabelText(BUSINESS_TEMPLATES[preset.id].name) as HTMLInputElement).checked);
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Next' })); });
@@ -46,6 +49,100 @@ for (const preset of BUSINESS_PRESETS) {
     assert.ok(screen.getByRole('heading', { name: 'Your books are set up' }));
   });
 }
+
+interface AxesInput { dimensions: Array<{ id: string; name: string; role?: string; isWorld?: boolean }> }
+const inputOf = <T,>(calls: Array<{ url: string; body?: unknown }>, command: string) =>
+  calls.filter(c => c.url.includes(`/commands/${command}`)).map(c => (c.body as { input: T }).input);
+const next = () => act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Next' })); });
+
+test('a business that does several things ticks them all and gets one chart with every account', async () => {
+  const calls = stubFetchWithBodies(200, { status: 'success' });
+  render(<SetupWizard onStarted={() => {}} onDone={() => {}} />);
+  fireEvent.click(screen.getByLabelText('Restaurant or café'));
+  fireEvent.click(screen.getByLabelText('Shop'));
+  fireEvent.click(screen.getByLabelText('Transport and delivery'));
+  await next();
+
+  const settings = inputOf<{ businessType: string; businessTypes: string[] }>(calls, 'workspace.settings')[0];
+  assert.deepEqual([settings.businessType, settings.businessTypes], ['hospitality', ['hospitality', 'retail', 'logistics']]);
+  assert.deepEqual(inputOf<AxesInput>(calls, 'workspace.dimensionaxes')[0].dimensions.map(d => d.id), ['location', 'vehicle']);
+  const modules = calls.find(c => c.url.endsWith('/modules'))!.body as { modules: Record<string, boolean> };
+  assert.deepEqual(['inventory', 'purchase-orders', 'fixed-assets', 'petty-cash', 'payroll'].map(id => modules.modules[id]), [true, true, true, true, false]);
+
+  for (const id of ['hospitality', 'retail', 'logistics']) assert.ok((screen.getByLabelText(BUSINESS_TEMPLATES[id].name) as HTMLInputElement).checked);
+  await next();
+  assert.deepEqual(calls.find(c => c.url.endsWith('/apply-template'))?.body, { templateIds: ['hospitality', 'retail', 'logistics'] });
+});
+
+test('any label goes with any business: several companies, an own label, names, and no balance sheet that was not asked for', async () => {
+  const calls = stubFetchWithBodies(200, { status: 'success' });
+  render(<SetupWizard onStarted={() => {}} onDone={() => {}} />);
+  const labels = within(screen.getByRole('group', { name: 'What do you want separate numbers for?' }));
+  fireEvent.click(screen.getByLabelText('Services'));
+  // the kind only suggests: Client goes, Company and Brand come
+  fireEvent.click(labels.getByLabelText('Client'));
+  fireEvent.click(labels.getByLabelText('Company'));
+  fireEvent.click(labels.getByLabelText('Brand'));
+  fireEvent.click(labels.getByLabelText('Brand: each needs its own balance sheet'));
+  fireEvent.change(labels.getByLabelText('Something of your own'), { target: { value: 'Truck team' } });
+  fireEvent.click(labels.getByRole('button', { name: 'Add' }));
+  fireEvent.change(labels.getByLabelText('Company: names (optional)'), { target: { value: 'Blue Bakery, North Print , blue bakery' } });
+  // another kind of business later does not undo what was picked by hand
+  fireEvent.click(screen.getByLabelText('Freelancer'));
+  assert.equal((labels.getByLabelText('Client') as HTMLInputElement).checked, false);
+  await next();
+
+  const { dimensions } = inputOf<AxesInput>(calls, 'workspace.dimensionaxes')[0];
+  const by = (id: string) => dimensions.find(d => d.id === id);
+  assert.deepEqual([by('world')?.isWorld, by('world')?.role, by('brand')?.role, by('project')?.role], [true, 'self-balancing', 'self-balancing', undefined]);
+  assert.equal(by('client'), undefined);
+  assert.equal(by('truck_team')?.name, 'Truck team');
+  const nodes = inputOf<{ node: { dimensionId: string; description: string }; createOnly: boolean }>(calls, 'workspace.dimensionnode');
+  assert.deepEqual(nodes.map(n => [n.node.dimensionId, n.node.description, n.createOnly]), [['world', 'Blue Bakery', true], ['world', 'North Print', true]]);
+  assert.doesNotMatch(JSON.stringify(calls), /taxProfiles|taxRegistration|vatNumber|legalForm/, 'nothing legal or about tax is made up');
+});
+
+test('names typed for one company never reach the books opened while they are being saved', async () => {
+  const calls = stubFetchWithBodies(200, { status: 'success' });
+  render(<SetupWizard onStarted={() => {}} onDone={() => {}} />);
+  fireEvent.click(screen.getByLabelText('Shop'));
+  fireEvent.change(screen.getByLabelText('Location: names (optional)'), { target: { value: 'North, South' } });
+  const saving = next();
+  useAuthStore.setState({ currentWorkspaceId: 'other-books' });
+  await saving;
+  assert.deepEqual(inputOf(calls, 'workspace.dimensionnode'), []);
+  assert.deepEqual(calls.filter(c => JSON.stringify(c).includes('other-books')), []);
+});
+
+test('one chart from several lists keeps every account, gives each its own number and makes no second bank, customer or vendor balance', () => {
+  for (const ids of [['retail', 'service'], ['hospitality', 'logistics', 'nonprofit'], Object.keys(BUSINESS_TEMPLATES)]) {
+    const merged = mergedTemplateAccounts(ids);
+    const codes = merged.map(a => a.code);
+    assert.equal(new Set(codes).size, codes.length, 'every number is used once');
+    assert.equal(merged.filter(a => /accounts receivable/i.test(a.name!)).length > 1, false);
+    assert.equal(merged.filter(a => /accounts payable/i.test(a.name!)).length > 1, false);
+    const names = new Set(merged.map(a => a.name!.toLowerCase()));
+    for (const account of ids.flatMap(id => BUSINESS_TEMPLATES[id].accounts).filter(a => a.type === 'income' || a.type === 'expense')) {
+      assert.ok(names.has(account.name!.toLowerCase()), `${account.name} is not lost`);
+    }
+    for (const account of merged) {
+      const original = BUSINESS_TEMPLATES[ids.find(id => BUSINESS_TEMPLATES[id].accounts.some(a => a.name === account.name))!].accounts.find(a => a.name === account.name)!;
+      assert.equal(account.type, original.type);
+      assert.equal(account.code![0], original.code![0], `${account.name} stays among its own kind of number`);
+    }
+  }
+  // a list that keeps two bank accounts apart still does, whichever list comes first
+  for (const ids of [['enterprise_saas', 'retail'], ['retail', 'enterprise_saas']]) assert.ok(mergedTemplateAccounts(ids).some(a => a.name === 'Regional Operating Accounts'));
+  assert.deepEqual(mergedTemplateAccounts(['retail', 'retail']).length, BUSINESS_TEMPLATES.retail.accounts.length);
+});
+
+test('two kinds that name one label differently share its general name', () => {
+  assert.deepEqual(suggestedLabels(['regional_distributor']).find(d => d.id === 'location')?.name, 'Warehouse');
+  const both = suggestedLabels(['regional_distributor', 'multi_brand_ecommerce']);
+  assert.deepEqual(both.map(d => d.name), ['Region', 'Location', 'Brand']);
+  const known = new Set(LABEL_CHOICES.map(d => d.id as string));
+  for (const preset of BUSINESS_PRESETS) for (const label of preset.labels) assert.ok(known.has(label.id), `${label.id} can be unticked`);
+});
 
 test('presets preserve existing custom labels and roles, and new funds are self-balancing', () => {
   const custom = [{ id: 'fund', name: 'My custom fund', role: 'informational' as const }, { id: 'unrelated', name: 'Keep me' }];

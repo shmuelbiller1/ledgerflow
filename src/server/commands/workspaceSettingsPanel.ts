@@ -41,6 +41,8 @@ const ISO_CURRENCIES: ReadonlySet<string> = new Set(
 const settingsSchema = z.object({
   name: text(120).optional(),
   businessType: text(40).optional(),
+  /** every kind of business the books are for, the main one (`businessType`) among them */
+  businessTypes: z.array(text(40).min(1)).max(30).transform(kinds => [...new Set(kinds)]).optional(),
   /** the home currency: accepted only while the workspace holds no document (the set-up wizard's step) */
   currency: text(3).length(3).transform(code => code.toUpperCase())
     .refine(code => ISO_CURRENCIES.size === 0 || ISO_CURRENCIES.has(code), 'Use a three-letter ISO 4217 currency code, such as USD or ILS.').optional(),

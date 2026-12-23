@@ -90,7 +90,7 @@ export const partnerEvidenceSchema = z.object({
   accountId: z.string().trim().min(1).max(200).optional(),
 }).strict();
 
-function canonicalJson(value: unknown): string {
+export function canonicalJson(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
   if (value && typeof value === 'object') {
     const input = value as Record<string, unknown>;
