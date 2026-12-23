@@ -6,7 +6,7 @@ import { liveDocumentPostings } from '../../services/ledgerPost/postingCore';
 import { findRetainageReceivable } from '../../lib/retainageAccount';
 import { minorUnitRate } from '../../lib/currencyMinorUnits';
 import { calculateAmountDue, depositAppliedCents } from '../../lib/documentMath';
-import { resolveAccountRole } from '../../lib/accountUtils';
+import { inChartOrder, resolveAccountRole } from '../../lib/accountUtils';
 import type { DocumentData, Firestore, Transaction } from '../db/firestore';
 import { liveStoredRowsOf } from './allocationLedger';
 import { allocateCents, labelKey, spreadLabels, type LineAccountWeight } from '../../kernel/templates/TransactionTemplates';
@@ -164,6 +164,12 @@ function takeOff(open: LabelShare[], cents: number, credit: LabelShare[] = []): 
   return left;
 }
 
+/** What a credit clears of each label a document has open: the labels both have first, the rest shared over what is left. */
+export function clearedByCredit(open: LabelShare[], cents: number, credit: LabelShare[]): LabelShare[] {
+  const left = takeOff(open, cents, credit);
+  return open.map((s, i) => ({ ...s, cents: s.cents - left[i].cents })).filter(s => s.cents > 0);
+}
+
 /**
  * #1319 ANY-11: what settles a document is shared by what each label still has open, not by its original lines: after
  * North's goods came back on a credit, the rest of the invoice is South's. The settlements before this one are taken off
@@ -186,7 +192,12 @@ export async function openLabelWeights(
   const [key, type] = alloc.documentType === 'invoice' ? ['creditNoteId', 'credit-note-issuance'] : ['vendorCreditId', 'vendor-credit-issuance'];
   for (const row of rows) {
     let credit: LabelShare[] = [];
-    if (row.data.kind === 'credit') {
+    const used = row.data.kind === 'credit' && row.data.transactionId ? (await tx.get(db.collection('transactions').doc(String(row.data.transactionId)))).data() as LedgerEntry | undefined : undefined;
+    const cleared = used?.metadata?.clearedLabels as LabelShare[] | undefined;
+    if (cleared) {
+      // #1319 ANY-17: the entry cleared the document under its own labels
+      credit = cleared;
+    } else if (row.data.kind === 'credit') {
       const entries = (await tx.get(db.collection('transactions').where('workspaceId', '==', workspaceId).where(`metadata.${key}`, '==', String(row.data.sourceId)))).docs.map(d => ({ ...d.data(), id: d.id }) as LedgerEntry);
       // the line on the receivable (payable) is the one a credit note credits and a vendor credit debits, per label
       const sign = alloc.documentType === 'invoice' ? -1 : 1;
@@ -261,7 +272,7 @@ export class PaymentApplyError extends Error {
 }
 
 export function paymentFxAccount(accounts: ChartAccount[], sameRate: boolean): ChartAccount | undefined {
-  const eligible = accounts.filter(a => !a.isArchived && ['income', 'expense', 'revenue'].includes(String(a.type).toLowerCase()));
+  const eligible = inChartOrder(accounts).filter(a => !a.isArchived && ['income', 'expense', 'revenue'].includes(String(a.type).toLowerCase()));
   return (sameRate ? eligible.find(a => resolveAccountRole(a) === 'fx_rounding') : undefined) ||
     eligible.find(a => resolveAccountRole(a) === 'fx_rounding' || /exchange|fx/i.test(String(a.name || '')));
 }

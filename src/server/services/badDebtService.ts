@@ -4,7 +4,7 @@ import type { DocumentData, Firestore, Transaction } from '../db/firestore';
 import { ledgerCreate, ledgerMark } from './ledgerDoor';
 import { FieldValue } from '../db/firestore';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
-import { resolveAccountRole } from '../../lib/accountUtils';
+import { inChartOrder, resolveAccountRole } from '../../lib/accountUtils';
 import { tradeFirst } from '../../lib/retainageAccount';
 import { calculateAmountDue } from '../../lib/documentMath';
 import { workspaceRole } from '../../lib/periodLock';
@@ -55,7 +55,7 @@ async function prepare(db: Firestore, t: Transaction, input: Input) {
   if (!invoice || invoice.workspaceId !== input.workspaceId) throw new BadDebtError(404, 'Invoice not found');
   const date = input.date || formatTzDate(new Date(), typeof workspace.timezone === 'string' ? workspace.timezone : 'UTC');
   if (!DAY.test(date)) throw new BadDebtError(400, 'Date must be YYYY-MM-DD');
-  const accounts = (await t.get(db.collection('chartAccounts').where('workspaceId', '==', input.workspaceId))).docs.map(d => ({ ...d.data(), id: d.id }) as ChartAccount);
+  const accounts = inChartOrder((await t.get(db.collection('chartAccounts').where('workspaceId', '==', input.workspaceId))).docs.map(d => ({ ...d.data(), id: d.id }) as ChartAccount));
   return { workspace, ref, invoice, date, accounts };
 }
 

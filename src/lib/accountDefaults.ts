@@ -6,6 +6,7 @@
  */
 import { inChartOrder, isCustomersAccount, isSuppliersAccount, isUndepositedFundsAccount, resolveAccountRole } from './accountUtils';
 import { tradeFirst } from './retainageAccount';
+import { isStockMovesAccount } from './stockMoves';
 import { advanceAccount } from './advancePayments';
 import { deferredRevenueAccount, prepaidAccount } from './prepaidSchedule';
 import type { ChartAccount } from '../types';
@@ -18,7 +19,12 @@ export interface DefaultAccountSlot {
   fits: (a: ChartAccount) => boolean;
   /** The account postings use when nothing is chosen (undefined: none, the posting stops and says so). */
   automatic: (accounts: ChartAccount[], mappings?: Record<string, string | undefined>) => ChartAccount | undefined;
+  /** A posting that is made only when an account is chosen for it: what happens when none is. */
+  whenNone?: string;
 }
+
+/** #1319 ANY-17: the slot of the account that holds what branches (or other labels) owe each other. */
+export const BETWEEN_LABELS_KEY = 'between labels';
 
 const name = (a: ChartAccount) => (a.name || '').toLowerCase();
 const role = resolveAccountRole;
@@ -104,6 +110,13 @@ export const DEFAULT_ACCOUNT_SLOTS: DefaultAccountSlot[] = [
     fits: a => a.type === 'liability' && role(a) !== 'ap',
     automatic: accounts => deferredRevenueAccount(accounts),
   },
+  {
+    key: BETWEEN_LABELS_KEY, label: 'What branches owe each other',
+    hint: 'When a credit of one branch, project or other label pays a document of another, what they now owe each other is posted here. Zero for the whole company. Choose an account if each has its own balance sheet. Credits used before are not changed.',
+    fits: isStockMovesAccount,
+    automatic: () => undefined,
+    whenNone: 'Off: nothing is posted between them',
+  },
   ...paymentModeSlots(),
 ];
 
@@ -127,7 +140,7 @@ export function paymentModeAccountId(method: PaymentMethod, candidates: ChartAcc
 export function accountInUse(slot: DefaultAccountSlot, accounts: ChartAccount[], mappings: Record<string, string | undefined> | undefined): { account?: ChartAccount; chosen: boolean } {
   const usable = inChartOrder(accounts.filter(a => !a.isArchived && a.isActive !== false));
   // a payment-method choice that no longer fits (reclassified) is not used by Record payment, so it is not shown as chosen
-  const chosen = usable.find(a => a.id === mappings?.[slot.key] && (!isPaymentModeSlot(slot) || slot.fits(a)));
+  const chosen = usable.find(a => a.id === mappings?.[slot.key] && (!(isPaymentModeSlot(slot) || slot.whenNone) || slot.fits(a)));
   return chosen ? { account: chosen, chosen: true } : { account: slot.automatic(usable, mappings), chosen: false };
 }
 

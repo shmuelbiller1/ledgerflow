@@ -11,6 +11,7 @@ import { accountInUse, DEFAULT_ACCOUNT_SLOTS } from '../lib/accountDefaults';
 import { BUSINESS_TEMPLATES } from '../lib/businessTemplates';
 import { postBillLedger } from '../services/ledgerPost/billPosting';
 import { postInvoiceLedger } from '../services/ledgerPost/invoicePosting';
+import { paymentFxAccount } from '../server/services/paymentOffsetLines';
 import { refundShares } from '../server/services/creditService';
 import type { LedgerPostContext } from '../services/ledgerPost/postingCore';
 import type { Bill, ChartAccount, CreditNote, InventoryItem, Invoice, Transaction, VendorCredit, Workspace } from '../types';
@@ -148,6 +149,11 @@ describe('what another company of the group owes is not what customers owe', () 
       assert.deepEqual(await lines(async c => { await postInvoiceLedger('i6', billed, ws, 'u1', undefined, c); }, { accounts: order }), [['r', '', 10_00], ['s1', '', -10_00]]);
       assert.equal(accountInUse(DEFAULT_ACCOUNT_SLOTS.find(s => s.key === 'revenue')!, order, {}).account?.id, 's1', 'Settings shows the same one');
     }
+  });
+
+  test('two accounts fit an exchange difference: the first by number, in whatever order they come', () => {
+    const two = [{ ...account('f2', 'Rounding', 'expense', 'Rounding Differences'), code: '8999' }, { ...account('f1', 'Exchange gain or loss', 'income', 'Rounding Differences'), code: '4990' }];
+    for (const order of [two, [...two].reverse()]) for (const sameRate of [true, false]) assert.equal(paymentFxAccount(order, sameRate)?.id, 'f1');
   });
 
   test('named for it or marked for it, it is an ordinary asset or debt; a receivable of customers stays one', () => {
