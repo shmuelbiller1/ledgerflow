@@ -11,23 +11,31 @@ import UsagePanel from './UsagePanel';
 import SellerBillingPanel from '../SellerBillingPanel';
 import { inBackground } from '../../../lib/inBackground';
 
+type BillingStatus = { plan?: string; paymentStatus?: string | null; hasSubscription?: boolean; checkoutReady?: boolean; planEndsAt?: string | null; effectivePlan?: string; planSource?: string; effectiveGrantExpiresAt?: string | null };
+
 export default function BillingSettings() {
   const currentWorkspaceId = useAuthStore(state => state.currentWorkspaceId);
   const isGuest = useAuthStore(state => state.isGuest);
   const workspaces = useAuthStore(state => state.workspaces);
   const currentWorkspace = workspaces.find(w => w.id === currentWorkspaceId);
-  const [billingStatus, setBillingStatus] = useState<{ plan?: string; paymentStatus?: string | null; hasSubscription?: boolean; checkoutReady?: boolean; planEndsAt?: string | null; effectivePlan?: string; planSource?: string; effectiveGrantExpiresAt?: string | null } | null>(null);
+  // the answer is kept with the company it is about: another company's plan must never show under this one's name
+  const [read, setRead] = useState<{ workspaceId: string; status: BillingStatus | null } | null>(null);
+  const billingStatus = read && read.workspaceId === currentWorkspace?.id ? read.status : null;
+  const statusFailed = !!read && read.workspaceId === currentWorkspace?.id && !read.status;
+  const [attempt, setAttempt] = useState(0);
   const [isVerifying, setIsVerifying] = useState(false);
 
   useEffect(() => {
     if (!currentWorkspace?.id || !auth.currentUser) return;
 
+    const workspaceId = currentWorkspace.id;
+    let current = true;
     const fetchStatus = async () => {
       try {
         const data = await runCommand<Record<string, unknown>>({ path: `/api/v1/billing/status?workspaceId=${encodeURIComponent(currentWorkspace.id)}` });
-        setBillingStatus(data as never);
+        if (current) setRead({ workspaceId, status: data as BillingStatus });
       } catch {
-        console.error("Failed to fetch billing status");
+        if (current) setRead({ workspaceId, status: null });
       }
     };
     
@@ -50,6 +58,7 @@ export default function BillingSettings() {
               await fetchStatus();
             } else {
               toast.error("Subscription could not be verified", { description: data.message });
+              await fetchStatus();
             }
           } catch (e) {
             toast.error("Verification failed", { description: (e as Error).message || String(e) });
@@ -70,7 +79,8 @@ export default function BillingSettings() {
     };
 
     inBackground(verifyCheckout());
-  }, [currentWorkspace?.id]);
+    return () => { current = false; };
+  }, [currentWorkspace?.id, attempt]);
 
   const handleCheckout = async (plan: string) => {
     if (!currentWorkspace?.id || !auth.currentUser) return;
@@ -208,6 +218,12 @@ export default function BillingSettings() {
           </div>
         </div>
 
+        {statusFailed && (
+          <div role="alert" className="mb-6 p-4 rounded-2xl border border-[var(--line)] bg-[var(--surface)] text-sm text-[var(--text)] flex flex-wrap items-center justify-between gap-3">
+            <p>The plan could not be loaded, so it cannot be changed here right now.</p>
+            <button type="button" onClick={() => setAttempt(n => n + 1)} className="min-h-11 px-4 rounded-full border border-[var(--line)] font-bold text-xs">Try again</button>
+          </div>
+        )}
         {notOpenYet && <p role="status" className="mb-6 p-4 rounded-2xl border border-[var(--line)] bg-[var(--surface)] text-sm text-[var(--text)]">
           Paid plans are not open yet. The prices below are what they will cost; nothing is charged now.
         </p>}
@@ -288,8 +304,9 @@ export default function BillingSettings() {
                   ) : (
                     <RequireRole requiredRole="owner" disableOnly tooltip="Only the workspace owner can upgrade plans">
                       <button
+                        disabled={!billingStatus}
                         onClick={() => (billingStatus?.hasSubscription ? handleOpenPortal() : handleCheckout(p.id))}
-                        className="w-full py-2.5 btn-tonal hover:bg-[var(--brass)] font-bold text-xs rounded-xl transition-all shadow-sm flex items-center justify-center gap-1.5 cursor-pointer"
+                        className="w-full py-2.5 btn-tonal hover:bg-[var(--brass)] font-bold text-xs rounded-xl transition-all shadow-sm flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         {billingStatus?.hasSubscription ? `Change to ${p.name} in Manage subscription` : `Upgrade to ${p.name}`} <ChevronRight size={14} />
                       </button>

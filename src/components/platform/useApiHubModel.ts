@@ -55,6 +55,7 @@ export function useApiHubModel() {
 
   // Corporate Billing and Computational Resource Metering
   const [billing, setBilling] = useState<ApiBilling | null>(null);
+  const [billingError, setBillingError] = useState<string | null>(null);
   useState<string | null>(null);
 
   // Live Interactive Playground Sandbox State
@@ -84,6 +85,25 @@ export function useApiHubModel() {
   const workspaceId = currentWorkspace?.id ?? null;
   const userUid = user?.uid ?? null;
 
+  // Another company was opened: its page starts empty. A failed read must not leave the first company's keys, requests
+  // or plan under the second one's name, and the first one's key must not be used for the second.
+  const [shownFor, setShownFor] = useState(workspaceId);
+  if (shownFor !== workspaceId) {
+    setShownFor(workspaceId);
+    setApiKey('');
+    setIsCopied(false);
+    setApiLogs([]);
+    setLogsError(null);
+    setPublicKeys([]);
+    setKeysError(null);
+    setBilling(null);
+    setBillingError(null);
+    setSandboxSelectedKey('');
+    setSandboxResult(null);
+    setSandboxStatus(null);
+    setSandboxLatency(null);
+  }
+
   const loadBillingStatus = useCallback(async function loadBillingStatus() {
     if (!workspaceId || !userUid) return;
     try {
@@ -92,8 +112,11 @@ export function useApiHubModel() {
       });
       if (useAuthStore.getState().currentWorkspaceId !== workspaceId) return;
       setBilling(data ?? null);
+      setBillingError(null);
     } catch (e) {
-      console.error("Failed to load billing status", e);
+      if (useAuthStore.getState().currentWorkspaceId !== workspaceId) return;
+      setBilling(null); // unknown, not the last answer
+      setBillingError(errorMessage(e) || 'The plan could not be loaded.');
     }
   }, [workspaceId, userUid]);
 
@@ -612,5 +635,5 @@ export function useApiHubModel() {
     }
   };
 
-  return { keysError, logsError, loadWorkspaceKeys, overlayDialogProps, overlayTitleId, formId, currentWorkspaceId, workspaces, setCurrentWorkspaceId, currentWorkspace, nowMs, apiKey, apiLogs, isRegenerating, isCopied, activeTab, setActiveTab, keysSubTab, setKeysSubTab, activeDoc, setActiveDoc, docLang, setDocLang, publicKeys, newKeyName, setNewKeyName, selectedScopes, setSelectedScopes, expiration, setExpiration, perMinute, setPerMinute, showCreateModal, setShowCreateModal, billing, sandboxEndpoint, setSandboxEndpoint, sandboxCredType, setSandboxCredType, sandboxSelectedKey, setSandboxSelectedKey, sandboxResult, setSandboxResult, sandboxStatus, setSandboxStatus, sandboxLatency, setSandboxLatency, sandboxLoading, sandboxLang, setSandboxLang, fieldDesc, setFieldDesc, fieldAmountCents, setFieldAmountCents, fieldDate, setFieldDate, fieldDryRun, setFieldDryRun, fieldIdempotencyKey, setFieldIdempotencyKey, fieldCOAName, setFieldCOAName, fieldCOAType, setFieldCOAType, fieldCOACode, setFieldCOACode, fieldProjectName, setFieldProjectName, fieldProjectCode, setFieldProjectCode, fieldMatchDesc, setFieldMatchDesc, fieldAIPrompt, setFieldAIPrompt, loadBillingStatus, fetchLogs, generateNewKey, revokeKey, renameKey, copyKey, getEndpointPath, getSandboxPayload, runSandboxRequest, runSandboxCommand, sandboxMethod };
+  return { keysError, logsError, loadWorkspaceKeys, overlayDialogProps, overlayTitleId, formId, currentWorkspaceId, workspaces, setCurrentWorkspaceId, currentWorkspace, nowMs, apiKey, apiLogs, isRegenerating, isCopied, activeTab, setActiveTab, keysSubTab, setKeysSubTab, activeDoc, setActiveDoc, docLang, setDocLang, publicKeys, newKeyName, setNewKeyName, selectedScopes, setSelectedScopes, expiration, setExpiration, perMinute, setPerMinute, showCreateModal, setShowCreateModal, billing, billingError, sandboxEndpoint, setSandboxEndpoint, sandboxCredType, setSandboxCredType, sandboxSelectedKey, setSandboxSelectedKey, sandboxResult, setSandboxResult, sandboxStatus, setSandboxStatus, sandboxLatency, setSandboxLatency, sandboxLoading, sandboxLang, setSandboxLang, fieldDesc, setFieldDesc, fieldAmountCents, setFieldAmountCents, fieldDate, setFieldDate, fieldDryRun, setFieldDryRun, fieldIdempotencyKey, setFieldIdempotencyKey, fieldCOAName, setFieldCOAName, fieldCOAType, setFieldCOAType, fieldCOACode, setFieldCOACode, fieldProjectName, setFieldProjectName, fieldProjectCode, setFieldProjectCode, fieldMatchDesc, setFieldMatchDesc, fieldAIPrompt, setFieldAIPrompt, loadBillingStatus, fetchLogs, generateNewKey, revokeKey, renameKey, copyKey, getEndpointPath, getSandboxPayload, runSandboxRequest, runSandboxCommand, sandboxMethod };
 }

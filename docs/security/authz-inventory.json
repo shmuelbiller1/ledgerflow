@@ -11708,6 +11708,7 @@
         "src/tests/f12-f31-listener-and-dashboard-leak.test.tsx",
         "src/tests/f18-print-200-lines-stability.test.tsx",
         "src/tests/f5-five-screens-loading-state.test.tsx",
+        "src/tests/failed-reads-and-company-switch.test.tsx",
         "src/tests/feedback-widget.test.tsx",
         "src/tests/first-tester-fixes.test.tsx",
         "src/tests/first-week-checklist.test.tsx",
@@ -54747,7 +54748,7 @@
       "id": "outbound-call-candidate:src/components/platform/useApiHubModel.ts:fetch#1",
       "kind": "outbound-call-candidate",
       "source": "src/components/platform/useApiHubModel.ts",
-      "line": 576,
+      "line": 599,
       "operation": "fetch",
       "fingerprint": "bd6fd22592ca0c7561dd93fe8f043dbd946b2bc3fd8f67cdc2cdecf5d92d8827",
       "policy": "outbound-unreviewed",
@@ -54758,7 +54759,8 @@
       "relatedTests": [
         "src/tests/api-hub-billing-and-address.test.tsx",
         "src/tests/api-hub-key-rename.test.tsx",
-        "src/tests/api-hub-response.test.tsx"
+        "src/tests/api-hub-response.test.tsx",
+        "src/tests/failed-reads-and-company-switch.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -55648,6 +55650,7 @@
         "src/tests/f12-f31-listener-and-dashboard-leak.test.tsx",
         "src/tests/f18-print-200-lines-stability.test.tsx",
         "src/tests/f5-five-screens-loading-state.test.tsx",
+        "src/tests/failed-reads-and-company-switch.test.tsx",
         "src/tests/feedback-widget.test.tsx",
         "src/tests/first-tester-fixes.test.tsx",
         "src/tests/first-week-checklist.test.tsx",

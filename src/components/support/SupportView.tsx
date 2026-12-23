@@ -211,15 +211,19 @@ export default function SupportView() {
 
   const updateStatus = async (status: SupportTicket['status']) => {
     if (!selectedTicketId || !canTriage) return;
-    useSupportStore.setState(prev => ({
+    const before = useSupportStore.getState().tickets.find(ticket => ticket.id === selectedTicketId)?.status;
+    const show = (next: SupportTicket['status'], onlyFrom?: SupportTicket['status']) => useSupportStore.setState(prev => ({
       tickets: prev.tickets.map(ticket =>
-        ticket.id === selectedTicketId ? { ...ticket, status } : ticket,
+        ticket.id === selectedTicketId && (!onlyFrom || ticket.status === onlyFrom) ? { ...ticket, status: next } : ticket,
       ),
     }));
+    show(status);
     try {
       await runNamedCommand('support.status', { ticketId: selectedTicketId, status }, { workspaceId: currentWorkspace?.id || '' });
     } catch (err) {
       console.error(err);
+      // nothing was saved: a ticket must not stay "done" on screen (a newer status set meanwhile is left alone)
+      if (before && before !== status) show(before, status);
       alert(supportText('supportView.failedStatus', 'Failed to update status'));
     }
   };
