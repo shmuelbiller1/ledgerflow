@@ -41,10 +41,18 @@ test('a run can be paused, continued and stopped from the Vault, and the screen 
 test('a prepared draft opens from the run list', async () => {
   setComponentWorkspace();
   const run = { id: 'run_2', status: 'running', phase: 'prepare', progress: { phase: 'prepare', total: 2, processed: 1, prepared: 1, skippedDuplicates: 0, failed: 0, percent: 50 }, error: null, createdAt: '', updatedAt: '', startedAt: '', completedAt: null, pausedAt: null,
-    steps: [{ documentId: 'd1', name: 'one.pdf', status: 'prepared', billId: 'bill_1' }, { documentId: 'd2', name: 'two.pdf', status: 'needs_reading' }] };
+    steps: [
+      { documentId: 'd1', name: 'one.pdf', status: 'prepared', billId: 'bill_1', stages: {
+        evidence: { state: 'linked', documentId: 'd1', sourceVersion: 'v1' }, proposal: { state: 'draft_created' },
+        record: { state: 'draft', billId: 'bill_1' }, payment: { state: 'unpaid', amountPaidCents: 0, totalCents: 100 },
+        delivery: { state: 'none', events: 0 },
+      } },
+      { documentId: 'd2', name: 'two.pdf', status: 'needs_reading' },
+    ] };
   globalThis.fetch = (async (input: RequestInfo | URL) => new Response(JSON.stringify(new URL(String(input), 'http://localhost').pathname.endsWith('/agent-runs') ? { status: 'success', runs: [run] } : { status: 'success', run }), { status: 200, headers: { 'Content-Type': 'application/json' } })) as typeof fetch;
   render(<EvidenceIntakePanel documents={[]} />);
-  fireEvent.click(await screen.findByRole('button', { name: 'Open the draft bill for one.pdf' }));
+  assert.ok(await screen.findByText('Evidence linked · Proposal turned into a draft · Draft bill (not posted) · Unpaid · Not delivered'));
+  fireEvent.click(screen.getByRole('button', { name: 'Open the draft bill for one.pdf' }));
   assert.match(window.location.hash, /purchases\/bill\/bill_1$/);
   assert.equal(screen.queryByRole('button', { name: /two\.pdf/ }), null);
 });

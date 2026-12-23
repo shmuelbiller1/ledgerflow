@@ -35,6 +35,32 @@ const STATUS_TEXT: Record<PublicAgentRun['status'], string> = {
 };
 
 /** One person-triggered action: prepare draft bills from selected Vault files and show run state. */
+const RECORD_STAGE_TEXT: Record<string, string> = {
+  none: 'No bill yet',
+  draft: 'Draft bill (not posted)',
+  posted: 'Posted bill',
+  partly_paid: 'Partly paid bill',
+  paid: 'Paid bill',
+  void: 'Void bill',
+  deleted: 'Bill deleted',
+  other: 'Bill recorded',
+};
+const PAYMENT_STAGE_TEXT: Record<string, string> = { none: 'No payment', unpaid: 'Unpaid', partly_paid: 'Partly paid', paid: 'Paid' };
+const DELIVERY_STAGE_TEXT: Record<string, string> = { none: 'Not delivered', pending: 'Delivery pending', failed: 'Delivery failed', delivered: 'Delivered' };
+const EVIDENCE_STAGE_TEXT: Record<string, string> = { none: 'No evidence', proposed: 'Evidence proposed', linked: 'Evidence linked', needs_reading: 'Needs reading' };
+const PROPOSAL_STAGE_TEXT: Record<string, string> = { none: 'No proposal', proposed: 'Draft proposal', draft_created: 'Proposal turned into a draft' };
+
+function stageText(stages: NonNullable<NonNullable<PublicAgentRun['steps'][number]['stages']>>): string {
+  const parts = [
+    EVIDENCE_STAGE_TEXT[stages.evidence.state],
+    PROPOSAL_STAGE_TEXT[stages.proposal.state],
+    RECORD_STAGE_TEXT[stages.record.state],
+    PAYMENT_STAGE_TEXT[stages.payment.state],
+    stages.delivery.events > 0 ? `${DELIVERY_STAGE_TEXT[stages.delivery.state]} (${stages.delivery.events})` : DELIVERY_STAGE_TEXT[stages.delivery.state],
+  ];
+  return parts.join(' · ');
+}
+
 export default function EvidenceIntakePanel({ documents }: { documents: CloudDocument[] }) {
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   // a supplier's file is accepted or rejected in its own list
@@ -192,6 +218,7 @@ export default function EvidenceIntakePanel({ documents }: { documents: CloudDoc
                   {step.billId
                     ? <button type="button" onClick={() => useUIStore.getState().openRecord({ type: 'bill', id: step.billId! })} aria-label={`Open the draft bill for ${step.name}`} className="h-10 px-1 font-bold underline">Open draft</button>
                     : <span className="text-[var(--muted)]">{step.status.replace('_', ' ')}</span>}
+                  {step.stages && <span className="w-full text-[var(--muted)]">{stageText(step.stages)}</span>}
                   {(step.error || step.note) && <span className={`w-full ${step.error ? 'text-[var(--warn)]' : 'text-[var(--muted)]'}`}>{step.error || step.note}</span>}
                 </li>
               ))}

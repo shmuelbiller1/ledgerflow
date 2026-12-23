@@ -17,6 +17,7 @@ import {
   type BackgroundJobRecord,
 } from '../jobs/backgroundJobs';
 import { progressOf, scrub, toPublicAgentRun } from './agentRunView';
+import { buildRunStepStages, type AgentRunStepStages } from './agentRunStages';
 import {
   addDays,
   RUN_KEPT_DAYS,
@@ -131,6 +132,7 @@ export interface PublicAgentRun {
     linked?: boolean;
     note?: string;
     error?: string;
+    stages?: AgentRunStepStages;
   }>;
   error: string | null;
   createdAt: string;
@@ -176,7 +178,9 @@ async function getAgentRunRecord(db: Firestore, workspaceId: string, runId: stri
 
 export async function getAgentRun(db: Firestore, workspaceId: string, runId: string): Promise<PublicAgentRun | null> {
   const run = await getAgentRunRecord(db, workspaceId, runId);
-  return run ? toPublicAgentRun(run) : null;
+  if (!run) return null;
+  const stages = await buildRunStepStages(db, run);
+  return toPublicAgentRun(run, stages);
 }
 
 export async function listAgentRuns(db: Firestore, workspaceId: string, limit = 20): Promise<PublicAgentRun[]> {
@@ -186,11 +190,11 @@ export async function listAgentRuns(db: Firestore, workspaceId: string, limit = 
     .orderBy('createdAt', 'desc')
     .limit(capped)
     .get();
-  return snap.docs
+  const runs = snap.docs
     .map(doc => doc.data() as AgentRunRecord)
     .filter(run => run.workspaceId === workspaceId)
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-    .map(toPublicAgentRun);
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return Promise.all(runs.map(async run => toPublicAgentRun(run, await buildRunStepStages(db, run))));
 }
 
 function normalizeDocumentIds(input: unknown): string[] {
@@ -669,7 +673,7 @@ export async function drainBackgroundJobs(
         if (latest?.status === 'succeeded') result.completed++;
         else result.stopped++;
       } catch (err) {
-        await handleJobFailure(db, job, err);
+        await handleJobFailure(db, job, err, undefined, nowFn());
         const latest = await getBackgroundJob(db, job.id);
         if (latest?.status === 'dead_letter') result.deadLettered++;
         else if (latest?.status === 'failed_retryable') {
@@ -688,8 +692,16 @@ export async function drainBackgroundJobs(
 /** The drain running in this process. `wake` ends its wait for a retry early. */
 let activeDrain: { task: Promise<void>; again: boolean; wake: () => void } | undefined;
 
+export interface BackgroundDrainOptions {
+  /** Test seams: a virtual clock and sleep keep the retry loop deterministic. */
+  sleep?: (ms: number) => Promise<void>;
+  nowMs?: () => number;
+  maxWaits?: number;
+  budgetMs?: number;
+}
+
 /** Non-blocking kick after enqueue; the durable row remains the source of truth if the process exits. */
-export function scheduleBackgroundDrain(db: Firestore): void {
+export function scheduleBackgroundDrain(db: Firestore, options: BackgroundDrainOptions = {}): void {
   if (process.env.NODE_ENV === 'test' || process.env.LF_DISABLE_BACKGROUND_KICK === '1') return;
   if (activeDrain) {
     // A drain that waits for one run's retry must not hold up work that is ready now.
@@ -698,32 +710,39 @@ export function scheduleBackgroundDrain(db: Firestore): void {
     attachServerlessWaitUntil(activeDrain.task);
     return;
   }
+  const nowMs = options.nowMs ?? (() => Date.now());
+  const budgetMs = options.budgetMs ?? 50_000;
+  const maxWaits = options.maxWaits ?? 8;
   const drain = { task: Promise.resolve(), again: false, wake: () => {} };
   activeDrain = drain;
   drain.task = Promise.resolve().then(async () => {
-    let startedAt = Date.now();
+    let startedAt = nowMs();
     let retries = 0;
     let retryAt = Number.NaN;
     try {
       while (true) {
         drain.again = false;
-        const drainedAt = Date.now();
-        const result = await drainBackgroundJobs(db, { workerId: `enqueue_${process.pid}` });
+        const drainedAt = nowMs();
+        const result = await drainBackgroundJobs(db, { workerId: `enqueue_${process.pid}`, now: () => new Date(nowMs()) });
         // A retry that was not due yet stays planned when newer work ended the wait for it.
         const planned = [retryAt, result.nextRetryAt ? Date.parse(result.nextRetryAt) : Number.NaN].filter(at => at > drainedAt);
         retryAt = planned.length ? Math.min(...planned) : Number.NaN;
         if (!drain.again) {
           if (!planned.length) break;
-          const waitMs = Math.max(0, retryAt - Date.now());
-          // Stay inside the serverless function limit for the early retries; later ones run when someone opens the run, or daily.
-          if (retries >= 4 || Date.now() + waitMs - startedAt > 45_000) break;
-          await new Promise<void>(resolve => {
-            const timer = setTimeout(resolve, waitMs);
-            drain.wake = () => { clearTimeout(timer); resolve(); };
-          });
+          const waitMs = Math.max(0, retryAt - nowMs());
+          // Stay inside the serverless function limit. The retry delay cap lets all default attempts finish here (#1470 D09).
+          if (retries >= maxWaits || nowMs() + waitMs - startedAt > budgetMs) break;
+          if (options.sleep) {
+            await options.sleep(waitMs);
+          } else {
+            await new Promise<void>(resolve => {
+              const timer = setTimeout(resolve, waitMs);
+              drain.wake = () => { clearTimeout(timer); resolve(); };
+            });
+          }
         }
         // Another request asked: it brings its own time.
-        if (drain.again) { startedAt = Date.now(); retries = 0; } else retries++;
+        if (drain.again) { startedAt = nowMs(); retries = 0; } else retries++;
       }
     } catch (err) {
       console.error('[agentRuns] background drain failed:', scrub(err instanceof Error ? err.message : err));

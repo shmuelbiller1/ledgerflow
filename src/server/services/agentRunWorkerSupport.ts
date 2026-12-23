@@ -300,8 +300,9 @@ export async function handleJobFailure(
   job: BackgroundJobRecord,
   error: unknown,
   progress?: BackgroundJobProgress,
+  now: Date = new Date(),
 ): Promise<void> {
-  const failed = await failBackgroundJob(db, { jobId: job.id, leaseToken: job.leaseToken!, error, progress });
+  const failed = await failBackgroundJob(db, { jobId: job.id, leaseToken: job.leaseToken!, error, progress, now });
   if (!failed.ok) return;
   const runId = String(job.payload.runId || '');
   const run = await findRun(db, job.workspaceId, runId);
@@ -319,7 +320,7 @@ export async function handleJobFailure(
     return;
   }
   const redacted = redactJobError(error);
-  const nowIso = new Date().toISOString();
+  const nowIso = now.toISOString();
   if (failed.deadLettered) {
     let next: AgentRunRecord = {
       ...run,

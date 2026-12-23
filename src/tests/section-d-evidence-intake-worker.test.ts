@@ -884,4 +884,101 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
     assert.equal(await reservedCount(), 1, 'the evidence run still holds no turn after it finishes');
     assert.equal(await assistantTraceCount(), tracesBefore + 1);
   });
+
+  it('#1470 D01: a step shows evidence, proposal, record, payment and delivery as separate facts', async () => {
+    const base = `http://127.0.0.1:${(server!.address() as { port: number }).port}`;
+    const file = pdfDataUrl('stage facts');
+    const docId = `docStages_${tag}`;
+    await addGmailDoc(docId, 'stage-facts.pdf', file.fileUrl, file.bytes.length, {
+      ocrText: 'Vendor: Stage Co\nInvoice #ST-1\nDate: 2026-12-11\nTotal: $19.50',
+    });
+    const started = await startRun(base, [docId], `stages-${tag}`);
+    assert.ok(started.status === 202 || started.status === 200, started.text);
+    const runId = (started.json as { run: { id: string } }).run.id;
+    await drainBackgroundJobs(db, { workspaceId: ws, workerId: 'worker-stages', now: () => new Date(Date.now() + 180_000) });
+    type StagesResponse = { run: { status: string; steps: Array<{ billId?: string; stages: {
+      evidence: { state: string; documentId: string; sourceVersion: string };
+      proposal: { state: string };
+      record: { state: string };
+      payment: { state: string; amountPaidCents: number; totalCents: number };
+      delivery: { state: string; events: number };
+    } }> } };
+    const readStages = async () => {
+      const response = await request(base, 'GET', `/api/v1/workspaces/${ws}/agent-runs/${runId}`, ownerToken);
+      assert.equal(response.status, 200, response.text);
+      return response.json as StagesResponse;
+    };
+    const prepared = await readStages();
+    assert.equal(prepared.run.status, 'succeeded');
+    const step = prepared.run.steps[0];
+    const billId = step.billId!;
+    assert.ok(billId);
+    assert.equal(step.stages.evidence.state, 'linked');
+    assert.equal(step.stages.evidence.documentId, docId);
+    assert.ok(step.stages.evidence.sourceVersion);
+    assert.equal(step.stages.proposal.state, 'draft_created');
+    assert.equal(step.stages.record.state, 'draft', 'a draft is never shown as posted');
+    assert.deepEqual(step.stages.payment, { state: 'unpaid', amountPaidCents: 0, totalCents: 1950 });
+    assert.ok(step.stages.delivery.events >= 1, 'the draft bill created an outbox event, reported as delivered or pending');
+    assert.ok(['pending', 'delivered'].includes(step.stages.delivery.state));
+
+    const issue = await request(base, 'POST', '/api/v1/commands/bill.update', ownerToken, {
+      workspaceId: ws,
+      input: { id: billId, data: { status: 'pending', splits: [{ description: 'Stage', amountCents: 1950, accountId: `${ws}_exp` }] } },
+    });
+    assert.equal(issue.status, 200, issue.text);
+    const posted = await readStages();
+    assert.equal(posted.run.steps[0].stages.record.state, 'posted');
+    assert.equal(posted.run.steps[0].stages.payment.state, 'unpaid');
+    assert.equal(posted.run.steps[0].stages.proposal.state, 'draft_created');
+
+    const eventId = `evt_stage_${tag}`;
+    await db.collection('outboxEvents').doc(eventId).set({
+      id: eventId, workspaceId: ws, type: 'bill.created', status: 'pending', attempts: 0, maxAttempts: 5,
+      nextAttemptAt: new Date().toISOString(), completedSubscribers: [], lastError: null,
+      createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+      envelope: { id: eventId, workspaceId: ws, type: 'bill.created', entityType: 'bill', entityId: billId },
+    });
+    const pendingDelivery = await readStages();
+    assert.equal(pendingDelivery.run.steps[0].stages.delivery.state, 'pending');
+    assert.ok(pendingDelivery.run.steps[0].stages.delivery.events >= 2);
+    await db.collection('outboxEvents').doc(eventId).update({ status: 'delivered', deliveredAt: new Date().toISOString() });
+    const delivered = await readStages();
+    assert.equal(delivered.run.steps[0].stages.delivery.state, 'delivered');
+    assert.ok(delivered.run.steps[0].stages.delivery.events >= 2);
+
+    await db.collection('bills').doc(billId).update({ status: 'paid', amountPaidCents: 1950 });
+    const paid = await readStages();
+    assert.equal(paid.run.steps[0].stages.record.state, 'paid');
+    assert.deepEqual(paid.run.steps[0].stages.payment, { state: 'paid', amountPaidCents: 1950, totalCents: 1950 });
+  });
+
+  it('#1470 D09: all default retry attempts finish inside one serverless drain, without the daily job', async () => {
+    const base = `http://127.0.0.1:${(server!.address() as { port: number }).port}`;
+    const file = pdfDataUrl('bounded retries');
+    const docId = `docRetryLoop_${tag}`;
+    await addGmailDoc(docId, 'bounded-retries.pdf', file.fileUrl, file.bytes.length, {
+      ocrText: 'Vendor: Retry Loop Co\nInvoice #RL-1\nDate: 2026-12-12\nTotal: $23.00',
+    });
+    const started = await startRun(base, [docId], `retry-loop-${tag}`);
+    assert.ok(started.status === 202 || started.status === 200, started.text);
+    const runId = (started.json as { run: { id: string } }).run.id;
+    const restore = await failLinks(docId, 4);
+    const waits: number[] = [];
+    let clock = Date.now() + 200_000;
+    try {
+      await withKick(() => scheduleBackgroundDrain(db, {
+        nowMs: () => clock,
+        sleep: async ms => { waits.push(ms); clock += ms; },
+      }));
+    } finally { await restore(); }
+    assert.equal(waits.length, 4, 'the first four attempts were retried inside the same drain');
+    assert.ok(waits.reduce((sum, ms) => sum + ms, 0) <= 50_000, 'the default retry schedule fits in the serverless budget');
+    const done = await readRun(base, runId);
+    assert.equal(done.run.status, 'succeeded');
+    assert.equal(done.run.steps[0].status, 'prepared');
+    const job = await findBackgroundJobByKey(db, { workspaceId: ws, kind: EVIDENCE_INTAKE_JOB_KIND, idempotencyKey: `retry-loop-${tag}` });
+    assert.equal(job?.attempt, 5, 'the fifth attempt succeeded');
+    assert.equal(job?.status, 'succeeded');
+  });
 });

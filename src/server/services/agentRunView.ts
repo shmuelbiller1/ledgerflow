@@ -1,4 +1,5 @@
 import { SecurityService } from '../../services/securityService';
+import type { AgentRunStepStages } from './agentRunStages';
 import type {
   AgentRunPhase,
   AgentRunProgress,
@@ -32,7 +33,7 @@ export function scrub(value: unknown, max = 300): string {
     .slice(0, max);
 }
 
-export function toPublicAgentRun(run: AgentRunRecord): PublicAgentRun {
+export function toPublicAgentRun(run: AgentRunRecord, stagesByDocument?: Record<string, AgentRunStepStages>): PublicAgentRun {
   return {
     id: run.id,
     status: run.status,
@@ -50,6 +51,7 @@ export function toPublicAgentRun(run: AgentRunRecord): PublicAgentRun {
       ...(step.linked !== undefined ? { linked: step.linked } : {}),
       ...(step.note ? { note: step.note } : {}),
       ...(step.error ? { error: step.error } : {}),
+      ...(stagesByDocument?.[step.documentId] ? { stages: stagesByDocument[step.documentId] } : {}),
     })),
     error: run.lastError ? scrub(run.lastError) : null,
     createdAt: run.createdAt,
