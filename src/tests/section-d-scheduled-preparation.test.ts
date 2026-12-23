@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { after, before, describe, it } from 'node:test';
 import { Firestore } from '../server/db/firestore';
+import { cancelAgentRun } from '../server/services/agentRunControl';
 import { drainBackgroundJobs, listAgentRuns, startEvidenceIntakeRun } from '../server/services/agentRuns';
 import { startScheduledBillPreparation } from '../server/services/scheduledBillPreparation';
 
@@ -14,7 +15,8 @@ describe('daily bill preparation (PostgreSQL)', { skip: !url && 'needs LF_TEST_D
   const tag = crypto.randomBytes(4).toString('hex');
   const [on, off, left] = ['on', 'off', 'left'].map(name => `ws_sched_${name}_${tag}`);
   const [owner, former] = [`owner_${tag}`, `former_${tag}`];
-  const at = '2026-12-20T00:00:00.000Z';
+  const day = (n: number) => new Date(START + n * 86_400_000).toISOString();
+  const at = day(-2);
   let db: Firestore;
 
   before(async () => {
@@ -35,7 +37,7 @@ describe('daily bill preparation (PostgreSQL)', { skip: !url && 'needs LF_TEST_D
   const addFile = async (ws: string, name: string, extra: Record<string, unknown> = {}) => {
     const id = `${name}_${ws}`;
     await db.doc(`documents/${id}`).create({ id, workspaceId: ws, uid: owner, name: `${name}.pdf`, fileUrl: `data:application/pdf;base64,${Buffer.from(`%PDF-1.4\n${id}\n%%EOF\n`).toString('base64')}`, mimeType: 'application/pdf', sizeBytes: 9,
-      tags: ['General'], source: 'vault', metadata: { ocrText: `Vendor: Daily Co\nInvoice #${name}\nDate: 2026-12-21\nTotal: $12.00` }, createdAt: '2026-12-21T08:00:00.000Z', updatedAt: '2026-12-21T08:00:00.000Z', ...extra });
+      tags: ['General'], source: 'vault', metadata: { ocrText: `Vendor: Daily Co\nInvoice #${name}\nDate: 2026-12-21\nTotal: $12.00` }, createdAt: day(-1), updatedAt: day(-1), ...extra });
     return id;
   };
   const filesTried = async (ws: string) => (await listAgentRuns(db, ws)).flatMap(run => run.steps.map(step => step.documentId)).sort();
@@ -44,7 +46,7 @@ describe('daily bill preparation (PostgreSQL)', { skip: !url && 'needs LF_TEST_D
     const fresh = await addFile(on, 'NEW-1');
     const tried = await addFile(on, 'TRIED');
     await startEvidenceIntakeRun(db, { workspaceId: on, actorUser: { uid: owner } as never, documentIds: [tried], idempotencyKey: 'by-hand', now: new Date(START) });
-    await addFile(on, 'OLD', { createdAt: '2026-12-19T08:00:00.000Z' });
+    await addFile(on, 'OLD', { createdAt: day(-3) });
     await addFile(on, 'UNREAD', { metadata: { ocrText: ' ' } });
     await addFile(on, 'LINKED', { linkedCollection: 'bills', linkedId: 'b1' });
     await addFile(on, 'BOOKED', { linkedTransactionId: 't1' });
@@ -70,5 +72,27 @@ describe('daily bill preparation (PostgreSQL)', { skip: !url && 'needs LF_TEST_D
     const before = (await listAgentRuns(db, on)).length;
     await Promise.all([startScheduledBillPreparation(db, new Date(START)), startScheduledBillPreparation(db, new Date(START))]);
     assert.equal((await listAgentRuns(db, on)).length, before + 1);
+  });
+
+  it('a file whose run a person stopped is not taken up again when that run is no longer kept', async () => {
+    const id = await addFile(on, 'STOPPED');
+    await startScheduledBillPreparation(db, new Date(START));
+    const run = (await listAgentRuns(db, on)).find(item => item.steps.some(step => step.documentId === id))!;
+    await cancelAgentRun(db, { workspaceId: on, runId: run.id, actorUid: owner, now: new Date(START) });
+    const kept = (await db.doc(`agentRuns/${run.id}`).get()).data()!;
+    assert.equal(kept.status, 'cancelled');
+    await db.doc(`agentRuns/${run.id}`).delete();
+    await db.pool.query('delete from public."backgroundJobs" where workspace_id = $1', [on]);
+    await startScheduledBillPreparation(db, new Date(Date.parse(String(kept.retainUntil)) + 60_000));
+    assert.equal((await filesTried(on)).includes(id), false);
+  });
+
+  it('one unusable file does not hold up the others, and a file type with a charset is usable', async () => {
+    const bad = await addFile(on, 'A-BAD', { mimeType: 'application/x-msdownload', name: 'A-BAD.exe' });
+    const charset = await addFile(on, 'CHARSET', { fileUrl: `data:application/pdf;charset=utf-8;base64,${Buffer.from('%PDF-1.4\nCHARSET\n%%EOF\n').toString('base64')}` });
+    const good = await addFile(on, 'Z-GOOD');
+    await startScheduledBillPreparation(db, new Date(START));
+    const tried = await filesTried(on);
+    assert.deepEqual([tried.includes(bad), tried.includes(charset), tried.includes(good)], [false, true, true]);
   });
 });

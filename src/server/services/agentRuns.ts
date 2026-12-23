@@ -19,6 +19,7 @@ import {
 import { progressOf, scrub, toPublicAgentRun } from './agentRunView';
 import {
   addDays,
+  RUN_KEPT_DAYS,
   billIdFromResult,
   cleanupCancelledDraft,
   commandOrRefuse,
@@ -605,7 +606,7 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
     progress: progressOf(current, 'done'),
     updatedAt: doneAt,
     completedAt: doneAt,
-    retainUntil: addDays(doneAt, 30),
+    retainUntil: addDays(doneAt, RUN_KEPT_DAYS),
     lastError: allFailed ? 'No files could be prepared.' : null,
     lastErrorCode: allFailed ? 'EVIDENCE_ALL_FAILED' : null,
   };

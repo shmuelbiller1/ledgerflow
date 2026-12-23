@@ -53,8 +53,8 @@ describe('daily work switches on PostgreSQL', { skip: !process.env.LF_TEST_DATAB
     restoreEnv(savedEnv);
   });
 
-  const addFile = async (name: string) => {
-    const createdAt = new Date().toISOString();
+  const addFile = async (name: string, when = START) => {
+    const createdAt = new Date(when).toISOString();
     await db.doc(`documents/${name}_${tag}`).create({ id: `${name}_${tag}`, workspaceId: ws, uid: owner, name: `${name}.pdf`, tags: ['General'], source: 'vault', mimeType: 'application/pdf', sizeBytes: 9,
       fileUrl: `data:application/pdf;base64,${Buffer.from(`%PDF-1.4\n${name}\n%%EOF\n`).toString('base64')}`,
       metadata: { ocrText: `Vendor: Daily Co\nInvoice #${name}\nDate: 2026-12-21\nTotal: $12.00` }, createdAt, updatedAt: createdAt });
@@ -68,7 +68,7 @@ describe('daily work switches on PostgreSQL', { skip: !process.env.LF_TEST_DATAB
       await drainBackgroundJobs(db, { workspaceId: ws, now: () => new Date(START + 150_000) });
       return (await db.collection('bills').where('workspaceId', '==', ws).get()).docs.map(doc => [doc.data().number, doc.data().status]).sort();
     };
-    await addFile('BEFORE-1');
+    await addFile('BEFORE-1', Date.now());
     assert.equal(await turn(bookkeeper, 'prepareBills', true), '403 ROLE_REQUIRED');
     assert.equal(await stored(), undefined);
     assert.deepEqual(await prepared(), []);

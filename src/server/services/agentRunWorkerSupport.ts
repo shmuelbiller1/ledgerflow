@@ -23,6 +23,9 @@ import { progressOf } from './agentRunView';
 import { entryCounts } from './billSourceGuard';
 import type { AgentRunPhase, AgentRunRecord } from './agentRuns';
 
+/** A finished or cancelled run is kept this long. Daily preparation counts on it to know which files were tried. */
+export const RUN_KEPT_DAYS = 30;
+
 export function addDays(iso: string, days: number): string {
   return new Date(Date.parse(iso) + days * 86_400_000).toISOString();
 }
