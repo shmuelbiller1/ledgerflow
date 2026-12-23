@@ -7,9 +7,11 @@ export function customerGrossProfit(input: SalesByItemInput & {customers:Custome
     ...(input.creditNotes||[]).map(note=>note.customerId||''),
   ]);
   const names=new Map(input.customers.map(customer=>[customer.id,customer.name]));
+  const costCache=input.costCache??{};
   return [...ids].map(id=>{
     const report=computeSalesByItem({
       ...input,
+      costCache,
       invoices:input.invoices.filter(invoice=>(invoice.customerId||'')===id),
       creditNotes:(input.creditNotes||[]).filter(note=>(note.customerId||'')===id),
     });

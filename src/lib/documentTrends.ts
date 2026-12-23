@@ -19,8 +19,9 @@ function trendMonths(asOfDate:string){
 export function trendWindowStart(asOfDate:string):string{return trendMonths(asOfDate)[0].startDate;}
 export interface SalesTrendInput {customers:Customer[];invoices:Invoice[];creditNotes?:CreditNote[];items:InventoryItem[];transactions:Transaction[];accounts:ChartAccount[];baseCurrency?:string}
 export function salesTrends(input:SalesTrendInput,asOfDate:string,group:'customer'|'item'):TrendRow[]{
+ const costCache={};
  return trendMonths(asOfDate).flatMap(period=>{
-  const report=group==='customer'?customerGrossProfit({...input,...period}).map(row=>({id:row.id,name:row.name,cents:row.salesCents})):computeSalesByItem({...input,...period}).rows.map(row=>({id:row.key,name:row.name,cents:row.salesCents}));
+  const report=group==='customer'?customerGrossProfit({...input,...period,costCache}).map(row=>({id:row.id,name:row.name,cents:row.salesCents})):computeSalesByItem({...input,...period,costCache}).rows.map(row=>({id:row.key,name:row.name,cents:row.salesCents}));
   return report.map(row=>({id:`${period.month}:${row.id}`,month:period.month,partyId:row.id,name:row.name,cents:row.cents}));
  });
 }
