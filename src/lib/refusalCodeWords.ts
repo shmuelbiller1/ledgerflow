@@ -13,7 +13,8 @@ type AreaRefusalId =
   | 'entityCapacityExceeded'
   | 'firmClientCapacityExceeded'
   | 'storageCapacityExceeded'
-  | 'paymentsNotSetUp';
+  | 'paymentsNotSetUp'
+  | 'accountNotUsable';
 
 function areaRefusal(id: AreaRefusalId, keepsServerWords = false): RefusalEntry {
   return {
@@ -91,6 +92,7 @@ export const REFUSAL_CODES: Readonly<Record<string, RefusalEntry>> = {
   WORKSPACE_MISMATCH: {
     en: { title: 'This belongs to other books', remedy: 'Switch to the company it belongs to, then try again.' },
     he: { title: 'הרשומה שייכת לספרים אחרים', remedy: 'יש לעבור לחברה שאליה היא שייכת ולנסות שוב.' } },
+  ACCOUNT_NOT_USABLE: areaRefusal('accountNotUsable'),
   PERSON_ONLY: {
     en: { title: 'Only a signed-in person can do this', remedy: 'An API key or automation cannot. Sign in and do it yourself.' },
     he: { title: 'רק אדם מחובר יכול לבצע את הפעולה', remedy: 'מפתח API או אוטומציה לא יכולים. יש להתחבר ולבצע אותה בעצמכם.' } },
