@@ -15,6 +15,19 @@ removed from this list.
 Last updated: 2026-12-23 (Launch day added; every section was compared with the code on 22 Dec).
 
 
+## 23 Dec — #1567 (work Flo does each day): migration to apply
+
+- [ ] `supabase/migrations/20261223040000_workspace_scheduled_work.sql` merged with #1567 (998991eb7). AI #1 had no database
+connection in that session; the session that has one applies it. It only tells the row guard about one new field and is
+safe to run twice. Until then, leave the new daily work switched off: the row guard does not know the field yet, so other settings of a
+workspace that has it could be refused. Everything else works as before.
+
+## 23 Dec — database updates: AI #1 runs them itself (your decision)
+
+You said on 23 Dec: AI #1 checks each merged database update and runs it without asking you, also when you are away.
+
+- [x] `supabase/migrations/20261223040000_workspace_scheduled_work.sql` (from #1567) applied to the live database on 23 Dec.
+
 ## 22 Dec — #1527 (one approval for a large run): migration to apply
 
 `supabase/migrations/20261222220000_review_manifests.sql` merged with #1527. AI #1 had no database connection in that
