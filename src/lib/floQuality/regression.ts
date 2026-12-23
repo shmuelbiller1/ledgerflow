@@ -11,6 +11,7 @@
  * move-project.
  */
 import type { FloSignalCode } from './types';
+import { UNICODE_EMAIL, findEmails } from '../replaceEmails';
 
 export interface FixtureAccount { id: string; name: string; type: 'asset' | 'revenue' | 'expense' | 'liability' | 'equity' }
 export interface FixtureContact { id: string; name: string }
@@ -79,7 +80,6 @@ export class FictionViolation extends Error {
   }
 }
 
-const EMAIL = /[\p{L}\p{N}._%+-]+@(?:[\p{L}\p{N}-]+\.)+[\p{L}]{2,}/gu;
 // Each repetition consumes digits and a separator, so nothing can be re-split (Sonar: slow regex).
 const PHONE = /(?:\+\d{1,3}[\s-]?)?\(?\d{1,4}\)?(?:[\s.-]\(?\d{1,4}\)?){2,5}/g;
 const IBAN = /\b[A-Z]{2}\d{2}[A-Z0-9]{11,30}\b/g;
@@ -91,7 +91,7 @@ const GOVERNMENT_ID = /(?<!\d)\d{9}(?!\d)|\d{3}-\d{2}-\d{4}/g;
  */
 export function assertFictionalCase(value: unknown, path = 'case'): void {
   if (typeof value === 'string') {
-    for (const email of value.match(EMAIL) ?? []) {
+    for (const email of findEmails(value, UNICODE_EMAIL)) {
       if (!/\.(test|example|invalid)$/i.test(email)) throw new FictionViolation(path, 'has a real-looking email address');
     }
     // IBAN and government ids first: their digit runs can look like a phone number.

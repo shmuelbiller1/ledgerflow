@@ -7,6 +7,7 @@ import type {
   AgentRunRecord,
   PublicAgentRun,
 } from './agentRuns';
+import { ANY_EMAIL, replaceEmails } from '../../lib/replaceEmails';
 
 /** Person-safe run progress and redaction helpers shared with the run service. */
 export function progressOf(run: Pick<AgentRunRecord, 'documentIds' | 'steps'>, phase: AgentRunPhase): AgentRunProgress {
@@ -28,10 +29,9 @@ export function progressOf(run: Pick<AgentRunRecord, 'documentIds' | 'steps'>, p
 }
 
 export function scrub(value: unknown, max = 300): string {
-  return SecurityService.scrubPII(String(value ?? ''))
-    .replace(/Bearer\s+\S+/gi, 'Bearer [masked]')
-    .replace(/[^\s@]+@[^\s@]+/g, '[email]')
-    .slice(0, max);
+  const text = SecurityService.scrubPII(String(value ?? ''))
+    .replace(/Bearer\s+\S+/gi, 'Bearer [masked]');
+  return replaceEmails(text, ANY_EMAIL, () => '[email]').slice(0, max);
 }
 
 export function toPublicAgentRun(run: AgentRunRecord, linkableStepKeys: ReadonlySet<string>): PublicAgentRun {

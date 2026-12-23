@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import type { Firestore, Transaction } from '../db/firestore';
 import { SecurityService } from '../../services/securityService';
+import { ANY_EMAIL, replaceEmails } from '../../lib/replaceEmails';
 
 /**
  * F-24 queue operations. PostgreSQL uses one short transaction per claim with
@@ -106,10 +107,9 @@ function asJob(data: unknown): BackgroundJobRecord | null {
 export function redactJobError(error: unknown): { code: string; message: string } {
   const raw = error as { code?: unknown; name?: unknown; message?: unknown } | undefined;
   const code = String(raw?.code || raw?.name || 'JOB_FAILED').toUpperCase().replace(/[^A-Z0-9_]/g, '_').slice(0, 60);
-  const message = SecurityService.scrubPII(String(raw?.message || error || 'The job failed.'))
-    .replace(/Bearer\s+\S+/gi, 'Bearer [masked]')
-    .replace(/[^\s@]+@[^\s@]+/g, '[email]')
-    .slice(0, 300);
+  const scrubbed = SecurityService.scrubPII(String(raw?.message || error || 'The job failed.'))
+    .replace(/Bearer\s+\S+/gi, 'Bearer [masked]');
+  const message = replaceEmails(scrubbed, ANY_EMAIL, () => '[email]').slice(0, 300);
   return { code, message };
 }
 
