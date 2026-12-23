@@ -242,6 +242,7 @@ export const REGISTERED_COMMAND_NAMES = [
   "workspace.budgetcontrol",
   "workspace.budgeteditors",
   "workspace.canceldeletion",
+  "workspace.correctcurrency",
   "workspace.create",
   "workspace.dimensionaxes",
   "workspace.dimensionnode",

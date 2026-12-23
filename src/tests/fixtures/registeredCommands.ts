@@ -247,6 +247,7 @@ export const REGISTERED_COMMAND_NAMES: readonly string[] = [
   'workspace.budgetcontrol',
   'workspace.budgeteditors',
   'workspace.canceldeletion',
+  'workspace.correctcurrency',
   'workspace.create',
   'workspace.dimensionaxes',
   'workspace.dimensionnode',

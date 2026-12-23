@@ -262,6 +262,7 @@ export const PINNED_COMMAND_POLICY: Readonly<Record<string, PinnedCommandPolicy>
   "workspace.budgetcontrol": {"scope":"workspace","roles":["owner"],"apiKeyScope":"write:workspaces","risk":"normal"},
   "workspace.budgeteditors": {"scope":"workspace","roles":["owner"],"apiKeyScope":"write:workspaces","risk":"normal","peopleOnly":true},
   "workspace.canceldeletion": {"scope":"workspace","roles":["owner"],"apiKeyScope":"write:workspaces","risk":"normal"},
+  "workspace.correctcurrency": {"scope":"workspace","roles":["owner"],"apiKeyScope":"write:workspaces","risk":"normal","peopleOnly":true},
   "workspace.create": {"scope":"person","roles":["owner"],"apiKeyScope":"write:workspaces","risk":"normal"},
   "workspace.dimensionaxes": {"scope":"workspace","roles":["owner","accountant"],"apiKeyScope":"write:workspaces","risk":"normal"},
   "workspace.dimensionnode": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:workspaces","risk":"normal"},
