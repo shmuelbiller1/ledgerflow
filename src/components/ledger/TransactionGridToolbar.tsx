@@ -106,10 +106,8 @@ export function TransactionGridToolbar({ model }: { model: TransactionGridModel 
       </div>
 
       {/* saved views (second, thin line) */}
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="min-w-0 flex-1"><SavedViewsBar currentSearchTerm={searchTerm} compact /></div>
-        <EntryOriginSelect value={model.filterCriteria?.enteredVia} onChange={enteredVia => model.onFilterApplied({ ...model.filterCriteria, enteredVia })} />
-      </div>
+      <SavedViewsBar currentSearchTerm={searchTerm} compact />
+      <EntryOriginSelect className="w-full md:w-auto" value={model.filterCriteria?.enteredVia} onChange={enteredVia => model.onFilterApplied({ ...model.filterCriteria, enteredVia })} />
 
       {/* only while rows are ticked */}
       {selectedIds.size > 0 && (
