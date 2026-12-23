@@ -3,7 +3,7 @@ import { AutoRule, ChartAccount, DimensionNode, Transaction, TransactionLine } f
 import { lineLabel } from './canonicalLineDimensions';
 import { lineLabelIsOneOf, withLineLabel } from './dimensionUtils';
 import { resolveAccountRole } from './accountUtils';
-import { isCashAccount, isPostable, isTransactionInDateRange } from './txFilters';
+import { isCashAccount, isPostable, isTransactionInDateRange, entryCurrencyTotal } from './txFilters';
 
 /**
  * Pure-math Rules Evaluation & Backfill Engine
@@ -94,8 +94,11 @@ export function evaluateRuleCondition(rule: AutoRule, tx: Transaction, bookCurre
   }
 
   // 5. Amount threshold (>= amount in dollars/cents)
-  const currency = tx.currency || bookCurrency || openBooksCurrency();
-  const amountDollars = minorToMajor(tx.totalAmountCents || 0, currency);
+  // a rule's limits are in the entry's own currency; a foreign entry's stored total is in the books'
+  const books = bookCurrency || openBooksCurrency();
+  const currency = tx.currency || books;
+  const total = entryCurrencyTotal(tx, books);
+  const amountDollars = minorToMajor(total, currency);
   if (cond.amountThreshold !== undefined && cond.amountThreshold !== null && cond.amountThreshold > 0) {
     if (amountDollars < cond.amountThreshold) return false;
   }
@@ -103,15 +106,15 @@ export function evaluateRuleCondition(rule: AutoRule, tx: Transaction, bookCurre
   // 6. Exact amount match (in dollars)
   if (cond.exactAmount !== undefined && cond.exactAmount !== null && cond.exactAmount > 0) {
     // compared in minor units: a fixed tolerance would cover nine fils in a three-decimal currency
-    if (Math.round(cond.exactAmount * 10 ** currencyDigits(currency)) !== (tx.totalAmountCents || 0)) return false;
+    if (Math.round(cond.exactAmount * 10 ** currencyDigits(currency)) !== total) return false;
   }
 
   // 6b. Min / Max amount cents
   if (cond.minAmountCents !== undefined && cond.minAmountCents > 0) {
-    if ((tx.totalAmountCents || 0) < cond.minAmountCents) return false;
+    if (total < cond.minAmountCents) return false;
   }
   if (cond.maxAmountCents !== undefined && cond.maxAmountCents > 0) {
-    if ((tx.totalAmountCents || 0) > cond.maxAmountCents) return false;
+    if (total > cond.maxAmountCents) return false;
   }
 
   // 7. Date range match

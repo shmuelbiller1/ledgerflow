@@ -22,6 +22,7 @@ import IifListExport from './IifListExport';
 import SaftLedgerExport from './SaftLedgerExport';
 import { backupChecksum, backupFromWorkspaceArchive, verifiedBackupCollections, type JsonObject } from '../../../lib/workspaceArchive';
 import { BRAND } from '../../../config/brand';
+import { openBooksCurrency } from '../../../lib/currencyMinorUnits';
 
 interface RestoreFile { name: string; text: string }
 
@@ -63,7 +64,7 @@ async function partialCopy(workspaceId: string) {
     metadata: {
       transactionCount: state.transactions.filter(isPostable).length,
       totalCount: state.transactions.length,
-      currency: state.baseCurrency || 'USD',
+      currency: state.baseCurrency || openBooksCurrency(),
       serverAuthoritative: false,
     },
   };

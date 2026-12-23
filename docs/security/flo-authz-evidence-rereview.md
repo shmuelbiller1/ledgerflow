@@ -61,6 +61,15 @@ The author re-checked the eight reviewed associations of `workspaceAdmin.ts` (se
 scope, risk, API-key or policy metadata changed, so only the recorded source fingerprints were updated.
 This is the author's re-check, not an independent security review.
 
+## Outside assistants read the books and prepare work (#1470 E11, E12)
+
+The author re-checked the 271 reviewed associations of `agentOperations.ts`. The only change there is the order of
+equally good answers when an action is looked up by words: creating comes first. No role, scope, risk, API-key or policy
+metadata changed. The new doors for a connected app (`/books/:read`, `/actions/find`, `/drafts`) sit behind the same
+grant check as the others; an action has to be on their own list of areas, and the live grant is checked again inside the
+review service. Covered in `outside-assistant-books-postgres.test.ts`. This is the author's re-check, not an independent
+security review.
+
 ## 23 December 2026: recording certain bank matches (PLAN §20 step 3)
 
 - `workspace.scheduledwork` takes one more kind of work, `recordMatches`, with an amount. Role (owner), API key scope and
@@ -87,3 +96,6 @@ run it, its scope, risk and policy did not change. This is the author's re-check
 
 Policy and metadata are identical for all 284. The 18 test files these records cite were run at `7aa0a2834` against a local
 PostgreSQL 16: 193 passed, none failed or skipped. An independent reviewer should still confirm.
+
+PR #1592, later that day: main was merged in (#1585, #1590, #1595) and the same 284 records were re-checked. The three changes listed under
+"PR #1592" above are still the only difference from main in those files, and the 18 cited test files passed again.

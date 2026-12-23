@@ -13,6 +13,7 @@ import {
 } from '../../lib/milestoneBilling';
 import { RowTable } from '../ui/RowTable';
 import { useReportText, fill } from './useReportText';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const statusLabels: Record<string, string> = { invoiced: 'Invoiced', due: 'Due', upcoming: 'Upcoming' };
 
@@ -35,7 +36,7 @@ export default function MilestoneBillingReportView() {
   const [show, setShow] = useState<'open' | 'all'>('open');
   const [selectedId, setSelectedId] = useState('');
 
-  const home = workspace?.currency || 'USD';
+  const home = workspace?.currency || openBooksCurrency();
   const today = getLocalDateISO();
 
   const orders = useMemo(() => {

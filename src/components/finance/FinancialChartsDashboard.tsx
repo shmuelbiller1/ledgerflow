@@ -11,6 +11,7 @@ import FinancialChartPanels from '../charts/FinancialChartPanels';
 import CashRunwayChart from '../charts/CashRunwayChart';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { TrendingUp, Flame, Clock } from 'lucide-react';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 const AccountBalanceChart = React.lazy(() => import('../charts/AccountBalanceChart'));
 
 export default function FinancialChartsDashboard() {
@@ -18,6 +19,7 @@ export default function FinancialChartsDashboard() {
   return <ScopedChartsDashboard key={JSON.stringify([uid, workspace])} />;
 }
 function ScopedChartsDashboard() {
+  const bookCurrency = useBookCurrency();
   const uid = useAuthStore(state => state.user?.uid), workspace = useAuthStore(state => state.currentWorkspaceId);
   const scope = JSON.stringify([uid, workspace]);
   const [selectedPeriod, setSelectedPeriod] = useState<CustomReportPeriod | undefined>(() => {
@@ -92,7 +94,7 @@ function ScopedChartsDashboard() {
             <span className="text-3xl font-extrabold text-[var(--text)]">{data.runwayMonths ?? '—'}</span>
             <span className="text-xs font-semibold text-[var(--muted)]">months remaining</span>
           </div>
-          <p className="text-xs text-[var(--muted)] mt-2">{data.runwayMonths === null ? 'Needs a cash balance and some spending in the period' : `Based on a cash balance of ${formatCurrency(data.totalCashCents)}`}</p>
+          <p className="text-xs text-[var(--muted)] mt-2">{data.runwayMonths === null ? 'Needs a cash balance and some spending in the period' : `Based on a cash balance of ${formatCurrency(data.totalCashCents, bookCurrency)}`}</p>
         </div>
 
         <div className="p-6 bg-[var(--panel)] border border-[var(--line)] rounded-2xl shadow-xs">
@@ -101,7 +103,7 @@ function ScopedChartsDashboard() {
             <Flame size={18} className="text-[var(--neg)]" />
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-extrabold text-[var(--text)]">{formatCurrency(data.avgBurnCents)}</span>
+            <span className="text-3xl font-extrabold text-[var(--text)]">{formatCurrency(data.avgBurnCents, bookCurrency)}</span>
             <span className="text-xs font-semibold text-[var(--muted)]">/ mo</span>
           </div>
           <p className="text-xs text-[var(--muted)] mt-2">Average operating expenses over selected period</p>
@@ -114,7 +116,7 @@ function ScopedChartsDashboard() {
           </div>
           <div className="flex items-baseline gap-2">
             <span className="text-3xl font-extrabold text-[var(--text)]">
-              {formatCurrency(data.months.reduce((sum, m) => sum + m.profitCents, 0))}
+              {formatCurrency(data.months.reduce((sum, m) => sum + m.profitCents, 0), bookCurrency)}
             </span>
             <span className="text-xs font-semibold text-[var(--pos)]">net total</span>
           </div>

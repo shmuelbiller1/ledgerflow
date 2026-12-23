@@ -10,6 +10,7 @@ import { CLOSE_ROLES } from '../../lib/periodLock';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
 import { RowTable } from '../ui/RowTable';
 import { formatRate } from '../../lib/rateFormat';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 /**
  * The month-end currency revaluation (R-07), shown in the currency tool.
@@ -82,7 +83,7 @@ function ScopedFxRevaluationPanel() {
   const inFlight = useRef(false);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId) || '';
-  const base = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const base = useBookCurrency();
   // the pair that may close a period is the pair that may post a period entry
   const canRun = CLOSE_ROLES.includes(useCurrentRole());
   const today = getLocalDateISO();

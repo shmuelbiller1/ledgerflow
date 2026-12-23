@@ -12,7 +12,7 @@ import { z } from 'zod';
 import { BRAND } from '../../config/brand';
 import type { Firestore } from '../db/firestore';
 import {
-  AGENT_CLIENTS_COLLECTION, AgentGrantRefused, agentClientIdFor, consentAgentGrant,
+  AGENT_CLIENTS_COLLECTION, AgentGrantRefused, agentClientIdFor, consentAgentGrant, partnerWorkSchema,
 } from './agentGrant';
 import {
   PARTNER_API_BASE, PARTNER_CODE_TTL_SECONDS, PARTNER_CONTRACT_VERSION, PARTNER_DEFAULT_FIELDS, PARTNER_DEFAULT_OPERATIONS,
@@ -163,6 +163,7 @@ const authorizeSchema = z.object({
   scope: z.string().trim().max(500).optional(),
   purpose: z.string().trim().min(3).max(200).optional(),
   operations: z.array(z.enum(PARTNER_OPERATION_NAMES as [PartnerOperation, ...PartnerOperation[]])).max(10).optional(),
+  work: partnerWorkSchema.optional(),
   expiresInDays: z.number().int().min(1).max(90).optional(),
 }).strict();
 
@@ -192,6 +193,7 @@ export async function authorizeOAuthClient(
     clientId: client.clientId, clientName: client.name, ...(client.version ? { clientVersion: client.version } : {}),
     redirectUri: input.redirectUri, purpose: input.purpose ?? `Connected app ${client.name}`,
     operations, fields: [...PARTNER_DEFAULT_FIELDS], sources: [...PARTNER_SOURCES_DEFAULT],
+    ...(input.work ? { work: input.work } : {}),
     ...(input.expiresInDays ? { expiresInDays: input.expiresInDays } : {}),
     codeChallenge: input.codeChallenge, codeChallengeMethod: 'S256',
   }, now);

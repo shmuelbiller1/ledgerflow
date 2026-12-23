@@ -2,7 +2,7 @@ import type { AlgoResultRow } from './types';
 import { parseLocalDate, formatCurrency } from '../../lib/utils';
 import { Transaction } from '../../types';
 import { AlgorithmDefinition } from './types';
-import { isPostable, lineAmount } from '../txFilters';
+import { isPostable, lineAmount, baseAbsoluteTotal } from '../txFilters';
 
 const BENFORD_EXPECTED: Record<number, number> = {
   1: 0.301, 2: 0.176, 3: 0.125, 4: 0.097, 5: 0.079,
@@ -44,10 +44,10 @@ function daysBetween(a: string, b: string): number {
   return Math.abs(parseLocalDate(a).getTime() - parseLocalDate(b).getTime()) / 86_400_000;
 }
 
-function findDuplicates(transactions: readonly Transaction[], windowDays = 3) {
+function findDuplicates(transactions: readonly Transaction[], homeCurrency: string, windowDays = 3) {
   const groups = new Map<string, Transaction[]>();
   for (const tx of transactions) {
-    const amt = Math.round((tx.totalAmountCents || 0) * (tx.exchangeRate || 1));
+    const amt = baseAbsoluteTotal(tx, homeCurrency);
     const key = `${amt}|${normalizeDescription(tx.description)}`;
     const group = groups.get(key) ?? [];
     group.push(tx);
@@ -61,7 +61,7 @@ function findDuplicates(transactions: readonly Transaction[], windowDays = 3) {
     let cluster: Transaction[] = [sorted[0]!];
     const flush = () => {
       if (cluster.length > 1) {
-        const amt = Math.round((cluster[0]!.totalAmountCents || 0) * (cluster[0]!.exchangeRate || 1));
+        const amt = baseAbsoluteTotal(cluster[0]!, homeCurrency);
         candidates.push({
           transactionIds: cluster.map((c) => c.id),
           date: cluster[0]!.date,
@@ -138,7 +138,7 @@ export const ANOMALY_DETECTION_ALGO: AlgorithmDefinition = {
     // Strict filter for postable transactions
     const validTxs = transactions.filter(t => isPostable(t));
 
-    const duplicates = findDuplicates(validTxs, windowDays);
+    const duplicates = findDuplicates(validTxs, ctx.reportingCurrency, windowDays);
     
     // Group line-level debits by expense account for precise statistical isolation
     const byAccountLines = new Map<string, AccountLineItem[]>();

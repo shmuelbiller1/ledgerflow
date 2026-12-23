@@ -8,6 +8,7 @@ import { LoadingState } from '../ui/LoadingState';
 import PrintLayoutControl from '../reporting/PrintLayoutControl';
 import AttachmentsPanel from '../common/AttachmentsPanel';
 import { useReportText } from '../reporting/useReportText';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 /** A journal entry as the list shows it: what kind it is and how it relates to reversals. */
 export type JournalListEntry = JournalEntry & {
@@ -24,7 +25,7 @@ export type JournalListEntry = JournalEntry & {
 
 interface JournalViewProps {
   journalEntries: JournalListEntry[];
-  formatCurrency: (val: number) => string;
+  formatCurrency: (val: number, currency: string) => string;
   canEdit?: boolean;
   onReverse?: (entry: JournalListEntry, date: string, reason: string) => Promise<unknown> | unknown;
   onDuplicate?: (entry: JournalListEntry) => void;
@@ -53,6 +54,7 @@ function keyedLines<L extends { accountId: string; debit: number; credit: number
  * server) or duplicated into a new entry. Totals are what the list shows — nothing else is claimed.
  */
 export default function JournalView({ journalEntries = [], formatCurrency, canEdit = false, onReverse, onDuplicate, onAddEntry, loading = false }: JournalViewProps) {
+  const bookCurrency = useBookCurrency();
   const reportText = useReportText();
   const [manualOnly, setManualOnly] = useState(true);
   const [adjustingOnly, setAdjustingOnly] = useState(false);
@@ -98,7 +100,7 @@ export default function JournalView({ journalEntries = [], formatCurrency, canEd
       <div className="p-4 border-b border-[var(--line)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-[var(--ink)]">
         <div>
           <h2 id="journal-title" className="text-sm font-bold text-[var(--text)]">General journal</h2>
-          <p className="text-xs text-[var(--muted)]">{entries.length} {entries.length === 1 ? 'entry' : 'entries'} · {formatCurrency(total)} in debits</p>
+          <p className="text-xs text-[var(--muted)]">{entries.length} {entries.length === 1 ? 'entry' : 'entries'} · {formatCurrency(total, bookCurrency)} in debits</p>
         </div>
         <div className="flex flex-wrap items-center gap-3 text-xs">
           {/* A-277: the filters stay on screen; the paper carries the title and the entries */}
@@ -168,7 +170,7 @@ export default function JournalView({ journalEntries = [], formatCurrency, canEd
                     {e.reversedBy && <span className="ml-2 text-xs font-semibold text-[var(--muted)]">reversed</span>}
                     {e.autoReverseOn && !e.reversedBy && <span className="ml-2 text-xs font-semibold text-[var(--muted)]">reverses on {e.autoReverseOn}</span>}
                   </span>
-                  <span className="font-mono font-semibold tabular-nums">{formatCurrency(debits(e))}</span>
+                  <span className="font-mono font-semibold tabular-nums">{formatCurrency(debits(e), bookCurrency)}</span>
                   <button
                     type="button"
                     onClick={() => setFilesOpenId(prev => (prev === e.id ? null : e.id))}
@@ -215,8 +217,8 @@ rowKey={({ key }) => key}
 rowHeaderClassName={'font-normal text-start'}
 columns={[
 { header: reportText('r.account', 'Account'), headClassName: "text-left font-semibold", className: "py-0.5", cell: ({ line: l }) => (l.accountName || l.accountId) },
-{ header: reportText('r.debit', 'Debit'), headClassName: "text-right font-semibold", className: "text-right font-mono", cell: ({ line: l }) => (l.debit ? formatCurrency(l.debit) : '') },
-{ header: reportText('r.credit', 'Credit'), headClassName: "text-right font-semibold", className: "text-right font-mono", cell: ({ line: l }) => (l.credit ? formatCurrency(l.credit) : '') }
+{ header: reportText('r.debit', 'Debit'), headClassName: "text-right font-semibold", className: "text-right font-mono", cell: ({ line: l }) => (l.debit ? formatCurrency(l.debit, bookCurrency) : '') },
+{ header: reportText('r.credit', 'Credit'), headClassName: "text-right font-semibold", className: "text-right font-mono", cell: ({ line: l }) => (l.credit ? formatCurrency(l.credit, bookCurrency) : '') }
 ]}
 />
                 )}

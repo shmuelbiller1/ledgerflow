@@ -1,4 +1,5 @@
 import './helpers/dom';
+import { currencyDigits } from '../lib/currencyMinorUnits';
 import { currencyBookCases } from './helpers/currencyBookCases';
 import test, { afterEach, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -491,8 +492,10 @@ for (const { currency, money } of currencyBookCases) {
     setComponentWorkspace('owner', currency);
     const originalReceipt = aiService.parseReceipt;
     try {
-      aiService.parseReceipt = (async () => ({ date: '2026-10-02', vendorName: 'Receipt vendor', totalAmountCents: 12345,
-        lines: [{ description: 'Item A', quantity: 2, unitPriceCents: 12345, amountCents: 12345 }, { description: 'Item B', amountCents: 12345 }] })) as unknown as typeof aiService.parseReceipt;
+      // the reader answers in major units x 100 whatever the currency (server/services/receiptOcr.ts, legacyCents)
+      const cents = 12345 * 100 / 10 ** currencyDigits(currency);
+      aiService.parseReceipt = (async () => ({ date: '2026-10-02', vendorName: 'Receipt vendor', totalAmountCents: cents,
+        lines: [{ description: 'Item A', quantity: 2, unitPriceCents: cents, amountCents: cents }, { description: 'Item B', amountCents: cents }] })) as unknown as typeof aiService.parseReceipt;
       render(<StatementImporter isOpen onClose={() => {}} onImport={() => {}} existingTransactions={[]} businessContext="" accounts={[]} patternCache={{}} />);
       const input = document.querySelector('input[type=file]') as HTMLInputElement;
       await act(async () => { fireEvent.change(input, { target: { files: [{ name: 'receipt.png', type: 'image/png' }] } }); });

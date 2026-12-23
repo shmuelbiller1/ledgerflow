@@ -34,6 +34,7 @@ import VendorReturnFields from './VendorReturnFields';
 import AttachmentsPanel from '../common/AttachmentsPanel';
 import { returnableBillLines, vendorReturnLines, vendorReturnProblem } from '../../lib/vendorReturns';
 import { useReportText } from '../reporting/useReportText';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 function CreditNotesView() {
   const reportText = useReportText();
@@ -57,7 +58,7 @@ function CreditNotesView() {
   const bills = useLedgerStore(s => s.bills || []);
   const { loading } = useLedgerCollections('bills', 'creditNotes', 'customers', 'invoices', 'vendorCredits', 'vendors');
   const dataHealth = useScreenDataHealth(['bills', 'creditNotes', 'customers', 'invoices', 'vendorCredits', 'vendors']);
-  const workspaceCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const workspaceCurrency = useBookCurrency();
 
   const { addEntity, updateEntity, lastSaveFailure, retryLastSave, dismissSaveFailure } = useEntityOperations();
   const role = useCurrentRole();

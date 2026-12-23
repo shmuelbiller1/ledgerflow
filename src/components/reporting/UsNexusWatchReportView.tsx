@@ -10,6 +10,7 @@ import ReportSchedule from './ReportSchedule';
 
 import { BRAND_NAME } from '../../config/brand';
 import { useReportText, fill } from './useReportText';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 const field = 'min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]';
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -40,13 +41,13 @@ export default function UsNexusWatchReportView({ asOfDate: pageAsOfDate }: { asO
     customers: inWorkspace(customers, workspaceId),
     profiles: workspace?.taxProfiles,
     order: [workspace?.dimensions?.find(d => d.isWorld)?.id || 'world'],
-    currency: workspace?.currency || 'USD',
+    currency: workspace?.currency || openBooksCurrency(),
   }) : null, [asOf, invoices, creditNotes, customers, workspaceId, workspace]);
 
-  return <UsNexusWatchPanel watch={watch} currency={workspace?.currency || 'USD'} asOf={asOf} onAsOfChange={setAsOf} loading={loading} partial={partial} />;
+  return <UsNexusWatchPanel watch={watch} currency={workspace?.currency || openBooksCurrency()} asOf={asOf} onAsOfChange={setAsOf} loading={loading} partial={partial} />;
 }
 
-export function UsNexusWatchPanel({ watch, currency = 'USD', asOf, onAsOfChange, loading = false, partial = false }: {
+export function UsNexusWatchPanel({ watch, currency = openBooksCurrency(), asOf, onAsOfChange, loading = false, partial = false }: {
   watch: UsNexusWatch | null;
   currency?: string;
   asOf: string;

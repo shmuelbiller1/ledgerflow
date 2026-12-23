@@ -7,6 +7,7 @@ import { PerformanceTelemetry } from '../lib/telemetry';
 import { parseLocalDate } from '../lib/utils';
 import { isPostable } from '../lib/txFilters';
 import { resolveAccountRole } from '../lib/accountUtils';
+import { percentOf } from '../lib/percentBar';
 
 /**
  * A pure pseudo-uniform in [0, 1) from two coordinates (sine-hash). Deterministic, so the runway
@@ -204,11 +205,11 @@ export function useAuditTelemetry(transactions: Transaction[] = [], accounts: Ch
 
     // Financial Ratio Calculations
     metrics.kpis.grossMargin = metrics.kpis.revenue > 0 
-      ? Math.round(((metrics.kpis.revenue - cogs) / metrics.kpis.revenue) * 100) 
+      ? Math.round(percentOf(metrics.kpis.revenue - cogs, metrics.kpis.revenue)) 
       : 0;
     
     metrics.kpis.operatingMargin = metrics.kpis.revenue > 0 
-      ? Math.round(((metrics.kpis.revenue - metrics.kpis.expenses) / metrics.kpis.revenue) * 100) 
+      ? Math.round(percentOf(metrics.kpis.revenue - metrics.kpis.expenses, metrics.kpis.revenue)) 
       : 0;
 
     metrics.kpis.currentRatio = currentLiabilities > 0 ? Number((currentAssets / currentLiabilities).toFixed(2)) : 0;
@@ -267,7 +268,7 @@ export function useAuditTelemetry(transactions: Transaction[] = [], accounts: Ch
     }
 
     metrics.kpis.yieldEfficiency = metrics.kpis.revenue > metrics.kpis.expenses 
-      ? Math.round((metrics.kpis.netCash / metrics.kpis.revenue) * 100) 
+      ? Math.round(percentOf(metrics.kpis.netCash, metrics.kpis.revenue)) 
       : 0;
 
     // Monte Carlo Runway Implementation - Grounded in actual volatility

@@ -1,6 +1,7 @@
 import { AlgorithmDefinition, AlgoResult } from './types';
 import { currencyChartValue, formatCurrency } from '../../lib/utils';
 import { isPostable, lineAmount } from '../../lib/txFilters';
+import { percentOf } from '../percentBar';
 
 export const BUDGET_VS_ACTUAL_ALGO: AlgorithmDefinition = {
   id: 'budget-vs-actual',
@@ -74,7 +75,7 @@ export const BUDGET_VS_ACTUAL_ALGO: AlgorithmDefinition = {
 
       const budgetAmount = budget.amountCents;
       const variance = budgetAmount - actualCents;
-      const variancePct = budgetAmount !== 0 ? (variance / budgetAmount) * 100 : 0;
+      const variancePct = budgetAmount !== 0 ? percentOf(variance, budgetAmount) : 0;
       
       totalBudget += budgetAmount;
       totalActual += actualCents;
@@ -111,7 +112,7 @@ export const BUDGET_VS_ACTUAL_ALGO: AlgorithmDefinition = {
         }
       ],
       insights: [
-        `Overall budget completion is ${totalBudget > 0 ? ((totalActual / totalBudget) * 100).toFixed(1) : 0}%.`,
+        `Overall budget completion is ${totalBudget > 0 ? (percentOf(totalActual, totalBudget)).toFixed(1) : 0}%.`,
         totalVariance >= 0 ? 'Currently operating within budget.' : 'Warning: Total actuals exceed budget.'
       ],
       rows,

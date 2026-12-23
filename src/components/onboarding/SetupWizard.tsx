@@ -19,6 +19,7 @@ import { withLabelRole } from '../../lib/labelRoles';
 import type { DimensionDefinition } from '../../types';
 import { BusinessKindsField, ChartTemplatesField, LabelChoicesField } from './SetupChoices';
 import { labelChoices, namesOf, type ChosenLabel } from './setupLabels';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 /**
  * The kinds of business (as many as fit) suggest starter accounts and labels; the person ticks what they want, and any
@@ -63,7 +64,7 @@ export default function SetupWizard({ onStarted, onDone }: Props) {
     try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch { return 'UTC'; }
   }, []);
   const [name, setName] = useState(workspace?.name || '');
-  const [currency, setCurrency] = useState(workspace?.currency || 'USD');
+  const [currency, setCurrency] = useState(workspace?.currency || openBooksCurrency());
   const [timezone, setTimezone] = useState(workspace?.timezone || deviceZone);
   const [fiscalStart, setFiscalStart] = useState(workspace?.fiscalYearStartMonth || 1);
   const [kinds, setKinds] = useState<string[]>(() => businessKinds(workspace).filter(id => presetForBusiness(id)));

@@ -7,6 +7,7 @@ import { useUIStore } from '../../stores/useUIStore';
 import { isIncomeAccount } from '../../lib/accountUtils';
 import { createRetryableLazy } from '../../lib/lazyWithRetry';
 import { LazyOverlayBoundary } from '../ui/LazyOverlayBoundary';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 // Retryable lazy loading of on-demand global overlay dialogs so offline/chunk failures never unmount the workspace
 const MagicEntry = createRetryableLazy(() => import('../ledger/MagicEntry'));
@@ -74,7 +75,7 @@ export default function CommandPortal({ modals, handlers }: CommandPortalProps) 
   const currentWorkspace = workspaces.find(w => w.id === currentWorkspaceId);
 
   const businessContext = currentWorkspace?.description || '';
-  const baseCurrency = currentWorkspace?.currency || 'USD';
+  const baseCurrency = currentWorkspace?.currency || openBooksCurrency();
   const currentTemplateId = currentWorkspace?.businessType || 'generic';
 
   const categories = Array.from(new Set(accounts.filter((a) => isIncomeAccount(a) || a.type === 'expense').map((a) => a.name)));

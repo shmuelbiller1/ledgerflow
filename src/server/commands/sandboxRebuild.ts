@@ -68,8 +68,8 @@ async function retryDraftStep(phase: DraftPhase, actor: ReviewActor, step: Store
     }
     await phase.runner.query('release savepoint draft_replay_step');
     // what the rebuild cannot know: the first proposal, and the app that sent it
-    const { originalInput, submittedApp } = step.preview;
-    return { ...rebuilt, preview: { ...rebuilt.preview, ...(originalInput === undefined ? {} : { originalInput }), ...(submittedApp ? { submittedApp } : {}) } };
+    const { originalInput, submittedApp, submittedDraft } = step.preview;
+    return { ...rebuilt, preview: { ...rebuilt.preview, ...(originalInput === undefined ? {} : { originalInput }), ...(submittedApp ? { submittedApp } : {}), ...(submittedDraft ? { submittedDraft } : {}) } };
   } catch (err) {
     const failure = stepFailure(err, step);
     if (strict) throw failure;

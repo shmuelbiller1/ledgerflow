@@ -17,6 +17,7 @@ import { TransactionEditModalView } from './TransactionEditModalView';
 import { accountUses, fieldUses, rankBest, rankStrings, todayKey, fieldValues } from '../../lib/suggestionRanking';
 import { suggestCategory } from '../../lib/entrySuggestions';
 import { previewExchangeDifference, includeExchangeDifference, exchangeDifferenceAccount, sharedExchangeLabels, type ExchangeDifferenceLabels } from '../../lib/exchangeDifferenceDraft';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 /** Assigns deterministic React keys to repeated transaction lines even when lines lack explicit IDs. */
 function withOccurrenceKeys<T>(items: readonly T[], identity: (item: T) => string) {
@@ -60,7 +61,7 @@ function useTransactionEditModalModel({
   const canEdit = useCurrentRole() !== 'viewer';
   const storeBaseCurrency = useLedgerStore(s => s.baseCurrency);
   const currentWorkspace = useAuthStore(s => s.getCurrentWorkspace());
-  const baseCurrency = currentWorkspace?.currency || storeBaseCurrency || 'USD';
+  const baseCurrency = currentWorkspace?.currency || storeBaseCurrency || openBooksCurrency();
   const dimensionNodes = useLedgerStore(s => s.dimensionNodes);
   const todayISO = getLocalDateISO();
   const [isReverseMode, setIsReverseMode] = useState(initialReverseMode);

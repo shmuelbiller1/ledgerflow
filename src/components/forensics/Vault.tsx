@@ -33,7 +33,7 @@ import {
   applyDocumentFilters, buildScannedOcrText, documentCounts, documentMonths, documentOcrMatchSnippet,
   documentOwnerLabel, documentFileType, DOCUMENT_LINK_KINDS, type DocumentFileType, type DocumentLinkKind,
 } from '../../lib/documentLibrary';
-import { buildBalancedReceiptTransaction, validateReceiptPayload } from '../../lib/receiptIngestion';
+import { buildBalancedReceiptTransaction, receiptInOtherCurrency, receiptInOwnUnits, receiptToRecord, validateReceiptPayload } from '../../lib/receiptIngestion';
 
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -41,9 +41,11 @@ import { inBackground } from '../../lib/inBackground';
 import { runWrite } from '../../lib/runCommand';
 import { removeAttachment } from '../../services/attachmentActions';
 import EvidenceIntakePanel from './EvidenceIntakePanel';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 
 function Vault() {
+  const bookCurrency = useBookCurrency();
   const uploadId = useId();
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const uid = useAuthStore(s => s.user?.uid);
@@ -217,7 +219,7 @@ function Vault() {
       const draft = parsedData as (typeof parsedData & { status?: string; needsReview?: string[]; confidence?: number }) | null;
       if (!sameBooks()) { toast.dismiss(toastId); return; }
       if (draft && (draft.totalAmountCents !== undefined || draft.status === 'draft')) {
-        setExtractedData({ ...draft, confidence: draft.confidence ?? 0 });
+        setExtractedData({ ...receiptInOwnUnits(draft, bookCurrency), confidence: draft.confidence ?? 0 });
         const ocrText = buildScannedOcrText(draft);
         if (ocrText && !(await persistDocOcr(selectedDoc, ocrText, toastId))) return;
         const unclear = draft.needsReview ?? [];
@@ -250,24 +252,18 @@ function Vault() {
       return;
     }
 
+    if (extractedData.currency && extractedData.currency !== bookCurrency) {
+      toast.error(receiptInOtherCurrency(extractedData.currency, bookCurrency));
+      return;
+    }
+
     const toastId = toast.loading('Injecting into ledger...');
 
     try {
       const amountCents = Math.abs(extractedData.totalAmountCents ?? 0);
       const vendor = extractedData.vendorName || extractedData.merchant || extractedData.description || 'Receipt Auto-sync';
 
-      const receiptPayload = {
-        vendorName: vendor,
-        date: extractedData.date,
-        totalAmountCents: amountCents,
-        taxAmountCents: extractedData.taxAmountCents || 0,
-        tipAmountCents: extractedData.tipAmountCents || 0,
-        discountAmountCents: extractedData.discountAmountCents || 0,
-        serviceChargeAmountCents: extractedData.serviceChargeAmountCents || 0,
-        roundingAdjustmentCents: extractedData.roundingAdjustmentCents || 0,
-        categorySuggestion: extractedData.category || extractedData.categorySuggestion,
-        lines: extractedData.lines || []
-      };
+      const receiptPayload = receiptToRecord(extractedData, vendor);
 
       const validation = validateReceiptPayload(receiptPayload);
       if (!validation.valid) {
@@ -280,7 +276,6 @@ function Vault() {
 
       const balancedTx = buildBalancedReceiptTransaction(receiptPayload, accounts);
       const finalLines = balancedTx.lines;
-      const homeCurrency = useAuthStore.getState().getCurrentWorkspace()?.currency || 'USD';
       const receiptOpId = `vault-receipt-${selectedDoc.id}`.slice(0, 128);
 
       const newTx: Partial<Transaction> = {
@@ -290,7 +285,7 @@ function Vault() {
         date: extractedData.date || getLocalDateISO(),
         description: vendor,
         totalAmountCents: amountCents,
-        currency: homeCurrency,
+        currency: bookCurrency,
         status: 'completed',
         type: 'actual',
         createdAt: selectedDoc.createdAt || '1970-01-01T00:00:00.000Z',
@@ -721,13 +716,16 @@ function Vault() {
                            </div>
                            <div>
                               <p className="text-xs font-black text-[var(--pos)]/50 uppercase tracking-widest mb-1">Total Amount</p>
-                              <p className="text-sm font-bold font-mono text-[var(--pos)] tabular-nums">{extractedData.totalAmountCents === undefined ? 'Not readable' : formatCurrency(extractedData.totalAmountCents)}</p>
+                              <p className="text-sm font-bold font-mono text-[var(--pos)] tabular-nums">{extractedData.totalAmountCents === undefined ? 'Not readable' : formatCurrency(extractedData.totalAmountCents, extractedData.currency || bookCurrency)}</p>
                            </div>
                            <div>
                               <p className="text-xs font-black text-[var(--pos)]/50 uppercase tracking-widest mb-1">Confidence</p>
                               <p className="text-sm font-bold text-[var(--pos)]">{Math.round(extractedData.confidence)}%</p>
                            </div>
                         </div>
+                        {extractedData.currency && extractedData.currency !== bookCurrency && (
+                          <p className="mt-4 text-xs font-bold text-[var(--warn)]" role="status">{receiptInOtherCurrency(extractedData.currency, bookCurrency)}</p>
+                        )}
                         {!!extractedData.needsReview?.length && (
                           <p className="mt-4 text-xs font-bold text-[var(--warn)]" role="status">Check before recording: {extractedData.needsReview.join(', ')}</p>
                         )}

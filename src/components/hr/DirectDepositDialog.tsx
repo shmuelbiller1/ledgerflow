@@ -8,6 +8,7 @@ import { formatCurrency, formatDate } from '../../lib/utils';
 import { bankProblem, companyProblem, nachaFile, type BankAccountType, type CompanyBank, type EmployeeBank } from '../../lib/nacha';
 import type { Employee, PayRun } from '../../types';
 import { saveEmployee } from '../../lib/recordWrites';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const field = 'px-2 py-1 border border-[var(--line)] rounded text-xs';
 const companyKey = (workspaceId: string) => `lf_ach_company:${workspaceId}`;
@@ -74,7 +75,7 @@ export function DirectDepositDialog({ run, workspace, onClose }: { run: PayRun; 
     link.click();
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 0);
-    toast.success(`${file.entries} ${file.entries === 1 ? 'deposit' : 'deposits'}, ${formatCurrency(file.totalCents, workspace.currency || 'USD')}: upload the file to your bank`);
+    toast.success(`${file.entries} ${file.entries === 1 ? 'deposit' : 'deposits'}, ${formatCurrency(file.totalCents, workspace.currency || openBooksCurrency())}: upload the file to your bank`);
   };
 
   return (
@@ -173,7 +174,7 @@ export function DirectDepositDialog({ run, workspace, onClose }: { run: PayRun; 
             {
               header: 'Net pay',
               headClassName: 'text-right py-1', className: 'py-1 text-right font-mono',
-              cell: (l) => formatCurrency(l.netCents, workspace.currency || 'USD'),
+              cell: (l) => formatCurrency(l.netCents, workspace.currency || openBooksCurrency()),
             },
             {
               header: <span className="sr-only">Change</span>,

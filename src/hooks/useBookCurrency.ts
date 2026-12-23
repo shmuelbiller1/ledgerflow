@@ -1,5 +1,6 @@
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
+import { openBooksCurrency } from '../lib/currencyMinorUnits';
 
 /**
  * Resolve the active book/workspace currency for display and CSV exports.
@@ -12,5 +13,5 @@ export function useBookCurrency(): string {
   const windowCurrency = typeof window !== 'undefined'
     ? (window as Window & { __ledgerBaseCurrency?: string }).__ledgerBaseCurrency
     : undefined;
-  return (workspaceCurrency || windowCurrency || ledgerCurrency || 'USD').trim().toUpperCase() || 'USD';
+  return (workspaceCurrency || windowCurrency || ledgerCurrency || openBooksCurrency()).trim().toUpperCase() || openBooksCurrency();
 }

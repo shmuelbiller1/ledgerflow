@@ -11,6 +11,7 @@ import ReportTableScroll from './ReportTableScroll';
 import type { Bill } from '../../types';
 import { RowTable } from '../ui/RowTable';
 import { useReportText } from './useReportText';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const field = 'min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]';
 
@@ -53,10 +54,10 @@ export default function DuplicateBillsReviewView() {
   }, [bills, vendors, workspaceId]);
 
   const partial = Boolean(truncated.bills || failed.bills || truncated.vendors || failed.vendors);
-  return <DuplicateBillsReviewPanel review={review} currency={workspace?.currency || 'USD'} loading={loading} partial={partial} />;
+  return <DuplicateBillsReviewPanel review={review} currency={workspace?.currency || openBooksCurrency()} loading={loading} partial={partial} />;
 }
 
-export function DuplicateBillsReviewPanel({ review, currency = 'USD', loading = false, partial = false }: {
+export function DuplicateBillsReviewPanel({ review, currency = openBooksCurrency(), loading = false, partial = false }: {
   review: DuplicateBillReview;
   currency?: string;
   loading?: boolean;
