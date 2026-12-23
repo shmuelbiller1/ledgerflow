@@ -24,7 +24,7 @@ async function save(employee: Employee, deductions: EmployeeDeduction[]) {
 }
 
 const describe = (d: EmployeeDeduction) => {
-  const how = d.amountCents !== undefined ? hrWords.t('deductionsCell.payPeriod', { amount: formatCurrency(d.amountCents) }) : d.kind === 'garnishment' ? hrWords.t('deductionsCell.disposableEarnings', { percent: String(d.percent) }) : hrWords.t('deductionsCell.grossPay', { percent: String(d.percent) });
+  const how = d.amountCents !== undefined ? hrWords.t('deductionsCell.payPeriod', { amount: formatCurrency(d.amountCents) }) : hrWords.t(d.kind === 'garnishment' ? 'deductionsCell.disposableEarnings' : 'deductionsCell.grossPay', { percent: String(d.percent) });
   if (d.kind === 'pre_tax' && d.ficaExempt) return hrWords.t('deductionsCell.section125OutsideSocialSecurity', { how });
   return d.kind === 'garnishment' ? hrWords.t('deductionsCell.mostDisposableEarnings', { how, maxPercent: d.maxPercent ?? DEFAULT_GARNISHMENT_PERCENT }) : how;
 };
@@ -129,7 +129,7 @@ export function DeductionsCell({ employee, canWrite }: { employee: Employee; can
                       <span>
                         <span className="font-semibold">{d.name}</span> · {KIND_LABEL[d.kind]} · {describe(d)}
                         {line && line.cents < line.requestedCents && (
-                          <span className="block text-[var(--warn)]">{d.kind === 'garnishment' ? t('deductionsCell.periodTakesLimitPayLeft', { amount: formatCurrency(line.cents), amount2: formatCurrency(line.requestedCents) }) : t('deductionsCell.periodTakesNotEnoughPay', { amount: formatCurrency(line.cents), amount2: formatCurrency(line.requestedCents) })}</span>
+                          <span className="block text-[var(--warn)]">{t(d.kind === 'garnishment' ? 'deductionsCell.periodTakesLimitPayLeft' : 'deductionsCell.periodTakesNotEnoughPay', { amount: formatCurrency(line.cents), amount2: formatCurrency(line.requestedCents) })}</span>
                         )}
                       </span>
                       {canWrite && (

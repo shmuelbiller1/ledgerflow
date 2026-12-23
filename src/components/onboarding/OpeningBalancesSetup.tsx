@@ -94,7 +94,7 @@ export default function OpeningBalancesSetup({ onClose }: { onClose: () => void 
             {preview && preview.lines.length > 0 && (
               <p className="text-sm tabular-nums" aria-live="polite">
                 {t('openingBalancesSetup.debitsCredits', { amount: money(preview.debitsCents), amount2: money(preview.creditsCents) })}{' '}
-                {preview.equityCents !== 0 && <>{preview.equityCents > 0 ? t('openingBalancesSetup.goesWhatBusinessWorth', { amount: money(Math.abs(preview.equityCents)), name: equity?.name ?? '' }) : t('openingBalancesSetup.goesOwesMoreThanHas', { amount: money(Math.abs(preview.equityCents)), name: equity?.name ?? '' })}</>}
+                {preview.equityCents !== 0 && <>{t(preview.equityCents > 0 ? 'openingBalancesSetup.goesWhatBusinessWorth' : 'openingBalancesSetup.goesOwesMoreThanHas', { amount: money(Math.abs(preview.equityCents)), name: equity?.name ?? '' })}</>}
               </p>
             )}
             <div className="flex flex-wrap justify-between gap-2">

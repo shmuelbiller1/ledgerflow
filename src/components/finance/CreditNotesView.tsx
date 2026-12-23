@@ -144,9 +144,7 @@ function CreditNotesView() {
       ...(returnedGoods.length > 0 ? { returnedGoods } : {}),
     };
 
-    const msg = targetStatus === 'draft'
-      ? t('creditNotesView.draftCreditNoteSavedIssue', { number: String(newCreditNote.number) })
-      : t('creditNotesView.creditNoteIssuedSuccessfully', { number: String(newCreditNote.number) });
+    const msg = t(targetStatus === 'draft' ? 'creditNotesView.draftCreditNoteSavedIssue' : 'creditNotesView.creditNoteIssuedSuccessfully', { number: String(newCreditNote.number) });
     await addEntity('creditNotes', newCreditNote, msg);
     resetForm();
   };

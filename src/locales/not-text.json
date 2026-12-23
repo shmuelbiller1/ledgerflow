@@ -372,9 +372,31 @@
     "payment service provider": "a kind of bank in the code table, translated where it is shown",
     "postal bank": "a kind of bank in the code table, translated where it is shown"
   },
+  "src/components/reporting/PartyAgingReportView.tsx": {
+    "Current": "a column of the CSV file, the same in every language",
+    "Customer": "a column of the CSV file, the same in every language",
+    "Total Outstanding": "a column of the CSV file, the same in every language",
+    "Vendor": "a column of the CSV file, the same in every language",
+    "{label} overdue": "a column of the CSV file, the same in every language",
+    "{value} overdue": "a column of the CSV file, the same in every language",
+    "{…} overdue": "a column of the CSV file, the same in every language"
+  },
   "src/components/reporting/PickPackShipPanel.tsx": {
     "@media print { /* H-7 (AI #10): the slip is the print root, so the shared rules in src/index.css narrow the paper to it. The body class is kept for the one thing those rules do not do here — the slip's own white paper box — and as a fallback for an engine without :has(). */ body.warehouse-packing-print * { visibility: hidden !important; } body.warehouse-packing-print [data-warehouse-packing-slip], body.warehouse-packing-print [data-warehouse-packing-slip] * { visibility: visible !important; } body.warehouse-packing-print [data-warehouse-packing-slip] { position: absolute !important; left: 0 !important; top: 0 !important; width: 100% !important; padding: 24px !important; background: white !important; color: black !important; } }": "a print style sheet",
     "Workspace user": "the name saved in the history"
+  },
+  "src/components/reporting/ProfitabilityByView.tsx": {
+    "Budget left / (over)": "a column of the CSV file, the same in every language",
+    "Budget used %": "a column of the CSV file, the same in every language",
+    "Cost": "a column of the CSV file, the same in every language",
+    "Cost budget": "a column of the CSV file, the same in every language",
+    "Cost is an estimate": "a column of the CSV file, the same in every language",
+    "Customer": "a column of the CSV file, the same in every language",
+    "Item": "a column of the CSV file, the same in every language",
+    "Margin": "a column of the CSV file, the same in every language",
+    "Margin %": "a column of the CSV file, the same in every language",
+    "Project": "a column of the CSV file, the same in every language",
+    "Revenue": "a column of the CSV file, the same in every language"
   },
   "src/components/reporting/ReturnAuthorizationsPanel.tsx": {
     "Inventory item": "the name saved in the history",

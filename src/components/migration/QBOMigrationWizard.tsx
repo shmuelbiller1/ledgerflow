@@ -535,7 +535,7 @@ function useQBOMigrationWizardModel({ isOpen, onClose, labelsIo }: {
           }
         }
         if (notCreated.length > 0) {
-          toast.error(notCreated.length === 1 ? words('qBOMigrationWizard.accountCouldNotBeCreated', { notCreated: notCreated.join(', ') }) : words('qBOMigrationWizard.theseAccountsCouldNotBe', { notCreated: notCreated.join(', ') }));
+          toast.error(words(notCreated.length === 1 ? 'qBOMigrationWizard.accountCouldNotBeCreated' : 'qBOMigrationWizard.theseAccountsCouldNotBe', { notCreated: notCreated.join(', ') }));
           setIsProcessing(false);
           return;
         }

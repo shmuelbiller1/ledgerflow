@@ -1,5 +1,5 @@
 import { staleTaxTable } from '../../lib/tax/taxTableLastDays';
-import { useListText } from '../../lib/i18n/useListText';
+import { listsWords } from '../../locales/both/lists';
 import { TanStackDataGrid } from '../ui/TanStackDataGrid';
 import { runCommand, commandErrorMessage, ServerCommandError } from '../../lib/runCommand';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
@@ -54,7 +54,7 @@ const PayrollViewContent: React.FC = () => {
   const user = useAuthStore(s => s.user);
   const currentWorkspace = getCurrentWorkspace();
 
-  const listText = useListText();
+  const listText = useArea(listsWords);
   const [activeTab, setActiveTab] = useState<'runs' | 'employees'>('runs');
   const [isAddingEmployee, setIsAddingEmployee] = useState(false);
   const [isGeneratingRun, setIsGeneratingRun] = useState(false);
@@ -322,9 +322,7 @@ const PayrollViewContent: React.FC = () => {
         employerTaxCents: data.employerTaxCents, deductionsCents: data.deductionsCents };
       setPayRuns([...payRuns.filter(r => r.id !== record.id), record]);
       setIsGeneratingRun(false);
-      setSuccessMessage(waits
-        ? t('payrollView.payRunSentApprovalOwner', { date: formatDate(runPayDate), amount: formatCurrency(data.costCents) })
-        : t('payrollView.payRunPostedTotalCost', { date: formatDate(runPayDate), amount: formatCurrency(data.costCents), amount2: formatCurrency(data.netCents) }));
+      setSuccessMessage(t(waits ? 'payrollView.payRunSentApprovalOwner' : 'payrollView.payRunPostedTotalCost', { date: formatDate(runPayDate), amount: formatCurrency(data.costCents), amount2: formatCurrency(data.netCents) }));
       setSafeTimeout(() => setSuccessMessage(null), 5000);
     } catch (err) {
       setPostError(commandErrorMessage(err, uiLanguageNow()));
@@ -468,19 +466,19 @@ const PayrollViewContent: React.FC = () => {
                 return { emp, est };
               })}
               getRowId={({ emp }) => emp.id}
-              caption={listText('Employees')}
+              caption={listText('list.employees')}
               columnScope="payroll"
-              columnLabel={listText('Employees')}
+              columnLabel={listText('list.employees')}
               rowHeaderColumn="employee"
               hidePaginationOnSinglePage
 
               columns={[
                 {
-                  id: 'employee', header: listText('Employee'), accessorFn: ({ emp }) => emp.name,
+                  id: 'employee', header: listText('list.employee'), accessorFn: ({ emp }) => emp.name,
                   cell: ({ row: { original: { emp } } }) => <EmployeeInlineDetails employee={emp} />,
                 },
                 {
-                  id: 'role', header: listText('Role & State'), accessorFn: ({ emp }) => emp.state,
+                  id: 'role', header: listText('list.roleState'), accessorFn: ({ emp }) => emp.state,
                   cell: ({ row: { original: { emp } } }) => (
                     <>
                       <span className="sr-only">{t('payrollView.roleEditableBesideEmployeeName')}</span>
@@ -497,11 +495,11 @@ const PayrollViewContent: React.FC = () => {
                   ),
                 },
                 {
-                  id: 'frequency', header: listText('Frequency'), accessorFn: ({ emp }) => emp.payFrequency,
+                  id: 'frequency', header: listText('list.frequency'), accessorFn: ({ emp }) => emp.payFrequency,
                   cell: ({ row: { original: { emp } } }) => emp.payFrequency,
                 },
                 {
-                  id: 'gross', header: listText('Annual Gross'), accessorFn: ({ emp }) => emp.salaryCents,
+                  id: 'gross', header: listText('list.annualGross'), accessorFn: ({ emp }) => emp.salaryCents,
                   cell: ({ row: { original: { emp } } }) => (
                     <div className="text-right font-mono font-medium text-[var(--text)]">
                       <>
@@ -514,7 +512,7 @@ const PayrollViewContent: React.FC = () => {
                   ),
                 },
                 {
-                  id: 'net', header: listText('Period Net Pay'), accessorFn: ({ est }) => est.netPayCents,
+                  id: 'net', header: listText('list.periodNetPay'), accessorFn: ({ est }) => est.netPayCents,
                   cell: ({ row: { original: { emp, est } } }) => (
                     <div className="text-right font-mono font-bold text-[var(--pos)]">
                       <>
@@ -527,14 +525,14 @@ const PayrollViewContent: React.FC = () => {
                   ),
                 },
                 {
-                  id: 'paid', header: listText('Paid in {year}', { year: thisYear }), accessorFn: ({ emp }) => ytd.get(emp.id)?.grossCents,
+                  id: 'paid', header: listText('list.paidIn', { year: thisYear }), accessorFn: ({ emp }) => ytd.get(emp.id)?.grossCents,
                   cell: ({ row: { original: { emp } } }) => (
                     <div className="text-right font-mono text-[var(--text)]">
                       {ytd.get(emp.id) ? (
                         <>
                           <div>{t('payrollView.gross', { amount: formatCurrency(ytd.get(emp.id)!.grossCents) })}</div>
                           <div className="text-xs text-[var(--muted)]">
-                            {ytd.get(emp.id)!.runs === 1 ? t('payrollView.withheldNet1Run', { amount: formatCurrency(ytd.get(emp.id)!.withheldCents), amount2: formatCurrency(ytd.get(emp.id)!.netCents) }) : t('payrollView.withheldNetRuns', { amount: formatCurrency(ytd.get(emp.id)!.withheldCents), amount2: formatCurrency(ytd.get(emp.id)!.netCents), runs: ytd.get(emp.id)!.runs })}
+                            {t(ytd.get(emp.id)!.runs === 1 ? 'payrollView.withheldNet1Run' : 'payrollView.withheldNetRuns', { amount: formatCurrency(ytd.get(emp.id)!.withheldCents), amount2: formatCurrency(ytd.get(emp.id)!.netCents), runs: ytd.get(emp.id)!.runs })}
                           </div>
                         </>
                       ) : (
@@ -545,7 +543,7 @@ const PayrollViewContent: React.FC = () => {
                 },
                 {
                   id: 'timeOff',
-                  header: listText('Time off'),
+                  header: listText('list.timeOff'),
                   cell: ({ row: { original: { emp } } }) => (
                     <div className="text-right">
                       <TimeOffCell employee={emp} runs={payRuns} canWrite={canWrite} />
@@ -553,7 +551,7 @@ const PayrollViewContent: React.FC = () => {
                   ),
                 },
                 {
-                  id: 'status', header: listText('Status'), accessorFn: ({ emp }) => emp.status,
+                  id: 'status', header: listText('list.status'), accessorFn: ({ emp }) => emp.status,
                   cell: ({ row: { original: { emp } } }) => (
                     <div className="text-center">
                       <span className="inline-block px-2 py-0.5 bg-[var(--pos)]/10 text-[var(--pos)] border border-[var(--pos)]/30 rounded-full text-xs font-semibold">
@@ -567,7 +565,7 @@ const PayrollViewContent: React.FC = () => {
           {necList.length > 0 && (
             <section aria-labelledby="nec-title" className="border-t border-[var(--line)] p-4 text-xs">
               <h2 id="nec-title" className="text-sm font-semibold text-[var(--text)]">{t('payrollView.1099Nec', { thisYear })}</h2>
-              <p className="text-[var(--muted)] mt-0.5">{necThresholdCents(thisYear) !== undefined ? t('payrollView.contractorsPaidMoreYearPosted', { amount: formatCurrency(necThresholdCents(thisYear)!, 'USD'), thisYear }) : t('payrollView.noIrs1099NecThreshold', { thisYear })}</p>
+              <p className="text-[var(--muted)] mt-0.5">{t(necThresholdCents(thisYear) !== undefined ? 'payrollView.contractorsPaidMoreYearPosted' : 'payrollView.noIrs1099NecThreshold', { amount: formatCurrency(necThresholdCents(thisYear)!, 'USD'), thisYear })}</p>
               <ul className="mt-2 divide-y divide-[var(--line)]">
                 {necList.map(c => (
                   <li key={c.employeeId} className="py-1.5 flex justify-between"><span>{c.name}</span><span className="font-mono">{formatCurrency(c.paidCents)}</span></li>

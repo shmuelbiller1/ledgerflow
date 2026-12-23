@@ -56,7 +56,7 @@ export default function BalanceBreakPanel() {
           </p>
 
           <p className="text-xs text-[var(--muted)]">
-            {result.differenceCents > 0 ? t('balanceBreakPanel.balanceSheetOffShowsMore', { endDate: result.endDate, amount: money(Math.abs(result.differenceCents)) }) : t('balanceBreakPanel.balanceSheetOffShowsMore2', { endDate: result.endDate, amount: money(Math.abs(result.differenceCents)) })}{result.differenceBeforeCents === 0 ? ` ${t('balanceBreakPanel.nothingBeforeDayMovedDifference')}` : ` ${t('balanceBreakPanel.wasAlreadyOffBeforeDay', { amount: money(Math.abs(result.differenceBeforeCents)) })}`}
+            {t(result.differenceCents > 0 ? 'balanceBreakPanel.balanceSheetOffShowsMore' : 'balanceBreakPanel.balanceSheetOffShowsMore2', { endDate: result.endDate, amount: money(Math.abs(result.differenceCents)) })}{result.differenceBeforeCents === 0 ? ` ${t('balanceBreakPanel.nothingBeforeDayMovedDifference')}` : ` ${t('balanceBreakPanel.wasAlreadyOffBeforeDay', { amount: money(Math.abs(result.differenceBeforeCents)) })}`}
           </p>
 
           <ul className="space-y-2">

@@ -257,7 +257,7 @@ export default function NumberingSettings() {
             >
               <option value="">{t('numberingSettings.allLanguagesDefault')}</option>
               <option value="en">{t('numberingSettings.englishEn')}</option>
-              <option value="he">עברית — Hebrew (he)</option>
+              <option value="he">{t('numberingSettings.hebrewHe')}</option>
             </select>
           </div>
         </div>

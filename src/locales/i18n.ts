@@ -1,19 +1,16 @@
 import { BRAND, BRAND_NAME } from '../config/brand';
+import { appWordsRows, appWordsWords } from './both/app-words';
+
 export type SupportedLocale = 'en' | 'es' | 'fr' | 'de' | 'he';
 
+/**
+ * The first words the app had, before the one text table. English and Hebrew are rows of
+ * `src/locales/{en,he}/app-words.json`; the other three are languages the table does not have a column for yet.
+ */
 export const DICTIONARY: Record<SupportedLocale, Record<string, string>> = {
   en: {
-    'app.title': `${BRAND_NAME} — ${BRAND.tagline}`,
-    'common.transactions': 'Transactions',
-    'common.accounts': 'Chart of Accounts',
-    'common.reports': 'Reports & Analytics',
-    'common.save': 'Save Changes',
-    'common.cancel': 'Cancel',
-    'common.amount': 'Amount',
-    'common.status': 'Status',
-    'common.date': 'Date',
-    'common.description': 'Description',
-    'common.balance': 'Balance'
+    ...Object.fromEntries(Object.entries(appWordsRows).map(([key, row]) => [key, row.en])),
+    'app.title': appWordsWords.t('app.title', { product: BRAND_NAME, tagline: BRAND.tagline }, 'en'),
   },
   es: {
     'app.title': `${BRAND_NAME} — Contabilidad para tu negocio`,
@@ -55,18 +52,9 @@ export const DICTIONARY: Record<SupportedLocale, Record<string, string>> = {
     'common.balance': 'Saldo'
   },
   he: {
-    'app.title': `${BRAND.nameHe} — ${BRAND.taglineHe}`,
-    'common.transactions': 'תנועות',
-    'common.accounts': 'לוח חשבונות',
-    'common.reports': 'דוחות וניתוחים',
-    'common.save': 'שמור שינויים',
-    'common.cancel': 'ביטול',
-    'common.amount': 'סכום',
-    'common.status': 'סטטוס',
-    'common.date': 'תאריך',
-    'common.description': 'תיאור',
-    'common.balance': 'יתרה'
-  }
+    ...Object.fromEntries(Object.entries(appWordsRows).map(([key, row]) => [key, row.he])),
+    'app.title': appWordsWords.t('app.title', { product: BRAND.nameHe, tagline: BRAND.taglineHe }, 'he'),
+  },
 };
 
 export function t(key: string, locale: SupportedLocale = 'en'): string {

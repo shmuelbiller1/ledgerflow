@@ -1,0 +1,17 @@
+{
+  "firstMonthChecklist.bank.titleEn": "חיבור חשבון בנק או ייבוא דף חשבון",
+  "firstMonthChecklist.bank.summaryEn": "חברו הזנת בנק או ייבאו קובץ דף חשבון (CSV / OFX / QFX) לחודש הראשון.",
+  "firstMonthChecklist.bank.actionLabelEn": "פתיחת בנקאות",
+  "firstMonthChecklist.opening-balances.titleEn": "רישום יתרות פתיחה",
+  "firstMonthChecklist.opening-balances.summaryEn": "הזינו יתרות פתיחה לבנק, לקוחות וספקים מול חשבון יתרת פתיחה מאוזן.",
+  "firstMonthChecklist.opening-balances.actionLabelEn": "פתיחת תנועות יומן",
+  "firstMonthChecklist.first-invoice.titleEn": "הפקת חשבונית ראשונה ללקוח",
+  "firstMonthChecklist.first-invoice.summaryEn": "צרו והפיקו חשבונית ראשונה כדי לרשום הכנסה וחוב לקוח בספרים.",
+  "firstMonthChecklist.first-invoice.actionLabelEn": "פתיחת מכירות",
+  "firstMonthChecklist.first-reconciliation.titleEn": "השלמת התאמת בנק ראשונה",
+  "firstMonthChecklist.first-reconciliation.summaryEn": "התאימו שורות דף בנק מול פקודות היומן עד להפרש אפס.",
+  "firstMonthChecklist.first-reconciliation.actionLabelEn": "פתיחת התאמות",
+  "firstMonthChecklist.first-vat-report.titleEn": "בדיקת דוח מע״מ או מס מכירות ראשון",
+  "firstMonthChecklist.first-vat-report.summaryEn": "בדקו את נתוני החישוב לתקופה לפני סגירת החודש.",
+  "firstMonthChecklist.first-vat-report.actionLabelEn": "פתיחת דוח מס"
+}

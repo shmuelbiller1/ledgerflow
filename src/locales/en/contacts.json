@@ -311,5 +311,8 @@
   "partyRowActions.customerNamed": "Customer \"{name}\"",
   "partyRowActions.vendorNamed": "Vendor \"{name}\"",
   "partyRowActions.archiveNamed": "Archive {name}",
-  "partyRowActions.restoreNamed": "Restore {name}"
+  "partyRowActions.restoreNamed": "Restore {name}",
+  "partyDetailView.customerNotInList": "Customer not in the loaded list",
+  "partyDetailView.vendorNotInList": "Vendor not in the loaded list",
+  "partyDetailView.contactListIncomplete": "The contact list is incomplete, so this record could not be checked."
 }

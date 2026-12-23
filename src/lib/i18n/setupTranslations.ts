@@ -5,6 +5,7 @@ import heSetup from '../../locales/he/setup.json';
 import { setup } from '../../locales/areas/setup';
 import { areaMap } from './fromJson';
 import { templateNameHe } from './onboardingTemplateCopy';
+import { setupChoicesRows } from '../../locales/both/setup-choices';
 
 /**
  * AI12-N10-01 (#838): the words of the setup wizard, in English and Hebrew.
@@ -37,35 +38,20 @@ export function setupTextWith(
   return fillOnboarding(setupText(key, language), values);
 }
 
-const HEBREW_MONTHS = [
-  'ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני',
-  'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר',
-] as const;
-
-export const ENGLISH_MONTHS = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
+const MONTHS = [
+  'month.1', 'month.2', 'month.3', 'month.4', 'month.5', 'month.6',
+  'month.7', 'month.8', 'month.9', 'month.10', 'month.11', 'month.12',
 ] as const;
 
 /** Month names for the "financial year starts in" choice: the calendar the reader selected. */
 export function monthNames(language: UiLanguage): readonly string[] {
-  return language === 'he' ? HEBREW_MONTHS : ENGLISH_MONTHS;
+  return MONTHS.map(month => setupChoicesRows[month][language]);
 }
 
-/** The Hebrew name for a business preset (`BUSINESS_PRESETS`), falling back to its English name. */
-const PRESET_NAMES_HE: Readonly<Record<string, string>> = {
-  retail: 'חנות',
-  service: 'שירותים',
-  realestate: 'נדל״ן',
-  multi_brand_ecommerce: 'מסחר אלקטרוני',
-  regional_distributor: 'הפצה',
-  construction: 'בנייה',
-  nonprofit: 'עמותה',
-  creative: 'פרילנסר',
-  software_agency: 'סוכנות',
-  general: '\u05de\u05e9\u05d4\u05d5 \u05d0\u05d7\u05e8',
-};
+/** The rows' English column: the names a workspace keeps for its months are these. */
+export const ENGLISH_MONTHS: readonly string[] = monthNames('en');
 
+/** The Hebrew name for a business preset (`BUSINESS_PRESETS`), falling back to its English name. */
 export function businessPresetName(id: string, englishName: string, language: UiLanguage): string {
-  return language === 'he' ? (PRESET_NAMES_HE[id] ?? templateNameHe(id) ?? englishName) : englishName;
+  return language === 'he' ? ((setupChoicesRows as Readonly<Record<string, { he: string } | undefined>>)[`preset.${id}`]?.he ?? templateNameHe(id) ?? englishName) : englishName;
 }

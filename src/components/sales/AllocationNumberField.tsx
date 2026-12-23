@@ -28,7 +28,7 @@ export default function AllocationNumberField({ customer, date, netCents, taxCen
   const open = allocationOpenQuestion(assessment);
   return (
     <div className="space-y-1 text-xs">
-      <label htmlFor={id} className="font-semibold text-[var(--text)]">Allocation number (מספר הקצאה)</label>
+      <label htmlFor={id} className="font-semibold text-[var(--text)]">{t('allocationNumberField.allocationNumber')}</label>
       <input id={id} type="text" inputMode="numeric" maxLength={9} value={value} onChange={e => onChange(e.target.value.replace(/\D/g, ''))}
         className="input-field w-40 ms-2 px-2 py-1 bg-[var(--surface)] border border-[var(--line)] rounded-md font-mono" />
       <p role="status" className={problem ? 'text-[var(--warn)]' : 'text-[var(--muted)]'}>

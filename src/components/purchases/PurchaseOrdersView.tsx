@@ -1,5 +1,5 @@
 import { LinkedRecordBoundary } from '../common/LinkedRecordPage';
-import { useListText } from '../../lib/i18n/useListText';
+import { listsWords } from '../../locales/both/lists';
 import { RowTable } from '../ui/RowTable';
 import { TanStackDataGrid } from '../ui/TanStackDataGrid';
 import { useDialog } from '../../hooks/useDialog';
@@ -52,7 +52,7 @@ const inputClass = 'w-full p-2 bg-[var(--panel)] border border-[var(--line)] rou
 
 export const PurchaseOrdersView: React.FC = () => {
   const t = useArea(purchases);
-  const listText = useListText();
+  const listText = useArea(listsWords);
   const bills = useLedgerStore(s => (s.bills || []) as Bill[]);
   const vendors = useLedgerStore(s => (s.vendors || []) as Vendor[]);
   const accounts = useLedgerStore(s => s.accounts || []);
@@ -311,9 +311,9 @@ export const PurchaseOrdersView: React.FC = () => {
           {purchaseOrders.length > 0 && (<TanStackDataGrid
             data={purchaseOrders}
             getRowId={(po) => po.id}
-            caption={listText('Purchase orders')}
+            caption={listText('list.purchaseOrders')}
             columnScope="purchase-orders"
-            columnLabel={listText('Purchase orders')}
+            columnLabel={listText('list.purchaseOrders')}
             rowHeaderColumn="number"
             hidePaginationOnSinglePage
 
@@ -333,7 +333,7 @@ export const PurchaseOrdersView: React.FC = () => {
             }
             columns={[
               {
-                id: 'number', header: listText('Number'), accessorFn: (po) => po.poNumber,
+                id: 'number', header: listText('list.number'), accessorFn: (po) => po.poNumber,
                 cell: ({ row: { original: po } }) => (
                   <div className="font-mono font-bold">
                     <button
@@ -350,7 +350,7 @@ export const PurchaseOrdersView: React.FC = () => {
                 ),
               },
               {
-                id: 'vendor', header: listText('Vendor'), accessorFn: (po) => po.vendorName,
+                id: 'vendor', header: listText('list.vendor'), accessorFn: (po) => po.vendorName,
                 cell: ({ row: { original: po } }) => (
                   <InlineEdit
                     kind="select"
@@ -367,11 +367,11 @@ export const PurchaseOrdersView: React.FC = () => {
                 ),
               },
               {
-                id: 'issued', header: listText('Issued'), accessorFn: (po) => po.issueDate,
+                id: 'issued', header: listText('list.issued'), accessorFn: (po) => po.issueDate,
                 cell: ({ row: { original: po } }) => <div className="font-mono">{formatDate(po.issueDate)}</div>,
               },
               {
-                id: 'expected', header: listText('Expected'), accessorFn: (po) => po.expectedDeliveryDate,
+                id: 'expected', header: listText('list.expected'), accessorFn: (po) => po.expectedDeliveryDate,
                 cell: ({ row: { original: po } }) => (
                   <div className="font-mono">
                     <InlineEdit
@@ -388,11 +388,11 @@ export const PurchaseOrdersView: React.FC = () => {
                 ),
               },
               {
-                id: 'total', header: listText('Amount'), accessorFn: (po) => po.totalAmountCents,
+                id: 'total', header: listText('list.amount'), accessorFn: (po) => po.totalAmountCents,
                 cell: ({ row: { original: po } }) => <div className="text-right font-mono font-bold">{formatCurrency(po.totalAmountCents, po.currency)}</div>,
               },
               {
-                id: 'status', header: listText('Status'), accessorFn: (po) => po.status,
+                id: 'status', header: listText('list.status'), accessorFn: (po) => po.status,
                 cell: ({ row: { original: po } }) => (
                   <div className="text-center">
                     <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-semibold ${statusClass(po.status)}`}>{po.status.replace('_', ' ')}</span>
@@ -401,7 +401,7 @@ export const PurchaseOrdersView: React.FC = () => {
               },
               {
                 id: 'actions',
-                header: listText('Actions'),
+                header: listText('list.actions'),
                 cell: ({ row: { original: po } }) => (
                   <div className="flex flex-wrap items-center justify-end gap-2">
                     <>
@@ -554,25 +554,25 @@ export const PurchaseOrdersView: React.FC = () => {
                 onAction={canEdit && purchaseOrders.length > 0 ? () => setActiveTab('pos') : undefined}
               />
             }
-            caption={listText('Goods received')}
+            caption={listText('list.goodsReceived')}
             columnScope="purchase-orders-receipts"
-            columnLabel={listText('Goods received')}
+            columnLabel={listText('list.goodsReceived')}
             rowHeaderColumn="receipt"
             hidePaginationOnSinglePage
 
             columns={[
               {
-                id: 'receipt', header: listText('Receipt'), accessorFn: (gr) => gr.receiptNumber,
+                id: 'receipt', header: listText('list.receipt'), accessorFn: (gr) => gr.receiptNumber,
                 cell: ({ row: { original: gr } }) => <div className="font-mono font-bold">{gr.receiptNumber}</div>,
               },
-              { id: 'order', header: listText('Order'), accessorFn: (gr) => gr.poNumber, cell: ({ row: { original: gr } }) => <div className="font-mono">{gr.poNumber}</div> },
-              { id: 'vendor', header: listText('Vendor'), accessorFn: (gr) => gr.vendorName, cell: ({ row: { original: gr } }) => gr.vendorName },
+              { id: 'order', header: listText('list.order'), accessorFn: (gr) => gr.poNumber, cell: ({ row: { original: gr } }) => <div className="font-mono">{gr.poNumber}</div> },
+              { id: 'vendor', header: listText('list.vendor'), accessorFn: (gr) => gr.vendorName, cell: ({ row: { original: gr } }) => gr.vendorName },
               {
-                id: 'date', header: listText('Date'), accessorFn: (gr) => gr.receivedDate,
+                id: 'date', header: listText('list.date'), accessorFn: (gr) => gr.receivedDate,
                 cell: ({ row: { original: gr } }) => <div className="font-mono">{formatDate(gr.receivedDate)}</div>,
               },
               {
-                id: 'items', header: listText('Items'), accessorFn: (gr) => gr.items.map((i) => i.description).join(', '),
+                id: 'items', header: listText('list.items'), accessorFn: (gr) => gr.items.map((i) => i.description).join(', '),
                 cell: ({ row: { original: gr } }) =>
                   gr.items
                     .map((i) =>
@@ -585,7 +585,7 @@ export const PurchaseOrdersView: React.FC = () => {
                     .join(', '),
               },
               {
-                id: 'status', header: listText('Condition'), accessorFn: (gr) => gr.items[0]?.condition,
+                id: 'status', header: listText('list.condition'), accessorFn: (gr) => gr.items[0]?.condition,
                 cell: ({ row: { original: gr } }) => <div className="text-center">{gr.items[0]?.condition || '—'}</div>,
               },
             ]}

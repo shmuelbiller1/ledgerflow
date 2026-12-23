@@ -12,6 +12,7 @@
  * rate (שיעור מקדמות) on the taxpayer's file. Estimated amounts are for cash-flow planning only; nothing here
  * posts, files, assesses, or transfers funds.
  */
+import { taxWordsRows } from '../../locales/both/tax-words';
 
 export type IlAdvanceTaxFrequency = 'monthly' | 'bimonthly';
 
@@ -84,13 +85,13 @@ export interface IlAdvanceTaxPeriod {
 export type IlAdvancePeriodStatus = 'upcoming' | 'due-soon' | 'active' | 'past';
 
 const MONTH_NAMES_EN = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
+  taxWordsRows['ilAdvanceTaxCalendar.january'].en, taxWordsRows['ilAdvanceTaxCalendar.february'].en, taxWordsRows['ilAdvanceTaxCalendar.march'].en, taxWordsRows['ilAdvanceTaxCalendar.april'].en, taxWordsRows['ilAdvanceTaxCalendar.may'].en, taxWordsRows['ilAdvanceTaxCalendar.june'].en,
+  taxWordsRows['ilAdvanceTaxCalendar.july'].en, taxWordsRows['ilAdvanceTaxCalendar.august'].en, taxWordsRows['ilAdvanceTaxCalendar.september'].en, taxWordsRows['ilAdvanceTaxCalendar.october'].en, taxWordsRows['ilAdvanceTaxCalendar.november'].en, taxWordsRows['ilAdvanceTaxCalendar.december'].en,
 ];
 
 const MONTH_NAMES_HE = [
-  'ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני',
-  'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר',
+  taxWordsRows['ilAdvanceTaxCalendar.january'].he, taxWordsRows['ilAdvanceTaxCalendar.february'].he, taxWordsRows['ilAdvanceTaxCalendar.march'].he, taxWordsRows['ilAdvanceTaxCalendar.april'].he, taxWordsRows['ilAdvanceTaxCalendar.may'].he, taxWordsRows['ilAdvanceTaxCalendar.june'].he,
+  taxWordsRows['ilAdvanceTaxCalendar.july'].he, taxWordsRows['ilAdvanceTaxCalendar.august'].he, taxWordsRows['ilAdvanceTaxCalendar.september'].he, taxWordsRows['ilAdvanceTaxCalendar.october'].he, taxWordsRows['ilAdvanceTaxCalendar.november'].he, taxWordsRows['ilAdvanceTaxCalendar.december'].he,
 ];
 
 const pad2 = (n: number) => String(n).padStart(2, '0');

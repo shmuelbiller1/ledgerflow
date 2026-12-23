@@ -1,10 +1,9 @@
+import { reportHelpRows } from '../../locales/both/report-help';
 import React from 'react';
 import { useUIStore } from '../../stores/useUIStore';
 import { explanationsForReport } from '../../lib/reportTotalExplanations';
 import { useReportText } from './useReportText';
 import ExpandableSection from '../ui/ExpandableSection';
-import { reportingWords } from '../../locales/areas/reporting';
-import { useArea } from '../../locales/useArea';
 
 /**
  * A-202: "what does this number mean?" — a disclosure under the report that explains, in plain
@@ -15,7 +14,6 @@ import { useArea } from '../../locales/useArea';
  * shows no empty control.
  */
 export default function ReportTotalExplainer({ reportId }: { reportId: string }) {
-  const t = useArea(reportingWords);
   const reportText = useReportText();
   const language = useUIStore((state) => (state.language === 'he' ? 'he' : 'en'));
   const explanations = explanationsForReport(reportId);
@@ -23,22 +21,22 @@ export default function ReportTotalExplainer({ reportId }: { reportId: string })
 
   const text = language === 'he'
     ? {
-        summary: 'מה המשמעות של המספר הזה?',
+        summary: reportHelpRows['reportTotalExplainer.summary'].he,
         intro:
-          'הסבר במילים פשוטות לכל סה\u0022כ בדוח הזה: מה הוא כולל, מה הוא משאיר בחוץ, ומה אסור להסיק ממנו. ההסבר מתאר את החישוב שהפיק את המספר.',
+          reportHelpRows['reportTotalExplainer.intro'].he,
         what: 'מה זה',
-        includes: 'מה נכלל',
-        leavesOut: 'מה אינו נכלל',
-        notProves: 'מה זה לא מוכיח',
+        includes: reportHelpRows['reportTotalExplainer.includes'].he,
+        leavesOut: reportHelpRows['reportTotalExplainer.leavesOut'].he,
+        notProves: reportHelpRows['reportTotalExplainer.notProves'].he,
       }
     : {
-        summary: t('reportTotalExplainer.whatDoesNumberMean'),
+        summary: reportHelpRows['reportTotalExplainer.summary'].en,
         intro:
-          t('reportTotalExplainer.plainWordsEachTotalReport'),
+          reportHelpRows['reportTotalExplainer.intro'].en,
         what: reportText('r.what-it-is', 'What it is'),
-        includes: t('reportTotalExplainer.whatCounts'),
-        leavesOut: t('reportTotalExplainer.whatLeavesOut'),
-        notProves: t('reportTotalExplainer.whatDoesNotProve'),
+        includes: reportHelpRows['reportTotalExplainer.includes'].en,
+        leavesOut: reportHelpRows['reportTotalExplainer.leavesOut'].en,
+        notProves: reportHelpRows['reportTotalExplainer.notProves'].en,
       };
 
   return (

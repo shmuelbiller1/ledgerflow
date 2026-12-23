@@ -77,7 +77,7 @@ export function DirectDepositDialog({ run, workspace, onClose }: { run: PayRun; 
     link.click();
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 0);
-    toast.success(file.entries === 1 ? t('directDepositDialog.1DepositUploadFileYour', { amount: formatCurrency(file.totalCents, workspace.currency || 'USD') }) : t('directDepositDialog.depositsUploadFileYourBank', { entries: file.entries, amount: formatCurrency(file.totalCents, workspace.currency || 'USD') }));
+    toast.success(t(file.entries === 1 ? 'directDepositDialog.1DepositUploadFileYour' : 'directDepositDialog.depositsUploadFileYourBank', { entries: file.entries, amount: formatCurrency(file.totalCents, workspace.currency || 'USD') }));
   };
 
   return (

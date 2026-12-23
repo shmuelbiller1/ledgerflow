@@ -418,5 +418,7 @@
   "salesColumns.dueDateInvoice": "Due date of invoice {number}",
   "salesColumns.spreadInvoiceOverMonths": "Spread invoice {number} over months",
   "salesColumns.undoSpreadInvoice": "Undo the spread of invoice {number}",
-  "taxPlaceSuggestion.hasNoRatesPlaceYet": "{product} has no rates for this place yet; choose the tax yourself"
+  "taxPlaceSuggestion.hasNoRatesPlaceYet": "{product} has no rates for this place yet; choose the tax yourself",
+  "receivePaymentModal.notRecorded": "Payment not recorded: {title}",
+  "allocationNumberField.allocationNumber": "Allocation number (מספר הקצאה)"
 }

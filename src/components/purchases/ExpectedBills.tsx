@@ -41,7 +41,7 @@ export default function ExpectedBills({ bills, vendors, schedules, canEdit, onRe
               <span className="font-semibold">{e.vendorName}</span>{' '}
               <span className="text-[var(--muted)]">{t('expectedBills.usuallyLast', { amount: amount(e), cadenceLabel: cadenceLabel(e.cadenceDays), date: formatDate(e.lastDate) })}</span>{' '}
               <span className={e.late ? 'font-semibold text-[var(--neg)]' : 'text-[var(--muted)]'}>
-                {e.late ? e.daysLate === 1 ? t('expectedBills.expected1DayLate', { date: formatDate(e.expectedDate) }) : t('expectedBills.expectedDaysLate', { date: formatDate(e.expectedDate), daysLate: e.daysLate }) : t('expectedBills.expected', { date: formatDate(e.expectedDate) })}
+                {t(e.late ? e.daysLate === 1 ? 'expectedBills.expected1DayLate' : 'expectedBills.expectedDaysLate' : 'expectedBills.expected', { date: formatDate(e.expectedDate), daysLate: e.daysLate })}
               </span>
             </span>
             {canEdit && (

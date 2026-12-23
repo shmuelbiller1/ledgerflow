@@ -1,0 +1,22 @@
+{
+  "bankHolidays.roshHashanahNewYear1st": "Rosh Hashanah (New Year) 1st day",
+  "bankHolidays.roshHashanahNewYear2nd": "Rosh Hashanah (New Year) 2nd day",
+  "bankHolidays.yomKippurDayAtonement": "Yom Kippur (Day of Atonement)",
+  "bankHolidays.sukkotTabernacles": "Sukkot (Tabernacles)",
+  "bankHolidays.sheminiAtzeretSimchatTorah": "Shemini Atzeret and Simchat Torah",
+  "bankHolidays.passoverPesach1stDay": "Passover (Pesach) 1st day",
+  "bankHolidays.passoverPesachLastDay": "Passover (Pesach) last day",
+  "bankHolidays.shavuotPentecost": "Shavuot (Pentecost)",
+  "bankHolidays.fastTishaBavNinthAv": "Fast of Tisha B'Av (Ninth of Av)",
+  "bankHolidays.purimTelAviv": "Purim (Tel Aviv)",
+  "bankHolidays.shushanPurimJerusalem": "Shushan Purim (Jerusalem)",
+  "bankHolidays.closed.name": "Israel Independence Day",
+  "bankHolidays.eveRoshHashanah": "Eve of Rosh Hashanah",
+  "bankHolidays.eveYomKippur": "Eve of Yom Kippur",
+  "bankHolidays.eveSukkot": "Eve of Sukkot",
+  "bankHolidays.intermediateDaysSukkotCholHamoed": "Intermediate days of Sukkot (Chol HaMoed)",
+  "bankHolidays.hoshanaRabbahEveSheminiAtzeret": "Hoshana Rabbah (eve of Shemini Atzeret)",
+  "bankHolidays.evePassover": "Eve of Passover",
+  "bankHolidays.intermediateDaysPassoverCholHamoed": "Intermediate days of Passover (Chol HaMoed)",
+  "bankHolidays.eveShavuot": "Eve of Shavuot"
+}

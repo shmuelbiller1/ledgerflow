@@ -418,5 +418,7 @@
   "salesColumns.dueDateInvoice": "תאריך הפירעון של החשבונית {number}",
   "salesColumns.spreadInvoiceOverMonths": "פריסת החשבונית {number} על פני חודשים",
   "salesColumns.undoSpreadInvoice": "ביטול הפריסה של החשבונית {number}",
-  "taxPlaceSuggestion.hasNoRatesPlaceYet": "ל־{product} עדיין אין שיעורי מס למקום הזה; בחרו את המס בעצמכם"
+  "taxPlaceSuggestion.hasNoRatesPlaceYet": "ל־{product} עדיין אין שיעורי מס למקום הזה; בחרו את המס בעצמכם",
+  "receivePaymentModal.notRecorded": "התשלום לא נרשם: {title}",
+  "allocationNumberField.allocationNumber": "מספר הקצאה"
 }

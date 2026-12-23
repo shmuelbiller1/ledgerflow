@@ -119,7 +119,7 @@ export function TimeOffCell({ employee, runs, canWrite }: { employee: Employee; 
               <button type="button" onClick={closeDialog} className="text-[var(--muted)] hover:text-[var(--text)]">{words('deductionsCell.close')}</button>
             </div>
             <p role="status" className="text-sm text-[var(--text)]">
-              {pto.runs === 1 ? words('timeOffCell.hoursAvailableWorthBroughtEarned', { balanceHours: pto.balanceHours, amount: formatCurrency(pto.valueCents), ptoOpeningHours: employee.ptoOpeningHours || 0, earnedHours: pto.earnedHours, takenHours: pto.takenHours }) : words('timeOffCell.hoursAvailableWorthBroughtEarned2', { balanceHours: pto.balanceHours, amount: formatCurrency(pto.valueCents), ptoOpeningHours: employee.ptoOpeningHours || 0, earnedHours: pto.earnedHours, runs: pto.runs, takenHours: pto.takenHours })}
+              {words(pto.runs === 1 ? 'timeOffCell.hoursAvailableWorthBroughtEarned' : 'timeOffCell.hoursAvailableWorthBroughtEarned2', { balanceHours: pto.balanceHours, amount: formatCurrency(pto.valueCents), ptoOpeningHours: employee.ptoOpeningHours || 0, earnedHours: pto.earnedHours, runs: pto.runs, takenHours: pto.takenHours })}
             </p>
             {error && <p role="alert" className="text-sm text-[var(--neg)]">{error}</p>}
 

@@ -145,7 +145,7 @@ function UsSalesTaxSuggestion({ answer, who, currentRate, onUseRate, customer, d
     const same = Math.abs(addressRate.rate - currentRate) < 1e-6;
     return (
       <p role="status" className="text-xs text-[var(--muted)]">
-        {answer.linesWithoutItem ? t('taxPlaceSuggestion.expectedSalesTaxCustomersAddress', { who, pct: pct(addressRate.rate), components: addressRate.components.map(c => `${c.name} ${pct(c.rate)}`).join(' + '), linesWithoutItem: answer.linesWithoutItem }) : t('taxPlaceSuggestion.expectedSalesTaxCustomersAddress2', { who, pct: pct(addressRate.rate), components: addressRate.components.map(c => `${c.name} ${pct(c.rate)}`).join(' + ') })}
+        {t(answer.linesWithoutItem ? 'taxPlaceSuggestion.expectedSalesTaxCustomersAddress' : 'taxPlaceSuggestion.expectedSalesTaxCustomersAddress2', { who, pct: pct(addressRate.rate), components: addressRate.components.map(c => `${c.name} ${pct(c.rate)}`).join(' + '), linesWithoutItem: answer.linesWithoutItem })}
         {!same && <> <button type="button" onClick={() => onUseRate(addressRate.rate, undefined, addressRate.components.map(c => ({ ...c, rate: Math.round(c.rate * 1e8) / 1e6 })), addressRate.source)} className={ACTION}>{t('taxPlaceSuggestion.use', { pct: pct(addressRate.rate) })}</button></>}
       </p>
     );
@@ -159,7 +159,7 @@ function UsSalesTaxSuggestion({ answer, who, currentRate, onUseRate, customer, d
     return (
       <p role="status" className="text-xs text-[var(--muted)]">
         <>{who}</>
-        <>{answer.unclear.length ? answer.unclear.length === 1 ? t('taxPlaceSuggestion.whetherTaxedNotSettledS', { categoriesInWords: categoriesInWords(answer.unclear), state: answer.state, product: BRAND_NAME }) : t('taxPlaceSuggestion.whetherTaxedNotSettledS2', { categoriesInWords: categoriesInWords(answer.unclear), state: answer.state, product: BRAND_NAME }) : ''}</>
+        <>{answer.unclear.length ? t(answer.unclear.length === 1 ? 'taxPlaceSuggestion.whetherTaxedNotSettledS' : 'taxPlaceSuggestion.whetherTaxedNotSettledS2', { categoriesInWords: categoriesInWords(answer.unclear), state: answer.state, product: BRAND_NAME }) : ''}</>
         <>{answer.unclear.length && answer.unknown.length ? '; ' : ''}</>
         <>{answer.unknown.length ? t('taxPlaceSuggestion.itemHasTaxCategoryDoes', { product: BRAND_NAME, unknown: answer.unknown.join(', ') }) : ''}</>
         <>{(answer.unclear.length || answer.unknown.length) && answer.unloaded ? '; ' : ''}</>
@@ -178,7 +178,7 @@ function UsSalesTaxSuggestion({ answer, who, currentRate, onUseRate, customer, d
   const same = Math.abs(answer.rate - currentRate) < 1e-6;
   return (
     <p role="status" className="text-xs text-[var(--muted)]">
-      {who}{answer.rate === 0 ? answer.categories.length === 1 ? answer.localIncluded ? t('taxPlaceSuggestion.noStateSalesTaxNot', { categoriesInWords: categoriesInWords(answer.categories), state: answer.state, verified, noItem }) : t('taxPlaceSuggestion.noStateSalesTaxNot2', { categoriesInWords: categoriesInWords(answer.categories), state: answer.state, verified, noItem }) : answer.localIncluded ? t('taxPlaceSuggestion.noStateSalesTaxNot3', { categoriesInWords: categoriesInWords(answer.categories), state: answer.state, verified, noItem }) : t('taxPlaceSuggestion.noStateSalesTaxNot4', { categoriesInWords: categoriesInWords(answer.categories), state: answer.state, verified, noItem }) : t('taxPlaceSuggestion.expectedSalesTax', { pct: pct(answer.rate), components: answer.components.map(c => `${c.name} ${pct(c.rate)}`).join(' + '), local, verified, noItem })}
+      {who}{answer.rate === 0 ? t(answer.categories.length === 1 ? answer.localIncluded ? 'taxPlaceSuggestion.noStateSalesTaxNot' : 'taxPlaceSuggestion.noStateSalesTaxNot2' : answer.localIncluded ? 'taxPlaceSuggestion.noStateSalesTaxNot3' : 'taxPlaceSuggestion.noStateSalesTaxNot4', { categoriesInWords: categoriesInWords(answer.categories), state: answer.state, verified, noItem }) : t('taxPlaceSuggestion.expectedSalesTax', { pct: pct(answer.rate), components: answer.components.map(c => `${c.name} ${pct(c.rate)}`).join(' + '), local, verified, noItem })}
       {!same && <> <button type="button" onClick={() => onUseRate(answer.rate)} className={ACTION}>{answer.rate === 0 ? t('taxPlaceSuggestion.useNoTax') : t('taxPlaceSuggestion.use', { pct: pct(answer.rate) })}</button></>}
     </p>
   );

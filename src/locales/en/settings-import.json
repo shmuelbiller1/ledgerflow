@@ -524,5 +524,7 @@
   "migrationTrialBalanceProof.credits": "Credits",
   "migrationTrialBalanceProof.debits": "Debits",
   "priceListImportView.importWasUndonePriceLists": "The import was undone; the price lists are as they were.",
-  "workspaceExportDialog.completeWorkspaceExportWasRefused": "The complete workspace export was refused or unavailable. Try again; no partial file was downloaded."
+  "workspaceExportDialog.completeWorkspaceExportWasRefused": "The complete workspace export was refused or unavailable. Try again; no partial file was downloaded.",
+  "importSettings.nameEmailPhoneCategory1099": "Name, email, phone, address, category, 1099…",
+  "importSettings.nameCodeType": "Name, code, type (asset, bank, income…)"
 }

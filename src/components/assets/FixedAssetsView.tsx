@@ -225,7 +225,9 @@ export const FixedAssetsView: React.FC = () => {
         method: 'POST',
         body: {},
       });
-      toast.success(data.assets ? (data.assets === 1 ? words('fixedAssetsView.postedDepreciation1Asset', { amount: formatCurrency(data.totalCents), runMonth }) : words('fixedAssetsView.postedDepreciationAssets', { amount: formatCurrency(data.totalCents), runMonth, assets: data.assets })) : words('fixedAssetsView.nothingPostEverythingUpDate', { runMonth }));
+      toast.success(data.assets
+        ? words(data.assets === 1 ? 'fixedAssetsView.postedDepreciation1Asset' : 'fixedAssetsView.postedDepreciationAssets', { amount: formatCurrency(data.totalCents), runMonth, assets: data.assets })
+        : words('fixedAssetsView.nothingPostEverythingUpDate', { runMonth }));
     } catch (err) {
       toast.error(commandErrorMessage(err, uiLanguageNow()));
     } finally {
@@ -320,7 +322,7 @@ columns={[
                     ))}
                     {(asset.partialDisposals || []).map(p => (
                       <div key={p.transactionId} className="text-xs text-[var(--muted)] font-normal">
-                        {p.proceedsCents > 0 ? words('fixedAssetsView.sold', { percent: p.percent, date: formatDate(p.date) }) : words('fixedAssetsView.scrapped', { percent: p.percent, date: formatDate(p.date) })}{p.gainLossCents ? ` · ${p.gainLossCents > 0 ? 'gain' : 'loss'} ${formatCurrency(Math.abs(p.gainLossCents))}` : ''}
+                        {words(p.proceedsCents > 0 ? 'fixedAssetsView.sold' : 'fixedAssetsView.scrapped', { percent: p.percent, date: formatDate(p.date) })}{p.gainLossCents ? ` · ${p.gainLossCents > 0 ? 'gain' : 'loss'} ${formatCurrency(Math.abs(p.gainLossCents))}` : ''}
                       </div>
                     ))}
                     <button type="button" aria-expanded={scheduleOf === asset.id} onClick={() => setScheduleOf(scheduleOf === asset.id ? '' : asset.id)}
@@ -333,7 +335,7 @@ columns={[
 { id: 'depreciated', header: words('fixedAssetsView.depreciated'), accessorFn: asset => asset.accumulatedDepreciationCents, cell: ({ row: { original: asset } }) => (<div className="text-end tabular-nums">{formatCurrency(asset.accumulatedDepreciationCents || 0)}</div>) },
 { id: 'book-value', header: words('depreciationScheduleTable.bookValue'), accessorFn: asset => (asset.purchasePriceCents || 0) - (asset.accumulatedDepreciationCents || 0), enableSorting: false, cell: ({ row: { original: asset } }) => (<div className="text-end tabular-nums">{asset.status === 'disposed' ? '—' : formatCurrency((asset.purchasePriceCents || 0) - (asset.accumulatedDepreciationCents || 0))}</div>) },
 { id: 'posted-through', header: words('fixedAssetsView.postedThrough'), accessorFn: asset => asset.depreciatedThrough, cell: ({ row: { original: asset } }) => (asset.status === 'disposed' && asset.disposedOn
-                      ? <>{(asset.disposalProceedsCents || 0) > 0 ? words('fixedAssetsView.sold2', { date: formatDate(asset.disposedOn) }) : words('fixedAssetsView.scrapped2', { date: formatDate(asset.disposedOn) })}{asset.disposalGainLossCents ? ` · ${asset.disposalGainLossCents > 0 ? 'gain' : 'loss'} ${formatCurrency(Math.abs(asset.disposalGainLossCents))}` : ''}</>
+                      ? <>{words((asset.disposalProceedsCents || 0) > 0 ? 'fixedAssetsView.sold2' : 'fixedAssetsView.scrapped2', { date: formatDate(asset.disposedOn) })}{asset.disposalGainLossCents ? ` · ${asset.disposalGainLossCents > 0 ? 'gain' : 'loss'} ${formatCurrency(Math.abs(asset.disposalGainLossCents))}` : ''}</>
                       : asset.status === 'in_progress' ? words('fixedAssetsView.beingBuiltSince', { date: formatDate(asset.purchaseDate) }) : asset.depreciatedThrough || words('depreciationScheduleTable.notYet')) },
 ...(canWrite ? [{ id: 'actions', header: words('fixedAssetsView.actions'), enableSorting: false, cell: ({ row: { original: asset } }: { row: { original: FixedAsset } }) => (<div className="text-end tabular-nums">{<>{asset.status !== 'disposed' ? (
                         <button type="button" onClick={() => setDisposing(asset)} className="text-xs font-semibold text-[var(--brass-text)] hover:underline">

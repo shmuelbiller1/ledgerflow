@@ -96,18 +96,15 @@ export default function Sales() {
   const homeCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
   const approvalSettings = useAuthStore(s => s.getCurrentWorkspace()?.invoiceApproval);
   const canDecideApproval = isApproverRole(useCurrentRole());
-
   const { loading } = useLedgerCollections('creditNotes', 'customers', 'invoices', 'payments');
   const dataHealth = useScreenDataHealth(['creditNotes', 'customers', 'invoices', 'payments', 'accounts']);
   const { addEntity, updateEntity, lastSaveFailure, retryLastSave, dismissSaveFailure } = useEntityOperations();
   const registerRecurringInvoice = useRegisterRecurringInvoice(addEntity);
   const canEditContacts = useCurrentRole() !== 'viewer';
-
   const [spreadingInvoice, setSpreadingInvoice] = useState<Invoice | null>(null);
   const [pickedInvoices, setPickedInvoices] = useState<Set<string>>(() => new Set());
   const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null);
   const detailOpenerId = useDetailReturnFocus(selectedCustomerId);
-
   const [activeSubTab, setActiveSubTab] = useState<'invoices' | 'customers' | 'estimates'>('invoices');
   // Keep Estimates behind its module switch; read through to Invoices if disabled mid-session.
   const workspaceModules = useAuthStore(s => s.getCurrentWorkspace()?.modules);

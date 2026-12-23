@@ -107,7 +107,7 @@ export default function ScheduledReportsSettings() {
         method: 'POST',
         token });
       if (data.failed?.length) toast.error(t('scheduledReportsSettings.sentNotSent', { sent: String(data.sent), failed: data.failed.join(', ') }));
-      else toast.success(data.sent === 1 ? t('scheduledReportsSettings.sent1Address', { label: String(data.period?.label) }) : t('scheduledReportsSettings.sentAddresses', { sent: String(data.sent), label: String(data.period?.label) }));
+      else toast.success(t(data.sent === 1 ? 'scheduledReportsSettings.sent1Address' : 'scheduledReportsSettings.sentAddresses', { sent: String(data.sent), label: String(data.period?.label) }));
     } catch (err) {
       toast.error(commandErrorMessage(err, uiLanguageNow()));
     } finally {
@@ -117,7 +117,7 @@ export default function ScheduledReportsSettings() {
 
   const nextLabel = (s: ScheduledReport) => {
     const p = lastFinishedPeriod(s.frequency, getLocalDateISO());
-    return s.frequency === 'weekly' ? t('scheduledReportsSettings.weeklyMondaySundaySentLast', { sendDayLabel: sendDayLabel(s), label: p.label }) : t('scheduledReportsSettings.monthlySentLast', { sendDayLabel: sendDayLabel(s), label: p.label });
+    return t(s.frequency === 'weekly' ? 'scheduledReportsSettings.weeklyMondaySundaySentLast' : 'scheduledReportsSettings.monthlySentLast', { sendDayLabel: sendDayLabel(s), label: p.label });
   };
 
   return (

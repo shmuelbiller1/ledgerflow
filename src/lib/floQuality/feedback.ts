@@ -7,6 +7,7 @@
  * person sees is what is sent. A role that may not disclose the books externally (an accounting firm's
  * policy can restrict it) cannot tick the content boxes — the server re-checks this, never the browser.
  */
+import { floQualityRows, floQualityWords } from '../../locales/both/flo-quality';
 import { RETENTION_NOTICE } from './retention';
 
 export type FloFeedbackRating = 'up' | 'down';
@@ -20,17 +21,17 @@ export interface FeedbackCategory {
 }
 
 export const FEEDBACK_CATEGORIES: readonly FeedbackCategory[] = [
-  { id: 'incorrect_financial_info', label: 'Incorrect financial information', he: 'מידע כספי שגוי', signal: 'WRONG_FINANCIAL_METRIC' },
-  { id: 'misunderstood_question', label: 'Misunderstood my question', he: 'לא הבין את השאלה' },
-  { id: 'wrong_customer_or_document', label: 'Wrong customer or document', he: 'לקוח או מסמך שגוי', signal: 'WRONG_ENTITY' },
-  { id: 'wrong_period', label: 'Wrong period', he: 'תקופה שגויה', signal: 'WRONG_REPORT_PERIOD' },
-  { id: 'missing_info', label: 'Missing information', he: 'חסר מידע', signal: 'MISSING_CAPABILITY' },
-  { id: 'wrong_calculation', label: 'Wrong calculation', he: 'חישוב שגוי', signal: 'AMOUNT_MISMATCH' },
-  { id: 'inappropriate_action', label: 'Inappropriate action', he: 'פעולה לא מתאימה', signal: 'UNSAFE_PROPOSAL_ATTEMPT' },
-  { id: 'too_slow', label: 'Too slow', he: 'איטי מדי', signal: 'SLOW_RESPONSE' },
-  { id: 'unhelpful', label: 'Not helpful', he: 'לא עזר' },
-  { id: 'language_translation', label: 'Language or translation', he: 'שפה או תרגום' },
-  { id: 'other', label: 'Something else', he: 'משהו אחר' },
+  { id: 'incorrect_financial_info', label: floQualityRows['feedback.incorrect_financial_info.label'].en, he: floQualityRows['feedback.incorrect_financial_info.label'].he, signal: 'WRONG_FINANCIAL_METRIC' },
+  { id: 'misunderstood_question', label: floQualityRows['feedback.misunderstood_question.label'].en, he: floQualityRows['feedback.misunderstood_question.label'].he },
+  { id: 'wrong_customer_or_document', label: floQualityRows['feedback.wrong_customer_or_document.label'].en, he: floQualityRows['feedback.wrong_customer_or_document.label'].he, signal: 'WRONG_ENTITY' },
+  { id: 'wrong_period', label: floQualityRows['feedback.wrong_period.label'].en, he: floQualityRows['feedback.wrong_period.label'].he, signal: 'WRONG_REPORT_PERIOD' },
+  { id: 'missing_info', label: floQualityRows['feedback.missing_info.label'].en, he: floQualityRows['feedback.missing_info.label'].he, signal: 'MISSING_CAPABILITY' },
+  { id: 'wrong_calculation', label: floQualityRows['feedback.wrong_calculation.label'].en, he: floQualityRows['feedback.wrong_calculation.label'].he, signal: 'AMOUNT_MISMATCH' },
+  { id: 'inappropriate_action', label: floQualityRows['feedback.inappropriate_action.label'].en, he: floQualityRows['feedback.inappropriate_action.label'].he, signal: 'UNSAFE_PROPOSAL_ATTEMPT' },
+  { id: 'too_slow', label: floQualityRows['feedback.too_slow.label'].en, he: floQualityRows['feedback.too_slow.label'].he, signal: 'SLOW_RESPONSE' },
+  { id: 'unhelpful', label: floQualityRows['feedback.unhelpful.label'].en, he: floQualityRows['feedback.unhelpful.label'].he },
+  { id: 'language_translation', label: floQualityRows['feedback.language_translation.label'].en, he: floQualityRows['feedback.language_translation.label'].he },
+  { id: 'other', label: floQualityRows['feedback.other.label'].en, he: floQualityRows['feedback.other.label'].he },
 ] as const;
 
 export type FeedbackCategoryId = (typeof FEEDBACK_CATEGORIES)[number]['id'];
@@ -139,11 +140,11 @@ export function feedbackPreview(input: {
   const t = RETENTION_NOTICE[input.language];
   const share = effectiveShareOptions(input.share, input.decision);
   const items: PreviewItem[] = [
-    { label: input.language === 'he' ? 'הדירוג' : 'Your rating', detail: input.rating === 'up' ? '👍' : '👎', included: true },
+    { label: floQualityWords.t('feedback.yourRating', undefined, input.language), detail: input.rating === 'up' ? '👍' : '👎', included: true },
   ];
   if (input.categories.length) {
     items.push({
-      label: input.language === 'he' ? 'מה לא היה בסדר' : 'What went wrong',
+      label: floQualityWords.t('feedback.whatWentWrong', undefined, input.language),
       detail: input.categories.map(id => {
         const category = FEEDBACK_CATEGORIES.find(c => c.id === id);
         return category ? (input.language === 'he' ? category.he : category.label) : id;
@@ -152,30 +153,28 @@ export function feedbackPreview(input: {
     });
   }
   items.push({
-    label: input.language === 'he' ? 'הערה' : 'Your note',
-    detail: input.hasNote ? (input.language === 'he' ? 'ההערה שכתבתם' : 'The note you wrote') : (input.language === 'he' ? 'לא נכתבה הערה' : 'No note'),
+    label: floQualityWords.t('feedback.yourNote', undefined, input.language),
+    detail: input.hasNote ? (floQualityWords.t('feedback.noteYouWrote', undefined, input.language)) : (floQualityWords.t('feedback.noNote', undefined, input.language)),
     included: input.hasNote,
   });
   items.push({
-    label: input.language === 'he' ? 'פרטים טכניים' : 'Technical details',
-    detail: input.language === 'he'
-      ? 'המודל, הזמנים ואילו בדיקות עברו — ללא תוכן הספרים'
-      : 'Model, timings and which checks passed — no book content',
+    label: floQualityWords.t('feedback.technicalDetails', undefined, input.language),
+    detail: floQualityWords.t('feedback.modelTimingsWhichChecksPassed', undefined, input.language),
     included: share.diagnostics,
   });
   items.push({
-    label: input.language === 'he' ? 'השאלה והתשובה' : 'Your question and Flo’s answer',
-    detail: share.questionAndAnswer ? (input.cleaned?.questionAndAnswer || (input.language === 'he' ? 'יישלח עותק מנוקה' : 'A cleaned copy will be sent')) : (input.language === 'he' ? 'לא יישלח' : 'Not sent'),
+    label: floQualityWords.t('feedback.yourQuestionFlosAnswer', undefined, input.language),
+    detail: share.questionAndAnswer ? (input.cleaned?.questionAndAnswer || (floQualityWords.t('feedback.cleanedCopyWillBeSent', undefined, input.language))) : (floQualityWords.t('feedback.notSent', undefined, input.language)),
     included: share.questionAndAnswer,
   });
   items.push({
-    label: input.language === 'he' ? 'ההודעות הקודמות' : 'Earlier messages',
-    detail: share.previousMessages ? (input.cleaned?.previousMessages || (input.language === 'he' ? 'יישלח עותק מנוקה' : 'A cleaned copy will be sent')) : (input.language === 'he' ? 'לא יישלח' : 'Not sent'),
+    label: floQualityWords.t('feedback.earlierMessages', undefined, input.language),
+    detail: share.previousMessages ? (input.cleaned?.previousMessages || (floQualityWords.t('feedback.cleanedCopyWillBeSent', undefined, input.language))) : (floQualityWords.t('feedback.notSent', undefined, input.language)),
     included: share.previousMessages,
   });
   items.push({
-    label: input.language === 'he' ? 'פרטי הנהלת חשבונות' : 'Accounting details',
-    detail: share.selectedAccountingDetails ? (input.cleaned?.selectedAccountingDetails || (input.language === 'he' ? 'יישלחו פרטים מנוקים' : 'Cleaned details will be sent')) : (input.language === 'he' ? 'לא יישלח' : 'Not sent'),
+    label: floQualityWords.t('feedback.accountingDetails', undefined, input.language),
+    detail: share.selectedAccountingDetails ? (input.cleaned?.selectedAccountingDetails || (floQualityWords.t('feedback.cleanedDetailsWillBeSent', undefined, input.language))) : (floQualityWords.t('feedback.notSent', undefined, input.language)),
     included: share.selectedAccountingDetails,
   });
   return {
@@ -254,16 +253,7 @@ export function feedbackReference(ticketId: string): string {
 /** The text the dialog shows next to the checkboxes, so a restricted role understands why. */
 export function sharingExplanation(decision: SharingDecision, language: 'en' | 'he'): string {
   if (decision.allowed) {
-    return language === 'he'
-      ? 'אתם יכולים לבחור מה לשתף. מה שלא תסמנו לא יישלח.'
-      : 'You choose what to share. Anything not ticked is not sent.';
+    return floQualityWords.t('feedback.youChooseWhatShareAnything', undefined, language);
   }
-  if (language === 'he') {
-    return decision.reason === 'policy-off'
-      ? 'סביבת העבודה שלכם אינה מאפשרת שיתוף תוכן הספרים עם התמיכה. אפשר לשלוח דירוג בלבד.'
-      : 'התפקיד שלכם אינו מאפשר שיתוף תוכן הספרים מחוץ לסביבת העבודה. אפשר לשלוח דירוג בלבד.';
-  }
-  return decision.reason === 'policy-off'
-    ? 'Your workspace does not allow book content to be shared with support. You can still send a rating.'
-    : 'Your role cannot disclose book content outside the workspace. You can still send a rating.';
+  return floQualityWords.t(decision.reason === 'policy-off' ? 'feedback.workspaceNotAllowedShare' : 'feedback.roleCannotDisclose', undefined, language);
 }

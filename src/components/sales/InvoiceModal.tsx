@@ -500,7 +500,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
               repeatAction={lastForCustomer && linesEmpty ? (
                 <button type="button" onClick={repeatLast}
                   className="ms-auto me-2 px-3 py-2 rounded-xl text-xs font-semibold uppercase tracking-wider border border-[var(--line)] text-[var(--text)] hover:border-[var(--brass-line)]">
-                  {lastForCustomer.items?.length === 1 ? t('invoiceModal.sameAsLastTime1', { number: lastForCustomer.number || t('invoiceModal.lastInvoice') }) : t('invoiceModal.sameAsLastTimeLines', { number: lastForCustomer.number || t('invoiceModal.lastInvoice'), count: lastForCustomer.items?.length ?? '' })}
+                  {t(lastForCustomer.items?.length === 1 ? 'invoiceModal.sameAsLastTime1' : 'invoiceModal.sameAsLastTimeLines', { number: lastForCustomer.number || t('invoiceModal.lastInvoice'), count: lastForCustomer.items?.length ?? '' })}
                 </button>
               ) : undefined}
             />

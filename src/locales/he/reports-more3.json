@@ -64,6 +64,8 @@
   "r.follow-up-draft-for-0": "טיוטת מעקב עבור {0}",
   "r.optional-item-0": "פריט אופציונלי {0}",
   "r.line-0": "שורה {0}",
+  "r.0-item-1-could-not-be-valued-the-reason-is-on-it": "{0} פריטים לא ניתן היה להעריך (הסיבה בשורה שלהם).",
+  "r.0-item-1-negative-stock-valued-at-zero": "{0} פריטים עם מלאי שלילי (מוערכים באפס).",
   "r.0-d": "{0} ימים",
   "r.remove-quote-from-0-for-1": "הסרת ההצעה של {0} עבור {1}",
   "r.0-moves": "({0} תנועות)",

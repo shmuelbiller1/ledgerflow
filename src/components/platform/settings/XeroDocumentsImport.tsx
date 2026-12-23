@@ -317,7 +317,7 @@ export default function XeroDocumentsImport({ onSave, labelsIo }: XeroDocumentsI
             </p>
             {preview.labelUse.size > 0 && (
               <p className="text-xs text-[var(--text)] mt-1" data-testid="xero-line-labels">
-                {canAddLabelType ? t('xeroDocumentsImport.lineLabelsFromXeroTracking', { value: [...preview.labelUse].map(([label, values]) => `${label}: ${[...values].join(', ')}`).join('; ') }) : t('xeroDocumentsImport.lineLabelsFromXeroTracking2', { value: [...preview.labelUse].map(([label, values]) => `${label}: ${[...values].join(', ')}`).join('; ') })}
+                {t(canAddLabelType ? 'xeroDocumentsImport.lineLabelsFromXeroTracking' : 'xeroDocumentsImport.lineLabelsFromXeroTracking2', { value: [...preview.labelUse].map(([label, values]) => `${label}: ${[...values].join(', ')}`).join('; ') })}
               </p>
             )}
           </div>

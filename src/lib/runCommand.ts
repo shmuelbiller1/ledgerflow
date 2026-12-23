@@ -11,6 +11,7 @@
  * What it deliberately does *not* do: it never decides how money is calculated or posted. It carries
  * the screen's request to the route that already does that work.
  */
+import { refusalsRows, refusalsWords } from '../locales/both/refusals';
 import { getIdToken } from '../firebase';
 
 /** A refusal or a failure, with the status and the server's own words where it gave any. */
@@ -271,18 +272,9 @@ const SERVER_403_IS_MORE_SPECIFIC = /verify|two.?step|two_step|recovery/i;
 // Only translate these fixed 403s. A more specific server instruction, including any
 // dynamic detail, must not be replaced by a guessed translation.
 const AUTH_REFUSALS = new Map<string, { en: string; he: string }>([
-  ['Access Denied: Please verify your email protocol.', {
-    en: 'Verify your email address, then try again.',
-    he: 'לאחר אימות כתובת הדוא״ל אפשר לנסות שוב.',
-  }],
-  ['Verify your email address first, then open the invitation again.', {
-    en: 'Verify your email address first, then open the invitation again.',
-    he: 'יש לאמת את כתובת הדוא״ל ואז לפתוח שוב את ההזמנה.',
-  }],
-  ['A workspace you belong to requires two-step login: set up an authenticator app to continue', {
-    en: 'A workspace you belong to requires two-step login. Set up an authenticator app to continue.',
-    he: 'אחת מסביבות העבודה שלך דורשת אימות דו־שלבי. כדי להמשיך, יש להגדיר אפליקציית אימות.',
-  }],
+  ['Access Denied: Please verify your email protocol.', refusalsRows['runCommand.verifyYourEmailAddressThen']],
+  ['Verify your email address first, then open the invitation again.', refusalsRows['runCommand.verifyYourEmailAddressFirst']],
+  ['A workspace you belong to requires two-step login: set up an authenticator app to continue', refusalsRows['runCommand.workspaceYouBelongRequiresTwo']],
 ]);
 
 /**
@@ -293,20 +285,20 @@ const AUTH_REFUSALS = new Map<string, { en: string; he: string }>([
  */
 const COMMAND_WORDS = {
   en: {
-    sessionEnded: 'Your session has ended. Sign in again and retry.',
-    role: 'Your role cannot do that. Ask an owner or admin.',
-    didNotWork: 'That did not work',
-    timeoutRetry: 'The server took too long to answer. Check your connection and try again.',
-    timeoutCheckFirst: 'The server took too long to answer. Reload and check whether your change was saved before trying again.',
-    reference: (id: string) => `Reference ${id}`,
+    sessionEnded: refusalsRows['runCommand.sessionEnded'].en,
+    role: refusalsRows['runCommand.role'].en,
+    didNotWork: refusalsRows['runCommand.didNotWork'].en,
+    timeoutRetry: refusalsRows['runCommand.timeoutRetry'].en,
+    timeoutCheckFirst: refusalsRows['runCommand.timeoutCheckFirst'].en,
+    reference: (id: string) => refusalsWords.t('runCommand.reference', { id }, 'en'),
   },
   he: {
-    sessionEnded: 'פג תוקף החיבור. יש להתחבר שוב ולנסות שוב.',
-    role: 'התפקיד שלכם לא מאפשר את הפעולה הזו. אפשר לבקש מבעל העסק או ממנהל.',
-    didNotWork: 'הפעולה לא הצליחה',
-    timeoutRetry: 'השרת לא ענה בזמן. בדקו את החיבור ונסו שוב.',
-    timeoutCheckFirst: 'השרת לא ענה בזמן. רעננו ובדקו אם השינוי נשמר לפני שתנסו שוב.',
-    reference: (id: string) => `מזהה פנייה ${id}`,
+    sessionEnded: refusalsRows['runCommand.sessionEnded'].he,
+    role: refusalsRows['runCommand.role'].he,
+    didNotWork: refusalsRows['runCommand.didNotWork'].he,
+    timeoutRetry: refusalsRows['runCommand.timeoutRetry'].he,
+    timeoutCheckFirst: refusalsRows['runCommand.timeoutCheckFirst'].he,
+    reference: (id: string) => refusalsWords.t('runCommand.reference', { id }, 'he'),
   },
 } as const;
 

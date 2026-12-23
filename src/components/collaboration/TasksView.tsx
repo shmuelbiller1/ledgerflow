@@ -163,8 +163,8 @@ export default function TasksView() {
                 <div className="flex-1 min-w-0">
                   <p className={`font-semibold text-[var(--text)] ${t.status === 'done' ? 'line-through' : ''}`}><bdi>{t.title}</bdi></p>
                   <p className="text-xs text-[var(--muted)]">
-                    {t.createdBy === uid ? words('tasksView.fromYou', { nameOf: nameOf(t.assignee) }) : words('tasksView.from', { nameOf: nameOf(t.assignee), createdByEmail: t.createdByEmail || nameOf(t.createdBy) })}
-                    {t.due ? <> · <span className={isLate(t, today) ? 'font-semibold text-[var(--neg)]' : ''}>{isLate(t, today) ? words('tasksView.lateWasDue', { date: formatDate(t.due) }) : words('tasksView.by2', { date: formatDate(t.due) })}</span></> : ''}
+                    {words(t.createdBy === uid ? 'tasksView.fromYou' : 'tasksView.from', { nameOf: nameOf(t.assignee), createdByEmail: t.createdByEmail || nameOf(t.createdBy) })}
+                    {t.due ? <> · <span className={isLate(t, today) ? 'font-semibold text-[var(--neg)]' : ''}>{words(isLate(t, today) ? 'tasksView.lateWasDue' : 'tasksView.by2', { date: formatDate(t.due) })}</span></> : ''}
                     {t.status === 'done' && t.doneAt ? ` ${words('tasksView.done2', { date: formatDate(t.doneAt.slice(0, 10)) })}` : ''}
                   </p>
                   {t.record && <button type="button" onClick={() => openRecord({ type: t.record!.type, id: t.record!.id })} className="text-xs text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline"><bdi>{t.record.label}</bdi></button>}

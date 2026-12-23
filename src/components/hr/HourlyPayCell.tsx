@@ -81,7 +81,7 @@ export function HourlyPayCell({ employee, canWrite }: { employee: Employee; canW
                     {people.map(p => <option key={p.uid} value={p.uid}>{p.email || t('hourlyPayCell.teammate', { role: p.role })}</option>)}
                   </select>
                 </label>
-                {alsoPaid.length > 0 && <p role="status" className="text-[var(--warn)]">{alsoPaid.length === 1 ? t('hourlyPayCell.alreadyPaidFromPersonsTime', { alsoPaid: andList(alsoPaid.map(e => e.name)) }) : t('hourlyPayCell.alreadyPaidFromPersonsTime2', { alsoPaid: andList(alsoPaid.map(e => e.name)) })}</p>}
+                {alsoPaid.length > 0 && <p role="status" className="text-[var(--warn)]">{t(alsoPaid.length === 1 ? 'hourlyPayCell.alreadyPaidFromPersonsTime' : 'hourlyPayCell.alreadyPaidFromPersonsTime2', { alsoPaid: andList(alsoPaid.map(e => e.name)) })}</p>}
                 <p className="text-[var(--muted)]">{t('hourlyPayCell.eachPayRunPaysTheir')}</p>
               </div>
             )}

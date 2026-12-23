@@ -1,3 +1,4 @@
+import { registeredReportsWords } from '../../locales/both/registered-reports';
 import React, { useMemo, useState } from 'react';
 import { Download, ExternalLink, RefreshCw } from 'lucide-react';
 import { RowTable, type RowTableColumns } from '../ui/RowTable';
@@ -85,7 +86,7 @@ export function RegisteredReportView({
       return [
         ...mapped,
         {
-          header: locale === 'he' ? 'פירוט' : 'Inspect',
+          header: registeredReportsWords.t('registeredReportView.inspect', undefined, locale),
           align: 'right' as const,
           className: 'py-2 px-2',
           cell: (row: ReportRow) =>
@@ -94,7 +95,7 @@ export function RegisteredReportView({
                 type="button"
                 onClick={() => onDrilldown(row.drilldown!)}
                 className="inline-flex items-center gap-1 text-xs underline hover:opacity-80"
-                aria-label={`${locale === 'he' ? 'פתח פירוט עבור' : 'Drill down into'} ${String(row.cells[output.columns[0]?.id ?? ''] ?? row.id)}`}
+                aria-label={`${registeredReportsWords.t('registeredReportView.drillDownInto', undefined, locale)} ${String(row.cells[output.columns[0]?.id ?? ''] ?? row.id)}`}
               >
                 <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
@@ -114,7 +115,7 @@ export function RegisteredReportView({
         dir={isRtl ? 'rtl' : 'ltr'}
         className="rounded-lg border border-[var(--line)] p-6 text-sm text-[var(--muted)]"
       >
-        {locale === 'he' ? 'טוען דוח...' : 'Loading report…'}
+        {registeredReportsWords.t('registeredReportView.loadingReport', undefined, locale)}
       </div>
     );
   }
@@ -137,7 +138,7 @@ export function RegisteredReportView({
         dir={isRtl ? 'rtl' : 'ltr'}
         className="rounded-lg border border-[var(--line)] p-6 text-sm text-[var(--muted)]"
       >
-        {locale === 'he' ? 'בחר דוח להצגה.' : 'Select a report to view.'}
+        {registeredReportsWords.t('registeredReportView.selectReportView', undefined, locale)}
       </div>
     );
   }
@@ -181,7 +182,7 @@ export function RegisteredReportView({
         <div>
           <h2 className="text-base font-semibold text-[var(--ink)]">{title}</h2>
           <p className="text-xs text-[var(--muted)]" title={provenanceWords.detail}>
-            {output.scope.baseCurrency} · {output.scope.basis === 'cash' ? (locale === 'he' ? 'בסיס מזומן' : 'Cash basis') : (locale === 'he' ? 'בסיס מצטבר' : 'Accrual basis')} · {provenanceWords.headline}
+            {output.scope.baseCurrency} · {output.scope.basis === 'cash' ? (registeredReportsWords.t('registeredReportView.cashBasis', undefined, locale)) : (registeredReportsWords.t('registeredReportView.accrualBasis', undefined, locale))} · {provenanceWords.headline}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -192,7 +193,7 @@ export function RegisteredReportView({
               className="inline-flex items-center gap-1.5 rounded-md border border-[var(--line)] px-2.5 py-1.5 text-xs text-[var(--ink)] hover:bg-[var(--surface-muted)]"
             >
               <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{locale === 'he' ? 'רענן' : 'Refresh'}</span>
+              <span>{registeredReportsWords.t('registeredReportView.refresh', undefined, locale)}</span>
             </button>
           ) : null}
           <button

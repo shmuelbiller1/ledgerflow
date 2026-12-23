@@ -177,9 +177,7 @@ export function useCommand<T = Record<string, unknown>>(
         // the command's own offered next step for this refusal code, or the retry guidance on a timeout
         next: refusalSentence(entry, code)
           ?? (code === 'REQUEST_TIMEOUT'
-            ? (lang === 'he'
-              ? 'בדקו את החיבור ונסו שוב: לחיצה חוזרת עם אותם פרטים לא תשמור פעמיים. אם שיניתם משהו, רעננו קודם ובדקו אם זה נשמר.'
-              : actionsWords.t('useCommand.checkYourConnectionTryAgain'))
+            ? actionsWords.t('useCommand.checkYourConnectionTryAgain')
             : undefined),
       });
       return null;

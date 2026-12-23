@@ -129,7 +129,7 @@ export default function GroupsSettings() {
     try {
       const body = { name: editing.name, workspaceIds: editing.workspaceIds, parentId: editing.parentId || null, ownership: ownership(editing), investments: investments(editing), acquired: acquired(editing) };
       if (editing.id) await call(`/${encodeURIComponent(editing.id)}`, 'PUT', body); else await call('', 'POST', body);
-      toast.success(editing.id ? t('groupsSettings.saved', { name: editing.name.trim() }) : t('groupsSettings.groupMade', { name: editing.name.trim() }));
+      toast.success(t(editing.id ? 'groupsSettings.saved' : 'groupsSettings.groupMade', { name: editing.name.trim() }));
       setEditing(null);
       load();
     } catch (err) {

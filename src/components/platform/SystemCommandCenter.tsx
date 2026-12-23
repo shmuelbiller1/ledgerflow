@@ -323,7 +323,7 @@ function useSystemCommandCenterModel() {
       if (requestId !== suspendSeq.current) return false;
       const result = data.data || {};
       toast.success(
-        result.sessionsRevoked ? result.authBanned ? t('systemCommandCenter.suspendedSessionsRevokedSignBlocked', { accountStatus: String(result.accountStatus || 'suspended'), enforcement: String(result.enforcement || 'complete') }) : t('systemCommandCenter.suspendedSessionsRevokedSignBan', { accountStatus: String(result.accountStatus || 'suspended'), enforcement: String(result.enforcement || 'complete') }) : result.authBanned ? t('systemCommandCenter.suspendedSessionsRevocationFailedSign', { accountStatus: String(result.accountStatus || 'suspended'), enforcement: String(result.enforcement || 'complete') }) : t('systemCommandCenter.suspendedSessionsRevocationFailedSign2', { accountStatus: String(result.accountStatus || 'suspended'), enforcement: String(result.enforcement || 'complete') }));
+        t(result.sessionsRevoked ? result.authBanned ? 'systemCommandCenter.suspendedSessionsRevokedSignBlocked' : 'systemCommandCenter.suspendedSessionsRevokedSignBan' : result.authBanned ? 'systemCommandCenter.suspendedSessionsRevocationFailedSign' : 'systemCommandCenter.suspendedSessionsRevocationFailedSign2', { accountStatus: String(result.accountStatus || 'suspended'), enforcement: String(result.enforcement || 'complete') }));
       await fetchUsersData(usersQuery);
       if (userDetail?.user.uid === u.uid) void openUserDetail(u.uid);
       return true;

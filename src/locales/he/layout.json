@@ -335,5 +335,7 @@
   "templateSelector.revparOperatingIncomeFoodRoom": "הכנסה תפעולית לחדר (RevPAR) = הזמנות מזון וחדרים - אחזקת המתקן - שכר עובדי המשמרות",
   "templateSelector.serviceGrossIncomeFixedFee": "הכנסה גולמית משירותים = הכנסות במחיר קבוע או לפי שעות - עבודת קבלנים מקצועיים - תוכנה ותקורה",
   "templateSelector.shopOperatingMarginRepairLabor": "רווח תפעולי של המוסך = עבודת תיקון + תוספת רווח על חלקים - עלות החלקים - שכר המכונאים",
-  "templateSelector.storeEbitdaContributionPosSales": "תרומת החנות ל־EBITDA = תקבולי מכירות בקופה - תמלוגים לזכיין הראשי - היטל פרסום המותג - שכר דירה - שכר המשמרות"
+  "templateSelector.storeEbitdaContributionPosSales": "תרומת החנות ל־EBITDA = תקבולי מכירות בקופה - תמלוגים לזכיין הראשי - היטל פרסום המותג - שכר דירה - שכר המשמרות",
+  "templateSelector.greenEbitdaYield": "תשואת EBITDA ירוקה = תפוקה לרשת החשמל + התקנות + מסחר בזיכויי פחמן - שכר חשמלאים - חיבור לרשת",
+  "templateSelector.ebitdaAdjusted": "EBITDA (מתואם) = הכנסה שנתית חוזרת שהוכרה ושירותים - עלות תשתית ענן - מחקר ופיתוח - מכירות ושיווק - הנהלה וכלליות"
 }

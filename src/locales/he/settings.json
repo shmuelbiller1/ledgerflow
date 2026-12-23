@@ -590,5 +590,18 @@
   "taxProfilesSettings.noEnd": "ללא סיום",
   "taxProfilesSettings.noStart": "ללא התחלה",
   "taxProfilesSettings.profileChangedWhileYouWere": "הפרופיל הזה השתנה בזמן העריכה. הטיוטה שלכם נשמרה; בטלו ופתחו מחדש כדי לעיין בגרסה החדשה יותר.",
-  "taxProfilesSettings.registrations": "רישומי מס"
+  "taxProfilesSettings.registrations": "רישומי מס",
+  "emailSettings.billsOverAmountWait": "חשבונות ספק מעל סכום ממתינים לאישור",
+  "emailSettings.billsOverIn": "חשבונות ספק מעל — הסכום ב{currency}",
+  "emailSettings.billsOverWorkspaceCurrency": "חשבונות ספק מעל — הסכום במטבע הספרים",
+  "emailSettings.billAboveCannotBePaid": "חשבון ספק מעל {amount} לא ישולם עד שבעל עסק או רואה חשבון יאשרו אותו. השאירו ריק לברירת המחדל של {defaultAmount}.",
+  "emailSettings.onlyOwnerChangesLimits": "רק בעל העסק משנה את ההגדרות האלה.",
+  "numberingSettings.hebrewHe": "עברית — Hebrew (he)",
+  "taxProfilesSettings.advanceRate": "שיעור מקדמות מס הכנסה",
+  "taxProfilesSettings.advanceRatePercent": "שיעור מקדמות מס הכנסה (%)",
+  "taxProfilesSettings.place.country": "מדינה",
+  "taxProfilesSettings.place.state": "מדינה/מחוז",
+  "taxProfilesSettings.place.city": "עיר",
+  "taxProfilesSettings.place.county": "מחוז",
+  "taxProfilesSettings.place.district": "רובע"
 }

@@ -74,7 +74,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                   {isReverseMode ? t('transactionEditModalView.reverseCorrectEntry') : t('transactionEditModalView.editLedgerEntryDetails')}
                 </h2>
                 <p className="text-xs text-[var(--faint)] font-mono uppercase tracking-widest mt-0.5">
-                  {isReverseMode ? t('transactionEditModalView.idAtomicReversalCorrection', { id: transaction.id.slice(0, 12) }) : t('transactionEditModalView.id', { id: transaction.id.slice(0, 12) })}
+                  {t(isReverseMode ? 'transactionEditModalView.idAtomicReversalCorrection' : 'transactionEditModalView.id', { id: transaction.id.slice(0, 12) })}
                 </p>
                 {!isReverseMode && <p data-testid="entry-origin" className="text-xs text-[var(--muted)] mt-0.5">{enteredLabel}: <bdi>{originText(transaction)}</bdi></p>}
               </div>

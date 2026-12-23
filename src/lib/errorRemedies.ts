@@ -8,12 +8,15 @@
  * a field name — stay exactly as the server wrote them and are isolated inside the sentence.
  */
 import { ENGLISH, HEBREW, UNKNOWN_EN, UNKNOWN_HE } from './errorRemediesCopy';
+import { refusalsWords } from '../locales/both/refusals';
 import { describeRefusalCode, refusalCodeOf, refusalScopeOf } from './refusalCodes';
 
 export interface DescribedError { title: string; remedy: string }
 
-const VERB: Record<string, string> = { create: 'saving', update: 'saving the changes', delete: 'deleting', list: 'loading', get: 'loading', write: 'saving' };
-const VERB_HE: Record<string, string> = { create: 'שמירה', update: 'שמירת השינויים', delete: 'מחיקה', list: 'טעינה', get: 'טעינה', write: 'שמירה' };
+const DOING = {
+  create: 'errorRemedies.doing.create', write: 'errorRemedies.doing.create', update: 'errorRemedies.doing.update',
+  delete: 'errorRemedies.doing.delete', list: 'errorRemedies.doing.list', get: 'errorRemedies.doing.list',
+} as const;
 
 export function errorMessage(error: unknown): string {
   if (error instanceof Error) return error.message;
@@ -86,13 +89,9 @@ export function describeError(error: unknown, operation?: string, language: 'en'
   if (coded) return coded;
   const rule = classifyError(error);
   if (!rule) {
-    const key = operation?.toLowerCase() ?? '';
-    if (isHe) {
-      const doing = VERB_HE[key];
-      return doing ? { title: `משהו השתבש ב${doing}`, remedy: UNKNOWN_HE.remedy } : { ...UNKNOWN_HE };
-    }
-    const doing = VERB[key];
-    return doing ? { title: `Something went wrong while ${doing}`, remedy: UNKNOWN_EN.remedy } : { ...UNKNOWN_EN };
+    const doing = DOING[(operation?.toLowerCase() ?? '') as keyof typeof DOING];
+    const unknown = isHe ? UNKNOWN_HE : UNKNOWN_EN;
+    return doing ? { title: refusalsWords.t(doing, undefined, language), remedy: unknown.remedy } : { ...unknown };
   }
   const described = (isHe ? HEBREW : ENGLISH)[rule];
   if (rule !== 'invalid') return { ...described };

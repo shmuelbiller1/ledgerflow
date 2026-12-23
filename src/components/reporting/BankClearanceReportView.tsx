@@ -68,7 +68,7 @@ export default function BankClearanceReportView() {
 
   const clearanceColumns: ColumnDef<ClearanceRow, unknown>[] = [
     { id: 'date', accessorFn: row => row.date, header: reportText('r.date-2', 'Date'), cell: info => <span className="font-mono text-xs">{formatDate(String(info.getValue()))}</span> },
-    { id: 'entry', accessorFn: row => row.description || t('bankClearanceReportView.entry'), header: reportText('r.entry', t('bankClearanceReportView.entry')), cell: info => (
+    { id: 'entry', accessorFn: row => row.description || t('bankClearanceReportView.entry'), header: reportText('r.entry', 'Entry'), cell: info => (
       <button type="button" className="text-left text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline" onClick={() => openRecord({ type: 'transaction', id: (info.row.original as ClearanceRow).id })}>
         <bdi>{String(info.getValue())}</bdi><span className="sr-only">{reportText('r.open-it', ': open it')}</span>
       </button>

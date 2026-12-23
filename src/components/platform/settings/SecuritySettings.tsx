@@ -275,7 +275,7 @@ function TwoStepLoginPanel({ onRecoveryCodesPending }: { onRecoveryCodesPending?
       </div>}
       {available && !setup && !codesPending && <>
         <ul className="space-y-3">{factors?.map(factor => <li key={factor.id} className="flex flex-wrap items-center justify-between gap-3">
-          <span className="min-w-0 break-words text-sm">{factor.status === 'verified' ? t('securitySettings.verified', { friendlyname: factor.friendly_name || t('securitySettings.authenticator') }) : t('securitySettings.unfinishedSetup', { friendlyname: factor.friendly_name || t('securitySettings.authenticator') })}</span>
+          <span className="min-w-0 break-words text-sm">{t(factor.status === 'verified' ? 'securitySettings.verified' : 'securitySettings.unfinishedSetup', { friendlyname: factor.friendly_name || t('securitySettings.authenticator') })}</span>
           {factor.status === 'verified' ? <button type="button" disabled={busy} className={`${buttonClass} px-4 border border-[var(--line)] rounded-xl`} onClick={() => { setRemoving(factor); setCode(''); setError(''); setNotice(''); }}>{t('securitySettings.remove', { friendlyname: factor.friendly_name || t('securitySettings.authenticator2') })}</button> : <AsyncButton type="button" disabled={busy} variant="secondary" className={buttonClass} onClick={() => run('cancel', factor)}>{t('securitySettings.cancelUnfinishedSetup')}</AsyncButton>}
         </li>)}</ul>
         <div className="flex flex-wrap gap-3">

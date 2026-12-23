@@ -170,7 +170,7 @@ export function ConstructionActions({ asset, accounts, workspaceId, today, curre
                   </div>
                 </div>
                 <p role="status" className="text-[var(--text)] bg-[var(--ink)] border border-[var(--line)] rounded-lg p-3">
-                  {date ? t('constructionActions.movesOutConstructionProgressDepreciation', { amount: formatCurrency(asset.purchasePriceCents || 0, currency), date: formatDate(date) }) : t('constructionActions.movesOutConstructionProgressDay', { amount: formatCurrency(asset.purchasePriceCents || 0, currency) })}
+                  {t(date ? 'constructionActions.movesOutConstructionProgressDepreciation' : 'constructionActions.movesOutConstructionProgressDay', { amount: formatCurrency(asset.purchasePriceCents || 0, currency), date: formatDate(date) })}
                 </p>
               </>
             )}

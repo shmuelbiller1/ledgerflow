@@ -167,7 +167,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
               )}
             </div>
             {inv.viewedAt && inv.status !== 'paid' && (
-              <div className="text-center text-xs text-[var(--muted)]" title={inv.lastViewedAt ? ((inv.viewCount || 0) > 1 ? salesWords.t('salesColumns.lastOpenedTimes', { date: formatDate(inv.lastViewedAt.slice(0, 10)), viewCount: String(inv.viewCount) }) : salesWords.t('salesColumns.lastOpened', { date: formatDate(inv.lastViewedAt.slice(0, 10)) })) : undefined}>
+              <div className="text-center text-xs text-[var(--muted)]" title={inv.lastViewedAt ? (salesWords.t((inv.viewCount || 0) > 1 ? 'salesColumns.lastOpenedTimes' : 'salesColumns.lastOpened', { date: formatDate(inv.lastViewedAt.slice(0, 10)), viewCount: String(inv.viewCount) })) : undefined}>
                 {salesText('status.openedByCustomer', 'Opened by the customer')} {formatDate(inv.viewedAt.slice(0, 10))}
               </div>
             )}

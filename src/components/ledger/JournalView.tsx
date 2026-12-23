@@ -101,7 +101,7 @@ export default function JournalView({ journalEntries = [], formatCurrency, canEd
       <div className="p-4 border-b border-[var(--line)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-[var(--ink)]">
         <div>
           <h2 id="journal-title" className="text-sm font-bold text-[var(--text)]">{words('journalView.generalJournal')}</h2>
-          <p className="text-xs text-[var(--muted)]">{entries.length === 1 ? words('journalView.1EntryDebits', { amount: formatCurrency(total) }) : words('journalView.entriesDebits', { count: entries.length, amount: formatCurrency(total) })}</p>
+          <p className="text-xs text-[var(--muted)]">{words(entries.length === 1 ? 'journalView.1EntryDebits' : 'journalView.entriesDebits', { count: entries.length, amount: formatCurrency(total) })}</p>
         </div>
         <div className="flex flex-wrap items-center gap-3 text-xs">
           {/* A-277: the filters stay on screen; the paper carries the title and the entries */}
@@ -158,7 +158,7 @@ export default function JournalView({ journalEntries = [], formatCurrency, canEd
               <li key={e.id} className="text-sm">
                 <div className="flex items-center gap-3 px-4 py-2">
                   <button type="button" onClick={() => setOpen(isOpen ? null : e.id)} aria-expanded={isOpen}
-                    aria-label={isOpen ? words('journalView.hideLines', { description: e.description || words('journalView.entry'), date: e.date }) : words('journalView.showLines', { description: e.description || words('journalView.entry'), date: e.date })}
+                    aria-label={words(isOpen ? 'journalView.hideLines' : 'journalView.showLines', { description: e.description || words('journalView.entry'), date: e.date })}
                     className="p-0.5 text-[var(--muted)] hover:text-[var(--text)]">
                     {isOpen ? <ChevronDown className="w-4 h-4" aria-hidden="true" /> : <ChevronRight className="w-4 h-4" aria-hidden="true" />}
                   </button>

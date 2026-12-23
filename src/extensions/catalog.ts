@@ -4,6 +4,7 @@
  * Separates minimal module bootstrap descriptors (`EXTENSION_MODULE_SPECS`) from richer
  * bilingual/view metadata so `app-[hash].js` stays well under its 260 KB budget.
  */
+import { extensionsRows } from '../locales/both/extensions';
 import type {
   ExtensionBusinessType,
   ExtensionManifest,
@@ -73,11 +74,8 @@ export const LOANS_CATALOG_ENTRY: ExtensionCatalogEntry = {
   id: 'loans',
   version: '1.0.0',
   meta: {
-    label: { en: 'Loans', he: 'הלוואות' },
-    description: {
-      en: 'Loans with their repayment schedule, posted month by month.',
-      he: 'ניהול הלוואות, לוחות סילוקין ותשלומים חודשיים.',
-    },
+    label: extensionsRows['catalog.loans.meta.label'],
+    description: extensionsRows['catalog.loans.meta.description'],
     category: 'lending',
     defaultEnabled: true,
     defaultForNewWorkspace: false,
@@ -89,7 +87,7 @@ export const LOANS_CATALOG_ENTRY: ExtensionCatalogEntry = {
     sidebarTabs: [
       {
         id: 'loans',
-        label: { en: 'Loans', he: 'הלוואות' },
+        label: extensionsRows['catalog.loans.views.sidebarTabs.loans.label'],
         groupId: 'money_out',
       },
     ],
@@ -97,7 +95,7 @@ export const LOANS_CATALOG_ENTRY: ExtensionCatalogEntry = {
       {
         id: 'record-loan-installment',
         entity: 'loan',
-        label: { en: 'Record Installment', he: 'רישום תשלום הלוואה' },
+        label: extensionsRows['catalog.loans.views.recordActions.record-loan-installment.label'],
         commandName: 'loan.payment',
       },
     ],
@@ -108,11 +106,8 @@ export const VERTICAL_ACCOUNTING_CATALOG_ENTRY: ExtensionCatalogEntry = {
   id: 'vertical-accounting',
   version: '1.0.0',
   meta: {
-    label: { en: 'Lease & Revenue Compliance', he: 'חכירות והכרה בהכנסה' },
-    description: {
-      en: 'ASC 842 right-of-use lease capitalization and ASC 606 deferred revenue recognition.',
-      he: 'היוון חכירות (ASC 842) והכרה מדורגת בהכנסה נדחית (ASC 606).',
-    },
+    label: extensionsRows['catalog.vertical-accounting.meta.label'],
+    description: extensionsRows['catalog.vertical-accounting.meta.description'],
     category: 'compliance',
     defaultEnabled: true,
     defaultForNewWorkspace: true,
@@ -124,14 +119,14 @@ export const VERTICAL_ACCOUNTING_CATALOG_ENTRY: ExtensionCatalogEntry = {
       {
         id: 'compliance-schedule',
         entity: 'invoice',
-        label: { en: 'Revenue Schedule', he: 'לוח הכרה בהכנסה' },
+        label: extensionsRows['catalog.vertical-accounting.views.recordTabs.compliance-schedule.label'],
       },
     ],
     recordActions: [
       {
         id: 'recognize-deferred-revenue',
         entity: 'invoice',
-        label: { en: 'Recognize Deferred Revenue', he: 'הכרה בהכנסה נדחית' },
+        label: extensionsRows['catalog.vertical-accounting.views.recordActions.recognize-deferred-revenue.label'],
         commandName: 'revenue.recognize',
       },
     ],

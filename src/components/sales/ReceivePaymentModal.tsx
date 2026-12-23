@@ -327,9 +327,7 @@ export default function ReceivePaymentModal({
       }
       const language = uiLanguageNow();
       const described = describePaymentRefusal(err, language);
-      const title = language === 'he'
-        ? `התשלום לא נרשם: ${described.title}`
-        : `Payment not recorded: ${described.title.charAt(0).toLowerCase()}${described.title.slice(1)}`;
+      const title = words('receivePaymentModal.notRecorded', { title: `${described.title.charAt(0).toLowerCase()}${described.title.slice(1)}` });
       toast.error(title, { description: described.remedy });
     } finally {
       setIsSubmitting(false);
@@ -465,7 +463,7 @@ export default function ReceivePaymentModal({
                   value={dayRate ? keepRate(dayRate) : ''} onChange={e => { setDirty(true); const n = Number.parseFloat(e.target.value); patchDraft({ bankText: null, rateTyped: true, rateFor: typedFor, dayRateSource: 'typed', dayRate: Number.isFinite(n) && n > 0 ? n : null }); }}
                   className="input-field w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)] font-mono" />
                 <p className="mt-1 text-xs text-[var(--muted)]" role="status">
-                  {dayRate ? direction === 'received' ? fxCents === 0 ? words('receivePaymentModal.arrivesAsNoExchangeDifference', { amount: formatCurrency(arrivedCents, homeCurrency), rate: payDoc?.rate ?? '', value: rateNote ? ` · ${rateNote}` : '' }) : fxCents > 0 ? words('receivePaymentModal.arrivesAsExchangeGainAgainst', { amount: formatCurrency(arrivedCents, homeCurrency), amount2: formatCurrency(Math.abs(fxCents), homeCurrency), rate: payDoc?.rate ?? '', value: rateNote ? ` · ${rateNote}` : '' }) : words('receivePaymentModal.arrivesAsExchangeLossAgainst', { amount: formatCurrency(arrivedCents, homeCurrency), amount2: formatCurrency(Math.abs(fxCents), homeCurrency), rate: payDoc?.rate ?? '', value: rateNote ? ` · ${rateNote}` : '' }) : fxCents === 0 ? words('receivePaymentModal.leavesAsNoExchangeDifference', { amount: formatCurrency(arrivedCents, homeCurrency), rate: payDoc?.rate ?? '', value: rateNote ? ` · ${rateNote}` : '' }) : fxCents > 0 ? words('receivePaymentModal.leavesAsExchangeGainAgainst', { amount: formatCurrency(arrivedCents, homeCurrency), amount2: formatCurrency(Math.abs(fxCents), homeCurrency), rate: payDoc?.rate ?? '', value: rateNote ? ` · ${rateNote}` : '' }) : words('receivePaymentModal.leavesAsExchangeLossAgainst', { amount: formatCurrency(arrivedCents, homeCurrency), amount2: formatCurrency(Math.abs(fxCents), homeCurrency), rate: payDoc?.rate ?? '', value: rateNote ? ` · ${rateNote}` : '' }) : words('receivePaymentModal.withoutPaymentBookedDocumentsRate', { rate: payDoc?.rate ?? '', value: rateNote ? ` · ${rateNote}` : '' })}
+                  {dayRate ? words(direction === 'received' ? fxCents === 0 ? 'receivePaymentModal.arrivesAsNoExchangeDifference' : fxCents > 0 ? 'receivePaymentModal.arrivesAsExchangeGainAgainst' : 'receivePaymentModal.arrivesAsExchangeLossAgainst' : fxCents === 0 ? 'receivePaymentModal.leavesAsNoExchangeDifference' : fxCents > 0 ? 'receivePaymentModal.leavesAsExchangeGainAgainst' : 'receivePaymentModal.leavesAsExchangeLossAgainst', { amount: formatCurrency(arrivedCents, homeCurrency), amount2: formatCurrency(Math.abs(fxCents), homeCurrency), rate: payDoc?.rate ?? '', value: rateNote ? ` · ${rateNote}` : '' }) : words('receivePaymentModal.withoutPaymentBookedDocumentsRate', { rate: payDoc?.rate ?? '', value: rateNote ? ` · ${rateNote}` : '' })}
                 </p>
               </div>
             )}

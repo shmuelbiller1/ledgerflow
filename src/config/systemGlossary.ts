@@ -1,3 +1,4 @@
+import { glossaryRows } from '../locales/both/glossary';
 import { BRAND } from './brand';
 /**
  * Shared localized system glossary used by initial auth/loading screens and lexicon hooks.
@@ -5,26 +6,26 @@ import { BRAND } from './brand';
  * route registry (`src/config/registry.tsx`) or bilingual screen-help catalogs.
  */
 export const SYSTEM_GLOSSARY: Record<string, Record<string, string>> = {
-  'dashboard.welcome.title': { en: 'Welcome to the System', he: 'ברוכים הבאים למערכת' },
-  'dashboard.welcome.subtitle': { en: 'Complete these steps to get your ERP fully operational.', he: 'השלם את השלבים האלה כדי להפעיל את המערכת.' },
-  'dashboard.onboarding.step1.title': { en: 'Create Workspace', he: 'צור סביבת עבודה' },
-  'dashboard.onboarding.step1.desc': { en: 'Set up your business profile and preferences.', he: 'הגדר את פרופיל העסק שלך והעדפותיך.' },
-  'dashboard.onboarding.step2.title': { en: 'Add Bank Accounts', he: 'הוסף חשבונות בנק' },
-  'dashboard.onboarding.step2.desc': { en: 'Connect or create asset accounts to track cash flow.', he: 'התחבר או צור חשבונות נכסים.' },
-  'dashboard.onboarding.step3.title': { en: 'Create First Invoice', he: 'צור חשבונית ראשונה' },
-  'dashboard.onboarding.step3.desc': { en: 'Get paid by your customers and record sales.', he: 'קבל תשלום מהלקוחות שלך ורשום מכירות.' },
+  'dashboard.welcome.title': glossaryRows['systemGlossary.dashboard.welcome.title'],
+  'dashboard.welcome.subtitle': glossaryRows['systemGlossary.dashboard.welcome.subtitle'],
+  'dashboard.onboarding.step1.title': glossaryRows['systemGlossary.dashboard.onboarding.step1.title'],
+  'dashboard.onboarding.step1.desc': glossaryRows['systemGlossary.dashboard.onboarding.step1.desc'],
+  'dashboard.onboarding.step2.title': glossaryRows['systemGlossary.dashboard.onboarding.step2.title'],
+  'dashboard.onboarding.step2.desc': glossaryRows['systemGlossary.dashboard.onboarding.step2.desc'],
+  'dashboard.onboarding.step3.title': glossaryRows['systemGlossary.dashboard.onboarding.step3.title'],
+  'dashboard.onboarding.step3.desc': glossaryRows['systemGlossary.dashboard.onboarding.step3.desc'],
   appName: { en: BRAND.name, he: BRAND.nameHe },
-  overview: { en: 'Overview', he: 'סקירה' },
-  transactions: { en: 'Transactions', he: 'תנועות' },
-  generalLedger: { en: 'General Ledger', he: 'ספר ראשי' },
-  trialBalance: { en: 'Trial Balance', he: 'מאזן בוחן' },
-  profitAndLoss: { en: 'Profit & Loss', he: 'רווח והפסד' },
-  balanceSheet: { en: 'Balance Sheet', he: 'מאזן' },
-  reconciliation: { en: 'Reconciliation', he: 'התאמות' },
-  settings: { en: 'Settings', he: 'הגדרות' },
-  budget: { en: 'Budgets', he: 'תקציבים' },
-  secureAuthentication: { en: 'Secure Authentication', he: 'אימות מאובטח' },
-  loginWithGoogle: { en: 'Login with Google', he: 'התחברות באמצעות Google' },
-  connectingSecureVault: { en: 'Connecting to Secure Vault', he: 'מתחבר לכספת מאובטחת' },
-  professionalFinancialManagement: { en: 'Professional financial management for modern business. Smart auditing and reporting.', he: 'ניהול פיננסי מקצועי לעסקים מודרניים. ניהול ביקורת כספיים חכם.' }
+  overview: glossaryRows['systemGlossary.overview'],
+  transactions: glossaryRows['systemGlossary.transactions'],
+  generalLedger: glossaryRows['systemGlossary.generalLedger'],
+  trialBalance: glossaryRows['systemGlossary.trialBalance'],
+  profitAndLoss: glossaryRows['systemGlossary.profitAndLoss'],
+  balanceSheet: glossaryRows['systemGlossary.balanceSheet'],
+  reconciliation: glossaryRows['systemGlossary.reconciliation'],
+  settings: glossaryRows['systemGlossary.settings'],
+  budget: glossaryRows['systemGlossary.budget'],
+  secureAuthentication: glossaryRows['systemGlossary.secureAuthentication'],
+  loginWithGoogle: glossaryRows['systemGlossary.loginWithGoogle'],
+  connectingSecureVault: glossaryRows['systemGlossary.connectingSecureVault'],
+  professionalFinancialManagement: glossaryRows['systemGlossary.professionalFinancialManagement']
 };

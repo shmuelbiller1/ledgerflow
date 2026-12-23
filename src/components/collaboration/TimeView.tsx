@@ -1,4 +1,4 @@
-import { useListText } from '../../lib/i18n/useListText';
+import { listsWords } from '../../locales/both/lists';
 import type { ColumnDef } from '@tanstack/react-table';
 import { TanStackDataGrid } from '../ui/TanStackDataGrid';
 import { runCommand, commandErrorMessage, ServerCommandError } from '../../lib/runCommand';
@@ -74,7 +74,7 @@ const hoursKey = (entries: TimeEntry[]) => entries.map(e => e.id).sort((a, b) =>
 export default function TimeView() {
   const t = useArea(collaborationWords);
   // the log-time form offers the customers and projects it labels time with
-  const listText = useListText();
+  const listText = useArea(listsWords);
   const { loading } = useLedgerCollections('customers', 'projects', 'invoices');
   const dataHealth = useScreenDataHealth(['customers', 'projects']);
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
@@ -223,7 +223,7 @@ export default function TimeView() {
       }
       forgetPendingTimeInvoice(workspaceId, hours);
       setEntries(list => (list || []).map(e => (billable.some(b => b.id === e.id) ? { ...e, status: 'invoiced', invoiceId: ref.id } : e)));
-      toast.success(lines.length === 1 ? t('timeView.draftInvoiceMadeFrom1', { number, amount: formatCurrency(billTotal, currency) }) : t('timeView.draftInvoiceMadeFromTime', { number, amount: formatCurrency(billTotal, currency), count: lines.length }));
+      toast.success(t(lines.length === 1 ? 'timeView.draftInvoiceMadeFrom1' : 'timeView.draftInvoiceMadeFromTime', { number, amount: formatCurrency(billTotal, currency), count: lines.length }));
     } catch (err) { toast.error(commandErrorMessage(err, uiLanguageNow())); } finally { setBusy(false); }
   };
 
@@ -313,12 +313,12 @@ export default function TimeView() {
             hidePaginationOnSinglePage
 
             columns={[
-              { id: 'day', header: listText('Day'), accessorFn: (e) => e.date, cell: ({ row: { original: e } }) => <div className="font-mono">{e.date}</div> },
+              { id: 'day', header: listText('list.day'), accessorFn: (e) => e.date, cell: ({ row: { original: e } }) => <div className="font-mono">{e.date}</div> },
               ...(canApprove
-                ? [{ id: 'who', header: listText('Who'), accessorFn: (e) => personName(e.person), cell: ({ row: { original: e } }) => <bdi>{personName(e.person)}</bdi> }] satisfies ColumnDef<TimeEntry>[]
+                ? [{ id: 'who', header: listText('list.who'), accessorFn: (e) => personName(e.person), cell: ({ row: { original: e } }) => <bdi>{personName(e.person)}</bdi> }] satisfies ColumnDef<TimeEntry>[]
                 : []),
               {
-                id: 'what', header: listText('What'), accessorFn: (e) => e.description,
+                id: 'what', header: listText('list.what'), accessorFn: (e) => e.description,
                 cell: ({ row: { original: e } }) => (
                   <>
                     <bdi>{e.description}</bdi>
@@ -337,21 +337,21 @@ export default function TimeView() {
                 ),
               },
               {
-                id: 'hours', header: listText('Hours'), accessorFn: (e) => e.minutes,
+                id: 'hours', header: listText('list.hours'), accessorFn: (e) => e.minutes,
                 cell: ({ row: { original: e } }) => <div className="text-right font-mono">{formatDuration(e.minutes)}</div>,
               },
               ...(rates
                 ? [
                     {
-                      id: 'value', header: listText('Value'), accessorFn: (e) => (e.billable ? entryValueCents(e, rates) : 0),
+                      id: 'value', header: listText('list.value'), accessorFn: (e) => (e.billable ? entryValueCents(e, rates) : 0),
                       cell: ({ row: { original: e } }) => <div className="text-right font-mono">{e.billable ? formatCurrency(entryValueCents(e, rates), currency) : ''}</div>,
                     },
                   ] satisfies ColumnDef<TimeEntry>[]
                 : []),
-              { id: 'status', header: listText('Status'), accessorFn: (e) => e.status, cell: ({ row: { original: e } }) => STATUS_LABEL[e.status] },
+              { id: 'status', header: listText('list.status'), accessorFn: (e) => e.status, cell: ({ row: { original: e } }) => STATUS_LABEL[e.status] },
               {
                 id: 'remove',
-                header: listText('Remove'),
+                header: listText('list.remove'),
                 cell: ({ row: { original: e } }) => (
                   <div className="text-right">
                     {((e.person === uid && e.status === 'open') || (canApprove && e.status !== 'invoiced')) && (
@@ -379,7 +379,7 @@ export default function TimeView() {
                 {billCustomers.map(id => <option key={id} value={id}>{customerName(id) || id}</option>)}
               </select>
             </label>
-            {billFor && <p className="text-[var(--text)]">{lines.length === 1 ? rates && lines.some(l => l.rateCents === 0) ? t('timeView.1EntrySomeHaveNo', { amount: formatCurrency(billTotal, currency) }) : t('timeView.1Entry', { amount: formatCurrency(billTotal, currency) }) : rates && lines.some(l => l.rateCents === 0) ? t('timeView.entriesSomeHaveNoRate', { count: lines.length, amount: formatCurrency(billTotal, currency) }) : t('timeView.entries', { count: lines.length, amount: formatCurrency(billTotal, currency) })}</p>}
+            {billFor && <p className="text-[var(--text)]">{t(lines.length === 1 ? rates && lines.some(l => l.rateCents === 0) ? 'timeView.1EntrySomeHaveNo' : 'timeView.1Entry' : rates && lines.some(l => l.rateCents === 0) ? 'timeView.entriesSomeHaveNoRate' : 'timeView.entries', { count: lines.length, amount: formatCurrency(billTotal, currency) })}</p>}
             <button type="button" disabled={!billFor || lines.length === 0 || busy} onClick={() => void makeInvoice()} className="rounded-lg bg-[var(--pos)] px-3 py-1.5 font-semibold text-[var(--on-pos)] disabled:opacity-50">{t('timeView.makeDraftInvoice')}</button>
           </section>
         )}

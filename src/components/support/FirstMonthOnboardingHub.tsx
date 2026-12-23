@@ -1,3 +1,4 @@
+import { supportCopyRows, supportCopyWords } from '../../locales/both/support-copy';
 import React, { useMemo, useState } from 'react';
 import { ArrowRight, CheckCircle2, Circle, Mail } from 'lucide-react';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -98,12 +99,10 @@ function FirstMonthOnboardingContent() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h3 id="first-month-checklist-heading" className="text-base font-bold text-[var(--text)]">
-              {language === 'he' ? 'רשימת 30 הימים הראשונים בעסק' : 'First-Month Checklist'}
+              {supportCopyWords.t('firstMonthOnboardingHub.firstMonthChecklist', undefined, language)}
             </h3>
             <p className="text-sm text-[var(--muted)] mt-0.5">
-              {language === 'he'
-                ? `${evaluation.completedCount} מתוך ${evaluation.totalCount} שלבים סומנו כהושלמו`
-                : `${evaluation.completedCount} of ${evaluation.totalCount} first-month milestones marked complete`}
+              {supportCopyWords.t('firstMonthOnboardingHub.firstMonthMilestonesMarkedComplete', { completedCount: evaluation.completedCount, totalCount: evaluation.totalCount }, language)}
             </p>
           </div>
           <div className="inline-flex rounded-lg border border-[var(--line)] overflow-hidden" role="group" aria-label={t('firstMonthOnboardingHub.firstMonthChecklistLanguage')}>
@@ -113,7 +112,7 @@ function FirstMonthOnboardingContent() {
               aria-pressed={language === 'en'}
               className="option-state min-h-11 px-3 text-xs font-medium border border-transparent bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)]"
             >
-              {t('accessibilityAndLanguagePanel.english')}
+              {supportCopyRows['helpLanguagePicker.english'].en}
             </button>
             <button
               type="button"
@@ -121,16 +120,14 @@ function FirstMonthOnboardingContent() {
               aria-pressed={language === 'he'}
               className="option-state min-h-11 px-3 text-xs font-medium border border-transparent bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)]"
             >
-              עברית
+              {supportCopyRows['helpLanguagePicker.english'].he}
             </button>
           </div>
         </div>
 
-        <p className="text-sm text-[var(--muted)]">{language === 'he'
-          ? 'סמנו את השלבים בעצמכם לאחר השלמתם. ההתקדמות נשמרת בפרופיל שלכם עבור המשתמש והספרים האלה ומלווה אתכם למכשיר אחר; היא אינה מאומתת אוטומטית.'
-          : 'Mark steps yourself after completing them. Progress is saved on your profile for this user and workspace, so it follows you to another device; it is not verified automatically.'}</p>
-        {storageError && <p role="alert">{language === 'he' ? 'לא ניתן לשמור את ההתקדמות בדפדפן זה.' : 'Progress could not be saved in this browser.'}</p>}
-        {syncError && <p role="alert">{language === 'he' ? 'ההתקדמות לא נשמרה בפרופיל שלכם, ולכן לא תופיע במכשיר אחר. היא נשמרה בדפדפן הזה.' : 'Progress was saved in this browser but not on your profile, so it will not appear on another device.'}</p>}
+        <p className="text-sm text-[var(--muted)]">{supportCopyWords.t('firstMonthOnboardingHub.markStepsYourselfAfterCompleting', undefined, language)}</p>
+        {storageError && <p role="alert">{supportCopyWords.t('firstMonthOnboardingHub.progressCouldNotBeSaved', undefined, language)}</p>}
+        {syncError && <p role="alert">{supportCopyWords.t('firstMonthOnboardingHub.progressWasSavedThisBrowser', undefined, language)}</p>}
         <ol className="divide-y divide-[var(--line)]">
           {evaluation.steps.map(step => (
             <li key={step.id} className="py-3.5 first:pt-0 last:pb-0 flex flex-wrap items-center justify-between gap-3">
@@ -138,7 +135,7 @@ function FirstMonthOnboardingContent() {
                 <button
                   type="button"
                   onClick={() => handleToggleManual(step.id, step.manualDone)}
-                  aria-label={language === 'he' ? `סימון ${step.titleHe} כהושלם` : `Mark ${step.titleEn} complete`}
+                  aria-label={supportCopyWords.t('firstMonthOnboardingHub.markComplete', { title: language === 'he' ? step.titleHe : step.titleEn }, language)}
                   aria-pressed={step.manualDone}
                   className="option-state min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] shrink-0"
                 >
@@ -179,14 +176,10 @@ function FirstMonthOnboardingContent() {
           <div>
             <h3 id="onboarding-emails-heading" className="text-base font-bold text-[var(--text)] flex items-center gap-2">
               <Mail className="w-4 h-4 text-[var(--brass-text)]" aria-hidden="true" />
-              {language === 'he'
-                ? 'תצוגה מקדימה: הודעות היכרות ליום 1, יום 3 ויום 7'
-                : 'Owner Onboarding Email Templates (Day 1 · Day 3 · Day 7)'}
+              {supportCopyWords.t('firstMonthOnboardingHub.ownerOnboardingEmailTemplatesDay', undefined, language)}
             </h3>
             <p className="text-xs text-[var(--muted)] mt-0.5">
-              {language === 'he'
-                ? 'תצוגה מקדימה בלבד. הודעות אינן מתוזמנות או נשלחות ממסך זה.'
-                : 'Preview only. Emails are not scheduled or sent from this screen.'}
+              {supportCopyWords.t('firstMonthOnboardingHub.previewOnlyEmailsAreNot', undefined, language)}
             </p>
           </div>
           <div className="flex gap-1.5" role="group" aria-label={t('firstMonthOnboardingHub.onboardingEmailDay')}>
@@ -198,7 +191,7 @@ function FirstMonthOnboardingContent() {
                 aria-pressed={selectedDay === day}
                 className="option-state min-h-11 px-3 rounded-lg text-xs font-medium border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)]"
               >
-                {language === 'he' ? `יום ${day}` : `Day ${day}`}
+                {supportCopyWords.t('firstMonthOnboardingHub.day', { day }, language)}
               </button>
             ))}
           </div>

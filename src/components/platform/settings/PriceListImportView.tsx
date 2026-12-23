@@ -152,7 +152,7 @@ export default function PriceListImportView() {
     </div>}
 
     {plan && <div className="space-y-2 border rounded p-3 border-[var(--line)]">
-      <h3 className="text-base font-semibold">{plan.createdLists ? t('priceListImportView.previewPriceSSetList', { pricesSet: plan.pricesSet, count: new Set(read?.rows.map(r => r.list.normalize('NFC').toLocaleLowerCase())).size, createdLists: plan.createdLists }) : t('priceListImportView.previewPriceSSetList2', { pricesSet: plan.pricesSet, count: new Set(read?.rows.map(r => r.list.normalize('NFC').toLocaleLowerCase())).size })}</h3>
+      <h3 className="text-base font-semibold">{t(plan.createdLists ? 'priceListImportView.previewPriceSSetList' : 'priceListImportView.previewPriceSSetList2', { pricesSet: plan.pricesSet, count: new Set(read?.rows.map(r => r.list.normalize('NFC').toLocaleLowerCase())).size, createdLists: plan.createdLists })}</h3>
       {plan.problem
         ? <p role="alert" className="text-sm">{t('priceListImportView.importCannotBeSavedLike', { problem: plan.problem })}</p>
         : <>

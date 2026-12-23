@@ -97,7 +97,7 @@ export default function PaymentRunDialog({ bills, vendors, onClose }: { bills: B
       const { done, failed } = await recordPayments(payments, { workspaceId, side: 'bill', cashAccountId, date: payDate, method: 'bank_transfer', operationIds: operationIds.current });
       if (withFile && done.length) downloadBankFile(done);
       if (done.length) setLeft(prev => new Set([...prev, ...done.flatMap(p => p.allocations.map(a => a.documentId))]));
-      if (done.length) toast.success(done.length === 1 ? t('paymentRunDialog.1PaymentRecorded', { amount: formatCurrency(done.reduce((s, p) => s + p.amountCents, 0), currency) }) : t('paymentRunDialog.paymentsRecorded', { count: done.length, amount: formatCurrency(done.reduce((s, p) => s + p.amountCents, 0), currency) }));
+      if (done.length) toast.success(t(done.length === 1 ? 'paymentRunDialog.1PaymentRecorded' : 'paymentRunDialog.paymentsRecorded', { count: done.length, amount: formatCurrency(done.reduce((s, p) => s + p.amountCents, 0), currency) }));
       for (const f of failed) toast.error(`${f.payment.partyName}: ${f.message}`);
       if (!failed.length) onClose();
     } finally {
@@ -127,7 +127,7 @@ export default function PaymentRunDialog({ bills, vendors, onClose }: { bills: B
       if (paidDocIds.length > 0) {
         setLeft(prev => new Set([...prev, ...paidDocIds]));
         toast.success(
-          completed.length === 1 ? t('paymentRunDialog.1VendorAchPayoutSent', { amount: formatCurrency(body.totalDisbursedCents || 0, currency) }) : t('paymentRunDialog.vendorAchPayoutsSent', { count: completed.length, amount: formatCurrency(body.totalDisbursedCents || 0, currency) }),
+          t(completed.length === 1 ? 'paymentRunDialog.1VendorAchPayoutSent' : 'paymentRunDialog.vendorAchPayoutsSent', { count: completed.length, amount: formatCurrency(body.totalDisbursedCents || 0, currency) }),
         );
       }
       for (const f of failed) toast.error(`${f.vendorName}: ${f.message}`);
@@ -235,7 +235,7 @@ export default function PaymentRunDialog({ bills, vendors, onClose }: { bills: B
           )}
 
           <p className="font-semibold text-[var(--text)]">
-            {payments.length === 1 ? paidCount === 1 ? t('paymentRunDialog.1Payment1Vendor1', { amount: formatCurrency(total, currency) }) : t('paymentRunDialog.1Payment1VendorBills', { paidCount, amount: formatCurrency(total, currency) }) : paidCount === 1 ? t('paymentRunDialog.paymentsVendors1Bill', { count: payments.length, amount: formatCurrency(total, currency) }) : t('paymentRunDialog.paymentsVendorsBills', { count: payments.length, paidCount, amount: formatCurrency(total, currency) })}
+            {t(payments.length === 1 ? paidCount === 1 ? 'paymentRunDialog.1Payment1Vendor1' : 'paymentRunDialog.1Payment1VendorBills' : paidCount === 1 ? 'paymentRunDialog.paymentsVendors1Bill' : 'paymentRunDialog.paymentsVendorsBills', { count: payments.length, paidCount, amount: formatCurrency(total, currency) })}
           </p>
           <div className="flex flex-wrap justify-end gap-2">
             <button type="button" onClick={() => downloadBankFile()} disabled={payments.length === 0}

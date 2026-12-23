@@ -206,5 +206,6 @@
   "practiceView.openBankLogins": "banks to log in to again in {name}: open",
   "practiceView.openQuestions": "questions waiting in {name}: open",
   "practiceView.openDrafts": "drafts in {name}: open",
-  "practiceView.openBillsWithoutFile": "bills without a file in {name}: open"
+  "practiceView.openBillsWithoutFile": "bills without a file in {name}: open",
+  "practiceView.openSeriousProblems": "serious problems in {name}: open"
 }

@@ -2,21 +2,7 @@ import { LinkedRecordBoundary } from '../common/LinkedRecordPage';
 import { useDialog } from '../../hooks/useDialog';
 import React, { useState, useEffect, useId } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { 
-  FileText, 
-  Upload, 
-  Search, 
-  Trash2, 
-  Download, 
-  ExternalLink,
-  Paperclip,
-  CheckCircle2,
-  Clock,
-  X,
-  File,
-  Brain,
-  Sparkles
-} from 'lucide-react';
+import { FileText, Upload, Search, Trash2, Download, ExternalLink, Paperclip, CheckCircle2, Clock, X, File, Brain, Sparkles } from 'lucide-react';
 import { cn, safeConfirm, formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { safeDownloadDocumentUrl, safeEmbeddedDocumentUrl } from '../../lib/documentUrl';
 import AsyncButton from '../ui/AsyncButton';
@@ -556,7 +542,7 @@ function Vault() {
               {documents.length > 0 && filtersActive ? (
                 <>
                   <h2 className="text-3xl font-black text-[var(--text)] tracking-tight mb-3">{words('vault.noFileMatchesTheseFilters')}</h2>
-                  <p className="text-[var(--muted)] max-w-sm mx-auto text-xs font-black uppercase tracking-[0.2em] opacity-50"><>{documents.length === 1 ? words('vault.there1FileHere') : words('vault.thereFilesHere', { count: documents.length })}</>{' '}<>{fileType === 'all' ? month !== 'all' ? linkedTo !== 'all' ? words('vault.noneThemMatchFromAttached', { month, linkedTo }) : words('vault.noneThemMatchFrom', { month }) : linkedTo !== 'all' ? words('vault.noneThemMatchAttached', { linkedTo }) : words('vault.noneThemMatch') : month !== 'all' ? linkedTo !== 'all' ? words('vault.noneThemFromAttached', { fileTypeLabels: FILE_TYPE_LABELS[fileType].toLowerCase(), month, linkedTo }) : words('vault.noneThemFrom', { fileTypeLabels: FILE_TYPE_LABELS[fileType].toLowerCase(), month }) : linkedTo !== 'all' ? words('vault.noneThemAttached', { fileTypeLabels: FILE_TYPE_LABELS[fileType].toLowerCase(), linkedTo }) : words('vault.noneThem', { fileTypeLabels: FILE_TYPE_LABELS[fileType].toLowerCase() })}</></p>
+                  <p className="text-[var(--muted)] max-w-sm mx-auto text-xs font-black uppercase tracking-[0.2em] opacity-50"><>{documents.length === 1 ? words('vault.there1FileHere') : words('vault.thereFilesHere', { count: documents.length })}</>{' '}<>{fileType === 'all' ? month !== 'all' ? linkedTo !== 'all' ? words('vault.noneThemMatchFromAttached', { month, linkedTo }) : words('vault.noneThemMatchFrom', { month }) : linkedTo !== 'all' ? words('vault.noneThemMatchAttached', { linkedTo }) : words('vault.noneThemMatch') : words(month !== 'all' ? linkedTo !== 'all' ? 'vault.noneThemFromAttached' : 'vault.noneThemFrom' : linkedTo !== 'all' ? 'vault.noneThemAttached' : 'vault.noneThem', { fileTypeLabels: FILE_TYPE_LABELS[fileType].toLowerCase(), month, linkedTo })}</></p>
                   <button type="button" onClick={clearFilters} className="mt-6 h-11 px-5 rounded-lg bg-[var(--brass)] text-[var(--on-brass)] font-bold text-sm">{words('vault.clearFilters2')}</button>
                 </>
               ) : (

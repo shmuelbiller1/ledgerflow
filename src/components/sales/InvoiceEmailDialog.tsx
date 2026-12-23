@@ -76,7 +76,7 @@ export default function InvoiceEmailDialog({ invoice, onClose }: { invoice: Invo
     setBusy(true);
     try {
       const data = await authorized(`${base}/invoices/${encodeURIComponent(invoice.id)}`, { method: 'POST', body: { template, to } });
-      toast.success(template === 'reminder' ? t('invoiceEmailDialog.reminderEmailed', { to: String(data.to) }) : t('invoiceEmailDialog.invoiceEmailed', { to: String(data.to) }));
+      toast.success(t(template === 'reminder' ? 'invoiceEmailDialog.reminderEmailed' : 'invoiceEmailDialog.invoiceEmailed', { to: String(data.to) }));
       setSavedDraft({ to, template });
       setVersion(v => v + 1);
     } catch (err) {
@@ -115,7 +115,7 @@ export default function InvoiceEmailDialog({ invoice, onClose }: { invoice: Invo
           )}
           {held && (
             <p className="text-xs text-[var(--neg)]">
-              {canSign ? t('invoiceEmailDialog.pressingSendEmailsRecordsYour', { approvalDetail: approvalDetail(approvalState, workspace?.invoiceApproval, invoice.approval, workspace?.currency) }) : t('invoiceEmailDialog.ownerAccountantApprovesFromInvoice', { approvalDetail: approvalDetail(approvalState, workspace?.invoiceApproval, invoice.approval, workspace?.currency) })}
+              {t(canSign ? 'invoiceEmailDialog.pressingSendEmailsRecordsYour' : 'invoiceEmailDialog.ownerAccountantApprovesFromInvoice', { approvalDetail: approvalDetail(approvalState, workspace?.invoiceApproval, invoice.approval, workspace?.currency) })}
             </p>
           )}
           <button type="button" disabled={busy || !to.includes('@') || invoice.status === 'draft'} onClick={send}

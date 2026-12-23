@@ -590,5 +590,18 @@
   "taxProfilesSettings.noEnd": "no end",
   "taxProfilesSettings.noStart": "no start",
   "taxProfilesSettings.profileChangedWhileYouWere": "This profile changed while you were editing. Your draft is retained; cancel and reopen it to review the newer version.",
-  "taxProfilesSettings.registrations": "Registrations"
+  "taxProfilesSettings.registrations": "Registrations",
+  "emailSettings.billsOverAmountWait": "Bills over a set amount wait for approval",
+  "emailSettings.billsOverIn": "Bills over, in {currency}",
+  "emailSettings.billsOverWorkspaceCurrency": "Bills over, in the workspace currency",
+  "emailSettings.billAboveCannotBePaid": "A bill above {amount} cannot be paid until an owner or an accountant approves it. Leave empty for the default {defaultAmount}.",
+  "emailSettings.onlyOwnerChangesLimits": "Only the workspace owner changes these limits.",
+  "numberingSettings.hebrewHe": "עברית — Hebrew (he)",
+  "taxProfilesSettings.advanceRate": "Advance income-tax rate (מקדמות)",
+  "taxProfilesSettings.advanceRatePercent": "Advance income-tax rate (מקדמות %)",
+  "taxProfilesSettings.place.country": "Country",
+  "taxProfilesSettings.place.state": "State",
+  "taxProfilesSettings.place.city": "City",
+  "taxProfilesSettings.place.county": "County",
+  "taxProfilesSettings.place.district": "District"
 }

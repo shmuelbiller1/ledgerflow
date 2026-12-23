@@ -524,5 +524,7 @@
   "migrationTrialBalanceProof.credits": "מזכה",
   "migrationTrialBalanceProof.debits": "חיובים",
   "priceListImportView.importWasUndonePriceLists": "הייבוא בוטל; המחירונים חזרו למצבם הקודם.",
-  "workspaceExportDialog.completeWorkspaceExportWasRefused": "הייצוא המלא של סביבת העבודה נדחה או אינו זמין. נסו שוב; לא הורד קובץ חלקי."
+  "workspaceExportDialog.completeWorkspaceExportWasRefused": "הייצוא המלא של סביבת העבודה נדחה או אינו זמין. נסו שוב; לא הורד קובץ חלקי.",
+  "importSettings.nameEmailPhoneCategory1099": "שם, מייל, טלפון, כתובת, קטגוריה, 1099…",
+  "importSettings.nameCodeType": "שם, קוד, סוג (נכס, בנק, הכנסה…)"
 }

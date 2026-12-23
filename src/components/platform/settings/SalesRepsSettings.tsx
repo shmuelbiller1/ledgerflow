@@ -156,7 +156,7 @@ export default function SalesRepsSettings() {
                   )}
                 </p>
                 <p className="text-xs text-[var(--muted)]">
-                  {(r.customerIds || []).length === 0 ? t('salesRepsSettings.noCustomersYet') : (r.customerIds || []).length > 3 ? t('salesRepsSettings.more', { customerIds: (r.customerIds || []).slice(0, 3).map(customerName).join(', '), count: (r.customerIds || []).length - 3 }) : t('salesRepsSettings.for', { customerIds: (r.customerIds || []).slice(0, 3).map(customerName).join(', ') })}
+                  {(r.customerIds || []).length === 0 ? t('salesRepsSettings.noCustomersYet') : t((r.customerIds || []).length > 3 ? 'salesRepsSettings.more' : 'salesRepsSettings.for', { customerIds: (r.customerIds || []).slice(0, 3).map(customerName).join(', '), count: (r.customerIds || []).length - 3 })}
                 </p>
               </div>
               {canChange && (

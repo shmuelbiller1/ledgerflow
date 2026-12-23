@@ -142,7 +142,7 @@ export default function PayRunApprovals() {
             return (
               <li key={run.id} className="border border-[var(--warn-line)] bg-[var(--warn-soft)] rounded-lg p-3 text-xs space-y-2">
                 <p className="font-semibold text-[var(--text)]">
-                  {run.employeeCount === 1 ? t('payRunApprovals.payRun1Person', { date: formatDate(run.date), value: run.schedule && run.schedule !== 'all' ? ` (${payFrequencyWord(run.schedule)})` : '' }) : t('payRunApprovals.payRunPeople', { date: formatDate(run.date), value: run.schedule && run.schedule !== 'all' ? ` (${payFrequencyWord(run.schedule)})` : '', employeeCount: run.employeeCount })}
+                  {t(run.employeeCount === 1 ? 'payRunApprovals.payRun1Person' : 'payRunApprovals.payRunPeople', { date: formatDate(run.date), value: run.schedule && run.schedule !== 'all' ? ` (${payFrequencyWord(run.schedule)})` : '', employeeCount: run.employeeCount })}
                 </p>
                 <p className="text-[var(--text)]">
                   {run.submittedByEmail ? t('payRunApprovals.grossPaidOutCostsPrepared', { amount: formatCurrency(run.grossCents || 0, currency), amount2: formatCurrency(run.netCents || 0, currency), amount3: formatCurrency(run.totalAmountCents, currency), submittedByEmail: run.submittedByEmail }) : t('payRunApprovals.grossPaidOutCosts', { amount: formatCurrency(run.grossCents || 0, currency), amount2: formatCurrency(run.netCents || 0, currency), amount3: formatCurrency(run.totalAmountCents, currency) })}

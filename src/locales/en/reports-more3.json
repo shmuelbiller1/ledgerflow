@@ -64,6 +64,8 @@
   "r.follow-up-draft-for-0": "Follow-up draft for {0}",
   "r.optional-item-0": "Optional item {0}",
   "r.line-0": "Line {0}",
+  "r.0-item-1-could-not-be-valued-the-reason-is-on-it": "{0} item{1} could not be valued (the reason is on its row).",
+  "r.0-item-1-negative-stock-valued-at-zero": "{0} item{1} negative stock (valued at zero).",
   "r.0-d": "{0}d",
   "r.remove-quote-from-0-for-1": "Remove quote from {0} for {1}",
   "r.0-moves": "({0} moves)",

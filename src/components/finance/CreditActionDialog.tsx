@@ -77,7 +77,7 @@ export default function CreditActionDialog({ target, onClose }: { target: Credit
         method: 'POST',
         body,
       });
-      toast.success(target.mode === 'apply' ? (target.kind === 'customer' ? t('creditActionDialog.appliedInvoice', { showMoney: showMoney(amountCents) }) : t('creditActionDialog.appliedBill', { showMoney: showMoney(amountCents) })) : t('creditActionDialog.refundRecorded', { showMoney: showMoney(amountCents) }));
+      toast.success(t(target.mode === 'apply' ? target.kind === 'customer' ? 'creditActionDialog.appliedInvoice' : 'creditActionDialog.appliedBill' : 'creditActionDialog.refundRecorded', { showMoney: showMoney(amountCents) }));
       onClose();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : String(err));
@@ -103,7 +103,7 @@ export default function CreditActionDialog({ target, onClose }: { target: Credit
               <option value="">{t('creditActionDialog.choose')}</option>
               {openDocuments.map(d => <option key={d.id} value={d.id}>{t('creditActionDialog.due', { label: d.label, showMoney: showMoney(d.dueCents) })}</option>)}
             </select>
-            {openDocuments.length === 0 && <p className="text-xs text-[var(--muted)]">{target.kind === 'customer' ? t('creditActionDialog.noOpenInvoicesCurrency', { partyName: target.partyName || t('creditActionDialog.contact') }) : t('creditActionDialog.noOpenBillsCurrency', { partyName: target.partyName || t('creditActionDialog.contact') })}</p>}
+            {openDocuments.length === 0 && <p className="text-xs text-[var(--muted)]">{t(target.kind === 'customer' ? 'creditActionDialog.noOpenInvoicesCurrency' : 'creditActionDialog.noOpenBillsCurrency', { partyName: target.partyName || t('creditActionDialog.contact') })}</p>}
           </div>
         ) : (
           <>

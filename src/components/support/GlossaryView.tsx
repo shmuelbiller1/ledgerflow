@@ -4,11 +4,14 @@ import { EmptyState } from '../ui/EmptyState';
 import { GLOSSARY_TERMS, searchGlossary, type GlossaryTerm } from '../../lib/accountingGlossary';
 
 import { BRAND_NAME } from '../../config/brand';
+import { useUiLanguage } from '../../lib/i18n/useUiLanguage';
+import { supportCopyRows, supportCopyWords } from '../../locales/both/support-copy';
 import { supportWords } from '../../locales/areas/support';
 import { useArea } from '../../locales/useArea';
 /** C-97: one searchable, bilingual, read-only screen. Definitions never calculate tax or post data. */
 export default function GlossaryView() {
   const t = useArea(supportWords);
+  const language = useUiLanguage();
   const [query, setQuery] = useState('');
   const matches = useMemo(() => searchGlossary(query), [query]);
   const groups = useMemo(() => {
@@ -31,19 +34,15 @@ export default function GlossaryView() {
         <h1 id="glossary-title" className="flex items-center gap-2 text-2xl font-bold">
           <BookOpen aria-hidden="true" className="h-6 w-6" /> {t('glossaryView.accountingGlossary')}
         </h1>
-        <p className="text-sm text-[var(--muted)]">
-          {t('glossaryView.plainEnglishHebrewExplanationsWords', { product: BRAND_NAME })}
-        </p>
-        <p lang="he" dir="rtl" className="text-sm text-[var(--muted)]">
-          הסברים פשוטים בעברית ובאנגלית למונחים שבהם משתמשת המערכת. ההגדרה נועדה ללמידה בלבד ואינה קובעת כלל מס, משנה דוח או רושמת פקודה.
-        </p>
+        <p className="text-sm text-[var(--muted)]">{supportCopyWords.t('glossaryView.plainExplanations', { product: BRAND_NAME }, language)}</p>
+        {language !== 'he' && <p lang="he" dir="rtl" className="text-sm text-[var(--muted)]">{supportCopyRows['glossaryView.plainExplanations'].he}</p>}
       </header>
       <div className="relative">
         <label htmlFor="glossary-search" className="text-sm font-semibold">{t('glossaryView.searchEnglishHebrew')}</label>
         <div className="relative mt-1">
           <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-3 h-5 w-5 text-[var(--muted)]" />
           <input id="glossary-search" type="search" value={query} onChange={event => setQuery(event.target.value)}
-            placeholder="Try “accrual”, “מלאי” or “tax”"
+            placeholder={supportCopyWords.t('glossaryView.tryWords', undefined, language)}
             className="input-field min-h-11 w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] py-2 pl-10 pr-3 text-sm" />
         </div>
         <p role="status" className="mt-2 text-xs text-[var(--muted)]">

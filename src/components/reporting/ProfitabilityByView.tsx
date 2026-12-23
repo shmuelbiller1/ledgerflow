@@ -65,8 +65,8 @@ export const ProfitabilityByView: React.FC<{ selectedYear?: number }> = ({ selec
 
   const exportCsv = () => {
     const headers = by === 'project'
-      ? ['Project', 'Revenue', 'Cost', t('profitabilityByView.costBudget'), t('profitabilityByView.budgetLeftOver'), t('profitabilityByView.budgetUsed'), 'Margin', 'Margin %', t('profitabilityByView.costEstimate')]
-      : [by === 'customer' ? 'Customer' : 'Item', 'Revenue', 'Cost', 'Margin', 'Margin %', t('profitabilityByView.costEstimate')];
+      ? ['Project', 'Revenue', 'Cost', 'Cost budget', 'Budget left / (over)', 'Budget used %', 'Margin', 'Margin %', 'Cost is an estimate']
+      : [by === 'customer' ? 'Customer' : 'Item', 'Revenue', 'Cost', 'Margin', 'Margin %', 'Cost is an estimate'];
     downloadCsv(`profitability_by_${by}_${startDate || 'all'}_${endDate || 'all'}.csv`,
       headers,
       lines.map(l => by === 'project'

@@ -102,7 +102,7 @@ export function RequiredLabelRules({ dimensions, onSaved }: { dimensions: Dimens
                   {rule && (
                     <label className="inline-flex items-center gap-1 text-[var(--text)]">
                       <input type="checkbox" checked={rule.refuse === true} disabled={busy === axis.id}
-                        onChange={e => void save(axis, { ...rule, refuse: e.target.checked }, e.target.checked ? t('requiredLabelRules.entriesWithoutNowRefused', { displayDimensionName: displayDimensionName(axis) }) : t('requiredLabelRules.entriesWithoutSavedAgainListed', { displayDimensionName: displayDimensionName(axis) }))} />
+                        onChange={e => void save(axis, { ...rule, refuse: e.target.checked }, t(e.target.checked ? 'requiredLabelRules.entriesWithoutNowRefused' : 'requiredLabelRules.entriesWithoutSavedAgainListed', { displayDimensionName: displayDimensionName(axis) }))} />
                       {t('requiredLabelRules.refuseSaveEntryWithout')}
                     </label>
                   )}

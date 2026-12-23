@@ -310,7 +310,7 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
             ? t('snapReceiptDialog.receiptSavedAsExpenseClaim')
             : t('snapReceiptDialog.receiptSavedAsDraftBill'));
         } catch (linkErr) {
-          if (mounted.current) toast.warning(purpose === 'reimbursement' ? t('snapReceiptDialog.receiptSavedAsClaimDraft', { message: linkErr instanceof Error ? linkErr.message : String(linkErr) }) : t('snapReceiptDialog.receiptSavedAsBillDraft', { message: linkErr instanceof Error ? linkErr.message : String(linkErr) }));
+          if (mounted.current) toast.warning(t(purpose === 'reimbursement' ? 'snapReceiptDialog.receiptSavedAsClaimDraft' : 'snapReceiptDialog.receiptSavedAsBillDraft', { message: linkErr instanceof Error ? linkErr.message : String(linkErr) }));
         }
         if (mounted.current) onClose();
       });

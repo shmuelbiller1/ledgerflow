@@ -210,9 +210,7 @@ function EmailSettingsContent({ scopeVersion }: { scopeVersion: React.RefObject<
     const billSentence = settings.billThresholdCents
       ? ` ${t('emailSettings.billsOverWaitOwnerAccountant', { amount: formatCurrency(settings.billThresholdCents, workspace?.currency) })}`
       : includeBill ? ` ${t('emailSettings.billsOverDefaultWaitOwner', { amount: formatCurrency(DEFAULT_BILL_LIMIT_CENTS, workspace?.currency) })}` : '';
-    void save({ invoiceApproval: settings }, settings.enabled
-      ? t('emailSettings.invoicesOverNowWaitOwners', { amount: formatCurrency(settings.thresholdCents, workspace?.currency), billSentence })
-      : t('emailSettings.approvalRulesSaved', { billSentence }), approvalRulesRef.current);
+    void save({ invoiceApproval: settings }, t(settings.enabled ? 'emailSettings.invoicesOverNowWaitOwners' : 'emailSettings.approvalRulesSaved', { amount: formatCurrency(settings.thresholdCents, workspace?.currency), billSentence }), approvalRulesRef.current);
   };
 
   const saveReminders = () => {
@@ -377,13 +375,11 @@ function EmailSettingsContent({ scopeVersion }: { scopeVersion: React.RefObject<
           {/* N-11: the bill limit beside the invoice and purchase-order limits */}
           <div className="pt-4 border-t border-[var(--line)] space-y-3">
             <h3 className="text-sm font-bold text-[var(--text)]">
-              {he ? 'חשבונות ספק מעל סכום ממתינים לאישור' : 'Bills over a set amount wait for approval'}
+              {t('emailSettings.billsOverAmountWait')}
             </h3>
             <div className="max-w-xs">
               <label htmlFor={`${formId}-bill-limit`} className="block text-xs font-semibold text-[var(--text)] mb-1">
-                {he
-                  ? `חשבונות ספק מעל — הסכום ב${workspace?.currency || 'מטבע הספרים'}`
-                  : `Bills over, in ${workspace?.currency || 'the workspace currency'}`}
+                {workspace?.currency ? t('emailSettings.billsOverIn', { currency: workspace.currency }) : t('emailSettings.billsOverWorkspaceCurrency')}
               </label>
               <input id={`${formId}-bill-limit`} inputMode="decimal" disabled={!canEdit}
                 value={billLimitText} onChange={e => setBillLimitText(e.target.value)} placeholder="5000" className={['input-field', inputClass].filter(Boolean).join(' ')} />
@@ -392,12 +388,10 @@ function EmailSettingsContent({ scopeVersion }: { scopeVersion: React.RefObject<
               {(() => {
                 const typed = parseBillLimit(billLimitText, workspace?.currency);
                 const amount = formatCurrency(typed > 0 ? typed : DEFAULT_BILL_LIMIT_CENTS, workspace?.currency);
-                return he
-                  ? `חשבון ספק מעל ${amount} לא ישולם עד שבעל עסק או רואה חשבון יאשרו אותו. השאירו ריק לברירת המחדל של ${formatCurrency(DEFAULT_BILL_LIMIT_CENTS, workspace?.currency)}.`
-                  : `A bill above ${amount} cannot be paid until an owner or an accountant approves it. Leave empty for the default ${formatCurrency(DEFAULT_BILL_LIMIT_CENTS, workspace?.currency)}.`;
+                return t('emailSettings.billAboveCannotBePaid', { amount, defaultAmount: formatCurrency(DEFAULT_BILL_LIMIT_CENTS, workspace?.currency) });
               })()}
             </p>
-            {!canEdit && <p className="text-xs text-[var(--muted)]">{he ? 'רק בעל העסק משנה את ההגדרות האלה.' : 'Only the workspace owner changes these limits.'}</p>}
+            {!canEdit && <p className="text-xs text-[var(--muted)]">{t('emailSettings.onlyOwnerChangesLimits')}</p>}
           </div>
 
           {canEdit && (

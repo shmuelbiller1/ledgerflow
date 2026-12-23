@@ -111,7 +111,7 @@ export function GoldenTaxFixturesPanel({ invoices, bills, failures }: {
           { header: reportText('r.paid', 'Paid'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (b) => money(b.paidCents, b.currency) },
           { header: reportText('r.expected', 'Expected'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (b) => b.country === 'IL'
               ? t('goldenTaxFixturesReportView.withheld', { expectedRatePercent: String(b.expectedRatePercent), amount: money(b.expectedWithheldCents ?? 0, b.currency) })
-              : b.expectedReportable ? t('goldenTaxFixturesReportView.thresholdReportable', { amount: money(b.expectedThresholdCents ?? 0, b.currency) }) : t('goldenTaxFixturesReportView.thresholdBelowThreshold', { amount: money(b.expectedThresholdCents ?? 0, b.currency) }) },
+              : t(b.expectedReportable ? 'goldenTaxFixturesReportView.thresholdReportable' : 'goldenTaxFixturesReportView.thresholdBelowThreshold', { amount: money(b.expectedThresholdCents ?? 0, b.currency) }) },
           { header: reportText('r.check', 'Check'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (b) => failedIds.has(b.id) ? t('goldenTaxFixturesReportView.failsSeeAbove') : t('goldenTaxFixturesReportView.matchesTable') },
         ]}
       />

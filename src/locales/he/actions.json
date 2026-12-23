@@ -231,7 +231,7 @@
   "useAuditTelemetry.trialBalanceConsistencyCheck": "בדיקת עקביות של מאזן הבוחן",
   "useAuditTelemetry.zeroSumLineVerification": "אימות שסכום השורות הוא אפס",
   "useAutoRules.workspaceChangedRetryCurrentWorkspace": "סביבת העבודה השתנתה; נסו שוב בסביבת העבודה הנוכחית.",
-  "useCommand.checkYourConnectionTryAgain": "בדקו את החיבור ונסו שוב: לחיצה נוספת עם אותם פרטים לא תשמור פעמיים. אם משנים משהו, טענו קודם את הדף מחדש ובדקו אם זה נשמר.",
+  "useCommand.checkYourConnectionTryAgain": "בדקו את החיבור ונסו שוב: לחיצה חוזרת עם אותם פרטים לא תשמור פעמיים. אם שיניתם משהו, רעננו קודם ובדקו אם זה נשמר.",
   "useDragReorder.alreadyFirst": "{label}: כבר במקום הראשון.",
   "useDragReorder.alreadyLast": "{label}: כבר במקום האחרון.",
   "useEntityOperations.customer2": "הלקוח הזה",

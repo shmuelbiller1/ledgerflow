@@ -63,7 +63,7 @@
  "no-currency|src/components/hr/PayrollModals.tsx|cell": 4,
  "no-currency|src/components/hr/PayrollModals.tsx|ExecutePayRunModal": 4,
  "no-currency|src/components/hr/PayrollView.tsx|cell": 5,
- "no-currency|src/components/hr/PayrollView.tsx|handlePostPayRunToLedger": 3,
+ "no-currency|src/components/hr/PayrollView.tsx|handlePostPayRunToLedger": 2,
  "no-currency|src/components/hr/PayrollView.tsx|PayrollViewContent": 1,
  "no-currency|src/components/hr/PayRunHistory.tsx|cell": 1,
  "no-currency|src/components/hr/TimeOffCell.tsx|TimeOffCell": 2,

@@ -1,4 +1,4 @@
-import { useListText } from '../../lib/i18n/useListText';
+import { listsWords } from '../../locales/both/lists';
 import { useEffect, useState } from 'react';
 import ExpandableSection from './ExpandableSection';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -48,7 +48,7 @@ export default function ListColumnChooser(props: Props) {
 function ScopedChooser({ scope, label, columns, storageKey, lockedColumns, onHiddenChange }: Props & { storageKey: string }) {
   const t = useArea(uiWords);
   // a locked column is never hidden, even if an older saved choice hid it
-  const listText = useListText();
+  const listText = useArea(listsWords);
   const [hidden, setHidden] = useState(() => readListHidden(storageKey, columns.length).filter(index => !lockedColumns?.includes(index)));
   const [storageWarning, setStorageWarning] = useState(false);
   useEffect(() => { onHiddenChange?.(hidden); }, [hidden, onHiddenChange]);
@@ -69,7 +69,7 @@ function ScopedChooser({ scope, label, columns, storageKey, lockedColumns, onHid
       <style>{listColumnCss(scope, hidden)}</style>
       <ExpandableSection
         printHide
-        title={hidden.length ? listText('Columns ({count} hidden)', { count: hidden.length }) : listText('Columns')}
+        title={hidden.length ? listText('list.columnsHidden', { count: hidden.length }) : listText('list.columns')}
         className="rounded-lg bg-transparent text-sm"
         summaryClassName="text-xs font-medium text-[var(--muted)] hover:text-[var(--text)]"
       >
@@ -77,22 +77,22 @@ function ScopedChooser({ scope, label, columns, storageKey, lockedColumns, onHid
           {t('listColumnChooser.hideColumnsFitScreenYour', { label: label.toLowerCase() })}
         </p>
         <fieldset className="flex flex-wrap gap-3">
-          <legend className="sr-only">{listText('Columns to show in {label}', { label })}</legend>
+          <legend className="sr-only">{listText('list.columnsToShowIn', { label })}</legend>
           {columns.map((name, index) => {
             const locked = index === 0 || index === columns.length - 1 || Boolean(lockedColumns?.includes(index));
             const descriptionId = `${scope}-column-${index}`;
             return (
               <div key={name} className="flex min-h-11 items-center gap-1">
                 <input type="checkbox" checked={!hidden.includes(index)} disabled={locked}
-                  onChange={() => change(index)} aria-label={listText('Column {number} visibility', { number: index + 1 })}
+                  onChange={() => change(index)} aria-label={listText('list.columnVisibility', { number: index + 1 })}
                   aria-describedby={descriptionId} />
-                <span id={descriptionId}><bdi dir="auto">{listText('{name} column', { name })}</bdi></span>
+                <span id={descriptionId}><bdi dir="auto">{listText('list.column', { name })}</bdi></span>
               </div>
             );
           })}
         </fieldset>
         <button type="button" onClick={showAll}
-          className="mt-2 min-h-11 rounded border px-3" disabled={hidden.length === 0}>{listText('Show all columns')}</button>
+          className="mt-2 min-h-11 rounded border px-3" disabled={hidden.length === 0}>{listText('list.showAllColumns')}</button>
         {storageWarning && <p role="status" className="mt-2 text-xs">{t('listColumnChooser.browserStorageUnavailableChoiceLasts')}</p>}
       </ExpandableSection>
     </>

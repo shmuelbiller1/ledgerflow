@@ -50,7 +50,7 @@ export default function BulkPaymentDialog({ side, documents, onClose, onDone }: 
     try {
       const { done, failed, remittancesSent } = await recordPayments(payments, { workspaceId, side, cashAccountId, date, method, sendRemittance: remittance, operationIds: operationIds.current });
       const paidIds = done.flatMap(p => p.allocations.map(a => a.documentId));
-      if (done.length) toast.success(side === 'invoice' ? paidIds.length === 1 ? t('bulkPaymentDialog.1InvoicePaid', { amount: formatCurrency(done.reduce((s, p) => s + p.amountCents, 0), currency) }) : t('bulkPaymentDialog.invoicesPaid', { count: paidIds.length, amount: formatCurrency(done.reduce((s, p) => s + p.amountCents, 0), currency) }) : paidIds.length === 1 ? t('bulkPaymentDialog.1BillPaid', { amount: formatCurrency(done.reduce((s, p) => s + p.amountCents, 0), currency) }) : t('bulkPaymentDialog.billsPaid', { count: paidIds.length, amount: formatCurrency(done.reduce((s, p) => s + p.amountCents, 0), currency) }));
+      if (done.length) toast.success(t(side === 'invoice' ? paidIds.length === 1 ? 'bulkPaymentDialog.1InvoicePaid' : 'bulkPaymentDialog.invoicesPaid' : paidIds.length === 1 ? 'bulkPaymentDialog.1BillPaid' : 'bulkPaymentDialog.billsPaid', { count: paidIds.length, amount: formatCurrency(done.reduce((s, p) => s + p.amountCents, 0), currency) }));
       if (remittance && side === 'bill') toast.info(remittancesSent === 1 ? t('bulkPaymentDialog.1RemittanceAdviceEmailSent') : t('bulkPaymentDialog.remittanceAdviceEmailsSentVendors', { remittancesSent }));
       for (const f of failed) toast.error(`${f.payment.partyName}: ${f.message}`);
       onDone(paidIds);

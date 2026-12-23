@@ -1,4 +1,4 @@
-import { useListText } from '../../lib/i18n/useListText';
+import { listsWords } from '../../locales/both/lists';
 import ReportSchedule from '../reporting/ReportSchedule';
 
 import React, { useState } from 'react';
@@ -38,7 +38,7 @@ export default function OrderInvoiceDialog({ estimate, progress, currency, onCre
   const t = useArea(estimatesWords);
   const byQuantity = hasItemLines(estimate);
   const lines = orderLineProgress(estimate, progress);
-  const listText = useListText();
+  const listText = useArea(listsWords);
   const initialSelection = pendingAttempt?.selection;
   const [mode, setMode] = useState<Mode>(initialSelection?.mode ?? (byQuantity ? 'quantities' : 'rest'));
   const [percent, setPercent] = useState(initialSelection?.mode === 'percent' ? String(initialSelection.percent) : '50');
@@ -149,7 +149,7 @@ export default function OrderInvoiceDialog({ estimate, progress, currency, onCre
           {pendingAttempt && <p role="status" className="rounded-lg border border-[var(--warn-line)]/40 bg-[var(--warn)]/10 p-3 text-xs text-[var(--text)]">{t('orderInvoiceDialog.previousInvoiceRequestMayHave')}</p>}
           {preview.length > 0 && (
             <ReportSchedule
-              caption={listText('The draft invoice')}
+              caption={listText('list.theDraftInvoice')}
               captionClassName="text-left text-xs font-semibold text-[var(--muted)] mb-1"
               tableClassName="w-full text-xs"
               bodyClassName=""
@@ -165,7 +165,7 @@ export default function OrderInvoiceDialog({ estimate, progress, currency, onCre
               }
               columns={[
                 {
-                  header: listText('Description'),
+                  header: listText('list.description'),
                   headClassName: 'sr-only', className: 'py-0.5 pr-2',
                   cell: (item) => (
                     <>
@@ -174,7 +174,7 @@ export default function OrderInvoiceDialog({ estimate, progress, currency, onCre
                     </>
                   ),
                 },
-                { header: listText('Amount'), headClassName: 'sr-only', className: 'py-0.5 text-right font-mono', cell: (item) => money(item.amountCents) },
+                { header: listText('list.amount'), headClassName: 'sr-only', className: 'py-0.5 text-right font-mono', cell: (item) => money(item.amountCents) },
               ]}
             />
           )}

@@ -22,6 +22,7 @@ import { ImportRun, importChunks, chunkIssues, type ImportChunk } from '../../..
 import { contentKey } from '../../../lib/migrationImport';
 import ImportDuplicateChoices from './ImportDuplicateChoices';
 import { duplicatesToSend, importDoneMessage, undoDoneMessage, type DuplicateChoice, type DuplicateOutcome, type ImportMatch } from '../../../lib/importDuplicateChoices';
+import { KIND_HELP, type ImportResult } from './importSettingsParts';
 import ImportCountsSummary from './ImportCountsSummary';
 import { cleanupContactImportRows } from '../../../lib/contactImportCleanup';
 import { MigrationTrialBalanceProof } from './MigrationTrialBalanceProof';
@@ -47,26 +48,6 @@ import { settingsImportWords } from '../../../locales/areas/settings-import';
  * checked with the same rules the server uses (src/lib/recordImport.ts), and the server saves
  * all rows at once or none. Recent imports can be undone.
  */
-
-interface ImportResult extends DuplicateOutcome {
-  batchId: string | null;
-  /** every batch id when the file imported as several chunks, oldest first */
-  batchIds?: string[];
-  created: number;
-  skipped: ImportIssue[];
-  openingStockCents: number;
-  dryRun: boolean;
-  /** rows refused by any chunk's server check, with their file row numbers */
-  errors?: ImportIssue[];
-}
-
-const KIND_HELP: Record<ImportKind, string> = {
-  get customers() { return settingsImportWords.t('importSettings.nameEmailPhoneAddressTax'); },
-  vendors: 'Name, email, phone, address, category, 1099…',
-  get items() { return settingsImportWords.t('importSettings.nameSkuPriceCostQuantity'); },
-  accounts: 'Name, code, type (asset, bank, income…)',
-};
-
 
 export default function ImportSettings() {
   const t = useArea(settingsImportWords);
@@ -502,7 +483,7 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
             />
             {fileName && (
               <span className="inline-flex items-center gap-1.5 text-xs text-[var(--muted)]">
-                <FileUp size={14} aria-hidden="true" /> {table.length === 2 ? t('importSettings.row', { fileName, max: Math.max(0, table.length - 1) }) : t('importSettings.rows', { fileName, max: Math.max(0, table.length - 1) })}
+                <FileUp size={14} aria-hidden="true" /> {t(table.length === 2 ? 'importSettings.row' : 'importSettings.rows', { fileName, max: Math.max(0, table.length - 1) })}
               </span>
             )}
           </div>

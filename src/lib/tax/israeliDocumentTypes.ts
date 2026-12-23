@@ -9,6 +9,7 @@
  * Document nomenclature: Israel Tax Authority uniform file / software-house
  * document types, https://www.gov.il/BlobFolder/generalpage/hor-software-other/he/IncomeTax_software-houses-100923.pdf
  */
+import { taxWordsRows } from '../../locales/both/tax-words';
 
 export type IsraeliDocumentType = 'tax-invoice' | 'receipt' | 'tax-invoice-receipt' | 'credit';
 export type IsraeliDocumentLifecycle = 'draft' | 'issued' | 'void';
@@ -23,16 +24,16 @@ export interface IsraeliDocumentLabel {
 
 const LABELS: Readonly<Record<IsraeliDocumentType, Readonly<IsraeliDocumentLabel>>> = {
   'tax-invoice': {
-    kind: 'tax-invoice', titleHe: 'חשבונית מס', titleEn: 'Tax invoice',
+    kind: 'tax-invoice', titleHe: taxWordsRows['israeliDocumentTypes.tax-invoice.tax-invoice.titleEn'].he, titleEn: taxWordsRows['israeliDocumentTypes.tax-invoice.tax-invoice.titleEn'].en,
   },
   receipt: {
-    kind: 'receipt', titleHe: 'קבלה', titleEn: 'Receipt',
+    kind: 'receipt', titleHe: taxWordsRows['israeliDocumentTypes.receipt.receipt.titleEn'].he, titleEn: taxWordsRows['israeliDocumentTypes.receipt.receipt.titleEn'].en,
   },
   'tax-invoice-receipt': {
-    kind: 'tax-invoice-receipt', titleHe: 'חשבונית מס / קבלה', titleEn: 'Tax invoice / receipt',
+    kind: 'tax-invoice-receipt', titleHe: taxWordsRows['israeliDocumentTypes.tax-invoice-receipt.tax-invoice-receipt.titleEn'].he, titleEn: taxWordsRows['israeliDocumentTypes.tax-invoice-receipt.tax-invoice-receipt.titleEn'].en,
   },
   credit: {
-    kind: 'credit', titleHe: 'חשבונית זיכוי', titleEn: 'Credit note',
+    kind: 'credit', titleHe: taxWordsRows['israeliDocumentTypes.credit.credit.titleEn'].he, titleEn: taxWordsRows['israeliDocumentTypes.credit.credit.titleEn'].en,
   },
 };
 
@@ -101,7 +102,7 @@ export function classifyIsraeliDocument(evidence: IsraeliDocumentEvidence): Isra
       }
       return {
         status: 'classified', kind: 'credit',
-        titleHe: 'חשבונית מס זיכוי', titleEn: 'Tax credit note',
+        titleHe: taxWordsRows['israeliDocumentTypes.credit.titleEn'].he, titleEn: taxWordsRows['israeliDocumentTypes.credit.titleEn'].en,
       };
     }
     return labelled('credit');

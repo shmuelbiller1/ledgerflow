@@ -1,3 +1,4 @@
+import { supportCopyRows, supportCopyWords } from '../../locales/both/support-copy';
 import { guestSession } from '../../lib/db/guestDatabase';
 import { replaceGuestCompany } from '../../lib/guestCompany';
 import React, { useState } from 'react';
@@ -20,17 +21,17 @@ const COUNTRY_META: Record<
   { nameEn: string; nameHe: string; taglineEn: string; taglineHe: string; currency: 'ILS' | 'USD' }
 > = {
   IL: {
-    nameEn: 'Galil Design Studio (demo)',
-    nameHe: 'סטודיו גליל לעיצוב (דמו)',
-    taglineEn: '12 months of balanced 2025 ILS invoices, supplier bills, and bilingual accounts.',
-    taglineHe: '12 חודשי פעילות מאוזנים בש״ח עם חשבוניות לקוחות, ספקים וחשבונות בעברית ובאנגלית.',
+    nameEn: supportCopyRows['guestCountrySamplePicker.IL.nameEn'].en,
+    nameHe: supportCopyRows['guestCountrySamplePicker.IL.nameEn'].he,
+    taglineEn: supportCopyRows['guestCountrySamplePicker.IL.taglineEn'].en,
+    taglineHe: supportCopyRows['guestCountrySamplePicker.IL.taglineEn'].he,
     currency: 'ILS',
   },
   US: {
-    nameEn: 'Hudson River Craft Co (demo)',
-    nameHe: 'Hudson River Craft Co (דמו ארה״ב)',
-    taglineEn: '12 months of balanced 2025 USD client retainers, vendor bills, and bank settlements.',
-    taglineHe: '12 חודשי פעילות מאוזנים בדולר עם הכנסות לקוחות, הוצאות ספקים ותנועות בנק.',
+    nameEn: supportCopyRows['guestCountrySamplePicker.US.nameEn'].en,
+    nameHe: supportCopyRows['guestCountrySamplePicker.US.nameEn'].he,
+    taglineEn: supportCopyRows['guestCountrySamplePicker.US.taglineEn'].en,
+    taglineHe: supportCopyRows['guestCountrySamplePicker.US.taglineEn'].he,
     currency: 'USD',
   },
 };
@@ -100,9 +101,7 @@ export default function GuestCountrySamplePicker() {
     const meta = COUNTRY_META[country];
     applyPayload(seeded, language === 'he' ? meta.nameHe : meta.nameEn);
     setStatusNote(
-      language === 'he'
-        ? `נטענה חברת הדמו: ${meta.nameHe} (${seeded.accounts.length} חשבונות, ${seeded.transactions.length} פקודות יומן).`
-        : `Loaded ${meta.nameEn} (${seeded.accounts.length} accounts, ${seeded.transactions.length} journal entries across 12 months).`,
+      supportCopyWords.t('guestCountrySamplePicker.loadedSample', { name: language === 'he' ? meta.nameHe : meta.nameEn, accounts: seeded.accounts.length, entries: seeded.transactions.length }, language),
     );
     } catch (error) { setStatusNote(t('guestCountrySamplePicker.couldNotLoadSample', { reason: error instanceof Error ? error.message : String(error) })); }
   };
@@ -117,12 +116,8 @@ export default function GuestCountrySamplePicker() {
     );
     setStatusNote(
       mode === 'starter'
-        ? language === 'he'
-          ? 'סביבת הדמו אופסה לנתוני הפתיחה.'
-          : 'Reset guest sandbox to clean starter demo data.'
-        : language === 'he'
-          ? 'סביבת הדמו נוקתה לספרים ריקים.'
-          : 'Cleared guest sandbox to empty books.',
+        ? supportCopyWords.t('guestCountrySamplePicker.resetGuestSandboxCleanStarter', undefined, language)
+        : supportCopyWords.t('guestCountrySamplePicker.clearedGuestSandboxEmptyBooks', undefined, language),
     );
     } catch (error) { setStatusNote(t('guestCountrySamplePicker.couldNotResetSample', { reason: error instanceof Error ? error.message : String(error) })); }
   };
@@ -137,14 +132,10 @@ export default function GuestCountrySamplePicker() {
         <div>
           <h3 id="demo-company-heading" className="text-base font-bold text-[var(--text)] flex items-center gap-2">
             <Globe2 className="w-4 h-4 text-[var(--brass-text)]" aria-hidden="true" />
-            {language === 'he'
-              ? 'חברות דמו לשנה מלאה (ישראל / ארה״ב) ואיפוס בדיקות'
-              : '1-Year Country Sample Books (Israel & US) & Tester Reset'}
+            {supportCopyWords.t('guestCountrySamplePicker.1YearCountrySampleBooks', undefined, language)}
           </h3>
           <p className="text-sm text-[var(--muted)] mt-1">
-            {language === 'he'
-              ? 'נתונים סינתטיים בזיכרון בלבד להתנסות מלאה בדוחות, התאמות ומסים ללא התחברות וללא פגיעה בספרים אמיתיים.'
-              : 'Browser-only synthetic 12-month books for exploring reports, statements, and tax previews safely without signing in.'}
+            {supportCopyWords.t('guestCountrySamplePicker.browserOnlySynthetic12Month', undefined, language)}
           </p>
         </div>
 
@@ -155,7 +146,7 @@ export default function GuestCountrySamplePicker() {
             aria-pressed={language === 'en'}
             className="option-state min-h-11 px-3 text-xs font-medium border border-transparent bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)]"
           >
-            {t('accessibilityAndLanguagePanel.english')}
+            {supportCopyRows['helpLanguagePicker.english'].en}
           </button>
           <button
             type="button"
@@ -163,7 +154,7 @@ export default function GuestCountrySamplePicker() {
             aria-pressed={language === 'he'}
             className="option-state min-h-11 px-3 text-xs font-medium border border-transparent bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)]"
           >
-            עברית
+            {supportCopyRows['helpLanguagePicker.english'].he}
           </button>
         </div>
       </div>
@@ -176,14 +167,10 @@ export default function GuestCountrySamplePicker() {
           <ShieldCheck className="w-5 h-5 text-[var(--pos)] shrink-0 mt-0.5" aria-hidden="true" />
           <div>
             <p className="font-semibold">
-              {language === 'he'
-                ? 'מוגן לחשבון אמיתי: טעינת דמו ואיפוס מושבתים בעת חיבור'
-                : 'Real workspace protected: sample book replacement & reset are disabled while signed in'}
+              {supportCopyWords.t('guestCountrySamplePicker.realWorkspaceProtectedSampleBook', undefined, language)}
             </p>
             <p className="text-xs text-[var(--muted)] mt-1">
-              {language === 'he'
-                ? 'כדי להתנסות בחברות הדמו של ישראל (₪) או ארה״ב ($), פתחו חלון אורח מנותק.'
-                : 'Sign out to browse as a guest if you want to load or reset synthetic Israel (ILS) or United States (USD) sample books.'}
+              {supportCopyWords.t('guestCountrySamplePicker.signOutBrowseAsGuest', undefined, language)}
             </p>
           </div>
         </div>
@@ -217,9 +204,7 @@ export default function GuestCountrySamplePicker() {
                     onClick={() => handleLoadCountry(country)}
                     className="btn-tonal min-h-11 w-full px-3 rounded-lg text-xs font-semibold"
                   >
-                    {language === 'he'
-                      ? `טעינת חברת דמו (${info.currency})`
-                      : `Load ${country === 'IL' ? 'Israel' : 'United States'} 1-year sample (${info.currency})`}
+                    {supportCopyWords.t(country === 'IL' ? 'guestCountrySamplePicker.loadIsrael' : 'guestCountrySamplePicker.loadUnitedStates', { currency: info.currency }, language)}
                   </button>
                 </div>
               );
@@ -237,7 +222,7 @@ export default function GuestCountrySamplePicker() {
                 className="btn-tonal min-h-11 px-3 rounded-lg text-xs inline-flex items-center gap-1.5"
               >
                 <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-                {language === 'he' ? 'איפוס לדמו התחלתי' : 'Reset to starter demo'}
+                {supportCopyWords.t('guestCountrySamplePicker.resetStarterDemo', undefined, language)}
               </button>
               <button
                 type="button"
@@ -245,7 +230,7 @@ export default function GuestCountrySamplePicker() {
                 className="btn-tonal min-h-11 px-3 rounded-lg text-xs inline-flex items-center gap-1.5"
               >
                 <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                {language === 'he' ? 'ניקוי לספרים ריקים' : 'Clear to empty books'}
+                {supportCopyWords.t('guestCountrySamplePicker.clearEmptyBooks', undefined, language)}
               </button>
             </div>
           </div>

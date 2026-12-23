@@ -1,3 +1,4 @@
+import { supportCopyWords } from '../../locales/both/support-copy';
 import React, { useMemo, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { ScanText } from 'lucide-react';
@@ -44,18 +45,18 @@ export default function ScreenTextCoverageSection({ language, load = fetchScreen
   };
 
   const columns = useMemo<ColumnDef<ScreenCoverageRow, unknown>[]>(() => [
-    { id: 'screen', header: pick(language, 'Screen', 'מסך'), accessorFn: row => row.screenId, cell: ({ row: { original } }) => (
+    { id: 'screen', header: supportCopyWords.t('screenTextCoverageSection.screen', undefined, language), accessorFn: row => row.screenId, cell: ({ row: { original } }) => (
       <span><bdi className="font-mono text-xs">{original.screenId}</bdi><span className="block text-xs text-[var(--muted)]"><bdi>{original.entry}</bdi></span></span>
     ) },
-    { id: 'untranslated', header: pick(language, 'English in code', 'אנגלית בקוד'), accessorFn: row => row.untranslated, cell: ({ row: { original } }) => <span className="tabular-nums">{original.untranslated}</span> },
-    { id: 'in-entry', header: pick(language, 'In its own file', 'בקובץ המסך'), accessorFn: row => row.inEntry, cell: ({ row: { original } }) => <span className="tabular-nums">{original.inEntry}</span> },
-    { id: 'files', header: pick(language, 'Files', 'קבצים'), accessorFn: row => row.filesWithText, cell: ({ row: { original } }) => <span className="tabular-nums">{original.filesWithText}</span> },
-    { id: 'inline', header: pick(language, 'Translated in place', 'מתורגם במקום'), accessorFn: row => row.inline, cell: ({ row: { original } }) => <span className="tabular-nums">{original.inline}</span> },
-    { id: 'actions', header: pick(language, 'Strings', 'מחרוזות'), enableSorting: false, cell: ({ row: { original } }) => original.untranslated > 0 ? (
+    { id: 'untranslated', header: supportCopyWords.t('screenTextCoverageSection.englishCode', undefined, language), accessorFn: row => row.untranslated, cell: ({ row: { original } }) => <span className="tabular-nums">{original.untranslated}</span> },
+    { id: 'in-entry', header: supportCopyWords.t('screenTextCoverageSection.itsOwnFile', undefined, language), accessorFn: row => row.inEntry, cell: ({ row: { original } }) => <span className="tabular-nums">{original.inEntry}</span> },
+    { id: 'files', header: supportCopyWords.t('screenTextCoverageSection.files', undefined, language), accessorFn: row => row.filesWithText, cell: ({ row: { original } }) => <span className="tabular-nums">{original.filesWithText}</span> },
+    { id: 'inline', header: supportCopyWords.t('screenTextCoverageSection.translatedPlace', undefined, language), accessorFn: row => row.inline, cell: ({ row: { original } }) => <span className="tabular-nums">{original.inline}</span> },
+    { id: 'actions', header: supportCopyWords.t('screenTextCoverageSection.strings', undefined, language), enableSorting: false, cell: ({ row: { original } }) => original.untranslated > 0 ? (
       <button type="button" className="min-h-11 px-3 rounded-lg text-xs font-medium border border-[var(--line)]" aria-expanded={open === original.screenId}
-        aria-label={`${pick(language, 'Show the strings of', 'הצגת המחרוזות של')} ${original.screenId}`}
+        aria-label={`${supportCopyWords.t('screenTextCoverageSection.showStrings', undefined, language)} ${original.screenId}`}
         onClick={() => setOpen(current => (current === original.screenId ? null : original.screenId))}>
-        {open === original.screenId ? pick(language, 'Hide', 'הסתרה') : pick(language, 'Show', 'הצגה')}
+        {open === original.screenId ? supportCopyWords.t('screenTextCoverageSection.hide', undefined, language) : supportCopyWords.t('screenTextCoverageSection.show', undefined, language)}
       </button>
     ) : null },
   ], [language, open]);
@@ -65,40 +66,36 @@ export default function ScreenTextCoverageSection({ language, load = fetchScreen
       <div>
         <h3 id="screen-text-coverage-heading" className="text-base font-bold text-[var(--text)] flex items-center gap-2">
           <ScanText className="w-4 h-4 text-[var(--brass-text)]" aria-hidden="true" />
-          {pick(language, 'Whole-screen coverage: English still in the code', 'כיסוי מסכים מלא: אנגלית שעדיין כתובה בקוד')}
+          {supportCopyWords.t('screenTextCoverageSection.wholeScreenCoverageEnglishStill', undefined, language)}
         </h3>
         <p className="text-xs text-[var(--muted)] mt-1">
-          {pick(language,
-            'Reads the source of every screen and the components it opens, and lists the words a reader sees that no translation table holds. Text built outside the screens (reports, messages from the server), numbers and your own records are not counted, and it does not judge a translation.',
-            'קורא את קוד המקור של כל מסך ושל הרכיבים שהוא פותח, ומפרט את המילים שהקורא רואה ושאינן בטבלת תרגום. טקסט שנבנה מחוץ למסכים (דוחות, הודעות מהשרת), מספרים והרשומות שלך אינם נספרים, והבדיקה אינה שופטת את איכות התרגום.')}
+          {supportCopyWords.t('screenTextCoverageSection.readsSourceEveryScreenComponents', undefined, language)}
         </p>
       </div>
 
       {status.state !== 'ready' && (
         <button type="button" onClick={run} disabled={status.state === 'loading'} className="min-h-11 px-4 rounded-lg text-sm font-medium border border-[var(--line)] bg-[var(--surface)] text-[var(--text)]">
-          {status.state === 'loading' ? pick(language, 'Reading the list…', 'קורא את הרשימה…') : pick(language, 'Check every screen', 'בדיקת כל המסכים')}
+          {status.state === 'loading' ? supportCopyWords.t('screenTextCoverageSection.readingList', undefined, language) : supportCopyWords.t('screenTextCoverageSection.checkEveryScreen', undefined, language)}
         </button>
       )}
       {status.state === 'error' && (
         <p role="alert" className="text-sm text-[var(--neg)]">
-          {pick(language, 'The coverage list is not available in this build, so nothing is shown.', 'רשימת הכיסוי אינה זמינה בגרסה זו, ולכן לא מוצג דבר.')}
+          {supportCopyWords.t('screenTextCoverageSection.coverageListNotAvailableThis', undefined, language)}
         </p>
       )}
       {report && (
         <>
           <p role="status" className="text-sm text-[var(--text)]">
-            {pick(language,
-              `${rows.length} screens: ${clean} have no English left in their code; ${total} strings in all (a string in a shared component is counted on every screen that opens it).`,
-              `${rows.length} מסכים: ב־${clean} לא נשארה אנגלית בקוד; ${total} מחרוזות בסך הכל (מחרוזת ברכיב משותף נספרת בכל מסך שפותח אותו).`)}
+            {supportCopyWords.t('screenTextCoverageSection.screensHaveNoEnglishLeft', { count: rows.length, clean, total }, language)}
           </p>
           <TanStackDataGrid
             data={rows}
             columns={columns}
             getRowId={row => row.screenId}
             rowHeaderColumn="screen"
-            caption={pick(language, 'English still in the code, by screen', 'אנגלית שעדיין בקוד, לפי מסך')}
-            searchLabel={pick(language, 'Find a screen', 'חיפוש מסך')}
-            searchPlaceholder={pick(language, 'Find a screen', 'חיפוש מסך')}
+            caption={supportCopyWords.t('screenTextCoverageSection.englishStillCodeByScreen', undefined, language)}
+            searchLabel={supportCopyWords.t('screenTextCoverageSection.findScreen', undefined, language)}
+            searchPlaceholder={supportCopyWords.t('screenTextCoverageSection.findScreen', undefined, language)}
             searchValue={search}
             onSearchChange={setSearch}
             pageSize={25}
@@ -106,7 +103,7 @@ export default function ScreenTextCoverageSection({ language, load = fetchScreen
             dir={language === 'he' ? 'rtl' : 'ltr'}
             mobileLayout="table"
             renderDetail={row => (open === row.screenId && (
-              <ul className="text-xs space-y-1 py-2" aria-label={`${pick(language, 'Strings of', 'המחרוזות של')} ${row.screenId}`}>
+              <ul className="text-xs space-y-1 py-2" aria-label={`${supportCopyWords.t('screenTextCoverageSection.strings2', undefined, language)} ${row.screenId}`}>
                 {screenCoverageFindings(report, row.screenId).map(finding => (
                   <li key={`${finding.file}:${finding.line}:${finding.text}`}>
                     <bdi className="font-mono text-[var(--muted)]">{finding.file}:{finding.line}</bdi>{' '}<bdi dir="ltr">{finding.text}</bdi>

@@ -124,9 +124,7 @@ export function LabelImportExport({ onAxesChanged, io = { readSaved: readSavedLa
       const removed = new Set(undo.addedAxisIds.filter(id => !keptAxisIds.includes(id)));
       setStores(saved.axes.filter(axis => !removed.has(axis.id)), archived);
       setUndo(null);
-      setMessage({ kind: 'done', text: keptAxisIds.length
-        ? t(archived.length === 1 ? 'labelImportExport.undoneKeptOne' : 'labelImportExport.undoneKeptMany', { count: archived.length, keptAxisIds: keptAxisIds.join(', ') })
-        : t(archived.length === 1 ? 'labelImportExport.undoneOne' : 'labelImportExport.undoneMany', { count: archived.length }) });
+      setMessage({ kind: 'done', text: t(keptAxisIds.length ? archived.length === 1 ? 'labelImportExport.undoneKeptOne' : 'labelImportExport.undoneKeptMany' : archived.length === 1 ? 'labelImportExport.undoneOne' : 'labelImportExport.undoneMany', { count: archived.length, keptAxisIds: keptAxisIds.join(', ') }) });
     } catch (error) {
       if (!scope.isCurrent()) return;
       setMessage({ kind: 'error', text: error instanceof Error ? error.message : String(error) });

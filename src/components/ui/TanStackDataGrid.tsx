@@ -1,4 +1,4 @@
-import { useListText } from '../../lib/i18n/useListText';
+import { listsWords } from '../../locales/both/lists';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useGridVirtualization } from './useGridVirtualization';
 import { useGridRecordFocus } from './useGridRecordFocus';
@@ -172,8 +172,8 @@ export function TanStackDataGrid<TData extends object>({
   hidePaginationOnSinglePage = false,
 }: TanStackDataGridProps<TData>) {
   const t = useArea(uiWords);
-  const listText = useListText();
-  const searchPlaceholder = prompt ?? listText('Search records...');
+  const listText = useArea(listsWords);
+  const searchPlaceholder = prompt ?? listText('list.searchRecords');
   const columnNames = namedColumns ?? (columnLabel ? columns.map(c => typeof c.header === 'string' ? c.header : c.id ?? '') : undefined);
   const [sorting, setSorting] = useState<SortingState>([]);
   /**
@@ -496,7 +496,7 @@ export function TanStackDataGrid<TData extends object>({
               </button>
             )}
             <span className="text-xs text-[var(--muted)] font-medium tabular-nums">
-              {listText('Showing {shown} of {total} entries', { shown: visibleRows.length, total: matchingCount ?? filteredRows.length })}
+              {listText('list.showingOfEntries', { shown: visibleRows.length, total: matchingCount ?? filteredRows.length })}
             </span>
           </div>
         </div>
@@ -533,7 +533,7 @@ export function TanStackDataGrid<TData extends object>({
           {visibleRows.length === 0 ? (
             filteredEmptyState ?? (
               <div className="px-4 py-8 text-center text-xs text-[var(--muted)] font-medium rounded-2xl border border-[var(--line)] bg-[var(--surface)]">
-                {listText('No records found matching query')}
+                {listText('list.noRecordsFoundMatchingQuery')}
               </div>
             )
           ) : (
@@ -660,7 +660,7 @@ export function TanStackDataGrid<TData extends object>({
               {visibleRows.length === 0 ? (
                 <tr>
                   <td colSpan={allColumns.length} className="px-4 py-8 text-center text-xs text-[var(--muted)] font-medium">
-                    {filteredEmptyState ?? listText('No records found matching query')}
+                    {filteredEmptyState ?? listText('list.noRecordsFoundMatchingQuery')}
                   </td>
                 </tr>
               ) : (
@@ -731,7 +731,7 @@ export function TanStackDataGrid<TData extends object>({
           <div className="flex items-center gap-1">
             <button
               type="button"
-              aria-label={listText('First page')}
+              aria-label={listText('list.firstPage')}
               onClick={() => table.setPageIndex(0)}
               disabled={!table.getCanPreviousPage()}
               className="p-2 min-h-11 min-w-11 md:min-h-8 md:min-w-8 flex items-center justify-center text-[var(--muted)] hover:text-[var(--text)] disabled:opacity-30 rounded-lg hover:bg-[var(--elevated)] cursor-pointer"
@@ -740,7 +740,7 @@ export function TanStackDataGrid<TData extends object>({
             </button>
             <button
               type="button"
-              aria-label={listText('Previous page')}
+              aria-label={listText('list.previousPage')}
               onClick={() => table.previousPage()}
               disabled={!table.getCanPreviousPage()}
               className="p-2 min-h-11 min-w-11 md:min-h-8 md:min-w-8 flex items-center justify-center text-[var(--muted)] hover:text-[var(--text)] disabled:opacity-30 rounded-lg hover:bg-[var(--elevated)] cursor-pointer"
@@ -748,11 +748,11 @@ export function TanStackDataGrid<TData extends object>({
               <ChevronLeft aria-hidden="true" size={16} />
             </button>
             <span className="px-3 text-xs font-bold text-[var(--text)] tabular-nums">
-              {listText('Page {page} of {total}', { page: table.getState().pagination.pageIndex + 1, total: pageCount })}
+              {listText('list.pageOf', { page: table.getState().pagination.pageIndex + 1, total: pageCount })}
             </span>
             <button
               type="button"
-              aria-label={listText('Next page')}
+              aria-label={listText('list.nextPage')}
               onClick={() => table.nextPage()}
               disabled={!table.getCanNextPage()}
               className="p-2 min-h-11 min-w-11 md:min-h-8 md:min-w-8 flex items-center justify-center text-[var(--muted)] hover:text-[var(--text)] disabled:opacity-30 rounded-lg hover:bg-[var(--elevated)] cursor-pointer"
@@ -761,7 +761,7 @@ export function TanStackDataGrid<TData extends object>({
             </button>
             <button
               type="button"
-              aria-label={listText('Last page')}
+              aria-label={listText('list.lastPage')}
               onClick={() => table.setPageIndex(pageCount - 1)}
               disabled={!table.getCanNextPage()}
               className="p-2 min-h-11 min-w-11 md:min-h-8 md:min-w-8 flex items-center justify-center text-[var(--muted)] hover:text-[var(--text)] disabled:opacity-30 rounded-lg hover:bg-[var(--elevated)] cursor-pointer"
@@ -771,14 +771,14 @@ export function TanStackDataGrid<TData extends object>({
           </div>
 
           <select
-            aria-label={listText('Rows per page')}
+            aria-label={listText('list.rowsPerPage')}
             value={table.getState().pagination.pageSize}
             onChange={e => table.setPageSize(Number(e.target.value))}
             className="input-field px-2.5 py-1.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-xs font-semibold text-[var(--text)] focus:outline-none"
           >
             {pageSizeOptions.map(size => (
               <option key={size} value={size}>
-                {listText('Show {size} rows', { size })}
+                {listText('list.showRows', { size })}
               </option>
             ))}
           </select>

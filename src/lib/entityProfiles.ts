@@ -8,6 +8,7 @@
  * documents look; a profile is who the entity legally is. Pure — the check and the compaction run in
  * the browser and on the server, so a save can never store what the other side would refuse.
  */
+import { taxWordsRows } from '../locales/both/tax-words';
 import { z } from 'zod';
 import { LOGO_DATA_URL, MAX_LOGO_BYTES } from './brandingConstants';
 
@@ -16,10 +17,10 @@ export const TAX_ID_KINDS = ['vat', 'company', 'tax', 'other'] as const;
 export type TaxIdKind = (typeof TAX_ID_KINDS)[number];
 
 export const TAX_ID_KIND_LABELS: Record<TaxIdKind, { en: string; he: string }> = {
-  vat: { en: 'VAT number', he: 'מספר מע"מ' },
-  company: { en: 'Company registry', he: 'מספר רישום חברה' },
-  tax: { en: 'Tax ID', he: 'מספר מס' },
-  other: { en: 'Other', he: 'אחר' },
+  vat: taxWordsRows['entityProfiles.vat'],
+  company: taxWordsRows['entityProfiles.company'],
+  tax: taxWordsRows['entityProfiles.tax'],
+  other: taxWordsRows['entityProfiles.other'],
 };
 
 /** One identification number: the country that issued it (ISO 3166-1 alpha-2) and what it is. */

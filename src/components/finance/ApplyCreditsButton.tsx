@@ -40,7 +40,7 @@ export default function ApplyCreditsButton({ kind, partyId, className }: { kind:
       const applications: Array<{ documentId: string }> = applied?.applications || [];
       const documents = new Set(applications.map(a => a.documentId)).size;
       if (documents === 0) toast.info(kind === 'customer' ? t('applyCreditsButton.noOpenCreditsApplyOpen') : t('applyCreditsButton.noOpenCreditsApplyOpen2'));
-      else toast.success(kind === 'customer' ? documents === 1 ? t('applyCreditsButton.creditsApplied1Invoice', { amount: formatCurrency(applied?.totalCents || 0, currency) }) : t('applyCreditsButton.creditsAppliedInvoices', { amount: formatCurrency(applied?.totalCents || 0, currency), documents }) : documents === 1 ? t('applyCreditsButton.creditsApplied1Bill', { amount: formatCurrency(applied?.totalCents || 0, currency) }) : t('applyCreditsButton.creditsAppliedBills', { amount: formatCurrency(applied?.totalCents || 0, currency), documents }));
+      else toast.success(t(kind === 'customer' ? documents === 1 ? 'applyCreditsButton.creditsApplied1Invoice' : 'applyCreditsButton.creditsAppliedInvoices' : documents === 1 ? 'applyCreditsButton.creditsApplied1Bill' : 'applyCreditsButton.creditsAppliedBills', { amount: formatCurrency(applied?.totalCents || 0, currency), documents }));
     } catch (err) {
       toast.error(commandErrorMessage(err, uiLanguageNow()));
     } finally {

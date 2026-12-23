@@ -311,5 +311,8 @@
   "partyRowActions.customerNamed": "הלקוח \"{name}\"",
   "partyRowActions.vendorNamed": "הספק \"{name}\"",
   "partyRowActions.archiveNamed": "העברת {name} לארכיון",
-  "partyRowActions.restoreNamed": "שחזור {name}"
+  "partyRowActions.restoreNamed": "שחזור {name}",
+  "partyDetailView.customerNotInList": "הרשומה אינה ברשימה שנטענה",
+  "partyDetailView.vendorNotInList": "הרשומה אינה ברשימה שנטענה",
+  "partyDetailView.contactListIncomplete": "רשימת אנשי הקשר חלקית, ולכן לא ניתן היה לבדוק את הרשומה."
 }

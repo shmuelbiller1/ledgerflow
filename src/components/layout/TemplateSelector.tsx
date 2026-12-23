@@ -73,14 +73,14 @@ const TEMPLATE_FORMULAS: Record<string, string> = {
   get subscription_box() { return layoutWords.t('templateSelector.netSubscriberContributionSubscriptionAddon'); },
   get construction() { return layoutWords.t('templateSelector.jobGrossProfitJobContract'); },
   get automotive() { return layoutWords.t('templateSelector.shopOperatingMarginRepairLabor'); },
-  renewable_energy: "Green EBITDA Yield = Energy grid output + Installs + Carbon Credit Trades - Electrician Wages - Interconnection",
+  get renewable_energy() { return layoutWords.t('templateSelector.greenEbitdaYield'); },
   get import_export() { return layoutWords.t('templateSelector.netTradeYieldWholesalesOrder'); },
   get franchise() { return layoutWords.t('templateSelector.storeEbitdaContributionPosSales'); },
   get software_agency() { return layoutWords.t('templateSelector.devShopNetOperatingMargin'); },
   get holding_company() { return layoutWords.t('templateSelector.netDistributableCashSubsidiaryDistributions'); },
   get manufacturing_multi() { return layoutWords.t('templateSelector.consolidatedGrossMarginGlobalProduct'); },
   get private_equity() { return layoutWords.t('templateSelector.netFundValueCreationExits'); },
-  enterprise_saas: "EBITDA (Adjusted) = Recognized ARR & Services - Cloud Infrastructure COGS - R&D - S&M - G&A"
+  get enterprise_saas() { return layoutWords.t('templateSelector.ebitdaAdjusted'); },
 };
 
 export default function TemplateSelector({ 

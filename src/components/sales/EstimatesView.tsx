@@ -253,7 +253,7 @@ function EstimatesView() {
       }
 
       const deposit = estimateDeposits(payments || [], est.id);
-      toast.success(deposit.unappliedCents > 0 ? t('estimatesView.estimateConvertedDraftInvoiceOpen', { invoiceNumber, amount: formatCurrency(deposit.unappliedCents, est.currency) }) : t('estimatesView.estimateConvertedDraftInvoiceOpen2', { invoiceNumber }));
+      toast.success(t(deposit.unappliedCents > 0 ? 'estimatesView.estimateConvertedDraftInvoiceOpen' : 'estimatesView.estimateConvertedDraftInvoiceOpen2', { invoiceNumber, amount: formatCurrency(deposit.unappliedCents, est.currency) }));
     } catch (err) {
       toast.error((err as Error).message || t('estimatesView.failedConvertEstimate'));
     } finally {
@@ -327,7 +327,7 @@ function EstimatesView() {
       });
       forgetPendingPart(pendingKey, attempt.operationId);
       const finished = progress.invoicedCents + cents >= progress.totalCents;
-      toast.success(finished ? t('estimatesView.draftInvoiceCreatedOrderFully', { invoiceNumber: converted.invoiceNumber, amount: formatCurrency(cents, est.currency) }) : t('estimatesView.draftInvoiceCreatedLeftOrder', { invoiceNumber: converted.invoiceNumber, amount: formatCurrency(cents, est.currency), amount2: formatCurrency(progress.leftCents - cents, est.currency) }));
+      toast.success(t(finished ? 'estimatesView.draftInvoiceCreatedOrderFully' : 'estimatesView.draftInvoiceCreatedLeftOrder', { invoiceNumber: converted.invoiceNumber, amount: formatCurrency(cents, est.currency), amount2: formatCurrency(progress.leftCents - cents, est.currency) }));
     } catch (err) {
       if (attempt && isDefinitiveCommandRefusal(err)) {
         forgetPendingPart(pendingKey, attempt.operationId);
@@ -511,7 +511,7 @@ columns={[
                       const deposit = estimateDeposits(payments || [], est.id);
                       return deposit.receivedCents > 0 ? (
                         <div className="text-xs font-semibold text-[var(--pos)]">
-                          {deposit.unappliedCents > 0 && est.status === 'converted' ? t('estimatesView.depositReceivedApplyInvoice', { amount: formatCurrency(deposit.receivedCents, est.currency) }) : t('estimatesView.depositReceived', { amount: formatCurrency(deposit.receivedCents, est.currency) })}
+                          {t(deposit.unappliedCents > 0 && est.status === 'converted' ? 'estimatesView.depositReceivedApplyInvoice' : 'estimatesView.depositReceived', { amount: formatCurrency(deposit.receivedCents, est.currency) })}
                         </div>
                       ) : null;
                     })()}</>}</div>) },

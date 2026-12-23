@@ -152,7 +152,7 @@ export default function Consolidation() {
                   {discrepancies > 0 || (selfProvingReport.untranslatedCount || 0) > 0 ? t('consolidation.discrepancy', { discrepancies }) : elsewhere > 0 ? t('consolidation.notCheckedHere') : t('consolidation.balanced0Discrepancy')}
                 </p>
                 <p className="text-xs text-[var(--muted)] mt-1">
-                  {elsewhere > 0 ? t('consolidation.matchedDueFromDuePairs', { matchedCount: selfProvingReport.matchedCount, amount: formatCurrency(selfProvingReport.totalEliminatedCents), elsewhere }) : t('consolidation.matchedDueFromDuePairs2', { matchedCount: selfProvingReport.matchedCount, amount: formatCurrency(selfProvingReport.totalEliminatedCents) })}
+                  {t(elsewhere > 0 ? 'consolidation.matchedDueFromDuePairs' : 'consolidation.matchedDueFromDuePairs2', { matchedCount: selfProvingReport.matchedCount, amount: formatCurrency(selfProvingReport.totalEliminatedCents), elsewhere })}
                 </p>
               </div>
               <div className="p-5 bg-[var(--surface)] border border-[var(--line)] rounded-2xl">

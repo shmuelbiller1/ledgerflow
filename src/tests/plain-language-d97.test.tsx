@@ -24,9 +24,10 @@ import { makeChartAccount } from './fixtures';
 import { stubFetchWithBodies } from './helpers/dom';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { readScreenSource } from './helpers/screenSource';
 
 const source = (path: string) =>
-  readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8');
+  readScreenSource(new URL(path, import.meta.url));
 
 const accounts = [
   makeChartAccount({ id: 'bank', name: 'Business Checking', type: 'asset', category: 'Cash' }),

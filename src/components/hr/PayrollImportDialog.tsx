@@ -94,7 +94,7 @@ export default function PayrollImportDialog({ workspaceId, accounts, dimensions,
       }
       if (mine !== requestSeq.current) return;
       const posted = data.entries || [];
-      toast.success(posted.length === 1 ? t('payrollImportDialog.payrollRecorded1Entry', { posted: posted.map(p => p.payDate).join(', ') }) : t('payrollImportDialog.payrollRecordedEntries', { count: posted.length, posted: posted.map(p => p.payDate).join(', ') }));
+      toast.success(t(posted.length === 1 ? 'payrollImportDialog.payrollRecorded1Entry' : 'payrollImportDialog.payrollRecordedEntries', { count: posted.length, posted: posted.map(p => p.payDate).join(', ') }));
       onClose();
     } catch (err) {
       if (mine === requestSeq.current) setServerProblems([(err as Error).message]);

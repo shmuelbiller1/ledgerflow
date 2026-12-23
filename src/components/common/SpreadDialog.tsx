@@ -148,7 +148,7 @@ export default function SpreadDialog({ kind, document: doc, onClose }: { kind: '
         <div>
           <h2 id={titleId} className="text-lg font-bold">{t('spreadDialog.spreadOverMonths2')}</h2>
           <p className="text-xs text-[var(--muted)]">
-            {kind === 'bill' ? t('spreadDialog.bill', { number: doc.number || '', party, intro: side.intro(date || `the ${kind} date`) }) : t('spreadDialog.invoice', { number: doc.number || '', party, intro: side.intro(date || `the ${kind} date`) })}
+            {t(kind === 'bill' ? 'spreadDialog.bill' : 'spreadDialog.invoice', { number: doc.number || '', party, intro: side.intro(date || `the ${kind} date`) })}
           </p>
         </div>
         <label className="block text-sm">
@@ -184,7 +184,7 @@ export default function SpreadDialog({ kind, document: doc, onClose }: { kind: '
           <p role="alert" className="text-xs text-[var(--neg)]">{problem}</p>
         ) : (
           <p className="text-sm" aria-live="polite">
-            {plan[plan.length - 1].amountCents !== plan[0].amountCents ? t('spreadDialog.monthLast', { amount: formatCurrency(plan[0].amountCents, currency), date: plan[0].date, date2: plan[plan.length - 1].date, amount2: formatCurrency(plan[plan.length - 1].amountCents, currency) }) : t('spreadDialog.month', { amount: formatCurrency(plan[0].amountCents, currency), date: plan[0].date, date2: plan[plan.length - 1].date })}
+            {t(plan[plan.length - 1].amountCents !== plan[0].amountCents ? 'spreadDialog.monthLast' : 'spreadDialog.month', { amount: formatCurrency(plan[0].amountCents, currency), date: plan[0].date, date2: plan[plan.length - 1].date, amount2: formatCurrency(plan[plan.length - 1].amountCents, currency) })}
           </p>
         )}
         <div className="flex justify-end gap-3">

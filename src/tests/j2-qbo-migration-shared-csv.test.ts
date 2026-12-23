@@ -18,10 +18,11 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { parseCsv, parseCsvChecked } from '../lib/csv';
+import { readScreenSource } from './helpers/screenSource';
 
 describe('J-2 the QuickBooks migration wizard uses the shared CSV reader', () => {
   test('its source has no private CSV parser left', () => {
-    const source = fs.readFileSync('src/components/migration/QBOMigrationWizard.tsx', 'utf8');
+    const source = readScreenSource('src/components/migration/QBOMigrationWizard.tsx');
     assert.ok(source.includes("from '../../lib/csv'"), 'the wizard imports the shared reader');
     assert.ok(/parseCsvChecked\(data\)/.test(source), 'the CSV branch calls the shared reader');
     assert.ok(!/Simple CSV parser supporting quotes/.test(source), 'the hand-rolled parser is gone');
@@ -55,7 +56,7 @@ describe('J-2 the QuickBooks migration wizard uses the shared CSV reader', () =>
 
 describe('J-4 the migration wizard refuses .xls in words instead of failing to parse it', () => {
   test('the drop zone accepts .csv and .xlsx only, and says why', () => {
-    const source = fs.readFileSync('src/components/migration/QBOMigrationWizard.tsx', 'utf8');
+    const source = readScreenSource('src/components/migration/QBOMigrationWizard.tsx');
     assert.ok(!/application\/vnd\.ms-excel/.test(source), 'no .xls MIME type is advertised');
     assert.ok(!/'\.xls'/.test(source), 'no .xls extension is advertised');
     assert.match(source, /onDropRejected/, 'a rejected file is reported');
@@ -63,7 +64,7 @@ describe('J-4 the migration wizard refuses .xls in words instead of failing to p
   });
 
   test('the on-screen help no longer claims .xls support', () => {
-    const view = fs.readFileSync('src/components/migration/QBOMigrationWizardView.tsx', 'utf8');
+    const view = readScreenSource('src/components/migration/QBOMigrationWizardView.tsx');
     assert.ok(!/Supports \.csv, \.xlsx, and \.xls/.test(view), 'the old .xls claim is gone');
     assert.match(view, /\.csv and \.xlsx exports/);
     assert.match(view, /saved as \.xlsx first/, 'the reader is told what to do with an old export');

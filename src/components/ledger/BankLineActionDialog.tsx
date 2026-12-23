@@ -155,7 +155,7 @@ export default function BankLineActionDialog({ target, onClose }: { target: Bank
         )}
 
         <p className={total === lineCents ? 'text-xs text-[var(--pos)]' : 'text-xs text-[var(--muted)]'}>
-          {mode === 'pay' && total < lineCents && total > 0 ? t('bankLineActionDialog.restStaysAsUnappliedPayment', { amount: formatCurrency(total, lineCurrency), amount2: formatCurrency(lineCents, lineCurrency) }) : t('bankLineActionDialog.of', { amount: formatCurrency(total, lineCurrency), amount2: formatCurrency(lineCents, lineCurrency) })}
+          {t(mode === 'pay' && total < lineCents && total > 0 ? 'bankLineActionDialog.restStaysAsUnappliedPayment' : 'bankLineActionDialog.of', { amount: formatCurrency(total, lineCurrency), amount2: formatCurrency(lineCents, lineCurrency) })}
         </p>
         <div className="flex justify-end gap-2">
           <button type="button" onClick={guardedClose} className="rounded-lg border border-[var(--line)] px-4 py-2 text-sm">{t('bankFeedImport.cancel')}</button>

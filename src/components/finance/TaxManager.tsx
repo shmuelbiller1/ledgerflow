@@ -362,7 +362,7 @@ function TaxManager({
           </div>
           {taxMetrics.rateSource !== 'set' && (
             <p role="note" className="mt-3 text-xs text-[var(--text)] relative z-10">
-              {taxMetrics.rateSource === 'default' ? words('taxManager.noIncomeTaxRateSet', { value: Math.round(taxMetrics.effectiveTaxRate * 1000) / 10 }) : words('taxManager.datedIncomeTaxRateCould', { selectedYear, value: Math.round(taxMetrics.effectiveTaxRate * 1000) / 10 })}
+              {words(taxMetrics.rateSource === 'default' ? 'taxManager.noIncomeTaxRateSet' : 'taxManager.datedIncomeTaxRateCould', { selectedYear, value: Math.round(taxMetrics.effectiveTaxRate * 1000) / 10 })}
             </p>
           )}
         </div>

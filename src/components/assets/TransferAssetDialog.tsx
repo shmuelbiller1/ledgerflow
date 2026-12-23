@@ -129,7 +129,7 @@ export default function TransferAssetDialog({ asset, accounts, workspaceId, toda
             </select>
           </div>
           <p role="status" className="text-[var(--text)] bg-[var(--ink)] border border-[var(--line)] rounded-lg p-3">
-            {!summary ? t('transferAssetDialog.nothingChangesYet') : lines.length ? t('transferAssetDialog.postedDay', { summary, filter: andList(lines.filter(l => l.amountCents > 0).map(l => t('transferAssetDialog.into', { amount: formatCurrency(l.amountCents, currency), accountName: l.accountName }))) }) : t('transferAssetDialog.nothingPostedOnlyPlaceChanges', { summary })}
+            {!summary ? t('transferAssetDialog.nothingChangesYet') : t(lines.length ? 'transferAssetDialog.postedDay' : 'transferAssetDialog.nothingPostedOnlyPlaceChanges', { summary, filter: andList(lines.filter(l => l.amountCents > 0).map(l => t('transferAssetDialog.into', { amount: formatCurrency(l.amountCents, currency), accountName: l.accountName }))) })}
           </p>
           <div className="flex justify-end gap-3 pt-1">
             <button type="button" onClick={requestClose} className="px-4 py-2 text-sm rounded-lg text-[var(--text)] hover:bg-[var(--ink)]">{t('constructionActions.cancel')}</button>

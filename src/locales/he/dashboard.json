@@ -206,5 +206,6 @@
   "practiceView.openBankLogins": "בנקים שצריך להתחבר אליהם מחדש ב־{name}: פתיחה",
   "practiceView.openQuestions": "שאלות ממתינות ב־{name}: פתיחה",
   "practiceView.openDrafts": "טיוטות ב־{name}: פתיחה",
-  "practiceView.openBillsWithoutFile": "חשבונות ספקים בלי קובץ ב־{name}: פתיחה"
+  "practiceView.openBillsWithoutFile": "חשבונות ספקים בלי קובץ ב־{name}: פתיחה",
+  "practiceView.openSeriousProblems": "בעיות חמורות ב־{name}: פתיחה"
 }

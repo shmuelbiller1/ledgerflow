@@ -780,9 +780,7 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
       </div>
 
       )}
-
       {/* Drill-Down Modal */}
-
       {drillDownTarget && (
         <DrillDownModal
           isOpen={!!drillDownTarget}

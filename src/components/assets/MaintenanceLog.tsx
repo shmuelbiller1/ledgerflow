@@ -88,7 +88,7 @@ function ScopedMaintenanceLog({ asset, currency }: { asset: FixedAsset; currency
       open={open}
       onOpenChange={setOpen}
       className="text-xs font-normal text-[var(--muted)] [overflow-wrap:anywhere]"
-      title={<>{log.length ? t('maintenanceLog.maintenanceLogAll', { count: log.length, amount: formatCurrency(maintenanceCost(log), currency) }) : t('maintenanceLog.maintenanceLog', { count: log.length })}<span className="sr-only"> {t('fixedAssetsView.of', { name: asset.name })}</span></>}
+      title={<>{t(log.length ? 'maintenanceLog.maintenanceLogAll' : 'maintenanceLog.maintenanceLog', { count: log.length, amount: formatCurrency(maintenanceCost(log), currency) })}<span className="sr-only"> {t('fixedAssetsView.of', { name: asset.name })}</span></>}
     >
       <ol className="mt-1 space-y-1">
         {log.map(entry => (

@@ -140,7 +140,7 @@ export default function ReorderSuggestionsReportView({ loadItemMoves }: { loadIt
           ? t('reorderSuggestionsReportView.draftPurchaseOrderCreatedOpen', { made: made[0] })
           : t('reorderSuggestionsReportView.draftPurchaseOrdersCreatedOpen', { count: made.length, made: made.join(', ') }));
       }
-      if (failed.length) toast.error(failed.length === 1 ? t('reorderSuggestionsReportView.wasNotCreatedCheckList', { failed: failed.join(', ') }) : t('reorderSuggestionsReportView.wereNotCreatedCheckList', { failed: failed.join(', ') }));
+      if (failed.length) toast.error(t(failed.length === 1 ? 'reorderSuggestionsReportView.wasNotCreatedCheckList' : 'reorderSuggestionsReportView.wereNotCreatedCheckList', { failed: failed.join(', ') }));
       return { made, failed };
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t('reorderSuggestionsReportView.draftPurchaseOrdersWereNot'));

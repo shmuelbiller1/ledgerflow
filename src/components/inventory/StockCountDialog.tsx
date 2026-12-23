@@ -64,7 +64,7 @@ export default function StockCountDialog({ items, workspaceId, accounts, currenc
         ...(note.trim() ? { reason: note.trim() } : {}),
         counts: differences.map(r => ({ itemId: r.item.id, counted: r.counted })),
       });
-      toast.success(result.items.length === 1 ? t('stockCountDialog.stockCountSaved1Item', { amount: formatCurrency(result.valueCents, currency) }) : t('stockCountDialog.stockCountSavedItemsChanged', { count: result.items.length, amount: formatCurrency(result.valueCents, currency) }));
+      toast.success(t(result.items.length === 1 ? 'stockCountDialog.stockCountSaved1Item' : 'stockCountDialog.stockCountSavedItemsChanged', { count: result.items.length, amount: formatCurrency(result.valueCents, currency) }));
       onClose();
     } catch (err) {
       toast.error((err as Error).message);

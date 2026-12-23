@@ -146,5 +146,6 @@
   "categoryWhyPopover.confident": "ביטחון גבוה ({pct}%)",
   "recordNotesPanel.commentPosted": "ההערה פורסמה על {entityName}",
   "recordNotesPanel.commentUpdated": "ההערה עודכנה על {entityName}",
-  "stagedAttachmentsField.onlyFirstFilesWereStaged": "רק {maxFilesAtOnce} הקבצים הראשונים הוכנו בבת אחת."
+  "stagedAttachmentsField.onlyFirstFilesWereStaged": "רק {maxFilesAtOnce} הקבצים הראשונים הוכנו בבת אחת.",
+  "relatedRecordEditButton.editDetails": "עריכת פרטים"
 }

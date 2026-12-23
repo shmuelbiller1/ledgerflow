@@ -335,5 +335,7 @@
   "templateSelector.revparOperatingIncomeFoodRoom": "RevPAR Operating Income = Food & Room Bookings - Facility Upkeep - Shift Staff Payroll",
   "templateSelector.serviceGrossIncomeFixedFee": "Service Gross Income = Fixed Fee/Timesheet Revenue - Professional Contractor Labor - Software/Overhead",
   "templateSelector.shopOperatingMarginRepairLabor": "Shop Operating Margin = Repair Labor + Sourced Parts Markup - Sourced Parts Cost - Mechanic Wages",
-  "templateSelector.storeEbitdaContributionPosSales": "Store EBITDA Contribution = POS Sales receipts - Franchisor Royalty - Brand Ad Levy - Rent - Shift Wages"
+  "templateSelector.storeEbitdaContributionPosSales": "Store EBITDA Contribution = POS Sales receipts - Franchisor Royalty - Brand Ad Levy - Rent - Shift Wages",
+  "templateSelector.greenEbitdaYield": "Green EBITDA Yield = Energy grid output + Installs + Carbon Credit Trades - Electrician Wages - Interconnection",
+  "templateSelector.ebitdaAdjusted": "EBITDA (Adjusted) = Recognized ARR & Services - Cloud Infrastructure COGS - R&D - S&M - G&A"
 }

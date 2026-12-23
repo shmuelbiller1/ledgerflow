@@ -1,3 +1,4 @@
+import { registeredReportsRows, registeredReportsWords } from '../../locales/both/registered-reports';
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
@@ -21,19 +22,19 @@ interface CatalogOption {
 }
 
 const DEFAULT_CANONICAL_REPORTS: readonly CatalogOption[] = [
-  { id: 'profit-and-loss', get title() { return reportingWords.t('registeredReportExplorer.profitLoss'); }, titleHe: 'רווח והפסד' },
-  { id: 'balance-sheet', get title() { return reportingWords.t('registeredReportExplorer.balanceSheet'); }, titleHe: 'מאזן' },
-  { id: 'trial-balance', get title() { return reportingWords.t('registeredReportExplorer.trialBalance'); }, titleHe: 'מאזן בוחן' },
-  { id: 'cash-flow-statement', get title() { return reportingWords.t('registeredReportExplorer.cashFlowStatement'); }, titleHe: 'תזרים מזומנים' },
-  { id: 'general-ledger', get title() { return reportingWords.t('registeredReportExplorer.generalLedger'); }, titleHe: 'כרטסת חשבונות (ספר ראשי)' },
-  { id: 'ar-aging-summary', get title() { return reportingWords.t('registeredReportExplorer.accountsReceivableAgingSummary'); }, titleHe: 'גיול חובות לקוחות' },
-  { id: 'ap-aging-summary', get title() { return reportingWords.t('registeredReportExplorer.accountsPayableAgingSummary'); }, titleHe: 'גיול חובות ספקים' },
-  { id: 'sales-by-customer', get title() { return reportingWords.t('registeredReportExplorer.salesCustomer'); }, titleHe: 'מכירות לפי לקוח' },
-  { id: 'expenses-by-vendor', get title() { return reportingWords.t('registeredReportExplorer.expensesVendor'); }, titleHe: 'הוצאות לפי ספק' },
-  { id: 'budget-vs-actual', get title() { return reportingWords.t('registeredReportExplorer.budgetVsActual'); }, titleHe: 'תקציב מול ביצוע' },
-  { id: 'tax-summary', get title() { return reportingWords.t('registeredReportExplorer.taxSummary'); }, titleHe: 'ריכוז מע״מ ומסים' },
-  { id: 'inventory-valuation', get title() { return reportingWords.t('registeredReportExplorer.inventoryValuationSummary'); }, titleHe: 'שווי מלאי' },
-  { id: 'payment-ledger', get title() { return reportingWords.t('registeredReportExplorer.paymentSettlementLedger'); }, titleHe: 'יומן סילוקים והקצאות תשלום' },
+  { id: 'profit-and-loss', title: registeredReportsRows['registeredReportExplorer.profit-and-loss.title'].en, titleHe: registeredReportsRows['registeredReportExplorer.profit-and-loss.title'].he },
+  { id: 'balance-sheet', title: registeredReportsRows['registeredReportExplorer.balance-sheet.title'].en, titleHe: registeredReportsRows['registeredReportExplorer.balance-sheet.title'].he },
+  { id: 'trial-balance', title: registeredReportsRows['registeredReportExplorer.trial-balance.title'].en, titleHe: registeredReportsRows['registeredReportExplorer.trial-balance.title'].he },
+  { id: 'cash-flow-statement', title: registeredReportsRows['registeredReportExplorer.cash-flow-statement.title'].en, titleHe: registeredReportsRows['registeredReportExplorer.cash-flow-statement.title'].he },
+  { id: 'general-ledger', title: registeredReportsRows['registeredReportExplorer.general-ledger.title'].en, titleHe: registeredReportsRows['registeredReportExplorer.general-ledger.title'].he },
+  { id: 'ar-aging-summary', title: registeredReportsRows['registeredReportExplorer.ar-aging-summary.title'].en, titleHe: registeredReportsRows['registeredReportExplorer.ar-aging-summary.title'].he },
+  { id: 'ap-aging-summary', title: registeredReportsRows['registeredReportExplorer.ap-aging-summary.title'].en, titleHe: registeredReportsRows['registeredReportExplorer.ap-aging-summary.title'].he },
+  { id: 'sales-by-customer', title: registeredReportsRows['registeredReportExplorer.sales-by-customer.title'].en, titleHe: registeredReportsRows['registeredReportExplorer.sales-by-customer.title'].he },
+  { id: 'expenses-by-vendor', title: registeredReportsRows['registeredReportExplorer.expenses-by-vendor.title'].en, titleHe: registeredReportsRows['registeredReportExplorer.expenses-by-vendor.title'].he },
+  { id: 'budget-vs-actual', title: registeredReportsRows['registeredReportExplorer.budget-vs-actual.title'].en, titleHe: registeredReportsRows['registeredReportExplorer.budget-vs-actual.title'].he },
+  { id: 'tax-summary', title: registeredReportsRows['registeredReportExplorer.tax-summary.title'].en, titleHe: registeredReportsRows['registeredReportExplorer.tax-summary.title'].he },
+  { id: 'inventory-valuation', title: registeredReportsRows['registeredReportExplorer.inventory-valuation.title'].en, titleHe: registeredReportsRows['registeredReportExplorer.inventory-valuation.title'].he },
+  { id: 'payment-ledger', title: registeredReportsRows['registeredReportExplorer.payment-ledger.title'].en, titleHe: registeredReportsRows['registeredReportExplorer.payment-ledger.title'].he },
 ];
 
 const TAB_TO_REGISTERED_ID: Readonly<Record<string, string>> = {
@@ -231,10 +232,10 @@ export default function RegisteredReportExplorer({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
           <h2 id={headingId} className="text-sm font-semibold text-[var(--text)]">
-            {locale === 'he' ? 'דוחות שרת רשומים (CSV / Excel)' : 'Canonical Server Reports (CSV / Excel)'}
+            {registeredReportsWords.t('registeredReportExplorer.canonicalServerReportsCsvExcel', undefined, locale)}
           </h2>
           <label htmlFor={selectId} className="sr-only">
-            {locale === 'he' ? 'בחר דוח רשום' : 'Select canonical report'}
+            {registeredReportsWords.t('registeredReportExplorer.selectCanonicalReport', undefined, locale)}
           </label>
           <select
             id={selectId}
@@ -252,11 +253,11 @@ export default function RegisteredReportExplorer({
         <button
           type="button"
           onClick={onClose}
-          aria-label={locale === 'he' ? 'סגור דוחות רשומים' : 'Close canonical server reports'}
+          aria-label={registeredReportsWords.t('registeredReportExplorer.closeCanonicalServerReports', undefined, locale)}
           className="inline-flex items-center gap-1 rounded-md border border-[var(--line)] px-2.5 py-1.5 text-xs text-[var(--muted)] hover:text-[var(--text)]"
         >
           <X className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>{locale === 'he' ? 'סגור' : 'Close'}</span>
+          <span>{registeredReportsWords.t('registeredReportExplorer.close', undefined, locale)}</span>
         </button>
       </div>
 

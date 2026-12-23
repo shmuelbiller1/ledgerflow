@@ -25,6 +25,7 @@
  * (a royal occasion, an election) that no rule generates. Status: reference data ('calculation')
  * — a moved due date must still be checked before it is promised to anyone.
  */
+import { helpersRows } from '../locales/both/helpers';
 
 export type BankCalendarId = 'US' | 'IL' | 'GB-EW' | 'TARGET';
 
@@ -239,20 +240,20 @@ function israelHolidays(year: number): BankHoliday[] {
     if (date) out.push({ date, name, nameHe, kind: 'short-day', note: 'Short banking day: the Bank of Israel works until 13:15' });
   };
 
-  closed('Tishri', 1, 'Rosh Hashanah (New Year) 1st day', 'א׳ ראש השנה');
-  closed('Tishri', 2, 'Rosh Hashanah (New Year) 2nd day', 'ב׳ ראש השנה');
-  closed('Tishri', 10, 'Yom Kippur (Day of Atonement)', 'יום כיפור');
-  closed('Tishri', 15, 'Sukkot (Tabernacles)', 'סוכות');
-  closed('Tishri', 22, 'Shemini Atzeret and Simchat Torah', 'שמיני עצרת ושמחת תורה');
-  closed('Nisan', 15, 'Passover (Pesach) 1st day', 'א׳ פסח');
-  closed('Nisan', 21, 'Passover (Pesach) last day', 'שביעי של פסח');
-  closed('Sivan', 6, 'Shavuot (Pentecost)', 'שבועות');
-  closed('Av', 9, 'Fast of Tisha B\'Av (Ninth of Av)', 'תשעה באב', 'A chosen holiday for many employers; the Bank of Israel lists it among its bank holidays');
+  closed('Tishri', 1, helpersRows['bankHolidays.roshHashanahNewYear1st'].en, helpersRows['bankHolidays.roshHashanahNewYear1st'].he);
+  closed('Tishri', 2, helpersRows['bankHolidays.roshHashanahNewYear2nd'].en, helpersRows['bankHolidays.roshHashanahNewYear2nd'].he);
+  closed('Tishri', 10, helpersRows['bankHolidays.yomKippurDayAtonement'].en, helpersRows['bankHolidays.yomKippurDayAtonement'].he);
+  closed('Tishri', 15, helpersRows['bankHolidays.sukkotTabernacles'].en, helpersRows['bankHolidays.sukkotTabernacles'].he);
+  closed('Tishri', 22, helpersRows['bankHolidays.sheminiAtzeretSimchatTorah'].en, helpersRows['bankHolidays.sheminiAtzeretSimchatTorah'].he);
+  closed('Nisan', 15, helpersRows['bankHolidays.passoverPesach1stDay'].en, helpersRows['bankHolidays.passoverPesach1stDay'].he);
+  closed('Nisan', 21, helpersRows['bankHolidays.passoverPesachLastDay'].en, helpersRows['bankHolidays.passoverPesachLastDay'].he);
+  closed('Sivan', 6, helpersRows['bankHolidays.shavuotPentecost'].en, helpersRows['bankHolidays.shavuotPentecost'].he);
+  closed('Av', 9, helpersRows['bankHolidays.fastTishaBavNinthAv'].en, helpersRows['bankHolidays.fastTishaBavNinthAv'].he, 'A chosen holiday for many employers; the Bank of Israel lists it among its bank holidays');
 
   // Purim is in Adar, or in the second Adar of a leap year; Jerusalem keeps the day after
   const purimMonth = days.some(d => d.month === 'Adar II') ? 'Adar II' : 'Adar';
-  closed(purimMonth, 14, 'Purim (Tel Aviv)', 'פורים');
-  closed(purimMonth, 15, 'Shushan Purim (Jerusalem)', 'שושן פורים');
+  closed(purimMonth, 14, helpersRows['bankHolidays.purimTelAviv'].en, helpersRows['bankHolidays.purimTelAviv'].he);
+  closed(purimMonth, 15, helpersRows['bankHolidays.shushanPurimJerusalem'].en, helpersRows['bankHolidays.shushanPurimJerusalem'].he);
 
   // Independence Day is 5 Iyar, observed early on Thursday when it falls on Friday or Saturday,
   // and put off to Tuesday when it falls on Monday
@@ -264,20 +265,20 @@ function israelHolidays(year: number): BankHoliday[] {
       : weekday === 1 ? plusDays(iyar5, 1)
       : iyar5;
     out.push({
-      date: observed, name: 'Israel Independence Day', nameHe: 'יום העצמאות', kind: 'closed',
+      date: observed, name: helpersRows['bankHolidays.closed.name'].en, nameHe: helpersRows['bankHolidays.closed.name'].he, kind: 'closed',
       ...(observed !== iyar5 ? { note: `Observed on this day: 5 Iyar falls on a ${weekday === 1 ? 'Monday' : weekday === 5 ? 'Friday' : 'Saturday'} this year` } : {}),
     });
   }
 
   // festival eves and intermediate days are short banking days, not closures
-  shortDay('Elul', 29, 'Eve of Rosh Hashanah', 'ערב ראש השנה');
-  shortDay('Tishri', 9, 'Eve of Yom Kippur', 'ערב יום כיפור');
-  shortDay('Tishri', 14, 'Eve of Sukkot', 'ערב סוכות');
-  for (const d of [16, 17, 18, 19, 20]) shortDay('Tishri', d, 'Intermediate days of Sukkot (Chol HaMoed)', 'חול המועד סוכות');
-  shortDay('Tishri', 21, 'Hoshana Rabbah (eve of Shemini Atzeret)', 'הושענא רבה');
-  shortDay('Nisan', 14, 'Eve of Passover', 'ערב פסח');
-  for (const d of [16, 17, 18, 19, 20]) shortDay('Nisan', d, 'Intermediate days of Passover (Chol HaMoed)', 'חול המועד פסח');
-  shortDay('Sivan', 5, 'Eve of Shavuot', 'ערב שבועות');
+  shortDay('Elul', 29, helpersRows['bankHolidays.eveRoshHashanah'].en, helpersRows['bankHolidays.eveRoshHashanah'].he);
+  shortDay('Tishri', 9, helpersRows['bankHolidays.eveYomKippur'].en, helpersRows['bankHolidays.eveYomKippur'].he);
+  shortDay('Tishri', 14, helpersRows['bankHolidays.eveSukkot'].en, helpersRows['bankHolidays.eveSukkot'].he);
+  for (const d of [16, 17, 18, 19, 20]) shortDay('Tishri', d, helpersRows['bankHolidays.intermediateDaysSukkotCholHamoed'].en, helpersRows['bankHolidays.intermediateDaysSukkotCholHamoed'].he);
+  shortDay('Tishri', 21, helpersRows['bankHolidays.hoshanaRabbahEveSheminiAtzeret'].en, helpersRows['bankHolidays.hoshanaRabbahEveSheminiAtzeret'].he);
+  shortDay('Nisan', 14, helpersRows['bankHolidays.evePassover'].en, helpersRows['bankHolidays.evePassover'].he);
+  for (const d of [16, 17, 18, 19, 20]) shortDay('Nisan', d, helpersRows['bankHolidays.intermediateDaysPassoverCholHamoed'].en, helpersRows['bankHolidays.intermediateDaysPassoverCholHamoed'].he);
+  shortDay('Sivan', 5, helpersRows['bankHolidays.eveShavuot'].en, helpersRows['bankHolidays.eveShavuot'].he);
 
   return out.sort(byDate);
 }

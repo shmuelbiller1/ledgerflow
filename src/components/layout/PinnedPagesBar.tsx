@@ -29,7 +29,7 @@ export function PinPageButton() {
   return (
     <button type="button" onClick={onClick} aria-pressed={isPinned}
       aria-label={isPinned ? t('pinnedPagesBar.unpinPage') : t('pinnedPagesBar.pinPage')}
-      title={isPinned ? t('pinnedPagesBar.unpinPage2', { shortcutLabel: shortcutLabel('alt+p', mac) }) : t('pinnedPagesBar.pinPage2', { shortcutLabel: shortcutLabel('alt+p', mac) })}
+      title={t(isPinned ? 'pinnedPagesBar.unpinPage2' : 'pinnedPagesBar.pinPage2', { shortcutLabel: shortcutLabel('alt+p', mac) })}
       className={cn('option-state btn-quiet btn-icon', isPinned ? '' : 'text-[var(--muted)]')}>
       {isPinned ? <PinOff aria-hidden="true" size={17} /> : <Pin aria-hidden="true" size={17} />}
     </button>

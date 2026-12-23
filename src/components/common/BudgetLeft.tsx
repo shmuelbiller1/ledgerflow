@@ -43,7 +43,7 @@ export function BudgetLeft({ accountId, date, addingCents = 0, excludeDocumentId
   const over = left.leftCents < 0;
   return (
     <p role="status" className={`text-xs ${left.wouldExceed || over ? 'text-[var(--warn)] font-semibold' : 'text-[var(--muted)]'}`}>
-      {over ? left.wouldExceed && !over ? t('budgetLeft.overGoesOver', { name: left.name, period: left.period, amount: money(-left.leftCents), amount2: money(left.budgetCents), amount3: money(addingCents - left.leftCents) }) : t('budgetLeft.over', { name: left.name, period: left.period, amount: money(-left.leftCents), amount2: money(left.budgetCents) }) : left.wouldExceed && !over ? t('budgetLeft.leftGoesOver', { name: left.name, period: left.period, amount: money(left.leftCents), amount2: money(left.budgetCents), amount3: money(addingCents - left.leftCents) }) : t('budgetLeft.left', { name: left.name, period: left.period, amount: money(left.leftCents), amount2: money(left.budgetCents) })}
+      {over ? t(left.wouldExceed && !over ? 'budgetLeft.overGoesOver' : 'budgetLeft.over', { name: left.name, period: left.period, amount: money(-left.leftCents), amount2: money(left.budgetCents), amount3: money(addingCents - left.leftCents) }) : t(left.wouldExceed && !over ? 'budgetLeft.leftGoesOver' : 'budgetLeft.left', { name: left.name, period: left.period, amount: money(left.leftCents), amount2: money(left.budgetCents), amount3: money(addingCents - left.leftCents) })}
     </p>
   );
 }

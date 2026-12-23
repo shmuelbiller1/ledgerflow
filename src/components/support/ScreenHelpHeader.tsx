@@ -1,3 +1,4 @@
+import { supportCopyWords } from '../../locales/both/support-copy';
 import React, { useState } from "react";
 import { createPortal } from "react-dom";
 import { useUIStore } from "../../stores/useUIStore";
@@ -44,16 +45,14 @@ export function ScreenHelpDialog({
         className="w-full max-w-xl max-h-[85dvh] overflow-y-auto p-5 space-y-4 rounded-xl border bg-[var(--panel)] text-[var(--text)]"
       >
         <h2 id={titleId} className="text-xl font-semibold">
-          {lang === "he" ? `עזרה: ${entry.labelHe}` : `Help for ${entry.label}`}
+          {supportCopyWords.t('screenHelpHeader.helpFor', { label: lang === "he" ? entry.labelHe : entry.label }, lang)}
         </h2>
         {/* A-201: the screen's own description in Hebrew; the general page summary only when it has none */}
         <p>
           {lang === "he" ? entry.helpHe || screenDoc.summaryHe : entry.help}
         </p>
         <p className="text-sm text-[var(--muted)]">
-          {lang === "he"
-            ? "אפשר לערוך נתונים משויכים במגירה הצדית שבה היא מוצעת. השתמשו בכפתור ההצמדה בכותרת כדי לשמור דף בהישג יד במעבר למסך אחר."
-            : "Related metadata can be edited in the shared side drawer where offered. Use the existing header pin control to keep a page handy while visiting another screen."}
+          {supportCopyWords.t('screenHelpHeader.relatedMetadataCanBeEdited', undefined, lang)}
         </p>
 
         {/* Close help MUST stay first interactive element and Open Help & Guide MUST stay last for focus wrap */}
@@ -64,7 +63,7 @@ export function ScreenHelpDialog({
               className="min-h-11 px-4 border rounded"
               onClick={onClose}
             >
-              {lang === "he" ? "סגירת העזרה" : "Close help"}
+              {supportCopyWords.t('screenHelpHeader.closeHelp', undefined, lang)}
             </button>
             <HelpLanguagePicker language={lang} onChange={setLang} />
           </div>
@@ -73,7 +72,7 @@ export function ScreenHelpDialog({
           {/* Trial Balance is a Ledger lens, not a Reports route. Keep the parent Ledger guide too. */}
           {activeTab === "ledger" && <ScreenManual doc={findScreenHelpDoc("trial-balance")} screenId="trial-balance" lang={lang} />}
           {related.length > 0 && <div className="space-y-2 border-t border-[var(--line)] pt-3">
-            <h3 className="text-sm font-semibold">{lang === "he" ? "מדריכים קשורים" : "Related how-to guides"}</h3>
+            <h3 className="text-sm font-semibold">{supportCopyWords.t('screenHelpHeader.relatedHowGuides', undefined, lang)}</h3>
             {related.map(article => <RelatedArticle key={article.id} article={article} lang={lang} />)}
           </div>}
 
@@ -86,7 +85,7 @@ export function ScreenHelpDialog({
                 useUIStore.getState().goToPage({ tab: "help" });
               }}
             >
-              {lang === "he" ? "פתיחת מרכז העזרה" : "Open Help & Guide"}
+              {supportCopyWords.t('screenHelpHeader.openHelpGuide', undefined, lang)}
             </button>
           </div>
         </div>

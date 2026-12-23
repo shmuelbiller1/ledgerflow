@@ -4,8 +4,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DICTIONARY } from '../locales/i18n';
 import { BRAND } from '../config/brand';
+import { readScreenSource } from './helpers/screenSource';
 
-const registry = readFileSync('src/config/registry.tsx', 'utf8');
+const registry = readScreenSource('src/config/registry.tsx');
 
 test('EU-F2: no jargon names in the menu', () => {
   for (const old of ['BQL Query Builder', 'Forensic Anomaly Detection', "'Forensic Audit'", "en: 'Intelligence'", 'AI Co-pilot']) {

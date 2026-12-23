@@ -240,7 +240,7 @@ export default function PettyCashView() {
     try {
       await postEntry(entry);
       const diff = countDraft.countedCents - balance;
-      const said = diff < 0 ? t('pettyCashView.countRecordedShortBooked', { amount: money(Math.abs(diff)), name: overShort.name }) : t('pettyCashView.countRecordedOverBooked', { amount: money(Math.abs(diff)), name: overShort.name });
+      const said = t(diff < 0 ? 'pettyCashView.countRecordedShortBooked' : 'pettyCashView.countRecordedOverBooked', { amount: money(Math.abs(diff)), name: overShort.name });
       setNotice(said);
       toast.success(said);
       setCount(current => ({ ...current, counted: '' }));
@@ -397,7 +397,7 @@ export default function PettyCashView() {
                   </div>
                   {countDiff !== null && (
                     <p className={cn('text-sm font-medium', countDiff === 0 ? 'text-[var(--pos)]' : 'text-[var(--warn)]')}>
-                      {countDiff === 0 ? t('pettyCashView.countAgreesBooksNothingPost') : countDiff < 0 ? t('pettyCashView.shortBooksSay', { amount: money(Math.abs(countDiff)), amount2: money(balance) }) : t('pettyCashView.overBooksSay', { amount: money(Math.abs(countDiff)), amount2: money(balance) })}
+                      {countDiff === 0 ? t('pettyCashView.countAgreesBooksNothingPost') : t(countDiff < 0 ? 'pettyCashView.shortBooksSay' : 'pettyCashView.overBooksSay', { amount: money(Math.abs(countDiff)), amount2: money(balance) })}
                     </p>
                   )}
                   {refusals['count'] && <p role="alert" className="text-sm text-[var(--neg)]">{refusals['count']}</p>}

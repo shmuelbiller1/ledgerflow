@@ -2,6 +2,7 @@
  * Canonical budget, tax, inventory, and payment-ledger report definitions for `ReportRegistry`
  * (`#1073 §6 RPT-1` Phase 2 & `EG-2`).
  */
+import { registeredReportsRows } from '../../locales/both/registered-reports';
 import { z, trimmedNonempty } from '../../lib/validation';
 import { budgetMonthAmount, type SavedBudget } from '../../lib/budgetActual';
 import { budgetLabel } from '../../lib/budgetByLabel';
@@ -65,8 +66,8 @@ function defaultCurrentMonthBounds(timezone: string): { startDate: string; endDa
 
 export const budgetVsActualReport = defineReport({
   id: 'budget-vs-actual',
-  title: 'Budget vs. Actual',
-  titleHe: 'תקציב מול ביצוע',
+  title: registeredReportsRows['registeredComplianceReports.budget-vs-actual.title'].en,
+  titleHe: registeredReportsRows['registeredComplianceReports.budget-vs-actual.title'].he,
   category: 'financial_statement',
   description: 'Account-level budgeted amounts compared against posted ledger actuals, remaining variance, and utilization.',
   paramsSchema: budgetVsActualParams,
@@ -75,12 +76,12 @@ export const budgetVsActualReport = defineReport({
     notes: 'Budgets are set per account, not per label, so a label filter is refused rather than comparing a labelled actual with a whole-company budget.',
   },
   columns: [
-    reportCol('code', 'Code', 'קוד', 'text'),
-    reportCol('account', 'Account', 'חשבון', 'text'),
-    reportCol('budgetCents', 'Budget', 'תקציב', 'money_cents'),
-    reportCol('actualCents', 'Actual', 'ביצוע', 'money_cents'),
-    reportCol('varianceCents', 'Remaining / Variance', 'הפרש', 'money_cents'),
-    reportCol('utilizationBps', 'Utilization', 'ניצול', 'percent_bps'),
+    reportCol('code', registeredReportsRows['registeredComplianceReports.code'].en, registeredReportsRows['registeredComplianceReports.code'].he, 'text'),
+    reportCol('account', registeredReportsRows['registeredComplianceReports.account'].en, registeredReportsRows['registeredComplianceReports.account'].he, 'text'),
+    reportCol('budgetCents', registeredReportsRows['registeredComplianceReports.budget'].en, registeredReportsRows['registeredComplianceReports.budget'].he, 'money_cents'),
+    reportCol('actualCents', registeredReportsRows['registeredComplianceReports.actual'].en, registeredReportsRows['registeredComplianceReports.actual'].he, 'money_cents'),
+    reportCol('varianceCents', registeredReportsRows['registeredComplianceReports.remainingVariance'].en, registeredReportsRows['registeredComplianceReports.remainingVariance'].he, 'money_cents'),
+    reportCol('utilizationBps', registeredReportsRows['registeredComplianceReports.utilization'].en, registeredReportsRows['registeredComplianceReports.utilization'].he, 'percent_bps'),
   ],
   emptyMessage: 'No account budgets configured for the selected period.',
   async compute(ctx, params) {
@@ -292,8 +293,8 @@ function docTaxableNet(doc: TaxBearingDoc, rawTax: number): number | null {
 
 export const taxSummaryReport = defineReport({
   id: 'tax-summary',
-  title: 'Tax Summary',
-  titleHe: 'ריכוז מע״מ ומסים',
+  title: registeredReportsRows['registeredComplianceReports.tax-summary.title'].en,
+  titleHe: registeredReportsRows['registeredComplianceReports.tax-summary.title'].he,
   category: 'tax_and_compliance',
   description: 'Taxable sales, output tax collected, taxable purchases, input tax recoverable, and net tax liability.',
   paramsSchema: dateRangeParams,
@@ -302,11 +303,11 @@ export const taxSummaryReport = defineReport({
     notes: 'Issued invoices, bills and credits dated in the period. Label filters are refused here; the tax screens split documents by label in the browser.',
   },
   columns: [
-    reportCol('direction', 'Category', 'סוג', 'text'),
-    reportCol('taxName', 'Tax Jurisdiction / Rate', 'שיעור / תחום מס', 'text'),
-    reportCol('documentCount', 'Documents', 'מסמכים', 'integer'),
-    reportCol('taxableBaseCents', 'Taxable Base', 'בסיס חייב', 'money_cents'),
-    reportCol('taxCents', 'Tax Amount (Signed Liability)', 'סכום מס (נטו לתשלום)', 'money_cents'),
+    reportCol('direction', registeredReportsRows['registeredComplianceReports.category'].en, registeredReportsRows['registeredComplianceReports.category'].he, 'text'),
+    reportCol('taxName', registeredReportsRows['registeredComplianceReports.taxJurisdictionRate'].en, registeredReportsRows['registeredComplianceReports.taxJurisdictionRate'].he, 'text'),
+    reportCol('documentCount', registeredReportsRows['registeredComplianceReports.documents'].en, registeredReportsRows['registeredComplianceReports.documents'].he, 'integer'),
+    reportCol('taxableBaseCents', registeredReportsRows['registeredComplianceReports.taxableBase'].en, registeredReportsRows['registeredComplianceReports.taxableBase'].he, 'money_cents'),
+    reportCol('taxCents', registeredReportsRows['registeredComplianceReports.taxAmountSignedLiability'].en, registeredReportsRows['registeredComplianceReports.taxAmountSignedLiability'].he, 'money_cents'),
   ],
   emptyMessage: 'No taxable sales or purchase documents in the selected period.',
   async compute(ctx, params) {
@@ -375,8 +376,8 @@ export const taxSummaryReport = defineReport({
 
 export const inventoryValuationReport = defineReport({
   id: 'inventory-valuation',
-  title: 'Inventory Valuation Summary',
-  titleHe: 'שווי מלאי',
+  title: registeredReportsRows['registeredComplianceReports.inventory-valuation.title'].en,
+  titleHe: registeredReportsRows['registeredComplianceReports.inventory-valuation.title'].he,
   category: 'ledger',
   description: 'On-hand inventory quantities, unit costs, extended stock valuation, and reconciliation against Inventory GL accounts.',
   paramsSchema: asOfParams,
@@ -385,13 +386,13 @@ export const inventoryValuationReport = defineReport({
     notes: 'Stock on hand by item, reconciled to the inventory accounts. Label filters are refused.',
   },
   columns: [
-    reportCol('sku', 'SKU', 'מק״ט', 'text'),
-    reportCol('item', 'Item', 'פריט', 'text'),
-    reportCol('category', 'Category', 'קטגוריה', 'text'),
-    reportCol('quantity', 'Qty On Hand', 'כמות במלאי', 'integer'),
-    reportCol('unitCostCents', 'Unit Cost', 'עלות יחידה', 'money_cents'),
-    reportCol('valueCents', 'Asset Value', 'שווי מלאי', 'money_cents'),
-    reportCol('shareBps', 'Share', 'נתח', 'percent_bps'),
+    reportCol('sku', registeredReportsRows['registeredComplianceReports.sku'].en, registeredReportsRows['registeredComplianceReports.sku'].he, 'text'),
+    reportCol('item', registeredReportsRows['registeredComplianceReports.item'].en, registeredReportsRows['registeredComplianceReports.item'].he, 'text'),
+    reportCol('category', registeredReportsRows['registeredComplianceReports.category2'].en, registeredReportsRows['registeredComplianceReports.category2'].he, 'text'),
+    reportCol('quantity', registeredReportsRows['registeredComplianceReports.qtyHand'].en, registeredReportsRows['registeredComplianceReports.qtyHand'].he, 'integer'),
+    reportCol('unitCostCents', registeredReportsRows['registeredComplianceReports.unitCost'].en, registeredReportsRows['registeredComplianceReports.unitCost'].he, 'money_cents'),
+    reportCol('valueCents', registeredReportsRows['registeredComplianceReports.assetValue'].en, registeredReportsRows['registeredComplianceReports.assetValue'].he, 'money_cents'),
+    reportCol('shareBps', registeredReportsRows['registeredComplianceReports.share'].en, registeredReportsRows['registeredComplianceReports.share'].he, 'percent_bps'),
   ],
   emptyMessage: 'No tracked inventory items found in this workspace.',
   async compute(ctx, params) {
@@ -522,8 +523,8 @@ interface StoredAllocationDoc {
 
 export const paymentLedgerReport = defineReport({
   id: 'payment-ledger',
-  title: 'Payment & Settlement Ledger',
-  titleHe: 'יומן סילוקים והקצאות תשלום',
+  title: registeredReportsRows['registeredComplianceReports.payment-ledger.title'].en,
+  titleHe: registeredReportsRows['registeredComplianceReports.payment-ledger.title'].he,
   category: 'ledger',
   description: 'Immutable paymentAllocations rows with base cleared amounts, base settled amounts, realized FX, and date provenance.',
   paramsSchema: paymentLedgerParams,
@@ -532,14 +533,14 @@ export const paymentLedgerReport = defineReport({
     notes: 'Settlement rows (paymentAllocations) dated in the period. Label filters are refused.',
   },
   columns: [
-    reportCol('date', 'Settlement Date', 'תאריך סילוק', 'date'),
-    reportCol('kind', 'Kind', 'סוג', 'text'),
-    reportCol('document', 'Document', 'מסמך', 'text'),
-    reportCol('source', 'Source', 'מקור', 'text'),
-    reportCol('dateSource', 'Date Provenance', 'מקור תאריך', 'text'),
-    reportCol('baseClearedCents', 'Base Cleared', 'נסלק במטבע בסיס', 'money_cents'),
-    reportCol('baseSettledCents', 'Base Settled', 'שולם במטבע בסיס', 'money_cents'),
-    reportCol('realizedFxCents', 'Realized FX', 'הפרשי שער ממומשים', 'money_cents'),
+    reportCol('date', registeredReportsRows['registeredComplianceReports.settlementDate'].en, registeredReportsRows['registeredComplianceReports.settlementDate'].he, 'date'),
+    reportCol('kind', registeredReportsRows['registeredComplianceReports.kind'].en, registeredReportsRows['registeredComplianceReports.kind'].he, 'text'),
+    reportCol('document', registeredReportsRows['registeredComplianceReports.document'].en, registeredReportsRows['registeredComplianceReports.document'].he, 'text'),
+    reportCol('source', registeredReportsRows['registeredComplianceReports.source'].en, registeredReportsRows['registeredComplianceReports.source'].he, 'text'),
+    reportCol('dateSource', registeredReportsRows['registeredComplianceReports.dateProvenance'].en, registeredReportsRows['registeredComplianceReports.dateProvenance'].he, 'text'),
+    reportCol('baseClearedCents', registeredReportsRows['registeredComplianceReports.baseCleared'].en, registeredReportsRows['registeredComplianceReports.baseCleared'].he, 'money_cents'),
+    reportCol('baseSettledCents', registeredReportsRows['registeredComplianceReports.baseSettled'].en, registeredReportsRows['registeredComplianceReports.baseSettled'].he, 'money_cents'),
+    reportCol('realizedFxCents', registeredReportsRows['registeredComplianceReports.realizedFx'].en, registeredReportsRows['registeredComplianceReports.realizedFx'].he, 'money_cents'),
   ],
   emptyMessage: 'No payment-ledger allocation rows recorded in the selected scope.',
   async compute(ctx, params) {

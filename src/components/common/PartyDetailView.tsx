@@ -114,7 +114,7 @@ export function PartyDetailView({ partyId, side, onBack, onNewDocument, scopedLi
     return <div className="p-4 sm:p-6 space-y-3"><EmptyState title={t('partyDetailView.unavailable', { partySingular: config.partySingular })} description={t('partyDetailView.recordCouldNotBeChecked')} actionLabel={t('partyDetailView.back', { partyPlural: config.partyPlural })} onAction={onBack} /><button type="button" onClick={direct.retry}>{t('partyDetailView.tryAgain')}</button></div>;
   }
   if (!party && capped && (!scopedLink || direct.status === 'idle')) {
-    return <div className="p-4 sm:p-6"><EmptyState title={language === 'he' ? 'הרשומה אינה ברשימה שנטענה' : `${config.partySingular} not in the loaded list`} description={language === 'he' ? 'רשימת אנשי הקשר חלקית, ולכן לא ניתן היה לבדוק את הרשומה.' : 'The contact list is incomplete, so this record could not be checked.'} actionLabel={t('partyDetailView.back', { partyPlural: config.partyPlural })} onAction={onBack} /></div>;
+    return <div className="p-4 sm:p-6"><EmptyState title={t(side === 'vendor' ? 'partyDetailView.vendorNotInList' : 'partyDetailView.customerNotInList')} description={t('partyDetailView.contactListIncomplete')} actionLabel={t('partyDetailView.back', { partyPlural: config.partyPlural })} onAction={onBack} /></div>;
   }
   if (!party) {
     return <div className="p-4 sm:p-6"><EmptyState title={t('partyDetailView.notFound', { partySingular: config.partySingular })} description={t('partyDetailView.recordMayHaveBeenDeleted')} actionLabel={t('partyDetailView.back', { partyPlural: config.partyPlural })} onAction={onBack} /></div>;

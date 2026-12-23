@@ -342,7 +342,7 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
               <div>
                 <p className="text-xs text-[var(--faint)] mb-1">{words('accountantQueueView.amount')}</p>
                 <p className={`text-xl font-bold tabular-nums ${parsed.action === 'expense' ? 'text-[var(--neg)]' : 'text-[var(--pos)]'}`}>
-                  {parsed.action === 'expense' ? words('magicEntry.out', { amount: formatCurrency(Math.abs(parsed.amount), booksCurrency) }) : words('magicEntry.in', { amount: formatCurrency(Math.abs(parsed.amount), booksCurrency) })}
+                  {words(parsed.action === 'expense' ? 'magicEntry.out' : 'magicEntry.in', { amount: formatCurrency(Math.abs(parsed.amount), booksCurrency) })}
                 </p>
               </div>
               <div>

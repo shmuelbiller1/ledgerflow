@@ -1,4 +1,4 @@
-import { useListText } from '../../lib/i18n/useListText';
+import { listsWords } from '../../locales/both/lists';
 import type { ColumnDef } from '@tanstack/react-table';
 /**
  * The pay runs on Payroll (U-02): each run's date, people, cost and status (posted, undone, waiting
@@ -35,7 +35,7 @@ export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
   const setPayRuns = useLedgerStore(s => s.setPayRuns);
   const [undoingRun, setUndoingRun] = useState('');
   // U-01: the run whose payslips are listed
-  const listText = useListText();
+  const listText = useArea(listsWords);
   const [slipsOf, setSlipsOf] = useState('');
   // U-09: the run whose direct deposit file is being made
   const [depositOf, setDepositOf] = useState<PayRun | null>(null);
@@ -79,9 +79,9 @@ export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
       <TanStackDataGrid
         data={payRuns}
         getRowId={(run) => run.id}
-        caption={listText('Pay runs')}
+        caption={listText('list.payRuns')}
         columnScope="pay-run-history"
-        columnLabel={listText('Pay runs')}
+        columnLabel={listText('list.payRuns')}
         rowHeaderColumn="date"
         hidePaginationOnSinglePage
 
@@ -112,11 +112,11 @@ export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
         }}
         columns={[
           {
-            id: 'date', header: listText('Pay Run Date'), accessorFn: (run) => run.date,
+            id: 'date', header: listText('list.payRunDate'), accessorFn: (run) => run.date,
             cell: ({ row: { original: run } }) => <div className="font-medium text-[var(--text)] font-mono">{formatDate(run.date)}</div>,
           },
           {
-            id: 'employees', header: listText('Employees'), accessorFn: (run) => run.employeeCount,
+            id: 'employees', header: listText('list.employees'), accessorFn: (run) => run.employeeCount,
             cell: ({ row: { original: run } }) => (
               <div className="text-center text-[var(--muted)]">
                 <>{t('payRunHistory.teamMembers', { employeeCount: run.employeeCount })}</>
@@ -124,11 +124,11 @@ export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
             ),
           },
           {
-            id: 'total', header: listText('Total Employer Cost'), accessorFn: (run) => run.totalAmountCents,
+            id: 'total', header: listText('list.totalEmployerCost'), accessorFn: (run) => run.totalAmountCents,
             cell: ({ row: { original: run } }) => <div className="text-right font-mono font-bold text-[var(--text)]">{formatCurrency(run.totalAmountCents)}</div>,
           },
           {
-            id: 'status', header: listText('Status'), accessorFn: (run) => run.status,
+            id: 'status', header: listText('list.status'), accessorFn: (run) => run.status,
             cell: ({ row: { original: run } }) => (
               <div className="text-center">
                 <>
@@ -147,7 +147,7 @@ export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
             ? [
                 {
                   id: 'actions',
-                  header: listText('Actions'),
+                  header: listText('list.actions'),
                   cell: ({ row: { original: run } }) => (
                     <div className="text-right">
                       <>

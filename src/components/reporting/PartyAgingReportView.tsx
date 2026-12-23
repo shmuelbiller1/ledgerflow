@@ -148,7 +148,7 @@ export default function PartyAgingReportView({ side }: PartyAgingReportViewProps
   const exportToCSV = () => {
     if (partial || !canShowFigures) return;
     const decimal = (minor: number) => currencyChartValue(minor, currency).toFixed(getCurrencyFractionDigits(currency));
-    const headers = [isCustomer ? 'Customer' : 'Vendor', ...AGING_BUCKETS.map(b => b.key === 'current' ? 'Current' : t('partyAgingReportView.overdue', { label: b.label })), t('partyAgingReportView.totalOutstanding')];
+    const headers = [isCustomer ? 'Customer' : 'Vendor', ...AGING_BUCKETS.map(b => b.key === 'current' ? 'Current' : `${b.label} overdue`), 'Total Outstanding'];
     // RCC-1: the rows are one label's documents while a filter is on, and the file says so
     downloadCsv(`${isCustomer ? 'ar' : 'ap'}_aging_report.csv`, headers,
       [...sortedAndFilteredRows.map(r => [r.partyName, ...AGING_BUCKETS.map(b => decimal(r.buckets[b.key])), decimal(r.total)]), ...labelFilterCsvRows(headers.length, effectiveFilter, labelDimensions)]);

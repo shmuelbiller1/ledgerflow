@@ -1,3 +1,4 @@
+import { extensionsRows } from '../../locales/both/extensions';
 import { integer, trimmedText, z } from '../../lib/validation';
 import { computeLoanInstallmentBreakdown } from '../../domain/accounting';
 import type { AlgorithmDefinition } from '../../lib/algorithms/types';
@@ -50,13 +51,13 @@ export const loansManifest = defineExtensionManifest({
     {
       key: 'lenderReference',
       target: 'loan',
-      label: { en: 'Lender Reference', he: 'אסמכתת מלווה' },
+      label: extensionsRows['manifest.customFields.lenderReference.label'],
       schema: trimmedText.max(120),
     },
     {
       key: 'collateralNote',
       target: 'loan',
-      label: { en: 'Collateral Note', he: 'בטוחה' },
+      label: extensionsRows['manifest.customFields.collateralNote.label'],
       schema: trimmedText.max(240),
     },
   ],

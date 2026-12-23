@@ -1,3 +1,4 @@
+import { emailsRows, emailsWords } from '../../locales/both/emails';
 import type { CertificateState } from '../customerTaxCertificates';
 
 /**
@@ -42,7 +43,7 @@ export function needsCertificateReminder(state: CertificateState): boolean {
 const recorded = (value: string, language: ReminderLanguage) => {
   const text = value.trim();
   if (text) return text;
-  return language === 'he' ? 'לא נרשם' : 'not recorded';
+  return emailsWords.t('certificateReminder.notRecorded', undefined, language);
 };
 
 export function certificateReminderDraft(
@@ -53,30 +54,19 @@ export function certificateReminderDraft(
   if (!needsCertificateReminder(row.state)) return null;
   const entity = (options.entityName || '').trim();
   const signature = entity
-    ? (language === 'he' ? `בברכה,\n${entity}` : `Kind regards,\n${entity}`)
-    : (language === 'he' ? 'בברכה,' : 'Kind regards,');
-  const subject = language === 'he'
-    ? `בקשה לאישור פטור ממס מעודכן — ${row.customer}`
-    : `Request for an updated tax exemption certificate — ${row.customer}`;
-  const body = language === 'he'
-    ? [
-      `שלום ${row.customer},`,
-      '',
-      `ברשומותינו ${row.state === 'No expiry recorded' ? 'לא נרשם תוקף' : 'נרשם תוקף'} לאישור הפטור ממס שלכם: מספר ${recorded(row.number, language)}, תוקף ${recorded(row.expires, language)} (נבדק ב-${options.today}).`,
-      'לשם המשך העבודה התקינה אנא שלחו לנו אישור פטור ממס בתוקף.',
-      'מסמך זה הוא בקשה בלבד ואינו מהווה קביעה בדבר חבות המס שלכם.',
-      '',
-      signature,
-    ].join('\n')
-    : [
-      `Hello ${row.customer},`,
-      '',
-      `Our records show the following tax exemption certificate: number ${recorded(row.number, language)}, expiry ${recorded(row.expires, language)} (checked on ${options.today}).`,
-      'Please send us a current tax exemption certificate so we can keep the account in order.',
-      'This letter is a request only; it is not a decision about your tax status.',
-      '',
-      signature,
-    ].join('\n');
+    ? (emailsWords.t('certificateReminder.kindRegards', { entity }, language))
+    : (emailsWords.t('certificateReminder.kindRegards2', undefined, language));
+  const subject = emailsWords.t('certificateReminder.requestUpdatedTaxExemptionCertificate', { customer: row.customer }, language);
+  const records = { number: recorded(row.number, language), expires: recorded(row.expires, language), today: options.today };
+  const body = [
+    emailsWords.t('certificateReminder.hello', { customer: row.customer }, language),
+    '',
+    emailsWords.t(row.state === 'No expiry recorded' ? 'certificateReminder.recordsShowNoExpiry' : 'certificateReminder.recordsShow', records, language),
+    emailsWords.t('certificateReminder.pleaseSendUsCurrentTax', undefined, language),
+    emailsWords.t('certificateReminder.thisLetterRequestOnlyNot', undefined, language),
+    '',
+    signature,
+  ].join('\n');
   const email = (row.email || '').trim();
   return {
     id: row.id || row.customer,
