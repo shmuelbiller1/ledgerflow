@@ -576,4 +576,75 @@ with the right answers. Any wrong match among the clear ones is a bug to fix fir
 once, a line the bank withdrew, a closed month, a removed person, yen and dinar books, and two sets of books.
 
 **Order of work:** (1) "how it was entered" on every entry, with the filter (done, #1573); (2) matches proposed every day (done, #1577); (3) the switch
-and recording alone; (4) the weekly page. Checklist: #1470 D07 and H08.
+and recording alone; (4) the weekly page (the page "Who did what" in §21). Checklist: #1470 D07 and H08.
+
+## 21. An outside agent can keep the whole set of books (owner, 23 Dec)
+
+The goal in the owner's words: an agent does all the bookkeeping, and in the books a person can see what the agent did,
+marked as the agent's, and can change it.
+
+**Where it stands.** An outside assistant (Claude, ChatGPT or another) can connect through a sign-in page (#1587). It can
+read the totals of four reports, hand in a bill's details, and prepare one kind of draft: a bill. Flo, the assistant inside
+LedgerFlow, can already prepare 151 of the 265 actions, and all of them go through one shared check of role, plan and limits.
+So the doorway is built, and the work left is to open the same rooms to an outside agent. No second set of tools is made.
+
+**Three levels, chosen by the owner of the books for each app, and changed or stopped at any time:**
+
+| Level | What the agent may do |
+|---|---|
+| 1. Look | Read reports, entries, invoices, bills, customers, vendors, bank lines and open questions. Supplier tax numbers and full bank numbers stay hidden. |
+| 2. Prepare | Prepare everything Flo can prepare: invoices, bills, payments received, journal entries, bank matches, categories, labels, month-end steps. A person accepts all of it at once, some of it, or none, and can change a line first. |
+| 3. Record alone | Record without waiting, inside the limits below. What falls outside goes to level 2 by itself instead of being refused. |
+
+**Limits at level 3** (the same rules as §20, in the same code): off at the start; the owner picks an "always ask me above
+this" amount, and there is no built-in one; a new customer or vendor, another currency, and anything LedgerFlow itself is not
+sure about is asked. **Never at any level:** pay, send, file, delete, change a closed month, change who has access. Documents
+an agent reads can contain text meant to trick it, so these limits are kept by the server, never by the agent's good behaviour.
+
+**What the person sees: the books stay clean, and one page shows who did what (owner, 23 Dec)**
+
+Marks on every row of every screen would make the books hard to read, so there are none. Four ways were compared:
+
+| Way | Decision |
+|---|---|
+| A name or colour on every row, everywhere | No. It fills every screen with something a person needs once a week. |
+| A separate page for each agent | No. With three agents there are three places to look, and no way to see them side by side. |
+| Only a filter on the entries | Not enough. It finds entries, but not what was refused, changed, undone or is still waiting. |
+| **One page, "Who did what", with a light colour for each agent** | **Yes.** |
+
+- **Everyday screens** show nothing extra. Opening one entry shows one small line, "Added by …", which leads to its place on the page.
+- **"Who did what"** is the audit trail page made easy, not one more page beside it. The people, LedgerFlow itself, Flo and each
+  connected agent stand at the top with how much each did; pressing a name shows only that one. An agent's lines have its own
+  light background colour. People's lines stay plain, so an agent's work stands out. The name is always written too, because colour
+  alone does not work for everyone or on paper.
+- It opens on "since your last look". Each line says what was done, why, from which document or bank line, when, and who allowed
+  it, and can be left, changed or undone. An undo adds a reversing entry, so both stay in the history. One button undoes a whole
+  run. What an agent is waiting on and what it was refused are there too. This is also the weekly page of §20: one page, not two.
+- **A name for each connection.** The sign-in page asks "What do you want to call it?", filled in with the app's own name, so
+  two connections of the same app can be "Bills helper" and "Bank helper". LedgerFlow picks a free colour. Both can be changed
+  later in Settings. The app's own name stays visible beside the chosen one, so a name cannot hide which app it is.
+- The server writes who did it, by the connection itself and not only its name. The agent cannot leave it out or change it, a new
+  name also shows on older lines, and the history keeps the name used at the time.
+
+**What keeps this page dependable**
+
+- One record, not two. The page reads the audit trail that already exists, whose records are chained so a changed or missing one
+  shows. It keeps no list of its own that could disagree with it.
+- The entry and its line in the trail are saved together, or neither is. An agent's work can never be in the books without its line.
+- A stopped or removed connection keeps its name and colour on what it did. Colours come from one fixed set, readable in light and
+  dark, and are never given to a second connection while one of the set is free.
+- Undo goes through the same checks as any change: a closed month, a payment already matched or an entry changed since is explained,
+  not forced. Undoing a run says beforehand what can be undone and what cannot.
+- It is tested with several agents and people at once, thousands of lines, a renamed and a removed connection, two sets of books
+  that must never show each other's lines, and yen and dinar books.
+- It follows the books of the person using it: someone with no agents sees people and LedgerFlow only, and nothing to set up.
+
+**Order of work** (checklist: #1470 E11 to E14)
+
+1. Level 1 in full, chosen on the sign-in page.
+2. Level 2: the outside door uses the same list of actions as Flo.
+3. The page "Who did what", with a name and colour for each connection, and undo. It comes before level 3, so that nothing is ever recorded alone without a place to check it.
+4. Level 3, sharing its switch, limits and marks with §20 step 3. It first runs in "would have recorded" mode on made-up books,
+   and any wrong entry among the clear ones is a bug to fix first.
+
+Steps 1 to 3 go ahead. Step 4 is built with its switch off, and the owner confirms its limits before anyone can turn it on.
