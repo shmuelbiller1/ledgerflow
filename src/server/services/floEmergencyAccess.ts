@@ -67,7 +67,7 @@ export async function approveEmergencyGrant(db: Firestore, input: {
   id: string; approverUid: string; approverEmail: string;
 }): Promise<EmergencyGrant> {
   const ref = db.collection(FLO_COLLECTIONS.emergencyAccess).doc(input.id);
-  const approved = await db.runTransaction(async tx => {
+  const { approved, changed } = await db.runTransaction(async tx => {
     const snap = await tx.get(ref);
     if (!snap.exists) throw Object.assign(new Error('Grant not found'), { status: 404, code: 'GRANT_NOT_FOUND' });
     const grant = snap.data() as unknown as EmergencyGrant;
@@ -78,7 +78,7 @@ export async function approveEmergencyGrant(db: Firestore, input: {
     if (state === 'revoked') throw Object.assign(new Error('This grant was revoked'), { status: 409, code: 'GRANT_REVOKED' });
     if (state === 'expired') throw Object.assign(new Error('This grant has expired; open a new one'), { status: 409, code: 'GRANT_EXPIRED' });
     // Approving twice keeps the first approval (and its window) rather than extending access.
-    if (state === 'active') return { ...grant, status: 'active' as const };
+    if (state === 'active') return { approved: { ...grant, status: 'active' as const }, changed: false };
     const now = new Date();
     const next = {
       ...grant,
@@ -88,20 +88,21 @@ export async function approveEmergencyGrant(db: Firestore, input: {
       expiresAt: new Date(now.getTime() + Number(grant.minutes ?? 0) * 60_000).toISOString(),
     };
     tx.set(ref, next);
-    return next;
+    return { approved: next, changed: true };
   });
   // A re-approval changes nothing and is not logged twice.
-  if (approved.approvedByUid !== input.approverUid) return approved;
-  await logFloAccess(db, {
-    actorUid: input.approverUid, actorEmail: input.approverEmail, mode: 'emergency', action: 'approve_emergency',
-    workspaceId: approved.workspaceId, grantId: input.id, purpose: `approved ${approved.ticket}`,
-    ...(approved.resource ? { resource: approved.resource } : {}),
-  });
-  await writeServerAuditLog({
-    workspaceId: approved.workspaceId, uid: input.approverUid, email: input.approverEmail, action: 'flo.emergency_access_approved',
-    entityType: 'floQuality', entityId: input.id,
-    details: { description: `Emergency Flo access approved for ${approved.minutes} minutes; ticket ${approved.ticket}`, before: null, after: { approvedByUid: input.approverUid } },
-  }, { db });
+  if (changed) {
+    await logFloAccess(db, {
+      actorUid: input.approverUid, actorEmail: input.approverEmail, mode: 'emergency', action: 'approve_emergency',
+      workspaceId: approved.workspaceId, grantId: input.id, purpose: `approved ${approved.ticket}`,
+      ...(approved.resource ? { resource: approved.resource } : {}),
+    });
+    await writeServerAuditLog({
+      workspaceId: approved.workspaceId, uid: input.approverUid, email: input.approverEmail, action: 'flo.emergency_access_approved',
+      entityType: 'floQuality', entityId: input.id,
+      details: { description: `Emergency Flo access approved for ${approved.minutes} minutes; ticket ${approved.ticket}`, before: null, after: { approvedByUid: input.approverUid } },
+    }, { db });
+  }
   return approved;
 }
 
