@@ -215,13 +215,13 @@ describe('L-123 step 3e: activity per month (no database)', () => {
     useLedgerStore.setState({ accounts, transactions: loaded, taxRates: [], budgets: [budget], truncatedCollections: {} } as never);
     const urls = answer({ status: 'success', workspaceId: ws, from, to, months: truth(ws) });
     render(<TaxManager />);
-    await waitFor(() => assert.ok(document.body.textContent!.includes(formatCurrency(-300))));
+    await waitFor(() => assert.ok(document.body.textContent!.includes(formatCurrency(-300, undefined))));
     assert.ok(!urls.some(u => u.startsWith('/api/v1/balances/activity')), 'not capped: no request, the loaded figures');
     cleanup();
 
     useLedgerStore.setState({ truncatedCollections: { transactions: true } });
     render(<TaxManager />);
-    await waitFor(() => assert.ok(document.body.textContent!.includes(formatCurrency(-600)), document.body.textContent!), { timeout: 5000 });
+    await waitFor(() => assert.ok(document.body.textContent!.includes(formatCurrency(-600, undefined)), document.body.textContent!), { timeout: 5000 });
     assert.ok(urls.includes(`/api/v1/balances/activity?workspaceId=${ws}&from=${from}&to=${to}`), urls.join('\n'));
     cleanup();
 
@@ -231,11 +231,11 @@ describe('L-123 step 3e: activity per month (no database)', () => {
       return new Response(JSON.stringify({ status: 'success', workspaceId: ws, from: q.get('from'), to: q.get('to'), months: truth(ws) }), { status: 200, headers: { 'Content-Type': 'application/json' } });
     }) as typeof fetch;
     render(<BudgetLeft accountId={`${ws}_rent`} date={`${Y}-02-20`} />);
-    await waitFor(() => { const shown = screen.getByRole('status').textContent || ''; assert.ok(shown.includes(`${formatCurrency(550)} left`), shown); }, { timeout: 5000 });
+    await waitFor(() => { const shown = screen.getByRole('status').textContent || ''; assert.ok(shown.includes(`${formatCurrency(550, undefined)} left`), shown); }, { timeout: 5000 });
     cleanup();
     stubFetch(404);
     render(<BudgetLeft accountId={`${ws}_rent`} date={`${Y}-02-20`} />);
-    await waitFor(() => { const shown = screen.getByRole('status').textContent || ''; assert.ok(shown.includes(`${formatCurrency(1000)} left`), shown); });
+    await waitFor(() => { const shown = screen.getByRole('status').textContent || ''; assert.ok(shown.includes(`${formatCurrency(1000, undefined)} left`), shown); });
   });
 });
 
@@ -256,12 +256,12 @@ describe('L-123 step 3e: a loaded entry edited in the cut-off month asks the ser
       return new Response(JSON.stringify({ status: 'success', months: calls === 1 ? truth(ws) : after }), { status: 200, headers: { 'Content-Type': 'application/json' } });
     }) as typeof fetch;
     render(<TaxManager />);
-    await waitFor(() => assert.ok(document.body.textContent!.includes(formatCurrency(-600))), { timeout: 5000 });
+    await waitFor(() => assert.ok(document.body.textContent!.includes(formatCurrency(-600, undefined))), { timeout: 5000 });
     assert.equal(calls, 1);
     // E5 (Y-02-15, the cut-off day) is edited in place: its date and the list's length stay
     const edited = loaded.map(t => t.id === `${ws}_e5` ? { ...t, updatedAt: 'later', lines: [{ accountId: `${ws}_sales`, amountCents: 600 }, { accountId: `${ws}_cash`, amountCents: -600 }] } as Transaction : t);
     useLedgerStore.setState({ transactions: edited });
-    await waitFor(() => assert.ok(document.body.textContent!.includes(formatCurrency(-650))), { timeout: 5000 });
+    await waitFor(() => assert.ok(document.body.textContent!.includes(formatCurrency(-650, undefined))), { timeout: 5000 });
     assert.equal(calls, 2);
   });
 });

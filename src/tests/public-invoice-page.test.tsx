@@ -30,7 +30,7 @@ describe('public invoice page', () => {
   });
 
   test('Pay asks the server for the checkout page', async () => {
-    const calls = stubFetchWithBodies(200, { invoice: { ...makeInvoice({ number: 'INV-8', amountCents: 10000, status: 'sent', paymentToken: 'tok2' }), payOnline: true } });
+    const calls = stubFetchWithBodies(200, { invoice: { ...makeInvoice({ currency: 'USD', number: 'INV-8', amountCents: 10000, status: 'sent', paymentToken: 'tok2' }), payOnline: true } });
     open('/i/tok2');
     render(<PublicInvoicePage />);
     const pay = await waitFor(() => screen.getByRole('button', { name: /^Pay / }));
@@ -51,7 +51,7 @@ describe('public invoice page', () => {
   });
 
   test('a paid invoice has no Pay button', async () => {
-    stubFetchWithBodies(200, { invoice: makeInvoice({ number: 'INV-9', amountCents: 10000, amountPaidCents: 10000, status: 'paid', paymentToken: 't' }) });
+    stubFetchWithBodies(200, { invoice: makeInvoice({ currency: 'USD', number: 'INV-9', amountCents: 10000, amountPaidCents: 10000, status: 'paid', paymentToken: 't' }) });
     open('/i/t');
     render(<PublicInvoicePage />);
     await waitFor(() => screen.getByRole('heading', { name: 'Invoice INV-9' }));
@@ -81,7 +81,7 @@ describe('public invoice page: online payment needs the business\'s own Stripe a
   });
 
   test('an answer without payOnline (an older server) fails closed: no Pay button', async () => {
-    stubFetchWithBodies(200, { invoice: makeInvoice({ number: 'INV-11', amountCents: 10000, status: 'sent', paymentToken: 'tok4' }) });
+    stubFetchWithBodies(200, { invoice: makeInvoice({ currency: 'USD', number: 'INV-11', amountCents: 10000, status: 'sent', paymentToken: 'tok4' }) });
     open('/i/tok4');
     render(<PublicInvoicePage />);
     await waitFor(() => screen.getByRole('heading', { name: 'Invoice INV-11' }));

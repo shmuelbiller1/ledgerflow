@@ -44,7 +44,7 @@ export interface ReceiptChecklistInput {
   attachmentIndexComplete: boolean;
   from?: string;
   to?: string;
-  homeCurrency?: string;
+  homeCurrency: string;
 }
 
 function periodIsValid(from?: string, to?: string): boolean {
@@ -81,7 +81,7 @@ export function receiptChecklist(input: ReceiptChecklistInput): ReceiptChecklist
       submittedBy: claim.submittedByName?.trim() || '',
       date,
       state: claim.state,
-      currency: bill.currency || input.homeCurrency || 'USD',
+      currency: bill.currency || input.homeCurrency,
       amountCents: Number.isFinite(bill.amountCents) ? bill.amountCents : 0,
       receiptUrlRecorded,
       attachmentCount,

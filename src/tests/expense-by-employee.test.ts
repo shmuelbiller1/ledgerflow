@@ -25,7 +25,7 @@ const bills = [
     metadata: { expenseClaim: { state: 'rejected', submittedByName: 'Omar Haddad' } } }),
   { id: 'b4', number: 'B-9', vendorId: 'v9', vendorName: 'Paper Supplier', date: '2026-09-06', currency: 'ILS', amountCents: 99_000, status: 'approved' },
 ];
-const report = expenseByEmployee({
+const report = expenseByEmployee({ homeCurrency: 'USD',
   bills: bills as never,
   attachmentLinks: [{ id: 'att1', linkedId: 'b3', linkedCollection: 'bills' }],
   attachmentIndexComplete: true,
@@ -50,7 +50,7 @@ test('claims group by the employee on the bill, per currency, with the checklist
 });
 
 test('when the attachment index could not be read, evidence is not-checked, never missing', () => {
-  const unknown = expenseByEmployee({
+  const unknown = expenseByEmployee({ homeCurrency: 'USD',
     bills: bills as never, attachmentLinks: [], attachmentIndexComplete: false,
   });
   const dana = unknown.rows.find(r => r.employee === 'Noa Levi')!;

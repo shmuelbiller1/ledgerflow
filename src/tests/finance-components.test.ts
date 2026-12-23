@@ -320,7 +320,9 @@ describe('Finance Components & Modules Suite (src/components/finance)', () => {
       assert.equal(result.netProfitCents, 4000000);
       assert.equal(result.estimatedTaxCents, 840000);
       assert.equal(result.recommendedReserveCents, 2000000);
-      assert.equal(result.safeToSpendCents, 3160000);
+      // 50,000 in and 10,000 out leave 40,000; less 8,400 tax and 20,000 for two months of costs
+      assert.equal(result.rawCashCents, 4000000);
+      assert.equal(result.safeToSpendCents, 1160000);
     });
 
     test('the tax reserve is the same fraction of profit in every currency, not cents out of 100', () => {
@@ -351,7 +353,7 @@ describe('Finance Components & Modules Suite (src/components/finance)', () => {
     test('calculateSafeToSpend pass_through tax rate calculates 25% blended tax', () => {
       const result = calculateSafeToSpend(mockTransactions, mockAccounts, { entityType: 'pass_through' });
       assert.equal(result.estimatedTaxCents, 1000000);
-      assert.equal(result.safeToSpendCents, 3000000);
+      assert.equal(result.safeToSpendCents, 1000000); // 40,000 - 10,000 - 20,000
     });
   });
 

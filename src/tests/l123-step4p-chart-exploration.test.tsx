@@ -47,7 +47,7 @@ describe('L-123 step 4p: chart exploration (no database)', () => {
   test('every entry gives the hand-worked leaves and point; the loaded one does not', () => {
     assert.deepEqual(brief(expenseChartLeaves(chart(ws), entries(ws), from, to)), ['Occupancy/Rent 500']);
     assert.deepEqual(brief(expenseChartLeaves(chart(ws), entries(ws).slice(1), from, to)), ['Occupancy/Rent 200']);
-    assert.deepEqual(invoicePaymentPoints(invoices(ws)).map(p => `${p.days}d ${p.cents}`), ['10d 1000']);
+    assert.deepEqual(invoicePaymentPoints(invoices(ws), 'USD').map(p => `${p.days}d ${p.cents}`), ['10d 1000']);
   });
 
   test('screen: capped entries reaching the oldest loaded day give the charts from the server, with a note', async () => {
@@ -57,7 +57,7 @@ describe('L-123 step 4p: chart exploration (no database)', () => {
     const asked: string[] = [];
     globalThis.fetch = (async (u: RequestInfo | URL) => {
       asked.push(String(u));
-      return Response.json({ status: 'success', leaves: expenseChartLeaves(chart(ws), entries(ws), from, to), points: invoicePaymentPoints(invoices(ws)) });
+      return Response.json({ status: 'success', leaves: expenseChartLeaves(chart(ws), entries(ws), from, to), points: invoicePaymentPoints(invoices(ws), 'USD') });
     }) as typeof fetch;
     render(<ChartExploration months={months} currency="USD" />);
     await waitFor(() => assert.match(screen.getByTestId('chart-exploration-source').textContent || '', /read from every entry on the server/), { timeout: 5000 });
@@ -83,7 +83,7 @@ describe('L-123 step 4p: chart exploration (no database)', () => {
     useLedgerStore.setState({ accounts: chart(ws), transactions: entries(ws).slice(1), invoices: [], truncatedCollections: { transactions: true } } as never);
     markComponentCollectionsLoaded('accounts', 'transactions');
     useDataNeedsStore.setState(s => ({ loaded: { ...s.loaded, invoices: false }, failed: {} }));
-    globalThis.fetch = (async () => Response.json({ status: 'success', leaves: expenseChartLeaves(chart(ws), entries(ws), from, to), points: invoicePaymentPoints(invoices(ws)) })) as typeof fetch;
+    globalThis.fetch = (async () => Response.json({ status: 'success', leaves: expenseChartLeaves(chart(ws), entries(ws), from, to), points: invoicePaymentPoints(invoices(ws), 'USD') })) as typeof fetch;
     render(<ChartExploration months={months} currency="USD" />);
     await waitFor(() => assert.match(screen.getByTestId('chart-exploration-source').textContent || '', /read from every entry on the server/), { timeout: 5000 });
     const payments = screen.getByRole('region', { name: 'Invoice amount vs days to pay' }).textContent || '';

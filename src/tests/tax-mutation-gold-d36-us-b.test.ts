@@ -79,7 +79,7 @@ test('D-36 us-b: the nexus watch, state by state', () => {
 
 test('D-36 us-b: entities, permits, credits and the books currency', () => {
   const states = (invoices: NexusSaleDocument[], extra: Partial<Parameters<typeof usNexusWatch>[0]> = {}, creditNotes: NexusSaleDocument[] = []) =>
-    usNexusWatch({ asOf: '2026-06-30', customers, profiles, order: ['entity'], invoices, creditNotes, ...extra });
+    usNexusWatch({ asOf: '2026-06-30', customers, profiles, order: ['entity'], invoices, creditNotes, currency: 'USD', ...extra });
   // two entities' sales in one state are watched apart; ties sort by state, then entity
   const tx = states([
     sale('B', { amountCents: 100, shippingAddress: { state: 'TX' }, dimensions: { entity: 'b' }, items: alpha }),
@@ -116,8 +116,7 @@ test('D-36 us-b: entities, permits, credits and the books currency', () => {
     asOf: '2026-06-30', states: [], unplacedDocuments: 0,
     problem: 'The state thresholds are in US dollars and these books are kept in ILS, so the sales cannot be compared with them here. Nothing is converted at a guessed rate.',
   });
-  assert.equal(states([], { currency: undefined }).problem, undefined);
-  assert.deepEqual(usNexusWatch({ asOf: '2026-06-30', invoices: [], customers: [] }), { asOf: '2026-06-30', states: [], unplacedDocuments: 0 });
+  assert.deepEqual(usNexusWatch({ currency: 'USD', asOf: '2026-06-30', invoices: [], customers: [] }), { asOf: '2026-06-30', states: [], unplacedDocuments: 0 });
 });
 
 /*

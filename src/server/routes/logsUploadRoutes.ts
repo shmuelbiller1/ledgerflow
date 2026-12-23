@@ -1,3 +1,4 @@
+import { UNNAMED_BOOKS_CURRENCY } from '../../lib/currencyMinorUnits';
 import { isForbidden } from '../http/serverKit';
 import { errorMessage, requestUser } from "../auth/requestUser";
 import { apiLogsForWorkspace } from "../http/apiRequestLog";
@@ -99,7 +100,7 @@ export function registerLogsUploadRoutes(app: express.Express, ctx: ServerContex
       // fractional minor units, while KWD has three). Dates are read as written, so its time zone is
       // not needed here. Keep the historical USD interpretation only for legacy callers that do not
       // provide a workspace; those callers receive parsed data but cannot persist it to a book here.
-      let uploadCurrency = 'USD';
+      let uploadCurrency: string = UNNAMED_BOOKS_CURRENCY;
       if (uploadWorkspaceId) {
         const db = getDb();
         await assertWorkspaceAccess(db, uploadWorkspaceId, authReq.user);

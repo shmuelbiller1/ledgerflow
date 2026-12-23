@@ -63,7 +63,7 @@ const transactions: Transaction[] = [
 ];
 
 describe('Sales by Item', () => {
-  const report = computeSalesByItem({ invoices, items, transactions, accounts, startDate: '2026-01-01', endDate: '2026-12-31' });
+  const report = computeSalesByItem({ baseCurrency: 'USD', invoices, items, transactions, accounts, startDate: '2026-01-01', endDate: '2026-12-31' });
   const row = (key: string) => report.rows.find(r => r.key === key)!;
 
   test('rows: items by sales, "No item" last', () => {
@@ -110,7 +110,7 @@ describe('Sales by Item', () => {
   });
 
   test('no range includes every issued invoice', () => {
-    const all = computeSalesByItem({ invoices, items, transactions, accounts });
+    const all = computeSalesByItem({ baseCurrency: 'USD', invoices, items, transactions, accounts });
     assert.equal(all.rows.find(r => r.key === 'item-w')?.quantity, 11);
   });
 });

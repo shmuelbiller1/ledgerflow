@@ -145,8 +145,8 @@ export function commissionLines(
   payments: CommissionPayment[],
   from: string,
   to: string,
-  items?: CommissionCatalogueItem[],
-  baseCurrency = 'USD',
+  items: CommissionCatalogueItem[] | undefined,
+  baseCurrency: string,
 ): CommissionLine[] {
   const byId = new Map(invoices.map(i => [i.id, i]));
   const categoryByItemId = new Map<string, string>();

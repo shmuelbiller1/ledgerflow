@@ -85,6 +85,14 @@ The author re-checked the four reviewed associations of `workspaceApi.ts`. `work
 times after a clash with another write (it was 8): it rewrites every table of a set of books in one transaction. Who may
 run it, its scope, risk and policy did not change. This is the author's re-check, not an independent security review.
 
+## Correcting a home currency picked wrong (#1319 ANY-8 a)
+
+The author re-checked the reviewed association of `workspaceSettingsPanel.ts`: only the words of its refusal changed.
+The new command `workspace.correctcurrency` is for the workspace owner, for people only (no API key), and never for Flo or
+an outside assistant. `correct-currency-postgres.test.ts` covers a member who is not the owner, a page left open, two
+corrections at once, a neighbour's books and every kind of books it refuses. This is the author's re-check, not an
+independent security review.
+
 ## 23 December 2026 — PR #1592 (author re-check, not an independent review)
 
 284 records went stale because three source files changed. What changed in each, read line by line:
@@ -97,5 +105,5 @@ run it, its scope, risk and policy did not change. This is the author's re-check
 Policy and metadata are identical for all 284. The 18 test files these records cite were run at `7aa0a2834` against a local
 PostgreSQL 16: 193 passed, none failed or skipped. An independent reviewer should still confirm.
 
-PR #1592, later that day: main was merged in (#1585, #1590, #1595) and the same 284 records were re-checked. The three changes listed under
-"PR #1592" above are still the only difference from main in those files, and the 18 cited test files passed again.
+PR #1592, later that day: main was merged in (#1585, #1590, #1595, then #1586, #1596, #1599) and the same 284 records were re-checked. The three changes listed under
+"PR #1592" above are still the only difference from main in those files, and the 18 cited test files passed again each time.

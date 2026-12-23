@@ -9,6 +9,7 @@ import { ISO_CURRENCY_REFERENCE, ISO_CURRENCY_REFERENCE_AS_OF, searchIsoCurrency
 import { isOpenBill, isOpenInvoice } from '../../../lib/txFilters';
 import { formatDate } from '../../../lib/utils';
 import FxRevaluationPanel from '../../finance/FxRevaluationPanel';
+import CorrectHomeCurrency from './CorrectHomeCurrency';
 import { RowTable } from '../../ui/RowTable';
 import { openBooksCurrency } from '../../../lib/currencyMinorUnits';
 
@@ -98,6 +99,7 @@ export default function CurrenciesSettings() {
         )}
       </section>
       {rows.some(r => r.open > 0) && <FxRevaluationPanel />}
+      <CorrectHomeCurrency key={workspace.id} />
     </section>
   );
 }

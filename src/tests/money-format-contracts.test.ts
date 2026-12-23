@@ -46,9 +46,9 @@ for (const [currency, digits, divisor, positive, negative, decimal] of [
 test('workspace defaults apply only to browser formatters, explicit settings win and pure formatting stays pure', () => {
   Object.defineProperty(globalThis, 'window', { configurable: true, value: { __ledgerBaseCurrency: 'KWD' } });
   registerBrowserWorkspacePrefs(() => ({ currency: 'JPY', moneyDisplay: { locale: 'de-DE', negativeStyle: 'accounting' } }));
-  assert.equal(formatCurrency(-12345), '(12,345\u00a0KWD)');
-  assert.equal(currencyChartValue(12345), 12.345);
-  assert.equal(formatDollars(12.345), '12,345\u00a0KWD');
+  assert.equal(formatCurrency(-12345, undefined), '(12,345\u00a0KWD)');
+  assert.equal(currencyChartValue(12345, undefined), 12.345);
+  assert.equal(formatDollars(12.345, undefined), '12,345\u00a0KWD');
   assert.equal(formatCurrency(-12345, 'JPY'), '(12.345\u00a0¥)');
   assert.equal(formatCurrency(-12345, 'USD', { locale: 'en-US' }), '-$123.45');
   assert.equal(formatCurrency(-12345, 'USD', {}), formatMoney(-12345, 'USD', {}), 'empty explicit settings suppress workspace preferences');
@@ -59,7 +59,7 @@ test('workspace defaults apply only to browser formatters, explicit settings win
 
 test('missing browser context uses USD, malformed locale falls back, invalid currency has readable precision', () => {
   Reflect.deleteProperty(globalThis, 'window');
-  assert.equal(currencyChartValue(12345), 123.45);
+  assert.equal(currencyChartValue(12345, undefined), 123.45);
   assert.equal(formatCurrency(12345, undefined, { locale: 'en-US' }), '$123.45');
   const fallback = moneyText(12345, 'USD', 2);
   for (const locale of ['', 'not_a_locale', 'x'.repeat(65)]) assert.equal(moneyText(12345, 'USD', 2, { locale }), fallback);
@@ -169,7 +169,7 @@ test('incremental amount text accepts useful typing states but not embedded garb
 test('locale-dependent complete inputs use workspace preferences only when no override is supplied', () => {
   Reflect.deleteProperty(globalThis, 'window');
   registerBrowserWorkspacePrefs(null);
-  assert.equal(formatCurrency(12345), formatMoney(12345, 'USD'));
+  assert.equal(formatCurrency(12345, undefined), formatMoney(12345, 'USD'));
   registerBrowserWorkspacePrefs(() => ({ moneyDisplay: { locale: 'de-DE' } }));
   assert.equal(readAmountCents('12,50'), 1250);
   assert.equal(readAmountCents('12,50', { locale: 'en-US' }), null);

@@ -382,5 +382,9 @@
   "Preparing preview…": "מכין תצוגה מקדימה…",
   "The preview could not be prepared.": "לא ניתן להכין את התצוגה המקדימה.",
   "Only the most recent {count} earlier messages can be shared.": "רק {count} ההודעות האחרונות ביותר ניתן לשתף.",
-  "Messages longer than {count} characters are shortened before sharing.": "הודעות ארוכות מ-{count} תווים מקצרות לפני השיתוף."
+  "Messages longer than {count} characters are shortened before sharing.": "הודעות ארוכות מ-{count} תווים מקצרות לפני השיתוף.",
+  "Review draft": "בדיקת הטיוטה",
+  "Move to review": "העברה לבדיקה",
+  "Hold prepared bills for review in a sandbox; no live draft bill is created until you accept": "החזקת חשבונות ספק מוכנים לבדיקה בסביבת עבודה; לא נוצרת טיוטת חשבון ספק עד שתאשרו",
+  "The staged bills could not be moved to review.": "לא ניתן היה להעביר את החשבונות המוכנים לבדיקה."
 }

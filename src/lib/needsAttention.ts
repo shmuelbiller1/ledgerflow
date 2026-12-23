@@ -4,6 +4,7 @@
  * is worked out each time from the books (bank lines, approvals, Data Health findings, the close),
  * so it can't be dismissed away and comes back if the cause does. Nothing here changes anything.
  */
+import { booksCurrency } from './bookCurrency';
 import type { PinnedPage } from './pinnedPages';
 import type { RecordRef } from './recordLinks';
 import type { CheckFinding } from './dataChecks';
@@ -74,7 +75,7 @@ export function needsAttention(input: {
   const behind = (input.banks || []).filter(b => b.status === 'error' || (b.status !== 'login_required' && b.lastSyncedAt && b.lastSyncedAt.slice(0, 10) < since));
   add({ id: 'bank-sync', count: behind.length, text: behind.length === 1 ? `${behind[0].institutionName || 'A bank'} is not syncing` : `${behind.length} bank connections are not syncing`, why: `Its last sync failed, or it has not synced for more than ${STALE_DAYS} days; its history on Banking says why.`, who: BOOKKEEPING, page: { tab: 'banking' } });
 
-  const awaitingInvoices = (input.invoices || []).filter(inv => approvalStatus(inv, settings, input.workspace?.currency || 'USD') === 'awaiting');
+  const awaitingInvoices = (input.invoices || []).filter(inv => approvalStatus(inv, settings, booksCurrency(input.workspace)) === 'awaiting');
   const awaiting = awaitingInvoices.length;
   add({ id: 'approvals', count: awaiting, text: plural(awaiting, 'invoice waiting for approval', 'invoices waiting for approval'), why: 'They are over the approval limit and can’t be sent until someone signs them off.', who: APPROVERS, page: { tab: 'sales' }, ...only('invoice', awaitingInvoices.map(i => i.id)) });
 

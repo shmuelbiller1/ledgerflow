@@ -1,3 +1,4 @@
+import { booksCurrency } from '../../lib/bookCurrency';
 import type { Firestore } from '../db/firestore';
 import type { PdfDocument } from './pdfService';
 import type { Bill, CreditNote, Customer, Invoice, Payment, Vendor, VendorCredit } from '../../types';
@@ -117,7 +118,7 @@ export async function loadStatement(db: Firestore, workspaceId: string, contactI
   // JSON, the PDF and the e-mail show the screen's total. No amount is worked out here: a payment counts for the
   // part it was allocated to this entity's documents (a copy; the stored payment is untouched).
   const dimensionId = statementEntityDimension(workspace);
-  const bookCurrency = typeof workspace.currency === 'string' ? workspace.currency : 'USD';
+  const bookCurrency = booksCurrency(workspace);
   let documents = { invoices, bills, payments, credits };
   let entity: StatementEntitySummary | undefined;
   if (scope.entity) {

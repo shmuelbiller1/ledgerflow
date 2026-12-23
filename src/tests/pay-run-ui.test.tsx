@@ -91,7 +91,7 @@ describe('Posting a pay run', () => {
     const fromZero = computePeriodPayroll(big, 2026, 0).totalWithholdingCents;
     // $1,240 less Social Security above the wage base, $40.50 more Additional Medicare (0.9% of the $4,500 over $200,000)
     assert.equal(fromZero - atCap, 124_000 - 4_050);
-    assert.equal(shown, formatCurrency(atCap));
+    assert.equal(shown, formatCurrency(atCap, undefined));
   });
 });
 

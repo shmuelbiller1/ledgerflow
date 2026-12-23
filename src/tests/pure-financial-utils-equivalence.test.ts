@@ -75,9 +75,9 @@ describe('Pure financial, timezone, and CSV module equivalence', () => {
     assert.equal(pureMinorToMajor(10000, 'JPY'), 10000);
     assert.equal(convertMinorUnits(10000, 0.0067, 'JPY', 'USD'), 6700);
 
-    assert.equal(currencyChartValue(12345), 123.45);
+    assert.equal(currencyChartValue(12345, undefined), 123.45);
     (globalThis as { window?: { __ledgerBaseCurrency?: string } }).window = { __ledgerBaseCurrency: 'KWD' };
-    assert.equal(currencyChartValue(12345), 12.345);
+    assert.equal(currencyChartValue(12345, undefined), 12.345);
     delete (globalThis as { window?: unknown }).window;
 
     for (const code of ['KWD', 'BHD', 'JOD', 'OMR', 'TND', 'IQD', 'LYD']) {

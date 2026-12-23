@@ -69,7 +69,7 @@ export interface CustomerLifetimeValueInput {
   /** years the average annual profit is repeated for; 1–20, default 3 */
   lifespanYears?: number;
   /** workspace currency used for invoice and credit-note conversion */
-  baseCurrency?: string;
+  baseCurrency: string;
 }
 
 export interface CustomerLifetimeValueReport {
@@ -86,7 +86,7 @@ export function customerLifetimeValue(input: CustomerLifetimeValueInput): Custom
   if (!validCustomReportPeriod({ startDate: input.asOfDate, endDate: input.asOfDate }))
     throw new Error('Choose a valid report end date.');
   const lifespanYears = input.lifespanYears ?? DEFAULT_LIFESPAN_YEARS;
-  const baseCurrency = input.baseCurrency || 'USD';
+  const baseCurrency = input.baseCurrency;
   if (!Number.isInteger(lifespanYears) || lifespanYears < 1 || lifespanYears > 20)
     throw new Error('The lifespan must be a whole number of years between 1 and 20.');
   const names = new Map(input.customers.map(customer => [customer.id, customer.name]));

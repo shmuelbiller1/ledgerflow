@@ -137,7 +137,7 @@ test('#613 review: the certificate check finds the seller the same way the retur
   // no tax, to a Texas customer with no certificate, labelled Texas on its first line only (as the invoice screen saves it)
   const dallas = [...customers, { id: 'dallas', metadata: { taxPlace: { country: 'US', state: 'TX' } } }];
   const sale = doc('ex1', 'dallas', 40000, 0, [], { dimensions: undefined, taxTreatment: 'exempt', items: [{ dimensions: tx }] });
-  const q = usQuarterJourney({ quarter: '2026-Q3', today: '2026-10-05', profiles, order: ['world'], customers: dallas, invoices: [sale], creditNotes: [] });
+  const q = usQuarterJourney({ currency: 'USD', quarter: '2026-Q3', today: '2026-10-05', profiles, order: ['world'], customers: dallas, invoices: [sale], creditNotes: [] });
   const step = q.steps.find(s => s.id === 'certificates')!;
   assert.equal(step.status, 'attention');
   assert.deepEqual(step.figures, [
@@ -153,7 +153,7 @@ test('#613 review: the certificate check finds the seller the same way the retur
 
 test('#644 review: the certificate check counts exactly the zero-tax sales the state returns count', () => {
   const certs = (customersList: Array<{ id: string; metadata?: unknown }>, invoices: UsSalesDocument[]) =>
-    usQuarterJourney({ quarter: '2026-Q3', today: '2026-10-05', profiles, order: ['world'], customers: customersList, invoices, creditNotes: [] })
+    usQuarterJourney({ currency: 'USD', quarter: '2026-Q3', today: '2026-10-05', profiles, order: ['world'], customers: customersList, invoices, creditNotes: [] })
       .steps.find(s => s.id === 'certificates')!;
   const exempt = (id: string, customerId: string, extra: Partial<UsSalesDocument> = {}) => doc(id, customerId, 40000, 0, [], { taxTreatment: 'exempt', ...extra });
   // an empty label on the first line falls back to the document's own Texas label

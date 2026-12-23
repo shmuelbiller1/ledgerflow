@@ -220,6 +220,23 @@ describe('Stripe Connect sync (OPEN-027, OPEN-028, H2)', () => {
     }
   });
 
+  test('LB-14: a payout in forints is booked in forints, also from an item saved with Stripe\'s own amount', async () => {
+    const db = new StripeTestDb();
+    const stripe = fakeStripe([]);
+    const { connection, event: payoutEvent } = await payoutBook(db, stripe, 'HUF');
+    await createStripeConnectWebhookProcessor()(payoutEvent('evt_huf', 'payout.paid', { id: 'po_huf', amount: 500_000, currency: 'huf', arrival_date: 1764400000 }));
+    const id = syncExceptionDocId({ workspaceId, connectionId: connection.id, entityType: 'transaction', externalId: 'po_old_huf', reasonCode: 'UNMAPPED_ACCOUNT' });
+    const at = new Date().toISOString();
+    await db.collection('syncExceptions').doc(id).set({ id, workspaceId, connectionId: connection.id, provider: 'stripe', entityType: 'transaction', externalId: 'po_old_huf', reasonCode: 'UNMAPPED_ACCOUNT',
+      message: 'parked before amounts were converted', status: 'open', createdAt: at, updatedAt: at, sanitizedPayload: { kind: 'stripe_payout', payoutId: 'po_old_huf', amountCents: 700_000, amount: 700_000, currency: 'HUF', date: '2025-11-29' } });
+    const unregister = registerIntegrationSyncAdapter('stripe', createStripeConnectSyncAdapter({ stripe }));
+    try {
+      const retried = await retryQuarantinedSyncException(db as unknown as Firestore, { workspaceId, exceptionId: id, actorUser: owner, runnerDependencies: runnerDependencies(db) });
+      assert.equal(retried.ok, true, JSON.stringify(retried));
+    } finally { unregister(); }
+    assert.deepEqual((await postedTransactions(db)).map(t => Math.max(...((t as unknown as { lines: unknown }).lines as Array<{ amountCents: number }>).map(l => l.amountCents))).sort((a, b) => a - b), [5_000, 7_000]);
+  });
+
   test('OPEN-028: retrying a failed payout exception does not book the payout', async () => {
     const db = new StripeTestDb();
     const stripe = fakeStripe([]);

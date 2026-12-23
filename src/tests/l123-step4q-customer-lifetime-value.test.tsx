@@ -36,7 +36,7 @@ const notes = (ws: string) => [
 ] as unknown as CreditNote[];
 const brief = (r: CustomerLifetimeValueReport) => r.rows.map(x => `${x.name} ${x.orders} ${x.netRevenueCents}/${x.costCents}/${x.grossProfitCents} ${x.firstOrder}…${x.lastOrder}`);
 const TRUTH = ['Alpha 2 2700/1200/1500 2023-03-01…2026-03-01'];
-const all = (ws: string, list = invoices(ws)) => customerLifetimeValue({ customers: customers(ws), invoices: list, creditNotes: notes(ws), items: items(ws), transactions: [], accounts: [], asOfDate: asOf, lifespanYears: 3 });
+const all = (ws: string, list = invoices(ws)) => customerLifetimeValue({ baseCurrency: 'USD', customers: customers(ws), invoices: list, creditNotes: notes(ws), items: items(ws), transactions: [], accounts: [], asOfDate: asOf, lifespanYears: 3 });
 
 describe('L-123 step 4q: customer lifetime value (no database)', () => {
   const ws = 'component-workspace';

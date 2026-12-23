@@ -91,7 +91,7 @@ export interface SubscriptionPlansReport {
 export interface SubscriptionPlansInput {
   plans: Array<Pick<RecurringTransaction, 'id' | 'description' | 'amountCents' | 'frequency' | 'nextOccurrence' | 'isActive' | 'status' | 'lastOccurrence' | 'createdAt' | 'generatedCount' | 'invoiceTemplate'>>;
   customers: Array<Pick<Customer, 'id' | 'name'>>;
-  homeCurrency?: string;
+  homeCurrency: string;
   /** inclusive month window, 'YYYY-MM'; omitted sides default to the twelve months ending at `to` */
   from?: string;
   to?: string;
@@ -142,7 +142,7 @@ function windowFor(input: SubscriptionPlansInput): { from: string; to: string } 
 }
 
 export function subscriptionPlans(input: SubscriptionPlansInput): SubscriptionPlansReport {
-  const home = input.homeCurrency || 'USD';
+  const home = input.homeCurrency;
   const window = windowFor(input);
   if (!window) return { rows: [], months: [], byCurrency: [], byCustomer: [], undatedStops: 0, window: { from: '', to: '' } };
   const names = new Map(input.customers.map(customer => [customer.id, customer.name]));

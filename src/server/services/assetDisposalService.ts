@@ -1,3 +1,4 @@
+import { booksCurrency } from '../../lib/bookCurrency';
 import type { Firestore, Transaction as DbTransaction } from '../db/firestore';
 import { ledgerCreate, ledgerMark } from './ledgerDoor';
 import { FieldValue } from '../db/firestore';
@@ -92,7 +93,7 @@ export async function disposeAsset(db: Firestore, input: DisposeInput, outerTx?:
     if (problem) throw new DisposalError(400, problem);
     const lines = disposalLines(amounts, chosen as DisposalAccounts);
     const gainLoss = disposalGainLoss(amounts);
-    const currency = String(workspace.currency || 'USD');
+    const currency = booksCurrency(workspace);
     const description = `${input.proceedsCents > 0 ? 'Sale' : 'Disposal'} of ${share ? `${input.portionPercent}% of ` : ''}${asset.name}${gainLoss ? ` (${gainLoss > 0 ? 'gain' : 'loss'} ${formatCurrency(Math.abs(gainLoss), currency)})` : ''}`;
     const before = {
       status: asset.status || 'active', accumulatedDepreciationCents: posted,

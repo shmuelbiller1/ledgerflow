@@ -1,3 +1,4 @@
+import { booksCurrency } from './bookCurrency';
 import type { Workbook, Worksheet, CellValue } from 'exceljs';
 import { useAuthStore } from '../stores/useAuthStore';
 
@@ -62,7 +63,7 @@ export function currentReportExportContext(
     entity: workspace?.name || 'Current workspace',
     period,
     basis,
-    currency: workspace?.currency || 'USD',
+    currency: booksCurrency(workspace),
     generatedAt,
   };
 }

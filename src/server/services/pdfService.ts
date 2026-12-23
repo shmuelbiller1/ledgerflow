@@ -1,3 +1,4 @@
+import { documentCurrency, booksCurrency } from '../../lib/bookCurrency';
 import fs from 'node:fs';
 import path from 'node:path';
 import PDFDocument from 'pdfkit';
@@ -215,7 +216,7 @@ export function layoutDocumentPdf(
   const branding = labelBranding(doc, workspace);
   const words = DOCUMENT_WORDS[options.language || (branding.language === 'he' ? 'he' : 'en')];
   // amounts in the document's own currency, as a code (unambiguous on paper)
-  const currency = String(doc.currency || workspace?.currency || 'USD').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3) || 'USD';
+  const currency = documentCurrency(doc, workspace).replace(/[^A-Z]/g, '').slice(0, 3) || booksCurrency(workspace);
   const money = (cents: number) => {
     const digits = currencyDigits(currency);
     const value = Math.abs(Math.round(cents)) / 10 ** digits;

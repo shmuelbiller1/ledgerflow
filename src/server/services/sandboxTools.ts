@@ -414,6 +414,7 @@ function calculateOne(expression: string, currency?: string) {
   let cents: number;
   try { cents = evaluateAmountExpression(expression, fine ? currency : undefined); }
   catch (err) { refuse(err instanceof Error ? err.message : 'That expression could not be calculated', 400, 'INVALID_EXPRESSION'); }
+  // currency-fixed: a plain calculation, in hundredths; only books with a third digit get their own
   return fine ? { expression, amount: minorToMajor(cents, currency) } : { expression, cents, amount: cents / 100 };
 }
 

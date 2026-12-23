@@ -9,6 +9,7 @@ import { unitCostCents, vendorScorecard, vendorScorecardCsvRows, VENDOR_SCORECAR
 const vendors = [{ id: 'v1', name: 'Acme Supplies' }, { id: 'v2', name: 'Quiet Vendor' }];
 
 const input = (overrides: Partial<VendorScorecardInput> = {}): VendorScorecardInput => ({
+  homeCurrency: 'USD',
   vendors,
   orders: [
     { vendorId: 'v1', expectedDeliveryDate: '2026-09-10', issueDate: '2026-09-01', status: 'received', receipts: [{ receivedDate: '2026-09-09' } as never] },
