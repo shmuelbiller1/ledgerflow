@@ -739,11 +739,13 @@ export function scheduleBackgroundDrain(db: Firestore): void {
  * Daily recovery pass registered in jobRegistry.ts: clear expired records past retention, recover
  * expired leases and finish any queued/retryable evidence work left from the day.
  */
-export async function runDailyAgentRuns(db?: Firestore): Promise<{ prunedJobs: number; prunedRuns: number; drain: DrainResult }> {
+export async function runDailyAgentRuns(db?: Firestore): Promise<{ prunedJobs: number; prunedRuns: number; scheduled: { started: number; files: number }; drain: DrainResult }> {
   const live = db ?? (await import('../db/firestore')).getDb();
   const now = new Date();
   const prunedJobs = await pruneBackgroundJobs(live, now);
   const prunedRuns = await pruneAgentRuns(live, now);
+  // loaded here because it starts its runs through this file
+  const scheduled = await (await import('./scheduledBillPreparation')).startScheduledBillPreparation(live, now);
   const drain = await drainBackgroundJobs(live, { workerId: 'daily_recovery', maxJobs: 50, limit: 5 });
-  return { prunedJobs, prunedRuns, drain };
+  return { prunedJobs, prunedRuns, scheduled, drain };
 }
