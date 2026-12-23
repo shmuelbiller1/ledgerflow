@@ -1,49 +1,160 @@
 /**
- * Section F financial answers: the budget explanation uses the same reader as `/budget-vs-actual`,
- * so the report and the explanation can never disagree about the period, currency or variance.
- * It stays in its own module until a route exposes it.
+ * Section F/G financial answers (#1470 G01-G03/G06): the budget explanation uses the same reader
+ * as `/budget-vs-actual`, so the report and the explanation can never disagree about the period,
+ * currency or variance. It adds the exact source lines, stored dimension allocations, explicit
+ * unassigned costs and accounts that have actual activity but no saved budget.
  */
 import { lineLabelShares, UNLABELLED } from '../../lib/labelShares';
-import { lineAmount } from '../../lib/txFilters';
-import { computeBudgetActual, type BudgetActualInput, type BudgetActualResult } from './budgetActual';
+import { isPostable, isTransactionInDateRange, lineAmount } from '../../lib/txFilters';
+import { monthBoundsISO } from '../../lib/calendarDate';
+import type { Transaction } from '../../types';
+import { computeBudgetActual, type BudgetActualInput, type BudgetActualResult, type BudgetActualSourceLine } from './budgetActual';
 
-export function explainBudgetActual(input: BudgetActualInput):
-  BudgetActualResult & { filter: { workspaceId?: string; month: string; dimensionId?: string; value?: string }; completeness: 'activity'; lines: BudgetActualResult['rows'][number]['lines']; totalCents: number; entries: number } {
+export interface BudgetUnbudgetedAccount {
+  accountId: string;
+  accountName: string;
+  type: 'income' | 'expense';
+  /** Net for the month, in the account's own direction: a refund lowers it. */
+  actualCents: number;
+  lines: BudgetActualSourceLine[];
+  dimensions?: NonNullable<BudgetActualResult['rows'][number]['dimensions']>;
+  unassignedCents?: number;
+  note: string;
+}
+
+export interface BudgetActualExplanation extends BudgetActualResult {
+  filter: { workspaceId?: string; month: string; dimensionId?: string; value?: string };
+  completeness: 'activity';
+  lines: BudgetActualSourceLine[];
+  totalCents: number;
+  entries: number;
+  missingBudgets: {
+    accounts: BudgetUnbudgetedAccount[];
+    /** Costs and income are never added together. */
+    costCents: number;
+    incomeCents: number;
+    note: string;
+  };
+}
+
+function monthBounds(month: string): { startDate: string; endDate: string } {
+  const bounds = monthBoundsISO(`${month}-01`);
+  return { startDate: bounds.start, endDate: bounds.end };
+}
+
+function documentOf(tx: Transaction): BudgetActualSourceLine['document'] {
+  const meta = (tx.metadata || {}) as Record<string, unknown>;
+  if (typeof meta.invoiceId === 'string') return { type: 'invoice', id: meta.invoiceId };
+  if (typeof meta.billId === 'string') return { type: 'bill', id: meta.billId };
+  return { type: 'transaction', id: tx.id };
+}
+
+/** Split one account's lines by the chosen dimension, allocation by allocation. */
+function byDimension(
+  baseLines: BudgetActualSourceLine[],
+  byId: Map<string, Transaction>,
+  dimension: { dimensionId: string; value?: string } | undefined,
+  bookCurrency: string,
+  amountOf: (cents: number) => number = cents => Math.max(0, cents),
+): { lines: BudgetActualSourceLine[]; dimensions?: NonNullable<BudgetActualResult['rows'][number]['dimensions']>; unassignedCents?: number } {
+  if (!dimension) return { lines: baseLines };
+  const lines: BudgetActualSourceLine[] = [];
+  for (const base of baseLines) {
+    const tx = byId.get(base.transactionId);
+    const whole = tx?.lines?.[base.lineIndex];
+    if (!tx || !whole) { lines.push({ ...base, dimensionValue: UNLABELLED }); continue; }
+    const hasSplit = Array.isArray(whole.splitAllocations)
+      && whole.splitAllocations.some(allocation => allocation?.dimensions?.[dimension.dimensionId]);
+    for (const [shareIndex, share] of lineLabelShares(whole, tx, dimension.dimensionId, bookCurrency).entries()) {
+      const part = amountOf(lineAmount(share.line, tx, bookCurrency));
+      if (!part) continue;
+      lines.push({
+        ...base, key: hasSplit ? `${base.transactionId}:${base.lineIndex}:${shareIndex}` : base.key, amountCents: part,
+        description: share.line.description || base.description, dimensionValue: share.value, ...(hasSplit ? { splitAllocation: true } : {}),
+      });
+    }
+  }
+  const grouped = new Map<string, NonNullable<BudgetActualResult['rows'][number]['dimensions']>[number]>();
+  for (const line of lines) {
+    const value = line.dimensionValue || UNLABELLED;
+    const share = grouped.get(value) || { value, actualCents: 0, lines: [] };
+    share.actualCents += line.amountCents;
+    share.lines.push(line);
+    grouped.set(value, share);
+  }
+  return {
+    lines,
+    dimensions: [...grouped.values()].sort((a, b) => a.value === UNLABELLED ? 1 : b.value === UNLABELLED ? -1 : a.value.localeCompare(b.value)),
+    unassignedCents: grouped.get(UNLABELLED)?.actualCents || 0,
+  };
+}
+
+export function explainBudgetActual(input: BudgetActualInput): BudgetActualExplanation {
   const report = computeBudgetActual({ ...input, dimension: undefined });
   const byId = new Map(input.transactions.map(tx => [tx.id, tx]));
   const dimension = input.dimension;
   const rows = report.rows.map(row => {
-    if (!dimension) return row;
-    const lines: BudgetActualResult['rows'][number]['lines'] = [];
-    for (const base of row.lines) {
-      const tx = byId.get(base.transactionId);
-      const whole = tx?.lines?.[base.lineIndex];
-      if (!tx || !whole) { lines.push({ ...base, dimensionValue: UNLABELLED }); continue; }
-      const hasSplit = Array.isArray(whole.splitAllocations)
-        && whole.splitAllocations.some(allocation => allocation?.dimensions?.[dimension.dimensionId]);
-      for (const [shareIndex, share] of lineLabelShares(whole, tx, dimension.dimensionId, input.bookCurrency).entries()) {
-        const part = Math.max(0, lineAmount(share.line, tx, input.bookCurrency));
-        if (!part) continue;
-        lines.push({
-          ...base, key: hasSplit ? `${base.transactionId}:${base.lineIndex}:${shareIndex}` : base.key, amountCents: part,
-          description: share.line.description || base.description, dimensionValue: share.value, ...(hasSplit ? { splitAllocation: true } : {}),
-        });
-      }
-    }
-    const byValue = new Map<string, NonNullable<BudgetActualResult['rows'][number]['dimensions']>[number]>();
-    for (const line of lines) {
-      const value = line.dimensionValue || UNLABELLED;
-      const share = byValue.get(value) || { value, actualCents: 0, lines: [] };
-      share.actualCents += line.amountCents;
-      share.lines.push(line);
-      byValue.set(value, share);
-    }
+    const expanded = byDimension(row.lines, byId, dimension, input.bookCurrency);
     return {
-      ...row, lines,
-      dimensions: [...byValue.values()].sort((a, b) => a.value === UNLABELLED ? 1 : b.value === UNLABELLED ? -1 : a.value.localeCompare(b.value)),
-      unassignedCents: byValue.get(UNLABELLED)?.actualCents || 0,
+      ...row, lines: expanded.lines,
+      ...(dimension ? { dimensions: expanded.dimensions || [], unassignedCents: expanded.unassignedCents || 0 } : {}),
     };
   });
+
+  // G03: an account with actual activity but no saved budget is shown as missing a budget. It is
+  // never given an invented zero budget or a variance against a budget that does not exist.
+  const { startDate, endDate } = monthBounds(input.month);
+  const budgetedAccounts = new Set<string>();
+  for (const row of report.rows) {
+    if (row.accountId) budgetedAccounts.add(row.accountId);
+  }
+  for (const budget of input.budgets) {
+    const target = budget.targetId || budget.accountId || '';
+    if (target) budgetedAccounts.add(target);
+  }
+  const unbudgetedLinesByAccount = new Map<string, BudgetActualSourceLine[]>();
+  for (const tx of input.transactions) {
+    if (!tx.date || !String(tx.date).startsWith(input.month) || !isPostable(tx)
+      || !isTransactionInDateRange(tx, startDate, endDate)) continue;
+    const doc = documentOf(tx);
+    for (const [lineIndex, line] of (tx.lines || []).entries()) {
+      const debit = lineAmount(line, tx, input.bookCurrency);
+      if (!debit || budgetedAccounts.has(line.accountId)) continue;
+      const account = input.accounts.find(a => a.id === line.accountId);
+      // Budgets are kept for income and expense accounts; a balance-sheet movement is not a
+      // missing budget and must not be reported as one.
+      if (!account || (account.type !== 'expense' && account.type !== 'income')) continue;
+      const source: BudgetActualSourceLine = {
+        key: `${tx.id}:${lineIndex}`, transactionId: tx.id, lineIndex, date: String(tx.date || '').slice(0, 10),
+        description: line.description || tx.description || '', accountId: line.accountId,
+        accountName: account.name || line.accountName || line.accountId, amountCents: account.type === 'income' ? -debit : debit, document: doc,
+      };
+      unbudgetedLinesByAccount.set(line.accountId, [...(unbudgetedLinesByAccount.get(line.accountId) || []), source]);
+    }
+  }
+  const missingAccounts: BudgetUnbudgetedAccount[] = [...unbudgetedLinesByAccount.entries()]
+    .map(([accountId, baseLines]) => {
+      const account = input.accounts.find(a => a.id === accountId);
+      const type: BudgetUnbudgetedAccount['type'] = account?.type === 'income' ? 'income' : 'expense';
+      const expanded = byDimension(baseLines, byId, dimension, input.bookCurrency, cents => type === 'income' ? -cents : cents);
+      const actualCents = baseLines.reduce((sum, line) => sum + line.amountCents, 0);
+      return {
+        accountId,
+        accountName: account?.name || baseLines[0]?.accountName || accountId,
+        type,
+        actualCents,
+        lines: expanded.lines,
+        ...(dimension ? { dimensions: expanded.dimensions || [], unassignedCents: expanded.unassignedCents || 0 } : {}),
+        note: actualCents === 0
+          ? 'No budget exists for this account in this month. Its entries cancel out to zero. No variance is calculated.'
+          : 'No budget exists for this account in this month. No variance is calculated.',
+      };
+    })
+    .sort((a, b) => a.accountName.localeCompare(b.accountName) || a.accountId.localeCompare(b.accountId));
+
+  const missingTotal = (type: BudgetUnbudgetedAccount['type']) => missingAccounts
+    .reduce((sum, account) => account.type === type ? sum + account.actualCents : sum, 0);
+
   const lines = rows.flatMap(row => row.lines);
   const dimensionScope = dimension?.value
     ? {
@@ -64,5 +175,13 @@ export function explainBudgetActual(input: BudgetActualInput):
     lines,
     totalCents: report.totalActual,
     entries: new Set(lines.map(line => line.transactionId)).size,
+    missingBudgets: {
+      accounts: missingAccounts,
+      costCents: missingTotal('expense'),
+      incomeCents: missingTotal('income'),
+      note: missingAccounts.length
+        ? 'Actual activity on these accounts has no saved budget in this month; it is kept separate from budgeted variance. Refunds lower these amounts; income and costs are separate totals.'
+        : 'Every account with actual activity in this month has a saved budget.',
+    },
   };
 }
