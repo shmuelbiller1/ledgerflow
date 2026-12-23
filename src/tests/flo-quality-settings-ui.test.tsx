@@ -105,16 +105,22 @@ test('the execution trace tab opens the existing admin route and shows masked me
     models: { requested: 'gpt-6-luna', resolved: 'gpt-6-luna' }, latency: { totalMs: 840 },
     cost: { cents: 1.2 }, tokens: { input: 1200, output: 80 }, retries: { count: 0, reasons: [] },
     fallbacks: { count: 0, reasons: [] }, tools: [{ name: 'search_records', ms: 42, status: 'ok' }],
-    verification: { amount: 'fail' }, proposal: { drafted: 1, rejected: 0 },
+    verification: { amount: 'fail', unsupportedPostingClaim: true }, proposal: { drafted: 1, rejected: 0 },
     signals: [{ code: 'AMOUNT_MISMATCH', severity: 'high', detectedAt: '2026-12-19T10:00:01.000Z' }],
     consent: { level: 'cleaned' }, diagnostics: { level: 'cleaned', placeholders: 2, expiresAt: '2027-01-18T10:00:00.000Z' },
   };
   const paths: string[] = [];
+  let postingClaim = true;
+  let failTrace = false;
   globalThis.fetch = (async (input) => {
     const path = String(input);
     paths.push(path);
     if (path.includes('/admin/flo/overview')) return Response.json({ overview, accounting, promptModel, opportunities: [], executions: [execution] });
-    if (path.includes('/admin/flo/executions/flo-exec-ui-1')) return Response.json({ status: 'success', execution, proposals: [{ stepId: 'step-1', command: 'example.command', risk: 'normal', state: 'accepted_unchanged' }], diagnosticsAvailable: true });
+    if (path.includes('/admin/flo/executions/flo-exec-ui-1')) {
+      if (failTrace) return Response.json({ message: 'The trace service is down.' }, { status: 500 });
+      const verified = { ...execution, verification: { amount: 'fail', unsupportedPostingClaim: postingClaim } };
+      return Response.json({ status: 'success', execution: verified, proposals: [{ stepId: 'step-1', command: 'example.command', risk: 'normal', state: 'accepted_unchanged' }], diagnosticsAvailable: true });
+    }
     if (path.includes('/admin/flo/feedback')) return Response.json({ feedback: [] });
     if (path.includes('/admin/flo/access-log')) return Response.json({ entries: [], chain: { valid: true } });
     if (path.includes('/admin/flo/emergency')) return Response.json({ grants: [] });
@@ -137,6 +143,16 @@ test('the execution trace tab opens the existing admin route and shows masked me
   assert.ok(screen.getAllByText('AMOUNT_MISMATCH').length > 0);
   assert.ok(screen.getByRole('table', { name: /Proposal outcomes/i }));
   assert.ok(screen.getAllByText('accepted_unchanged').length > 0);
+  assert.ok(screen.getByText(/unsupportedPostingClaim: yes/), 'a true boolean renders as yes');
+
+  postingClaim = false;
+  fireEvent.click(screen.getByRole('button', { name: 'Open trace' }));
+  assert.ok(await screen.findByText(/unsupportedPostingClaim: no/), 'a false boolean renders as no');
+
+  failTrace = true;
+  fireEvent.click(screen.getByRole('button', { name: 'Open trace' }));
+  assert.ok(await screen.findByRole('alert'));
+  await waitFor(() => { assert.equal(screen.queryByTestId('execution-trace'), null, 'a failed load clears the previous trace'); });
 });
 
 test('a refused load shows one alert instead of a half-drawn page', async () => {

@@ -44,7 +44,7 @@ interface TraceDetail { execution?: ExecutionRow; proposals?: Array<Record<strin
 
 /** Defensive display helpers: a trace payload is read field by field and never spread. */
 const asText = (value: unknown, fallback = '—'): string =>
-  typeof value === 'string' && value.trim() ? value : typeof value === 'number' && Number.isFinite(value) ? String(value) : fallback;
+  typeof value === 'string' && value.trim() ? value : typeof value === 'boolean' ? (value ? 'yes' : 'no') : typeof value === 'number' && Number.isFinite(value) ? String(value) : fallback;
 const numText = (value: unknown, unit = ''): string => typeof value === 'number' && Number.isFinite(value) ? `${value}${unit}` : '—';
 const listText = (value: unknown): string => Array.isArray(value) && value.length ? value.map(item => asText(item)).join(', ') : '—';
 
@@ -203,6 +203,7 @@ export function FloQualityPanel() {
   const openTrace = (executionId: string) => runExclusive(`trace:${executionId}`, async () => {
     setNotice('');
     setError('');
+    setTrace(null);
     try {
       const data = await runCommand<TraceDetail>({ path: `/api/v1/admin/flo/executions/${encodeURIComponent(executionId)}` });
       setTrace(data ?? {});
@@ -426,14 +427,14 @@ export function FloQualityPanel() {
           { header: 'Latency', cell: row => numText(row.latency?.totalMs, ' ms') },
           { header: 'Cost (US¢)', cell: row => typeof row.cost?.cents === 'number' ? String(row.cost.cents) : 'n/a' },
           { header: 'Signals', cell: row => (row.signals ?? []).map(signal => asText(signal.code)).join(', ') || 'none' },
-          { header: 'Next', cell: row => <button type="button" onClick={() => void openTrace(row.executionId)} disabled={pending !== null} className="min-h-9 rounded border border-[var(--line)] px-2 text-xs disabled:opacity-60">Open trace</button> },
+          { header: 'Next', cell: row => <button type="button" onClick={() => void openTrace(row.executionId)} disabled={pending !== null} className="btn-tonal">Open trace</button> },
         ]} />}
       </div>
 
       {trace && <div className={card} data-testid="execution-trace">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-bold uppercase tracking-wide text-[var(--muted)]">Trace <bdi>{asText(traceExecution?.executionId)}</bdi></h3>
-          <button type="button" onClick={() => setTrace(null)} className="min-h-9 rounded border border-[var(--line)] px-2 text-xs">Close trace</button>
+          <button type="button" onClick={() => setTrace(null)} className="btn-quiet">Close trace</button>
         </div>
         {!traceExecution && <p className="mt-2 text-sm text-[var(--muted)]">This execution was not found.</p>}
         {traceExecution && <>
