@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-23T18:01:17.679Z",
+  "generatedAt": "2026-12-23T19:40:25.533Z",
   "issues": [
     {
       "number": 150,
@@ -984,6 +984,16 @@
           "id": "ANY-7",
           "checked": true,
           "text": "ANY-7 (medium) · A default currency people can change (owner, 23 Dec). Fixed in #1570 (784cd22f7); its migration is on the live database. Defaults for tax code, account and payment terms are not built; they were only to stay possible. Owner's rule: a default is changed where it is used, small and neat (now in `AGENTS.md`). Nobody should have to pick a currency each time. Today a form starts in the company's currency, or the customer's or vendor's own. Add two more defaults:"
+        },
+        {
+          "id": "ANY-8",
+          "checked": false,
+          "text": "ANY-8 (medium) · Change the home currency after the start (owner, 23 Dec: it must work for every business, also one that moves). Today it is refused once there is one entry, because every amount is stored in that currency: a plain switch would turn $1,000.00 into €1,000.00, and ¥1,000 into $10.00. Two safe ways instead of only \"no\", and the setup and settings screens say which one is possible:"
+        },
+        {
+          "id": "ANY-9",
+          "checked": false,
+          "text": "ANY-9 (medium) · See a report in another currency (owner, 23 Dec). Several currencies in one set of books already work: invoices, bills, entries and bank accounts can each have their own, a label value or company can have its own default (ANY-7), and companies with separate books in different currencies are added up in one (Group Summary). Missing: any report of one set of books, or of one label value such as an LLC, shown in a currency the person picks, starting in that label value's default. F"
         }
       ]
     },
@@ -2887,13 +2897,12 @@
           "id": "C01",
           "checked": false,
           "partial": true,
-          "text": "C01 Extract typed readers from Express dispatch with amount, evidence, refusal and policy parity. — partly done in #1500 (6e9c530): one service runs all 15 read tools with the same limits. Left: reports and balances still go through their Express routers inside the service."
+          "text": "C01 Extract typed readers from Express dispatch with amount, evidence, refusal and policy parity. — partly done in #1500 (6e9c530): one service runs all 15 read tools with the same limits. The outside apps use the same shared reports since #1587 (1c94fef5c). Left: reports and balances still go through their Express routers inside the service."
         },
         {
           "id": "C02",
-          "checked": false,
-          "partial": true,
-          "text": "C02 Derive allowed operations from current command definitions, runtime role, grant, policy, plan and sandbox admission. Recheck every call. — partly done in #1500 (6e9c530): operations come from the command definitions, role, grant and sandbox admission, checked again on every call. Left: the plan."
+          "checked": true,
+          "text": "C02 Derive allowed operations from current command definitions, runtime role, grant, policy, plan and sandbox admission. Recheck every call. — partly done in #1500 (6e9c530): operations come from the command definitions, role, grant and sandbox admission, checked again on every call. The rest is fixed in #1587 (1c94fef5c): the plan is part of the same check, and every plan has the same operations today."
         },
         {
           "id": "C03",
@@ -2929,7 +2938,7 @@
           "id": "D02",
           "checked": false,
           "partial": true,
-          "text": "D02 Introduce versioned source identity and provenance across Gmail, direct uploads and outside assistants. Support multiple documents per bill and multiple bills per document. — partly done in #1504 (5301a6e07): Gmail Vault files get a content hash, a version and a source identity. Files people upload themselves work too since #1559 (994764063): the same file never makes a second bill or entry, also when it was uploaded twice, and an unclear scan stays open for a person. Left: files from outsid"
+          "text": "D02 Introduce versioned source identity and provenance across Gmail, direct uploads and outside assistants. Support multiple documents per bill and multiple bills per document. — partly done in #1504 (5301a6e07): Gmail Vault files get a content hash, a version and a source identity. Files people upload themselves work too since #1559 (994764063): the same file never makes a second bill or entry, also when it was uploaded twice, and an unclear scan stays open for a person. Files from outside assi"
         },
         {
           "id": "D03",
@@ -2956,7 +2965,7 @@
           "id": "D07",
           "checked": false,
           "partial": true,
-          "text": "D07 Preserve bank-feed identity, partial settlements and source cursors. Propose a match when a bank line relates to an existing bill. — Owner, 23 Dec: a clear match may be recorded without asking when the owner of the books turned that on; every entry says how it was entered and can be undone. Rules and order of work: `docs/PLAN.md` §20. Partly done: how each entry came in (#1573, 51a7e9422) and proposed matches with the reason (#1577, dc808b4be). Left: the switch and recording alone (step 3, b"
+          "text": "D07 Preserve bank-feed identity, partial settlements and source cursors. Propose a match when a bank line relates to an existing bill. — Owner, 23 Dec: a clear match may be recorded without asking when the owner of the books turned that on; every entry says how it was entered and can be undone. Rules and order of work: `docs/PLAN.md` §20. Partly done: how each entry came in (#1573, 51a7e9422) and proposed matches with the reason (#1577, dc808b4be). Step 3 is in #1591 (4407ce1ad): once a day, cer"
         },
         {
           "id": "D08",
@@ -3015,9 +3024,8 @@
         },
         {
           "id": "E03",
-          "checked": false,
-          "partial": true,
-          "text": "E03 Expose versioned HTTP capabilities, scoped reports, evidence submission, work requests, drafting, review links and status. — partly done in #1523 (33213c5d1): capabilities, one report (profit and loss), evidence, one draft bill, review links and status. Left: work requests, and more reports."
+          "checked": true,
+          "text": "E03 Expose versioned HTTP capabilities, scoped reports, evidence submission, work requests, drafting, review links and status. — partly done in #1523 (33213c5d1): capabilities, one report (profit and loss), evidence, one draft bill, review links and status. The rest is fixed in #1587 (1c94fef5c): four reports, work requests and their schedules."
         },
         {
           "id": "E04",
@@ -3036,9 +3044,8 @@
         },
         {
           "id": "E07",
-          "checked": false,
-          "partial": true,
-          "text": "E07 Add connected-app settings with last access, usage, schedules, errors and immediate revocation. Block further access through caches and workers. — partly done in #1523 (33213c5d1): last access, usage, errors and immediate revocation, which also stops saved answers and review links. Left: schedules (the list is always empty)."
+          "checked": true,
+          "text": "E07 Add connected-app settings with last access, usage, schedules, errors and immediate revocation. Block further access through caches and workers. — partly done in #1523 (33213c5d1): last access, usage, errors and immediate revocation, which also stops saved answers and review links. The rest is fixed in #1587 (1c94fef5c): schedules can be seen, paused and deleted in Settings."
         },
         {
           "id": "E08",
@@ -3050,22 +3057,23 @@
           "id": "E09",
           "checked": false,
           "partial": true,
-          "text": "E09 Maintain a tested compatibility matrix for additional clients and connectors. Offer file import where integration is unavailable. — partly done in #1523 (33213c5d1): the matrix is in `docs/AGENT_PROVIDER_MATRIX.md`, with file import as the fallback. Left: no real app (Claude, ChatGPT, Cursor) has been tested."
+          "text": "E09 Maintain a tested compatibility matrix for additional clients and connectors. Offer file import where integration is unavailable. — partly done in #1523 (33213c5d1): the matrix is in `docs/AGENT_PROVIDER_MATRIX.md`, with file import as the fallback. An app can now find the sign-in and register by itself, checked with the official MCP client (#1587, 1c94fef5c). Left: no real app (Claude, ChatGPT, Cursor) has been tested."
         },
         {
           "id": "E10",
-          "checked": false,
-          "text": "E10 Support accountant handoff with explicit review authority, separate projections and a single active decision claim."
+          "checked": true,
+          "text": "E10 Support accountant handoff with explicit review authority, separate projections and a single active decision claim. — fixed in #1587 (1c94fef5c): the owner hands work to one named accountant, who decides in their own copy; one decision per item."
         },
         {
           "id": "E11",
-          "checked": false,
-          "text": "E11 Let a connected app read the books in full, at the level the owner chose: reports with detail, entries, invoices, bills, customers, vendors and bank lines. Keep supplier tax numbers and full bank numbers hidden. — Owner, 23 Dec: `docs/PLAN.md` §21."
+          "checked": true,
+          "text": "E11 Let a connected app read the books in full, at the level the owner chose: reports with detail, entries, invoices, bills, customers, vendors and bank lines. Keep supplier tax numbers and full bank numbers hidden. — Owner, 23 Dec: `docs/PLAN.md` §21. Fixed in #1595 (6ae21f11b)."
         },
         {
           "id": "E12",
           "checked": false,
-          "text": "E12 Let a connected app prepare every action Flo can prepare, through the same admission list and checks, for a person to accept, change or drop. A few tools (read, search for an action, prepare, record, status) and not one per action. — `docs/PLAN.md` §21 and §22. The owner can also limit a connection to some kinds of work, and a change to a closed month is kept as a question for the owner instead of being lost (owner, 23 Dec)."
+          "partial": true,
+          "text": "E12 Let a connected app prepare every action Flo can prepare, through the same admission list and checks, for a person to accept, change or drop. A few tools (read, search for an action, prepare, record, status) and not one per action. — `docs/PLAN.md` §21 and §22. The owner can also limit a connection to some kinds of work, and a change to a closed month is kept as a question for the owner instead of being lost (owner, 23 Dec). Partly done in #1595 (6ae21f11b): the small set of tools, the same "
         },
         {
           "id": "E13",
@@ -3184,8 +3192,8 @@
         },
         {
           "id": "H03",
-          "checked": false,
-          "text": "H03 Test upgrades with an older client and outstanding drafts. Regenerate derived artifacts and reject incompatible silent changes."
+          "checked": true,
+          "text": "H03 Test upgrades with an older client and outstanding drafts. Regenerate derived artifacts and reject incompatible silent changes. — done in #1585 (c23ef2323): an older app and a draft made before the upgrade still work after it, tested on a real database."
         },
         {
           "id": "H04",
@@ -3360,7 +3368,8 @@
         {
           "id": "LB-14",
           "checked": false,
-          "text": "LB-14 [P2] Work through the remaining money spots screen by screen until the count is 0, on the yen and dinar test books too. Today (23 Dec): 614 (280 dollar fallbacks, 255 with no currency, 62 fixed ×100, 17 fixed two decimals). Where: `currency-baseline.json`. How it moved: started 29 Nov at a higher count; 834 on 16 Dec (#1081) → 795 on 22 Dec → 614 on 23 Dec (#1525, amounts that were 100 or 10 times off fixed on the way, and #1572). Still open."
+          "partial": true,
+          "text": "LB-14 [P2] Work through the remaining money spots screen by screen until the count is 0, on the yen and dinar test books too. Today (23 Dec): 614 (280 dollar fallbacks, 255 with no currency, 62 fixed ×100, 17 fixed two decimals). Where: `currency-baseline.json`. How it moved: started 29 Nov at a higher count; 834 on 16 Dec (#1081) → 795 on 22 Dec → 614 on 23 Dec (#1525, amounts that were 100 or 10 times off fixed on the way, and #1572). → 117 in #1590 (6f944a698): every screen is done, and recei"
         },
         {
           "id": "LB-15",
@@ -3479,7 +3488,7 @@
     {
       "number": 1579,
       "title": "Nightly full CI failed on main",
-      "state": "open",
+      "state": "closed",
       "owner": "unassigned",
       "checkboxes": []
     }

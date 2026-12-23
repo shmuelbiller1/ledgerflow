@@ -6,7 +6,7 @@ export interface PublicAgentRunStep {
   documentId: string;
   canonicalDocumentId: string;
   name: string;
-  status: 'pending' | 'analyzed' | 'needs_reading' | 'prepared' | 'skipped_duplicate' | 'failed';
+  status: 'pending' | 'analyzed' | 'needs_reading' | 'prepared' | 'staged' | 'skipped_duplicate' | 'failed';
   sourceVersion: string;
   matchedBy?: string;
   proposal?: {
@@ -20,6 +20,10 @@ export interface PublicAgentRunStep {
   };
   billId?: string;
   linked?: boolean;
+  staged?: boolean;
+  sandboxId?: string;
+  sandboxStepId?: string;
+  sandboxUrl?: string;
   note?: string;
   error?: string;
 }
@@ -50,11 +54,23 @@ type RunResponse = { status: 'success'; run: PublicAgentRun; created?: boolean }
 
 const base = (workspaceId: string) => `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/agent-runs`;
 
-export async function startEvidenceIntakeRun(workspaceId: string, documentIds: string[], idempotencyKey: string): Promise<PublicAgentRun> {
+export async function startEvidenceIntakeRun(
+  workspaceId: string, documentIds: string[], idempotencyKey: string, options: { staging?: boolean } = {},
+): Promise<PublicAgentRun> {
   const body = await runCommand<RunResponse>({
     path: base(workspaceId),
     method: 'POST',
-    body: { documentIds, idempotencyKey },
+    body: { documentIds, idempotencyKey, ...(options.staging ? { staging: true } : {}) },
+  });
+  return body.run;
+}
+
+/** #1470 D12: retry materializing staged bills into the signed-in person's review sandbox. */
+export async function materializeStagedEvidenceRun(workspaceId: string, runId: string): Promise<PublicAgentRun> {
+  const body = await runCommand<RunResponse>({
+    path: `${base(workspaceId)}/${encodeURIComponent(runId)}/materialize`,
+    method: 'POST',
+    body: {},
   });
   return body.run;
 }

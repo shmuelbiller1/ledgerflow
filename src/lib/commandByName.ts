@@ -12,6 +12,14 @@ import { runCommand } from './runCommand';
  * the label actions and the first screen after sign-in. A static import put the whole manifest in the bootstrap
  * chunk and took it from 260 KB to 352 KB; a command name is not worth the first paint.
  */
+/** What a command would do, or its refusal; nothing is saved. */
+export async function previewNamedCommand(name: string, input: Record<string, unknown>, workspaceId: string): Promise<{ title: string; lines: string[]; counts?: Record<string, number> }> {
+  const answer = await runCommand<{ preview: { title: string; lines: string[]; counts?: Record<string, number> } }>({
+    path: `/api/v1/commands/${encodeURIComponent(name)}/preview`, method: 'POST', body: { workspaceId, input },
+  });
+  return answer.preview;
+}
+
 export async function runNamedCommand<T = unknown>(
   name: string,
   input: Record<string, unknown>,
