@@ -69,3 +69,18 @@ metadata changed. The new doors for a connected app (`/books/:read`, `/actions/f
 grant check as the others; an action has to be on their own list of areas, and the live grant is checked again inside the
 review service. Covered in `outside-assistant-books-postgres.test.ts`. This is the author's re-check, not an independent
 security review.
+
+## 23 December 2026: recording certain bank matches (PLAN §20 step 3)
+
+- `workspace.scheduledwork` takes one more kind of work, `recordMatches`, with an amount. Role (owner), API key scope and
+  "people only" are unchanged. `scheduled-work.test.ts` covers the refusals with and without an amount, and the stored switch.
+- The new daily job `recordMatches` runs `reconciliations.banklinepay` as the owner who turned the switch on, limited to owners, and reads
+  the switch, the bank line and the document again inside the transaction. `match-recording-postgres.test.ts` covers a removed
+  or demoted owner, the switch turned off or lowered during the run, two workers, a closed month and two sets of books.
+- This is the author's re-check, not an independent security review.
+
+## Restoring a backup is tried more often (#1591)
+
+The author re-checked the four reviewed associations of `workspaceApi.ts`. `workspace.restorebackup` is tried up to 16
+times after a clash with another write (it was 8): it rewrites every table of a set of books in one transaction. Who may
+run it, its scope, risk and policy did not change. This is the author's re-check, not an independent security review.
