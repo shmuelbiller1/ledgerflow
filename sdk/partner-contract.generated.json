@@ -1,8 +1,9 @@
 {
   "name": "ledgerflow-partner-agent",
-  "contractVersion": "1.0",
+  "contractVersion": "1.1",
   "supportedContractVersions": [
-    "1.0"
+    "1.0",
+    "1.1"
   ],
   "policyVersion": "partner-policy-v1",
   "apiBase": "/api/v1/agent/v1",
@@ -16,7 +17,17 @@
     "issuer": "ledgerflow",
     "oauth": {
       "authorization": "owner_consent",
+      "authorizeEndpoint": "/oauth/authorize",
       "tokenEndpoint": "/api/v1/agent/v1/oauth/token",
+      "registrationEndpoint": "/api/v1/agent/v1/oauth/register",
+      "clientInfoEndpoint": "/api/v1/agent/v1/oauth/client",
+      "dynamicClientRegistration": true,
+      "publicClientsOnly": true,
+      "discovery": {
+        "authorizationServer": "/.well-known/oauth-authorization-server",
+        "protectedResource": "/.well-known/oauth-protected-resource"
+      },
+      "authorizeDecisionEndpoint": "/api/v1/agent/v1/oauth/authorize",
       "flows": [
         "authorization_code_pkce",
         "authorization_code",
@@ -34,15 +45,15 @@
       "method": "GET",
       "path": "/capabilities",
       "write": false,
-      "description": "Read the allowed operations, fields, limits and supported report."
+      "description": "Read the allowed operations, fields, limits and permitted reports."
     },
     {
       "name": "reports.read",
       "version": 1,
       "method": "GET",
-      "path": "/reports/profit-and-loss",
+      "path": "/reports/{report}",
       "write": false,
-      "description": "Read the permitted profit-and-loss figures for a period."
+      "description": "Read one permitted scoped financial report for a period or date."
     },
     {
       "name": "evidence.submit",
@@ -61,12 +72,20 @@
       "description": "Draft one draft bill proposal in the person’s review sandbox. Never accepts or posts it."
     },
     {
+      "name": "work.request",
+      "version": 1,
+      "method": "POST",
+      "path": "/work-requests",
+      "write": true,
+      "description": "Ask the consenting person to review evidence or prepare a draft bill; never decides it."
+    },
+    {
       "name": "status.read",
       "version": 1,
       "method": "GET",
       "path": "/status",
       "write": false,
-      "description": "Read the status of the grant’s own evidence and proposal links."
+      "description": "Read the status of the grant’s own evidence, work requests and proposal links."
     }
   ],
   "defaultOperations": [
@@ -76,7 +95,8 @@
   ],
   "explicitOperations": [
     "evidence.submit",
-    "bills.propose"
+    "bills.propose",
+    "work.request"
   ],
   "prohibitedOperations": [
     "accept",
@@ -112,6 +132,50 @@
         "netIncome"
       ],
       "amountUnit": "minor-units-of-workspace-currency"
+    },
+    {
+      "name": "balance-sheet",
+      "version": 1,
+      "parameters": [
+        "endDate",
+        "asOfDate",
+        "basis"
+      ],
+      "fields": [
+        "totals",
+        "assets",
+        "liabilities",
+        "equity"
+      ],
+      "amountUnit": "minor-units-of-workspace-currency"
+    },
+    {
+      "name": "trial-balance",
+      "version": 1,
+      "parameters": [
+        "asOfDate",
+        "endDate"
+      ],
+      "fields": [
+        "totals",
+        "accounts"
+      ],
+      "amountUnit": "minor-units-of-workspace-currency"
+    },
+    {
+      "name": "cash-flow",
+      "version": 1,
+      "parameters": [
+        "startDate",
+        "endDate"
+      ],
+      "fields": [
+        "totals",
+        "operating",
+        "investing",
+        "financing"
+      ],
+      "amountUnit": "minor-units-of-workspace-currency"
     }
   ],
   "reportFields": {
@@ -120,7 +184,14 @@
       "income",
       "expense",
       "cogs",
-      "netIncome"
+      "netIncome",
+      "assets",
+      "liabilities",
+      "equity",
+      "accounts",
+      "operating",
+      "investing",
+      "financing"
     ],
     "default": [
       "totals"
@@ -181,6 +252,7 @@
       "INVALID_CODE_VERIFIER",
       "UNSUPPORTED_VERSION",
       "OPERATION_NOT_GRANTED",
+      "PLAN_OPERATION_NOT_AVAILABLE",
       "REPORT_NOT_GRANTED",
       "INVALID_INPUT",
       "INVALID_CURSOR",
@@ -195,6 +267,12 @@
       "EVIDENCE_INCOMPLETE",
       "EVIDENCE_ALREADY_PROPOSED",
       "PROPOSAL_IN_PROGRESS",
+      "WORK_REQUEST_LIMIT",
+      "HANDOFF_ACTIVE",
+      "HANDOFF_NOT_FOUND",
+      "HANDOFF_EXPIRED",
+      "HANDOFF_CLAIM_REQUIRED",
+      "HANDOFF_ALREADY_DECIDED",
       "PERSON_ONLY",
       "ASSISTANT_WORLD_SCOPE",
       "FORBIDDEN",
@@ -212,7 +290,7 @@
       },
       "retry": "Honor Retry-After on 429. Retry 5xx and network failures with the same Idempotency-Key. Never retry a 4xx refusal without changing the request.",
       "pagination": "Opaque nextCursor from GET /status; pass it as ?cursor=. It is bound to the grant and stops working on revocation.",
-      "idempotency": "Send Idempotency-Key on evidence and bill proposal requests. The same key and same input returns the first result; the same key with different input returns 409 IDEMPOTENCY_CONFLICT; the same source id with different content returns 409 EVIDENCE_CONFLICT."
+      "idempotency": "Send Idempotency-Key on evidence, bill proposal and work request requests. The same key and same input returns the first result; the same key with different input returns 409 IDEMPOTENCY_CONFLICT; the same source id with different content returns 409 EVIDENCE_CONFLICT."
     }
   },
   "mcp": {
@@ -221,8 +299,12 @@
     "toolNames": [
       "ledgerflow_capabilities",
       "ledgerflow_report_profit_and_loss",
+      "ledgerflow_report_balance_sheet",
+      "ledgerflow_report_trial_balance",
+      "ledgerflow_report_cash_flow",
       "ledgerflow_submit_evidence",
       "ledgerflow_propose_bill",
+      "ledgerflow_request_work",
       "ledgerflow_list_status",
       "ledgerflow_get_status"
     ]

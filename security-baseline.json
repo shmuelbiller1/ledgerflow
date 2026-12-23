@@ -1,6 +1,8 @@
 {
   "publicRoutes": [
     "GET /api/health",
+    "GET /api/v1/agent/v1/.well-known/oauth-authorization-server",
+    "GET /api/v1/agent/v1/.well-known/oauth-protected-resource",
     "GET /api/v1/openapi.json",
     "GET /api/v1/public/registration-status",
     "GET /api/v1/public/status",
