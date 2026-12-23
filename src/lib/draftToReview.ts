@@ -4,7 +4,7 @@
  * kept per person and workspace: after another account signs in on the same tab it is never used. It lives in
  * memory only, so it works when the browser's storage is switched off, and a reload simply forgets it.
  */
-export interface OpenDraft { id: string; createdAt: string; expiresAt: string; pendingSteps: number }
+export interface OpenDraft { id: string; createdAt: string; expiresAt: string; pendingSteps: number; /** the connected app whose running draft it is */ app?: string }
 
 type Hear = (key: string, drafts?: readonly OpenDraft[]) => void;
 /** Told of a request (no drafts) and of a list just read (with them). */

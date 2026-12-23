@@ -96,7 +96,7 @@ export const VIEW_COMPONENTS: Record<string, ElementType> = {
   'sandbox-review': lazy(() => import('../components/ledger/SandboxReviewView')),
   'magic': lazy(() => import('../components/ledger/MagicEntry')),
   'vault': lazy(() => import('../components/forensics/Vault')),
-      'audit-trail': lazy(() => import('../components/forensics/AuditTrail')),
+      'audit-trail': lazy(() => import('../components/forensics/WhoDidWhat')),
   'client-queries': lazy(() => import('../components/ledger/ClientQueriesView')),
   'accountant-queue': lazy(() => import('../components/ledger/AccountantQueueView')),
   'tasks': lazy(() => import('../components/collaboration/TasksView')),
@@ -149,7 +149,7 @@ export const APP_TABS: AppTabDefinition[] = withScreenHelp<Omit<AppTabDefinition
   { id: 'recurring', label: { en: 'Recurring Items', he: 'פריטים מחזוריים' }, icon: RefreshCw, groupId: 'transactions' },
   { id: 'query-builder', label: { en: 'Advanced search', he: 'חיפוש מתקדם' }, icon: Filter, groupId: 'transactions' },
   { id: 'banking', label: { en: 'Bank Connections', he: 'חיבורי בנק' }, icon: Building, groupId: 'transactions' },
-  { id: 'audit-trail', label: { en: 'Audit Trail', he: 'יומן ביקורת' }, icon: Search, groupId: 'transactions' },
+  { id: 'audit-trail', label: { en: 'Who did what (audit trail)', he: 'מי עשה מה (יומן ביקורת)' }, icon: Search, groupId: 'transactions' },
   { id: 'client-queries', label: { en: 'Questions about Entries', he: 'שאלות על תנועות' }, icon: MessageCircleQuestion, groupId: 'transactions' },
   { id: 'tasks', label: { en: 'Tasks', he: 'משימות' }, icon: ListChecks, groupId: 'transactions' },
 
