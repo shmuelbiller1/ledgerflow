@@ -86,7 +86,7 @@ describe('Outside assistant: read the books and prepare work (PostgreSQL)', { sk
     restoreEnv(savedEnv);
     if (!db) return;
     await db.pool.query('delete from sandbox.sandboxes where workspace_id = any($1)', [[ws, otherWs]]).catch(() => {});
-    for (const table of ['agentGrants', 'agentClients', 'chartAccounts', 'transactions', 'journalEntries', 'vendors', 'customers', 'bankLines', 'notifications', 'auditLogs', 'workspaces']) {
+    for (const table of ['agentGrants', 'agentClients', 'chartAccounts', 'transactions', 'journalEntries', 'vendors', 'customers', 'invoices', 'bankLines', 'notifications', 'auditLogs', 'workspaces']) {
       await db.pool.query(`delete from public."${table}" where workspace_id = any($1) or id = any($1)`, [[ws, otherWs]]).catch(() => {});
     }
     await db.terminate().catch(() => {});
@@ -272,6 +272,30 @@ describe('Outside assistant: read the books and prepare work (PostgreSQL)', { sk
       const { rows } = await db.pool.query(`select data->'entryOrigin'->>'app' as app from public."transactions" where workspace_id = $1 and data->>'description' = 'Lamp oil'`, [ws]);
       assert.deepEqual(rows, [{ app: 'App closed-app' }]);
     } finally { await lockAt(null); }
+  });
+
+  test('a payment kept as a question shows the currency of what it pays, never a guess', async () => {
+    const { token: payer } = await connect('payer-app', PARTNER_OPERATION_NAMES);
+    const invoice = (id: string, workspaceId: string, currency?: string) => db.collection('invoices').doc(id).set({
+      id, workspaceId, number: id, status: 'sent', date: '2026-01-05', customerId: `${ws}_c`, amountCents: 1000, items: [], ...(currency ? { currency } : {}) });
+    await db.collection('customers').doc(`${ws}_c`).set({ id: `${ws}_c`, workspaceId: ws, name: 'Lantern Shop', status: 'active' });
+    await invoice(`${ws}_yen`, ws, 'JPY');
+    await invoice(`${ws}_home`, ws);
+    await invoice(`${otherWs}_yen`, otherWs, 'JPY');
+    const pay = (documentIds: string[]) => ({ action: 'payment.receive', input: {
+      amountCents: 1000 * documentIds.length, paymentDate: '2026-01-20', cashAccountId: `${ws}_cash`, customerId: `${ws}_c`,
+      allocations: documentIds.map(documentId => ({ documentId, documentType: 'invoice', amountCents: 1000 })),
+    } });
+    await db.collection('workspaces').doc(ws).update({ lockDate: '2026-01-31' });
+    try {
+      const unmatched = { ...pay([]), input: { ...pay([]).input, amountCents: 1000 } };
+      const made = await prepare([pay([`${ws}_yen`]), pay([`${ws}_home`]), unmatched, pay([`${ws}_yen`, `${ws}_home`]), pay([`${otherWs}_yen`])], 'prepare-payer', payer);
+      assert.equal(made.status, 201, made.text);
+      const review = await reviewSandbox({ user: { uid: owner, email: `owner_${tag}@outsidebooks.test`, admin: false }, headers: {} } as never,
+        { workspaceId: ws, sandboxId: made.json.sandboxId }, { kind: 'review' }, db);
+      assert.deepEqual(review.steps.map(step => [step.preview.closedMonth, step.preview.lines]),
+        [[true, ['¥1,000']], [true, ['$10.00']], [true, ['$10.00']], [true, []], [true, []]], 'two currencies, or an invoice of other books: no amount');
+    } finally { await db.collection('workspaces').doc(ws).update({ lockDate: null }); }
   });
 
   test('every action it may prepare works without the id of the books, and none reaches into other books', async () => {

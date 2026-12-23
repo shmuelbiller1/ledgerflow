@@ -26222,6 +26222,7 @@
         "src/tests/match-recording-postgres.test.ts",
         "src/tests/odoo-gap-payments-db.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
+        "src/tests/outside-assistant-books-postgres.test.ts",
         "src/tests/palette-role-filter.test.ts",
         "src/tests/payment-run.test.tsx",
         "src/tests/payment-types.test.ts",

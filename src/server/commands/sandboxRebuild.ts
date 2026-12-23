@@ -6,7 +6,7 @@ import { clearDraft, draftWritableTables, saveStep, type StoredStep } from '../d
 import { isRetryable } from '../db/pg/sql';
 import { CommandRefusal, errorOutcome } from '../utils/commandExecutor';
 import { requestPayloadHash } from '../utils/idempotency';
-import { closedMonthAccounts, closedMonthPreview } from './closedMonthStep';
+import { closedMonthFacts, closedMonthPreview } from './closedMonthStep';
 import { prepareDraftStep, stepCommand } from './sandboxStepCommands';
 
 export interface ReviewActor { user: RequestUser; workspaceId: string; sandboxId: string; workspace: Record<string, unknown> }
@@ -67,14 +67,9 @@ export async function saveDraftStepOrQuestion(phase: DraftPhase, actor: ReviewAc
     if (failure.code !== 'PERIOD_LOCKED') throw err;
     await phase.runner.query('rollback to savepoint draft_new_step');
     await phase.runner.query('release savepoint draft_new_step');
-    const names = new Map<string, string>();
-    await phase.stage({ ids: new Map(), writable: new Set() }, async (db, tx) => {
-      for (const id of closedMonthAccounts(intent.input)) {
-        const account = (await tx.get(db.collection('chartAccounts').doc(id))).data();
-        if (account?.workspaceId === actor.workspaceId && typeof account.name === 'string') names.set(id, account.name);
-      }
-    });
-    return { ...intent, preview: closedMonthPreview(stepCommand(intent.command), intent.input, actor.workspace, names), dependencies: [], recordIds: [],
+    const { value: facts } = await phase.stage({ ids: new Map(), writable: new Set() },
+      (db, tx) => closedMonthFacts(db, tx, intent.input, actor.workspaceId, actor.workspace));
+    return { ...intent, preview: closedMonthPreview(stepCommand(intent.command), intent.input, facts), dependencies: [], recordIds: [],
       state: 'failed', inverse: null, failureReason: failure.message };
   }
 }
