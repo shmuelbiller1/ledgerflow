@@ -19,6 +19,8 @@ interface FeatureSearchResultsProps {
   onDone?: () => void;
   /** Only show these areas (All tools shows all; the palette groups its own list). */
   compact?: boolean;
+  /** Optional no-match wording for menus with their own established message. */
+  emptyText?: string;
   onAvailability?: (entry: FeatureEntry) => void;
 }
 
@@ -26,7 +28,7 @@ interface FeatureSearchResultsProps {
  * Shared rendering of feature search results (All tools, command palette, support feedback).
  * Clicking navigates through the same catalog and re-checks permission, module and role.
  */
-export default function FeatureSearchResults({ query, language, onDone, compact = false, onAvailability }: FeatureSearchResultsProps) {
+export default function FeatureSearchResults({ query, language, onDone, compact = false, emptyText, onAvailability }: FeatureSearchResultsProps) {
   const developerMode = useUIStore(s => s.developerMode);
   const modules = useAuthStore(s => s.getCurrentWorkspace()?.modules);
   const isOwner = useAuthStore(s => s.isAdmin);
@@ -60,7 +62,7 @@ export default function FeatureSearchResults({ query, language, onDone, compact 
   };
 
   if (!results.length) {
-    return <p role="status" className="px-2 py-3 text-sm text-[var(--muted)]">{t('search.noResults')}</p>;
+    return <p role="status" className="px-2 py-3 text-sm text-[var(--muted)]">{emptyText || t('search.noResults')}</p>;
   }
 
   return (

@@ -144,7 +144,7 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
       if (navigation && 'page' in navigation && navigation.page) {
         const target = navigation.page;
         const userMessage: Message = { id: session.nextId(), role: 'user', text };
-        const reply: Message = { id: session.nextId(), role: 'assistant', text: t('Open this page in a new tab. Return to this tab to continue your current work.'), source: { kind: 'shortcut' }, page: target.tab };
+        const reply: Message = { id: session.nextId(), role: 'assistant', text: t('Open this page in a new tab. Return to this tab to continue your current work.'), source: { kind: 'shortcut' }, page: target.tab, ...(target.sub ? { pageSub: target.sub } : {}) };
         setMessages(previous => [...previous, userMessage, reply]);
         setQuestion(''); setError('');
         return;

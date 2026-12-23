@@ -40,6 +40,12 @@ function storedHiddenTabs(workspaceId: string | null | undefined): string[] {
 }
 
 const initialHash = typeof window !== 'undefined' ? parseRecordHash(window.location.hash) : { tab: '' };
+const initialHashSub = (() => {
+  if (typeof window === 'undefined' || (initialHash.tab !== 'reports' && initialHash.tab !== 'settings')) return '';
+  const parts = window.location.hash.replace(/^#/, '').split('/');
+  if (parts.length !== 2 || parts[0] !== initialHash.tab || parts[1].includes('=')) return '';
+  try { return decodeURIComponent(parts[1]); } catch { return ''; }
+})();
 
 interface UIState {
   activeTab: AppTab;
@@ -261,8 +267,8 @@ export const useUIStore = create<UIState>((set, get) => ({
       return 'radar';
     }
   })(),
-  activeSettingsTab: 'billing',
-  activeReportTab: 'pnl',
+  activeSettingsTab: initialHash.tab === 'settings' && initialHashSub ? initialHashSub : 'billing',
+  activeReportTab: initialHash.tab === 'reports' && initialHashSub ? initialHashSub : 'pnl',
   groupSummaryRequest: null,
   lexiconOverrides: (() => {
     try {
@@ -562,10 +568,14 @@ export const useUIStore = create<UIState>((set, get) => ({
 
 if (typeof window !== 'undefined') {
   window.addEventListener('hashchange', () => {
-    const { tab, record, create } = parseRecordHash(window.location.hash);
+    const hash = window.location.hash;
+    const { tab, record, create } = parseRecordHash(hash);
     const state = useUIStore.getState();
-    if (tab && (state.activeTab !== tab || record || create || state.newRecord)) {
-      useUIStore.setState({ activeTab: tab as AppTab, focusRecord: record || null, newRecord: create || null });
+    const parts = hash.replace(/^#/, '').split('/');
+    const sub = (tab === 'reports' || tab === 'settings') && parts.length === 2 && parts[0] === tab && !parts[1].includes('=') ? (() => { try { return decodeURIComponent(parts[1]); } catch { return ''; } })() : '';
+    const subState = sub ? (tab === 'reports' ? { activeReportTab: sub } : { activeSettingsTab: sub }) : {};
+    if (tab && (state.activeTab !== tab || record || create || state.newRecord || sub)) {
+      useUIStore.setState({ activeTab: tab as AppTab, focusRecord: record || null, newRecord: create || null, ...subState });
     }
   });
 

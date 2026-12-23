@@ -3,6 +3,7 @@ import { useUIStore } from '../../stores/useUIStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { loadDrafts, removeDraft, UNFINISHED_EVENT, type WorkspaceDraft } from '../../lib/unfinishedWork';
 import { pageLabel } from '../../config/pageLabels';
+import { requestSetupReopen } from '../../lib/setupReopen';
 import { featureSearch } from '../../locales/areas/featureSearch';
 import { useArea } from '../../locales/useArea';
 import ExpandableSection from '../ui/ExpandableSection';
@@ -47,7 +48,7 @@ export default function UnfinishedWorkPanel() {
             </div>
           </li>)}
         </ul>}
-      <button type="button" className="btn-quiet mt-2 min-h-11" onClick={() => { window.dispatchEvent(new window.Event('ledgerflow:setup-reopen')); useUIStore.getState().goToPage({ tab: 'dashboard' }); }}>{t('setup.reopen')}</button>
+      <button type="button" className="btn-quiet mt-2 min-h-11" onClick={() => { requestSetupReopen(uid, workspaceId); useUIStore.getState().goToPage({ tab: 'dashboard' }); }}>{t('setup.reopen')}</button>
     </ExpandableSection>
   </section>;
 }

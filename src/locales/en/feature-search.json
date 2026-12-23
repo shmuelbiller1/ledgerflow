@@ -9,6 +9,7 @@
   "search.label": "Search pages and features",
   "search.placeholder": "Type what you want to do, like send an invoice or match bank lines",
   "search.noResults": "No matching page or feature. Try other words, or check Settings → Modules.",
+  "search.noToolsMatched": "No tools matched. Try another name.",
   "search.showAll": "Show all tools",
   "search.group": "Features",
   "search.open": "Open {name}",

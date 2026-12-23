@@ -71,10 +71,6 @@ export function removeDraft(uid: string | null | undefined, workspaceId: string 
   write(uid, workspaceId, read(uid, workspaceId).filter(item => item.id !== id));
 }
 
-export function clearDrafts(uid: string | null | undefined, workspaceId: string | null | undefined): void {
-  write(uid, workspaceId, []);
-}
-
 export function loadScroll(uid: string | null | undefined, workspaceId: string | null | undefined, page: PinnedPage): number {
   try {
     const all = JSON.parse(localStorage.getItem(scrollStorageKey(uid, workspaceId)) || '{}') as Record<string, unknown>;

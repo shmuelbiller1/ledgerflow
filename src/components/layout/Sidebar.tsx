@@ -218,8 +218,8 @@ const Sidebar = React.memo(({
              })}
            </nav>}
            {recommendations.length > 0 && <ButtonOrderNote listName="recommended tools" isCustom={recommendedOrder.isCustom} onReset={recommendedOrder.reset} status={recommendedReorder.status} storageError={recommendedOrder.storageError} />}
-           <AllToolsMenu key={`${uid}:${currentWorkspaceId}`} onSelect={setActiveTab} activeTab={activeTab} />
-           <UnfinishedWorkPanel key={`${uid}:${currentWorkspaceId}`} />
+           <AllToolsMenu key={`all:${uid}:${currentWorkspaceId}`} onSelect={setActiveTab} activeTab={activeTab} />
+           <UnfinishedWorkPanel key={`unfinished:${uid}:${currentWorkspaceId}`} />
          </>}
          {!uiStore.isSidebarOpen && <button type="button" aria-label="Show all tools" title="Show all tools" className="min-h-11 w-full rounded-lg" onClick={() => uiStore.setSidebarOpen(true)}><LayoutGrid aria-hidden="true" size={16} /></button>}
 

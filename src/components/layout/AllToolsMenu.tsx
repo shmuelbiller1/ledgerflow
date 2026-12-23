@@ -44,6 +44,13 @@ export default function AllToolsMenu({ onSelect, activeTab }: { onSelect: (id: s
   const toolIds = tools.map(tab => tab.id);
   const reorder = useDragReorder({ ids: toolIds, labelFor: labelOf, onMove: order.move, onStep: (id, delta) => order.step(id, delta, toolIds) });
   const areaHeading = (id: string) => featureAreaLabel(areaForPage({ tab: id }), language);
+  const finishSearch = () => {
+    setQuery('');
+    if (window.innerWidth < 1024) {
+      useUIStore.getState().setSidebarOpen(false);
+      document.getElementById('main-content')?.focus();
+    }
+  };
   return <ExpandableSection title={t('search.showAll')} className="rounded-lg border-x-0 border-b-0 bg-transparent" bodyClassName="px-0 pb-2 pt-2">
     <div className="space-y-2">
       <label className="block text-xs px-1">Find a tool
@@ -64,10 +71,10 @@ export default function AllToolsMenu({ onSelect, activeTab }: { onSelect: (id: s
         })}
       </div>
       <ButtonOrderNote listName="all tools" isCustom={order.isCustom} onReset={order.reset} status={reorder.status} storageError={order.storageError} />
-      {!tools.length && !query.trim() && <p role="status" className="text-xs px-1">No tools matched. Try another name.</p>}
+      {!tools.length && !query.trim() && <p role="status" className="text-xs px-1">{t('search.noToolsMatched')}</p>}
       {query.trim() && <section aria-label={t('search.group')} className="pt-1">
         <p className="px-2 pb-1 text-xs font-semibold text-[var(--muted)]">{t('search.group')}</p>
-        <FeatureSearchResults query={query} language={language} onDone={() => setQuery('')} compact />
+        <FeatureSearchResults query={query} language={language} onDone={finishSearch} compact emptyText={t('search.noToolsMatched')} />
       </section>}
     </div>
   </ExpandableSection>;

@@ -68,7 +68,7 @@ function FeedbackForm({ workspaceId, uid }: { workspaceId: string | null; uid?: 
   const path = sub ? `${screen}/${sub}` : screen;
   const currentScreen = `${pageLabel({ tab: screen, sub })} (${path})`;
   useEffect(() => {
-    function show() { if (ticketRef.current) return; if (!body && !screenshot) setOrigin(currentScreen); setError(''); setOpen(true); }
+    function show() { if (!ticketRef.current && !body && !screenshot) setOrigin(currentScreen); setError(''); setOpen(true); }
     window.addEventListener('ledgerflow:feedback', show);
     return () => window.removeEventListener('ledgerflow:feedback', show);
   }, [currentScreen, body, screenshot]);

@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useUIStore } from '../stores/useUIStore';
 import { useAuthStore } from '../stores/useAuthStore';
 import { currentPage, pageKey } from '../lib/pinnedPages';
-import { loadScroll, saveScroll, saveDraft, draftData } from '../lib/unfinishedWork';
+import { loadScroll, saveScroll, saveDraft, removeDraft, draftData } from '../lib/unfinishedWork';
 import { recordMostUsedPage } from '../lib/mostUsedPages';
 import type { FilterCriteria } from '../types';
 
@@ -37,6 +37,7 @@ export function useMostUsedTracker() {
       if (state.filterCriteria !== previousFilters) {
         previousFilters = state.filterCriteria;
         if (state.filterCriteria) saveDraft(uid, workspaceId, { id: 'filters', kind: 'filters', page: { tab: 'transactions' }, data: state.filterCriteria });
+        else removeDraft(uid, workspaceId, 'filters');
       }
     });
     return () => unsubscribe();

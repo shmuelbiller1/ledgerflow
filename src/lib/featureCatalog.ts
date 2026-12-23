@@ -97,6 +97,7 @@ function pageToFeature(entry: PageEntry, language: string, opts: FeatureCatalogO
 function pageLabelIn(entry: PageEntry, language: string): string {
   // pageIndex labels come from the registry (both languages); settings/report entries already carry
   // the requested language, so rebuild the other language from the registry when it differs.
+  if (entry.disabledModuleId) return entry.label;
   if (entry.page.tab === 'reports' && entry.page.sub) {
     const report = (REPORT_TABS_REGISTRY as ReadonlyArray<{ id: string; label: Record<string, string> }>).find(r => r.id === entry.page.sub);
     const name = report?.label[language] || report?.label.en;
@@ -107,7 +108,6 @@ function pageLabelIn(entry: PageEntry, language: string): string {
     const name = setting?.label[language] || setting?.label.en;
     if (name) return `${text('page.settingsPrefix', 'en')}: ${name}`;
   }
-  if (entry.disabledModuleId) return entry.label;
   const tab = (APP_TABS as ReadonlyArray<{ id: string; label: Record<string, string> }>).find(t => t.id === entry.page.tab)
     || (SCREEN_TABS_REGISTRY as ReadonlyArray<{ id: string; label: Record<string, string> }>).find(t => t.id === entry.page.tab);
   return tab?.label[language] || tab?.label.en || entry.label;
@@ -228,16 +228,6 @@ export function featureCatalog(opts: FeatureCatalogOptions = {}): FeatureEntry[]
     byId.set(feature.id, feature);
   }
   return [...byId.values()];
-}
-
-/** Pages from the catalog only (for menus that list navigation entries, not actions). */
-export function catalogPages(catalog: readonly FeatureEntry[]): FeatureEntry[] {
-  return catalog.filter(entry => entry.kind === 'page');
-}
-
-/** Resolve a stable action id back to its catalog entry, if it exists in this workspace. */
-export function findFeature(id: string, catalog: readonly FeatureEntry[]): FeatureEntry | undefined {
-  return catalog.find(entry => entry.id === id);
 }
 
 export { actionNeedsEdit };

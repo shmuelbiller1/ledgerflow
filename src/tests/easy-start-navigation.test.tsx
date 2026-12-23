@@ -9,6 +9,11 @@ import StartHerePanel from '../components/dashboard/StartHerePanel';
 import BookmarksGroup from '../components/layout/BookmarksGroup';
 import WorkspaceSwitcher from '../components/layout/WorkspaceSwitcher';
 import Breadcrumbs from '../components/layout/Breadcrumbs';
+import { AssistantMessage } from '../components/intelligence/AssistantMessage';
+import { useMostUsedTracker } from '../hooks/useMostUsedTracker';
+import { featureNavigation } from '../lib/floFeatureNavigation';
+import { featureCatalog } from '../lib/featureCatalog';
+import { firstWeekStorageKey } from '../lib/firstWeekChecklist';
 import { loadMostUsed, mostUsedStorageKey, recordMostUsedPage, setMostUsedEnabled, topMostUsedPages } from '../lib/mostUsedPages';
 import { draftData, loadDrafts, removeDraft, saveDraft, unfinishedStorageKey } from '../lib/unfinishedWork';
 import { bookmarkStorageKey } from '../lib/bookmarks';
@@ -92,7 +97,11 @@ describe('Start here and unfinished work (EASY-3, EASY-4, EASY-6)', () => {
     assert.equal((screen.getByRole('button', { name: 'Send an invoice' }) as HTMLButtonElement).disabled, true, 'viewer cannot create');
   });
 
-  test('setup checklist can be reopened from the unfinished-work list', () => {
+  test('setup checklist can be reopened from another page and its dismissal flags are cleared before mounting', () => {
+    const uid = useAuthStore.getState().user!.uid;
+    localStorage.setItem('lf_checklist_dismissed_component-workspace', 'true');
+    localStorage.setItem(firstWeekStorageKey(uid, 'component-workspace'), 'dismissed');
+    useUIStore.setState({ activeTab: 'sales' as never });
     render(<UnfinishedWorkPanel />);
     let reopened = 0;
     const listener = () => { reopened += 1; };
@@ -101,7 +110,19 @@ describe('Start here and unfinished work (EASY-3, EASY-4, EASY-6)', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Open setup checklist' }));
       assert.equal(reopened, 1);
       assert.equal(useUIStore.getState().activeTab, 'dashboard');
+      assert.equal(localStorage.getItem('lf_checklist_dismissed_component-workspace'), null);
+      assert.equal(localStorage.getItem(firstWeekStorageKey(uid, 'component-workspace')), null);
     } finally { window.removeEventListener('ledgerflow:setup-reopen', listener); }
+  });
+
+  test('clearing transaction filters removes the saved filter draft so it cannot return on reload', () => {
+    function Tracker() { useMostUsedTracker(); return null; }
+    render(<Tracker />);
+    const uid = useAuthStore.getState().user!.uid;
+    act(() => useUIStore.getState().setFilterCriteria({ dateFrom: '2024-01-01' } as never));
+    assert.ok(draftData(uid, 'component-workspace', 'filters'), 'draft saved while filters exist');
+    act(() => useUIStore.getState().setFilterCriteria(null));
+    assert.equal(draftData(uid, 'component-workspace', 'filters'), undefined, 'clearing filters removes the draft');
   });
 
   test('unfinished drafts stay per person and workspace; the list continues or discards them', () => {
@@ -135,13 +156,16 @@ describe('One choice only, bookmarks and breadcrumbs (EASY-5, EASY-7)', () => {
   });
   afterEach(cleanup);
 
-  test('a choice is hidden with one option and shown with a second', () => {
+  test('a choice is hidden with one option and shown with a second, while workspace creation stays reachable', () => {
     assert.equal(shouldShowChoice([1]), false);
     assert.equal(shouldShowChoice([1, 2]), true);
     const single = useAuthStore.getState().workspaces;
-    const { unmount } = render(<WorkspaceSwitcher onSelect={() => {}} />);
+    let created = 0;
+    const { unmount } = render(<WorkspaceSwitcher onSelect={() => {}} onNewWorkspace={() => { created += 1; }} />);
     assert.equal(screen.queryByRole('button', { name: /Test workspace/ }), null, 'one workspace: no choice');
     assert.ok(screen.getByText('Test workspace'));
+    fireEvent.click(screen.getByRole('button', { name: 'New Workspace' }));
+    assert.equal(created, 1, 'creating a second workspace remains available');
     unmount();
     act(() => useAuthStore.setState({ workspaces: [...single, { ...single[0], id: 'w2', name: 'Second books', uid: 'other', roles: { 'test-user': 'viewer' } }] }));
     render(<WorkspaceSwitcher onSelect={() => {}} />);
@@ -158,6 +182,20 @@ describe('One choice only, bookmarks and breadcrumbs (EASY-5, EASY-7)', () => {
     assert.equal(useUIStore.getState().newRecord, 'invoice');
     fireEvent.click(screen.getByRole('button', { name: 'Remove bookmark New invoice' }));
     assert.equal(screen.queryByRole('button', { name: 'Open bookmark New invoice' }), null);
+  });
+
+  test('Flo navigation keeps the report subpage in the new-tab link and hash navigation opens it', () => {
+    const catalog = featureCatalog({ language: 'en', role: 'owner', isOwner: true });
+    const navigation = featureNavigation('open who owes me', catalog, { language: 'en', role: 'owner', isOwner: true });
+    assert.ok(navigation && 'page' in navigation && navigation.page);
+    assert.deepEqual(navigation.page, { tab: 'reports', sub: 'ar-aging' });
+    assert.equal(featureNavigation('Find customer Acme', catalog, { language: 'en', role: 'owner', isOwner: true }), null, 'a data question goes to Flo, not page navigation');
+    render(<AssistantMessage message={{ id: 1, role: 'assistant', text: 'Open who owes me', source: { kind: 'shortcut' }, page: 'reports', pageSub: 'ar-aging' }} />);
+    const link = screen.getByRole('link', { name: /Open reports in a new tab/i });
+    assert.match(link.getAttribute('href') || '', /#reports\/ar-aging$/);
+    act(() => { window.location.hash = '#reports/ar-aging'; window.dispatchEvent(new window.Event('hashchange')); });
+    assert.equal(useUIStore.getState().activeTab, 'reports');
+    assert.equal(useUIStore.getState().activeReportTab, 'ar-aging');
   });
 
   test('breadcrumbs name the workspace, area and page and offer a back button', () => {

@@ -132,6 +132,12 @@ test('a refused screenshot retains the saved ticket, body and image; retry canno
  assert.equal((screen.getByLabelText('What happened?') as HTMLTextAreaElement).value, 'Keep this exact text שלום');
  assert.equal((screen.getByLabelText('What happened?') as HTMLTextAreaElement).readOnly, true);
  assert.ok(screen.getByText('צילום-מסך.png'));
+ // closing after the attachment refusal keeps the saved ticket and image reachable on reopen
+ await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Close' })));
+ assert.equal(screen.queryByRole('dialog'), null);
+ await openFeedback();
+ assert.equal((screen.getByLabelText('What happened?') as HTMLTextAreaElement).value, 'Keep this exact text שלום');
+ assert.ok(screen.getByText('צילום-מסך.png'));
  act(() => useUIStore.setState({ activeTab: 'projects' }));
  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Retry screenshot' })));
  await waitFor(() => assert.ok(screen.queryByRole('dialog') === null));

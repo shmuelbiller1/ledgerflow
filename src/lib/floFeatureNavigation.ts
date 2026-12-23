@@ -13,7 +13,7 @@ export function featureNavigation(
   catalog: readonly FeatureEntry[],
   context: { language?: string; modules?: Record<string, boolean>; isOwner?: boolean; developerMode?: boolean; role?: string | null },
 ): { page: PinnedPage } | { message: 'unavailable'; page?: PinnedPage } | null {
-  const match = /^(?:open|show|go to|take me to|find)\s+(?:the\s+)?(.+?)(?:\s+page)?[.!?]?$/i.exec(text.trim())
+  const match = /^(?:open|show|go to|take me to)\s+(?:the\s+)?(.+?)(?:\s+page)?[.!?]?$/i.exec(text.trim())
     || /^(?:where is|how do i get to)\s+(?:the\s+)?(.+?)[.!?]?$/i.exec(text.trim());
   if (!match) return null;
   const results = searchFeatures(match[1], catalog, { language: context.language || 'en', limit: 5 });

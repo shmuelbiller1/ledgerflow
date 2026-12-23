@@ -8,6 +8,7 @@ import { anyCollectionCapped } from '../../lib/ledgerCollections';
 import { useUIStore } from '../../stores/useUIStore';
 import {
   evaluateFirstWeekChecklist,
+  clearFirstWeekDismissed,
   loadFirstWeekDismissed,
   loadProfitAndLossVisited,
   saveFirstWeekDismissed,
@@ -45,10 +46,10 @@ export default function FirstWeekChecklist() {
   const [dismissed, setDismissed] = useState(() => loadFirstWeekDismissed(userId, workspaceId));
   const [profitAndLossVisited, setProfitAndLossVisited] = useState(() => loadProfitAndLossVisited(userId, workspaceId));
   useEffect(() => {
-    const reopen = () => setDismissed(false);
+    const reopen = () => { clearFirstWeekDismissed(userId, workspaceId); setDismissed(false); };
     window.addEventListener('ledgerflow:setup-reopen', reopen);
     return () => window.removeEventListener('ledgerflow:setup-reopen', reopen);
-  }, []);
+  }, [userId, workspaceId]);
 
   const steps = useMemo(() => evaluateFirstWeekChecklist({
     workspaceId: workspaceId || '', accounts, customers, invoices, payments, bankLines, profitAndLossVisited,

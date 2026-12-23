@@ -1,5 +1,4 @@
 import { useUIStore } from '../stores/useUIStore';
-import { useAuthStore } from '../stores/useAuthStore';
 import type { FeatureActionId, FeatureEntry } from './featureSearch';
 import type { NewRecordType } from './recordLinks';
 import type { PinnedPage } from './pinnedPages';
@@ -95,11 +94,4 @@ export function resolveBookmarkTarget(target: BookmarkTarget): boolean {
   if (target.actionId) return FEATURE_ACTION_IDS.includes(target.actionId) && runFeatureAction(target.actionId);
   if (target.page) { useUIStore.getState().goToPage(target.page); return true; }
   return false;
-}
-
-export function currentFeatureRole(): string | null {
-  const auth = useAuthStore.getState();
-  const uid = auth.user?.uid;
-  const workspace = auth.getCurrentWorkspace();
-  return uid && workspace?.roles ? workspace.roles[uid] || null : null;
 }

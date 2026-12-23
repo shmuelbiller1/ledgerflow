@@ -9,6 +9,7 @@
   "search.label": "חיפוש מסכים ותכונות",
   "search.placeholder": "כתבו מה תרצו לעשות, כמו להוציא חשבונית או להתאים תנועות בנק",
   "search.noResults": "לא נמצא מסך או תכונה. נסו מילים אחרות, או בדקו הגדרות → מודולים.",
+  "search.noToolsMatched": "לא נמצאו כלים מתאימים. נסו שם אחר.",
   "search.showAll": "הצג את כל הכלים",
   "search.group": "תכונות",
   "search.open": "פתח את {name}",

@@ -40,6 +40,7 @@ const ALLOWED_STORAGE_FILES = new Set([
   'src/components/purchases/ExpenseClaims.tsx', // saved mileage/per-diem rates
   'src/components/reporting/ExportTemplateControls.tsx', // export template choice
   'src/components/reporting/ReportViewsControls.tsx', // report view choice
+  'src/hooks/useBookmarks.ts', // bookmarks list (pages + vetted action IDs only, per person+workspace; no secrets)
   'src/hooks/useButtonOrder.ts', // toolbar button order
   'src/hooks/useChartKind.ts', // chart-kind preference
   'src/hooks/useFormDraft.tsx', // unsaved financial drafts (cleared on sign-out — handleLogout)
@@ -60,9 +61,12 @@ const ALLOWED_STORAGE_FILES = new Set([
   'src/lib/layoutSync.ts', // sync helper over the layoutPreferences registry keys
   'src/lib/ledgerBackupHealth.ts', // last-backup timestamp per workspace
   'src/lib/listColumns.ts', // per-list hidden columns
+  'src/lib/mostUsedPages.ts', // opt-in visit counts per page (UI preference only; no financial data)
+  'src/lib/unfinishedWork.ts', // device-local form/filter drafts (cleared on sign-out; no secrets)
   'src/lib/onboardingEmails.ts', // per-workspace onboarding toggle
   'src/lib/productTour.ts', // tour-shown marker per person
   'src/lib/reportPeriodLayout.ts', // comparison period layout helper
+  'src/lib/setupReopen.ts', // clears the setup-checklist dismissal flags before reopening it (UI preference only)
   'src/lib/sinceLastVisit.ts', // last-visit timestamp
   'src/lib/transactionColumns.ts', // hidden-columns helper over the caller-pinned keys
   'src/lib/utils.ts', // date-format preference

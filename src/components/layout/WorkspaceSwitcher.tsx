@@ -45,13 +45,21 @@ export default function WorkspaceSwitcher({ onSelect, onNewWorkspace }: { onSele
   };
 
   if (!showChoice) {
-    return <div className="w-full min-h-11 flex items-center gap-3 rounded-lg" aria-label="Current workspace">
-      <span className="w-8 h-8 rounded-lg bg-[var(--brass-soft)] border border-[var(--brass-line)] flex items-center justify-center text-[var(--brass-text)] shrink-0 shadow-sm">
-        <Compass aria-hidden="true" size={18} />
-      </span>
-      <span className="flex-1 overflow-hidden">
-        <span className="block text-sm font-bold text-[var(--text)] tracking-tight leading-none truncate"><bdi>{current?.name || `${BRAND_NAME}`}</bdi></span>
-      </span>
+    return <div className="w-full space-y-1">
+      <div className="w-full min-h-11 flex items-center gap-3 rounded-lg" aria-label="Current workspace">
+        <span className="w-8 h-8 rounded-lg bg-[var(--brass-soft)] border border-[var(--brass-line)] flex items-center justify-center text-[var(--brass-text)] shrink-0 shadow-sm">
+          <Compass aria-hidden="true" size={18} />
+        </span>
+        <span className="flex-1 overflow-hidden">
+          <span className="block text-sm font-bold text-[var(--text)] tracking-tight leading-none truncate"><bdi>{current?.name || `${BRAND_NAME}`}</bdi></span>
+        </span>
+      </div>
+      {onNewWorkspace && (
+        <button type="button" onClick={onNewWorkspace}
+          className="w-full min-h-11 flex items-center gap-2 rounded-lg px-2 text-xs text-[var(--muted)] hover:bg-[var(--elevated)] hover:text-[var(--text)]">
+          <Plus aria-hidden="true" size={14} /> New Workspace
+        </button>
+      )}
     </div>;
   }
   return (

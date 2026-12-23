@@ -43,9 +43,14 @@ describe('feature search in the menu and support (P2.8, P3)', () => {
     assert.match(String(useUIStore.getState().pinnedPages[0].sub), /brand/);
   });
 
-  test('the menu search is focusable and its results are keyboard buttons at 390px width', () => {
+  test('the menu search is focusable, closes the phone sheet and returns focus to the page at 390px width', () => {
     const original = window.innerWidth;
     Object.defineProperty(window, 'innerWidth', { value: 390, configurable: true });
+    const main = document.createElement('main');
+    main.id = 'main-content';
+    main.tabIndex = -1;
+    document.body.appendChild(main);
+    useUIStore.setState({ isSidebarOpen: true });
     try {
       render(<AllToolsMenu onSelect={() => {}} />);
       const input = screen.getByLabelText('Find a tool');
@@ -55,7 +60,13 @@ describe('feature search in the menu and support (P2.8, P3)', () => {
       const action = screen.getAllByRole('button', { name: /Match bank lines/ })[0];
       assert.equal(action.tagName, 'BUTTON');
       assert.equal(action.tabIndex, 0);
-    } finally { Object.defineProperty(window, 'innerWidth', { value: original, configurable: true }); }
+      fireEvent.click(action);
+      assert.equal(useUIStore.getState().isSidebarOpen, false, 'phone navigation sheet closes');
+      assert.equal(document.activeElement, main, 'focus returns to the opened page');
+    } finally {
+      main.remove();
+      Object.defineProperty(window, 'innerWidth', { value: original, configurable: true });
+    }
   });
 
   test('support feedback suggests features locally and keeps the draft when opened', async () => {
