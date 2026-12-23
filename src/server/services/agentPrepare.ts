@@ -6,7 +6,8 @@
  * the drafts go through `reviewSandbox` `add-batch`, the same door Flo uses, with the live grant checked again inside it.
  *
  * Left out for an outside assistant, whatever the person's role allows: actions that need the person's second step, deleting
- * and removing, payroll and employees, closing or opening a month, and the settings of the books.
+ * and removing, payroll and employees, closing or opening a month, and the settings of the books. The owner can keep a
+ * connection to some kinds of work as well.
  */
 import type express from 'express';
 import { z } from 'zod';
@@ -26,16 +27,28 @@ import { canonicalJson, chooseProposalSandbox, parseIdempotencyKey, requirePartn
 import { cutLongNumbers } from './partnerRecordView';
 import { notify } from './notificationService';
 import { isSensitiveKey } from './sandboxTools';
-import type { PartnerDraftStep, PartnerDraftView, PartnerStatusView } from '../../lib/agentPartnerContract';
+import type { PartnerDraftStep, PartnerDraftView, PartnerStatusView, PartnerWorkKind } from '../../lib/agentPartnerContract';
 
-const NOT_FOR_PARTNERS = new Set(['payroll', 'employee', 'query', 'period']);
+/** Every area an outside assistant may prepare, and the kind of work it is. An area that is not here is not for it. */
+const KIND_OF_AREA = new Map<string, PartnerWorkKind>(Object.entries({
+  invoice: 'sales', estimate: 'sales', customer: 'sales', creditnote: 'sales', rma: 'sales', warranty: 'sales', savedlist: 'sales',
+  bill: 'purchases', vendor: 'purchases', vendorcredit: 'purchases',
+  payment: 'payments', loan: 'payments',
+  reconciliations: 'bank', autorule: 'bank',
+  journal: 'entries', journaltemplate: 'entries', chartaccount: 'entries', budget: 'entries', asset: 'entries', tag: 'entries', workspace: 'entries',
+  inventory: 'stock', inventoryitem: 'stock',
+  project: 'projects', time: 'projects', tasks: 'projects',
+  record: 'details', document: 'details', entrylink: 'details', stages: 'details', alerts: 'details', watches: 'details',
+}));
 /** Labels are part of everyday work; every other setting of the books stays with its people. */
 const PARTNER_SETTINGS = new Set(['workspace.dimensionnode', 'workspace.dimensionnodes']);
 const PERSON_ONLY = new Set(['time.rates', 'savedlist.entityprofiles', 'savedlist.taxprofiles', 'savedlist.allocationrules']);
 
-export function partnerMayPrepare(command: string): boolean {
+/** `work` is the owner's choice for this connection; without one it may prepare every kind. */
+export function partnerMayPrepare(command: string, work?: readonly PartnerWorkKind[]): boolean {
   const [area] = command.split('.');
-  if (NOT_FOR_PARTNERS.has(area) || PERSON_ONLY.has(command)) return false;
+  const kind = KIND_OF_AREA.get(area);
+  if (!kind || (work && !work.includes(kind)) || PERSON_ONLY.has(command)) return false;
   if (area === 'workspace' && !PARTNER_SETTINGS.has(command)) return false;
   if (/\.(delete|remove)$/.test(command)) return false;
   return stepRisk(command) !== 'high';
@@ -102,7 +115,7 @@ export const partnerPrepareInput = z.object({
 }).strict();
 
 function commandsFor(context: AgentGrantContext) {
-  return draftableCommands(context.workspace, agentRequestUser(context), context.role).filter(command => partnerMayPrepare(command.name));
+  return draftableCommands(context.workspace, agentRequestUser(context), context.role).filter(command => partnerMayPrepare(command.name, context.grant.work));
 }
 
 export function partnerFindAction(context: AgentGrantContext, raw: unknown): { actions: Array<{ action: string; description: string; inputSchema: unknown }> } {

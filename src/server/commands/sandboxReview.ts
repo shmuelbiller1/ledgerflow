@@ -108,7 +108,7 @@ async function assertPartnerMayDo(user: RequestUser, intent: SandboxReviewIntent
     const grant = await assertAgentGrantUsable(db, { grantId: user.agentGrantId, workspaceId, personId: user.uid, tokenVersion: user.agentGrantVersion });
     if (intent.kind === 'add-batch') {
       const { partnerMayPrepare } = await import('../services/agentPrepare');
-      if (!grant.operations.includes('drafts.prepare') || intent.steps.some(step => !partnerMayPrepare(step.command))) {
+      if (!grant.operations.includes('drafts.prepare') || intent.steps.some(step => !partnerMayPrepare(step.command, grant.work))) {
         throw new CommandRefusal('This connection cannot prepare that action', 403, 'PARTNER_CANNOT_COMMIT');
       }
     }

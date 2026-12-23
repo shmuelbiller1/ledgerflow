@@ -170,7 +170,7 @@ export function partnerCapabilities(context: AgentGrantContext): PartnerCapabili
     client: { id: context.grant.clientId, name: context.grant.clientName, ...(context.grant.clientVersion ? { version: context.grant.clientVersion } : {}) },
     workspace: { id: context.workspaceId, currency: workspaceCurrency },
     grant: {
-      id: context.grant.id, operations: context.operations, fields: context.fields, sources: context.sources,
+      id: context.grant.id, operations: context.operations, ...(context.grant.work ? { work: context.grant.work } : {}), fields: context.fields, sources: context.sources,
       purpose: context.purpose, budget: context.budget,
       usage: context.grant.usage ?? { day: new Date().toISOString().slice(0, 10), requests: 0, evidence: 0, proposals: 0 },
       expiresAt: context.grant.expiresAt, plan: context.plan, schedules: context.grant.schedules ?? [],

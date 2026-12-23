@@ -11,9 +11,10 @@ import { runCommand } from '../lib/runCommand';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useArea } from '../locales/useArea';
 import { connectAppWords } from '../locales/areas/connect-app';
+import WorkKindChoices from './platform/settings/WorkKindChoices';
 import {
-  PARTNER_ALWAYS_OPERATIONS, PARTNER_DEFAULT_OPERATIONS, PARTNER_GRANT_DEFAULT_DAYS, PARTNER_OPERATION_NAMES, withNeededOperations,
-  type PartnerOAuthClientMetadata, type PartnerOperation,
+  PARTNER_ALWAYS_OPERATIONS, PARTNER_DEFAULT_OPERATIONS, PARTNER_GRANT_DEFAULT_DAYS, PARTNER_OPERATION_NAMES, PARTNER_WORK_KINDS, withNeededOperations,
+  type PartnerOAuthClientMetadata, type PartnerOperation, type PartnerWorkKind,
 } from '../lib/agentPartnerContract';
 
 interface ClientInfoResponse { status: 'success'; client: PartnerOAuthClientMetadata }
@@ -61,6 +62,7 @@ export default function OAuthAuthorizePage() {
   }, [client]);
   const [picked, setPicked] = useState('');
   const [operations, setOperations] = useState<PartnerOperation[]>([...PARTNER_DEFAULT_OPERATIONS]);
+  const [work, setWork] = useState<PartnerWorkKind[]>([...PARTNER_WORK_KINDS]);
   const [days, setDays] = useState<number>(PARTNER_GRANT_DEFAULT_DAYS);
   const [purpose, setPurpose] = useState('');
   const [error, setError] = useState('');
@@ -88,6 +90,7 @@ export default function OAuthAuthorizePage() {
     return () => { active = false; };
   }, [clientId, redirectUri, missing, isGuest]);
 
+  const prepares = operations.includes('drafts.prepare') && offered.includes('drafts.prepare');
   const toggle = (operation: PartnerOperation) => {
     setOperations(current => {
       if (current.includes(operation)) {
@@ -111,7 +114,8 @@ export default function OAuthAuthorizePage() {
         method: 'POST',
         body: {
           workspaceId, clientId, redirectUri, responseType: 'code', codeChallenge, codeChallengeMethod: 'S256', expiresInDays: days,
-          scope: operations.filter(operation => offered.includes(operation)).join(' '), ...(state ? { state } : {}), ...(purpose.trim().length >= 3 ? { purpose: purpose.trim() } : {}),
+          scope: operations.filter(operation => offered.includes(operation)).join(' '),
+          ...(prepares && work.length < PARTNER_WORK_KINDS.length ? { work } : {}), ...(state ? { state } : {}), ...(purpose.trim().length >= 3 ? { purpose: purpose.trim() } : {}),
         },
       });
       setRedirectUrl(body.redirectUrl);
@@ -165,6 +169,7 @@ export default function OAuthAuthorizePage() {
                   </label>
                 );
               })}
+              {prepares && <WorkKindChoices value={work} onChange={setWork} disabled={busy} />}
             </fieldset>
             <label className={fieldLabel}><span>{t('until')}</span>
               <select className="input-field w-full text-sm" value={days} onChange={e => setDays(Number(e.target.value))}>

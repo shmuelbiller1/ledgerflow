@@ -52,6 +52,10 @@ export function withNeededOperations(operations: readonly PartnerOperation[]): P
 }
 export const PARTNER_EXPLICIT_OPERATIONS: readonly PartnerOperation[] = ['books.read', 'evidence.submit', 'bills.propose', 'drafts.prepare', 'work.request'];
 
+/** `drafts.prepare` can be kept to some kinds of work. A connection without a choice may prepare all of them. */
+export const PARTNER_WORK_KINDS = ['sales', 'purchases', 'payments', 'bank', 'entries', 'stock', 'projects', 'details'] as const;
+export type PartnerWorkKind = typeof PARTNER_WORK_KINDS[number];
+
 export const PARTNER_MCP_TOOL_NAMES = [
   'ledgerflow_capabilities', 'ledgerflow_report_profit_and_loss', 'ledgerflow_report_balance_sheet',
   'ledgerflow_report_trial_balance', 'ledgerflow_report_cash_flow',
@@ -190,6 +194,8 @@ export interface PartnerGrantPublic {
   personId: string;
   workspaceId: string;
   operations: PartnerOperation[];
+  /** the kinds of work it may prepare; missing = all */
+  work?: PartnerWorkKind[];
   fields: PartnerReportField[];
   sources: string[];
   purpose: string;
@@ -272,7 +278,7 @@ export interface PartnerCapabilities {
   client: { id: string; name: string; version?: string };
   workspace: { id: string; currency: string | null };
   grant: {
-    id: string; operations: PartnerOperation[]; fields: PartnerReportField[]; sources: string[];
+    id: string; operations: PartnerOperation[]; work?: PartnerWorkKind[]; fields: PartnerReportField[]; sources: string[];
     purpose: string; budget: PartnerBudget; usage: PartnerGrantPublic['usage']; expiresAt: string;
     plan: string; schedules: PartnerSchedule[];
   };

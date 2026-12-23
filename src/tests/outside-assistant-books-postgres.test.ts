@@ -37,8 +37,8 @@ describe('Outside assistant: read the books and prepare work (PostgreSQL)', { sk
   };
   const status = async (id: string) => (await (await fetch(`${base}/api/v1/agent/v1/status/${id}`, { headers: { Authorization: `Bearer ${token}` } })).json()) as Answer;
   const prepare = (steps: unknown[], key: string, use = token) => post('/drafts', { steps }, use, { 'Idempotency-Key': key });
-  const connect = async (clientId: string, operations: readonly string[], workspaceId = ws) => {
-    const made = await consentAgentGrant(db, workspaceId, { uid: owner, email: `owner_${tag}@outsidebooks.test` }, { clientId, clientName: `App ${clientId}`, purpose: 'Keeping the books', operations } as unknown as Parameters<typeof consentAgentGrant>[3]);
+  const connect = async (clientId: string, operations: readonly string[], workspaceId = ws, more: object = {}) => {
+    const made = await consentAgentGrant(db, workspaceId, { uid: owner, email: `owner_${tag}@outsidebooks.test` }, { clientId, clientName: `App ${clientId}`, purpose: 'Keeping the books', operations, ...more } as unknown as Parameters<typeof consentAgentGrant>[3]);
     return { id: made.grant.id, token: (await exchangeAgentGrantCode(db, { grantId: made.grant.id, code: made.authorizationCode })).access_token };
   };
   const count = async (table: string) => Number((await db.pool.query(`select count(*) as n from public."${table}" where workspace_id = $1`, [ws])).rows[0].n);
@@ -234,6 +234,20 @@ describe('Outside assistant: read the books and prepare work (PostgreSQL)', { sk
     assert.equal(otherBooks({ targetWorkspaceId: otherWs }, ws), 'targetWorkspaceId');
     assert.equal(otherBooks({ entityWorkspaceIds: [ws, otherWs] }, ws), 'entityWorkspaceIds');
     assert.equal(otherBooks({ lines: [{ workspaceId: ws }] }, ws), null);
+  });
+
+  test('an app kept to some kinds of work finds and prepares only those', async () => {
+    const { token: sales } = await connect('sales-app', PARTNER_OPERATION_NAMES, ws, { work: ['sales'] });
+    const names = async (words: string) => (await post('/actions/find', { words, limit: 5 }, sales)).json.actions.map(row => row.action);
+    assert.ok((await names('new customer')).includes('customer.create'));
+    assert.ok((await names('journal entry')).every(name => !name.startsWith('journal.')));
+    const refused = await prepare([entry(100)], 'sales-0001', sales);
+    assert.equal(refused.status, 403, refused.text);
+    const { partnerMayPrepare } = await import('../server/services/agentPrepare');
+    for (const unknown of ['apikey.provision', 'user.provision', 'webhook.replay', 'seller.saveplan']) assert.equal(partnerMayPrepare(unknown), false, unknown);
+    const { partnerWorkSchema } = await import('../server/auth/agentGrant');
+    assert.equal(partnerWorkSchema.safeParse([]).success, false, 'no kind at all is the same as not ticking it');
+    assert.equal(partnerWorkSchema.safeParse(['payroll']).success, false);
   });
 
   test('losing the role or the connection stops reading and preparing at once', async () => {

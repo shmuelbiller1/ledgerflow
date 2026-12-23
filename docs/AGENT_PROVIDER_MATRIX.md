@@ -53,7 +53,8 @@ date when a client version or flow is re-verified).
 - Preparing work (`drafts.prepare`, chosen by the owner): the app finds an action by plain words and sends up to 50 steps at
   once. They wait in one draft for each connection, marked with the app's name, until a person accepts, changes or drops
   each one. Left out: actions that need the person's second step, deleting and removing, payroll and employees, closing or
-  opening a month, and the settings of the books (labels are allowed). One connection works in one set of books only.
+  opening a month, and the settings of the books (labels are allowed). One connection works in one set of books only,
+  and the owner can keep it to some kinds of work (sales, purchases, payments, bank, entries, stock, projects, details).
 - Work requests and schedules: an outside app can ask the consenting person to review evidence or
   prepare a draft bill (`work.request`), optionally daily/weekly/monthly in UTC. Saved work
   requests are idempotent and visible in owner settings; owners can pause, resume or delete a

@@ -13,10 +13,11 @@ import { formatCurrency } from '../../../lib/moneyFormat';
 import { copyWithFeedback } from '../../../lib/clipboard';
 import { useArea } from '../../../locales/useArea';
 import { connectAppWords } from '../../../locales/areas/connect-app';
+import WorkKindChoices from './WorkKindChoices';
 import {
   PARTNER_API_BASE, PARTNER_DEFAULT_OPERATIONS, PARTNER_DEFAULT_FIELDS, PARTNER_GRANT_DEFAULT_DAYS, PARTNER_GRANT_MAX_DAYS,
-  PARTNER_OPERATIONS, PARTNER_SOURCES_DEFAULT, PARTNER_OPERATION_NAMES,
-  type PartnerGrantPublic, type PartnerOperation,
+  PARTNER_OPERATIONS, PARTNER_SOURCES_DEFAULT, PARTNER_OPERATION_NAMES, PARTNER_WORK_KINDS,
+  type PartnerGrantPublic, type PartnerOperation, type PartnerWorkKind,
 } from '../../../lib/agentPartnerContract';
 
 interface ConsentResponse {
@@ -46,6 +47,7 @@ export default function ConnectedAppsPanel() {
   const [expiresInDays, setExpiresInDays] = useState(String(PARTNER_GRANT_DEFAULT_DAYS));
   const [sources, setSources] = useState(sourceText([...PARTNER_SOURCES_DEFAULT]));
   const [operations, setOperations] = useState<PartnerOperation[]>([...PARTNER_DEFAULT_OPERATIONS]);
+  const [work, setWork] = useState<PartnerWorkKind[]>([...PARTNER_WORK_KINDS]);
   const [consent, setConsent] = useState<(ConsentResponse & { workspaceId: string; userId: string }) | null>(null);
   const requestSeq = useRef(0);
   const sameScope = useCallback((scopeWorkspaceId: string, scopeUserId: string) =>
@@ -105,6 +107,7 @@ export default function ConnectedAppsPanel() {
           clientId: clientId.trim(), clientName: clientName.trim(), ...(clientVersion.trim() ? { clientVersion: clientVersion.trim() } : {}),
           purpose: purpose.trim(),
           operations: operations.length ? operations : [...PARTNER_DEFAULT_OPERATIONS],
+          ...(operations.includes('drafts.prepare') && work.length < PARTNER_WORK_KINDS.length ? { work } : {}),
           fields: [...PARTNER_DEFAULT_FIELDS],
           sources: sources.split(',').map(item => item.trim()).filter(Boolean),
           expiresInDays: Number(expiresInDays || PARTNER_GRANT_DEFAULT_DAYS),
@@ -247,6 +250,7 @@ export default function ConnectedAppsPanel() {
               );
             })}
           </div>
+          {operations.includes('drafts.prepare') && <WorkKindChoices value={work} onChange={setWork} disabled={busy} />}
           <p className="text-xs text-[var(--muted)]">The app only does what is ticked here. Everything it prepares waits for you as a draft: it can never record, approve, send, pay or delete anything. Tax numbers and full bank numbers stay hidden from it.</p>
         </fieldset>
         <button type="submit" disabled={busy || !workspaceId} className="btn-primary text-sm min-h-10 px-4 disabled:opacity-50">
@@ -265,7 +269,7 @@ export default function ConnectedAppsPanel() {
                 <p className="text-xs text-[var(--muted)]">Purpose: {grant.purpose}</p>
                 <p className="text-xs text-[var(--muted)]">Grant ID: <code className="font-mono text-[var(--text)]">{grant.id}</code> · Client ID: <code className="font-mono text-[var(--text)]">{grant.clientId}</code></p>
                 <p className="text-xs text-[var(--muted)]">Status: <span className="font-bold uppercase">{grant.status}</span> · Expires {new Date(grant.expiresAt).toLocaleString()} · Sources: {grant.sources.join(', ')}</p>
-                <p className="text-xs text-[var(--muted)]">Operations: {grant.operations.join(', ')} · Fields: {grant.fields.join(', ')}</p>
+                <p className="text-xs text-[var(--muted)]">Operations: {grant.operations.join(', ')}{grant.work ? ` (${grant.work.join(', ')})` : ''} · Fields: {grant.fields.join(', ')}</p>
                 <p className="text-xs text-[var(--muted)]">Last access: {grant.lastAccessAt ? new Date(grant.lastAccessAt).toLocaleString() : 'never'} · Today: {grant.usage?.requests ?? 0}/{grant.budget.requestsPerDay} requests, {grant.usage?.evidence ?? 0}/{grant.budget.evidencePerDay} evidence, {grant.usage?.proposals ?? 0}/{grant.budget.proposalsPerDay} proposals</p>
                 <p className="text-xs text-[var(--muted)]">Last error: {grant.lastError ? `${grant.lastError.code} (${new Date(grant.lastError.at).toLocaleString()})` : 'none'}</p>
                 {grant.schedules?.length > 0 && (
