@@ -1,5 +1,6 @@
 import React, { useId, useState } from 'react';
-import { useSavedViewsStore, computeSavedViewMetrics } from '../../stores/useSavedViewsStore';
+import { useSavedViewsStore } from '../../stores/useSavedViewsStore';
+import { computeSavedViewMetrics } from '../../lib/savedViewMetrics';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { formatCurrency } from '../../lib/utils';
 import { 

@@ -22,7 +22,8 @@ import { scopeTransactionsToLabel, sharedLabelRefusal, type ReportLabelFilterVal
 import { entryMatcher } from '../lib/entryQuery';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
-import { computeSavedViewMetrics, useSavedViewsStore, type SavedView } from '../stores/useSavedViewsStore';
+import { useSavedViewsStore, type SavedView } from '../stores/useSavedViewsStore';
+import { computeSavedViewMetrics } from '../lib/savedViewMetrics';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
 import { makeChartAccount, makeTransaction } from './fixtures';
 import type { DimensionNode, TransactionLine } from '../types';

@@ -1,6 +1,7 @@
 import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import React, { useState, useMemo, useId } from 'react';
-import { useSavedViewsStore, computeSavedViewMetrics, SavedView, SavedViewFilter } from '../../stores/useSavedViewsStore';
+import { useSavedViewsStore, SavedView, SavedViewFilter } from '../../stores/useSavedViewsStore';
+import { computeSavedViewMetrics } from '../../lib/savedViewMetrics';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { formatCurrency, parseAmountToCents, cn } from '../../lib/utils';
 import { minorToMajor } from '../../lib/currencyMinorUnits';
