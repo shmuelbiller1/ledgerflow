@@ -68,8 +68,30 @@ const FOLDERS: Record<string, string> = {
   'components/onboarding': 'onboarding-screens', 'components/system': 'system', 'components/admin': 'admin',
 };
 
+/**
+ * The words a helper returns for a screen (`src/lib`, `src/services`, `src/stores`, `src/config`). A helper is used by
+ * screens of many folders, so its words are grouped by what they are about, in areas small enough that opening one
+ * screen does not download another's.
+ */
+const HELPERS: [RegExp, string][] = [
+  [/^config\/(screenShortcuts|shortcuts)/, 'shortcuts'],
+  [/^config\/partySides/, 'party-words'],
+  [/^lib\/algorithms\/|MatchingEngine|StrategicExpert|strategicEngine|TruthEngine|algorithm|ownerAdvisor/i, 'insight-words'],
+  [/^lib\/(tax|rules)\/|taxCodes|taxRecompute|registrationThreshold|usQuarterJourney|israel|1099|vendorTax|customerTax|nexus/i, 'tax-words'],
+  [/import|migration|Archive|workspaceExports|iif|xero|sage|odoo|zoho|parser|Csv|nacha|bankLine|bankFeed|bankRules|oneSided|reconcil|statementScope|rulesEngine|receipt/i, 'import-words'],
+  [/stock|inventor|warehouse|landed|kit|bundle|serial|lot|cycle|consign|reorder|barcode|units|shipping|deliver|slowMoving|location|asset|depreciat/i, 'stock-words'],
+  [/payroll|pto|hourly|employee|time|expense|gsa|mileage/i, 'people-words'],
+  [/close|period|audit|integrity|ledgerHealth|forensic|dataCheck|dataQuality|booksSafety|journal|posting|recurring|prepaid|loan|fxReval|pettyCash|cashMovement|openingBalance|accountMerge|accountGroups|accountRegister|autoReversal/i, 'books-words'],
+  [/invoice|bill|credit|estimate|quote|purchase|sales|customer|vendor|price|proposal|milestone|dunning|blanket|subscription|email|document|branding|discount|party|contact|approval|retention|aging|undo/i, 'trade-words'],
+  [/report|statement|dashboard|pivot|chart|budget|ratio|benchmark|lender|accountantExport|group|expected|needsAttention|figure|goldenYear/i, 'report-words'],
+  [/label|dimension|split|allocation|project|stage|task|tag|customField|editable|inline|recordDetail|recordWrite|comment|clientQuer|textShape|savedView|listSaved|recent/i, 'record-words'],
+  [/./, 'app-help'],
+];
+
 export function areaFor(file: string): string {
   if (STARTUP.has(file)) return 'startup';
+  const helper = /^src\/((?:lib|services|stores|config|modules)\/.*)\.tsx?$/.exec(file)?.[1];
+  if (helper) return HELPERS.find(([match]) => match.test(helper))![1];
   const folder = path.posix.dirname(file).replace(/^src\//, '');
   const name = path.posix.basename(file).replace(/\.tsx?$/, '');
   const split = SPLITS[folder]?.find(([match]) => match.test(name));
