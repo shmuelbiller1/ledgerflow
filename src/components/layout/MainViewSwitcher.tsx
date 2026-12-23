@@ -5,8 +5,10 @@ import { VIEW_COMPONENTS } from '../../config/registry';
 import { useCommandDispatcher } from '../../hooks/useSystemContext';
 import { ViewErrorBoundary } from '../common/ViewErrorBoundary';
 import { useAuthStore } from '../../stores/useAuthStore';
-import TaxCapabilityNotice from '../reporting/TaxCapabilityNotice';
 import { TAX_CAPABILITY_TABLE } from '../../lib/tax/capability';
+import { createRetryableLazy } from '../../lib/lazyWithRetry';
+
+const TaxCapabilityNotice = createRetryableLazy(() => import('../reporting/TaxCapabilityNotice'));
 
 interface MainViewSwitcherProps {
   activeTab: string;
