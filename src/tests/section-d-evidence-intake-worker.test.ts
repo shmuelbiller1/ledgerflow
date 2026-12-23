@@ -885,16 +885,21 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
     assert.equal(await assistantTraceCount(), tracesBefore + 1);
   });
 
+  /** Start one tagged Gmail file as a run; the slug keeps each new test's fixture unique. */
+  async function startTaggedRun(base: string, slug: string, invoice: string) {
+    const docId = `doc_${slug}_${tag}`;
+    const file = pdfDataUrl(slug);
+    await addGmailDoc(docId, `${slug}.pdf`, file.fileUrl, file.bytes.length, {
+      ocrText: `Vendor: ${slug} Co\nInvoice #${invoice}\nDate: 2026-12-12\nTotal: $23.00`,
+    });
+    const started = await startRun(base, [docId], `${slug}-${tag}`);
+    assert.ok(started.status === 202 || started.status === 200, started.text);
+    return { docId, runId: (started.json as { run: { id: string } }).run.id };
+  }
+
   it('#1470 D01: a step shows evidence, proposal, record, payment and delivery as separate facts', async () => {
     const base = `http://127.0.0.1:${(server!.address() as { port: number }).port}`;
-    const file = pdfDataUrl('stage facts');
-    const docId = `docStages_${tag}`;
-    await addGmailDoc(docId, 'stage-facts.pdf', file.fileUrl, file.bytes.length, {
-      ocrText: 'Vendor: Stage Co\nInvoice #ST-1\nDate: 2026-12-11\nTotal: $19.50',
-    });
-    const started = await startRun(base, [docId], `stages-${tag}`);
-    assert.ok(started.status === 202 || started.status === 200, started.text);
-    const runId = (started.json as { run: { id: string } }).run.id;
+    const { docId, runId } = await startTaggedRun(base, 'stages', 'ST-1');
     await drainBackgroundJobs(db, { workspaceId: ws, workerId: 'worker-stages', now: () => new Date(Date.now() + 180_000) });
     type StagesResponse = { run: { status: string; steps: Array<{ billId?: string; stages: {
       evidence: { state: string; documentId: string; sourceVersion: string };
@@ -918,13 +923,13 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
     assert.ok(step.stages.evidence.sourceVersion);
     assert.equal(step.stages.proposal.state, 'draft_created');
     assert.equal(step.stages.record.state, 'draft', 'a draft is never shown as posted');
-    assert.deepEqual(step.stages.payment, { state: 'unpaid', amountPaidCents: 0, totalCents: 1950 });
+    assert.deepEqual(step.stages.payment, { state: 'unpaid', amountPaidCents: 0, totalCents: 2300 });
     assert.ok(step.stages.delivery.events >= 1, 'the draft bill created an outbox event, reported as delivered or pending');
     assert.ok(['pending', 'delivered'].includes(step.stages.delivery.state));
 
     const issue = await request(base, 'POST', '/api/v1/commands/bill.update', ownerToken, {
       workspaceId: ws,
-      input: { id: billId, data: { status: 'pending', splits: [{ description: 'Stage', amountCents: 1950, accountId: `${ws}_exp` }] } },
+      input: { id: billId, data: { status: 'pending', splits: [{ description: 'Stage', amountCents: 2300, accountId: `${ws}_exp` }] } },
     });
     assert.equal(issue.status, 200, issue.text);
     const posted = await readStages();
@@ -947,22 +952,15 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
     assert.equal(delivered.run.steps[0].stages.delivery.state, 'delivered');
     assert.ok(delivered.run.steps[0].stages.delivery.events >= 2);
 
-    await db.collection('bills').doc(billId).update({ status: 'paid', amountPaidCents: 1950 });
+    await db.collection('bills').doc(billId).update({ status: 'paid', amountPaidCents: 2300 });
     const paid = await readStages();
     assert.equal(paid.run.steps[0].stages.record.state, 'paid');
-    assert.deepEqual(paid.run.steps[0].stages.payment, { state: 'paid', amountPaidCents: 1950, totalCents: 1950 });
+    assert.deepEqual(paid.run.steps[0].stages.payment, { state: 'paid', amountPaidCents: 2300, totalCents: 2300 });
   });
 
   it('#1470 D09: all default retry attempts finish inside one serverless drain, without the daily job', async () => {
     const base = `http://127.0.0.1:${(server!.address() as { port: number }).port}`;
-    const file = pdfDataUrl('bounded retries');
-    const docId = `docRetryLoop_${tag}`;
-    await addGmailDoc(docId, 'bounded-retries.pdf', file.fileUrl, file.bytes.length, {
-      ocrText: 'Vendor: Retry Loop Co\nInvoice #RL-1\nDate: 2026-12-12\nTotal: $23.00',
-    });
-    const started = await startRun(base, [docId], `retry-loop-${tag}`);
-    assert.ok(started.status === 202 || started.status === 200, started.text);
-    const runId = (started.json as { run: { id: string } }).run.id;
+    const { docId, runId } = await startTaggedRun(base, 'retry-loop', 'RL-1');
     const restore = await failLinks(docId, 4);
     const waits: number[] = [];
     let clock = Date.now() + 200_000;
