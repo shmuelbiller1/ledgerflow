@@ -22,6 +22,28 @@ describe('Template accounts', () => {
   });
 });
 
+describe('Ready-made charts', () => {
+  test('each one can take an invoice, a bill and a document with tax, with every number used once', () => {
+    for (const [id, template] of Object.entries(BUSINESS_TEMPLATES)) {
+      const has = (type: string, name: RegExp, code?: string) => template.accounts.filter(a => a.type === type && (name.test(a.name!) || (code !== undefined && a.code === code)));
+      // the accounts posting looks for (services/ledgerPost: invoicePosting, billPosting)
+      assert.ok(has('asset', /receivable/i, '1100').length > 0, `${id}: customers who owe us`);
+      assert.ok(has('liability', /payable|credit card/i, '2000').some(a => !/tax/i.test(a.name!)), `${id}: suppliers we owe`);
+      assert.equal(has('liability', /tax/i).length, 1, `${id}: tax collected`);
+      const codes = template.accounts.map(a => a.code);
+      assert.equal(new Set(codes).size, codes.length, `${id}: a number used twice`);
+    }
+  });
+
+  test('a list keeps its own accounts and numbers; only what is missing is added', () => {
+    const restaurant = BUSINESS_TEMPLATES.hospitality.accounts;
+    assert.match(restaurant.find(a => a.code === '1200')!.name!, /inventory/i);
+    assert.deepEqual(restaurant.filter(a => ['Accounts Receivable', 'Accounts Payable', 'Sales Tax Payable'].includes(a.name!)).map(a => [a.code, a.name]),
+      [['1100', 'Accounts Receivable'], ['2000', 'Accounts Payable'], ['2100', 'Sales Tax Payable']]);
+    assert.equal(BUSINESS_TEMPLATES.construction.accounts.some(a => a.name === 'Accounts Receivable'), false, 'its progress billings account is already the one');
+  });
+});
+
 const url = process.env.LF_TEST_DATABASE_URL;
 
 describe('Applying a template', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, () => {
