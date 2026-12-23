@@ -82,7 +82,7 @@ export function buildAlgorithmContext(
   accounts: ChartAccount[],
   asOfDate: string,
   period: { start: string; end: string; days?: number },
-  reportingCurrency: string = 'USD',
+  reportingCurrency: string,
   entities?: AlgorithmContext['entities']
 ): AlgorithmContext {
   const startDate = period.start;

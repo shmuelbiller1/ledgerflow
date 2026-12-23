@@ -14,7 +14,7 @@ export function expenseChartLeaves(accounts: ChartAccount[], transactions: Trans
     return { id, label: figure.name, cents: figure.balance, path: [...path, ...parents] };
   });
 }
-export function invoicePaymentPoints(invoices: Invoice[], baseCurrency = 'USD') {
+export function invoicePaymentPoints(invoices: Invoice[], baseCurrency: string) {
   return invoices.flatMap(invoice => {
     const issued = (invoice.date || '').slice(0, 10), paid = (invoice.paymentDate || invoice.paidAt || '').slice(0, 10);
     if (invoice.status !== 'paid' || !validCustomReportPeriod({ startDate: issued, endDate: paid })) return [];

@@ -1,0 +1,54 @@
+/** LB-14/LB-15 (#1513): code that is told no currency reads the books', never dollars by guess. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { booksCurrency, documentCurrency } from '../lib/bookCurrency';
+import { IntentResolver } from '../lib/intentResolver';
+import { findDueRecurring } from '../lib/recurringEngine';
+import { CURRENCY_EXPOSURE_ALGO } from '../lib/algorithms/currency-exposure';
+import { chargeableFee, fromStripeAmount, toStripeAmount } from '../lib/stripeAmount';
+import { currencyDigits, WORLD_CURRENCIES } from '../lib/currencyMinorUnits';
+import { makeTransaction } from './fixtures';
+
+test('a document is in its own currency, else its books\', else the one default', () => {
+  assert.equal(documentCurrency({ currency: 'eur' }, { currency: 'ILS' }), 'EUR');
+  assert.equal(documentCurrency({}, { currency: 'ILS' }), 'ILS');
+  assert.equal(documentCurrency(undefined, undefined), booksCurrency(null));
+  assert.equal(booksCurrency({ currency: ' ' }), 'USD');
+});
+
+test('a typed amount is read in the books\' own units: 500 yen is 500, 1.5 dinars is 1,500', () => {
+  const cents = (text: string, currency: string) => IntentResolver.resolveEntry(text, { currency })?.[0].amountCents;
+  assert.equal(cents('spent 500 on tea', 'JPY'), -500);
+  assert.equal(cents('spent 1.5 on tea', 'KWD'), -1_500);
+  assert.equal(cents('spent 2.50 on tea', 'USD'), -250);
+  assert.equal(cents('spent 2.5k on tea', 'JPY'), -2_500);
+  assert.equal(cents('spent 1.2k on tea', 'JPY'), -1_200);
+  assert.equal(cents('spent 1.5m on tea', 'KWD'), -1_500_000_000);
+});
+
+test('a schedule that names no currency leaves it to its books, and keeps one it names', () => {
+  const rule = { id: 'r', isActive: true, description: 'Rent', amountCents: 100, frequency: 'monthly', nextOccurrence: '2026-11-01', createdAt: '2026-01-01', template: {} };
+  const run = (template: object) => findDueRecurring([{ ...rule, template } as never], '2026-11-01').generatedTransactions[0].transaction;
+  assert.equal('currency' in run({}), false);
+  assert.equal(run({ currency: 'EUR' }).currency, 'EUR');
+});
+
+test('shekel books are not exposed to shekels', () => {
+  const lines = [{ accountId: 'bank', amountCents: 10_000 }, { accountId: 'loan', amountCents: -10_000 }] as never;
+  const home = makeTransaction({ id: 'h', lines, currency: 'ILS', exchangeRate: 1 }), foreign = makeTransaction({ id: 'f', lines, currency: 'USD', exchangeRate: 3.5 });
+  const run = (transactions: unknown[]) => JSON.stringify(CURRENCY_EXPOSURE_ALGO.compute({ transactions, accounts: [], reportingCurrency: 'ILS', accounting: { isLiability: (id: string) => id === 'loan', isEquity: () => false } } as never, { shockPct: 10 }));
+  assert.match(run([home]), /No foreign currency/);
+  assert.match(run([home, foreign]), /"currency":"USD"/);
+  assert.doesNotMatch(run([home, foreign]), /"currency":"ILS"/);
+});
+
+test('Stripe gets the same money, in its own units, and it comes back the same', () => {
+  assert.deepEqual([['USD', 1_050], ['JPY', 1_050], ['HUF', 1_050], ['ISK', 5], ['KWD', 1_050]].map(([c, n]) => toStripeAmount(n as number, c as string)), [1_050, 1_050, 105_000, 500, 1_050]);
+  assert.equal(toStripeAmount(12_345, 'KWD'), null, 'Stripe takes no single fils, and the amount is not rounded for the customer');
+  assert.equal(toStripeAmount(100, 'LBP'), null, 'a currency whose units at Stripe are not known is refused');
+  assert.equal(chargeableFee(57, 'KWD'), 50);
+  for (const currency of WORLD_CURRENCIES) {
+    const sent = toStripeAmount(1_230, currency);
+    assert.equal(sent === null ? null : fromStripeAmount(sent, currency), 1_230, `${currency} (${currencyDigits(currency)} decimals)`);
+  }
+});

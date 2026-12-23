@@ -87,7 +87,7 @@ const STATE_ORDER: Record<RetentionState, number> = {
 export function computeBillRetentionReport(
   bills: Bill[],
   asOfDate: string,
-  defaultCurrency = 'USD',
+  defaultCurrency: string,
   dimensionNodes?: DimensionNode[],
   projects?: ReadonlyArray<{ id?: string; name: string }>,
 ): { rows: BillRetentionRow[]; totalsByCurrency: BillRetentionCurrencyTotal[] } {
@@ -128,7 +128,7 @@ export function computeBillRetentionReport(
       billDate: String(bill.date || bill.issueDate || '').slice(0, 10),
       vendorName: String(bill.vendorName || 'Vendor'),
       project,
-      currency: String(bill.currency || defaultCurrency || 'USD').toUpperCase(),
+      currency: String(bill.currency || defaultCurrency).toUpperCase(),
       grossBillCents: gross,
       heldCents,
       netPayableBeforeReleaseCents: gross - heldCents,

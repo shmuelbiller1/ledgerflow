@@ -17,7 +17,7 @@ export const WORKING_CAPITAL_AGING_ALGO: AlgorithmDefinition = {
   ],
   compute: (ctx, inputs: { "lateThresholdDays": number; [key: string]: unknown }): AlgoResult => {
     const { transactions, accounts } = ctx;
-    const baseCurrency = ctx.reportingCurrency || 'USD';
+    const baseCurrency = ctx.reportingCurrency;
     const money = (cents: number) => formatCurrency(cents, baseCurrency);
     let arPending = 0;
     let apPending = 0;

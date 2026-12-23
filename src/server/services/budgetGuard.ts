@@ -1,3 +1,4 @@
+import { booksCurrency } from '../../lib/bookCurrency';
 import type { Firestore, Transaction as FirestoreTransaction } from '../db/firestore';
 import { budgetLabel } from '../../lib/budgetByLabel';
 import type { ChartAccount, Transaction } from '../../types';
@@ -77,7 +78,7 @@ export async function budgetWarningsFor(db: Firestore, workspaceId: string, work
   const accountsQuery = db.collection('chartAccounts').where('workspaceId', '==', workspaceId);
   const accountsSnap = transaction ? await transaction.get(accountsQuery) : await accountsQuery.get();
   const accounts = accountsSnap.docs.map(d => ({ ...d.data(), id: d.id }) as ChartAccount);
-  const currency = String(workspace?.currency || 'USD');
+  const currency = booksCurrency(workspace);
   const warnings: BudgetWarning[] = [];
   for (const budget of budgets) {
     const targetId = typeof budget.targetId === 'string' ? budget.targetId : '';

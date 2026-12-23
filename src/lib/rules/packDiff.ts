@@ -9,6 +9,7 @@
  * new value is correct — a person with the source page decides that, which is the whole point of the
  * review. Pure; the snapshot file is read by the script, never by this module.
  */
+import { percentOf } from '../percentBar';
 import type { Rule } from './rules';
 import type { TaxEffect } from './packs/shared';
 import { byCodeUnit } from '../codeUnitOrder';
@@ -102,6 +103,9 @@ export const diffIsEmpty = (diff: RulePackDiff) => !diff.added.length && !diff.e
 
 const rateInWords = (rule: RuleSnapshot) => (rule.isRate && typeof rule.rate === 'number' ? `${(rule.rate * 100).toFixed(3).replace(/\.?(?<!0)0+$/, '')}%` : '');
 
+/** "8.25%" for the rate fraction "0.0825". */
+const ratePercent = (rate: string | number) => `${percentOf(Number(rate), 1).toFixed(3).replace(/\.?(?<!0)0+$/, '')}%`;
+
 /** The readable report for the accountant review. Pure. */
 export function packDiffMarkdown(diff: RulePackDiff): string {
   const lines = [
@@ -128,7 +132,7 @@ export function packDiffMarkdown(diff: RulePackDiff): string {
     for (const change of diff.changed) {
       for (const field of change.fields) {
         const shown = field.field === 'rate' && field.before !== '—' && field.after !== '—'
-          ? { before: `${(Number(field.before) * 100).toFixed(3).replace(/\.?(?<!0)0+$/, '')}%`, after: `${(Number(field.after) * 100).toFixed(3).replace(/\.?(?<!0)0+$/, '')}%` }
+          ? { before: ratePercent(field.before), after: ratePercent(field.after) }
           : { before: field.before, after: field.after };
         lines.push(`| ${change.name} | ${field.field} | ${shown.before} | ${shown.after} |`);
       }

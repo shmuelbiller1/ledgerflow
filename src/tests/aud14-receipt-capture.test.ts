@@ -44,7 +44,7 @@ test('an unstated receipt currency is never inferred from the JPY book currency'
 });
 
 test('nothing pasted: the sample is read and labelled; pasted text is read instead; no accuracy is claimed', () => {
-  const ctx = buildAlgorithmContext([], [], '2026-10-22', { start: '2026-10-01', end: '2026-10-31' });
+  const ctx = buildAlgorithmContext([], [], '2026-10-22', { start: '2026-10-01', end: '2026-10-31' }, 'USD');
   const metric = (r: ReturnType<typeof RECEIPT_CAPTURE_ALGO.compute>, label: string) => r.metrics.find(m => m.label === label)?.value;
 
   const sample = RECEIPT_CAPTURE_ALGO.compute(ctx, { receiptText: '' });
