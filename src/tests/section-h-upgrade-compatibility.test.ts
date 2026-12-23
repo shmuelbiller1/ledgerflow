@@ -239,6 +239,14 @@ describe('Section H upgrade compatibility and D02 outside evidence identity', { 
     assert.equal(errorCode(duplicate), '');
     assert.equal((duplicate.json as { duplicateStatus: string }).duplicateStatus, 'duplicate');
     assert.equal((duplicate.json as { evidenceId: string }).evidenceId, invoiceEvidence);
+    // A corrected version of the same file must not be dropped as a silent duplicate with the old figures.
+    const corrected = await api(base, 'POST', '/api/v1/agent/v1/evidence', token, {
+      source: 'partner-upload', sourceRef: { externalId: 'file-1', version: '2', contentHash: digest, subdocumentId: 'invoice' },
+      vendorName: 'Multi File Vendor', invoiceNumber: 'M-1', date: '2026-05-01', dueDate: '2026-05-31', amountCents: 5200, currency: 'USD',
+    }, { 'Idempotency-Key': 'identity-evidence-corrected' });
+    assert.equal(corrected.status, 409, corrected.text);
+    assert.equal(errorCode(corrected), 'EVIDENCE_CONFLICT');
+    assert.equal((corrected.json as { details?: { existingEvidenceId?: string } }).details?.existingEvidenceId, invoiceEvidence);
 
     // D04 guard: distinct subdocuments with the same amount can both be issued, while the same subdocument cannot.
     const creditBill: Record<string, unknown> = bills.find(bill => bill.id === expectedCredit) ?? {};
