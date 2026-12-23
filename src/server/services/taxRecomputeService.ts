@@ -51,7 +51,7 @@ export async function recomputeDocumentTax(db: Firestore, input: TaxRecomputeInp
 
   const only = input.documentIds ? new Set(input.documentIds) : null;
   const baseCurrency = bookCurrency(workspace);
-  const differences = findTaxDifferences({ invoices, bills, transactions, baseCurrency }).filter(d => !only || only.has(d.id));
+  const differences = findTaxDifferences({ invoices, bills, transactions, baseCurrency, books: workspace }).filter(d => !only || only.has(d.id));
   const result: TaxRecomputeResult = { differences, posted: [], failed: [] };
   if (!input.apply) return result;
 

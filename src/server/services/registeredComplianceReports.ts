@@ -7,6 +7,7 @@ import { budgetAccount, budgetForMonths, budgetInForce, type SavedBudget } from 
 import { isIncomeAccount } from '../../lib/accountUtils';
 import { budgetLabel } from '../../lib/budgetByLabel';
 import { addDaysYMD, getDateInTimezoneISO } from '../../lib/calendarDate';
+import { purchaseTaxClaimable } from '../../lib/tax/purchaseTax';
 import { calculateDocumentTax, normalizeTaxRate, type DocumentTaxInput } from '../../lib/documentMath';
 import { inventoryAsOf } from '../../lib/inventoryAsOf';
 import { splitReportPeriods } from '../../lib/reportColumns';
@@ -294,8 +295,12 @@ export const taxSummaryReport = defineReport({
       { key: string; direction: Direction; taxName: string; documentCount: number; taxableBaseCents: number; signedTaxCents: number }
     >();
     const acc = (direction: Direction, doc: TaxBearingDoc, sign: 1 | -1, liabSign: 1 | -1) => {
-      const rawTax = calculateDocumentTax(doc);
-      const rawNet = docTaxableNet(doc, rawTax);
+      const charged = calculateDocumentTax(doc);
+      const beforeTax = docTaxableNet(doc, charged);
+      // tax that cannot be claimed back is part of the price, not input tax
+      const isCost = direction === 'Input Tax (Purchases)' && !purchaseTaxClaimable(ctx.workspaceData, doc);
+      const rawTax = isCost ? 0 : charged;
+      const rawNet = isCost && beforeTax !== null ? beforeTax + charged : beforeTax;
       if (rawNet === null || (rawTax === 0 && rawNet === 0)) return;
       const baseNet = toBaseCents(rawNet, doc.exchangeRate, doc.currency, baseCurrency);
       const baseTax = toBaseCents(rawTax, doc.exchangeRate, doc.currency, baseCurrency);

@@ -22,6 +22,7 @@ import { csvMoneyForBook, toCsv } from './csvExport';
 import type { CsvValue } from './csvExport';
 import { buildTaxReturn } from './taxReturnDocs';
 import type { TaxableDocument } from './taxReturnDocs';
+import { purchaseTaxClaimable, type PurchaseTaxBooks } from './tax/purchaseTax';
 import { makeStoredZip } from './workspaceArchive';
 import type { Bill, ChartAccount, CreditNote, Customer, Invoice, Transaction, Vendor, VendorCredit } from '../types';
 import { trimChar } from './textShape';
@@ -68,6 +69,8 @@ export interface AccountantPack {
 }
 
 export interface AccountantPackInput {
+  /** where the business is, to know whether the tax on its bills can be claimed back */
+  books: PurchaseTaxBooks | null | undefined;
   workspaceName: string;
   currency: string;
   startDate: string;
@@ -287,6 +290,7 @@ function taxSection(input: AccountantPackInput): { section: AccountantPackSectio
       startDate: month.from,
       endDate: month.to,
       baseCurrency: input.currency || undefined,
+      claimable: doc => purchaseTaxClaimable(input.books, doc),
     });
     const box = (key: string) => taxReturn.boxes.find(b => b.key === key)?.cents ?? 0;
     const values = {

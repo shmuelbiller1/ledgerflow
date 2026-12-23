@@ -55,6 +55,7 @@ function transaction(id: string, date: string, description: string, lines: Array
 
 function input(overrides: Partial<AccountantPackInput> = {}): AccountantPackInput {
   return {
+    books: null,
     workspaceName: 'Galil Design Studio',
     currency: 'USD',
     startDate: '2026-01-01',

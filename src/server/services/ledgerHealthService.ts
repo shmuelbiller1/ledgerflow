@@ -76,7 +76,7 @@ export async function checkLedgerHealth(db: Firestore, workspaceId: string, now 
   // read is truncated so neither a shifted baseline nor a wrong figure is stored or notified.
   const transactionsTruncated = data.truncated.includes('transactions');
   const today = formatTzDate(now, typeof ws.timezone === 'string' ? ws.timezone : 'UTC');
-  const findings = runDataChecks({ ...data, today, baseCurrency: booksCurrency(ws), dimensions: Array.isArray(ws.dimensions) ? ws.dimensions : undefined });
+  const findings = runDataChecks({ ...data, books: ws, today, baseCurrency: booksCurrency(ws), dimensions: Array.isArray(ws.dimensions) ? ws.dimensions : undefined });
   const fresh = newSeriousProblems(findings, ws.ledgerHealth as LedgerHealth | undefined);
   // S-07: a reconciled period whose books moved since (the difference to the statement is kept per reconciliation)
   const kept = ((ws.ledgerHealth as LedgerHealth | undefined)?.reconciled || {}) as Record<string, number>;

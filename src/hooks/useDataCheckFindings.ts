@@ -43,6 +43,7 @@ export function useDataCheckFindings(): { findings: CheckFinding[]; loading: boo
     transactions: transactions || [], accounts: accounts || [], invoices: invoices || [], bills: bills || [],
     recurring: recurring || [], inventory: inventory || [], bankLines: bankLines || [], payments: payments || [],
     customers: customers || [], vendors: vendors || [], creditNotes: creditNotes || [], vendorCredits: vendorCredits || [],
+    books: workspace,
     workspaceCountry: workspace.taxProfiles?.books?.place?.country,
     today: getLocalDateISO(), baseCurrency: workspace.currency || storeCurrency || openBooksCurrency(), dimensions: workspace.dimensions,
     // EG-10: the browser reads the newest records only; totals over a cut collection are not compared
