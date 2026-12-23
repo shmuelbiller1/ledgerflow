@@ -161,7 +161,7 @@ export function mcpToolsFor(context: AgentGrantContext): Tool[] {
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, {
     name: 'ledgerflow_prepare',
-    description: 'Prepare 1 to 50 actions as drafts for the person. Nothing is recorded: the person opens reviewUrl in LedgerFlow and accepts, changes or drops each one, so give them that link. If one step is refused, none is prepared. Use the same idempotencyKey when you send the same work again.',
+    description: 'Prepare 1 to 50 actions as drafts for the person. Nothing is recorded: the person opens reviewUrl and accepts, changes or drops each one, so give them that link. If one step is refused, none is prepared. Use the same idempotencyKey when you send the same work again.',
     inputSchema: toolSchema(partnerPrepareInput.extend({ idempotencyKey: z.string().min(8).max(120).optional() })),
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
   });

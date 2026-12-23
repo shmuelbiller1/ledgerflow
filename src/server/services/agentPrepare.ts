@@ -189,7 +189,7 @@ export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantCon
   parsed.data.steps.forEach((step, index) => {
     if (!allowed.has(step.action)) throw new AgentGrantRefused(`This connection cannot prepare ${step.action}. Find an action it can prepare first.`, 403, 'OPERATION_NOT_GRANTED', { step: index, action: step.action });
     const field = privateField(step.input);
-    if (field) throw new AgentGrantRefused('Bank details and tax or identity numbers are entered by a person in LedgerFlow. Leave them out.', 422, 'INVALID_INPUT', { step: index, field });
+    if (field) throw new AgentGrantRefused('Bank details and tax or identity numbers are entered by a person in the books. Leave them out.', 422, 'INVALID_INPUT', { step: index, field });
     const books = otherBooks(step.input, context.workspaceId);
     if (books) throw new AgentGrantRefused('This connection works in one set of books only. Leave the id of the books out.', 422, 'INVALID_INPUT', { step: index, field: books });
   });
