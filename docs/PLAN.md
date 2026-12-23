@@ -512,7 +512,7 @@ A feature with labels, limits or Flo is not finished until it works for at least
 
 **The four rules, adopted by the owner:**
 
-1. LedgerFlow adapts to the user; the user does not have to adapt to LedgerFlow.
+1. LedgerFlow adapts to the user; the user does not have to adapt to LedgerFlow. This includes plan limits on people's own work (owner, 23 Dec): passing the monthly online payment volume gives a warning, never a refused payment.
 2. The full power (labels, many companies, automation, financial controls) stays available without putting its
    complexity on simpler users.
 3. Everything meaningful can be found, understood, edited where that is right, recovered, and leads to the next step.

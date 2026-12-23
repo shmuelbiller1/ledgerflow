@@ -129,7 +129,7 @@ Flo will be able to prepare draft bills from files while you are away. The first
 
 ## 21 Dec — Payment-volume limit (#1473): warn or block?
 
-When a business passes its plan's monthly online payment volume, should LedgerFlow only warn, or refuse the payment? **Default: not merged until you answer;** AI #1 suggests warning only. The other limits (books, clients, storage, emails) are in since #1473; this one waits in #1549.
+**Answered by the owner (23 Dec): only a warning.** When a business passes its plan's monthly online payment volume, LedgerFlow says so to its owner. No customer payment and no payout is ever refused or held back because of it. AI #1 builds the warning; the refusal in #1549 is not used. The other limits (books, clients, storage, emails) are in since #1473 and still refuse.
 
 ## 19 Dec — One GitHub secret (needs you)
 
