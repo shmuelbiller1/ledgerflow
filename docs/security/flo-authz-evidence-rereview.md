@@ -52,3 +52,11 @@ Later on 23 December (`agentHandoff.ts`, `agentWorkRequests.ts`): the named acco
 claim itself; who may decide is unchanged (only the named accountant, only while the hand-over is active and the app's
 connection is live). A draft made by a schedule is charged to the app's daily allowance. Handed-over evidence is kept at least 14
 days. Covered in `outside-assistant-c-e-postgres.test.ts`. This is the author's re-check, not an independent security review.
+
+## Several kinds of business at setup (#1589)
+
+The author re-checked the eight reviewed associations of `workspaceAdmin.ts` (seven) and
+`workspaceSettingsPanel.ts` (one). `workspace.applytemplate` now also takes a list of template ids and
+`workspace.settings` a list of business kinds; the other commands in those files did not change. No role,
+scope, risk, API-key or policy metadata changed, so only the recorded source fingerprints were updated.
+This is the author's re-check, not an independent security review.

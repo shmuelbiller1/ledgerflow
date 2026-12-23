@@ -60,7 +60,7 @@ const COUNTS: Record<string, number> = {
   'reports-main': 467,
   overview: 63,
   onboarding: 71,
-  setup: 42,
+  setup: 56,
   'screen-forensics-audit': 32,
   'screen-forensics-audit-trail': 22,
   'screen-forensics-data-health': 17,
@@ -140,7 +140,7 @@ describe('I18N-2: the folded tables', () => {
     assert.equal(REPORT_STRINGS_9.length, 50);
     assert.equal(OVERVIEW_TRANSLATIONS.length, 63);
     assert.equal(ONBOARDING_STRINGS.length, 71);
-    assert.equal(SETUP_TRANSLATIONS.length, 42);
+    assert.equal(SETUP_TRANSLATIONS.length, 56);
     assert.equal(SCREEN_TEXT_PARTS.length, 14, 'the screens’ text parts');
     assert.equal(SCREEN_TEXT_PARTS.reduce((total, part) => total + part.strings.length, 0), 455, 'their rows');
     // the shared table is first in the bundle, as it was: a key listed twice kept the first copy

@@ -44,8 +44,10 @@ export class WorkspaceAdminError extends Error {
 
 export const workspaceApplyTemplateInput = z.object({
   templateId: nonempty.max(100).optional(),
+  /** several templates merged into one chart, the main one first */
+  templateIds: z.array(nonempty.max(100)).min(1).max(30).optional(),
   accounts: z.array(unknownDict).max(500).optional(),
-}).refine(b => Boolean(b.templateId) !== Boolean(b.accounts), 'Send either templateId or accounts');
+}).refine(b => [b.templateId, b.templateIds, b.accounts].filter(Boolean).length === 1, 'Send one of templateId, templateIds or accounts');
 
 type ApplyTemplateInput = z.output<typeof workspaceApplyTemplateInput>;
 type TemplateResult = { created: number; removed: number; kept: number };
@@ -63,7 +65,7 @@ export const workspaceApplyTemplateCommand: CommandDefinition<typeof workspaceAp
   async preview(_ctx, input: ApplyTemplateInput) {
     const prepared = prepareAccountTemplate(input);
     return {
-      title: input.templateId ? `Apply the ${input.templateId} chart of accounts` : 'Apply the sent chart of accounts',
+      title: prepared.templateId ? `Apply the ${(input.templateIds || [prepared.templateId]).join(' + ')} chart of accounts` : 'Apply the sent chart of accounts',
       lines: [
         `${prepared.accounts.length} account(s) in the template`,
         'A workspace with no entries yet gets these in place of its current accounts; otherwise only missing ones are added',
@@ -79,7 +81,7 @@ export const workspaceApplyTemplateCommand: CommandDefinition<typeof workspaceAp
     sentence: 'Replace a new workspace\'s chart of accounts with a template\'s, or add the template\'s missing accounts to a workspace that already has entries; do not use it to edit one account — use accounts.update.',
     example: { templateId: 'consulting' },
     refusals: [
-      { code: 'INVALID_INPUT', when: 'Both templateId and accounts are sent, or neither, or no account is valid.', next: 'Send either a templateId or the accounts, at least one with a name and a type.' },
+      { code: 'INVALID_INPUT', when: 'More than one of templateId, templateIds and accounts is sent, or none, or no account is valid.', next: 'Send one of them: a templateId, several templateIds to merge, or the accounts, at least one with a name and a type.' },
       { code: 'NOT_FOUND', when: 'No such template, or the workspace does not exist.', next: 'Choose a listed template.' },
       { code: 'ROLE_REQUIRED', when: 'The caller is not an owner or accountant.', next: 'Ask an owner or accountant to apply it.' },
     ],
