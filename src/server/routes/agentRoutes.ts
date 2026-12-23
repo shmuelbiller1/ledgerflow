@@ -26,6 +26,8 @@ import {
   partnerCapabilities, parsePartnerReportQuery,
   partnerReadReport, partnerReportDefinition, partnerReportParamsFor, proposePartnerBill, runPartnerOperation, submitPartnerEvidence,
 } from '../services/agentPartner';
+import { partnerReadBooks } from '../services/agentBooks';
+import { partnerFindAction, partnerPrepareDrafts } from '../services/agentPrepare';
 import {
   partnerGetStatus, partnerListStatus, partnerListWorkRequests, createPartnerWorkRequest, workRequestBudget, setPartnerScheduleEnabled, removePartnerSchedule,
 } from '../services/agentWorkRequests';
@@ -42,8 +44,9 @@ import { errorEnvelope, normalizeAgentError } from '../services/agentPartnerErro
 import { createMcpHandler } from '../integrations/mcpAdapter';
 import {
   AGENT_PARTNER_ERROR_HEADER, AGENT_PARTNER_VERSION_HEADER, PARTNER_API_BASE, PARTNER_AUTHORIZATION_SERVER_METADATA_PATH, PARTNER_CONTRACT_VERSION,
-  PARTNER_OAUTH_CLIENT_INFO_ENDPOINT, PARTNER_OAUTH_REGISTER_ENDPOINT, PARTNER_PROTECTED_RESOURCE_METADATA_PATH,
+  PARTNER_BOOK_READS, PARTNER_OAUTH_CLIENT_INFO_ENDPOINT, PARTNER_OAUTH_REGISTER_ENDPOINT, PARTNER_PROTECTED_RESOURCE_METADATA_PATH,
   PARTNER_RATE_LIMIT_DEFAULT_PER_MINUTE, PARTNER_REPORT_NAMES, PARTNER_SUPPORTED_CONTRACT_VERSIONS,
+  type PartnerBookRead,
 } from '../../lib/agentPartnerContract';
 
 const CORRELATION_PATTERN = /^[A-Za-z0-9._:-]{1,100}$/;
@@ -272,6 +275,27 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
       status: 'success', contractVersion: PARTNER_CONTRACT_VERSION, ...result.report,
       cached: result.cached, correlationId: correlationFor(req),
     });
+  });
+
+  surface.post('/books/:read', async (req, res) => {
+    const context = agentGrantContext(req);
+    const read = String(req.params.read || '') as PartnerBookRead;
+    if (!PARTNER_BOOK_READS.includes(read)) throw new AgentGrantRefused('No such read', 404, 'NOT_FOUND', { reads: PARTNER_BOOK_READS });
+    const result = await runPartnerOperation(db, context, 'books.read', async () => partnerReadBooks(db, context, read, req.body));
+    res.json({ status: 'success', result, correlationId: correlationFor(req) });
+  });
+
+  surface.post('/actions/find', async (req, res) => {
+    const context = agentGrantContext(req);
+    const result = await runPartnerOperation(db, context, 'drafts.prepare', async () => partnerFindAction(context, req.body));
+    res.json({ status: 'success', ...result, correlationId: correlationFor(req) });
+  });
+
+  surface.post('/drafts', async (req, res) => {
+    const context = agentGrantContext(req);
+    const key = req.headers['idempotency-key'];
+    const result = await runPartnerOperation(db, context, 'drafts.prepare', async () => partnerPrepareDrafts(db, context, req.body, key), { budgetKind: 'proposal' });
+    res.status(result.created ? 201 : 200).json({ status: 'success', ...result, correlationId: correlationFor(req) });
   });
 
   surface.post('/evidence', async (req, res) => {

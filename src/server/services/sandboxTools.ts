@@ -8,6 +8,8 @@ import { parseFields, pickFields } from '../http/sparseFields';
 import { CommandRefusal } from '../utils/commandExecutor';
 import { runReportParamsDescription } from '../reports/reportContracts';
 import { applyFieldPolicy, fieldPolicyFor, isReadablePath, RECORD_METADATA } from './assistantFieldPolicy';
+import { PARTNER_COLLECTIONS } from '../../lib/agentPartnerContract';
+import { BANK_LINE_POLICY, cutTypedText, isTypedText } from './partnerRecordView';
 
 /**
  * The assistant's read tools (CMD-1 "Tools for the assistant", built here on the sandbox handle as
@@ -91,7 +93,8 @@ export function redactLiveReport(value: unknown): unknown {
   return value;
 }
 
-type ReadPolicy = 'sandbox' | 'live-assistant';
+/** `partner`: an outside assistant whose owner let it read the books (partnerRecordView.ts). */
+type ReadPolicy = 'sandbox' | 'live-assistant' | 'partner';
 function liveScalar(value: unknown): boolean {
   return value === null || typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean';
 }
@@ -184,6 +187,18 @@ function sandboxField(field: string, collection: string) {
   if (policy && !isReadablePath(field, policy)) refuse('That field is not readable');
 }
 
+/** One record as this caller may see it, and whether it may ask about a field. */
+function shownRecord(record: Record<string, unknown>, collection: string, policy: ReadPolicy): Record<string, unknown> {
+  if (policy === 'live-assistant') return liveRecord(record, collection);
+  if (policy === 'sandbox') return sandboxRecord(record, collection);
+  return cutTypedText(collection === 'bankLines' ? applyFieldPolicy(record, BANK_LINE_POLICY) : sandboxRecord(record, collection));
+}
+function partnerField(field: string, collection: string) {
+  if (isTypedText(field)) refuse('That field cannot be filtered or sorted on; search for words in it instead');
+  if (collection === 'bankLines' ? !isReadablePath(field, BANK_LINE_POLICY) : false) refuse('That field is not readable');
+  sandboxField(field, collection);
+}
+
 const MAX_LIMIT = 100;
 const SEARCH_SCAN = 500;
 
@@ -233,6 +248,14 @@ export const searchRecordsInput = z.object({
   collections: z.array(collectionSchema).min(1).max(READ_COLLECTIONS.length).default(['customers', 'vendors', 'invoices', 'bills', 'payments', 'transactions', 'chartAccounts', 'inventory', 'projects', 'documents']),
   limit: integer.min(1).max(MAX_LIMIT).default(20),
 }).strict();
+
+const partnerCollection = z.enum(PARTNER_COLLECTIONS);
+/** The same three reads for an outside assistant: bank lines too, and nobody on the payroll. */
+export const partnerListInput = listRecordsInput.extend({ collection: partnerCollection });
+export const partnerGetInput = getRecordInput.extend({ collection: partnerCollection });
+export const partnerSearchInput = searchRecordsInput.extend({
+  collections: z.array(partnerCollection).min(1).max(PARTNER_COLLECTIONS.length).default(['customers', 'vendors', 'invoices', 'bills', 'payments', 'transactions', 'bankLines', 'chartAccounts']),
+});
 
 export const calculateInput = z.object({
   /** +, -, *, / and parentheses over decimal amounts, e.g. "(1250.50 + 99) * 0.17" */
@@ -290,12 +313,13 @@ function fieldValue(record: Record<string, unknown>, path: string): unknown {
 }
 
 export async function listRecords(db: Firestore, workspaceId: string, raw: unknown, policy: ReadPolicy = 'sandbox', worldScope?: string) {
-  const input = listRecordsInput.parse(raw);
-  const checkField = policy === 'live-assistant' ? liveField : sandboxField;
+  const input = (policy === 'partner' ? partnerListInput : listRecordsInput).parse(raw);
+  const checkField = policy === 'live-assistant' ? liveField : policy === 'partner' ? partnerField : sandboxField;
   if (policy === 'live-assistant') liveCollection(input.collection);
   for (const filter of input.where ?? []) checkField(filter.field, input.collection);
   if (input.orderBy) checkField(input.orderBy.field, input.collection);
-  for (const field of input.fields ?? []) checkField(field, input.collection);
+  // a chosen field is only shown, so cut text may be chosen
+  for (const field of input.fields ?? []) (policy === 'partner' && isTypedText(field) ? sandboxField : checkField)(field, input.collection);
   let query: Query = db.collection(input.collection).where('workspaceId', '==', workspaceId);
   for (const filter of input.where ?? []) {
     if (filter.field === 'workspaceId') continue;
@@ -341,23 +365,23 @@ export async function listRecords(db: Firestore, workspaceId: string, raw: unkno
   const nextCursor = snap.docs.length > input.limit && last
     ? encodeCursor(orderField === 'id' ? [last.id] : [cursorValue, last.id]) : null;
   const fields = parseFields(input.fields?.join(','));
-  return { collection: input.collection, records: pickFields(rows.map(row => (policy === 'live-assistant' ? liveRecord(row, input.collection) : sandboxRecord(row, input.collection))), fields), nextCursor, ...(total !== undefined ? { total } : {}) };
+  return { collection: input.collection, records: pickFields(rows.map(row => shownRecord(row, input.collection, policy)), fields), nextCursor, ...(total !== undefined ? { total } : {}) };
 }
 
 export async function getRecord(db: Firestore, workspaceId: string, raw: unknown, policy: ReadPolicy = 'sandbox', worldScope?: string) {
-  const input = getRecordInput.parse(raw);
+  const input = (policy === 'partner' ? partnerGetInput : getRecordInput).parse(raw);
   if (policy === 'live-assistant') liveCollection(input.collection);
   if (input.id.includes('/')) refuse('An id cannot contain a slash');
   const doc = await db.collection(input.collection).doc(input.id).get();
   const data = doc.data();
   if (!doc.exists || data?.workspaceId !== workspaceId || (policy === 'live-assistant' && worldScope && !hasExplicitWorld(data, worldScope, input.collection))) refuse('No such record in these books', 404, 'NOT_FOUND');
-  return { collection: input.collection, record: policy === 'live-assistant' ? liveRecord({ ...data, id: doc.id }, input.collection) : sandboxRecord({ ...data, id: doc.id }, input.collection) };
+  return { collection: input.collection, record: shownRecord({ ...data, id: doc.id }, input.collection, policy) };
 }
 
 const norm = (s: unknown) => (typeof s === 'string' ? s.normalize('NFC').toLocaleLowerCase() : typeof s === 'number' ? String(s) : '');
 
 export async function searchRecords(db: Firestore, workspaceId: string, raw: unknown, policy: ReadPolicy = 'sandbox', worldScope?: string) {
-  const input = searchRecordsInput.parse(raw);
+  const input = (policy === 'partner' ? partnerSearchInput : searchRecordsInput).parse(raw);
   if (policy === 'live-assistant') input.collections.forEach(liveCollection);
   const needle = norm(input.text);
   const matches: Array<{ collection: string; id: string; matched: string; record: Record<string, unknown> }> = [];
@@ -371,9 +395,10 @@ export async function searchRecords(db: Firestore, workspaceId: string, raw: unk
     for (const doc of snap.docs) {
       const data = doc.data() as Record<string, unknown>;
       if (policy === 'live-assistant' && worldScope && !hasExplicitWorld(data, worldScope, collection)) continue;
-      const field = searchFields.find(name => norm(data[name]).includes(needle)) ?? (doc.id.toLowerCase().includes(needle) ? 'id' : undefined);
+      const shown = policy === 'partner' ? shownRecord({ ...data, id: doc.id }, collection, policy) : data;
+      const field = searchFields.find(name => norm(shown[name]).includes(needle)) ?? (doc.id.toLowerCase().includes(needle) ? 'id' : undefined);
       if (!field) continue;
-      matches.push({ collection, id: doc.id, matched: field, record: policy === 'live-assistant' ? liveRecord({ ...data, id: doc.id }, collection) : sandboxRecord({ ...data, id: doc.id }, collection) });
+      matches.push({ collection, id: doc.id, matched: field, record: policy === 'partner' ? shown : shownRecord({ ...data, id: doc.id }, collection, policy) });
       if (matches.length >= input.limit) break;
     }
   }

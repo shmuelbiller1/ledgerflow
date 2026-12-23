@@ -247,7 +247,7 @@ export default function ConnectedAppsPanel() {
               );
             })}
           </div>
-          <p className="text-xs text-[var(--muted)]">Report fields: totals only. The grant reads permitted financial reports; it cannot read individual records or change any books. Work requests only ask you to review evidence or prepare a draft bill.</p>
+          <p className="text-xs text-[var(--muted)]">The app only does what is ticked here. Everything it prepares waits for you as a draft: it can never record, approve, send, pay or delete anything. Tax numbers and full bank numbers stay hidden from it.</p>
         </fieldset>
         <button type="submit" disabled={busy || !workspaceId} className="btn-primary text-sm min-h-10 px-4 disabled:opacity-50">
           {busy ? 'Saving…' : 'Give consent'}

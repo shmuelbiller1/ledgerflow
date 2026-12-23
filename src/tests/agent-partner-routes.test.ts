@@ -185,7 +185,7 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
     assert.ok(tokenBody.access_token.startsWith('lfp_'));
     assert.equal(tokenBody.expires_in, 900);
     assert.ok(tokenBody.refresh_token.length >= 32);
-    assert.equal(tokenBody.contract_version, '1.1');
+    assert.equal(tokenBody.contract_version, '1.2');
     assert.equal(tokenBody.scope, ALL_OPERATIONS.join(' '));
     partnerToken = tokenBody.access_token;
     refreshToken = tokenBody.refresh_token;
@@ -240,7 +240,7 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
     });
     assert.equal(caps.status, 200, caps.text);
     assert.equal(caps.headers.get('x-correlation-id'), 'corr-exit-1');
-    assert.equal(caps.headers.get('x-agent-contract-version'), '1.1');
+    assert.equal(caps.headers.get('x-agent-contract-version'), '1.2');
     assert.equal(caps.headers.get('cache-control'), 'private, no-store');
     const capBody = caps.json as {
       contractVersion: string; correlationId: string; workspace: { id: string; currency: string };
@@ -248,7 +248,7 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
       grant: { id: string; operations: string[]; fields: string[]; budget: { requestsPerDay: number } };
       prohibited: string[]; mcp: { endpoint: string };
     };
-    assert.equal(capBody.contractVersion, '1.1');
+    assert.equal(capBody.contractVersion, '1.2');
     assert.equal(capBody.correlationId, 'corr-exit-1');
     assert.equal(capBody.workspace.id, ws);
     assert.equal(capBody.workspace.currency, 'USD');

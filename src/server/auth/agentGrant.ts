@@ -28,7 +28,7 @@ import {
   type PartnerOperation, type PartnerReportField, type PartnerSchedule, type PartnerTokenResponse, type PartnerWorkRequestView,
 } from '../../lib/agentPartnerContract';
 import { effectivePlanLimits } from '../services/planLimitEnforcement';
-import { derivePartnerAllowedOperations, isPartnerOperationDeclared, isPartnerWriteOperation } from '../services/partnerPolicy';
+import { derivePartnerAllowedOperations, isPartnerOperationDeclared, needsWriterRole } from '../services/partnerPolicy';
 
 export const AGENT_GRANTS_COLLECTION = 'agentGrants';
 export const AGENT_CLIENTS_COLLECTION = 'agentClients';
@@ -67,6 +67,9 @@ export interface AgentClientRecord {
 
 export interface AgentGrantUsage { day: string; requests: number; evidence: number; proposals: number }
 
+/** E12: one call that prepared drafts. The steps themselves live in the person's review sandbox and carry this id. */
+export interface AgentPreparedDraft { id: string; requestHash: string; sandboxId: string; createdAt: string }
+
 export interface AgentGrantRecord {
   id: string;
   workspaceId: string;
@@ -104,6 +107,8 @@ export interface AgentGrantRecord {
   lastError?: { code: string; message: string; at: string } | null;
   schedules: PartnerSchedule[];
   workRequests?: PartnerWorkRequestView[];
+  /** the latest prepared drafts, newest last */
+  drafts?: AgentPreparedDraft[];
   createdAtBy?: string;
 }
 
@@ -360,6 +365,7 @@ export async function consentAgentGrant(
       usage: emptyUsage(new Date(now)), lastAccessAt: previous?.lastAccessAt ?? null, lastError: null,
       // Allowing the app again without work requests also stops the work it had scheduled.
       schedules: (previous?.schedules ?? []).map(schedule => operations.includes('work.request') ? schedule : { ...schedule, enabled: false, updatedAt: at }), workRequests: previous?.workRequests ?? [],
+      drafts: previous?.drafts ?? [],
       createdAtBy: previous?.createdAtBy ?? actor.uid,
     };
     grant = nextGrant;
@@ -612,7 +618,8 @@ export async function resolveAgentGrantContext(db: Firestore, claims: AgentAcces
   return {
     grant, client, workspace, workspaceId: grant.workspaceId, personId: grant.personId, role, plan: plan.plan,
     grantOperations, tokenScope, operations,
-    fields: grant.fields, sources: grant.sources, purpose: grant.purpose, budget: grant.budget, claims,
+    // the full read includes every figure of the main reports
+    fields: operations.includes('books.read') ? [...PARTNER_REPORT_FIELDS] : grant.fields, sources: grant.sources, purpose: grant.purpose, budget: grant.budget, claims,
   };
 }
 
@@ -630,7 +637,7 @@ export function requireAgentOperation(context: AgentGrantContext, operation: Par
   if (!context.grantOperations.includes(operation) || !context.tokenScope.includes(operation)) {
     throw new AgentGrantRefused(`This grant does not include ${operation}`, 403, 'OPERATION_NOT_GRANTED', { required: operation });
   }
-  if (!isPartnerWriteOperation(operation) && !context.operations.includes(operation)) {
+  if (!needsWriterRole(operation) && !context.operations.includes(operation)) {
     // A read refused by the plan/policy derivation has no narrower reason to hide.
     throw new AgentGrantRefused(`This grant does not include ${operation}`, 403, 'PLAN_OPERATION_NOT_AVAILABLE', { required: operation, plan: context.plan });
   }
