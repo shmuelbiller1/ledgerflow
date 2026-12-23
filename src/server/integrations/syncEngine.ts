@@ -330,6 +330,7 @@ export interface PreviewIntegrationConnectionSyncOutcome {
  */
 export type IntegrationSyncPreviewOutcome =
   | PreviewIntegrationConnectionSyncOutcome
+  | { kind: 'renewal_required'; connection: PublicIntegrationConnection; message: string }
   | { kind: 'reauth_required'; connection: PublicIntegrationConnection }
   | { kind: 'no_adapter' };
 
@@ -348,7 +349,11 @@ export async function previewIntegrationConnectionSync(
   const decrypted = await getIntegrationCredentials(db, input.workspaceId, input.connectionId, nowFn());
   const adapter = syncAdapters.get(decrypted.connection.provider);
   if (!adapter) return { kind: 'no_adapter' };
-  if (decrypted.expired) return { kind: 'reauth_required', connection: decrypted.connection };
+  if (decrypted.expired) {
+    return adapter.refreshCredentials
+      ? { kind: 'renewal_required', connection: decrypted.connection, message: 'The access token has expired; a live sync will renew it.' }
+      : { kind: 'reauth_required', connection: decrypted.connection };
+  }
   const wsSnap = await db.collection('workspaces').doc(input.workspaceId).get();
   const bookCurrency = bookCurrencyFrom(wsSnap.data()) ?? '';
   const maxPages = Math.max(1, Math.min(input.maxPages ?? 3, 10));
@@ -359,7 +364,13 @@ export async function previewIntegrationConnectionSync(
   let pages = 0;
   let hasMore = false;
   for (let p = 0; p < maxPages; p++) {
-    const page = await adapter.pullPage({ connection: decrypted.connection, credentials: decrypted.credentials, cursor, pageSize, bookCurrency });
+    let page: Awaited<ReturnType<IntegrationSyncAdapter['pullPage']>>;
+    try {
+      page = await adapter.pullPage({ db, connection: decrypted.connection, credentials: decrypted.credentials, cursor, pageSize, bookCurrency });
+    } catch (err) {
+      if (isOAuthReauthError(err)) return { kind: 'reauth_required', connection: decrypted.connection };
+      throw err;
+    }
     pages++;
     for (const item of page.records) {
       const entityKey = {

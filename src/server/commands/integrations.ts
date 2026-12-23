@@ -81,7 +81,8 @@ export const integrationSyncInput = z.object({
 
 export const integrationSyncCommand: CommandDefinition<
   typeof integrationSyncInput,
-  { connectionId: string; provider: string; triggered: boolean; preview?: IntegrationSyncPreviewOutcome }
+  { connectionId: string; provider: string; triggered: boolean; preview?: IntegrationSyncPreviewOutcome },
+  IntegrationSyncPreviewOutcome | undefined
 > = {
   name: 'integration.sync',
   apiKeyScope: 'write:workspaces',
@@ -108,6 +109,21 @@ export const integrationSyncCommand: CommandDefinition<
       ],
     };
   },
+  async prepare(ctx, input) {
+    if (!input.dryRun) return undefined;
+    if (ctx.db.sandboxId) {
+      throw new CommandRefusal('A sync preview needs the live connection.', 409, 'LIVE_CONNECTION_REQUIRED');
+    }
+    const snap = await ctx.db.collection('integrationConnections').doc(input.connectionId).get();
+    const conn = inThisWorkspace(snap.data() as IntegrationConnectionRecord | undefined, ctx.workspaceId, 'Integration connection not found in this workspace.');
+    if (conn.status === 'disconnected') {
+      throw new CommandRefusal('Integration connection is disconnected; reconnect before syncing.', 409, 'CONNECTION_DISCONNECTED');
+    }
+    return previewIntegrationConnectionSync(ctx.db, {
+      workspaceId: ctx.workspaceId,
+      connectionId: input.connectionId,
+    });
+  },
   async handler(ctx, tx, input) {
     const ref = ctx.db.collection('integrationConnections').doc(input.connectionId);
     const snap = await tx.get(ref);
@@ -116,10 +132,8 @@ export const integrationSyncCommand: CommandDefinition<
       throw new CommandRefusal('Integration connection is disconnected; reconnect before syncing.', 409, 'CONNECTION_DISCONNECTED');
     }
     if (input.dryRun) {
-      const preview = await previewIntegrationConnectionSync(ctx.db, {
-        workspaceId: ctx.workspaceId,
-        connectionId: input.connectionId,
-      });
+      const preview = ctx.prepared as IntegrationSyncPreviewOutcome | undefined;
+      if (!preview) throw new CommandRefusal('The sync preview could not be prepared; run the command again.', 409, 'PREVIEW_UNAVAILABLE');
       return { connectionId: conn.id, provider: conn.provider, triggered: false, preview };
     }
     if (!ctx.db.sandboxId) {
