@@ -133,8 +133,8 @@ export function redirectMatches(registered: string, asked: string): boolean {
 /** Registering needs no account, so a registration nobody ever approved is removed after thirty days. */
 export async function removeUnusedOAuthClients(db: Firestore, now = Date.now()): Promise<number> {
   const removed = await db.pool.query(
-    `delete from public."agentClients" c where c.data->>'kind' = 'oauth_registration' and c.data->>'createdAt' < $1
-       and not exists (select 1 from public."agentClients" used where used.data->>'clientId' = c.data->>'clientId' and used.id <> c.id)`,
+    `delete from ${db.tableSource('agentClients')} c where c.data->>'kind' = 'oauth_registration' and c.data->>'createdAt' < $1
+       and not exists (select 1 from ${db.tableSource('agentClients')} used where used.data->>'clientId' = c.data->>'clientId' and used.id <> c.id)`,
     [new Date(now - 30 * 86_400_000).toISOString()],
   );
   return removed.rowCount ?? 0;
