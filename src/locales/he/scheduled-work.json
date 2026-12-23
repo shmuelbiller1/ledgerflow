@@ -6,7 +6,7 @@
   "utilityBills.name": "חשבונות חשמל, מים ותקשורת",
   "utilityBills.what": "הודעה כשחשבון כזה באיחור או לתשלום בתוך 7 ימים.",
   "bankMatching.name": "התאמות בנק",
-  "bankMatching.what": "הודעה כשלשורת בנק יש אותו סכום כמו לחשבונית או לחשבון פתוחים.",
+  "bankMatching.what": "הודעה כששורת בנק יכולה להיות התשלום של חשבונית או חשבון ספק פתוח. הן מוצגות בעמוד הבנק.",
   "receiptProcessing.name": "קבצים ללא רשומה",
   "receiptProcessing.what": "הודעה על קבצים שעדיין לא מקושרים לחשבון או לרישום.",
   "monthEndChecklist.name": "רשימת סגירת חודש",

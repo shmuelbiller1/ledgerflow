@@ -88,6 +88,9 @@ async function mergeOnce(db: Firestore, input: Input, apply: boolean, outer?: Tr
             .where('internalId', '==', from!.id),
         )).docs
       : [];
+    // the Stripe connection names the accounts its money is recorded in (server-only: a draft never reads it)
+    const stripeDocs = apply && !db.sandboxId && existingTables.has('integrationConnections')
+      ? (await t.get(db.collection('integrationConnections').where('workspaceId', '==', input.workspaceId).where('provider', '==', 'stripe'))).docs : [];
     const writes: Array<{ ref: DocumentReference; data: Record<string, unknown> }> = [];
     const changes: Record<string, number> = {};
     const closed: string[] = [];
@@ -117,6 +120,11 @@ async function mergeOnce(db: Firestore, input: Input, apply: boolean, outer?: Tr
 
     const nowIso = new Date().toISOString();
     for (const w of writes) t.set(w.ref, w.data);
+    for (const doc of stripeDocs) {
+      const metadata = (doc.data().metadata ?? {}) as Record<string, unknown>;
+      const moved = Object.entries(metadata).filter(([key, value]) => key.endsWith('AccountId') && value === from!.id).map(([key]) => [key, into!.id]);
+      if (moved.length) t.update(db.collection('integrationConnections').doc(doc.id), { metadata: { ...metadata, ...Object.fromEntries(moved) }, updatedAt: nowIso });
+    }
     for (const linkSnap of externalLinkDocs) {
       const linkData = linkSnap.data();
       if (linkData && linkData.workspaceId === input.workspaceId && linkData.entityType === 'chartAccount' && linkData.internalId === from!.id) {

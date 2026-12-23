@@ -20,7 +20,7 @@
  * - A retry of either void: `replayed`, no new entry, no new row, the documents unchanged.
  * - Locks: lockDate 2026-10-31, void dated 10-25 → 409, nothing written; a deposited payment → 409.
  * Review fixes (PR #394):
- * - standalone-payment (the browser's postPaymentLedger): PAY-S $250.00 on INV-S $250.00, entry DR Bank 250.00 /
+ * - standalone-payment (older entries the browser posted): PAY-S $250.00 on INV-S $250.00, entry DR Bank 250.00 /
  *   CR A/R 250.00 seeded as that path writes it (no ledger rows). Void 10-25: one reversing entry DR A/R 250.00 /
  *   CR Bank 250.00; Bank and A/R net 0; INV-S 0 paid, `sent`. Before the fix: no entry, payment marked void anyway.
  * - Cancelled: INV-C $100.00 paid in full by PAY-C, then cancelled. Void: amountPaidCents 10000 → 0, settled 0,
@@ -212,7 +212,7 @@ describe('Against the database', { skip: !process.env.LF_TEST_DATABASE_URL && 'L
     currency: 'USD', exchangeRate: 1, amountCents, amountPaidCents: 0, arAccountId: id('ar'), ...extra,
   });
 
-  test('a standalone-payment posting (postPaymentLedger) is reversed too', async () => {
+  test('a standalone-payment posting (from an older browser version) is reversed too', async () => {
     await usd('INV-S', 25000, { amountPaidCents: 25000, settledByRecordsCents: 25000, status: 'paid' });
     await db.collection('payments').doc(id('PAY-S')).set({
       workspaceId: ws, uid: 'owner-1', number: 'PAY-S', direction: 'received', status: 'posted', date: '2026-10-12', amountCents: 25000, currency: 'USD',

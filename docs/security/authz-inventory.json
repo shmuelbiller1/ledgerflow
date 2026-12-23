@@ -1286,6 +1286,10 @@
       "path": "/api/v1/transactions/bank-lines/apply-rules"
     },
     {
+      "method": "GET",
+      "path": "/api/v1/transactions/bank-lines/matches"
+    },
+    {
       "method": "POST",
       "path": "/api/v1/transactions/batch"
     },
@@ -4909,6 +4913,37 @@
       "policy": "assistant-proposal",
       "details": {
         "command": "integration.retryexception",
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/agent-operations-boundary.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "assistant-proposal-tool:src/server/services/agentOperations.ts:propose_integration_stripeaccounts#1",
+      "kind": "assistant-proposal-tool",
+      "operation": "propose_integration_stripeaccounts",
+      "source": "src/server/services/agentOperations.ts",
+      "line": 1,
+      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
+      "policy": "assistant-proposal",
+      "details": {
+        "command": "integration.stripeaccounts",
         "roles": [
           "owner",
           "accountant"
@@ -12120,6 +12155,7 @@
         "src/tests/stock-moves-missing.test.ts",
         "src/tests/stock-moves.test.tsx",
         "src/tests/stock-policy.test.tsx",
+        "src/tests/stripe-invoice-payments.test.ts",
         "src/tests/supabase-auth.test.ts",
         "src/tests/t10-t11-eu-trade-reports.test.ts",
         "src/tests/tags.test.ts",
@@ -12538,6 +12574,7 @@
         "src/tests/stock-moves-missing.test.ts",
         "src/tests/stock-moves.test.tsx",
         "src/tests/stock-policy.test.tsx",
+        "src/tests/stripe-invoice-payments.test.ts",
         "src/tests/supabase-auth.test.ts",
         "src/tests/t10-t11-eu-trade-reports.test.ts",
         "src/tests/tags.test.ts",
@@ -12956,6 +12993,7 @@
         "src/tests/stock-moves-missing.test.ts",
         "src/tests/stock-moves.test.tsx",
         "src/tests/stock-policy.test.tsx",
+        "src/tests/stripe-invoice-payments.test.ts",
         "src/tests/supabase-auth.test.ts",
         "src/tests/t10-t11-eu-trade-reports.test.ts",
         "src/tests/tags.test.ts",
@@ -13374,6 +13412,7 @@
         "src/tests/stock-moves-missing.test.ts",
         "src/tests/stock-moves.test.tsx",
         "src/tests/stock-policy.test.tsx",
+        "src/tests/stripe-invoice-payments.test.ts",
         "src/tests/supabase-auth.test.ts",
         "src/tests/t10-t11-eu-trade-reports.test.ts",
         "src/tests/tags.test.ts",
@@ -13792,6 +13831,7 @@
         "src/tests/stock-moves-missing.test.ts",
         "src/tests/stock-moves.test.tsx",
         "src/tests/stock-policy.test.tsx",
+        "src/tests/stripe-invoice-payments.test.ts",
         "src/tests/supabase-auth.test.ts",
         "src/tests/t10-t11-eu-trade-reports.test.ts",
         "src/tests/tags.test.ts",
@@ -14210,6 +14250,7 @@
         "src/tests/stock-moves-missing.test.ts",
         "src/tests/stock-moves.test.tsx",
         "src/tests/stock-policy.test.tsx",
+        "src/tests/stripe-invoice-payments.test.ts",
         "src/tests/supabase-auth.test.ts",
         "src/tests/t10-t11-eu-trade-reports.test.ts",
         "src/tests/tags.test.ts",
@@ -14628,6 +14669,7 @@
         "src/tests/stock-moves-missing.test.ts",
         "src/tests/stock-moves.test.tsx",
         "src/tests/stock-policy.test.tsx",
+        "src/tests/stripe-invoice-payments.test.ts",
         "src/tests/supabase-auth.test.ts",
         "src/tests/t10-t11-eu-trade-reports.test.ts",
         "src/tests/tags.test.ts",
@@ -15046,6 +15088,7 @@
         "src/tests/stock-moves-missing.test.ts",
         "src/tests/stock-moves.test.tsx",
         "src/tests/stock-policy.test.tsx",
+        "src/tests/stripe-invoice-payments.test.ts",
         "src/tests/supabase-auth.test.ts",
         "src/tests/t10-t11-eu-trade-reports.test.ts",
         "src/tests/tags.test.ts",
@@ -15464,6 +15507,7 @@
         "src/tests/stock-moves-missing.test.ts",
         "src/tests/stock-moves.test.tsx",
         "src/tests/stock-policy.test.tsx",
+        "src/tests/stripe-invoice-payments.test.ts",
         "src/tests/supabase-auth.test.ts",
         "src/tests/t10-t11-eu-trade-reports.test.ts",
         "src/tests/tags.test.ts",
@@ -15882,6 +15926,7 @@
         "src/tests/stock-moves-missing.test.ts",
         "src/tests/stock-moves.test.tsx",
         "src/tests/stock-policy.test.tsx",
+        "src/tests/stripe-invoice-payments.test.ts",
         "src/tests/supabase-auth.test.ts",
         "src/tests/t10-t11-eu-trade-reports.test.ts",
         "src/tests/tags.test.ts",
@@ -17252,6 +17297,7 @@
         "src/tests/stock-moves-missing.test.ts",
         "src/tests/stock-moves.test.tsx",
         "src/tests/stock-policy.test.tsx",
+        "src/tests/stripe-invoice-payments.test.ts",
         "src/tests/supabase-auth.test.ts",
         "src/tests/t10-t11-eu-trade-reports.test.ts",
         "src/tests/tags.test.ts",
@@ -17670,6 +17716,7 @@
         "src/tests/stock-moves-missing.test.ts",
         "src/tests/stock-moves.test.tsx",
         "src/tests/stock-policy.test.tsx",
+        "src/tests/stripe-invoice-payments.test.ts",
         "src/tests/supabase-auth.test.ts",
         "src/tests/t10-t11-eu-trade-reports.test.ts",
         "src/tests/tags.test.ts",
@@ -18088,6 +18135,7 @@
         "src/tests/stock-moves-missing.test.ts",
         "src/tests/stock-moves.test.tsx",
         "src/tests/stock-policy.test.tsx",
+        "src/tests/stripe-invoice-payments.test.ts",
         "src/tests/supabase-auth.test.ts",
         "src/tests/t10-t11-eu-trade-reports.test.ts",
         "src/tests/tags.test.ts",
@@ -18506,6 +18554,7 @@
         "src/tests/stock-moves-missing.test.ts",
         "src/tests/stock-moves.test.tsx",
         "src/tests/stock-policy.test.tsx",
+        "src/tests/stripe-invoice-payments.test.ts",
         "src/tests/supabase-auth.test.ts",
         "src/tests/t10-t11-eu-trade-reports.test.ts",
         "src/tests/tags.test.ts",
@@ -18924,6 +18973,7 @@
         "src/tests/stock-moves-missing.test.ts",
         "src/tests/stock-moves.test.tsx",
         "src/tests/stock-policy.test.tsx",
+        "src/tests/stripe-invoice-payments.test.ts",
         "src/tests/supabase-auth.test.ts",
         "src/tests/t10-t11-eu-trade-reports.test.ts",
         "src/tests/tags.test.ts",
@@ -19342,6 +19392,7 @@
         "src/tests/stock-moves-missing.test.ts",
         "src/tests/stock-moves.test.tsx",
         "src/tests/stock-policy.test.tsx",
+        "src/tests/stripe-invoice-payments.test.ts",
         "src/tests/supabase-auth.test.ts",
         "src/tests/t10-t11-eu-trade-reports.test.ts",
         "src/tests/tags.test.ts",
@@ -24227,7 +24278,7 @@
       "operation": "integration.dismissexception",
       "source": "src/server/commands/integrations.ts",
       "line": 1,
-      "fingerprint": "51999ce137c59c98026c8729d556c89e36a3c249c8730c132467e1ff988dcef7",
+      "fingerprint": "48a56ad72a9c585bca87ef594c55a28b758f9ae9e6ab10b9d34d8e6cae43ac00",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24253,7 +24304,9 @@
         "src/tests/flo15-prepare-admission.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/layers-guard.test.ts",
-        "src/tests/open027-stripe-sync-cursor-currency.test.ts"
+        "src/tests/online-payments-settings.test.tsx",
+        "src/tests/open027-stripe-sync-cursor-currency.test.ts",
+        "src/tests/stripe-invoice-payments.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -24263,7 +24316,7 @@
       "operation": "integration.gmailconnectrefresh",
       "source": "src/server/commands/integrations.ts",
       "line": 1,
-      "fingerprint": "51999ce137c59c98026c8729d556c89e36a3c249c8730c132467e1ff988dcef7",
+      "fingerprint": "48a56ad72a9c585bca87ef594c55a28b758f9ae9e6ab10b9d34d8e6cae43ac00",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24289,7 +24342,9 @@
         "src/tests/flo15-prepare-admission.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/layers-guard.test.ts",
-        "src/tests/open027-stripe-sync-cursor-currency.test.ts"
+        "src/tests/online-payments-settings.test.tsx",
+        "src/tests/open027-stripe-sync-cursor-currency.test.ts",
+        "src/tests/stripe-invoice-payments.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -24299,7 +24354,7 @@
       "operation": "integration.gmailconnectstart",
       "source": "src/server/commands/integrations.ts",
       "line": 1,
-      "fingerprint": "51999ce137c59c98026c8729d556c89e36a3c249c8730c132467e1ff988dcef7",
+      "fingerprint": "48a56ad72a9c585bca87ef594c55a28b758f9ae9e6ab10b9d34d8e6cae43ac00",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24325,7 +24380,9 @@
         "src/tests/flo15-prepare-admission.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/layers-guard.test.ts",
-        "src/tests/open027-stripe-sync-cursor-currency.test.ts"
+        "src/tests/online-payments-settings.test.tsx",
+        "src/tests/open027-stripe-sync-cursor-currency.test.ts",
+        "src/tests/stripe-invoice-payments.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -24335,7 +24392,7 @@
       "operation": "integration.gmaildisconnect",
       "source": "src/server/commands/integrations.ts",
       "line": 1,
-      "fingerprint": "51999ce137c59c98026c8729d556c89e36a3c249c8730c132467e1ff988dcef7",
+      "fingerprint": "48a56ad72a9c585bca87ef594c55a28b758f9ae9e6ab10b9d34d8e6cae43ac00",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24361,7 +24418,9 @@
         "src/tests/flo15-prepare-admission.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/layers-guard.test.ts",
-        "src/tests/open027-stripe-sync-cursor-currency.test.ts"
+        "src/tests/online-payments-settings.test.tsx",
+        "src/tests/open027-stripe-sync-cursor-currency.test.ts",
+        "src/tests/stripe-invoice-payments.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -24371,7 +24430,7 @@
       "operation": "integration.retryexception",
       "source": "src/server/commands/integrations.ts",
       "line": 1,
-      "fingerprint": "51999ce137c59c98026c8729d556c89e36a3c249c8730c132467e1ff988dcef7",
+      "fingerprint": "48a56ad72a9c585bca87ef594c55a28b758f9ae9e6ab10b9d34d8e6cae43ac00",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24397,17 +24456,19 @@
         "src/tests/flo15-prepare-admission.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/layers-guard.test.ts",
-        "src/tests/open027-stripe-sync-cursor-currency.test.ts"
+        "src/tests/online-payments-settings.test.tsx",
+        "src/tests/open027-stripe-sync-cursor-currency.test.ts",
+        "src/tests/stripe-invoice-payments.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
     {
-      "id": "command:src/server/commands/integrations.ts:integration.stripeconnectrefresh#1",
+      "id": "command:src/server/commands/integrations.ts:integration.stripeaccounts#1",
       "kind": "command",
-      "operation": "integration.stripeconnectrefresh",
+      "operation": "integration.stripeaccounts",
       "source": "src/server/commands/integrations.ts",
       "line": 1,
-      "fingerprint": "51999ce137c59c98026c8729d556c89e36a3c249c8730c132467e1ff988dcef7",
+      "fingerprint": "48a56ad72a9c585bca87ef594c55a28b758f9ae9e6ab10b9d34d8e6cae43ac00",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24434,7 +24495,48 @@
         "src/tests/flo15-prepare-admission.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/layers-guard.test.ts",
-        "src/tests/open027-stripe-sync-cursor-currency.test.ts"
+        "src/tests/online-payments-settings.test.tsx",
+        "src/tests/open027-stripe-sync-cursor-currency.test.ts",
+        "src/tests/stripe-invoice-payments.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/server/commands/integrations.ts:integration.stripeconnectrefresh#1",
+      "kind": "command",
+      "operation": "integration.stripeconnectrefresh",
+      "source": "src/server/commands/integrations.ts",
+      "line": 1,
+      "fingerprint": "48a56ad72a9c585bca87ef594c55a28b758f9ae9e6ab10b9d34d8e6cae43ac00",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/batch5-rpt1-int1-eng1b-and-1087.test.tsx",
+        "src/tests/dedup-1228-integration-ownership.test.ts",
+        "src/tests/eng1b-and-1087.test.ts",
+        "src/tests/flo-tool-boundary.test.ts",
+        "src/tests/flo15-prepare-admission.test.ts",
+        "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
+        "src/tests/layers-guard.test.ts",
+        "src/tests/online-payments-settings.test.tsx",
+        "src/tests/open027-stripe-sync-cursor-currency.test.ts",
+        "src/tests/stripe-invoice-payments.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -24444,7 +24546,7 @@
       "operation": "integration.stripeconnectstart",
       "source": "src/server/commands/integrations.ts",
       "line": 1,
-      "fingerprint": "51999ce137c59c98026c8729d556c89e36a3c249c8730c132467e1ff988dcef7",
+      "fingerprint": "48a56ad72a9c585bca87ef594c55a28b758f9ae9e6ab10b9d34d8e6cae43ac00",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24472,7 +24574,9 @@
         "src/tests/flo15-prepare-admission.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/layers-guard.test.ts",
-        "src/tests/open027-stripe-sync-cursor-currency.test.ts"
+        "src/tests/online-payments-settings.test.tsx",
+        "src/tests/open027-stripe-sync-cursor-currency.test.ts",
+        "src/tests/stripe-invoice-payments.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -24482,7 +24586,7 @@
       "operation": "integration.sync",
       "source": "src/server/commands/integrations.ts",
       "line": 1,
-      "fingerprint": "51999ce137c59c98026c8729d556c89e36a3c249c8730c132467e1ff988dcef7",
+      "fingerprint": "48a56ad72a9c585bca87ef594c55a28b758f9ae9e6ab10b9d34d8e6cae43ac00",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24509,7 +24613,9 @@
         "src/tests/flo15-prepare-admission.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/layers-guard.test.ts",
-        "src/tests/open027-stripe-sync-cursor-currency.test.ts"
+        "src/tests/online-payments-settings.test.tsx",
+        "src/tests/open027-stripe-sync-cursor-currency.test.ts",
+        "src/tests/stripe-invoice-payments.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -33834,7 +33940,7 @@
       "id": "express-mount:src/server/routes/publicInvoiceRoutes.ts:publicInvoiceRouter.use '/estimate'#1",
       "kind": "express-mount",
       "source": "src/server/routes/publicInvoiceRoutes.ts",
-      "line": 36,
+      "line": 28,
       "operation": "publicInvoiceRouter.use '/estimate'",
       "fingerprint": "f6eb0fc8e03fbc203c0c746e273b899e8b46eb7fca1d7d38e39c6619f5fe0dc9",
       "policy": "route-unreviewed",
@@ -33863,7 +33969,7 @@
       "id": "express-mount:src/server/routes/publicInvoiceRoutes.ts:publicInvoiceRouter.use '/portal'#1",
       "kind": "express-mount",
       "source": "src/server/routes/publicInvoiceRoutes.ts",
-      "line": 34,
+      "line": 26,
       "operation": "publicInvoiceRouter.use '/portal'",
       "fingerprint": "d97704df5d601e6999ab2f8bc24718b62bf17ad5886e45ed7f7349f6ee795e5d",
       "policy": "route-unreviewed",
@@ -40756,7 +40862,7 @@
       "id": "express-route:src/server/routes/apiKeysRoutes.ts:app.delete \"/api/v1/keys/revoke/:keyId\"#1",
       "kind": "express-route",
       "source": "src/server/routes/apiKeysRoutes.ts",
-      "line": 82,
+      "line": 84,
       "operation": "app.delete \"/api/v1/keys/revoke/:keyId\"",
       "fingerprint": "69b0e9d91f9bb04f0ecc365d8322880c4aa759b3072c41d226071c4e6014f66d",
       "policy": "route-unreviewed",
@@ -40784,7 +40890,7 @@
       "id": "express-route:src/server/routes/apiKeysRoutes.ts:app.delete \"/api/v1/user/ai-key\"#1",
       "kind": "express-route",
       "source": "src/server/routes/apiKeysRoutes.ts",
-      "line": 152,
+      "line": 154,
       "operation": "app.delete \"/api/v1/user/ai-key\"",
       "fingerprint": "af09ae2d75c2b02e8d42c861537c945a4cec65b19bfaeedcd9e6e4310b852b32",
       "policy": "route-unreviewed",
@@ -40812,9 +40918,9 @@
       "id": "express-route:src/server/routes/apiKeysRoutes.ts:app.get \"/api/v1/integrations\"#1",
       "kind": "express-route",
       "source": "src/server/routes/apiKeysRoutes.ts",
-      "line": 215,
+      "line": 217,
       "operation": "app.get \"/api/v1/integrations\"",
-      "fingerprint": "86e9f0b2bd10130ecba1ccea3a468c51f103e73a680b3558b3aef78fb22668ee",
+      "fingerprint": "752f46e28d5c1bf067d48d31bbdc77534d53eb06bfc9c869149e2c881424c79a",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -40841,7 +40947,7 @@
       "id": "express-route:src/server/routes/apiKeysRoutes.ts:app.get \"/api/v1/openapi.json\"#1",
       "kind": "express-route",
       "source": "src/server/routes/apiKeysRoutes.ts",
-      "line": 47,
+      "line": 49,
       "operation": "app.get \"/api/v1/openapi.json\"",
       "fingerprint": "fc15ea3cce1307c627bea5fbad4d3c5e662d86e3ebfe080bfd907381d6584355",
       "policy": "route-unreviewed",
@@ -40865,7 +40971,7 @@
       "id": "express-route:src/server/routes/apiKeysRoutes.ts:app.get \"/api/v1/user/ai-key-status\"#1",
       "kind": "express-route",
       "source": "src/server/routes/apiKeysRoutes.ts",
-      "line": 163,
+      "line": 165,
       "operation": "app.get \"/api/v1/user/ai-key-status\"",
       "fingerprint": "42db50ef63662b4af8fc5a0b3a74e4707f896c50c7bfb2bd359c51333eab0e14",
       "policy": "route-unreviewed",
@@ -40893,7 +40999,7 @@
       "id": "express-route:src/server/routes/apiKeysRoutes.ts:app.get \"/api/v1/webhooks\"#1",
       "kind": "express-route",
       "source": "src/server/routes/apiKeysRoutes.ts",
-      "line": 183,
+      "line": 185,
       "operation": "app.get \"/api/v1/webhooks\"",
       "fingerprint": "7c7151d9d57b5c850ae473abd4fab2e1e7a6017abdc2e36904a02321db8e4360",
       "policy": "route-unreviewed",
@@ -40922,7 +41028,7 @@
       "id": "express-route:src/server/routes/apiKeysRoutes.ts:app.patch \"/api/v1/keys/:keyId\"#1",
       "kind": "express-route",
       "source": "src/server/routes/apiKeysRoutes.ts",
-      "line": 107,
+      "line": 109,
       "operation": "app.patch \"/api/v1/keys/:keyId\"",
       "fingerprint": "f5ea0f546f555a14e08dbf488ea14723c4f0d85ffb0bbaaadda28cb0780fc01f",
       "policy": "route-unreviewed",
@@ -40950,7 +41056,7 @@
       "id": "express-route:src/server/routes/apiKeysRoutes.ts:app.post \"/api/v1/keys/provision\"#1",
       "kind": "express-route",
       "source": "src/server/routes/apiKeysRoutes.ts",
-      "line": 55,
+      "line": 57,
       "operation": "app.post \"/api/v1/keys/provision\"",
       "fingerprint": "ea4de1d6027b5df673cc643af008d684c73249834a9be861293143ce082c810f",
       "policy": "route-unreviewed",
@@ -40980,7 +41086,7 @@
       "id": "express-route:src/server/routes/apiKeysRoutes.ts:app.post \"/api/v1/user/ai-key\"#1",
       "kind": "express-route",
       "source": "src/server/routes/apiKeysRoutes.ts",
-      "line": 128,
+      "line": 130,
       "operation": "app.post \"/api/v1/user/ai-key\"",
       "fingerprint": "7d948ac1622d68e65e17bb18f0b748b4692706a71281c56717d2a88caa6de548",
       "policy": "route-unreviewed",
@@ -46114,7 +46220,7 @@
       "id": "express-route:src/server/routes/plaidRoutes.ts:plaidRouter.get \"/banks\"#1",
       "kind": "express-route",
       "source": "src/server/routes/plaidRoutes.ts",
-      "line": 189,
+      "line": 190,
       "operation": "plaidRouter.get \"/banks\"",
       "fingerprint": "f0f4e06296f640cbe2642dbb6dad3eede7fd6abb1a7f0cb2950b245ec37d7e2e",
       "policy": "route-unreviewed",
@@ -46179,7 +46285,7 @@
       "id": "express-route:src/server/routes/plaidRoutes.ts:plaidRouter.post \"/disconnect\"#1",
       "kind": "express-route",
       "source": "src/server/routes/plaidRoutes.ts",
-      "line": 157,
+      "line": 158,
       "operation": "plaidRouter.post \"/disconnect\"",
       "fingerprint": "18d8ec07c22a2384937400b05d84ffc608fd53ff18bd3913df961db3b77ddff7",
       "policy": "route-unreviewed",
@@ -46216,7 +46322,7 @@
       "source": "src/server/routes/plaidRoutes.ts",
       "line": 76,
       "operation": "plaidRouter.post \"/exchange_public_token\"",
-      "fingerprint": "253a7cde5098837202f910812b7dad805ac0b1818c55977fdd066207b13919f3",
+      "fingerprint": "44983fc11509a290b2d867adff486b9fca9fe42d5b4b7165996a1d34054e2e22",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -46247,7 +46353,7 @@
       "id": "express-route:src/server/routes/plaidRoutes.ts:plaidRouter.post \"/reconnected\"#1",
       "kind": "express-route",
       "source": "src/server/routes/plaidRoutes.ts",
-      "line": 131,
+      "line": 132,
       "operation": "plaidRouter.post \"/reconnected\"",
       "fingerprint": "e02ffe489d5ebe11dd2ebd4e190740537f0f07cc553a2c67de7b3ce6d75fbcfd",
       "policy": "route-unreviewed",
@@ -46280,9 +46386,9 @@
       "id": "express-route:src/server/routes/plaidRoutes.ts:plaidRouter.post \"/sync\"#1",
       "kind": "express-route",
       "source": "src/server/routes/plaidRoutes.ts",
-      "line": 350,
+      "line": 383,
       "operation": "plaidRouter.post \"/sync\"",
-      "fingerprint": "da6cfb562de7bbb174a36cfc0d5e21a4c0587c33b0286044d37f9b19b64e87a8",
+      "fingerprint": "032766f4b45bad558f8d38e9ed1cd0734cadf1703101b748959e4a241fc13763",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -46314,7 +46420,7 @@
       "id": "express-route:src/server/routes/plaidWebhookRoutes.ts:app.post '/api/webhook/plaid'#1",
       "kind": "express-route",
       "source": "src/server/routes/plaidWebhookRoutes.ts",
-      "line": 113,
+      "line": 117,
       "operation": "app.post '/api/webhook/plaid'",
       "fingerprint": "4dbee49e5450f45be0b72ac9737955136c60d3aa217f79a0bb80be7ecf7d334d",
       "policy": "route-unreviewed",
@@ -46519,9 +46625,9 @@
       "id": "express-route:src/server/routes/publicInvoiceRoutes.ts:publicInvoiceRouter.get '/:token'#1",
       "kind": "express-route",
       "source": "src/server/routes/publicInvoiceRoutes.ts",
-      "line": 61,
+      "line": 53,
       "operation": "publicInvoiceRouter.get '/:token'",
-      "fingerprint": "b104986ef524c95a2444e304abc026a5295bc154096bbf953686183da5c8a891",
+      "fingerprint": "7ec937d5174a28bc131bf5352d9dcc6be1d06c49ed2ecbd3e0bc955f9e32aa9c",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -46548,9 +46654,9 @@
       "id": "express-route:src/server/routes/publicInvoiceRoutes.ts:publicInvoiceRouter.post '/:token/pay'#1",
       "kind": "express-route",
       "source": "src/server/routes/publicInvoiceRoutes.ts",
-      "line": 128,
+      "line": 120,
       "operation": "publicInvoiceRouter.post '/:token/pay'",
-      "fingerprint": "0b13fc13834faf336ad666d3261c39cc9620c82494a763701a6c4b26482b8e45",
+      "fingerprint": "c47468d46e3e2f8de6f205247f118a6d5c543cdf39db5f67726ad57822b04693",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -50532,10 +50638,33 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "express-route:src/server/routes/transactions/reconcileRoutes.ts:transactionRouter.get '/bank-lines/matches'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/transactions/reconcileRoutes.ts",
+      "line": 163,
+      "operation": "transactionRouter.get '/bank-lines/matches'",
+      "fingerprint": "1db30d89f7e3120b2734ec7b12f7a8f7b43b63c354b3c67740abe8b8bdf230bf",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/bank-lines/matches'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "isWorkspaceMemberData"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/security-sec13c-money-routes.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "express-route:src/server/routes/transactions/reconcileRoutes.ts:transactionRouter.get '/reconciliation/status'#1",
       "kind": "express-route",
       "source": "src/server/routes/transactions/reconcileRoutes.ts",
-      "line": 161,
+      "line": 178,
       "operation": "transactionRouter.get '/reconciliation/status'",
       "fingerprint": "6f0489d3ad278a38b8a0f975d1f1fd8035e335d45bb7939a14d44918404611c3",
       "policy": "route-unreviewed",
@@ -50558,7 +50687,7 @@
       "id": "express-route:src/server/routes/transactions/reconcileRoutes.ts:transactionRouter.patch '/bank-lines/:id'#1",
       "kind": "express-route",
       "source": "src/server/routes/transactions/reconcileRoutes.ts",
-      "line": 133,
+      "line": 134,
       "operation": "transactionRouter.patch '/bank-lines/:id'",
       "fingerprint": "2a7eddea01c18717edc72c760dd46cc08b03f0245aeaacbca48a353b1394416d",
       "policy": "route-unreviewed",
@@ -50581,7 +50710,7 @@
       "id": "express-route:src/server/routes/transactions/reconcileRoutes.ts:transactionRouter.post '/bank-lines/:id/pay'#1",
       "kind": "express-route",
       "source": "src/server/routes/transactions/reconcileRoutes.ts",
-      "line": 98,
+      "line": 99,
       "operation": "transactionRouter.post '/bank-lines/:id/pay'",
       "fingerprint": "861290ead26b1bd60a6e33853c65b2f9b3d0e8c724d67a0179056488dd2b5648",
       "policy": "route-unreviewed",
@@ -50604,7 +50733,7 @@
       "id": "express-route:src/server/routes/transactions/reconcileRoutes.ts:transactionRouter.post '/bank-lines/:id/split'#1",
       "kind": "express-route",
       "source": "src/server/routes/transactions/reconcileRoutes.ts",
-      "line": 104,
+      "line": 105,
       "operation": "transactionRouter.post '/bank-lines/:id/split'",
       "fingerprint": "7fe5d7f47048d765f50eaab32231ee368448565465a1c01896aa515bd7d2bff7",
       "policy": "route-unreviewed",
@@ -50627,7 +50756,7 @@
       "id": "express-route:src/server/routes/transactions/reconcileRoutes.ts:transactionRouter.post '/bank-lines/apply-rules'#1",
       "kind": "express-route",
       "source": "src/server/routes/transactions/reconcileRoutes.ts",
-      "line": 112,
+      "line": 113,
       "operation": "transactionRouter.post '/bank-lines/apply-rules'",
       "fingerprint": "5b0444b63c347a2ea52867c5bbf987565133d462fe139fa655ee7d5853afbba2",
       "policy": "route-unreviewed",
@@ -50650,7 +50779,7 @@
       "id": "express-route:src/server/routes/transactions/reconcileRoutes.ts:transactionRouter.post '/reconcile'#1",
       "kind": "express-route",
       "source": "src/server/routes/transactions/reconcileRoutes.ts",
-      "line": 90,
+      "line": 91,
       "operation": "transactionRouter.post '/reconcile'",
       "fingerprint": "75b6e7d4f1e645cc3bc8aeb2c95716b276394509376e81f6a5affd7dc73f821b",
       "policy": "route-unreviewed",
@@ -50673,7 +50802,7 @@
       "id": "express-route:src/server/routes/transactions/reconcileRoutes.ts:transactionRouter.post '/reconciliation/clear'#1",
       "kind": "express-route",
       "source": "src/server/routes/transactions/reconcileRoutes.ts",
-      "line": 292,
+      "line": 309,
       "operation": "transactionRouter.post '/reconciliation/clear'",
       "fingerprint": "54ec0d1b3d0d3fca51e2c2a776308af7c87624ec96b20cc2d13ac81a0e94fb19",
       "policy": "route-unreviewed",
@@ -50696,7 +50825,7 @@
       "id": "express-route:src/server/routes/transactions/reconcileRoutes.ts:transactionRouter.post '/reconciliation/complete'#1",
       "kind": "express-route",
       "source": "src/server/routes/transactions/reconcileRoutes.ts",
-      "line": 319,
+      "line": 336,
       "operation": "transactionRouter.post '/reconciliation/complete'",
       "fingerprint": "5eb76e3cd8e1da29cc5740e21130ea1fbbe1f483fc332356e90d2463c0217911",
       "policy": "route-unreviewed",
@@ -50719,7 +50848,7 @@
       "id": "express-route:src/server/routes/transactions/reconcileRoutes.ts:transactionRouter.post '/reconciliation/match'#1",
       "kind": "express-route",
       "source": "src/server/routes/transactions/reconcileRoutes.ts",
-      "line": 197,
+      "line": 214,
       "operation": "transactionRouter.post '/reconciliation/match'",
       "fingerprint": "b0d7d96e98d7c729f38ef4ea5c6978bbcf1fba0732e6a809871529dc7d85fca7",
       "policy": "route-unreviewed",
@@ -53407,9 +53536,9 @@
       "id": "outbound-call-candidate:src/components/banking/Banking.tsx:fetch#1",
       "kind": "outbound-call-candidate",
       "source": "src/components/banking/Banking.tsx",
-      "line": 75,
+      "line": 78,
       "operation": "fetch",
-      "fingerprint": "60035cd638d5a95b67785b4320c0dff193fa3e89f328579c4d4f83419b002f8f",
+      "fingerprint": "2b9edbb8f4194d0877c55a392e3f8b26555be92e3f6b1959203df920e3cfd694",
       "policy": "outbound-unreviewed",
       "details": {
         "targetExpression": "'/api/v1/plaid/sync'",
@@ -54809,7 +54938,7 @@
       "id": "outbound-call-candidate:src/server/integrations/stripeConnectService.ts:stripe.accountLinks.create#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/integrations/stripeConnectService.ts",
-      "line": 240,
+      "line": 246,
       "operation": "stripe.accountLinks.create",
       "fingerprint": "1919052d6b91e89704d6b336a6299b43f354f26133db7b977c43cc2c5dd58798",
       "policy": "outbound-unreviewed",
@@ -54821,7 +54950,8 @@
         "src/tests/batch5-rpt1-int1-eng1b-and-1087.test.tsx",
         "src/tests/batch6-945-rpt1-xlsx-int1-eg2.test.tsx",
         "src/tests/batch6-pr1097-review-fixes.test.tsx",
-        "src/tests/open027-stripe-sync-cursor-currency.test.ts"
+        "src/tests/open027-stripe-sync-cursor-currency.test.ts",
+        "src/tests/stripe-invoice-payments.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -54829,9 +54959,9 @@
       "id": "outbound-call-candidate:src/server/integrations/stripeConnectService.ts:stripe.accounts.create#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/integrations/stripeConnectService.ts",
-      "line": 231,
+      "line": 237,
       "operation": "stripe.accounts.create",
-      "fingerprint": "fa2e65fda1eb2b8410d3e2a762a1455d55ce139fb1502e9a30163b4376ba222a",
+      "fingerprint": "19fd703342cb1d506c2421d7924a56d7fde659278e13bf66ed61f1960f0f0c0f",
       "policy": "outbound-unreviewed",
       "details": {
         "targetExpression": "{ type: 'express', country, ...(input.businessEmail ? { email: input.businessEmail } : {}), capabilities: { card_payments: { requested: true }, transfers: { requested: true } }, metadata: { workspaceId: input.workspaceId }, }",
@@ -54841,7 +54971,8 @@
         "src/tests/batch5-rpt1-int1-eng1b-and-1087.test.tsx",
         "src/tests/batch6-945-rpt1-xlsx-int1-eg2.test.tsx",
         "src/tests/batch6-pr1097-review-fixes.test.tsx",
-        "src/tests/open027-stripe-sync-cursor-currency.test.ts"
+        "src/tests/open027-stripe-sync-cursor-currency.test.ts",
+        "src/tests/stripe-invoice-payments.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -54849,7 +54980,7 @@
       "id": "outbound-call-candidate:src/server/integrations/stripeConnectService.ts:stripe.accounts.retrieve#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/integrations/stripeConnectService.ts",
-      "line": 230,
+      "line": 236,
       "operation": "stripe.accounts.retrieve",
       "fingerprint": "3d319f3ec9abab48c20bb735f08a35125541a80b78734983ae54a82b1d9ed0ff",
       "policy": "outbound-unreviewed",
@@ -54861,7 +54992,8 @@
         "src/tests/batch5-rpt1-int1-eng1b-and-1087.test.tsx",
         "src/tests/batch6-945-rpt1-xlsx-int1-eg2.test.tsx",
         "src/tests/batch6-pr1097-review-fixes.test.tsx",
-        "src/tests/open027-stripe-sync-cursor-currency.test.ts"
+        "src/tests/open027-stripe-sync-cursor-currency.test.ts",
+        "src/tests/stripe-invoice-payments.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -54869,19 +55001,54 @@
       "id": "outbound-call-candidate:src/server/integrations/stripeConnectService.ts:stripe.balanceTransactions.list#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/integrations/stripeConnectService.ts",
-      "line": 360,
+      "line": 384,
       "operation": "stripe.balanceTransactions.list",
-      "fingerprint": "ecb2f05c092ac75ba538c0ce8e88dbdc7426da6d10ab6f516637cd9dc3185641",
+      "fingerprint": "053244b7ed9c16423e4d8b5abee6463d8f13659d3ed110915975fad8db6005b6",
       "policy": "outbound-unreviewed",
       "details": {
-        "targetExpression": "{ limit: pageSize, ...(position.floor > 0 ? { created: { gte: position.floor } } : {}), ...(position.after ? { starting_after: position.after } : {}), }",
+        "targetExpression": "{ limit: pageSize, expand: ['data.source'], ...(position.floor > 0 ? { created: { gte: position.floor } } : {}), ...(position.after ? { starting_after: position.after } : {}), }",
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
       "relatedTests": [
         "src/tests/batch5-rpt1-int1-eng1b-and-1087.test.tsx",
         "src/tests/batch6-945-rpt1-xlsx-int1-eg2.test.tsx",
         "src/tests/batch6-pr1097-review-fixes.test.tsx",
-        "src/tests/open027-stripe-sync-cursor-currency.test.ts"
+        "src/tests/open027-stripe-sync-cursor-currency.test.ts",
+        "src/tests/stripe-invoice-payments.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "outbound-call-candidate:src/server/integrations/stripeInvoicePayments.ts:stripe.charges.retrieve#1",
+      "kind": "outbound-call-candidate",
+      "source": "src/server/integrations/stripeInvoicePayments.ts",
+      "line": 56,
+      "operation": "stripe.charges.retrieve",
+      "fingerprint": "68192cea53cdc9296217381e85dc4651c99422ead781a6e9579b51e1bc9bf094",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "chargeId",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "relatedTests": [
+        "src/tests/stripe-invoice-payments.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "outbound-call-candidate:src/server/integrations/stripeInvoicePayments.ts:stripe.transfers.retrieve#1",
+      "kind": "outbound-call-candidate",
+      "source": "src/server/integrations/stripeInvoicePayments.ts",
+      "line": 61,
+      "operation": "stripe.transfers.retrieve",
+      "fingerprint": "d96456d9599fc81f9821fb1cf04a9c9f9aada6a004c3fec4bd5ee8552c3979eb",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "transferId",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "relatedTests": [
+        "src/tests/stripe-invoice-payments.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -55057,7 +55224,7 @@
       "id": "outbound-call-candidate:src/server/routes/plaidRoutes.ts:plaidClient.itemRemove#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/routes/plaidRoutes.ts",
-      "line": 167,
+      "line": 168,
       "operation": "plaidClient.itemRemove",
       "fingerprint": "17389080a6449888d56a323c0d94b6ae66c927798b45cfc7af02135544fd148f",
       "policy": "outbound-unreviewed",
@@ -55082,7 +55249,7 @@
       "id": "outbound-call-candidate:src/server/routes/plaidRoutes.ts:plaidClient.transactionsGet#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/routes/plaidRoutes.ts",
-      "line": 271,
+      "line": 297,
       "operation": "plaidClient.transactionsGet",
       "fingerprint": "a8d906c644e28264267f30c94c8c048224ed9e9b4d8d980f606844fa62189406",
       "policy": "outbound-unreviewed",
@@ -55107,7 +55274,7 @@
       "id": "outbound-call-candidate:src/server/routes/plaidRoutes.ts:plaidClient.transactionsSync.bind#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/routes/plaidRoutes.ts",
-      "line": 261,
+      "line": 285,
       "operation": "plaidClient.transactionsSync.bind",
       "fingerprint": "faa55f36e2c7c1f7294c0dd1a1563309e2f1421ef7227723b0509a5a1c8f1393",
       "policy": "outbound-unreviewed",
@@ -55212,7 +55379,7 @@
       "id": "outbound-call-candidate:src/server/routes/publicInvoiceRoutes.ts:stripe.checkout.sessions.create#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/routes/publicInvoiceRoutes.ts",
-      "line": 219,
+      "line": 211,
       "operation": "stripe.checkout.sessions.create",
       "fingerprint": "54b097e0430061d87ebde7c73ed7ea2bc4428651874f58dafc55963f7f376474",
       "policy": "outbound-unreviewed",

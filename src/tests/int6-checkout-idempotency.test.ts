@@ -65,7 +65,10 @@ describe('Checkout sessions with a mocked Stripe', { skip: !url && 'LF_TEST_DATA
     const { billingRouter } = await import('../server/routes/billingRoutes');
     const { getDb } = await import('../server/db/firestore');
     db = getDb();
-    await db.collection('workspaces').doc(ws).set({ uid: OWNER, name: 'Pay links', currency: 'USD', members: [OWNER], stripeConnectAccountId: 'acct_test_business' });
+    await db.collection('workspaces').doc(ws).set({ uid: OWNER, name: 'Pay links', currency: 'USD', members: [OWNER] });
+    const now = new Date().toISOString();
+    await db.collection('integrationConnections').doc(`${ws}_stripe`).set({ id: `${ws}_stripe`, workspaceId: ws, provider: 'stripe', displayName: 'Stripe', externalAccountId: 'acct_test_business', status: 'connected',
+      scopes: [], credentialsEncrypted: null, credentialLastFour: null, tokenExpiresAt: null, syncCursor: null, lastSyncedAt: null, lastError: null, metadata: { chargesEnabled: true }, createdBy: OWNER, createdAt: now, updatedAt: now });
     await db.collection('invoices').doc(invoiceId).set({
       workspaceId: ws, uid: OWNER, number: 'INV-7', customerName: 'Tenant', status: 'sent', currency: 'USD', paymentToken: token,
       amountCents: 100_000, amountPaidCents: 0, date: '2026-10-01', dueDate: '2026-10-31',
@@ -83,7 +86,7 @@ describe('Checkout sessions with a mocked Stripe', { skip: !url && 'LF_TEST_DATA
     server?.close();
     process.env.STRIPE_SECRET_KEY = saved.key;
     process.env.APP_URL = saved.app;
-    for (const table of ['invoices', 'workspaces']) {
+    for (const table of ['integrationConnections', 'invoices', 'workspaces']) {
       await db.pool.query(`delete from public."${table}" where workspace_id = $1 or id = $1`, [ws]).catch(() => {});
     }
     const { getSupabase } = await import('../lib/db/client');

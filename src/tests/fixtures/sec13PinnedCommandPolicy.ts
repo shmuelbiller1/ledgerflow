@@ -102,6 +102,7 @@ export const PINNED_COMMAND_POLICY: Readonly<Record<string, PinnedCommandPolicy>
   "integration.gmailconnectrefresh": {"scope":"workspace","roles":["owner","accountant"],"apiKeyScope":"write:workspaces","risk":"normal","peopleOnly":true},
   "integration.gmailconnectstart": {"scope":"workspace","roles":["owner","accountant"],"apiKeyScope":"write:workspaces","risk":"high","peopleOnly":true},
   "integration.gmaildisconnect": {"scope":"workspace","roles":["owner","accountant"],"apiKeyScope":"write:workspaces","risk":"high","peopleOnly":true},
+  "integration.stripeaccounts": {"scope":"workspace","roles":["owner","accountant"],"apiKeyScope":"write:workspaces","risk":"normal","peopleOnly":true},
   "integration.stripeconnectrefresh": {"scope":"workspace","roles":["owner","accountant"],"apiKeyScope":"write:workspaces","risk":"normal","peopleOnly":true},
   "integration.stripeconnectstart": {"scope":"workspace","roles":["owner","accountant"],"apiKeyScope":"write:workspaces","risk":"high","peopleOnly":true},
   "integration.sync": {"scope":"workspace","roles":["owner","accountant"],"apiKeyScope":"write:workspaces","risk":"normal","peopleOnly":true},
