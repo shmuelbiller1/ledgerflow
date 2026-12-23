@@ -117,6 +117,32 @@ export default function ConnectedAppsPanel() {
     } finally { setBusy(false); }
   };
 
+  const toggleSchedule = async (grantId: string, scheduleId: string, enabled: boolean) => {
+    if (!workspaceId || !userId) return;
+    setBusy(true);
+    try {
+      await runCommand({ path: `/api/v1/workspaces/${workspaceId}/connected-apps/${grantId}/schedules/${scheduleId}`, method: 'PATCH', body: { enabled } });
+      toast.success(enabled ? 'Schedule resumed. The worker stops at the next slot.' : 'Schedule paused.');
+      await load();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Schedule could not be updated');
+    } finally { setBusy(false); }
+  };
+
+  const removeSchedule = async (grantId: string, scheduleId: string): Promise<{ ok: boolean }> => {
+    if (!workspaceId || !userId) return { ok: false };
+    setBusy(true);
+    try {
+      await runCommand({ path: `/api/v1/workspaces/${workspaceId}/connected-apps/${grantId}/schedules/${scheduleId}`, method: 'DELETE' });
+      toast.success('Schedule deleted.');
+      await load();
+      return { ok: true };
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Schedule could not be deleted');
+      return { ok: false };
+    } finally { setBusy(false); }
+  };
+
   const revoke = async (grantId: string) => {
     if (!workspaceId || !userId) return;
     const scopeWorkspaceId = workspaceId;
@@ -205,7 +231,7 @@ export default function ConnectedAppsPanel() {
               );
             })}
           </div>
-          <p className="text-xs text-[var(--muted)]">Report fields: totals only. The grant reads the profit-and-loss report for a period; it cannot read individual records or change any books.</p>
+          <p className="text-xs text-[var(--muted)]">Report fields: totals only. The grant reads permitted financial reports; it cannot read individual records or change any books. Work requests only ask you to review evidence or prepare a draft bill.</p>
         </fieldset>
         <button type="submit" disabled={busy || !workspaceId} className="btn-primary text-sm min-h-10 px-4 disabled:opacity-50">
           {busy ? 'Saving…' : 'Give consent'}
@@ -225,7 +251,27 @@ export default function ConnectedAppsPanel() {
                 <p className="text-xs text-[var(--muted)]">Status: <span className="font-bold uppercase">{grant.status}</span> · Expires {new Date(grant.expiresAt).toLocaleString()} · Sources: {grant.sources.join(', ')}</p>
                 <p className="text-xs text-[var(--muted)]">Operations: {grant.operations.join(', ')} · Fields: {grant.fields.join(', ')}</p>
                 <p className="text-xs text-[var(--muted)]">Last access: {grant.lastAccessAt ? new Date(grant.lastAccessAt).toLocaleString() : 'never'} · Today: {grant.usage?.requests ?? 0}/{grant.budget.requestsPerDay} requests, {grant.usage?.evidence ?? 0}/{grant.budget.evidencePerDay} evidence, {grant.usage?.proposals ?? 0}/{grant.budget.proposalsPerDay} proposals</p>
-                <p className="text-xs text-[var(--muted)]">Schedules: none (a draft needs person review) · Last error: {grant.lastError ? `${grant.lastError.code} (${new Date(grant.lastError.at).toLocaleString()})` : 'none'}</p>
+                <p className="text-xs text-[var(--muted)]">Last error: {grant.lastError ? `${grant.lastError.code} (${new Date(grant.lastError.at).toLocaleString()})` : 'none'}</p>
+                {grant.schedules?.length > 0 && (
+                  <div className="space-y-1 pt-1">
+                    <p className="text-xs font-bold text-[var(--text)]">Schedules ({grant.schedules.length})</p>
+                    {grant.schedules.map(schedule => (
+                      <div key={schedule.id} className="flex flex-wrap items-center gap-2 text-xs text-[var(--muted)]">
+                        <span className="font-mono">{schedule.kind} · {schedule.frequency} at {schedule.timeUtc} UTC · {schedule.enabled ? 'active' : 'paused'} · next {new Date(schedule.nextRunAt).toLocaleString()}</span>
+                        <button type="button" disabled={busy || grant.status === 'revoked'} className="btn-tonal text-xs min-h-7 px-2 disabled:opacity-50" onClick={() => void toggleSchedule(grant.id, schedule.id, !schedule.enabled)}>{schedule.enabled ? 'Pause' : 'Resume'}</button>
+                        <button type="button" disabled={busy || grant.status === 'revoked'} className="btn-tonal text-xs min-h-7 px-2 text-[var(--neg)] disabled:opacity-50" onClick={() => void removeSchedule(grant.id, schedule.id)}>Delete</button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {grant.workRequests?.length > 0 && (
+                  <div className="space-y-1 pt-1">
+                    <p className="text-xs font-bold text-[var(--text)]">Work requests ({grant.workRequests.length})</p>
+                    {grant.workRequests.slice(-5).map(request => (
+                      <p key={request.id} className="text-xs text-[var(--muted)]"><span className="font-mono">{request.kind}</span> · {request.status} · evidence {request.evidenceId}{request.note ? ` · ${request.note}` : ''}</p>
+                    ))}
+                  </div>
+                )}
               </div>
               <button type="button" disabled={busy || grant.status === 'revoked'} onClick={() => void revoke(grant.id)}
                 className="btn-tonal text-xs min-h-9 px-3 flex items-center gap-2 text-[var(--neg)] disabled:opacity-50">

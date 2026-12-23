@@ -24,12 +24,15 @@ import { notify } from './notificationService';
 import { figureScopeOf } from '../../lib/figureScope';
 import { CommandRefusal } from '../utils/commandExecutor';
 import {
-  PARTNER_API_BASE, PARTNER_BUDGET, PARTNER_CONTRACT_VERSION, PARTNER_EVIDENCE_RETENTION_DAYS, PARTNER_MCP_ENDPOINT,
+  PARTNER_API_BASE, PARTNER_BUDGET, PARTNER_CONTRACT_VERSION, PARTNER_EVIDENCE_RETENTION_DAYS,
+  PARTNER_MCP_ENDPOINT,
   PARTNER_OPERATIONS, PARTNER_PAGE_SIZE_DEFAULT, PARTNER_PAGE_SIZE_MAX, PARTNER_POLICY_VERSION,
   PARTNER_PROHIBITED_OPERATIONS, PARTNER_RATE_LIMIT_DEFAULT_PER_MINUTE, PARTNER_REPORTS, PARTNER_REPORT_NAMES,
   PARTNER_SOURCE_PATTERN, PARTNER_SUPPORTED_CONTRACT_VERSIONS,
-  type PartnerCapabilities, type PartnerEvidenceInput, type PartnerReportField, type PartnerStatusView,
+  type PartnerCapabilities, type PartnerEvidenceInput, type PartnerReportField, type PartnerReportName,
+  type PartnerStatusView,
 } from '../../lib/agentPartnerContract';
+
 
 export interface AgentEvidenceRecord {
   id: string;
@@ -97,10 +100,12 @@ export const partnerBillProposalSchema = z.object({
 export const partnerReportQuerySchema = z.object({
   startDate: isoDate.optional(),
   endDate: isoDate.optional(),
+  asOfDate: isoDate.optional(),
   basis: z.enum(['accrual', 'cash']).optional(),
 }).strict();
+export type PartnerReportQuery = z.infer<typeof partnerReportQuerySchema>;
 
-export function parsePartnerReportQuery(query: unknown): { startDate?: string; endDate?: string; basis?: 'accrual' | 'cash' } {
+export function parsePartnerReportQuery(query: unknown): PartnerReportQuery {
   if (query === undefined || query === null) return {};
   if (typeof query !== 'object' || Array.isArray(query)) {
     throw new AgentGrantRefused('Invalid report parameters', 400, 'INVALID_INPUT');
@@ -110,7 +115,26 @@ export function parsePartnerReportQuery(query: unknown): { startDate?: string; e
   return parsed.data;
 }
 
-function parseIdempotencyKey(value: unknown): string {
+export function partnerReportDefinition(reportName: string) {
+  const definition = PARTNER_REPORTS.find(report => report.name === reportName);
+  if (!definition) throw new AgentGrantRefused('No such partner report', 404, 'NOT_FOUND', { reports: PARTNER_REPORT_NAMES });
+  return definition;
+}
+
+export function partnerReportParamsFor(reportName: string, query: PartnerReportQuery): Record<string, string> {
+  const definition = partnerReportDefinition(reportName);
+  const allowed = new Set<string>(definition.parameters);
+  const params: Record<string, string> = {};
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== undefined && allowed.has(key)) params[key] = value;
+  }
+  if (reportName === 'balance-sheet' && params.asOfDate && params.endDate && params.asOfDate !== params.endDate) {
+    throw new AgentGrantRefused('asOfDate and endDate name different dates; give one', 400, 'INVALID_INPUT');
+  }
+  return params;
+}
+
+export function parseIdempotencyKey(value: unknown): string {
   const parsed = idempotencyKeySchema.safeParse(value);
   if (!parsed.success) {
     throw new AgentGrantRefused('Send Idempotency-Key with 8 to 120 letters, digits or . _ : -', 400, 'INVALID_INPUT', parsed.error.issues);
@@ -118,7 +142,7 @@ function parseIdempotencyKey(value: unknown): string {
   return parsed.data;
 }
 
-function canonicalJson(value: unknown): string {
+export function canonicalJson(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
   if (value && typeof value === 'object') {
     const input = value as Record<string, unknown>;
@@ -127,7 +151,7 @@ function canonicalJson(value: unknown): string {
   return JSON.stringify(value) ?? 'null';
 }
 
-const sha256 = (value: string) => crypto.createHash('sha256').update(value).digest('hex');
+export const sha256 = (value: string) => crypto.createHash('sha256').update(value).digest('hex');
 
 // ── Capabilities ─────────────────────────────────────────────────────────────────────────────
 
@@ -145,7 +169,7 @@ export function partnerCapabilities(context: AgentGrantContext): PartnerCapabili
       id: context.grant.id, operations: context.operations, fields: context.fields, sources: context.sources,
       purpose: context.purpose, budget: context.budget,
       usage: context.grant.usage ?? { day: new Date().toISOString().slice(0, 10), requests: 0, evidence: 0, proposals: 0 },
-      expiresAt: context.grant.expiresAt,
+      expiresAt: context.grant.expiresAt, plan: context.plan, schedules: context.grant.schedules ?? [],
     },
     reports: [...PARTNER_REPORTS],
     operations,
@@ -187,36 +211,59 @@ export async function runPartnerOperation<T>(
 
 // ── One report: profit-and-loss through C's tool surface ────────────────────────────────────
 
-function projectReport(body: Record<string, unknown>, fields: PartnerReportField[]): Record<string, unknown> {
-  const income = (body.income ?? {}) as { total?: unknown; accounts?: Record<string, unknown> };
-  const expense = (body.expense ?? {}) as { total?: unknown; accounts?: Record<string, unknown> };
-  const cogs = (body.cogs ?? {}) as { total?: unknown; accounts?: Record<string, unknown> };
+function projectReport(reportName: PartnerReportName, body: Record<string, unknown>, fields: PartnerReportField[]): Record<string, unknown> {
+  const definition = partnerReportDefinition(reportName);
+  const effectiveFields = fields.filter(field => (definition.fields as readonly string[]).includes(field));
+  const selected = effectiveFields.length ? effectiveFields : ['totals' as PartnerReportField];
   const out: Record<string, unknown> = {
-    report: 'profit-and-loss',
+    report: reportName,
     amountUnit: 'minor-units-of-workspace-currency',
-    fields,
+    fields: selected,
   };
-  const totals = fields.includes('totals') || fields.length === 0;
-  if (totals) {
-    out.totals = {
-      income: income.total ?? 0, expense: expense.total ?? 0, cogs: cogs.total ?? 0,
-      grossProfit: body.grossProfit ?? 0, netIncome: body.netIncome ?? 0,
-    };
+  const totalsWanted = selected.includes('totals') || selected.length === 0;
+  if (reportName === 'profit-and-loss') {
+    const income = (body.income ?? {}) as { total?: unknown; accounts?: Record<string, unknown> };
+    const expense = (body.expense ?? {}) as { total?: unknown; accounts?: Record<string, unknown> };
+    const cogs = (body.cogs ?? {}) as { total?: unknown; accounts?: Record<string, unknown> };
+    if (totalsWanted) out.totals = { income: income.total ?? 0, expense: expense.total ?? 0, cogs: cogs.total ?? 0, grossProfit: body.grossProfit ?? 0, netIncome: body.netIncome ?? 0 };
+    if (selected.includes('netIncome')) out.netIncome = body.netIncome ?? 0;
+    if (selected.includes('income')) out.income = { total: income.total ?? 0, accounts: income.accounts ?? {} };
+    if (selected.includes('expense')) out.expense = { total: expense.total ?? 0, accounts: expense.accounts ?? {} };
+    if (selected.includes('cogs')) out.cogs = { total: cogs.total ?? 0, accounts: cogs.accounts ?? {} };
+    return out;
   }
-  if (fields.includes('netIncome')) out.netIncome = body.netIncome ?? 0;
-  if (fields.includes('income')) out.income = { total: income.total ?? 0, accounts: income.accounts ?? {} };
-  if (fields.includes('expense')) out.expense = { total: expense.total ?? 0, accounts: expense.accounts ?? {} };
-  if (fields.includes('cogs')) out.cogs = { total: cogs.total ?? 0, accounts: cogs.accounts ?? {} };
+  if (reportName === 'balance-sheet') {
+    if (totalsWanted) out.totals = { assets: body.totalAssets ?? 0, liabilities: body.totalLiabilities ?? 0, equity: body.totalEquity ?? 0, netIncome: body.netIncome ?? 0, totalClaims: body.totalClaims ?? 0, isBalanced: body.isBalanced === true };
+    if (selected.includes('assets')) out.assets = { total: body.totalAssets ?? 0, accounts: body.assets ?? {} };
+    if (selected.includes('liabilities')) out.liabilities = { total: body.totalLiabilities ?? 0, accounts: body.liabilities ?? {} };
+    if (selected.includes('equity')) out.equity = { total: body.totalEquity ?? 0, accounts: body.equity ?? {} };
+    return out;
+  }
+  if (reportName === 'trial-balance') {
+    if (totalsWanted) out.totals = { debit: body.totalDebit ?? 0, credit: body.totalCredit ?? 0, isBalanced: body.isBalanced === true };
+    if (selected.includes('accounts')) out.accounts = Array.isArray(body.accounts) ? body.accounts : [];
+    return out;
+  }
+  if (reportName === 'cash-flow') {
+    if (totalsWanted) out.totals = { netChange: body.netChange ?? 0, openingCash: body.openingCashCents ?? 0, closingCash: body.closingCashCents ?? 0 };
+    if (selected.includes('operating')) out.operating = body.operating ?? { total: 0, inflow: 0, outflow: 0 };
+    if (selected.includes('investing')) out.investing = body.investing ?? { total: 0, inflow: 0, outflow: 0 };
+    if (selected.includes('financing')) out.financing = body.financing ?? { total: 0, inflow: 0, outflow: 0 };
+    return out;
+  }
   return out;
 }
 
 export async function partnerReadReport(
   db: Firestore,
   context: AgentGrantContext,
-  params: { startDate?: string; endDate?: string; basis?: 'accrual' | 'cash' },
+  reportName: string,
+  params: PartnerReportQuery,
   options: { cached?: boolean; now?: number } = {},
 ): Promise<{ report: Record<string, unknown>; cached: boolean }> {
   requireAgentOperation(context, 'reports.read');
+  const definition = partnerReportDefinition(reportName);
+  const query = partnerReportParamsFor(reportName, params);
   if (typeof context.workspace.currency !== 'string' || !context.workspace.currency.trim()) {
     throw new AgentGrantRefused('The workspace currency is not set', 409, 'INVALID_INPUT', { reason: 'WORKSPACE_CURRENCY_MISSING' });
   }
@@ -226,7 +273,8 @@ export async function partnerReadReport(
     workspace: context.workspace,
     policy: 'partner' as const,
     issuedRole: context.role,
-    effectivePolicy: `partner:${context.grant.id}:v${context.grant.tokenVersion}:${context.role}`,
+    plan: context.plan,
+    effectivePolicy: `partner:${context.grant.id}:v${context.grant.tokenVersion}:${context.role}:${context.plan}`,
   };
   // Cache scope only: booksVersion casts the sandbox scope to uuid, so derive a stable uuid from
   // the grant id. It is not a real sandbox binding and grants no sandbox rights.
@@ -236,11 +284,7 @@ export async function partnerReadReport(
   let result: { status: number; body: unknown; cached: boolean };
   try {
     result = await executeAgentRead(caller, handle, 'run_report', {
-      report: 'profit-and-loss', source: 'reports', params: {
-        ...(params.startDate ? { startDate: params.startDate } : {}),
-        ...(params.endDate ? { endDate: params.endDate } : {}),
-        ...(params.basis ? { basis: params.basis } : {}),
-      },
+      report: definition.name, source: 'reports', params: query,
     }, {
       namespace: 'partner',
       client: `partner:${context.grant.clientId}`,
@@ -259,7 +303,18 @@ export async function partnerReadReport(
   const body = result.body as Record<string, unknown>;
   // Re-check the live grant after a cached answer too: revocation stops the cached response.
   await assertAgentGrantUsable(db, { grantId: context.grant.id, workspaceId: context.workspaceId, personId: context.personId, tokenVersion: context.grant.tokenVersion, now: options.now });
-  return { report: { ...projectReport(body, context.fields), books: figureScopeOf(body)?.books ?? null, period: { startDate: params.startDate ?? null, endDate: params.endDate ?? null, basis: params.basis ?? 'accrual' }, currency: String(context.workspace.currency).toUpperCase() }, cached: result.cached };
+  return {
+    report: {
+      ...projectReport(definition.name, body, context.fields),
+      books: figureScopeOf(body)?.books ?? null,
+      period: {
+        startDate: params.startDate ?? null, endDate: params.endDate ?? params.asOfDate ?? null,
+        asOfDate: params.asOfDate ?? params.endDate ?? null, basis: params.basis ?? 'accrual',
+      },
+      currency: String(context.workspace.currency).toUpperCase(),
+    },
+    cached: result.cached,
+  };
 }
 
 // ── Evidence submission ──────────────────────────────────────────────────────────────────────
@@ -351,7 +406,7 @@ export interface PartnerProposalResult {
   created: boolean;
 }
 
-function requirePartnerWriter(context: AgentGrantContext, roleMessage: string): void {
+export function requirePartnerWriter(context: AgentGrantContext, roleMessage: string): void {
   if (!LEDGER_WRITER_ROLES.includes(context.role)) {
     throw new AgentGrantRefused(roleMessage, 403, 'ROLE_REQUIRED');
   }
@@ -387,9 +442,16 @@ async function tellPerson(db: Firestore, context: AgentGrantContext, sandboxId: 
   });
 }
 
+export async function proposalStatusWithHandoff(db: Firestore, proposal: { sandboxId: string; stepId: string }, evidence?: { handoff?: { status?: string; expiresAt?: string; decision?: { outcome?: string } } | null } | null): Promise<string> {
+  const handoff = evidence?.handoff;
+  if (handoff?.decision?.outcome) return handoff.decision.outcome === 'applied' ? 'accepted' : 'rejected';
+  if (handoff?.status === 'active' && (!handoff.expiresAt || Date.parse(handoff.expiresAt) > Date.now())) return 'awaiting_accountant_review';
+  return proposalReviewStatus(db, proposal);
+}
+
 async function proposalAnswer(db: Firestore, evidence: AgentEvidenceRecord, created = false): Promise<PartnerProposalResult> {
   const { proposalId, sandboxId, stepId, reviewUrl } = evidence.proposal!;
-  return { proposalId, sandboxId, stepId, reviewUrl, proposalStatus: await proposalReviewStatus(db, evidence.proposal!), evidenceId: evidence.id, created };
+  return { proposalId, sandboxId, stepId, reviewUrl, proposalStatus: await proposalStatusWithHandoff(db, evidence.proposal!, evidence as unknown as { handoff?: { status?: string; expiresAt?: string; decision?: { outcome?: string } } }), evidenceId: evidence.id, created };
 }
 
 function isBillStepForEvidence(step: StoredStep, evidenceId: string): boolean {
@@ -636,7 +698,7 @@ export function decodeAgentCursor(cursor: string, grantId: string): number {
 export async function statusViewOf(db: Firestore, evidence: AgentEvidenceRecord): Promise<PartnerStatusView> {
   if (evidence.proposal) {
     return {
-      id: evidence.proposal.proposalId, kind: 'proposal', status: await proposalReviewStatus(db, evidence.proposal), evidenceId: evidence.id,
+      id: evidence.proposal.proposalId, kind: 'proposal', status: await proposalStatusWithHandoff(db, evidence.proposal, evidence as unknown as { handoff?: { status?: string; expiresAt?: string; decision?: { outcome?: string } } }), evidenceId: evidence.id,
       proposalId: evidence.proposal.proposalId, sandboxId: evidence.proposal.sandboxId, reviewUrl: evidence.proposal.reviewUrl,
       createdAt: evidence.createdAt, updatedAt: evidence.updatedAt,
     };
@@ -645,40 +707,6 @@ export async function statusViewOf(db: Firestore, evidence: AgentEvidenceRecord)
     id: evidence.id, kind: 'evidence', status: evidence.status, evidenceId: evidence.id,
     createdAt: evidence.createdAt, updatedAt: evidence.updatedAt,
   };
-}
-
-export async function partnerListStatus(
-  db: Firestore,
-  context: AgentGrantContext,
-  input: { cursor?: string; limit?: number },
-  now = Date.now(),
-): Promise<{ items: PartnerStatusView[]; nextCursor: string | null }> {
-  requireAgentOperation(context, 'status.read');
-  const limit = Math.min(Math.max(input.limit ?? PARTNER_PAGE_SIZE_DEFAULT, 1), PARTNER_PAGE_SIZE_MAX);
-  const offset = input.cursor ? decodeAgentCursor(input.cursor, context.grant.id) : 0;
-  const all = await db.collection(AGENT_EVIDENCE_COLLECTION).where('workspaceId', '==', context.workspaceId).get();
-  const rows = all.docs.map(doc => doc.data() as AgentEvidenceRecord)
-    .filter(record => record.grantId === context.grant.id)
-    .sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : a.id.localeCompare(b.id)));
-  const page = rows.slice(offset, offset + limit);
-  const nextOffset = offset + page.length;
-  // Re-check the live grant before releasing the page: revocation stops status links too.
-  await assertAgentGrantUsable(db, { grantId: context.grant.id, workspaceId: context.workspaceId, personId: context.personId, tokenVersion: context.grant.tokenVersion, now });
-  return {
-    items: await Promise.all(page.map(record => statusViewOf(db, record))),
-    nextCursor: nextOffset < rows.length ? encodeAgentCursor(context.grant.id, nextOffset) : null,
-  };
-}
-
-export async function partnerGetStatus(db: Firestore, context: AgentGrantContext, id: string, now = Date.now()): Promise<PartnerStatusView> {
-  requireAgentOperation(context, 'status.read');
-  const all = await db.collection(AGENT_EVIDENCE_COLLECTION).where('workspaceId', '==', context.workspaceId).get();
-  const record = all.docs.map(doc => doc.data() as AgentEvidenceRecord)
-    .filter(row => row.grantId === context.grant.id)
-    .find(row => row.id === id || row.proposal?.proposalId === id || row.proposal?.stepId === id || row.proposal?.sandboxId === id);
-  await assertAgentGrantUsable(db, { grantId: context.grant.id, workspaceId: context.workspaceId, personId: context.personId, tokenVersion: context.grant.tokenVersion, now });
-  if (!record) throw new AgentGrantRefused('Status link not found for this grant', 404, 'NOT_FOUND');
-  return statusViewOf(db, record);
 }
 
 export function partnerLimits() {
