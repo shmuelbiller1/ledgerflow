@@ -6,7 +6,8 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { Customer, Invoice } from '../../types';
 import { Plus, AlertCircle, Activity, ShieldCheck, TrendingUp } from 'lucide-react';
-import { parseLocalDate, cn, formatCurrency } from '../../lib/utils';
+import { cn, formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { daysOverdue } from '../../lib/aging';
 import { isOpenInvoice } from '../../lib/txFilters';
 import { calculateAmountDue } from '../../lib/documentMath';
 import { customerListExport, invoiceListExport } from '../../lib/listCsvExports';
@@ -320,14 +321,12 @@ export default function Sales() {
 
   const agingBuckets = useMemo(() => {
     const owedInBase = (i: Invoice) => toBaseCents(calculateAmountDue(i), i.exchangeRate, i.currency, homeCurrency);
-    const now = new Date();
+    // whole days, so an invoice due today is still due soon; it is overdue from tomorrow
+    const today = getLocalDateISO();
+    const isLate = (i: Invoice) => i.status === 'overdue' || daysOverdue(i, today) > 0;
     return {
-      overdue: invoices.filter(i => isOpenInvoice(i) && (i.status === 'overdue' || parseLocalDate(i.dueDate) < now)).reduce((sum, i) => sum + owedInBase(i), 0),
-      dueSoon: invoices.filter(i => {
-        const dueDate = parseLocalDate(i.dueDate);
-        const diff = (dueDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24);
-        return isOpenInvoice(i) && (i.status === 'sent' || i.status === 'pending') && diff >= 0 && diff <= 30;
-      }).reduce((sum, i) => sum + owedInBase(i), 0),
+      overdue: invoices.filter(i => isOpenInvoice(i) && isLate(i)).reduce((sum, i) => sum + owedInBase(i), 0),
+      dueSoon: invoices.filter(i => isOpenInvoice(i) && i.status !== 'draft' && !isLate(i) && daysOverdue(i, today) >= -30).reduce((sum, i) => sum + owedInBase(i), 0),
       total: invoices.filter(isOpenInvoice).reduce((sum, i) => sum + owedInBase(i), 0),
     };
   }, [invoices, homeCurrency]);

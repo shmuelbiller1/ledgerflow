@@ -58,10 +58,11 @@ export const DOCUMENT_LINK_KEYS = ['invoiceId', 'billId', 'paymentId', 'creditNo
  * RV2 (#1322): fields only the server sets on an entry. `reversalEventId` says somebody already undid the
  * entry (so it can never be reversed), and `parentEventId` ties it to the entry it corrects (the rules
  * engine and recategorisation then leave it alone). A caller creating an entry by hand never sends them,
+ * and `entryOrigin` says how it came in (docs/PLAN.md §20),
  * so they are dropped from every manual create path (journal.create, journal.bulk, a reversal's replacement,
  * POST /transactions and /transactions/batch-create), and an edit keeps the stored values.
  */
-export const SERVER_OWNED_ENTRY_FIELDS = ['reversalEventId', 'parentEventId'] as const;
+export const SERVER_OWNED_ENTRY_FIELDS = ['reversalEventId', 'parentEventId', 'entryOrigin'] as const;
 /** Metadata marker of server-created consolidation elimination journals; never accepted from a client. */
 export const CONSOLIDATION_ONLY_METADATA_KEY = 'consolidationOnly';
 

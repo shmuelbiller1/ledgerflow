@@ -1,0 +1,30 @@
+/**
+ * How a ledger entry came into the books (owner, 23 Dec; docs/PLAN.md §20). The server writes it when the entry is
+ * created and nothing changes it afterwards, so a person can find everything that came in one way. Entries from
+ * before this was recorded have none, and are shown as not recorded, never as a guess.
+ */
+export const ENTRY_CHANNELS = ['person', 'bank_line', 'import', 'recurring', 'flo_draft', 'app_draft', 'api', 'system'] as const;
+export type EntryChannel = typeof ENTRY_CHANNELS[number];
+
+export interface EntryOrigin {
+  via: EntryChannel;
+  /** the command that made the entry, such as `payments.create` */
+  command?: string;
+  /** the connected app or API key, by the name its owner gave it */
+  app?: string;
+  /** the record it came from, such as a bank line or a repeating entry */
+  from?: { kind: string; id: string };
+}
+
+/** The filter's value for entries made before the way in was recorded. */
+export const ORIGIN_NOT_RECORDED = 'not_recorded';
+export type EntryOriginFilter = EntryChannel | typeof ORIGIN_NOT_RECORDED;
+
+/** The stored way in, or null when there is none that can be read. */
+export function entryOriginOf(entry: { entryOrigin?: unknown } | null | undefined): EntryOrigin | null {
+  const origin = entry?.entryOrigin;
+  if (!origin || typeof origin !== 'object' || Array.isArray(origin)) return null;
+  return (ENTRY_CHANNELS as readonly unknown[]).includes((origin as EntryOrigin).via) ? origin as EntryOrigin : null;
+}
+
+export const entryOriginFilterOf = (entry: { entryOrigin?: unknown }): EntryOriginFilter => entryOriginOf(entry)?.via ?? ORIGIN_NOT_RECORDED;

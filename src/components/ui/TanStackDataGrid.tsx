@@ -61,6 +61,8 @@ export interface TanStackDataGridProps<TData extends object> {
   onSearchChange?: (value: string) => void;
   /** Skip TanStack's built-in text filter when the parent already filtered `data`. */
   manualFilter?: boolean;
+  /** How many rows match when the parent hands over only the first part of them. */
+  matchingCount?: number;
   /** Underlying total row count before filters; 0 triggers U-3 empty state (hides headers & tools). */
   totalCount?: number;
   /** Text direction inherited or overridden explicitly for RTL locales. */
@@ -131,6 +133,7 @@ export function TanStackDataGrid<TData extends object>({
   searchValue,
   onSearchChange,
   manualFilter = false,
+  matchingCount,
   totalCount,
   dir,
   caption = 'Data table',
@@ -490,7 +493,7 @@ export function TanStackDataGrid<TData extends object>({
               </button>
             )}
             <span className="text-xs text-[var(--muted)] font-medium tabular-nums">
-              {listText('Showing {shown} of {total} entries', { shown: visibleRows.length, total: filteredRows.length })}
+              {listText('Showing {shown} of {total} entries', { shown: visibleRows.length, total: matchingCount ?? filteredRows.length })}
             </span>
           </div>
         </div>

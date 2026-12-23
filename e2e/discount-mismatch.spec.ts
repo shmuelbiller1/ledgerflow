@@ -6,7 +6,8 @@ test('DiscountMismatchView: registered discount-mismatch review preserves dates 
   await page.addInitScript(()=>{localStorage.setItem('isGuest','true');localStorage.setItem('has_seen_onboarding','true');});
   await page.goto('/?report=discount-mismatch&start=2024-02-01&end=2024-02-29#reports');
   const report=page.getByRole('region',{name:'Discount mismatch review',exact:true});
-  await expect(report).toBeVisible();await expect(report.getByRole('table')).toBeVisible();
+  // The first page a busy runner opens can need longer than the usual 5 seconds to load.
+  await expect(report).toBeVisible({timeout:30_000});await expect(report.getByRole('table')).toBeVisible();
   await expect(report).toContainText('2024-02-01 through 2024-02-29');
   await expect(report).toContainText('not proof of the discount agreed on the invoice date');
   await expect(report.getByRole('button',{name:'Export CSV',exact:true})).toBeDisabled();

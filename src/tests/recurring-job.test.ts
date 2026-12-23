@@ -106,6 +106,9 @@ describe('The daily recurring job', { skip: !url && 'LF_TEST_DATABASE_URL not se
     assert.equal(entries.length, 1, 'only the rent entry; invoices are not ledger entries');
     assert.deepEqual(entries[0].lines.map((l: { amountCents: number }) => l.amountCents), [100000, -100000]);
     assert.equal(entries[0].currency, 'EUR');
+    assert.equal(entries[0].entryOrigin?.via, 'recurring', 'the entry says it came from a schedule, and which one');
+    assert.equal(entries[0].entryOrigin?.from?.kind, 'recurring');
+    assert.ok(String(entries[0].entryOrigin?.from?.id).startsWith(ws));
 
     const broken = (await db.collection('recurring').doc(id('broken')).get()).data();
     assert.match(String(broken?.lastErrorCode), /two lines/);

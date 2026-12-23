@@ -1,4 +1,5 @@
 import type { DocumentData, Firestore } from '../db/firestore';
+import { withPersonOrigin } from '../utils/entryOriginContext';
 import { FieldValue, isWorkspaceMemberData } from '../db/firestore';
 import { ledgerCreate, ledgerRewrite } from './ledgerDoor';
 import { readReplacedSuggestion, replacedSuggestionId, retireReplacedSuggestion, type ReplacedSuggestion } from './bankLineSuggestion';
@@ -499,7 +500,9 @@ export async function reconcileInTransaction(
       }, undefined, t);
 
       const txRef = db.collection('transactions').doc(op.id);
-      writes.push(() => ledgerCreate(t, txRef, { ...validatedTx, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() }));
+      const line = operations.find(o => o.type === 'updateBankLine' && o.data?.matchedTransactionId === op.id)?.id;
+      const create = () => ledgerCreate(t, txRef, { ...validatedTx, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
+      writes.push(() => (line ? withPersonOrigin({ via: 'bank_line', from: { kind: 'bankLine', id: line } }, create) : create()));
     }
   }
 

@@ -1,6 +1,7 @@
 import React from 'react';
 import { AlertCircle, CheckCircle2, RefreshCw } from 'lucide-react';
 import { describeProvenance, type ReportProvenance } from '../../lib/reportProvenance';
+import { useAuthStore } from '../../stores/useAuthStore';
 import { useReportText } from './useReportText';
 
 interface Props {
@@ -17,6 +18,7 @@ interface Props {
  */
 export function ReportProvenanceNote({ provenance, onRefresh, busy = false, id }: Props) {
   const reportText = useReportText();
+  const guest = useAuthStore(s => s.isGuest && !s.user);
   if (!provenance) return null;
   const words = describeProvenance(provenance);
   const fromBrowser = provenance.source === 'browser';
@@ -31,7 +33,7 @@ export function ReportProvenanceNote({ provenance, onRefresh, busy = false, id }
           : <AlertCircle aria-hidden="true" className="w-4 h-4 text-[var(--warn)] dark:text-[var(--warn)] shrink-0" />}
         <span><strong>{words.headline}</strong> — {words.detail}</span>
       </p>
-      {onRefresh && (
+      {onRefresh && !(guest && fromBrowser) && (
         <button type="button" onClick={onRefresh} disabled={busy}
           className="min-h-11 px-3 rounded border border-current text-xs font-semibold flex items-center gap-1.5 shrink-0 disabled:opacity-60">
           {busy ? <RefreshCw aria-hidden="true" className="w-3.5 h-3.5 animate-spin" /> : null}

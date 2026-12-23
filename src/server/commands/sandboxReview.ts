@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { withEntryOrigin } from '../utils/entryOriginContext';
 import { markTurnDraft, type TurnExecution } from '../services/assistantTurnExecution';
 import { recordOutcome } from '../services/rememberedDecisions';
 import type { Request } from 'express';
@@ -292,7 +293,10 @@ async function applySelection(batch: SandboxBatch, actor: ReviewActor, all: Stor
       const { value } = await batch.live({ ids: new Map(Object.entries(step.preview.allocatedIds)), writable,
         expectedLive: { workspaceId: actor.workspaceId, writes: step.dependencies.filter(ref => ref.written), creates: step.recordIds } },
       async (db, tx) => {
-        const replay = await replayReviewedStep(actor, db, tx, command, step.input, callbacks);
+        // an accepted draft says so on what it posts: whose draft, and which one
+        const app = step.preview.submittedApp;
+        const replay = await withEntryOrigin({ via: app ? 'app_draft' : 'flo_draft', ...(app ? { app } : {}), command: command.name, from: { kind: 'draft', id } },
+          () => replayReviewedStep(actor, db, tx, command, step.input, callbacks));
         const basis = (preview: typeof replay.preview) => requestPayloadHash([preview.entityId, preview.effectiveDate, preview.ledgerHash, preview.effects,
           // only a command that decides its posting without ledger rows adds anything: every other step's
           // basis is exactly what it was, so stored drafts are not all invalidated by this field

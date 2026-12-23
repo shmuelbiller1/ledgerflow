@@ -1,3 +1,4 @@
+import { useEntryOriginText } from '../../hooks/useEntryOriginText';
 import { rateUsedId, rateUsedText, type RateUsed } from '../../lib/rateUsed';
 import React from 'react';
 import { X, Calendar, FileText, Building2, Trash2, Plus, ShieldAlert, Hash, Sliders, RefreshCcw } from 'lucide-react';
@@ -23,6 +24,7 @@ import { safeEmbeddedDocumentUrl } from '../../lib/documentUrl';
 /** Presentation modal for editing or reversing a multi-line ledger transaction and its dimension labels. */
 export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPreview, fxAccounts, fxAccountId, setFxAccountId, fxLabels, setFxLabelsChosen, fxApproved, setFxApprovedKey, fxPreviewKey, transaction, accounts, lockDate, onClose, onReverseAndCorrect, withOccurrenceKeys, formId, baseCurrency, isDocBacked, dimensionNodes, isReverseMode, setIsReverseMode, reversalDate, setReversalDate, correctionReason, setCorrectionReason, date, setDate, description, setDescription, payee, setPayee, type, setType, status, setStatus, project, setProject, isCleared, setIsCleared, isFlagged, setIsFlagged, fileUrls, setFileUrls, originalCurrency, setOriginalCurrency, exchangeRate, setExchangeRate, isFetchingRate, setIsFetchingRate, transactions, payeeChoices, projectChoices, rankedAccounts, guessedAccountId, activeDimensions, lines, lineKeys, isLocked, totalAmountCents, sumLines, handleAddLine, handleRemoveLine, handleLineChange, handleSave, dialogProps, titleId }: TransactionEditModalModel) {
   const workspaceProjects = useLedgerStore(s => s.projects || []);
+  const { label: enteredLabel, originText } = useEntryOriginText();
   // Manual journals created by JournalEntryModal store already-converted home
   // amounts, retaining originalCurrency only as an FX reference. Display those
   // figures in their stored currency rather than relabeling them as foreign.
@@ -68,8 +70,9 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                   {isReverseMode ? 'Reverse & Correct Entry' : 'Edit Ledger Entry details'}
                 </h2>
                 <p className="text-xs text-[var(--faint)] font-mono uppercase tracking-widest mt-0.5">
-                  ID: {transaction.id.slice(0, 12)}... • {isReverseMode ? 'Atomic Reversal & Correction' : 'SHA-255 Audit Sealed'}
+                  ID: {transaction.id.slice(0, 12)}...{isReverseMode && ' • Atomic Reversal & Correction'}
                 </p>
+                {!isReverseMode && <p data-testid="entry-origin" className="text-xs text-[var(--muted)] mt-0.5">{enteredLabel}: <bdi>{originText(transaction)}</bdi></p>}
               </div>
             </div>
 
