@@ -12,6 +12,9 @@ import { postBillLedger } from '../services/ledgerPost/billPosting';
 import { postCreditNoteLedger, postVendorCreditLedger } from '../services/ledgerPost/creditPosting';
 import type { LedgerPostContext } from '../services/ledgerPost/postingKit';
 import { getSupabase } from '../lib/db/client';
+import { findPostingMismatches } from '../lib/postingCheck';
+import { findTaxDifferences } from '../lib/taxRecompute';
+import { documentTotals, taxCodeFromRate } from '../lib/taxCodes';
 
 after(async () => { getSupabase().realtime.disconnect(); await getSupabase().auth.dispose(); });
 
@@ -54,5 +57,12 @@ test('every sample invoice, bill and credit posts the same amounts through the e
     }
   }
   assert.ok(cases.length > 500, `${cases.length} documents`);
+  // every document has its one entry, linked as the app links it: saving one again replaces it, and none reads as missing
+  assert.deepEqual(findPostingMismatches({ invoices: sample.invoices, bills: sample.bills, creditNotes: sample.creditNotes, vendorCredits: sample.vendorCredits, transactions: sample.transactions, baseCurrency: sample.workspace.currency }).map(m => `${m.kind} ${m.number} ${m.issue}`).slice(0, 5), []);
+  assert.deepEqual(findTaxDifferences({ invoices: sample.invoices, bills: sample.bills, transactions: sample.transactions, baseCurrency: sample.workspace.currency }).map(d => d.number).slice(0, 5), []);
+  // the bill editor works the tax out from the bill's tax code: saving unchanged keeps the same tax
+  const codes = sample.taxRates.map(taxCodeFromRate);
+  const changed = sample.bills.filter(b => documentTotals(b.amountCents, 0, codes.find(c => c.id === b.taxCodeId) || null, b.pricesIncludeTax ?? true).taxCents !== (b.taxAmountCents || 0));
+  assert.deepEqual(changed.map(b => b.number).slice(0, 5), [], 'bills whose tax would change on saving');
   assert.equal(different.length, 0, `${different.length} of ${cases.length} differ, e.g.\n${different.filter((_, i) => i % Math.ceil(different.length / 6) === 0).join('\n')}`);
 });

@@ -9,6 +9,7 @@
  * - Fixture only: nothing here touches workspace persistence or posts real documents.
  */
 import type {
+  TaxRate,
   BankStatementLine, Bill, Budget, ChartAccount, CreditNote, Customer, DimensionDefinition,
   Estimate, FixedAsset, InventoryItem, Invoice, Payment, Project, PurchaseOrder,
   RecurringTransaction, Transaction, Vendor, VendorCredit, Workspace,
@@ -54,6 +55,7 @@ export interface SampleBusinessYearFixture {
   inventoryDetails: ItemDetails[];
   transactions: Transaction[];
   bankLines: BankStatementLine[];
+  taxRates: TaxRate[];
   reconciliations: Array<{
     id: string;
     workspaceId: string;
@@ -100,6 +102,8 @@ const dateYmd = (index: number, d: number) => {
   const month = index % 12;
   return `${Math.floor(index / 12)}-${pad2(month + 1)}-${pad2(Math.max(1, Math.min(MONTH_DAYS[month], d)))}`;
 };
+
+const PURCHASE_VAT = { id: 'tax-il-purchase-18', name: 'Israeli VAT 18% on purchases', rate: 18, type: 'Sales', appliesTo: 'purchases' } as const;
 
 function createPrng(seed: number) {
   let state = seed >>> 0;
@@ -309,7 +313,7 @@ export function buildSampleBusinessYear(options: SampleBusinessYearOptions = {})
   const addBalancedEntry = (
     date: string,
     description: string,
-    lines: Array<{ accountId: string; amountCents: number; dimensions?: Record<string, string>; category?: string }>,
+    lines: Array<{ accountId: string; amountCents: number; dimensions?: Record<string, string>; category?: string; description?: string }>,
     extra: Partial<Transaction> = {},
   ): Transaction => {
     const id = extra.id || `tx-${year}-${padN(txSeq++, 5)}`;
@@ -324,7 +328,7 @@ export function buildSampleBusinessYear(options: SampleBusinessYearOptions = {})
           id: `${id}-L${idx + 1}`, accountId: l.accountId, accountName: acct?.name || l.accountId,
           amountCents: l.amountCents, debitCents: l.amountCents > 0 ? l.amountCents : 0,
           creditCents: l.amountCents < 0 ? -l.amountCents : 0,
-          category: l.category || acct?.name || 'General', dimensions: l.dimensions,
+          category: l.category || acct?.name || 'General', dimensions: l.dimensions, description: l.description,
         };
       }),
       ...extra,
@@ -464,18 +468,20 @@ export function buildSampleBusinessYear(options: SampleBusinessYearOptions = {})
       // each line's share of the tax, to the cent
       const nets = linkedPo ? delivered.map(d => d.quantity * d.rateCents) : [netCents];
       const taxShares = taxCents > 0 ? allocateCents(taxCents, nets) : nets.map(() => 0);
-      const withheldCents = isIlVendor ? Math.round(netCents * 0.05) : 0;
       const paid = m < 10 || b % 3 !== 0;
       // one vendor rebate a month, used against that vendor's bill
       const rebateCents = b === billsPerMonth - 1 ? 18_500 : 0;
+      // withheld on the part actually paid that is not VAT, as the payment screen works it out
+      const withheldCents = isIlVendor ? Math.round(Math.round((grossCents - rebateCents) * netCents / grossCents) * 0.05) : 0;
       const billId = `bill-${year}-${padN(seq, 4)}`;
 
-      const debitLines: Array<{ accountId: string; amountCents: number; dimensions?: Record<string, string> }> = [
+      const debitLines: Array<{ accountId: string; amountCents: number; dimensions?: Record<string, string>; description?: string }> = [
         { accountId: linkedPo ? 'acc-inventory' : expAccount, amountCents: netCents, dimensions: linkedPo ? undefined : locDim },
       ];
-      if (taxCents > 0) debitLines.push({ accountId: 'acc-tax-payable', amountCents: taxCents });
-      debitLines.push({ accountId: 'acc-ap', amountCents: -grossCents });
-      const billTx = addBalancedEntry(billDate, `Supplier bill ${billNumber}`, debitLines, { projectId: projects[(m + b) % projects.length].id });
+      if (taxCents > 0) debitLines.push({ accountId: 'acc-tax-payable', amountCents: taxCents, description: `Input tax recoverable on Bill ${billNumber}` });
+      debitLines.push({ accountId: 'acc-ap', amountCents: -grossCents, description: `Accounts Payable posting for Bill ${billNumber}` });
+      // linked to its bill as the app links it, so saving the bill again replaces the entry instead of adding one
+      const billTx = addBalancedEntry(billDate, `Supplier bill ${billNumber}`, debitLines, { projectId: projects[(m + b) % projects.length].id, metadata: { billId, vendorId: vendor.id, type: 'bill-accrual' } });
       for (const d of delivered) {
         addMove({ itemId: d.line.itemId!, date: billDate, kind: 'purchase', quantity: d.quantity, unitCostCents: d.rateCents, locationId: LOCATIONS[(m + b) % LOCATIONS.length], transactionId: billTx.id, vendorId: vendor.id, purpose: linkedPo!.poNumber });
       }
@@ -490,6 +496,7 @@ export function buildSampleBusinessYear(options: SampleBusinessYearOptions = {})
         ...(linkedPo ? { metadata: { poId: linkedPo.id, poNumber: linkedPo.poNumber } } : {}),
         // the lines the app's own bill editor and posting read; amounts include the tax
         pricesIncludeTax: true,
+        ...(taxCents > 0 ? { taxCodeId: PURCHASE_VAT.id } : {}),
         splits: linkedPo
           ? delivered.map((d, idx) => ({
             accountId: 'acc-inventory', amountCents: nets[idx] + taxShares[idx], description: `${linkedPo.poNumber}: ${d.line.description}`,
@@ -508,7 +515,7 @@ export function buildSampleBusinessYear(options: SampleBusinessYearOptions = {})
           { accountId: 'acc-ap', amountCents: rebateCents },
           // where the app posts a rebate with no goods sent back: cost of goods sold
           { accountId: 'acc-cogs', amountCents: -rebateCents, dimensions: { location: LOCATIONS[m % LOCATIONS.length] } },
-        ], { metadata: { vendorCreditId: `vc-${monthKey}` } });
+        ], { metadata: { vendorCreditId: `vc-${monthKey}`, type: 'vendor-credit-issuance' } });
         vendorCredits.push({
           id: `vc-${monthKey}`, workspaceId: wsId, number: `VC-${monthKey}`, billId,
           vendorId: vendor.id, vendorName: vendor.name, date: billDate,
@@ -534,6 +541,7 @@ export function buildSampleBusinessYear(options: SampleBusinessYearOptions = {})
           contactId: vendor.id, contactName: vendor.name, billId: bill.id, direction: 'made',
           method: b % 2 === 0 ? 'ach' : 'wire', status: 'posted', date: payDate, paymentDate: payDate,
           currency: 'USD', amountCents: clearedCents, withheldCents, ledgerTransactionId: payTx.id,
+          ...(withheldCents > 0 ? { withholdingRatePercent: 5, withholdingCertificate: `WHT-${year}-${padN(seq, 4)}` } : {}),
           allocations: [{ documentId: bill.id, documentType: 'bill', amountCents: clearedCents }],
         } as unknown as Payment);
         bankLines.push({
@@ -585,19 +593,24 @@ export function buildSampleBusinessYear(options: SampleBusinessYearOptions = {})
       const cogsCents = qtyStock * stockItem.unitCostCents;
       const paid = m < 9 || invIdx % 4 !== 0;
 
-      const invLines: Array<{ accountId: string; amountCents: number }> = [
-        { accountId: 'acc-ar', amountCents: grossCents },
+      const invNumber = `INV-${year}-${padN(seq, 4)}`;
+      const invoiceId = `inv-${year}-${padN(seq, 4)}`;
+      const invLines: Array<{ accountId: string; amountCents: number; description?: string }> = [
+        { accountId: 'acc-ar', amountCents: grossCents, description: `Accounts Receivable posting for Invoice ${invNumber}` },
         { accountId: 'acc-sales-goods', amountCents: -lineStockNet },
         { accountId: 'acc-sales-service', amountCents: -lineServiceNet },
       ];
-      if (taxCents > 0) invLines.push({ accountId: 'acc-tax-payable', amountCents: -taxCents });
-      if (cogsCents > 0) invLines.push({ accountId: 'acc-cogs', amountCents: cogsCents }, { accountId: 'acc-inventory', amountCents: -cogsCents });
+      if (taxCents > 0) invLines.push({ accountId: 'acc-tax-payable', amountCents: -taxCents, description: `Sales tax collected on Invoice ${invNumber}` });
 
-      const invTx = addBalancedEntry(invDate, `Sales invoice INV-${year}-${padN(seq, 4)}`, invLines, { projectId: projects[(m + invIdx) % projects.length].id });
+      const projectId = projects[(m + invIdx) % projects.length].id;
+      const invTx = addBalancedEntry(invDate, `Sales invoice ${invNumber}`, invLines, { projectId, metadata: { invoiceId, customerId: customer.id, type: 'invoice-accrual' } });
+      const cogsTx = cogsCents > 0 ? addBalancedEntry(invDate, `Cost of goods sold ${invNumber}`, [
+        { accountId: 'acc-cogs', amountCents: cogsCents }, { accountId: 'acc-inventory', amountCents: -cogsCents },
+      ], { projectId, metadata: { invoiceId, type: 'invoice-cogs-auto', cogsForInvoiceId: invoiceId, cogsForLineId: `invl-${seq}-1`, inventoryItemId: stockItem.id, quantity: qtyStock } }) : undefined;
       const saleLoc = LOCATIONS[(m + invIdx) % LOCATIONS.length];
       addMove({
         itemId: stockItem.id, date: invDate, kind: 'sale', quantity: -qtyStock, unitCostCents: stockItem.unitCostCents,
-        locationId: saleLoc, transactionId: invTx.id, documentType: 'invoice', documentId: `inv-${year}-${padN(seq, 4)}`,
+        locationId: saleLoc, transactionId: (cogsTx || invTx).id, documentType: 'invoice', documentId: invoiceId,
         customerId: customer.id, purpose: `INV-${year}-${padN(seq, 4)}`,
       });
 
@@ -639,7 +652,7 @@ export function buildSampleBusinessYear(options: SampleBusinessYearOptions = {})
         addBalancedEntry(invDate, `Credit note CN-${year}-${padN(cnSeq, 3)}`, [
           { accountId: 'acc-sales-goods', amountCents: creditCents },
           { accountId: 'acc-ar', amountCents: -creditCents },
-        ], { metadata: { creditNoteId } });
+        ], { metadata: { creditNoteId, type: 'credit-note-issuance' } });
         creditNotes.push({
           id: creditNoteId, workspaceId: wsId, number: `CN-${year}-${padN(cnSeq, 3)}`,
           invoiceId: invoice.id, customerId: customer.id, customerName: customer.name,
@@ -714,6 +727,7 @@ export function buildSampleBusinessYear(options: SampleBusinessYearOptions = {})
     year, asOfDate, startDate, endDate, workspace, accounts, dimensions, projects, budgets,
     customers, vendors, inventory, invoices, creditNotes, estimates, bills, vendorCredits,
     purchaseOrders, payments, stockMoves, inventoryDetails: itemDetails(stockMoves, startDate, endDate),
+    taxRates: [{ ...PURCHASE_VAT, uid: 'owner-sample', workspaceId: wsId, createdAt: `${startDate}T00:00:00Z` }],
     transactions, bankLines, reconciliations, assets, recurring,
   };
 }
