@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { X } from 'lucide-react';
 import { useUIStore } from '../../stores/useUIStore';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -30,10 +30,10 @@ export default function StartHerePanel() {
   const workspaceId = useAuthStore(s => s.currentWorkspaceId || 'none');
   const hasEntries = useLedgerStore(s => s.transactions.length > 0);
   const role = useCurrentRole();
-  const [closed, setClosed] = useState(() => isStartHereDismissed(uid, workspaceId));
-  useEffect(() => { setClosed(isStartHereDismissed(uid, workspaceId)); }, [uid, workspaceId]);
+  const interceptionKey = `${uid}:${workspaceId}`;
+  const [closedKey, setClosedKey] = useState(() => isStartHereDismissed(uid, workspaceId) ? interceptionKey : null);
   // A business with years of books does not need the first-day question.
-  if (hasEntries || closed) return null;
+  if (hasEntries || closedKey === interceptionKey || isStartHereDismissed(uid, workspaceId)) return null;
   const catalog = featureCatalog({ language, developerMode, modules, isOwner, role });
   return (
     <section aria-labelledby="start-here-title" className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-3">
@@ -46,7 +46,7 @@ export default function StartHerePanel() {
           type="button"
           aria-label={t('startHere.close')}
           title={t('startHere.close')}
-          onClick={() => { dismissStartHere(uid, workspaceId); setClosed(true); }}
+          onClick={() => { dismissStartHere(uid, workspaceId); setClosedKey(interceptionKey); }}
           className="btn-quiet btn-icon min-h-11 min-w-11 shrink-0"
         >
           <X aria-hidden="true" size={16} />
