@@ -30,10 +30,10 @@
 - [x] `silent-catch` src/components/ledger/StatementImporter.tsx:335 — saveColumnLayout
 - [x] `silent-catch` src/components/ledger/TransactionGridShared.tsx:56 — handleEvaluateAndSave
 - [x] `silent-catch` src/components/platform/settings/BillingSettings.tsx:27 — fetchStatus
-  - fixed in #PRNUM: a plan that could not be read is said on the page, with Try again, and no plan can be bought until it is known
+  - fixed in #1610: a plan that could not be read is said on the page, with Try again, and no plan can be bought until it is known
 - [x] `silent-catch` src/components/platform/ToolsCatalog.tsx:139 — (anonymous)
 - [x] `silent-catch` src/components/platform/useApiHubModel.ts:94 — loadBillingStatus
-  - fixed in #PRNUM: the failure is shown on the Billing tab with Try again, and another company starts with an empty page
+  - fixed in #1610: the failure is shown on the Billing tab with Try again, and another company starts with an empty page
 - [x] `silent-catch` src/components/purchases/BillModal.tsx:110 — fetchNextNumber
   - fixed in #1428 (2bf5a52d3): the form shows a warning under the number
 - [x] `silent-catch` src/components/purchases/ExpenseClaims.tsx:29 — saveRates
@@ -59,15 +59,15 @@
 - [x] `silent-catch` src/stores/useUIStore.ts:460 — setDeveloperMode
 - [x] `stale-async` src/components/assets/ConstructionActions.tsx:64 — placeInService
 - [x] `stale-async` src/components/platform/SystemCommandCenter.tsx:100 — handleSaveWorkspaceLimits
-  - fixed in #PRNUM: only the form that was saved closes (editing workspaces is switched off today)
+  - fixed in #1610: only the form that was saved closes (editing workspaces is switched off today)
 - [x] `stale-async` src/components/platform/SystemCommandCenter.tsx:132 — handleBulkApplyBaseline
-  - fixed in #PRNUM: a second run cannot start while one runs, and the refresh after it cannot be replaced by an older answer (the bulk action is switched off today)
+  - fixed in #1610: a second run cannot start while one runs, and the refresh after it cannot be replaced by an older answer (the bulk action is switched off today)
 - [x] `stale-async` src/components/platform/SystemCommandCenter.tsx:234 — handleSaveUser
-  - fixed in #PRNUM: another person's form opened during the save stays open
+  - fixed in #1610: another person's form opened during the save stays open
 - [x] `stale-async` src/components/platform/SystemCommandCenter.tsx:268 — handleSaveGlobalConfig
-  - fixed in #PRNUM: what is typed during the save is kept
+  - fixed in #1610: what is typed during the save is kept
 - [x] `stale-async` src/components/platform/SystemCommandCenter.tsx:299 — fetchTelemetry
-  - fixed in #PRNUM: only the newest read may show
+  - fixed in #1610: only the newest read may show
 - [x] `stale-async` src/components/platform/SystemCommandCenter.tsx:318 — fetchUsersData
 - [x] `stale-async` src/components/platform/SystemCommandCenter.tsx:336 — fetchGlobalConfig
 - [x] `success-after-call` src/components/inventory/Inventory.tsx:218 — recordOpeningStock
@@ -136,13 +136,13 @@
 - [x] `swallowing-action` src/components/platform/settings/TeamSettings.tsx:122 — handleRevokeInvite
 - [x] `swallowing-action` src/components/platform/settings/TeamSettings.tsx:137 — handleOpenMemberActivity
 - [x] `swallowing-action` src/components/platform/SystemCommandCenter.tsx:100 — handleSaveWorkspaceLimits
-  - fixed in #PRNUM: the failure is shown and the form stays open
+  - fixed in #1610: the failure is shown and the form stays open
 - [x] `swallowing-action` src/components/platform/SystemCommandCenter.tsx:132 — handleBulkApplyBaseline
-  - fixed in #PRNUM: the failure is shown and no success is said
+  - fixed in #1610: the failure is shown and no success is said
 - [x] `swallowing-action` src/components/platform/SystemCommandCenter.tsx:234 — handleSaveUser
-  - fixed in #PRNUM: the failure is shown and the form stays open
+  - fixed in #1610: the failure is shown and the form stays open
 - [x] `swallowing-action` src/components/platform/SystemCommandCenter.tsx:268 — handleSaveGlobalConfig
-  - fixed in #PRNUM: the failure is shown and the typed prices stay
+  - fixed in #1610: the failure is shown and the typed prices stay
 - [x] `swallowing-action` src/components/platform/useApiHubModel.ts:99 — handleCheckout
 - [x] `swallowing-action` src/components/projects/Projects.tsx:125 — handleAddProject
 - [x] `swallowing-action` src/components/projects/Projects.tsx:148 — handleUpdateProject
@@ -156,7 +156,7 @@
 - [x] `swallowing-action` src/components/support/SupportView.tsx:119 — handleCreateTicket
 - [x] `swallowing-action` src/components/support/SupportView.tsx:159 — handleSendMessage
 - [x] `swallowing-action` src/components/support/SupportView.tsx:183 — updateStatus
-  - fixed in #PRNUM: a status that was not saved goes back to what it was
+  - fixed in #1610: a status that was not saved goes back to what it was
 - [x] `swallowing-action` src/hooks/transactionActions/importActions.ts:196 — handleParseReceipt
 - [x] `swallowing-action` src/hooks/transactionActions/integrityActions.ts:18 — handleBulkRepair
 - [x] `swallowing-action` src/hooks/transactionActions/postingHelpers.ts:18 — recordRulePattern
@@ -177,11 +177,11 @@
 - [x] `swallowing-action` src/hooks/useCollaborators.ts:69 — updatePresence
 - [x] `swallowing-action` src/hooks/useEntityOperations.ts:149 — recordLearnedPattern
 - [x] `unchecked-write` src/components/platform/SystemCommandCenter.tsx:159 — fetchWithAuth
-  - fixed in #PRNUM: every refused workspace is counted and named, and success is said only when none was refused
+  - fixed in #1610: every refused workspace is counted and named, and success is said only when none was refused
 - [x] `write-in-loop` src/components/ledger/MonthEndCloseView.tsx:230 — updateEntity
 - [x] `write-in-loop` src/components/migration/QBOMigrationWizard.tsx:501 — addEntity
 - [x] `write-in-loop` src/components/platform/SystemCommandCenter.tsx:159 — fetchWithAuth
-  - fixed in #PRNUM: one workspace at a time on purpose; refused ones are named
+  - fixed in #1610: one workspace at a time on purpose; refused ones are named
 - [x] `write-in-loop` src/services/bulkDocumentActions.ts:33 — post
 - [x] `write-in-loop` src/services/bulkDocumentActions.ts:63 — post
 
