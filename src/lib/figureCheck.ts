@@ -75,34 +75,40 @@ const REPORT_MINOR_FIELD = /\.(total|subtotal|balance|grossProfit|netIncome|netP
 const RESULT_LIST = /\.(rows|items|results|records|lines|entries|invoices|bills|payments|transactions|documents|matches|data)(\[\])*$/i;
 const MINOR_FIELD = /(cents|minor)(\[\])*$/i;
 
-/** Every whole number the tool results hold in minor units, by the name of its field, with the digits of its currency (`digits`, the books', when its record names none). */
-function minorNumbers(results: readonly unknown[], digits: number): Map<number, Set<number>> {
-  const found = new Map<number, Set<number>>();
-  const walk = (value: unknown, key: string, depth: number, d: number) => {
+/** The currency of a sum: its code ('' for the books' own) and its digits. */
+interface Unit { cur: string; d: number }
+/** Every whole number the tool results hold in minor units, by the name of its field, with the currencies it is in. */
+function minorNumbers(results: readonly unknown[], digits: number, workspace: string): Map<number, Map<string, number>> {
+  const found = new Map<number, Map<string, number>>();
+  const walk = (value: unknown, key: string, depth: number, unit: Unit) => {
     if (depth > 8) return;
     if (typeof value === 'number') {
       if (!Number.isInteger(value) || !(MINOR_FIELD.test(key) || REPORT_MINOR_FIELD.test(key))) return;
       const n = Math.abs(value);
-      found.set(n, (found.get(n) ?? new Set<number>()).add(d));
+      found.set(n, (found.get(n) ?? new Map<string, number>()).set(unit.cur, unit.d));
     } else if (value && typeof value === 'object' && !('expression' in value)) {
-      const own = digitsOf((value as Record<string, unknown>).currency) ?? d;
+      const declared = (value as Record<string, unknown>).currency, d = digitsOf(declared);
+      const code = String(declared).toUpperCase();
+      const own = d === undefined ? unit : { cur: code === workspace ? '' : code, d };
       for (const [k, v] of Object.entries(value)) walk(v, `${key}.${k}`, depth + 1, own);
     }
   };
-  results.forEach(r => walk(r, '', 0, digits));
+  results.forEach(r => walk(r, '', 0, { cur: '', d: digits }));
   return found;
 }
 /**
  * HARD-3: a sum made only of amounts still in minor units ("5435941 - 4868811") is in minor units too, though the
- * calculator calls it `amount`: "$567,130" for 5,671.30 used to pass as a figure of the books. Answers with the digits
- * of the currency those amounts are in (none for yen, three for dinars), or undefined when it is not such a sum.
+ * calculator calls it `amount`: "$567,130" for 5,671.30 used to pass as a figure of the books. Answers with the currency
+ * those amounts are in (no digits for yen, three for dinars): the sum backs an amount in that currency only, since
+ * nothing was converted. A sum of amounts in different currencies backs none. Undefined when it is not such a sum.
  */
-function sumOfMinor(expression: unknown, minor: ReadonlyMap<number, ReadonlySet<number>>, digits: number): number | undefined {
+function sumOfMinor(expression: unknown, minor: ReadonlyMap<number, ReadonlyMap<string, number>>, digits: number): Unit | undefined {
   if (typeof expression !== 'string' || !/^[\d\s+\-()]+$/.test(expression)) return undefined;
   const operands = (expression.match(/\d+/g) ?? []).map(n => minor.get(Number(n)));
   if (!operands.length || operands.includes(undefined)) return undefined;
-  const shared = [...operands[0]!].filter(d => operands.every(o => o!.has(d)));
-  return shared.includes(digits) ? digits : shared[0] ?? digits;
+  const shared = [...operands[0]!].filter(([cur]) => operands.every(o => o!.has(cur)));
+  const [cur, d] = shared.find(([code]) => code === '') ?? shared[0] ?? ['mixed', digits];
+  return { cur, d };
 }
 
 /** Every number in the tool results, plus the totals and averages of each numeric list field. */
@@ -114,9 +120,9 @@ const digitsOf = (code: unknown): number | undefined => {
 /** Every number in the tool results, plus the totals and averages of each numeric list field. A record's own
  * `currency` decides how its minor units convert (a KWD row in a USD workspace has three decimals). */
 /** The candidate numbers by declared currency ('' for records that declare none). */
-function sourceNumbers(results: readonly unknown[], digits: number, typed: ReadonlySet<number> = new Set()): Map<string, number[]> {
+function sourceNumbers(results: readonly unknown[], digits: number, workspace: string, typed: ReadonlySet<number>): Map<string, number[]> {
   type Leaf = { n: number; d: number; minor: boolean; major: boolean; cur: string };
-  const minorSeen = minorNumbers(results, digits);
+  const minorSeen = minorNumbers(results, digits, workspace);
   // "$100 on A and $200 on B": a sum of only the person's own amounts is in the units they wrote, even when a record holds 100 cents
   const ownSum = (expression: unknown) => typeof expression === 'string' && typed.size > 0 && (expression.match(/\d+(?:\.\d+)?/g) ?? []).every(n => typed.has(Number(n)));
   const leaves: Leaf[] = [];
@@ -145,15 +151,15 @@ function sourceNumbers(results: readonly unknown[], digits: number, typed: Reado
       // currency-fixed: the calculate tool otherwise answers in hundredths ({ cents, amount: cents / 100 }), whatever the workspace currency
       const calculator = typeof record.amount === 'number' && (typeof record.cents === 'number' ? Math.abs(record.amount * 100 - record.cents) < 1e-6
         : typeof record.expression === 'string' && !('currency' in record));
-      const rawDigits = calculator && !ownSum(record.expression) ? sumOfMinor(record.expression, minorSeen, digits) : undefined;
-      const ownDigits = calculator ? rawDigits ?? 2 : digitsOf(declared);
-      // a calculation has no currency of its own: it backs an amount in any currency ('*')
-      const ownCur = calculator ? '*' : digitsOf(declared) === undefined ? cur : String(declared).toUpperCase();
+      const rawSum = calculator && !ownSum(record.expression) ? sumOfMinor(record.expression, minorSeen, digits) : undefined;
+      const ownDigits = calculator ? rawSum?.d ?? 2 : digitsOf(declared);
+      // a calculation has no currency of its own: it backs an amount in any currency ('*'), unless it only adds up amounts of the books
+      const ownCur = calculator ? rawSum?.cur ?? '*' : digitsOf(declared) === undefined ? cur : String(declared).toUpperCase();
       // the aging report's buckets and total are minor units though their names do not say so
       const aging = AGING_SHAPES.some(keys => keys.every(k => typeof record[k] === 'number'));
       // the calculator's `amount` is already major units: it is not divided again ($1.20 is not 120)
       // and its `cents` is the same figure again, so only `amount` is read (one operand, not two)
-      const unit = aging || rawDigits !== undefined ? 'Cents' : calculator ? 'Major' : '';
+      const unit = aging || rawSum ? 'Cents' : calculator ? 'Major' : '';
       for (const [k, v] of Object.entries(value)) {
         if (calculator && k === 'cents') continue;
         // C04: the label on a read (how many drafted changes it counts) is not a figure of the books
@@ -213,8 +219,8 @@ export function checkFigures(answer: string, toolResults: readonly unknown[], qu
   // and bare numbers they typed ("pay Beta 850"), in no currency, but not digits inside an identifier ("INV-85000") or a year
   for (const m of rest.matchAll(/(?<![\w\-./#])\d[\d,]*(?:\.\d+)?(?![\w\-/])/g))
     if (!/^(19|20)\d\d$/.test(m[0])) asked.push({ value: Number(m[0].replace(/,/g, '')) });
-  const sources = sourceNumbers(toolResults, digits, new Set(asked.map(a => Math.abs(a.value))));
   const workspace = currency?.toUpperCase() ?? '';
+  const sources = sourceNumbers(toolResults, digits, workspace, new Set(asked.map(a => Math.abs(a.value))));
   // an amount matches only figures in its own currency: a record's declared one, or the workspace's for records
   // that declare none ("USD 10" is not backed by KWD 10; the books gave no conversion)
   const candidates = (a: AnswerAmount) => {

@@ -217,3 +217,16 @@ test("a sum of the person's own amounts stays in the units they wrote, though a 
   // the same sum when nobody typed those amounts: raw cents of the books
   assert.deepEqual(checkFigures('Together $300.', books, 'What did A and B cost together?', 'USD').untraced, ['$300']);
 });
+
+test('a sum of raw amounts backs its own currency only: nothing was converted', () => {
+  const sum = { expression: '12340 + 23450 + 34560', cents: 7035000, amount: 70350 };
+  const dinars = [...[12340, 23450, 34560].map(amountCents => ({ amountCents, currency: 'KWD' })), sum];
+  assert.deepEqual(checkFigures('Total: KWD 70.350.', dinars, 'total?', 'USD').untraced, []);
+  assert.deepEqual(checkFigures('Total: USD 70.350.', dinars, 'total?', 'USD').untraced, ['USD 70.350']);
+  // the books' own currency, named on some records and not on others, is one currency
+  const own = [{ amountCents: 12340, currency: 'USD' }, { amountCents: 23450 }, { amountCents: 34560, currency: 'USD' }, sum];
+  assert.deepEqual(checkFigures('Total: $703.50.', own, 'total?', 'USD').untraced, []);
+  // dollars and dinars added together are no amount at all
+  const mixed = [{ amountCents: 12340, currency: 'KWD' }, { amountCents: 23450 }, { amountCents: 34560 }, sum];
+  assert.deepEqual(checkFigures('Total: $703.50.', mixed, 'total?', 'USD').untraced, ['$703.50']);
+});
