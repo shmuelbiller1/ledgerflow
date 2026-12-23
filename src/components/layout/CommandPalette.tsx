@@ -26,8 +26,14 @@ import { useTimeout } from '../../hooks/useTimeout';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useDialog } from '../../hooks/useDialog';
 import { focusOnMount } from '../../lib/focusOnMount';
-import { pageIndex, searchPages } from '../../config/pageIndex';
-import { pageKey, type PinnedPage } from '../../lib/pinnedPages';
+import { type PinnedPage } from '../../lib/pinnedPages';
+import { featureCatalog, featureAreaLabel } from '../../lib/featureCatalog';
+import { searchFeatures } from '../../lib/featureSearch';
+import { canUseFeature, guidanceFor, runFeatureAction } from '../../lib/featureActions';
+import { moduleOfTab, isModuleOn } from '../../lib/modules';
+import { featureSearch } from '../../locales/areas/featureSearch';
+import { useArea } from '../../locales/useArea';
+import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { inBackground } from '../../lib/inBackground';
 import { isCollectionCapped } from '../../lib/ledgerCollections';
 import { fitsTypedEntry, planTypedEntry } from '../../lib/typedEntryPlan';
@@ -163,7 +169,9 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
   const workspaces = useAuthStore(s => s.workspaces);
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
   const switcherUid = useAuthStore(s => s.user?.uid || '');
-  const pages = useMemo(() => pageIndex(language, { developerMode, modules, isAdmin }), [language, developerMode, modules, isAdmin]);
+  const role = useCurrentRole();
+  const ft = useArea(featureSearch);
+  const catalog = featureCatalog({ language, developerMode, modules, isOwner: isAdmin, role });
 
   // Map commands to the currently active UI language
   const localizedCommands = React.useMemo(() => {
@@ -429,14 +437,23 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
 
   const recentResults: PaletteResult[] = query.trim() ? [] : recentRecords.map(record => ({ id: `recent-${record.type}-${record.id}`, type: 'recent', label: recentRecordLabel(record, ledger), category: 'Recent items', record, icon: <FileText aria-hidden="true" size={16} /> }));
 
-const pageResults: PaletteResult[] = useMemo(() => (query.trim().length < 2 ? [] : searchPages(pages, query).slice(0, 8).map(p => ({
-    id: `page-${pageKey(p.page)}${p.disabledModuleId ? `-${p.disabledModuleId}` : ''}`,
-    type: 'page',
-    label: p.disabledModuleId ? p.label : `Go to ${p.label}`,
-    category: p.disabledModuleId ? 'Modules (Turn on in Settings)' : 'Pages',
-    payload: p.page,
-    icon: <ArrowRight aria-hidden="true" size={16} />,
-  }))), [pages, query]);
+const pageResults: PaletteResult[] = useMemo(() => {
+    if (query.trim().length < 2) return [];
+    return searchFeatures(query, catalog, { language, limit: 12 }).map(result => {
+      const entry = result.entry;
+      const name = entry.labels[language] || entry.labels.en || entry.id;
+      const category = entry.disabledModuleId ? 'Modules (Turn on in Settings)' : featureAreaLabel(entry.area, language);
+      const icon = <ArrowRight aria-hidden="true" size={16} />;
+      if (entry.actionId && entry.availability === 'available') {
+        return { id: `feature-${entry.id}`, type: 'feature-action', label: entry.kind === 'page' ? `Go to ${name}` : name, category, actionId: entry.actionId, payload: entry, icon };
+      }
+      if (entry.availability === 'available' && entry.page) {
+        return { id: `page-${entry.id}`, type: 'page', label: `Go to ${name}`, category, payload: entry.page, icon };
+      }
+      const note = entry.availability === 'module-off' ? '' : entry.availability === 'permission-limited' ? ` · ${ft('search.permissionLimited')}` : ` · ${ft('search.developerOnly')}`;
+      return { id: `feature-${entry.id}`, type: 'feature-guidance', label: `${name}${note}`, category: entry.disabledModuleId ? 'Modules (Turn on in Settings)' : featureAreaLabel(entry.area, language), payload: entry, icon };
+    });
+  }, [catalog, query, language, ft]);
 
   // K-34: "Switch to …" for the workspaces the person belongs to
   const workspaceResults: PaletteResult[] = useMemo(() => (query.trim().length < 1 || workspaces.length < 2 ? [] : switcherRows(workspaces, { uid: switcherUid, query, recent: recentWorkspaceIds(), currentId: currentWorkspaceId })
@@ -460,6 +477,26 @@ const pageResults: PaletteResult[] = useMemo(() => (query.trim().length < 2 ? []
     }
     if (item.type === 'page') {
       useUIStore.getState().goToPage(item.payload as PinnedPage);
+      setQuery('');
+      onClose();
+      return;
+    }
+    if (item.type === 'feature-guidance') {
+      const guidance = guidanceFor(item.payload as import('../../lib/featureSearch').FeatureEntry);
+      if (guidance) useUIStore.getState().goToPage(guidance);
+      setQuery('');
+      onClose();
+      return;
+    }
+    if (item.type === 'feature-action') {
+      const entry = item.payload as import('../../lib/featureSearch').FeatureEntry;
+      if (canUseFeature(entry, { modules, isOwner: isAdmin, developerMode, role }, moduleOfTab, isModuleOn) && entry.actionId && runFeatureAction(entry.actionId)) {
+        setQuery('');
+        onClose();
+        return;
+      }
+      const guidance = guidanceFor(entry);
+      if (guidance) useUIStore.getState().goToPage(guidance);
       setQuery('');
       onClose();
       return;
