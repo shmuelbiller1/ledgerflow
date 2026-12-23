@@ -9,7 +9,6 @@ import { useAssistantText, type AssistantString } from '../intelligence/assistan
 import ScheduledWorkSetting from '../platform/ScheduledWorkSetting';
 import { formatDate } from '../../lib/utils';
 import type { CloudDocument } from '../../types';
-import { useAssistantText } from '../intelligence/assistantText';
 import {
   changeEvidenceIntakeRun,
   materializeStagedEvidenceRun,
