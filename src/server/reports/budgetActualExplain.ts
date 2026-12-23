@@ -8,7 +8,8 @@ import { lineLabelShares, UNLABELLED } from '../../lib/labelShares';
 import { isPostable, isTransactionInDateRange, lineAmount } from '../../lib/txFilters';
 import { monthBoundsISO } from '../../lib/calendarDate';
 import type { Transaction } from '../../types';
-import { computeBudgetActual, type BudgetActualInput, type BudgetActualResult, type BudgetActualSourceLine } from './budgetActual';
+import { isIncomeAccount } from '../../lib/accountUtils';
+import { computeBudgetActual, ownDirection, type BudgetActualInput, type BudgetActualResult, type BudgetActualSourceLine } from './budgetActual';
 
 export interface BudgetUnbudgetedAccount {
   accountId: string;
@@ -55,7 +56,7 @@ function byDimension(
   byId: Map<string, Transaction>,
   dimension: { dimensionId: string; value?: string } | undefined,
   bookCurrency: string,
-  amountOf: (cents: number) => number = cents => Math.max(0, cents),
+  direction: 1 | -1,
 ): { lines: BudgetActualSourceLine[]; dimensions?: NonNullable<BudgetActualResult['rows'][number]['dimensions']>; unassignedCents?: number } {
   if (!dimension) return { lines: baseLines };
   const lines: BudgetActualSourceLine[] = [];
@@ -66,7 +67,7 @@ function byDimension(
     const hasSplit = Array.isArray(whole.splitAllocations)
       && whole.splitAllocations.some(allocation => allocation?.dimensions?.[dimension.dimensionId]);
     for (const [shareIndex, share] of lineLabelShares(whole, tx, dimension.dimensionId, bookCurrency).entries()) {
-      const part = amountOf(lineAmount(share.line, tx, bookCurrency));
+      const part = direction * lineAmount(share.line, tx, bookCurrency);
       if (!part) continue;
       lines.push({
         ...base, key: hasSplit ? `${base.transactionId}:${base.lineIndex}:${shareIndex}` : base.key, amountCents: part,
@@ -94,7 +95,7 @@ export function explainBudgetActual(input: BudgetActualInput): BudgetActualExpla
   const byId = new Map(input.transactions.map(tx => [tx.id, tx]));
   const dimension = input.dimension;
   const rows = report.rows.map(row => {
-    const expanded = byDimension(row.lines, byId, dimension, input.bookCurrency);
+    const expanded = byDimension(row.lines, byId, dimension, input.bookCurrency, ownDirection(input.accounts.find(a => a.id === row.accountId)));
     return {
       ...row, lines: expanded.lines,
       ...(dimension ? { dimensions: expanded.dimensions || [], unassignedCents: expanded.unassignedCents || 0 } : {}),
@@ -108,10 +109,6 @@ export function explainBudgetActual(input: BudgetActualInput): BudgetActualExpla
   for (const row of report.rows) {
     if (row.accountId) budgetedAccounts.add(row.accountId);
   }
-  for (const budget of input.budgets) {
-    const target = budget.targetId || budget.accountId || '';
-    if (target) budgetedAccounts.add(target);
-  }
   const unbudgetedLinesByAccount = new Map<string, BudgetActualSourceLine[]>();
   for (const tx of input.transactions) {
     if (!tx.date || !String(tx.date).startsWith(input.month) || !isPostable(tx)
@@ -123,11 +120,11 @@ export function explainBudgetActual(input: BudgetActualInput): BudgetActualExpla
       const account = input.accounts.find(a => a.id === line.accountId);
       // Budgets are kept for income and expense accounts; a balance-sheet movement is not a
       // missing budget and must not be reported as one.
-      if (!account || (account.type !== 'expense' && account.type !== 'income')) continue;
+      if (!account || (account.type !== 'expense' && account.type !== 'cost_of_goods' && !isIncomeAccount(account))) continue;
       const source: BudgetActualSourceLine = {
         key: `${tx.id}:${lineIndex}`, transactionId: tx.id, lineIndex, date: String(tx.date || '').slice(0, 10),
         description: line.description || tx.description || '', accountId: line.accountId,
-        accountName: account.name || line.accountName || line.accountId, amountCents: account.type === 'income' ? -debit : debit, document: doc,
+        accountName: account.name || line.accountName || line.accountId, amountCents: ownDirection(account) * debit, document: doc,
       };
       unbudgetedLinesByAccount.set(line.accountId, [...(unbudgetedLinesByAccount.get(line.accountId) || []), source]);
     }
@@ -135,8 +132,8 @@ export function explainBudgetActual(input: BudgetActualInput): BudgetActualExpla
   const missingAccounts: BudgetUnbudgetedAccount[] = [...unbudgetedLinesByAccount.entries()]
     .map(([accountId, baseLines]) => {
       const account = input.accounts.find(a => a.id === accountId);
-      const type: BudgetUnbudgetedAccount['type'] = account?.type === 'income' ? 'income' : 'expense';
-      const expanded = byDimension(baseLines, byId, dimension, input.bookCurrency, cents => type === 'income' ? -cents : cents);
+      const type: BudgetUnbudgetedAccount['type'] = account && isIncomeAccount(account) ? 'income' : 'expense';
+      const expanded = byDimension(baseLines, byId, dimension, input.bookCurrency, ownDirection(account));
       const actualCents = baseLines.reduce((sum, line) => sum + line.amountCents, 0);
       return {
         accountId,

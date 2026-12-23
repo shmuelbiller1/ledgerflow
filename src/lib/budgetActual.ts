@@ -21,6 +21,36 @@ export function budgetMonthAmount(budget: SavedBudget, month: string): number {
   return base + (index % months === months - 1 ? budget.amountCents - base * months : 0);
 }
 
+/** A budget dated to one quarter ("2026-Q2"): a third a month, the remainder in its last month; null for another form. */
+function datedQuarterMonth(period: string, amountCents: number, month: string): number | null {
+  const m = /^(\d{4})-Q([1-4])$/i.exec(period);
+  if (!m || !Number.isSafeInteger(amountCents)) return null;
+  const index = Number(month.slice(5, 7)) - 1 - (Number(m[2]) - 1) * 3;
+  if (month.slice(0, 4) !== m[1] || index < 0 || index > 2) return 0;
+  const base = Math.trunc(amountCents / 3);
+  return index === 2 ? amountCents - base * 2 : base;
+}
+
+/**
+ * What a saved budget allows over these months (YYYY-MM), the one rule of every report that reads budgets on the server.
+ * A budget that says neither when it was made nor when it starts counts from the first of them; one with a period nobody
+ * knows is its plain amount.
+ */
+export function budgetForMonths(budget: SavedBudget, months: readonly string[]): number {
+  const period = typeof budget.period === 'string' ? budget.period.trim() : '';
+  const amountCents = Math.round(budget.amountCents || 0);
+  const saved = { ...budget, period, amountCents, createdAt: budget.createdAt || `${months[0]}-01T00:00:00.000Z` } as SavedBudget;
+  if (/^(monthly|quarterly|yearly|\d{4}(-\d{2})?)$/.test(period)) return months.reduce((sum, month) => sum + budgetMonthAmount(saved, month), 0);
+  if (/^\d{4}-Q[1-4]$/i.test(period)) return months.reduce((sum, month) => sum + (datedQuarterMonth(period, amountCents, month) ?? 0), 0);
+  return amountCents;
+}
+
+/** Whether a budget holds in this month: not before it starts, and not outside the year, quarter or month it is for. */
+export function budgetInForce(budget: SavedBudget, month: string): boolean {
+  // asked of one unit, so a budget of nothing ("spend nothing here") still holds
+  return budgetForMonths({ ...budget, amountCents: 12_000 }, [month]) > 0;
+}
+
 export function computeBudgetActual(budget: SavedBudget, accounts: ChartAccount[], transactions: Transaction[], periods: ReportPeriod[], homeCurrency: string | undefined) {
   if (budget.targetType !== 'account' || typeof budget.targetId !== 'string') return null;
   const matches = accounts.filter(a => a.id === budget.targetId || a.name.toLocaleLowerCase() === budget.targetId.toLocaleLowerCase() || a.code?.toLocaleLowerCase() === budget.targetId.toLocaleLowerCase());
