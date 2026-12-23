@@ -12,9 +12,11 @@ import { DAILY_TOOL_IDS, DAILY_TOOL_LABELS } from '../../config/businessNavigati
 import AllToolsMenu from './AllToolsMenu';
 import { loadDrafts, UNFINISHED_EVENT } from '../../lib/unfinishedWork';
 import BookmarksGroup from './BookmarksGroup';
-import MostUsedGroup from './MostUsedGroup';
-import UnfinishedWorkPanel from './UnfinishedWorkPanel';
 import DraftsToReview from './DraftsToReview';
+import { createRetryableLazy } from '../../lib/lazyWithRetry';
+
+const MostUsedGroup = createRetryableLazy(() => import('./MostUsedGroup'));
+const UnfinishedWorkPanel = createRetryableLazy(() => import('./UnfinishedWorkPanel'));
 import { isViewOnlyMember } from '../../lib/guestActor';
 import WorkspaceSwitcher from './WorkspaceSwitcher';
 import ButtonOrderNote from '../ui/ButtonOrderNote';
