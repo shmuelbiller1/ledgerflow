@@ -144,6 +144,8 @@ export async function executeIdempotent<T>(
     shouldReplay?(tx: FirestoreTransaction, result: T): boolean | Promise<boolean>;
     /** Route a replacement to a new key, preserving the prior operation identity and its result. */
     replacementKey?(currentKey: string, result: T): string;
+    /** How often the transaction is tried again after a clash with another write; the database's own number without it. */
+    maxAttempts?: number;
   },
   transactionHandler: (t: FirestoreTransaction) => Promise<T>,
   onTransactionAttempt?: () => void,
@@ -209,7 +211,7 @@ export async function executeIdempotent<T>(
     t.set(keyRef, record, { merge: true });
 
     return result;
-  });
+  }, { maxAttempts: metadata.maxAttempts });
 }
 
 export async function runOptionalIdempotent<T>(

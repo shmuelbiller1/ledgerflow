@@ -55,7 +55,8 @@ const laterOf = (a: string, b: string) => (a > b ? a : b);
  * this payment put on it and its status is re-derived; the payment is `void` with nothing unapplied.
  * The void date defaults to the payment's date while open, else today (postingCore's reversalDate rule); a
  * void date in a locked period is refused (409). A payment in a bank deposit is refused (409). Voiding a
- * void payment posts nothing and returns the first result (`replayed: true`).
+ * void payment posts nothing and returns the first result (`replayed: true`). A bank line that made the payment waits
+ * again when the void is on the payment's own date.
  */
 /** After two days the daily check has had its chance, and a person who looked at the processor may decide. */
 const PAYOUT_HOLD_MS = 48 * 3_600_000;
@@ -106,6 +107,13 @@ export async function voidPayment(db: Firestore, input: { workspaceId: string; u
       .filter(e => !e.metadata?.isReversal && !e.metadata?.reversesTxId && !e.reversalEventId && !reversedIds.has(String(e.id)) && e.status !== 'void')
       .sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.id).localeCompare(String(b.id)));
     const rows = ledgerReady ? await liveStoredRowsOfSource(db, tx, workspaceId, 'payment', paymentId) : [];
+
+    // Undone on its own day, the payment never was: the bank line that made it waits again, or its money would be
+    // matched to nothing. Voided on a later day (a returned cheque) it did happen, and the bank has a second line for that.
+    const freedLines = date === paymentDate && !toReverse.some(e => e.status === 'reconciled')
+      ? (await tx.get(db.collection('bankLines').where('workspaceId', '==', workspaceId).where('matchedPaymentId', '==', paymentId))).docs
+        .filter(d => d.data().status === 'matched' && toReverse.some(e => e.id === d.data().matchedTransactionId))
+      : [];
 
     const received = payment.direction === 'received';
     const perDoc = new Map<string, { documentType: 'invoice' | 'bill'; cents: number }>();
@@ -192,6 +200,7 @@ export async function voidPayment(db: Firestore, input: { workspaceId: string; u
       reason: reason || 'payment voided',
     }));
     for (const u of docUpdates) tx.update(u.ref, u.updates);
+    for (const line of freedLines) tx.update(line.ref, { status: 'pending', matchedTransactionId: null, matchedPaymentId: null, updatedAt: now });
     const result: VoidPaymentResult = {
       paymentId, date, transactionIds: reversals.flatMap(r => r.chunks.map(c => String(c.id))), reversedAllocationIds,
       documents: docUpdates.map(u => ({ documentId: u.documentId, amountPaidCents: u.amountPaidCents, status: u.status })),

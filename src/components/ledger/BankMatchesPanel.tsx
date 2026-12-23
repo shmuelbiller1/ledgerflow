@@ -1,6 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import type { BankLineMatch, OpenDocument } from '../../lib/bankLineMatches';
+import { bookCurrencyFrom } from '../../lib/bookCurrency';
+import { recordMatchesOn } from '../../lib/scheduledWork';
+import { useUIStore } from '../../stores/useUIStore';
 import { guestSession } from '../../lib/db/guestDatabase';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { commandErrorMessage, runCommand, writeWasAccepted } from '../../lib/runCommand';
@@ -20,12 +23,16 @@ const ROWS = 8;
 
 /**
  * Bank page: which waiting bank lines pay an open invoice or bill (docs/PLAN.md §20). The server compares; what fits exactly
- * one can be recorded here with one press, the rest is listed with what makes it uncertain. Nothing is recorded by itself.
+ * one can be recorded here with one press, the rest is listed with what makes it uncertain. This page records nothing by
+ * itself; it says whether the daily run does, and an owner gets the way to that switch.
  */
 export function BankMatchesPanel({ onChoose, onShow }: { onChoose: (line: BankLineActionTarget['line']) => void; onShow: (lineId: string) => void }) {
   const t = useArea(bankMatches);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
-  const canRecord = hasRoleAtLeast(useCurrentRole(), 'bookkeeper');
+  const role = useCurrentRole();
+  const canRecord = hasRoleAtLeast(role, 'bookkeeper');
+  const workspace = useAuthStore(s => s.getCurrentWorkspace());
+  const alone = recordMatchesOn(workspace, bookCurrencyFrom(workspace as never) ?? '');
   const bankLines = useLedgerStore(s => s.bankLines);
   useLedgerCollections('bankLines');
   const [answer, setAnswer] = useState<{ workspaceId: string; matches: BankLineMatch[]; incomplete: boolean } | null>(null);
@@ -121,6 +128,11 @@ export function BankMatchesPanel({ onChoose, onShow }: { onChoose: (line: BankLi
           <p className="text-sm text-[var(--muted)]">
             {clear.length === 0 ? (answer?.incomplete ? t('incomplete') : t('ready.none')) : clear.length === 1 ? t('ready.one') : t('ready.many', { count: clear.length })}
           </p>
+          {(alone || (role === 'owner' && clear.length > 0)) && <p className="text-xs text-[var(--muted)]">
+            {alone ? t('alone.on', { amount: money(alone.askAboveCents, alone.currency) }) : t('alone.offer')}
+            {role === 'owner' && <> <button type="button" className="font-semibold text-[var(--brass-text)] underline"
+              onClick={() => { useUIStore.getState().setActiveSettingsTab('schedule'); useUIStore.getState().setActiveTab('settings'); }}>{t('alone.open')}</button></>}
+          </p>}
         </div>
         {canRecord && clear.length > 1 && <button type="button" className="btn-primary" disabled={busy} onClick={() => void record(clear)}>{busy ? t('recording') : t('recordAll', { count: clear.length })}</button>}
       </div>

@@ -308,7 +308,7 @@ describe('SEC-13(j): exhaustive authorization matrix across all 265 commands (in
   });
 });
 
-describe('SEC-13(j): adjacent SEC-1 trust-boundary surfaces (46 entries + 265 assistant proposal tools)', () => {
+describe('SEC-13(j): adjacent SEC-1 trust-boundary surfaces (47 entries + 265 assistant proposal tools)', () => {
   test('verifies all 11 api-key-scope entries, scope validation, person-only path guards, and run+preview command scope mappings', () => {
     assert.equal(API_KEY_SCOPE_IDS.length, 11);
     for (const scope of API_KEY_SCOPE_IDS) assert.equal(isApiKeyScope(scope), true);
@@ -433,13 +433,13 @@ describe('SEC-13(j): adjacent SEC-1 trust-boundary surfaces (46 entries + 265 as
     );
   });
 
-  test('verifies cron-endpoint secret gate and all 26 scheduled-job registry definitions & failure isolation', async () => {
+  test('verifies cron-endpoint secret gate and all 27 scheduled-job registry definitions & failure isolation', async () => {
     assert.equal(CRON_SCHEDULES.length, 1);
     assert.equal(CRON_SCHEDULES[0].id, 'daily');
     assert.equal(CRON_SCHEDULES[0].path, '/api/cron/daily');
-    // 26: #1513 `payoutSettlement` + #1335 `platformGrantExpiry` + onboarding emails + #1319 `sellerMetering` + FLO-Q `floQualityRetention` + Section F four workflows + Section D `backgroundJobs` + #1470 E07 `partnerWorkSchedules`.
-    assert.equal(BACKGROUND_JOBS.length, 26);
-    assert.equal(jobsFor('daily').length, 26);
+    // 27: #1513 `payoutSettlement` + #1335 `platformGrantExpiry` + onboarding emails + #1319 `sellerMetering` + FLO-Q `floQualityRetention` + Section F four workflows + PLAN §20 `recordMatches` + Section D `backgroundJobs` + #1470 E07 `partnerWorkSchedules`.
+    assert.equal(BACKGROUND_JOBS.length, 27);
+    assert.equal(jobsFor('daily').length, 27);
 
     const seenIds = new Set<string>();
     for (const job of BACKGROUND_JOBS) {
