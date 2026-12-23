@@ -191,7 +191,7 @@ export async function openLabelWeights(
       // the line on the receivable (payable) is the one a credit note credits and a vendor credit debits, per label
       const sign = alloc.documentType === 'invoice' ? -1 : 1;
       const byLabel = new Map<string, LabelShare>();
-      for (const line of liveDocumentPostings(entries, t => t.metadata?.type === type).flatMap(t => t.lines || [])) {
+      for (const line of liveDocumentPostings(entries, () => true).filter(t => t.metadata?.type === type).flatMap(t => t.lines || [])) {
         if (line.amountCents * sign <= 0) continue;
         const at = byLabel.get(labelKey(line.dimensions)) || { cents: 0, ...(line.dimensions ? { dimensions: line.dimensions } : {}) };
         byLabel.set(labelKey(line.dimensions), { ...at, cents: at.cents + line.amountCents * sign });
