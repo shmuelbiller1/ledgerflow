@@ -15,11 +15,16 @@ import {
   type BackgroundJobProgress,
   type BackgroundJobRecord,
 } from '../jobs/backgroundJobs';
-import { looksLikeSameBill, type ReviewBill } from '../../lib/duplicateBills';
+import { labelsNamedIn, labelThatDiffers } from '../../lib/labelsInText';
+import type { DimensionDefinition, DimensionNode } from '../../model/ledger';
+import { looksLikeSameBill, sameBillNumber, type ReviewBill } from '../../lib/duplicateBills';
 import type { EvidenceProposal } from '../integrations/evidenceIntake';
 import { progressOf } from './agentRunView';
 import { entryCounts } from './billSourceGuard';
 import type { AgentRunPhase, AgentRunRecord } from './agentRuns';
+
+/** A finished or cancelled run is kept this long. Daily preparation counts on it to know which files were tried. */
+export const RUN_KEPT_DAYS = 30;
 
 export function addDays(iso: string, days: number): string {
   return new Date(Date.parse(iso) + days * 86_400_000).toISOString();
@@ -195,17 +200,38 @@ export async function linkEvidenceDocument(
   }, linkUnlessTaken as never);
 }
 
-/** Names bills already in the books that look like the one about to be prepared. A cue for the person, never a reason to skip. */
-export async function similarBillsNote(db: Firestore, workspaceId: string, proposal: Pick<EvidenceProposal, 'vendorName' | 'number' | 'date' | 'amountCents' | 'currency'>): Promise<string | undefined> {
-  const [workspace, sameAmount] = await Promise.all([
+/**
+ * What a person should know before issuing the prepared bill: bills already in the books that look like it, and the
+ * labels the file names. Cues only: no file is skipped and no label is set because of them.
+ */
+export async function preparedBillNote(db: Firestore, workspaceId: string, proposal: Pick<EvidenceProposal, 'vendorName' | 'number' | 'date' | 'amountCents' | 'currency'>, content: string): Promise<string | undefined> {
+  const [workspaceRow, sameAmount, nodeRows] = await Promise.all([
     db.collection('workspaces').doc(workspaceId).get(),
     db.collection('bills').where('workspaceId', '==', workspaceId).where('amountCents', '==', proposal.amountCents).get(),
+    db.collection('dimensionNodes').where('workspaceId', '==', workspaceId).get(),
   ]);
-  const home = String((workspace.data() as { currency?: string } | undefined)?.currency ?? '');
-  const similar = sameAmount.docs.map(row => ({ ...row.data(), id: row.id }) as ReviewBill)
-    .filter(bill => looksLikeSameBill({ ...bill, currency: bill.currency || home }, proposal));
-  if (similar.length === 0) return undefined;
-  return `Looks like ${similar.slice(0, 3).map(bill => `bill ${bill.number || bill.id}`).join(', ')}, already in the books. Both were kept; check before you issue this one.`;
+  const workspace = workspaceRow.data() as { currency?: string; dimensions?: DimensionDefinition[]; dimensionNodes?: DimensionNode[] } | undefined;
+  // older books keep the values on the workspace itself
+  const nodes = nodeRows.empty ? (Array.isArray(workspace?.dimensionNodes) ? workspace.dimensionNodes : [])
+    : nodeRows.docs.map(row => ({ ...row.data(), id: String(row.data().id || row.id) }) as DimensionNode);
+  const named = labelsNamedIn(content, nodes, Array.isArray(workspace?.dimensions) ? workspace.dimensions : [], proposal.vendorName);
+  const home = String(workspace?.currency ?? '');
+  const nameOf = (bill: ReviewBill) => `bill ${bill.number || bill.id}`;
+  const same: ReviewBill[] = [];
+  const apart: string[] = [];
+  for (const row of sameAmount.docs) {
+    const bill = { ...row.data(), id: row.id } as ReviewBill;
+    if (!looksLikeSameBill({ ...bill, currency: bill.currency || home }, proposal)) continue;
+    // one supplier number is one bill, whatever its label says
+    const other = sameBillNumber(bill, proposal) ? undefined : labelThatDiffers(row.data(), named, nodes);
+    if (other) apart.push(`${nameOf(bill)} (${other.named.dimension}: ${other.value})`); else same.push(bill);
+  }
+  const notes = [
+    same.length > 0 && `Looks like ${same.slice(0, 3).map(nameOf).join(', ')}, already in the books. Both were kept; check before you issue this one.`,
+    apart.length > 0 && `Same amount as ${apart.slice(0, 3).join(', ')}, but this file names another label, so it is probably a separate bill.`,
+    named.length > 0 && `The file names ${named.slice(0, 3).map(label => `${label.dimension}: ${label.value}`).join(', ')}. No label is set on the draft yet.`,
+  ].filter(Boolean);
+  return notes.length > 0 ? notes.join(' ') : undefined;
 }
 
 /** Redacted run-state notice through the existing transactional outbox; no filename, bytes or PII. */

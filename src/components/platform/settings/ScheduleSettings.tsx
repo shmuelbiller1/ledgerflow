@@ -2,10 +2,14 @@ import { runCommand, ServerCommandError } from '../../../lib/runCommand';
 import React, { useEffect, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Clock, HelpCircle } from 'lucide-react';
 import type { ScheduledJobView, ScheduleView } from '../../../lib/jobSchedule';
+import { SCHEDULED_WORK } from '../../../lib/scheduledWork';
+import { scheduledWork } from '../../../locales/areas/scheduled-work';
+import { useArea } from '../../../locales/useArea';
+import ScheduledWorkSetting from '../ScheduledWorkSetting';
 
 /**
  * Settings → Schedule (BB-06): what the daily run takes care of, when it last did it, whether anything
- * in it went wrong, and when it is next due. Read-only, because when jobs run is the installation's
+ * in it went wrong, and when it is next due, and the daily work an owner can turn on. The run itself is read-only, because when jobs run is the installation's
  * schedule (`vercel.json`'s cron) and not a workspace setting — a switch here would promise something
  * the app cannot do. Nothing to fix from this screen either: a job that failed is fixed by what it
  * failed about, which is written next to its name.
@@ -51,6 +55,7 @@ function JobRow({ job }: { job: ScheduledJobView }) {
 }
 
 export default function ScheduleSettings() {
+  const t = useArea(scheduledWork);
   const [schedule, setSchedule] = useState<ScheduleView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -88,8 +93,7 @@ export default function ScheduleSettings() {
         <p className="text-xs text-[var(--muted)] max-w-2xl">
           Once a day the server does the work that must not wait for someone to remember it: the drafts of
           recurring documents, the reminders and statements people asked for, the notices, and the clearing
-          away of logs past their time. This is what the last run did. It cannot be changed from here, and it
-          should not need to be.
+          away of logs past their time. This is what the last run did.
         </p>
       </div>
 
@@ -119,6 +123,12 @@ export default function ScheduleSettings() {
           )}
         </>
       )}
+
+      <div className="rounded-lg border border-[var(--line)] p-3">
+        <h3 className="text-sm font-bold text-[var(--text)]">{t('title')}</h3>
+        <p className="text-xs text-[var(--muted)]">{t('intro')}</p>
+        <ScheduledWorkSetting works={SCHEDULED_WORK} />
+      </div>
     </section>
   );
 }

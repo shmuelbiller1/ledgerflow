@@ -12,7 +12,7 @@ function sha256(value: Buffer): string {
  */
 export function evidenceContentHash(doc: { fileUrl?: unknown }, trustedContentHash?: string | null): string {
   const fileUrl = String(doc.fileUrl ?? '');
-  const data = /^data:[^;]+;base64,([\s\S]*)$/i.exec(fileUrl);
+  const data = /^data:[^,;]+(?:;[^,;]+)*;base64,([\s\S]*)$/i.exec(fileUrl);
   if (data) {
     const bytes = Buffer.from(data[1].replace(/\s+/g, ''), 'base64');
     return sha256(bytes);

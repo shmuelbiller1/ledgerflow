@@ -93,6 +93,8 @@ function referenceOf(bill: ReviewBill): string {
   return comparable(metadata.poNumber) || comparable(metadata.poId);
 }
 
+export const sameBillNumber = (a: { number?: string }, b: { number?: string }) => Boolean(comparable(a.number)) && comparable(a.number) === comparable(b.number);
+
 /**
  * Whether a bill in the books looks like one read from a file, whose vendor is only a name: the same amount in the same
  * currency, and either the same number, or the same vendor name at most three days apart. A bill without a currency
@@ -101,7 +103,7 @@ function referenceOf(bill: ReviewBill): string {
 export function looksLikeSameBill(bill: Omit<ReviewBill, 'id' | 'vendorId'>, read: { vendorName: string; number: string; date: string; amountCents: number; currency: string }): boolean {
   const currency = clean(bill.currency).toUpperCase();
   if (NON_PAYABLE_STATUSES.has(clean(bill.status).toLowerCase()) || !currency || currency !== clean(read.currency).toUpperCase() || bill.amountCents !== read.amountCents) return false;
-  if (comparable(bill.number) && comparable(bill.number) === comparable(read.number)) return true;
+  if (sameBillNumber(bill, read)) return true;
   const [a, b] = [dayNumber(clean(bill.date).slice(0, 10)), dayNumber(read.date)];
   return Boolean(comparable(bill.vendorName)) && comparable(bill.vendorName) === comparable(read.vendorName)
     && a !== null && b !== null && Math.abs(a - b) <= DATE_WINDOW_DAYS;

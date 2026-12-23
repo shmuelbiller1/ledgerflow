@@ -11,16 +11,17 @@ import type { Firestore } from '../db/firestore';
 import { getDb } from '../db/firestore';
 import { NOTIFICATION_TYPES, notificationRecipients as nr, type NotificationPrefs } from '../../lib/notifications';
 import { calculateAmountDue } from '../../lib/documentMath';
+import { scheduledWorkOn, type ScheduledWork, type ScheduledWorkflows } from '../../lib/scheduledWork';
 import { notificationId } from './notificationService';
 
-export type WorkflowKey = 'utilityBills' | 'bankMatching' | 'receiptProcessing' | 'monthEndChecklist';
+export type WorkflowKey = Exclude<ScheduledWork, 'prepareBills'>;
 
 interface Proposal { recordId: string; title: string }
 interface WorkspaceRow {
   id: string; currency?: string; uid?: string; members?: unknown; roles?: unknown; admins?: unknown;
   lockDate?: string | null; lockedUntilDate?: string; fiscalYearStartMonth?: number;
   closeSteps?: Array<{ id: string; title: string; frequency?: string }>;
-  scheduledWorkflows?: Partial<Record<WorkflowKey, { enabled?: boolean }>>;
+  scheduledWorkflows?: ScheduledWorkflows; deletedAt?: unknown;
 }
 interface DocRow { id: string; status?: string; amountCents?: number; amountPaidCents?: number; depositCents?: number; currency?: string }
 interface BillRow extends DocRow { vendorName?: string; category?: string; description?: string; isUtility?: boolean; dueDate?: string }
@@ -100,7 +101,7 @@ async function runJob(db: Firestore, key: WorkflowKey, options: { today?: string
   let checked = 0, proposals = 0, skipped = 0, notified = 0, errors = 0, truncated = 0;
   for (const doc of workspaces.docs) {
     const workspace = { ...(doc.data() as Record<string, unknown>), id: doc.id } as WorkspaceRow;
-    if (workspace.scheduledWorkflows?.[key]?.enabled !== true) continue;
+    if (workspace.deletedAt || !scheduledWorkOn(workspace, key)) continue;
     checked++;
     try {
       const plan = await collect(db, workspace, today);

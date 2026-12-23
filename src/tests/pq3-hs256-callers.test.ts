@@ -113,6 +113,8 @@ const PINNED_INDIRECT_HELPER_CALLER_TESTS = [
   'src/tests/refusal-status-914.test.ts',
   'src/tests/s5-1133-headerless-retry.test.ts',
   'src/tests/s5-942-payout-run-idempotency.test.ts',
+  // #1470 D13: the same harness, for the daily work switches on real PostgreSQL
+  'src/tests/scheduled-work-postgres.test.ts',
   'src/tests/sec11-restore-proof.test.ts',
   'src/tests/section-d-evidence-intake-worker.test.ts',
   'src/tests/security-s11-session-hardening.test.ts',
