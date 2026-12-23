@@ -190,10 +190,11 @@ export async function pruneNotifications(db: Firestore, now = new Date()): Promi
   return removed;
 }
 
-export async function runNotificationJobs(): Promise<{ overdue: number; removed: number }> {
+export async function runNotificationJobs(): Promise<{ overdue: number; removed: number; paymentVolume: number }> {
   const { getDb } = await import('../db/firestore');
   const db = getDb();
   const { pruneRateLimitEntries } = await import('../middleware/sharedRateLimiter');
   await pruneRateLimitEntries(db).catch(err => logger.warn('rate-limit cleanup failed', { error: err instanceof Error ? err.message : String(err) }));
-  return { overdue: await notifyNewlyOverdue(db), removed: await pruneNotifications(db) };
+  const { warnPaymentVolume } = await import('./paymentVolumeUsage');
+  return { overdue: await notifyNewlyOverdue(db), removed: await pruneNotifications(db), paymentVolume: await warnPaymentVolume(db) };
 }

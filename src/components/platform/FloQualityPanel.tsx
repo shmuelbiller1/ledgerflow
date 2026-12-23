@@ -22,6 +22,31 @@ interface FeedbackRow {
 }
 interface AccessEntry { id: string; actorUid: string; mode: string; action: string; workspaceId: string; resource?: string; at: string; purpose: string; outcome?: string }
 interface Grant { id: string; workspaceId: string; actorUid: string; reason: string; ticket: string; createdAt: string; expiresAt: string; state: string }
+interface ToolFact { name?: string; ms?: number; status?: string; code?: string }
+interface ExecutionRow {
+  executionId: string; workspaceId?: string; uid?: string; scope?: string; createdAt?: string;
+  route?: { path?: string; modelTier?: string; modelReason?: string };
+  models?: { requested?: string; resolved?: string; provider?: string };
+  latency?: { totalMs?: number; answerMs?: number };
+  cost?: { cents?: number | null };
+  tokens?: { input?: number; output?: number };
+  retries?: { count?: number; reasons?: string[] };
+  fallbacks?: { count?: number; reasons?: string[] };
+  tools?: ToolFact[];
+  verification?: Record<string, unknown>;
+  proposal?: Record<string, unknown>;
+  outcome?: Record<string, unknown>;
+  signals?: Array<{ code?: string; severity?: string; detectedAt?: string }>;
+  consent?: { level?: string };
+  diagnostics?: { level?: string; placeholders?: unknown; expiresAt?: string } | null;
+}
+interface TraceDetail { execution?: ExecutionRow; proposals?: Array<Record<string, unknown>>; diagnosticsAvailable?: boolean }
+
+/** Defensive display helpers: a trace payload is read field by field and never spread. */
+const asText = (value: unknown, fallback = '—'): string =>
+  typeof value === 'string' && value.trim() ? value : typeof value === 'boolean' ? (value ? 'yes' : 'no') : typeof value === 'number' && Number.isFinite(value) ? String(value) : fallback;
+const numText = (value: unknown, unit = ''): string => typeof value === 'number' && Number.isFinite(value) ? `${value}${unit}` : '—';
+const listText = (value: unknown): string => Array.isArray(value) && value.length ? value.map(item => asText(item)).join(', ') : '—';
 
 /** A plain count over a denominator, in the same shape the rate rows use. */
 const share = (numerator: number, denominator: number) =>
@@ -55,7 +80,9 @@ export function FloQualityPanel() {
   const [feedback, setFeedback] = useState<FeedbackRow[]>([]);
   const [access, setAccess] = useState<{ entries: AccessEntry[]; chain: { valid: boolean; brokenAtId?: string } } | null>(null);
   const [grants, setGrants] = useState<Grant[]>([]);
-  const [section, setSection] = useState<'quality' | 'queue' | 'feedback' | 'access'>('quality');
+  const [executions, setExecutions] = useState<ExecutionRow[]>([]);
+  const [trace, setTrace] = useState<TraceDetail | null>(null);
+  const [section, setSection] = useState<'quality' | 'queue' | 'feedback' | 'access' | 'trace'>('quality');
   const [days, setDays] = useState(7);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -85,13 +112,14 @@ export function FloQualityPanel() {
     setLoading(true);
     setError('');
     try {
-      const data = await runCommand<{ overview: Overview; accounting: Accounting; promptModel: Row[]; opportunities: Opportunity[]; truncated?: { executions: boolean; feedback: boolean } }>({ path: `/api/v1/admin/flo/overview?days=${days}` });
+      const data = await runCommand<{ overview: Overview; accounting: Accounting; promptModel: Row[]; opportunities: Opportunity[]; executions?: ExecutionRow[]; truncated?: { executions: boolean; feedback: boolean } }>({ path: `/api/v1/admin/flo/overview?days=${days}` });
       if (!current()) return;
       setOverview(data.overview);
       setTruncated(data.truncated ?? null);
       setAccounting(data.accounting);
       setPromptModel(data.promptModel ?? []);
       setOpportunities(data.opportunities ?? []);
+      setExecutions(data.executions ?? []);
       const [feedbackData, accessData, grantData] = await Promise.all([
         runCommand<{ feedback: FeedbackRow[] }>({ path: `/api/v1/admin/flo/feedback?days=${Math.max(days, 30)}` }),
         runCommand<{ entries: AccessEntry[]; chain: { valid: boolean; brokenAtId?: string } }>({ path: '/api/v1/admin/flo/access-log' }),
@@ -172,6 +200,24 @@ export function FloQualityPanel() {
     } catch (err) { setError(err instanceof Error ? err.message : 'The grant could not be revoked.'); return false; }
   });
 
+  const openTrace = (executionId: string) => runExclusive(`trace:${executionId}`, async () => {
+    setNotice('');
+    setError('');
+    setTrace(null);
+    try {
+      const data = await runCommand<TraceDetail>({ path: `/api/v1/admin/flo/executions/${encodeURIComponent(executionId)}` });
+      setTrace(data ?? {});
+      return true;
+    } catch (err) { setError(err instanceof Error ? err.message : 'The execution trace could not be loaded.'); return false; }
+  });
+
+  const traceExecution = trace?.execution;
+  const traceTools = (traceExecution?.tools ?? []).map((tool, index) => ({ ...tool, key: `${index}:${tool.name ?? ''}` }));
+  const traceProposals = (trace?.proposals ?? []).map((row, index) => ({
+    key: `${index}:${asText(row.stepId)}`, stepId: row.stepId, command: row.command, risk: row.risk, state: row.state,
+  }));
+  const traceSignals = (traceExecution?.signals ?? []).map((signal, index) => ({ ...signal, key: `${index}:${signal.code ?? ''}` }));
+
   const tab = (id: typeof section, label: string) => <button key={id} type="button" onClick={() => setSection(id)}
     aria-pressed={section === id}
     className={`option-state min-h-11 rounded-lg px-3 text-xs font-black uppercase tracking-widest ${section === id ? 'bg-[var(--brass)] text-[var(--ink)]' : 'border border-[var(--line)] text-[var(--muted)] hover:bg-[var(--elevated)]'}`}>
@@ -196,7 +242,7 @@ export function FloQualityPanel() {
       </div>
     </div>
 
-    <div className="flex flex-wrap gap-2">{[['quality', 'Quality & accounting'], ['queue', 'Opportunities'], ['feedback', 'Feedback queue'], ['access', 'Access & emergency']].map(([id, label]) => tab(id as typeof section, label))}</div>
+    <div className="flex flex-wrap gap-2">{[['quality', 'Quality & accounting'], ['queue', 'Opportunities'], ['feedback', 'Feedback queue'], ['access', 'Access & emergency'], ['trace', 'Execution trace']].map(([id, label]) => tab(id as typeof section, label))}</div>
     {notice && <p className="rounded-lg border border-[var(--pos)]/40 bg-[var(--pos)]/10 p-2 text-sm text-[var(--text)]">{notice}</p>}
     {error && <p role="alert" className="rounded-lg border border-[var(--neg)]/40 bg-[var(--neg)]/10 p-2 text-sm text-[var(--text)]">{error}</p>}
 
@@ -366,6 +412,85 @@ export function FloQualityPanel() {
           </div> },
         ]} />}
       </div>
+    </div>}
+
+    {section === 'trace' && <div className="space-y-4">
+      <div className={card}>
+        <h3 className="text-sm font-bold uppercase tracking-wide text-[var(--muted)]">Execution trace</h3>
+        <p className="mt-1 text-xs text-[var(--muted)]">Metadata only, with masked org and user ids. Each open is written to the access log. Cleaned diagnostics text is never shown here: it needs a named emergency grant.</p>
+        {!executions.length && <p className="mt-2 text-sm text-[var(--muted)]">No executions in this window.</p>}
+        {executions.length > 0 && <MiniTable caption="Recent executions" rows={executions} rowKey={row => row.executionId} columns={[
+          { header: 'When', cell: row => row.createdAt ? when(row.createdAt) : '—' },
+          { header: 'Execution', cell: row => <bdi>{row.executionId}</bdi> },
+          { header: 'Scope', cell: row => asText(row.scope) },
+          { header: 'Route', cell: row => asText(row.route?.path) },
+          { header: 'Latency', cell: row => numText(row.latency?.totalMs, ' ms') },
+          { header: 'Cost (US¢)', cell: row => typeof row.cost?.cents === 'number' ? String(row.cost.cents) : 'n/a' },
+          { header: 'Signals', cell: row => (row.signals ?? []).map(signal => asText(signal.code)).join(', ') || 'none' },
+          { header: 'Next', cell: row => <button type="button" onClick={() => void openTrace(row.executionId)} disabled={pending !== null} className="btn-tonal">Open trace</button> },
+        ]} />}
+      </div>
+
+      {trace && <div className={card} data-testid="execution-trace">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-bold uppercase tracking-wide text-[var(--muted)]">Trace <bdi>{asText(traceExecution?.executionId)}</bdi></h3>
+          <button type="button" onClick={() => setTrace(null)} className="btn-quiet">Close trace</button>
+        </div>
+        {!traceExecution && <p className="mt-2 text-sm text-[var(--muted)]">This execution was not found.</p>}
+        {traceExecution && <>
+          <dl className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {[
+              ['Created', traceExecution.createdAt ? when(traceExecution.createdAt) : '—'],
+              ['Workspace (masked)', asText(traceExecution.workspaceId)],
+              ['User (masked)', asText(traceExecution.uid)],
+              ['Scope', asText(traceExecution.scope)],
+              ['Route', asText(traceExecution.route?.path)],
+              ['Model tier / reason', `${asText(traceExecution.route?.modelTier)} · ${asText(traceExecution.route?.modelReason)}`],
+              ['Model requested → resolved', `${asText(traceExecution.models?.requested)} → ${asText(traceExecution.models?.resolved)}`],
+              ['Latency', numText(traceExecution.latency?.totalMs, ' ms')],
+              ['Cost (US cents)', typeof traceExecution.cost?.cents === 'number' ? String(traceExecution.cost.cents) : 'n/a'],
+              ['Tokens in / out', `${numText(traceExecution.tokens?.input)} / ${numText(traceExecution.tokens?.output)}`],
+              ['Retries', `${numText(traceExecution.retries?.count ?? 0)}${listText(traceExecution.retries?.reasons) !== '—' ? ` (${listText(traceExecution.retries?.reasons)})` : ''}`],
+              ['Fallbacks', `${numText(traceExecution.fallbacks?.count ?? 0)}${listText(traceExecution.fallbacks?.reasons) !== '—' ? ` (${listText(traceExecution.fallbacks?.reasons)})` : ''}`],
+              ['Verification', Object.entries(traceExecution.verification ?? {}).map(([key, value]) => `${key}: ${asText(value)}`).join(' · ') || '—'],
+              ['Proposal', Object.entries(traceExecution.proposal ?? {}).map(([key, value]) => `${key}: ${asText(value)}`).join(' · ') || '—'],
+              ['Diagnostics', traceExecution.diagnostics ? `${asText(traceExecution.diagnostics.level)} · ${asText(traceExecution.diagnostics.placeholders)} placeholders · expires ${traceExecution.diagnostics.expiresAt ? when(traceExecution.diagnostics.expiresAt) : '—'}` : 'none stored'],
+            ].map(([label, value]) => <div key={label}><dt className="text-xs font-semibold text-[var(--muted)]">{label}</dt><dd className="break-words text-sm text-[var(--text)]">{value}</dd></div>)}
+          </dl>
+
+          <div className="mt-3">
+            <h4 className="text-sm font-bold uppercase tracking-wide text-[var(--muted)]">Tools</h4>
+            {!traceTools.length && <p className="mt-1 text-sm text-[var(--muted)]">No tools called.</p>}
+            {traceTools.length > 0 && <MiniTable caption="Tools called in this execution" rows={traceTools} rowKey={row => row.key} columns={[
+              { header: 'Tool', cell: row => asText(row.name) },
+              { header: 'Status', cell: row => asText(row.status) },
+              { header: 'Duration', cell: row => numText(row.ms, ' ms'), align: 'right' },
+              { header: 'Code', cell: row => asText(row.code) },
+            ]} />}
+          </div>
+
+          <div className="mt-3">
+            <h4 className="text-sm font-bold uppercase tracking-wide text-[var(--muted)]">Quality signals</h4>
+            {!traceSignals.length && <p className="mt-1 text-sm text-[var(--muted)]">No signals on this answer.</p>}
+            {traceSignals.length > 0 && <MiniTable caption="Signals on this execution" rows={traceSignals} rowKey={row => row.key} columns={[
+              { header: 'Signal', cell: row => asText(row.code) },
+              { header: 'Severity', cell: row => asText(row.severity) },
+              { header: 'Detected', cell: row => row.detectedAt ? when(row.detectedAt) : '—' },
+            ]} />}
+          </div>
+
+          <div className="mt-3">
+            <h4 className="text-sm font-bold uppercase tracking-wide text-[var(--muted)]">Proposal outcomes</h4>
+            {!traceProposals.length && <p className="mt-1 text-sm text-[var(--muted)]">No drafted proposals for this answer.</p>}
+            {traceProposals.length > 0 && <MiniTable caption="Proposal outcomes" rows={traceProposals} rowKey={row => row.key} columns={[
+              { header: 'Step', cell: row => <bdi>{asText(row.stepId)}</bdi> },
+              { header: 'Command', cell: row => asText(row.command) },
+              { header: 'Risk', cell: row => asText(row.risk) },
+              { header: 'State', cell: row => asText(row.state) },
+            ]} />}
+          </div>
+        </>}
+      </div>}
     </div>}
   </section>;
 }
