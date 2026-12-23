@@ -36,6 +36,32 @@ export function sharesLike(shares: LabelShare[], cents: number, undoing: 1 | -1 
   return sharesOver(shares.map(s => ({ amountCents: s.cents, dimensions: s.dimensions })), cents);
 }
 
+/**
+ * What a credit of the whole invoice takes back, exactly as the invoice's own entry shared it: a discount, a foreign
+ * currency or tax can leave an odd cent with any branch, and working the shares out again can give it to another one.
+ * Undefined when the credit is not for all of it, or the entry cannot say.
+ */
+export function wholeInvoice(entry: { lines: TransactionLine[] } | undefined, accounts: ChartAccount[], taxAccountId: string | undefined, credit: { net: number; tax: number }, invoiced: DocumentLine[]): { net: LabelShare[]; tax: LabelShare[] } | undefined {
+  if (!entry) return undefined;
+  const receivables = new Set(accounts.filter(a => a.type === 'asset').map(a => a.id));
+  const byLabel = (lines: TransactionLine[]) => {
+    const at = new Map<string, LabelShare>();
+    for (const line of lines) {
+      const labels = lineLabels(line);
+      const key = labelKey(labels);
+      at.set(key, { cents: (at.get(key)?.cents || 0) - line.amountCents, ...(labels ? { dimensions: labels } : {}) });
+    }
+    return [...at.values()].filter(s => s.cents !== 0);
+  };
+  const tax = byLabel(entry.lines.filter(l => l.accountId === taxAccountId));
+  const net = byLabel(entry.lines.filter(l => l.accountId !== taxAccountId && !receivables.has(l.accountId)));
+  const total = (shares: LabelShare[]) => shares.reduce((sum, s) => sum + s.cents, 0);
+  if (total(net) !== credit.net || total(tax) !== credit.tax || [...net, ...tax].some(s => s.cents < 0)) return undefined;
+  const linesOf = net.map(share => invoiced.filter(l => labelKey(lineLabels(l)) === labelKey(share.dimensions) && Number(l.amountCents) > 0));
+  if (linesOf.some(lines => lines.length === 0)) return undefined;
+  return { net: net.flatMap((share, i) => sharesOver(linesOf[i], share.cents)), tax };
+}
+
 export interface CreditLine {
   /** where the parts that name no account of their own go */
   account: Account;
