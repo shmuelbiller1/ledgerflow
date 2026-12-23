@@ -22,6 +22,8 @@ export const BRAND = {
   fileSlug: 'ledgerflow',
   /** the public site address (no https://) */
   domain: 'ledgerflow.app',
+  /** the mailbox people are told to write to; it must exist before launch */
+  supportEmail: 'support@ledgerflow.app',
   /** reverse-domain id for the installed app */
   appId: 'com.ledgerflow.app',
   /** the letter shown in the logo box */

@@ -1,4 +1,5 @@
 import { Request } from 'express';
+import { BRAND } from '../../config/brand';
 import { trimEndChar } from '../../lib/textShape';
 
 // On Vercel the production address is known (VERCEL_PROJECT_PRODUCTION_URL, set by Vercel itself,
@@ -41,7 +42,8 @@ export function getTrustedAppUrl(req?: Request): string {
     }
 
     // Explicit trusted first-party domain
-    const isFirstParty = /^(?:[a-z0-9-]+\.)*ledgerflow\.app(?::\d+)?$/.test(cleanHost);
+    const hostName = cleanHost.replace(/:\d+$/, '');
+    const isFirstParty = /^[a-z0-9.-]+$/.test(hostName) && (hostName === BRAND.domain || hostName.endsWith(`.${BRAND.domain}`));
     if (isFirstParty) {
       return `https://${cleanHost}`;
     }

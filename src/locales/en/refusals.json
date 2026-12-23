@@ -4,5 +4,7 @@
   "firmClientCapacityExceeded.title": "This plan’s client-book limit is reached",
   "firmClientCapacityExceeded.remedy": "An owner can choose a larger plan in Settings → Billing, or remove a client book.",
   "storageCapacityExceeded.title": "This plan’s storage limit is reached",
-  "storageCapacityExceeded.remedy": "Remove old files, or an owner can choose a larger plan in Settings → Billing."
+  "storageCapacityExceeded.remedy": "Remove old files, or an owner can choose a larger plan in Settings → Billing.",
+  "paymentsNotSetUp.title": "Paid plans are not open yet",
+  "paymentsNotSetUp.remedy": "Nothing was charged, and your books keep working as they are."
 }

@@ -3,7 +3,7 @@
 Everything people see takes the name from **`src/config/brand.ts`**. To rename:
 
 1. Edit `src/config/brand.ts`: `name`, `nameHe` (Hebrew), `fileSlug` (lowercase, used in downloaded
-   file names), `domain`, `appId`, `logoLetter`, and the `tagline` / `description` if they change.
+   file names), `domain`, `supportEmail`, `appId`, `logoLetter`, and the `tagline` / `description` if they change.
 2. `npm run brand:emails` — rewrites the five sign-in emails in `supabase/templates/`; paste them into
    Supabase → Authentication → Emails → Templates again.
 3. Open a pull request. `src/tests/brand-name.test.ts` fails if any screen text, message, file name,

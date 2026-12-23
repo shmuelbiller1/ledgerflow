@@ -4,7 +4,7 @@ import { resolveEffectiveEntitlement } from '../../lib/entitlements';
 import { workspaceGrantState, workspaceOwnerUids } from '../services/platformGrantService';
 import express from "express";
 import { getDb, validateWorkspaceMember, FieldValue } from "../db/firestore.ts";
-import { checkoutIdempotencyKey, checkoutSessionClaimId, checkoutParamsFingerprint, getStripe, isIdempotencyInFlight, stripeId } from "../services/stripeService.ts";
+import { checkoutIdempotencyKey, checkoutSessionClaimId, checkoutParamsFingerprint, getStripe, isIdempotencyInFlight, paymentsReady, stripeId } from "../services/stripeService.ts";
 import { refundSecondSubscription, stillCharging } from "../services/secondSubscription.ts";
 import { getTrustedAppUrl } from "../utils/urlHelper.ts";
 import { roleInWorkspace } from "../middleware/requireLedgerWriter.ts";
@@ -17,6 +17,10 @@ import { BRAND_NAME } from '../../config/brand';
 export const billingRouter = express.Router();
 
 const errorStatus = (err: unknown) => (errorMessage(err).startsWith('FORBIDDEN') ? 403 : errorMessage(err).startsWith('NOT_FOUND') ? 404 : 500);
+
+/** The answer of every payment route until the card-payment key is added: plain words, no setting name. */
+const refusePayments = (res: express.Response) =>
+  res.status(503).json({ status: "error", code: "PAYMENTS_NOT_SET_UP", message: "Paid plans are not open yet. Nothing was charged and your books keep working as they are." });
 
 /** Member check; with `roles`, the user must also hold one of them (billing changes are owner-only). */
 async function authorizeWorkspace(user: RequestUser, workspaceId: string, roles?: string[]) {
@@ -45,6 +49,7 @@ billingRouter.post("/checkout", async (req: express.Request, res: express.Respon
 
     const workspace = await authorizeWorkspace(requestUser(req), workspaceId, ['owner']);
 
+    if (!paymentsReady()) return refusePayments(res);
     const stripe = getStripe();
     const { plan } = req.body;
     // the price shown on both pricing pages (src/lib/plans.ts); the free plan has nothing to buy
@@ -110,6 +115,7 @@ billingRouter.post("/portal", async (req: express.Request, res: express.Response
     const wsDoc = await db.collection("workspaces").doc(workspaceId).get();
     const wsData = wsDoc.exists ? wsDoc.data() || {} : {};
 
+    if (!paymentsReady()) return refusePayments(res);
     const stripe = getStripe();
     const baseUrl = getTrustedAppUrl(req);
 
@@ -138,6 +144,7 @@ billingRouter.post("/verify-session", async (req: express.Request, res: express.
 
     await authorizeWorkspace(requestUser(req), workspaceId, ['owner']);
 
+    if (!paymentsReady()) return refusePayments(res);
     const stripe = getStripe();
     const session = await stripe.checkout.sessions.retrieve(session_id);
 
@@ -259,6 +266,8 @@ billingRouter.get("/status", async (req: express.Request, res: express.Response)
       // AUP-14: what the billing screen needs for "Manage subscription" and the past-due notice, without
       // handing every member the Stripe subscription id itself
       hasSubscription: Boolean(wsData.stripeSubscriptionId),
+      // false until the card-payment key is added: the screen then says so instead of offering a checkout
+      checkoutReady: paymentsReady(),
       paymentStatus: typeof wsData.paymentStatus === 'string' ? wsData.paymentStatus : null,
       // a cancel booked for the end of the paid month: the plan stays until this date
       planEndsAt: typeof wsData.planEndsAt === 'string' ? wsData.planEndsAt : null,
