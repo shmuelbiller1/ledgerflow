@@ -4,8 +4,8 @@ export type PublicAgentRunStatus = 'queued' | 'running' | 'waiting_retry' | 'suc
 
 export type EvidenceStageState = 'none' | 'proposed' | 'linked' | 'needs_reading';
 export type ProposalStageState = 'none' | 'proposed' | 'draft_created';
-export type RecordStageState = 'none' | 'draft' | 'posted' | 'partly_paid' | 'paid' | 'void' | 'deleted' | 'other';
-export type PaymentStageState = 'none' | 'unpaid' | 'partly_paid' | 'paid';
+export type RecordStageState = 'none' | 'draft' | 'posted' | 'partly_paid' | 'paid' | 'void' | 'deleted' | 'unavailable' | 'other';
+export type PaymentStageState = 'none' | 'unpaid' | 'partly_paid' | 'paid' | 'unknown';
 export type DeliveryStageState = 'none' | 'pending' | 'failed' | 'delivered';
 
 export interface AgentRunStepStages {

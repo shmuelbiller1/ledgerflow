@@ -43,9 +43,10 @@ const RECORD_STAGE_TEXT: Record<string, string> = {
   paid: 'Paid bill',
   void: 'Void bill',
   deleted: 'Bill deleted',
+  unavailable: 'Bill details unavailable',
   other: 'Bill recorded',
 };
-const PAYMENT_STAGE_TEXT: Record<string, string> = { none: 'No payment', unpaid: 'Unpaid', partly_paid: 'Partly paid', paid: 'Paid' };
+const PAYMENT_STAGE_TEXT: Record<string, string> = { none: 'No payment', unpaid: 'Unpaid', partly_paid: 'Partly paid', paid: 'Paid', unknown: 'Payment unavailable' };
 const DELIVERY_STAGE_TEXT: Record<string, string> = { none: 'Not delivered', pending: 'Delivery pending', failed: 'Delivery failed', delivered: 'Delivered' };
 const EVIDENCE_STAGE_TEXT: Record<string, string> = { none: 'No evidence', proposed: 'Evidence proposed', linked: 'Evidence linked', needs_reading: 'Needs reading' };
 const PROPOSAL_STAGE_TEXT: Record<string, string> = { none: 'No proposal', proposed: 'Draft proposal', draft_created: 'Proposal turned into a draft' };

@@ -956,6 +956,45 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
     const paid = await readStages();
     assert.equal(paid.run.steps[0].stages.record.state, 'paid');
     assert.deepEqual(paid.run.steps[0].stages.payment, { state: 'paid', amountPaidCents: 2300, totalCents: 2300 });
+
+    for (const status of ['approved', 'unpaid', 'overdue'] as const) {
+      await db.collection('bills').doc(billId).update({ status, amountPaidCents: 0 });
+      const postedStatus = await readStages();
+      assert.equal(postedStatus.run.steps[0].stages.record.state, 'posted', `${status} is a posted bill`);
+      assert.equal(postedStatus.run.steps[0].stages.payment.state, 'unpaid');
+    }
+  });
+
+  it('#1470 D01: a failed bill read is unavailable, not deleted, and delivery reads every outbox page', async () => {
+    const { buildRunStepStages } = await import('../server/services/agentRunStages');
+    const step = { documentId: 'doc_p', canonicalDocumentId: 'doc_p', sourceVersion: 'v1', contentHash: 'h', name: 'p.pdf', status: 'prepared', billId: 'bill_p' };
+    const run = { workspaceId: ws, steps: [step] };
+    const rows = (count: number, status: string) => Array.from({ length: count }, () => ({ data: () => ({ status, envelope: { entityId: 'bill_p' } }) }));
+    let page = 0;
+    const outbox = {
+      where() { return this; }, limit() { return this; }, offset() { return this; },
+      async get() { page++; return { docs: page === 1 ? rows(500, 'delivered') : rows(1, 'pending') }; },
+    };
+    const withBill = {
+      collection(name: string) {
+        if (name === 'bills') return { doc: () => ({ get: async () => ({ exists: true, data: () => ({ id: 'bill_p', workspaceId: ws, status: 'pending', amountCents: 100, amountPaidCents: 0 }) }) }) };
+        if (name === 'outboxEvents') return outbox;
+        throw new Error(`unexpected collection ${name}`);
+      },
+    };
+    const stages = await buildRunStepStages(withBill as never, run as never);
+    assert.deepEqual(stages.doc_p.delivery, { state: 'pending', events: 501 }, 'the pending event after the first page decides delivery');
+    assert.equal(stages.doc_p.record.state, 'posted');
+    const failedRead = {
+      collection(name: string) {
+        if (name === 'bills') return { doc: () => ({ get: async () => { throw new Error('read failed'); } }) };
+        if (name === 'outboxEvents') return outbox;
+        throw new Error(`unexpected collection ${name}`);
+      },
+    };
+    const unavailable = await buildRunStepStages(failedRead as never, run as never);
+    assert.equal(unavailable.doc_p.record.state, 'unavailable');
+    assert.equal(unavailable.doc_p.payment.state, 'unknown');
   });
 
   it('#1470 D09: all default retry attempts finish inside one serverless drain, without the daily job', async () => {

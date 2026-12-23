@@ -30,22 +30,25 @@ function evidenceOf(step: AgentRunStep): AgentRunStepStages['evidence'] {
   return { state, documentId: step.canonicalDocumentId || step.documentId, sourceVersion: step.sourceVersion };
 }
 
-function recordOf(bill: BillRow | null, hasBillId: boolean): RecordStageState {
+function recordOf(bill: BillRow | null, hasBillId: boolean, unavailable: boolean): RecordStageState {
   if (!hasBillId) return 'none';
+  if (unavailable) return 'unavailable';
   if (!bill) return 'deleted';
   const status = String(bill.status || '').toLowerCase();
   const total = Math.max(0, Math.round(Number(bill.amountCents) || 0));
   const paid = Math.max(0, Math.round(Number(bill.amountPaidCents) || 0));
   if (status === 'draft') return 'draft';
-  if (status === 'pending') return 'posted';
   if (status === 'paid' || (total > 0 && paid >= total)) return 'paid';
-  if (status === 'partly_paid' || (paid > 0 && paid < total)) return 'partly_paid';
-  if (status === 'void') return 'void';
+  if (status === 'partially_paid' || status === 'partly_paid') return 'partly_paid';
+  if (['pending', 'approved', 'unpaid', 'overdue'].includes(status)) return 'posted';
+  if (paid > 0 && paid < total) return 'partly_paid';
+  if (status === 'void' || status === 'cancelled' || status === 'rejected') return 'void';
   if (status === 'deleted') return 'deleted';
   return 'other';
 }
 
 function paymentOf(bill: BillRow | null, record: RecordStageState): AgentRunStepStages['payment'] {
+  if (record === 'unavailable') return { state: 'unknown', amountPaidCents: 0, totalCents: 0 };
   if (!bill || record === 'deleted' || record === 'none') return { state: 'none', amountPaidCents: 0, totalCents: 0 };
   const total = Math.max(0, Math.round(Number(bill.amountCents) || 0));
   const paid = Math.max(0, Math.round(Number(bill.amountPaidCents) || 0));
@@ -59,6 +62,7 @@ export async function buildRunStepStages(
 ): Promise<Record<string, AgentRunStepStages>> {
   const billIds = [...new Set(run.steps.map(step => step.billId).filter((id): id is string => Boolean(id)))];
   const bills = new Map<string, BillRow>();
+  const unavailableBills = new Set<string>();
   await Promise.all(billIds.map(async id => {
     try {
       const snap = await db.collection('bills').doc(id).get();
@@ -67,22 +71,30 @@ export async function buildRunStepStages(
         bills.set(id, { ...data, id: data.id || id });
       }
     } catch {
-      // The run view stays readable if one bill row is unavailable.
+      // A failed read is not evidence that the bill was deleted; report it as unavailable.
+      unavailableBills.add(id);
     }
   }));
   const eventsByBill = new Map<string, OutboxRow[]>();
   if (billIds.length > 0) {
     try {
-      const snap = await db.collection('outboxEvents')
-        .where('workspaceId', '==', run.workspaceId)
-        .where('envelope.entityId', 'in', billIds)
-        .limit(200)
-        .get();
-      for (const doc of snap.docs) {
-        const row = doc.data() as OutboxRow;
-        const entityId = row.envelope?.entityId;
-        if (!entityId) continue;
-        eventsByBill.set(entityId, [...(eventsByBill.get(entityId) || []), row]);
+      const PAGE = 500;
+      let offset = 0;
+      while (true) {
+        const snap = await db.collection('outboxEvents')
+          .where('workspaceId', '==', run.workspaceId)
+          .where('envelope.entityId', 'in', billIds)
+          .limit(PAGE)
+          .offset(offset)
+          .get();
+        for (const doc of snap.docs) {
+          const row = doc.data() as OutboxRow;
+          const entityId = row.envelope?.entityId;
+          if (!entityId) continue;
+          eventsByBill.set(entityId, [...(eventsByBill.get(entityId) || []), row]);
+        }
+        offset += snap.docs.length;
+        if (snap.docs.length < PAGE) break;
       }
     } catch {
       // Delivery stays unknown ('none') rather than failing the whole run view.
@@ -92,7 +104,7 @@ export async function buildRunStepStages(
   const stages: Record<string, AgentRunStepStages> = {};
   for (const step of run.steps) {
     const bill = step.billId ? bills.get(step.billId) ?? null : null;
-    const record = recordOf(bill, Boolean(step.billId));
+    const record = recordOf(bill, Boolean(step.billId), Boolean(step.billId && unavailableBills.has(step.billId)));
     const events = step.billId ? eventsByBill.get(step.billId) || [] : [];
     const statuses = events.map(event => String(event.status || 'pending'));
     const delivery: DeliveryStageState = events.length === 0
