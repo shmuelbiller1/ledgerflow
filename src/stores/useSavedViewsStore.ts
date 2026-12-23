@@ -343,7 +343,7 @@ export function computeSavedViewMetrics(
   const filter = view.filter || {};
   const labelled = resolveSavedLabels(filter.labels, { ...labels, ...(homeCurrency ? { homeCurrency } : {}) });
   if (labelled.problem) return { totalMoneyCents: 0, moneyInCents: 0, moneyOutCents: 0, netBalanceCents: 0, matchingCount: 0, averageAmountCents: 0, problem: labelled.problem };
-  // the words as the list reads them for a view: any of them, a label among them
+  // the words as the list reads them for a view: one of them is enough, and it may be a label
   const typed = readLabelAsks(filter.searchTerm || '', labels.dimensions);
   const words = normalizeSearchText(typed.rest).split(/\s+/).filter(Boolean);
   const labelSearch = createLabelSearch(labels.nodes);
