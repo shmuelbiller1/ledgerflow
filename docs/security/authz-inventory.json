@@ -2062,7 +2062,7 @@
       "path": "/api/workspaces/:workspaceId/export"
     }
   ],
-  "sourceRevision": "bc73d54f1249ee8769c04dfcf5211e27c182cea2",
+  "sourceRevision": "ddb043767dd3dc074f3dd66a95940432a8f047ff",
   "entries": [
     {
       "id": "api-key-scope:src/lib/apiScopes.ts:brain:analyze#1",
@@ -12053,6 +12053,7 @@
         "src/tests/sec12-security-alerts.test.ts",
         "src/tests/section-d-evidence-intake-worker.test.ts",
         "src/tests/section-d-evidence-safety.test.ts",
+        "src/tests/section-d-mapping-preview-postgres.test.ts",
         "src/tests/section-d-pause.test.ts",
         "src/tests/section-d-scheduled-preparation.test.ts",
         "src/tests/section-f-manifest-postgres.test.ts",
@@ -12469,6 +12470,7 @@
         "src/tests/sec12-security-alerts.test.ts",
         "src/tests/section-d-evidence-intake-worker.test.ts",
         "src/tests/section-d-evidence-safety.test.ts",
+        "src/tests/section-d-mapping-preview-postgres.test.ts",
         "src/tests/section-d-pause.test.ts",
         "src/tests/section-d-scheduled-preparation.test.ts",
         "src/tests/section-f-manifest-postgres.test.ts",
@@ -12885,6 +12887,7 @@
         "src/tests/sec12-security-alerts.test.ts",
         "src/tests/section-d-evidence-intake-worker.test.ts",
         "src/tests/section-d-evidence-safety.test.ts",
+        "src/tests/section-d-mapping-preview-postgres.test.ts",
         "src/tests/section-d-pause.test.ts",
         "src/tests/section-d-scheduled-preparation.test.ts",
         "src/tests/section-f-manifest-postgres.test.ts",
@@ -13301,6 +13304,7 @@
         "src/tests/sec12-security-alerts.test.ts",
         "src/tests/section-d-evidence-intake-worker.test.ts",
         "src/tests/section-d-evidence-safety.test.ts",
+        "src/tests/section-d-mapping-preview-postgres.test.ts",
         "src/tests/section-d-pause.test.ts",
         "src/tests/section-d-scheduled-preparation.test.ts",
         "src/tests/section-f-manifest-postgres.test.ts",
@@ -13717,6 +13721,7 @@
         "src/tests/sec12-security-alerts.test.ts",
         "src/tests/section-d-evidence-intake-worker.test.ts",
         "src/tests/section-d-evidence-safety.test.ts",
+        "src/tests/section-d-mapping-preview-postgres.test.ts",
         "src/tests/section-d-pause.test.ts",
         "src/tests/section-d-scheduled-preparation.test.ts",
         "src/tests/section-f-manifest-postgres.test.ts",
@@ -14133,6 +14138,7 @@
         "src/tests/sec12-security-alerts.test.ts",
         "src/tests/section-d-evidence-intake-worker.test.ts",
         "src/tests/section-d-evidence-safety.test.ts",
+        "src/tests/section-d-mapping-preview-postgres.test.ts",
         "src/tests/section-d-pause.test.ts",
         "src/tests/section-d-scheduled-preparation.test.ts",
         "src/tests/section-f-manifest-postgres.test.ts",
@@ -14549,6 +14555,7 @@
         "src/tests/sec12-security-alerts.test.ts",
         "src/tests/section-d-evidence-intake-worker.test.ts",
         "src/tests/section-d-evidence-safety.test.ts",
+        "src/tests/section-d-mapping-preview-postgres.test.ts",
         "src/tests/section-d-pause.test.ts",
         "src/tests/section-d-scheduled-preparation.test.ts",
         "src/tests/section-f-manifest-postgres.test.ts",
@@ -14965,6 +14972,7 @@
         "src/tests/sec12-security-alerts.test.ts",
         "src/tests/section-d-evidence-intake-worker.test.ts",
         "src/tests/section-d-evidence-safety.test.ts",
+        "src/tests/section-d-mapping-preview-postgres.test.ts",
         "src/tests/section-d-pause.test.ts",
         "src/tests/section-d-scheduled-preparation.test.ts",
         "src/tests/section-f-manifest-postgres.test.ts",
@@ -15381,6 +15389,7 @@
         "src/tests/sec12-security-alerts.test.ts",
         "src/tests/section-d-evidence-intake-worker.test.ts",
         "src/tests/section-d-evidence-safety.test.ts",
+        "src/tests/section-d-mapping-preview-postgres.test.ts",
         "src/tests/section-d-pause.test.ts",
         "src/tests/section-d-scheduled-preparation.test.ts",
         "src/tests/section-f-manifest-postgres.test.ts",
@@ -15797,6 +15806,7 @@
         "src/tests/sec12-security-alerts.test.ts",
         "src/tests/section-d-evidence-intake-worker.test.ts",
         "src/tests/section-d-evidence-safety.test.ts",
+        "src/tests/section-d-mapping-preview-postgres.test.ts",
         "src/tests/section-d-pause.test.ts",
         "src/tests/section-d-scheduled-preparation.test.ts",
         "src/tests/section-f-manifest-postgres.test.ts",
@@ -17165,6 +17175,7 @@
         "src/tests/sec12-security-alerts.test.ts",
         "src/tests/section-d-evidence-intake-worker.test.ts",
         "src/tests/section-d-evidence-safety.test.ts",
+        "src/tests/section-d-mapping-preview-postgres.test.ts",
         "src/tests/section-d-pause.test.ts",
         "src/tests/section-d-scheduled-preparation.test.ts",
         "src/tests/section-f-manifest-postgres.test.ts",
@@ -17581,6 +17592,7 @@
         "src/tests/sec12-security-alerts.test.ts",
         "src/tests/section-d-evidence-intake-worker.test.ts",
         "src/tests/section-d-evidence-safety.test.ts",
+        "src/tests/section-d-mapping-preview-postgres.test.ts",
         "src/tests/section-d-pause.test.ts",
         "src/tests/section-d-scheduled-preparation.test.ts",
         "src/tests/section-f-manifest-postgres.test.ts",
@@ -17997,6 +18009,7 @@
         "src/tests/sec12-security-alerts.test.ts",
         "src/tests/section-d-evidence-intake-worker.test.ts",
         "src/tests/section-d-evidence-safety.test.ts",
+        "src/tests/section-d-mapping-preview-postgres.test.ts",
         "src/tests/section-d-pause.test.ts",
         "src/tests/section-d-scheduled-preparation.test.ts",
         "src/tests/section-f-manifest-postgres.test.ts",
@@ -18413,6 +18426,7 @@
         "src/tests/sec12-security-alerts.test.ts",
         "src/tests/section-d-evidence-intake-worker.test.ts",
         "src/tests/section-d-evidence-safety.test.ts",
+        "src/tests/section-d-mapping-preview-postgres.test.ts",
         "src/tests/section-d-pause.test.ts",
         "src/tests/section-d-scheduled-preparation.test.ts",
         "src/tests/section-f-manifest-postgres.test.ts",
@@ -18829,6 +18843,7 @@
         "src/tests/sec12-security-alerts.test.ts",
         "src/tests/section-d-evidence-intake-worker.test.ts",
         "src/tests/section-d-evidence-safety.test.ts",
+        "src/tests/section-d-mapping-preview-postgres.test.ts",
         "src/tests/section-d-pause.test.ts",
         "src/tests/section-d-scheduled-preparation.test.ts",
         "src/tests/section-f-manifest-postgres.test.ts",
@@ -19245,6 +19260,7 @@
         "src/tests/sec12-security-alerts.test.ts",
         "src/tests/section-d-evidence-intake-worker.test.ts",
         "src/tests/section-d-evidence-safety.test.ts",
+        "src/tests/section-d-mapping-preview-postgres.test.ts",
         "src/tests/section-d-pause.test.ts",
         "src/tests/section-d-scheduled-preparation.test.ts",
         "src/tests/section-f-manifest-postgres.test.ts",
@@ -20984,6 +21000,7 @@
         "src/tests/sandbox-review.test.ts",
         "src/tests/sandbox-step-admission.test.ts",
         "src/tests/sdk-client.test.ts",
+        "src/tests/section-d-mapping-preview-postgres.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts",
@@ -21033,6 +21050,7 @@
         "src/tests/party-link.test.ts",
         "src/tests/rule-account-actions.test.tsx",
         "src/tests/sandbox-review.test.ts",
+        "src/tests/section-d-mapping-preview-postgres.test.ts",
         "src/tests/security-sec2f-sandbox-postgres.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/use-command.test.tsx",
@@ -24173,7 +24191,7 @@
       "operation": "integration.dismissexception",
       "source": "src/server/commands/integrations.ts",
       "line": 1,
-      "fingerprint": "51999ce137c59c98026c8729d556c89e36a3c249c8730c132467e1ff988dcef7",
+      "fingerprint": "604c961c00517b29f7481af610fa1239aaa4e517f4cfbe5b6da825417a5e563b",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24199,7 +24217,8 @@
         "src/tests/flo15-prepare-admission.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/layers-guard.test.ts",
-        "src/tests/open027-stripe-sync-cursor-currency.test.ts"
+        "src/tests/open027-stripe-sync-cursor-currency.test.ts",
+        "src/tests/section-d-mapping-preview-postgres.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -24209,7 +24228,7 @@
       "operation": "integration.gmailconnectrefresh",
       "source": "src/server/commands/integrations.ts",
       "line": 1,
-      "fingerprint": "51999ce137c59c98026c8729d556c89e36a3c249c8730c132467e1ff988dcef7",
+      "fingerprint": "604c961c00517b29f7481af610fa1239aaa4e517f4cfbe5b6da825417a5e563b",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24235,7 +24254,8 @@
         "src/tests/flo15-prepare-admission.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/layers-guard.test.ts",
-        "src/tests/open027-stripe-sync-cursor-currency.test.ts"
+        "src/tests/open027-stripe-sync-cursor-currency.test.ts",
+        "src/tests/section-d-mapping-preview-postgres.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -24245,7 +24265,7 @@
       "operation": "integration.gmailconnectstart",
       "source": "src/server/commands/integrations.ts",
       "line": 1,
-      "fingerprint": "51999ce137c59c98026c8729d556c89e36a3c249c8730c132467e1ff988dcef7",
+      "fingerprint": "604c961c00517b29f7481af610fa1239aaa4e517f4cfbe5b6da825417a5e563b",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24271,7 +24291,8 @@
         "src/tests/flo15-prepare-admission.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/layers-guard.test.ts",
-        "src/tests/open027-stripe-sync-cursor-currency.test.ts"
+        "src/tests/open027-stripe-sync-cursor-currency.test.ts",
+        "src/tests/section-d-mapping-preview-postgres.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -24281,7 +24302,7 @@
       "operation": "integration.gmaildisconnect",
       "source": "src/server/commands/integrations.ts",
       "line": 1,
-      "fingerprint": "51999ce137c59c98026c8729d556c89e36a3c249c8730c132467e1ff988dcef7",
+      "fingerprint": "604c961c00517b29f7481af610fa1239aaa4e517f4cfbe5b6da825417a5e563b",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24307,7 +24328,8 @@
         "src/tests/flo15-prepare-admission.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/layers-guard.test.ts",
-        "src/tests/open027-stripe-sync-cursor-currency.test.ts"
+        "src/tests/open027-stripe-sync-cursor-currency.test.ts",
+        "src/tests/section-d-mapping-preview-postgres.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -24317,7 +24339,7 @@
       "operation": "integration.retryexception",
       "source": "src/server/commands/integrations.ts",
       "line": 1,
-      "fingerprint": "51999ce137c59c98026c8729d556c89e36a3c249c8730c132467e1ff988dcef7",
+      "fingerprint": "604c961c00517b29f7481af610fa1239aaa4e517f4cfbe5b6da825417a5e563b",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24343,7 +24365,8 @@
         "src/tests/flo15-prepare-admission.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/layers-guard.test.ts",
-        "src/tests/open027-stripe-sync-cursor-currency.test.ts"
+        "src/tests/open027-stripe-sync-cursor-currency.test.ts",
+        "src/tests/section-d-mapping-preview-postgres.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -24353,7 +24376,7 @@
       "operation": "integration.stripeconnectrefresh",
       "source": "src/server/commands/integrations.ts",
       "line": 1,
-      "fingerprint": "51999ce137c59c98026c8729d556c89e36a3c249c8730c132467e1ff988dcef7",
+      "fingerprint": "604c961c00517b29f7481af610fa1239aaa4e517f4cfbe5b6da825417a5e563b",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24380,7 +24403,8 @@
         "src/tests/flo15-prepare-admission.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/layers-guard.test.ts",
-        "src/tests/open027-stripe-sync-cursor-currency.test.ts"
+        "src/tests/open027-stripe-sync-cursor-currency.test.ts",
+        "src/tests/section-d-mapping-preview-postgres.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -24390,7 +24414,7 @@
       "operation": "integration.stripeconnectstart",
       "source": "src/server/commands/integrations.ts",
       "line": 1,
-      "fingerprint": "51999ce137c59c98026c8729d556c89e36a3c249c8730c132467e1ff988dcef7",
+      "fingerprint": "604c961c00517b29f7481af610fa1239aaa4e517f4cfbe5b6da825417a5e563b",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24418,7 +24442,8 @@
         "src/tests/flo15-prepare-admission.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/layers-guard.test.ts",
-        "src/tests/open027-stripe-sync-cursor-currency.test.ts"
+        "src/tests/open027-stripe-sync-cursor-currency.test.ts",
+        "src/tests/section-d-mapping-preview-postgres.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -24428,7 +24453,7 @@
       "operation": "integration.sync",
       "source": "src/server/commands/integrations.ts",
       "line": 1,
-      "fingerprint": "51999ce137c59c98026c8729d556c89e36a3c249c8730c132467e1ff988dcef7",
+      "fingerprint": "604c961c00517b29f7481af610fa1239aaa4e517f4cfbe5b6da825417a5e563b",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24455,7 +24480,8 @@
         "src/tests/flo15-prepare-admission.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
         "src/tests/layers-guard.test.ts",
-        "src/tests/open027-stripe-sync-cursor-currency.test.ts"
+        "src/tests/open027-stripe-sync-cursor-currency.test.ts",
+        "src/tests/section-d-mapping-preview-postgres.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
