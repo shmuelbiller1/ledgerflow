@@ -2,6 +2,7 @@ import type { AppTab } from '../types';
 import { create } from 'zustand';
 import { Transaction, ChartAccount } from '../types';
 import { useUIStore } from './useUIStore';
+import { resolveAccountRole } from '../lib/accountUtils';
 import { isPostable, isIncomeTransaction, isExpenseTransaction, lineAmount, getAbsoluteTotal, baseAbsoluteTotal, isTransactionInDateRange } from '../lib/txFilters';
 
 export interface SavedViewFilter {
@@ -12,6 +13,8 @@ export interface SavedViewFilter {
   maxAmountCents?: number;
   accountIds?: string[];
   accountTypes?: string[];
+  /** Entries that touch the books' bank and cash accounts; the view's total is then what is in those accounts. */
+  cashOnly?: boolean;
   status?: string;
   type?: string;
   projectId?: string;
@@ -57,8 +60,7 @@ const DEFAULT_PRESET_VIEWS: SavedView[] = [
     isPinned: true,
     targetTab: 'transactions',
     filter: {
-      accountTypes: ['asset'],
-      searchTerm: 'cash bank checking operating savings',
+      cashOnly: true,
       status: 'all'
     },
     createdAt: new Date().toISOString(),
@@ -150,6 +152,14 @@ const getSavedViewsStorageKey = (workspaceId?: string | null): string => {
   return wsId ? `lf_saved_views_v2_${wsId}` : 'lf_saved_views_v2';
 };
 
+/** The ready-made cash view looked for its five account words as one phrase, so it always showed zero. */
+const OLD_CASH_SEARCH = 'cash bank checking operating savings';
+const currentPreset = (view: SavedView): SavedView => {
+  if (view?.id !== 'view-liquid-cash' || view.filter?.searchTerm !== OLD_CASH_SEARCH) return view;
+  const { accountTypes: _types, searchTerm: _search, ...rest } = view.filter;
+  return { ...view, filter: { ...rest, cashOnly: true } };
+};
+
 const loadViewsFromStorage = (workspaceId?: string | null): SavedView[] => {
   try {
     if (typeof window === 'undefined') return DEFAULT_PRESET_VIEWS;
@@ -161,7 +171,7 @@ const loadViewsFromStorage = (workspaceId?: string | null): SavedView[] => {
     }
     if (stored) {
       const parsed = JSON.parse(stored);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed.map(currentPreset);
     }
   } catch (e) {
     console.error('Error loading saved views:', e);
@@ -364,6 +374,9 @@ export function computeSavedViewMetrics(
       if (!touchesAccountType) return;
     }
 
+    const cashLines = filter.cashOnly ? (tx.lines || []).filter(l => resolveAccountRole(accountMap.get(l.accountId || '')) === 'cash') : null;
+    if (cashLines && !cashLines.length) return;
+
     if (filter.isTaxDeductibleOnly) {
       const isTaxTag = tx.lines?.some((l) => l.tags?.some((t) => t.toLowerCase().includes('tax')));
       const isTaxDesc = (tx.description || '').toLowerCase().includes('tax');
@@ -384,6 +397,13 @@ export function computeSavedViewMetrics(
     }
 
     matchingCount++;
+
+    if (cashLines) {
+      const moved = cashLines.reduce((sum, l) => sum + lineAmount(l, tx, homeCurrency), 0);
+      if (moved > 0) moneyInCents += moved; else moneyOutCents -= moved;
+      totalSumCents += moved;
+      return;
+    }
 
     // Calculate line-level income and expense impacts (F13)
     let txIncomeCents = 0;
@@ -421,7 +441,8 @@ export function computeSavedViewMetrics(
   const averageAmountCents = matchingCount > 0 ? Math.round(Math.abs(totalSumCents) / matchingCount) : 0;
 
   return {
-    totalMoneyCents: Math.abs(totalSumCents),
+    // an overdrawn bank balance must not read as money in the bank
+    totalMoneyCents: filter.cashOnly ? totalSumCents : Math.abs(totalSumCents),
     moneyInCents,
     moneyOutCents,
     netBalanceCents,

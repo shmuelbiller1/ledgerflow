@@ -6,7 +6,10 @@ import ExpandableSection from '../../ui/ExpandableSection';
 import { useAuthStore } from '../../../stores/useAuthStore';
 import { useLedgerStore } from '../../../stores/useLedgerStore';
 import { registerDimensionNodeInline } from '../../../lib/dimensionNodeActions';
-import { setDimensionNodeParentInline } from '../../../lib/labelTreeActions';
+import { setDimensionNodeParentInline, setLabelCurrencyInline } from '../../../lib/labelTreeActions';
+import { documentCurrencies } from '../../../lib/exchangeRates';
+import { currencyDefaultText } from '../../../locales/areas/currency-default';
+import { useArea } from '../../../locales/useArea';
 import { descendants, slashConversionSkipped, type SlashConversion } from '../../../lib/labelTree';
 import { allSettledWrites, attempt, identityScope } from '../../../lib/serverAction';
 import type { DimensionNode } from '../../../types';
@@ -43,6 +46,38 @@ export function LabelParentSelect({ dimensionId, node, nodes, canWrite, onChange
       {choices().map(p => (
         <option key={p.id} value={p.id} disabled={p.status === 'archived'}>{p.description}{p.status === 'archived' ? ' (archived)' : ''}</option>
       ))}
+    </select>
+  );
+}
+
+/** ANY-7: the currency new documents with this label value start in; a value with none follows the one above it. */
+export function LabelCurrencySelect({ dimensionId, node, home, canWrite, onChanged }: {
+  dimensionId: string; node: DimensionNode; home: string; canWrite: boolean; onChanged: () => void;
+}) {
+  const t = useArea(currencyDefaultText);
+  // the full currency list is built only for the picker being used, as for the parent above
+  const [open, setOpen] = useState(false);
+  // one save at a time: two could reach the server in the other order and leave the older choice
+  const [saving, setSaving] = useState<string | null>(null);
+  const current = saving ?? (node.defaultCurrency || '');
+  if (!canWrite) return <span>{current || '—'}</span>;
+  const choose = async (currency: string) => {
+    if (saving !== null) return;
+    const scope = sessionScope();
+    setSaving(currency);
+    const res = await attempt(() => setLabelCurrencyInline(dimensionId, node.id, currency || null));
+    setSaving(null);
+    if (!scope.isCurrent()) return;
+    if (!res.ok) { toast.error(res.error); return; }
+    onChanged();
+    toast.success(t(currency ? 'savedFor' : 'removedFor', { name: node.description, currency }));
+  };
+  return (
+    <select aria-label={t('labelOf', { name: node.description })} value={current} disabled={saving !== null} aria-busy={saving !== null} onFocus={() => setOpen(true)} onPointerDown={() => setOpen(true)}
+      onChange={e => { void choose(e.target.value); }}
+      className="input-field min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 text-xs">
+      <option value="">{t('labelNone')}</option>
+      {(open ? documentCurrencies(home, current, []) : current ? [current] : []).map(code => <option key={code} value={code}>{code}</option>)}
     </select>
   );
 }

@@ -4,10 +4,11 @@ import DocumentMoreOptions from '../common/DocumentMoreOptions';
 import AttachmentsPanel from '../common/AttachmentsPanel';
 import StagedAttachmentsField from '../common/StagedAttachmentsField';
 import AsyncButton from '../ui/AsyncButton';
+import ExchangeRateInput from '../common/ExchangeRateInput';
 import { hasInvoiceOptions } from '../../lib/documentOptions';
 import { calculateDueDate, isFixedTerm, termOptions } from '../../lib/paymentTerms';
 import { TruthEngine } from '../../modules/integrity/TruthEngine';
-import { amountStep, getLocalDateISO, minorToMajor } from '../../lib/utils';
+import { amountStep, minorToMajor } from '../../lib/utils';
 import { TAX_TREATMENTS, type TaxCode } from '../../lib/taxCodes';
 import { downloadDocumentPdf } from '../../services/documentDownloads';
 import type { ChartAccount, Invoice } from '../../types';
@@ -19,10 +20,16 @@ interface InvoiceMoreOptionsSectionProps {
   workspaceCurrency: string;
   currency: string;
   currencyChoices: string[];
+  /** the person chose a currency themselves */
+  onCurrencyPicked: (currency: string) => void;
+  /** the rate on the invoice; undefined while a foreign invoice has none */
+  rateShown: number | undefined;
+  onRate: (rate: number | undefined) => void;
+  /** whose default the currency is, and changing it (CurrencyDefaultNote) */
+  currencyNote: React.ReactNode;
   paymentTermDays?: number[];
   setTermsInherited: (v: boolean) => void;
   setDueDateEdited: (v: boolean) => void;
-  setRateTyped: (v: boolean) => void;
   rateNote: string | null;
   memo: string;
   setMemo: (v: string) => void;
@@ -45,10 +52,13 @@ export function InvoiceMoreOptionsSection({
   workspaceCurrency,
   currency,
   currencyChoices,
+  onCurrencyPicked,
+  rateShown,
+  onRate,
+  currencyNote,
   paymentTermDays,
   setTermsInherited,
   setDueDateEdited,
-  setRateTyped,
   rateNote,
   memo,
   setMemo,
@@ -189,19 +199,17 @@ export function InvoiceMoreOptionsSection({
           <label htmlFor="inv-currency" className="micro-label">Currency</label>
           <select id="inv-currency" aria-invalid={Boolean(fieldErrors['inv-currency'])} aria-describedby={fieldErrors['inv-currency'] ? 'inv-currency-error' : undefined}
             value={currency}
-            onChange={(e) => setInvoice({ ...invoice, currency: e.target.value, exchangeRate: e.target.value === workspaceCurrency ? 1 : invoice.exchangeRate })}
+            onChange={(e) => onCurrencyPicked(e.target.value)}
             className="input-field w-full px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none font-bold"
           >
             {currencyChoices.map(c => <option key={c} value={c}>{c}</option>)}
           </select>{fieldError('inv-currency')}
+          {currencyNote}
         </div>
         <div className="space-y-2">
           <label htmlFor="inv-exchange-rate" className="micro-label">Exchange Rate</label>
-          <input id="inv-exchange-rate" aria-invalid={Boolean(fieldErrors['inv-exchange-rate'])} aria-describedby={fieldErrors['inv-exchange-rate'] ? 'inv-exchange-rate-error' : undefined}
-            type="number" step="any" min="0.0000000001" value={invoice.exchangeRate || 1}
-            onChange={(e) => { setRateTyped(true); const rate = Number.parseFloat(e.target.value || '1'); setInvoice({ ...invoice, exchangeRate: rate, metadata: { ...invoice.metadata, rateUsed: { rate, date: invoice.date || getLocalDateISO(), source: 'typed' } } }); }}
-            className="input-field w-full px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none font-mono"
-          />{fieldError('inv-exchange-rate')}
+          <ExchangeRateInput key={currency} id="inv-exchange-rate" rate={rateShown} onRate={onRate} errorId={fieldErrors['inv-exchange-rate'] ? 'inv-exchange-rate-error' : undefined}
+            size="px-4 py-3 font-mono" />{fieldError('inv-exchange-rate')}
           {rateNote && <p role="status" className="text-xs text-[var(--muted)] px-2">{rateNote}</p>}
         </div>
       </div>

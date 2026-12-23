@@ -1,4 +1,6 @@
 import DocumentDefaultsEditor from './DocumentDefaultsEditor';
+import { currencyDefaultText } from '../../locales/areas/currency-default';
+import { useArea } from '../../locales/useArea';
 import { documentDefaultsOf, defaultsMetadata, cleanDocumentDefaults } from '../../lib/documentDefaults';
 import { useNativeFormErrors } from '../../hooks/useNativeFormErrors';
 import React, { useState } from 'react';
@@ -99,6 +101,7 @@ export default function PartyModal({ side, isOpen, initial, onClose, onSave, sav
   const editing = Boolean(initial?.id);
   const [saving, setSaving] = useState(false);
   const workspaceCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const currencyText = useArea(currencyDefaultText);
   const customerGroups = normalizeCustomerGroups(useAuthStore(s => s.getCurrentWorkspace()?.customerGroups)); // CC-11
   const blank = () => ({
     documentDefaults: documentDefaultsOf(initial),
@@ -255,8 +258,8 @@ export default function PartyModal({ side, isOpen, initial, onClose, onSave, sav
             <div>
               <Labelled labelClassName={labelClass} label={`Default currency for new ${side === 'customer' ? 'invoices' : 'bills'}`}>
                 <select value={form.currency} onChange={e => set({ currency: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')}>
-                  <option value="">Home currency ({workspaceCurrency})</option>
-                  {currencies.filter(c => c !== workspaceCurrency).map(c => <option key={c} value={c}>{c}</option>)}
+                  <option value="">{currencyText('partyNone')}</option>
+                  {currencies.map(c => <option key={c} value={c}>{c}</option>)}
                 </select>
               </Labelled>
             </div>

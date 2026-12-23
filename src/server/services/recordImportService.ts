@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import { withPersonOrigin } from '../utils/entryOriginContext';
 import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { ledgerCreate } from './ledgerDoor';
 import { FieldValue } from '../db/firestore';
@@ -340,7 +341,7 @@ export async function importRecordsInTransaction(db: Firestore, t: Transaction, 
     t.update(u.doc.ref, { ...u.changes, [IMPORT_UPDATES]: history, [IMPORT_UPDATE_BATCH_IDS]: history.map(h => h.batchId), updatedAt: now });
   }
   if (openingTx) {
-    ledgerCreate(t, db.collection('transactions').doc(String(openingTx.id)), { ...openingTx, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
+    withPersonOrigin({ via: 'import', from: { kind: 'import', id: batchId } }, () => ledgerCreate(t, db.collection('transactions').doc(String(openingTx.id)), { ...openingTx, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() }));
   }
   // W-02: each imported item's opening quantity starts its stock history
   if (input.kind === 'items') {
