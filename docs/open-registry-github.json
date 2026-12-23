@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-23T05:56:22.596Z",
+  "generatedAt": "2026-12-23T16:02:37.334Z",
   "issues": [
     {
       "number": 150,
@@ -972,8 +972,8 @@
         },
         {
           "id": "ANY-7",
-          "checked": false,
-          "text": "ANY-7 (medium) · A default currency people can change (owner, 23 Dec). Built in #1570, not merged yet. Owner's rule: a default is changed where it is used, small and neat (now in `AGENTS.md`). Nobody should have to pick a currency each time. Today a form starts in the company's currency, or the customer's or vendor's own. Add two more defaults:"
+          "checked": true,
+          "text": "ANY-7 (medium) · A default currency people can change (owner, 23 Dec). Fixed in #1570 (784cd22f7); its migration is on the live database. Defaults for tax code, account and payment terms are not built; they were only to stay possible. Owner's rule: a default is changed where it is used, small and neat (now in `AGENTS.md`). Nobody should have to pick a currency each time. Today a form starts in the company's currency, or the customer's or vendor's own. Add two more defaults:"
         }
       ]
     },
@@ -3183,7 +3183,7 @@
       "number": 1477,
       "title": "QuickBooks real-data import tests and IIF import",
       "state": "open",
-      "owner": "AI #5",
+      "owner": "unassigned",
       "checkboxes": [
         {
           "id": "Q1",
@@ -3431,6 +3431,13 @@
     {
       "number": 1514,
       "title": "Goal, launch steps and topics: start here",
+      "state": "open",
+      "owner": "unassigned",
+      "checkboxes": []
+    },
+    {
+      "number": 1579,
+      "title": "Nightly full CI failed on main",
       "state": "open",
       "owner": "unassigned",
       "checkboxes": []

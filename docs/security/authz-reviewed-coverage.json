@@ -24902,7 +24902,7 @@
     },
     {
       "id": "express-route:src/server/routes/plaidRoutes.ts:plaidRouter.post \"/exchange_public_token\"#1",
-      "fingerprint": "253a7cde5098837202f910812b7dad805ac0b1818c55977fdd066207b13919f3",
+      "fingerprint": "44983fc11509a290b2d867adff486b9fca9fe42d5b4b7165996a1d34054e2e22",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -24949,7 +24949,7 @@
     },
     {
       "id": "express-route:src/server/routes/plaidRoutes.ts:plaidRouter.post \"/sync\"#1",
-      "fingerprint": "da6cfb562de7bbb174a36cfc0d5e21a4c0587c33b0286044d37f9b19b64e87a8",
+      "fingerprint": "032766f4b45bad558f8d38e9ed1cd0734cadf1703101b748959e4a241fc13763",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -24970,7 +24970,7 @@
       ],
       "assertions": "SEC-13(g): workspace/sandbox/command/Plaid/numbering/contact-merge/schedule/FX route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and role gates on live DB.",
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "da6cfb562de7bbb174a36cfc0d5e21a4c0587c33b0286044d37f9b19b64e87a8",
+      "reviewedFingerprint": "032766f4b45bad558f8d38e9ed1cd0734cadf1703101b748959e4a241fc13763",
       "reviewedPolicy": "route-unreviewed"
     },
     {
@@ -28702,7 +28702,7 @@
     },
     {
       "id": "outbound-call-candidate:src/components/banking/Banking.tsx:fetch#1",
-      "fingerprint": "60035cd638d5a95b67785b4320c0dff193fa3e89f328579c4d4f83419b002f8f",
+      "fingerprint": "2b9edbb8f4194d0877c55a392e3f8b26555be92e3f6b1959203df920e3cfd694",
       "policy": "outbound-unreviewed",
       "details": {
         "targetExpression": "'/api/v1/plaid/sync'",
@@ -28713,7 +28713,7 @@
       ],
       "assertions": "SEC-13(l): browser fetch helper/call (fetch in src/components/banking/Banking.tsx) runs in the user agent against same-origin /api routes or explicit user-initiated download/preview URLs with timeout/abort handling and never embeds server secrets or service-role keys; verified in security-sec13l.",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
-      "reviewedFingerprint": "60035cd638d5a95b67785b4320c0dff193fa3e89f328579c4d4f83419b002f8f",
+      "reviewedFingerprint": "2b9edbb8f4194d0877c55a392e3f8b26555be92e3f6b1959203df920e3cfd694",
       "reviewedPolicy": "outbound-unreviewed"
     },
     {

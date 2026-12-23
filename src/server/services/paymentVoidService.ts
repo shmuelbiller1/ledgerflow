@@ -101,7 +101,7 @@ export async function voidPayment(db: Firestore, input: { workspaceId: string; u
       .map(d => ({ ...d.data(), id: d.id }) as StoredEntry);
     const reversedIds = new Set(entries.filter(e => e.metadata?.isReversal || e.metadata?.reversesTxId).map(e => String(e.metadata?.reversesTxId || e.metadata?.reversedTransactionId)));
     const toReverse = entries
-      // payment-posting (this service), standalone-payment (the browser's postPaymentLedger), payment-application
+      // payment-posting (this service), standalone-payment (older entries the browser posted), payment-application
       .filter(e => REVERSIBLE_TYPES.has(String(e.metadata?.type)) || (!e.metadata?.type && !e.metadata?.isReversal))
       .filter(e => !e.metadata?.isReversal && !e.metadata?.reversesTxId && !e.reversalEventId && !reversedIds.has(String(e.id)) && e.status !== 'void')
       .sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.id).localeCompare(String(b.id)));

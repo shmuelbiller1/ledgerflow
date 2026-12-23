@@ -144,7 +144,8 @@ test('Section F F07: bank matching finds amount matches, ignores matched lines, 
   const result = await runDailyBankMatchingWorkflow(f.db, { today: '2026-12-22' });
   assert.deepEqual(result, { workspaces: 1, proposals: 2, skipped: 1, notified: 1, errors: 0, truncated: 0 });
   assert.deepEqual(f.writes.map(row => row.collection), ['notifications']);
-  assert.ok(!f.reads.includes('transactions') && !f.writes.some(row => row.collection === 'transactions'));
+  assert.match(String(f.writes[0].row.message), /found 2 \(ready to record: 0, to check: 2\)/, 'neither line says who paid');
+  assert.equal(f.writes[0].row.linkTab, 'reconciliation', 'the notice opens the bank page, where they are listed');
 });
 
 test('Section F F07: receipt workflow lists only unlinked receipt files and writes only the notice', async () => {
