@@ -6,6 +6,7 @@ import { clearDraft, draftWritableTables, saveStep, type StoredStep } from '../d
 import { isRetryable } from '../db/pg/sql';
 import { CommandRefusal, errorOutcome } from '../utils/commandExecutor';
 import { requestPayloadHash } from '../utils/idempotency';
+import { closedMonthAccounts, closedMonthPreview } from './closedMonthStep';
 import { prepareDraftStep, stepCommand } from './sandboxStepCommands';
 
 export interface ReviewActor { user: RequestUser; workspaceId: string; sandboxId: string; workspace: Record<string, unknown> }
@@ -51,7 +52,43 @@ export async function saveDraftStep(phase: DraftPhase, actor: ReviewActor, inten
     state: 'pending', inverse: null, failureReason: null };
 }
 
-const basis = (step: StoredStep) => requestPayloadHash([step.input, step.dependencies, step.preview]);
+/**
+ * A change an outside assistant wants in a closed month is not lost (docs/PLAN.md §22): it stays in the draft as a question,
+ * written out. Every rebuild tries it again, so it can be accepted once a person opened the month or changed the date.
+ */
+export async function saveDraftStepOrQuestion(phase: DraftPhase, actor: ReviewActor, intent: StepIntent, ids: Map<string, string>): Promise<StoredStep> {
+  await phase.runner.query('savepoint draft_new_step');
+  try {
+    const drafted = await saveDraftStep(phase, actor, intent, ids);
+    await phase.runner.query('release savepoint draft_new_step');
+    return drafted;
+  } catch (err) {
+    const failure = stepFailure(err, intent);
+    if (failure.code !== 'PERIOD_LOCKED') throw err;
+    await phase.runner.query('rollback to savepoint draft_new_step');
+    await phase.runner.query('release savepoint draft_new_step');
+    const names = new Map<string, string>();
+    await phase.stage({ ids: new Map(), writable: new Set() }, async (db, tx) => {
+      for (const id of closedMonthAccounts(intent.input)) {
+        const account = (await tx.get(db.collection('chartAccounts').doc(id))).data();
+        if (account?.workspaceId === actor.workspaceId && typeof account.name === 'string') names.set(id, account.name);
+      }
+    });
+    return { ...intent, preview: closedMonthPreview(stepCommand(intent.command), intent.input, actor.workspace, names), dependencies: [], recordIds: [],
+      state: 'failed', inverse: null, failureReason: failure.message };
+  }
+}
+
+/** Records nearly every step reads, and that change all the time for reasons of their own. */
+const SHARED_RECORDS = new Set(['workspaces', 'chartAccounts']);
+
+/**
+ * What a person looked at: the change itself, its posting, and the records it touches. The settings of the books and the
+ * accounts may move on without a new question while the outcome is exactly the same (docs/PLAN.md §22). Every other record
+ * it reads, and every record it writes, may not: the customer of an invoice changed, so a person looks again.
+ */
+const basis = (step: StoredStep) => requestPayloadHash([step.input,
+  step.dependencies.map(ref => !ref.written && ref.baseVersion !== null && SHARED_RECORDS.has(ref.collectionId) ? { ...ref, baseVersion: 'shared' } : ref), step.preview]);
 
 async function retryDraftStep(phase: DraftPhase, actor: ReviewActor, step: StoredStep, strict: boolean, blocked: boolean): Promise<StoredStep> {
   if (blocked) return { ...step, state: 'failed', failureReason: 'An earlier required step could not be rebuilt' };
@@ -75,7 +112,8 @@ async function retryDraftStep(phase: DraftPhase, actor: ReviewActor, step: Store
     if (strict) throw failure;
     await phase.runner.query('rollback to savepoint draft_replay_step');
     await phase.runner.query('release savepoint draft_replay_step');
-    return { ...step, state: 'failed', failureReason: failure.message };
+    const { closedMonth: _was, ...preview } = step.preview;
+    return { ...step, preview: failure.code === 'PERIOD_LOCKED' ? { ...preview, closedMonth: true } : preview, state: 'failed', failureReason: failure.message };
   }
 }
 
@@ -103,7 +141,10 @@ function labelOnlyEdit(command: string, previousInput: unknown, currentInput: un
     && requestPayloadHash(withoutLabels(previousInput)) === requestPayloadHash(withoutLabels(currentInput));
 }
 
-/** Re-run commands, never copy overlay rows, even for a human edit or a version recheck. */
+/**
+ * Re-run commands, never copy overlay rows, even for a human edit or a version recheck. `strict` refuses the whole change when
+ * a step stops working because of it; a step that already did not work before never holds up a change to another one.
+ */
 export async function rebuildDraft(phase: DraftPhase, actor: ReviewActor, steps: readonly StoredStep[], strict: boolean, edited: ReadonlyMap<string, unknown> = new Map()) {
   await clearDraft(phase.runner);
   const changed = new Set<string>();
@@ -111,7 +152,7 @@ export async function rebuildDraft(phase: DraftPhase, actor: ReviewActor, steps:
   const rows: StoredStep[] = [];
   for (const step of steps) {
     const parents = parentsOf(step, steps);
-    const fresh = await retryDraftStep(phase, actor, step, strict, parents.some(id => failed.has(id)));
+    const fresh = await retryDraftStep(phase, actor, step, strict && (step.state !== 'failed' || edited.has(step.id)), parents.some(id => failed.has(id)));
     const editedHere = edited.has(step.id);
     const liveChanged = basis(step) !== basis(fresh) || parents.some(id => changed.has(id)) || (step.state === 'failed' && fresh.state !== 'failed') || (step.state !== 'failed' && fresh.state === 'failed');
     if (fresh.state === 'failed') failed.add(step.id);

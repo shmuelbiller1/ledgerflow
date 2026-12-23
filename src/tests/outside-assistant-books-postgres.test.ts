@@ -12,6 +12,7 @@ import { consentAgentGrant, exchangeAgentGrantCode } from '../server/auth/agentG
 import { reviewSandbox } from '../server/commands/sandboxReview';
 import { stepsOf } from '../server/db/pg/sandboxReviewStore';
 import { PARTNER_OPERATION_NAMES } from '../lib/agentPartnerContract';
+import { withJournalFields } from '../lib/sandboxReviewContract';
 
 const hasDb = Boolean(process.env.LF_TEST_DATABASE_URL);
 interface Step { stepId: string; action: string; status: string }
@@ -218,6 +219,59 @@ describe('Outside assistant: read the books and prepare work (PostgreSQL)', { sk
     const view = await status(first.draftId);
     assert.equal(view.kind, 'draft');
     assert.deepEqual(view.steps.map(step => step.status), ['awaiting_person_review', 'accepted']);
+  });
+
+  test('a change to a closed month is kept as a question, and works once the month is open or the date is changed', async () => {
+    const { token: closer } = await connect('closed-app', PARTNER_OPERATION_NAMES);
+    const lockAt = (date: string | null) => db.collection('workspaces').doc(ws).update({ lockDate: date });
+    const at = (date: string, amountCents: number, description: string) => {
+      const step = entry(amountCents, description);
+      return { ...step, input: { transaction: { ...step.input.transaction, date } } };
+    };
+    const asPerson = { user: { uid: owner, email: `owner_${tag}@outsidebooks.test`, admin: false }, headers: {} } as never;
+    const before = await count('transactions');
+    await lockAt('2026-01-31');
+    try {
+      const steps = [at('2026-01-15', 700, 'Lamp oil'), at('2026-01-16', 900, 'Rope'), at('2026-02-10', 800, 'Twine')];
+      const made = await prepare(steps, 'prepare-closed', closer);
+      assert.equal(made.status, 201, made.text);
+      assert.deepEqual(made.json.steps.map(step => step.status), ['closed_month', 'closed_month', 'awaiting_person_review']);
+      assert.match(made.text, /closed through 2026-01-31/);
+      assert.equal((await prepare(steps, 'prepare-closed', closer)).json.created, false, 'sent again, it is there once');
+      const scope = { workspaceId: ws, sandboxId: made.json.sandboxId };
+      const [lamp, rope, twine] = made.json.steps.map(step => step.stepId);
+
+      // written out for the owner, and nothing about it can be accepted
+      let review = await reviewSandbox(asPerson, scope, { kind: 'review' }, db);
+      const kept = review.steps.find(step => step.id === lamp)!;
+      assert.equal(kept.preview.effectiveDate, '2026-01-15');
+      assert.deepEqual(kept.preview.lines, ['Lamp oil']);
+      assert.deepEqual(kept.preview.accounts?.map(line => [line.accountName, line.amountCents]), [['Office Supplies', 700], ['Cash', -700]]);
+      assert.equal(kept.preview.submittedApp, 'App closed-app');
+      await assert.rejects(reviewSandbox(asPerson, scope, { kind: 'accept', stepIds: [lamp], revision: review.revision }, db));
+
+      // the rest of the work is not held up: it is recorded, and the two questions stay
+      review = await reviewSandbox(asPerson, scope, { kind: 'accept', stepIds: [twine], revision: review.revision }, db);
+      assert.equal(review.outcome, 'accepted');
+      assert.equal(await count('transactions'), before + 1);
+
+      // another date: this one can be recorded, although the other still waits
+      review = await reviewSandbox(asPerson, scope, { kind: 'edit', stepId: rope, input: withJournalFields(review.steps.find(step => step.id === rope)!.input, { date: '2026-02-01' }), revision: review.revision }, db);
+      assert.equal(review.steps.find(step => step.id === rope)?.state, 'pending');
+      assert.equal(review.steps.find(step => step.id === rope)?.preview.closedMonth, undefined);
+      assert.equal(review.steps.find(step => step.id === lamp)?.preview.closedMonth, true);
+      await assert.rejects(reviewSandbox(asPerson, scope, { kind: 'edit', stepId: lamp, input: withJournalFields(kept.input, { date: '2026-01-20' }), revision: review.revision }, db), { code: 'PERIOD_LOCKED' });
+
+      // a person opens the month: looking again is enough, and it still asks before recording
+      await lockAt(null);
+      review = await reviewSandbox(asPerson, scope, { kind: 'review' }, db);
+      assert.equal(review.steps.find(step => step.id === lamp)?.state, 'needs-recheck');
+      review = await reviewSandbox(asPerson, scope, { kind: 'accept', stepIds: [lamp, rope], confirmRechecked: [lamp, rope], revision: review.revision }, db);
+      assert.equal(review.outcome, 'accepted');
+      assert.equal(await count('transactions'), before + 3);
+      const { rows } = await db.pool.query(`select data->'entryOrigin'->>'app' as app from public."transactions" where workspace_id = $1 and data->>'description' = 'Lamp oil'`, [ws]);
+      assert.deepEqual(rows, [{ app: 'App closed-app' }]);
+    } finally { await lockAt(null); }
   });
 
   test('every action it may prepare works without the id of the books, and none reaches into other books', async () => {

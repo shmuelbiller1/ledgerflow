@@ -16,7 +16,7 @@ import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
  */
 type StepState = 'pending' | 'accepted' | 'rejected' | 'needs-recheck' | 'failed' | 'undone';
 type StepCategory = 'ready' | 'needsInput' | 'duplicates' | 'separateConfirmation' | 'completed' | 'needsRecheck' | 'failed';
-interface StepPreview { submittedApp?: string; submittedDraft?: string; title: string; lines: string[]; accounts?: Array<{ accountId: string; accountName?: string; amountCents: number; description?: string }>; effectiveDate?: string }
+interface StepPreview { closedMonth?: true; submittedApp?: string; submittedDraft?: string; title: string; lines: string[]; accounts?: Array<{ accountId: string; accountName?: string; amountCents: number; description?: string }>; effectiveDate?: string }
 interface Step { id: string; command: string; preview: StepPreview; state: StepState; failureReason: string | null }
 interface ReviewPlan { categories: Record<StepCategory, string[]>; skipped?: Array<{ stepId: string; reason: string; message: string }> }
 interface Review { id: string; revision: string; steps: Step[]; plan?: ReviewPlan }
@@ -135,6 +135,7 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency, lock
   if (!open.length && !confirming && !error && !reloadFailed) return null;
   const failedText = (step: Step): string => {
     const reason = step.failureReason;
+    if (step.preview.closedMonth) return t('This month is closed, so nothing was recorded. Open the month and look here again, or change the date in Assistant drafts, or remove it.');
     if (draftId) return reason ? t('Nothing was applied: this change can no longer be made ({reason}). Remove it, or ask {name} to prepare it again.', { reason, name: app })
       : t('Nothing was applied: this change can no longer be made. Remove it, or ask {name} to prepare it again.', { name: app });
     return reason ? t('Nothing was applied: this change can no longer be made ({reason}). Remove it, or ask Flo to draft it again.', { reason })
@@ -163,7 +164,7 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency, lock
         {categoryOf(step) !== 'needsRecheck' && categoryOf(step) !== 'failed' && reasonFor(step) && (
           <p className={categoryOf(step) === 'separateConfirmation' ? 'text-[var(--warn)] dark:text-[var(--warn)]' : 'text-[var(--muted)]'}>{reasonFor(step)}</p>
         )}
-        {step.state === 'failed' && <p role="status" className="text-[var(--neg)] dark:text-[var(--neg)]">{failedText(step)}</p>}
+        {step.state === 'failed' && <p role="status" className={step.preview.closedMonth ? 'text-[var(--warn)]' : 'text-[var(--neg)] dark:text-[var(--neg)]'}>{failedText(step)}</p>}
         <ul className="list-disc ps-5 text-[var(--muted)]">{step.preview.lines.map(line => <li key={line}>{line}</li>)}</ul>
         {/* the posting itself, as the server will record it, so a person checks the real change, not Flo's words (Codex #1075) */}
         {step.preview.effectiveDate && <p className="text-xs text-[var(--muted)]">{t('Dated {day}', { day: assistantDate(step.preview.effectiveDate, language) })}</p>}

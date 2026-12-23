@@ -245,6 +245,7 @@ export interface PartnerDraftStep {
   action: string;
   title: string;
   lines: string[];
+  /** `closed_month`: kept as a question for the owner, who alone can open the month; `reason` says which. */
   status: string;
   reason?: string;
 }

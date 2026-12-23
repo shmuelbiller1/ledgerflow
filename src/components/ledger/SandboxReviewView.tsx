@@ -442,7 +442,7 @@ function DraftReview() {
     const projectLabel = project === null ? null : project === '' ? t('Choose {name}', { name: projectDimensionName }) : project;
     const derivedLabel: AssistantString | null = plan && category === 'needsInput' ? 'Needs your input'
       : plan && category === 'duplicates' ? 'Duplicates'
-        : plan && category === 'separateConfirmation' ? 'Separate confirmation' : null;
+        : plan && category === 'separateConfirmation' ? 'Separate confirmation' : isActive && step.preview.closedMonth ? 'Closed month: you decide' : null;
     return (
       <li key={step.id} className="py-3 flex flex-wrap gap-3" data-testid="sandbox-step" aria-labelledby={ids.title} aria-describedby={`${ids.meta} ${ids.state}`}>
         <div className="pt-0.5">

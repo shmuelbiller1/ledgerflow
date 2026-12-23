@@ -398,5 +398,7 @@
   "Review draft": "Review draft",
   "Move to review": "Move to review",
   "Hold prepared bills for review in a sandbox; no live draft bill is created until you accept": "Hold prepared bills for review in a sandbox; no live draft bill is created until you accept",
-  "The staged bills could not be moved to review.": "The staged bills could not be moved to review."
+  "The staged bills could not be moved to review.": "The staged bills could not be moved to review.",
+  "This month is closed, so nothing was recorded. Open the month and look here again, or change the date in Assistant drafts, or remove it.": "This month is closed, so nothing was recorded. Open the month and look here again, or change the date in Assistant drafts, or remove it.",
+  "Closed month: you decide": "Closed month: you decide"
 }

@@ -139,7 +139,7 @@ export function partnerFindAction(context: AgentGrantContext, raw: unknown): { a
 const DRAFTS_KEPT = 100;
 const stepView = (step: StoredStep): PartnerDraftStep => ({
   stepId: step.id, action: step.command, title: cutLongNumbers(step.preview.title), lines: (step.preview.lines ?? []).map(cutLongNumbers),
-  status: isUnresolved(step) ? (step.state === 'pending' ? 'awaiting_person_review' : step.state === 'needs-recheck' ? 'needs_recheck' : 'failed') : step.state,
+  status: isUnresolved(step) ? (step.state === 'pending' ? 'awaiting_person_review' : step.state === 'needs-recheck' ? 'needs_recheck' : step.preview.closedMonth ? 'closed_month' : 'failed') : step.state,
   ...(step.failureReason ? { reason: cutLongNumbers(step.failureReason) } : {}),
 });
 
@@ -219,7 +219,8 @@ export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantCon
   // One notice a day for each draft, however many times the assistant adds to it.
   await notify(db, {
     workspaceId: context.workspaceId, workspace: context.workspace, kind: 'draft.ready', onlyUids: [context.personId],
-    title: `${context.grant.clientName} prepared work for you to check`, message: 'Nothing is recorded until you accept it.',
+    title: `${context.grant.clientName} prepared work for you to check`,
+    message: steps.some(step => step.preview.closedMonth) ? 'Nothing is recorded until you accept it. A closed month is part of it: only you can open that month.' : 'Nothing is recorded until you accept it.',
     eventKey: `drafts:${sandboxId}:${at.slice(0, 10)}`, recordId: sandboxId,
   });
   return draftView(context, draft, steps, true);
