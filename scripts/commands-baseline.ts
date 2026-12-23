@@ -83,9 +83,11 @@ function containsCommandRunnerCall(node: ts.Node): boolean {
   // `freezeReviewManifest` and `approveManifestGroup` are the Section F manifest door (commands/reviewManifest.ts):
   // freezing writes only the private reviewManifests row, and approval replays each frozen group through
   // `reviewSandbox`, the same proposal door as above. The manifest routes are covered by
-  // src/tests/section-f-manifest-postgres.test.ts.
+  // src/tests/section-f-manifest-postgres.test.ts. `freezeNamedWorkspaceManifests` and
+  // `approveNamedWorkspaceManifests` are the F09 named-workspace loop over that same manifest door;
+  // they are covered by src/tests/section-gh-named-approval-postgres.test.ts.
   const commandRunners = new Set(['executeCommand', 'previewCommand', 'runLegacyCommand', 'handleCreatePayment', 'openSandbox', 'reviewSandbox', 'undoSandboxStep',
-    'freezeReviewManifest', 'approveManifestGroup',
+    'freezeReviewManifest', 'approveManifestGroup', 'freezeNamedWorkspaceManifests', 'approveNamedWorkspaceManifests',
     'recordFloFeedback', 'writeContentSharingPolicy', 'writeDiagnosticsPreference', 'recordProposalOutcome',
     'startEvidenceIntakeRun', 'cancelAgentRun', 'setAgentRunPaused']);
   const visit = (child: ts.Node) => {

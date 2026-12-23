@@ -25,7 +25,10 @@ import { isWorkspaceNotFoundError } from '../reports/readScope';
 import { balanceSheetByLabel, profitByLabel } from '../reports/byLabel';
 import { cashBasisBalanceSheet, cashBasisEntries, type CashBasisPayment } from '../reports/cashBasis';
 import { explainFigure } from '../reports/explain';
-import { computeBudgetActual, legacyBudgetReport } from '../reports/budgetActual';
+import { computeBudgetActual, legacyBudgetReport, type BudgetActualSourceLine } from '../reports/budgetActual';
+import { explainBudgetActual } from '../reports/budgetActualExplain';
+import { recordHash } from '../../lib/recordLinks';
+import { statementEntityDimension } from '../../lib/statementByEntity';
 import { stockMovesReady } from '../services/stockMoveService';
 import { itemDetails, stockAging, type StockMove } from '../../lib/stockMoves';
 import { openingDebitCents } from '../../lib/accountUtils';
@@ -624,6 +627,100 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
       })));
     } catch (error) {
       reportError(res, error, 'Failed to generate budget vs actual report');
+    }
+  });
+
+  // #1470 G01-G03/G06: the same budget reader with the period, basis, currency, exact source
+  // lines and authorized links. Evidence is paged; totals always cover the full month.
+  reportRouter.get("/budget-vs-actual/explain", async (req, res) => {
+    const authReq = req as AuthenticatedRequest;
+    const result = WorkspaceIdSchema.extend({
+      month: optionalText, dimensionId: optionalText200, value: optionalText200, page: optionalText, pageSize: optionalText,
+    }).safeParse(req.query);
+    if (!result.success) return sendError(res, "Invalid parameters", 400, result.error.issues);
+    const { workspaceId, month, dimensionId, value, page: pageText, pageSize: pageSizeText } = result.data;
+    if (month !== undefined && !/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return sendError(res, "month must be YYYY-MM", 400);
+    if (value !== undefined && dimensionId === undefined) return sendError(res, "value needs dimensionId", 400);
+    const parsePositive = (raw: string | undefined, fallback: number, max?: number) => {
+      if (raw === undefined) return fallback;
+      if (!/^\d+$/.test(raw)) return null;
+      const n = Number(raw);
+      if (!Number.isSafeInteger(n) || n < 1 || (max !== undefined && n > max)) return null;
+      return n;
+    };
+    const page = parsePositive(pageText, 1);
+    const pageSize = parsePositive(pageSizeText, 100, 200);
+    if (page === null) return sendError(res, "page must be a positive whole number", 400);
+    if (pageSize === null) return sendError(res, "pageSize must be 1 to 200", 400);
+
+    try {
+      const loaded = await loadBudgetMonth(authReq, workspaceId, month);
+      // `entity` is a friendly name for the workspace's Company / World / Entity axis.
+      const resolvedDimensionId = dimensionId === 'entity' ? statementEntityDimension(loaded.workspaceData) : dimensionId;
+      const explanation = explainBudgetActual({
+        budgets: loaded.budgets, accounts: loaded.accounts, transactions: loaded.transactions,
+        month: loaded.targetMonth, bookCurrency: loaded.bookCurrency,
+        ...(resolvedDimensionId ? { dimension: { dimensionId: resolvedDimensionId, ...(value ? { value } : {}) } } : {}),
+      });
+      const allLines = [...explanation.lines].sort((a, b) =>
+        a.date.localeCompare(b.date) || a.transactionId.localeCompare(b.transactionId)
+        || a.lineIndex - b.lineIndex || a.key.localeCompare(b.key));
+      const totalLines = allLines.length;
+      const totalPages = Math.max(1, Math.ceil(totalLines / pageSize));
+      const pageLines = allLines.slice((page - 1) * pageSize, page * pageSize);
+      const sourceLinks = pageLines.map((line: BudgetActualSourceLine) => ({
+        lineKey: line.key, transactionId: line.transactionId, lineIndex: line.lineIndex,
+        ...(line.document ? { document: line.document } : {}),
+        openEntries: `#${recordHash({ type: 'transaction', id: line.transactionId })}`,
+        ...(line.document ? { openSource: `#${recordHash({ type: line.document.type, id: line.document.id })}` } : {}),
+      }));
+      const rows = explanation.rows.map(row => ({
+        accountId: row.accountId, accountCode: row.accountCode, accountName: row.accountName,
+        budget: row.budget, actual: row.actual, variance: row.variance, percent: row.percent,
+        lineCount: row.lines.length,
+        ...(row.dimensions ? {
+          dimensions: row.dimensions.map(share => ({ value: share.value, actualCents: share.actualCents, lineCount: share.lines.length })),
+          unassignedCents: row.unassignedCents || 0,
+        } : {}),
+      }));
+      const missingBudgets = {
+        ...explanation.missingBudgets,
+        accounts: explanation.missingBudgets.accounts.map(account => ({
+          accountId: account.accountId, accountName: account.accountName, actualCents: account.actualCents,
+          lineCount: account.lines.length, note: account.note,
+          ...(account.dimensions ? {
+            dimensions: account.dimensions.map(share => ({ value: share.value, actualCents: share.actualCents, lineCount: share.lines.length })),
+            unassignedCents: account.unassignedCents || 0,
+          } : {}),
+        })),
+      };
+      res.json({
+        workspaceId, month: explanation.month,
+        period: { month: explanation.month, startDate: explanation.startDate, endDate: explanation.endDate },
+        basis: explanation.basis, currency: explanation.currency,
+        budget: explanation.totalBudget, actual: explanation.totalActual, variance: explanation.totalVariance,
+        totals: {
+          budget: explanation.totalBudget, actual: explanation.totalActual, variance: explanation.totalVariance,
+          unbudgetedActual: explanation.missingBudgets.actualCents,
+          allActivityActual: explanation.totalActual + explanation.missingBudgets.actualCents,
+        },
+        rows, missingBudgets,
+        lines: pageLines,
+        sourceLinks,
+        page: { page, pageSize, totalLines, totalPages, hasMore: page < totalPages },
+        filter: { ...explanation.filter, workspaceId, ...(dimensionId === 'entity' ? { entityDimension: true, dimensionId: resolvedDimensionId } : {}) },
+        completeness: explanation.completeness,
+        totalCents: explanation.totalCents, entries: explanation.entries,
+        ...(explanation.dimensionScope ? {
+          dimensionScope: {
+            dimensionId: explanation.dimensionScope.dimensionId, value: explanation.dimensionScope.value,
+            actualCents: explanation.dimensionScope.actualCents, lineCount: explanation.dimensionScope.lines.length,
+            note: explanation.dimensionScope.note,
+          },
+        } : {}),
+      });
+    } catch (error) {
+      reportError(res, error, 'Failed to explain budget vs actual');
     }
   });
 
