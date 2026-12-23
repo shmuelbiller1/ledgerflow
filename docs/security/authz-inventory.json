@@ -5012,7 +5012,7 @@
       "operation": "propose_integration_stripeaccounts",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
+      "fingerprint": "6302db2c49b8b67c497168af20d8136d573bafda5ea57925623c270a4e3e49b3",
       "policy": "assistant-proposal",
       "details": {
         "command": "integration.stripeaccounts",
