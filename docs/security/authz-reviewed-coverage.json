@@ -25091,7 +25091,7 @@
     },
     {
       "id": "express-route:src/server/routes/publicInvoiceRoutes.ts:publicInvoiceRouter.get '/:token'#1",
-      "fingerprint": "0743aaa8206c2d19459c66a40540b45943f85ff494836e702e06f8f0baa12caa",
+      "fingerprint": "945f2851a43657f7e7ec11175561286c5a4797697ff29d56f26ee93fbaa634f6",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -25109,7 +25109,7 @@
       ],
       "assertions": "SEC-2d: the valid payment-token share link answers 200 with its own invoice and a cache-control that never says public/immutable; a malformed token is 400 and a well-formed unknown token 404, neither surfacing invoice data. LB-28: the code is looked up in the server-only publicLinkCodes (else the record's old field while no row exists), only for a record of the row's own workspace. Re-reviewed for the multi-currency payment-volume follow-up: capacity admission converts at recorded rates, refuses missing rates, and preserves unknown-outcome recovery; caller roles and guards are unchanged.",
       "reviewedAtRevision": "8baa554d34f2793cf87406fd09d1460c5c74b75b",
-      "reviewedFingerprint": "0743aaa8206c2d19459c66a40540b45943f85ff494836e702e06f8f0baa12caa",
+      "reviewedFingerprint": "945f2851a43657f7e7ec11175561286c5a4797697ff29d56f26ee93fbaa634f6",
       "reviewedPolicy": "route-unreviewed"
     },
     {
