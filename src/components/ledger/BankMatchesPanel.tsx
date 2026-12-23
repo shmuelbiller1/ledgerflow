@@ -8,6 +8,7 @@ import { formatCurrency, formatDate } from '../../lib/utils';
 import { bankMatches } from '../../locales/areas/bank-matches';
 import { useArea } from '../../locales/useArea';
 import { hasRoleAtLeast, useCurrentRole } from '../../hooks/useCurrentRole';
+import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import ExpandableSection from '../ui/ExpandableSection';
@@ -26,6 +27,7 @@ export function BankMatchesPanel({ onChoose, onShow }: { onChoose: (line: BankLi
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const canRecord = hasRoleAtLeast(useCurrentRole(), 'bookkeeper');
   const bankLines = useLedgerStore(s => s.bankLines);
+  useLedgerCollections('bankLines');
   const [answer, setAnswer] = useState<{ workspaceId: string; matches: BankLineMatch[]; incomplete: boolean } | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
