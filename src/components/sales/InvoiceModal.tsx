@@ -10,7 +10,7 @@ import { useDialog } from '../../hooks/useDialog';
 import { useSuggestedRate } from '../../hooks/useSuggestedRate';
 import { documentCurrencies } from '../../lib/exchangeRates';
 import { useCataloguePrices } from '../../hooks/useCataloguePrices';
-import { documentInCurrency, linesInCurrency, mustAskForRate, NO_CURRENCY, rateMissing, rateWasTyped } from '../../lib/documentCurrencyChange';
+import { documentInCurrency, linesInCurrency, mustAskForRate, NO_CURRENCY, rateMissing, rateWasTyped, takenAway } from '../../lib/documentCurrencyChange';
 import { latestDocumentFor } from '../../lib/repeatDocument';
 import { calculateDueDate, isFixedTerm, termsForCustomer } from '../../lib/paymentTerms';
 import { isArchivedParty } from '../../lib/contacts';
@@ -316,7 +316,8 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
         metadata: {
           ...(invoice.metadata || {}),
           // a draft's catalogue lines still follow the catalogue when it is opened again (useCataloguePrices.ts)
-          catalogueLines: actionStatus === 'draft' && Object.keys(catalogue.followed).length ? catalogue.followed : undefined,
+          catalogueLines: actionStatus === 'draft' ? catalogue.forDraft : undefined,
+          ...takenAway(initialInvoice?.metadata, { rateUsed: invoice.metadata?.rateUsed, catalogueLines: actionStatus === 'draft' && catalogue.forDraft }),
           customFields: invoiceCustomValues,
           ...(receipt ? { saleReceipt: true } : {}),
           memo,

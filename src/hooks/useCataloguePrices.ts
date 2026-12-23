@@ -6,8 +6,12 @@ import { useAuthStore } from '../stores/useAuthStore';
 type Item = Parameters<ItemPricer>[0];
 type Line = { id?: string; quantity?: number; rateCents?: number; amountCents: number };
 
-/** The lines that take their price from the catalogue: line id → item id. Kept with a draft (metadata.catalogueLines). */
+/** The lines that take their price from the catalogue: line id → item id. */
 export type CatalogueLines = Record<string, string>;
+
+/** Kept with a draft as pairs (metadata.catalogueLines): saving merges objects, so a line taken out of one would stay in it. */
+const fromDraft = (document: { status?: string; metadata?: Record<string, unknown> } | undefined): CatalogueLines =>
+  (document?.status === 'draft' && Array.isArray(document.metadata?.catalogueLines) ? Object.fromEntries(document.metadata.catalogueLines as Array<[string, string]>) : {});
 
 /**
  * A line picked from the catalogue stays at the catalogue's price, for this customer and in this currency at this rate,
@@ -25,23 +29,31 @@ export function useCataloguePrices<L extends Line>({ items, customerId, home, pr
   const [openedWith, setOpenedWith] = useState<typeof document>(undefined);
   // what the followed lines were last priced for; null takes the form as it was opened
   const [pricedFor, setPricedFor] = useState<string | null>(null);
+  // lines a change could not price yet: the item list was still loading
+  const [waiting, setWaiting] = useState<string[]>([]);
+  const itemOf = (lineId: string | undefined) => items.find(item => item.id === followed[lineId || '']);
+  const arrived = waiting.filter(lineId => itemOf(lineId));
+  const price = (lineIds: string[]) => {
+    const priceOf = cataloguePricer(useAuthStore.getState().getCurrentWorkspace()?.priceLists, customerId, home, pricing);
+    setLines(lines => lines.map(line => (lineIds.includes(line.id || '') ? atCataloguePrice(line, itemOf(line.id), priceOf) : line)));
+    setWaiting(all => [...new Set([...all, ...lineIds])].filter(lineId => followed[lineId] && !itemOf(lineId)));
+  };
   const wanted = JSON.stringify([customerId, pricing.currency, pricing.rate]);
   if (document !== openedWith) {
     setOpenedWith(document);
-    setFollowed(document?.status === 'draft' ? (document.metadata?.catalogueLines as CatalogueLines | undefined) ?? {} : {});
+    setFollowed(fromDraft(document)); setWaiting([]);
     setPricedFor(null);
   } else if (isOpen && wanted !== pricedFor) {
     setPricedFor(wanted);
-    if (pricedFor !== null && Object.keys(followed).length > 0) {
-      const priceOf = cataloguePricer(useAuthStore.getState().getCurrentWorkspace()?.priceLists, customerId, home, pricing);
-      setLines(lines => lines.map(line => atCataloguePrice(line, items.find(item => item.id === followed[line.id || '']), priceOf)));
-    }
-  }
+    if (pricedFor !== null && Object.keys(followed).length > 0) price(Object.keys(followed));
+  } else if (isOpen && arrived.length > 0) price(arrived);
   return {
     followed,
+    /** what a draft keeps; nothing when no line follows */
+    forDraft: Object.keys(followed).length > 0 ? Object.entries(followed) : undefined,
     picked: (lines: CatalogueLines) => setFollowed(all => ({ ...all, ...lines })),
     typed: (lineId: string) => setFollowed(({ [lineId]: _own, ...rest }) => rest),
     /** an unsaved form was taken back, with its prices */
-    restored: (lines: CatalogueLines | undefined) => { setFollowed(lines ?? {}); setPricedFor(null); },
+    restored: (lines: CatalogueLines | undefined) => { setFollowed(lines ?? {}); setWaiting([]); setPricedFor(null); },
   };
 }

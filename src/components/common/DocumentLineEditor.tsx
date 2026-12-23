@@ -420,6 +420,8 @@ return (<MoneyInput
                       );
                       updateAt(idx, current => fillDefaults({ ...current, ...updated } as T, hints));
                       if (item) onItemsPriced?.({ [line.id]: item.id });
+                      // other words: a line of the person's own now, no longer the item (setLineDescription unlinks it too)
+                      else onFieldEdit?.(line.id, 'price');
                       if (fillCode) onTaxCodeFill?.(fillCode);
                     }}
                     placeholder="Service or Product"

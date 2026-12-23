@@ -139,6 +139,14 @@ export function rateMissing(document: { exchangeRate?: number; metadata?: Record
   return (document.metadata?.rateUsed as { rate?: number } | undefined)?.rate !== 1;
 }
 
+/**
+ * What the form took away since it was opened, to send with the save: saving merges the metadata into what is stored, so
+ * a rate or a list of catalogue lines that is only left out would still be there.
+ */
+export function takenAway(saved: Record<string, unknown> | undefined, now: { rateUsed?: unknown; catalogueLines?: unknown }): Record<string, null> {
+  return Object.fromEntries((['rateUsed', 'catalogueLines'] as const).filter(key => saved?.[key] && !now[key]).map(key => [key, null]));
+}
+
 /** Whether the form's rate was typed by the person (a suggested one may still be replaced by a newer suggestion). */
 export const rateWasTyped = (document: { metadata?: Record<string, unknown> }): boolean =>
   (document.metadata?.rateUsed as { source?: string } | undefined)?.source === 'typed';

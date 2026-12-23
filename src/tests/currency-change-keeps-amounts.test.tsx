@@ -345,7 +345,7 @@ test('a saved draft waiting for a rate gets its catalogue price once the rate is
   typeRate('1.25');
   await press('Save & Close');
   assert.equal(saved[1]?.amountCents, 8_000);
-  assert.equal((saved[1]?.metadata as Record<string, unknown>).catalogueLines, undefined, 'only a draft keeps it');
+  assert.equal((saved[1]?.metadata as Record<string, unknown>).catalogueLines, null, 'only a draft keeps it, and the stored copy is cleared');
 });
 
 test('a free line stays free: on a copied invoice, and when 0 is typed over the catalogue price', async () => {
@@ -382,4 +382,62 @@ test('"Apply to oldest first" keeps the third decimal of a dinar', async () => {
   set('alloc-k', '');
   fireEvent.click(screen.getByRole('button', { name: /oldest first/i }));
   assert.equal(value('alloc-k'), '1.234');
+});
+
+/** Saving merges the metadata into what is stored, as the server does (ledgerBulkCommit.ts, `merge: true`). */
+const stored = (before: Partial<Invoice> | undefined, sent: Record<string, unknown>): Partial<Invoice> => {
+  const merge = (a: unknown, b: unknown): unknown => (a && b && typeof a === 'object' && typeof b === 'object' && !Array.isArray(a) && !Array.isArray(b)
+    ? { ...a, ...Object.fromEntries(Object.entries(b).filter(([, v]) => v !== undefined).map(([k, v]) => [k, merge((a as Record<string, unknown>)[k], v)])) } : b);
+  return { ...(merge(before ?? {}, JSON.parse(JSON.stringify(sent))) as Partial<Invoice>), id: 'd' };
+};
+const reopen = (draft: Partial<Invoice>) => { cleanup(); saved = []; invoice(draft); };
+
+test('a price typed on a saved draft, 0 too, is still the person\'s own when it is opened again', async () => {
+  useLedgerStore.setState({ inventory: [DESK] });
+  invoice({ customerId: 'c-none', customerName: 'Plain Buyer' });
+  change('Item / Description', 'Desk');
+  await press('Save Draft');
+  let draft = stored(undefined, saved[0]);
+  for (const own of ['55', '0']) {
+    reopen(draft);
+    change('Rate (USD)', own);
+    await press('Save Draft');
+    draft = stored(draft, saved[0]);
+    reopen(draft);
+    set('inv-currency', 'EUR'); typeRate('1.25');
+    await press('Save & Close');
+    assert.equal(saved[0]?.amountCents, Number(own) * 100);
+  }
+});
+
+test('a draft that lost its rate asks for one, although the last save had a rate of 1', async () => {
+  for (const [open, id] of [[invoice, 'inv'], [bill, 'bill']] as const) {
+    cleanup(); saved = [];
+    const fields = open === invoice ? { customerId: 'c-none', customerName: 'Plain Buyer', items: [line(10_000)] } : { vendorId: 'v-none', vendorName: 'Plain Supply', splits: [split(10_000)] };
+    const first = { ...fields, id: 'd', status: 'draft', currency: 'AED', exchangeRate: 1, amountCents: 10_000, metadata: { rateUsed: { rate: 1, source: 'typed' } } };
+    open(first as never);
+    set(`${id}-currency`, 'EUR');
+    await press(open === invoice ? 'Save Draft' : 'Save Draft');
+    assert.equal(saved.length, 1);
+    const again = stored(first as never, saved[0]);
+    cleanup(); saved = [];
+    open(again as never);
+    assert.equal(value(`${id}-exchange-rate`), '');
+    await press('Save & Close');
+    assert.equal(saved.length, 0);
+  }
+});
+
+test('a rate typed before the item list has loaded is used once it has; opening alone changes nothing', async () => {
+  const draft = { id: 'd', status: 'draft' as const, customerId: 'c-none', customerName: 'Plain Buyer', currency: 'GBP', exchangeRate: 1, items: [{ ...line(0), description: 'Desk', itemId: 'desk' }], metadata: { catalogueLines: [['l', 'desk']] } };
+  invoice(draft);
+  typeRate('1.25');
+  act(() => { useLedgerStore.setState({ inventory: [DESK] }); });
+  await press('Save & Close');
+  assert.equal(saved[0]?.amountCents, 8_000);
+  act(() => { useLedgerStore.setState({ inventory: [] }); });
+  reopen({ ...draft, currency: 'USD', items: [{ ...line(9_000), description: 'Desk', itemId: 'desk' }] });
+  act(() => { useLedgerStore.setState({ inventory: [DESK] }); });
+  await press('Save & Close');
+  assert.equal(saved[0]?.amountCents, 9_000, 'the draft\'s own price, not today\'s');
 });

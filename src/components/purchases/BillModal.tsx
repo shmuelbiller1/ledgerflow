@@ -10,7 +10,7 @@ import { hasBillOptions } from '../../lib/documentOptions';
 import { useDialog } from '../../hooks/useDialog';
 import { useSuggestedRate } from '../../hooks/useSuggestedRate';
 import { documentCurrencies } from '../../lib/exchangeRates';
-import { documentInCurrency, linesInCurrency, mustAskForRate, NO_CURRENCY, rateMissing, rateWasTyped } from '../../lib/documentCurrencyChange';
+import { documentInCurrency, linesInCurrency, mustAskForRate, NO_CURRENCY, rateMissing, rateWasTyped, takenAway } from '../../lib/documentCurrencyChange';
 import { latestDocumentFor } from '../../lib/repeatDocument';
 import { isArchivedParty } from '../../lib/contacts';
 import { SaveRetryBanner } from '../ui/SaveRetryBanner';
@@ -347,6 +347,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
         }),
         metadata: {
           ...(bill.metadata || {}),
+          ...takenAway({ rateUsed: initialBill?.metadata?.rateUsed }, { rateUsed: bill.metadata?.rateUsed }),
           customFields: billCustomValues,
           memo,
           // keep the hold with the bill so a reviewer (and the audit trail) can see it was held, and
