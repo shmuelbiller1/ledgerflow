@@ -6,7 +6,7 @@ import { Firestore } from '../server/db/firestore';
 import { cancelAgentRun, setAgentRunPaused } from '../server/services/agentRunControl';
 import { isStalledRun } from '../server/services/agentRunView';
 import { saveRunGuarded } from '../server/services/agentRunWorkerSupport';
-import { drainBackgroundJobs, getAgentRun, scheduleBackgroundDrain, startEvidenceIntakeRun, type AgentRunRecord } from '../server/services/agentRuns';
+import { drainBackgroundJobs, getAgentRun, listAgentRuns, scheduleBackgroundDrain, startEvidenceIntakeRun, type AgentRunRecord } from '../server/services/agentRuns';
 import { buildRunStepStages } from '../server/services/agentRunStages';
 
 const url = process.env.LF_TEST_DATABASE_URL;
@@ -154,6 +154,11 @@ describe('pause and continue a background run (PostgreSQL)', { skip: !url && 'ne
     const paid = (await getAgentRun(db, ws, runId))!.steps[0];
     assert.equal(paid.stages?.record.state, 'paid');
     assert.deepEqual(paid.stages?.payment, { state: 'paid', amountPaidCents: 1000, totalCents: 1000 });
+    await db.doc(`bills/${billId}`).update({ status: 'cancelled', amountPaidCents: 1000 });
+    const cancelled = (await getAgentRun(db, ws, runId))!.steps[0];
+    assert.equal(cancelled.stages?.record.state, 'void', 'a cancelled bill is never shown as paid');
+    assert.equal(cancelled.stages?.payment.state, 'none');
+    await db.doc(`bills/${billId}`).update({ status: 'draft', amountPaidCents: 0 });
 
     const eventId = `evt_stage_${tag}`;
     await db.doc(`outboxEvents/${eventId}`).create({
@@ -200,6 +205,37 @@ describe('pause and continue a background run (PostgreSQL)', { skip: !url && 'ne
     const unavailable = await buildRunStepStages(failedRead as never, run as never);
     assert.equal(unavailable.doc_p.record.state, 'unavailable');
     assert.equal(unavailable.doc_p.payment.state, 'unknown');
+  });
+
+  it('#1470 D01: the run list reads all bills in one batch and queries outbox once', async () => {
+    const run = (id: string, billId: string) => ({
+      id, workspaceId: ws, status: 'succeeded', phase: 'done',
+      progress: { phase: 'done', total: 1, processed: 1, prepared: 1, skippedDuplicates: 0, failed: 0, percent: 100 },
+      steps: [{ documentId: `doc_${id}`, canonicalDocumentId: `doc_${id}`, sourceVersion: 'v1', contentHash: 'h', name: `${id}.pdf`, status: 'prepared', billId }],
+      error: null, createdAt: `2026-12-22T00:0${id === 'a' ? '1' : '2'}:00.000Z`, updatedAt: '', startedAt: null, completedAt: null, pausedAt: null,
+    });
+    const runs = [run('a', 'bill_a'), run('b', 'bill_b')];
+    let getAllCalls = 0;
+    let billGets = 0;
+    let outboxQueries = 0;
+    const fake = {
+      collection(name: string) {
+        if (name === 'agentRuns') return { where() { return this; }, orderBy() { return this; }, limit() { return this; }, async get() { return { docs: runs.map(data => ({ data: () => data })) }; } };
+        if (name === 'bills') return { doc(id: string) { return { id, async get() { billGets++; throw new Error('list must not read bills one by one'); } }; } };
+        if (name === 'outboxEvents') return { where() { return this; }, limit() { return this; }, offset() { return this; }, async get() { outboxQueries++; return { docs: [] }; } };
+        throw new Error(`unexpected collection ${name}`);
+      },
+      async getAll(...refs: Array<{ id: string }>) {
+        getAllCalls++;
+        return refs.map(ref => ({ id: ref.id, exists: true, data: () => ({ id: ref.id, workspaceId: ws, status: 'paid', amountCents: 100, amountPaidCents: 100 }) }));
+      },
+    };
+    const listed = await listAgentRuns(fake as never, ws, 20);
+    assert.equal(listed.length, 2);
+    assert.equal(getAllCalls, 1);
+    assert.equal(billGets, 0);
+    assert.equal(outboxQueries, 1);
+    assert.deepEqual(listed.map(item => item.steps[0].stages?.record.state), ['paid', 'paid']);
   });
 
   it('#1470 D09: all default retry attempts finish inside one serverless drain, without the daily job', async () => {

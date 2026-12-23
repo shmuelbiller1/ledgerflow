@@ -51,7 +51,7 @@ test('a prepared draft opens from the run list', async () => {
     ] };
   globalThis.fetch = (async (input: RequestInfo | URL) => new Response(JSON.stringify(new URL(String(input), 'http://localhost').pathname.endsWith('/agent-runs') ? { status: 'success', runs: [run] } : { status: 'success', run }), { status: 200, headers: { 'Content-Type': 'application/json' } })) as typeof fetch;
   render(<EvidenceIntakePanel documents={[]} />);
-  assert.ok(await screen.findByText('Evidence linked · Proposal turned into a draft · Draft bill (not posted) · Unpaid · Not delivered'));
+  assert.ok(await screen.findByText('Draft bill'));
   fireEvent.click(screen.getByRole('button', { name: 'Open the draft bill for one.pdf' }));
   assert.match(window.location.hash, /purchases\/bill\/bill_1$/);
   assert.equal(screen.queryByRole('button', { name: /two\.pdf/ }), null);

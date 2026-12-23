@@ -17,7 +17,7 @@ import {
   type BackgroundJobRecord,
 } from '../jobs/backgroundJobs';
 import { progressOf, scrub, toPublicAgentRun } from './agentRunView';
-import { buildRunStepStages, type AgentRunStepStages } from './agentRunStages';
+import { buildRunStepStages, buildRunStepStagesForRuns, type AgentRunStepStages } from './agentRunStages';
 import {
   addDays,
   RUN_KEPT_DAYS,
@@ -194,7 +194,8 @@ export async function listAgentRuns(db: Firestore, workspaceId: string, limit = 
     .map(doc => doc.data() as AgentRunRecord)
     .filter(run => run.workspaceId === workspaceId)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  return Promise.all(runs.map(async run => toPublicAgentRun(run, await buildRunStepStages(db, run))));
+  const stages = await buildRunStepStagesForRuns(db, workspaceId, runs);
+  return runs.map((run, index) => toPublicAgentRun(run, stages[index]));
 }
 
 function normalizeDocumentIds(input: unknown): string[] {

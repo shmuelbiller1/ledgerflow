@@ -35,6 +35,7 @@ function recordOf(bill: BillRow | null, hasBillId: boolean, unavailable: boolean
   if (unavailable) return 'unavailable';
   if (!bill) return 'deleted';
   const status = String(bill.status || '').toLowerCase();
+  if (status === 'void' || status === 'cancelled' || status === 'rejected') return 'void';
   const total = Math.max(0, Math.round(Number(bill.amountCents) || 0));
   const paid = Math.max(0, Math.round(Number(bill.amountPaidCents) || 0));
   if (status === 'draft') return 'draft';
@@ -42,14 +43,13 @@ function recordOf(bill: BillRow | null, hasBillId: boolean, unavailable: boolean
   if (status === 'partially_paid' || status === 'partly_paid') return 'partly_paid';
   if (['pending', 'approved', 'unpaid', 'overdue'].includes(status)) return 'posted';
   if (paid > 0 && paid < total) return 'partly_paid';
-  if (status === 'void' || status === 'cancelled' || status === 'rejected') return 'void';
   if (status === 'deleted') return 'deleted';
   return 'other';
 }
 
 function paymentOf(bill: BillRow | null, record: RecordStageState): AgentRunStepStages['payment'] {
   if (record === 'unavailable') return { state: 'unknown', amountPaidCents: 0, totalCents: 0 };
-  if (!bill || record === 'deleted' || record === 'none') return { state: 'none', amountPaidCents: 0, totalCents: 0 };
+  if (!bill || record === 'deleted' || record === 'void' || record === 'none') return { state: 'none', amountPaidCents: 0, totalCents: 0 };
   const total = Math.max(0, Math.round(Number(bill.amountCents) || 0));
   const paid = Math.max(0, Math.round(Number(bill.amountPaidCents) || 0));
   const state: PaymentStageState = record === 'paid' || (total > 0 && paid >= total) ? 'paid' : paid > 0 ? 'partly_paid' : 'unpaid';
@@ -101,6 +101,15 @@ export async function buildRunStepStages(
     }
   }
 
+  return buildStagesFromRows(run, bills, unavailableBills, eventsByBill);
+}
+
+function buildStagesFromRows(
+  run: Pick<AgentRunRecord, 'workspaceId' | 'steps'>,
+  bills: Map<string, BillRow>,
+  unavailableBills: Set<string>,
+  eventsByBill: Map<string, OutboxRow[]>,
+): Record<string, AgentRunStepStages> {
   const stages: Record<string, AgentRunStepStages> = {};
   for (const step of run.steps) {
     const bill = step.billId ? bills.get(step.billId) ?? null : null;
@@ -126,4 +135,60 @@ export async function buildRunStepStages(
     };
   }
   return stages;
+}
+
+/** Load bills and outbox rows for many runs at once, for the run list. */
+export async function buildRunStepStagesForRuns(
+  db: Firestore,
+  workspaceId: string,
+  runs: Pick<AgentRunRecord, 'workspaceId' | 'steps'>[],
+): Promise<Record<string, AgentRunStepStages>[]> {
+  const billIds = [...new Set(runs.flatMap(run => run.steps.map(step => step.billId)).filter((id): id is string => Boolean(id)))];
+  const bills = new Map<string, BillRow>();
+  const unavailableBills = new Set<string>();
+  if (billIds.length > 0) {
+    try {
+      for (let i = 0; i < billIds.length; i += 500) {
+        const refs = billIds.slice(i, i + 500).map(id => db.collection('bills').doc(id));
+        const snaps = await db.getAll(...refs);
+        for (const snap of snaps) {
+          const data = snap.data() as BillRow | undefined;
+          if (snap.exists && data && (data as { workspaceId?: string }).workspaceId === workspaceId) {
+            bills.set(snap.id, { ...data, id: data.id || snap.id });
+          }
+        }
+      }
+    } catch {
+      for (const id of billIds) unavailableBills.add(id);
+    }
+  }
+  const eventsByBill = new Map<string, OutboxRow[]>();
+  if (billIds.length > 0) {
+    try {
+      const PAGE = 500;
+      for (let i = 0; i < billIds.length; i += 30) {
+        const chunk = billIds.slice(i, i + 30);
+        let offset = 0;
+        while (true) {
+          const snap = await db.collection('outboxEvents')
+            .where('workspaceId', '==', workspaceId)
+            .where('envelope.entityId', 'in', chunk)
+            .limit(PAGE)
+            .offset(offset)
+            .get();
+          for (const doc of snap.docs) {
+            const row = doc.data() as OutboxRow;
+            const entityId = row.envelope?.entityId;
+            if (!entityId) continue;
+            eventsByBill.set(entityId, [...(eventsByBill.get(entityId) || []), row]);
+          }
+          offset += snap.docs.length;
+          if (snap.docs.length < PAGE) break;
+        }
+      }
+    } catch {
+      // Delivery stays unknown ('none') rather than failing the whole run list.
+    }
+  }
+  return runs.map(run => buildStagesFromRows(run, bills, unavailableBills, eventsByBill));
 }
