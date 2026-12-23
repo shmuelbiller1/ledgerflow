@@ -261,6 +261,7 @@ describe('Section H upgrade compatibility and D02 outside evidence identity', { 
   test('D02: cross-grant duplicate is usable, and an existing bill is never overwritten', async () => {
     const first = await consent('overwrite-partner-a', '1.1.0');
     const second = await consent('overwrite-partner-b', '1.1.0');
+    const third = await consent('overwrite-partner-c', '1.1.0');
     const digest = crypto.createHash('sha256').update('shared-across-grants').digest('hex');
     const body = (externalId: string) => ({
       source: 'partner-upload', sourceRef: { externalId, contentHash: digest }, vendorName: 'Shared Vendor',
@@ -313,10 +314,10 @@ describe('Section H upgrade compatibility and D02 outside evidence identity', { 
     assert.equal(unchanged.vendorName, 'Shared Vendor');
 
     // A fresh proposal from another grant finds the existing bill before drafting and refuses without a new step.
-    const c = await api(base, 'POST', '/api/v1/agent/v1/evidence', second.token, body('shared-c'), { 'Idempotency-Key': 'shared-c-key' });
+    const c = await api(base, 'POST', '/api/v1/agent/v1/evidence', third.token, body('shared-c'), { 'Idempotency-Key': 'shared-c-key' });
     assert.equal(c.status, 200, c.text);
     const cId = String((c.json as { evidenceId: string }).evidenceId);
-    const proposalC = await propose(second.token, cId, 'shared-prop-c');
+    const proposalC = await propose(third.token, cId, 'shared-prop-c');
     assert.equal(proposalC.status, 409, proposalC.text);
     assert.equal(errorCode(proposalC), 'EVIDENCE_ALREADY_PROPOSED');
     assert.equal((proposalC.json as { details?: { existingBillId?: string } }).details?.existingBillId, billId);
