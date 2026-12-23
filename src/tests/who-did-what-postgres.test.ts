@@ -7,9 +7,12 @@ import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import type { Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import express from 'express';
 import { insertUser, makeAccount, makeWorkspace, mintJwt, request, restoreEnv, saveEnv, setTestEnv, startServer, type CreateApp, type Db } from './helpers/secHarness';
 import { consentAgentGrant, exchangeAgentGrantCode } from '../server/auth/agentGrant';
 import { reviewSandbox } from '../server/commands/sandboxReview';
+import { whoDidWhatRouter } from '../server/routes/whoDidWhatRoutes';
 import { PARTNER_OPERATION_NAMES } from '../lib/agentPartnerContract';
 import type { WhoDidWhat } from '../lib/whoDidWhat';
 
@@ -162,4 +165,22 @@ describe('Who did what (PostgreSQL)', { skip: !hasDb && 'needs LF_TEST_DATABASE_
     const newest = (await read('?what=entries&limit=1')).rows[0];
     assert.equal(newest.who, `person:${keeper}`, 'the undo is the person\'s, not the app\'s');
   });
+});
+
+test('the route refuses filters it does not know before it reads anything', async () => {
+  const app = express();
+  app.use('/w/:workspaceId', whoDidWhatRouter);
+  const server = app.listen(0, '127.0.0.1');
+  try {
+    await new Promise(resolve => server.once('listening', resolve));
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/w/books`;
+    for (const query of ['?surprise=1', '?limit=many']) {
+      const answer = await fetch(base + query);
+      assert.equal(answer.status, 400, query);
+      assert.deepEqual(await answer.json(), { status: 'error', message: 'Those filters are not in the expected form' });
+    }
+  } finally {
+    server.closeAllConnections();
+    await new Promise(resolve => server.close(resolve));
+  }
 });
