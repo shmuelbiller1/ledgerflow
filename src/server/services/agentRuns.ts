@@ -370,7 +370,8 @@ export async function startEvidenceIntakeRun(
  * Vault link, and refuses a file with no OCR text or trusted digest. One bad file marks its own step
  * failed and the run continues with the rest.
  */
-async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord, options: { maxDocuments?: number } = {}): Promise<void> {
+async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord, options: { maxDocuments?: number; now?: () => Date } = {}): Promise<void> {
+  const nowFn = options.now ?? (() => new Date());
   const runId = String(job.payload.runId || '');
   const run = await getAgentRunRecord(db, job.workspaceId, runId);
   if (!run) throw Object.assign(new Error('The run record for this job is missing.'), { status: 404, code: 'NOT_FOUND' });
@@ -386,7 +387,7 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
     return;
   }
 
-  const nowIso = new Date().toISOString();
+  const nowIso = nowFn().toISOString();
   let current: AgentRunRecord = {
     ...run,
     status: 'running',
@@ -397,7 +398,7 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
     lastErrorCode: null,
   };
   current.progress = progressOf(current, 'collect');
-  if (!await updateRunFenced(db, job, current, 'collect')) return;
+  if (!await updateRunFenced(db, job, current, 'collect', nowFn())) return;
 
   let handledThisPass = 0;
   for (const docId of current.documentIds) {
@@ -434,7 +435,7 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
       step = { ...step, sourceVersion: normalized.sourceVersion, contentHash: normalized.contentHash, name: normalized.name, canonicalDocumentId: match.canonicalDocumentId, matchedBy: match.matchedBy };
       current = { ...current, steps: current.steps.map(entry => entry.documentId === docId ? step! : entry), phase: 'analyze', updatedAt: new Date().toISOString() };
       current.progress = progressOf(current, 'analyze');
-      if (!await updateRunFenced(db, job, current, 'analyze')) return;
+      if (!await updateRunFenced(db, job, current, 'analyze', nowFn())) return;
 
       // Two proposed steps that resolve to the same canonical document store one bill link and copy nothing.
       const duplicate = current.steps.find(entry => entry.documentId !== docId
@@ -444,7 +445,7 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
         step = { ...step, status: 'skipped_duplicate', note: `Same document as ${duplicate.documentId}; one link is kept and the file is not copied.` };
         current = { ...current, steps: current.steps.map(entry => entry.documentId === docId ? step! : entry), updatedAt: new Date().toISOString() };
         current.progress = progressOf(current, 'analyze');
-        if (!await updateRunFenced(db, job, current, 'analyze')) return;
+        if (!await updateRunFenced(db, job, current, 'analyze', nowFn())) return;
         handledThisPass++;
         continue;
       }
@@ -474,7 +475,7 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
         };
         current = { ...current, steps: current.steps.map(entry => entry.documentId === docId ? step! : entry), updatedAt: new Date().toISOString() };
         current.progress = progressOf(current, 'analyze');
-        if (!await updateRunFenced(db, job, current, 'analyze')) return;
+        if (!await updateRunFenced(db, job, current, 'analyze', nowFn())) return;
         handledThisPass++;
         continue;
       }
@@ -490,7 +491,7 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
         };
         current = { ...current, steps: current.steps.map(entry => entry.documentId === docId ? step! : entry), updatedAt: new Date().toISOString() };
         current.progress = progressOf(current, 'analyze');
-        if (!await updateRunFenced(db, job, current, 'analyze')) return;
+        if (!await updateRunFenced(db, job, current, 'analyze', nowFn())) return;
         handledThisPass++;
         continue;
       }
@@ -501,7 +502,7 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
       current.progress = progressOf(current, 'prepare');
 
       // Fence before every live command: a cancelled run or lost lease stops here.
-      if (!await updateRunFenced(db, job, current, 'prepare')) return;
+      if (!await updateRunFenced(db, job, current, 'prepare', nowFn())) return;
 
       const billId = evidenceBillId(current.workspaceId, normalized.contentHash);
       const existingBillSnap = await db.collection('bills').doc(billId).get();
@@ -534,7 +535,7 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
         };
         current = { ...current, steps: current.steps.map(entry => entry.documentId === docId ? step! : entry), updatedAt: new Date().toISOString() };
         current.progress = progressOf(current, 'prepare');
-        if (!await updateRunFenced(db, job, current, 'prepare')) return;
+        if (!await updateRunFenced(db, job, current, 'prepare', nowFn())) return;
         handledThisPass++;
         continue;
       }
@@ -550,7 +551,7 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
         };
         current = { ...current, steps: current.steps.map(entry => entry.documentId === docId ? step! : entry), updatedAt: new Date().toISOString() };
         current.progress = progressOf(current, 'prepare');
-        if (!await updateRunFenced(db, job, current, 'prepare')) return;
+        if (!await updateRunFenced(db, job, current, 'prepare', nowFn())) return;
         handledThisPass++;
         continue;
       }
@@ -584,7 +585,7 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
         };
         current = { ...current, steps: current.steps.map(entry => entry.documentId === docId ? stagedStep : entry), updatedAt: new Date().toISOString() };
         current.progress = progressOf(current, 'prepare');
-        if (!await updateRunFenced(db, job, current, 'prepare')) return;
+        if (!await updateRunFenced(db, job, current, 'prepare', nowFn())) return;
         try {
           await materializeStagedRun(db, { workspaceId: current.workspaceId, runId, actorUser: { uid: current.actorUid }, documentIds: [docId] });
           current = await getAgentRunRecord(db, current.workspaceId, runId) ?? current;
@@ -594,7 +595,7 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
           stagedStep = { ...stagedStep, note: `${stagedStep.note ?? ''} ${message}`.trim() };
           current = { ...current, steps: current.steps.map(entry => entry.documentId === docId ? stagedStep : entry), updatedAt: new Date().toISOString() };
           current.progress = progressOf(current, 'prepare');
-          if (!await updateRunFenced(db, job, current, 'prepare')) return;
+          if (!await updateRunFenced(db, job, current, 'prepare', nowFn())) return;
         }
         handledThisPass++;
         continue;
@@ -606,7 +607,7 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
       step = { ...step, billId: createdBillId };
       current = { ...current, steps: current.steps.map(entry => entry.documentId === docId ? step! : entry), updatedAt: new Date().toISOString() };
       current.progress = progressOf(current, 'prepare');
-      if (!await updateRunFenced(db, job, current, 'prepare')) {
+      if (!await updateRunFenced(db, job, current, 'prepare', nowFn())) {
         await cleanupCancelledDraft(db, job, runId, current.actorUid, createdBillId);
         return;
       }
@@ -631,7 +632,7 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
       step = { ...step, status: 'prepared', billId: createdBillId, linked: true, canonicalDocumentId: match.canonicalDocumentId, ...(note ? { note } : {}) };
       current = { ...current, steps: current.steps.map(entry => entry.documentId === docId ? step! : entry), updatedAt: new Date().toISOString() };
       current.progress = progressOf(current, 'prepare');
-      if (!await updateRunFenced(db, job, current, 'prepare')) {
+      if (!await updateRunFenced(db, job, current, 'prepare', nowFn())) {
         await cleanupCancelledDraft(db, job, runId, current.actorUid, createdBillId);
         return;
       }
@@ -645,7 +646,7 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
       step = { ...step!, ...(taken ? { status: 'skipped_duplicate', billId: undefined, note: redacted.message } : { status: 'failed', error: redacted.message }) };
       current = { ...current, steps: current.steps.map(entry => entry.documentId === docId ? step! : entry), updatedAt: new Date().toISOString() };
       current.progress = progressOf(current, current.phase);
-      if (!await updateRunFenced(db, job, current, current.phase)) return;
+      if (!await updateRunFenced(db, job, current, current.phase, nowFn())) return;
       handledThisPass++;
     }
   }
@@ -717,7 +718,7 @@ export async function drainBackgroundJobs(
       result.claimed++;
       try {
         if (job.kind !== EVIDENCE_INTAKE_JOB_KIND) throw Object.assign(new Error(`Unsupported job kind ${job.kind}`), { status: 400, code: 'INVALID_INPUT' });
-        await processEvidenceIntakeJob(db, job, { maxDocuments: options.maxDocumentsPerJob });
+        await processEvidenceIntakeJob(db, job, { maxDocuments: options.maxDocumentsPerJob, now: nowFn });
         const latest = await getBackgroundJob(db, job.id);
         if (latest?.status === 'succeeded') result.completed++;
         else result.stopped++;
@@ -747,6 +748,8 @@ export interface BackgroundDrainOptions {
   nowMs?: () => number;
   maxWaits?: number;
   budgetMs?: number;
+  /** Limit the drain to one workspace, as a test needs to leave other workers' jobs alone. */
+  workspaceId?: string;
 }
 
 /** Non-blocking kick after enqueue; the durable row remains the source of truth if the process exits. */
@@ -772,7 +775,7 @@ export function scheduleBackgroundDrain(db: Firestore, options: BackgroundDrainO
       while (true) {
         drain.again = false;
         const drainedAt = nowMs();
-        const result = await drainBackgroundJobs(db, { workerId: `enqueue_${process.pid}`, now: () => new Date(nowMs()) });
+        const result = await drainBackgroundJobs(db, { workerId: `enqueue_${process.pid}`, now: () => new Date(nowMs()), workspaceId: options.workspaceId });
         // A retry that was not due yet stays planned when newer work ended the wait for it.
         const planned = [retryAt, result.nextRetryAt ? Date.parse(result.nextRetryAt) : Number.NaN].filter(at => at > drainedAt);
         retryAt = planned.length ? Math.min(...planned) : Number.NaN;
@@ -797,7 +800,7 @@ export function scheduleBackgroundDrain(db: Firestore, options: BackgroundDrainO
       console.error('[agentRuns] background drain failed:', scrub(err instanceof Error ? err.message : err));
     } finally {
       activeDrain = undefined;
-      if (drain.again) scheduleBackgroundDrain(db);
+      if (drain.again) scheduleBackgroundDrain(db, options);
     }
   });
   // On Vercel the function may freeze after the response; waitUntil keeps the drain and early retries alive.

@@ -258,7 +258,7 @@ describe('pause and continue a background run (PostgreSQL)', { skip: !url && 'ne
     const waits: number[] = [];
     let clock = START + 200_000;
     try {
-      scheduleBackgroundDrain(db, { nowMs: () => clock, sleep: async ms => { waits.push(ms); clock += ms; } });
+      scheduleBackgroundDrain(db, { workspaceId: ws, nowMs: () => clock, sleep: async ms => { waits.push(ms); clock += ms; } });
       await Promise.allSettled(captured);
     } finally {
       process.env.NODE_ENV = env.NODE_ENV;

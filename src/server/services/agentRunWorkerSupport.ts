@@ -138,9 +138,9 @@ export async function updateRunFenced(
   job: BackgroundJobRecord,
   run: AgentRunRecord,
   phase: AgentRunPhase,
+  now: Date = new Date(),
 ): Promise<boolean> {
   const progress = stepProgress(run, phase);
-  const now = new Date();
   const nowIso = now.toISOString();
   const leaseExpiresAt = new Date(now.getTime() + DEFAULT_LEASE_SECONDS * 1000).toISOString();
   return db.runTransaction(async tx => {
