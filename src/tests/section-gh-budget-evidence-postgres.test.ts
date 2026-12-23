@@ -77,6 +77,11 @@ describe('#1470 G budget vs actual evidence', { skip: !url && 'LF_TEST_DATABASE_
       date: '2026-12-07', status: 'posted', description: 'Rent without a budget', currency: 'USD',
       lines: [{ accountId: id('rent'), amountCents: 5000 }, { accountId: id('bank'), amountCents: -5000 }],
     });
+    // September has only this unbudgeted expense: evidence must still be pageable.
+    await set('transactions', 'septemberRent', {
+      date: '2026-09-08', status: 'posted', description: 'September rent without a budget', currency: 'USD',
+      lines: [{ accountId: id('rent'), amountCents: 5000 }, { accountId: id('bank'), amountCents: -5000 }],
+    });
     // November 650 -> December 720 is a $70 increase, not the $-120 variance.
     await set('transactions', 'november', {
       date: '2026-11-04', status: 'posted', description: 'November utility', currency: 'USD',
@@ -120,8 +125,8 @@ describe('#1470 G budget vs actual evidence', { skip: !url && 'LF_TEST_DATABASE_
     assert.equal(first.body.missingBudgets.accounts[0].actualCents, 5000);
     assert.match(first.body.missingBudgets.accounts[0].note, /No budget exists/);
     assert.equal(first.body.totals.unbudgetedActual, 5000);
-    assert.equal(first.body.page.totalLines, 3);
-    assert.equal(first.body.page.totalPages, 3);
+    assert.equal(first.body.page.totalLines, 4, 'paged evidence includes the unbudgeted rent line');
+    assert.equal(first.body.page.totalPages, 4);
     assert.equal(first.body.page.hasMore, true);
     assert.equal(first.body.lines.length, 1);
     assert.equal(first.body.sourceLinks.length, 1);
@@ -131,16 +136,20 @@ describe('#1470 G budget vs actual evidence', { skip: !url && 'LF_TEST_DATABASE_
 
     const second = await get(`/budget-vs-actual/explain?workspaceId=${ws}&month=2026-12&dimensionId=project&page=2&pageSize=1&_read=g2`);
     const third = await get(`/budget-vs-actual/explain?workspaceId=${ws}&month=2026-12&dimensionId=project&page=3&pageSize=1&_read=g3`);
+    const fourth = await get(`/budget-vs-actual/explain?workspaceId=${ws}&month=2026-12&dimensionId=project&page=4&pageSize=1&_read=g4`);
     assert.equal(second.status, 200);
     assert.equal(third.status, 200);
-    for (const page of [first, second, third]) {
+    assert.equal(fourth.status, 200);
+    for (const page of [first, second, third, fourth]) {
       assert.deepEqual(page.body.totals, first.body.totals, 'exact totals are server-calculated and identical on every page');
       assert.equal(page.body.totalCents, 72000);
       assert.equal(page.body.entries, 2);
     }
-    const keys = [...first.body.lines, ...second.body.lines, ...third.body.lines].map(line => line.key).sort();
-    assert.equal(new Set(keys).size, 3, 'three pages hold every budgeted source line exactly once');
-    assert.equal(third.body.page.hasMore, false);
+    const keys = [...first.body.lines, ...second.body.lines, ...third.body.lines, ...fourth.body.lines].map(line => line.key).sort();
+    assert.equal(new Set(keys).size, 4, 'four pages hold every budgeted and unbudgeted source line exactly once');
+    assert.equal(fourth.body.lines[0].transactionId, id('rent'), 'the unbudgeted rent line has traceable evidence');
+    assert.equal(fourth.body.sourceLinks[0].transactionId, id('rent'));
+    assert.equal(fourth.body.page.hasMore, false);
 
     const entity = await get(`/budget-vs-actual/explain?workspaceId=${ws}&month=2026-12&dimensionId=entity&value=North&_read=ge`);
     assert.equal(entity.status, 200);
@@ -151,6 +160,25 @@ describe('#1470 G budget vs actual evidence', { skip: !url && 'LF_TEST_DATABASE_
 
     const invalid = await get(`/budget-vs-actual/explain?workspaceId=${ws}&month=2026-12&value=North&_read=gi`);
     assert.equal(invalid.status, 400, 'a value without a dimension is refused');
+  });
+
+  test('G03: a month with only an unbudgeted expense returns its source line and link on the evidence page', async () => {
+    const only = await get(`/budget-vs-actual/explain?workspaceId=${ws}&month=2026-09&_read=gonly`);
+    assert.equal(only.status, 200, only.body.message);
+    assert.equal(only.body.actual, 0);
+    assert.equal(only.body.totals.unbudgetedActual, 5000);
+    assert.equal(only.body.totals.allActivityActual, 5000);
+    assert.equal(only.body.missingBudgets.accounts.length, 1);
+    assert.equal(only.body.page.totalLines, 1);
+    assert.equal(only.body.page.totalPages, 1);
+    assert.equal(only.body.page.hasMore, false);
+    assert.equal(only.body.lines.length, 1);
+    assert.equal(only.body.lines[0].transactionId, id('septemberRent'));
+    assert.equal(only.body.lines[0].amountCents, 5000);
+    assert.equal(only.body.sourceLinks.length, 1);
+    assert.equal(only.body.sourceLinks[0].lineKey, only.body.lines[0].key);
+    assert.equal(only.body.sourceLinks[0].transactionId, id('septemberRent'));
+    assert.match(only.body.sourceLinks[0].openEntries, /^#transactions\/transaction\//);
   });
 
   test('G06: FX credits and split lines work, and the $70 month-over-month increase is not the $-120 variance', async () => {

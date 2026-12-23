@@ -662,7 +662,12 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
         month: loaded.targetMonth, bookCurrency: loaded.bookCurrency,
         ...(resolvedDimensionId ? { dimension: { dimensionId: resolvedDimensionId, ...(value ? { value } : {}) } } : {}),
       });
-      const allLines = [...explanation.lines].sort((a, b) =>
+      // Paged evidence covers every reported activity line: budgeted account rows and accounts
+      // with activity but no saved budget (their lines are kept out of budgeted rows/variance).
+      const allLines = [
+        ...explanation.lines,
+        ...explanation.missingBudgets.accounts.flatMap(account => account.lines),
+      ].sort((a, b) =>
         a.date.localeCompare(b.date) || a.transactionId.localeCompare(b.transactionId)
         || a.lineIndex - b.lineIndex || a.key.localeCompare(b.key));
       const totalLines = allLines.length;
