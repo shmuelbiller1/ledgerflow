@@ -2,10 +2,18 @@
  * E-53: workspace lists → a **QuickBooks Desktop IIF** file, for accountants who still need one
  * (Settings → Backup & Export). Lists only: accounts, customers, vendors, items.
  *
+ * ## Header shape
+ *
+ * The first line is Intuit's own export-file header — the column names the Import Kit documents
+ * (`!HDR  PROD VER REL IIFVER DATE TIME ACCTNT ACCNTNT SPLITTIME`) — and the second row is the matching
+ * `HDR` record, the same two lines QuickBooks Desktop writes when it exports a list. The transaction
+ * sections are deliberately absent (see below), so the HDR row carries no account/transaction counts.
+ *
  * **No transaction sections (`!TRNS`/`!SPL`) are ever written.** An IIF that carries TRNS rows
  * posts money in QuickBooks the moment it is imported; this export is a list hand-off, not a
- * posting path, and the companion reader (E-29, src/lib/iifImport.ts) refuses the same sections
- * for the same reason. Balances and opening balances are not in the file either: only names,
+ * posting path. Transactions are read by the companion reader (E-29, src/lib/iifImport.ts) and
+ * posted through the review/preview path they get there (E-54) — this export never posts or
+ * prepares transactions. Balances and opening balances are not in the file either: only names,
  * types, addresses and item catalogue prices. Money is never computed here — an item's price
  * and cost are copied verbatim from the item.
  *
@@ -21,6 +29,7 @@
  * the second record); an archived or nameless record is not written and is counted with the
  * reason instead of being dropped quietly.
  */
+import { BRAND } from '../config/brand';
 import type { ChartAccount, Customer, Vendor, InventoryItem } from '../types';
 
 export interface IifExportLists {
@@ -94,10 +103,15 @@ const SECTION_HEADERS = {
   ITEM: ['NAME', 'INVITEMTYPE', 'DESC', 'SALESDESC', 'PRICE', 'COST', 'SKU'],
 } as const;
 
-export function buildIifExport(lists: IifExportLists): IifExportResult {
-  // One !HDR line, exactly the shape QuickBooks Desktop writes (see the E-29 fixture
-  // src/tests/fixtures/iif/lists.iif); no HDR data row, so the reader has nothing extra to report.
-  const lines: string[] = [['!HDR', 'PROD', 'VER', 'REL', 'IIF', 'EDITION'].join('\t')];
+export function buildIifExport(lists: IifExportLists, now: Date = new Date()): IifExportResult {
+  // Intuit's documented export header: !HDR line, then the HDR record. PROD is the product that wrote
+  // the file, never QuickBooks.
+  const date = `${now.getMonth() + 1}/${now.getDate()}/${now.getFullYear()}`;
+  const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+  const lines: string[] = [
+    ['!HDR', 'PROD', 'VER', 'REL', 'IIFVER', 'DATE', 'TIME', 'ACCTNT', 'ACCNTNT', 'SPLITTIME'].join('\t'),
+    ['HDR', BRAND.name, 'Version 1.0', 'Release 1', '1', date, time, 'N', '', ''].join('\t'),
+  ];
   const skipped: IifExportResult['skipped'] = [];
   const counts: IifExportResult['counts'] = { accounts: 0, customers: 0, vendors: 0, items: 0 };
 

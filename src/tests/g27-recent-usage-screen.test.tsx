@@ -6,11 +6,13 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import RecentAssistantTurns from '../components/platform/settings/RecentAssistantTurns';
 import UsagePanel from '../components/platform/settings/UsagePanel';
 import { useAuthStore } from '../stores/useAuthStore';
+import { useUIStore } from '../stores/useUIStore';
+import { loadAreaText } from '../locales/load';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { getSupabase } from '../lib/db/client';
 
 const originalFetch = globalThis.fetch;
-afterEach(async () => { cleanup(); globalThis.fetch = originalFetch; useAuthStore.setState({ user: null, currentWorkspaceId: null, workspaces: [] }); getSupabase().realtime.disconnect(); await getSupabase().auth.dispose(); });
+afterEach(async () => { cleanup(); globalThis.fetch = originalFetch; useUIStore.setState({ language: 'en' }); useAuthStore.setState({ user: null, currentWorkspaceId: null, workspaces: [] }); getSupabase().realtime.disconnect(); await getSupabase().auth.dispose(); });
 const turns = [
   { at: '2026-12-06T12:00:00Z', path: 'rule', model: null, steps: 0, costCents: 0, ok: false },
   { at: '2026-12-06T11:00:00Z', path: 'model', model: 'model-b', steps: 1, costCents: null, ok: true },
@@ -82,6 +84,21 @@ test('G-27: recent turns are reachable on the billing usage screen', async () =>
   assert.ok(await screen.findByRole('button', { name: 'Show recent turns' }));
 });
 
+
+test('G-27: the recent turns screen is translated to Hebrew', async () => {
+  await loadAreaText('he', 'flo-quality');
+  useUIStore.setState({ language: 'he' });
+  setComponentWorkspace('owner');
+  globalThis.fetch = (async () => Response.json({ turns })) as typeof fetch;
+  render(<RecentAssistantTurns />);
+  const show = await screen.findByRole('button', { name: 'הצגת תורות אחרונים' });
+  assert.ok(screen.getByRole('heading', { name: 'תורות עוזר אחרונים' }));
+  fireEvent.click(show);
+  await screen.findByText('אין מחיר עדיין');
+  const table = within(screen.getByRole('table', { name: 'תורות עוזר אחרונים' }));
+  assert.ok(table.getAllByText('הושלם').length > 0);
+  assert.ok(table.getAllByText('נכשל').length > 0);
+});
 
 test('G-27: a response started before sign-out cannot return after the same person signs in', async () => {
   const workspace = setComponentWorkspace('owner');

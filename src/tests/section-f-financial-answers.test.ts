@@ -117,6 +117,33 @@ test('Section F financial answers: November $650 to December $720 is a different
   assert.notEqual(december.totalVariance, december.totalActual - november.totalActual);
 });
 
+test('Section G03: income and refunds without a budget are counted in their own direction and never added together', () => {
+  const entry = (id: string, accountId: string, amountCents: number) => ({
+    id, workspaceId: 'ws1', date: '2026-12-10', description: id, status: 'posted', currency: 'USD',
+    lines: [{ accountId, amountCents, dimensions: { project: 'Project A' } }, { accountId: 'bank', amountCents: -amountCents }],
+  }) as never;
+  const explain = (transactions: never[]) => explainBudgetActual({
+    budgets: [], month: '2026-12', bookCurrency: 'USD', transactions, dimension: { dimensionId: 'project' },
+    accounts: [
+      { id: 'sales', name: 'Sales', type: 'income' }, { id: 'rent', name: 'Rent', type: 'expense' },
+      { id: 'tools', name: 'Tools', type: 'expense' }, { id: 'bank', name: 'Bank', type: 'asset' },
+    ] as never,
+  }).missingBudgets;
+  const missing = explain([
+    entry('sale', 'sales', -90000), entry('sale refund', 'sales', 10000),
+    entry('rent', 'rent', 50000), entry('rent refund', 'rent', -50000), entry('tools', 'tools', 7000),
+  ]);
+  assert.deepEqual(missing.accounts.map(row => [row.accountName, row.type, row.actualCents]), [
+    ['Rent', 'expense', 0], ['Sales', 'income', 80000], ['Tools', 'expense', 7000],
+  ]);
+  assert.match(missing.accounts[0].note, /cancel out to zero/);
+  assert.equal(missing.incomeCents, 80000);
+  assert.equal(missing.costCents, 7000);
+  assert.deepEqual(missing.accounts[1].dimensions?.map(share => [share.value, share.actualCents]), [['Project A', 80000]], 'label shares add to the net');
+  assert.match(missing.note, /no saved budget/);
+  assert.match(explain([]).note, /Every account/);
+});
+
 function groupFixture() {
   const viewer = 'person_a';
   const group = { id: 'grp1', ownerUid: viewer, name: 'Two companies', workspaceIds: ['hold', 'sub', 'hidden'], sharedWith: [] as string[] };

@@ -127,6 +127,16 @@ test('the suite must run before prompt, model, routing, tool, report, verifier o
   assert.equal(regressionRequiredFor(['scripts/eval/regression/x.yaml']).required, true);
 });
 
+test('GitHub CI runs the Flo regression gate on every pull request', () => {
+  const workflow = fs.readFileSync(path.join(process.cwd(), '.github/workflows/ci.yml'), 'utf8');
+  const job = workflow.slice(workflow.indexOf('  flo_gate:'), workflow.indexOf('  # Docs-only pull requests'));
+  assert.ok(job.length > 0, 'flo_gate job exists');
+  assert.match(job, /if: \$\{\{ github\.event_name == 'pull_request' \}\}/);
+  assert.match(job, /npm run eval:regression -- --gate --changed=/);
+  assert.match(job, /npm run eval:regression\n/);
+  assert.match(job, /src\/tests\/flo-quality-regression\.test\.ts/);
+});
+
 test('recurrence is tracked for a fixed problem that came back', () => {
   const [first] = seededRegressionCases();
   assert.deepEqual(recurrenceReport([{ ...first, fixedIn: '#1200', recurrence: 2 }]), [{ id: first.id, recurrence: 2, fixedIn: '#1200' }]);

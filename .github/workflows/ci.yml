@@ -254,6 +254,49 @@ jobs:
             echo "Run $RUN did not pass validate, all four unit shards and the build: running them again."
           fi
 
+  # FLO-Q Phase 6: the Flo regression gate runs on every pull request (draft or ready, docs-only or code).
+  # It uses the same --gate check a developer runs by hand. If the changed files require the regression
+  # suite, CI validates the approved suite files and runs the regression checks before passing.
+  flo_gate:
+    name: Flo regression gate
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          filter: blob:none
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+        env:
+          HUSKY: 0
+      - name: Flo regression gate
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          git diff --name-only "$BASE...$HEAD" > changed-files.txt
+          CHANGED="$(paste -sd, changed-files.txt)"
+          if [ -z "$CHANGED" ]; then
+            echo "No changed files: suite not required."
+            exit 0
+          fi
+          set +e
+          npm run eval:regression -- --gate --changed="$CHANGED"
+          status=$?
+          set -e
+          if [ "$status" -eq 0 ]; then exit 0; fi
+          if [ "$status" -ne 1 ]; then exit "$status"; fi
+          echo "Regression suite required: checking the approved suite files and regression tests."
+          npm run eval:regression
+          NODE_ENV=test SYSTEM_SALT=test-ledgerflow-salt-32b-deterministic node --import tsx --test --test-force-exit src/tests/flo-quality-regression.test.ts
+
   # Docs-only pull requests: just the tests that read a doc file.
   docs_checks:
     name: Docs checks

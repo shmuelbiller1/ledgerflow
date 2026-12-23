@@ -41,7 +41,6 @@ export function maskExecutionForDeveloper(record: FloExecutionRecord): Record<st
     fallbacks: record.fallbacks,
     tools: record.tools,
     clarification: record.clarification,
-    ocrFieldsCorrected: record.ocrFieldsCorrected,
     verification: record.verification,
     proposal: record.proposal,
     outcome: record.outcome,
