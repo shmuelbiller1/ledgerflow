@@ -400,5 +400,20 @@
   "Hold prepared bills for review in a sandbox; no live draft bill is created until you accept": "החזקת חשבונות ספק מוכנים לבדיקה בסביבת עבודה; לא נוצרת טיוטת חשבון ספק עד שתאשרו",
   "The staged bills could not be moved to review.": "לא ניתן היה להעביר את החשבונות המוכנים לבדיקה.",
   "This month is closed, so nothing was recorded. Open the month and look here again, or change the date in Assistant drafts, or remove it.": "החודש הזה סגור, ולכן דבר לא נרשם. פתחו את החודש וחזרו לכאן, או שנו את התאריך בטיוטות העוזר, או הסירו את השינוי.",
-  "Closed month: you decide": "חודש סגור: ההחלטה שלכם"
+  "Closed month: you decide": "חודש סגור: ההחלטה שלכם",
+  "Questions for you": "שאלות אליכם",
+  "Answers sent": "התשובות נשלחו",
+  "The answer was sent, but the rule was not saved": "התשובה נשלחה, אבל הכלל לא נשמר",
+  "Could not load the questions of your connected apps.": "לא ניתן לטעון את השאלות של האפליקציות המחוברות.",
+  "No question waits for you.": "אין שאלה שמחכה לכם.",
+  "Questions from your connected apps": "שאלות מהאפליקציות המחוברות",
+  "Answer what you know; the rest can wait. Your answers record nothing: the app prepares the work and you check it.": "ענו על מה שאתם יודעים; השאר יכול לחכות. התשובות לא רושמות דבר: האפליקציה מכינה את העבודה ואתם בודקים אותה.",
+  "I do not know": "לא יודעים",
+  "In your own words": "במילים שלכם",
+  "Which account it belongs to (optional)": "לאיזה חשבון זה שייך (לא חובה)",
+  "No account chosen": "לא נבחר חשבון",
+  "Suggest this account from now on when a bank line says “{words}”": "להציע את החשבון הזה מעכשיו כששורת בנק מכילה „{words}”",
+  "Send all answers": "שליחת כל התשובות",
+  "Send {count} of {total} answers": "שליחת {count} מתוך {total} תשובות",
+  "The answers were not sent. Try again.": "התשובות לא נשלחו. נסו שוב."
 }

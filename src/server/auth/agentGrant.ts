@@ -25,7 +25,7 @@ import {
   PARTNER_DEFAULT_BUDGET, PARTNER_GRANT_DEFAULT_DAYS, PARTNER_GRANT_MAX_DAYS, PARTNER_ISSUER, PARTNER_OPERATION_NAMES, PARTNER_WORK_KINDS, type PartnerWorkKind,
   PARTNER_POLICY_VERSION, PARTNER_REFRESH_TTL_SECONDS, PARTNER_REPORT_FIELDS, PARTNER_SOURCE_PATTERN,
   PARTNER_SOURCES_DEFAULT, PARTNER_TOKEN_PREFIX, PARTNER_TOKEN_TTL_SECONDS, type PartnerBudget, type PartnerGrantPublic,
-  type PartnerOperation, type PartnerReportField, type PartnerSchedule, type PartnerTokenResponse, type PartnerWorkRequestView,
+  type PartnerOperation, type PartnerQuestion, type PartnerReportField, type PartnerSchedule, type PartnerTokenResponse, type PartnerWorkRequestView,
 } from '../../lib/agentPartnerContract';
 import { effectivePlanLimits } from '../services/planLimitEnforcement';
 import { derivePartnerAllowedOperations, isPartnerOperationDeclared, needsWriterRole } from '../services/partnerPolicy';
@@ -111,6 +111,10 @@ export interface AgentGrantRecord {
   workRequests?: PartnerWorkRequestView[];
   /** the latest prepared drafts, newest last */
   drafts?: AgentPreparedDraft[];
+  /** E17: what it asked, oldest first */
+  questions?: PartnerQuestion[];
+  /** the day (in the books' time zone) on which work arrived after that day's notice */
+  untoldSince?: string | null;
   createdAtBy?: string;
 }
 

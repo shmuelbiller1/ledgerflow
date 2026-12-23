@@ -25,7 +25,7 @@ import { getTrustedAppUrl } from '../utils/urlHelper';
 import { draftableCommands, findAssistantCommands } from './agentOperations';
 import { canonicalJson, chooseProposalSandbox, parseIdempotencyKey, requirePartnerWriter, sha256 } from './agentPartner';
 import { cutLongNumbers } from './partnerRecordView';
-import { notify } from './notificationService';
+import { tellWaiting } from './agentWaiting';
 import { isSensitiveKey } from './sandboxTools';
 import type { PartnerDraftStep, PartnerDraftView, PartnerStatusView, PartnerWorkKind } from '../../lib/agentPartnerContract';
 
@@ -216,13 +216,11 @@ export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantCon
     if (error instanceof CommandRefusal) throw new AgentGrantRefused(cutLongNumbers(error.message), error.status, error.code || 'INVALID_INPUT', error.details);
     throw error;
   }
-  // One notice a day for each draft, however many times the assistant adds to it.
-  await notify(db, {
-    workspaceId: context.workspaceId, workspace: context.workspace, kind: 'draft.ready', onlyUids: [context.personId],
+  if (steps.some(isUnresolved)) await tellWaiting(db, context.grant, context.workspace, {
     title: `${context.grant.clientName} prepared work for you to check`,
     message: steps.some(step => step.preview.closedMonth) ? 'Nothing is recorded until you accept it. A closed month is part of it: only you can open that month.' : 'Nothing is recorded until you accept it.',
-    eventKey: `drafts:${sandboxId}:${at.slice(0, 10)}`, recordId: sandboxId,
-  });
+    recordId: sandboxId,
+  }, now);
   return draftView(context, draft, steps, true);
 }
 

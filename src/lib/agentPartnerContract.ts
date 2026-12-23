@@ -5,8 +5,8 @@
  * and sample client from here. This file is browser-safe: no Node imports and no server state.
  */
 
-export const PARTNER_CONTRACT_VERSION = '1.2';
-export const PARTNER_SUPPORTED_CONTRACT_VERSIONS = ['1.0', '1.1', '1.2'] as const;
+export const PARTNER_CONTRACT_VERSION = '1.3';
+export const PARTNER_SUPPORTED_CONTRACT_VERSIONS = ['1.0', '1.1', '1.2', '1.3'] as const;
 export const PARTNER_TOKEN_PREFIX = 'lfp_';
 export const PARTNER_API_BASE = '/api/v1/agent/v1';
 export const PARTNER_MCP_ENDPOINT = `${PARTNER_API_BASE}/mcp`;
@@ -60,7 +60,7 @@ export const PARTNER_MCP_TOOL_NAMES = [
   'ledgerflow_capabilities', 'ledgerflow_report_profit_and_loss', 'ledgerflow_report_balance_sheet',
   'ledgerflow_report_trial_balance', 'ledgerflow_report_cash_flow',
   'ledgerflow_list_records', 'ledgerflow_get_record', 'ledgerflow_search_records', 'ledgerflow_read_report',
-  'ledgerflow_submit_evidence', 'ledgerflow_propose_bill', 'ledgerflow_find_action', 'ledgerflow_prepare', 'ledgerflow_request_work', 'ledgerflow_list_status', 'ledgerflow_get_status',
+  'ledgerflow_submit_evidence', 'ledgerflow_propose_bill', 'ledgerflow_find_action', 'ledgerflow_prepare', 'ledgerflow_ask', 'ledgerflow_request_work', 'ledgerflow_list_status', 'ledgerflow_get_status',
 ] as const;
 
 export const PARTNER_PROHIBITED_OPERATIONS = [
@@ -133,6 +133,10 @@ export const PARTNER_PAGE_SIZE_MAX = 50;
 export const PARTNER_EVIDENCE_RETENTION_DAYS = 90;
 export const PARTNER_RATE_LIMIT_DEFAULT_PER_MINUTE = 120;
 export const PARTNER_MAX_WORK_REQUESTS = 100;
+/** E17: an app asks its questions together. All of them are one status row with this id. */
+export const PARTNER_QUESTIONS_ID = 'questions';
+export const PARTNER_QUESTIONS_PER_CALL = 20;
+export const PARTNER_OPEN_QUESTIONS_MAX = 50;
 export const PARTNER_HANDOFF_CLAIM_TTL_SECONDS = 15 * 60;
 
 export const AGENT_PARTNER_ERROR_HEADER = 'X-Correlation-Id';
@@ -260,9 +264,35 @@ export interface PartnerDraftView {
   steps: PartnerDraftStep[];
 }
 
+/** `accountId` on a choice or an answer means "put it on this account". */
+export interface PartnerQuestion {
+  id: string;
+  question: string;
+  choices?: Array<{ label: string; accountId?: string }>;
+  bankLineId?: string;
+  /** `skipped`: the person has no answer. `not_needed`: the bank line was dealt with meanwhile. */
+  status: 'open' | 'answered' | 'skipped' | 'not_needed';
+  answer?: string;
+  accountId?: string;
+  askedAt: string;
+  answeredAt?: string;
+  /** kept with the books, never given to the app */
+  answeredBy?: string;
+}
+export interface PartnerQuestionsView { questions: PartnerQuestion[]; reviewUrl: string; recorded: false }
+
+/** What waits for a person's answer, for each connected app. */
+export interface WaitingQuestions {
+  grantId: string;
+  app: string;
+  questions: Array<Pick<PartnerQuestion, 'id' | 'question' | 'askedAt' | 'choices'> & {
+    line?: { date: string; description: string; payee?: string; amountCents: number; currency: string };
+  }>;
+}
+
 export interface PartnerStatusView {
   id: string;
-  kind: 'evidence' | 'proposal' | 'work_request' | 'draft';
+  kind: 'evidence' | 'proposal' | 'work_request' | 'draft' | 'questions';
   status: string;
   evidenceId?: string;
   proposalId?: string;
@@ -270,6 +300,7 @@ export interface PartnerStatusView {
   reviewUrl?: string;
   workRequestId?: string;
   steps?: PartnerDraftStep[];
+  questions?: PartnerQuestion[];
   createdAt: string;
   updatedAt: string;
 }

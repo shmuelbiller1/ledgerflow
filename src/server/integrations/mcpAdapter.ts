@@ -22,6 +22,7 @@ import {
 import { partnerGetStatus, partnerListStatus, createPartnerWorkRequest, workRequestBudget } from '../services/agentWorkRequests';
 import { partnerReadBooks, partnerReadSchema } from '../services/agentBooks';
 import { partnerFindAction, partnerFindInput, partnerPrepareDrafts, partnerPrepareInput } from '../services/agentPrepare';
+import { partnerAskInput, partnerAskQuestions } from '../services/agentQuestions';
 import { errorEnvelope, normalizeAgentError } from '../services/agentPartnerErrors';
 import { PARTNER_API_BASE, PARTNER_CONTRACT_VERSION, PARTNER_MCP_TOOL_NAMES, PARTNER_REPORTS, type PartnerBookRead, type PartnerReportName } from '../../lib/agentPartnerContract';
 
@@ -164,6 +165,11 @@ export function mcpToolsFor(context: AgentGrantContext): Tool[] {
     description: 'Prepare 1 to 50 actions as drafts for the person. Nothing is recorded: the person opens reviewUrl and accepts, changes or drops each one, so give them that link. If one step is refused, none is prepared. A step in a closed month is kept as a question for the owner (status closed_month, with the reason): do not send it again with another date unless they ask. Use the same idempotencyKey when you send the same work again.',
     inputSchema: toolSchema(partnerPrepareInput.extend({ idempotencyKey: z.string().min(8).max(120).optional() })),
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+  }, {
+    name: 'ledgerflow_ask',
+    description: 'Ask the person what you cannot find out in the books, such as what an unclear bank line was for. Do all the work you can first, then ask everything that is left in one call, and give the person reviewUrl. A question asked before is not asked again: you get its answer when there is one. Read the answers later with ledgerflow_get_status and the id "questions", then prepare the work. An answer is not a permission to record anything.',
+    inputSchema: toolSchema(partnerAskInput),
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
   });
   if (allowed('work.request')) tools.push({
     name: 'ledgerflow_request_work',
@@ -221,6 +227,8 @@ async function callMcpTool(db: Firestore, context: AgentGrantContext, name: stri
       const result = await runPartnerOperation(db, context, 'drafts.prepare', () => partnerPrepareDrafts(db, context, payload, key, now), { budgetKind: 'proposal', now });
       return { status: 'success', ...result, correlationId };
     }
+    case 'ledgerflow_ask':
+      return { status: 'success', ...await runPartnerOperation(db, context, 'drafts.prepare', () => partnerAskQuestions(db, context, args, now), { now }), correlationId };
     case 'ledgerflow_submit_evidence': {
       const { idempotencyKey, ...payload } = args;
       const key = typeof idempotencyKey === 'string' && idempotencyKey.trim() ? idempotencyKey : `mcp-${correlationId}`;
