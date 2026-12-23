@@ -90,7 +90,7 @@ function headerMap(parts: string[]): Map<string, number> {
 export function parseIifAmount(raw: string, currency: string): number | null {
   let s = String(raw ?? '').trim();
   if (!s) return null;
-  const suffix = /\s*(CR|DR)$/i.exec(s);
+  const suffix = /(CR|DR)$/i.exec(s);
   if (suffix) {
     s = s.slice(0, s.length - suffix[0].length).trim();
     const parsed = parseMoneyCents(s, currency);

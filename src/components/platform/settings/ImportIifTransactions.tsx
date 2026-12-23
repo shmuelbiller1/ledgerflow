@@ -72,7 +72,7 @@ export default function ImportIifTransactions({ workspaceId, userId, iif }: Impo
   useEffect(() => {
     let current = true;
     const ready = plan.ready;
-    (async () => {
+    void (async () => {
       let next: string[] = [];
       if (ready.length > 0) {
         try { next = await iifTransactionIds(workspaceId, ready); } catch { next = []; }
