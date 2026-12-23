@@ -52,6 +52,7 @@ export const DAILY_JOBS: DailyJobDescriptor[] = [
   { id: 'bankMatching', name: 'Bank lines to match', what: 'Lists pending bank lines with an open matching invoice or bill for opted-in workspaces. Read-only: nothing is matched or posted.' },
   { id: 'receiptProcessing', name: 'Receipts to process', what: 'Lists unlinked uploaded receipts for opted-in workspaces. Read-only: nothing is linked or posted.' },
   { id: 'monthEndChecklist', name: 'Month-end checklist', what: 'Lists last month\'s close reminder and due checklist steps for opted-in workspaces. Read-only: nothing is posted, filed or closed.' },
+  { id: 'partnerWorkSchedules', name: 'Outside-assistant work schedules', what: 'Saved schedules from connected external assistants run once per due slot and only create a reminder or a draft proposal for a person to review. Nothing is accepted, posted or paid.' },
   { id: 'backgroundJobs', name: 'Preparing bills from files', what: 'Evidence runs waiting in the queue are recovered after a restart or stopped worker, expired leases are handed to a new worker, and finished run records past their retention window are cleared.' },
 ];
 

@@ -18,6 +18,7 @@ import { runDailyOnboardingEmails } from '../services/onboardingEmailService';
 import { runDailyFloRetention } from '../services/floRetentionService';
 import { runDailySellerMetering } from '../services/sellerBillingRunService';
 import { runDailyAgentRuns } from '../services/agentRuns';
+import { runDailyPartnerWorkRequests } from '../services/agentWorkRequests';
 import { runDailyPayoutSettlement } from '../services/payoutTransferService';
 import { runDailyBankMatchingWorkflow, runDailyMonthEndWorkflow, runDailyReceiptWorkflow, runDailyUtilityBillsWorkflow } from '../services/scheduledWorkflows';
 import { runDailyMatchRecording } from '../services/matchRecordingService';
@@ -75,6 +76,10 @@ export const BACKGROUND_JOBS: readonly BackgroundJob[] = [
   { id: 'bankMatching', cron: 'daily', run: runDailyBankMatchingWorkflow },
   { id: 'receiptProcessing', cron: 'daily', run: runDailyReceiptWorkflow },
   { id: 'monthEndChecklist', cron: 'daily', run: runDailyMonthEndWorkflow },
+  {
+    id: 'partnerWorkSchedules', cron: 'daily', run: runDailyPartnerWorkRequests,
+    standaloneBootReason: 'outside-assistant work schedules that fell due while the server was stopped are run once at boot; each schedule records its last run slot so an extra pass cannot duplicate',
+  },
   {
     id: 'backgroundJobs', cron: 'daily', run: runDailyAgentRuns,
     standaloneBootReason: 'evidence runs queued before a restart, or left with a stopped worker lease, are recovered at once instead of waiting for the next daily pass; completed steps are checkpointed and command keys make replay safe',

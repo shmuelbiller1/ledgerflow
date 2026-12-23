@@ -61,8 +61,9 @@ const HAND_WORKED = [
   'bankMatching', // Section F: read-only bank line match proposals
   'receiptProcessing', // Section F: read-only unlinked receipt proposals
   'monthEndChecklist', // Section F: read-only month-end checklist proposals
+  'partnerWorkSchedules', // #1470 E07: due outside-assistant work schedules draft or remind once per slot
   'backgroundJobs', // Section D: recover queued/expired evidence runs and prune private run records
-].map(id => ({ id, cron: 'daily', path: `/api/cron/daily`, schedule: '10 6 * * *', standaloneBoot: id === 'recurring' || id === 'outboxSweep' || id === 'backgroundJobs' }));
+].map(id => ({ id, cron: 'daily', path: `/api/cron/daily`, schedule: '10 6 * * *', standaloneBoot: id === 'recurring' || id === 'outboxSweep' || id === 'partnerWorkSchedules' || id === 'backgroundJobs' }));
 
 /** every server-side source file: server.ts, api/, src/server/ (no tests) */
 function serverFiles(): string[] {
