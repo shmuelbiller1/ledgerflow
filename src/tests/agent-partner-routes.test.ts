@@ -18,7 +18,7 @@ import { encodeAgentCursor } from '../server/services/agentPartner';
 import { reviewSandbox } from '../server/commands/sandboxReview';
 
 const hasDb = Boolean(process.env.LF_TEST_DATABASE_URL);
-const ALL_OPERATIONS = ['capabilities.read', 'reports.read', 'evidence.submit', 'bills.propose', 'status.read'];
+const ALL_OPERATIONS = ['capabilities.read', 'reports.read', 'evidence.submit', 'bills.propose', 'work.request', 'status.read'];
 
 interface ApiResult { status: number; headers: Headers; text: string; json: Record<string, unknown> }
 
@@ -185,7 +185,7 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
     assert.ok(tokenBody.access_token.startsWith('lfp_'));
     assert.equal(tokenBody.expires_in, 900);
     assert.ok(tokenBody.refresh_token.length >= 32);
-    assert.equal(tokenBody.contract_version, '1.0');
+    assert.equal(tokenBody.contract_version, '1.1');
     assert.deepEqual(tokenBody.scope, ALL_OPERATIONS);
     partnerToken = tokenBody.access_token;
     refreshToken = tokenBody.refresh_token;
@@ -240,7 +240,7 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
     });
     assert.equal(caps.status, 200, caps.text);
     assert.equal(caps.headers.get('x-correlation-id'), 'corr-exit-1');
-    assert.equal(caps.headers.get('x-agent-contract-version'), '1.0');
+    assert.equal(caps.headers.get('x-agent-contract-version'), '1.1');
     assert.equal(caps.headers.get('cache-control'), 'private, no-store');
     const capBody = caps.json as {
       contractVersion: string; correlationId: string; workspace: { id: string; currency: string };
@@ -248,12 +248,12 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
       grant: { id: string; operations: string[]; fields: string[]; budget: { requestsPerDay: number } };
       prohibited: string[]; mcp: { endpoint: string };
     };
-    assert.equal(capBody.contractVersion, '1.0');
+    assert.equal(capBody.contractVersion, '1.1');
     assert.equal(capBody.correlationId, 'corr-exit-1');
     assert.equal(capBody.workspace.id, ws);
     assert.equal(capBody.workspace.currency, 'USD');
     assert.deepEqual(capBody.operations.map(operation => operation.name), ALL_OPERATIONS);
-    assert.deepEqual(capBody.reports.map(report => report.name), ['profit-and-loss']);
+    assert.deepEqual(capBody.reports.map(report => report.name), ['profit-and-loss', 'balance-sheet', 'trial-balance', 'cash-flow']);
     assert.deepEqual(capBody.reports[0].fields, ['totals', 'income', 'expense', 'cogs', 'netIncome']);
     assert.equal(capBody.grant.budget.requestsPerDay, 500);
     assert.ok(capBody.prohibited.includes('accept'));
@@ -292,7 +292,10 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
     assert.equal((cached.json as { totals: { netIncome: number } }).totals.netIncome, 60000);
 
     const otherReport = await api(base, 'GET', '/api/v1/agent/v1/reports/balance-sheet', partnerToken);
-    assert.equal(otherReport.status, 404, otherReport.text);
+    assert.equal(otherReport.status, 200, otherReport.text);
+    assert.equal((otherReport.json as { report: string }).report, 'balance-sheet');
+    const unknownReport = await api(base, 'GET', '/api/v1/agent/v1/reports/trial-balance-extra', partnerToken);
+    assert.equal(unknownReport.status, 404, unknownReport.text);
     const extraParam = await api(base, 'GET', `${reportPath}&labels=region:north`, partnerToken);
     assert.equal(extraParam.status, 400, extraParam.text);
     assert.equal(errorCode(extraParam), 'INVALID_INPUT');

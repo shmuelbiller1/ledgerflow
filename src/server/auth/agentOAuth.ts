@@ -1,0 +1,216 @@
+/**
+ * Section E (#1470): OAuth discovery and dynamic client registration for outside assistants.
+ *
+ * A public client (Claude, ChatGPT, Cursor or any MCP host) discovers the authorization server,
+ * registers its redirect URIs, sends the person to the consent screen, and exchanges the code +
+ * PKCE verifier at the standard token endpoint. Registration records are server-only rows in the
+ * existing private agentClients table (workspaceId "__oauth__") and never grant access by
+ * themselves: an owner still consents in the app, and the resulting grant is the only credential.
+ */
+import crypto from 'node:crypto';
+import { z } from 'zod';
+import type { Firestore } from '../db/firestore';
+import {
+  AGENT_CLIENTS_COLLECTION, AgentGrantRefused, agentClientIdFor, consentAgentGrant,
+} from './agentGrant';
+import {
+  PARTNER_API_BASE, PARTNER_CODE_TTL_SECONDS, PARTNER_CONTRACT_VERSION, PARTNER_DEFAULT_FIELDS, PARTNER_DEFAULT_OPERATIONS,
+  PARTNER_OPERATION_NAMES, PARTNER_OAUTH_AUTHORIZE_ENDPOINT, PARTNER_OAUTH_AUTHORIZE_PATH, PARTNER_OAUTH_REGISTER_ENDPOINT,
+  PARTNER_PROTECTED_RESOURCE_METADATA_PATH, PARTNER_SOURCES_DEFAULT, type PartnerOAuthClientMetadata, type PartnerOAuthDiscovery,
+  type PartnerOperation,
+} from '../../lib/agentPartnerContract';
+
+export const OAUTH_CLIENT_WORKSPACE_ID = '__oauth__';
+
+export interface OAuthClientRecord {
+  id: string;
+  kind: 'oauth_registration';
+  workspaceId: typeof OAUTH_CLIENT_WORKSPACE_ID;
+  clientId: string;
+  name: string;
+  version?: string;
+  redirectUris: string[];
+  scope?: string[];
+  grantTypes: string[];
+  responseTypes: string[];
+  status: 'active' | 'disabled';
+  createdBy: 'oauth-registration';
+  createdAt: string;
+  updatedAt: string;
+}
+
+const redirectUriSchema = z.string().trim().min(8).max(500).url().refine(value => {
+  try {
+    const url = new URL(value);
+    if (url.hash) return false;
+    if (url.protocol === 'https:') return true;
+    if (url.protocol === 'http:') return ['localhost', '127.0.0.1', '[::1]', '::1'].includes(url.hostname);
+    return false;
+  } catch { return false; }
+}, 'Use an https redirect URI, or http on localhost/127.0.0.1 for a local client');
+
+export const oauthRegistrationSchema = z.object({
+  client_name: z.string().trim().min(1).max(80),
+  redirect_uris: z.array(redirectUriSchema).min(1).max(10),
+  grant_types: z.array(z.enum(['authorization_code', 'refresh_token'])).min(1).max(2).optional(),
+  response_types: z.array(z.literal('code')).min(1).max(1).optional(),
+  token_endpoint_auth_method: z.literal('none').optional(),
+  scope: z.string().trim().max(500).optional(),
+  client_uri: z.string().trim().url().max(500).optional(),
+  logo_uri: z.string().trim().url().max(500).optional(),
+  contacts: z.array(z.string().trim().email().max(200)).max(5).optional(),
+  software_id: z.string().trim().max(120).optional(),
+  software_version: z.string().trim().max(40).optional(),
+}).strict();
+
+function scopesOf(scope: string | undefined): PartnerOperation[] | undefined {
+  if (scope === undefined) return undefined;
+  const values = [...new Set(scope.split(/\s+/).filter(Boolean))];
+  if (!values.length) return undefined;
+  if (values.some(value => !(PARTNER_OPERATION_NAMES as string[]).includes(value))) {
+    throw new AgentGrantRefused('The requested scope contains an unknown operation', 400, 'INVALID_INPUT', { supported: PARTNER_OPERATION_NAMES });
+  }
+  return values as PartnerOperation[];
+}
+
+function clientDocId(clientId: string): string {
+  return agentClientIdFor(OAUTH_CLIENT_WORKSPACE_ID, clientId);
+}
+
+export function oauthClientMetadata(record: OAuthClientRecord): PartnerOAuthClientMetadata {
+  return {
+    client_id: record.clientId,
+    client_name: record.name,
+    redirect_uris: record.redirectUris,
+    grant_types: record.grantTypes,
+    response_types: record.responseTypes,
+    token_endpoint_auth_method: 'none',
+    client_id_issued_at: Math.floor(Date.parse(record.createdAt) / 1000),
+    ...(record.scope?.length ? { scope: record.scope.join(' ') } : {}),
+  };
+}
+
+/** RFC 7591 dynamic client registration: public clients only, validated redirect URIs, no secret. */
+export async function registerOAuthClient(db: Firestore, rawInput: unknown, now = Date.now()): Promise<OAuthClientRecord> {
+  const parsed = oauthRegistrationSchema.safeParse(rawInput);
+  if (!parsed.success) throw new AgentGrantRefused('Invalid client registration', 400, 'INVALID_INPUT', parsed.error.issues);
+  const input = parsed.data;
+  if (new Set(input.redirect_uris).size !== input.redirect_uris.length) {
+    throw new AgentGrantRefused('List each redirect URI once', 400, 'INVALID_INPUT');
+  }
+  const grantTypes = input.grant_types ?? ['authorization_code', 'refresh_token'];
+  if (!grantTypes.includes('authorization_code') || grantTypes.includes('refresh_token') && !grantTypes.includes('authorization_code')) {
+    if (!grantTypes.includes('authorization_code')) throw new AgentGrantRefused('authorization_code is the supported grant type', 400, 'INVALID_INPUT');
+  }
+  const scope = scopesOf(input.scope);
+  const at = new Date(now).toISOString();
+  const clientId = `lfapp_${crypto.randomBytes(18).toString('base64url')}`;
+  const record: OAuthClientRecord = {
+    id: clientDocId(clientId), kind: 'oauth_registration', workspaceId: OAUTH_CLIENT_WORKSPACE_ID,
+    clientId, name: input.client_name, ...(input.software_version ? { version: input.software_version } : {}),
+    redirectUris: [...new Set(input.redirect_uris)], ...(scope ? { scope } : {}),
+    grantTypes: [...new Set(grantTypes)], responseTypes: ['code'], status: 'active', createdBy: 'oauth-registration',
+    createdAt: at, updatedAt: at,
+  };
+  await db.collection(AGENT_CLIENTS_COLLECTION).doc(record.id).set(record as unknown as Record<string, unknown>);
+  return record;
+}
+
+export async function getOAuthClient(db: Firestore, clientId: string, redirectUri?: string): Promise<OAuthClientRecord> {
+  if (!/^lfapp_[A-Za-z0-9_-]{16,80}$/.test(clientId)) throw new AgentGrantRefused('Unknown OAuth client', 401, 'INVALID_GRANT');
+  const record = (await db.collection(AGENT_CLIENTS_COLLECTION).doc(clientDocId(clientId)).get()).data() as unknown as OAuthClientRecord | undefined;
+  if (!record || record.kind !== 'oauth_registration' || record.clientId !== clientId || record.status !== 'active') {
+    throw new AgentGrantRefused('Unknown OAuth client', 401, 'INVALID_GRANT');
+  }
+  if (redirectUri !== undefined && !record.redirectUris.includes(redirectUri)) {
+    throw new AgentGrantRefused('redirect_uri does not match the registered client', 400, 'INVALID_GRANT');
+  }
+  return record;
+}
+
+const authorizeSchema = z.object({
+  workspaceId: z.string().trim().min(1).max(200),
+  clientId: z.string().trim().min(3).max(80),
+  redirectUri: z.string().trim().url().max(500),
+  responseType: z.literal('code').optional(),
+  state: z.string().max(1000).optional(),
+  codeChallenge: z.string().regex(/^[A-Za-z0-9_-]{43,128}$/),
+  codeChallengeMethod: z.literal('S256').optional(),
+  scope: z.string().trim().max(500).optional(),
+  purpose: z.string().trim().min(3).max(200).optional(),
+  operations: z.array(z.enum(PARTNER_OPERATION_NAMES as [PartnerOperation, ...PartnerOperation[]])).max(10).optional(),
+  expiresInDays: z.number().int().min(1).max(90).optional(),
+}).strict();
+
+export async function authorizeOAuthClient(
+  db: Firestore,
+  actor: { uid: string; email?: string },
+  rawInput: unknown,
+  now = Date.now(),
+): Promise<{ redirectUrl: string; grantId: string; codeExpiresAt: string; contractVersion: string; mcpEndpoint: string }> {
+  const parsed = authorizeSchema.safeParse(rawInput);
+  if (!parsed.success) throw new AgentGrantRefused('Invalid authorization request', 400, 'INVALID_INPUT', parsed.error.issues);
+  const input = parsed.data;
+  if (input.responseType && input.responseType !== 'code') throw new AgentGrantRefused('Only response_type=code is supported', 400, 'INVALID_INPUT');
+  if (input.codeChallengeMethod && input.codeChallengeMethod !== 'S256') throw new AgentGrantRefused('Use PKCE S256', 400, 'INVALID_INPUT');
+  const client = await getOAuthClient(db, input.clientId, input.redirectUri);
+  const requestedScope = input.operations ?? scopesOf(input.scope) ?? [...PARTNER_DEFAULT_OPERATIONS];
+  const allowedScope = client.scope?.length ? client.scope : [...PARTNER_OPERATION_NAMES];
+  const operations = requestedScope.filter(operation => allowedScope.includes(operation));
+  if (operations.length !== requestedScope.length) {
+    throw new AgentGrantRefused('The requested scope is not allowed for this client', 403, 'FORBIDDEN', { allowedScope });
+  }
+  if (operations.includes('bills.propose') && !operations.includes('evidence.submit')) {
+    throw new AgentGrantRefused('bills.propose requires evidence.submit', 400, 'INVALID_INPUT');
+  }
+  // consentAgentGrant enforces workspace ownership and creates the independently revocable grant.
+  const consent = await consentAgentGrant(db, input.workspaceId, actor, {
+    clientId: client.clientId, clientName: client.name, ...(client.version ? { clientVersion: client.version } : {}),
+    redirectUri: input.redirectUri, purpose: input.purpose ?? `Connected app ${client.name}`,
+    operations, fields: [...PARTNER_DEFAULT_FIELDS], sources: [...PARTNER_SOURCES_DEFAULT],
+    ...(input.expiresInDays ? { expiresInDays: input.expiresInDays } : {}),
+    codeChallenge: input.codeChallenge, codeChallengeMethod: 'S256',
+  }, now);
+  const redirect = new URL(input.redirectUri);
+  redirect.searchParams.set('code', consent.authorizationCode);
+  if (input.state) redirect.searchParams.set('state', input.state);
+  redirect.searchParams.set('grant_id', consent.grant.id);
+  redirect.searchParams.set('workspace_id', consent.grant.workspaceId);
+  return {
+    redirectUrl: redirect.toString(), grantId: consent.grant.id, codeExpiresAt: consent.codeExpiresAt,
+    contractVersion: PARTNER_CONTRACT_VERSION, mcpEndpoint: `${PARTNER_API_BASE}/mcp`,
+  };
+}
+
+export function oauthAuthorizationServerMetadata(origin: string): PartnerOAuthDiscovery {
+  const base = origin.replace(/\/$/, '');
+  return {
+    issuer: base,
+    authorization_endpoint: `${base}${PARTNER_OAUTH_AUTHORIZE_PATH}`,
+    token_endpoint: `${base}${PARTNER_API_BASE}/oauth/token`,
+    registration_endpoint: `${base}${PARTNER_OAUTH_REGISTER_ENDPOINT}`,
+    response_types_supported: ['code'],
+    grant_types_supported: ['authorization_code', 'refresh_token'],
+    token_endpoint_auth_methods_supported: ['none'],
+    code_challenge_methods_supported: ['S256'],
+    scopes_supported: [...PARTNER_OPERATION_NAMES],
+  };
+}
+
+export function oauthProtectedResourceMetadata(origin: string) {
+  const base = origin.replace(/\/$/, '');
+  return {
+    resource: `${base}${PARTNER_API_BASE}/mcp`,
+    resource_name: 'LedgerFlow',
+    authorization_servers: [base],
+    bearer_methods_supported: ['header'],
+    scopes_supported: [...PARTNER_OPERATION_NAMES],
+    authorization_endpoint: `${base}${PARTNER_OAUTH_AUTHORIZE_PATH}`,
+    token_endpoint: `${base}${PARTNER_API_BASE}/oauth/token`,
+    registration_endpoint: `${base}${PARTNER_OAUTH_REGISTER_ENDPOINT}`,
+    protected_resource_metadata: `${base}${PARTNER_PROTECTED_RESOURCE_METADATA_PATH}`,
+    authorization_server_metadata: `${base}/.well-known/oauth-authorization-server`,
+    oauth_authorize_endpoint: `${base}${PARTNER_OAUTH_AUTHORIZE_ENDPOINT}`,
+    code_ttl_seconds: PARTNER_CODE_TTL_SECONDS,
+  };
+}

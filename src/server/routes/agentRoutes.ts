@@ -23,14 +23,25 @@ import {
   type AgentRequest,
 } from '../auth/agentGrant';
 import {
-  partnerCapabilities, partnerGetStatus, partnerListStatus, parsePartnerReportQuery,
-  partnerReadReport, proposePartnerBill, runPartnerOperation, submitPartnerEvidence,
+  partnerCapabilities, partnerGetStatus, partnerGetWorkRequest, partnerListStatus, partnerListWorkRequests, parsePartnerReportQuery,
+  partnerReadReport, partnerReportDefinition, partnerReportParamsFor, proposePartnerBill, runPartnerOperation, submitPartnerEvidence,
+  createPartnerWorkRequest, setPartnerScheduleEnabled, removePartnerSchedule,
 } from '../services/agentPartner';
+import {
+  authorizeOAuthClient, getOAuthClient, oauthAuthorizationServerMetadata, oauthClientMetadata,
+  oauthProtectedResourceMetadata, registerOAuthClient,
+} from '../auth/agentOAuth';
+import {
+  claimHandoffItem, createAccountantHandoff, listAccountantHandoffs, releaseHandoffClaim, revokeAccountantHandoff,
+  revokeHandoffsForGrant,
+} from '../services/agentHandoff';
+import { getTrustedAppUrl } from '../utils/urlHelper';
 import { errorEnvelope, normalizeAgentError } from '../services/agentPartnerErrors';
 import { createMcpHandler } from '../integrations/mcpAdapter';
 import {
-  AGENT_PARTNER_ERROR_HEADER, AGENT_PARTNER_VERSION_HEADER, PARTNER_CONTRACT_VERSION, PARTNER_RATE_LIMIT_DEFAULT_PER_MINUTE,
-  PARTNER_REPORT_NAMES, PARTNER_SUPPORTED_CONTRACT_VERSIONS,
+  AGENT_PARTNER_ERROR_HEADER, AGENT_PARTNER_VERSION_HEADER, PARTNER_AUTHORIZATION_SERVER_METADATA_PATH, PARTNER_CONTRACT_VERSION,
+  PARTNER_OAUTH_CLIENT_INFO_ENDPOINT, PARTNER_OAUTH_REGISTER_ENDPOINT, PARTNER_PROTECTED_RESOURCE_METADATA_PATH,
+  PARTNER_RATE_LIMIT_DEFAULT_PER_MINUTE, PARTNER_REPORT_NAMES, PARTNER_SUPPORTED_CONTRACT_VERSIONS,
 } from '../../lib/agentPartnerContract';
 
 const CORRELATION_PATTERN = /^[A-Za-z0-9._:-]{1,100}$/;
@@ -87,14 +98,15 @@ export async function agentErrorHandler(error: unknown, req: express.Request, re
 
 const tokenRequestSchema = z.discriminatedUnion('grant_type', [
   z.object({
-    grant_type: z.literal('authorization_code'), grant_id: z.string().trim().min(1).max(240),
-    client_id: z.string().trim().min(3).max(64), code: z.string().trim().min(8).max(500),
+    grant_type: z.literal('authorization_code'), grant_id: z.string().trim().min(1).max(240).optional(),
+    client_id: z.string().trim().min(3).max(80).optional(), code: z.string().trim().min(8).max(500),
     code_verifier: z.string().trim().min(43).max(128).optional(),
-  }).strict(),
+    redirect_uri: z.string().trim().max(500).optional(),
+  }),
   z.object({
-    grant_type: z.literal('refresh_token'), grant_id: z.string().trim().min(1).max(240),
-    client_id: z.string().trim().min(3).max(64), refresh_token: z.string().trim().min(16).max(500),
-  }).strict(),
+    grant_type: z.literal('refresh_token'), grant_id: z.string().trim().min(1).max(240).optional(),
+    client_id: z.string().trim().min(3).max(80).optional(), refresh_token: z.string().trim().min(16).max(500),
+  }),
 ]);
 
 const statusQuerySchema = z.object({
@@ -102,14 +114,79 @@ const statusQuerySchema = z.object({
   cursor: z.string().max(4000).optional(),
 }).strict();
 
+const schedulePatchSchema = z.object({ enabled: z.boolean() }).strict();
+
 export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext): void {
   const db = getDb();
   const getDbFn = () => getDb();
   const agentAuthenticate = createAgentAuthenticate(getDbFn);
   const mcpHandler = createMcpHandler(getDbFn);
+  const registerLimiter = rateLimit({
+    windowMs: 60 * 1000, limit: 60, standardHeaders: true, legacyHeaders: false,
+    handler: (_req, res) => res.status(429).json({ status: 'error', code: 'RATE_LIMITED', message: 'Too many client registrations. Please slow down.', retryable: true, correlationId: crypto.randomUUID() }),
+  });
+  const sendSettingsError = (res: express.Response, error: unknown) => {
+    const normalized = normalizeAgentError(error);
+    res.status(normalized.status).json({ status: 'error', code: normalized.code, message: normalized.message, retryable: normalized.retryable, correlationId: crypto.randomUUID() });
+  };
+
+  // ── OAuth discovery (RFC 8414 / RFC 9728): no credentials, static metadata for this origin ──
+  const protectedResourcePaths = [
+    PARTNER_PROTECTED_RESOURCE_METADATA_PATH,
+    `${PARTNER_PROTECTED_RESOURCE_METADATA_PATH}/api/v1/agent/v1/mcp`,
+    '/api/v1/agent/v1/.well-known/oauth-protected-resource',
+  ];
+  app.get(protectedResourcePaths, (req, res) => {
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.json(oauthProtectedResourceMetadata(getTrustedAppUrl(req)));
+  });
+  const serverMetadataPaths = [
+    PARTNER_AUTHORIZATION_SERVER_METADATA_PATH,
+    `${PARTNER_AUTHORIZATION_SERVER_METADATA_PATH}/api/v1/agent/v1`,
+    '/api/v1/agent/v1/.well-known/oauth-authorization-server',
+  ];
+  app.get(serverMetadataPaths, (req, res) => {
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.json(oauthAuthorizationServerMetadata(getTrustedAppUrl(req)));
+  });
+
+  // ── Dynamic client registration (RFC 7591): cookie-less, public clients, validated redirects ──
+  app.post(PARTNER_OAUTH_REGISTER_ENDPOINT, registerLimiter, agentCorrelation, agentVersion, async (req, res) => {
+    try {
+      const record = await registerOAuthClient(db, req.body);
+      res.status(201).setHeader('Cache-Control', 'no-store');
+      res.json(oauthClientMetadata(record));
+    } catch (error) {
+      const normalized = normalizeAgentError(error);
+      res.status(normalized.status).json({ ...errorEnvelope(normalized, correlationFor(req)), error: normalized.code, error_description: normalized.message });
+    }
+  });
+
+  app.get(PARTNER_OAUTH_CLIENT_INFO_ENDPOINT, async (req, res) => {
+    try {
+      const clientId = typeof req.query.client_id === 'string' ? req.query.client_id : '';
+      const redirectUri = typeof req.query.redirect_uri === 'string' ? req.query.redirect_uri : undefined;
+      const record = await getOAuthClient(db, clientId, redirectUri);
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({ status: 'success', client: oauthClientMetadata(record) });
+    } catch (error) {
+      const normalized = normalizeAgentError(error);
+      res.status(normalized.status).json({ status: 'error', code: normalized.code, message: normalized.message, retryable: normalized.retryable, correlationId: correlationFor(req) });
+    }
+  });
+
+  // ── Standard authorization decision, called by the signed-in consent page after the person approves ──
+  app.post('/api/v1/agent/v1/oauth/authorize', authenticate, async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    try {
+      const user = requestUser(req);
+      const result = await authorizeOAuthClient(db, { uid: user.uid, ...(user.email ? { email: user.email } : {}) }, req.body);
+      res.json({ status: 'success', ...result });
+    } catch (error) { sendSettingsError(res, error); }
+  });
 
   // ── OAuth-style token endpoint (no bearer grant token; takes a one-time code or refresh token) ──
-  app.post('/api/v1/agent/v1/oauth/token', agentCorrelation, agentVersion, async (req, res) => {
+  app.post('/api/v1/agent/v1/oauth/token', express.urlencoded({ extended: false, limit: '64kb' }), agentCorrelation, agentVersion, async (req, res) => {
     try {
       const parsed = tokenRequestSchema.safeParse(req.body);
       if (!parsed.success) {
@@ -118,8 +195,8 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
       }
       const input = parsed.data;
       const tokens = input.grant_type === 'authorization_code'
-        ? await exchangeAgentGrantCode(db, { grantId: input.grant_id, clientId: input.client_id, code: input.code, codeVerifier: input.code_verifier })
-        : await refreshAgentGrantToken(db, { grantId: input.grant_id, clientId: input.client_id, refreshToken: input.refresh_token });
+        ? await exchangeAgentGrantCode(db, { ...(input.grant_id ? { grantId: input.grant_id } : {}), ...(input.client_id ? { clientId: input.client_id } : {}), code: input.code, codeVerifier: input.code_verifier })
+        : await refreshAgentGrantToken(db, { ...(input.grant_id ? { grantId: input.grant_id } : {}), ...(input.client_id ? { clientId: input.client_id } : {}), refreshToken: input.refresh_token });
       res.setHeader('Cache-Control', 'no-store');
       res.setHeader('Pragma', 'no-cache');
       res.json(tokens);
@@ -163,12 +240,13 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
     if (!(PARTNER_REPORT_NAMES as readonly string[]).includes(reportName)) {
       throw new AgentGrantRefused('No such partner report', 404, 'NOT_FOUND', { reports: PARTNER_REPORT_NAMES });
     }
-    // Only the three declared parameters are read; an undeclared query key is refused by C's
-    // partner read policy if it reaches it, and the service validates the three it uses.
-    const extraParams = Object.keys(req.query).filter(key => !['startDate', 'endDate', 'basis'].includes(key));
-    if (extraParams.length) throw new AgentGrantRefused('Only startDate, endDate and basis are allowed for this report', 400, 'INVALID_INPUT', { parameters: extraParams });
+    const definition = partnerReportDefinition(reportName);
+    const allowed = new Set<string>(definition.parameters);
+    const extraParams = Object.keys(req.query).filter(key => !allowed.has(key));
+    if (extraParams.length) throw new AgentGrantRefused(`Only ${definition.parameters.join(', ')} are allowed for this report`, 400, 'INVALID_INPUT', { parameters: extraParams });
     const params = parsePartnerReportQuery(req.query);
-    const result = await runPartnerOperation(db, context, 'reports.read', async () => partnerReadReport(db, context, params));
+    partnerReportParamsFor(reportName, params);
+    const result = await runPartnerOperation(db, context, 'reports.read', async () => partnerReadReport(db, context, reportName, params));
     res.json({
       status: 'success', contractVersion: PARTNER_CONTRACT_VERSION, ...result.report,
       cached: result.cached, correlationId: correlationFor(req),
@@ -191,6 +269,21 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
     const key = req.headers['idempotency-key'];
     const result = await runPartnerOperation(db, context, 'bills.propose', async () => proposePartnerBill(db, context, req.body, key), { budgetKind: 'proposal' });
     res.status(result.created ? 201 : 200).json({ status: 'success', ...result, correlationId: correlationFor(req) });
+  });
+
+  surface.post('/work-requests', async (req, res) => {
+    const context = agentGrantContext(req);
+    const key = req.headers['idempotency-key'];
+    const result = await runPartnerOperation(db, context, 'work.request', async () => createPartnerWorkRequest(db, context, req.body, key), { budgetKind: 'request' });
+    res.status(result.created ? 201 : 200).json({ status: 'success', ...result, correlationId: correlationFor(req) });
+  });
+
+  surface.get('/work-requests', async (req, res) => {
+    const context = agentGrantContext(req);
+    const parsed = z.object({ limit: z.coerce.number().int().min(1).max(50).optional() }).strict().safeParse(req.query);
+    if (!parsed.success) throw new AgentGrantRefused('Invalid work request query', 400, 'INVALID_INPUT', parsed.error.issues);
+    const result = await runPartnerOperation(db, context, 'status.read', async () => partnerListWorkRequests(db, context, parsed.data));
+    res.json({ status: 'success', items: result.items, correlationId: correlationFor(req) });
   });
 
   surface.get('/status', async (req, res) => {
@@ -247,12 +340,79 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
     res.setHeader('Cache-Control', 'private, no-store');
     try {
       const user = requestUser(req);
-      const grant = await revokeAgentGrant(db, String(req.params.workspaceId), String(req.params.grantId), { uid: user.uid, ...(user.email ? { email: user.email } : {}) });
+      const workspaceId = String(req.params.workspaceId);
+      const grant = await revokeAgentGrant(db, workspaceId, String(req.params.grantId), { uid: user.uid, ...(user.email ? { email: user.email } : {}) });
+      // E07/E10: revocation also stops saved schedules, workers and active accountant handoffs.
+      await revokeHandoffsForGrant(db, workspaceId, String(req.params.grantId), { uid: user.uid });
       res.json({ status: 'success', grant });
     } catch (error) {
       const normalized = normalizeAgentError(error);
       res.status(normalized.status).json({ status: 'error', code: normalized.code, message: normalized.message });
     }
+  });
+
+  app.patch('/api/v1/workspaces/:workspaceId/connected-apps/:grantId/schedules/:scheduleId', authenticate, requireWorkspaceRole(['owner']), async (req, res) => {
+    res.setHeader('Cache-Control', 'private, no-store');
+    try {
+      const parsed = schedulePatchSchema.safeParse(req.body);
+      if (!parsed.success) return sendSettingsError(res, new AgentGrantRefused('Invalid schedule update', 400, 'INVALID_INPUT', parsed.error.issues));
+      const grant = await setPartnerScheduleEnabled(db, String(req.params.workspaceId), String(req.params.grantId), String(req.params.scheduleId), parsed.data.enabled);
+      res.json({ status: 'success', grant });
+    } catch (error) { sendSettingsError(res, error); }
+  });
+
+  app.delete('/api/v1/workspaces/:workspaceId/connected-apps/:grantId/schedules/:scheduleId', authenticate, requireWorkspaceRole(['owner']), async (req, res) => {
+    res.setHeader('Cache-Control', 'private, no-store');
+    try {
+      const grant = await removePartnerSchedule(db, String(req.params.workspaceId), String(req.params.grantId), String(req.params.scheduleId));
+      res.json({ status: 'success', grant });
+    } catch (error) { sendSettingsError(res, error); }
+  });
+
+  // ── E10 accountant handoff: explicit authority, separate projections, one decision claim ──────
+  app.post('/api/v1/workspaces/:workspaceId/accountant-handoffs', authenticate, async (req, res) => {
+    res.setHeader('Cache-Control', 'private, no-store');
+    try {
+      const user = requestUser(req);
+      const handoff = await createAccountantHandoff(db, String(req.params.workspaceId), { uid: user.uid, ...(user.email ? { email: user.email } : {}) }, req.body);
+      res.status(201).json({ status: 'success', handoff });
+    } catch (error) { sendSettingsError(res, error); }
+  });
+
+  app.get('/api/v1/workspaces/:workspaceId/accountant-handoffs', authenticate, async (req, res) => {
+    res.setHeader('Cache-Control', 'private, no-store');
+    try {
+      const user = requestUser(req);
+      const handoffs = await listAccountantHandoffs(db, String(req.params.workspaceId), { uid: user.uid });
+      res.json({ status: 'success', handoffs });
+    } catch (error) { sendSettingsError(res, error); }
+  });
+
+  app.delete('/api/v1/workspaces/:workspaceId/accountant-handoffs/:handoffId', authenticate, async (req, res) => {
+    res.setHeader('Cache-Control', 'private, no-store');
+    try {
+      const user = requestUser(req);
+      const handoff = await revokeAccountantHandoff(db, String(req.params.workspaceId), { uid: user.uid }, String(req.params.handoffId));
+      res.json({ status: 'success', handoff });
+    } catch (error) { sendSettingsError(res, error); }
+  });
+
+  app.post('/api/v1/workspaces/:workspaceId/accountant-handoffs/:handoffId/items/:evidenceId/claim', authenticate, async (req, res) => {
+    res.setHeader('Cache-Control', 'private, no-store');
+    try {
+      const user = requestUser(req);
+      const claim = await claimHandoffItem(db, String(req.params.workspaceId), String(req.params.handoffId), String(req.params.evidenceId), { uid: user.uid });
+      res.json({ status: 'success', claim });
+    } catch (error) { sendSettingsError(res, error); }
+  });
+
+  app.delete('/api/v1/workspaces/:workspaceId/accountant-handoffs/:handoffId/items/:evidenceId/claim', authenticate, async (req, res) => {
+    res.setHeader('Cache-Control', 'private, no-store');
+    try {
+      const user = requestUser(req);
+      await releaseHandoffClaim(db, String(req.params.workspaceId), String(req.params.handoffId), String(req.params.evidenceId), { uid: user.uid });
+      res.json({ status: 'success' });
+    } catch (error) { sendSettingsError(res, error); }
   });
 }
 

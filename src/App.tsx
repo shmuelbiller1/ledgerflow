@@ -6,6 +6,7 @@ import { auth } from './firebase';
 import { onAuthStateChanged, onSecondFactorRequired, onPasswordRecovery, setNewPassword, verifySecondFactor, signOut, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, signInWithPasskey, passkeysOff, createUserWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification, recordPolicyAcceptance } from './lib/db/auth';
 import { hasAcceptedCurrentPolicy } from './lib/legal/policy';
 import { PolicyAcceptanceScreen } from './components/legal/PolicyAcceptanceScreen';
+import OAuthAuthorizePage from './components/OAuthAuthorizePage';
 import { Toaster, toast } from 'sonner';
 import { motion } from 'motion/react';
 
@@ -635,6 +636,15 @@ const shortcutMap = useMemo(() => {
         <AuthScreen onLogin={handleLogin} onEmailLogin={handleEmailLogin} onEmailSignup={handleEmailSignup} onPasswordReset={handlePasswordReset} onGuest={handleGuest} onPasskeyLogin={handlePasskeyLogin} language={language} />
         <Toaster theme="light" position="top-right" expand={false} richColors closeButton />
       </>
+    );
+  }
+
+  if (window.location.pathname === '/oauth/authorize') {
+    return (
+      <FallbackBoundary>
+        <OAuthAuthorizePage />
+        <Toaster theme="light" position="top-right" expand={false} richColors closeButton />
+      </FallbackBoundary>
     );
   }
 

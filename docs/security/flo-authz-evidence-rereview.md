@@ -27,3 +27,19 @@ PR's server, authorization and notification behavior, and AI #4 the financial ef
 
 The recorded fingerprints and revision are the author's re-check of the existing assertions, not
 an independent security review or a claim that the entire PR is safe to merge.
+
+## Outside-assistant C01/C02 re-check (#1470)
+
+At code revision `17829e83055b2df0471b5012f1aa50b6d2c49bdb`, the author re-checked the
+fingerprints of the 271 `assistant-proposal-tool` and `assistant-read-tool` associations whose
+source file is `src/server/services/agentOperations.ts`. The file changed to route assistant
+report/explain/ask reads through typed report readers and to add the C02 operation/plan
+derivation; no associated command roles, scope, risk, API-key metadata or policy changed.
+
+Focused verification run against local PostgreSQL: `agent-operations-boundary.test.ts`,
+`assistant-live-privacy.test.ts`, `report-contract-coverage.test.ts`, `c05-record-egress.test.ts`,
+`assistant-viewer-readonly.test.ts`, `security-sec13m-scheduled-jobs-and-read-tools.test.ts`, and
+the new `outside-assistant-c-e-postgres.test.ts` passed. Existing assertion descriptions were
+kept and their recorded fingerprints updated to the new source fingerprint. This is the author's
+re-check, not an independent security review; AI #1 review of server authorization and #4 of
+financial effects is still requested.
