@@ -4,7 +4,7 @@ import type { DimensionNode } from '../../types';
 import { displayDimensionName } from '../../lib/dimensionUtils';
 import { hasValuesBeneath, LABEL_FILTER_TEXTS, MAX_LABEL_ROWS, type LabelFilterRow, type LabelFilterTexts } from '../../lib/labelFilterRows';
 
-const field = 'input-field bg-[var(--ink)] min-h-11 min-w-0 w-full border border-[var(--line)] text-xs font-semibold px-2 py-1 rounded-md focus-visible:ring-2 focus-visible:ring-[var(--focus)] outline-none text-[var(--text)] normal-case tracking-normal';
+const field = 'bg-[var(--ink)] min-h-11 min-w-0 w-full border border-[var(--line)] text-xs font-semibold px-2 py-1 rounded-md focus-visible:ring-2 focus-visible:ring-[var(--focus)] outline-none text-[var(--text)] normal-case tracking-normal';
 const quiet = 'inline-flex min-h-11 items-center gap-1 self-start text-xs font-semibold text-[var(--muted)] hover:text-[var(--text)] normal-case tracking-normal';
 
 /**
@@ -36,7 +36,7 @@ export function LabelFilterRows({ rows, onChange, labels, nodes, several = false
             <label htmlFor={`${id}-kind`}>{nth(texts.label)}</label>
             <div className="flex min-w-0 items-center gap-1">
               <select id={`${id}-kind`} aria-label={nth(texts.kind)} value={row.dimensionId}
-                onChange={e => (e.target.value || i ? set(i, { dimensionId: e.target.value, value: '', beneath: false }) : onChange([]))} className={field}>
+                onChange={e => (e.target.value || i ? set(i, { dimensionId: e.target.value, value: '', beneath: false }) : onChange([]))} className={['input-field', field].join(' ')}>
                 <option value="">{texts.all}</option>
                 {labels.filter(d => !taken.has(d.id)).map(d => <option key={d.id} value={d.id}>{displayDimensionName({ id: d.id, name: d.name || d.id })}</option>)}
               </select>
@@ -48,7 +48,7 @@ export function LabelFilterRows({ rows, onChange, labels, nodes, several = false
             {row.dimensionId && <>
               <label htmlFor={`${id}-value`}>{nth(texts.value)}</label>
               <input id={`${id}-value`} aria-label={nth(texts.value)} list={`${id}-values`} value={row.value} onChange={e => set(i, { value: e.target.value, beneath: beneathByDefault })}
-                placeholder={texts.example} className={field} />
+                placeholder={texts.example} className={['input-field', field].join(' ')} />
               <datalist id={`${id}-values`}>{values.map(v => <option key={v.id} value={v.description} />)}</datalist>
               {several && hasValuesBeneath(row, nodes) && (
                 <label className="flex min-h-11 items-center gap-2 font-semibold normal-case tracking-normal">
