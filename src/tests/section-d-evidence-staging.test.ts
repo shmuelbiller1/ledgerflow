@@ -59,10 +59,16 @@ describe('Section D evidence staging and sandbox materialization', { skip: !hasD
     });
     assert.ok(started.status === 202 || started.status === 200, started.text);
     const runId = (started.json as { run: { id: string } }).run.id;
-    const drained = await drainBackgroundJobs(db, { workspaceId: ws, workerId: `stage-worker-${tag}`, now: () => new Date(Date.now() + 1000) });
-    assert.ok(drained.completed >= 1, JSON.stringify(drained));
-    const read = await request(base, 'GET', `/api/v1/workspaces/${ws}/agent-runs/${runId}`, ownerToken);
-    assert.equal(read.status, 200, read.text);
+    // Another test's daily job works through every workspace and may take this run first; the result is the same.
+    const deadline = Date.now() + 20_000;
+    let read;
+    do {
+      await drainBackgroundJobs(db, { workspaceId: ws, workerId: `stage-worker-${tag}`, now: () => new Date(Date.now() + 1000) });
+      read = await request(base, 'GET', `/api/v1/workspaces/${ws}/agent-runs/${runId}`, ownerToken);
+      assert.equal(read.status, 200, read.text);
+      if (!['queued', 'running'].includes((read.json as { run: { status: string } }).run.status)) break;
+      await new Promise(resolve => setTimeout(resolve, 100));
+    } while (Date.now() < deadline);
     return { status: read.status, runId, text: read.text };
   }
 
