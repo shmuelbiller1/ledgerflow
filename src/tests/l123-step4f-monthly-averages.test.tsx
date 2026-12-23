@@ -56,7 +56,7 @@ describe('L-123 step 4f: monthly averages (no database)', () => {
       if (c.fail) stubFetch(500);
       useLedgerStore.setState({ truncatedCollections: c.capped ? { transactions: true } : {} });
       render(<AverageMonthlyReportView selectedYear={Y} />);
-      await waitFor(() => assert.ok(text().includes(formatCurrency(c.avg)), text()), { timeout: 5000 });
+      await waitFor(() => assert.ok(text().includes(formatCurrency(c.avg, undefined)), text()), { timeout: 5000 });
       const note = screen.queryByTestId('monthly-averages-source');
       if (c.note) assert.match(note?.textContent || '', c.note); else assert.equal(note, null);
       cleanup();

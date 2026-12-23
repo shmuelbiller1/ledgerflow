@@ -1,3 +1,4 @@
+import { toStripeAmount } from '../../lib/stripeAmount';
 import type Stripe from 'stripe';
 import type { Firestore } from '../db/firestore';
 import { voidPayment } from './paymentVoidService';
@@ -142,11 +143,16 @@ export async function sendPayoutTransfer(db: Firestore, stripe: Stripe, send: Se
     if (found) return markSent(db, send.paymentId, transfer, found);
   }
 
+  const amount = Number(payment!.amountCents);
+  const stripeAmount = toStripeAmount(amount, String(payment!.currency));
+  if (stripeAmount === null) {
+    if (triedBefore) throw unconfirmed();
+    return undo(db, send, transfer, `This amount cannot be sent in ${String(payment!.currency)}.`);
+  }
   let transferId: string;
   try {
-    const amount = Number(payment!.amountCents);
     transferId = (await stripe.transfers.create({
-      amount,
+      amount: stripeAmount,
       currency: String(payment!.currency).toLowerCase(),
       destination: transfer.destination,
       description: `Vendor payout (${transfer.batchId}) to ${String(payment!.entityName || '')}`,

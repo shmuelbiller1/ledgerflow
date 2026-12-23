@@ -1,3 +1,4 @@
+import { booksCurrency } from '../../lib/bookCurrency';
 import express from "express";
 import { errorMessage, requestUser } from "../auth/requestUser";
 import { apiAuthenticate } from "../auth/apiAuthenticate";
@@ -17,7 +18,7 @@ export function registerApiStatusRoutes(app: express.Express, _ctx: ServerContex
       const wsData = await authorizeWorkspace(authReq, workspaceId);
 
       const wsName = wsData?.name || "Production Workspace";
-      const wsCurrency = wsData?.currency || "USD";
+      const wsCurrency = booksCurrency(wsData);
       const wsLockDate: string | null = wsData?.lockDate || null;
       const wsBusinessType = wsData?.businessType || "enterprise";
 

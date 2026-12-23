@@ -1,3 +1,4 @@
+import { useBookCurrency } from './useBookCurrency';
 import { useMemo } from 'react';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
@@ -19,6 +20,7 @@ const parseData = (body: Record<string, unknown>) => (Array.isArray(body.leaves)
 export function useServerChartExploration(months: string[], enabled: boolean): { data: ChartExplorationData; source: RangeReportSource } {
   useLedgerCollections('invoices');
   const workspaceId = useAuthStore(s => s.currentWorkspaceId) || '';
+  const bookCurrency = useBookCurrency();
   const accounts = useLedgerStore(s => s.accounts);
   const transactions = useLedgerStore(s => s.transactions);
   const invoices = useLedgerStore(s => s.invoices);
@@ -29,8 +31,8 @@ export function useServerChartExploration(months: string[], enabled: boolean): {
   const monthInvoices = useMemo(() => (invoices || []).filter(i => (!workspaceId || i.workspaceId === workspaceId) && months.includes((i.date || '').slice(0, 7))), [invoices, workspaceId, months]);
   const loaded = useMemo<ChartExplorationData>(() => ({
     leaves: from && to ? expenseChartLeaves(accounts, (transactions || []).filter(tx => months.includes((tx.date || '').slice(0, 7))), from, to) : [],
-    points: invoicePaymentPoints(monthInvoices),
-  }), [accounts, transactions, months, from, to, monthInvoices]);
+    points: invoicePaymentPoints(monthInvoices, bookCurrency),
+  }), [accounts, transactions, months, from, to, monthInvoices, bookCurrency]);
   const extraKey = useMemo(() => JSON.stringify([accounts, monthInvoices]), [accounts, monthInvoices]);
   const { report, source } = useServerRangeReport({ path: 'chart-exploration', from, to, extraKey, alsoIncomplete: capped || failed, parse: parseData, loaded });
   return { data: report, source };

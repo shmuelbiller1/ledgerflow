@@ -25779,7 +25779,7 @@
       "operation": "payment.apply",
       "source": "src/server/commands/payments.ts",
       "line": 1,
-      "fingerprint": "cd3be79664aeaaf8b8222ffcf9c846077ac2dad2d60846bf023abbc5e36b3136",
+      "fingerprint": "929c25475546107d42527dc5f3b81fe1016004ab02a2832d56e4db323f6ea17f",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -25862,7 +25862,7 @@
       "operation": "payment.creditapply",
       "source": "src/server/commands/payments.ts",
       "line": 1,
-      "fingerprint": "cd3be79664aeaaf8b8222ffcf9c846077ac2dad2d60846bf023abbc5e36b3136",
+      "fingerprint": "929c25475546107d42527dc5f3b81fe1016004ab02a2832d56e4db323f6ea17f",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -25939,7 +25939,7 @@
       "operation": "payment.creditrefund",
       "source": "src/server/commands/payments.ts",
       "line": 1,
-      "fingerprint": "cd3be79664aeaaf8b8222ffcf9c846077ac2dad2d60846bf023abbc5e36b3136",
+      "fingerprint": "929c25475546107d42527dc5f3b81fe1016004ab02a2832d56e4db323f6ea17f",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26017,7 +26017,7 @@
       "operation": "payment.creditsautoapply",
       "source": "src/server/commands/payments.ts",
       "line": 1,
-      "fingerprint": "cd3be79664aeaaf8b8222ffcf9c846077ac2dad2d60846bf023abbc5e36b3136",
+      "fingerprint": "929c25475546107d42527dc5f3b81fe1016004ab02a2832d56e4db323f6ea17f",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26094,7 +26094,7 @@
       "operation": "payment.deposit",
       "source": "src/server/commands/payments.ts",
       "line": 1,
-      "fingerprint": "cd3be79664aeaaf8b8222ffcf9c846077ac2dad2d60846bf023abbc5e36b3136",
+      "fingerprint": "929c25475546107d42527dc5f3b81fe1016004ab02a2832d56e4db323f6ea17f",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26170,7 +26170,7 @@
       "operation": "payment.receive",
       "source": "src/server/commands/payments.ts",
       "line": 1,
-      "fingerprint": "cd3be79664aeaaf8b8222ffcf9c846077ac2dad2d60846bf023abbc5e36b3136",
+      "fingerprint": "929c25475546107d42527dc5f3b81fe1016004ab02a2832d56e4db323f6ea17f",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26265,7 +26265,7 @@
       "operation": "payment.void",
       "source": "src/server/commands/payments.ts",
       "line": 1,
-      "fingerprint": "cd3be79664aeaaf8b8222ffcf9c846077ac2dad2d60846bf023abbc5e36b3136",
+      "fingerprint": "929c25475546107d42527dc5f3b81fe1016004ab02a2832d56e4db323f6ea17f",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26598,7 +26598,7 @@
       "operation": "period.balancesrebuild",
       "source": "src/server/commands/periods.ts",
       "line": 1,
-      "fingerprint": "23f3291321272f4619a212732140f389e8d24d62140512c23242a8410f4e9102",
+      "fingerprint": "9fff4dcf27e67240bbfa2975dd9218c61879359bfd5166ae543cd06ceec6ab3a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26633,7 +26633,7 @@
       "operation": "period.close",
       "source": "src/server/commands/periods.ts",
       "line": 1,
-      "fingerprint": "23f3291321272f4619a212732140f389e8d24d62140512c23242a8410f4e9102",
+      "fingerprint": "9fff4dcf27e67240bbfa2975dd9218c61879359bfd5166ae543cd06ceec6ab3a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26680,7 +26680,7 @@
       "operation": "period.closesteps",
       "source": "src/server/commands/periods.ts",
       "line": 1,
-      "fingerprint": "23f3291321272f4619a212732140f389e8d24d62140512c23242a8410f4e9102",
+      "fingerprint": "9fff4dcf27e67240bbfa2975dd9218c61879359bfd5166ae543cd06ceec6ab3a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26716,7 +26716,7 @@
       "operation": "period.depreciation",
       "source": "src/server/commands/periods.ts",
       "line": 1,
-      "fingerprint": "23f3291321272f4619a212732140f389e8d24d62140512c23242a8410f4e9102",
+      "fingerprint": "9fff4dcf27e67240bbfa2975dd9218c61879359bfd5166ae543cd06ceec6ab3a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26755,7 +26755,7 @@
       "operation": "period.fxrevaluation",
       "source": "src/server/commands/periods.ts",
       "line": 1,
-      "fingerprint": "23f3291321272f4619a212732140f389e8d24d62140512c23242a8410f4e9102",
+      "fingerprint": "9fff4dcf27e67240bbfa2975dd9218c61879359bfd5166ae543cd06ceec6ab3a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26793,7 +26793,7 @@
       "operation": "period.fxrevaluationundo",
       "source": "src/server/commands/periods.ts",
       "line": 1,
-      "fingerprint": "23f3291321272f4619a212732140f389e8d24d62140512c23242a8410f4e9102",
+      "fingerprint": "9fff4dcf27e67240bbfa2975dd9218c61879359bfd5166ae543cd06ceec6ab3a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26829,7 +26829,7 @@
       "operation": "period.relock",
       "source": "src/server/commands/periods.ts",
       "line": 1,
-      "fingerprint": "23f3291321272f4619a212732140f389e8d24d62140512c23242a8410f4e9102",
+      "fingerprint": "9fff4dcf27e67240bbfa2975dd9218c61879359bfd5166ae543cd06ceec6ab3a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26870,7 +26870,7 @@
       "operation": "period.reopen",
       "source": "src/server/commands/periods.ts",
       "line": 1,
-      "fingerprint": "23f3291321272f4619a212732140f389e8d24d62140512c23242a8410f4e9102",
+      "fingerprint": "9fff4dcf27e67240bbfa2975dd9218c61879359bfd5166ae543cd06ceec6ab3a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26909,7 +26909,7 @@
       "operation": "period.signoff",
       "source": "src/server/commands/periods.ts",
       "line": 1,
-      "fingerprint": "23f3291321272f4619a212732140f389e8d24d62140512c23242a8410f4e9102",
+      "fingerprint": "9fff4dcf27e67240bbfa2975dd9218c61879359bfd5166ae543cd06ceec6ab3a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26946,7 +26946,7 @@
       "operation": "period.unlock",
       "source": "src/server/commands/periods.ts",
       "line": 1,
-      "fingerprint": "23f3291321272f4619a212732140f389e8d24d62140512c23242a8410f4e9102",
+      "fingerprint": "9fff4dcf27e67240bbfa2975dd9218c61879359bfd5166ae543cd06ceec6ab3a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26987,7 +26987,7 @@
       "operation": "period.yearclose",
       "source": "src/server/commands/periods.ts",
       "line": 1,
-      "fingerprint": "23f3291321272f4619a212732140f389e8d24d62140512c23242a8410f4e9102",
+      "fingerprint": "9fff4dcf27e67240bbfa2975dd9218c61879359bfd5166ae543cd06ceec6ab3a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -34451,7 +34451,7 @@
       "id": "express-mount:src/server/routes/publicInvoiceRoutes.ts:publicInvoiceRouter.use '/estimate'#1",
       "kind": "express-mount",
       "source": "src/server/routes/publicInvoiceRoutes.ts",
-      "line": 28,
+      "line": 27,
       "operation": "publicInvoiceRouter.use '/estimate'",
       "fingerprint": "f6eb0fc8e03fbc203c0c746e273b899e8b46eb7fca1d7d38e39c6619f5fe0dc9",
       "policy": "route-unreviewed",
@@ -34480,7 +34480,7 @@
       "id": "express-mount:src/server/routes/publicInvoiceRoutes.ts:publicInvoiceRouter.use '/portal'#1",
       "kind": "express-mount",
       "source": "src/server/routes/publicInvoiceRoutes.ts",
-      "line": 26,
+      "line": 25,
       "operation": "publicInvoiceRouter.use '/portal'",
       "fingerprint": "d97704df5d601e6999ab2f8bc24718b62bf17ad5886e45ed7f7349f6ee795e5d",
       "policy": "route-unreviewed",
@@ -42043,9 +42043,9 @@
       "id": "express-route:src/server/routes/apiStatusRoutes.ts:app.get \"/api/v1/status\"#1",
       "kind": "express-route",
       "source": "src/server/routes/apiStatusRoutes.ts",
-      "line": 11,
+      "line": 12,
       "operation": "app.get \"/api/v1/status\"",
-      "fingerprint": "647eaf09851034cd3e6529b66dab01cb3afc7397492e5376b2572fc7fdc659df",
+      "fingerprint": "4016dac6fd31998daef7b8d5e7a5b0aefbf3f746af9d11008eb19554793be824",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -43113,7 +43113,7 @@
       "id": "express-route:src/server/routes/brandingRoutes.ts:brandingProfilesRouter.put '/'#1",
       "kind": "express-route",
       "source": "src/server/routes/brandingRoutes.ts",
-      "line": 68,
+      "line": 69,
       "operation": "brandingProfilesRouter.put '/'",
       "fingerprint": "238b82947b0e1bac6ec5230f03d7d302c19a569446796a626247c167c795cd74",
       "policy": "route-unreviewed",
@@ -43136,9 +43136,9 @@
       "id": "express-route:src/server/routes/brandingRoutes.ts:brandingRouter.post '/preview'#1",
       "kind": "express-route",
       "source": "src/server/routes/brandingRoutes.ts",
-      "line": 40,
+      "line": 41,
       "operation": "brandingRouter.post '/preview'",
-      "fingerprint": "eb1596715bd041897649a3b5b895f5bc343c3a26d71ab7588495e602e6251859",
+      "fingerprint": "d0d4c54276db2c819f26c3b40149956261bdba2858efe18aa832016275431490",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -43157,7 +43157,7 @@
       "id": "express-route:src/server/routes/brandingRoutes.ts:brandingRouter.put '/'#1",
       "kind": "express-route",
       "source": "src/server/routes/brandingRoutes.ts",
-      "line": 22,
+      "line": 23,
       "operation": "brandingRouter.put '/'",
       "fingerprint": "08c33a5494eaa04b73fd8ddd5a25dda81e41ec8120d45e92d6b85aefe35cf216",
       "policy": "route-unreviewed",
@@ -44838,7 +44838,7 @@
       "source": "src/server/routes/fxRoutes.ts",
       "line": 7,
       "operation": "fxRouter.get '/rate'",
-      "fingerprint": "57815bb4c7b0a4fd4f05252333471965c0056f6e7e6054529a3ba2d3021536f3",
+      "fingerprint": "ab82c0ab0094937444329e50a5b934a6020deafad6ec12f1ffa076566f0194ac",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -44858,9 +44858,9 @@
       "id": "express-route:src/server/routes/fxRoutes.ts:fxRouter.get '/rates/:base'#1",
       "kind": "express-route",
       "source": "src/server/routes/fxRoutes.ts",
-      "line": 18,
+      "line": 19,
       "operation": "fxRouter.get '/rates/:base'",
-      "fingerprint": "71ba2742db315b34b7625384355ccc62f17bb0fa188579a5e4512b4b7d370372",
+      "fingerprint": "58aae21b1c963000d6aae0f4ed798a25a301c926b9ff41fe766609e20f606286",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -45729,7 +45729,7 @@
       "id": "express-route:src/server/routes/logsUploadRoutes.ts:app.get \"/api/v1/logs\"#1",
       "kind": "express-route",
       "source": "src/server/routes/logsUploadRoutes.ts",
-      "line": 19,
+      "line": 20,
       "operation": "app.get \"/api/v1/logs\"",
       "fingerprint": "4c699d8a5bf1fa095c64bdf22ddad521e0a16863f88a3c549f6023d3713575eb",
       "policy": "route-unreviewed",
@@ -45755,9 +45755,9 @@
       "id": "express-route:src/server/routes/logsUploadRoutes.ts:app.post \"/api/upload-bank-csv\"#1",
       "kind": "express-route",
       "source": "src/server/routes/logsUploadRoutes.ts",
-      "line": 38,
+      "line": 39,
       "operation": "app.post \"/api/upload-bank-csv\"",
-      "fingerprint": "f34846d801cc3721864bbe1e9aecaaf8f50854d773a2d558e998d5585aca05ed",
+      "fingerprint": "ceceabf4a4d753722a0f19cc8df3f6973ac349dc02a9593e271a2503352ad026",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -46184,7 +46184,7 @@
       "id": "express-route:src/server/routes/operationalReportRoutes.ts:operationalReportRouter.get '/budget-actual-periods'#1",
       "kind": "express-route",
       "source": "src/server/routes/operationalReportRoutes.ts",
-      "line": 149,
+      "line": 150,
       "operation": "operationalReportRouter.get '/budget-actual-periods'",
       "fingerprint": "0e26a97cd409de6bd5a8e6144e3e90913403c31a0cb529afbf1aa83a509e5fe6",
       "policy": "route-unreviewed",
@@ -46207,9 +46207,9 @@
       "id": "express-route:src/server/routes/operationalReportRoutes.ts:operationalReportRouter.get '/party-aging'#1",
       "kind": "express-route",
       "source": "src/server/routes/operationalReportRoutes.ts",
-      "line": 60,
+      "line": 61,
       "operation": "operationalReportRouter.get '/party-aging'",
-      "fingerprint": "9735bf8d37e64d03eabcda4b85fab01b557a6d06526e418a9686da3585c2c541",
+      "fingerprint": "5a1c0de99f6017220736c7a768d1275a42889b60cc8bd7a11548337fe3364bb6",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -46230,9 +46230,9 @@
       "id": "express-route:src/server/routes/operationalReportRoutes.ts:operationalReportRouter.get '/party-balances'#1",
       "kind": "express-route",
       "source": "src/server/routes/operationalReportRoutes.ts",
-      "line": 89,
+      "line": 90,
       "operation": "operationalReportRouter.get '/party-balances'",
-      "fingerprint": "58e794504ac50199eb0d149d37ba1f0bfc865ebcd3ea6f81dd260076672b68ea",
+      "fingerprint": "02a89806e9a30a91408061323c00c28b97a6104397c01b86e07badcaaaa50ceb",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -46253,9 +46253,9 @@
       "id": "express-route:src/server/routes/operationalReportRoutes.ts:operationalReportRouter.get '/payment-methods'#1",
       "kind": "express-route",
       "source": "src/server/routes/operationalReportRoutes.ts",
-      "line": 118,
+      "line": 119,
       "operation": "operationalReportRouter.get '/payment-methods'",
-      "fingerprint": "f01d0e09bc6344476a9a4f319028ba759bdd6c6a4f8aa3e9897c85f1117edd8b",
+      "fingerprint": "ab589b204406a320a6963bdcd79fab67f149f5195a1c24ba2fb9177168020cc9",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -47557,9 +47557,9 @@
       "id": "express-route:src/server/routes/publicInvoiceRoutes.ts:publicInvoiceRouter.get '/:token'#1",
       "kind": "express-route",
       "source": "src/server/routes/publicInvoiceRoutes.ts",
-      "line": 53,
+      "line": 52,
       "operation": "publicInvoiceRouter.get '/:token'",
-      "fingerprint": "7ec937d5174a28bc131bf5352d9dcc6be1d06c49ed2ecbd3e0bc955f9e32aa9c",
+      "fingerprint": "945f2851a43657f7e7ec11175561286c5a4797697ff29d56f26ee93fbaa634f6",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -47586,9 +47586,9 @@
       "id": "express-route:src/server/routes/publicInvoiceRoutes.ts:publicInvoiceRouter.post '/:token/pay'#1",
       "kind": "express-route",
       "source": "src/server/routes/publicInvoiceRoutes.ts",
-      "line": 120,
+      "line": 123,
       "operation": "publicInvoiceRouter.post '/:token/pay'",
-      "fingerprint": "c47468d46e3e2f8de6f205247f118a6d5c543cdf39db5f67726ad57822b04693",
+      "fingerprint": "12837d1e7e972920c0e22fe8f5254d618652edcb51afca922c1c3e1580441a4f",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -47711,7 +47711,7 @@
       "source": "src/server/routes/reportRoutes.ts",
       "line": 274,
       "operation": "reportRouter.get \"/aging\"",
-      "fingerprint": "263dfa86fd23f7ece5639167286fdae396cd4d1a8ffa24739fb5bbeb1472914c",
+      "fingerprint": "ec59e04a186ec9aa2a729fa518bd5560ffebdfad99bbbf7881208313cb01b5e5",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -55871,7 +55871,7 @@
       "id": "outbound-call-candidate:src/server/integrations/stripeConnectService.ts:stripe.accountLinks.create#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/integrations/stripeConnectService.ts",
-      "line": 246,
+      "line": 249,
       "operation": "stripe.accountLinks.create",
       "fingerprint": "1919052d6b91e89704d6b336a6299b43f354f26133db7b977c43cc2c5dd58798",
       "policy": "outbound-unreviewed",
@@ -55892,7 +55892,7 @@
       "id": "outbound-call-candidate:src/server/integrations/stripeConnectService.ts:stripe.accounts.create#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/integrations/stripeConnectService.ts",
-      "line": 237,
+      "line": 240,
       "operation": "stripe.accounts.create",
       "fingerprint": "19fd703342cb1d506c2421d7924a56d7fde659278e13bf66ed61f1960f0f0c0f",
       "policy": "outbound-unreviewed",
@@ -55913,7 +55913,7 @@
       "id": "outbound-call-candidate:src/server/integrations/stripeConnectService.ts:stripe.accounts.retrieve#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/integrations/stripeConnectService.ts",
-      "line": 236,
+      "line": 239,
       "operation": "stripe.accounts.retrieve",
       "fingerprint": "3d319f3ec9abab48c20bb735f08a35125541a80b78734983ae54a82b1d9ed0ff",
       "policy": "outbound-unreviewed",
@@ -55934,7 +55934,7 @@
       "id": "outbound-call-candidate:src/server/integrations/stripeConnectService.ts:stripe.balanceTransactions.list#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/integrations/stripeConnectService.ts",
-      "line": 384,
+      "line": 387,
       "operation": "stripe.balanceTransactions.list",
       "fingerprint": "053244b7ed9c16423e4d8b5abee6463d8f13659d3ed110915975fad8db6005b6",
       "policy": "outbound-unreviewed",
@@ -56312,7 +56312,7 @@
       "id": "outbound-call-candidate:src/server/routes/publicInvoiceRoutes.ts:stripe.checkout.sessions.create#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/routes/publicInvoiceRoutes.ts",
-      "line": 211,
+      "line": 224,
       "operation": "stripe.checkout.sessions.create",
       "fingerprint": "54b097e0430061d87ebde7c73ed7ea2bc4428651874f58dafc55963f7f376474",
       "policy": "outbound-unreviewed",
@@ -56897,7 +56897,7 @@
       "id": "outbound-call-candidate:src/server/services/payoutTransferService.ts:stripe.accounts.retrieve#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/services/payoutTransferService.ts",
-      "line": 75,
+      "line": 76,
       "operation": "stripe.accounts.retrieve",
       "fingerprint": "8016e29264c152bdd61e96c38218ba556bc49bfc93a75608bce393ce7e0c4b75",
       "policy": "outbound-unreviewed",
@@ -56915,12 +56915,12 @@
       "id": "outbound-call-candidate:src/server/services/payoutTransferService.ts:stripe.transfers.create#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/services/payoutTransferService.ts",
-      "line": 148,
+      "line": 154,
       "operation": "stripe.transfers.create",
-      "fingerprint": "3b6d2845b4e9fc811b1d18a9def1d602877837ec41f998e7b45b2dc7b3da3182",
+      "fingerprint": "388c5f84e776a3ea8220ed7d201ab0f7f0bc9555de62a0c6fba6d5df41e631c4",
       "policy": "outbound-unreviewed",
       "details": {
-        "targetExpression": "{ amount, currency: String(payment!.currency).toLowerCase(), destination: transfer.destination, description: `Vendor payout (${transfer.batchId}) to ${String(payment!.entityName || '')}`, metadata: { workspaceId: send.workspaceId, vendorId:",
+        "targetExpression": "{ amount: stripeAmount, currency: String(payment!.currency).toLowerCase(), destination: transfer.destination, description: `Vendor payout (${transfer.batchId}) to ${String(payment!.entityName || '')}`, metadata: { workspaceId: send.workspac",
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
       "relatedTests": [
@@ -56933,7 +56933,7 @@
       "id": "outbound-call-candidate:src/server/services/payoutTransferService.ts:stripe.transfers.list#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/services/payoutTransferService.ts",
-      "line": 62,
+      "line": 63,
       "operation": "stripe.transfers.list",
       "fingerprint": "485c558f4a75481df6c2f7da44d44f2d629ae80aac3abf1d85b66f3f0d2663b6",
       "policy": "outbound-unreviewed",

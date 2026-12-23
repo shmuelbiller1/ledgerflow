@@ -71,15 +71,15 @@ describe('L-123 step 4a: top lines (no database)', () => {
       return new Response(JSON.stringify({ status: 'success', ...full }), { status: 200, headers: { 'Content-Type': 'application/json' } });
     }) as typeof fetch;
     render(<TopExpensesIncomeReportView selectedYear={Y} />);
-    assert.ok(document.body.textContent!.includes(formatCurrency(700)));
-    assert.ok(!document.body.textContent!.includes(formatCurrency(900)));
+    assert.ok(document.body.textContent!.includes(formatCurrency(700, undefined)));
+    assert.ok(!document.body.textContent!.includes(formatCurrency(900, undefined)));
     assert.equal(screen.queryByTestId('top-lines-source'), null);
     assert.equal(urls.length, 0, 'not capped: no request');
     cleanup();
 
     useLedgerStore.setState({ truncatedCollections: { transactions: true } });
     render(<TopExpensesIncomeReportView selectedYear={Y} />);
-    await waitFor(() => assert.ok(document.body.textContent!.includes(formatCurrency(900)), document.body.textContent!), { timeout: 5000 });
+    await waitFor(() => assert.ok(document.body.textContent!.includes(formatCurrency(900, undefined)), document.body.textContent!), { timeout: 5000 });
     assert.ok(urls.includes(`/api/v1/balances/top-lines?workspaceId=${ws}&from=${from}&to=${to}&limit=25`), urls.join('\n'));
     assert.match(screen.getByTestId('top-lines-source').textContent || '', /read from every entry on the server/);
     cleanup();
@@ -87,8 +87,8 @@ describe('L-123 step 4a: top lines (no database)', () => {
     stubFetch(500);
     render(<TopExpensesIncomeReportView selectedYear={Y} />);
     await waitFor(() => assert.match(screen.getByTestId('top-lines-source').textContent || '', /loaded entries only/));
-    assert.ok(!document.body.textContent!.includes(formatCurrency(900)));
-    assert.ok(document.body.textContent!.includes(formatCurrency(700)));
+    assert.ok(!document.body.textContent!.includes(formatCurrency(900, undefined)));
+    assert.ok(document.body.textContent!.includes(formatCurrency(700, undefined)));
   });
 });
 

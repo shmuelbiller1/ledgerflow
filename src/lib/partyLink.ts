@@ -37,7 +37,7 @@ export function linkableVendorIds(
 }
 
 /** Open invoices to the customer, open bills from the vendor, and the net (positive: they owe us on balance). */
-export function partyNetPosition(pair: PartyLinkPair, invoices: Invoice[], bills: Bill[], baseCurrency: string = 'USD'): PartyNetPosition {
+export function partyNetPosition(pair: PartyLinkPair, invoices: Invoice[], bills: Bill[], baseCurrency: string): PartyNetPosition {
   const receivableCents = invoices
     .filter(i => i.customerId === pair.customerId)
     .reduce((sum, i) => sum + outstandingBaseCents(i, 'customer', baseCurrency), 0);

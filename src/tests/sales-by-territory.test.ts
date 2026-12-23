@@ -42,13 +42,13 @@ test('the date window is inclusive and invalid periods return no sales', () => {
     makeInvoice({ id: 'start', date: '2026-04-01', status: 'sent', items: [line('l1', 100)] }),
     makeInvoice({ id: 'outside', date: '2026-04-02', status: 'sent', items: [line('l2', 200)] }),
   ];
-  const inRange = salesByTerritory({ invoices, startDate: '2026-04-01', endDate: '2026-04-01' });
+  const inRange = salesByTerritory({ homeCurrency: 'USD', invoices, startDate: '2026-04-01', endDate: '2026-04-01' });
   assert.equal(inRange.totalSalesCents, 100);
-  assert.deepEqual(salesByTerritory({ invoices, startDate: '2026-04-31', endDate: '2026-05-01' }).rows, []);
+  assert.deepEqual(salesByTerritory({ homeCurrency: 'USD', invoices, startDate: '2026-04-31', endDate: '2026-05-01' }).rows, []);
 });
 
 test('CSV reports base minor units and the unassigned label', () => {
-  const report = salesByTerritory({ invoices: [makeInvoice({ date: '2026-01-01', status: 'sent', items: [line('l1', 1250)] })] });
+  const report = salesByTerritory({ homeCurrency: 'USD', invoices: [makeInvoice({ date: '2026-01-01', status: 'sent', items: [line('l1', 1250)] })] });
   const csv = salesByTerritoryCsvRows(report.rows);
   assert.equal(csv[0].length, SALES_BY_TERRITORY_CSV_HEADERS.length);
   assert.equal(csv[0][0], 'Unassigned');

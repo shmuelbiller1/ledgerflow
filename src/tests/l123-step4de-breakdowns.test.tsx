@@ -77,7 +77,7 @@ describe('L-123 step 4d: expense by category (no database)', () => {
     globalThis.fetch = (async () => Response.json({ status: 'success', tags: computeTagReport(accounts, all, from, to) })) as typeof fetch;
     render(<TagBreakdownReportView selectedYear={Y} />);
     await waitFor(() => assert.ok(document.body.textContent!.includes('Q1'), document.body.textContent!), { timeout: 5000 });
-    assert.ok(document.body.textContent!.includes(formatCurrency(600)), 'Q1 net 600');
+    assert.ok(document.body.textContent!.includes(formatCurrency(600, undefined)), 'Q1 net 600');
     assert.match(screen.getByTestId('tag-breakdown-source').textContent || '', /read from every entry on the server/);
   });
 
@@ -106,7 +106,7 @@ describe('L-123 step 4d: expense by category (no database)', () => {
     }) as typeof fetch;
     const table = () => document.querySelector('#income-by-source-report table')?.textContent || '';
     render(<IncomeBySourceReportView selectedYear={Y} />);
-    assert.ok(table().includes(formatCurrency(800)) && !table().includes('Acme'));
+    assert.ok(table().includes(formatCurrency(800, undefined)) && !table().includes('Acme'));
     assert.equal(screen.queryByTestId('income-source-source'), null);
     assert.equal(urls.length, 0, 'not capped: no request');
     cleanup();
@@ -115,7 +115,7 @@ describe('L-123 step 4d: expense by category (no database)', () => {
     render(<IncomeBySourceReportView selectedYear={Y} />);
     await waitFor(() => assert.ok(table().includes('Acme'), table()), { timeout: 5000 });
     assert.deepEqual(urls, [`/api/v1/balances/income-by-source?workspaceId=${ws}&from=${from}&to=${to}`]);
-    assert.ok(document.body.textContent!.includes(formatCurrency(2300)), 'the header total is every entry\'s');
+    assert.ok(document.body.textContent!.includes(formatCurrency(2300, undefined)), 'the header total is every entry\'s');
     assert.match(screen.getByTestId('income-source-source').textContent || '', /read from every entry on the server/);
     cleanup();
 
@@ -138,7 +138,7 @@ describe('L-123 step 4d: expense by category (no database)', () => {
     }) as typeof fetch;
     const table = () => document.querySelector('#expense-by-category-report table')?.textContent || '';
     render(<ExpenseByCategoryReportView selectedYear={Y} />);
-    assert.ok(table().includes(formatCurrency(700)));
+    assert.ok(table().includes(formatCurrency(700, undefined)));
     assert.ok(!table().includes('Office'));
     assert.equal(screen.queryByTestId('expense-category-source'), null);
     assert.equal(urls.filter(u => u.includes('/expense-by-category')).length, 0, 'not capped: no request');
@@ -148,8 +148,8 @@ describe('L-123 step 4d: expense by category (no database)', () => {
     render(<ExpenseByCategoryReportView selectedYear={Y} />);
     await waitFor(() => assert.ok(table().includes('Office'), table()), { timeout: 5000 });
     assert.ok(urls.includes(`/api/v1/balances/expense-by-category?workspaceId=${ws}&from=${from}&to=${to}`), urls.join('\n'));
-    assert.ok(table().includes(formatCurrency(900)) && table().includes(formatCurrency(200)));
-    assert.ok(document.body.textContent!.includes(formatCurrency(1800)), 'the header total is every entry\'s');
+    assert.ok(table().includes(formatCurrency(900, undefined)) && table().includes(formatCurrency(200, undefined)));
+    assert.ok(document.body.textContent!.includes(formatCurrency(1800, undefined)), 'the header total is every entry\'s');
     assert.match(screen.getByTestId('expense-category-source').textContent || '', /read from every entry on the server/);
     // an account renamed in its category asks the server again (Codex on #495): Fuel's category becomes "Travel"
     const asked = urls.length;
@@ -175,7 +175,7 @@ describe('L-123 step 4d: expense by category (no database)', () => {
     render(<ExpenseByCategoryReportView selectedYear={Y} />);
     await waitFor(() => assert.match(screen.getByTestId('expense-category-source').textContent || '', /loaded entries only and may be incomplete/));
     assert.ok(!table().includes('Office'));
-    assert.ok(table().includes(formatCurrency(700)));
+    assert.ok(table().includes(formatCurrency(700, undefined)));
   });
 });
 

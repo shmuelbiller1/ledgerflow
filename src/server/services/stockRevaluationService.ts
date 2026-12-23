@@ -1,3 +1,4 @@
+import { booksCurrency } from '../../lib/bookCurrency';
 import { ledgerWrite } from './ledgerDoor';
 import { FieldValue } from '../db/firestore';
 import type { Firestore, Transaction as DbTransaction } from '../db/firestore';
@@ -119,7 +120,7 @@ export async function prepareRevalueStock(db: Firestore, input: StockRevaluation
   const today = formatTzDate(new Date(), typeof input.wsData?.timezone === 'string' ? input.wsData.timezone : 'UTC');
   if (date > today) throw new StockRevaluationError(400, `A revaluation cannot be dated after today (${today}): the new cost applies from now`);
   await stockMovesReady(db);
-  return { inventoryAcc: { id: inventoryAcc.id, name: inventoryAcc.name }, offsetAcc: { id: offsetAcc.id, name: offsetAcc.name }, currency: String(input.wsData?.currency || 'USD') };
+  return { inventoryAcc: { id: inventoryAcc.id, name: inventoryAcc.name }, offsetAcc: { id: offsetAcc.id, name: offsetAcc.name }, currency: booksCurrency(input.wsData) };
 }
 
 /** The write, inside a transaction the caller owns. */

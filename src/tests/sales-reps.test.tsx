@@ -53,12 +53,12 @@ describe('The reps and their commission', () => {
       paid('p3', '2026-09-30', [['i1', 58500]]), // before the period
       paid('p4', '2026-10-06', [['i1', 58500]], { status: 'void' }),
     ];
-    const lines = commissionLines([dana, omer], [inv1, inv2, inv3], payments, '2026-10-01', '2026-10-31');
+    const lines = commissionLines([dana, omer], [inv1, inv2, inv3], payments, '2026-10-01', '2026-10-31', undefined, 'USD');
     assert.deepEqual(lines.map(l => [l.repId, l.invoiceNumber, l.paidCents, l.netCents, l.commissionCents]), [
       ['sr_aaaaaaaa', 'INV-1', 58500, 50000, 2500], // 585.00 less its 85.00 tax = 500.00, 5% = 25.00
       ['sr_bbbbbbbb', 'INV-2', 15000, 15000, 375], // 2.5% of 150.00
     ]);
-    assert.deepEqual(commissionLines([], [inv1], payments, '2026-10-01', '2026-10-31'), []);
+    assert.deepEqual(commissionLines([], [inv1], payments, '2026-10-01', '2026-10-31', undefined, 'USD'), []);
   });
 });
 

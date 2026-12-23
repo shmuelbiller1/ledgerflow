@@ -197,7 +197,7 @@ describe('Master Repair Board Verification Suite (#90, #78, #94, #95, #100, #99,
       }
     ]) as unknown as Transaction[];
 
-    const ctx = buildAlgorithmContext(txs as unknown as Transaction[], accounts as unknown as ChartAccount[], '2026-01-01', { start: '2026-01-01', end: '2026-12-31' });
+    const ctx = buildAlgorithmContext(txs as unknown as Transaction[], accounts as unknown as ChartAccount[], '2026-01-01', { start: '2026-01-01', end: '2026-12-31' }, 'USD');
     const res = assetAmortizer.compute(ctx, { life: 5, salvageValuePct: 10, taxRate: 25, convention: 'half-year' });
 
     assert.equal(res.metrics.find(m => m.label === 'Status')?.value, 'Insufficient Data');

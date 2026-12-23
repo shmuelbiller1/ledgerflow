@@ -1,3 +1,4 @@
+import { currencyDigits, minorToMajor } from './currencyMinorUnits';
 import manifest from '../tests/fixtures/receipts/manifest.json';
 
 /**
@@ -165,8 +166,7 @@ export function checkFixture(fixture: ReceiptFixture): string[] {
   const total = taxable + fixture.taxCents + fixture.tipCents + fixture.roundingCents;
   if (total !== fixture.totalCents) add(`the parts add to ${total}, but the total is ${fixture.totalCents}`);
 
-  const thousands = (cents: number) => `${Math.floor(cents / 100).toLocaleString('en-US')}.${String(cents % 100).padStart(2, '0')}`;
-  const shown = thousands(fixture.totalCents);
+  const shown = grouped(fixture.totalCents, fixture.currency);
   const text = fixtureText(fixture);
   if (!text.includes(shown)) add(`the transcription does not show the total ${shown}`);
   if (!fixture.ocrText.some((line) => sameText(line, fixture.merchant) || fold(line).includes(fold(fixture.merchant)))) {
@@ -351,9 +351,15 @@ export function scoreFixtureReads(reads: readonly FixtureRead[], fixtures: reado
   };
 }
 
+/** "1,234.50": the amount with thousands separators, in the currency's own decimals. */
+function grouped(minor: number, currency: string): string {
+  const digits = currencyDigits(currency);
+  return minorToMajor(minor, currency).toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+}
+
 /** Money in the fixture's currency, e.g. `$92.80` / `₪36.44`, for reports and PR evidence. */
 export function money(cents: number, currency: string): string {
   const sign = cents < 0 ? '-' : '';
-  const value = `${Math.floor(Math.abs(cents) / 100).toLocaleString('en-US')}.${String(Math.abs(cents) % 100).padStart(2, '0')}`;
+  const value = grouped(Math.abs(cents), currency);
   return currency === 'ILS' ? `${sign}₪${value}` : `${sign}${currency === 'USD' ? '$' : ''}${value}${currency === 'USD' ? '' : ` ${currency}`}`;
 }

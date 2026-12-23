@@ -92,7 +92,8 @@ const age = (db: MemoryDb, hours: number) => {
   }
 };
 
-for (const currency of ['USD', 'JPY', 'KWD']) {
+// Stripe takes forints in hundredths: 48,000 forints are sent as 4,800,000 and booked as 48,000
+for (const [currency, sent] of [['USD', AMOUNT], ['JPY', AMOUNT], ['KWD', AMOUNT], ['HUF', AMOUNT * 100]] as const) {
   test(`a refused transfer leaves nothing paid, and a new payout pays the bill once (${currency})`, async () => {
     const db = books(currency); const bank = new Processor(); bank.next = [refusal()];
     const first = await run(db, bank, [['v1', 'op-1'], ['v2', 'op-2']]);
@@ -102,7 +103,7 @@ for (const currency of ['USD', 'JPY', 'KWD']) {
     assert.equal(payable(db), AMOUNT, 'only the second vendor is paid in the books');
     assert.equal((await run(db, bank, [['v1', 'op-3']])).completed.length, 1);
     assert.equal(paid(db), AMOUNT); assert.equal(payable(db), 2 * AMOUNT);
-    assert.deepEqual(bank.sent.map(s => [s.params.amount, s.params.currency]), Array(2).fill([AMOUNT, currency.toLowerCase()]));
+    assert.deepEqual(bank.sent.map(s => [s.params.amount, s.params.currency]), Array(2).fill([sent, currency.toLowerCase()]));
   });
 }
 

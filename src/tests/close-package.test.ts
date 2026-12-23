@@ -20,7 +20,7 @@ const query = (id: string, date: string, status: ClientQuery['status']): ClientQ
 });
 
 describe('Close package', () => {
-  const sheets = closePackageSheets({
+  const sheets = closePackageSheets({ currency: 'USD',
     month: '2026-09', monthEnd: '2026-09-30', state: 'Closed: nobody can post', closedThrough: '2026-09-30',
     items: [
       { id: 'reconcile', title: 'Bank lines matched', status: 'attention', detail: '2 lines not matched.' },

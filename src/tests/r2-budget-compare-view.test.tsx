@@ -49,8 +49,8 @@ describe('R-2: the P&L compared to the budget', () => {
     const salesRow = within(table).getAllByRole('row').find(r => /Sales/.test(r.textContent || '') && /4000/.test(r.textContent || ''));
     assert.ok(salesRow, 'a Sales row');
     const text = salesRow!.textContent || '';
-    assert.ok(text.includes(formatCurrency(1_000_000)), `actual 10,000.00 in ${text}`);
-    assert.ok(text.includes(formatCurrency(1_200_000)), `budget 12,000.00 in ${text}`);
+    assert.ok(text.includes(formatCurrency(1_000_000, undefined)), `actual 10,000.00 in ${text}`);
+    assert.ok(text.includes(formatCurrency(1_200_000, undefined)), `budget 12,000.00 in ${text}`);
   });
 });
 

@@ -18,7 +18,7 @@ describe('A-178 project profitability with budget vs actual', () => {
   afterEach(() => cleanup());
 
   test('computes exact whole-cent budget remaining and % used, including zero-spend budgeted projects and over-budget projects', () => {
-    const rows = computeProjectProfitability({
+    const rows = computeProjectProfitability({ baseCurrency: 'USD',
       accounts: [expenseAcc],
       projects: [
         { id: 'p-1', name: 'Harbor Bridge', budgetCents: 100_000, status: 'active' },

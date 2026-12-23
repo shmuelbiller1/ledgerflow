@@ -3,6 +3,7 @@
  * bills and bank lines and lists the records that may carry a defect fixed since (src/lib/historicExposure.ts).
  * Read-only: it writes nothing, not even an audit line; the CLI (scripts/historic-exposure-scan.ts) prints it.
  */
+import { booksCurrency } from '../../lib/bookCurrency';
 import type { Firestore } from '../db/firestore';
 import { scanHistoricExposure, type ExposureFinding, type ExposureRecord } from '../../lib/historicExposure';
 
@@ -18,7 +19,7 @@ const COLLECTIONS = ['transactions', 'payments', 'invoices', 'bills', 'bankLines
 export async function scanWorkspaceHistoricExposure(db: Firestore, input: { workspaceId: string; before?: string; windowSeconds?: number }): Promise<HistoricExposureResult> {
   const workspace = (await db.collection('workspaces').doc(input.workspaceId).get()).data();
   if (!workspace) throw new Error(`Workspace ${input.workspaceId} was not found.`);
-  const baseCurrency = String(workspace.currency || 'USD').toUpperCase();
+  const baseCurrency = booksCurrency(workspace);
   const load = async (collection: string) =>
     (await db.collection(collection).where('workspaceId', '==', input.workspaceId).get()).docs.map(d => ({ ...d.data(), id: d.id }) as ExposureRecord);
   const [transactions, payments, invoices, bills, bankLines] = await Promise.all(COLLECTIONS.map(load));

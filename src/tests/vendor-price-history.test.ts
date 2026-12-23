@@ -14,6 +14,7 @@ const bill = (overrides: Partial<BillPick> = {}): BillPick => ({
 });
 
 const input = (overrides: Partial<VendorPriceHistoryInput> = {}): VendorPriceHistoryInput => ({
+  homeCurrency: 'USD',
   bills: [bill({})],
   vendors: [{ id: 'v1', name: 'Acme Supplies' }],
   items: [{ id: 'paper', name: 'Paper', sku: 'P-1' }],

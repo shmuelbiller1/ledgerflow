@@ -1,3 +1,4 @@
+import { booksCurrency } from '../../lib/bookCurrency';
 import type { DocumentReference, Firestore, Transaction } from '../db/firestore';
 import { ledgerCreate } from './ledgerDoor';
 import { FieldValue } from '../db/firestore';
@@ -103,7 +104,7 @@ export async function runDepreciation(db: Firestore, input: { workspaceId: strin
       add(d.accumulated, -d.amount);
     }
     const totalCents = due.reduce((sum, d) => sum + d.amount, 0);
-    const currency = String(workspace.currency || 'USD').toUpperCase();
+    const currency = booksCurrency(workspace);
     const description = `Depreciation for ${input.month} (${due.length} asset${due.length === 1 ? '' : 's'})`;
 
     let ledgerTx;

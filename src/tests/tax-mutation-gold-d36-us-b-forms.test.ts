@@ -347,7 +347,7 @@ test('D-36 us-b: the nexus watch counts the first and last day, ignores a rate t
   // TX this year: $10 + $20 (a zero or negative rate leaves the figure as it is) + $30 on the as-of day, with a time,
   // + $40 on 1 January = $100.00. TX last year: $500,000 = the threshold, crossed. NY: $600,000 but one order, and
   // NY needs both → 1.2 of the way, a warning only, so it sorts after TX even though it is further along.
-  const watch = usNexusWatch({ asOf: '2026-06-30', customers: [], invoices: [
+  const watch = usNexusWatch({ currency: 'USD', asOf: '2026-06-30', customers: [], invoices: [
     sale('a', { amountCents: 1_000, exchangeRate: 0, shippingAddress: { state: 'TX' } }),
     sale('b', { amountCents: 2_000, exchangeRate: -1, currency: 'EUR', shippingAddress: { state: 'TX' } }),
     sale('c', { amountCents: 3_000, date: '2026-06-30T10:00:00', shippingAddress: { state: 'TX' } }),

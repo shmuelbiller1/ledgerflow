@@ -1,3 +1,4 @@
+import { booksCurrency } from '../../lib/bookCurrency';
 import { requireLiveDb } from '../db/firestore';
 import type { Firestore } from '../db/firestore';
 import { runDataChecks, type CheckContext } from '../../lib/dataChecks';
@@ -75,7 +76,7 @@ export async function checkLedgerHealth(db: Firestore, workspaceId: string, now 
   // read is truncated so neither a shifted baseline nor a wrong figure is stored or notified.
   const transactionsTruncated = data.truncated.includes('transactions');
   const today = formatTzDate(now, typeof ws.timezone === 'string' ? ws.timezone : 'UTC');
-  const findings = runDataChecks({ ...data, books: ws, today, baseCurrency: String(ws.currency || 'USD'), dimensions: Array.isArray(ws.dimensions) ? ws.dimensions : undefined });
+  const findings = runDataChecks({ ...data, books: ws, today, baseCurrency: booksCurrency(ws), dimensions: Array.isArray(ws.dimensions) ? ws.dimensions : undefined });
   const fresh = newSeriousProblems(findings, ws.ledgerHealth as LedgerHealth | undefined);
   // S-07: a reconciled period whose books moved since (the difference to the statement is kept per reconciliation)
   const kept = ((ws.ledgerHealth as LedgerHealth | undefined)?.reconciled || {}) as Record<string, number>;
@@ -85,7 +86,7 @@ export async function checkLedgerHealth(db: Firestore, workspaceId: string, now 
       (data as unknown as { reconciliations: ReconciliationRecord[] }).reconciliations || [], kept);
   const summary = { ...healthSummary(findings, now.toISOString(), fingerprint), reconciled: baselines };
   await wsRef.update({ ledgerHealth: summary });
-  const currency = String(ws.currency || 'USD');
+  const currency = booksCurrency(ws);
   for (const d of drifted) {
     await notify(db, {
       workspaceId, kind: 'reconciliation.discrepancy', title: `${d.account.name} no longer matches its reconciled statement`,

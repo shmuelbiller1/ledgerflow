@@ -1,3 +1,4 @@
+import { booksCurrency } from '../../lib/bookCurrency';
 import crypto from 'node:crypto';
 import { BRAND, BRAND_NAME } from '../../config/brand';
 import { calculateAmountDue } from '../../lib/documentMath';
@@ -30,7 +31,7 @@ export async function processDeepAuditInBackground(db: Firestore, jobId: string,
 
     const wsDoc = await db.collection("workspaces").doc(workspaceId).get();
     const wsData = wsDoc.data() || {};
-    const baseCurrency = String(wsData.currency || 'USD');
+    const baseCurrency = booksCurrency(wsData);
     // PR-038: format minor-unit figures in the workspace currency, not a hard-coded $ and 2 decimals.
     const money = (cents: number) => `${minorToMajor(cents, baseCurrency).toLocaleString('en-US', { minimumFractionDigits: currencyDigits(baseCurrency), maximumFractionDigits: currencyDigits(baseCurrency) })}`;
 
