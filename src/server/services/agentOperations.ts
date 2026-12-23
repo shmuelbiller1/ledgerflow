@@ -37,6 +37,10 @@ import { AccountMergeError, previewAccountMerge } from './accountMergeService';
 import { ScheduledReportError, previewSchedule } from './scheduledReportService';
 import { sandboxToolCache, type ToolCache } from './assistantReadCache';
 import { booksAcross, booksOfRead, readsTheBooks, scopeOfRead } from './figureScopeOfRead';
+import { effectivePlanLimits } from './planLimitEnforcement';
+import { PARTNER_PLAN_OPERATIONS } from './partnerPolicy';
+import { planFor, type PlanId } from '../../lib/plans';
+import { PARTNER_REPORTS, PARTNER_REPORT_NAMES as CONTRACT_PARTNER_REPORT_NAMES } from '../../lib/agentPartnerContract';
 
 // ── Draftable commands: admission, risk overrides, narrowed Flo definitions ─────────────────────
 
@@ -328,8 +332,11 @@ export function findAssistantCommands(commands: readonly AnyCommandDefinition[],
 export type AgentPolicy = 'sandbox' | 'live-assistant' | 'partner';
 
 /** The one report a partner grant may read: profit-and-loss, with only period and basis parameters. */
-export const PARTNER_REPORT_NAMES: ReadonlySet<string> = new Set(['profit-and-loss']);
-export const PARTNER_REPORT_PARAMS: ReadonlySet<string> = new Set(['startDate', 'endDate', 'basis']);
+export const PARTNER_REPORT_NAMES: ReadonlySet<string> = new Set(CONTRACT_PARTNER_REPORT_NAMES);
+export const PARTNER_REPORT_PARAMS: ReadonlySet<string> = new Set(PARTNER_REPORTS.flatMap(report => [...report.parameters]));
+const PARTNER_REPORT_PARAMS_BY_REPORT = new Map<string, ReadonlySet<string>>(
+  PARTNER_REPORTS.map(report => [report.name, new Set<string>(report.parameters)]),
+);
 
 export interface AgentCaller {
   /** The authenticated person or assistant-token principal. */
@@ -337,6 +344,8 @@ export interface AgentCaller {
   workspaceId: string;
   workspace: Record<string, unknown>;
   policy: AgentPolicy;
+  /** C02: the workspace's effective plan, re-read on every call. */
+  plan?: string;
   /** The assistant token's role at issue time (absent for a signed-in person). */
   issuedRole?: string;
   /** Captured effective policy partition for cache keys (role + boundary). */
@@ -365,6 +374,10 @@ export const LIVE_COLLECTIONS: ReadonlySet<string> = new Set(['bills', 'budgets'
 export const DEFAULT_LIVE_SEARCH = ['customers', 'vendors', 'invoices', 'bills', 'payments', 'transactions', 'chartAccounts', 'inventory', 'projects', 'documents'];
 export const LIVE_REPORTS: ReadonlySet<string> = new Set(['aging']);
 export const LIVE_BALANCES: ReadonlySet<string> = new Set<string>();
+/** C02 plan policy for in-app assistant reads. No plan gate is added here: every current plan allows the same reads. */
+export const ASSISTANT_PLAN_READ_TOOLS: Readonly<Record<PlanId, readonly string[]>> = {
+  free: [...ASSISTANT_READ_TOOL_NAMES], growth: [...ASSISTANT_READ_TOOL_NAMES], pro: [...ASSISTANT_READ_TOOL_NAMES], enterprise: [...ASSISTANT_READ_TOOL_NAMES],
+};
 
 export function liveReadAllowed(name: string, args: Record<string, unknown>): boolean {
   if (!LIVE_READ_TOOLS.has(name)) return false;
@@ -390,22 +403,29 @@ export function readOperationRefusal(caller: AgentCaller, tool: string, args: Re
     if (tool !== 'run_report') return new CommandRefusal('This read is not available to an external assistant', 403, 'PARTNER_READ_UNAVAILABLE');
     const source = args.source ?? 'reports';
     if (source !== 'reports' || typeof args.report !== 'string' || !PARTNER_REPORT_NAMES.has(args.report)) {
-      return new CommandRefusal('Only the profit-and-loss report is granted to this external assistant', 403, 'REPORT_NOT_GRANTED', { reports: [...PARTNER_REPORT_NAMES] });
+      return new CommandRefusal('This report is not granted to this external assistant', 403, 'REPORT_NOT_GRANTED', { reports: [...PARTNER_REPORT_NAMES] });
+    }
+    if (caller.plan && !PARTNER_PLAN_OPERATIONS[planFor(caller.plan).id].includes('reports.read')) {
+      return new CommandRefusal(`This plan does not include partner reports`, 403, 'PLAN_OPERATION_NOT_AVAILABLE', { plan: caller.plan });
     }
     const params = args.params ?? {};
     if (!params || typeof params !== 'object' || Array.isArray(params)) return new CommandRefusal('Invalid report parameters', 400, 'INVALID_INPUT');
+    const allowedParams = PARTNER_REPORT_PARAMS_BY_REPORT.get(args.report)!;
     const raw = params as Record<string, unknown>;
     for (const [key, value] of Object.entries(raw)) {
-      if (!PARTNER_REPORT_PARAMS.has(key) || typeof value !== 'string' || !value.trim()) {
-        return new CommandRefusal('Only startDate, endDate and basis are allowed for this report', 400, 'INVALID_INPUT');
+      if (!allowedParams.has(key) || typeof value !== 'string' || !value.trim()) {
+        return new CommandRefusal(`Only ${[...allowedParams].join(', ')} are allowed for this report`, 400, 'INVALID_INPUT');
       }
     }
-    if ((raw.startDate !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(String(raw.startDate)))
-      || (raw.endDate !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(String(raw.endDate)))
+    const dayKeys = ['startDate', 'endDate', 'asOfDate'].filter(key => raw[key] !== undefined);
+    if (dayKeys.some(key => !/^\d{4}-\d{2}-\d{2}$/.test(String(raw[key])))
       || (raw.basis !== undefined && raw.basis !== 'accrual' && raw.basis !== 'cash')) {
       return new CommandRefusal('Invalid report period or basis', 400, 'INVALID_INPUT');
     }
     return undefined;
+  }
+  if (caller.plan && !(ASSISTANT_PLAN_READ_TOOLS[planFor(caller.plan).id] || []).includes(tool)) {
+    return new CommandRefusal('This plan does not include this read tool', 403, 'PLAN_OPERATION_NOT_AVAILABLE', { plan: caller.plan });
   }
   if (caller.policy === 'live-assistant' && !worldScope && !liveReadAllowed(tool, args)) {
     return new CommandRefusal('This read is not available to the assistant on live books.', 403, 'ASSISTANT_READ_UNAVAILABLE');
@@ -449,7 +469,7 @@ export async function reauthorizeAgentCaller(live: Firestore, caller: AgentCalle
 function effectivePolicy(caller: AgentCaller): string {
   if (caller.effectivePolicy) return caller.effectivePolicy;
   const role = roleInWorkspace(caller.workspace, caller.user.uid);
-  return `${caller.policy}:${caller.issuedRole ?? role}:${role}`;
+  return `${caller.policy}:${caller.issuedRole ?? role}:${role}:${caller.plan ?? 'free'}`;
 }
 
 // ── Read operation execution ───────────────────────────────────────────────────────────────────
@@ -525,7 +545,10 @@ export async function executeAgentRead(caller: AgentCaller, handle: AgentBookHan
   const refusal = readOperationRefusal(caller, tool, input);
   if (refusal) throw refusal;
   const currentWorkspace = await reauthorizeAgentCaller(live, caller, handle);
-  const effectiveCaller: AgentCaller = { ...caller, workspace: currentWorkspace };
+  // Real database handles resolve the workspace plan on every read; minimal dependency-free
+  // handles (pure unit tests) keep the caller's plan without inventing a plan change.
+  const currentPlan = (live as { pool?: unknown }).pool ? await effectivePlanLimits(live, workspaceId, currentWorkspace) : { plan: planFor(caller.plan).id };
+  const effectiveCaller: AgentCaller = { ...caller, workspace: currentWorkspace, plan: currentPlan.plan };
   // The request's workspace may be old (a long assistant turn): apply the limits of the fresh row too.
   const currentRefusal = readOperationRefusal(effectiveCaller, tool, input);
   if (currentRefusal) throw currentRefusal;
@@ -614,7 +637,19 @@ export async function executeAgentRead(caller: AgentCaller, handle: AgentBookHan
   };
 
   const namespace = options.namespace ?? 'http';
-  const authorize = async () => { await reauthorizeAgentCaller(live, effectiveCaller, handle); };
+  const authorize = async () => {
+    const freshWorkspace = await reauthorizeAgentCaller(live, effectiveCaller, handle);
+    const freshPlan = (live as { pool?: unknown }).pool ? await effectivePlanLimits(live, workspaceId, freshWorkspace) : { plan: planFor(effectiveCaller.plan).id };
+    const freshCaller: AgentCaller = { ...effectiveCaller, workspace: freshWorkspace, plan: freshPlan.plan };
+    const freshRefusal = readOperationRefusal(freshCaller, tool, input);
+    if (freshRefusal) throw freshRefusal;
+    if (freshCaller.user.agentGrantId && typeof freshCaller.user.agentGrantVersion === 'number') {
+      await assertAgentGrantUsable(live, {
+        grantId: freshCaller.user.agentGrantId, workspaceId, personId: freshCaller.user.uid,
+        tokenVersion: freshCaller.user.agentGrantVersion,
+      });
+    }
+  };
   const baseCache = options.cache ?? sandboxToolCache(live.pool, { workspaceId, sandboxId }, namespace, {
     timeZone: options.timeZone ?? currentWorkspace.timezone, worldScope,
     client: options.client ?? namespace, principalId: user.uid, effectivePolicy: effectivePolicy(effectiveCaller),
