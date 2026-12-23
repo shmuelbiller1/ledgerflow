@@ -29622,7 +29622,7 @@
       "operation": "workspace.addmember",
       "source": "src/server/commands/workspaceApi.ts",
       "line": 1,
-      "fingerprint": "cd44781aa12dd624a1a62f412124c31c3c0d0a4bf0a62577bb26ff2301aa8c99",
+      "fingerprint": "66848c07f3a105691ea3e1dfadfef065db865a7a1c21bb95430e8d5012027fdf",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -29661,7 +29661,7 @@
       "operation": "workspace.apicreate",
       "source": "src/server/commands/workspaceApi.ts",
       "line": 1,
-      "fingerprint": "cd44781aa12dd624a1a62f412124c31c3c0d0a4bf0a62577bb26ff2301aa8c99",
+      "fingerprint": "66848c07f3a105691ea3e1dfadfef065db865a7a1c21bb95430e8d5012027fdf",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -29693,7 +29693,7 @@
       "operation": "workspace.removemember",
       "source": "src/server/commands/workspaceApi.ts",
       "line": 1,
-      "fingerprint": "cd44781aa12dd624a1a62f412124c31c3c0d0a4bf0a62577bb26ff2301aa8c99",
+      "fingerprint": "66848c07f3a105691ea3e1dfadfef065db865a7a1c21bb95430e8d5012027fdf",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -29725,7 +29725,7 @@
       "operation": "workspace.restorebackup",
       "source": "src/server/commands/workspaceApi.ts",
       "line": 1,
-      "fingerprint": "cd44781aa12dd624a1a62f412124c31c3c0d0a4bf0a62577bb26ff2301aa8c99",
+      "fingerprint": "66848c07f3a105691ea3e1dfadfef065db865a7a1c21bb95430e8d5012027fdf",
       "policy": "command-workspace",
       "details": {
         "roles": [

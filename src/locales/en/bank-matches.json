@@ -39,7 +39,7 @@
   "why.notApproved": "The bill is not approved yet.",
   "why.stillReading": "The bank is still sending its history.",
   "alone.on": "Payments up to {amount} that fit exactly one are recorded for you once a day.",
-  "alone.offer": "LedgerFlow can record these for you once a day.",
+  "alone.offer": "These can be recorded for you once a day.",
   "alone.open": "See the setting",
   "why.otherSplit": "It could also be part of another one, or two of them together."
 }

@@ -37,7 +37,7 @@ for (const [currency, typed, units] of [['USD', '250.50', 25050], ['JPY', '250',
   await waitFor(() => assert.equal(saved()?.enabled, true));
   assert.deepEqual(sent[0].input, { work: 'recordMatches', on: true, askAboveCents: units });
   assert.deepEqual([saved()!.askAboveCents, saved()!.currency], [units, currency]);
-  assert.match(screen.getByRole('status').textContent!, /^On\. It asks you about anything above/);
+  assert.match(screen.getByTestId('record-matches-state').textContent!, /^On\. It asks you about anything above/);
   assert.equal(button('Save amount')!.disabled, true, 'nothing to save yet');
   await act(async () => { fireEvent.change(amount(), { target: { value: '7' } }); });
   assert.equal(button('Save amount')!.disabled, false);
@@ -58,7 +58,7 @@ test('a refusal changes nothing; others see it and cannot change it', async () =
   for (const role of ['accountant', 'bookkeeper', 'viewer'] as const) {
     setComponentWorkspace(role); patch({ currency: 'USD', scheduledWorkflows: { recordMatches: on() } });
     render(<RecordMatchesSetting />);
-    assert.match(screen.getByRole('status').textContent!, /On\./, role);
+    assert.match(screen.getByTestId('record-matches-state').textContent!, /On\./, role);
     assert.equal(screen.queryAllByRole('button').length + screen.queryAllByRole('textbox').length, 0, role);
     assert.ok(screen.getByText('Only owners change this.'));
     cleanup();
@@ -72,7 +72,7 @@ test('it says so when the switch is on but does nothing', () => {
   for (const [over, text] of [[{ currency: 'EUR' }, /amount was set in another currency/], [{ byUid: 'left' }, /no longer an owner/]] as const) {
     setComponentWorkspace('owner'); patch({ currency: 'USD', scheduledWorkflows: { recordMatches: on(over) } });
     render(<RecordMatchesSetting />);
-    assert.match(screen.getByRole('status').textContent!, text);
+    assert.match(screen.getByTestId('record-matches-state').textContent!, text);
     assert.ok(button('Turn on'));
     assert.ok(button('Turn off'));
     cleanup();
