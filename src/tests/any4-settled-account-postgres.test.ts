@@ -78,6 +78,26 @@ describe('what settles a document goes where its own entry put it', { skip: !pro
     assert.deepEqual(await owed(), [0, 0]);
   });
 
+  test('an old, paid invoice that is saved again stays on its account', { timeout: 60_000 }, async () => {
+    const old = await invoiced('1225', 'I-9', 80_00);
+    await pay(80_00, [[old, 80_00]]);
+    const saved = (await c.rows('invoices')).find(i => i.id === old)!;
+    await c.run('document.post', { action: 'update', collection: 'invoices', docId: old, data: { ...saved, memo: 'Thank you' } });
+    assert.deepEqual(await owed(), [0, 0]);
+  });
+
+  test('a dollar credit of two branches paid back: converted once, 100.02 at 1.3 is 130.03 in both entries', { timeout: 60_000 }, async () => {
+    const dollars = { currency: 'USD', exchangeRate: 1.3 };
+    const id = await c.invoice('I-10', 'Acme', '2026-09-01', '2026-09-30', [['4000', 50_01, { location: 'North' }], ['4000', 50_01, { location: 'South' }]], dollars);
+    await pay(100_02, [[id, 100_02]]);
+    const before = await owed();
+    const creditId = `${c.id}_CN-10`;
+    await c.run('document.post', { action: 'create', collection: 'creditNotes', docId: creditId, data: { number: 'CN-10', customerId, customerName: 'Acme', invoiceId: id, date: '2026-09-11', status: 'open', ...dollars, amountCents: 100_02, remainingCents: 100_02 } });
+    const cash = (await c.trialBalance('2026-12-31'))['1010'];
+    await c.run('payment.creditrefund', { kind: 'customer', creditId, amountCents: 100_02, cashAccountId: c.account('1010'), date: '2026-09-12' });
+    assert.deepEqual([await owed(), (await c.trialBalance('2026-12-31'))['1010'] - cash], [before, -130_03]);
+  });
+
   test('one payment for two branches on two accounts, part of it kept as a deposit: each branch ends at zero', { timeout: 60_000 }, async () => {
     await receivable('1225');
     const north = await c.invoice('I-7', 'Acme', '2026-09-01', '2026-09-30', [['4000', 60_00, { location: 'North' }]]);

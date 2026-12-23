@@ -8,7 +8,7 @@ import { resolveAccountRole } from '../../lib/accountUtils';
 import { tradeFirst } from '../../lib/retainageAccount';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import type { ChartAccount, Transaction } from '../../types';
-import { isPostable } from '../../lib/txFilters';
+import { isPostable, lineAmount } from '../../lib/txFilters';
 import { convertMinorUnits } from '../../lib/currencyMinorUnits';
 import { lockMessage, postingLock, worldValuesOfEntry } from '../../lib/periodLock';
 import { formatTzDate } from '../../lib/calendarDate';
@@ -543,23 +543,31 @@ export async function refundCredit(db: Firestore, input: RefundCreditInput, oute
     // the money goes back with the labels the credit was issued with (a credit issued without labels has none here)
     const refunds = (await t.get(db.collection('transactions').where('workspaceId', '==', input.workspaceId).where('metadata.refundOfCreditId', '==', input.creditId))).docs
       .map(d => ({ ...d.data(), id: d.id }) as Transaction);
-    const shares = refundShares(issuance, liveDocumentPostings(refunds, () => true), control.id, { amountCents: Number(credit.amountCents) || 0, appliedCents: (Number(credit.amountCents) || 0) - remaining - (Number(credit.refundedCents) || 0) }, amountCents);
+    // a foreign credit with labels is paid back in the books' currency: its whole amount is converted once and then
+    // shared, because parts converted one by one can add up to a cent more or less
+    const books = bookCurrencyOf(workspace);
+    const creditIn = String(credit.currency || books);
+    const converted = Boolean(books) && creditIn !== books && issuance.some(e => (e.lines || []).some(l => l.accountId === control.id && labelKey(l.dimensions)));
+    const inBooks = (cents: number) => converted ? convertMinorUnits(cents, rateOf(credit, books!), creditIn, books!) : cents;
+    const paidBack = liveDocumentPostings(refunds, () => true).map(e => converted ? { ...e, lines: (e.lines || []).map(l => ({ ...l, amountCents: lineAmount(l, e, books!) })) } : e);
+    const refundCents = inBooks(amountCents);
+    const shares = refundShares(issuance, paidBack, control.id, { amountCents: inBooks(Number(credit.amountCents) || 0), appliedCents: inBooks((Number(credit.amountCents) || 0) - remaining - (Number(credit.refundedCents) || 0)) }, refundCents);
     const lines = payeeLabels(shares, 0, input.kind === 'customer'
-      ? [{ ...controlLine, amountCents }, { ...cashLine, amountCents: -amountCents }]
-      : [{ ...cashLine, amountCents }, { ...controlLine, amountCents: -amountCents }]);
+      ? [{ ...controlLine, amountCents: refundCents }, { ...cashLine, amountCents: -refundCents }]
+      : [{ ...cashLine, amountCents: refundCents }, { ...controlLine, amountCents: -refundCents }]);
     const ledgerTx = await TransactionValidator.validateAndPrepare({
       id: db.collection('transactions').doc().id,
       workspaceId: input.workspaceId,
       uid: input.uid,
       date: refundDate,
       description,
-      totalAmountCents: amountCents,
+      totalAmountCents: refundCents,
       // The refund is posted in the credit's currency, or in the books' when the credit names none.
-      currency: credit.currency || bookCurrencyOf(workspace),
-      exchangeRate: credit.exchangeRate || 1,
+      currency: converted ? books : credit.currency || books,
+      exchangeRate: converted ? 1 : credit.exchangeRate || 1,
       status: 'completed',
       type: 'actual',
-      metadata: { type: 'credit-refund', refundOfCreditId: input.creditId, creditKind: input.kind, [side.party]: credit[side.party] },
+      metadata: { type: 'credit-refund', refundOfCreditId: input.creditId, creditKind: input.kind, [side.party]: credit[side.party], ...(converted ? { documentCurrency: creditIn, documentAmountCents: amountCents, documentExchangeRate: rateOf(credit, books!) } : {}) },
       lines,
     }, { workspaceId: input.workspaceId, user: { uid: input.uid }, wsData: workspace }, undefined, t);
 
@@ -567,7 +575,7 @@ export async function refundCredit(db: Firestore, input: RefundCreditInput, oute
     ledgerCreate(t, db.collection('transactions').doc(ledgerTx.id), { ...ledgerTx, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
     // refundedCents: statements and balance summaries count a credit less what was paid back (L-160)
     t.update(creditRef, { remainingCents: newRemaining, refundedCents: (credit.refundedCents || 0) + amountCents, status: creditStatus(newRemaining), updatedAt: new Date().toISOString() });
-    return { transactionId: ledgerTx.id, creditRemainingCents: newRemaining, currency: String(ledgerTx.currency).toUpperCase() };
+    return { transactionId: ledgerTx.id, creditRemainingCents: newRemaining, currency: String(converted ? creditIn : ledgerTx.currency).toUpperCase() };
   });
 }
 
