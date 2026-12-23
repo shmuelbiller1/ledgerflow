@@ -38,6 +38,8 @@ const freshPaymentDraft = () => ({
   allocationsMap: {} as Record<string, string>,
   /** what the bank really received or charged, in the books' currency, as typed; null until the person types it */
   bankText: null as string | null,
+  /** the payment the bank amount was typed for; it says nothing about another amount, currency or contact */
+  bankFor: '',
   dayRate: null as number | null,
   dayRateSource: 'typed' as 'typed' | 'last-used' | 'live' | 'books-on-date',
   withholding: null as Withholding | null,
@@ -79,7 +81,7 @@ export default function ReceivePaymentModal({
   const [contactId, setContactId] = usePageSyncedState(defaultsKey, defaultContactId, defaultContactId);
   const [draft, setDraft] = useState(freshPaymentDraft);
   const patchDraft = (patch: Partial<ReturnType<typeof freshPaymentDraft>>) => setDraft(prev => ({ ...prev, ...patch }));
-  const { date, amountDollars, method, paymentTypeId, reference, depositAccountId, allocationsMap, bankText, dayRate: filledRate, dayRateSource, withholding, rateTyped, prefillSource } = draft;
+  const { date, amountDollars, method, paymentTypeId, reference, depositAccountId, allocationsMap, bankText: typedBank, bankFor, dayRate: filledRate, dayRateSource, withholding, rateTyped, prefillSource } = draft;
   // CC-09: one of the workspace's payment types, if chosen; its method is `method`
   const paymentTypes = normalizePaymentTypes(useAuthStore(s => s.getCurrentWorkspace()?.paymentTypes));
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -154,7 +156,8 @@ export default function ReceivePaymentModal({
   }
 
   // the currency of what is being paid: the documents chosen (one payment is one currency)
-  const payDoc = openDocs.find(d => Number.parseFloat(allocationsMap[d.id] || '') > 0) || openDocs.find(d => d.id === defaultDocumentId);
+  // money applied to no document is taken in the books' currency, as the server books it
+  const payDoc = openDocs.find(d => Number.parseFloat(allocationsMap[d.id] || '') > 0);
   const payCurrency = payDoc?.currency || homeCurrency;
   // BM-04: amounts typed in the payment's currency, in its own decimals (whole yen, three-decimal dinars)
   const digits = currencyDigits(payCurrency);
@@ -171,6 +174,8 @@ export default function ReceivePaymentModal({
   });
   // the real rate is what the bank did, not the day's market rate: the amount it received or charged decides it
   const homeDigits = currencyDigits(homeCurrency);
+  const paymentKey = JSON.stringify([direction, contactId, payCurrency, paymentAmountCents]);
+  const bankText = bankFor === paymentKey ? typedBank : null;
   const bankCents = Math.round((Number.parseFloat(bankText ?? '') || 0) * 10 ** homeDigits);
   const dayRate = isForeign && bankCents > 0 && paymentAmountCents > 0
     ? bankCents / paymentAmountCents / minorUnitRate(1, payCurrency, homeCurrency) : filledRate;
@@ -259,7 +264,7 @@ export default function ReceivePaymentModal({
           vendorId: isReceived ? undefined : contactId,
           entityName: contactName,
           cashAccountId: selectedDepositAccountId,
-          ...(isForeign && dayRate ? { paymentExchangeRate: dayRate, paymentRateSource: dayRateSource } : {}),
+          ...(isForeign && dayRate ? { paymentExchangeRate: dayRate, paymentRateSource: bankCents > 0 ? 'typed' : dayRateSource } : {}),
           ...(direction === 'made' && withholding ? { withheldCents: withholding.withheldCents, withholdingRatePercent: withholding.ratePercent, ...(withholding.certificate ? { withholdingCertificate: withholding.certificate } : {}) } : {}),
           allocations,
         });
@@ -427,7 +432,7 @@ export default function ReceivePaymentModal({
                 </label>
                 <input id="pay-bank-amount" type="number" step={amountStep(homeCurrency)} min="0"
                   value={bankText ?? (dayRate && paymentAmountCents > 0 ? minorToMajor(arrivedCents, homeCurrency).toFixed(homeDigits) : '')}
-                  onChange={e => { setDirty(true); patchDraft({ bankText: e.target.value, rateTyped: true, dayRateSource: 'typed' }); }}
+                  onChange={e => { setDirty(true); patchDraft({ bankText: e.target.value, bankFor: paymentKey }); }}
                   aria-describedby="pay-bank-amount-help"
                   className="input-field w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)] font-mono" />
                 <p id="pay-bank-amount-help" className="mt-1 text-xs text-[var(--muted)]">{currencyText(bankCents > 0 ? 'bankActual' : 'bankEstimate')}</p>

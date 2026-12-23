@@ -30,17 +30,6 @@ export async function fetchLiveRate(from: string, to: string): Promise<number | 
   }
 }
 
-/**
- * Whether a document in another currency still has no rate, so it would be booked one for one. A rate of 1 the
- * person typed (or the rate service gave, for a pegged currency) is a rate.
- */
-export function rateMissing(document: { exchangeRate?: number; metadata?: Record<string, unknown> }, currency: string, home: string): boolean {
-  if (currency === home) return false;
-  const rate = Number(document.exchangeRate ?? 1);
-  if (rate > 0 && rate !== 1) return false;
-  return (document.metadata?.rateUsed as { rate?: number } | undefined)?.rate !== 1;
-}
-
 /** Common world currencies offered on documents (ISO 4217). Defined with the currency rules. */
 export { WORLD_CURRENCIES } from './currencyMinorUnits';
 

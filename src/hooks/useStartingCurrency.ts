@@ -1,17 +1,13 @@
 import { useState } from 'react';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { usePersonalCurrency } from '../lib/personalCurrency';
-import { labelValuesOnLines, startingCurrency, type StartingCurrency } from '../lib/currencyDefaults';
+import { currencyCode, labelValuesOnLines, startingCurrency, type StartingCurrency } from '../lib/currencyDefaults';
+import type { KnownRate } from '../lib/documentCurrencyChange';
 import type { DimensionNode } from '../types';
 
 type Party = { id: string; name?: string; currency?: string };
 
-/**
- * Starts a new document in the default currency (currencyDefaults.ts) and keeps following it while the form is
- * still empty: choosing a label with its own default changes it. It stops as soon as the person picks a currency
- * or types an amount, so typed money never changes its meaning.
- */
-export function useStartingCurrency({ isOpen, isNew, party, lines, home, current, untouched, onStart }: {
+interface Options {
   isOpen: boolean;
   /** a new document whose currency the caller did not give */
   isNew: boolean;
@@ -19,42 +15,65 @@ export function useStartingCurrency({ isOpen, isNew, party, lines, home, current
   lines: ReadonlyArray<{ dimensions?: Record<string, string> }>;
   home: string;
   current: string;
-  /** no amount has been typed yet */
+  /** no amount of any kind is on the form, nor about to be filled in by the caller */
   untouched: boolean;
-  /** changes the form's currency (called while rendering, like the forms' other fill-ins) */
-  onStart: (currency: string) => void;
-}): {
+  /** the currency and rate the document was saved with, so going back to it brings its rate back */
+  saved?: { currency: string } & KnownRate;
+  /** puts the form in a currency, with its rate when one is known (also called while rendering, like the forms' other fill-ins) */
+  onChange: (currency: string, known?: KnownRate) => void;
+}
+
+interface Starting {
   start: StartingCurrency;
   labels: DimensionNode[];
-  /** call when the person chooses a currency themselves */
-  markPicked: () => void;
-  /** keeps a rate the person typed for a currency, so going to another currency and back does not lose it */
-  rememberRate: (currency: string, rate: number) => void;
-  /** that rate; undefined when they typed none, since another currency's rate says nothing about this one */
-  typedRate: (currency: string) => number | undefined;
-  /** the currency a new document for this contact starts in */
-  forParty: (party: Party) => string;
-} {
+  /** the person chose this currency themselves: defaults stop filling it in */
+  pick: (currency: string) => void;
+  /** the form takes the currency of what was just copied into it (the last invoice, a template) */
+  follow: (currency: string) => void;
+  /** the contact changed: a new document follows the contact's own currency, unless the person chose one */
+  partyChanged: (party: Party | undefined) => void;
+  /** keeps a rate typed for the current currency, so going to another one and back does not lose it; undefined forgets it */
+  rememberRate: (known: KnownRate | undefined) => void;
+  picked: boolean;
+}
+
+/**
+ * Starts a new document in the default currency (currencyDefaults.ts) and keeps following it while the form is
+ * still empty: choosing a label with its own default changes it. A label or personal default stops as soon as the
+ * person picks a currency or an amount is on the form.
+ */
+export function useStartingCurrency({ isOpen, isNew, party, lines, home, current, untouched, saved, onChange }: Options): Starting {
   const nodes = useLedgerStore(s => s.dimensionNodes) || [];
   const { currency: personal } = usePersonalCurrency();
   const [picked, setPicked] = useState(false);
+  const [rates, setRates] = useState<Partial<Record<string, KnownRate>>>({});
+  // the last currency filled in here, and whether it was the contact's; another foreign one was put there on purpose
+  const [filled, setFilled] = useState({ currency: current, byParty: false });
   // some forms stay mounted between documents: a choice made on the last one is not a choice for this one
   const [wasOpen, setWasOpen] = useState(isOpen);
-  const [typedRates, setTypedRates] = useState<Partial<Record<string, number>>>({});
-  if (isOpen !== wasOpen) { setWasOpen(isOpen); setPicked(false); setTypedRates({}); }
-  // the last currency this hook filled in; another foreign one on the form was put there on purpose
-  const [filled, setFilled] = useState(home);
+  if (isOpen !== wasOpen) {
+    setWasOpen(isOpen); setPicked(false); setRates({}); setFilled({ currency: current, byParty: false });
+  }
+  const rateOf = (currency: string) => rates[currency] ?? (saved?.currency === currency ? saved : undefined);
+  const fill = (currency: string, byParty: boolean) => { setFilled({ currency, byParty }); if (currency !== current) onChange(currency, rateOf(currency)); };
+
   const start = startingCurrency({ party, lines, nodes, personal, home });
-  if (isOpen && isNew && !picked && untouched && start.currency !== current && (current === home || current === filled)) {
-    setFilled(start.currency);
-    onStart(start.currency);
+  if (isOpen && isOpen === wasOpen && isNew && !picked && untouched && start.currency !== current && (current === home || current === filled.currency)) {
+    fill(start.currency, start.from === 'party');
   }
   return {
     start,
     labels: labelValuesOnLines(lines, nodes),
-    markPicked: () => setPicked(true),
-    rememberRate: (currency, rate) => setTypedRates(rates => ({ ...rates, [currency]: rate })),
-    typedRate: currency => typedRates[currency],
-    forParty: next => startingCurrency({ party: next, lines, nodes, personal, home }).currency,
+    picked,
+    pick: currency => { setPicked(true); if (currency !== current) onChange(currency, rateOf(currency)); },
+    follow: currency => fill(currency, false),
+    partyChanged: next => {
+      if (!isNew || picked) return;
+      const own = currencyCode(next?.currency);
+      if (own) fill(own, true);
+      // the last contact's currency goes with that contact; anything else on a form with amounts stays
+      else if (untouched || filled.byParty) fill(startingCurrency({ party: next, lines, nodes, personal, home }).currency, false);
+    },
+    rememberRate: known => setRates(all => ({ ...all, [current]: known })),
   };
 }

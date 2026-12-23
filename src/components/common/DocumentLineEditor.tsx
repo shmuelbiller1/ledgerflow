@@ -14,6 +14,7 @@ import {
   taxCodeToFillFromItem,
 } from '../../lib/invoiceLines';
 import { cn, formatCurrency } from '../../lib/utils';
+import { convertMinorUnits } from '../../lib/currencyMinorUnits';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
@@ -377,7 +378,13 @@ return (<MoneyInput
                       if (!isInvoiceLine(line)) return;
                       const text = event.target.value;
                       const item = findInventoryItem(inventoryItems, text);
-                      const pricer = customerPricer(useAuthStore.getState().getCurrentWorkspace()?.priceLists, customerId, currency, currency);
+                      // the catalogue is priced in the books' currency: another document's price is worked out at its rate
+                      // (nothing is filled in while it has none), unless the customer has a price list in that currency
+                      const priced = customerPricer(useAuthStore.getState().getCurrentWorkspace()?.priceLists, customerId, currency, workspaceCurrency);
+                      const pricer = currency === workspaceCurrency ? priced : (catalogueItem: { id: string; unitPriceCents: number }) => {
+                        const unitPriceCents = exchangeRate > 0 ? convertMinorUnits(catalogueItem.unitPriceCents || 0, 1 / exchangeRate, workspaceCurrency, currency) : 0;
+                        return priced ? priced({ ...catalogueItem, unitPriceCents }) : unitPriceCents;
+                      };
                       // BF-03: a bundle becomes its parts, each a line of its own, `count` bundles (this line's quantity)
                       let parts: InvoiceEditorLine[] = [];
                       if (item && isBundle(item)) {

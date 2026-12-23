@@ -4,10 +4,11 @@ import DocumentMoreOptions from '../common/DocumentMoreOptions';
 import AttachmentsPanel from '../common/AttachmentsPanel';
 import StagedAttachmentsField from '../common/StagedAttachmentsField';
 import AsyncButton from '../ui/AsyncButton';
+import ExchangeRateInput from '../common/ExchangeRateInput';
 import { hasInvoiceOptions } from '../../lib/documentOptions';
 import { calculateDueDate, isFixedTerm, termOptions } from '../../lib/paymentTerms';
 import { TruthEngine } from '../../modules/integrity/TruthEngine';
-import { amountStep, getLocalDateISO, minorToMajor } from '../../lib/utils';
+import { amountStep, minorToMajor } from '../../lib/utils';
 import { TAX_TREATMENTS, type TaxCode } from '../../lib/taxCodes';
 import { downloadDocumentPdf } from '../../services/documentDownloads';
 import type { ChartAccount, Invoice } from '../../types';
@@ -19,17 +20,16 @@ interface InvoiceMoreOptionsSectionProps {
   workspaceCurrency: string;
   currency: string;
   currencyChoices: string[];
-  /** the person chose a currency themselves, so defaults stop filling it in */
-  onCurrencyPicked: () => void;
-  /** the rate the person typed for a currency on this form (useStartingCurrency) */
-  typedRate: (currency: string) => number | undefined;
-  rememberRate: (currency: string, rate: number) => void;
+  /** the person chose a currency themselves */
+  onCurrencyPicked: (currency: string) => void;
+  /** the rate on the invoice; undefined while a foreign invoice has none */
+  rateShown: number | undefined;
+  onRate: (rate: number | undefined) => void;
   /** whose default the currency is, and changing it (CurrencyDefaultNote) */
   currencyNote: React.ReactNode;
   paymentTermDays?: number[];
   setTermsInherited: (v: boolean) => void;
   setDueDateEdited: (v: boolean) => void;
-  setRateTyped: (v: boolean) => void;
   rateNote: string | null;
   memo: string;
   setMemo: (v: string) => void;
@@ -53,13 +53,12 @@ export function InvoiceMoreOptionsSection({
   currency,
   currencyChoices,
   onCurrencyPicked,
-  typedRate,
-  rememberRate,
+  rateShown,
+  onRate,
   currencyNote,
   paymentTermDays,
   setTermsInherited,
   setDueDateEdited,
-  setRateTyped,
   rateNote,
   memo,
   setMemo,
@@ -200,8 +199,7 @@ export function InvoiceMoreOptionsSection({
           <label htmlFor="inv-currency" className="micro-label">Currency</label>
           <select id="inv-currency" aria-invalid={Boolean(fieldErrors['inv-currency'])} aria-describedby={fieldErrors['inv-currency'] ? 'inv-currency-error' : undefined}
             value={currency}
-            // the last currency's rate says nothing about this one: it is filled in or typed again
-            onChange={(e) => { const typed = typedRate(e.target.value); onCurrencyPicked(); setRateTyped(Boolean(typed)); setInvoice({ ...invoice, currency: e.target.value, exchangeRate: typed ?? 1 }); }}
+            onChange={(e) => onCurrencyPicked(e.target.value)}
             className="input-field w-full px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none font-bold"
           >
             {currencyChoices.map(c => <option key={c} value={c}>{c}</option>)}
@@ -210,11 +208,8 @@ export function InvoiceMoreOptionsSection({
         </div>
         <div className="space-y-2">
           <label htmlFor="inv-exchange-rate" className="micro-label">Exchange Rate</label>
-          <input id="inv-exchange-rate" aria-invalid={Boolean(fieldErrors['inv-exchange-rate'])} aria-describedby={fieldErrors['inv-exchange-rate'] ? 'inv-exchange-rate-error' : undefined}
-            type="number" step="any" min="0.0000000001" value={invoice.exchangeRate || 1}
-            onChange={(e) => { setRateTyped(true); const rate = Number.parseFloat(e.target.value || '1'); rememberRate(currency, rate); setInvoice({ ...invoice, exchangeRate: rate, metadata: { ...invoice.metadata, rateUsed: { rate, date: invoice.date || getLocalDateISO(), source: 'typed' } } }); }}
-            className="input-field w-full px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none font-mono"
-          />{fieldError('inv-exchange-rate')}
+          <ExchangeRateInput id="inv-exchange-rate" rate={rateShown} onRate={onRate} errorId={fieldErrors['inv-exchange-rate'] ? 'inv-exchange-rate-error' : undefined}
+            className="input-field w-full px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none font-mono" />{fieldError('inv-exchange-rate')}
           {rateNote && <p role="status" className="text-xs text-[var(--muted)] px-2">{rateNote}</p>}
         </div>
       </div>

@@ -190,10 +190,9 @@ test('a document in another currency with no rate is not saved one for one; a dr
   fireEvent.change(document.getElementById('inv-exchange-rate')!, { target: { value: '0.75' } });
   // another currency is another rate
   fireEvent.change(document.getElementById('inv-currency')!, { target: { value: 'DKK' } });
-  assert.equal((document.getElementById('inv-exchange-rate') as HTMLInputElement).value, '1');
+  assert.equal((document.getElementById('inv-exchange-rate') as HTMLInputElement).value, '', 'no rate is an empty box, not a 1');
   await press('Save & Close');
   assert.equal(saved.length, 1);
-  fireEvent.change(document.getElementById('inv-exchange-rate')!, { target: { value: '1.0' } });
   fireEvent.change(document.getElementById('inv-exchange-rate')!, { target: { value: '1' } });
   await press('Save & Close');
   assert.deepEqual([saved.length, saved[1]?.currency, saved[1]?.exchangeRate], [2, 'DKK', 1]);

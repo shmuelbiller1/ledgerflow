@@ -7,11 +7,6 @@ import { parentProblem } from './labelTree';
 
 const norm = (value: string) => value.normalize('NFC').toLowerCase().trim();
 
-/**
- * EU-E3: sets (or clears, with null) the parent of a label value. Refuses a loop, a parent from
- * another label and an archived parent before anything is written. `rename` optionally gives the
- * value its new own name in the same write (the "/" conversion), never on its own.
- */
 /** ANY-7: sets (or clears, with null) the currency new documents carrying this label value start in. */
 export async function setLabelCurrencyInline(
   dimensionId: string, nodeId: string, currency: string | null, adapter: DimensionNodeActionAdapter = defaultDimensionNodeAdapter,
@@ -27,6 +22,11 @@ export async function setLabelCurrencyInline(
 /** One parent change per label at a time, so each loop check sees the writes before it. */
 const queues = new Map<string, Promise<unknown>>();
 
+/**
+ * EU-E3: sets (or clears, with null) the parent of a label value. Refuses a loop, a parent from
+ * another label and an archived parent before anything is written. `rename` optionally gives the
+ * value its new own name in the same write (the "/" conversion), never on its own.
+ */
 export function setDimensionNodeParentInline(
   dimensionId: string,
   nodeId: string,
