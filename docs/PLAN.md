@@ -595,10 +595,10 @@ and recording alone (done for bank lines that match one invoice or bill, #1591; 
 The goal in the owner's words: an agent does all the bookkeeping, and in the books a person can see what the agent did,
 marked as the agent's, and can change it.
 
-**Where it stands.** An outside assistant (Claude, ChatGPT or another) can connect through a sign-in page (#1587). It can
-read the totals of four reports, hand in a bill's details, and prepare one kind of draft: a bill. Flo, the assistant inside
-LedgerFlow, can already prepare 151 of the 265 actions, and all of them go through one shared check of role, plan and limits.
-So the doorway is built, and the work left is to open the same rooms to an outside agent. No second set of tools is made.
+**Where it stands.** An outside assistant (Claude, ChatGPT or another) can connect through a sign-in page (#1587). Since
+#1595 it can read the whole books at the level the owner chose, and prepare every action Flo can prepare, for a person to
+accept. Both go through one shared check of role, plan and limits; there is no second set of tools. So levels 1 and 2 below
+are built. Left: the page "Who did what", the link to the prepared work, and level 3, which waits for the owner's limits.
 
 **Three levels, chosen by the owner of the books for each app, and changed or stopped at any time:**
 
