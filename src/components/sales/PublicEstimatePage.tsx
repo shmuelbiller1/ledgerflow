@@ -58,31 +58,31 @@ export default function PublicEstimatePage() {
   };
 
   if (error) return <main className="min-h-screen bg-[var(--surface)] p-6 text-[var(--text)]"><p role="alert" className="mx-auto max-w-xl">{error}</p></main>;
-  if (!view) return <main className="min-h-screen bg-[var(--surface)] p-6 text-[var(--text)]"><p role="status" className="mx-auto max-w-xl">Loading…</p></main>;
+  if (!view) return <main className="min-h-screen bg-[var(--surface)] p-6 text-[var(--text)]"><p role="status" className="mx-auto max-w-xl">{t('publicEstimatePage.loading')}</p></main>;
   const money = (cents: number) => formatCurrency(cents, view.currency);
   return (
     <main className="min-h-screen bg-[var(--surface)] p-4 sm:p-8 text-[var(--text)]">
       <article aria-labelledby="estimate-title" className="mx-auto max-w-2xl rounded-2xl bg-[var(--panel)] p-6 shadow-sm space-y-4">
         <header>
           <p className="text-sm text-[var(--muted)]"><bdi>{view.company}</bdi></p>
-          <h1 id="estimate-title" className="text-2xl font-bold">Estimate {view.number}</h1>
-          <p className="text-sm text-[var(--muted)]">For <bdi>{view.customerName}</bdi> · {formatDate(view.date)}{view.expiryDate ? ` · valid until ${formatDate(view.expiryDate)}` : ''}</p>
+          <h1 id="estimate-title" className="text-2xl font-bold">{t('publicEstimatePage.estimate', { number: view.number })}</h1>
+          <p className="text-sm text-[var(--muted)]">{view.expiryDate ? fillNodes(t('publicEstimatePage.validUntil'), { customerName: <bdi>{view.customerName}</bdi>, date: formatDate(view.date), date2: formatDate(view.expiryDate) }) : fillNodes(t('publicEstimatePage.for'), { customerName: <bdi>{view.customerName}</bdi>, date: formatDate(view.date) })}</p>
         </header>
         <RowTable
           rowHeaderColumn={false}
           rowClassName="border-b border-[var(--line)]"
-          caption={(<>The estimate's lines</>)}
+          caption={(<>{t('publicEstimatePage.estimatesLines')}</>)}
           rows={view.lines}
           rowKey={l => l.key}
           tableClassName="w-full text-sm"
           headRowClassName="border-b text-left text-xs text-[var(--muted)]"
           bodyClassName=""
-          footer={(<>{view.taxCents > 0 && <tr><th scope="row" colSpan={2} className="py-1 text-right font-normal">Tax</th><td className="py-1 text-right font-mono">{money(view.taxCents)}</td></tr>}
-            <tr><th scope="row" colSpan={2} className="py-1 text-right">Total</th><td className="py-1 text-right font-mono font-bold">{money(view.amountCents)}</td></tr></>)}
+          footer={(<>{view.taxCents > 0 && <tr><th scope="row" colSpan={2} className="py-1 text-right font-normal">{t('publicEstimatePage.tax')}</th><td className="py-1 text-right font-mono">{money(view.taxCents)}</td></tr>}
+            <tr><th scope="row" colSpan={2} className="py-1 text-right">{t('freeInvoiceMaker.total')}</th><td className="py-1 text-right font-mono font-bold">{money(view.amountCents)}</td></tr></>)}
           columns={[
-            { header: "Description", className: "py-1", headClassName: "py-1", cell: (l) => <bdi>{l.description}</bdi> },
-            { header: "Qty", align: 'right', className: "py-1", headClassName: "py-1", cell: (l) => l.quantity },
-            { header: "Amount", align: 'right', className: "py-1 font-mono", headClassName: "py-1", cell: (l) => money(l.amountCents) },
+            { header: t('freeInvoiceMaker.description'), className: "py-1", headClassName: "py-1", cell: (l) => <bdi>{l.description}</bdi> },
+            { header: t('freeInvoiceMaker.qty'), align: 'right', className: "py-1", headClassName: "py-1", cell: (l) => l.quantity },
+            { header: t('freeInvoiceMaker.amount'), align: 'right', className: "py-1 font-mono", headClassName: "py-1", cell: (l) => money(l.amountCents) },
           ]}
         />
         {view.notes && <p className="whitespace-pre-line text-sm text-[var(--muted)]"><bdi>{view.notes}</bdi></p>}
@@ -92,20 +92,20 @@ export default function PublicEstimatePage() {
             : t(view.signedAt ? 'publicEstimatePage.acceptedOn' : 'publicEstimatePage.acceptedPlain'),
           { name: <bdi>{view.signedBy}</bdi>, date: view.signedAt ? formatDate(view.signedAt.slice(0, 10)) : '' },
         )}</p>}
-        {view.state === 'expired' && <p role="alert" className="rounded-lg bg-[var(--warn-soft)] p-3 text-[var(--warn)]">This estimate has expired. Ask <bdi>{view.company}</bdi> for a new one.</p>}
-        {view.state === 'closed' && <p role="alert" className="rounded-lg bg-[var(--surface)] p-3">This estimate can no longer be accepted.</p>}
+        {view.state === 'expired' && <p role="alert" className="rounded-lg bg-[var(--warn-soft)] p-3 text-[var(--warn)]">{fillNodes(t('publicEstimatePage.estimateHasExpiredAskNew'), { company: <bdi>{view.company}</bdi> })}</p>}
+        {view.state === 'closed' && <p role="alert" className="rounded-lg bg-[var(--surface)] p-3">{t('publicEstimatePage.estimateCanNoLongerBe')}</p>}
         {view.state === 'open' && (
           <form onSubmit={e => void sign(e)} className="space-y-3 border-t pt-4">
-            <h2 className="font-semibold">Accept and sign</h2>
-            <label className="flex flex-col gap-1 text-sm">Your full name
+            <h2 className="font-semibold">{t('publicEstimatePage.acceptSign')}</h2>
+            <label className="flex flex-col gap-1 text-sm">{t('publicEstimatePage.yourFullName')}
               <input value={name} maxLength={MAX_SIGNER_NAME} onChange={e => setName(e.target.value)} autoComplete="name" className="input-field rounded-lg border border-[var(--line)] px-3 py-2" />
             </label>
             <label className="flex items-start gap-2 text-sm">
               <input type="checkbox" checked={agree} onChange={e => setAgree(e.target.checked)} className="mt-1" />
-              <span>I accept this estimate of {money(view.amountCents)} from <bdi>{view.company}</bdi>, and typing my name is my signature.</span>
+              <span>{fillNodes(t('publicEstimatePage.iAcceptEstimateFromTyping'), { amount: money(view.amountCents), company: <bdi>{view.company}</bdi> })}</span>
             </label>
             {problem && <p role="alert" className="text-sm text-[var(--neg)]">{problem}</p>}
-            <button type="submit" disabled={busy} className="rounded-lg bg-[var(--brass)] px-4 py-2 font-semibold text-[var(--on-brass)] disabled:opacity-50">{busy ? 'Signing…' : 'Sign and accept'}</button>
+            <button type="submit" disabled={busy} className="rounded-lg bg-[var(--brass)] px-4 py-2 font-semibold text-[var(--on-brass)] disabled:opacity-50">{busy ? t('publicEstimatePage.signing') : t('publicEstimatePage.signAccept')}</button>
           </form>
         )}
       </article>

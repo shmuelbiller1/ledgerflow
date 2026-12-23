@@ -13,6 +13,7 @@ import type {
   ExtensionTargetEntity,
   ExtensionViews,
 } from './contract';
+import { modulesWords } from '../locales/areas/modules';
 
 export interface ExtensionModuleSpec {
   readonly id: string;
@@ -28,15 +29,15 @@ export interface ExtensionModuleSpec {
 export const EXTENSION_MODULE_SPECS: readonly ExtensionModuleSpec[] = [
   {
     id: 'loans',
-    name: 'Loans',
-    about: 'Loans with their repayment schedule, posted month by month.',
+    get name() { return modulesWords.t('catalog.loans'); },
+    get about() { return modulesWords.t('catalog.loansTheirRepaymentSchedulePosted'); },
     tabs: ['loans'],
     businessTypes: ['realestate'],
   },
   {
     id: 'vertical-accounting',
-    name: 'Lease & Revenue Compliance',
-    about: 'ASC 842 right-of-use lease capitalization and ASC 606 deferred revenue recognition.',
+    get name() { return modulesWords.t('catalog.leaseRevenueCompliance'); },
+    get about() { return modulesWords.t('catalog.asc842RightUseLease'); },
     tabs: [],
     defaultForNewWorkspace: true,
     businessTypes: ['realestate', 'service', 'construction'],
@@ -53,7 +54,7 @@ export function extensionDependenciesProblem(
     if (!(e.id in modules ? modules[e.id] === true : m.defaultEnabled !== false)) continue;
     for (const dep of m.dependsOn || []) {
       if (dep in modules && !modules[dep]) {
-        return `"${'meta' in e ? e.meta.label.en : e.name}" requires "${dep}" to remain enabled.`;
+        return modulesWords.t('catalog.requiresRemainEnabled', { en: 'meta' in e ? e.meta.label.en : e.name, dep });
       }
     }
   }

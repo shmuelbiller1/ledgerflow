@@ -21,6 +21,9 @@ import { LoadingState } from '../ui/LoadingState';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import TimeTimer from './TimeTimer';
+import { collaborationWords } from '../../locales/areas/collaboration';
+import { useArea } from '../../locales/useArea';
+import { fillNodes } from '../../locales/fillNodes';
 
 const field = 'px-2 py-1.5 text-sm border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]';
 
@@ -69,6 +72,7 @@ function forgetPendingTimeInvoice(workspaceId: string, hours: string): void {
 const hoursKey = (entries: TimeEntry[]) => entries.map(e => e.id).sort((a, b) => a.localeCompare(b)).join(',');
 
 export default function TimeView() {
+  const t = useArea(collaborationWords);
   // the log-time form offers the customers and projects it labels time with
   const listText = useListText();
   const { loading } = useLedgerCollections('customers', 'projects', 'invoices');
@@ -111,17 +115,17 @@ export default function TimeView() {
         const now = hoursKey(fresh.filter(e => e.billable && e.status === 'approved' && !e.invoiceId && e.customerId === stale.customerId));
         if (now !== stale.hours) {
           forgetPendingTimeInvoice(workspaceId, stale.hours);
-          toast.warning(`Draft invoice ${stale.number} no longer matches the time waiting to be billed: review or void it in Sales.`);
+          toast.warning(collaborationWords.t('timeView.draftInvoiceNoLongerMatches', { number: stale.number }));
         }
       })
       .catch(err => { if (live) setFailed(err instanceof Error ? err.message : String(err)); });
     return () => { live = false; };
   }, [workspaceId, loadCount]);
 
-  if (!workspace) return <div className="p-6 md:p-8"><h1 className="text-2xl font-bold text-[var(--text)]">Time</h1><p className="text-sm text-[var(--muted)]">Open a workspace to log time: what you worked on, for which customer or project, approved and billed from here.</p></div>;
+  if (!workspace) return <div className="p-6 md:p-8"><h1 className="text-2xl font-bold text-[var(--text)]">{t('timeView.time')}</h1><p className="text-sm text-[var(--muted)]">{t('timeView.openWorkspaceLogTimeWhat')}</p></div>;
   const minutes = parseDuration(draft.duration);
   const input = { date: draft.date, minutes: minutes ?? 0, description: draft.description, billable: draft.billable, ...(draft.customerId ? { customerId: draft.customerId } : {}), ...(draft.projectId ? { projectId: draft.projectId } : {}) };
-  const problem = draft.duration && minutes === null ? 'How long: 1:30, 1.5 or 90m' : timeProblem(input);
+  const problem = draft.duration && minutes === null ? t('timeView.howLong1301') : timeProblem(input);
   const customerName = (id?: string) => (customers || []).find(c => c.id === id)?.name || '';
   const projectName = (id?: string) => (projects || []).find(p => p.id === id)?.name || '';
   const personName = (id: string) => (id === uid ? 'You' : people.find(p => p.uid === id)?.email || 'A teammate');
@@ -132,7 +136,7 @@ export default function TimeView() {
     try {
       const data = await call(workspaceId, '', 'POST', input);
       const created = data.entry;
-      if (!created) throw new Error('The entry was saved but the server did not send it back. Reload to see it.');
+      if (!created) throw new Error(t('timeView.entryWasSavedButServer'));
       setEntries(list => [created, ...(list || [])]);
       setDraft(d => ({ ...d, duration: '', description: '' }));
     } catch (err) { toast.error(commandErrorMessage(err, uiLanguageNow())); } finally { setBusy(false); }
@@ -141,7 +145,7 @@ export default function TimeView() {
     try {
       const data = await call(workspaceId, '/move', 'POST', { entryIds: list.map(e => e.id), to, ...(note ? { note } : {}) });
       const answer = data.entries;
-      if (!answer) throw new Error('The move was sent but the server did not send the entries back. Reload to see them.');
+      if (!answer) throw new Error(t('timeView.moveWasSentButServer'));
       replace(answer);
       toast.success(done);
     } catch (err) { toast.error(commandErrorMessage(err, uiLanguageNow())); }
@@ -184,7 +188,7 @@ export default function TimeView() {
           const code = err instanceof ServerCommandError ? (err.body as { code?: unknown } | undefined)?.code : undefined;
           if (code === 'INVOICE_MISSING' || code === 'INVOICE_VOID') {
             forgetPendingTimeInvoice(workspaceId, hours);
-            throw new Error(`Draft invoice ${pending.number} is no longer usable (${commandErrorMessage(err, uiLanguageNow())}). Press "Make a draft invoice" again to make a new one.`, { cause: err });
+            throw new Error(t('timeView.draftInvoiceNoLongerUsable', { number: pending.number, commandErrorMessage: commandErrorMessage(err, uiLanguageNow()) }), { cause: err });
           }
           // some of the time changed (removed, sent back, linked elsewhere): keep the invoice and reload the time
           if (err instanceof ServerCommandError && (err.status === 404 || err.status === 409)) {
@@ -196,7 +200,7 @@ export default function TimeView() {
         }
         forgetPendingTimeInvoice(workspaceId, hours);
         setEntries(list => (list || []).map(e => (billable.some(b => b.id === e.id) ? { ...e, status: 'invoiced', invoiceId: pending.id } : e)));
-        toast.success(`Time linked to draft invoice ${pending.number}.`);
+        toast.success(t('timeView.timeLinkedDraftInvoice', { number: pending.number }));
         return;
       }
       const number = (await runCommand<{ number?: string }>({
@@ -204,7 +208,7 @@ export default function TimeView() {
         method: 'POST',
         body: { type: 'invoice' },
       })).number;
-      if (!number) throw new Error('Could not get the next invoice number. Please try again.');
+      if (!number) throw new Error(t('timeView.couldNotGetNextInvoice'));
       const today = getLocalDateISO();
       const ref = await addEntity('invoices', {
         number, customerId: billFor, customerName: customerName(billFor), date: today, dueDate: calculateDueDate(today, 'net_30'),
@@ -219,71 +223,71 @@ export default function TimeView() {
       }
       forgetPendingTimeInvoice(workspaceId, hours);
       setEntries(list => (list || []).map(e => (billable.some(b => b.id === e.id) ? { ...e, status: 'invoiced', invoiceId: ref.id } : e)));
-      toast.success(`Draft invoice ${number} for ${formatCurrency(billTotal, currency)} made from ${lines.length} time ${lines.length === 1 ? 'entry' : 'entries'}. Review it in Sales, then send it.`);
+      toast.success(lines.length === 1 ? t('timeView.draftInvoiceMadeFrom1', { number, amount: formatCurrency(billTotal, currency) }) : t('timeView.draftInvoiceMadeFromTime', { number, amount: formatCurrency(billTotal, currency), count: lines.length }));
     } catch (err) { toast.error(commandErrorMessage(err, uiLanguageNow())); } finally { setBusy(false); }
   };
 
   return (
     <div className="h-full overflow-auto p-6 md:p-8">
       <div className="max-w-5xl mx-auto space-y-5">
-        <ScreenDataNotice failedKeys={dataHealth.failedKeys} message={dataHealth.message} onRetry={dataHealth.retry} what="this screen" />
+        <ScreenDataNotice failedKeys={dataHealth.failedKeys} message={dataHealth.message} onRetry={dataHealth.retry} what={t('timeView.screen')} />
         <header className="space-y-1">
-          <h1 className="text-2xl font-bold text-[var(--text)] flex items-center gap-2"><Clock className="w-6 h-6" aria-hidden="true" /> Time</h1>
-          <p className="text-sm text-[var(--muted)]">Log what you worked on and submit it. Owners and accountants approve it; approved billable time becomes a draft invoice for its customer.</p>
+          <h1 className="text-2xl font-bold text-[var(--text)] flex items-center gap-2"><Clock className="w-6 h-6" aria-hidden="true" /> {t('timeView.time')}</h1>
+          <p className="text-sm text-[var(--muted)]">{t('timeView.logWhatYouWorkedSubmit')}</p>
         </header>
 
         <fieldset disabled={busy} className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-3 text-sm">
-          <legend className="px-1 font-semibold text-[var(--text)]">Log time</legend>
+          <legend className="px-1 font-semibold text-[var(--text)]">{t('timeView.logTime')}</legend>
           <TimeTimer workspaceId={workspaceId} description={draft.description} onStop={(m, d) => setDraft(x => ({ ...x, date: getLocalDateISO(), duration: formatDuration(m), description: x.description || d }))} />
           <div className="flex flex-wrap gap-3">
-            <label className="flex flex-col gap-1 text-[var(--muted)]">Day<input type="date" value={draft.date} onChange={e => setDraft(d => ({ ...d, date: e.target.value }))} className={['input-field', field].filter(Boolean).join(' ')} /></label>
-            <label className="flex flex-col gap-1 text-[var(--muted)]">How long<input value={draft.duration} placeholder="1:30" onChange={e => setDraft(d => ({ ...d, duration: e.target.value }))} className={`input-field ${field} w-24`} /></label>
-            <label className="flex flex-col gap-1 text-[var(--muted)] flex-1 min-w-60">What was done<input value={draft.description} maxLength={MAX_DESCRIPTION} onChange={e => setDraft(d => ({ ...d, description: e.target.value }))} className={['input-field', field].filter(Boolean).join(' ')} /></label>
+            <label className="flex flex-col gap-1 text-[var(--muted)]">{t('timeView.day')}<input type="date" value={draft.date} onChange={e => setDraft(d => ({ ...d, date: e.target.value }))} className={['input-field', field].filter(Boolean).join(' ')} /></label>
+            <label className="flex flex-col gap-1 text-[var(--muted)]">{t('timeView.howLong')}<input value={draft.duration} placeholder="1:30" onChange={e => setDraft(d => ({ ...d, duration: e.target.value }))} className={`input-field ${field} w-24`} /></label>
+            <label className="flex flex-col gap-1 text-[var(--muted)] flex-1 min-w-60">{t('timeView.whatWasDone')}<input value={draft.description} maxLength={MAX_DESCRIPTION} onChange={e => setDraft(d => ({ ...d, description: e.target.value }))} className={['input-field', field].filter(Boolean).join(' ')} /></label>
           </div>
           <div className="flex flex-wrap items-end gap-3">
-            <label className="flex flex-col gap-1 text-[var(--muted)]">Customer
+            <label className="flex flex-col gap-1 text-[var(--muted)]">{t('timeView.customer')}
               <select value={draft.customerId} onChange={e => setDraft(d => ({ ...d, customerId: e.target.value }))} className={['input-field', field].filter(Boolean).join(' ')}>
-                <option value="">None</option>
+                <option value="">{t('timeView.none')}</option>
                 {[...(customers || [])].sort((a, b) => a.name.localeCompare(b.name)).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
             </label>
-            <label className="flex flex-col gap-1 text-[var(--muted)]">Project
+            <label className="flex flex-col gap-1 text-[var(--muted)]">{t('timeView.project')}
               <select value={draft.projectId} onChange={e => setDraft(d => ({ ...d, projectId: e.target.value }))} className={['input-field', field].filter(Boolean).join(' ')}>
-                <option value="">None</option>
+                <option value="">{t('timeView.none')}</option>
                 {(projects || []).filter(p => p.status !== 'archived').map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
               </select>
             </label>
-            <label className="flex items-center gap-2 text-[var(--text)]"><input type="checkbox" checked={draft.billable} onChange={e => setDraft(d => ({ ...d, billable: e.target.checked }))} />Billable</label>
-            <button type="button" disabled={Boolean(problem)} onClick={() => void log()} className="rounded-lg bg-[var(--brass)] px-3 py-1.5 font-semibold text-[var(--on-brass)] disabled:opacity-50">Log it</button>
+            <label className="flex items-center gap-2 text-[var(--text)]"><input type="checkbox" checked={draft.billable} onChange={e => setDraft(d => ({ ...d, billable: e.target.checked }))} />{t('timeView.billable')}</label>
+            <button type="button" disabled={Boolean(problem)} onClick={() => void log()} className="rounded-lg bg-[var(--brass)] px-3 py-1.5 font-semibold text-[var(--on-brass)] disabled:opacity-50">{t('timeView.log')}</button>
           </div>
           {(draft.duration || draft.description) && problem && <p role="status" className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">{problem}</p>}
         </fieldset>
 
         {failed && <p role="alert" className="text-sm text-[var(--neg)]">{failed}</p>}
-        {!entries && !failed && <LoadingState what="logged time" />}
+        {!entries && !failed && <LoadingState what={t('timeView.loggedTime')} />}
 
         {mineOpen.length > 0 && (
           <div className="flex flex-wrap items-center gap-3 text-sm">
-            <span className="text-[var(--text)]">{mineOpen.length} of your entries not submitted ({formatDuration(mineOpen.reduce((s, e) => s + e.minutes, 0))} h)</span>
-            <button type="button" onClick={() => void move(mineOpen, 'submitted', 'Submitted for approval')} className="rounded-lg border border-[var(--line)] px-3 py-1.5 font-semibold text-[var(--text)]">Submit my time</button>
+            <span className="text-[var(--text)]">{t('timeView.yourEntriesNotSubmittedH', { count: mineOpen.length, duration: formatDuration(mineOpen.reduce((s, e) => s + e.minutes, 0)) })}</span>
+            <button type="button" onClick={() => void move(mineOpen, 'submitted', t('timeView.submittedApproval'))} className="rounded-lg border border-[var(--line)] px-3 py-1.5 font-semibold text-[var(--text)]">{t('timeView.submitMyTime')}</button>
           </div>
         )}
 
         {canApprove && waiting.length > 0 && (
-          <section aria-label="Waiting for approval" className="rounded-xl border border-[var(--warn-line)] bg-[var(--warn-soft)] p-4 space-y-2 text-sm">
-            <h2 className="font-semibold text-[var(--text)]">Waiting for approval ({waiting.length})</h2>
+          <section aria-label={t('timeView.waitingApproval')} className="rounded-xl border border-[var(--warn-line)] bg-[var(--warn-soft)] p-4 space-y-2 text-sm">
+            <h2 className="font-semibold text-[var(--text)]">{t('timeView.waitingApproval2', { count: waiting.length })}</h2>
             <ul className="space-y-1">
               {waiting.map(e => (
                 <li key={e.id} className="flex flex-wrap items-center justify-between gap-2">
                   <span><bdi>{personName(e.person)}</bdi> · {formatDate(e.date)} · {formatDuration(e.minutes)} h · <bdi>{e.description}</bdi>{e.customerId ? ` · ${customerName(e.customerId)}` : ''}</span>
                   <span className="flex gap-2 text-xs">
-                    <button type="button" onClick={() => void move([e], 'approved', 'Approved')} className="text-[var(--pos)] hover:underline">Approve<span className="sr-only"> {e.description}</span></button>
-                    <button type="button" onClick={() => { const note = window.prompt('What should change? (optional)'); if (note !== null) void move([e], 'open', 'Sent back', note); }} className="text-[var(--neg)] hover:underline">Send back<span className="sr-only"> {e.description}</span></button>
+                    <button type="button" onClick={() => void move([e], 'approved', 'Approved')} className="text-[var(--pos)] hover:underline">{t('timeView.approve')}<span className="sr-only"> {e.description}</span></button>
+                    <button type="button" onClick={() => { const note = window.prompt(t('timeView.whatShouldChangeOptional')); if (note !== null) void move([e], 'open', t('timeView.sentBack'), note); }} className="text-[var(--neg)] hover:underline">{t('timeView.sendBack')}<span className="sr-only"> {e.description}</span></button>
                   </span>
                 </li>
               ))}
             </ul>
-            <button type="button" onClick={() => void move(waiting, 'approved', `${waiting.length} approved`)} className="rounded-lg bg-[var(--pos)] px-3 py-1.5 font-semibold text-[var(--on-pos)]">Approve all</button>
+            <button type="button" onClick={() => void move(waiting, 'approved', t('timeView.approved', { count: waiting.length }))} className="rounded-lg bg-[var(--pos)] px-3 py-1.5 font-semibold text-[var(--on-pos)]">{t('timeView.approveAll')}</button>
           </section>
         )}
 
@@ -294,11 +298,11 @@ export default function TimeView() {
             getRowId={(e) => e.id}
             emptyState={
               loading ? (
-                <LoadingState what="logged time" />
+                <LoadingState what={t('timeView.loggedTime')} />
               ) : (
                 <EmptyState
-                  title="No time logged yet"
-                  description="Hours logged above show here with their status; billable time can then be priced and pulled onto an invoice."
+                  title={t('timeView.noTimeLoggedYet')}
+                  description={t('timeView.hoursLoggedAboveShowHere')}
                 />
               )
             }
@@ -326,7 +330,7 @@ export default function TimeView() {
                     </span>
                     {e.note && (
                       <span className="block text-xs text-[var(--neg)]">
-                        Sent back: <bdi>{e.note}</bdi>
+                        {fillNodes(t('timeView.sentBack2'), { note: <bdi>{e.note}</bdi> })}
                       </span>
                     )}
                   </>
@@ -352,10 +356,10 @@ export default function TimeView() {
                   <div className="text-right">
                     {((e.person === uid && e.status === 'open') || (canApprove && e.status !== 'invoiced')) && (
                       <button type="button" onClick={() => void remove(e)} className="text-xs text-[var(--neg)] hover:underline">
-                        Remove
+                        {t('tasksView.remove')}
                         <span className="sr-only">
                           {' '}
-                          {e.description} on {e.date}
+                          {t('timeView.on', { description: e.description, date: e.date })}
                         </span>
                       </button>
                     )}
@@ -367,16 +371,16 @@ export default function TimeView() {
         )}
 
         {canBill && billCustomers.length > 0 && (
-          <section aria-label="Bill approved time" className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-2 text-sm">
-            <h2 className="font-semibold text-[var(--text)]">Bill approved time</h2>
-            <label className="flex items-center gap-2 text-[var(--muted)]">Customer
+          <section aria-label={t('timeView.billApprovedTime')} className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-2 text-sm">
+            <h2 className="font-semibold text-[var(--text)]">{t('timeView.billApprovedTime')}</h2>
+            <label className="flex items-center gap-2 text-[var(--muted)]">{t('timeView.customer')}
               <select value={billFor} onChange={e => setBillFor(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')}>
-                <option value="">Choose…</option>
+                <option value="">{t('tasksView.choose')}</option>
                 {billCustomers.map(id => <option key={id} value={id}>{customerName(id) || id}</option>)}
               </select>
             </label>
-            {billFor && <p className="text-[var(--text)]">{lines.length} {lines.length === 1 ? 'entry' : 'entries'}, {formatCurrency(billTotal, currency)}{rates && lines.some(l => l.rateCents === 0) ? ' (some have no rate yet: set the rates first)' : ''}</p>}
-            <button type="button" disabled={!billFor || lines.length === 0 || busy} onClick={() => void makeInvoice()} className="rounded-lg bg-[var(--pos)] px-3 py-1.5 font-semibold text-[var(--on-pos)] disabled:opacity-50">Make a draft invoice</button>
+            {billFor && <p className="text-[var(--text)]">{lines.length === 1 ? rates && lines.some(l => l.rateCents === 0) ? t('timeView.1EntrySomeHaveNo', { amount: formatCurrency(billTotal, currency) }) : t('timeView.1Entry', { amount: formatCurrency(billTotal, currency) }) : rates && lines.some(l => l.rateCents === 0) ? t('timeView.entriesSomeHaveNoRate', { count: lines.length, amount: formatCurrency(billTotal, currency) }) : t('timeView.entries', { count: lines.length, amount: formatCurrency(billTotal, currency) })}</p>}
+            <button type="button" disabled={!billFor || lines.length === 0 || busy} onClick={() => void makeInvoice()} className="rounded-lg bg-[var(--pos)] px-3 py-1.5 font-semibold text-[var(--on-pos)] disabled:opacity-50">{t('timeView.makeDraftInvoice')}</button>
           </section>
         )}
 

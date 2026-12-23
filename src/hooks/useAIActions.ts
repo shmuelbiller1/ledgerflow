@@ -9,8 +9,11 @@ import { StrategicEngine } from '../services/strategicEngine';
 import { useBookCurrency } from './useBookCurrency';
 import { toast } from 'sonner';
 import { reportError, OperationType } from '../lib/utils';
+import { actionsWords } from '../locales/areas/actions';
+import { useArea } from '../locales/useArea';
 
 export function useAIActions() {
+  const words = useArea(actionsWords);
   useAuthStore(s => s.currentWorkspaceId);
   useAuthStore(s => s.workspaces);
   useAuthStore(s => s.userProfile);
@@ -30,13 +33,13 @@ export function useAIActions() {
       const insights = StrategicEngine.analyze({ metrics, projects: [] }, transactions, accounts, bookCurrency);
       
       const formattedInsights = {
-        executiveSummary: "Algorithmic analysis completed.",
+        executiveSummary: words('useAIActions.algorithmicAnalysisCompleted'),
         strategicAdvice: insights.map(i => `${i.title}: ${i.description}`),
         anomalies: insights.filter(i => i.type === 'risk').map(i => i.description)
       };
 
       setStrategicInsights(formattedInsights);
-      toast.success('Algorithmic trends synthesized');
+      toast.success(words('useAIActions.algorithmicTrendsSynthesized'));
     } catch (error) {
       reportError(error, OperationType.SYNC, 'analyze_trends');
     } finally {
@@ -87,7 +90,7 @@ export function useAIActions() {
       return;
     }
 
-    const loader = toast.loading(`Synthesizing intelligence: ${query}`);
+    const loader = toast.loading(words('useAIActions.synthesizingIntelligence', { query }));
     try {
       const result = IntentResolver.resolve(
         query, 
@@ -116,7 +119,7 @@ export function useAIActions() {
       
       uiStore.setFilterCriteria(filter);
       uiStore.setActiveTab('transactions');
-      toast.success(`Rule resolution complete: "${query}"`, { id: loader });
+      toast.success(words('useAIActions.ruleResolutionComplete', { query }), { id: loader });
       
       return result;
     } catch (error) {

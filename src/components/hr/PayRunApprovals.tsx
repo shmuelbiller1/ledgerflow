@@ -17,6 +17,8 @@ import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { formatCurrency, formatDate, safeConfirm } from '../../lib/utils';
 import { mayApprove, twoPersonOn } from '../../lib/twoPersonRule';
 import type { PayRun } from '../../types';
+import { hrWords } from '../../locales/areas/hr';
+import { useArea } from '../../locales/useArea';
 
 async function call(workspaceId: string, path: string, method: 'POST' | 'PUT' | 'DELETE', body?: unknown) {
   return runCommand<{ transactionId?: string; required?: boolean }>({
@@ -29,6 +31,7 @@ async function call(workspaceId: string, path: string, method: 'POST' | 'PUT' | 
 const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
 export default function PayRunApprovals() {
+  const t = useArea(hrWords);
   const id = useId();
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const workspaces = useAuthStore(s => s.workspaces);
@@ -54,12 +57,12 @@ export default function PayRunApprovals() {
   const posting = workspace.payrollPosting === true;
   // PY-01: pay runs are estimates; an owner decides whether they may be posted at all
   const togglePosting = async (next: boolean) => {
-    if (next && !safeConfirm('Pay runs here are estimates: federal tax follows the IRS tables, but state and local tax are flat rates and W-4 credits are not asked for. Post them to the ledger only after checking the figures. Turn on posting?')) return;
+    if (next && !safeConfirm(t('payRunApprovals.payRunsHereEstimatesFederal'))) return;
     setBusy('setting');
     try {
       await call(workspace.id, '/posting', 'PUT', { enabled: next });
       setWorkspaces(workspaces.map(w => (w.id === workspace.id ? { ...w, payrollPosting: next } : w)));
-      toast.success(next ? 'Estimated pay runs can now be posted' : 'Estimated pay runs are no longer posted');
+      toast.success(next ? t('payRunApprovals.estimatedPayRunsCanNow') : t('payRunApprovals.estimatedPayRunsNoLonger'));
     } catch (err) { toast.error(errorText(err)); } finally { setBusy(''); }
   };
 
@@ -68,7 +71,7 @@ export default function PayRunApprovals() {
     try {
       await call(workspace.id, '/approval', 'PUT', { required: next });
       setWorkspaces(workspaces.map(w => (w.id === workspace.id ? { ...w, payrollApproval: next } : w)));
-      toast.success(next ? 'Pay runs prepared by others now wait for an owner' : 'Pay runs no longer need approval');
+      toast.success(next ? t('payRunApprovals.payRunsPreparedOthersNow') : t('payRunApprovals.payRunsNoLongerNeed'));
     } catch (err) { toast.error(errorText(err)); } finally { setBusy(''); }
   };
 
@@ -77,10 +80,10 @@ export default function PayRunApprovals() {
     try {
       const data = await call(workspace.id, `/${encodeURIComponent(run.id)}/approve`, 'POST', again ? { again } : {});
       change(run.id, { status: 'processed', transactionId: data.transactionId, approvedBy: uid, approvedAt: new Date().toISOString() });
-      toast.success(`Pay run of ${formatDate(run.date)} approved and posted`);
+      toast.success(t('payRunApprovals.payRunApprovedPosted', { date: formatDate(run.date) }));
     } catch (err) {
       const status = (err as { status?: number }).status;
-      if (status === 409 && !again && /already posted/.test(errorText(err)) && safeConfirm(`${errorText(err)}. Approve and post this one as well?`)) {
+      if (status === 409 && !again && /already posted/.test(errorText(err)) && safeConfirm(t('payRunApprovals.approvePostOneAsWell', { errorText: errorText(err) }))) {
         setBusy('');
         return approve(run, true);
       }
@@ -95,59 +98,58 @@ export default function PayRunApprovals() {
       change(run.id, { status: 'rejected', rejectionNote: note.trim(), rejectedAt: new Date().toISOString() });
       setSendingBack('');
       setNote('');
-      toast.success(`Pay run of ${formatDate(run.date)} sent back; nothing was posted`);
+      toast.success(t('payRunApprovals.payRunSentBackNothing', { date: formatDate(run.date) }));
     } catch (err) { toast.error(errorText(err)); } finally { setBusy(''); }
   };
 
   const withdraw = async (run: PayRun) => {
-    if (!safeConfirm(`Withdraw the pay run of ${formatDate(run.date)}? Nothing was posted.`)) return;
+    if (!safeConfirm(t('payRunApprovals.withdrawPayRunNothingWas', { date: formatDate(run.date) }))) return;
     setBusy(run.id);
     try {
       await call(workspace.id, `/${encodeURIComponent(run.id)}`, 'DELETE');
       change(run.id, { status: 'withdrawn', withdrawnAt: new Date().toISOString() });
-      toast.success('Pay run withdrawn');
+      toast.success(t('payRunApprovals.payRunWithdrawn'));
     } catch (err) { toast.error(errorText(err)); } finally { setBusy(''); }
   };
 
   if (!isOwner && waiting.length === 0) {
-    if (twoPerson) return <p className="text-xs text-[var(--muted)]">Pay runs wait for someone other than whoever prepared them (two-person rule).</p>;
-    return required ? <p className="text-xs text-[var(--muted)]">Pay runs you prepare wait for an owner's approval before they are posted.</p> : null;
+    if (twoPerson) return <p className="text-xs text-[var(--muted)]">{t('payRunApprovals.payRunsWaitSomeoneOther')}</p>;
+    return required ? <p className="text-xs text-[var(--muted)]">{t('payRunApprovals.payRunsYouPrepareWait')}</p> : null;
   }
 
   return (
     <section aria-labelledby={`${id}-title`} className="bg-[var(--panel)] border border-[var(--line)] rounded-lg p-4 space-y-3">
-      <h2 id={`${id}-title`} className="text-sm font-bold text-[var(--text)]">Approval</h2>
+      <h2 id={`${id}-title`} className="text-sm font-bold text-[var(--text)]">{t('payRunApprovals.approval')}</h2>
       {isOwner && (
         <label className="flex items-start gap-2 text-xs text-[var(--text)]">
           <input type="checkbox" className="mt-0.5" checked={posting} disabled={busy === 'setting'} onChange={e => void togglePosting(e.target.checked)} />
-          <span>Post estimated pay runs to the ledger (off: payroll goes into the books through the payroll provider import; the figures here are estimates — state and local tax are flat rates)</span>
+          <span>{t('payRunApprovals.postEstimatedPayRunsLedger')}</span>
         </label>
       )}
       {isOwner && (
         <label className="flex items-start gap-2 text-xs text-[var(--text)]">
           <input type="checkbox" className="mt-0.5" checked={required} disabled={busy === 'setting'} onChange={e => void toggle(e.target.checked)} />
-          <span>An owner approves pay runs that others prepare (an accountant's run is posted only after an owner approves it; owners' own runs post straight away)</span>
+          <span>{t('payRunApprovals.ownerApprovesPayRunsOthers')}</span>
         </label>
       )}
       {waiting.length === 0 ? (
-        <p className="text-xs text-[var(--muted)]">No pay run is waiting for approval.</p>
+        <p className="text-xs text-[var(--muted)]">{t('payRunApprovals.noPayRunWaitingApproval')}</p>
       ) : (
-        <ul className="space-y-2" aria-label="Pay runs waiting for approval">
+        <ul className="space-y-2" aria-label={t('payRunApprovals.payRunsWaitingApproval')}>
           {waiting.map(run => {
             const mine = run.uid === uid;
             return (
               <li key={run.id} className="border border-[var(--warn-line)] bg-[var(--warn-soft)] rounded-lg p-3 text-xs space-y-2">
                 <p className="font-semibold text-[var(--text)]">
-                  Pay run of {formatDate(run.date)}{run.schedule && run.schedule !== 'all' ? ` (${run.schedule.toLowerCase()})` : ''}: {run.employeeCount} {run.employeeCount === 1 ? 'person' : 'people'}
+                  {run.employeeCount === 1 ? t('payRunApprovals.payRun1Person', { date: formatDate(run.date), value: run.schedule && run.schedule !== 'all' ? ` (${run.schedule.toLowerCase()})` : '' }) : t('payRunApprovals.payRunPeople', { date: formatDate(run.date), value: run.schedule && run.schedule !== 'all' ? ` (${run.schedule.toLowerCase()})` : '', employeeCount: run.employeeCount })}
                 </p>
                 <p className="text-[var(--text)]">
-                  Gross {formatCurrency(run.grossCents || 0, currency)} · paid out {formatCurrency(run.netCents || 0, currency)} · costs {formatCurrency(run.totalAmountCents, currency)}
-                  {run.submittedByEmail ? ` · prepared by ${run.submittedByEmail}` : ''}
+                  {run.submittedByEmail ? t('payRunApprovals.grossPaidOutCostsPrepared', { amount: formatCurrency(run.grossCents || 0, currency), amount2: formatCurrency(run.netCents || 0, currency), amount3: formatCurrency(run.totalAmountCents, currency), submittedByEmail: run.submittedByEmail }) : t('payRunApprovals.grossPaidOutCosts', { amount: formatCurrency(run.grossCents || 0, currency), amount2: formatCurrency(run.netCents || 0, currency), amount3: formatCurrency(run.totalAmountCents, currency) })}
                 </p>
-                <ExpandableSection title="Who is paid" className="border-[var(--warn-line)] bg-[var(--warn-soft)]">
+                <ExpandableSection title={t('payRunApprovals.whoPaid')} className="border-[var(--warn-line)] bg-[var(--warn-soft)]">
                   <ul className="mt-1 space-y-0.5">
                     {(run.employees || []).map(e => (
-                      <li key={e.employeeId}>{e.name}: {formatCurrency(e.netCents, currency)} net of {formatCurrency(e.grossCents, currency)}</li>
+                      <li key={e.employeeId}>{t('payRunApprovals.net', { name: e.name, amount: formatCurrency(e.netCents, currency), amount2: formatCurrency(e.grossCents, currency) })}</li>
                     ))}
                   </ul>
                 </ExpandableSection>
@@ -156,26 +158,26 @@ export default function PayRunApprovals() {
                     <>
                       {mayApprove(twoPerson, uid, run.uid) ? (
                         <button type="button" disabled={busy === run.id} onClick={() => void approve(run)} className="min-h-9 px-3 rounded-lg bg-[var(--contrast-bg)] text-[var(--contrast-fg)] font-semibold disabled:opacity-50">
-                          Approve and post<span className="sr-only"> the pay run of {formatDate(run.date)}</span>
+                          {t('payRunApprovals.approvePost')}<span className="sr-only"> {t('payRunApprovals.payRun', { date: formatDate(run.date) })}</span>
                         </button>
-                      ) : <span className="self-center text-[var(--muted)]">Someone else approves it (two-person rule)</span>}
+                      ) : <span className="self-center text-[var(--muted)]">{t('payRunApprovals.someoneElseApprovesTwoPerson')}</span>}
                       <button type="button" disabled={busy === run.id} aria-expanded={sendingBack === run.id} onClick={() => { setSendingBack(sendingBack === run.id ? '' : run.id); setNote(''); }} className="min-h-9 px-3 rounded-lg border border-[var(--line)] font-semibold disabled:opacity-50">
-                        Send back<span className="sr-only"> the pay run of {formatDate(run.date)}</span>
+                        {t('payRunApprovals.sendBack')}<span className="sr-only"> {t('payRunApprovals.payRun', { date: formatDate(run.date) })}</span>
                       </button>
                     </>
                   )}
                   {(mine || isOwner) && (
                     <button type="button" disabled={busy === run.id} onClick={() => void withdraw(run)} className="min-h-9 px-3 rounded-lg text-[var(--muted)] hover:underline disabled:opacity-50">
-                      Withdraw<span className="sr-only"> the pay run of {formatDate(run.date)}</span>
+                      {t('payRunApprovals.withdraw')}<span className="sr-only"> {t('payRunApprovals.payRun', { date: formatDate(run.date) })}</span>
                     </button>
                   )}
                 </div>
                 {sendingBack === run.id && (
                   <div className="space-y-2">
-                    <label className="block text-[var(--text)]" htmlFor={`${id}-note-${run.id}`}>Why (whoever prepared it is told)</label>
+                    <label className="block text-[var(--text)]" htmlFor={`${id}-note-${run.id}`}>{t('payRunApprovals.whyWhoeverPreparedTold')}</label>
                     <textarea id={`${id}-note-${run.id}`} maxLength={500} value={note} onChange={e => setNote(e.target.value)} className="input-field w-full rounded-lg border border-[var(--line)] p-2" rows={2} />
                     <button type="button" disabled={busy === run.id} onClick={() => void sendBack(run)} className="min-h-9 px-3 rounded-lg border border-[var(--neg)]/30 text-[var(--neg)] font-semibold disabled:opacity-50">
-                      Send it back
+                      {t('payRunApprovals.sendBack2')}
                     </button>
                   </div>
                 )}

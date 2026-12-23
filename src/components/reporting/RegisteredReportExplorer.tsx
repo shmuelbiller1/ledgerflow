@@ -5,6 +5,7 @@ import { runBlobCommand, runCommand } from '../../lib/runCommand';
 import type { ReportOutput } from '../../server/reports/registry';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { RegisteredReportView } from './RegisteredReportView';
+import { reportingWords } from '../../locales/areas/reporting';
 
 export interface RegisteredReportExplorerProps {
   activeTab?: string;
@@ -20,19 +21,19 @@ interface CatalogOption {
 }
 
 const DEFAULT_CANONICAL_REPORTS: readonly CatalogOption[] = [
-  { id: 'profit-and-loss', title: 'Profit & Loss', titleHe: 'רווח והפסד' },
-  { id: 'balance-sheet', title: 'Balance Sheet', titleHe: 'מאזן' },
-  { id: 'trial-balance', title: 'Trial Balance', titleHe: 'מאזן בוחן' },
-  { id: 'cash-flow-statement', title: 'Cash Flow Statement', titleHe: 'תזרים מזומנים' },
-  { id: 'general-ledger', title: 'General Ledger', titleHe: 'כרטסת חשבונות (ספר ראשי)' },
-  { id: 'ar-aging-summary', title: 'Accounts Receivable Aging Summary', titleHe: 'גיול חובות לקוחות' },
-  { id: 'ap-aging-summary', title: 'Accounts Payable Aging Summary', titleHe: 'גיול חובות ספקים' },
-  { id: 'sales-by-customer', title: 'Sales by Customer', titleHe: 'מכירות לפי לקוח' },
-  { id: 'expenses-by-vendor', title: 'Expenses by Vendor', titleHe: 'הוצאות לפי ספק' },
-  { id: 'budget-vs-actual', title: 'Budget vs. Actual', titleHe: 'תקציב מול ביצוע' },
-  { id: 'tax-summary', title: 'Tax Summary', titleHe: 'ריכוז מע״מ ומסים' },
-  { id: 'inventory-valuation', title: 'Inventory Valuation Summary', titleHe: 'שווי מלאי' },
-  { id: 'payment-ledger', title: 'Payment & Settlement Ledger', titleHe: 'יומן סילוקים והקצאות תשלום' },
+  { id: 'profit-and-loss', get title() { return reportingWords.t('registeredReportExplorer.profitLoss'); }, titleHe: 'רווח והפסד' },
+  { id: 'balance-sheet', get title() { return reportingWords.t('registeredReportExplorer.balanceSheet'); }, titleHe: 'מאזן' },
+  { id: 'trial-balance', get title() { return reportingWords.t('registeredReportExplorer.trialBalance'); }, titleHe: 'מאזן בוחן' },
+  { id: 'cash-flow-statement', get title() { return reportingWords.t('registeredReportExplorer.cashFlowStatement'); }, titleHe: 'תזרים מזומנים' },
+  { id: 'general-ledger', get title() { return reportingWords.t('registeredReportExplorer.generalLedger'); }, titleHe: 'כרטסת חשבונות (ספר ראשי)' },
+  { id: 'ar-aging-summary', get title() { return reportingWords.t('registeredReportExplorer.accountsReceivableAgingSummary'); }, titleHe: 'גיול חובות לקוחות' },
+  { id: 'ap-aging-summary', get title() { return reportingWords.t('registeredReportExplorer.accountsPayableAgingSummary'); }, titleHe: 'גיול חובות ספקים' },
+  { id: 'sales-by-customer', get title() { return reportingWords.t('registeredReportExplorer.salesCustomer'); }, titleHe: 'מכירות לפי לקוח' },
+  { id: 'expenses-by-vendor', get title() { return reportingWords.t('registeredReportExplorer.expensesVendor'); }, titleHe: 'הוצאות לפי ספק' },
+  { id: 'budget-vs-actual', get title() { return reportingWords.t('registeredReportExplorer.budgetVsActual'); }, titleHe: 'תקציב מול ביצוע' },
+  { id: 'tax-summary', get title() { return reportingWords.t('registeredReportExplorer.taxSummary'); }, titleHe: 'ריכוז מע״מ ומסים' },
+  { id: 'inventory-valuation', get title() { return reportingWords.t('registeredReportExplorer.inventoryValuationSummary'); }, titleHe: 'שווי מלאי' },
+  { id: 'payment-ledger', get title() { return reportingWords.t('registeredReportExplorer.paymentSettlementLedger'); }, titleHe: 'יומן סילוקים והקצאות תשלום' },
 ];
 
 const TAB_TO_REGISTERED_ID: Readonly<Record<string, string>> = {
@@ -145,7 +146,7 @@ export default function RegisteredReportExplorer({
     const gen = ++reqGenRef.current;
     if (!workspaceId) {
       setOutput(null);
-      setError('Select a workspace to load server reports.');
+      setError(reportingWords.t('registeredReportExplorer.selectWorkspaceLoadServerReports'));
       setLoading(false);
       return;
     }
@@ -159,7 +160,7 @@ export default function RegisteredReportExplorer({
       }
     } catch (err) {
       if (reqGenRef.current === gen) {
-        setError(err instanceof Error ? err.message : 'Report could not be loaded.');
+        setError(err instanceof Error ? err.message : reportingWords.t('registeredReportExplorer.reportCouldNotBeLoaded'));
       }
     } finally {
       if (reqGenRef.current === gen) {
@@ -185,7 +186,7 @@ export default function RegisteredReportExplorer({
       })
       .catch((err: unknown) => {
         if (reqGenRef.current === gen) {
-          setError(err instanceof Error ? err.message : 'Report could not be loaded.');
+          setError(err instanceof Error ? err.message : reportingWords.t('registeredReportExplorer.reportCouldNotBeLoaded'));
           setLoading(false);
         }
       });
@@ -197,7 +198,7 @@ export default function RegisteredReportExplorer({
   const handleDownloadXlsx = useCallback(
     async (reportOutput: ReportOutput, filename: string) => {
       const wsId = reportOutput.scope.workspaceId || workspaceId;
-      if (!wsId) throw new Error('Select a workspace before exporting.');
+      if (!wsId) throw new Error(reportingWords.t('registeredReportExplorer.selectWorkspaceBeforeExporting'));
       const query = buildRegisteredReportQuery(
         wsId,
         reportOutput.reportId,

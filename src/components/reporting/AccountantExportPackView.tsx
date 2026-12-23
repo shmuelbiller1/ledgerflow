@@ -26,6 +26,8 @@ import { formatCurrency, getLocalDateISO, workspaceYearMonth } from '../../lib/u
 import ReportTableScroll from './ReportTableScroll';
 import ExpandableSection from '../ui/ExpandableSection';
 import { useReportText, fill } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 /** A ledger can hold tens of thousands of lines; the screen and the printed pack show this many, the CSV has every row. */
 const LEDGER_PREVIEW_ROWS = 500;
@@ -100,6 +102,7 @@ function SectionPreview({ section, currency }: { section: AccountantPackSection;
 }
 
 export default function AccountantExportPackView({ startDate: pageStartDate, endDate: pageEndDate }: { startDate?: string; endDate?: string } = {}) {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
@@ -181,7 +184,7 @@ export default function AccountantExportPackView({ startDate: pageStartDate, end
         });
         if (alive.current) setPrepared({ pack: built, startDate, endDate, includeEmptyAccounts, workspaceId });
       } catch (cause) {
-        if (alive.current) setError(cause instanceof Error ? cause.message : 'The pack could not be prepared.');
+        if (alive.current) setError(cause instanceof Error ? cause.message : t('accountantExportPackView.packCouldNotBePrepared'));
       } finally {
         if (alive.current) setPreparing(false);
       }

@@ -33,6 +33,8 @@ import type { ItemDetails } from '../../lib/stockMoves';
 import type { InventoryItem, Invoice, PurchaseOrder } from '../../types';
 import ReportSchedule from './ReportSchedule';
 import { fill, useReportText } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 const HISTORY_START = '1900-01-01';
 
@@ -58,6 +60,7 @@ export default function StockValueByLocationLotReportView(props: StockValueInput
 }
 
 function StockValue({ purchaseOrders: purchaseOrdersProp, history: historyProp, workspaceId }: StockValueInputs & { workspaceId: string }) {
+  const words = useArea(reportingWords);
   const dates = useReportDates();
   const reportText = useReportText();
   const inventory = useLedgerStore(s => s.inventory) as InventoryItem[];
@@ -278,7 +281,7 @@ function StockValue({ purchaseOrders: purchaseOrdersProp, history: historyProp, 
               { header: reportText('r.sold-reference', 'Sold (reference)'), align: 'right', className: 'py-1.5 font-mono', cell: r => r.soldQty || '' },
             ]} />
         )}
-        <ShowMoreRows shown={lotPage.visible.length} total={lotPage.total} noun="lots" onMore={lotPage.more} onAll={lotPage.all}
+        <ShowMoreRows shown={lotPage.visible.length} total={lotPage.total} noun={words('expiringLotsReportView.lots')} onMore={lotPage.more} onAll={lotPage.all}
           labels={{ more: fill(reportText('r.show-more-received-lots', 'Show more lots ({shown} of {total})'), { shown: lotPage.visible.length, total: lotPage.total }),
             all: fill(reportText('r.show-all-received-lots', 'Show all {total} lots'), { total: lotPage.total }) }} />
       </section>

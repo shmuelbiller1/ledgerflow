@@ -42,7 +42,7 @@ export default function DataStatusBar() {
   const loadingNote = loadingKeys.length > 0 && (
     <div role="status" className="pointer-events-none fixed bottom-4 left-1/2 -translate-x-1/2 z-[150] flex items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 text-xs text-[var(--muted)] shadow-md">
       <Loader2 size={14} className="animate-spin" aria-hidden="true" />
-      <span>Loading {collectionList(loadingKeys)}…</span>
+      <span>{t('dataStatusBar.loading', { collectionList: collectionList(loadingKeys) })}</span>
     </div>
   );
   if (!failedKeys.length && !cut.length && !closedThrough) return loadingNote || null;
@@ -66,16 +66,16 @@ export default function DataStatusBar() {
       )}
       {closedThrough && (
         <div role="status" data-testid="closed-years-note" className="text-[var(--muted)]">
-          Entries up to {closedThrough} are in the closed years' opening balances: balances and reports include them from the server; open an account's history or the general ledger to see them.
+          {t('dataStatusBar.entriesUpClosedYearsOpening', { closedThrough })}
         </div>
       )}
       {cut.length > 0 && (
         <div role="status" className="text-[var(--brass-text)]">
-          Only the most recent {cut.map(k => `${LEDGER_COLLECTIONS[k].cap.toLocaleString()} ${COLLECTION_LABELS[k]}`).join(' and ')} are loaded: totals on screen may be incomplete.
+          {t('dataStatusBar.onlyMostRecentLoadedTotals', { cut: cut.map(k => `${LEDGER_COLLECTIONS[k].cap.toLocaleString()} ${COLLECTION_LABELS[k]}`).join(' and ') })}
           {/* F-2: the server's reports count every record */}
           {fullReportsFor(cut).map(report => (
             <button key={report.tab} type="button" onClick={() => useUIStore.getState().setActiveTab(report.tab as AppTab)} className="ml-2 underline font-semibold">
-              See the full {report.label}
+              {t('dataStatusBar.seeFull', { label: report.label })}
             </button>
           ))}
         </div>

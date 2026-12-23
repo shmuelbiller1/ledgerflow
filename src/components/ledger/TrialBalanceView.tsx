@@ -36,6 +36,8 @@ import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import PrintLayoutControl from '../reporting/PrintLayoutControl';
 import { RowTable } from '../ui/RowTable';
 import { useReportText, fill } from '../reporting/useReportText';
+import { statementsWords } from '../../locales/areas/statements';
+import { useArea } from '../../locales/useArea';
 
 /** the trial balance worked out here also reads the journal entries */
 const TB_COLLECTIONS = [...STATEMENT_COLLECTIONS, 'journalEntries'] as const;
@@ -56,6 +58,7 @@ type SortField = 'code' | 'name' | 'type' | 'debit' | 'credit';
 type SortDir = 'asc' | 'desc';
 
 export default function TrialBalanceView({ accounts, formatCurrency, onDrillDown, asOfDate: pageAsOfDate }: TrialBalanceViewProps) {
+  const t = useArea(statementsWords);
   const reportText = useReportText();
   const transactions = useLedgerStore(s => s.transactions || []);
   const journalEntries = useLedgerStore(s => s.journalEntries || []);
@@ -316,11 +319,11 @@ export default function TrialBalanceView({ accounts, formatCurrency, onDrillDown
 
   const handleExportExcel = async () => {
     const columns = [
-      { header: 'Account Code', key: 'code', width: 15 },
-      { header: 'Account Name', key: 'name', width: 35 },
-      { header: 'Classification', key: 'type', width: 18 },
-      { header: 'Debit ($)', key: 'debit', width: 16 },
-      { header: 'Credit ($)', key: 'credit', width: 16 },
+      { header: t('trialBalanceView.accountCode'), key: 'code', width: 15 },
+      { header: t('balanceSheetView.accountName'), key: 'name', width: 35 },
+      { header: t('trialBalanceView.classification'), key: 'type', width: 18 },
+      { header: t('trialBalanceView.debit'), key: 'debit', width: 16 },
+      { header: t('trialBalanceView.credit'), key: 'credit', width: 16 },
     ];
 
     const rows = trialBalance.lines.map(line => ({

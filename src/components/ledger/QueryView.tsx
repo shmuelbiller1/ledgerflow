@@ -15,11 +15,14 @@ import { csvMoneyIn, downloadCsv } from '../../lib/csvExport';
 import { ENTRY_QUERY_TEXT_MAX, typedAmountCents } from '../../lib/entryQuery';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useReportText } from '../reporting/useReportText';
+import { ledgerWords } from '../../locales/areas/ledger';
+import { useArea } from '../../locales/useArea';
 
 // Credit note for Fava (MIT License) inspiration:
 // Inspired by Fava (beancount/fava - MIT License) ad-hoc ledger query engine architecture.
 
 export default function QueryView() {
+  const t = useArea(ledgerWords);
   const reportText = useReportText();
   const { addSavedView } = useSavedViewsStore();
 
@@ -50,7 +53,7 @@ export default function QueryView() {
   const [showSaveModal, setShowSaveModal] = useState(false);
   const closeSaveModal = useGuardedClose(
     Boolean(savedQueryName.trim()),
-    'saved query',
+    t('queryView.savedQuery'),
     () => {
       setShowSaveModal(false);
       setSavedQueryName('');
@@ -84,7 +87,7 @@ export default function QueryView() {
       header: reportText('r.col-accounts-category', 'Accounts & Category'),
       cell: (info) => {
         const lines = info.getValue() as Transaction['lines'];
-        if (!lines || lines.length === 0) return <span className="text-[var(--muted)]">Uncategorized</span>;
+        if (!lines || lines.length === 0) return <span className="text-[var(--muted)]">{t('chartOfAccountsView.uncategorized')}</span>;
         const occurrences = new Map<string, number>();
         const displayedLines = lines.slice(0, 2).map(line => {
           const identity = line.id
@@ -101,7 +104,7 @@ export default function QueryView() {
                 <span className="font-semibold">{l.accountName}</span> ({formatCurrency(l.amountCents, info.row.original.currency)})
               </div>
             ))}
-            {lines.length > 2 && <div className="text-xs text-[var(--muted)]">+{lines.length - 2} more lines</div>}
+            {lines.length > 2 && <div className="text-xs text-[var(--muted)]">{t('queryView.moreLines', { count: lines.length - 2 })}</div>}
           </div>
         );
       }
@@ -113,24 +116,24 @@ export default function QueryView() {
         return <span className="font-mono font-bold text-[var(--text)]">{formatCurrency(getAbsoluteTotal(info.row.original, bookCurrency), bookCurrency)}</span>;
       }
     }
-  ], [reportText, bookCurrency]);
+  ], [reportText, bookCurrency, t]);
 
   // CSV Export
   const handleExportCSV = () => {
     if (queryResults.length === 0) {
-      toast.error('No results to export');
+      toast.error(t('queryView.noResultsExport'));
       return;
     }
 
     downloadCsv(`ledger_query_${getLocalDateISO()}.csv`,
       ['Date', 'Transaction ID', 'Payee', 'Description', 'Amount'],
       queryResults.map(tx => [tx.date, tx.id, tx.payee || '', tx.description || '', csvMoneyIn(bookCurrency)(getAbsoluteTotal(tx, bookCurrency))]));
-    toast.success('Query results exported to CSV');
+    toast.success(t('queryView.queryResultsExportedCsv'));
   };
 
   const handleSaveQuery = () => {
     if (!savedQueryName.trim()) {
-      toast.error('Please enter a query name');
+      toast.error(t('queryView.pleaseEnterQueryName'));
       return;
     }
 
@@ -141,26 +144,26 @@ export default function QueryView() {
       targetTab: 'transactions'
     });
 
-    toast.success('Query saved to your views library');
+    toast.success(t('queryView.querySavedYourViewsLibrary'));
     setShowSaveModal(false);
     setSavedQueryName('');
   };
 
   return (
     <div className="p-6 md:p-8 space-y-8 max-w-7xl mx-auto">
-      <RangeReportSourceNote source={source} testId="query-source" what="these matches" />
-      {total > queryResults.length && <p className="text-xs text-[var(--muted)]" data-testid="query-limited">Showing the first {queryResults.length} of {total} matching entries. Narrow the dates or the search to see the rest.</p>}
+      <RangeReportSourceNote source={source} testId="query-source" what={t('queryView.theseMatches')} />
+      {total > queryResults.length && <p className="text-xs text-[var(--muted)]" data-testid="query-limited">{t('queryView.showingFirstMatchingEntriesNarrow', { count: queryResults.length, total })}</p>}
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-[var(--line)]">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold text-[var(--text)] tracking-tight">Ad-Hoc Deterministic Query Builder</h1>
+            <h1 className="text-2xl font-bold text-[var(--text)] tracking-tight">{t('queryView.adHocDeterministicQueryBuilder')}</h1>
             <span className="px-2.5 py-0.5 bg-[var(--brass-soft)] border border-[var(--brass-line)] text-[var(--brass-text)] text-xs font-bold rounded-full uppercase">
-              Fava BQL Spec
+              {t('queryView.favaBqlSpec')}
             </span>
           </div>
           <p className="text-xs text-[var(--muted)] font-medium mt-1">
-            Build repeatable ledger queries across date ranges, account codes, transaction totals, and metadata tags
+            {t('queryView.buildRepeatableLedgerQueriesAcross')}
           </p>
         </div>
 
@@ -170,14 +173,14 @@ export default function QueryView() {
             className="px-4 py-2 bg-[var(--panel)] hover:bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] font-bold text-xs rounded-xl transition-all flex items-center gap-1.5 shadow-2xs cursor-pointer"
           >
             <Bookmark aria-hidden="true" size={14} className="text-[var(--brass-text)]" />
-            <span>Save Query</span>
+            <span>{t('queryView.saveQuery')}</span>
           </button>
           <button
             onClick={handleExportCSV}
             className="px-4 py-2 bg-[var(--brass)] hover:bg-[var(--brass)] text-[var(--on-brass)] font-bold text-xs rounded-xl transition-all flex items-center gap-1.5 shadow-2xs cursor-pointer"
           >
             <Download aria-hidden="true" size={14} />
-            <span>Export CSV</span>
+            <span>{t('accountantQueueView.exportCsv')}</span>
           </button>
         </div>
       </div>
@@ -187,35 +190,35 @@ export default function QueryView() {
         <div className="flex items-center justify-between border-b border-[var(--line)] pb-3">
           <h2 className="text-xs font-bold text-[var(--text)] uppercase tracking-wider flex items-center gap-2">
             <Filter aria-hidden="true" size={14} className="text-[var(--brass-text)]" />
-            <span>Query Filters & Criteria</span>
+            <span>{t('queryView.queryFiltersCriteria')}</span>
           </h2>
           <button
             onClick={() => { setMinText(''); setQueryFilter({ searchTerm: '', startDate: '', endDate: '', minAmountCents: undefined, maxAmountCents: undefined, accountIds: [], status: 'all' }); }}
             className="text-xs text-[var(--muted)] hover:text-[var(--muted)] font-medium"
           >
-            Reset All
+            {t('queryView.resetAll')}
           </button>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           <div>
-            <Labelled labelClassName="block text-xs font-semibold text-[var(--text)] mb-1" label="Text Search">
+            <Labelled labelClassName="block text-xs font-semibold text-[var(--text)] mb-1" label={t('queryView.textSearch')}>
               <input
                 type="text"
                 value={queryFilter.searchTerm || ''}
                 maxLength={ENTRY_QUERY_TEXT_MAX}
                 aria-describedby="query-text-limit"
                 onChange={e => setQueryFilter({ ...queryFilter, searchTerm: e.target.value.slice(0, ENTRY_QUERY_TEXT_MAX) })}
-                placeholder="Search payee, memo, tx #..."
+                placeholder={t('queryView.searchPayeeMemoTx')}
                 className="input-field w-full px-3 py-2 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[var(--focus)]"
               />
             </Labelled>
             {/* the server takes at most this much search text (CodeRabbit on #516) */}
-            <p id="query-text-limit" className="mt-1 text-xs text-[var(--muted)]">Up to {ENTRY_QUERY_TEXT_MAX} characters.</p>
+            <p id="query-text-limit" className="mt-1 text-xs text-[var(--muted)]">{t('queryView.upCharacters', { entryQueryTextMax: ENTRY_QUERY_TEXT_MAX })}</p>
           </div>
 
           <div>
-            <Labelled labelClassName="block text-xs font-semibold text-[var(--text)] mb-1" label="Start Date">
+            <Labelled labelClassName="block text-xs font-semibold text-[var(--text)] mb-1" label={t('queryView.startDate')}>
               <input
                 type="date"
                 value={queryFilter.startDate || ''}
@@ -226,7 +229,7 @@ export default function QueryView() {
           </div>
 
           <div>
-            <Labelled labelClassName="block text-xs font-semibold text-[var(--text)] mb-1" label="End Date">
+            <Labelled labelClassName="block text-xs font-semibold text-[var(--text)] mb-1" label={t('queryView.endDate')}>
               <input
                 type="date"
                 value={queryFilter.endDate || ''}
@@ -237,7 +240,7 @@ export default function QueryView() {
           </div>
 
           <div>
-            <Labelled labelClassName="block text-xs font-semibold text-[var(--text)] mb-1" label={`Min Amount (${bookCurrency})`}>
+            <Labelled labelClassName="block text-xs font-semibold text-[var(--text)] mb-1" label={t('queryView.minAmount', { bookCurrency })}>
               <input
                 type="number"
                 value={minText}
@@ -256,9 +259,7 @@ export default function QueryView() {
             </Labelled>
             {minRefused && (
               <p id="query-min-refused" role="alert" data-testid="query-min-refused" className="mt-1 text-xs text-[var(--neg)]">
-                {queryFilter.minAmountCents === undefined
-                  ? 'This amount cannot be used as a minimum; no minimum applies until a valid amount is entered.'
-                  : 'This amount cannot be used as a minimum; the last valid minimum still applies.'}
+                {queryFilter.minAmountCents === undefined ? t('queryView.amountCannotBeUsedAs') : t('queryView.amountCannotBeUsedAs2')}
               </p>
             )}
           </div>
@@ -267,24 +268,24 @@ export default function QueryView() {
 
       {/* Query Results Table */}
       <TanStackDataGrid
-        caption="Query results"
+        caption={t('queryView.queryResults')}
         data={queryResults}
         columns={columns}
         pageSize={15}
-        searchPlaceholder="Filter executed query results..."
+        searchPlaceholder={t('queryView.filterExecutedQueryResults')}
       />
 
       {/* Save Query Modal */}
       {showSaveModal && (
         <div {...overlayDialogProps} className="fixed inset-0 z-50 bg-[var(--surface)]/50 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-[var(--panel)] rounded-2xl shadow-2xl border border-[var(--line)] p-6 max-w-md w-full">
-            <h2 id={overlayTitleId} className="text-base font-bold text-[var(--text)] mb-2">Save Custom Ledger Query</h2>
-            <p className="text-xs text-[var(--muted)] mb-4">Saved queries can be executed instantly at any time from your Saved Views drawer.</p>
-            <input aria-label="Saved query name"
+            <h2 id={overlayTitleId} className="text-base font-bold text-[var(--text)] mb-2">{t('queryView.saveCustomLedgerQuery')}</h2>
+            <p className="text-xs text-[var(--muted)] mb-4">{t('queryView.savedQueriesCanBeExecuted')}</p>
+            <input aria-label={t('queryView.savedQueryName')}
               type="text"
               value={savedQueryName}
               onChange={e => setSavedQueryName(e.target.value)}
-              placeholder="e.g. Transactions > $5k in Q3"
+              placeholder={t('queryView.eGTransactions5kQ3')}
               className="input-field w-full px-3.5 py-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-xs font-semibold text-[var(--text)] mb-6 focus:outline-none focus:ring-2 focus:ring-[var(--focus)]"
             />
             <div className="flex items-center justify-end gap-3">
@@ -292,13 +293,13 @@ export default function QueryView() {
                 onClick={closeSaveModal}
                 className="px-4 py-2 text-xs font-bold text-[var(--muted)] hover:bg-[var(--surface)] rounded-xl"
               >
-                Cancel
+                {t('journalEntryModal.cancel')}
               </button>
               <button
                 onClick={handleSaveQuery}
                 className="px-4 py-2 text-xs font-bold btn-tonal hover:bg-[var(--brass)] rounded-xl shadow-xs"
               >
-                Save Preset
+                {t('queryView.savePreset')}
               </button>
             </div>
           </div>

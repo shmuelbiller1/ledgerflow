@@ -10,6 +10,8 @@ import type { ChartAccount, FixedAsset } from '../../types';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { addUse, rankStrings, todayKey, type Uses } from '../../lib/suggestionRanking';
+import { assetsWords } from '../../locales/areas/assets';
+import { useArea } from '../../locales/useArea';
 
 /**
  * Move a fixed asset (X-05): the day, a new location, and if it changes class, the asset account
@@ -29,6 +31,7 @@ const field = 'w-full p-2 rounded-lg border border-[var(--line)] bg-[var(--panel
 const label = (a: ChartAccount) => `${a.code ? `${a.code} · ` : ''}${a.name}`;
 
 export default function TransferAssetDialog({ asset, accounts, workspaceId, today, currency, onClose }: Props) {
+  const t = useArea(assetsWords);
   const assetSide = useMemo(() => accounts.filter(a => !a.isArchived && String(a.type).toLowerCase() === 'asset'), [accounts]);
   const byId = new Map(accounts.map(a => [a.id, a]));
   const accumulatedNow = asset.accumulatedAccountId || assetSide.find(a => /accumulated depreciation/i.test(a.name))?.id || '';
@@ -54,7 +57,7 @@ export default function TransferAssetDialog({ asset, accounts, workspaceId, toda
     || location !== initialLocation
     || assetAccountId !== initialAssetAccountId
     || accumulatedAccountId !== accumulatedNow;
-  const requestClose = useGuardedClose(dirty, 'asset transfer', onClose, true);
+  const requestClose = useGuardedClose(dirty, t('transferAssetDialog.assetTransfer'), onClose, true);
   const { dialogProps, titleId } = useDialog(requestClose, true);
 
   const ref = (id: string) => { const a = byId.get(id); return a ? { id: a.id, name: a.name } : undefined; };
@@ -93,46 +96,44 @@ export default function TransferAssetDialog({ asset, accounts, workspaceId, toda
     <div {...dialogProps} className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4">
       <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-md w-full border border-[var(--line)]">
         <div className="flex items-center justify-between p-5 border-b border-[var(--line)]">
-          <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">Move {asset.name}</h2>
-          <button type="button" onClick={requestClose} aria-label="Close" className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
+          <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{t('transferAssetDialog.move', { name: asset.name })}</h2>
+          <button type="button" onClick={requestClose} aria-label={t('assetLabels.close')} className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
             <X aria-hidden="true" className="w-5 h-5" />
           </button>
         </div>
         <div className="p-5 space-y-3 text-xs">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label htmlFor="move-date" className="block font-semibold text-[var(--text)] mb-1">Day it moved</label>
+              <label htmlFor="move-date" className="block font-semibold text-[var(--text)] mb-1">{t('transferAssetDialog.dayMoved')}</label>
               <input id="move-date" type="date" value={date} max={today} onChange={e => setDate(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} />
             </div>
             <div>
-              <label htmlFor="move-location" className="block font-semibold text-[var(--text)] mb-1">Location</label>
+              <label htmlFor="move-location" className="block font-semibold text-[var(--text)] mb-1">{t('transferAssetDialog.location')}</label>
               <input id="move-location" list={locationListId} value={location} maxLength={120} onChange={e => setLocation(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} />
               <datalist id={locationListId}>{locationChoices.map(l => <option key={l} value={l} />)}</datalist>
             </div>
           </div>
           <div>
-            <label htmlFor="move-asset-account" className="block font-semibold text-[var(--text)] mb-1">Asset account</label>
+            <label htmlFor="move-asset-account" className="block font-semibold text-[var(--text)] mb-1">{t('transferAssetDialog.assetAccount')}</label>
             <select id="move-asset-account" value={assetAccountId} onChange={e => setAssetAccountId(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')}>
-              <option value="">Not recorded</option>
+              <option value="">{t('transferAssetDialog.notRecorded')}</option>
               {assetSide.map(a => <option key={a.id} value={a.id}>{label(a)}</option>)}
             </select>
           </div>
           <div>
-            <label htmlFor="move-accumulated" className="block font-semibold text-[var(--text)] mb-1">Accumulated depreciation account</label>
+            <label htmlFor="move-accumulated" className="block font-semibold text-[var(--text)] mb-1">{t('fixedAssetsView.accumulatedDepreciationAccount')}</label>
             <select id="move-accumulated" value={accumulatedAccountId} onChange={e => setAccumulatedAccountId(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')}>
-              <option value="">Not recorded</option>
+              <option value="">{t('transferAssetDialog.notRecorded')}</option>
               {assetSide.map(a => <option key={a.id} value={a.id}>{label(a)}</option>)}
             </select>
           </div>
           <p role="status" className="text-[var(--text)] bg-[var(--ink)] border border-[var(--line)] rounded-lg p-3">
-            {!summary ? 'Nothing changes yet.' : `${summary}. ${lines.length
-              ? `Posted on that day: ${lines.filter(l => l.amountCents > 0).map(l => `${formatCurrency(l.amountCents, currency)} into ${l.accountName}`).join(' and ')}.`
-              : 'Nothing is posted (only the place changes).'}`}
+            {!summary ? t('transferAssetDialog.nothingChangesYet') : lines.length ? t('transferAssetDialog.postedDay', { summary, filter: lines.filter(l => l.amountCents > 0).map(l => t('transferAssetDialog.into', { amount: formatCurrency(l.amountCents, currency), accountName: l.accountName })).join(' and ') }) : t('transferAssetDialog.nothingPostedOnlyPlaceChanges', { summary })}
           </p>
           <div className="flex justify-end gap-3 pt-1">
-            <button type="button" onClick={requestClose} className="px-4 py-2 text-sm rounded-lg text-[var(--text)] hover:bg-[var(--ink)]">Cancel</button>
+            <button type="button" onClick={requestClose} className="px-4 py-2 text-sm rounded-lg text-[var(--text)] hover:bg-[var(--ink)]">{t('constructionActions.cancel')}</button>
             <button type="button" disabled={saving || !summary || !/^\d{4}-\d{2}-\d{2}$/.test(date)} onClick={submit} className="px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--text)] text-[var(--ink)] disabled:opacity-50">
-              {saving ? 'Moving…' : 'Move it'}
+              {saving ? t('transferAssetDialog.moving') : t('transferAssetDialog.move2')}
             </button>
           </div>
         </div>

@@ -20,6 +20,8 @@ import {
   retentionInputProblem,
 } from '../../lib/billRetention';
 import { useReportText, fill } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 /** Code names, form numbers, paths and identifiers shown as-is: they are not words to translate (EU-G1). */
 const CODE_NAMES = { c0: 'Tower Phase 2' } as const;
@@ -27,6 +29,7 @@ const CODE_NAMES = { c0: 'Tower Phase 2' } as const;
 const field = 'w-full px-3 py-2 text-sm bg-[var(--panel)] border border-[var(--line)] rounded-lg text-[var(--text)]';
 
 export default function BillRetentionReportView() {
+  const t = useArea(reportingWords);
   const dates = useReportDates();
   const reportText = useReportText();
   const bills = useLedgerStore(s => s.bills);
@@ -58,12 +61,12 @@ export default function BillRetentionReportView() {
     e.preventDefault();
     const targetBill = eligibleBills.find(b => b.id === billId);
     if (!targetBill) {
-      toast.error('Choose an issued bill first.');
+      toast.error(t('billRetentionReportView.chooseIssuedBillFirst'));
       return;
     }
     const heldCents = readAmountCents(heldInput, { currency: targetBill.currency || workspaceCurrency });
     if (heldCents === null) {
-      toast.error('Enter the amount held back, for example 500.00');
+      toast.error(t('billRetentionReportView.enterAmountHeldBackExample'));
       return;
     }
     const problem = retentionInputProblem({

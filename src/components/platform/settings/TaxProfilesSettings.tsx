@@ -14,23 +14,27 @@ import { ISO_COUNTRIES, isoCountryOptionLabel } from '../../../lib/isoCountryRef
 import { useUIStore } from '../../../stores/useUIStore';
 import { runCommand } from '../../../lib/runCommand';
 import InlineEdit from '../../ui/InlineEdit';
+import { settingsWords } from '../../../locales/areas/settings';
+import { useArea } from '../../../locales/useArea';
+import { fillNodes } from '../../../locales/fillNodes';
 
 const field = 'min-h-11 w-full rounded border border-[var(--line)] bg-[var(--surface)] px-2';
 const kinds: TaxRegistration['kind'][] = ['vat','sales_tax','employer','income_tax','withholding'];
 const frequencies = ['monthly','bimonthly','quarterly','yearly'] as const;
-const basisOptions = [{value:'',label:'Inherit'},{value:'accrual',label:'Accrual'},{value:'cash',label:'Cash'}];
-const frequencyOptions = [{value:'',label:'Inherit'},{value:'monthly',label:'Monthly'},{value:'bimonthly',label:'Bi-monthly'}];
+const basisOptions = [{value:'',get label() { return settingsWords.t('brandingProfilesSettings.inherit'); }},{value:'accrual',get label() { return settingsWords.t('taxProfilesSettings.accrual'); }},{value:'cash',get label() { return settingsWords.t('taxProfilesSettings.cash'); }}];
+const frequencyOptions = [{value:'',get label() { return settingsWords.t('brandingProfilesSettings.inherit'); }},{value:'monthly',get label() { return settingsWords.t('taxProfilesSettings.monthly'); }},{value:'bimonthly',get label() { return settingsWords.t('taxProfilesSettings.biMonthly'); }}];
 const rateProblem = (next: string | number) => {
   const text = String(next).trim();
   if (text === '') return null;
   const rate = Number(text);
-  return Number.isFinite(rate) && rate >= 0 && rate <= 100 ? null : 'Enter a rate from 0 to 100';
+  return Number.isFinite(rate) && rate >= 0 && rate <= 100 ? null : settingsWords.t('taxProfilesSettings.enterRateFrom0100');
 };
 export default function TaxProfilesSettings() {
   const uid = useAuthStore(state=>state.user?.uid), workspaceId = useAuthStore(state=>state.currentWorkspaceId);
   return <ScopedTaxProfiles key={JSON.stringify([uid,workspaceId])} />;
 }
 function ScopedTaxProfiles() {
+  const t = useArea(settingsWords);
   const workspace = useAuthStore(state=>state.getCurrentWorkspace()), uid = useAuthStore(state=>state.user?.uid);
   const language = useUIStore(state=>state.language), countryListId = useId();
   const nodes = useLedgerStore(state=>state.dimensionNodes), truncated = useLedgerStore(state=>state.truncatedCollections.dimensionNodes);
@@ -72,17 +76,17 @@ function ScopedTaxProfiles() {
   async function persist(submitted: Submitted): Promise<boolean> {
     if(!workspace||!uid)return false;
     const dates=submitted.draft.registrations||[];
-    if(dates.some(reg=>[reg.validFrom,reg.validTo].some(date=>date&&!validCustomReportPeriod({startDate:date,endDate:date}))))throw new Error('Registration dates must be real calendar days.');
+    if(dates.some(reg=>[reg.validFrom,reg.validTo].some(date=>date&&!validCustomReportPeriod({startDate:date,endDate:date}))))throw new Error(t('taxProfilesSettings.registrationDatesMustBeReal'));
     const candidate=submitted.target==='books'?{books:submitted.draft}:{labels:{[submitted.target]:submitted.draft}};
     const problem=taxProfilesProblem(candidate);if(problem)throw new Error(problem);
     // Refresh and preserve unrelated profiles instead of submitting an old whole-workspace cache.
     const fresh=await getDoc(doc(db,'workspaces',workspace.id));
     if(!current())return false;
-    if(!fresh.exists())throw new Error('This workspace is no longer available.');
+    if(!fresh.exists())throw new Error(t('brandingProfilesSettings.workspaceNoLongerAvailable'));
     const data=fresh.data(), latest=(data.taxProfiles||{}) as TaxProfiles;
     const currentRole=data.uid===uid?'owner':data.roles?.[uid];
-    if(currentRole!=='owner'&&currentRole!=='accountant')throw new Error('Only owners and accountants can edit tax profiles.');
-    if(taxProfilesProblem(latest))throw new Error('The current tax profiles are not readable. Reload before editing.');
+    if(currentRole!=='owner'&&currentRole!=='accountant')throw new Error(t('taxProfilesSettings.onlyOwnersAccountantsCanEdit'));
+    if(taxProfilesProblem(latest))throw new Error(t('taxProfilesSettings.currentTaxProfilesNotReadable'));
     if(JSON.stringify(own(submitted.target,latest))!==JSON.stringify(submitted.original))throw new Error('This profile changed while you were editing. Your draft is retained; cancel and reopen it to review the newer version.');
     const next:TaxProfiles=submitted.target==='books'?{...latest,books:submitted.draft}:{...latest,labels:{...latest.labels,[submitted.target]:submitted.draft}};
     if(!current())return false;
@@ -94,7 +98,7 @@ function ScopedTaxProfiles() {
     // write. `token` is passed so `runCommand` uses this one rather than fetching a second, later one.
     const token = await getIdToken();
     if (!current()) return false;
-    if (!token) throw new Error('Sign in again before saving this profile.');
+    if (!token) throw new Error(t('taxProfilesSettings.signAgainBeforeSavingProfile'));
     const again = useAuthStore.getState(), againWorkspace = again.getCurrentWorkspace();
     const againRole = againWorkspace?.uid === uid ? 'owner' : againWorkspace?.roles?.[uid];
     if (again.isGuest || (againRole !== 'owner' && againRole !== 'accountant')) {
@@ -107,7 +111,7 @@ function ScopedTaxProfiles() {
       token,
     });
     if(!current())return false;
-    if(result.status!=='success'||taxProfilesProblem(result.profiles))throw new Error('The server did not confirm valid tax profiles. Reload to check the saved state.');
+    if(result.status!=='success'||taxProfilesProblem(result.profiles))throw new Error(t('taxProfilesSettings.serverDidNotConfirmValid'));
     const auth=useAuthStore.getState();auth.setWorkspaces(auth.workspaces.map(row=>row.id===workspace.id?{...row,taxProfiles:result.profiles}:row));
     return true;
   }
@@ -116,8 +120,8 @@ function ScopedTaxProfiles() {
     const submitted=structuredClone(editing);
     pending.current=true;setBusy(true);setError('');
     try{
-      if(await persist(submitted)){setEditing(null);setNotice('Tax profile saved.');}
-    }catch(reason){if(current())setError(reason instanceof Error?reason.message:'The tax profile was not saved.');}
+      if(await persist(submitted)){setEditing(null);setNotice(t('taxProfilesSettings.taxProfileSaved'));}
+    }catch(reason){if(current())setError(reason instanceof Error?reason.message:t('taxProfilesSettings.taxProfileWasNotSaved'));}
     finally{pending.current=false;if(current())setBusy(false);}
   }
   /**
@@ -125,7 +129,7 @@ function ScopedTaxProfiles() {
    * again. Same checks and the same save as the form; on a refusal the typed value stays open with the reason.
    */
   async function saveField(key: string, raw: string) {
-    if(!canEdit||editing||pending.current||!current())throw new Error('The profile cannot be changed right now.');
+    if(!canEdit||editing||pending.current||!current())throw new Error(t('taxProfilesSettings.profileCannotBeChangedRight'));
     // compared with the profile as it was when this edit began, not as the cache has it now: another editor's
     // change that arrived while this one was typed is refused, never overwritten (Codex P2 on #1173)
     const started=inlineStarts.current.get(`${target}:${key}`);
@@ -148,12 +152,12 @@ function ScopedTaxProfiles() {
     }
     pending.current=true;setBusy(true);setError('');setNotice('');
     try{
-      if(await persist({target,original:structuredClone(original),draft})){inlineStarts.current.delete(`${target}:${key}`);setNotice('Tax profile saved.');}
+      if(await persist({target,original:structuredClone(original),draft})){inlineStarts.current.delete(`${target}:${key}`);setNotice(t('taxProfilesSettings.taxProfileSaved'));}
     }finally{pending.current=false;if(current())setBusy(false);}
   }
-  if(!workspace)return <p>No workspace is selected.</p>;
+  if(!workspace)return <p>{t('brandingProfilesSettings.noWorkspaceSelected')}</p>;
   const unreadable=taxProfilesProblem(profiles);
-  if(unreadable)return <section aria-label="Tax profiles" className="p-4"><h2>Tax profiles</h2><p role="alert">The saved tax profiles cannot be displayed safely: {unreadable}. Reload the workspace or ask an accountant to review them.</p></section>;
+  if(unreadable)return <section aria-label={t('taxProfilesSettings.taxProfiles')} className="p-4"><h2>{t('taxProfilesSettings.taxProfiles')}</h2><p role="alert">{t('taxProfilesSettings.savedTaxProfilesCannotBe', { unreadable })}</p></section>;
   const selected=resolved(target);
   /** Help while typing (AGENTS.md): what the workspace's profiles already use for this field; countries also by ISO code. */
   const suggestionsFor=(key:string)=>{
@@ -171,11 +175,11 @@ function ScopedTaxProfiles() {
     return String((mine as Record<string,unknown>|undefined)?.[key]??'');
   };
   const addLabel=()=>{const key=newLabel.trim(),problem=taxProfilesProblem({labels:{[key]:{}}});if(problem){setError(problem);return;}edit(key);};
-  return <section aria-label="Tax profiles" className="space-y-4 p-4 min-w-0"><h2>Tax profiles</h2><p>Country, place and registrations for these books and their label values. Grey inherited values come from the nearest parent, then the books. These are declarations used for calculation; saving a profile does not verify a registration or make a filing ready.</p>
+  return <section aria-label={t('taxProfilesSettings.taxProfiles')} className="space-y-4 p-4 min-w-0"><h2>{t('taxProfilesSettings.taxProfiles')}</h2><p>{t('taxProfilesSettings.countryPlaceRegistrationsTheseBooks')}</p>
     <datalist id={countryListId}>{ISO_COUNTRIES.map(country=><option key={country.alpha2} value={country.alpha2} label={isoCountryOptionLabel(country,language)}/>)}</datalist>
-    <p id={`${countryListId}-help`} className="text-xs text-[var(--muted)]">Country suggestions use ISO 3166-1 alpha-2 codes with English and Hebrew names. Unlisted legacy codes remain editable; a suggestion does not verify a registration or decide tax treatment.</p>
-    {truncated&&<p role="status">The loaded label catalogue is incomplete. Existing profiles are listed; enter an exact label:value key to edit another.</p>}
-    <label className="block">Profile<select className={['input-field', field].filter(Boolean).join(' ')} value={target} disabled={Boolean(editing)} onChange={event=>setTarget(event.target.value)}>{targets.map(key=><option key={key} value={key}>{key==='books'?'The books':`${names.get(key)||key} (${key})`}</option>)}</select></label>
+    <p id={`${countryListId}-help`} className="text-xs text-[var(--muted)]">{t('taxProfilesSettings.countrySuggestionsUseIso3166')}</p>
+    {truncated&&<p role="status">{t('brandingProfilesSettings.loadedLabelCatalogueIncompleteExisting')}</p>}
+    <label className="block">{t('taxProfilesSettings.profile')}<select className={['input-field', field].filter(Boolean).join(' ')} value={target} disabled={Boolean(editing)} onChange={event=>setTarget(event.target.value)}>{targets.map(key=><option key={key} value={key}>{key==='books' ? t('factsSettings.books') : `${names.get(key)||key} (${key})`}</option>)}</select></label>
     <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2">{([
       ['Name',selected.name,'name'], ['Accounting basis',selected.basis,'basis'],
       ['Advance income-tax rate (מקדמות)',selected.advanceTaxRatePercent!==undefined?`${selected.advanceTaxRatePercent}%`:undefined,'advanceTaxRatePercent'],
@@ -191,32 +195,33 @@ function ScopedTaxProfiles() {
         return key==='registrations'?Boolean(profile.registrations?.length):Boolean(profile[key as 'name'|'basis']);
       });
       const inherited=Boolean(value&&source&&source!==target);
-      const shown=<bdi dir="auto">{value||'Not set'}</bdi>;
+      const shown=<bdi dir="auto">{value||t('taxProfilesSettings.notSet')}</bdi>;
       const inPlace=canEdit&&!editing&&key!=='registrations';
       // keyed by profile and field: another profile's field is another editor, so an open draft never moves to it
       const startEdit=(event:React.MouseEvent)=>{if((event.target as Element).closest('[data-inline-edit]'))inlineStarts.current.set(`${target}:${key}`,{profile:structuredClone(own(target))});};
       return <div key={`${target}:${key}`} onClickCapture={inPlace?startEdit:undefined}><dt className="font-semibold">{label}</dt><dd className={inherited?'min-w-0 break-words text-[var(--muted)]':'min-w-0 break-words'}>{inPlace
-        ?<InlineEdit value={ownText(key)} display={shown} suggestions={suggestionsFor(key)} label={`${label} of ${target==='books'?'the books':target}`} canEdit={!busy}
+        ?<InlineEdit value={ownText(key)} display={shown} suggestions={suggestionsFor(key)} label={target==='books' ? t('taxProfilesSettings.books', { label }) : t('taxProfilesSettings.of', { label, target })} canEdit={!busy}
           kind={key==='basis'||key==='advanceTaxFrequency'?'select':'text'} options={key==='basis'?basisOptions:key==='advanceTaxFrequency'?frequencyOptions:undefined}
           validate={key==='advanceTaxRatePercent'?rateProblem:undefined} onSave={next=>saveField(key,String(next))}/>
-        :shown}{inherited&&<span className="block text-xs">Inherited from <bdi>{source==='books'?'the books':source}</bdi></span>}</dd></div>;
+        :shown}{inherited&&<span className="block text-xs">{fillNodes(t('taxProfilesSettings.inheritedFrom'), { source: <bdi>{source==='books' ? t('brandingProfilesSettings.books') : source ?? ''}</bdi> })}</span>}</dd></div>;
     })}</dl>
-    {!editing&&canEdit&&<button ref={editButton} type="button" onClick={()=>edit(target)} className="min-h-11 border rounded px-3">Edit this profile</button>}
-    {!editing&&canEdit&&<div className="flex flex-wrap gap-2"><label className="min-w-0">Another label:value key<input value={newLabel} onChange={event=>setNewLabel(event.target.value)} placeholder="world:entity/name" className={['input-field', field].filter(Boolean).join(' ')}/></label><button type="button" onClick={addLabel} className="min-h-11 border rounded px-3">Edit label profile</button></div>}
-    {editing&&<form onSubmit={event=>{event.preventDefault();void save();}} aria-label="Edit tax profile" className="rounded border p-3 space-y-3"><p><bdi>{editing.target}</bdi> — leave a field empty to inherit it. Nothing but the name and accounting basis is inherited from a level in another country. Registrations inherit as a whole when no own rows are supplied. If you set a place, its country is required; clear every place field to inherit the whole place.</p><fieldset disabled={busy||!canEdit} className="space-y-3"><legend className="sr-only">Own profile fields</legend>
-      <label className="block">Profile name<input ref={draftName} className={['input-field', field].filter(Boolean).join(' ')} value={editing.draft.name||''} maxLength={120} onChange={event=>change({...editing.draft,name:event.target.value||undefined})}/></label>
-      <label className="block">Accounting basis<select className={['input-field', field].filter(Boolean).join(' ')} value={editing.draft.basis||''} onChange={event=>change({...editing.draft,basis:(event.target.value||undefined) as TaxProfile['basis']})}><option value="">Inherit</option><option value="accrual">Accrual</option><option value="cash">Cash</option></select></label>
+    {!editing&&canEdit&&<button ref={editButton} type="button" onClick={()=>edit(target)} className="min-h-11 border rounded px-3">{t('taxProfilesSettings.editProfile')}</button>}
+    {!editing&&canEdit&&<div className="flex flex-wrap gap-2"><label className="min-w-0">{t('brandingProfilesSettings.anotherLabelValueKey')}<input value={newLabel} onChange={event=>setNewLabel(event.target.value)} placeholder="world:entity/name" className={['input-field', field].filter(Boolean).join(' ')}/></label><button type="button" onClick={addLabel} className="min-h-11 border rounded px-3">{t('taxProfilesSettings.editLabelProfile')}</button></div>}
+    {editing&&<form onSubmit={event=>{event.preventDefault();void save();}} aria-label={t('taxProfilesSettings.editTaxProfile')} className="rounded border p-3 space-y-3"><p>{fillNodes(t('taxProfilesSettings.leaveFieldEmptyInheritNothing'), { target: <bdi>{editing.target}</bdi> })}</p><fieldset disabled={busy||!canEdit} className="space-y-3"><legend className="sr-only">{t('taxProfilesSettings.ownProfileFields')}</legend>
+      <label className="block">{t('taxProfilesSettings.profileName')}<input ref={draftName} className={['input-field', field].filter(Boolean).join(' ')} value={editing.draft.name||''} maxLength={120} onChange={event=>change({...editing.draft,name:event.target.value||undefined})}/></label>
+      <label className="block">{t('taxProfilesSettings.accountingBasis')}<select className={['input-field', field].filter(Boolean).join(' ')} value={editing.draft.basis||''} onChange={event=>change({...editing.draft,basis:(event.target.value||undefined) as TaxProfile['basis']})}><option value="">{t('brandingProfilesSettings.inherit')}</option><option value="accrual">{t('taxProfilesSettings.accrual')}</option><option value="cash">{t('taxProfilesSettings.cash')}</option></select></label>
       <label className="block">Advance income-tax rate (מקדמות %)<input type="number" step="0.01" min="0" max="100" className={['input-field', field].filter(Boolean).join(' ')} value={editing.draft.advanceTaxRatePercent!==undefined?String(editing.draft.advanceTaxRatePercent):''} placeholder="e.g. 3.5" onChange={event=>{const val=event.target.value.trim();change({...editing.draft,advanceTaxRatePercent:val===''?undefined:Number(val)});}}/></label>
-      <label className="block">Advance income-tax frequency<select className={['input-field', field].filter(Boolean).join(' ')} value={editing.draft.advanceTaxFrequency||''} onChange={event=>change({...editing.draft,advanceTaxFrequency:(event.target.value||undefined) as TaxProfile['advanceTaxFrequency']})}><option value="">Inherit</option><option value="monthly">Monthly</option><option value="bimonthly">Bi-monthly</option></select></label>
-      {(['country','state','city','county','district','postalCode'] as const).map(key=><label key={key} className="block">{key==='postalCode'?'Postal code':key[0].toUpperCase()+key.slice(1)}<input className={['input-field', field].filter(Boolean).join(' ')} list={key==='country'?countryListId:undefined} aria-describedby={key==='country'?`${countryListId}-help`:undefined} value={editing.draft.place?.[key]||''} onChange={event=>{const next={...editing.draft.place,country:editing.draft.place?.country||'',[key]:key==='country'?event.target.value:event.target.value||undefined};change({...editing.draft,place:Object.values(next).some(Boolean)?next:undefined});}}/></label>)}
+      <label className="block">{t('taxProfilesSettings.advanceIncomeTaxFrequency')}<select className={['input-field', field].filter(Boolean).join(' ')} value={editing.draft.advanceTaxFrequency||''} onChange={event=>change({...editing.draft,advanceTaxFrequency:(event.target.value||undefined) as TaxProfile['advanceTaxFrequency']})}><option value="">{t('brandingProfilesSettings.inherit')}</option><option value="monthly">{t('taxProfilesSettings.monthly')}</option><option value="bimonthly">{t('taxProfilesSettings.biMonthly')}</option></select></label>
+      {(['country','state','city','county','district','postalCode'] as const).map(key=><label key={key} className="block">{key==='postalCode' ? t('taxProfilesSettings.postalCode') : key[0].toUpperCase()+key.slice(1)}<input className={['input-field', field].filter(Boolean).join(' ')} list={key==='country'?countryListId:undefined} aria-describedby={key==='country'?`${countryListId}-help`:undefined} value={editing.draft.place?.[key]||''} onChange={event=>{const next={...editing.draft.place,country:editing.draft.place?.country||'',[key]:key==='country'?event.target.value:event.target.value||undefined};change({...editing.draft,place:Object.values(next).some(Boolean)?next:undefined});}}/></label>)}
       {editing.draft.place?.country.trim().toUpperCase()==='US'&&<UsAddressHelp onUse={value=>change({...editing.draft,place:{...editing.draft.place!,...value}})}/>}
-      <h3>Own registrations</h3>{(editing.draft.registrations||[]).map((reg,index)=>{const rowKey=editing.rowKeys[index];return <RegistrationFields key={rowKey} inputRef={element=>{const key=rowKey;if(element)registrationInputs.current.set(key,element);else registrationInputs.current.delete(key);}} countryListId={countryListId} value={reg} index={index} change={next=>change({...editing.draft,registrations:editing.draft.registrations!.map((row,i)=>i===index?next:row)})} remove={()=>removeRegistration(index)}/>;})}
-      <button ref={addRegistration} type="button" disabled={(editing.draft.registrations?.length||0)>=30} onClick={()=>setEditing({...editing,draft:{...editing.draft,registrations:[...(editing.draft.registrations||[]),{kind:'vat',number:'',place:{country:''}}]},rowKeys:[...editing.rowKeys,crypto.randomUUID()]})} className="min-h-11 border rounded px-3">Add registration</button>
-      <button type="submit" className="min-h-11 border rounded px-3">{busy?'Saving…':'Save profile'}</button></fieldset><button type="button" disabled={busy} onClick={()=>{setEditing(null);setError('');}} className="min-h-11 border rounded px-3">Cancel</button></form>}
+      <h3>{t('taxProfilesSettings.ownRegistrations')}</h3>{(editing.draft.registrations||[]).map((reg,index)=>{const rowKey=editing.rowKeys[index];return <RegistrationFields key={rowKey} inputRef={element=>{const key=rowKey;if(element)registrationInputs.current.set(key,element);else registrationInputs.current.delete(key);}} countryListId={countryListId} value={reg} index={index} change={next=>change({...editing.draft,registrations:editing.draft.registrations!.map((row,i)=>i===index?next:row)})} remove={()=>removeRegistration(index)}/>;})}
+      <button ref={addRegistration} type="button" disabled={(editing.draft.registrations?.length||0)>=30} onClick={()=>setEditing({...editing,draft:{...editing.draft,registrations:[...(editing.draft.registrations||[]),{kind:'vat',number:'',place:{country:''}}]},rowKeys:[...editing.rowKeys,crypto.randomUUID()]})} className="min-h-11 border rounded px-3">{t('taxProfilesSettings.addRegistration')}</button>
+      <button type="submit" className="min-h-11 border rounded px-3">{busy ? t('alertsSettings.saving') : t('taxProfilesSettings.saveProfile')}</button></fieldset><button type="button" disabled={busy} onClick={()=>{setEditing(null);setError('');}} className="min-h-11 border rounded px-3">{t('brandingProfilesSettings.cancel')}</button></form>}
     {error&&<p role="alert">{error}</p>}<p role="status">{notice}</p>
 
   </section>;
 }
 function RegistrationFields({value,index,change,remove,inputRef,countryListId}:{inputRef:(element:HTMLInputElement|null)=>void;countryListId:string;value:TaxRegistration;index:number;change:(next:TaxRegistration)=>void;remove:()=>void}){
-  return <fieldset aria-label={`Registration ${index+1}`} className="rounded border p-2 space-y-2"><legend>Registration {index+1}</legend><label className="block">Registration kind<select className={['input-field', field].filter(Boolean).join(' ')} value={value.kind} onChange={event=>change({...value,kind:event.target.value as TaxRegistration['kind']})}>{kinds.map(kind=><option key={kind} value={kind}>{kind.replaceAll('_',' ')}</option>)}</select></label><label className="block">Registration number<input ref={inputRef} className={['input-field', field].filter(Boolean).join(' ')} value={value.number} maxLength={40} onChange={event=>change({...value,number:event.target.value})}/></label><TaxIdentifierHelp value={value.number}/>{value.kind==='vat'&&<VatNumberHelp value={value.number} country={value.place.country}/>}{(['country','state','city'] as const).map(key=><label key={key} className="block">Registration {key}<input className={['input-field', field].filter(Boolean).join(' ')} list={key==='country'?countryListId:undefined} aria-describedby={key==='country'?`${countryListId}-help`:undefined} value={value.place[key]||''} onChange={event=>change({...value,place:{...value.place,[key]:key==='country'?event.target.value:event.target.value||undefined}})}/></label>)}<label className="block">Filing frequency<select className={['input-field', field].filter(Boolean).join(' ')} value={value.filing||''} onChange={event=>change({...value,filing:(event.target.value||undefined) as TaxRegistration['filing']})}><option value="">Not set</option>{frequencies.map(frequency=><option key={frequency} value={frequency}>{frequency}</option>)}</select></label>{(['validFrom','validTo'] as const).map(key=><label key={key} className="block">{key==='validFrom'?'Registration valid from':'Registration valid to'}<input type="date" className={['input-field', field].filter(Boolean).join(' ')} value={value[key]||''} onChange={event=>change({...value,[key]:event.target.value||undefined})}/></label>)}<button type="button" onClick={remove} className="min-h-11 border rounded px-3">Remove registration {index+1}</button></fieldset>;
+  const t = useArea(settingsWords);
+  return <fieldset aria-label={t('taxProfilesSettings.registration', { index: index+1 })} className="rounded border p-2 space-y-2"><legend>{t('taxProfilesSettings.registration', { index: index+1 })}</legend><label className="block">{t('taxProfilesSettings.registrationKind')}<select className={['input-field', field].filter(Boolean).join(' ')} value={value.kind} onChange={event=>change({...value,kind:event.target.value as TaxRegistration['kind']})}>{kinds.map(kind=><option key={kind} value={kind}>{kind.replaceAll('_',' ')}</option>)}</select></label><label className="block">{t('taxProfilesSettings.registrationNumber')}<input ref={inputRef} className={['input-field', field].filter(Boolean).join(' ')} value={value.number} maxLength={40} onChange={event=>change({...value,number:event.target.value})}/></label><TaxIdentifierHelp value={value.number}/>{value.kind==='vat'&&<VatNumberHelp value={value.number} country={value.place.country}/>}{(['country','state','city'] as const).map(key=><label key={key} className="block">{t('taxProfilesSettings.registration2', { key })}<input className={['input-field', field].filter(Boolean).join(' ')} list={key==='country'?countryListId:undefined} aria-describedby={key==='country'?`${countryListId}-help`:undefined} value={value.place[key]||''} onChange={event=>change({...value,place:{...value.place,[key]:key==='country'?event.target.value:event.target.value||undefined}})}/></label>)}<label className="block">{t('taxProfilesSettings.filingFrequency')}<select className={['input-field', field].filter(Boolean).join(' ')} value={value.filing||''} onChange={event=>change({...value,filing:(event.target.value||undefined) as TaxRegistration['filing']})}><option value="">{t('taxProfilesSettings.notSet')}</option>{frequencies.map(frequency=><option key={frequency} value={frequency}>{frequency}</option>)}</select></label>{(['validFrom','validTo'] as const).map(key=><label key={key} className="block">{key==='validFrom' ? t('taxProfilesSettings.registrationValidFrom') : t('taxProfilesSettings.registrationValid')}<input type="date" className={['input-field', field].filter(Boolean).join(' ')} value={value[key]||''} onChange={event=>change({...value,[key]:event.target.value||undefined})}/></label>)}<button type="button" onClick={remove} className="min-h-11 border rounded px-3">{t('taxProfilesSettings.removeRegistration', { index: index+1 })}</button></fieldset>;
 }

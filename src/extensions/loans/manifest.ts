@@ -5,6 +5,7 @@ import { currencyDigits } from '../../lib/currencyMinorUnits';
 import { formatCurrency } from '../../lib/moneyFormat';
 import { LOANS_CATALOG_ENTRY } from '../catalog';
 import { defineExtensionManifest } from '../contract';
+import { modulesWords } from '../../locales/areas/modules';
 
 export const loansSettingsSchema = z.object({
   defaultCompoundingPeriodsPerYear: integer.min(1).max(365).default(12),
@@ -15,13 +16,13 @@ export type LoansExtensionSettings = z.infer<typeof loansSettingsSchema>;
 
 export const loanInstallmentEstimatorAlgorithm: AlgorithmDefinition = {
   id: 'ext_loans_installment_split',
-  name: 'Loan Installment Principal & Interest Split',
-  description: 'Estimates next installment principal vs. interest in minor units for amortizing loans.',
+  get name() { return modulesWords.t('manifest.loanInstallmentPrincipalInterestSplit'); },
+  get description() { return modulesWords.t('manifest.estimatesNextInstallmentPrincipalVs'); },
   domain: 'treasury',
   inputs: [
-    { key: 'principalMajorUnits', label: 'Remaining Principal', min: 0, max: 10_000_000, step: 100, defaultValue: 50_000 },
-    { key: 'annualRatePercent', label: 'Annual Interest %', min: 0, max: 40, step: 0.25, defaultValue: 6.5 },
-    { key: 'remainingMonths', label: 'Remaining Months', min: 1, max: 360, step: 1, defaultValue: 36 },
+    { key: 'principalMajorUnits', get label() { return modulesWords.t('manifest.remainingPrincipal'); }, min: 0, max: 10_000_000, step: 100, defaultValue: 50_000 },
+    { key: 'annualRatePercent', get label() { return modulesWords.t('manifest.annualInterest'); }, min: 0, max: 40, step: 0.25, defaultValue: 6.5 },
+    { key: 'remainingMonths', get label() { return modulesWords.t('manifest.remainingMonths'); }, min: 1, max: 360, step: 1, defaultValue: 36 },
   ],
   compute(ctx, inputs) {
     const divisor = 10 ** currencyDigits(ctx.reportingCurrency);
@@ -32,9 +33,9 @@ export const loanInstallmentEstimatorAlgorithm: AlgorithmDefinition = {
     );
     return {
       metrics: [
-        { label: 'Installment', value: formatCurrency(split.installmentCents, ctx.reportingCurrency) },
-        { label: 'Interest', value: formatCurrency(split.interestCents, ctx.reportingCurrency) },
-        { label: 'Principal', value: formatCurrency(split.principalCents, ctx.reportingCurrency) },
+        { label: modulesWords.t('manifest.installment'), value: formatCurrency(split.installmentCents, ctx.reportingCurrency) },
+        { label: modulesWords.t('manifest.interest'), value: formatCurrency(split.interestCents, ctx.reportingCurrency) },
+        { label: modulesWords.t('manifest.principal'), value: formatCurrency(split.principalCents, ctx.reportingCurrency) },
       ],
       charts: [],
       insights: [`Closing principal after payment: ${formatCurrency(split.closingPrincipalCents, ctx.reportingCurrency)}`],

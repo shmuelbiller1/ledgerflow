@@ -39,6 +39,8 @@ import { movePeriod, readPeriodLayout, savePeriodLayout, validPeriodLayout, visi
 import { GroupedRowTable } from "../ui/RowTable";
 import { AccountGroupToggle } from "./AccountGroupControls";
 import { formatLabelExpression, singleLabelExpression } from "../../lib/labelExpression";
+import { statementsWords } from '../../locales/areas/statements';
+import { useArea } from '../../locales/useArea';
 
 interface StatementColumnsProps {
   kind: StatementKind;
@@ -68,6 +70,7 @@ interface StatementColumnsProps {
 }
 
 export function StatementColumns(props: StatementColumnsProps) {
+  const t = useArea(statementsWords);
   const {
     kind,
     title,
@@ -78,7 +81,7 @@ export function StatementColumns(props: StatementColumnsProps) {
     compareStartDate,
     compareEndDate,
     compare,
-    compareLabel = "Previous",
+    compareLabel = t('statementColumns.previous'),
     mode,
     onModeChange,
     showPercent,
@@ -224,13 +227,13 @@ export function StatementColumns(props: StatementColumnsProps) {
   };
   const cellsPerColumn = 1 + (showPercent ? 1 : 0) + (compare ? 3 : 0);
   return (
-    <section className="space-y-3" aria-label={`${title} columns`}>
+    <section className="space-y-3" aria-label={t('statementColumns.columns', { title })}>
       <div className="flex flex-wrap items-center gap-4 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4">
         <label
           htmlFor={`${formId}-mode`}
           className="flex items-center gap-2 text-sm font-semibold"
         >
-          Columns:
+          {t('statementColumns.columns2')}
           <select
             id={`${formId}-mode`}
             value={mode}
@@ -239,9 +242,9 @@ export function StatementColumns(props: StatementColumnsProps) {
             }
             className="input-field min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3"
           >
-            <option value="total">Total</option>
-            <option value="months">Months</option>
-            <option value="quarters">Quarters</option>
+            <option value="total">{t('statementColumns.total')}</option>
+            <option value="months">{t('statementColumns.months')}</option>
+            <option value="quarters">{t('statementColumns.quarters')}</option>
           </select>
         </label>
         <label className="flex min-h-11 items-center gap-2 text-sm">
@@ -250,7 +253,7 @@ export function StatementColumns(props: StatementColumnsProps) {
             checked={showPercent}
             onChange={(event) => onPercentChange(event.target.checked)}
           />
-          % of total
+          {t('statementColumns.total2')}
         </label>
         <button
           type="button"
@@ -260,14 +263,14 @@ export function StatementColumns(props: StatementColumnsProps) {
           }
           className="min-h-11 rounded-lg border border-[var(--line)] px-3 text-sm font-semibold disabled:opacity-50"
         >
-          Export columns CSV
+          {t('statementColumns.exportColumnsCsv')}
         </button>
       </div>
       {active && columns.length > 0 && <ExportTemplateControls report={`statement:${kind}:${mode}`} columns={columns.map(column=>`${column.period.id}|${column.period.label}|percent:${showPercent}|compare:${compare}`)} layout={{order:layout.order.map(id=>String(ids.indexOf(id))),hidden:layout.hidden.map(id=>String(ids.indexOf(id)))}} onUse={next=>updateLayout({order:next.order.map(index=>ids[Number(index)]),hidden:next.hidden.map(index=>ids[Number(index)])})} />}
-      {active && columns.length > 1 && <ExpandableSection printHide className="text-sm" title="Choose and order periods">
-        <p className="text-sm">Amounts, percentages, comparisons, totals and CSV follow this order. At least one period stays visible.</p>
+      {active && columns.length > 1 && <ExpandableSection printHide className="text-sm" title={t('statementColumns.chooseOrderPeriods')}>
+        <p className="text-sm">{t('statementColumns.amountsPercentagesComparisonsTotalsCsv')}</p>
         <fieldset className="space-y-2">
-          <legend className="sr-only">Visible report periods</legend>
+          <legend className="sr-only">{t('statementColumns.visibleReportPeriods')}</legend>
           {layout.order.map((id, index) => {
             const period = columns.find(column => column.period.id === id)!.period;
             const hidden = layout.hidden.includes(id);
@@ -275,11 +278,11 @@ export function StatementColumns(props: StatementColumnsProps) {
               <label className="min-h-11 flex items-center gap-2"><input type="checkbox" checked={!hidden}
                 disabled={!hidden && displayedColumns.length === 1}
                 onChange={() => updateLayout({ ...layout, hidden: hidden ? layout.hidden.filter(value => value !== id) : [...layout.hidden, id] })} />{period.label}</label>
-              <button type="button" className="min-h-11 px-3 border rounded" aria-label={`Move ${period.label} earlier`} disabled={index === 0} onClick={() => updateLayout(movePeriod(layout, id, -1))}>← Earlier</button>
-              <button type="button" className="min-h-11 px-3 border rounded" aria-label={`Move ${period.label} later`} disabled={index === layout.order.length - 1} onClick={() => updateLayout(movePeriod(layout, id, 1))}>Later →</button>
+              <button type="button" className="min-h-11 px-3 border rounded" aria-label={t('statementColumns.moveEarlier', { label: period.label })} disabled={index === 0} onClick={() => updateLayout(movePeriod(layout, id, -1))}>{t('statementColumns.earlier')}</button>
+              <button type="button" className="min-h-11 px-3 border rounded" aria-label={t('statementColumns.moveLater', { label: period.label })} disabled={index === layout.order.length - 1} onClick={() => updateLayout(movePeriod(layout, id, 1))}>{t('statementColumns.later')}</button>
             </div>;
           })}
-          <button type="button" className="min-h-11 px-3 border rounded" onClick={() => updateLayout(validPeriodLayout(null, ids))}>Reset period columns</button>
+          <button type="button" className="min-h-11 px-3 border rounded" onClick={() => updateLayout(validPeriodLayout(null, ids))}>{t('statementColumns.resetPeriodColumns')}</button>
         </fieldset>
       </ExpandableSection>}
       {active && report.refusal && <p role="alert" data-testid="statement-columns-refusal" className="text-sm">{report.refusal}</p>}
@@ -288,41 +291,37 @@ export function StatementColumns(props: StatementColumnsProps) {
           <p className="text-xs text-[var(--muted)]">
             {/* H-8 (AI #10): the reader's date format, not the stored ISO string */}
             {reportDates.periodText(startDate, endDate)} ·{" "}
-            {kind === "bs"
-              ? "Closing balances at each period end"
-              : "Activity inside each period"}{" "}
-            · % of {kind === "pl" ? "income" : "total assets"}
+            {kind === "bs" ? `${t('statementColumns.closingBalancesEachPeriodEnd')} ` : `${t('statementColumns.activityInsideEachPeriod')} `}{kind === "pl" ? t('statementColumns.income') : t('statementColumns.totalAssets')}
           </p>
           {report.loading && (
             <p role="status" className="text-sm">
-              Loading full period reports…
+              {t('statementColumns.loadingFullPeriodReports')}
             </p>
           )}
           <ReportProvenanceNote provenance={provenance} />
           {truncated && !complete && (
             <p role="status" className="text-sm">
-              CSV export is available after the full reports load.
+              {t('statementColumns.csvExportAvailableAfterFull')}
             </p>
           )}
           {compare && previousPeriods.length !== periods.length && (
             <p role="status" className="text-sm">
-              The comparison has a different number of periods. Unavailable
-              comparisons are shown as —.
+              {t('statementColumns.comparisonHasDifferentNumberPeriods')}
             </p>
           )}
-          <div role="region" aria-label={`${title} period table`} tabIndex={0} className="max-w-full overflow-x-auto rounded-xl border border-[var(--line)]">{/* NOSONAR: S6845 — tabIndex on scrollable region is the intentional axe scrollable-region-focusable pattern */}
+          <div role="region" aria-label={t('statementColumns.periodTable', { title })} tabIndex={0} className="max-w-full overflow-x-auto rounded-xl border border-[var(--line)]">{/* NOSONAR: S6845 — tabIndex on scrollable region is the intentional axe scrollable-region-focusable pattern */}
             <GroupedRowTable
-              caption={<>{title} by {mode} with {showPercent ? "percentages and " : ""}{compare ? "comparison variance" : "amounts"}</>}
+              caption={<>{showPercent ? compare ? t('statementColumns.percentagesComparisonVariance', { title, mode }) : t('statementColumns.percentagesAmounts', { title, mode }) : compare ? t('statementColumns.comparisonVariance', { title, mode }) : t('statementColumns.amounts', { title, mode })}</>}
               captionClassName="sr-only"
               tableClassName="w-full border-collapse text-sm tabular-nums"
               headClassName="bg-[var(--ink)]"
               head={[
                 { cells: [
                   { scope: 'col', rowSpan: 2, className: "p-3 text-start", content: (
-                    <button type="button" onClick={() => onSort("name")} className="min-h-11" aria-label="Sort accounts by name">Account</button>
+                    <button type="button" onClick={() => onSort("name")} className="min-h-11" aria-label={t('statementColumns.sortAccountsName')}>{t('statementColumns.account')}</button>
                   ) },
                   { scope: 'col', rowSpan: 2, className: "p-3 text-start", content: (
-                    <button type="button" onClick={() => onSort("code")} className="min-h-11" aria-label="Sort accounts by code">Code</button>
+                    <button type="button" onClick={() => onSort("code")} className="min-h-11" aria-label={t('statementColumns.sortAccountsCode')}>{t('balanceSheetView.code')}</button>
                   ) },
                   ...displayedColumns.map(column => ({ key: column.period.id, scope: 'colgroup' as const, colSpan: cellsPerColumn, className: "p-3 text-center whitespace-nowrap", content: (<>
                     {column.period.label}
@@ -332,20 +331,20 @@ export function StatementColumns(props: StatementColumnsProps) {
                     </span>
                     {compare && column.previousPeriod && (
                       <span className="block text-xs font-normal">
-                        vs {kind === "bs" ? reportDates.dateText(column.previousPeriod.endDate) : reportDates.periodText(column.previousPeriod.startDate, column.previousPeriod.endDate)}
+                        {t('statementColumns.vs', { date: kind === "bs" ? reportDates.dateText(column.previousPeriod.endDate) : reportDates.periodText(column.previousPeriod.startDate, column.previousPeriod.endDate) })}
                       </span>
                     )}
                   </>) })),
                 ] },
                 { cells: displayedColumns.flatMap(column => [
                   { key: `${column.period.id}-amount`, scope: 'col' as const, className: "p-3 text-right", content: column.period.id === columns[0]?.period.id ? (
-                    <button type="button" onClick={() => onSort("balance")} className="min-h-11" aria-label="Sort accounts by first period amount">Amount</button>
-                  ) : "Amount" },
-                  showPercent && { key: `${column.period.id}-percent`, scope: 'col' as const, className: "p-3 text-right whitespace-nowrap", content: '% of total' },
+                    <button type="button" onClick={() => onSort("balance")} className="min-h-11" aria-label={t('statementColumns.sortAccountsFirstPeriodAmount')}>{t('statementColumns.amount')}</button>
+                  ) : t('statementColumns.amount') },
+                  showPercent && { key: `${column.period.id}-percent`, scope: 'col' as const, className: "p-3 text-right whitespace-nowrap", content: t('statementColumns.total2') },
                   compare && [
                     { key: `${column.period.id}-previous`, scope: 'col' as const, className: "p-3 text-right", content: compareLabel },
-                    { key: `${column.period.id}-variance`, scope: 'col' as const, className: "p-3 text-right", content: 'Variance' },
-                    { key: `${column.period.id}-variance-percent`, scope: 'col' as const, className: "p-3 text-right whitespace-nowrap", content: 'Variance %' },
+                    { key: `${column.period.id}-variance`, scope: 'col' as const, className: "p-3 text-right", content: t('balanceSheetView.variance') },
+                    { key: `${column.period.id}-variance-percent`, scope: 'col' as const, className: "p-3 text-right whitespace-nowrap", content: t('balanceSheetView.variance2') },
                   ],
                 ]) },
               ]}
@@ -370,7 +369,7 @@ export function StatementColumns(props: StatementColumnsProps) {
                       { key: column.period.id, className: "p-3 text-right whitespace-nowrap", content: (
                         <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{!row.heading &&
                           (row.accountId ? (
-                            <button type="button" onClick={() => drillDown(row, column.period)} className="min-h-11 underline decoration-dotted" aria-label={`${row.label}, ${column.period.label}, open ledger`}>
+                            <button type="button" onClick={() => drillDown(row, column.period)} className="min-h-11 underline decoration-dotted" aria-label={t('statementColumns.openLedger', { label: row.label, label2: column.period.label })}>
                               <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatMoney(amount)}</bdi>
                             </button>
                           ) : (

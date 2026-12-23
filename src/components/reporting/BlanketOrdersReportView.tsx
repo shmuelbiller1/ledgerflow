@@ -17,6 +17,8 @@ import InlineEdit from '../ui/InlineEdit';
 import ReportTableScroll from './ReportTableScroll';
 import type { Bill, PurchaseOrder } from '../../types';
 import { fill, useReportText } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 /** Code names, paths and URL shapes shown as-is: they are not words to translate (EU-G1). */
 const CODE_NAMES = { field: 'blanket', migration: 'supabase/migrations/20261015000000_purchase_order_blanket.sql' } as const;
@@ -38,6 +40,7 @@ export function BlanketOrdersPanel({
   ordersTruncated?: boolean;
   today?: string;
 }) {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const bills = useLedgerStore(state => state.bills);
   const truncated = useLedgerStore(state => state.truncatedCollections);
@@ -95,7 +98,7 @@ export function BlanketOrdersPanel({
     const saved = await saveBlanket(order, {
       validUntil: validUntil.slice(0, 10),
       ...(cap === '' ? {} : { capCents }),
-    }, `${order.poNumber} marked as a blanket order`);
+    }, t('blanketOrdersReportView.markedAsBlanketOrder', { poNumber: order.poNumber }));
     if (saved) setDrafts(current => { const next = { ...current }; delete next[order.id]; return next; });
   };
 
@@ -154,7 +157,7 @@ export function BlanketOrdersPanel({
                   label={fill(reportText('r.last-valid-day-of-0', 'Last valid day of {0}'), { 0: row.poNumber })}
                   onSave={(next) => {
                     const order = scopedOrders.find((o) => o.id === row.poId)!;
-                    return saveBlanket(order, { validUntil: String(next).slice(0, 10), capCents: row.capCents }, `Validity of ${row.poNumber} changed`);
+                    return saveBlanket(order, { validUntil: String(next).slice(0, 10), capCents: row.capCents }, t('blanketOrdersReportView.validityChanged', { poNumber: row.poNumber }));
                   }}
                   validate={(next) => blanketAgreementProblem({ validUntil: next, issueDate: row.issueDate })}
                 />
@@ -178,7 +181,7 @@ export function BlanketOrdersPanel({
                 label={fill(reportText('r.agreed-total-of-0', 'Agreed total of {0}'), { 0: row.poNumber })}
                 onSave={(next) => {
                   const order = scopedOrders.find((o) => o.id === row.poId)!;
-                  return saveBlanket(order, { validUntil: row.validUntil, capCents: Math.round(Number(next)) }, `Agreed total of ${row.poNumber} changed`);
+                  return saveBlanket(order, { validUntil: row.validUntil, capCents: Math.round(Number(next)) }, t('blanketOrdersReportView.agreedTotalChanged', { poNumber: row.poNumber }));
                 }}
                 display={
                   <>
@@ -243,7 +246,7 @@ export function BlanketOrdersPanel({
                   className="btn-tonal min-h-11 px-3"
                   onClick={() => {
                     const order = scopedOrders.find((o) => o.id === row.poId)!;
-                    return saveBlanket(order, null, `${row.poNumber} is no longer marked as a blanket order`);
+                    return saveBlanket(order, null, t('blanketOrdersReportView.noLongerMarkedAsBlanket', { poNumber: row.poNumber }));
                   }}
                 >
                   {reportText('r.unmark', 'Unmark')}

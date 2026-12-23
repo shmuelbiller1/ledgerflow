@@ -17,9 +17,11 @@ import { formatCurrency, formatDate } from '../../lib/utils';
 import type { PayRun } from '../../types';
 import { DirectDepositDialog } from './DirectDepositDialog';
 import { LocalTaxNotCalculatedNote } from './LocalTaxNotCalculatedNote';
+import { hrWords } from '../../locales/areas/hr';
+import { useArea } from '../../locales/useArea';
 
 const RUN_STATUS: Partial<Record<PayRun['status'], string>> = {
-  processed: 'Posted to the ledger', undone: 'Undone', awaiting_approval: 'Waiting for approval', rejected: 'Sent back', withdrawn: 'Withdrawn',
+  get processed() { return hrWords.t('payRunHistory.postedLedger'); }, get undone() { return hrWords.t('payRunHistory.undone'); }, get awaiting_approval() { return hrWords.t('payRunHistory.waitingApproval'); }, get rejected() { return hrWords.t('payRunHistory.sentBack'); }, get withdrawn() { return hrWords.t('payRunHistory.withdrawn'); },
 };
 
 export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
@@ -28,6 +30,7 @@ export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
   onDone: (message: string) => void;
   onError: (message: string) => void;
 }) {
+  const t = useArea(hrWords);
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const setPayRuns = useLedgerStore(s => s.setPayRuns);
   const [undoingRun, setUndoingRun] = useState('');
@@ -43,7 +46,7 @@ export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
         headers: { Authorization: `Bearer ${await getIdToken()}` },
       });
       // the payslip is a PDF, not JSON: runCommand parses JSON, so this one stays a plain fetch
-      if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { message?: string }).message || 'The payslip could not be made');
+      if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { message?: string }).message || t('payRunHistory.payslipCouldNotBeMade'));
       const url = URL.createObjectURL(await res.blob());
       const a = document.createElement('a');
       a.href = url;
@@ -58,7 +61,7 @@ export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
   };
 
   const undoRun = async (run: PayRun) => {
-    if (!workspace?.id || !window.confirm(`Undo the pay run of ${formatDate(run.date)}? Its ledger entry is voided.`)) return;
+    if (!workspace?.id || !window.confirm(t('payRunHistory.undoPayRunItsLedger', { date: formatDate(run.date) }))) return;
     setUndoingRun(run.id);
     try {
       await runCommand({ path: `/api/v1/workspaces/${encodeURIComponent(workspace.id)}/pay-runs/${encodeURIComponent(run.id)}`, method: 'DELETE' });
@@ -99,7 +102,7 @@ export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
                       onClick={() => void downloadPayslip(run, e.employeeId, e.name)}
                       className="px-2.5 py-1 rounded-md border border-[var(--line)] text-xs text-[var(--text)] hover:bg-[var(--surface)]"
                     >
-                      {e.name}: payslip (PDF)
+                      {t('payRunHistory.payslipPdf', { name: e.name })}
                     </button>
                   </li>
                 ))}
@@ -116,7 +119,7 @@ export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
             id: 'employees', header: listText('Employees'), accessorFn: (run) => run.employeeCount,
             cell: ({ row: { original: run } }) => (
               <div className="text-center text-[var(--muted)]">
-                <>{run.employeeCount} team members</>
+                <>{t('payRunHistory.teamMembers', { employeeCount: run.employeeCount })}</>
               </div>
             ),
           },
@@ -155,12 +158,12 @@ export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
                             onClick={() => setSlipsOf(slipsOf === run.id ? '' : run.id)}
                             className="mr-3 text-xs font-semibold text-[var(--text)] hover:underline"
                           >
-                            Payslips<span className="sr-only"> of the pay run of {formatDate(run.date)}</span>
+                            {t('payRunHistory.payslips')}<span className="sr-only"> {t('payRunHistory.payRun', { date: formatDate(run.date) })}</span>
                           </button>
                         )}
                         {run.status === 'processed' && (run.employees || []).length > 0 && (
                           <button type="button" onClick={() => setDepositOf(run)} className="mr-3 text-xs font-semibold text-[var(--text)] hover:underline">
-                            Direct deposit file<span className="sr-only"> of the pay run of {formatDate(run.date)}</span>
+                            {t('payRunHistory.directDepositFile')}<span className="sr-only"> {t('payRunHistory.payRun', { date: formatDate(run.date) })}</span>
                           </button>
                         )}
                         {run.status === 'processed' && run.transactionId && (
@@ -170,7 +173,7 @@ export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
                             onClick={() => void undoRun(run)}
                             className="text-xs font-semibold text-[var(--muted)] hover:underline disabled:opacity-50"
                           >
-                            Undo<span className="sr-only"> the pay run of {formatDate(run.date)}</span>
+                            {t('payRunHistory.undo')}<span className="sr-only"> {t('payRunApprovals.payRun', { date: formatDate(run.date) })}</span>
                           </button>
                         )}
                       </>

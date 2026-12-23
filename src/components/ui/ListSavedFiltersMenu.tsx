@@ -5,6 +5,8 @@ import { useListSavedFilters } from '../../hooks/useListSavedFilters';
 import { useUIStore } from '../../stores/useUIStore';
 import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import { cn } from '../../lib/utils';
+import { uiWords } from '../../locales/areas/ui';
+import { useArea } from '../../locales/useArea';
 
 interface ListSavedFiltersMenuProps {
   /** Which list's filters these are: `invoices`, `bills`, `payments`, … (part of the storage key). */
@@ -19,12 +21,12 @@ interface ListSavedFiltersMenuProps {
 const TEXT = {
   trigger: ['Saved filters', 'מסננים שמורים'],
   noFilters: ['No saved filters on this list yet.', 'אין מסננים שמורים.'],
-  name: ['Name these filters', 'שם המסננים'],
-  placeholder: ['e.g. Unpaid this quarter', 'לדוגמה: שלא שולמו ברבעון'],
+  get name() { return [uiWords.t('listSavedFiltersMenu.nameTheseFilters'), 'שם המסננים']; },
+  get placeholder() { return [uiWords.t('listSavedFiltersMenu.eGUnpaidQuarter'), 'לדוגמה: שלא שולמו ברבעון']; },
   save: ['Save current', 'שמור את הנוכחי'],
-  saved: ['Saved.', 'נשמר.'],
+  get saved() { return [uiWords.t('listSavedFiltersMenu.saved'), 'נשמר.']; },
   'empty-name': ['Type a name to save these filters.', 'הזינו שם כדי לשמור.'],
-  empty: ['Set at least one filter before saving.', 'קבעו מסנן אחד לפני השמירה.'],
+  get empty() { return [uiWords.t('listSavedFiltersMenu.setLeastOneFilterBefore'), 'קבעו מסנן אחד לפני השמירה.']; },
   duplicate: ['That name is already used on this list.', 'השם כבר בשימוש.'],
   full: ['This list keeps 20 saved filters — delete one first.', 'עד 20 מסננים — מחקו אחד קודם.'],
   storage: ["Couldn't save — this browser's storage is full or blocked.", 'לא ניתן לשמור — אחסון הדפדפן מלא או חסום.'],
@@ -34,6 +36,7 @@ const PANEL_WIDTH = 288;
 
 /** Per-user list filters (C-66); bilingual EN/He (C-69); useDialog portal — the list card clips overflow. */
 export default function ListSavedFiltersMenu({ listId, current, onApply, className }: ListSavedFiltersMenuProps) {
+  const words = useArea(uiWords);
   const { filters, save, remove } = useListSavedFilters(listId);
   const language = useUIStore(s => s.language);
   const t = (k: keyof typeof TEXT) => TEXT[k][language === 'he' ? 1 : 0];
@@ -49,7 +52,7 @@ export default function ListSavedFiltersMenu({ listId, current, onApply, classNa
     setName('');
     setStatus('');
   }, []);
-  const requestClose = useGuardedClose(Boolean(name.trim()), 'saved filter', close, open);
+  const requestClose = useGuardedClose(Boolean(name.trim()), words('listSavedFiltersMenu.savedFilter'), close, open);
   const { dialogProps, titleId } = useDialog(requestClose, open);
 
   const measure = useCallback(() => {

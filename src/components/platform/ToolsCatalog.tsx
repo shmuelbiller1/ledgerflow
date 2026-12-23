@@ -23,18 +23,20 @@ import { FINANCIAL_ALGORITHMS } from '../../lib/financial-algorithms';
 import { businessKinds } from '../../lib/businessKinds';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { AlgorithmDefinition } from '../../lib/algorithms/types';
+import { toolsWords } from '../../locales/areas/tools';
+import { useArea } from '../../locales/useArea';
 
 type ToolGroup = 'all' | 'speed-dial' | 'wrong' | 'month-end' | 'money' | 'afford' | 'tax' | 'setup';
 
 const GROUP_LABELS: Record<ToolGroup, string> = {
-  all: 'All',
-  'speed-dial': 'Speed Dial',
-  wrong: "Something's wrong",
-  'month-end': "It's month-end",
-  money: "Where's the money going",
-  afford: 'Can I afford it',
-  tax: 'Tax time',
-  setup: 'Set me up',
+  get all() { return toolsWords.t('toolsCatalog.all'); },
+  get 'speed-dial'() { return toolsWords.t('toolsCatalog.speedDial'); },
+  get wrong() { return toolsWords.t('toolsCatalog.somethingsWrong'); },
+  get 'month-end'() { return toolsWords.t('toolsCatalog.itsMonthEnd'); },
+  get money() { return toolsWords.t('toolsCatalog.wheresMoneyGoing'); },
+  get afford() { return toolsWords.t('toolsCatalog.canIAfford'); },
+  get tax() { return toolsWords.t('toolsCatalog.taxTime'); },
+  get setup() { return toolsWords.t('toolsCatalog.setMeUp'); },
 };
 const CATEGORIES = Object.keys(GROUP_LABELS) as ToolGroup[];
 
@@ -119,6 +121,7 @@ const TOOLS = Object.values(FINANCIAL_ALGORITHMS).map((algo) => {
 const DEFAULT_SPEED_DIAL = ['duplicate-detection', 'anomaly-detection', 'benfords-law', 'working-capital-aging'];
 
 export default function ToolsCatalog({ isEmbedded }: { isEmbedded?: boolean } = {}) {
+  const words = useArea(toolsWords);
   const [activeCat, setActiveCat] = useState<ToolGroup>('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [activeSandbox, setActiveSandbox] = useState<{ id: string, name: string } | null>(null);
@@ -192,11 +195,11 @@ export default function ToolsCatalog({ isEmbedded }: { isEmbedded?: boolean } = 
                 </div>
                 <div>
                   {isEmbedded ? (
-                    <h2 className="text-3xl md:text-5xl font-black tracking-tighter uppercase leading-none text-[var(--text)]">Tool Catalog</h2>
+                    <h2 className="text-3xl md:text-5xl font-black tracking-tighter uppercase leading-none text-[var(--text)]">{words('toolsCatalog.toolCatalog')}</h2>
                   ) : (
-                    <h1 className="text-3xl md:text-5xl font-black tracking-tighter uppercase leading-none text-[var(--text)]">Tool Catalog</h1>
+                    <h1 className="text-3xl md:text-5xl font-black tracking-tighter uppercase leading-none text-[var(--text)]">{words('toolsCatalog.toolCatalog')}</h1>
                   )}
-                  <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest truncate mt-3">Enterprise Financial Capabilities Suite</p>
+                  <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest truncate mt-3">{words('toolsCatalog.enterpriseFinancialCapabilitiesSuite')}</p>
                 </div>
              </div>
           </div>
@@ -204,10 +207,10 @@ export default function ToolsCatalog({ isEmbedded }: { isEmbedded?: boolean } = 
           <div className="flex items-center gap-6">
              <div className="relative group">
                 <Search aria-hidden="true" size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--muted)] group-focus-within:text-[var(--text)] transition-colors" />
-                <input aria-label="Search tools and capabilities"
+                <input aria-label={words('toolsCatalog.searchToolsCapabilities')}
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  placeholder="Query capabilities..." 
+                  placeholder={words('toolsCatalog.queryCapabilities')} 
                   className="input-field w-full sm:w-80 h-11 pl-12 pr-6 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-xs font-bold text-[var(--text)] outline-none focus:border-[var(--focus)] transition-all shadow-sm"
                 />
              </div>
@@ -219,16 +222,16 @@ export default function ToolsCatalog({ isEmbedded }: { isEmbedded?: boolean } = 
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
                <Flame aria-hidden="true" size={16} className="text-[var(--warn)] border-[var(--warn-line)]" />
-               <h2 className="text-xs font-black uppercase tracking-wider text-[var(--text)]">Speed Dial Shortcuts</h2>
+               <h2 className="text-xs font-black uppercase tracking-wider text-[var(--text)]">{words('toolsCatalog.speedDialShortcuts')}</h2>
                <span className="text-xs font-mono font-bold text-[var(--muted)] px-2 py-0.5 bg-[var(--ink)] border border-[var(--line)] rounded-full">
-                 {speedDialTools.length} pinned
+                 {words('toolsCatalog.pinned', { count: speedDialTools.length })}
                </span>
             </div>
-            <span className="text-xs font-semibold text-[var(--muted)]">Click ★ on any tool to pin/unpin</span>
+            <span className="text-xs font-semibold text-[var(--muted)]">{words('toolsCatalog.clickAnyToolPinUnpin')}</span>
           </div>
 
           {speedDialTools.length === 0 ? (
-            <p className="text-xs text-[var(--muted)] italic py-2">No tools pinned to Speed Dial. Star your frequently used algorithms below for 1-click execution!</p>
+            <p className="text-xs text-[var(--muted)] italic py-2">{words('toolsCatalog.noToolsPinnedSpeedDial')}</p>
           ) : (
             <div className="flex gap-3 overflow-x-auto pb-1 custom-scrollbar">
                {speedDialTools.map(tool => (
@@ -283,9 +286,9 @@ export default function ToolsCatalog({ isEmbedded }: { isEmbedded?: boolean } = 
                   )}
                 >
                    <div className="absolute top-6 right-6 flex items-center gap-2">
-                      <button aria-label={isPinned ? "Unpin from Speed Dial" : "Pin to Speed Dial"}
+                      <button aria-label={isPinned ? words('toolsCatalog.unpinFromSpeedDial') : words('toolsCatalog.pinSpeedDial')}
                         onClick={(e) => toggleSpeedDial(e, tool.id)}
-                        title={isPinned ? "Unpin from Speed Dial" : "Pin to Speed Dial"}
+                        title={isPinned ? words('toolsCatalog.unpinFromSpeedDial') : words('toolsCatalog.pinSpeedDial')}
                         className="p-1.5 rounded-lg hover:bg-[var(--ink)] text-[var(--muted)] hover:text-[var(--warn)] transition-all cursor-pointer"
                       >
                          <Star aria-hidden="true" size={16} className={cn(isPinned ? "text-[var(--warn)] border-[var(--warn-line)]" : "text-[var(--muted)]")} />
@@ -293,7 +296,7 @@ export default function ToolsCatalog({ isEmbedded }: { isEmbedded?: boolean } = 
                       {tool.implemented ? (
                         <CheckCircle2 aria-hidden="true" size={16} className="text-[var(--pos)]" />
                       ) : (
-                        <span className="px-2 py-1 bg-[var(--warn-soft)] text-[var(--warn)] border border-[var(--warn-line)] rounded text-xs font-medium uppercase tracking-wider">Backlog</span>
+                        <span className="px-2 py-1 bg-[var(--warn-soft)] text-[var(--warn)] border border-[var(--warn-line)] rounded text-xs font-medium uppercase tracking-wider">{words('toolsCatalog.backlog')}</span>
                       )}
                    </div>
 
@@ -309,7 +312,7 @@ export default function ToolsCatalog({ isEmbedded }: { isEmbedded?: boolean } = 
                               <>
                                 <span className="text-[var(--muted)] opacity-40 text-xs">•</span>
                                 <span className="text-xs font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border border-[var(--neg)]/30/30 bg-[var(--neg)]/10 text-[var(--neg)]">
-                                  Needs {tool.requires.join(', ')}
+                                  {words('toolsCatalog.needs', { requires: tool.requires.join(', ') })}
                                 </span>
                               </>
                             )}
@@ -322,8 +325,8 @@ export default function ToolsCatalog({ isEmbedded }: { isEmbedded?: boolean } = 
                       <button className={cn(
                         "flex items-center gap-2 text-xs font-bold uppercase tracking-wider transition-all",
                         tool.implemented ? "text-[var(--text)] group-hover:text-[var(--brass-text)]" : "text-[var(--muted)] cursor-not-allowed"
-                      )} aria-label={tool.implemented ? `Open ${tool.name}` : `${tool.name} in development`}>
-                         {tool.implemented ? 'Open Mathematical Sandbox' : 'In Development'}
+                      )} aria-label={tool.implemented ? words('toolsCatalog.open', { name: tool.name }) : words('toolsCatalog.development', { name: tool.name })}>
+                         {tool.implemented ? words('toolsCatalog.openMathematicalSandbox') : words('toolsCatalog.development2')}
                          {tool.implemented && <Zap aria-hidden="true" size={14} className="text-[var(--brass-text)]" />}
                       </button>
                    </div>
@@ -333,7 +336,7 @@ export default function ToolsCatalog({ isEmbedded }: { isEmbedded?: boolean } = 
           </div>
 
           <div className="mt-20 py-12 text-center border-t border-[var(--line)]/50">
-             <p className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.5em] italic">Listing {filteredTools.length} Active Financial Modules</p>
+             <p className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.5em] italic">{words('toolsCatalog.listingActiveFinancialModules', { count: filteredTools.length })}</p>
           </div>
        </div>
 

@@ -9,12 +9,15 @@ import { hourlyProblem, isHourly } from '../../lib/hourlyPay';
 import { useHandOvers } from '../collaboration/useHandOvers';
 import type { Employee } from '../../types';
 import { saveEmployee } from '../../lib/recordWrites';
+import { hrWords } from '../../locales/areas/hr';
+import { useArea } from '../../locales/useArea';
 
 /**
  * How an employee is paid (U-11): a yearly salary, or by the hour from their approved time on Time.
  * For hourly pay: the rate and whose time it is (the person in this workspace who logs it).
  */
 export function HourlyPayCell({ employee, canWrite }: { employee: Employee; canWrite: boolean }) {
+  const t = useArea(hrWords);
   const [open, setOpen] = useState(false);
   useLedgerCollections('employees');
   const employees = useLedgerStore(s => s.employees);
@@ -31,7 +34,7 @@ export function HourlyPayCell({ employee, canWrite }: { employee: Employee; canW
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const payDirty = hourly !== initialHourly || (hourly && (rate !== initialRate || timeUid !== initialTimeUid));
-  const closeDialog = useGuardedClose(payDirty, 'pay setting', () => setOpen(false), open);
+  const closeDialog = useGuardedClose(payDirty, t('hourlyPayCell.paySetting'), () => setOpen(false), open);
   const { dialogProps, titleId } = useDialog(closeDialog, open);
   if (employee.workerType === 'contractor') return null;
   const draft = { payType: hourly ? 'hourly' as const : 'salary' as const, hourlyRateCents: readAmountCents(rate.replace(',', '.'), { currency }) ?? Number.NaN, timeUid };
@@ -60,31 +63,31 @@ export function HourlyPayCell({ employee, canWrite }: { employee: Employee; canW
         setError('');
         setOpen(true);
       }} className="text-xs font-normal text-[var(--muted)] hover:underline disabled:no-underline">
-        {isHourly(employee) ? `Hourly, ${formatCurrency(employee.hourlyRateCents || 0)} an hour` : 'Salary'}<span className="sr-only">: how {employee.name} is paid</span>
+        {isHourly(employee) ? t('hourlyPayCell.hourlyHour', { amount: formatCurrency(employee.hourlyRateCents || 0) }) : t('hourlyPayCell.salary')}<span className="sr-only">{t('hourlyPayCell.howPaid', { name: employee.name })}</span>
       </button>
       {open && (
         <div {...dialogProps} className="fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50">
           <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-md w-full p-5 space-y-3 text-xs text-left font-sans">
-            <h2 id={titleId} className="text-base font-bold text-[var(--text)]">How {employee.name} is paid</h2>
-            <label className="flex items-center gap-2"><input type="radio" name={`pay-${employee.id}`} checked={!hourly} onChange={() => setHourly(false)} />A yearly salary ({formatCurrency(employee.salaryCents || 0)})</label>
-            <label className="flex items-center gap-2"><input type="radio" name={`pay-${employee.id}`} checked={hourly} onChange={() => setHourly(true)} />By the hour, from their approved time on Time</label>
+            <h2 id={titleId} className="text-base font-bold text-[var(--text)]">{t('hourlyPayCell.howPaid2', { name: employee.name })}</h2>
+            <label className="flex items-center gap-2"><input type="radio" name={`pay-${employee.id}`} checked={!hourly} onChange={() => setHourly(false)} />{t('hourlyPayCell.yearlySalary', { amount: formatCurrency(employee.salaryCents || 0) })}</label>
+            <label className="flex items-center gap-2"><input type="radio" name={`pay-${employee.id}`} checked={hourly} onChange={() => setHourly(true)} />{t('hourlyPayCell.hourFromTheirApprovedTime')}</label>
             {hourly && (
               <div className="space-y-2 pl-6">
-                <label className="flex flex-col gap-1">Hourly rate<input inputMode="decimal" value={rate} onChange={e => setRate(e.target.value)} className="input-field px-2 py-1 border border-[var(--line)] rounded w-28" /></label>
-                <label className="flex flex-col gap-1">Whose time pays them
+                <label className="flex flex-col gap-1">{t('hourlyPayCell.hourlyRate')}<input inputMode="decimal" value={rate} onChange={e => setRate(e.target.value)} className="input-field px-2 py-1 border border-[var(--line)] rounded w-28" /></label>
+                <label className="flex flex-col gap-1">{t('hourlyPayCell.whoseTimePaysThem')}
                   <select value={timeUid} onChange={e => setTimeUid(e.target.value)} className="input-field px-2 py-1 border border-[var(--line)] rounded">
-                    <option value="">Choose…</option>
-                    {people.map(p => <option key={p.uid} value={p.uid}>{p.email || `A teammate (${p.role})`}</option>)}
+                    <option value="">{t('hourlyPayCell.choose')}</option>
+                    {people.map(p => <option key={p.uid} value={p.uid}>{p.email || t('hourlyPayCell.teammate', { role: p.role })}</option>)}
                   </select>
                 </label>
-                {alsoPaid.length > 0 && <p role="status" className="text-[var(--warn)]">{alsoPaid.map(e => e.name).join(' and ')} {alsoPaid.length === 1 ? 'is' : 'are'} already paid from this person's time: a pay run with both refuses, so the same hours are not paid twice.</p>}
-                <p className="text-[var(--muted)]">Each pay run pays their approved time up to the pay date that no earlier run paid. Taxes and deductions work as for a salary.</p>
+                {alsoPaid.length > 0 && <p role="status" className="text-[var(--warn)]">{alsoPaid.length === 1 ? t('hourlyPayCell.alreadyPaidFromPersonsTime', { alsoPaid: alsoPaid.map(e => e.name).join(' and ') }) : t('hourlyPayCell.alreadyPaidFromPersonsTime2', { alsoPaid: alsoPaid.map(e => e.name).join(' and ') })}</p>}
+                <p className="text-[var(--muted)]">{t('hourlyPayCell.eachPayRunPaysTheir')}</p>
               </div>
             )}
             {error && <p role="alert" className="text-[var(--neg)]">{error}</p>}
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={closeDialog} className="text-[var(--muted)] hover:underline">Cancel</button>
-              <button type="button" disabled={busy} onClick={() => void save()} className="px-3 py-1.5 rounded-lg bg-[var(--contrast-bg)] text-[var(--contrast-fg)] font-semibold disabled:opacity-50">Save</button>
+              <button type="button" onClick={closeDialog} className="text-[var(--muted)] hover:underline">{t('directDepositDialog.cancel')}</button>
+              <button type="button" disabled={busy} onClick={() => void save()} className="px-3 py-1.5 rounded-lg bg-[var(--contrast-bg)] text-[var(--contrast-fg)] font-semibold disabled:opacity-50">{t('hourlyPayCell.save')}</button>
             </div>
           </div>
         </div>

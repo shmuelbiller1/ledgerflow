@@ -17,6 +17,8 @@ import { useReportLabelFilter } from '../reporting/ReportLabelFilter';
 import { LabelExpressionError, resolveLabelExpression, scopeTransactionsToExpression, singleLabelExpression } from '../../lib/labelExpression';
 import { isTransactionInDateRange } from '../../lib/txFilters';
 import { useReportText } from '../reporting/useReportText';
+import { ledgerWords } from '../../locales/areas/ledger';
+import { useArea } from '../../locales/useArea';
 
 function keyedLedgerEntries(entries: ReturnType<typeof computeGeneralLedger>['accounts'][number]['entries']) {
   const occurrences = new Map<string, number>();
@@ -34,6 +36,7 @@ type LedgerAccount = ReturnType<typeof computeGeneralLedger>['accounts'][number]
 
 /** One account's ledger. #642: a busy account (the bank) draws its first page of lines at once; printing draws them all. */
 function AccountLedgerCard({ acc, resetKey, dateText }: { acc: LedgerAccount; resetKey: string; dateText: (date: string) => string }) {
+  const words = useArea(ledgerWords);
   const reportText = useReportText();
   const keyed = useMemo(() => keyedLedgerEntries(acc.entries), [acc.entries]);
   // fifty lines per account at first: a ledger of forty accounts would otherwise draw thousands of rows at once
@@ -134,7 +137,7 @@ function AccountLedgerCard({ acc, resetKey, dateText }: { acc: LedgerAccount; re
               },
             ]}
           />
-          <ShowMoreRows shown={paged.visible.length} total={paged.total} noun="lines" onMore={paged.more} onAll={paged.all} />
+          <ShowMoreRows shown={paged.visible.length} total={paged.total} noun={words('generalLedgerView.lines')} onMore={paged.more} onAll={paged.all} />
         </div>
       )}
     </div>

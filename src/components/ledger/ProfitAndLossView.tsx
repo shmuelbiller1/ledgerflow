@@ -39,6 +39,8 @@ import { buildStatementChange } from '../../lib/statementChange';
 import StatementChangePanel from '../reporting/StatementChangePanel';
 import ProfitAndLossTrend from './ProfitAndLossTrend';
 import { plExtraLabelKinds, plLabelFilterFromParams, withPlLabelParams } from '../../lib/labelBreakdown';
+import { statementsWords } from '../../locales/areas/statements';
+import { useArea } from '../../locales/useArea';
 
 /** A P&L line as the report holds it; `parentId` is only for account groups (K-14). */
 interface PLAccount { name: string; code?: string; balance: number; parentId?: string }
@@ -78,6 +80,7 @@ function replacePlLabelParams(filter: { dimensionId: string; value: string } | n
 }
 
 const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDate, compareStartDate, compareEndDate }) => {
+  const words = useArea(statementsWords);
   const reportText = useReportText();
   // A-235: the P&L reads the entries and the chart of accounts
   const dataHealth = useScreenDataHealth(['transactions', 'accounts']);
@@ -201,47 +204,47 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
     if (businessType === 'personal') {
       return {
         title: reportText('r.income-expenditures-household', 'Income & Expenditures (Household)'),
-        inflowLabel: "Household Inflows",
-        inflowSub: "Generating Income",
-        outflowLabel: "Living Expenditures",
-        outflowSub: "Household Cost Absorption",
-        netLabel: "Household Net Savings",
-        netSub: "Net Performance Summary",
-        revenueStreams: "Inflow Categories",
-        expenseClusters: "Outflow Categories",
-        netChangeTitle: "Household Savings Potential",
+        inflowLabel: words('profitAndLossView.householdInflows'),
+        inflowSub: words('profitAndLossView.generatingIncome'),
+        outflowLabel: words('profitAndLossView.livingExpenditures'),
+        outflowSub: words('profitAndLossView.householdCostAbsorption'),
+        netLabel: words('profitAndLossView.householdNetSavings'),
+        netSub: words('profitAndLossView.netPerformanceSummary'),
+        revenueStreams: words('profitAndLossView.inflowCategories'),
+        expenseClusters: words('profitAndLossView.outflowCategories'),
+        netChangeTitle: words('profitAndLossView.householdSavingsPotential'),
         exportName: "Household_Income_Statement"
       };
     } else if (businessType === 'nonprofit') {
       return {
         title: reportText('r.statement-of-activities', 'Statement of Activities'),
-        inflowLabel: "Fundraising & Program Revenues",
-        inflowSub: "Public Contribution Inflows",
-        outflowLabel: "Operating Expenditures",
-        outflowSub: "Program Services Absorption",
-        netLabel: "Change in Net Assets",
-        netSub: "Net Surplus Summary",
-        revenueStreams: "Public Revenues & Grants",
-        expenseClusters: "Functional Program Expenditures",
-        netChangeTitle: "Net Reserve Surplus",
+        inflowLabel: words('profitAndLossView.fundraisingProgramRevenues'),
+        inflowSub: words('profitAndLossView.publicContributionInflows'),
+        outflowLabel: words('ownerLens.operatingExpenditures'),
+        outflowSub: words('profitAndLossView.programServicesAbsorption'),
+        netLabel: words('profitAndLossView.changeNetAssets'),
+        netSub: words('profitAndLossView.netSurplusSummary'),
+        revenueStreams: words('profitAndLossView.publicRevenuesGrants'),
+        expenseClusters: words('profitAndLossView.functionalProgramExpenditures'),
+        netChangeTitle: words('profitAndLossView.netReserveSurplus'),
         exportName: "Statement_of_Activities"
       };
     } else {
       return {
         title: reportText('r.profit-loss-statement', 'Profit & Loss Statement'),
         inflowLabel: "Income",
-        inflowSub: "Total income",
+        inflowSub: words('profitAndLossView.totalIncome'),
         outflowLabel: "Expenses",
-        outflowSub: "Total expenses",
-        netLabel: "Net profit",
-        netSub: "Income less expenses",
+        outflowSub: words('profitAndLossView.totalExpenses'),
+        netLabel: words('profitAndLossView.netProfit'),
+        netSub: words('profitAndLossView.incomeLessExpenses'),
         revenueStreams: "Income",
         expenseClusters: "Expenses",
-        netChangeTitle: "Net profit",
+        netChangeTitle: words('profitAndLossView.netProfit'),
         exportName: "Profit_and_Loss_Statement"
       };
     }
-  }, [businessType, reportText]);
+  }, [businessType, reportText, words]);
 
   const localCalculation = useMemo(() => {
     const defaultData: PLData = {
@@ -362,7 +365,7 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
   };
   /** the entries behind a figure are those as posted, so on cash basis they are not listed */
   const drill = (target: { accountName: string; transactions: Transaction[]; explain?: ExplainRequest }) => {
-    if (basis === 'cash') { toast.info('On cash basis the entries behind a figure are not listed yet: switch to accrual to see them'); return; }
+    if (basis === 'cash') { toast.info(words('balanceSheetView.cashBasisEntriesBehindFigure')); return; }
     setDrillDownTarget(target);
   };
 
@@ -399,7 +402,7 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
   const expenseGroups = groupedSection(data?.expense?.accounts, 'expense');
 
   // RCC-1: the file names the label filter its figures carry
-  const labelScopeWords = useServer ? serverData?.labelScope?.description : labelFilter ? `${labelFilter.dimensionId} is ${labelFilter.value}` : undefined;
+  const labelScopeWords = useServer ? serverData?.labelScope?.description : labelFilter ? words('profitAndLossView.is', { dimensionId: labelFilter.dimensionId, value: labelFilter.value }) : undefined;
   const exportToExcel = () => exportPlToExcel({ data, prevData, isComparative, compareLabel: vsBudget ? 'Budget' : undefined, labels, start: dateRange.start, end: dateRange.end, cash: basis === 'cash', ...(labelScopeWords ? { labelScope: labelScopeWords } : {}) });
 
   if (!data) return null;
@@ -636,7 +639,7 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
       {vsBudget && <BudgetComparisonNotice labelFiltered={Boolean(labelFilter)} />}
       {vsBudget && columnMode !== 'total' && <p role="status" className="text-sm">{reportText('r.the-budget-comparison-is-shown-for-the-whole-per', 'The budget comparison is shown for the whole period: choose Columns → Total to see it beside the actual figures.')}</p>}
       {basis === 'accrual' && !refused && <StatementColumns kind="pl" title={labels.title} accounts={accounts} transactions={transactions}
-        startDate={dateRange.start} endDate={dateRange.end} compare={isComparative && (!vsBudget || columnMode === 'total')} compareLabel={vsBudget ? 'Budget' : undefined}
+        startDate={dateRange.start} endDate={dateRange.end} compare={isComparative && (!vsBudget || columnMode === 'total')} compareLabel={vsBudget ? words('profitAndLossView.budget') : undefined}
         compareStartDate={prevRange.start} compareEndDate={prevRange.end} labelFilter={labelFilter ?? undefined}
         mode={columnMode} onModeChange={setColumnMode} showPercent={showPercent} onPercentChange={setShowPercent}
         totalData={data} previousTotalData={prevData} totalAuthoritative={useServer}

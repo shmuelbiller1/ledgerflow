@@ -11,6 +11,8 @@ import { useUIStore } from '../../stores/useUIStore';
 import { useVisibilityPolling } from '../../hooks/useVisibilityPolling';
 
 import { AdminUser, TenantTelemetry, TelemetryLog, CommandCenterTelemetry, errorMessage, fetchWithAuth } from './SystemCommandCenterShared';
+import { adminWords } from '../../locales/areas/admin';
+import { useArea } from '../../locales/useArea';
 // Workspace telemetry is sampled and includes derived balances. It is not a safe write snapshot.
 const WORKSPACE_POLICY_WRITES_AVAILABLE = false;
 
@@ -35,6 +37,7 @@ const EMPTY_USERS_QUERY: UsersQuery = { role: '', status: '', grant: '', plan: '
 
 /** Provides tenant telemetry, global billing controls, and tab-scoped polling for SystemCommandCenter. */
 function useSystemCommandCenterModel() {
+  const t = useArea(adminWords);
   const formId = useId();
   const [telemetry, setTelemetry] = useState<CommandCenterTelemetry | null>(null);
   const [loading, setLoading] = useState(true);
@@ -147,10 +150,10 @@ function useSystemCommandCenterModel() {
           await fetchTelemetry();
           setEditingWorkspace(null);
         } else {
-          throw new Error(data.message || 'Failed to update workspace policies');
+          throw new Error(data.message || t('systemCommandCenter.failedUpdateWorkspacePolicies'));
         }
       } else {
-         throw new Error('Administrative database returned non-success code.');
+         throw new Error(t('systemCommandCenter.administrativeDatabaseReturnedNonSuccess'));
       }
     } catch (err) {
       toast.error(errorMessage(err));
@@ -202,7 +205,7 @@ function useSystemCommandCenterModel() {
       await fetchTelemetry();
       setShowBulkSuccess(true);
     } catch (error) {
-      toast.error(`Bulk Sync Error: ${errorMessage(error)}`);
+      toast.error(t('systemCommandCenter.bulkSyncError', { errorMessage: errorMessage(error) }));
     } finally {
       setBulkSyncing(false);
     }
@@ -212,7 +215,7 @@ function useSystemCommandCenterModel() {
   const handleTriggerStressEvent = (type: 'db_timeout' | 'quota_low' | 'normal_gemini') => {
     const secureRandomInt = (maxExclusive: number) => {
       if (!Number.isInteger(maxExclusive) || maxExclusive <= 0) {
-        throw new Error('maxExclusive must be a positive integer');
+        throw new Error(t('systemCommandCenter.maxexclusiveMustBePositiveInteger'));
       }
 
       const UINT32_RANGE = 0x100000000; // 2^32
@@ -274,10 +277,10 @@ function useSystemCommandCenterModel() {
 
       if (!res.ok) {
         const data = await res.json();
-        throw new Error(data.message || 'Failed to update user');
+        throw new Error(data.message || t('systemCommandCenter.failedUpdateUser'));
       }
 
-      toast.success('User updated successfully');
+      toast.success(t('systemCommandCenter.userUpdatedSuccessfully'));
 
       // Re-fetch users instantly so the row shows the confirmed after-state.
       await fetchUsersData(usersQuery);
@@ -298,12 +301,11 @@ function useSystemCommandCenterModel() {
     if (suspendingUid) return false;
     const requestId = ++suspendSeq.current;
     const reason = window.prompt(
-      `Suspend ${u.email || u.uid}? Their sessions are deleted and their sign-in tokens stop working immediately. ` +
-      'Enter a reason (at least 8 characters); books and data are never touched.');
+      t('systemCommandCenter.suspendTheirSessionsDeletedTheir', { email: u.email || u.uid }));
     if (reason === null) return false;
     const trimmed = reason.trim();
     if (trimmed.length < 8) {
-      toast.error('A reason of at least 8 characters is required to suspend an account.');
+      toast.error(t('systemCommandCenter.reasonLeast8CharactersRequired'));
       return false;
     }
     setSuspendingUid(u.uid);
@@ -315,15 +317,13 @@ function useSystemCommandCenterModel() {
       });
       const data = await res.json();
       if (!res.ok || !data || data.status !== 'success') {
-        throw new Error(data?.message || `Suspension returned HTTP ${res.status}.`);
+        throw new Error(data?.message || t('systemCommandCenter.suspensionReturnedHttp', { status: res.status }));
       }
       // A newer suspend/reactivate started while this one was in flight: drop the stale tail.
       if (requestId !== suspendSeq.current) return false;
       const result = data.data || {};
       toast.success(
-        `Suspended — sessions ${result.sessionsRevoked ? 'revoked' : 'revocation FAILED'}, ` +
-        `sign-in ${result.authBanned ? 'blocked' : 'ban FAILED'} ` +
-        `(accountStatus: ${result.accountStatus || 'suspended'}, enforcement: ${result.enforcement || 'complete'})`);
+        result.sessionsRevoked ? result.authBanned ? t('systemCommandCenter.suspendedSessionsRevokedSignBlocked', { accountStatus: String(result.accountStatus || 'suspended'), enforcement: String(result.enforcement || 'complete') }) : t('systemCommandCenter.suspendedSessionsRevokedSignBan', { accountStatus: String(result.accountStatus || 'suspended'), enforcement: String(result.enforcement || 'complete') }) : result.authBanned ? t('systemCommandCenter.suspendedSessionsRevocationFailedSign', { accountStatus: String(result.accountStatus || 'suspended'), enforcement: String(result.enforcement || 'complete') }) : t('systemCommandCenter.suspendedSessionsRevocationFailedSign2', { accountStatus: String(result.accountStatus || 'suspended'), enforcement: String(result.enforcement || 'complete') }));
       await fetchUsersData(usersQuery);
       if (userDetail?.user.uid === u.uid) void openUserDetail(u.uid);
       return true;
@@ -338,7 +338,7 @@ function useSystemCommandCenterModel() {
   const handleReactivateUser = async (u: AdminUser): Promise<boolean> => {
     if (suspendingUid) return false;
     const requestId = ++suspendSeq.current;
-    if (!window.confirm(`Reactivate ${u.email || u.uid}? Their account can sign in again; grants and roles are unchanged.`)) return false;
+    if (!window.confirm(t('systemCommandCenter.reactivateTheirAccountCanSign', { email: u.email || u.uid }))) return false;
     setSuspendingUid(u.uid);
     try {
       const res = await fetchWithAuth(`/api/v1/admin/users/${u.uid}/reactivate`, {
@@ -348,11 +348,11 @@ function useSystemCommandCenterModel() {
       });
       const data = await res.json();
       if (!res.ok || !data || data.status !== 'success') {
-        throw new Error(data?.message || `Reactivation returned HTTP ${res.status}.`);
+        throw new Error(data?.message || t('systemCommandCenter.reactivationReturnedHttp', { status: res.status }));
       }
       if (requestId !== suspendSeq.current) return false;
       const result = data.data || {};
-      toast.success(`Reactivated — accountStatus: ${result.accountStatus || 'active'}, enforcement: ${result.enforcement || 'complete'}`);
+      toast.success(t('systemCommandCenter.reactivatedAccountstatusEnforcement', { accountStatus: String(result.accountStatus || 'active'), enforcement: String(result.enforcement || 'complete') }));
       await fetchUsersData(usersQuery);
       if (userDetail?.user.uid === u.uid) void openUserDetail(u.uid);
       return true;
@@ -381,12 +381,12 @@ function useSystemCommandCenterModel() {
         const updatedConfig = parseGlobalConfig(data.data);
         if (data.status === 'success' && updatedConfig) {
           setGlobalConfig(updatedConfig);
-          toast.success('Global pricing updated');
+          toast.success(t('systemCommandCenter.globalPricingUpdated'));
         } else {
-          throw new Error(data.message || 'Failed to update global pricing formulas');
+          throw new Error(data.message || t('systemCommandCenter.failedUpdateGlobalPricingFormulas'));
         }
       } else {
-        throw new Error('Server returned non-success response code.');
+        throw new Error(t('systemCommandCenter.serverReturnedNonSuccessResponse'));
       }
     } catch (err) {
       toast.error(errorMessage(err));
@@ -398,11 +398,11 @@ function useSystemCommandCenterModel() {
     const fetchTelemetry = async () => {
       try {
         const res = await fetchWithAuth('/api/v1/admin/telemetry');
-        if (!res.ok) throw new Error(`Admin telemetry returned HTTP ${res.status}.`);
+        if (!res.ok) throw new Error(t('systemCommandCenter.adminTelemetryReturnedHttp', { status: res.status }));
         const data: unknown = await res.json();
         if (!data || typeof data !== 'object' || !('status' in data) || data.status !== 'success' ||
             !('tenants' in data) || !Array.isArray(data.tenants) || !('liveLogs' in data) || !Array.isArray(data.liveLogs)) {
-          throw new Error('The admin telemetry response was not readable.');
+          throw new Error(t('systemCommandCenter.adminTelemetryResponseWasNot'));
         }
         setTelemetry(data as CommandCenterTelemetry);
         setTelemetryError('');
@@ -433,10 +433,10 @@ function useSystemCommandCenterModel() {
         if (opts.startAfter) params.set('startAfter', opts.startAfter);
         const qs = params.toString();
         const res = await fetchWithAuth(`/api/v1/admin/users${qs ? `?${qs}` : ''}`);
-        if (!res.ok) throw new Error(`Admin users returned HTTP ${res.status}.`);
+        if (!res.ok) throw new Error(t('systemCommandCenter.adminUsersReturnedHttp', { status: res.status }));
         const data: unknown = await res.json();
         if (!data || typeof data !== 'object' || !('status' in data) || data.status !== 'success' ||
-            !('users' in data) || !Array.isArray(data.users)) throw new Error('The admin users response was not readable.');
+            !('users' in data) || !Array.isArray(data.users)) throw new Error(t('systemCommandCenter.adminUsersResponseWasNot'));
         const payload = data as { users: AdminUser[]; orphaned?: AdminUser[]; counts?: { profiles: number; orphaned: number }; nextStartAfter?: string };
         if (generation !== usersFetchSeq.current) return; // superseded while in flight
         // Orphaned auth identities ride along with the first page (the server only returns them
@@ -481,10 +481,10 @@ function useSystemCommandCenterModel() {
       setUserDetailError('');
       try {
         const res = await fetchWithAuth(`/api/v1/admin/users/${uid}`);
-        if (!res.ok) throw new Error(`Directory detail returned HTTP ${res.status}.`);
+        if (!res.ok) throw new Error(t('systemCommandCenter.directoryDetailReturnedHttp', { status: res.status }));
         const data: unknown = await res.json();
         if (!data || typeof data !== 'object' || (data as { status?: string }).status !== 'success' ||
-            !('data' in data)) throw new Error('The directory detail response was not readable.');
+            !('data' in data)) throw new Error(t('systemCommandCenter.directoryDetailResponseWasNot'));
         // A newer selection started while this one was in flight: drop the stale tail.
         if (requestId !== detailSeq.current) return;
         setUserDetail((data as { data: DirectoryUserDetail }).data);
@@ -508,7 +508,7 @@ function useSystemCommandCenterModel() {
         const data = await res.json();
         const config = parseGlobalConfig(data?.globalAdminConfig);
         if (data?.status !== 'success' || !config) {
-          throw new Error('Invalid global configuration');
+          throw new Error(t('systemCommandCenter.invalidGlobalConfiguration'));
         }
         setGlobalConfig(config);
         setGlobalConfigLoaded(true);

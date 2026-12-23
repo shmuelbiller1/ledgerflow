@@ -4,8 +4,11 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { useUIStore } from '../../stores/useUIStore';
 import { getBackupHealth, BackupHealth } from '../../lib/ledgerBackupHealth';
 import { usePageSyncedState } from '../../hooks/usePageSyncedState';
+import { settingsWords } from '../../locales/areas/settings';
+import { useArea } from '../../locales/useArea';
 
 export const LedgerBackupReminder: React.FC = () => {
+  const t = useArea(settingsWords);
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
   const isGuest = useAuthStore(s => s.isGuest);
   const userId = useAuthStore(s => s.user?.uid);
@@ -25,9 +28,9 @@ export const LedgerBackupReminder: React.FC = () => {
 
   const showBackup = !isGuest && health.isDue && !isDismissed;
   if (!userId && isGuest) return (
-    <div role="status" aria-label="Sample company" className="flex min-h-11 shrink-0 items-center justify-between gap-2 border-b border-[var(--brass-line)] bg-[var(--brass-soft)] px-3 py-1.5 text-xs text-[var(--text)]">
-      <span className="min-w-0">Sample company — sign up to keep your own</span>
-      <button type="button" onClick={() => useAuthStore.getState().setIsGuest(false)} className="btn-tonal min-h-11 shrink-0 px-3 text-xs">Sign up</button>
+    <div role="status" aria-label={t('ledgerBackupReminder.sampleCompany')} className="flex min-h-11 shrink-0 items-center justify-between gap-2 border-b border-[var(--brass-line)] bg-[var(--brass-soft)] px-3 py-1.5 text-xs text-[var(--text)]">
+      <span className="min-w-0">{t('ledgerBackupReminder.sampleCompanySignUpKeep')}</span>
+      <button type="button" onClick={() => useAuthStore.getState().setIsGuest(false)} className="btn-tonal min-h-11 shrink-0 px-3 text-xs">{t('ledgerBackupReminder.signUp')}</button>
     </div>
   );
   if (!showBackup) {
@@ -39,16 +42,16 @@ export const LedgerBackupReminder: React.FC = () => {
   };
 
   return (<>
-    <div role="status" aria-label="Ledger notices" data-testid="compact-ledger-notices"
+    <div role="status" aria-label={t('ledgerBackupReminder.ledgerNotices')} data-testid="compact-ledger-notices"
       className="sm:hidden flex min-h-11 shrink-0 items-center gap-2 border-b border-[var(--line)] bg-[var(--surface)] text-[var(--text)] px-3 text-xs font-medium">
       <span className="min-w-0 flex-1 truncate">
-        Backup due
+        {t('ledgerBackupReminder.backupDue')}
       </span>
-      {showBackup && <button onClick={handleGoToBackup} aria-label="Export backup" title="Export backup"
+      {showBackup && <button onClick={handleGoToBackup} aria-label={t('ledgerBackupReminder.exportBackup')} title={t('ledgerBackupReminder.exportBackup')}
         className="min-h-11 min-w-11 inline-flex items-center justify-center rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--focus)]">
         <Download aria-hidden="true" className="w-4 h-4" />
       </button>}
-      <button onClick={() => setIsDismissed(true)} aria-label="Dismiss notices" title="Dismiss notices"
+      <button onClick={() => setIsDismissed(true)} aria-label={t('ledgerBackupReminder.dismissNotices')} title={t('ledgerBackupReminder.dismissNotices')}
         className="min-h-11 min-w-11 inline-flex items-center justify-center rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--focus)]">
         <X aria-hidden="true" className="w-4 h-4" />
       </button>
@@ -62,9 +65,7 @@ export const LedgerBackupReminder: React.FC = () => {
       <div className="flex items-center gap-2.5 overflow-hidden">
         <ShieldAlert className="w-4 h-4 text-[var(--warn)] dark:text-[var(--warn)] shrink-0" aria-hidden="true" />
         <span className="min-w-0">
-          {health.status === 'never'
-            ? "You've never exported a backup. Export a copy to protect your books."
-            : `Last backup was ${health.daysSinceLastBackup} days ago. Export a fresh copy every 30 days.`}
+          {health.status === 'never' ? t('ledgerBackupReminder.youveNeverExportedBackupExport') : t('ledgerBackupReminder.lastBackupWasDaysAgo', { daysSinceLastBackup: health.daysSinceLastBackup ?? '' })}
         </span>
       </div>
 
@@ -75,12 +76,12 @@ export const LedgerBackupReminder: React.FC = () => {
           className="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-[var(--warn)]/20 hover:bg-[var(--warn)]/30 text-[var(--warn)] dark:text-[var(--warn)] border border-[var(--warn-line)]/30 rounded text-xs font-semibold transition"
         >
           <Download className="w-3.5 h-3.5" />
-          <span>Export backup</span>
+          <span>{t('ledgerBackupReminder.exportBackup')}</span>
         </button>
         <button
           onClick={() => setIsDismissed(true)}
           id="btn-backup-reminder-dismiss"
-          aria-label="Dismiss backup reminder"
+          aria-label={t('ledgerBackupReminder.dismissBackupReminder')}
           className="p-1 hover:bg-[var(--warn)]/20 rounded text-[var(--warn)] dark:text-[var(--warn)]/80 hover:text-[var(--warn)] dark:hover:text-[var(--warn)] transition"
         >
           <X className="w-4 h-4" />

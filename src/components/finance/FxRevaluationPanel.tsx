@@ -10,6 +10,9 @@ import { CLOSE_ROLES } from '../../lib/periodLock';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
 import { RowTable } from '../ui/RowTable';
 import { formatRate } from '../../lib/rateFormat';
+import { financeWords } from '../../locales/areas/finance';
+import { useArea } from '../../locales/useArea';
+import { fillNodes } from '../../locales/fillNodes';
 
 /**
  * The month-end currency revaluation (R-07), shown in the currency tool.
@@ -52,7 +55,7 @@ function normalizePlan(value: unknown): Plan {
     baseCurrency: typeof data.baseCurrency === 'string' ? data.baseCurrency : 'USD',
     posted: data.posted === true,
     transactionId: typeof data.transactionId === 'string' ? data.transactionId : null,
-    summary: typeof data.summary === 'string' ? data.summary : 'The revaluation preview returned no details.',
+    summary: typeof data.summary === 'string' ? data.summary : financeWords.t('fxRevaluationPanel.revaluationPreviewReturnedNoDetails'),
     lines: Array.isArray(data.lines) ? data.lines as Line[] : [],
     details: Array.isArray(data.details) ? data.details as Detail[] : [],
     skipped: Array.isArray(data.skipped) ? data.skipped as Skip[] : [],
@@ -77,6 +80,7 @@ export function FxRevaluationPanel() {
 }
 
 function ScopedFxRevaluationPanel() {
+  const t = useArea(financeWords);
   const id = useId();
   const mounted = useRef(false);
   const inFlight = useRef(false);
@@ -105,7 +109,7 @@ function ScopedFxRevaluationPanel() {
     if (busy || inFlight.current) return;
     const scope = identityScope(currentIdentity, () => useAuthStore.getState().currentWorkspaceId);
     if (!scope.uid || !workspaceId || scope.workspaceId !== workspaceId) {
-      setError('Sign in and select a workspace first.');
+      setError(t('fxRevaluationPanel.signSelectWorkspaceFirst'));
       return;
     }
     const isCurrent = () => mounted.current && scope.isCurrent();
@@ -134,7 +138,7 @@ function ScopedFxRevaluationPanel() {
         setPlan(null);
         setRateCurrencies([]);
         setManualRates({});
-        toast.success('The revaluation is undone.');
+        toast.success(t('fxRevaluationPanel.revaluationUndone'));
         return;
       }
       const result = kind === 'run' && response && typeof response === 'object'
@@ -150,10 +154,10 @@ function ScopedFxRevaluationPanel() {
         setManualRates({});
       }
       if (kind === 'preview' && data.lines.length === 0 && data.unpriced.length === 0) toast.info(data.summary);
-      if (kind === 'run') toast.success(data.posted ? `Posted. It reverses on ${data.reversalDate}.` : data.summary);
+      if (kind === 'run') toast.success(data.posted ? t('fxRevaluationPanel.postedReverses', { reversalDate: data.reversalDate }) : data.summary);
     } catch (err) {
       if (isCurrent()) {
-        const message = err instanceof Error ? err.message : 'The revaluation could not be run';
+        const message = err instanceof Error ? err.message : t('fxRevaluationPanel.revaluationCouldNotBeRun');
         setError(message);
         toast.error(message);
       }
@@ -187,32 +191,30 @@ function ScopedFxRevaluationPanel() {
   return (
     <div className="space-y-3 pt-4 border-t border-[var(--line)] mt-6">
       <div>
-        <h3 className="text-sm font-semibold text-[var(--text)]">Revalue open foreign invoices and bills</h3>
+        <h3 className="text-sm font-semibold text-[var(--text)]">{t('fxRevaluationPanel.revalueOpenForeignInvoicesBills')}</h3>
         <p className="text-xs text-[var(--muted)]">
-          {historical
-            ? `For ${valuationDate}, enter that day’s rate for each open foreign currency. The entry is dated ${valuationDate} and reverses on the next day, so your invoices and bills keep their booked rates.`
-            : `What the open ${base} balances look like at today’s rates: each document’s own open amount times today’s rate, against what is in the books. The difference goes to an unrealized FX gain/loss account, and the entry reverses the next day. Only an owner or an accountant posts it.`}
+          {historical ? t('fxRevaluationPanel.enterDaysRateEachOpen', { valuationDate }) : t('fxRevaluationPanel.whatOpenBalancesLookLike', { base })}
         </p>
       </div>
 
       <div className="space-y-1">
-        <label htmlFor={`${id}-date`} className="block text-xs font-semibold text-[var(--text)]">Date to value balances at</label>
+        <label htmlFor={`${id}-date`} className="block text-xs font-semibold text-[var(--text)]">{t('fxRevaluationPanel.dateValueBalances')}</label>
         <input id={`${id}-date`} type="date" value={valuationDate} max={today} aria-describedby={`${id}-date-help`}
           disabled={busy || Boolean(plan?.posted)} onChange={event => chooseDate(event.target.value)}
           className="input-field rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-xs text-[var(--text)] disabled:opacity-50" />
         <p id={`${id}-date-help`} className="text-xs text-[var(--muted)]">
-          Today uses the live exchange rate. For an earlier date, choose a month-end; you will type that day’s rates after checking which currencies are open.
+          {t('fxRevaluationPanel.todayUsesLiveExchangeRate')}
         </p>
       </div>
 
       {historical && rateCurrencies.length > 0 && (
         <fieldset disabled={busy || Boolean(plan?.posted)} className="space-y-2 rounded-lg border border-[var(--line)] p-3 disabled:opacity-60">
-          <legend className="px-1 text-xs font-semibold text-[var(--text)]">Rates on {valuationDate}</legend>
-          <p className="text-xs text-[var(--muted)]">Enter the base-currency value of one unit of each foreign currency. For example, 1 EUR = 1.08 {base}.</p>
+          <legend className="px-1 text-xs font-semibold text-[var(--text)]">{t('fxRevaluationPanel.rates', { valuationDate })}</legend>
+          <p className="text-xs text-[var(--muted)]">{t('fxRevaluationPanel.enterBaseCurrencyValueOne')} {base}.</p>
           <div className="grid gap-2 sm:grid-cols-2">
             {rateCurrencies.map(currency => (
               <div key={currency}>
-                <label htmlFor={`${id}-rate-${currency}`} className="mb-1 block text-xs text-[var(--muted)]">1 {currency} in {base} on {valuationDate}</label>
+                <label htmlFor={`${id}-rate-${currency}`} className="mb-1 block text-xs text-[var(--muted)]">{t('fxRevaluationPanel.1', { currency, base, valuationDate })}</label>
                 <input id={`${id}-rate-${currency}`} type="number" min="0.00000001" step="any" inputMode="decimal"
                   value={manualRates[currency] || ''} onChange={event => setRate(currency, event.target.value)}
                   className="input-field w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-xs text-[var(--text)]" />
@@ -228,25 +230,25 @@ function ScopedFxRevaluationPanel() {
         <div className="space-y-2 text-xs">
           <p role="status" className="font-semibold text-[var(--text)]">{plan.summary}</p>
           {plan.unpriced.length > 0 && (
-            <p className="text-[var(--neg)]">This preview is incomplete; no partial entry can be posted. Enter every missing rate and check again.</p>
+            <p className="text-[var(--neg)]">{t('fxRevaluationPanel.previewIncompleteNoPartialEntry')}</p>
           )}
           {plan.unpriced.length === 0 && plan.details.length > 0 && (
             <div className="overflow-x-auto">
               <RowTable
                 rowClassName="border-t border-[var(--line)]"
-                caption={(<>What the revaluation moves, document by document</>)}
+                caption={(<>{t('fxRevaluationPanel.whatRevaluationMovesDocumentDocument')}</>)}
                 rows={plan.details}
                 rowKey={d => `${d.side}:${d.id}`}
                 tableClassName="w-full border-collapse"
                 headRowClassName="text-left text-[var(--muted)]"
                 bodyClassName=""
                 columns={[
-                  { header: "Document", className: "py-1 pr-3 text-left font-normal text-[var(--text)]", headClassName: "py-1 pr-3 font-semibold", cell: (d) => (<>{d.number}<span className="block text-[var(--muted)]">{d.partyName}</span></>) },
-                  { header: "Open", className: "py-1 pr-3 text-[var(--text)] whitespace-nowrap", headClassName: "py-1 pr-3 font-semibold", cell: (d) => money(d.openCents, d.currency) },
-                  { header: "Booked at", align: 'right', className: "py-1 pr-3 text-[var(--muted)] tabular-nums", headClassName: "py-1 pr-3 font-semibold", cell: (d) => formatRate(d.bookedRate) },
-                  { header: historical ? `Rate on ${valuationDate}` : 'Today at', align: 'right', className: "py-1 pr-3 text-[var(--muted)] tabular-nums", headClassName: "py-1 pr-3 font-semibold", cell: (d) => formatRate(d.todayRate) },
-                  { header: (<>In {base}</>), align: 'right', className: "py-1 pr-3 text-[var(--muted)] tabular-nums whitespace-nowrap", headClassName: "py-1 pr-3 font-semibold", cell: (d) => (<>{money(d.bookedBaseCents)} → {money(d.todayBaseCents)}</>) },
-                  { header: "Moves by", align: 'right', className: "py-1 font-semibold tabular-nums text-[var(--text)]", headClassName: "py-1 font-semibold", cell: (d) => money(d.deltaCents) },
+                  { header: t('fxRevaluationPanel.document'), className: "py-1 pr-3 text-left font-normal text-[var(--text)]", headClassName: "py-1 pr-3 font-semibold", cell: (d) => (<>{d.number}<span className="block text-[var(--muted)]">{d.partyName}</span></>) },
+                  { header: t('fxRevaluationPanel.open'), className: "py-1 pr-3 text-[var(--text)] whitespace-nowrap", headClassName: "py-1 pr-3 font-semibold", cell: (d) => money(d.openCents, d.currency) },
+                  { header: t('fxRevaluationPanel.booked'), align: 'right', className: "py-1 pr-3 text-[var(--muted)] tabular-nums", headClassName: "py-1 pr-3 font-semibold", cell: (d) => formatRate(d.bookedRate) },
+                  { header: historical ? t('fxRevaluationPanel.rate', { valuationDate }) : t('fxRevaluationPanel.today'), align: 'right', className: "py-1 pr-3 text-[var(--muted)] tabular-nums", headClassName: "py-1 pr-3 font-semibold", cell: (d) => formatRate(d.todayRate) },
+                  { header: (<>{t('fxRevaluationPanel.in', { base })}</>), align: 'right', className: "py-1 pr-3 text-[var(--muted)] tabular-nums whitespace-nowrap", headClassName: "py-1 pr-3 font-semibold", cell: (d) => (<>{money(d.bookedBaseCents)} → {money(d.todayBaseCents)}</>) },
+                  { header: t('fxRevaluationPanel.moves'), align: 'right', className: "py-1 font-semibold tabular-nums text-[var(--text)]", headClassName: "py-1 font-semibold", cell: (d) => money(d.deltaCents) },
                 ]}
               />
             </div>
@@ -262,7 +264,7 @@ function ScopedFxRevaluationPanel() {
             </ul>
           )}
           {plan.skipped.length > 0 && (
-            <ExpandableSection className="text-[var(--muted)]" title={<>{plan.skipped.length} {plan.skipped.length === 1 ? 'document' : 'documents'} left out, and why</>}>
+            <ExpandableSection className="text-[var(--muted)]" title={<>{plan.skipped.length === 1 ? t('fxRevaluationPanel.1DocumentLeftOutWhy') : t('fxRevaluationPanel.documentsLeftOutWhy', { count: plan.skipped.length })}</>}>
               <ul className="mt-1 space-y-1">
                 {plan.skipped.map(s => <li key={`${s.id}:${s.reason}`}>{s.number || s.id}: {s.reason}</li>)}
               </ul>
@@ -274,29 +276,29 @@ function ScopedFxRevaluationPanel() {
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" disabled={busy} onClick={() => run('preview')}
           className="rounded-lg border border-[var(--line)] px-3 py-2 text-xs font-bold text-[var(--text)] disabled:opacity-50">
-          {busy ? 'Working…' : plan ? `Check rates for ${valuationDate} again` : 'Show what would move'}
+          {busy ? t('fxRevaluationPanel.working') : plan ? t('fxRevaluationPanel.checkRatesAgain', { valuationDate }) : t('fxRevaluationPanel.showWhatWouldMove')}
         </button>
         {plan && !plan.posted && (
           <button type="button" disabled={busy || nothingToPost || !canRun} onClick={() => run('run')}
-            title={canRun ? 'Posts the entry and the one that reverses it tomorrow' : 'Owners and accountants post ledger entries'}
+            title={canRun ? t('fxRevaluationPanel.postsEntryOneReversesTomorrow') : t('fxRevaluationPanel.ownersAccountantsPostLedgerEntries')}
             className="rounded-lg bg-[var(--brass)] px-3 py-2 text-xs font-bold text-[var(--on-brass)] disabled:opacity-50">
-            Post it
+            {t('fxRevaluationPanel.post')}
           </button>
         )}
         {plan?.posted && (
           <button type="button" disabled={busy || !canRun || !undoable} onClick={() => run('undo')}
-            title={undoable ? 'Posts a mirror entry today and cancels tomorrow’s reversal' : `It already reversed itself on ${plan.reversalDate}`}
+            title={undoable ? t('fxRevaluationPanel.postsMirrorEntryTodayCancels') : t('fxRevaluationPanel.alreadyReversedItself', { reversalDate: plan.reversalDate })}
             className="rounded-lg border border-[var(--line)] px-3 py-2 text-xs font-bold text-[var(--text)] disabled:opacity-50">
-            Undo it
+            {t('fxRevaluationPanel.undo')}
           </button>
         )}
         {plan?.posted && (
           <div className="text-xs text-[var(--muted)]">
-            <p>Posted for {plan.date}: entry <code className="font-mono">{String(plan.transactionId || '').slice(0, 8)}</code>, reversing on {plan.reversalDate}.</p>
-            {!undoable && <p>It already reversed itself on {plan.reversalDate}, so there is nothing to undo; reports for the days in between stay as they were.</p>}
+            <p>{fillNodes(t('fxRevaluationPanel.postedEntryReversing'), { date: plan.date, transactionId: <code className="font-mono">{String(plan.transactionId || '').slice(0, 8)}</code>, reversalDate: plan.reversalDate })}</p>
+            {!undoable && <p>{t('fxRevaluationPanel.alreadyReversedItselfSoThere', { reversalDate: plan.reversalDate })}</p>}
           </div>
         )}
-        {!canRun && <p className="text-xs text-[var(--muted)]">An owner or an accountant can post this; you can see what it would do.</p>}
+        {!canRun && <p className="text-xs text-[var(--muted)]">{t('fxRevaluationPanel.ownerAccountantCanPostYou')}</p>}
       </div>
     </div>
   );

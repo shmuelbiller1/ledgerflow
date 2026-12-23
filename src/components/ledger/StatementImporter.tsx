@@ -41,6 +41,8 @@ import StatementFormatControls from './StatementFormatControls';
 
 import { BRAND_NAME } from '../../config/brand';
 import { runCommand } from '../../lib/runCommand';
+import { reconcileWords } from '../../locales/areas/reconcile';
+import { useArea } from '../../locales/useArea';
 function withOccurrenceKeys<T>(items: readonly T[], identity: (item: T) => string) {
   const occurrences = new Map<string, number>();
   return items.map(item => {
@@ -117,6 +119,7 @@ function StatementImporterContent({
   accounts,
   patternCache
 }: StatementImporterProps & { scopeVersion: React.RefObject<number> }) {
+  const words = useArea(reconcileWords);
   const { dialogProps: overlayDialogProps, titleId: overlayTitleId } = useDialog(onClose, isOpen);
   const formId = useId();
   const user = useAuthStore(s => s.user);
@@ -162,7 +165,7 @@ function StatementImporterContent({
     const sameSession = captureSession();
     setIsParsing(true);
     setFileError('');
-    const loader = toast.loading(`Reading ${file.name}…`);
+    const loader = toast.loading(words('statementImporter.reading', { name: file.name }));
     // The server accepts at most 200 characters. Omit an unsupported name rather than change it.
     const reportedFile = file.name.trim().length > 0 && file.name.length <= 200 ? file.name : undefined;
     
@@ -178,40 +181,40 @@ function StatementImporterContent({
         assertReadableText(content, file.name);
         const isOfx = fileName.endsWith('.ofx') || fileName.endsWith('.qfx');
         const isCamt = fileName.endsWith('.xml') || fileName.endsWith('.camt053');
-        if (fileName.endsWith('.qif') && !qifDateOrder) throw new Error('Choose the QIF date order before uploading the statement.');
+        if (fileName.endsWith('.qif') && !qifDateOrder) throw new Error(words('statementImporter.chooseQifDateOrderBefore'));
         const currency = useAuthStore.getState().getCurrentWorkspace()?.currency || 'USD';
-        if (fileName.endsWith('.qif') && getCurrencyDivisor(currency) !== 100) throw new Error('QIF import supports two-decimal workspace currencies only. No amount was imported.');
-        if ((isOfx || isCamt) && getCurrencyDivisor(currency) !== 100) throw new Error('OFX/QFX/CAMT.053 import supports two-decimal workspace currencies only. No amount was imported.');
+        if (fileName.endsWith('.qif') && getCurrencyDivisor(currency) !== 100) throw new Error(words('statementImporter.qifImportSupportsTwoDecimal'));
+        if ((isOfx || isCamt) && getCurrencyDivisor(currency) !== 100) throw new Error(words('statementImporter.ofxQfxCamt053Import'));
         // B-5: each reader also reports the physical line on which every transaction starts.
         const read = fileName.endsWith('.qif')
           ? parseQIFStatementWithLines(content, qifDateOrder as QIFDateOrder)
           : isOfx ? parseOFXStatementWithLines(content, currency) : isCamt ? parseCamt053ImportWithLines(content, currency) : parseBAI2StatementWithLines(content, currency);
         processResults(read.lines, reportedFile, read.physicalLines);
-        toast.success(`Loaded ${read.lines.length} statement entries from ${file.name}. Review before importing.`, { id: loader });
+        toast.success(words('statementImporter.loadedStatementEntriesFromReview', { count: read.lines.length, name: file.name }), { id: loader });
       } else if (israeliBankCsv && (fileName.endsWith('.csv') || fileName.endsWith('.txt'))) {
         // E-26/E-43: the date order is chosen, never inferred; the parser reads columns by header name.
-        if (!israeliDateOrder) throw new Error('Choose the statement date order before uploading an Israeli bank file.');
+        if (!israeliDateOrder) throw new Error(words('statementImporter.chooseStatementDateOrderBefore'));
         const content = await file.text();
         if (!sameSession()) return;
         const currency = useAuthStore.getState().getCurrentWorkspace()?.currency || 'USD';
         if (getCurrencyDivisor(currency) !== 100)
-          throw new Error('Israeli bank CSV import requires a two-decimal workspace currency. No amount was imported.');
+          throw new Error(words('statementImporter.israeliBankCsvImportRequires'));
         const read = readIsraeliBankCsvWithLines(content, israeliDateOrder);
         processResults(read.lines, reportedFile, read.physicalLines);
         const used = [read.columns.date, read.columns.description, read.columns.reference, read.columns.debit, read.columns.credit, read.columns.amount]
           .filter(Boolean).join(' · ');
-        toast.success(`Loaded ${read.lines.length} bank entries from ${file.name} (columns: ${used}). Review before importing.`, { id: loader });
+        toast.success(words('statementImporter.loadedBankEntriesFromColumns', { count: read.lines.length, name: file.name, used }), { id: loader });
       } else if (usBankCsvFormat && (fileName.endsWith('.csv') || fileName.endsWith('.txt'))) {
         // E-27: deliberate bank selection; particularly important for Wells Fargo's headerless export.
         const content = await file.text();
         if (!sameSession()) return;
         const currency = useAuthStore.getState().getCurrentWorkspace()?.currency || 'USD';
         if (getCurrencyDivisor(currency) !== 100)
-          throw new Error('Selected US bank CSV import requires a two-decimal workspace currency. No amount was imported.');
+          throw new Error(words('statementImporter.selectedUsBankCsvImport'));
         assertReadableText(content, file.name);
         const read = parseUsBankCsvWithLines(content, usBankCsvFormat);
         processResults(read.lines, reportedFile, read.physicalLines);
-        toast.success(`Loaded ${read.lines.length} bank entries from ${file.name}. Review before importing.`, { id: loader });
+        toast.success(words('statementImporter.loadedBankEntriesFromReview', { count: read.lines.length, name: file.name }), { id: loader });
       } else if (fileType.startsWith('image/')) {
         const result = await aiService.parseReceipt(file, undefined, patternCache, labels);
         if (!sameSession()) return;
@@ -226,9 +229,9 @@ function StatementImporterContent({
         }
         if (results && results.length > 0) {
           processResults(results as unknown as StatementResult[], reportedFile);
-          toast.success(`Extracted ${results.length} rows from ${file.name}`, { id: loader });
+          toast.success(words('statementImporter.extractedRowsFrom', { count: results.length, name: file.name }), { id: loader });
         } else {
-          toast.error('Could not read any rows from this file.', { id: loader });
+          toast.error(words('statementImporter.couldNotReadAnyRows'), { id: loader });
         }
       } else if (fileName.endsWith('.csv') || fileName.endsWith('.txt') || fileType.includes('csv') || fileType.includes('text')) {
         const fileContent = await file.text();
@@ -254,7 +257,7 @@ function StatementImporterContent({
           if (savedLayout) {
             setMapping(savedToMapping(savedLayout, rows[0]));
             setStep('mapping');
-            toast.success(`Loaded ${rows.length - 1} records from ${file.name} using this bank's saved column layout.`, { id: loader });
+            toast.success(words('statementImporter.loadedRecordsFromUsingBanks', { count: rows.length - 1, name: file.name }), { id: loader });
             return;
           }
           setMapping({
@@ -269,23 +272,23 @@ function StatementImporterContent({
           });
 
           setStep('mapping');
-          toast.success(`Loaded ${rows.length - 1} records from ${file.name}. Verify mapping below.`, { id: loader });
+          toast.success(words('statementImporter.loadedRecordsFromVerifyMapping', { count: rows.length - 1, name: file.name }), { id: loader });
         } else {
-          toast.error('File appears empty or unreadable.', { id: loader });
+          toast.error(words('statementImporter.fileAppearsEmptyUnreadable'), { id: loader });
         }
       } else {
         results = await aiService.parseStatement(file, businessContext, undefined, patternCache, labels) as unknown as StatementResult[];
         if (!sameSession()) return;
         if (results && results.length > 0) {
           processResults(results as unknown as StatementResult[], reportedFile);
-          toast.success(`Extracted ${results.length} rows from ${file.name}`, { id: loader });
+          toast.success(words('statementImporter.extractedRowsFrom', { count: results.length, name: file.name }), { id: loader });
         } else {
-          toast.error('Could not read any rows from this file.', { id: loader });
+          toast.error(words('statementImporter.couldNotReadAnyRows'), { id: loader });
         }
       }
     } catch (error) {
       if (!sameSession()) return;
-      const message = error instanceof Error ? error.message : 'Parsing failure';
+      const message = error instanceof Error ? error.message : words('statementImporter.parsingFailure');
       setFileError(message);
       toast.error(message, { id: loader });
       console.error(error);
@@ -304,7 +307,7 @@ function StatementImporterContent({
       // CUR-2: the statement is read in the books' currency (its decimals)
       results = mapBankCsvRows(csvData, mapping, useAuthStore.getState().getCurrentWorkspace()?.currency ?? '');
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'The file could not be read.';
+      const message = error instanceof Error ? error.message : words('statementImporter.fileCouldNotBeRead');
       setMappingError(message);
       toast.error(message);
       return;
@@ -355,8 +358,8 @@ function StatementImporterContent({
     } catch (error) {
       if (!sameBooks()) return;
       // silent-catch: a failed read used to stop the spinner and say nothing, as if there was nothing to import
-      toast.error('The statement could not be read', {
-        description: `${error instanceof Error && error.message ? error.message : 'The reader did not answer'}. Nothing was imported; try again, or upload the bank's CSV, OFX or QIF file instead.`,
+      toast.error(words('statementImporter.statementCouldNotBeRead'), {
+        description: error instanceof Error && error.message ? words('statementImporter.nothingWasImportedTryAgain', { reason: error.message }) : words('statementImporter.readerDidNotAnswerNothing'),
       });
     } finally {
       if (sameBooks()) setIsParsing(false);
@@ -486,11 +489,11 @@ function StatementImporterContent({
               <FileText aria-hidden="true" size={24} />
             </div>
             <div>
-              <h2 id={overlayTitleId} className="text-2xl font-black text-[var(--text)] tracking-tight">Import bank statement</h2>
-              <p className="text-xs text-[var(--muted)] font-bold uppercase tracking-wider">Review each line before importing</p>
+              <h2 id={overlayTitleId} className="text-2xl font-black text-[var(--text)] tracking-tight">{words('statementImporter.importBankStatement')}</h2>
+              <p className="text-xs text-[var(--muted)] font-bold uppercase tracking-wider">{words('statementImporter.reviewEachLineBeforeImporting')}</p>
             </div>
           </div>
-          <button aria-label="Close" onClick={onClose} className="p-2 hover:bg-[var(--ink)] rounded-full transition-all text-[var(--muted)] cursor-pointer"><X aria-hidden="true" size={24} /></button>
+          <button aria-label={words('bankFeedImport.close')} onClick={onClose} className="p-2 hover:bg-[var(--ink)] rounded-full transition-all text-[var(--muted)] cursor-pointer"><X aria-hidden="true" size={24} /></button>
         </div>
 
         {/* Content */}
@@ -506,7 +509,7 @@ function StatementImporterContent({
               >
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
-                    <label htmlFor={`${formId}-statement-text`} className="micro-label">Paste Statement Text or Upload a Statement</label>
+                    <label htmlFor={`${formId}-statement-text`} className="micro-label">{words('statementImporter.pasteStatementTextUploadStatement')}</label>
                     <div className="flex items-center gap-2">
                       <input 
                         type="file" 
@@ -521,7 +524,7 @@ function StatementImporterContent({
                         className="flex items-center gap-2 px-4 py-2 bg-[var(--surface)] text-[var(--muted)] rounded-xl text-xs font-medium uppercase tracking-wider hover:bg-[var(--elevated)] transition-all cursor-pointer"
                       >
                         <Upload aria-hidden="true" size={14} />
-                        Upload CSV / QIF / BAI2 / OFX / QFX / CAMT.053
+                        {words('statementImporter.uploadCsvQifBai2Ofx')}
                       </label>
                     </div>
                   </div>
@@ -541,7 +544,7 @@ function StatementImporterContent({
                     id={`${formId}-statement-text`}
                     value={rawText}
                     onChange={(e) => setRawText(e.target.value)}
-                    placeholder="Paste raw text from your bank statement, CSV, or PDF export here..."
+                    placeholder={words('statementImporter.pasteRawTextFromYour')}
                     className="input-field w-full h-64 p-6 bg-[var(--surface)] border border-[var(--line)] rounded-2xl font-mono text-sm text-[var(--text)] focus:border-[var(--focus)] outline-none transition-all resize-none"
                   />
                 </div>
@@ -555,27 +558,27 @@ function StatementImporterContent({
                 className="space-y-8"
               >
                 <div className="p-6 bg-[var(--ink)] border border-[var(--line)] rounded-2xl text-[var(--text)]">
-                  <h3 className="text-xl font-black mb-1 uppercase tracking-tight">Map file columns</h3>
-                  <p className="text-xs text-[var(--muted)] font-medium">Match each column in your file to the {BRAND_NAME} field it contains.</p>
+                  <h3 className="text-xl font-black mb-1 uppercase tracking-tight">{words('statementImporter.mapFileColumns')}</h3>
+                  <p className="text-xs text-[var(--muted)] font-medium">{words('statementImporter.matchEachColumnYourFile', { product: BRAND_NAME })}</p>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                   <div className="space-y-3 md:col-span-3">
-                    <Labelled labelClassName="micro-label !text-[var(--text)]" label="Header Rows to Skip">
+                    <Labelled labelClassName="micro-label !text-[var(--text)]" label={words('statementImporter.headerRowsSkip')}>
                       <input type="number" min="0" value={mapping.skipRows} onChange={(e) => setMapping({...mapping, skipRows: Number.parseInt(e.target.value) || 0})} className="input-field w-full px-4 py-3 bg-[var(--surface)] border border-[var(--line)] rounded-xl font-bold text-sm text-[var(--text)] outline-none focus:border-[var(--focus)]" />
                     </Labelled>
                   </div>
                   {(['date', 'description', 'amount', 'debit', 'credit', 'payee', 'memo'] as const).map(field => (
                     <div key={field} className="space-y-3">
-                      <Labelled labelClassName="micro-label !text-[var(--text)] capitalize" label={<>{field} Column</>}>
+                      <Labelled labelClassName="micro-label !text-[var(--text)] capitalize" label={<>{field} {words('statementImporter.column')}</>}>
                         <select 
                           value={mapping[field]}
                           onChange={(e) => setMapping({...mapping, [field]: Number.parseInt(e.target.value, 10)})}
                           className="input-field w-full px-4 py-3 bg-[var(--surface)] border border-[var(--line)] rounded-xl font-bold text-sm text-[var(--text)] outline-none focus:border-[var(--focus)] cursor-pointer"
                         >
-                          <option value={-1}>Select Column</option>
+                          <option value={-1}>{words('statementImporter.selectColumn')}</option>
                           {csvHeaders.map(({ item: col, key }, idx) => (
-                            <option key={key} value={idx}>{col || `Column ${idx + 1}`}</option>
+                            <option key={key} value={idx}>{col || words('statementImporter.column2', { idx: idx + 1 })}</option>
                           ))}
                         </select>
                       </Labelled>
@@ -585,18 +588,18 @@ function StatementImporterContent({
 
                 <div className="border border-[var(--line)] rounded-2xl overflow-hidden">
                   <div className="p-4 bg-[var(--surface)] border-b border-[var(--line)]">
-                    <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest">Data Preview (First 20 Rows)</p>
+                    <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest">{words('statementImporter.dataPreviewFirst20Rows')}</p>
                   </div>
-                  <div className="overflow-x-auto" role="region" aria-label="Statement preview table" tabIndex={0}>{/* NOSONAR: S6845 — tabIndex on scrollable region is the intentional axe scrollable-region-focusable pattern */}
+                  <div className="overflow-x-auto" role="region" aria-label={words('statementImporter.statementPreviewTable')} tabIndex={0}>{/* NOSONAR: S6845 — tabIndex on scrollable region is the intentional axe scrollable-region-focusable pattern */}
                     <RowTable
-                      caption="Statement preview"
+                      caption={words('statementImporter.statementPreview')}
                       tableClassName="w-full text-left text-xs min-w-[600px]"
                       headerRowClassName="bg-[var(--ink)] border-b border-[var(--line)]"
                       rows={csvPreview.map(({ item: row, key }) => ({ key, cells: withOccurrenceKeys(row, cell => cell).map(({ item: cell }) => cell) }))}
                       rowKey={row => row.key}
                       columns={[{
                         over: csvHeaders.map((_column, idx) => idx),
-                        head: idx => csvHeaders[idx].item || `Col ${idx + 1}`,
+                        head: idx => csvHeaders[idx].item || words('statementImporter.col', { idx: idx + 1 }),
                         headClassName: "p-4 font-black text-[var(--text)] truncate max-w-[150px]",
                         className: "p-4 text-[var(--muted)] font-medium truncate max-w-[150px]",
                         cell: (row, idx) => row.cells[idx] ?? '',
@@ -619,15 +622,15 @@ function StatementImporterContent({
                       onClick={toggleAll}
                       className="text-xs font-black text-[var(--brass-text)] uppercase tracking-widest hover:underline"
                      >
-                      {parsedTxs.every(t => t.selected) ? 'Deselect All' : 'Select All'}
+                      {parsedTxs.every(t => t.selected) ? words('reconciliationView.deselectAll') : words('reconciliationView.selectAll')}
                     </button>
                     <span className="text-xs text-[var(--muted)] font-bold uppercase tracking-widest">
-                      {parsedTxs.filter(t => t.selected).length} Selected
+                      {parsedTxs.filter(t => t.selected).length} {words('statementImporter.selected')}
                     </span>
                   </div>
                   <div className="flex items-center gap-2 text-xs font-black text-[var(--neg)] uppercase tracking-widest">
                     <AlertCircle aria-hidden="true" size={12} />
-                    {parsedTxs.filter(t => t.isDuplicate).length} Potential Duplicates
+                    {parsedTxs.filter(t => t.isDuplicate).length} {words('statementImporter.potentialDuplicates')}
                   </div>
                 </div>
 
@@ -646,7 +649,7 @@ function StatementImporterContent({
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-4">
                           <button type="button"
-                            aria-label={`Select ${tx.description} on ${formatDate(tx.date)}`}
+                            aria-label={words('statementImporter.select', { description: tx.description, date: formatDate(tx.date) })}
                             aria-pressed={tx.selected}
                             onClick={(e) => { e.stopPropagation(); toggleSelect(idx); }}
                             className={cn(
@@ -665,9 +668,7 @@ function StatementImporterContent({
                                   tx.isLearned ? "text-[var(--brass-text)] bg-[var(--brass-soft)] border-[var(--brass-line)]" : "text-[var(--pos)] bg-[var(--pos)]/10 border-[var(--pos)]/20"
                                 )}>
                                   {tx.isLearned ? <Zap aria-hidden="true" size={8} /> : <Activity aria-hidden="true" size={8} />}
-                                  {tx.isLearned ? "Rule Memory" : `Pattern Resolved (${Math.round((tx.resolutionScore || 0) * 100)}%)`}
-                                  {tx.suggestedAccount && ` → ${tx.suggestedAccount}`}
-                                  {tx.suggestedProject && ` [Proj: ${tx.suggestedProject}]`}
+                                  {tx.isLearned ? tx.suggestedProject ? words('statementImporter.ruleMemoryProj', { suggestedAccount: (tx.suggestedAccount && ` → ${tx.suggestedAccount}`) ?? '', suggestedProject: tx.suggestedProject }) : words('statementImporter.ruleMemory', { suggestedAccount: (tx.suggestedAccount && ` → ${tx.suggestedAccount}`) ?? '' }) : tx.suggestedProject ? words('statementImporter.patternResolvedProj', { value: Math.round((tx.resolutionScore || 0) * 100), suggestedAccount: (tx.suggestedAccount && ` → ${tx.suggestedAccount}`) ?? '', suggestedProject: tx.suggestedProject }) : words('statementImporter.patternResolved', { value: Math.round((tx.resolutionScore || 0) * 100), suggestedAccount: (tx.suggestedAccount && ` → ${tx.suggestedAccount}`) ?? '' })}
                                 </span>
                               )}
                               <CategoryWhyPopover 
@@ -686,7 +687,7 @@ function StatementImporterContent({
                             {tx.amountCents > 0 ? '+' : ''}{formatCurrency(tx.amountCents, bookCurrency)}
                           </p>
                           {tx.isDuplicate && (
-                            <span className="text-xs font-black text-[var(--neg)] uppercase tracking-tighter">Duplicate Detected</span>
+                            <span className="text-xs font-black text-[var(--neg)] uppercase tracking-tighter">{words('statementImporter.duplicateDetected')}</span>
                           )}
                         </div>
                       </div>
@@ -701,7 +702,7 @@ function StatementImporterContent({
                                   {item.description}
                                   {item.quantity && item.quantity > 1 && (
                                     <span className="ml-2 text-xs text-[var(--muted)] font-bold px-1 py-0.5 bg-[var(--surface)] rounded border border-[var(--line)]">
-                                      {item.quantity} units @ {formatCurrency((item.unitPriceCents || 0), bookCurrency)}
+                                      {words('statementImporter.units', { quantity: item.quantity })} {formatCurrency((item.unitPriceCents || 0), bookCurrency)}
                                     </span>
                                   )}
                                 </p>
@@ -733,7 +734,7 @@ function StatementImporterContent({
               onClick={() => setStep('input')}
               className="px-5 py-2.5 text-[var(--muted)] font-bold hover:text-[var(--text)] transition-all cursor-pointer text-xs uppercase tracking-wider"
             >
-              Back to Input
+              {words('statementImporter.backInput')}
             </button>
           ) : (
             <div />
@@ -747,24 +748,24 @@ function StatementImporterContent({
                 className="px-8 py-3 bg-[var(--brass)] text-[var(--ink)] rounded-xl font-bold hover:opacity-90 transition-all flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed shadow-md text-xs uppercase tracking-wider cursor-pointer"
                >
                 {isParsing ? <Loader2 aria-hidden="true" className="animate-spin" size={16} /> : <ArrowRight aria-hidden="true" size={16} />}
-                {isParsing ? 'Reading file...' : 'Parse statement'}
+                {isParsing ? words('statementImporter.readingFile') : words('statementImporter.parseStatement')}
               </button>
             ) : step === 'mapping' ? (
               <button 
                 onClick={handleMapColumns}
                 className="px-8 py-3 bg-[var(--brass)] text-[var(--ink)] rounded-xl font-bold hover:opacity-90 transition-all flex items-center gap-2 shadow-md text-xs uppercase tracking-wider cursor-pointer"
-               aria-label="Review and continue">
+               aria-label={words('statementImporter.reviewContinue')}>
                 <ArrowRight aria-hidden="true" size={16} />
-                Review and continue
+                {words('statementImporter.reviewContinue')}
               </button>
             ) : (
               <AsyncButton 
                 onClick={handleImport}
-                loadingText="Importing..."
+                loadingText={words('statementImporter.importing')}
                 className="px-8 py-3 bg-[var(--brass)] text-[var(--ink)] rounded-xl font-bold hover:opacity-90 transition-all flex items-center gap-2 shadow-md text-xs uppercase tracking-wider cursor-pointer"
               >
                 <Check aria-hidden="true" size={16} />
-                Import {parsedTxs.filter(t => t.selected).length} Entries
+                {words('statementImporter.importEntries', { count: parsedTxs.filter(t => t.selected).length })}
               </AsyncButton>
             )}
           </div>

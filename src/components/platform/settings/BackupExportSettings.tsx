@@ -22,6 +22,9 @@ import IifListExport from './IifListExport';
 import SaftLedgerExport from './SaftLedgerExport';
 import { backupChecksum, backupFromWorkspaceArchive, verifiedBackupCollections, type JsonObject } from '../../../lib/workspaceArchive';
 import { BRAND } from '../../../config/brand';
+import { settingsImportWords } from '../../../locales/areas/settings-import';
+import { useArea } from '../../../locales/useArea';
+import { fillNodes } from '../../../locales/fillNodes';
 
 interface RestoreFile { name: string; text: string }
 
@@ -76,22 +79,22 @@ async function readRestoreFile(file: File, workspaceId: string): Promise<Restore
     : null;
   const text = archive ? archive.text : await file.text();
   const payload: unknown = archive ? archive.backup : JSON.parse(text);
-  if (!isObject(payload) || !isObject(payload.metadata)) throw new Error('Choose a workspace backup JSON file or ZIP archive.');
+  if (!isObject(payload) || !isObject(payload.metadata)) throw new Error(settingsImportWords.t('backupExportSettings.chooseWorkspaceBackupJsonFile'));
   const metadata = payload.metadata;
   if (metadata.serverAuthoritative === false) {
-    throw new Error('This partial browser copy cannot be restored. Choose a full server backup.');
+    throw new Error(settingsImportWords.t('backupExportSettings.partialBrowserCopyCannotBe'));
   }
   if ((payload.schemaVersion !== 1 && payload.schemaVersion !== '1') || typeof metadata.checksum !== 'string') {
-    throw new Error('Invalid backup format: unsupported schema version or missing checksum.');
+    throw new Error(settingsImportWords.t('backupExportSettings.invalidBackupFormatUnsupportedSchema'));
   }
   if (!archive && metadata.checksum !== await backupChecksum({ ...payload, metadata })) {
-    throw new Error('Backup file corrupted: Checksum verification failed.');
+    throw new Error(settingsImportWords.t('backupExportSettings.backupFileCorruptedChecksumVerification'));
   }
   if (!Array.isArray(payload.transactions) || !Array.isArray(payload.accounts)) {
-    throw new Error('Backup file invalid: missing core ledger collections.');
+    throw new Error(settingsImportWords.t('backupExportSettings.backupFileInvalidMissingCore'));
   }
   if (payload.workspace !== undefined && (!isObject(payload.workspace) || payload.workspace.id !== workspaceId)) {
-    throw new Error('This backup belongs to a different workspace. Switch to the workspace it came from.');
+    throw new Error(settingsImportWords.t('backupExportSettings.backupBelongsDifferentWorkspaceSwitch'));
   }
   return { name: file.name, text };
 }
@@ -108,6 +111,7 @@ export default function BackupExportSettings() {
 function BackupExportSettingsBody({ workspaceId, identity, canRestore }: {
   workspaceId: string | null; identity: string | null; canRestore: boolean;
 }) {
+  const t = useArea(settingsImportWords);
   const [exportOpen, setExportOpen] = useState(false);
   useEffect(() => {
     const open = () => {
@@ -149,7 +153,7 @@ function BackupExportSettingsBody({ workspaceId, identity, canRestore }: {
     setOfferPartial(false);
     const { user, isGuest } = useAuthStore.getState();
     if (!workspaceId || !user) {
-      setExportError('Sign in and open a workspace to download a full backup.');
+      setExportError(t('backupExportSettings.signOpenWorkspaceDownloadFull'));
       setOfferPartial(Boolean(workspaceId && isGuest));
       return;
     }
@@ -171,7 +175,7 @@ function BackupExportSettingsBody({ workspaceId, identity, canRestore }: {
     try {
       const collections = await verifiedBackupCollections(payload, workspaceId);
       if (!isCurrent()) return;
-      if (!collections.transactions || !collections.accounts) throw new Error('The server backup is missing its ledger or accounts.');
+      if (!collections.transactions || !collections.accounts) throw new Error(t('backupExportSettings.serverBackupMissingItsLedger'));
       downloadJson(payload, 'backup', workspaceId);
     } catch (error) {
       if (isCurrent()) setExportError(commandErrorMessage(error, uiLanguageNow()));
@@ -181,25 +185,25 @@ function BackupExportSettingsBody({ workspaceId, identity, canRestore }: {
     try {
       recordBackupCompleted(workspaceId);
     } catch {
-      setReminderNotice('The backup download started, but the reminder could not be updated. Check that you saved the file.');
+      setReminderNotice(t('backupExportSettings.backupDownloadStartedButReminder'));
       return;
     }
-    toast.success('Full backup download started. Keep the file somewhere secure.');
+    toast.success(t('backupExportSettings.fullBackupDownloadStartedKeep'));
   };
 
   const exportPartial = async () => {
     if (!workspaceId || !offerPartial || !isCurrent()) return;
     if (useDataNeedsStore.getState().loadedWorkspaceId !== workspaceId) {
-      setExportError('This workspace’s records are not loaded in this browser.');
+      setExportError(t('backupExportSettings.workspacesRecordsNotLoadedBrowser'));
       return;
     }
     try {
       const payload = await partialCopy(workspaceId);
       if (!isCurrent()) return;
       downloadJson(payload, 'partial-export', workspaceId);
-      toast.warning('Partial copy download started. It cannot restore the workspace.');
+      toast.warning(t('backupExportSettings.partialCopyDownloadStartedCannot'));
     } catch (error) {
-      if (isCurrent()) setExportError(`Partial copy could not be downloaded: ${commandErrorMessage(error, uiLanguageNow())}`);
+      if (isCurrent()) setExportError(t('backupExportSettings.partialCopyCouldNotBe', { commandErrorMessage: commandErrorMessage(error, uiLanguageNow()) }));
     }
   };
 
@@ -215,7 +219,7 @@ function BackupExportSettingsBody({ workspaceId, identity, canRestore }: {
       const selection = await readRestoreFile(file, workspaceId);
       if (isCurrent()) setRestoreFile(selection);
     } catch (error) {
-      if (isCurrent()) setRestoreError(error instanceof SyntaxError ? 'The backup is not readable JSON.' : commandErrorMessage(error, uiLanguageNow()));
+      if (isCurrent()) setRestoreError(error instanceof SyntaxError ? t('backupExportSettings.backupNotReadableJson') : commandErrorMessage(error, uiLanguageNow()));
     } finally {
       fileReadPending.current = false;
       if (isCurrent()) setReading(false);
@@ -235,7 +239,7 @@ function BackupExportSettingsBody({ workspaceId, identity, canRestore }: {
     try {
       const token = await useAuthStore.getState().user?.getIdToken();
       if (!isCurrent()) return;
-      if (!token) throw new Error('Sign in again before restoring this workspace.');
+      if (!token) throw new Error(t('backupExportSettings.signAgainBeforeRestoringWorkspace'));
       sent = true;
       // Preserve the original JSON (including checksum/signature) of either the JSON file or archive.
       const result = await runCommand({
@@ -243,18 +247,18 @@ function BackupExportSettingsBody({ workspaceId, identity, canRestore }: {
         method: 'POST', token, rawBody: restoreFile.text,
       });
       if (!isCurrent()) return;
-      if (!isObject(result) || result.success !== true) throw new Error('No restore result received.');
+      if (!isObject(result) || result.success !== true) throw new Error(t('backupExportSettings.noRestoreResultReceived'));
       const attachments = result.attachments;
       if (isObject(attachments) && Array.isArray(attachments.missing)) {
         setUnmatchedAttachments(attachments.missing.length);
       }
-      toast.success(typeof result.message === 'string' ? result.message : 'Workspace restored.');
+      toast.success(typeof result.message === 'string' ? result.message : t('backupExportSettings.workspaceRestored'));
     } catch (error) {
       if (isCurrent()) {
         // The request might have committed even when the answer was lost. Never suggest a blind retry.
         const refused = error instanceof ServerCommandError && error.status >= 400 && error.status < 500;
         setRestoreError(sent && !refused
-          ? 'Could not confirm whether the restore finished. Check the workspace before trying again.'
+          ? t('backupExportSettings.couldNotConfirmWhetherRestore')
           : commandErrorMessage(error, uiLanguageNow()));
       }
     } finally {
@@ -272,17 +276,16 @@ function BackupExportSettingsBody({ workspaceId, identity, canRestore }: {
       {restoreFile && createPortal(
         <div {...dialogProps} aria-describedby={`${titleId}-warning`} className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4">
           <div className="max-h-[90dvh] w-full max-w-lg space-y-4 overflow-y-auto rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 text-[var(--text)] shadow-xl">
-            <h2 id={titleId} className="text-lg font-bold">Restore backup?</h2>
-            <p className="break-words text-sm">File: <strong><bdi>{restoreFile.name}</bdi></strong></p>
+            <h2 id={titleId} className="text-lg font-bold">{t('backupExportSettings.restoreBackup')}</h2>
+            <p className="break-words text-sm">{fillNodes(t('backupExportSettings.file'), { part: <strong><bdi>{restoreFile.name}</bdi></strong> })}</p>
             <p id={`${titleId}-warning`} className="break-words text-sm">
-              This restore replaces records in <strong><bdi>{workspaceName}</bdi></strong>.
-              Changes made since the backup may be lost. Files attached to records are not restored.
+              {fillNodes(t('backupExportSettings.restoreReplacesRecordsChangesMade'), { part: <strong><bdi>{workspaceName}</bdi></strong> })}
             </p>
-            {restoring && <p role="status" className="text-sm text-[var(--muted)]">Wait for the restore result before trying again.</p>}
+            {restoring && <p role="status" className="text-sm text-[var(--muted)]">{t('backupExportSettings.waitRestoreResultBeforeTrying')}</p>}
             <div className="flex flex-wrap justify-end gap-2">
-              <AsyncButton type="button" variant="outline" className={outlineAction} disabled={restoring} onClick={closeRestore}>Cancel</AsyncButton>
-              <AsyncButton type="button" variant="danger" className="min-h-11 text-[var(--neg)] hover:bg-[var(--surface)] hover:underline" loading={restoring} loadingText="Restoring…" onClick={confirmRestore}>
-                Replace workspace records
+              <AsyncButton type="button" variant="outline" className={outlineAction} disabled={restoring} onClick={closeRestore}>{t('backupExportSettings.cancel')}</AsyncButton>
+              <AsyncButton type="button" variant="danger" className="min-h-11 text-[var(--neg)] hover:bg-[var(--surface)] hover:underline" loading={restoring} loadingText={t('backupExportSettings.restoring')} onClick={confirmRestore}>
+                {t('backupExportSettings.replaceWorkspaceRecords')}
               </AsyncButton>
             </div>
           </div>
@@ -293,32 +296,31 @@ function BackupExportSettingsBody({ workspaceId, identity, canRestore }: {
           <Database aria-hidden="true" size={24} />
         </div>
         <div>
-          <h2 className="text-xl font-bold text-[var(--text)]">Backup & Export</h2>
-          <p className="text-[var(--muted)] dark:text-[var(--faint)]">Securely export your data for backups, accountants, or migration.</p>
+          <h2 className="text-xl font-bold text-[var(--text)]">{t('backupExportSettings.backupExport')}</h2>
+          <p className="text-[var(--muted)] dark:text-[var(--faint)]">{t('backupExportSettings.securelyExportYourDataBackups')}</p>
         </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <section aria-label="Full Workspace Backup" className="bg-[var(--surface)] border border-[var(--line)] rounded-xl p-6">
+        <section aria-label={t('backupExportSettings.fullWorkspaceBackup')} className="bg-[var(--surface)] border border-[var(--line)] rounded-xl p-6">
           <div className="flex items-center gap-3 mb-4">
             <Archive aria-hidden="true" className="text-[var(--faint)]" size={24} />
-            <h3 className="font-bold text-[var(--text)]">Full Workspace Backup</h3>
+            <h3 className="font-bold text-[var(--text)]">{t('backupExportSettings.fullWorkspaceBackup')}</h3>
           </div>
           <p className="mb-4 text-sm text-[var(--muted)]">
-            Download a snapshot of your books and settings from the server. Keep it somewhere secure;
-            it does not include attached file contents or verify your hosting provider’s backups.
+            {t('backupExportSettings.downloadSnapshotYourBooksSettings')}
           </p>
-          <AsyncButton type="button" onClick={exportJSON} loadingText="Preparing backup…"
+          <AsyncButton type="button" onClick={exportJSON} loadingText={t('backupExportSettings.preparingBackup')}
             className="min-h-11 w-full text-[var(--ink)] hover:bg-[var(--brass)] hover:underline"
             icon={<Download aria-hidden="true" size={16} />}>
-            Export JSON Backup
+            {t('backupExportSettings.exportJsonBackup')}
           </AsyncButton>
-          {exportError && <p role="alert" className="mt-3 text-sm text-[var(--neg)]">The full backup could not be downloaded. {exportError}</p>}
+          {exportError && <p role="alert" className="mt-3 text-sm text-[var(--neg)]">{t('backupExportSettings.fullBackupCouldNotBe')} {exportError}</p>}
           {reminderNotice && <p role="status" className="mt-3 text-sm text-[var(--muted)]">{reminderNotice}</p>}
           {offerPartial && (
             <div className="mt-4 space-y-2 border-t border-[var(--line)] pt-3">
-              <p className="text-sm text-[var(--muted)]">A partial copy contains only data loaded in this browser. It cannot be restored and does not count as a backup.</p>
-              <AsyncButton type="button" variant="outline" onClick={exportPartial} className={`${outlineAction} w-full`}>Download partial copy</AsyncButton>
+              <p className="text-sm text-[var(--muted)]">{t('backupExportSettings.partialCopyContainsOnlyData')}</p>
+              <AsyncButton type="button" variant="outline" onClick={exportPartial} className={`${outlineAction} w-full`}>{t('backupExportSettings.downloadPartialCopy')}</AsyncButton>
             </div>
           )}
         </section>
@@ -326,17 +328,17 @@ function BackupExportSettingsBody({ workspaceId, identity, canRestore }: {
         <div className="bg-[var(--surface)] border border-[var(--line)] rounded-xl p-6">
           <div className="flex items-center gap-3 mb-4">
             <FileSpreadsheet aria-hidden="true" className="text-[var(--pos)]" size={24} />
-            <h3 className="font-bold text-[var(--text)]">Data exports</h3>
+            <h3 className="font-bold text-[var(--text)]">{t('backupExportSettings.dataExports')}</h3>
           </div>
           <p className="text-sm text-[var(--muted)] dark:text-[var(--faint)] mb-6 min-h-[40px]">
-            Choose posted ledger lines, complete record fields or one bank account, with period and format controls.
+            {t('backupExportSettings.choosePostedLedgerLinesComplete')}
           </p>
           <button 
             onClick={() => setExportOpen(true)}
             className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] rounded-lg text-sm font-medium transition-colors"
           >
             <Download aria-hidden="true" size={16} />
-            Choose export
+            {t('backupExportSettings.chooseExport')}
           </button>
         </div>
 
@@ -352,13 +354,12 @@ function BackupExportSettingsBody({ workspaceId, identity, canRestore }: {
         <div className="bg-[var(--surface)] border border-[var(--line)] rounded-xl p-6">
           <div className="flex items-center gap-3 mb-4">
             <Upload aria-hidden="true" className="text-[var(--neg)]" size={24} />
-            <h3 className="font-bold text-[var(--text)]">Restore Backup</h3>
+            <h3 className="font-bold text-[var(--text)]">{t('backupExportSettings.restoreBackup2')}</h3>
           </div>
           <p className="mb-4 text-sm text-[var(--muted)]">
-            Choose a full JSON backup or workspace ZIP. The file is checked before you confirm; the
-            server then decides whether it can be restored.
+            {t('backupExportSettings.chooseFullJsonBackupWorkspace')}
           </p>
-          <input aria-label="Restore backup file" type="file" ref={fileInputRef} onChange={handleFileSelect}
+          <input aria-label={t('backupExportSettings.restoreBackupFile')} type="file" ref={fileInputRef} onChange={handleFileSelect}
             accept=".json,.zip" className="hidden" disabled={!canRestore} />
           <AsyncButton type="button" variant="outline" className={`${outlineAction} w-full`}
             disabled={!canRestore} aria-disabled={reading || undefined}
@@ -368,13 +369,12 @@ function BackupExportSettingsBody({ workspaceId, identity, canRestore }: {
               event.currentTarget.focus();
               fileInputRef.current?.click();
             }}>
-            {reading ? 'Checking backup…' : 'Restore Workspace'}
+            {reading ? t('backupExportSettings.checkingBackup') : t('backupExportSettings.restoreWorkspace')}
           </AsyncButton>
-          {!canRestore && <p className="mt-2 text-sm text-[var(--muted)]">Only a signed-in workspace owner can restore a backup.</p>}
+          {!canRestore && <p className="mt-2 text-sm text-[var(--muted)]">{t('backupExportSettings.onlySignedWorkspaceOwnerCan')}</p>}
           {restoreError && <p role="alert" className="mt-2 text-sm text-[var(--neg)]">{restoreError}</p>}
           {unmatchedAttachments > 0 && <p role="status" className="mt-2 text-sm text-[var(--muted)]">
-            Records were restored. Attachments not matched: <strong>{unmatchedAttachments}</strong>.
-            They may be missing or their links may have changed. This backup does not contain the files.
+            {fillNodes(t('backupExportSettings.recordsWereRestoredAttachmentsNot'), { unmatchedAttachments: <strong>{unmatchedAttachments}</strong> })}
           </p>}
         </div>
       </div>
@@ -382,9 +382,9 @@ function BackupExportSettingsBody({ workspaceId, identity, canRestore }: {
       <div className="bg-[var(--warn)]/10 border border-[var(--warn-line)]/20 rounded-xl p-4 flex gap-4">
         <AlertCircle aria-hidden="true" className="text-[var(--warn)] shrink-0 mt-0.5" size={20} />
         <div>
-          <h4 className="font-bold text-[var(--warn)] text-sm">Accountant Access & QBO Export</h4>
+          <h4 className="font-bold text-[var(--warn)] text-sm">{t('backupExportSettings.accountantAccessQboExport')}</h4>
           <p className="text-sm text-[var(--warn)]/80 mt-1">
-            Need a direct IIF or QuickBooks-formatted file? The CSV export can be imported into most major accounting systems. A direct QBO integration is coming in Q4.
+            {t('backupExportSettings.needDirectIifQuickbooksFormatted')}
           </p>
         </div>
       </div>

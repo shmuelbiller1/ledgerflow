@@ -25,6 +25,8 @@ import { RECEIPT_READ_MAX_BYTES, receiptRequest } from '../../lib/floReceipt';
 import { requestDraft, shareOpenDrafts } from '../../lib/draftToReview';
 import { floChatSession, useFloChatState, type FloSandbox } from './floChatSession';
 import { safeAnswerLinks } from '../../lib/assistantRecordLinks';
+import { intelligenceWords } from '../../locales/areas/intelligence';
+import { useArea } from '../../locales/useArea';
 
 type Message = ChatMessage;
 
@@ -51,6 +53,7 @@ export default function Copilot({ preservePage = false }: { preservePage?: boole
 }
 
 function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraft }: { workspaceId: string; uid: string; sessionKey: string; preservePage: boolean; canOpenDraft: boolean }) {
+  const words = useArea(intelligenceWords);
   const id = useId();
   const t = useAssistantText();
   const language = useUiLanguage();
@@ -101,7 +104,7 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
   const openDraft = async (): Promise<string> => {
     const result = await runCommand<{ sandbox: { id: string } }>({ path: base, method: 'POST', body: {} });
     if (!result.sandbox?.id) throw new Error(t('The draft was opened but its ID was not returned. Check Assistant drafts before trying again.'));
-    if (!session.active) throw new Error('Assistant session changed.');
+    if (!session.active) throw new Error(words('copilot.assistantSessionChanged'));
     session.nextListVersion();
     setSandboxId(result.sandbox.id);
     setListTick(t => t + 1);
@@ -174,7 +177,7 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
   /** FLO-10: read an attached receipt or bill into the question box; the person checks it, then sends. Nothing is saved here. */
   const attach = async (file: File | undefined) => {
     if (!file || (session.getSnapshot().busy || session.getSnapshot().draftBusy) || !session.active) return;
-    if (!currency) { setError('Set the workspace currency before reading a money document.'); return; }
+    if (!currency) { setError(words('copilot.setWorkspaceCurrencyBeforeReading')); return; }
     if (file.size > RECEIPT_READ_MAX_BYTES) { setError(t('That file is too large. Attach a photo or PDF under 10 MB.')); return; }
     if (!session.begin()) return;
     setError('');

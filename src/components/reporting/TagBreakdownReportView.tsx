@@ -9,6 +9,8 @@ import { csvMoneyForBook } from '../../lib/csvExport';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useReportText } from './useReportText';
 import { useAuthStore } from '../../stores/useAuthStore';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 interface Props {
   selectedYear?: number;
@@ -21,6 +23,7 @@ export const TagBreakdownReportView: React.FC<Props> = ({
   startDate,
   endDate
 }) => {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   // #910: the file is in the book's currency, so its decimals come from that currency (JPY yen, KWD fils)
   const bookCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
@@ -73,10 +76,10 @@ export const TagBreakdownReportView: React.FC<Props> = ({
         rowHeaderColumn="tag"
         pageSize={25}
         searchPlaceholder={reportText('r.search-tags', 'Search tags...')}
-        searchLabel="Search tags"
+        searchLabel={t('tagBreakdownReportView.searchTags')}
         columnScope="report-tag-breakdown"
-        columnLabel="Tag breakdown columns"
-        columnNames={['Tag', 'Tagged Items', 'Revenue Inflow', 'Expense Outflow', 'Net Financial Impact']}
+        columnLabel={t('tagBreakdownReportView.tagBreakdownColumns')}
+        columnNames={[t('tagBreakdownReportView.tag'), t('tagBreakdownReportView.taggedItems'), t('tagBreakdownReportView.revenueInflow'), t('tagBreakdownReportView.expenseOutflow'), t('tagBreakdownReportView.netFinancialImpact')]}
         exportConfig={{
           filename: 'tag-breakdown.csv',
           label: reportText('r.export-csv', 'Export CSV'),

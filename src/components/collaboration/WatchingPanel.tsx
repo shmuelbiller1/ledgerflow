@@ -9,6 +9,9 @@ import { TASK_RECORD_TYPES } from '../../lib/tasks';
 import type { Watch } from '../../lib/watches';
 import type { RecordType } from '../../lib/recordLinks';
 import { useRecordChoices } from './recordChoices';
+import { collaborationWords } from '../../locales/areas/collaboration';
+import { useArea } from '../../locales/useArea';
+import { fillNodes } from '../../locales/fillNodes';
 
 const field = 'px-2 py-1.5 text-sm border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]';
 
@@ -31,6 +34,7 @@ interface WatchesAnswer {
 }
 
 export default function WatchingPanel() {
+  const words = useArea(collaborationWords);
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const uid = useAuthStore(s => s.user?.uid || '');
   const openRecord = useUIStore(s => s.openRecord);
@@ -48,7 +52,7 @@ export default function WatchingPanel() {
     if (!workspaceId) return;
     let live = true;
     call(workspaceId, '').then(data => {
-      if (!Array.isArray(data?.watches)) throw new Error('The server returned an invalid watch list.');
+      if (!Array.isArray(data?.watches)) throw new Error(collaborationWords.t('watchingPanel.serverReturnedInvalidWatchList'));
       if (live) setList({ key: listKey, watches: data.watches });
     }).catch(err => { if (live) setList({ key: listKey, error: commandErrorMessage(err, uiLanguageNow()) }); });
     return () => { live = false; };
@@ -61,11 +65,11 @@ export default function WatchingPanel() {
     try {
       const data = await call(workspaceId, '', 'POST', { record: { type, id, label } });
       const created = data.watch;
-      if (!created) throw new Error('The watch was saved but the server did not send it back. Reload to see it.');
+      if (!created) throw new Error(words('watchingPanel.watchWasSavedButServer'));
       if (useAuthStore.getState().currentWorkspaceId !== workspaceId || useAuthStore.getState().user?.uid !== uid) return;
       setList(previous => previous?.key === listKey ? { key: listKey, watches: [created, ...(previous.watches || []).filter(w => w.id !== created.id)] } : previous);
       setType(''); setId('');
-      toast.success(`Watching ${label}: you are told once a day when it changes`);
+      toast.success(words('watchingPanel.watchingYouToldOnceDay', { label }));
     } catch (err) { toast.error(commandErrorMessage(err, uiLanguageNow())); }
   };
   const stop = async (w: Watch) => {
@@ -77,34 +81,34 @@ export default function WatchingPanel() {
   };
 
   return (
-    <ExpandableSection title={`Records I watch (${watches ? watches.length : loadError ? 'unavailable' : '…'})`} className="bg-[var(--surface)] text-sm">
-      <p className="mt-2 text-xs text-[var(--muted)]">Once a day you are told about any of these that changed, or was deleted, since you were last told.</p>
-      {loadError && <div role="alert" className="mt-2 text-xs text-[var(--neg)]">Could not load watched records: {loadError} <button type="button" className="min-h-11 underline" onClick={() => setVersion(v => v + 1)}>Retry loading watched records</button></div>}
+    <ExpandableSection title={watches ? words('watchingPanel.recordsIWatch', { count: watches.length }) : loadError ? words('watchingPanel.recordsIWatchUnavailable') : words('watchingPanel.recordsIWatch2')} className="bg-[var(--surface)] text-sm">
+      <p className="mt-2 text-xs text-[var(--muted)]">{words('watchingPanel.onceDayYouToldAbout')}</p>
+      {loadError && <div role="alert" className="mt-2 text-xs text-[var(--neg)]">{fillNodes(words('watchingPanel.couldNotLoadWatchedRecords'), { loadError, link: <button type="button" className="min-h-11 underline" onClick={() => setVersion(v => v + 1)}>{words('watchingPanel.retryLoadingWatchedRecords')}</button> })}</div>}
       <ul className="mt-2 divide-y divide-[var(--line)]">
-        {watches && watches.length === 0 && <li className="py-2 text-[var(--muted)]">You are not watching anything.</li>}
+        {watches && watches.length === 0 && <li className="py-2 text-[var(--muted)]">{words('watchingPanel.youNotWatchingAnything')}</li>}
         {(watches || []).map(w => (
           <li key={w.id} className="py-2 flex items-center justify-between gap-2">
             <button type="button" onClick={() => openRecord({ type: w.record.type, id: w.record.id })} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline"><bdi>{w.record.label}</bdi></button>
-            <button type="button" onClick={() => void stop(w)} className="text-xs text-[var(--neg)] hover:underline">Stop watching<span className="sr-only"> {w.record.label}</span></button>
+            <button type="button" onClick={() => void stop(w)} className="text-xs text-[var(--neg)] hover:underline">{words('watchingPanel.stopWatching')}<span className="sr-only"> {w.record.label}</span></button>
           </li>
         ))}
       </ul>
       <div className="mt-3 flex flex-wrap items-end gap-2">
-        <label className="flex flex-col gap-1 text-[var(--muted)]">Watch
+        <label className="flex flex-col gap-1 text-[var(--muted)]">{words('watchingPanel.watch')}
           <select value={type} onChange={e => { setType(e.target.value as RecordType | ''); setId(''); }} className={['input-field', field].filter(Boolean).join(' ')}>
-            <option value="">Choose a kind…</option>
+            <option value="">{words('watchingPanel.chooseKind')}</option>
             {TASK_RECORD_TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
           </select>
         </label>
         {type && (
-          <label className="flex flex-col gap-1 text-[var(--muted)] flex-1 min-w-60">Which one
+          <label className="flex flex-col gap-1 text-[var(--muted)] flex-1 min-w-60">{words('tasksView.whichOne')}
             <select value={id} onChange={e => setId(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')}>
-              <option value="">Choose…</option>
+              <option value="">{words('tasksView.choose')}</option>
               {choices.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
             </select>
           </label>
         )}
-        <button type="button" disabled={!type || !id || !watches} onClick={() => void watch()} className="rounded-lg border border-[var(--line)] px-3 py-1.5 font-semibold text-[var(--text)] disabled:opacity-50">Watch it</button>
+        <button type="button" disabled={!type || !id || !watches} onClick={() => void watch()} className="rounded-lg border border-[var(--line)] px-3 py-1.5 font-semibold text-[var(--text)] disabled:opacity-50">{words('watchingPanel.watch2')}</button>
       </div>
     </ExpandableSection>
   );

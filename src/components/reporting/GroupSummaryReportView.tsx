@@ -12,6 +12,8 @@ import { ratesKey, type WorkspaceGroup } from '../../lib/workspaceGroups';
 import { averageFromTimeframe, parseRates, rateFromQuote, type TranslationRates } from '../../lib/translationRates';
 import { useReportText, fill as fillText } from './useReportText';
 import ReportEmptyState from './ReportEmptyState';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 interface Figures { income: number; cogs: number; grossProfit: number; expense: number; netIncome: number; totalAssets: number; totalLiabilities: number; totalEquity: number }
 interface Member extends Figures { workspaceId: string; name: string; currency: string; isBalanced: boolean; share?: number; associate?: boolean; translated?: Figures & { cta: number } }
@@ -75,6 +77,7 @@ async function keepRates(groupId: string, body: Record<string, unknown>): Promis
  * group for that currency and period, and fill in when the same period is opened again.
  */
 export default function GroupSummaryReportView() {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const setCurrentWorkspaceId = useAuthStore(s => s.setCurrentWorkspaceId);
   // N-07: this workspace on its own, e.g. to show its figures in another currency
@@ -121,7 +124,7 @@ export default function GroupSummaryReportView() {
   const foreign = reportCurrency ? memberCurrencies.filter(c => c !== reportCurrency) : [];
   const parsed = parseRates(foreign, entered);
   const translation = reportCurrency && 'rates' in parsed ? { reportCurrency, rates: JSON.stringify(parsed.rates) } : null;
-  const query = groupId && startDate && endDate ? new URLSearchParams({ groupId, startDate, endDate, ...(translation || {}), ...(byAccount ? { detail: 'accounts', ...(version ? { _read: String(version) } : {}) } : {}) }).toString() : '';
+  const query = groupId && startDate && endDate ? new URLSearchParams({ groupId, startDate, endDate, ...(translation || {}), ...(byAccount ? { detail: t('groupSummaryReportView.accounts'), ...(version ? { _read: String(version) } : {}) } : {}) }).toString() : '';
 
   useEffect(() => {
     let live = true;
@@ -160,7 +163,7 @@ export default function GroupSummaryReportView() {
         get<{ quotes?: Record<string, Record<string, number>> }>(`/api/v1/currency/timeframe?${new URLSearchParams({ start_date: startDate, end_date: endDate, source: reportCurrency, currencies: currency })}`),
       ]);
       const next = { closing: rateFromQuote(closing.quotes, reportCurrency, currency), average: averageFromTimeframe(days.quotes, reportCurrency, currency), historical: rateFromQuote(opening.quotes, reportCurrency, currency) };
-      if (!next.closing || !next.average || !next.historical) throw new Error(`The rate service has no rates for ${currency} on these dates: enter them`);
+      if (!next.closing || !next.average || !next.historical) throw new Error(t('groupSummaryReportView.rateServiceHasNoRates', { currency }));
       setEntered(e => ({ ...e, [currency]: { closing: String(next.closing), average: String(next.average), historical: String(next.historical) } }));
     } catch (err) {
       toast.error(commandErrorMessage(err, uiLanguageNow()));
@@ -178,7 +181,7 @@ export default function GroupSummaryReportView() {
   const open = (member: Member, report: 'pnl' | 'balance-sheet') => {
     setCurrentWorkspaceId(member.workspaceId);
     goToPage({ tab: 'reports', sub: report });
-    toast.message(`Opened ${member.name}`);
+    toast.message(t('groupSummaryReportView.opened', { name: member.name }));
   };
   const currencies = new Set((summary?.members || []).map(m => m.currency));
 

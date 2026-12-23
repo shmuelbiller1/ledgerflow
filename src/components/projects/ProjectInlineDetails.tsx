@@ -2,10 +2,13 @@ import React from 'react';
 import { formatCurrency } from '../../lib/utils';
 import type { Project } from '../../types';
 import { RecordInlineField } from '../ui/RecordInlineField';
+import { projectsWords } from '../../locales/areas/projects';
+import { useArea } from '../../locales/useArea';
 export function ProjectInlineDetails({ project }: { project: Project }) {
+  const t = useArea(projectsWords);
   return <div className="flex flex-wrap gap-3 text-xs">
-    <span>Client: <RecordInlineField collection="projects" record={project} field="metadata.client" label={`Client of ${project.name}`} placeholder="Add client" /></span>
-    <span>Budget: <RecordInlineField collection="projects" record={project} field="budgetCents" kind="money" display={formatCurrency(project.budgetCents || 0)} label={`Budget of ${project.name}`} /></span>
-    <RecordInlineField collection="projects" record={project} field="status" kind="select" options={['active', 'completed', 'archived'].map(value => ({ value, label: value }))} label={`Status of ${project.name}`} />
+    <span>{t('projectInlineDetails.client')} <RecordInlineField collection="projects" record={project} field="metadata.client" label={t('projectInlineDetails.client2', { name: project.name })} placeholder={t('projectInlineDetails.addClient')} /></span>
+    <span>{t('projectInlineDetails.budget')} <RecordInlineField collection="projects" record={project} field="budgetCents" kind="money" display={formatCurrency(project.budgetCents || 0)} label={t('projectInlineDetails.budget2', { name: project.name })} /></span>
+    <RecordInlineField collection="projects" record={project} field="status" kind="select" options={['active', 'completed', 'archived'].map(value => ({ value, label: value }))} label={t('projectInlineDetails.status', { name: project.name })} />
   </div>;
 }

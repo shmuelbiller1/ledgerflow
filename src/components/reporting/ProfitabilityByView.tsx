@@ -12,6 +12,8 @@ import { useReportText } from './useReportText';
 import ReportEmptyState from './ReportEmptyState';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { LoadingState } from '../ui/LoadingState';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 type By = ProfitabilityBy;
 type Line = ProfitabilityLine;
@@ -24,6 +26,7 @@ const field = 'px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)]
  * variance and usage % when grouped by Project (src/lib/projectProfitability.ts). Read-only, whole cents.
  */
 export const ProfitabilityByView: React.FC<{ selectedYear?: number }> = ({ selectedYear }) => {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   // #910 family: revenue, cost and budget are in the base currency, so the file's decimals come from it
   const bookCurrency = useBookCurrency();
@@ -62,8 +65,8 @@ export const ProfitabilityByView: React.FC<{ selectedYear?: number }> = ({ selec
 
   const exportCsv = () => {
     const headers = by === 'project'
-      ? ['Project', 'Revenue', 'Cost', 'Cost budget', 'Budget left / (over)', 'Budget used %', 'Margin', 'Margin %', 'Cost is an estimate']
-      : [by === 'customer' ? 'Customer' : 'Item', 'Revenue', 'Cost', 'Margin', 'Margin %', 'Cost is an estimate'];
+      ? ['Project', 'Revenue', 'Cost', t('profitabilityByView.costBudget'), t('profitabilityByView.budgetLeftOver'), t('profitabilityByView.budgetUsed'), 'Margin', 'Margin %', t('profitabilityByView.costEstimate')]
+      : [by === 'customer' ? 'Customer' : 'Item', 'Revenue', 'Cost', 'Margin', 'Margin %', t('profitabilityByView.costEstimate')];
     downloadCsv(`profitability_by_${by}_${startDate || 'all'}_${endDate || 'all'}.csv`,
       headers,
       lines.map(l => by === 'project'

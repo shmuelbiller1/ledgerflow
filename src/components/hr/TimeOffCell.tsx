@@ -11,6 +11,8 @@ import { allowanceProblem, ptoBalance, timeOffProblem, type TimeOff } from '../.
 import { formatCurrency, formatDate, getLocalDateISO } from '../../lib/utils';
 import type { Employee, PayRun } from '../../types';
 import { saveEmployee } from '../../lib/recordWrites';
+import { hrWords } from '../../locales/areas/hr';
+import { useArea } from '../../locales/useArea';
 
 type Saved = Pick<Employee, 'ptoHoursPerYear' | 'ptoOpeningHours' | 'ptoTaken'>;
 
@@ -31,6 +33,7 @@ function keyed(list: TimeOff[]) {
 }
 
 export function TimeOffCell({ employee, runs, canWrite }: { employee: Employee; runs: PayRun[]; canWrite: boolean }) {
+  const words = useArea(hrWords);
   const [open, setOpen] = useState(false);
   const [perYear, setPerYear] = useState('');
   const [opening, setOpening] = useState('');
@@ -47,10 +50,10 @@ export function TimeOffCell({ employee, runs, canWrite }: { employee: Employee; 
     Boolean(note.trim()) ||
     (Boolean(baseDay) && day !== baseDay)
   );
-  const closeDialog = useGuardedClose(timeOffDirty, 'time off', () => setOpen(false), open);
+  const closeDialog = useGuardedClose(timeOffDirty, words('timeOffCell.timeOff'), () => setOpen(false), open);
   const { dialogProps, titleId } = useDialog(closeDialog, open);
 
-  if (employee.workerType === 'contractor') return <span className="text-[var(--muted)]">none (contractor)</span>;
+  if (employee.workerType === 'contractor') return <span className="text-[var(--muted)]">{words('timeOffCell.noneContractor')}</span>;
   const pto = ptoBalance(employee, runs);
   const hasPto = Boolean(employee.ptoHoursPerYear || employee.ptoOpeningHours || (employee.ptoTaken || []).length);
 
@@ -84,7 +87,7 @@ export function TimeOffCell({ employee, runs, canWrite }: { employee: Employee; 
     const brought = Number(opening);
     const problem = allowanceProblem(year) || allowanceProblem(brought, 'The hours brought in');
     if (problem) { setError(problem); return; }
-    void run(() => save(employee, { ptoHoursPerYear: year, ptoOpeningHours: brought }), 'Time off allowance saved');
+    void run(() => save(employee, { ptoHoursPerYear: year, ptoOpeningHours: brought }), words('timeOffCell.timeOffAllowanceSaved'));
   };
 
   const record = () => {
@@ -92,71 +95,71 @@ export function TimeOffCell({ employee, runs, canWrite }: { employee: Employee; 
     const problem = timeOffProblem(entry, pto.balanceHours);
     if (problem) { setError(problem); return; }
     const list = [...(employee.ptoTaken || []), entry].sort((a, b) => a.date.localeCompare(b.date));
-    void run(async () => { await save(employee, { ptoTaken: list }); setTaken(''); setNote(''); }, 'Time off recorded');
+    void run(async () => { await save(employee, { ptoTaken: list }); setTaken(''); setNote(''); }, words('timeOffCell.timeOffRecorded'));
   };
 
   const remove = (index: number) => {
     const list = (employee.ptoTaken || []).filter((_, i) => i !== index);
-    void run(() => save(employee, { ptoTaken: list }), 'Time off removed');
+    void run(() => save(employee, { ptoTaken: list }), words('timeOffCell.timeOffRemoved'));
   };
 
   return (
     <>
-      <div className="font-mono text-[var(--text)]">{hasPto ? `${pto.balanceHours} h` : <span className="text-[var(--muted)]">not set</span>}</div>
-      {hasPto && <div className="text-xs text-[var(--muted)]">worth {formatCurrency(pto.valueCents)}</div>}
+      <div className="font-mono text-[var(--text)]">{hasPto ? `${pto.balanceHours} h` : <span className="text-[var(--muted)]">{words('timeOffCell.notSet')}</span>}</div>
+      {hasPto && <div className="text-xs text-[var(--muted)]">{words('timeOffCell.worth', { amount: formatCurrency(pto.valueCents) })}</div>}
       <button type="button" onClick={start} className="mt-1 text-xs font-semibold text-[var(--text)] hover:underline">
-        Time off<span className="sr-only"> of {employee.name}</span>
+        {words('timeOffCell.timeOff2')}<span className="sr-only"> {words('deductionsCell.of', { name: employee.name })}</span>
       </button>
       {open && (
         <div {...dialogProps} className="fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50">
           <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 space-y-4 text-xs text-left">
             <div className="flex items-start justify-between gap-3">
-              <h2 id={titleId} className="text-base font-bold text-[var(--text)]">Time off: {employee.name}</h2>
-              <button type="button" onClick={closeDialog} className="text-[var(--muted)] hover:text-[var(--text)]">Close</button>
+              <h2 id={titleId} className="text-base font-bold text-[var(--text)]">{words('timeOffCell.timeOff3', { name: employee.name })}</h2>
+              <button type="button" onClick={closeDialog} className="text-[var(--muted)] hover:text-[var(--text)]">{words('deductionsCell.close')}</button>
             </div>
             <p role="status" className="text-sm text-[var(--text)]">
-              {pto.balanceHours} hours available (worth {formatCurrency(pto.valueCents)}): {employee.ptoOpeningHours || 0} brought in + {pto.earnedHours} earned by {pto.runs} pay run{pto.runs === 1 ? '' : 's'} − {pto.takenHours} taken.
+              {pto.runs === 1 ? words('timeOffCell.hoursAvailableWorthBroughtEarned', { balanceHours: pto.balanceHours, amount: formatCurrency(pto.valueCents), ptoOpeningHours: employee.ptoOpeningHours || 0, earnedHours: pto.earnedHours, takenHours: pto.takenHours }) : words('timeOffCell.hoursAvailableWorthBroughtEarned2', { balanceHours: pto.balanceHours, amount: formatCurrency(pto.valueCents), ptoOpeningHours: employee.ptoOpeningHours || 0, earnedHours: pto.earnedHours, runs: pto.runs, takenHours: pto.takenHours })}
             </p>
             {error && <p role="alert" className="text-sm text-[var(--neg)]">{error}</p>}
 
             <fieldset disabled={!canWrite || busy} className="space-y-2">
-              <legend className="font-semibold text-[var(--text)]">Allowance</legend>
+              <legend className="font-semibold text-[var(--text)]">{words('timeOffCell.allowance')}</legend>
               <div className="grid grid-cols-2 gap-2">
-                <label className="block">Hours earned a year
+                <label className="block">{words('timeOffCell.hoursEarnedYear')}
                   <input type="number" min="0" step="0.25" value={perYear} onChange={e => setPerYear(e.target.value)} className="input-field mt-1 w-full rounded-lg border border-[var(--line)] p-2" />
                 </label>
-                <label className="block">Hours brought in
+                <label className="block">{words('timeOffCell.hoursBrought')}
                   <input type="number" min="0" step="0.25" value={opening} onChange={e => setOpening(e.target.value)} className="input-field mt-1 w-full rounded-lg border border-[var(--line)] p-2" />
                 </label>
               </div>
-              <p className="text-[var(--muted)]">Spread over the pay runs: {employee.payFrequency === 'Weekly' ? '52' : employee.payFrequency === 'Bi-Weekly' ? '26' : '12'} a year for {employee.payFrequency.toLowerCase()} pay.</p>
-              <button type="button" disabled={!canWrite || busy} onClick={saveAllowance} className="min-h-9 px-3 rounded-lg bg-[var(--contrast-bg)] text-[var(--contrast-fg)] font-semibold disabled:opacity-50">Save allowance</button>
+              <p className="text-[var(--muted)]">{words('timeOffCell.spreadOverPayRunsYear', { value: employee.payFrequency === 'Weekly' ? '52' : employee.payFrequency === 'Bi-Weekly' ? '26' : '12', payFrequency: employee.payFrequency.toLowerCase() })}</p>
+              <button type="button" disabled={!canWrite || busy} onClick={saveAllowance} className="min-h-9 px-3 rounded-lg bg-[var(--contrast-bg)] text-[var(--contrast-fg)] font-semibold disabled:opacity-50">{words('timeOffCell.saveAllowance')}</button>
             </fieldset>
 
             <fieldset disabled={!canWrite || busy} className="space-y-2">
-              <legend className="font-semibold text-[var(--text)]">Record time off</legend>
+              <legend className="font-semibold text-[var(--text)]">{words('timeOffCell.recordTimeOff')}</legend>
               <div className="grid grid-cols-3 gap-2">
-                <label className="block">Day
+                <label className="block">{words('timeOffCell.day')}
                   <input type="date" value={day} onChange={e => setDay(e.target.value)} className="input-field mt-1 w-full rounded-lg border border-[var(--line)] p-2" />
                 </label>
-                <label className="block">Hours taken
+                <label className="block">{words('timeOffCell.hoursTaken')}
                   <input type="number" min="0" step="0.25" value={taken} onChange={e => setTaken(e.target.value)} className="input-field mt-1 w-full rounded-lg border border-[var(--line)] p-2" />
                 </label>
-                <label className="block">Note
+                <label className="block">{words('timeOffCell.note')}
                   <input type="text" maxLength={200} value={note} onChange={e => setNote(e.target.value)} className="input-field mt-1 w-full rounded-lg border border-[var(--line)] p-2" />
                 </label>
               </div>
-              <button type="button" disabled={!canWrite || busy} onClick={record} className="min-h-9 px-3 rounded-lg border border-[var(--line)] font-semibold disabled:opacity-50">Record</button>
+              <button type="button" disabled={!canWrite || busy} onClick={record} className="min-h-9 px-3 rounded-lg border border-[var(--line)] font-semibold disabled:opacity-50">{words('timeOffCell.record')}</button>
             </fieldset>
 
             {(employee.ptoTaken || []).length > 0 && (
-              <ul aria-label={`Time off taken by ${employee.name}`} className="divide-y divide-[var(--line)] border-t border-[var(--line)]">
+              <ul aria-label={words('timeOffCell.timeOffTaken', { name: employee.name })} className="divide-y divide-[var(--line)] border-t border-[var(--line)]">
                 {keyed(employee.ptoTaken || []).map(({ t, i, key }) => (
                   <li key={key} className="flex items-center justify-between py-1.5">
                     <span>{formatDate(t.date)}: {t.hours} h{t.note ? ` · ${t.note}` : ''}</span>
                     {canWrite && (
                       <button type="button" disabled={busy} onClick={() => remove(i)} className="text-[var(--muted)] hover:underline disabled:opacity-50">
-                        Remove<span className="sr-only"> the time off of {formatDate(t.date)}</span>
+                        {words('deductionsCell.remove')}<span className="sr-only"> {words('timeOffCell.timeOff4', { date: formatDate(t.date) })}</span>
                       </button>
                     )}
                   </li>

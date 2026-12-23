@@ -11,6 +11,8 @@ import { downloadCsv } from '../../lib/csvExport';
 import ReportTableScroll from './ReportTableScroll';
 import { RowTable } from '../ui/RowTable';
 import { useReportText, fill } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 const field = 'min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]';
 
@@ -50,6 +52,7 @@ export function PurchasePriceVariancePanel({ rows, from = '', to = '', loading =
   partial?: boolean;
   validPeriod?: boolean;
 }) {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const [vendorId, setVendorId] = useState('');
   const [itemSearch, setItemSearch] = useState('');
@@ -103,7 +106,7 @@ export function PurchasePriceVariancePanel({ rows, from = '', to = '', loading =
           { header: reportText('r.purchases', 'Purchases'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.purchases },
           { header: reportText('r.units', 'Units'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.units },
           { header: reportText('r.vendor-average', 'Vendor average'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => formatCurrency(row.averageUnitCents, row.currency) },
-          { header: reportText('r.peer-median', 'Peer median'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.peerMedianUnitCents === undefined ? 'No peer baseline' : formatCurrency(row.peerMedianUnitCents, row.currency) },
+          { header: reportText('r.peer-median', 'Peer median'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.peerMedianUnitCents === undefined ? t('purchasePriceVarianceReportView.noPeerBaseline') : formatCurrency(row.peerMedianUnitCents, row.currency) },
           { header: reportText('r.variance', 'Variance'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.varianceUnitCents === undefined ? '—' : `${formatCurrency(row.varianceUnitCents, row.currency)} ${row.varianceUnitCents > 0 ? '(higher)' : row.varianceUnitCents < 0 ? '(lower)' : '(same)'}` },
           { header: reportText('r.variance-3', 'Variance %'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.variancePercent === undefined ? '—' : `${row.variancePercent > 0 ? '+' : ''}${row.variancePercent.toFixed(2)}%` },
         ]}

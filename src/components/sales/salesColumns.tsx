@@ -20,6 +20,7 @@ import InvoiceApprovalFlag from './InvoiceApprovalFlag';
 import { StageChip } from '../collaboration/StageChip';
 import { PartyDetailButton } from '../common/PartyDetailButton';
 import PartyRowActions, { ArchivedBadge } from '../common/PartyRowActions';
+import { salesWords } from '../../locales/areas/sales';
 
 export type SalesTextFn = (key: string, fallback: string) => string;
 
@@ -101,7 +102,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
             display={inv.date ? formatDate(inv.date) : 'N/A'}
             label={`Date of invoice ${inv.number || ''}`.trim()}
             canEdit={canEditContacts && inv.status === 'draft'}
-            onSave={v => updateEntity('invoices', inv.id, { date: String(v) }, 'Date saved')}
+            onSave={v => updateEntity('invoices', inv.id, { date: String(v) }, salesWords.t('salesColumns.dateSaved'))}
             className="whitespace-nowrap font-semibold text-[var(--text)]"
           />
         );
@@ -120,8 +121,8 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
               display={inv.dueDate ? formatDate(inv.dueDate) : 'N/A'}
               label={`Due date of invoice ${inv.number || ''}`.trim()}
               canEdit={canEditContacts && !['paid', 'void', 'written_off'].includes(String(inv.status))}
-              validate={v => (inv.date && String(v) < inv.date.slice(0, 10) ? 'The due date is before the invoice date' : null)}
-              onSave={v => updateEntity('invoices', inv.id, { dueDate: String(v) }, 'Due date saved')}
+              validate={v => (inv.date && String(v) < inv.date.slice(0, 10) ? salesWords.t('invoiceRecordPage.dueDateBeforeInvoiceDate') : null)}
+              onSave={v => updateEntity('invoices', inv.id, { dueDate: String(v) }, salesWords.t('salesColumns.dueDateSaved'))}
               className={cn('whitespace-nowrap font-semibold text-[var(--text)]', inv.status === 'overdue' && 'text-[var(--neg)]')}
             />
             {inv.status === 'pending' && (
@@ -166,7 +167,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
               )}
             </div>
             {inv.viewedAt && inv.status !== 'paid' && (
-              <div className="text-center text-xs text-[var(--muted)]" title={inv.lastViewedAt ? `Last opened ${formatDate(inv.lastViewedAt.slice(0, 10))}${(inv.viewCount || 0) > 1 ? `, ${inv.viewCount} times` : ''}` : undefined}>
+              <div className="text-center text-xs text-[var(--muted)]" title={inv.lastViewedAt ? ((inv.viewCount || 0) > 1 ? salesWords.t('salesColumns.lastOpenedTimes', { date: formatDate(inv.lastViewedAt.slice(0, 10)), viewCount: String(inv.viewCount) }) : salesWords.t('salesColumns.lastOpened', { date: formatDate(inv.lastViewedAt.slice(0, 10)) })) : undefined}>
                 {salesText('status.openedByCustomer', 'Opened by the customer')} {formatDate(inv.viewedAt.slice(0, 10))}
               </div>
             )}
@@ -184,7 +185,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
                 <span title={salesText('help.costNotRecorded', 'The cost of the items sold was not recorded: add an Inventory and a Cost of Goods Sold account, then retry.')}>
                   {salesText('status.costNotRecorded', 'Cost not recorded')}
                 </span>
-                <button type="button" onClick={() => void updateEntity('invoices', inv.id, {}, 'Invoice re-posted')} className="underline font-bold">
+                <button type="button" onClick={() => void updateEntity('invoices', inv.id, {}, salesWords.t('salesColumns.invoiceRePosted'))} className="underline font-bold">
                   {salesText('action.retry', 'Retry')}
                 </button>
               </div>
@@ -213,7 +214,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
                 type="button"
                 onClick={() => onEditInvoice(inv)}
                 className="p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--muted)] hover:text-[var(--brass-text)] transition-colors"
-                title="Edit invoice"
+                title={salesWords.t('invoiceRecordPage.editInvoice')}
                 aria-label={`Edit invoice ${inv.number || ''}`.trim()}
               >
                 <Pencil aria-hidden="true" size={15} />
@@ -224,8 +225,8 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
                 type="button"
                 onClick={() => onOpenPayment(inv)}
                 className="p-2.5 bg-[var(--brass)] text-[var(--on-brass)] rounded-lg hover:bg-[var(--brass-hover)] transition-colors shadow-sm"
-                title="Receive Payment"
-                aria-label={`Receive payment for invoice ${inv.number || inv.id}`}
+                title={salesWords.t('salesColumns.receivePayment')}
+                aria-label={salesWords.t('salesColumns.receivePaymentInvoice', { number: inv.number || inv.id })}
               >
                 <DollarSign aria-hidden="true" size={15} />
               </button>
@@ -244,8 +245,8 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
               <button
                 type="button"
                 onClick={async () => {
-                  if (safeConfirm(`Undo the spread of invoice ${inv.number || ''}? Its monthly entries are voided and the whole income is back in the invoice's month.`)
-                    && await undoSpreadRequest('invoice', currentWorkspaceId || '', inv.id)) toast.success('Spread undone');
+                  if (safeConfirm(salesWords.t('salesColumns.undoSpreadInvoiceItsMonthly', { number: inv.number || '' }))
+                    && await undoSpreadRequest('invoice', currentWorkspaceId || '', inv.id)) toast.success(salesWords.t('salesColumns.spreadUndone'));
                 }}
                 className="px-3 py-2 text-xs text-[var(--muted)] hover:text-[var(--text)] rounded-xl"
                 aria-label={`Undo the spread of invoice ${inv.number || ''}`.trim()}
@@ -257,7 +258,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
                 type="button"
                 onClick={() => onSpreadInvoice(inv)}
                 className="px-3 py-2 text-xs text-[var(--brass-text)] hover:underline rounded-lg"
-                title="Income earned over time (a subscription, a retainer): spread it over the months it covers"
+                title={salesWords.t('salesColumns.incomeEarnedOverTimeSubscription')}
                 aria-label={`Spread invoice ${inv.number || ''} over months`.replace('  ', ' ')}
               >
                 {salesText('action.spread', 'Spread')}
@@ -268,8 +269,8 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
                 type="button"
                 onClick={() => onReverseWriteOff(inv)}
                 className="p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--brass-text)] transition-colors"
-                title="Customer paid after all: reverse the bad debt write-off"
-                aria-label="Reverse the bad debt write-off"
+                title={salesWords.t('salesColumns.customerPaidAfterAllReverse')}
+                aria-label={salesWords.t('salesColumns.reverseBadDebtWriteOff')}
               >
                 <Undo2 aria-hidden="true" size={15} />
               </button>
@@ -279,8 +280,8 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
                 type="button"
                 onClick={() => onWriteOffInvoice(inv)}
                 className="p-2.5 bg-[var(--neg)]/10 border border-[var(--neg)]/30 rounded-lg text-[var(--neg)] hover:border-[var(--neg)] transition-colors"
-                title="Write Off Bad Debt"
-                aria-label={`Write off invoice ${inv.number || inv.id}`}
+                title={salesWords.t('salesColumns.writeOffBadDebt')}
+                aria-label={salesWords.t('salesColumns.writeOffInvoice', { number: inv.number || inv.id })}
               >
                 <Ban aria-hidden="true" size={15} />
               </button>
@@ -290,8 +291,8 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
                 type="button"
                 onClick={() => onEmailInvoice(inv)}
                 className="p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--muted)] hover:text-[var(--brass-text)] transition-colors"
-                title="Email the invoice or a reminder; see emails sent"
-                aria-label="Email the invoice"
+                title={salesWords.t('salesColumns.emailInvoiceReminderSeeEmails')}
+                aria-label={salesWords.t('salesColumns.emailInvoice')}
               >
                 <Mail aria-hidden="true" size={15} />
               </button>
@@ -300,8 +301,8 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
               type="button"
               onClick={() => onPreviewPdf(inv)}
               className="p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--muted)] hover:text-[var(--brass-text)] transition-colors"
-              title="Preview PDF"
-              aria-label="Preview PDF"
+              title={salesWords.t('invoiceModalOptionsAndFooter.previewPdf')}
+              aria-label={salesWords.t('invoiceModalOptionsAndFooter.previewPdf')}
             >
               <Eye aria-hidden="true" size={15} />
             </button>
@@ -309,8 +310,8 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
               type="button"
               onClick={() => downloadDocumentPdf('invoice', inv.id, currentWorkspaceId || 'default', `invoice_${inv.number || inv.id}.pdf`)}
               className="p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--muted)] hover:text-[var(--brass-text)] transition-colors"
-              title="Download PDF"
-              aria-label={`Download PDF for invoice ${inv.number || inv.id}`}
+              title={salesWords.t('invoiceModalOptionsAndFooter.downloadPdf')}
+              aria-label={salesWords.t('salesColumns.downloadPdfInvoice', { number: inv.number || inv.id })}
             >
               <Download aria-hidden="true" size={15} />
             </button>
@@ -327,22 +328,22 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
                 onDuplicateInvoice({ ...fields, date: getLocalDateISO(), status: 'draft' });
               }}
               className="p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--muted)] hover:text-[var(--brass-text)] transition-colors"
-              title="Duplicate as a new draft"
-              aria-label="Duplicate as a new draft"
+              title={salesWords.t('salesColumns.duplicateAsNewDraft')}
+              aria-label={salesWords.t('salesColumns.duplicateAsNewDraft')}
             >
               <Copy aria-hidden="true" size={15} />
             </button>
             <button
               type="button"
               onClick={async () => {
-                const spread = inv.revenueSchedule ? ' Its spread over months is undone too.' : '';
-                if (safeConfirm(`Void invoice ${inv.number || ''} for ${inv.customerName || 'this customer'} (${formatCurrency(inv.amountCents || 0, inv.currency)})? It stays on record as void and its entries are reversed.${spread}`)) {
+                const spread = inv.revenueSchedule ? ` ${salesWords.t('salesColumns.itsSpreadOverMonthsUndone')}` : '';
+                if (safeConfirm(salesWords.t('salesColumns.voidInvoiceStaysRecordAs', { number: inv.number || '', customerName: inv.customerName || 'this customer', amount: formatCurrency(inv.amountCents || 0, inv.currency), spread }))) {
                   await onVoidInvoice(inv);
                 }
               }}
               className="p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-[var(--muted)] hover:text-[var(--neg)] transition-all"
-              title="Void invoice"
-              aria-label="Void invoice"
+              title={salesWords.t('salesColumns.voidInvoice')}
+              aria-label={salesWords.t('salesColumns.voidInvoice')}
             >
               <Trash2 aria-hidden="true" size={15} />
             </button>
@@ -381,10 +382,10 @@ export function buildCustomerColumns(deps: CustomerColumnDeps): ColumnDef<Custom
             <div className="flex flex-col min-w-0">
               <InlineEdit
                 value={cust.name}
-                label={`Name of ${cust.name}`}
+                label={salesWords.t('sales.name', { name: cust.name })}
                 canEdit={canEditContacts}
-                validate={v => (String(v) ? null : 'A customer needs a name')}
-                onSave={v => updateEntity('customers', cust.id, { name: String(v) }, 'Name saved')}
+                validate={v => (String(v) ? null : salesWords.t('sales.customerNeedsName'))}
+                onSave={v => updateEntity('customers', cust.id, { name: String(v) }, salesWords.t('sales.nameSaved'))}
                 className="font-bold text-[var(--text)] text-base tracking-tight"
               />
               <ArchivedBadge party={cust} />
@@ -393,11 +394,11 @@ export function buildCustomerColumns(deps: CustomerColumnDeps): ColumnDef<Custom
                 type="button"
                 onClick={e => {
                   e.stopPropagation();
-                  inBackground(updateEntity('customers', cust.id, { noReminders: !cust.noReminders }, cust.noReminders ? `Automatic reminders on for ${cust.name}` : `No automatic reminders for ${cust.name}`));
+                  inBackground(updateEntity('customers', cust.id, { noReminders: !cust.noReminders }, cust.noReminders ? salesWords.t('salesColumns.automaticReminders', { name: cust.name }) : salesWords.t('salesColumns.noAutomaticReminders', { name: cust.name })));
                 }}
                 className="option-state flex items-center gap-1.5 min-h-11 rounded-lg border border-transparent px-2 text-xs font-medium uppercase tracking-widest text-[var(--muted)] hover:text-[var(--text)]"
                 aria-pressed={!cust.noReminders}
-                title="Automatic payment reminders (Settings → Emails & Reminders)"
+                title={salesWords.t('salesColumns.automaticPaymentRemindersSettingsEmails')}
               >
                 {cust.noReminders ? <BellOff size={10} aria-hidden="true" /> : <Bell size={10} aria-hidden="true" />}
                 {cust.noReminders ? salesText('action.remindersOff', 'No reminders') : salesText('action.remindersOn', 'Reminders on')}
@@ -419,19 +420,19 @@ export function buildCustomerColumns(deps: CustomerColumnDeps): ColumnDef<Custom
               <InlineEdit
                 kind="email"
                 value={cust.email}
-                label={`Email of ${cust.name}`}
-                placeholder="Add email"
+                label={salesWords.t('salesColumns.email', { name: cust.name })}
+                placeholder={salesWords.t('salesColumns.addEmail')}
                 canEdit={canEditContacts}
-                onSave={v => updateEntity('customers', cust.id, { email: String(v) }, 'Email saved')}
+                onSave={v => updateEntity('customers', cust.id, { email: String(v) }, salesWords.t('salesColumns.emailSaved'))}
                 className="font-semibold text-[var(--text)]"
               />
               <InlineEdit
                 kind="tel"
                 value={cust.phone}
-                label={`Phone of ${cust.name}`}
-                placeholder="Add phone"
+                label={salesWords.t('salesColumns.phone', { name: cust.name })}
+                placeholder={salesWords.t('salesColumns.addPhone')}
                 canEdit={canEditContacts}
-                onSave={v => updateEntity('customers', cust.id, { phone: String(v) }, 'Phone saved')}
+                onSave={v => updateEntity('customers', cust.id, { phone: String(v) }, salesWords.t('salesColumns.phoneSaved'))}
                 className="text-xs text-[var(--muted)]"
               />
             </div>
@@ -464,8 +465,8 @@ export function buildCustomerColumns(deps: CustomerColumnDeps): ColumnDef<Custom
                 onEnterInvoice(cust);
               }}
               className="inline-flex items-center justify-center min-h-11 min-w-11 p-2 text-[var(--pos)] hover:bg-[var(--pos)]/10 rounded-lg"
-              title="Enter Invoice"
-              aria-label={`Enter invoice for ${cust.name}`}
+              title={salesWords.t('sales.enterInvoice')}
+              aria-label={salesWords.t('sales.enterInvoice2', { name: cust.name })}
             >
               <Plus aria-hidden="true" size={14} />
             </button>

@@ -5,12 +5,15 @@ import { recentWorkspaceIds, rememberWorkspace, switcherRows } from '../../lib/w
 import { cn } from '../../lib/utils';
 
 import { BRAND_NAME } from '../../config/brand';
+import { layoutWords } from '../../locales/areas/layout';
+import { useArea } from '../../locales/useArea';
 /**
  * The workspace switcher (K-34) in the sidebar: a button with the open workspace's name; it opens a
  * list to type in (filters by name, Hebrew too), the most recently opened first, each with your
  * role; arrows move, Enter opens, Escape closes. Opening one remembers it as recent.
  */
 export default function WorkspaceSwitcher({ onSelect, onNewWorkspace }: { onSelect: (id: string) => void; onNewWorkspace?: () => void }) {
+  const t = useArea(layoutWords);
   const workspaces = useAuthStore(s => s.workspaces);
   const currentId = useAuthStore(s => s.currentWorkspaceId);
   const uid = useAuthStore(s => s.user?.uid || '');
@@ -53,30 +56,30 @@ export default function WorkspaceSwitcher({ onSelect, onNewWorkspace }: { onSele
             <span className="text-sm font-bold text-[var(--text)] tracking-tight leading-none truncate"><bdi>{current?.name || `${BRAND_NAME}`}</bdi></span>
             <ChevronDown aria-hidden="true" size={14} className="text-[var(--faint)]" />
           </span>
-          <span className="block text-xs font-mono text-[var(--faint)] mt-1 truncate uppercase tracking-wider">Workspace<span className="sr-only">: switch</span></span>
+          <span className="block text-xs font-mono text-[var(--faint)] mt-1 truncate uppercase tracking-wider">{t('workspaceSwitcher.workspace')}<span className="sr-only">{t('workspaceSwitcher.switch')}</span></span>
         </span>
       </button>
       {open && (
         <div className="absolute top-full start-0 mt-1 w-72 max-w-[90vw] bg-[var(--surface)] border border-[var(--line)] rounded-lg shadow-xl z-50 p-2 space-y-1">
-          <input ref={el => el?.focus()} aria-label="Find a workspace" value={query} placeholder="Type a name…"
+          <input ref={el => el?.focus()} aria-label={t('workspaceSwitcher.findWorkspace')} value={query} placeholder={t('workspaceSwitcher.typeName')}
             onChange={e => { setQuery(e.target.value); setActive(0); }} onKeyDown={onKey}
             aria-controls="workspace-switcher-list" aria-activedescendant={rows[active] ? `ws-opt-${rows[active].id}` : undefined}
             className="input-field w-full min-h-11 px-2 py-1.5 text-sm border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]" />
-          <ul id="workspace-switcher-list" role="listbox" aria-label="Workspaces" className="max-h-72 overflow-y-auto">
+          <ul id="workspace-switcher-list" role="listbox" aria-label={t('workspaceSwitcher.workspaces')} className="max-h-72 overflow-y-auto">
             {rows.map((w, i) => (
               <li key={w.id} id={`ws-opt-${w.id}`} role="option" aria-selected={i === active}
                 onMouseDown={e => { e.preventDefault(); choose(w.id); }} onMouseEnter={() => setActive(i)}
                 className={cn('option-state min-h-11 flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg border border-transparent text-[0.8125rem] cursor-pointer')}>
                 <bdi className="truncate">{w.name}</bdi>
-                <span className="shrink-0 text-xs text-[var(--muted)]">{w.current && <span className="me-1 font-semibold text-[var(--brass-text)]">Current ·</span>}{w.role}{w.currency ? ` · ${w.currency}` : ''}</span>
+                <span className="shrink-0 text-xs text-[var(--muted)]">{w.current && <span className="me-1 font-semibold text-[var(--brass-text)]">{t('workspaceSwitcher.current')}</span>}{w.role}{w.currency ? ` · ${w.currency}` : ''}</span>
               </li>
             ))}
-            {rows.length === 0 && <li className="px-2 py-1.5 text-xs text-[var(--muted)]">No workspace has that name.</li>}
+            {rows.length === 0 && <li className="px-2 py-1.5 text-xs text-[var(--muted)]">{t('workspaceSwitcher.noWorkspaceHasName')}</li>}
           </ul>
           {onNewWorkspace && (
             <button type="button" onClick={() => { setOpen(false); onNewWorkspace(); }}
               className="w-full min-h-11 flex items-center gap-2 px-2 py-1.5 text-[0.8125rem] text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--elevated)] rounded-lg">
-              <Plus aria-hidden="true" size={14} /> New Workspace
+              <Plus aria-hidden="true" size={14} /> {t('workspaceSwitcher.newWorkspace')}
             </button>
           )}
         </div>

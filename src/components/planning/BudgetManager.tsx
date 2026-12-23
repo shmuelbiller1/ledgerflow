@@ -44,10 +44,13 @@ import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { percentWidthStyle } from '../../lib/percentBar';
 import { useScreenText } from '../../lib/i18n/screenText';
 import { BUDGETS_TEXT } from '../../lib/i18n/screens/budgetsText';
+import { planning } from '../../locales/areas/planning';
+import { useArea } from '../../locales/useArea';
 
 
 
 function BudgetManager() {
+  const words = useArea(planning);
   const formId = useId();
   const budgetText = useScreenText(BUDGETS_TEXT);
   const periodLabel = (period: string) => ({
@@ -106,7 +109,7 @@ function BudgetManager() {
     setWasAdding(false);
   }
   const budgetDirty = isAdding && currentBudgetSignature !== openedBudgetSignature;
-  const closeBudgetModal = useGuardedClose(budgetDirty, 'budget', () => { setIsAdding(false); resetBudgetDraft(); }, isAdding);
+  const closeBudgetModal = useGuardedClose(budgetDirty, words('budgetManager.budget'), () => { setIsAdding(false); resetBudgetDraft(); }, isAdding);
   const { dialogProps: overlayDialogProps, titleId: overlayTitleId } = useDialog(closeBudgetModal, isAdding);
   const labelDefs = (useAuthStore(s => s.getCurrentWorkspace()?.dimensions) || []).filter(d => d.id !== 'category');
   const storedNodes = useLedgerStore(s => s.dimensionNodes);

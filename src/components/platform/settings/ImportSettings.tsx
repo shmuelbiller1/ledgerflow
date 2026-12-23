@@ -60,21 +60,22 @@ interface ImportResult extends DuplicateOutcome {
 }
 
 const KIND_HELP: Record<ImportKind, string> = {
-  customers: 'Name, email, phone, address, tax ID, terms…',
+  get customers() { return settingsImportWords.t('importSettings.nameEmailPhoneAddressTax'); },
   vendors: 'Name, email, phone, address, category, 1099…',
-  items: 'Name, SKU, price, cost, quantity on hand…',
+  get items() { return settingsImportWords.t('importSettings.nameSkuPriceCostQuantity'); },
   accounts: 'Name, code, type (asset, bank, income…)',
 };
 
 
 export default function ImportSettings() {
+  const t = useArea(settingsImportWords);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId) || '';
   const userId = useAuthStore(s => s.user?.uid);
   const role = useCurrentRole();
   if (role === 'viewer') {
     return (
       <div className="ledger-card p-8 bg-[var(--surface)] border border-[var(--line)] rounded-2xl text-sm text-[var(--muted)]">
-        Importing data needs the bookkeeper, accountant or owner role.
+        {t('importSettings.importingDataNeedsBookkeeperAccountant')}
       </div>
     );
   }
@@ -221,7 +222,7 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
   const chooseKind = (next: ImportKind) => {
     // A-182: an address book only ever becomes customers or vendors — say so instead of going blank.
     if (contactFile && next !== 'customers' && next !== 'vendors') {
-      toast.error('This address-book file imports as customers or vendors. Choose a different file for items or accounts.');
+      toast.error(t('importSettings.addressBookFileImportsAs'));
       return;
     }
     setKind(next);
@@ -250,7 +251,7 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
         setIif(upload.iif);
         setSource('iif');
         setMapping(rowsForKind.length ? guessMapping(kind, rowsForKind[0]) : {});
-        if (!upload.iif.counts[kind]) toast.error(`This IIF has no ${definition.label.toLowerCase()} section. Choose the type that the file does contain.`);
+        if (!upload.iif.counts[kind]) toast.error(t('importSettings.iifHasNoSectionChoose', { label: definition.label.toLowerCase() }));
       } else {
         const nextSource = source === 'iif' ? 'generic' : source;
         const converted = upload.contacts?.table ?? normalizeSourceTable(nextSource, kind, upload.cells);
@@ -258,11 +259,11 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
         setRawTable(upload.cells);
         setContactFile(upload.contacts);
         setMapping(converted.length ? guessMapping(kind, converted[0]) : {});
-        if (upload.contacts && converted.length < 2) toast.error(upload.contacts.problems[0] ?? 'No contacts could be read from this file.');
+        if (upload.contacts && converted.length < 2) toast.error(upload.contacts.problems[0] ?? t('importSettings.noContactsCouldBeRead'));
       }
       setFileName(file.name);
     } catch (err) {
-      if (isCurrentRead()) setFileError(`${file.name} could not be read: ${err instanceof Error ? err.message : String(err)}`);
+      if (isCurrentRead()) setFileError(t('importSettings.couldNotBeRead', { name: file.name, reason: err instanceof Error ? err.message : String(err) }));
     } finally {
       if (isCurrentRead()) setReadingFile(null);
     }
@@ -354,7 +355,7 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
         if (refusedCount > 0) {
           setServerIssues(issues);
           const firstMessage = chunkOutcomes.find(o => !o.res)?.message;
-          toast.error(refusedCount === chunkOutcomes.length ? (firstMessage || `The check was refused — ${issues.length} row(s) must be fixed first`) : `${refusedCount} of ${chunkOutcomes.length} batch(es) refused — the ${issues.length} row(s) they refused are listed below.`);
+          toast.error(refusedCount === chunkOutcomes.length ? (firstMessage || t('importSettings.checkWasRefusedRowS', { count: issues.length })) : t('importSettings.batchEsRefusedRowS', { refusedCount, count: chunkOutcomes.length, count2: issues.length }));
         }
         return;
       }
@@ -369,7 +370,7 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
         }
         setServerIssues(issues);
         const firstMessage = chunkOutcomes.find(o => !o.res)?.message;
-        toast.error(refusedCount === chunkOutcomes.length ? (firstMessage || `The import was refused — ${issues.length} row(s) must be fixed first`) : `${refusedCount} of ${chunkOutcomes.length} batch(es) refused — the ${issues.length} row(s) they refused are listed below.`);
+        toast.error(refusedCount === chunkOutcomes.length ? (firstMessage || t('importSettings.importWasRefusedRowS', { count: issues.length })) : t('importSettings.batchEsRefusedRowS', { refusedCount, count: chunkOutcomes.length, count2: issues.length }));
         loadRecent();
         return;
       }
@@ -385,7 +386,7 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
       if (!isCurrent()) return;
       const issuesFromServer = (err as { issues?: ImportIssue[] }).issues;
       if (issuesFromServer) setServerIssues(issuesFromServer);
-      toast.error(err instanceof Error ? err.message : 'The import failed');
+      toast.error(err instanceof Error ? err.message : t('importSettings.importFailed'));
     }
   });
 
@@ -401,7 +402,7 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
       loadRecent();
     } catch (err) {
       if (!isCurrent()) return;
-      toast.error(err instanceof Error ? err.message : 'The import could not be undone');
+      toast.error(err instanceof Error ? err.message : t('importSettings.importCouldNotBeUndone'));
     }
   });
 
@@ -413,14 +414,14 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
             <Upload size={22} aria-hidden="true" />
           </div>
           <div>
-            <h2 id="import-title" className="text-xl font-bold text-[var(--text)]">Import data</h2>
-            <p className="text-xs text-[var(--muted)]">Bring in customers, vendors, items or your chart of accounts from a spreadsheet (CSV or Excel). Nothing is saved until every row is correct.</p>
+            <h2 id="import-title" className="text-xl font-bold text-[var(--text)]">{t('importSettings.importData')}</h2>
+            <p className="text-xs text-[var(--muted)]">{t('importSettings.bringCustomersVendorsItemsYour')}</p>
           </div>
         </div>
 
         <div className="flex flex-wrap gap-3 items-end">
-          <label className="text-xs font-bold flex flex-col gap-1">CSV source
-            <select aria-label="CSV source" value={source} disabled={busy || readingFile !== null} onChange={e => {
+          <label className="text-xs font-bold flex flex-col gap-1">{t('importSettings.csvSource')}
+            <select aria-label={t('importSettings.csvSource')} value={source} disabled={busy || readingFile !== null} onChange={e => {
               const next: CsvSource = (['freshbooks', 'quickbooks', 'iif', 'xero', 'wave', 'zoho', 'sage', 'odoo'] as const).includes(e.target.value as never)
                 ? e.target.value as CsvSource : 'generic';
               if (next !== 'iif') setIif(null);
@@ -432,25 +433,25 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
               setMapping(converted.length ? guessMapping(kind, converted[0]) : {});
               resetResults();
             }} className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-sm">
-              <option value="generic">Standard spreadsheet / CSV template</option><option value="freshbooks">FreshBooks CSV</option><option value="quickbooks">QuickBooks Online CSV</option><option value="iif">QuickBooks Desktop IIF</option><option value="xero">Xero CSV (chart or contacts)</option><option value="wave">Wave customers CSV</option><option value="zoho">Zoho Books CSV</option><option value="sage">Sage 50 CSV</option><option value="odoo">Odoo CSV export</option>
+              <option value="generic">{t('importSettings.standardSpreadsheetCsvTemplate')}</option><option value="freshbooks">{t('importSettings.freshbooksCsv')}</option><option value="quickbooks">{t('importSettings.quickbooksOnlineCsv')}</option><option value="iif">{t('importSettings.quickbooksDesktopIif')}</option><option value="xero">{t('importSettings.xeroCsvChartContacts')}</option><option value="wave">{t('importSettings.waveCustomersCsv')}</option><option value="zoho">{t('importSettings.zohoBooksCsv')}</option><option value="sage">{t('importSettings.sage50Csv')}</option><option value="odoo">{t('importSettings.odooCsvExport')}</option>
             </select>
           </label>
-          {source === 'freshbooks' && <p className="text-xs text-[var(--muted)]">Choose a FreshBooks Clients, Vendors, or Items export. We combine name and address columns for preview, then use the normal validated import. No transactions are imported. <a className="underline" href="https://support.freshbooks.com/hc/en-us/articles/360032628152-How-do-I-export-my-data" target="_blank" rel="noopener noreferrer">Export instructions</a>.</p>}
-          {source === 'iif' && <p className="text-xs text-[var(--muted)]">Choose the <strong>.iif</strong> file QuickBooks Desktop writes (File → Utilities → Export → Lists). Accounts, customers, vendors and items are read; the file&rsquo;s journals, invoices, bills and payments are reviewed in the Transactions section below and posted there — the list import never posts transactions. Nothing is guessed: a row with an unknown account type or no name is listed with its line number.</p>}
-          {source === 'quickbooks' && <p className="text-xs text-[var(--muted)]">Choose a QuickBooks Online Account List, Customer Contact List, Vendor Contact List, or Products &amp; Services export. Put headers on the first row; review mappings and check before importing. Account balances, existing stock quantities and transactions are not carried over. <a className="underline" href="https://quickbooks.intuit.com/learn-support/en-us/help-article/list-management/export-reports-lists-data-quickbooks-online/L1xleDrLp_US_en_US" target="_blank" rel="noopener noreferrer">QBO export instructions</a>.</p>}
-          {source === 'xero' &&<p className="text-xs text-[var(--muted)]">Choose a Xero <strong>Chart of Accounts export</strong> (Accounting → Chart of accounts → Export) as &ldquo;Accounts&rdquo;, or a Xero <strong>contacts</strong> CSV as &ldquo;Customers&rdquo; or &ldquo;Vendors&rdquo; — a Xero contacts file is mixed, and you pick the list. Columns are read by their documented names; required columns missing from a re-arranged file fail the check rather than being guessed. Xero invoice/bill exports use the panel below instead. No balances, YTD figures or transactions are imported. <a className="underline" href="https://central.xero.com/0/article/Export-or-print-your-chart-of-accounts" target="_blank" rel="noopener noreferrer">Xero Central export steps</a>.</p>}
-          {source === 'wave' && <p className="text-xs text-[var(--muted)]">Choose the customers CSV Wave exports (Sales &amp; Payments → Customers → Import or Export) as &ldquo;Customers&rdquo;. Wave has no vendor CSV export to key on, and a Wave chart-of-accounts CSV already reads through the standard spreadsheet source — its account-type names are recognised. Wave&rsquo;s accountants&rsquo; download is transactions, never imported here. <a className="underline" href="https://support.waveapps.com/hc/en-us/articles/208623076-Import-a-customer-list" target="_blank" rel="noopener noreferrer">Wave&rsquo;s customer CSV columns</a>.</p>}
-          {source === 'zoho' && <p className="text-xs text-[var(--muted)]">Choose a Zoho Books export (Customers, Vendors, Items, or Chart of Accounts). Zoho&rsquo;s export fields are the user&rsquo;s choice, so the reader keys on Zoho&rsquo;s documented field names; an export whose fields don&rsquo;t include a required column fails the check instead of being guessed, and a Zoho-specific account type (for example Payment Clearing Account) is listed as a row to fix, never reclassified. Item prices and purchase rates import as catalogue figures — stock quantities are never staged. <a className="underline" href="https://www.zoho.com/us/books/help/import-export/export.html" target="_blank" rel="noopener noreferrer">Zoho export steps</a>.</p>}
-          {source === 'odoo' && <p className="text-xs text-[var(--muted)]">Choose an Odoo list export (Contacts, Products or Chart of Accounts: select the rows, then Export). Field labels and the import-compatible technical names are both read. An account type with no {BRAND_NAME} counterpart (Off-Balance Sheet, Current Year Earnings) is listed as a row to fix, never reclassified; balances and quantities on hand are never imported. Then check the totals with the trial-balance check below: it reads a CSV with Account, Debit and Credit columns, so save Odoo's ending balances in that shape. <a className="underline" href="https://www.odoo.com/documentation/17.0/applications/essentials/export_import_data.html" target="_blank" rel="noopener noreferrer">Odoo export steps</a>.</p>}
-          {source === 'sage' && <p className="text-xs text-[var(--muted)]">Choose a Sage 50 (US) export written by Select Import/Export (CUSTOMER.CSV, VENDOR.CSV, CHART.CSV or ITEM.CSV). The chart&rsquo;s numeric account-type code is translated only through Sage&rsquo;s documented table; codes with no {BRAND_NAME} counterpart (retainage, accumulated depreciation) are left for you to fix in the preview, and the export-only columns (current balance, period totals) are never imported. <a className="underline" href="https://help-sage50.na.sage.com/en-us/2023/Content/Importing_Exporting/Import_Export_Fields/IEFIELDS_Chart_of_Accounts.htm" target="_blank" rel="noopener noreferrer">Sage 50 export field lists</a>.</p>}
+          {source === 'freshbooks' && <p className="text-xs text-[var(--muted)]">{t('importSettings.chooseFreshbooksClientsVendorsItems')} <a className="underline" href="https://support.freshbooks.com/hc/en-us/articles/360032628152-How-do-I-export-my-data" target="_blank" rel="noopener noreferrer">{t('importSettings.exportInstructions')}</a>.</p>}
+          {source === 'iif' && <p className="text-xs text-[var(--muted)]">{fillNodes(t('importSettings.chooseFileQuickbooksDesktopWrites'), { iif: <strong>{t('iifListExport.iif')}</strong> })}</p>}
+          {source === 'quickbooks' && <p className="text-xs text-[var(--muted)]">{t('importSettings.chooseQuickbooksOnlineAccountList')} <a className="underline" href="https://quickbooks.intuit.com/learn-support/en-us/help-article/list-management/export-reports-lists-data-quickbooks-online/L1xleDrLp_US_en_US" target="_blank" rel="noopener noreferrer">{t('importSettings.qboExportInstructions')}</a>.</p>}
+          {source === 'xero' &&<p className="text-xs text-[var(--muted)]">{fillNodes(t('importSettings.chooseXeroAccountingChartAccounts'), { chartAccountsExport: <strong>{t('importSettings.chartAccountsExport')}</strong>, contacts: <strong>{t('importSettings.contacts')}</strong> })} <a className="underline" href="https://central.xero.com/0/article/Export-or-print-your-chart-of-accounts" target="_blank" rel="noopener noreferrer">{t('importSettings.xeroCentralExportSteps')}</a>.</p>}
+          {source === 'wave' && <p className="text-xs text-[var(--muted)]">{t('importSettings.chooseCustomersCsvWaveExports')} <a className="underline" href="https://support.waveapps.com/hc/en-us/articles/208623076-Import-a-customer-list" target="_blank" rel="noopener noreferrer">{t('importSettings.wavesCustomerCsvColumns')}</a>.</p>}
+          {source === 'zoho' && <p className="text-xs text-[var(--muted)]">{t('importSettings.chooseZohoBooksExportCustomers')} <a className="underline" href="https://www.zoho.com/us/books/help/import-export/export.html" target="_blank" rel="noopener noreferrer">{t('importSettings.zohoExportSteps')}</a>.</p>}
+          {source === 'odoo' && <p className="text-xs text-[var(--muted)]">{t('importSettings.chooseOdooListExportContacts', { product: BRAND_NAME })} <a className="underline" href="https://www.odoo.com/documentation/17.0/applications/essentials/export_import_data.html" target="_blank" rel="noopener noreferrer">{t('importSettings.odooExportSteps')}</a>.</p>}
+          {source === 'sage' && <p className="text-xs text-[var(--muted)]">{t('importSettings.chooseSage50UsExport', { product: BRAND_NAME })} <a className="underline" href="https://help-sage50.na.sage.com/en-us/2023/Content/Importing_Exporting/Import_Export_Fields/IEFIELDS_Chart_of_Accounts.htm" target="_blank" rel="noopener noreferrer">{t('importSettings.sage50ExportFieldLists')}</a>.</p>}
 
           {contactFile && (
             <div className="rounded-xl border border-[var(--line)] bg-[var(--panel)] p-3 space-y-1" role="status">
               <p className="text-xs text-[var(--text)]">
-                Address book read: <strong>{contactFile.table.length - 1}</strong> contact{contactFile.table.length === 2 ? '' : 's'}. Extra email addresses and phone numbers were kept in each contact&rsquo;s notes, not dropped.
+                {contactFile.table.length === 2 ? fillNodes(t('importSettings.addressBookReadContactExtra'), { count: <strong>{contactFile.table.length - 1}</strong> }) : fillNodes(t('importSettings.addressBookReadContactsExtra'), { count: <strong>{contactFile.table.length - 1}</strong> })}
               </p>
               {contactFile.problems.length > 0 && (
-                <ul className="text-xs text-[var(--neg)] space-y-0.5" aria-label="Contacts that were not imported">
+                <ul className="text-xs text-[var(--neg)] space-y-0.5" aria-label={t('importSettings.contactsWereNotImported')}>
                   {contactFile.problems.map(problem => (
                     <li key={problem}>{problem}</li>
                   ))}
@@ -462,7 +463,7 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
           {iif && <ImportIifPanel iif={iif} kind={kind} table={table} workspaceId={workspaceId} userId={userId} />}
         </div>
         <fieldset className="space-y-3" disabled={busy || readingFile !== null}>
-          <legend className="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">1. What are you importing?</legend>
+          <legend className="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">{t('importSettings.1WhatYouImporting')}</legend>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             {IMPORT_KINDS.map(k => {
               const disabled = k === 'accounts' && !canImportAccounts;
@@ -472,7 +473,7 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
                   type="button"
                   aria-pressed={kind === k}
                   disabled={disabled}
-                  title={disabled ? 'Only owners and accountants can change the chart of accounts' : undefined}
+                  title={disabled ? t('importSettings.onlyOwnersAccountantsCanChange') : undefined}
                   onClick={() => chooseKind(k)}
                   className="option-state text-start p-4 rounded-xl border border-[var(--line)] bg-[var(--panel)] hover:border-[var(--brass-line)] transition-colors disabled:opacity-50"
                 >
@@ -483,12 +484,12 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
             })}
           </div>
           <button type="button" onClick={() => downloadSample(kind)} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brass-text)] hover:underline">
-            <Download size={14} aria-hidden="true" /> Download an empty {definition.label.toLowerCase()} template
+            <Download size={14} aria-hidden="true" /> {t('importSettings.downloadEmptyTemplate', { label: definition.label.toLowerCase() })}
           </button>
         </fieldset>
 
         <div className="space-y-2">
-          <label htmlFor="import-file" className="text-xs font-bold uppercase tracking-wider text-[var(--muted)] block">2. Choose the file</label>
+          <label htmlFor="import-file" className="text-xs font-bold uppercase tracking-wider text-[var(--muted)] block">{t('importSettings.2ChooseFile')}</label>
           <div className="flex items-center gap-3 flex-wrap">
             <input
               id="import-file"
@@ -500,18 +501,18 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
             />
             {fileName && (
               <span className="inline-flex items-center gap-1.5 text-xs text-[var(--muted)]">
-                <FileUp size={14} aria-hidden="true" /> {fileName} · {Math.max(0, table.length - 1)} row{table.length === 2 ? '' : 's'}
+                <FileUp size={14} aria-hidden="true" /> {table.length === 2 ? t('importSettings.row', { fileName, max: Math.max(0, table.length - 1) }) : t('importSettings.rows', { fileName, max: Math.max(0, table.length - 1) })}
               </span>
             )}
           </div>
-          {readingFile && <p role="status" className="text-xs text-[var(--muted)]">Reading {readingFile}…</p>}
-          {fileError && <p role="alert" className="text-xs text-[var(--neg)]">{fileError} Choose a file to try again.</p>}
-          <p className="text-xs text-[var(--muted)]">The first row must be the column names. A file larger than {MAX_IMPORT_ROWS} rows is imported in batches of at most {MAX_IMPORT_ROWS} rows — every row is covered, in file order, and every problem is listed with its row number. For customers and vendors you can also choose an address book: a vCard (.vcf) from your phone, Outlook or Apple Contacts, or the CSV Google Contacts exports — names, emails, phones and addresses are matched for you and every contact is still checked before anything is saved.</p>
+          {readingFile && <p role="status" className="text-xs text-[var(--muted)]">{t('importSettings.reading', { readingFile })}</p>}
+          {fileError && <p role="alert" className="text-xs text-[var(--neg)]">{fileError} {t('importSettings.chooseFileTryAgain')}</p>}
+          <p className="text-xs text-[var(--muted)]">{t('importSettings.firstRowMustBeColumn', { maxImportRows: MAX_IMPORT_ROWS })}</p>
         </div>
 
         {table.length > 1 && (
           <fieldset className="space-y-3" disabled={busy}>
-            <legend className="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">3. Match the columns</legend>
+            <legend className="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">{t('importSettings.3MatchColumns')}</legend>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {definition.fields.map(field => (
                 <div key={field.key} className="space-y-1">
@@ -528,8 +529,8 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
                     }}
                     className="input-field w-full px-3 py-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm text-[var(--text)]"
                   >
-                    <option value={-1}>(not in the file)</option>
-                    {columns.map(c => <option key={c.position} value={c.position}>{c.name || `Column ${c.position + 1}`}</option>)}
+                    <option value={-1}>{t('importSettings.notFile')}</option>
+                    {columns.map(c => <option key={c.position} value={c.position}>{c.name || t('importSettings.column', { position: c.position + 1 })}</option>)}
                   </select>
                 </div>
               ))}
@@ -539,7 +540,7 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
 
         {table.length > 1 && (
           <div className="space-y-4" aria-live="polite">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">4. Check and import</h3>
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">{t('importSettings.4CheckImport')}</h3>
             <p className="text-sm text-[var(--text)]">
               {fillNodes(
                 issues.length > 0
@@ -547,18 +548,18 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
                   : t(prepared.records.length === 1 ? 'importSettings.rowsReadyCleanOne' : 'importSettings.rowsReadyCleanMany'),
                 { count: <strong>{prepared.records.length}</strong>, problems: <strong className="text-[var(--neg)]">{new Set(issues.map(i => i.row)).size}</strong> },
               )}
-              {batched && <span className="text-[var(--muted)]"> This file has more than {MAX_IMPORT_ROWS} rows; it is imported in {chunks.length} batches of up to {MAX_IMPORT_ROWS} rows.</span>}
+              {batched && <span className="text-[var(--muted)]"> {t('importSettings.fileHasMoreThanRows', { maxImportRows: MAX_IMPORT_ROWS, count: chunks.length })}</span>}
             </p>
 
             {(kind === 'customers' || kind === 'vendors') && prepared.records.length > 0 && (
               <div className="rounded-xl border border-[var(--line)] bg-[var(--panel)] p-3 space-y-2">
-                <h4 className="text-xs font-bold text-[var(--text)]">Duplicate check</h4>
-                {contactsIncomplete && <p role="alert" className="text-xs text-[var(--neg)]">The existing contact list is incomplete or failed to load. This check may miss matches; retry loading or review contacts before importing.</p>}
+                <h4 className="text-xs font-bold text-[var(--text)]">{t('importSettings.duplicateCheck')}</h4>
+                {contactsIncomplete && <p role="alert" className="text-xs text-[var(--neg)]">{t('importSettings.existingContactListIncompleteFailed')}</p>}
                 {contactsLoading || !duplicateCheck ? (
-                  <p className="text-xs text-[var(--muted)]">Still loading your existing {kind === 'customers' ? 'customers' : 'vendors'} — the check against them will appear here before you import.</p>
+                  <p className="text-xs text-[var(--muted)]">{kind === 'customers' ? t('importSettings.stillLoadingYourExistingCustomers') : t('importSettings.stillLoadingYourExistingVendors')}</p>
                 ) : (
                   <>
-                    {duplicateCheck.incomplete && <p role="alert" className="text-xs text-[var(--neg)]">Some potential matches were omitted because the comparison limit was reached. Review contacts before importing.</p>}
+                    {duplicateCheck.incomplete && <p role="alert" className="text-xs text-[var(--neg)]">{t('importSettings.somePotentialMatchesWereOmitted')}</p>}
                     {duplicateCheck.willSkipTotal === 0 && duplicateCheck.possibleTotal === 0 && !contactsIncomplete && !duplicateCheck.incomplete && (
                       <p className="text-xs text-[var(--muted)]">{t(kind === 'customers' ? 'importSettings.noMatchesCustomers' : 'importSettings.noMatchesVendors')}</p>
                     )}
@@ -570,9 +571,9 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
                             : t(duplicateCheck.willSkipTotal === 1 ? 'importSettings.sameNameVendorOne' : 'importSettings.sameNameVendorMany'),
                           { count: <strong>{duplicateCheck.willSkipTotal}</strong> },
                         )}</p>
-                        <ul className="text-xs text-[var(--muted)] space-y-0.5" aria-label="Rows that will be skipped as duplicates">
+                        <ul className="text-xs text-[var(--muted)] space-y-0.5" aria-label={t('importSettings.rowsWillBeSkippedAs')}>
                           {duplicateCheck.willSkip.map(d => (
-                            <li key={`skip-${d.row}`}>Row {d.row}: &ldquo;{d.name}&rdquo; matches &ldquo;{d.existingName}&rdquo;</li>
+                            <li key={`skip-${d.row}`}>{t('importSettings.rowMatches', { row: d.row, name: d.name, existingName: d.existingName })}</li>
                           ))}
                         </ul>
                       </>
@@ -585,9 +586,9 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
                             : t(duplicateCheck.possibleTotal === 1 ? 'importSettings.potentialVendorOne' : 'importSettings.potentialVendorMany'),
                           { count: <strong>{duplicateCheck.possibleTotal}</strong> },
                         )}</p>
-                        <ul className="text-xs text-[var(--muted)] space-y-0.5" aria-label="Rows that look like existing contacts">
+                        <ul className="text-xs text-[var(--muted)] space-y-0.5" aria-label={t('importSettings.rowsLookLikeExistingContacts')}>
                           {duplicateCheck.possible.map(d => (
-                            <li key={`possible-${d.row}:${d.existingId}`}>Row {d.row}: &ldquo;{d.name}&rdquo; looks like &ldquo;{d.existingName}&rdquo; (same {d.signals.map(s => (s === 'tax-id' ? 'tax ID' : s === 'email' ? 'email address' : 'phone number')).join(' and ')})</li>
+                            <li key={`possible-${d.row}:${d.existingId}`}>{t('importSettings.rowLooksLikeSame', { row: d.row, name: d.name, existingName: d.existingName, signals: d.signals.map(s => (s === 'tax-id' ? t('importSettings.taxId') : s === 'email' ? t('importSettings.emailAddress') : t('importSettings.phoneNumber'))).join(' and ') })}</li>
                           ))}
                         </ul>
                       </>
@@ -623,19 +624,19 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
                 <RowTable
                   rowHeaderColumn={false}
                   rowClassName="border-t border-[var(--line)]"
-                  caption={(<>Rows with problems</>)}
+                  caption={(<>{t('importSettings.rowsProblems')}</>)}
                   rows={issuesAfterPreview.slice(0, 200)}
                   rowKey={issue => `${issue.row}:${issue.field ?? ''}:${issue.message}`}
                   headRowClassName="bg-[var(--panel)] text-[var(--muted)]"
                   bodyClassName=""
                   columns={[
-                    { header: "Row", className: "px-3 py-1.5 font-mono", headClassName: "text-left px-3 py-2", cell: (issue) => issue.row },
-                    { header: "Problem", className: "px-3 py-1.5 text-[var(--text)]", headClassName: "text-left px-3 py-2", cell: (issue) => (<><AlertCircle size={12} className="inline mr-1 text-[var(--neg)]" aria-hidden="true" />{issue.message}</>) },
+                    { header: t('importSettings.row2'), className: "px-3 py-1.5 font-mono", headClassName: "text-left px-3 py-2", cell: (issue) => issue.row },
+                    { header: t('importSettings.problem'), className: "px-3 py-1.5 text-[var(--text)]", headClassName: "text-left px-3 py-2", cell: (issue) => (<><AlertCircle size={12} className="inline mr-1 text-[var(--neg)]" aria-hidden="true" />{issue.message}</>) },
                   ]}
                 />
                 {issuesAfterPreview.length > 200 && (
                   <p className="border-t border-[var(--line)] px-3 py-2 text-xs text-[var(--muted)]">
-                    Showing the first 200 of {issuesAfterPreview.length} rows with problems. Fix these and check again to see the rest.
+                    {t('importSettings.showingFirst200RowsProblems', { count: issuesAfterPreview.length })}
                   </p>
                 )}
               </div>
@@ -649,16 +650,15 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
               return (
                 <div className="space-y-2">
                   <h4 className="text-xs font-bold text-[var(--text)]">
-                    First {previewRows.length} row{previewRows.length === 1 ? '' : 's'} to review
+                    {previewRows.length === 1 ? t('importSettings.first1RowReview') : t('importSettings.firstRowsReview', { count: previewRows.length })}
                   </h4>
                   <p className="text-xs text-[var(--muted)]">
-                    Nothing is written yet. A row marked <strong>Will be refused</strong> is not imported until the file is fixed,
-                    and its reason is shown in the row. The server checks again for existing records when you import.
-                    {refused > 0 && <> <strong className="text-[var(--neg)]">{refused}</strong> of these {previewRows.length > 1 ? `${previewRows.length} shown` : 'shown'} will be refused.</>}
+                    {fillNodes(t('importSettings.nothingWrittenYetRowMarked'), { willBeRefused: <strong>{t('importSettings.willBeRefused')}</strong> })}
+                    {refused > 0 && <> {previewRows.length > 1 ? fillNodes(t('importSettings.theseShownWillBeRefused'), { refused: <strong className="text-[var(--neg)]">{refused}</strong>, count: previewRows.length }) : fillNodes(t('importSettings.theseShownWillBeRefused2'), { refused: <strong className="text-[var(--neg)]">{refused}</strong> })}</>}
                   </p>
                   <div className="overflow-auto border border-[var(--line)] rounded-xl max-h-96">
                     <RowTable
-caption={"First rows to import"}
+caption={t('importSettings.firstRowsImport')}
 captionClassName={"sr-only"}
 tableClassName={"w-full text-xs"}
 headRowClassName={"bg-[var(--panel)] text-[var(--muted)]"}
@@ -668,14 +668,14 @@ rowKey={row => row.row}
 rowHeaderColumn={false}
 rowClassName={row => cn('border-t border-[var(--line)]', row.problems.length > 0 && 'bg-[var(--neg-soft,var(--panel))]')}
 columns={[
-{ header: "Row", headClassName: "text-left px-3 py-2", className: "px-3 py-1.5 font-mono", cell: row => (row.row) },
+{ header: t('importSettings.row2'), headClassName: "text-left px-3 py-2", className: "px-3 py-1.5 font-mono", cell: row => (row.row) },
 { over: shownFields, head: f => (f.label), headClassName: "text-left px-3 py-2", className: "px-3 py-1.5 text-[var(--text)]", cell: (row, f) => { const value = row.values[f.key];
                               const shown = f.type === 'money' && typeof value === 'number' ? formatCurrency(value, bookCurrency) : value === undefined ? '' : String(value);
 return (shown); } },
-{ header: "Result", headClassName: "text-left px-3 py-2", className: "px-3 py-1.5", cell: row => (<>{row.problems.length > 0 && <span className="inline-flex items-start gap-1 text-[var(--neg)]"><AlertCircle size={12} className="mt-0.5 shrink-0" aria-hidden="true" />Will be refused: {row.problems.join('; ')}</span>}
+{ header: t('importIifTransactions.result'), headClassName: "text-left px-3 py-2", className: "px-3 py-1.5", cell: row => (<>{row.problems.length > 0 && <span className="inline-flex items-start gap-1 text-[var(--neg)]"><AlertCircle size={12} className="mt-0.5 shrink-0" aria-hidden="true" />{t('importSettings.willBeRefused2', { problems: row.problems.join('; ') })}</span>}
                               {row.problems.length === 0 && (skippedByRow.has(row.row)
-                                ? <span className="text-[var(--muted)]">Skipped in check: {skippedByRow.get(row.row)}</span>
-                                : <span className="inline-flex items-center gap-1 text-[var(--pos)]"><CheckCircle2 size={12} aria-hidden="true" />{check ? 'Ready to import' : 'Passed file checks'}</span>)}</>) }
+                                ? <span className="text-[var(--muted)]">{t('importSettings.skippedCheck', { get: skippedByRow.get(row.row) ?? '' })}</span>
+                                : <span className="inline-flex items-center gap-1 text-[var(--pos)]"><CheckCircle2 size={12} aria-hidden="true" />{check ? t('importSettings.readyImport') : t('importIifTransactions.passedFileChecks')}</span>)}</>) }
 ]}
 />
                   </div>
@@ -686,17 +686,16 @@ return (shown); } },
             {stockCents > 0 && (
               <div className="p-4 rounded-xl border border-[var(--line)] bg-[var(--panel)] space-y-2">
                 <p className="text-xs text-[var(--text)]">
-                  Opening stock worth <strong>{formatCurrency(stockCents, bookCurrency)}</strong> (quantity × cost) will be recorded in the books:
-                  Inventory is increased and Opening Balance Equity is credited, on this date.
+                  {fillNodes(t('importSettings.openingStockWorthQuantityCost'), { amount: <strong>{formatCurrency(stockCents, bookCurrency)}</strong> })}
                 </p>
-                <label htmlFor="opening-date" className="text-xs font-semibold text-[var(--text)] mr-2">Opening stock date</label>
+                <label htmlFor="opening-date" className="text-xs font-semibold text-[var(--text)] mr-2">{t('importSettings.openingStockDate')}</label>
                 <input id="opening-date" type="date" value={openingDate} disabled={busy} onChange={e => { setOpeningDate(e.target.value); resetResults(); }} className="input-field px-3 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] text-sm text-[var(--text)]" />
               </div>
             )}
 
             {check && (
               <p className="text-sm text-[var(--text)]">
-                {check.errors && check.errors.length > 0 ? <>Check refused: <strong>{check.errors.length}</strong> row{check.errors.length === 1 ? '' : 's'} refused — no records will be created until the file is fixed.</> : <>Check: {check.created} new {definition.label.toLowerCase()} will be added{check.skipped.length > 0 && <> and {check.skipped.length} skipped because they already exist ({check.skipped.slice(0, 3).map(s => s.message.replace(/ already exists$/, '')).join(', ')}{check.skipped.length > 3 ? '…' : ''})</>}.</>}
+                {check.errors && check.errors.length > 0 ? <>{check.errors.length === 1 ? t('importSettings.checkRefused1RowRefused') : fillNodes(t('importSettings.checkRefusedRowsRefusedNo'), { count: <strong>{check.errors.length}</strong> })}</> : <>{t('importSettings.checkNewWillBeAdded', { created: check.created, label: definition.label.toLowerCase() })}{check.skipped.length > 0 && <> {t('importSettings.skippedBecauseTheyAlreadyExist', { count: check.skipped.length, skipped: check.skipped.slice(0, 3).map(s => s.message.replace(/ already exists$/, '')).join(', '), value: check.skipped.length > 3 ? '…' : '' })}</>}.</>}
               </p>
             )}
 
@@ -713,11 +712,11 @@ return (shown); } },
             <ImportCountsSummary fileRows={rows.length} passing={prepared.records.length} errors={issues} check={check} noun={definition.label.toLowerCase()} />
             <div className="flex gap-3 flex-wrap">
               <button type="button" disabled={!ready || busy} onClick={() => send(true)} className="px-4 py-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm font-semibold text-[var(--text)] disabled:opacity-50">
-                Check against existing {definition.label.toLowerCase()}
+                {t('importSettings.checkAgainstExisting', { label: definition.label.toLowerCase() })}
               </button>
               <button type="button" disabled={!ready || busy} onClick={() => send(false)} className="px-4 py-2 rounded-lg bg-[var(--brass)] text-sm font-bold text-[var(--on-brass)] disabled:opacity-50 inline-flex items-center gap-2">
                 {busy && <Loader2 size={14} className="animate-spin" aria-hidden="true" />}
-                Import {prepared.records.length} {definition.label.toLowerCase()}
+                {t('importSettings.import', { count: prepared.records.length, label: definition.label.toLowerCase() })}
               </button>
             </div>
           </div>
@@ -725,11 +724,11 @@ return (shown); } },
 
         {result && (
           <section className="rounded-xl border border-[var(--line)] bg-[var(--panel)] p-4 space-y-3" aria-labelledby="import-count-proof-title" aria-live="polite">
-            <h3 id="import-count-proof-title" className="text-sm font-bold text-[var(--text)]">Import count comparison</h3>
-            <p className="text-xs text-[var(--muted)]">Compares submitted spreadsheet records with the server response for this import. It does not check the trial balance, cash, receivables, payables, taxes or saved ledger amounts.</p>
+            <h3 id="import-count-proof-title" className="text-sm font-bold text-[var(--text)]">{t('importSettings.importCountComparison')}</h3>
+            <p className="text-xs text-[var(--muted)]">{t('importSettings.comparesSubmittedSpreadsheetRecordsServer')}</p>
             <div className="overflow-x-auto">
               <RowTable
-caption={"Source record counts and server-reported import counts"}
+caption={t('importSettings.sourceRecordCountsServerReported')}
 captionClassName={"sr-only"}
 tableClassName={"w-full text-sm"}
 headRowClassName={''}
@@ -747,15 +746,13 @@ rowKey={([label, _value]) => label}
 rowHeaderClassName={''}
 rowClassName={"border-b border-[var(--line)]"}
 columns={[
-{ header: "Measurement", headClassName: "py-2 text-left", className: "py-2 text-left font-normal", cell: ([label, _value]) => (label) },
-{ header: "Count", headClassName: "py-2 text-right", className: "py-2 text-right tabular-nums font-mono", cell: ([_label, value]) => (value === undefined ? 'Not available' : value) }
+{ header: t('importSettings.measurement'), headClassName: "py-2 text-left", className: "py-2 text-left font-normal", cell: ([label, _value]) => (label) },
+{ header: t('importSettings.count'), headClassName: "py-2 text-right", className: "py-2 text-right tabular-nums font-mono", cell: ([_label, value]) => (value === undefined ? t('importSettings.notAvailable') : value) }
 ]}
 />
             </div>
             <p className="text-xs font-semibold text-[var(--text)]" role="status">
-              {countProof?.status === 'counts-explained' ? 'Counts explained by the server response — financial reconciliation not verified.' :
-                countProof?.status === 'review-required' ? 'Count differences need review. Do not treat this as a verified migration.' :
-                'Import comparison unavailable. Do not treat this as a verified migration.'}
+              {countProof?.status === 'counts-explained' ? t('importSettings.countsExplainedServerResponseFinancial') : countProof?.status === 'review-required' ? t('importSettings.countDifferencesNeedReviewDo') : t('importSettings.importComparisonUnavailableDoNot')}
             </p>
           </section>
         )}
@@ -764,14 +761,14 @@ columns={[
           <div className="p-4 rounded-xl border border-[var(--line)] bg-[var(--panel)] flex items-start justify-between gap-4 flex-wrap" role="status">
             <div className="text-sm text-[var(--text)]">
               <CheckCircle2 size={16} className="inline mr-1.5 text-[var(--pos)]" aria-hidden="true" />
-              Imported {result.created} {definition.label.toLowerCase()}{result.batchIds ? ` across ${result.batchIds.length} batches` : ''}.
-              {(result.updated ?? 0) > 0 && <> Updated {result.updated} already there.</>}
-              {result.skipped.length > 0 && <> Skipped {result.skipped.length} that already existed.</>}
-              {result.openingStockCents > 0 && <> Opening stock of {formatCurrency(result.openingStockCents, bookCurrency)} recorded.</>}
+              {result.batchIds ? t('importSettings.importedAcrossBatches', { created: result.created, label: definition.label.toLowerCase(), count: result.batchIds.length }) : t('importSettings.imported', { created: result.created, label: definition.label.toLowerCase() })}
+              {(result.updated ?? 0) > 0 && <> {t('importSettings.updatedAlreadyThere', { updated: result.updated ?? '' })}</>}
+              {result.skipped.length > 0 && <> {t('importSettings.skippedAlreadyExisted', { count: result.skipped.length })}</>}
+              {result.openingStockCents > 0 && <> {t('importSettings.openingStockRecorded', { amount: formatCurrency(result.openingStockCents, bookCurrency) })}</>}
             </div>
             {result.batchId && (
               <button type="button" disabled={busy} onClick={() => undo(String(result.batchId))} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brass-text)] hover:underline disabled:opacity-50">
-                <Undo2 size={14} aria-hidden="true" /> Undo this import
+                <Undo2 size={14} aria-hidden="true" /> {t('importSettings.undoImport')}
               </button>
             )}
           </div>
@@ -779,11 +776,11 @@ columns={[
 
         {result && result.errors && result.errors.length > 0 && (
           <section className="rounded-xl border border-[var(--neg-line,var(--line))] bg-[var(--panel)] p-4 space-y-2" aria-labelledby="refused-rows-title" role="alert">
-            <h3 id="refused-rows-title" className="text-sm font-bold text-[var(--text)]">Batches refused — the rows they refused were not imported</h3>
-            <p className="text-xs text-[var(--muted)]">Each row below is listed with its file row number and the reason. Fix the file and import the rows again.</p>
-            <ul className="text-xs text-[var(--neg)] space-y-1" aria-label="Refused rows">
+            <h3 id="refused-rows-title" className="text-sm font-bold text-[var(--text)]">{t('importSettings.batchesRefusedRowsTheyRefused')}</h3>
+            <p className="text-xs text-[var(--muted)]">{t('importSettings.eachRowBelowListedIts')}</p>
+            <ul className="text-xs text-[var(--neg)] space-y-1" aria-label={t('importSettings.refusedRows')}>
               {result.errors.map(issue => (
-                <li key={`${issue.row}-${issue.field ?? 'all'}-${issue.message}`}><span className="font-mono">Row {issue.row}</span>: {issue.message}</li>
+                <li key={`${issue.row}-${issue.field ?? 'all'}-${issue.message}`}><span className="font-mono">{t('importSettings.row3', { row: issue.row })}</span>: {issue.message}</li>
               ))}
             </ul>
           </section>
@@ -796,14 +793,14 @@ columns={[
 
       {recent.length > 0 && (
         <section className="ledger-card p-6 bg-[var(--surface)] border border-[var(--line)] rounded-2xl space-y-3" aria-labelledby="recent-imports">
-          <h2 id="recent-imports" className="text-sm font-bold text-[var(--text)] inline-flex items-center gap-2"><History size={16} aria-hidden="true" /> Recent imports</h2>
-          <p className="text-xs text-[var(--muted)]">Undo removes the imported records nothing uses yet; records already on invoices, bills or ledger entries are kept.</p>
+          <h2 id="recent-imports" className="text-sm font-bold text-[var(--text)] inline-flex items-center gap-2"><History size={16} aria-hidden="true" /> {t('importSettings.recentImports')}</h2>
+          <p className="text-xs text-[var(--muted)]">{t('importSettings.undoRemovesImportedRecordsNothing')}</p>
           <ul className="divide-y divide-[var(--line)]">
             {recent.map(r => (
               <li key={r.batchId} className="py-2 flex items-center justify-between gap-4 text-sm">
                 <span className="text-[var(--text)]">{r.description}<span className="block text-xs text-[var(--muted)]">{r.timestamp.slice(0, 16).replace('T', ' ')}</span></span>
                 <button type="button" disabled={busy || readingFile !== null} onClick={() => undo(r.batchId)} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brass-text)] hover:underline disabled:opacity-50">
-                  <Undo2 size={14} aria-hidden="true" /> Undo
+                  <Undo2 size={14} aria-hidden="true" /> {t('importSettings.undo')}
                 </button>
               </li>
             ))}

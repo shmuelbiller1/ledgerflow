@@ -12,14 +12,16 @@ import ReportTableScroll from './ReportTableScroll';
 import type { Bill } from '../../types';
 import { RowTable } from '../ui/RowTable';
 import { useReportText } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 const field = 'min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]';
 const CSV_HEADERS = ['Claim date', 'Person', 'State', 'Account', 'Line', 'Amount', 'Finding', 'Rule', 'What it asks'];
 
 const findingLabel = (kind: ExpenseBreach['kind'] | ExpenseNotice['kind'] | 'within-policy'): string =>
-  kind === 'over-max' ? 'Over the maximum'
-    : kind === 'receipt-missing' ? 'Receipt missing'
-      : kind === 'receipt-not-checked' ? 'Receipt not checked here' : 'Within policy';
+  kind === 'over-max' ? reportingWords.t('expensePolicyReportView.overMaximum')
+    : kind === 'receipt-missing' ? reportingWords.t('expensePolicyReportView.receiptMissing')
+      : kind === 'receipt-not-checked' ? reportingWords.t('expensePolicyReportView.receiptNotCheckedHere') : reportingWords.t('expensePolicyReportView.withinPolicy');
 
 /** The lines of a claim: the bill's own splits (every claim line is one split). */
 const claimLines = (bill: Bill) => (bill.splits || []).map(split => ({ description: split.description || '', accountId: split.accountId, amountCents: split.amountCents }));
@@ -34,6 +36,7 @@ const claimLines = (bill: Bill) => (bill.splits || []).map(split => ({ descripti
  * A claim whose receipts were counted by the approving screen shows the real answer there.
  */
 export default function ExpensePolicyReportView({ endDate = '' }: { endDate?: string }) {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const bills = useLedgerStore(state => state.bills);
   const truncated = useLedgerStore(state => state.truncatedCollections);
@@ -121,7 +124,7 @@ export default function ExpensePolicyReportView({ endDate = '' }: { endDate?: st
         { header: reportText('r.account', 'Account'), headClassName: "", cell: (row) => <code>{row.account || '—'}</code> },
         { header: reportText('r.amount', 'Amount'), className: "text-right tabular-nums", headClassName: "", cell: (row) => money(row.amountCents) },
         { header: reportText('r.finding', 'Finding'), headClassName: "", cell: (row) => findingLabel(row.finding) },
-        { header: reportText('r.what-the-policy-asks', 'What the policy asks'), headClassName: "", cell: (row) => row.ask || (policy.rows.length ? 'The policy rows in force match nothing on this claim' : '') },
+        { header: reportText('r.what-the-policy-asks', 'What the policy asks'), headClassName: "", cell: (row) => row.ask || (policy.rows.length ? t('expensePolicyReportView.policyRowsForceMatchNothing') : '') },
       ]}
     /></ReportTableScroll>}
 

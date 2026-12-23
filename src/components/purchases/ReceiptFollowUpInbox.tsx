@@ -14,20 +14,23 @@ import { receiptDocumentMatches, type ReceiptFollowUpResult, type ReceiptFollowU
 import { downloadCsv } from '../../lib/csvExport';
 import { RECEIPT_FOLLOW_UP_CSV_HEADERS, receiptFollowUpCsvFilename, receiptFollowUpCsvRows } from '../../lib/receiptFollowUpCsv';
 import { LoadingState } from '../ui/LoadingState';
+import { purchases } from '../../locales/areas/purchases';
+import { useArea } from '../../locales/useArea';
+import { fillNodes } from '../../locales/fillNodes';
 
 type LoadState = 'loading' | 'ready' | 'failed';
 type BankStatusFilter = 'all' | 'unmatched' | 'not-checked';
 
 function parseReceiptFollowUp(raw: unknown): ReceiptFollowUpResult {
-  if (!raw || typeof raw !== 'object') throw new Error('The receipt follow-up answer was not in the expected format.');
+  if (!raw || typeof raw !== 'object') throw new Error(purchases.t('receiptFollowUpInbox.receiptFollowUpAnswerWas'));
   const envelope = raw as { status?: unknown; data?: unknown };
   if (envelope.status !== 'success' || !envelope.data || typeof envelope.data !== 'object') {
-    throw new Error('The receipt follow-up answer was not in the expected format.');
+    throw new Error(purchases.t('receiptFollowUpInbox.receiptFollowUpAnswerWas'));
   }
   const data = envelope.data as Partial<ReceiptFollowUpResult>;
   if (!Array.isArray(data.rows) || !data.complete || typeof data.truncated !== 'boolean'
     || typeof data.rowLimitReached !== 'boolean' || typeof data.cutoffAt !== 'string' || typeof data.asOf !== 'string') {
-    throw new Error('The receipt follow-up answer was incomplete. Try again.');
+    throw new Error(purchases.t('receiptFollowUpInbox.receiptFollowUpAnswerWas2'));
   }
   return data as ReceiptFollowUpResult;
 }
@@ -45,7 +48,7 @@ async function readReceiptDocument(workspaceId: string, row: ReceiptFollowUpRow)
   const snapshot = await getDoc(doc(db, 'documents', row.attachmentId));
   const data = snapshot.exists() ? snapshot.data() : undefined;
   if (!receiptDocumentMatches(data, workspaceId, row)) {
-    throw new Error('This receipt is no longer available in the open workspace. Refresh the inbox and try again.');
+    throw new Error(purchases.t('receiptFollowUpInbox.receiptNoLongerAvailableOpen'));
   }
   return { ...data, id: row.attachmentId };
 }
@@ -61,6 +64,7 @@ function ReceiptFollowUpSession({ workspaceId, uid, readReceipt }: {
   uid: string | undefined;
   readReceipt: ReceiptReader;
 }) {
+  const t = useArea(purchases);
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
   const { dialogProps, titleId } = useDialog(close, open);
@@ -73,7 +77,7 @@ function ReceiptFollowUpSession({ workspaceId, uid, readReceipt }: {
         disabled={!workspaceId || !uid}
         className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--text)] hover:bg-[var(--elevated)] disabled:opacity-50"
       >
-        <Inbox size={16} aria-hidden="true" /> Receipts to match
+        <Inbox size={16} aria-hidden="true" /> {t('receiptFollowUpInbox.receiptsMatch')}
       </button>
       {open && workspaceId && uid && (
         <ReceiptFollowUpDialog
@@ -105,6 +109,7 @@ function ReceiptFollowUpDialog({
   onClose: () => void;
   readReceipt: ReceiptReader;
 }) {
+  const t = useArea(purchases);
   const [state, setState] = useState<LoadState>('loading');
   const [result, setResult] = useState<ReceiptFollowUpResult | null>(null);
   const [error, setError] = useState('');
@@ -139,7 +144,7 @@ function ReceiptFollowUpDialog({
       setState('ready');
     }).catch(failure => {
       if (!active || controller.signal.aborted || !isStillCurrent(workspaceId, uid)) return;
-      setError(failure instanceof Error ? failure.message : 'The receipt follow-up could not be loaded.');
+      setError(failure instanceof Error ? failure.message : purchases.t('receiptFollowUpInbox.receiptFollowUpCouldNot'));
       setState('failed');
     });
     return () => { active = false; controller.abort(); };
@@ -161,7 +166,7 @@ function ReceiptFollowUpDialog({
       previewOpenerRef.current = opener;
       setSelected(receipt);
     } catch (failure) {
-      if (isStillCurrent(workspaceId, uid)) setError(failure instanceof Error ? failure.message : 'The receipt could not be opened.');
+      if (isStillCurrent(workspaceId, uid)) setError(failure instanceof Error ? failure.message : t('receiptFollowUpInbox.receiptCouldNotBeOpened'));
     } finally {
       setOpeningId('');
     }
@@ -184,46 +189,46 @@ function ReceiptFollowUpDialog({
       <section className="relative flex max-h-[92dvh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--surface)] shadow-2xl">
         <header className="flex flex-col gap-4 border-b border-[var(--line)] p-4 sm:flex-row sm:items-start sm:justify-between sm:p-6">
           <div className="min-w-0">
-            <h2 id={titleId} className="text-xl font-bold text-[var(--text)]">Receipt follow-up</h2>
-            <p className="mt-1 text-sm text-[var(--muted)]">Receipts at least 14 days old with a bill payment that has no confirmed bank-line match, oldest first.</p>
+            <h2 id={titleId} className="text-xl font-bold text-[var(--text)]">{t('receiptFollowUpInbox.receiptFollowUp')}</h2>
+            <p className="mt-1 text-sm text-[var(--muted)]">{t('receiptFollowUpInbox.receiptsLeast14DaysOld')}</p>
           </div>
           <div className="flex items-center gap-2 self-end sm:shrink-0">
             {state === 'ready' && <button type="button" onClick={exportVisibleRows} disabled={visibleRows.length === 0}
               className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--line)] px-3 text-sm font-semibold hover:bg-[var(--elevated)] disabled:opacity-50"
-              aria-label="Export visible receipts as CSV">
-              <Download size={15} aria-hidden="true" /> Export CSV
+              aria-label={t('receiptFollowUpInbox.exportVisibleReceiptsAsCsv')}>
+              <Download size={15} aria-hidden="true" /> {t('receiptFollowUpInbox.exportCsv')}
             </button>}
             {state === 'ready' && <button type="button" onClick={() => { setError(''); setState('loading'); setRetry(value => value + 1); }}
-              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--line)] px-3 text-sm font-semibold hover:bg-[var(--elevated)]" aria-label="Refresh receipt follow-up">
-              <RotateCw size={15} aria-hidden="true" /> Refresh
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--line)] px-3 text-sm font-semibold hover:bg-[var(--elevated)]" aria-label={t('receiptFollowUpInbox.refreshReceiptFollowUp')}>
+              <RotateCw size={15} aria-hidden="true" /> {t('receiptFollowUpInbox.refresh')}
             </button>}
-            <button type="button" onClick={onClose} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg hover:bg-[var(--elevated)]" aria-label="Close receipt follow-up">
+            <button type="button" onClick={onClose} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg hover:bg-[var(--elevated)]" aria-label={t('receiptFollowUpInbox.closeReceiptFollowUp')}>
               <X size={18} aria-hidden="true" />
             </button>
           </div>
         </header>
 
         <div className="min-h-0 flex-1 overflow-auto p-4 sm:p-6">
-          {state === 'loading' && <LoadingState what="receipt follow-up" />}
+          {state === 'loading' && <LoadingState what={t('receiptFollowUpInbox.receiptFollowUp2')} />}
           {state === 'failed' && (
             <div role="alert" className="rounded-xl border border-[var(--line)] p-4">
-              <p className="font-semibold text-[var(--text)]">Couldn't load receipt follow-up.</p>
+              <p className="font-semibold text-[var(--text)]">{t('receiptFollowUpInbox.couldntLoadReceiptFollowUp')}</p>
               <p className="mt-1 text-sm text-[var(--muted)]">{error}</p>
               <button type="button" onClick={() => { setResult(null); setError(''); setState('loading'); setRetry(value => value + 1); }} className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold">
-                <RotateCw size={15} aria-hidden="true" /> Try again
+                <RotateCw size={15} aria-hidden="true" /> {t('billRecordPage.tryAgain')}
               </button>
             </div>
           )}
           {state === 'ready' && result && (
             <>
-              <p className="mb-3 text-xs text-[var(--muted)]">Checked {new Date(result.asOf).toLocaleString()} · follow-up age cutoff {new Date(result.cutoffAt).toLocaleDateString()}</p>
+              <p className="mb-3 text-xs text-[var(--muted)]">{t('receiptFollowUpInbox.checkedFollowUpAgeCutoff', { value: new Date(result.asOf).toLocaleString(), date: new Date(result.cutoffAt).toLocaleDateString() })}</p>
               {result.truncated && (
                 <div role="status" className="mb-4 flex gap-2 rounded-xl border border-[var(--warn-line)]/60 bg-[var(--warn-soft)] p-3 text-sm text-[var(--warn)] dark:text-[var(--warn)]">
                   <AlertTriangle size={17} className="mt-0.5 shrink-0" aria-hidden="true" />
                   <p>
-                    {result.rowLimitReached && <>The inbox reached its {result.rows.length}-row display limit, so newer receipts may be omitted. </>}
-                    {Object.values(result.complete).some(value => !value) && <>Some records could not be checked because a source reached its read limit. </>}
-                    Rows marked “Not checked” are not confirmed unmatched; the list may be incomplete.
+                    {result.rowLimitReached && <>{t('receiptFollowUpInbox.inboxReachedItsRowDisplay', { count: result.rows.length })} </>}
+                    {Object.values(result.complete).some(value => !value) && <>{t('receiptFollowUpInbox.someRecordsCouldNotBe')} </>}
+                    {t('receiptFollowUpInbox.rowsMarkedNotCheckedNot')}
                   </p>
                 </div>
               )}
@@ -231,16 +236,16 @@ function ReceiptFollowUpDialog({
               {result.rows.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-[var(--line)] p-8 text-center">
                   <Clock3 size={24} className="mx-auto text-[var(--muted)]" aria-hidden="true" />
-                  <p className="mt-3 font-semibold text-[var(--text)]">No older receipts need bank matching.</p>
-                  <p className="mt-1 text-sm text-[var(--muted)]">This inbox includes only receipts at least 14 days old on bills with a payment to reconcile.</p>
+                  <p className="mt-3 font-semibold text-[var(--text)]">{t('receiptFollowUpInbox.noOlderReceiptsNeedBank')}</p>
+                  <p className="mt-1 text-sm text-[var(--muted)]">{t('receiptFollowUpInbox.inboxIncludesOnlyReceiptsLeast')}</p>
                 </div>
               ) : (
                 <>
-                  <div role="group" aria-label="Filter by bank match status" className="mb-3 flex flex-wrap gap-2">
+                  <div role="group" aria-label={t('receiptFollowUpInbox.filterBankMatchStatus')} className="mb-3 flex flex-wrap gap-2">
                     {([
-                      { id: 'all', label: 'All', count: allRows.length },
-                      { id: 'unmatched', label: 'No match', count: unmatchedCount },
-                      { id: 'not-checked', label: 'Not checked', count: notCheckedCount },
+                      { id: 'all', label: t('receiptFollowUpInbox.all'), count: allRows.length },
+                      { id: 'unmatched', label: t('receiptFollowUpInbox.noMatch'), count: unmatchedCount },
+                      { id: 'not-checked', label: t('receiptFollowUpInbox.notChecked'), count: notCheckedCount },
                     ] as const).map(option => (
                       <button key={option.id} type="button" aria-pressed={bankStatusFilter === option.id}
                         onClick={() => setBankStatusFilter(option.id)}
@@ -255,44 +260,43 @@ function ReceiptFollowUpDialog({
                       type="search"
                       value={filter}
                       onChange={event => setFilter(event.target.value)}
-                      placeholder="Search receipts, vendors, or bills"
-                      aria-label="Search receipts, vendors, or bills"
+                      placeholder={t('receiptFollowUpInbox.searchReceiptsVendorsBills')}
+                      aria-label={t('receiptFollowUpInbox.searchReceiptsVendorsBills')}
                       className="input-field min-w-0 flex-1 bg-transparent text-sm text-[var(--text)] outline-none placeholder:text-[var(--muted)]"
                     />
                   </label>
                   <p className="mb-1 text-xs text-[var(--muted)]" aria-live="polite">
-                    Showing {visibleRows.length} of {result.rows.length} receipts
+                    {t('receiptFollowUpInbox.showingReceipts', { count: visibleRows.length, count2: result.rows.length })}
                   </p>
                   {visibleRows.length === 0 ? (
                     <div className="rounded-xl border border-dashed border-[var(--line)] p-6 text-center">
                       <p className="text-sm text-[var(--muted)]">
-                        {normalizedFilter ? <>No receipts match “{filter.trim()}” in this status filter.</> : 'No receipts in this status filter.'}
+                        {normalizedFilter ? <>{t('receiptFollowUpInbox.noReceiptsMatchStatusFilter', { filter: filter.trim() })}</> : t('receiptFollowUpInbox.noReceiptsStatusFilter')}
                       </p>
                       <button type="button" onClick={() => { setFilter(''); setBankStatusFilter('all'); }}
                         className="mt-2 min-h-10 rounded-lg px-3 text-sm font-semibold text-[var(--text)] underline underline-offset-2">
-                        Clear filters
+                        {t('receiptFollowUpInbox.clearFilters')}
                       </button>
                     </div>
                   ) : (
-                    <ul aria-label="Receipts awaiting bank-line matching" className="divide-y divide-[var(--line)]">
+                    <ul aria-label={t('receiptFollowUpInbox.receiptsAwaitingBankLineMatching')} className="divide-y divide-[var(--line)]">
                       {visibleRows.map(row => (
                         <li key={row.attachmentId} className="grid gap-3 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
                               <FileText size={16} className="shrink-0 text-[var(--muted)]" aria-hidden="true" />
                               <span className="break-words font-semibold text-[var(--text)]"><bdi>{row.receiptName}</bdi></span>
-                              <span className="text-xs text-[var(--muted)]">{row.ageDays} days old · received {row.receivedAt.slice(0, 10)}</span>
+                              <span className="text-xs text-[var(--muted)]">{t('receiptFollowUpInbox.daysOldReceived', { ageDays: row.ageDays, receivedAt: row.receivedAt.slice(0, 10) })}</span>
                             </div>
-                            <p className="mt-1 text-sm text-[var(--muted)]"><bdi>{row.vendorName}</bdi> · Bill <bdi>{row.billNumber}</bdi>
-                              {row.amountCents !== null && row.currency ? ` · ${formatCurrency(row.amountCents, row.currency)}` : ''}
+                            <p className="mt-1 text-sm text-[var(--muted)]"><bdi>{row.vendorName}</bdi> {fillNodes(t('receiptFollowUpInbox.bill'), { billNumber: <bdi>{row.billNumber}</bdi>, value: row.amountCents !== null && row.currency ? ` · ${formatCurrency(row.amountCents, row.currency)}` : '' })}
                             </p>
                             <p className={`mt-1 text-xs font-semibold ${row.bankStatus === 'unmatched' ? 'text-[var(--warn)] dark:text-[var(--warn)]' : 'text-[var(--muted)]'}`}>
-                              {row.bankStatus === 'unmatched' ? 'No bank line matched' : 'Bank match not checked'}
+                              {row.bankStatus === 'unmatched' ? t('receiptFollowUpInbox.noBankLineMatched') : t('receiptFollowUpInbox.bankMatchNotChecked')}
                             </p>
                           </div>
                           <button type="button" onClick={event => void openReceipt(row, event.currentTarget)} disabled={openingId === row.attachmentId}
                             className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold hover:bg-[var(--elevated)] disabled:opacity-50">
-                            <ExternalLink size={15} aria-hidden="true" /> {openingId === row.attachmentId ? 'Opening…' : 'Open receipt'}
+                            <ExternalLink size={15} aria-hidden="true" /> {openingId === row.attachmentId ? t('receiptFollowUpInbox.opening') : t('receiptFollowUpInbox.openReceipt')}
                           </button>
                         </li>
                       ))}
@@ -317,16 +321,16 @@ function ReceiptFollowUpDialog({
             <section className="flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--surface)]">
               <header className="flex items-center justify-between gap-3 border-b border-[var(--line)] p-4">
                 <h3 id={previewTitleId} className="min-w-0 truncate font-semibold text-[var(--text)]"><bdi>{selected.name}</bdi></h3>
-                <button ref={previewCloseButtonRef} type="button" onClick={() => setSelected(null)} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg hover:bg-[var(--elevated)]" aria-label="Close receipt preview"><X size={18} aria-hidden="true" /></button>
+                <button ref={previewCloseButtonRef} type="button" onClick={() => setSelected(null)} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg hover:bg-[var(--elevated)]" aria-label={t('receiptFollowUpInbox.closeReceiptPreview')}><X size={18} aria-hidden="true" /></button>
               </header>
               <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto bg-[var(--panel)] p-3 sm:p-6">
                 {selectedKind === 'image' && previewUrl ? <img src={previewUrl} alt={selected.name} className="max-h-full max-w-full object-contain" referrerPolicy="no-referrer" />
-                    : selectedKind === 'pdf' && previewUrl ? <iframe ref={previewFrameRef} src={previewUrl} title={`Preview ${selected.name}`} sandbox="" tabIndex={-1}
+                    : selectedKind === 'pdf' && previewUrl ? <iframe ref={previewFrameRef} src={previewUrl} title={t('receiptFollowUpInbox.preview', { name: selected.name })} sandbox="" tabIndex={-1}
                       onFocus={event => { event.currentTarget.blur(); previewCloseButtonRef.current?.focus(); }}
                       className="h-[70dvh] w-full rounded-lg border border-[var(--line)] bg-white" />
-                    : <p className="text-sm text-[var(--muted)]">A safe preview is not available for this file type.</p>}
+                    : <p className="text-sm text-[var(--muted)]">{t('receiptFollowUpInbox.safePreviewNotAvailableFile')}</p>}
               </div>
-              {downloadUrl && <footer className="border-t border-[var(--line)] p-3 text-right"><a href={downloadUrl} download={selected.name} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-lg bg-[var(--contrast-bg)] px-4 text-sm font-semibold text-[var(--contrast-fg)]">Download receipt</a></footer>}
+              {downloadUrl && <footer className="border-t border-[var(--line)] p-3 text-right"><a href={downloadUrl} download={selected.name} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-lg bg-[var(--contrast-bg)] px-4 text-sm font-semibold text-[var(--contrast-fg)]">{t('receiptFollowUpInbox.downloadReceipt')}</a></footer>}
             </section>
           </div>
         )}

@@ -8,6 +8,8 @@ import { ITEM_IMAGE_MIME_TYPES, itemImageProblem, itemImages, latestItemImage } 
 import { attachFiles, attachSummary, loadAttachments, removeAttachment } from '../../services/attachmentActions';
 import { safeConfirm } from '../../lib/utils';
 import { safeEmbeddedDocumentUrl } from '../../lib/documentUrl';
+import { inventoryWords } from '../../locales/areas/inventory';
+import { useArea } from '../../locales/useArea';
 
 /** One optional, non-financial reference image for a saved inventory item. */
 export default function ItemImagePanel({
@@ -18,6 +20,7 @@ export default function ItemImagePanel({
   workspaceId: string;
   onChange?: () => void;
 }) {
+  const t = useArea(inventoryWords);
   const currentWorkspaceId = useAuthStore(state => state.currentWorkspaceId) || '';
   const isGuest = useAuthStore(state => state.isGuest);
   const uid = useAuthStore(state => state.user?.uid);
@@ -27,7 +30,7 @@ export default function ItemImagePanel({
   const [loaded, setLoaded] = useState<{ key: string; image?: Attachment; error?: string } | null>(null);
   const [actionError, setActionError] = useState<{ key: string; message: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  const target = { collection: 'inventory' as const, id: itemId, label: `Item ${itemName}` };
+  const target = { collection: 'inventory' as const, id: itemId, label: t('itemImagePanel.item', { itemName }) };
   const isCurrentWorkspace = !isGuest && Boolean(workspaceId) && currentWorkspaceId === workspaceId;
   const loadKey = `${workspaceId}:${itemId}`;
   const loading = isCurrentWorkspace && loaded?.key !== loadKey;
@@ -49,8 +52,8 @@ export default function ItemImagePanel({
 
   const upload = async (file?: File) => {
     if (!file || busy) return;
-    if (!isCurrentWorkspace) { reportError('The selected item is from a different workspace. Reopen it before changing its image.'); return; }
-    if (!canWrite || !uid) { reportError('An owner, accountant, or bookkeeper can change item images.'); return; }
+    if (!isCurrentWorkspace) { reportError(t('itemImagePanel.selectedItemFromDifferentWorkspace')); return; }
+    if (!canWrite || !uid) { reportError(t('itemImagePanel.ownerAccountantBookkeeperCanChange')); return; }
     const problem = itemImageProblem(file);
     if (problem) { reportError(problem); return; }
 
@@ -60,7 +63,7 @@ export default function ItemImagePanel({
       const existingImages = itemImages(await loadAttachments(workspaceId, { collection: 'inventory', id: itemId }));
       const result = await attachFiles(workspaceId, uid, target, [file]);
       if (result.saved.length !== 1 || result.refused.length) {
-        reportError(attachSummary(result).message || 'The image was not saved.');
+        reportError(attachSummary(result).message || t('itemImagePanel.imageWasNotSaved'));
         return;
       }
       const next = result.saved[0];
@@ -75,11 +78,11 @@ export default function ItemImagePanel({
         setLoaded({ key: loadKey, image: next });
         if (replacementWarning) reportError(replacementWarning);
         onChange?.();
-        if (replacementWarning) toast.warning('Item image saved; previous image remains attached');
-        else toast.success('Item image saved');
+        if (replacementWarning) toast.warning(t('itemImagePanel.itemImageSavedPreviousImage'));
+        else toast.success(t('itemImagePanel.itemImageSaved'));
       }
     } catch (cause) {
-      reportError(cause instanceof Error ? cause.message : 'The image could not be saved.');
+      reportError(cause instanceof Error ? cause.message : t('itemImagePanel.imageCouldNotBeSaved'));
     } finally {
       setBusy(false);
     }
@@ -87,56 +90,56 @@ export default function ItemImagePanel({
 
   const remove = async () => {
     if (!image || busy || !isCurrentWorkspace || !mayRemoveAttachment(role, uid, image)) return;
-    if (!safeConfirm(`Remove the image from ${itemName}?`)) return;
+    if (!safeConfirm(t('itemImagePanel.removeImageFrom', { itemName }))) return;
     setBusy(true);
     setActionError(null);
     try {
       await removeAttachment(workspaceId, image.id);
       setLoaded({ key: loadKey });
       onChange?.();
-      toast.success('Item image removed');
+      toast.success(t('itemImagePanel.itemImageRemoved'));
     } catch (cause) {
-      reportError(cause instanceof Error ? cause.message : 'The image could not be removed.');
+      reportError(cause instanceof Error ? cause.message : t('itemImagePanel.imageCouldNotBeRemoved'));
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <section aria-label={`Image of ${itemName}`} className="space-y-3">
+    <section aria-label={t('itemImagePanel.image', { itemName })} className="space-y-3">
       <div>
-        <h3 className="text-sm font-semibold text-[var(--text)]">Item image</h3>
-        <p className="text-xs text-[var(--muted)]">Optional visual reference shown on the inventory list. It does not appear on invoices and never changes stock, price, or tax. JPEG, PNG, or WebP, up to {formatBytes(MAX_ATTACHMENT_BYTES)}.</p>
+        <h3 className="text-sm font-semibold text-[var(--text)]">{t('itemImagePanel.itemImage')}</h3>
+        <p className="text-xs text-[var(--muted)]">{t('itemImagePanel.optionalVisualReferenceShownInventory', { bytes: formatBytes(MAX_ATTACHMENT_BYTES) })}</p>
       </div>
-      {isGuest && <p className="text-sm text-[var(--muted)]">Item images are available for saved items in a signed-in workspace.</p>}
-      {!isGuest && !isCurrentWorkspace && <p role="alert" className="text-sm text-[var(--neg)]">This item belongs to a different workspace. Reopen it from the current workspace to manage its image.</p>}
-      {loading ? <p className="text-sm text-[var(--muted)]">Loading item image…</p> : image ? (
+      {isGuest && <p className="text-sm text-[var(--muted)]">{t('itemImagePanel.itemImagesAvailableSavedItems')}</p>}
+      {!isGuest && !isCurrentWorkspace && <p role="alert" className="text-sm text-[var(--neg)]">{t('itemImagePanel.itemBelongsDifferentWorkspaceReopen')}</p>}
+      {loading ? <p className="text-sm text-[var(--muted)]">{t('itemImagePanel.loadingItemImage')}</p> : image ? (
         <div className="flex flex-wrap items-center gap-3">
           {safeEmbeddedDocumentUrl(image.fileUrl)
             ? <img src={safeEmbeddedDocumentUrl(image.fileUrl) as string} alt={itemName} className="h-24 w-24 rounded-lg border border-[var(--line)] bg-[var(--panel)] object-contain" />
-            : <p role="alert" className="text-xs text-[var(--neg)]">This image has an address that is not a stored image or an https link, so it is not shown. Remove it and attach it again.</p>}
+            : <p role="alert" className="text-xs text-[var(--neg)]">{t('itemImagePanel.imageHasAddressNotStored')}</p>}
           <div className="flex flex-col gap-2">
             <span className="max-w-60 truncate text-xs text-[var(--muted)]" title={image.name}><bdi>{image.name}</bdi></span>
             {canWrite && isCurrentWorkspace && (
               <label htmlFor={inputId} className="inline-flex min-h-11 cursor-pointer items-center rounded-md border border-[var(--line)] px-3 text-sm hover:bg-[var(--panel)] focus-within:outline focus-within:outline-2 focus-within:outline-offset-2">
-                {busy ? 'Saving…' : 'Choose a replacement image'}
+                {busy ? t('itemImagePanel.saving') : t('itemImagePanel.chooseReplacementImage')}
               </label>
             )}
             {mayRemoveAttachment(role, uid, image) && isCurrentWorkspace && (
               <button type="button" disabled={busy} onClick={() => void remove()} className="inline-flex min-h-11 items-center gap-2 rounded-md border border-[var(--line)] px-3 text-sm hover:bg-[var(--panel)] disabled:opacity-50">
-                <Trash2 aria-hidden="true" size={15} /> Remove image
+                <Trash2 aria-hidden="true" size={15} /> {t('itemImagePanel.removeImage')}
               </button>
             )}
           </div>
         </div>
       ) : canWrite && isCurrentWorkspace ? (
         <label htmlFor={inputId} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-[var(--line)] px-3 text-sm hover:bg-[var(--panel)] focus-within:outline focus-within:outline-2 focus-within:outline-offset-2">
-          <ImagePlus aria-hidden="true" size={16} /> {busy ? 'Saving image…' : 'Add item image'}
+          <ImagePlus aria-hidden="true" size={16} /> {busy ? t('itemImagePanel.savingImage') : t('itemImagePanel.addItemImage')}
         </label>
       ) : null}
-      {!isGuest && isCurrentWorkspace && !canWrite && !image && <p className="text-sm text-[var(--muted)]">Ask an owner, accountant, or bookkeeper to add an item image.</p>}
+      {!isGuest && isCurrentWorkspace && !canWrite && !image && <p className="text-sm text-[var(--muted)]">{t('itemImagePanel.askOwnerAccountantBookkeeperAdd')}</p>}
       {canWrite && isCurrentWorkspace && (
-        <input id={inputId} type="file" accept={ITEM_IMAGE_MIME_TYPES.join(',')} className="sr-only" aria-label={`Choose image for ${itemName}`} disabled={busy}
+        <input id={inputId} type="file" accept={ITEM_IMAGE_MIME_TYPES.join(',')} className="sr-only" aria-label={t('itemImagePanel.chooseImage', { itemName })} disabled={busy}
           onChange={event => { void upload(event.currentTarget.files?.[0]); event.currentTarget.value = ''; }} />
       )}
       {error && <p role="alert" className="text-sm text-[var(--neg)]">{error}</p>}

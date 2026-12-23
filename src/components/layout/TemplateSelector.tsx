@@ -35,6 +35,8 @@ import { cn } from '../../lib/utils';
 import { CustomTemplate } from '../../types';
 
 import { BRAND_NAME } from '../../config/brand';
+import { layoutWords } from '../../locales/areas/layout';
+import { useArea } from '../../locales/useArea';
 function withOccurrenceKeys<T>(items: T[], keyForItem: (item: T) => string) {
   const occurrences = new Map<string, number>();
   return items.map(item => {
@@ -90,6 +92,7 @@ export default function TemplateSelector({
   customTemplates = [], 
   onSaveCurrent 
 }: TemplateSelectorProps) {
+  const t = useArea(layoutWords);
   const { dialogProps: overlayDialogProps, titleId: overlayTitleId } = useDialog(onClose, isOpen);
   
   const [inspectedTemplateId, setInspectedTemplateId] = useState<string>(
@@ -143,21 +146,21 @@ export default function TemplateSelector({
           <div>
             <div className="flex items-center gap-3">
               <span className="px-2.5 py-1 bg-[var(--surface)] text-[var(--pos)] font-mono text-xs font-medium uppercase tracking-wider rounded-lg">
-                Chart of accounts
+                {t('templateSelector.chartAccounts')}
               </span>
               <span className="text-xs text-[var(--muted)] font-black uppercase tracking-[0.2em]">
-                Ready-to-use templates
+                {t('templateSelector.readyUseTemplates')}
               </span>
             </div>
             <h2 id={overlayTitleId} className="text-3xl font-black text-[var(--text)] mt-2 tracking-tight flex items-center gap-3 uppercase italic leading-none">
               <Plus className="text-[var(--text)]" size={24} />
-              Choose a chart of accounts
+              {t('templateSelector.chooseChartAccounts')}
             </h2>
           </div>
           <button 
             onClick={onClose}
             className="w-12 h-12 flex items-center justify-center bg-[var(--ink)] hover:brightness-95 hover:text-[var(--text)] text-[var(--muted)] rounded-xl transition-all cursor-pointer active:scale-95"
-            aria-label="Close modal"
+            aria-label={t('templateSelector.closeModal')}
           >
             <Plus className="rotate-45" size={20} />
           </button>
@@ -172,7 +175,7 @@ export default function TemplateSelector({
             {/* AI Custom Builder Card */}
             <div className="space-y-6">
               <h3 className="text-xs font-black uppercase tracking-[0.3em] text-[var(--muted)]/40 flex items-center gap-3">
-                Custom build
+                {t('templateSelector.customBuild')}
                 <div className="h-px bg-[var(--elevated)] flex-grow" />
               </h3>
               <div className="grid grid-cols-1 gap-6">
@@ -190,9 +193,9 @@ export default function TemplateSelector({
                       <Wand2 size={32} />
                     </div>
                     <div className="flex-grow">
-                      <h3 className="text-xl font-black text-[var(--text)] uppercase italic tracking-tight">AI-built chart of accounts</h3>
+                      <h3 className="text-xl font-black text-[var(--text)] uppercase italic tracking-tight">{t('templateSelector.aiBuiltChartAccounts')}</h3>
                       <p className="text-xs text-[var(--muted)] font-medium max-w-2xl mt-1.5 leading-relaxed">
-                        Describe your business and get a chart of accounts built for it. Review every account before applying it to your books.
+                        {t('templateSelector.describeYourBusinessGetChart')}
                       </p>
                     </div>
                     <div className="w-12 h-12 rounded-full bg-[var(--contrast-bg)] border border-[var(--line)] flex items-center justify-center text-[var(--muted)] group-hover:brightness-95 group-hover:text-[var(--contrast-fg)] transition-all shadow-md mt-4 sm:mt-0">
@@ -206,7 +209,7 @@ export default function TemplateSelector({
             {/* Standard Protocols List */}
             <div className="space-y-6">
               <h3 className="text-xs font-black uppercase tracking-[0.3em] text-[var(--muted)]/40 flex items-center gap-3">
-                Ready-made templates
+                {t('templateSelector.readyMadeTemplates')}
                 <div className="h-px bg-[var(--elevated)] flex-grow" />
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -233,7 +236,7 @@ export default function TemplateSelector({
                     >
                       {isActive && (
                         <div className="absolute top-5 right-5 px-2.5 py-1 bg-[var(--pos)] text-[var(--on-pos)] rounded-lg text-xs font-medium uppercase tracking-wider flex items-center gap-1.5 shadow-sm">
-                          <Check size={10} /> Active
+                          <Check size={10} /> {t('templateSelector.active')}
                         </div>
                       )}
                       
@@ -257,7 +260,7 @@ export default function TemplateSelector({
                         <span className={cn(
                           isActive ? "text-[var(--pos)]" : isInspected ? "text-[var(--text)]" : "text-[var(--muted)]"
                         )}>
-                          {isActive ? 'In use' : isInspected ? 'Selected' : 'Select template'}
+                          {isActive ? t('templateSelector.use') : isInspected ? t('templateSelector.selected') : t('templateSelector.selectTemplate')}
                         </span>
                         <div className="flex items-center gap-2">
                           <button
@@ -267,7 +270,7 @@ export default function TemplateSelector({
                             }}
                             className="px-3.5 py-1.5 bg-[var(--surface)] text-[var(--on-pos)] hover:bg-[var(--pos)] transition-all text-xs font-medium uppercase tracking-wider rounded-lg flex items-center gap-1.5"
                           >
-                            Use template
+                            {t('templateSelector.useTemplate')}
                           </button>
                         </div>
                       </div>
@@ -281,7 +284,7 @@ export default function TemplateSelector({
             {(customTemplates.length > 0 || onSaveCurrent) && (
               <div className="space-y-6">
                 <h3 className="text-xs font-black uppercase tracking-[0.3em] text-[var(--muted)]/40 flex items-center gap-3">
-                  Saved templates
+                  {t('templateSelector.savedTemplates')}
                   <div className="h-px bg-[var(--elevated)] flex-grow" />
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -294,8 +297,8 @@ export default function TemplateSelector({
                       <div className="w-10 h-10 rounded-xl bg-[var(--surface)] border border-[var(--line)] flex items-center justify-center mb-4 group-hover:bg-[var(--surface)] group-hover:text-[var(--text)] transition-all shadow-sm">
                         <Plus size={18} />
                       </div>
-                      <h3 className="text-sm font-black text-[var(--text)] group-hover:text-[var(--text)] mb-1 uppercase tracking-wider">Save current chart</h3>
-                      <p className="text-xs font-bold text-[var(--muted)] group-hover:text-[var(--muted)] uppercase tracking-widest">Save as a template</p>
+                      <h3 className="text-sm font-black text-[var(--text)] group-hover:text-[var(--text)] mb-1 uppercase tracking-wider">{t('templateSelector.saveCurrentChart')}</h3>
+                      <p className="text-xs font-bold text-[var(--muted)] group-hover:text-[var(--muted)] uppercase tracking-widest">{t('templateSelector.saveAsTemplate')}</p>
                     </motion.div>
                   )}
 
@@ -314,7 +317,7 @@ export default function TemplateSelector({
                         <p className="text-xs text-[var(--muted)] leading-relaxed font-semibold opacity-70 mb-6">-</p>
                       </div>
                       <div className="flex items-center justify-between text-xs font-medium uppercase tracking-wider text-[var(--muted)] mt-auto pt-4 border-t border-[var(--line)]/50">
-                        Use template
+                        {t('templateSelector.useTemplate')}
                         <ArrowRight size={12} />
                       </div>
                     </motion.div>
@@ -352,22 +355,22 @@ export default function TemplateSelector({
               {/* SECTION 1: THE MATHEMATICAL INVARIANT INTEGRITY EQUATION */}
               <div className="p-6 bg-[var(--surface)] border border-[var(--line)] rounded-xl shadow-sm space-y-3">
                 <span className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.2em] flex items-center gap-2">
-                  <Cpu size={12} className="text-[var(--brass-text)]" /> Key equation
+                  <Cpu size={12} className="text-[var(--brass-text)]" /> {t('templateSelector.keyEquation')}
                 </span>
                 
                 <div className="p-3 bg-[var(--surface)] text-[var(--faint)] rounded-xl font-mono text-xs leading-relaxed break-words border border-[var(--line)]">
-                  {TEMPLATE_FORMULAS[activeInspected.id] || "Ledger Balance EQ : Assets (Σ Debit) = Liabilities (Σ Credit) + Owner's Equity"}
+                  {TEMPLATE_FORMULAS[activeInspected.id] || t('templateSelector.ledgerBalanceEqAssetsDebit')}
                 </div>
                 
                 <p className="text-xs text-[var(--muted)] font-medium leading-normal">
-                  Every entry stays in balance: debits equal credits. An entry that would unbalance the books is refused.
+                  {t('templateSelector.everyEntryStaysBalanceDebits')}
                 </p>
               </div>
 
               {/* SECTION 2: CHARTS OF ACCOUNTS TARGET LIST */}
               <div className="space-y-4">
                 <span className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.2em] flex items-center gap-2">
-                  <Layers size={12} className="text-[var(--pos)]" /> Accounts in this template
+                  <Layers size={12} className="text-[var(--pos)]" /> {t('templateSelector.accountsTemplate')}
                 </span>
 
                 <div className="space-y-2 max-h-56 overflow-y-auto custom-scrollbar pr-2 bg-[var(--surface)]/40 p-3 rounded-xl border border-[var(--line)]/60">
@@ -395,7 +398,7 @@ export default function TemplateSelector({
               {/* SECTION 3: CORE WORKSPACE FLOW GRAPH SCHEMATIC */}
               <div className="space-y-4">
                 <span className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.2em] flex items-center gap-2">
-                  <Network size={12} className="text-[var(--warn)]" /> How the accounts connect
+                  <Network size={12} className="text-[var(--warn)]" /> {t('templateSelector.howAccountsConnect')}
                 </span>
 
                 {activeInspected.topology?.nodes ? (
@@ -416,7 +419,7 @@ export default function TemplateSelector({
                   </div>
                 ) : (
                   <div className="p-4 bg-[var(--surface)]/50 border border-[var(--line)] border-dashed rounded-xl text-xs text-[var(--muted)] text-center italic">
-                    No connection map for this template
+                    {t('templateSelector.noConnectionMapTemplate')}
                   </div>
                 )}
               </div>
@@ -428,10 +431,10 @@ export default function TemplateSelector({
               <div className="p-4 bg-[var(--pos)]/5 text-[var(--pos)] border border-[var(--pos)]/30/10 rounded-xl space-y-2">
                 <div className="flex items-center gap-2">
                   <ShieldCheck size={14} className="text-[var(--pos)] inline shrink-0" />
-                  <span className="text-xs font-black uppercase tracking-wider leading-none">Balanced books, enforced</span>
+                  <span className="text-xs font-black uppercase tracking-wider leading-none">{t('templateSelector.balancedBooksEnforced')}</span>
                 </div>
                 <p className="text-xs font-medium leading-relaxed text-[var(--pos)]">
-                  Unlike spreadsheets, {BRAND_NAME} only posts balanced double entries, so the books cannot drift out of balance.
+                  {t('templateSelector.unlikeSpreadsheetsOnlyPostsBalanced', { product: BRAND_NAME })}
                 </p>
               </div>
 
@@ -439,7 +442,7 @@ export default function TemplateSelector({
                 onClick={() => onSelect(activeInspected.id)}
                 className="w-full h-12 bg-[var(--surface)] hover:bg-[var(--pos)] text-[var(--on-pos)] rounded-xl text-xs font-black uppercase tracking-[0.2em] flex items-center justify-center gap-2 transition-all cursor-pointer shadow-lg hover:-translate-y-0.5"
               >
-                Use this template <ArrowRight size={14} />
+                {t('templateSelector.useTemplate2')} <ArrowRight size={14} />
               </button>
             </div>
 

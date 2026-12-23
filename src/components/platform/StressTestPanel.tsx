@@ -5,7 +5,10 @@ import { cn } from '../../lib/utils';
 
 import { withOccurrenceKeys } from './SystemCommandCenterShared';
 import type { SystemCommandCenterModel } from './SystemCommandCenter';
+import { adminWords } from '../../locales/areas/admin';
+import { useArea } from '../../locales/useArea';
 export function StressTestPanel({ model }: { model: SystemCommandCenterModel }) {
+ const t = useArea(adminWords);
  const { simulatedLogs, setSimulatedLogs, handleTriggerStressEvent, liveErrors } = model;
  return (<div className="space-y-6">
             {/* Stress Test Generator Panel */}
@@ -13,10 +16,10 @@ export function StressTestPanel({ model }: { model: SystemCommandCenterModel }) 
               <div className="absolute inset-0 technical-grid opacity-[0.03] pointer-events-none" />
               <div className="flex items-center gap-3 mb-4 pb-2 border-b border-white/10">
                 <Wrench aria-hidden="true" className="text-[var(--neg)] animate-spin-slow" size={18} />
-                <h2 className="text-sm font-black uppercase tracking-wider text-[var(--neg)]">Stress Test Injector</h2>
+                <h2 className="text-sm font-black uppercase tracking-wider text-[var(--neg)]">{t('stressTestPanel.stressTestInjector')}</h2>
               </div>
               <p className="text-xs text-[var(--contrast-fg)]/50 uppercase font-black mb-4 leading-relaxed">
-                Manually dispatch synthetic test requests to visualize real-time error piping, quota exception handling, and diagnostic reporting on the dashboard.
+                {t('stressTestPanel.manuallyDispatchSyntheticTestRequests')}
               </p>
               <div className="flex flex-col gap-2">
                 <button
@@ -51,7 +54,7 @@ export function StressTestPanel({ model }: { model: SystemCommandCenterModel }) 
               <div className="flex items-center justify-between pb-4 border-b border-[var(--line)] mb-4">
                 <div className="flex items-center gap-3">
                   <Terminal aria-hidden="true" size={18} className="text-[var(--brass-text)] animate-pulse" />
-                  <h2 className="text-base font-black uppercase tracking-tight italic text-[var(--text)]">Event Logging Stream</h2>
+                  <h2 className="text-base font-black uppercase tracking-tight italic text-[var(--text)]">{t('stressTestPanel.eventLoggingStream')}</h2>
                 </div>
                 <div className="flex h-2.5 w-2.5 relative">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[var(--brass)] opacity-75"></span>
@@ -64,8 +67,8 @@ export function StressTestPanel({ model }: { model: SystemCommandCenterModel }) 
                 <span role="status"
 
                   className="flex-1 py-1 text-xs font-black uppercase tracking-wider rounded-lg bg-[var(--surface)] text-[var(--text)] shadow-3xs"
-                 aria-label={`Latest events (${liveErrors.length})`}>
-                  Latest Events ({liveErrors.length})
+                 aria-label={t('stressTestPanel.latestEvents', { count: liveErrors.length })}>
+                  {t('stressTestPanel.latestEvents2', { count: liveErrors.length })}
                 </span>
                 {simulatedLogs.length > 0 && (
                   <button
@@ -73,7 +76,7 @@ export function StressTestPanel({ model }: { model: SystemCommandCenterModel }) 
                     onClick={() => setSimulatedLogs([])}
                     className="px-2 py-1 text-xs font-black uppercase tracking-wider rounded-lg text-[var(--neg)] hover:bg-[var(--neg)]/10 transition"
                   >
-                    Clear Sim
+                    {t('stressTestPanel.clearSim')}
                   </button>
                 )}
               </div>
@@ -82,8 +85,8 @@ export function StressTestPanel({ model }: { model: SystemCommandCenterModel }) 
                 {liveErrors.length === 0 ? (
                   <div className="h-full flex flex-col items-center justify-center text-[var(--muted)] opacity-50 gap-2 text-center p-4">
                     <ShieldCheck aria-hidden="true" size={36} className="text-[var(--pos)]" />
-                    <p className="text-xs font-black uppercase tracking-wider text-[var(--text)]">Audit pipeline is empty</p>
-                    <p className="text-xs lowercase max-w-[170px]">Invoke client endpoints to stream event triggers.</p>
+                    <p className="text-xs font-black uppercase tracking-wider text-[var(--text)]">{t('stressTestPanel.auditPipelineEmpty')}</p>
+                    <p className="text-xs lowercase max-w-[170px]">{t('stressTestPanel.invokeClientEndpointsStreamEvent')}</p>
                   </div>
                 ) : (
                   withOccurrenceKeys(liveErrors, log => log.id || JSON.stringify([log.timestamp, log.method, log.path, log.statusCode, log.ip, log.apiKeyUsed])).map(({ item: log, key }) => {
@@ -106,7 +109,7 @@ export function StressTestPanel({ model }: { model: SystemCommandCenterModel }) 
                             isWarning ? "bg-[var(--warn-soft)] text-[var(--warn)] border-[var(--warn-line)]" :
                             "bg-[var(--brass-soft)] text-[var(--brass-text)] border-[var(--brass-line)]"
                           )}>
-                            HTTP_{log.statusCode} {log.simulated && '[SIMULATED]'}
+                            {log.simulated ? t('stressTestPanel.httpSimulated', { statusCode: log.statusCode }) : `${t('stressTestPanel.http', { statusCode: log.statusCode })} `}
                           </span>
                           <span className="text-[var(--muted)] text-xs uppercase font-bold">
                             {new Date(log.timestamp).toLocaleTimeString()}
@@ -119,20 +122,20 @@ export function StressTestPanel({ model }: { model: SystemCommandCenterModel }) 
                           )}>{log.method}</span> {log.path}
                         </div>
                         <div className="space-y-0.5 text-xs text-[var(--muted)] font-semibold uppercase tracking-wider pt-1.5 border-t border-[var(--line)]">
-                          <div>Source Node: {log.ip}</div>
-                          <div className="truncate">Client Ref: {log.apiKeyUsed}</div>
+                          <div>{t('stressTestPanel.sourceNode', { ip: log.ip })}</div>
+                          <div className="truncate">{t('stressTestPanel.clientRef', { apiKeyUsed: log.apiKeyUsed ?? '' })}</div>
                         </div>
                       </div>
                     );
                   })
                 )}
                 {simulatedLogs.length > 0 && (
-                  <div role="region" aria-label="Simulated test events" className="space-y-2 border-t border-dashed border-[var(--line)] pt-3">
-                    <p className="text-xs font-bold uppercase tracking-wider text-[var(--warn)]">Simulated test events — local only, not server telemetry</p>
+                  <div role="region" aria-label={t('stressTestPanel.simulatedTestEvents')} className="space-y-2 border-t border-dashed border-[var(--line)] pt-3">
+                    <p className="text-xs font-bold uppercase tracking-wider text-[var(--warn)]">{t('stressTestPanel.simulatedTestEventsLocalOnly')}</p>
                     {withOccurrenceKeys(simulatedLogs, log => log.id || JSON.stringify([log.timestamp, log.method, log.path, log.statusCode, log.ip, log.apiKeyUsed])).map(({ item: log, key }) => (
                       <div key={key} className="p-3 border border-dashed border-[var(--warn-line)] rounded-xl bg-[var(--warn-soft)]">
                         <div className="flex justify-between items-center mb-1">
-                          <span className="text-xs font-bold px-1.5 py-0.5 rounded-md border bg-[var(--warn)]/10 text-[var(--warn)] border-[var(--warn-line)]">HTTP_{log.statusCode} [SIMULATED]</span>
+                          <span className="text-xs font-bold px-1.5 py-0.5 rounded-md border bg-[var(--warn)]/10 text-[var(--warn)] border-[var(--warn-line)]">{t('stressTestPanel.httpSimulated', { statusCode: log.statusCode })}</span>
                           <span className="text-[var(--muted)] text-xs">{new Date(log.timestamp).toLocaleTimeString()}</span>
                         </div>
                         <div className="font-black text-[var(--text)] break-all text-xs">{log.method} {log.path}</div>
@@ -147,9 +150,9 @@ export function StressTestPanel({ model }: { model: SystemCommandCenterModel }) 
             <div className="bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl p-4 md:p-8 relative overflow-hidden group">
               <div className="absolute technical-grid inset-0 opacity-[0.05]" />
               <Cpu aria-hidden="true" size={32} className="text-[var(--pos)] mb-4" />
-              <h3 className="text-lg font-black tracking-tight italic uppercase mb-1">Decentralized Trust Hook</h3>
+              <h3 className="text-lg font-black tracking-tight italic uppercase mb-1">{t('stressTestPanel.decentralizedTrustHook')}</h3>
               <p className="text-xs font-medium text-[var(--contrast-fg)]/40 leading-relaxed uppercase tracking-widest leading-loose">
-                Real-time cryptographic pipeline audits. Mutex locks prevent race overrides, securing multi-tenant ledger synchronization bounds on memory channels.
+                {t('stressTestPanel.realTimeCryptographicPipelineAudits')}
               </p>
             </div>
           </div>);

@@ -12,12 +12,16 @@ import { currencyDigits } from '../../lib/currencyMinorUnits';
 import { MAX_MAINTENANCE, maintenanceCost, maintenanceProblem, withEntry } from '../../lib/assetMaintenance';
 import { inlineRecordAdapter } from '../../lib/inlineRecordAdapter';
 import AttachmentsPanel from '../common/AttachmentsPanel';
+import { assetsWords } from '../../locales/areas/assets';
+import { useArea } from '../../locales/useArea';
+import { fillNodes } from '../../locales/fillNodes';
 
 const field = 'min-h-11 max-w-full px-2 py-1 text-xs border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]';
 const emptyDraft = () => ({ date: getLocalDateISO(), description: '', cost: '', by: '', nextDue: '' });
 
 /** Costs are notes only. Saves use the existing asset update; refused drafts stay for retry. */
 function ScopedMaintenanceLog({ asset, currency }: { asset: FixedAsset; currency: string }) {
+  const t = useArea(assetsWords);
   const { updateEntity } = useEntityOperations();
   useLedgerCollections('assets');
   const role = useCurrentRole();
@@ -37,7 +41,7 @@ function ScopedMaintenanceLog({ asset, currency }: { asset: FixedAsset; currency
   const digits = currencyDigits(currency);
   const costCents = draft.cost.trim() ? (readAmountCents(draft.cost.trim().replace(',', '.'), { currency }) ?? Number.NaN) : undefined;
   const invalidCost = draft.cost.trim() && !new RegExp(digits ? `^\\d+(?:[.,]\\d{1,${digits}})?$` : '^\\d+$').test(draft.cost.trim());
-  const problem = invalidCost ? (digits ? `Enter the cost with at most ${digits} decimal places.` : 'Enter the cost in whole units.') : maintenanceProblem({
+  const problem = invalidCost ? (digits ? t('maintenanceLog.enterCostMostDecimalPlaces', { digits }) : t('maintenanceLog.enterCostWholeUnits')) : maintenanceProblem({
     date: draft.date, description: draft.description, costCents, nextDue: draft.nextDue || undefined, by: draft.by,
   });
   const atLimit = log.length >= MAX_MAINTENANCE;
@@ -59,7 +63,7 @@ function ScopedMaintenanceLog({ asset, currency }: { asset: FixedAsset; currency
         let message = err instanceof Error ? err.message : String(err);
         // The shared database error handler wraps the useful message in an auth-context JSON blob.
         try { const details = JSON.parse(message) as { error?: string }; message = details.error || message; } catch { /* already plain text */ }
-        setError(`Not saved: ${message}`);
+        setError(t('maintenanceLog.notSaved', { message }));
       }
       return false;
     } finally {
@@ -74,7 +78,7 @@ function ScopedMaintenanceLog({ asset, currency }: { asset: FixedAsset; currency
       id: globalThis.crypto.randomUUID(), date: draft.date, description: draft.description.trim(),
       ...(costCents !== undefined ? { costCents } : {}), ...(draft.by.trim() ? { by: draft.by.trim() } : {}),
     };
-    if (await save(withEntry(log, entry), draft.nextDue ? { nextServiceDue: draft.nextDue } : {}, `Maintenance noted for ${asset.name}`)) {
+    if (await save(withEntry(log, entry), draft.nextDue ? { nextServiceDue: draft.nextDue } : {}, t('maintenanceLog.maintenanceNoted', { name: asset.name }))) {
       setDraft(emptyDraft());
     }
   };
@@ -84,38 +88,38 @@ function ScopedMaintenanceLog({ asset, currency }: { asset: FixedAsset; currency
       open={open}
       onOpenChange={setOpen}
       className="text-xs font-normal text-[var(--muted)] [overflow-wrap:anywhere]"
-      title={<>Maintenance log ({log.length}){log.length ? `, ${formatCurrency(maintenanceCost(log), currency)} in all` : ''}<span className="sr-only"> of {asset.name}</span></>}
+      title={<>{log.length ? t('maintenanceLog.maintenanceLogAll', { count: log.length, amount: formatCurrency(maintenanceCost(log), currency) }) : t('maintenanceLog.maintenanceLog', { count: log.length })}<span className="sr-only"> {t('fixedAssetsView.of', { name: asset.name })}</span></>}
     >
       <ol className="mt-1 space-y-1">
         {log.map(entry => (
           <li key={entry.id} className="flex flex-wrap items-center gap-2">
             <span className="font-mono">{entry.date}</span><bdi className="text-[var(--text)]">{entry.description}</bdi>
-            {entry.by && <span>by <bdi>{entry.by}</bdi></span>}
+            {entry.by && <span>{fillNodes(t('maintenanceLog.by'), { by: <bdi>{entry.by}</bdi> })}</span>}
             {entry.costCents !== undefined && <bdi className="font-mono" dir="ltr">{formatCurrency(entry.costCents, currency)}</bdi>}
             {canChange && (
-              <button type="button" disabled={busy} onClick={() => void save(log.filter(item => item.id !== entry.id), {}, `Maintenance entry removed from ${asset.name}`)} className="min-h-11 px-2 text-[var(--neg)] hover:underline">
-                Remove<span className="sr-only"> {entry.description} on {entry.date}</span>
+              <button type="button" disabled={busy} onClick={() => void save(log.filter(item => item.id !== entry.id), {}, t('maintenanceLog.maintenanceEntryRemovedFrom', { name: asset.name }))} className="min-h-11 px-2 text-[var(--neg)] hover:underline">
+                {t('maintenanceLog.remove')}<span className="sr-only"> {t('fixedAssetsView.on', { description: entry.description, date: entry.date })}</span>
               </button>
             )}
           </li>
         ))}
       </ol>
-      {error && <p role="alert" className="text-[var(--neg)]">{error} Your draft is kept; retry when ready.</p>}
+      {error && <p role="alert" className="text-[var(--neg)]">{error} {t('maintenanceLog.yourDraftKeptRetryWhen')}</p>}
       {canChange && asset.status !== 'disposed' && (
         <fieldset disabled={busy} className="mt-1 min-w-0 flex flex-wrap items-end gap-2">
-          <legend className="sr-only">Note a service, repair or inspection of {asset.name}</legend>
-          <input type="date" aria-label="Day done" value={draft.date} onChange={event => setDraft({ ...draft, date: event.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
-          <input aria-label="What was done" placeholder="What was done" maxLength={300} value={draft.description} onChange={event => setDraft({ ...draft, description: event.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
-          <input aria-label="By" placeholder="By (optional)" maxLength={120} value={draft.by} onChange={event => setDraft({ ...draft, by: event.target.value })} className={`input-field ${field} w-28`} />
-          <input inputMode="decimal" aria-label="Cost" placeholder="Cost (optional)" value={draft.cost} onChange={event => setDraft({ ...draft, cost: event.target.value })} className={`input-field ${field} w-24 text-right`} />
-          <label className="flex flex-col">Next service<input type="date" value={draft.nextDue} onChange={event => setDraft({ ...draft, nextDue: event.target.value })} className={['input-field', field].filter(Boolean).join(' ')} /></label>
-          <button type="button" disabled={Boolean(problem) || atLimit} onClick={() => void add()} className="btn-primary min-h-11 px-3">{busy ? 'Saving…' : 'Note it'}</button>
+          <legend className="sr-only">{t('maintenanceLog.noteServiceRepairInspection', { name: asset.name })}</legend>
+          <input type="date" aria-label={t('maintenanceLog.dayDone')} value={draft.date} onChange={event => setDraft({ ...draft, date: event.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
+          <input aria-label={t('maintenanceLog.whatWasDone')} placeholder={t('maintenanceLog.whatWasDone')} maxLength={300} value={draft.description} onChange={event => setDraft({ ...draft, description: event.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
+          <input aria-label={t('maintenanceLog.by2')} placeholder={t('maintenanceLog.optional')} maxLength={120} value={draft.by} onChange={event => setDraft({ ...draft, by: event.target.value })} className={`input-field ${field} w-28`} />
+          <input inputMode="decimal" aria-label={t('fixedAssetsView.cost')} placeholder={t('maintenanceLog.costOptional')} value={draft.cost} onChange={event => setDraft({ ...draft, cost: event.target.value })} className={`input-field ${field} w-24 text-right`} />
+          <label className="flex flex-col">{t('assetInlineDetails.nextService')}<input type="date" value={draft.nextDue} onChange={event => setDraft({ ...draft, nextDue: event.target.value })} className={['input-field', field].filter(Boolean).join(' ')} /></label>
+          <button type="button" disabled={Boolean(problem) || atLimit} onClick={() => void add()} className="btn-primary min-h-11 px-3">{busy ? t('maintenanceLog.saving') : t('maintenanceLog.note')}</button>
           {draft.description && problem && <span role="status" className="text-[var(--warn)] dark:text-[var(--warn)]">{problem}</span>}
-          {atLimit && <p role="status">This log has {MAX_MAINTENANCE} entries. Remove one before adding another; older entries are never silently discarded.</p>}
-          <span className="basis-full">The cost here is a note: the service's bill books it.</span>
+          {atLimit && <p role="status">{t('maintenanceLog.logHasEntriesRemoveOne', { maxMaintenance: MAX_MAINTENANCE })}</p>}
+          <span className="basis-full">{t('maintenanceLog.costHereNoteServicesBill')}</span>
         </fieldset>
       )}
-      {open && <AttachmentsPanel className="[&_label]:relative [&_label]:inline-flex [&_label]:min-h-11 [&_label]:items-center [&_label:focus-within]:outline-2 [&_label:focus-within]:outline-offset-2 [&_label:focus-within]:outline-[var(--focus)] [&_input[type=file]]:left-0" target={{ collection: 'assets', id: asset.id, label: `Asset maintenance: ${asset.name}`, scope: 'Asset maintenance:' }} />}
+      {open && <AttachmentsPanel className="[&_label]:relative [&_label]:inline-flex [&_label]:min-h-11 [&_label]:items-center [&_label:focus-within]:outline-2 [&_label:focus-within]:outline-offset-2 [&_label:focus-within]:outline-[var(--focus)] [&_input[type=file]]:left-0" target={{ collection: 'assets', id: asset.id, label: t('maintenanceLog.assetMaintenance', { name: asset.name }), scope: t('maintenanceLog.assetMaintenance2') }} />}
     </ExpandableSection>
   );
 }

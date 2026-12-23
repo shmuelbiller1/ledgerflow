@@ -11,6 +11,7 @@ import { useBookCurrency } from './useBookCurrency';
 import { useEntityOperations } from './useEntityOperations';
 import { useLedgerCollections } from './useLedgerCollections';
 import type { Invoice } from '../types';
+import { actionsWords } from '../locales/areas/actions';
 
 /**
  * One-click action to create a non-posting `status: 'draft'` credit note from an issued invoice
@@ -42,7 +43,7 @@ export function useDraftCreditNoteFromInvoice() {
         try {
           number = await nextDocumentNumber(currentWorkspaceId || '', 'creditNote');
         } catch (err) {
-          toast.error('Not saved: no document number', {
+          toast.error(actionsWords.t('useDraftCreditNoteFromInvoice.notSavedNoDocumentNumber'), {
             description: err instanceof Error ? err.message : String(err),
           });
           return false;
@@ -68,7 +69,7 @@ export function useDraftCreditNoteFromInvoice() {
       const saved = await addEntity(
         'creditNotes',
         built.creditNote,
-        `Draft credit note ${number} created — review and issue when ready.`,
+        actionsWords.t('useDraftCreditNoteFromInvoice.draftCreditNoteCreatedReview', { number }),
       );
       if (!saved || !scope.isCurrent()) return false;
       setActiveTab('credit-notes');

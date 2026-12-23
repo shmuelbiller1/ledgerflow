@@ -35,6 +35,8 @@ import { EmptyState } from './EmptyState';
 import { LoadingState } from './LoadingState';
 import ListColumnChooser from './ListColumnChooser';
 import SavedViewsBar from './SavedViewsBar';
+import { uiWords } from '../../locales/areas/ui';
+import { useArea } from '../../locales/useArea';
 
 /**
  * What "Export CSV" writes. `columns` (optional, parallel to `headers`) ties each export column to a
@@ -136,9 +138,9 @@ export function TanStackDataGrid<TData extends object>({
   matchingCount,
   totalCount,
   dir,
-  caption = 'Data table',
+  caption = uiWords.t('tanStackDataGrid.dataTable'),
   loading = false,
-  loadingWhat = 'records',
+  loadingWhat = uiWords.t('tanStackDataGrid.records'),
   loadingState,
   emptyState,
   filteredEmptyState,
@@ -152,8 +154,8 @@ export function TanStackDataGrid<TData extends object>({
   getRowId,
   selectedIds,
   onSelectionChange,
-  selectAllLabel = 'Select all rows shown',
-  selectRowLabel = () => 'Select row',
+  selectAllLabel = uiWords.t('tanStackDataGrid.selectAllRowsShown'),
+  selectRowLabel = () => uiWords.t('tanStackDataGrid.selectRow'),
   bulkActions,
   selectionSummary,
   footerContent,
@@ -169,6 +171,7 @@ export function TanStackDataGrid<TData extends object>({
   renderDetail,
   hidePaginationOnSinglePage = false,
 }: TanStackDataGridProps<TData>) {
+  const t = useArea(uiWords);
   const listText = useListText();
   const searchPlaceholder = prompt ?? listText('Search records...');
   const columnNames = namedColumns ?? (columnLabel ? columns.map(c => typeof c.header === 'string' ? c.header : c.id ?? '') : undefined);
@@ -435,8 +438,8 @@ export function TanStackDataGrid<TData extends object>({
     return wrapWithColumnScope(
       emptyState ?? (
         <EmptyState
-          title="Nothing here yet"
-          description="Records you add will appear in this list."
+          title={t('tanStackDataGrid.nothingHereYet')}
+          description={t('tanStackDataGrid.recordsYouAddWillAppear')}
         />
       ),
     );
@@ -453,7 +456,7 @@ export function TanStackDataGrid<TData extends object>({
               <div className="relative flex-1 min-w-[200px] max-w-xs">
                 <Search aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)]" size={15} />
                 <input
-                  aria-label={searchLabel || searchPlaceholder || 'Search table'}
+                  aria-label={searchLabel || searchPlaceholder || t('tanStackDataGrid.searchTable')}
                   type="text"
                   value={activeSearch}
                   onChange={e => handleSearchUpdate(e.target.value)}
@@ -489,7 +492,7 @@ export function TanStackDataGrid<TData extends object>({
                 className="inline-flex min-h-11 md:min-h-9 items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold text-[var(--text)] hover:bg-[var(--elevated)] transition-colors"
               >
                 <Download aria-hidden="true" size={14} />
-                <span>{exportConfig.label || 'Export CSV'}</span>
+                <span>{exportConfig.label || t('tanStackDataGrid.exportCsv')}</span>
               </button>
             )}
             <span className="text-xs text-[var(--muted)] font-medium tabular-nums">
@@ -520,7 +523,7 @@ export function TanStackDataGrid<TData extends object>({
           className="sr-only"
         >
           {activeRowVisible && activeRowId !== null
-            ? rowAnnouncement(rowIds.map(id => ({ id })), activeRowId, (row, index) => (announceRow ? announceRow(row) : `Row ${index + 1}`), visibleRows.map(row => row.original as TData))
+            ? rowAnnouncement(rowIds.map(id => ({ id })), activeRowId, (row, index) => (announceRow ? announceRow(row) : t('tanStackDataGrid.row', { index: index + 1 })), visibleRows.map(row => row.original as TData))
             : ''}
         </p>
       )}

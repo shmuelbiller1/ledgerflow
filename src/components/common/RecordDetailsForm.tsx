@@ -5,8 +5,11 @@ import { suggestionsFrom } from '../../lib/inlineEdit';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import type { DetailAdapter, DetailData, DetailTarget } from '../../lib/recordDetails';
-const LABELS: Record<string, string> = { name: 'Name', email: 'Email', phone: 'Phone', address: 'Address', notes: 'Notes', category: 'Category', description: 'Description', sku: 'SKU' };
+import { contactsWords } from '../../locales/areas/contacts';
+import { useArea } from '../../locales/useArea';
+const LABELS: Record<string, string> = { get name() { return contactsWords.t('partyModal.name'); }, email: 'Email', phone: 'Phone', address: 'Address', notes: 'Notes', category: 'Category', get description() { return contactsWords.t('recordDetailsForm.description'); }, sku: 'SKU' };
 export function RecordDetailsForm({ target, adapter, onSaved }: { target: DetailTarget; adapter: DetailAdapter; onSaved?: (record: DetailData) => void }) {
+  const t = useArea(contactsWords);
   const suggestionId = useId();
   useLedgerCollections('customers', 'vendors', 'projects', 'inventory');
   const records = useLedgerStore(state => state[target.kind]);
@@ -35,7 +38,7 @@ export function RecordDetailsForm({ target, adapter, onSaved }: { target: Detail
   }, [pending]);
   useEffect(() => {
     active.current = true; let cancelled = false;
-    loadRecordDetails(adapter, target).then(record => { if (cancelled) return; setBaseline(record); setDraft(Object.fromEntries(RECORD_DETAIL_FIELDS[target.kind].map(key => [key, String(record[key] ?? '')]))); }).catch(error => { if (!cancelled) setError(error instanceof Error ? error.message : 'Could not load details.'); });
+    loadRecordDetails(adapter, target).then(record => { if (cancelled) return; setBaseline(record); setDraft(Object.fromEntries(RECORD_DETAIL_FIELDS[target.kind].map(key => [key, String(record[key] ?? '')]))); }).catch(error => { if (!cancelled) setError(error instanceof Error ? error.message : contactsWords.t('recordDetailsForm.couldNotLoadDetails')); });
     return () => { cancelled = true; active.current = false; };
   }, [adapter, target, attempt]);
   const submit = async (event: React.FormEvent) => {
@@ -43,23 +46,23 @@ export function RecordDetailsForm({ target, adapter, onSaved }: { target: Detail
     focusOrigin.current = document.activeElement instanceof HTMLElement && event.currentTarget.contains(document.activeElement) ? document.activeElement : null;
     busy.current = true; setPending(true); setError(''); setSaved(false);
     try { const record = await saveRecordDetails(adapter, target, baseline, draft); if (active.current) { setBaseline(record); setDraft(Object.fromEntries(RECORD_DETAIL_FIELDS[target.kind].map(key => [key, String(record[key] ?? '')]))); setSaved(true); onSaved?.(record); } }
-    catch (error) { if (active.current) setError(error instanceof Error ? error.message : 'Could not save details.'); }
+    catch (error) { if (active.current) setError(error instanceof Error ? error.message : t('recordDetailsForm.couldNotSaveDetails')); }
     finally { busy.current = false; if (active.current) setPending(false); }
   };
   return <form ref={form} onSubmit={submit} className="space-y-4">
     {error && <p role="alert" className="text-sm text-[var(--neg)]">{error}</p>}
-    {!baseline && error && <button type="button" onClick={() => { setError(""); setAttempt(attempt + 1); }} className="min-h-11 underline">Retry loading details</button>}
-    {!baseline && !error && <p role="status">Loading record details…</p>}
+    {!baseline && error && <button type="button" onClick={() => { setError(""); setAttempt(attempt + 1); }} className="min-h-11 underline">{t('recordDetailsForm.retryLoadingDetails')}</button>}
+    {!baseline && !error && <p role="status">{t('recordDetailsForm.loadingRecordDetails')}</p>}
     {baseline && <>
       {RECORD_DETAIL_FIELDS[target.kind].map(key => <div key={key}><label className="block text-sm font-medium">{LABELS[key]}
         {['address', 'description', 'notes'].includes(key) ? <textarea aria-label={LABELS[key]} value={draft[key] ?? ''} disabled={pending || !adapter.session()?.writable} dir="auto" onChange={event => { setDraft({ ...draft, [key]: event.target.value }); setSaved(false); }} className="input-field mt-1 w-full min-h-24 p-3" /> : <input aria-label={LABELS[key]} list={`${suggestionId}-${key}`} type={key === 'email' ? 'email' : key === 'phone' ? 'tel' : 'text'} required={key === 'name'} value={draft[key] ?? ''} disabled={pending || !adapter.session()?.writable} dir="auto" onChange={event => { setDraft({ ...draft, [key]: event.target.value }); setSaved(false); }} className="input-field mt-1 w-full" />}
       </label>
         {!['address', 'description', 'notes'].includes(key) && <datalist id={`${suggestionId}-${key}`}>{suggestions(key).map(value => <option key={value} value={value} />)}</datalist>}
-        {['address', 'description', 'notes'].includes(key) && suggestions(key).some(value => value !== draft[key]) && <ExpandableSection className="mt-1" summaryClassName="text-xs" title={`Suggestions for ${LABELS[key]}`}><ul>{suggestions(key).filter(value => value !== draft[key]).slice(0, 5).map(value => <li key={value}><button type="button" disabled={pending || !adapter.session()?.writable} onClick={() => { setDraft({ ...draft, [key]: value }); setSaved(false); }} className="min-h-11 text-start underline whitespace-pre-wrap"><bdi>{value}</bdi></button></li>)}</ul></ExpandableSection>}
+        {['address', 'description', 'notes'].includes(key) && suggestions(key).some(value => value !== draft[key]) && <ExpandableSection className="mt-1" summaryClassName="text-xs" title={t('recordDetailsForm.suggestions', { labels: LABELS[key] })}><ul>{suggestions(key).filter(value => value !== draft[key]).slice(0, 5).map(value => <li key={value}><button type="button" disabled={pending || !adapter.session()?.writable} onClick={() => { setDraft({ ...draft, [key]: value }); setSaved(false); }} className="min-h-11 text-start underline whitespace-pre-wrap"><bdi>{value}</bdi></button></li>)}</ul></ExpandableSection>}
       </div>)}
-      <button type="submit" disabled={pending || !adapter.session()?.writable} className="btn-primary min-h-11 px-4">{pending ? 'Saving…' : 'Save details'}</button>
-      {!adapter.session()?.writable && <p className="text-sm">Your workspace role has read-only access.</p>}
-      {saved && <p role="status">Details saved for future use.</p>}
+      <button type="submit" disabled={pending || !adapter.session()?.writable} className="btn-primary min-h-11 px-4">{pending ? t('partyProfilePanel.saving') : t('recordDetailsForm.saveDetails')}</button>
+      {!adapter.session()?.writable && <p className="text-sm">{t('recordDetailsForm.yourWorkspaceRoleHasRead')}</p>}
+      {saved && <p role="status">{t('recordDetailsForm.detailsSavedFutureUse')}</p>}
     </>}
   </form>;
 }

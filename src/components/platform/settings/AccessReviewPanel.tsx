@@ -16,6 +16,8 @@ import { getLocalDateISO } from '../../../lib/utils';
 import { EmptyState } from '../../ui/EmptyState';
 import { LoadingState } from '../../ui/LoadingState';
 import { printElementById } from '../../../lib/printRoot';
+import { settingsAccessWords } from '../../../locales/areas/settings-access';
+import { useArea } from '../../../locales/useArea';
 
 /**
  * Settings → Security → Access review (BJ-03 / C-35). Read-only: who is in the workspace, their
@@ -29,23 +31,25 @@ import { printElementById } from '../../../lib/printRoot';
  */
 
 export default function AccessReviewPanel() {
+  const t = useArea(settingsAccessWords);
   const role = useCurrentRole();
   const isGuest = useAuthStore(s => s.isGuest);
   const allowed = !isGuest && (role === 'owner' || role === 'accountant');
   const workspaceId = useAuthStore(s => s.currentWorkspaceId) || '';
   if (isGuest) return <section aria-labelledby="access-review-title" className="p-6 bg-[var(--surface)] border border-[var(--line)] rounded-2xl space-y-2">
-    <h2 id="access-review-title" className="text-base font-black text-[var(--text)]">Access review</h2>
-    <p className="text-sm text-[var(--muted)]">The demo workspace has no people or roles to review. Sign in to a workspace to see who has access.</p>
+    <h2 id="access-review-title" className="text-base font-black text-[var(--text)]">{t('accessReviewPanel.accessReview')}</h2>
+    <p className="text-sm text-[var(--muted)]">{t('accessReviewPanel.demoWorkspaceHasNoPeople')}</p>
   </section>;
   return allowed
     ? <ScopedAccessReview key={workspaceId} workspaceId={workspaceId} />
     : <section aria-labelledby="access-review-title" className="p-6 bg-[var(--surface)] border border-[var(--line)] rounded-2xl space-y-2">
-      <h2 id="access-review-title" className="text-base font-black text-[var(--text)]">Access review</h2>
-      <p className="text-sm text-[var(--muted)]">Only owners and accountants can see who has access to this workspace. Ask an owner if you need this report.</p>
+      <h2 id="access-review-title" className="text-base font-black text-[var(--text)]">{t('accessReviewPanel.accessReview')}</h2>
+      <p className="text-sm text-[var(--muted)]">{t('accessReviewPanel.onlyOwnersAccountantsCanSee')}</p>
     </section>;
 }
 
 function ScopedAccessReview({ workspaceId }: { workspaceId: string }) {
+  const t = useArea(settingsAccessWords);
   const review = useAccessReview(workspaceId);
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const workspaceName = workspace?.name || 'Workspace';
@@ -88,33 +92,33 @@ function ScopedAccessReview({ workspaceId }: { workspaceId: string }) {
    * not gain a second definition.
    */
   const columns: ColumnDef<AccessReviewRow, unknown>[] = [
-    { id: 'person', accessorFn: row => `${row.email || row.uid} ${row.uid}`, header: 'Person', cell: info => {
+    { id: 'person', accessorFn: row => `${row.email || row.uid} ${row.uid}`, header: t('accessReviewPanel.person'), cell: info => {
       const row = info.row.original as AccessReviewRow;
       return (
         <div className="min-w-40">
           <div className="font-bold break-all">{row.email || row.uid}</div>
           {row.email && <div className="text-xs text-[var(--muted)] break-all">{row.uid}</div>}
-          {row.isSelf && <span className="text-xs font-bold text-[var(--brass-text)]">You</span>}
-          {row.roleOnly && <div className="text-xs text-[var(--warn)]">Role on record; not in the workspace member list — this person still has access, review it</div>}
+          {row.isSelf && <span className="text-xs font-bold text-[var(--brass-text)]">{t('accessReviewPanel.you')}</span>}
+          {row.roleOnly && <div className="text-xs text-[var(--warn)]">{t('accessReviewPanel.roleRecordNotWorkspaceMember')}</div>}
         </div>
       );
     } },
-    { id: 'role', accessorFn: row => ACCESS_ROLE_LABELS[row.role], header: 'Role' },
-    { id: 'signIn', accessorFn: row => (row.lastSignInAt ? row.lastSignInAt.toISOString() : ''), header: 'Last sign-in', cell: info => {
+    { id: 'role', accessorFn: row => ACCESS_ROLE_LABELS[row.role], header: t('accessReviewPanel.role') },
+    { id: 'signIn', accessorFn: row => (row.lastSignInAt ? row.lastSignInAt.toISOString() : ''), header: t('accessReviewPanel.lastSign'), cell: info => {
       const row = info.row.original as AccessReviewRow;
       return row.lastSignInAt
         ? <time dateTime={row.lastSignInAt.toISOString()}>{row.lastSignInAt.toLocaleString()}</time>
-        : <span className="text-[var(--muted)]">Not in the recent audit entries</span>;
+        : <span className="text-[var(--muted)]">{t('accessReviewPanel.notRecentAuditEntries')}</span>;
     } },
-    { id: 'twoStep', accessorFn: row => TWO_STEP_LABELS[row.twoStep], header: 'Two-step login' },
-    { id: 'roleChanged', accessorFn: row => (row.roleChangedAt ? row.roleChangedAt.toISOString() : ''), header: 'Role last changed', cell: info => {
+    { id: 'twoStep', accessorFn: row => TWO_STEP_LABELS[row.twoStep], header: t('accessReviewPanel.twoStepLogin') },
+    { id: 'roleChanged', accessorFn: row => (row.roleChangedAt ? row.roleChangedAt.toISOString() : ''), header: t('accessReviewPanel.roleLastChanged'), cell: info => {
       const row = info.row.original as AccessReviewRow;
-      if (!row.roleChangedAt) return <span className="text-[var(--muted)]">No role change recorded</span>;
+      if (!row.roleChangedAt) return <span className="text-[var(--muted)]">{t('accessReviewPanel.noRoleChangeRecorded')}</span>;
       return (
         <>
           <time dateTime={row.roleChangedAt.toISOString()}>{row.roleChangedAt.toLocaleString()}</time>
           {row.roleChangedFrom && row.roleChangedTo && (
-            <div className="text-xs text-[var(--muted)]">{ACCESS_ROLE_LABELS[row.roleChangedFrom]} → {ACCESS_ROLE_LABELS[row.roleChangedTo]}{row.roleChangedBy ? ` by ${row.roleChangedBy}` : ''}</div>
+            <div className="text-xs text-[var(--muted)]">{ACCESS_ROLE_LABELS[row.roleChangedFrom]} → {ACCESS_ROLE_LABELS[row.roleChangedTo]}{row.roleChangedBy ? ` ${t('accessReviewPanel.by', { roleChangedBy: row.roleChangedBy })}` : ''}</div>
           )}
         </>
       );
@@ -128,30 +132,28 @@ function ScopedAccessReview({ workspaceId }: { workspaceId: string }) {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1 min-w-0">
           <h2 id="access-review-title" className="text-base font-black text-[var(--text)] flex items-center gap-2">
-            <Users aria-hidden="true" size={18} className="text-[var(--brass-text)]" /> Access review
+            <Users aria-hidden="true" size={18} className="text-[var(--brass-text)]" /> {t('accessReviewPanel.accessReview')}
           </h2>
           <p className="text-xs text-[var(--muted)] max-w-2xl">
-            Who can open this workspace, what each person may do, when they last signed in, whether two-step login covers
-            them, and when their role last changed. Read-only: change a role in Settings → Team. Owners and accountants can
-            see this.
+            {t('accessReviewPanel.whoCanOpenWorkspaceWhat')}
           </p>
         </div>
         <div className="flex flex-wrap gap-2" data-print-hide>
           <button type="button" onClick={exportCsv} disabled={review.status !== 'ready' || review.rows.length === 0}
             className="min-h-11 px-4 border border-[var(--line)] rounded-xl text-xs font-bold flex items-center gap-2 disabled:opacity-50">
-            <Download aria-hidden="true" size={14} /> Export CSV
+            <Download aria-hidden="true" size={14} /> {t('accessReviewPanel.exportCsv')}
           </button>
           <button type="button" onClick={exportAuditorCsv} disabled={review.status !== 'ready' || review.rows.length === 0}
             className="min-h-11 px-4 border border-[var(--line)] rounded-xl text-xs font-bold flex items-center gap-2 disabled:opacity-50">
-            <Download aria-hidden="true" size={14} /> Auditor CSV
+            <Download aria-hidden="true" size={14} /> {t('accessReviewPanel.auditorCsv')}
           </button>
           <button type="button" onClick={() => printElementById('access-review-sheet')} disabled={review.status !== 'ready'}
             className="min-h-11 px-4 border border-[var(--line)] rounded-xl text-xs font-bold flex items-center gap-2 disabled:opacity-50">
-            <Printer aria-hidden="true" size={14} /> Print
+            <Printer aria-hidden="true" size={14} /> {t('accessReviewPanel.print')}
           </button>
           <button type="button" onClick={() => review.reload()} disabled={review.status === 'loading'}
             className="min-h-11 px-4 border border-[var(--line)] rounded-xl text-xs font-bold flex items-center gap-2 disabled:opacity-50">
-            <RefreshCw aria-hidden="true" size={14} className={review.status === 'loading' ? 'animate-spin' : ''} /> Refresh
+            <RefreshCw aria-hidden="true" size={14} className={review.status === 'loading' ? 'animate-spin' : ''} /> {t('accessReviewPanel.refresh')}
           </button>
         </div>
       </div>
@@ -170,49 +172,49 @@ function ScopedAccessReview({ workspaceId }: { workspaceId: string }) {
               ? <CheckCircle2 aria-hidden="true" size={16} className="text-[var(--pos)] mt-0.5 shrink-0" />
               : <CalendarClock aria-hidden="true" size={16} className="text-[var(--warn)] mt-0.5 shrink-0" />}
             <div className="space-y-0.5 text-xs">
-              <div className="font-bold text-[var(--text)]">Monthly access review cadence</div>
+              <div className="font-bold text-[var(--text)]">{t('accessReviewPanel.monthlyAccessReviewCadence')}</div>
               <p className="text-[var(--muted)]">{reminder.summary}</p>
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={markReviewed} className="min-h-11 px-3 border border-[var(--line)] bg-[var(--surface)] rounded-xl text-xs font-bold flex items-center gap-1.5">
-              <CheckCircle2 aria-hidden="true" size={14} /> Mark monthly review done
+              <CheckCircle2 aria-hidden="true" size={14} /> {t('accessReviewPanel.markMonthlyReviewDone')}
             </button>
             <button type="button" onClick={downloadReminderIcs} className="min-h-11 px-3 border border-[var(--line)] bg-[var(--surface)] rounded-xl text-xs font-bold flex items-center gap-1.5">
-              <CalendarClock aria-hidden="true" size={14} /> Monthly reminder (.ics)
+              <CalendarClock aria-hidden="true" size={14} /> {t('accessReviewPanel.monthlyReminderIcs')}
             </button>
           </div>
         </div>
       )}
 
-      {review.status === 'loading' && <LoadingState what="the workspace people" />}
+      {review.status === 'loading' && <LoadingState what={t('accessReviewPanel.workspacePeople')} />}
 
       {review.status === 'error' && (
         <div role="alert" className="p-4 border border-[var(--neg)]/30/30 bg-[var(--neg)]/5 rounded-xl space-y-2">
-          <p className="text-sm text-[var(--text)]">The access review could not be loaded: {review.error}</p>
-          <button type="button" onClick={() => review.reload()} className="min-h-11 px-4 border border-[var(--line)] rounded-xl text-xs font-bold">Try again</button>
+          <p className="text-sm text-[var(--text)]">{t('accessReviewPanel.accessReviewCouldNotBe', { error: review.error })}</p>
+          <button type="button" onClick={() => review.reload()} className="min-h-11 px-4 border border-[var(--line)] rounded-xl text-xs font-bold">{t('accessReviewPanel.tryAgain')}</button>
         </div>
       )}
 
       {review.status === 'ready' && review.rows.length === 0 && (
-        <EmptyState title="No people to review yet"
-          description="This workspace has no owner or members on record. Add someone in Settings → Team, then come back." />
+        <EmptyState title={t('accessReviewPanel.noPeopleReviewYet')}
+          description={t('accessReviewPanel.workspaceHasNoOwnerMembers')} />
       )}
 
       {review.status === 'ready' && review.rows.length > 0 && (
         <div className="overflow-x-auto">
           <TanStackDataGrid
-            caption="Access review: every person in this workspace with their role, last sign-in, two-step login and last role change."
+            caption={t('accessReviewPanel.accessReviewEveryPersonWorkspace')}
             data={review.rows}
             columns={columns}
             rowHeaderColumn="person"
             pageSize={25}
-            searchPlaceholder="Search people, roles and sign-ins..."
-            searchLabel="Search the access review"
+            searchPlaceholder={t('accessReviewPanel.searchPeopleRolesSignIns')}
+            searchLabel={t('accessReviewPanel.searchAccessReview')}
             columnScope="access-review"
-            columnLabel="Access review columns"
-            columnNames={['Person', 'Role', 'Last sign-in', 'Two-step login', 'Role last changed']}
-            filteredEmptyState={<EmptyState title="No person matches your search" description="Try another name, email or role." />}
+            columnLabel={t('accessReviewPanel.accessReviewColumns')}
+            columnNames={[t('accessReviewPanel.person'), t('accessReviewPanel.role'), t('accessReviewPanel.lastSign'), t('accessReviewPanel.twoStepLogin'), t('accessReviewPanel.roleLastChanged')]}
+            filteredEmptyState={<EmptyState title={t('accessReviewPanel.noPersonMatchesYourSearch')} description={t('accessReviewPanel.tryAnotherNameEmailRole')} />}
           />
         </div>
       )}
@@ -220,13 +222,10 @@ function ScopedAccessReview({ workspaceId }: { workspaceId: string }) {
       <div className="space-y-2 text-xs text-[var(--muted)]">
         {review.status === 'ready' && <p>{approvalSummary.summary}</p>}
         <p>
-          A sign-in is recorded when someone enters this workspace in a browser session, and role changes are recorded by the
-          server; both are read from the workspace audit trail, which loads the newest 500 entries
-          {review.auditTruncated ? ' (this workspace has more, so older ones are not on this screen)' : ''}. “Not in the recent
-          audit entries” means no sign-in is among them — it does not mean the person never signed in.
+          {review.auditTruncated ? t('accessReviewPanel.signRecordedWhenSomeoneEnters') : t('accessReviewPanel.signRecordedWhenSomeoneEnters2')}
         </p>
         <p>{twoStepLimitNote(review.requireTwoStep)}</p>
-        <p>The CSV holds these rows with ISO timestamps; the Auditor CSV adds the two-person rule and approval delegations.</p>
+        <p>{t('accessReviewPanel.csvHoldsTheseRowsIso')}</p>
       </div>
     </section>
   );

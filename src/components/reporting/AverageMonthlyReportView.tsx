@@ -11,6 +11,8 @@ import { Calendar, AlertTriangle, TrendingUp, TrendingDown } from 'lucide-react'
 import ReportEmptyState from './ReportEmptyState';
 import { useReportText } from './useReportText';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 interface Props {
   selectedYear?: number;
@@ -19,6 +21,7 @@ interface Props {
 const LoadedReport: React.FC<Props> = ({
   selectedYear = workspaceYearMonth().year
 }) => {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const bookCurrency = useBookCurrency();
   // L-123 step 4f: with the loaded lists capped, the months come from the server (every entry of the year)
@@ -96,10 +99,10 @@ const LoadedReport: React.FC<Props> = ({
           rowHeaderColumn="month"
           pageSize={25}
           searchPlaceholder={reportText('r.search-months', 'Search months...')}
-          searchLabel="Search months"
+          searchLabel={t('averageMonthlyReportView.searchMonths')}
           columnScope="report-average-monthly"
-          columnLabel="Monthly averages columns"
-          columnNames={['Month', 'Revenue', 'Expense / Burn', 'Net Cash Flow', 'Status / Anomaly']}
+          columnLabel={t('averageMonthlyReportView.monthlyAveragesColumns')}
+          columnNames={[t('averageMonthlyReportView.month'), t('averageMonthlyReportView.revenue'), t('averageMonthlyReportView.expenseBurn'), t('averageMonthlyReportView.netCashFlow'), t('averageMonthlyReportView.statusAnomaly')]}
           exportConfig={read.source === 'loaded-incomplete' ? undefined : {
             filename: 'monthly-averages.csv',
             label: reportText('r.export-csv', 'Export CSV'),

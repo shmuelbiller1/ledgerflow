@@ -26,6 +26,8 @@ import ReportSchedule from './ReportSchedule';
 import LandedCostPostPanel from './LandedCostPostPanel';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { useReportText, fill } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 /** Code names, form numbers, paths and identifiers shown as-is: they are not words to translate (EU-G1). */
 const CODE_NAMES = { c0: 'SKU' } as const;
@@ -46,6 +48,7 @@ const toCents = (text: string, currency?: string): number => {
 };
 
 export default function LandedCostPreviewReportView() {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
@@ -132,10 +135,10 @@ export default function LandedCostPreviewReportView() {
   const parsedExtraCents = useMemo(() => toCents(extraInput, activeCurrency), [extraInput, activeCurrency]);
 
   const problem = useMemo(() => {
-    if (parsedExtraCents < 0) return 'Freight, duty and handling cannot be negative.';
-    if (activeLines.length === 0) return 'Select a purchase receipt or scan an item barcode to preview landed cost.';
+    if (parsedExtraCents < 0) return t('landedCostPreviewReportView.freightDutyHandlingCannotBe');
+    if (activeLines.length === 0) return t('landedCostPreviewReportView.selectPurchaseReceiptScanItem');
     return landedCostProblem(activeLines, parsedExtraCents, basis);
-  }, [activeLines, parsedExtraCents, basis]);
+  }, [activeLines, parsedExtraCents, basis, t]);
 
   const result = useMemo(
     () => (problem ? null : landedCostPreview(activeLines, parsedExtraCents, basis)),
@@ -153,11 +156,11 @@ export default function LandedCostPreviewReportView() {
     }
     const match = findItemByBarcode(wsItems, scan.code);
     if (match.status === 'none') {
-      setScanNotice(`No item in this workspace has barcode “${scan.code}”.`);
+      setScanNotice(t('landedCostPreviewReportView.noItemWorkspaceHasBarcode', { code: scan.code }));
       return;
     }
     if (match.status === 'ambiguous') {
-      setScanNotice(`More than one item uses barcode “${scan.code}” (${match.items.map(i => i.name).join(', ')}) — disambiguate the SKU first.`);
+      setScanNotice(t('landedCostPreviewReportView.moreThanOneItemUses', { code: scan.code, items: match.items.map(i => i.name).join(', ') }));
       return;
     }
     const item = match.item;
@@ -178,7 +181,7 @@ export default function LandedCostPreviewReportView() {
       ];
     });
     setScanInput('');
-    setScanNotice(`Added 1 × ${item.name} (${scan.code})${burst ? ' via scanner' : ''} to the receipt preview.`);
+    setScanNotice(burst ? t('landedCostPreviewReportView.added1ViaScannerReceipt', { name: item.name, code: scan.code }) : t('landedCostPreviewReportView.added1ReceiptPreview', { name: item.name, code: scan.code }));
   };
 
   const partial = usePartialReportInputs(['bills', 'inventory', 'vendors']);

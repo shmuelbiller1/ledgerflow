@@ -10,6 +10,8 @@ import { detectDuplicateContacts } from '../../lib/contactUtils';
 import { contactsLookAlike } from '../../lib/contactLikeness';
 import type { Customer, Vendor } from '../../types';
 import type { PartySide } from './PartyModal';
+import { contactsWords } from '../../locales/areas/contacts';
+import { useArea } from '../../locales/useArea';
 
 interface MergePartyDialogProps {
   side: PartySide;
@@ -24,6 +26,7 @@ interface MergePartyDialogProps {
  * of the duplicate here and deletes the duplicate, in one step.
  */
 export default function MergePartyDialog({ side, party, onClose }: MergePartyDialogProps) {
+  const t = useArea(contactsWords);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   useLedgerCollections('bills', 'customers', 'invoices', 'payments', 'vendors');
   const parties = useLedgerStore(s => (side === 'customer' ? s.customers : s.vendors)) as Array<Customer | Vendor>;
@@ -32,8 +35,8 @@ export default function MergePartyDialog({ side, party, onClose }: MergePartyDia
   const payments = useLedgerStore(s => s.payments);
   const [mergeId, setMergeId] = useState('');
   const [saving, setSaving] = useState(false);
-  const label = side === 'customer' ? 'customer' : 'vendor';
-  const requestClose = useGuardedClose(mergeId !== '', `${label} merge`, onClose, true);
+  const label = side === 'customer' ? t('mergePartyDialog.customer') : t('mergePartyDialog.vendor');
+  const requestClose = useGuardedClose(mergeId !== '', side === 'customer' ? t('mergePartyDialog.customerMerge') : t('mergePartyDialog.vendorMerge'), onClose, true);
   const { dialogProps, titleId } = useDialog(requestClose, true);
 
   const options = useMemo(() => {
@@ -62,7 +65,7 @@ export default function MergePartyDialog({ side, party, onClose }: MergePartyDia
         method: 'POST',
         body: { side, keepId: party.id, mergeId: chosen.id, ...(different ? { confirmSameBusiness: true } : {}) },
       });
-      toast.success(`"${chosen.name}" merged into "${party.name}"`);
+      toast.success(t('mergePartyDialog.mergedInto', { name: chosen.name, name2: party.name }));
       onClose();
     } catch (err) {
       toast.error((err as Error).message);
@@ -75,41 +78,39 @@ export default function MergePartyDialog({ side, party, onClose }: MergePartyDia
     <div {...dialogProps} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
       <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-md w-full border border-[var(--line)]">
         <div className="flex items-center justify-between p-5 border-b border-[var(--line)]">
-          <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">Merge a duplicate into {party.name}</h2>
-          <button type="button" onClick={requestClose} aria-label="Close merge" className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
+          <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{t('mergePartyDialog.mergeDuplicateInto', { name: party.name })}</h2>
+          <button type="button" onClick={requestClose} aria-label={t('mergePartyDialog.closeMerge')} className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
             <X aria-hidden="true" className="w-5 h-5" />
           </button>
         </div>
         <div className="p-5 space-y-4">
           <div>
-            <label htmlFor="merge-party" className="block text-xs font-semibold text-[var(--muted)] mb-1">Duplicate {label} to merge in</label>
+            <label htmlFor="merge-party" className="block text-xs font-semibold text-[var(--muted)] mb-1">{side === 'customer' ? t('mergePartyDialog.duplicateCustomerMerge') : t('mergePartyDialog.duplicateVendorMerge')}</label>
             <select id="merge-party" value={mergeId} onChange={e => { setMergeId(e.target.value); setSameBusiness(false); }} className="input-field w-full px-3 py-2 text-sm bg-[var(--ink)] border border-[var(--line)] rounded-lg text-[var(--text)]">
-              <option value="">Choose a {label}…</option>
+              <option value="">{side === 'customer' ? t('mergePartyDialog.chooseCustomer') : t('mergePartyDialog.chooseVendor')}</option>
               {options.map(({ party: p, likely }) => (
-                <option key={p.id} value={p.id}>{p.name}{p.email ? ` (${p.email})` : ''}{likely ? ' · likely duplicate' : ''}</option>
+                <option key={p.id} value={p.id}>{p.name}{p.email ? ` (${p.email})` : ''}{likely ? ` ${t('mergePartyDialog.likelyDuplicate')}` : ''}</option>
               ))}
             </select>
           </div>
           {chosen && (
             <p role="status" className="text-xs text-[var(--text)] bg-[var(--ink)] border border-[var(--line)] rounded-lg p-3">
-              {documents} {side === 'customer' ? 'invoice' : 'bill'}{documents === 1 ? '' : 's'}, {paymentCount} payment{paymentCount === 1 ? '' : 's'} and
-              everything else of &quot;{chosen.name}&quot; will belong to &quot;{party.name}&quot;. Amounts do not change.
-              &quot;{chosen.name}&quot; is then deleted; empty details here are filled from it. This cannot be undone.
+              {side === 'customer' ? documents === 1 ? paymentCount === 1 ? `${t('mergePartyDialog.1Invoice1PaymentEverything', { name: chosen.name, name2: party.name })} ` : `${t('mergePartyDialog.1InvoicePaymentsEverythingElse', { paymentCount, name: chosen.name, name2: party.name })} ` : paymentCount === 1 ? `${t('mergePartyDialog.invoices1PaymentEverythingElse', { documents, name: chosen.name, name2: party.name })} ` : `${t('mergePartyDialog.invoicesPaymentsEverythingElseWill', { documents, paymentCount, name: chosen.name, name2: party.name })} ` : documents === 1 ? paymentCount === 1 ? `${t('mergePartyDialog.1Bill1PaymentEverything', { name: chosen.name, name2: party.name })} ` : `${t('mergePartyDialog.1BillPaymentsEverythingElse', { paymentCount, name: chosen.name, name2: party.name })} ` : paymentCount === 1 ? `${t('mergePartyDialog.bills1PaymentEverythingElse', { documents, name: chosen.name, name2: party.name })} ` : `${t('mergePartyDialog.billsPaymentsEverythingElseWill', { documents, paymentCount, name: chosen.name, name2: party.name })} `}{`${t('mergePartyDialog.amountsDoNotChangeThen', { name: chosen.name })} `}{t('mergePartyDialog.cannotBeUndone')}
             </p>
           )}
           {different && (
             <div role="alert" className="text-xs rounded-lg border border-[var(--warn-line)] bg-[var(--warn-soft)] p-3 text-[var(--warn)] dark:border-[var(--warn-line)]">
-              <p>&quot;{chosen.name}&quot; and &quot;{party.name}&quot; share no name, email or tax number. They look like two different companies.</p>
+              <p>{t('mergePartyDialog.shareNoNameEmailTax', { name: chosen.name, name2: party.name })}</p>
               <label className="mt-2 flex min-h-11 items-center gap-2 font-semibold">
                 <input type="checkbox" checked={sameBusiness} onChange={e => setSameBusiness(e.target.checked)} className="h-4 w-4" />
-                Yes, these are the same business
+                {t('mergePartyDialog.yesTheseSameBusiness')}
               </label>
             </div>
           )}
           <div className="flex justify-end gap-3">
-            <button type="button" onClick={requestClose} className="px-4 py-2 text-sm rounded-lg text-[var(--text)] hover:bg-[var(--ink)]">Cancel</button>
+            <button type="button" onClick={requestClose} className="px-4 py-2 text-sm rounded-lg text-[var(--text)] hover:bg-[var(--ink)]">{t('mergePartyDialog.cancel')}</button>
             <button type="button" disabled={!chosen || saving || (different && !sameBusiness)} onClick={submit} className="px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--neg)] text-[var(--on-neg)] disabled:opacity-50">
-              {saving ? 'Merging…' : 'Merge'}
+              {saving ? t('mergePartyDialog.merging') : t('mergePartyDialog.merge')}
             </button>
           </div>
         </div>

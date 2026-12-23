@@ -16,6 +16,7 @@ import { runCommand, commandErrorMessage, ServerCommandError } from '../lib/runC
 import { useAuthStore } from '../stores/useAuthStore';
 import { useCurrentRole } from './useCurrentRole';
 import { roleMayRun } from '../lib/paletteRoleFilter';
+import { actionsWords } from '../locales/areas/actions';
 
 /** The manifest entry for one command, narrowed so a mistyped name is a compile error. */
 export type CommandEntry = (typeof COMMAND_MANIFEST)[number];
@@ -53,7 +54,7 @@ export interface UseCommandResult<T> {
 /** Find the manifest entry, so `runPath` is never typed by hand and a bad name fails loudly. */
 function entryFor(name: RegisteredCommandName | string): CommandEntry {
   const found = COMMAND_MANIFEST.find(command => command.name === name);
-  if (!found) throw new Error(`"${name}" is not a registered command.`);
+  if (!found) throw new Error(actionsWords.t('useCommand.notRegisteredCommand', { name }));
   return found as CommandEntry;
 }
 
@@ -119,8 +120,8 @@ export function useCommand<T = Record<string, unknown>>(
     if (!roleMayRun(entry.roles, role)) {
       setRefusal({
         code: 'ROLE_REQUIRED',
-        message: 'Your role cannot do that. Ask an owner or admin.',
-        next: 'Ask a workspace owner to grant an appropriate role.',
+        message: actionsWords.t('useCommand.yourRoleCannotDoAsk'),
+        next: actionsWords.t('useCommand.askWorkspaceOwnerGrantAppropriate'),
       });
       return null;
     }
@@ -161,8 +162,8 @@ export function useCommand<T = Record<string, unknown>>(
       // "Failed to fetch" tells a person nothing about what to do, so it gets its own sentence.
       if (!served) {
         setRefusal({
-          message: 'The app could not reach the server. Check the connection, then try again.',
-          next: 'Try again once you are back online. Pressing again with the same details will not save it twice.',
+          message: actionsWords.t('useCommand.appCouldNotReachServer'),
+          next: actionsWords.t('useCommand.tryAgainOnceYouBack'),
         });
         return null;
       }

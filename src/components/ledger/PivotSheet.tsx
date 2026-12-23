@@ -10,6 +10,8 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { PivotSheetView } from './PivotSheetView';
 import { deleteLayout, layoutScope, readLayouts, saveLayout, type CompareLayout } from '../../lib/compareLayouts';
+import { statementsWords } from '../../locales/areas/statements';
+import { useArea } from '../../locales/useArea';
 interface PivotSheetProps {
   transactions: Transaction[];
   isEmbedded?: boolean;
@@ -20,6 +22,7 @@ type PivotMode = 'flat' | 'matrix';
 export type PeriodFilter = 'all' | 'this_year' | 'last_year' | 'this_quarter' | 'this_month' | 'custom';
 
 function usePivotSheetModel({ transactions, isEmbedded = false, homeCurrency }: PivotSheetProps & { homeCurrency: string }) {
+  const words = useArea(statementsWords);
   const currentWorkspace = useAuthStore(s => s.getCurrentWorkspace());
   const accounts = useLedgerStore(s => s.accounts);
   const dimensionNodes = useLedgerStore(s => s.dimensionNodes);
@@ -28,10 +31,10 @@ function usePivotSheetModel({ transactions, isEmbedded = false, homeCurrency }: 
     const baseIds = custom.map(d => ({ id: d.id, name: d.name }));
     return [
       ...baseIds,
-      { id: 'month', name: 'Month' },
-      { id: 'payee', name: 'Payee' }
+      { id: 'month', name: words('pivotSheet.month') },
+      { id: 'payee', name: words('pivotSheet.payee') }
     ];
-  }, [currentWorkspace]);
+  }, [currentWorkspace, words]);
 
   const [pivotMode, setPivotMode] = useState<PivotMode>('flat');
   const [rowDim, setRowDim] = useState<GroupBy>('category');
@@ -116,10 +119,10 @@ function usePivotSheetModel({ transactions, isEmbedded = false, homeCurrency }: 
   // Helper code to map a Transaction/Line to a group key representation
   const getLineDimensionValue = useCallback((t: Transaction, line: TransactionLine, dim: GroupBy): string => {
     if (dim === 'payee') {
-      return t.payee || t.description || 'Direct Entry';
+      return t.payee || t.description || statementsWords.t('pivotSheet.directEntry');
     }
     if (dim === 'month') {
-      if (!t.date) return 'Unknown Date';
+      if (!t.date) return statementsWords.t('pivotSheet.unknownDate');
       return t.date.substring(0, 7); // ISO YYYY-MM
     }
     if (dim === 'account' || dim === 'accountId') {

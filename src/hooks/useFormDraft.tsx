@@ -10,6 +10,8 @@
  */
 import React, { useCallback, useEffect, useState } from 'react';
 import { useAuthStore } from '../stores/useAuthStore';
+import { actionsWords } from '../locales/areas/actions';
+import { useArea } from '../locales/useArea';
 
 export const DRAFT_PREFIX = 'lf_form_draft';
 /** a kept draft older than this is not offered (and is removed) */
@@ -49,6 +51,7 @@ export function clearFormDraft(key: string): boolean {
 export function useFormDraft<T>(opts: { form: string; label: string; workspaceId?: string | null; documentId?: string; open: boolean; dirty: boolean; value: T; restore: (value: T) => void;
   /** a kept value this form can take back; one that is not (an older shape, a hand edit) is removed, never offered */
   valid: (value: unknown) => value is T }) {
+  const t = useArea(actionsWords);
   const { form, label, workspaceId, documentId, open, dirty, value, restore, valid } = opts;
   const uid = useAuthStore(state => state.user?.uid);
   const key = workspaceId ? draftKey(form, workspaceId, documentId, uid) : '';
@@ -74,9 +77,9 @@ export function useFormDraft<T>(opts: { form: string; label: string; workspaceId
 
   const banner = offer ? (
     <div role="status" className="mx-4 mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-[var(--warn-line)] bg-[var(--warn-soft)] px-3 py-2 text-sm text-[var(--warn)]">
-      <span className="flex-1">Continue your unsaved {label}? (kept in this browser {new Date(offer.savedAt).toLocaleString()})</span>
-      <button type="button" onClick={accept} className="min-h-11 min-w-11 rounded border border-[var(--warn-line)] bg-[var(--panel)] px-2.5 py-1 font-semibold">Continue</button>
-      <button type="button" onClick={decline} className="min-h-11 min-w-11 rounded px-2.5 py-1 font-semibold underline">Discard</button>
+      <span className="flex-1">{t('useFormDraft.continueYourUnsavedKeptBrowser', { label, value: new Date(offer.savedAt).toLocaleString() })}</span>
+      <button type="button" onClick={accept} className="min-h-11 min-w-11 rounded border border-[var(--warn-line)] bg-[var(--panel)] px-2.5 py-1 font-semibold">{t('useFormDraft.continue')}</button>
+      <button type="button" onClick={decline} className="min-h-11 min-w-11 rounded px-2.5 py-1 font-semibold underline">{t('useFormDraft.discard')}</button>
     </div>
   ) : null;
 

@@ -17,6 +17,8 @@ import { usePartialReportInputs } from '../../hooks/usePartialReportInputs';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { LoadingState } from '../ui/LoadingState';
 import { useReportText } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 /**
  * Configuration for a party-transaction report (customer or vendor).
@@ -75,6 +77,7 @@ export function TransactionsByPartyView<P, D1, D2>({
   startDate?: string;
   endDate?: string;
 }) {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const {
     title,
@@ -96,7 +99,7 @@ export function TransactionsByPartyView<P, D1, D2>({
     collections,
     computeFn,
     typeColors,
-    cappedWhat = 'this list of transactions',
+    cappedWhat = t('partyTransactionsShared.listTransactions'),
   } = config;
 
   const parties = useLedgerStore(partyStore);

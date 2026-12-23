@@ -21,6 +21,8 @@ import { isPostable } from '../../lib/txFilters';
 import CategoryWhyPopover from '../common/CategoryWhyPopover';
 import PlaidConnectButton from '../finance/PlaidConnectButton';
 import { resolveAccountRole } from '../../lib/accountUtils';
+import { reconcileWords } from '../../locales/areas/reconcile';
+import { useArea } from '../../locales/useArea';
 
 interface BankFeedRow {
   id: string; date: string; description: string; amountCents: number; category?: string; accountId?: string; confidence?: number; matchSource?: string; dimensions?: Record<string, string>;
@@ -46,6 +48,7 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
   onImport,
   onClose
 }) => {
+  const words = useArea(reconcileWords);
   const { dialogProps: overlayDialogProps, titleId: overlayTitleId } = useDialog(onClose, true);
   const [file, setFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
@@ -101,7 +104,7 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
       // every date in the file could be read either way: nothing was imported, the person chooses and uploads again.
       // Only that refusal. Every other 422 (rows that could not be read) keeps the server's own row-by-row reasons.
       if (err instanceof ServerCommandError && err.status === 422 && refusalCodeOf(err) === 'DATE_ORDER_AMBIGUOUS') {
-        setDayMonthProblem('Every date in this file could be day-first or month-first (03/04/2026 is 3 April or 4 March). Nothing was imported. Choose how the dates are written, then upload again.');
+        setDayMonthProblem(words('bankFeedImport.everyDateFileCouldBe'));
         return;
       }
       reportError(err, OperationType.SYNC, 'bank_upload', { fileName: file.name });
@@ -116,13 +119,13 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
     try {
       const data = await syncAllSteps(bankIds => runCommand<BankSyncAnswer>({ path: '/api/v1/plaid/sync', method: 'POST', body: { workspaceId: currentWorkspaceId, ...(bankIds ? { bankIds } : {}) } }));
       if (Array.isArray(data.needsReconnect) && data.needsReconnect.length > 0) {
-        toast.warning(`${data.needsReconnect.length} bank connection(s) need you to log in again: open Banking → Reconnect.`);
+        toast.warning(words('bankFeedImport.bankConnectionSNeedYou', { count: data.needsReconnect.length }));
       }
       if (Array.isArray(data.failed) && data.failed.length > 0) {
-        toast.warning(`${data.failed.length} bank connection(s) could not be synced: see Banking → Connected banks for why.`);
+        toast.warning(words('bankFeedImport.bankConnectionSCouldNot', { count: data.failed.length }));
       }
       const busy = Array.isArray(data.busy) ? data.busy.length : 0;
-      if (busy > 0) toast.info(`${busy} bank connection(s) are being synced by another request: try again in a moment.`);
+      if (busy > 0) toast.info(words('bankFeedImport.bankConnectionSBeingSynced', { busy }));
       // a connection is busy and none synced: the dialog stays open to try again (CodeRabbit on #455)
       if (busy > 0 && (Number(data.synced) || 0) === 0) return;
 
@@ -130,8 +133,8 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
       // booking them again here would make a second record of the same bank event (Codex on #439)
       // the lines actually added, not Plaid's raw rows (card holds and rows already stored are not new lines)
       const count = typeof data.storedLines === 'number' ? data.storedLines : 0;
-      if (count > 0) toast.success(`${count} bank line(s) downloaded. Review and match them in Banking → Reconciliation.`);
-      else toast.info('Bank feed synced. No new bank lines.');
+      if (count > 0) toast.success(words('bankFeedImport.bankLineSDownloadedReview', { count }));
+      else toast.info(words('bankFeedImport.bankFeedSyncedNoNew'));
       onClose();
     } catch (err) {
       reportError(err, OperationType.SYNC, 'plaid_sync');
@@ -285,7 +288,7 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
     if (!user || !checkedStatement) return;
     const bankAccount = bankAccounts.find(a => a.id === bankAccountId);
     if (!bankAccount) {
-      toast.error('Choose the bank account this statement belongs to.');
+      toast.error(words('bankFeedImport.chooseBankAccountStatementBelongs'));
       return;
     }
     const toImport = mappedTransactions
@@ -342,22 +345,22 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
       >
         <div className="p-4 md:p-8 border-b border-[var(--line)] flex items-center justify-between bg-[var(--ink)]/30">
           <div>
-            <h2 id={overlayTitleId} className="text-xl font-black text-[var(--text)] uppercase italic tracking-tighter">Import bank feed</h2>
-            <p className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.2em] mt-1 opacity-40">CSV import with rule-based categorization</p>
+            <h2 id={overlayTitleId} className="text-xl font-black text-[var(--text)] uppercase italic tracking-tighter">{words('bankFeedImport.importBankFeed')}</h2>
+            <p className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.2em] mt-1 opacity-40">{words('bankFeedImport.csvImportRuleBasedCategorization')}</p>
           </div>
-          <button onClick={onClose} className="w-10 h-10 bg-[var(--ink)] hover:bg-[var(--elevated)] rounded-xl flex items-center justify-center text-[var(--muted)] transition-all" aria-label="Close">
+          <button onClick={onClose} className="w-10 h-10 bg-[var(--ink)] hover:bg-[var(--elevated)] rounded-xl flex items-center justify-center text-[var(--muted)] transition-all" aria-label={words('bankFeedImport.close')}>
             <AlertCircle aria-hidden="true" className="rotate-45" size={20} />
           </button>
         </div>
 
         <div className="flex-1 overflow-auto p-4 md:p-8 bg-[var(--ink)]">
           <p role="note" className="mb-4 text-sm text-[var(--text)]">
-            A file with any row whose date or amount cannot be read is refused as a whole, and the message names each row, so nothing is skipped or re-dated. Still check the preview against your statement before importing.
+            {words('bankFeedImport.fileAnyRowWhoseDate')}
           </p>
           {rawTransactions.length > 0 && (
             <label className="mb-4 flex items-start gap-2 text-sm text-[var(--text)]">
               <input type="checkbox" checked={checkedStatement} onChange={e => setCheckedStatement(e.target.checked)} />
-              I compared the preview with the original statement, including row count, amounts, and dates.
+              {words('bankFeedImport.iComparedPreviewOriginalStatement')}
             </label>
           )}
           {!rawTransactions.length ? (
@@ -368,18 +371,18 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
                 isDragActive ? "border-[var(--brass)] bg-[var(--brass)]/5" : "border-[var(--line)] hover:border-[var(--brass)]/30 hover:bg-[var(--ink)]/20"
               )}
             >
-              <input className="input-field" {...getInputProps()} aria-label="Upload bank statement" />
+              <input className="input-field" {...getInputProps()} aria-label={words('bankFeedImport.uploadBankStatement')} />
               <div className="w-24 h-24 bg-[var(--ink)] rounded-xl flex items-center justify-center mb-8 border border-[var(--line)] group-hover:scale-110 transition-transform">
                 <Upload aria-hidden="true" className={cn("text-[var(--muted)] group-hover:text-[var(--brass-text)] transition-colors", isDragActive && "text-[var(--brass-text)]")} size={40} />
               </div>
               {file ? (
                 <div className="text-center">
                   <p className="text-lg font-black text-[var(--text)] italic uppercase tracking-tight">{file.name}</p>
-                  <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest mt-1">{(file.size / 1024).toFixed(1)} KB file</p>
+                  <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest mt-1">{(file.size / 1024).toFixed(1)} {words('bankFeedImport.kbFile')}</p>
                   {/* inside the drop area: a click on the choice must not open the file browser */}
                   <div role="presentation" className="mt-6 text-left" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
                     <label className="block text-sm font-semibold text-[var(--text)]">
-                      Dates in the file
+                      {words('bankFeedImport.datesFile')}
                       <select
                         value={dateOrder}
                         onChange={e => { setDateOrder(e.target.value as BankDateOrder); setDayMonthProblem(''); }}
@@ -388,9 +391,9 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
                         aria-invalid={dayMonthProblem ? true : undefined}
                         className="input-field mt-1 block w-full min-h-11 px-3 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-sm text-[var(--text)]"
                       >
-                        <option value="auto">Work it out from the file</option>
-                        <option value="day">Day first (31/12/2026)</option>
-                        <option value="us">Month first (12/31/2026)</option>
+                        <option value="auto">{words('bankFeedImport.workOutFromFile')}</option>
+                        <option value="day">{words('bankFeedImport.dayFirst31122026')}</option>
+                        <option value="us">{words('bankFeedImport.monthFirst12312026')}</option>
                       </select>
                     </label>
                     {dayMonthProblem && <p id="bank-date-order-problem" role="alert" className="mt-2 text-sm text-[var(--warn)] dark:text-[var(--warn)]">{dayMonthProblem}</p>}
@@ -401,13 +404,13 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
                     className="mt-10 px-10 py-3 bg-[var(--brass)] text-[var(--on-brass)] rounded-xl font-black uppercase tracking-[0.2em] text-xs hover:brightness-110 transition-all flex items-center gap-3 shadow-xl shadow-ledger-accent/20"
                   >
                     {isUploading ? <Loader2 aria-hidden="true" className="animate-spin" size={18} /> : <ArrowRight aria-hidden="true" size={18} />}
-                    Upload file
+                    {words('bankFeedImport.uploadFile')}
                   </button>
                 </div>
               ) : (
                 <div className="text-center flex flex-col items-center">
-                  <p className="text-lg font-black text-[var(--text)] uppercase italic tracking-tighter">Upload bank statement</p>
-                  <p className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.3em] mt-2 opacity-40 mb-8">Drop a CSV file here, or click to browse</p>
+                  <p className="text-lg font-black text-[var(--text)] uppercase italic tracking-tighter">{words('bankFeedImport.uploadBankStatement')}</p>
+                  <p className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.3em] mt-2 opacity-40 mb-8">{words('bankFeedImport.dropCsvFileHereClick')}</p>
                   
                   <div role="presentation" className="flex gap-4 items-center mt-4" onClick={(e) => e.stopPropagation()}>
                     <PlaidConnectButton />
@@ -417,7 +420,7 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
                       className="h-12 px-6 bg-[var(--contrast-bg)] hover:brightness-95 text-[var(--contrast-fg)] font-black text-xs uppercase tracking-widest rounded-xl transition-all shadow-sm flex items-center gap-2 active:scale-95 disabled:opacity-50"
                     >
                       {isUploading ? <Loader2 aria-hidden="true" size={14} className="animate-spin" /> : <ArrowRight aria-hidden="true" size={14} />}
-                      Sync from Plaid
+                      {words('bankFeedImport.syncFromPlaid')}
                     </button>
                   </div>
                 </div>
@@ -429,7 +432,7 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
                 <div className="flex items-center gap-3">
                    <div className="w-2 h-2 rounded-full bg-[var(--brass)] animate-pulse" />
                    <p className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.2em]">
-                    {isMapping ? "Categorizing with rules..." : `${mappedTransactions.length} rows ready`}
+                    {isMapping ? words('bankFeedImport.categorizingRules') : words('bankFeedImport.rowsReady', { count: mappedTransactions.length })}
                   </p>
                 </div>
                 {!isMapping && (
@@ -437,14 +440,14 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
                     onClick={() => setSelectedIndices(new Set(mappedTransactions.keys()))}
                     className="text-xs text-[var(--brass-text)] font-black uppercase tracking-[0.2em] hover:underline"
                   >
-                    Select all
+                    {words('bankFeedImport.selectAll')}
                   </button>
                 )}
               </div>
 
               <div className="border border-[var(--line)] rounded-xl overflow-hidden bg-[var(--surface)]/50">
                 <RowTable
-caption={"Imported bank lines"}
+caption={words('bankFeedImport.importedBankLines')}
 captionClassName={"sr-only"}
 tableClassName={"w-full text-left text-sm border-collapse"}
 headRowClassName={''}
@@ -455,7 +458,7 @@ rowKey={({ tx }) => tx.id}
 rowHeaderClassName={'font-normal text-start'}
 rowClassName={({ idx }) => cn("hover:bg-[var(--ink)]/30 transition-all group", !selectedIndices.has(idx) && "opacity-30")}
 columns={[
-{ header: <span className="sr-only">Actions</span>, headClassName: "px-6 py-4 w-12", className: "px-6 py-4", cell: ({ idx }) => (<button aria-label={`${selectedIndices.has(idx) ? "Deselect" : "Select"} bank statement row ${idx + 1}`}
+{ header: <span className="sr-only">{words('bankFeedImport.actions')}</span>, headClassName: "px-6 py-4 w-12", className: "px-6 py-4", cell: ({ idx }) => (<button aria-label={selectedIndices.has(idx) ? words('bankFeedImport.deselectBankStatementRow', { idx: idx + 1 }) : words('bankFeedImport.selectBankStatementRow', { idx: idx + 1 })}
                             onClick={() => {
                               const next = new Set(selectedIndices);
                               if (next.has(idx)) next.delete(idx);
@@ -469,23 +472,23 @@ columns={[
                           >
                             {selectedIndices.has(idx) && <Check aria-hidden="true" size={14} />}
                           </button>) },
-{ header: "Date", headClassName: "px-4 py-4 font-black text-[var(--muted)] uppercase tracking-widest text-xs", className: "px-4 py-4 text-xs font-mono font-bold text-[var(--muted)]", cell: ({ tx }) => (tx.date) },
-{ header: "Description", rowHeader: true, headClassName: "px-4 py-4 font-black text-[var(--muted)] uppercase tracking-widest text-xs", className: "px-4 py-4 font-black text-[var(--text)] italic uppercase tracking-tight text-xs", cell: ({ tx }) => (tx.description) },
-{ header: "Amount", headClassName: "px-4 py-4 font-black text-[var(--muted)] uppercase tracking-widest text-xs", className: "px-4 py-4 font-mono font-black text-[var(--text)] text-sm tabular-nums", cell: ({ tx }) => (formatCurrency(tx.amountCents)) },
-{ header: "Suggested category", headClassName: "px-4 py-4 font-black text-[var(--muted)] uppercase tracking-widest text-xs", className: "px-4 py-4", cell: ({ tx }) => (isMapping ? (
+{ header: words('bankFeedImport.date'), headClassName: "px-4 py-4 font-black text-[var(--muted)] uppercase tracking-widest text-xs", className: "px-4 py-4 text-xs font-mono font-bold text-[var(--muted)]", cell: ({ tx }) => (tx.date) },
+{ header: words('bankFeedImport.description'), rowHeader: true, headClassName: "px-4 py-4 font-black text-[var(--muted)] uppercase tracking-widest text-xs", className: "px-4 py-4 font-black text-[var(--text)] italic uppercase tracking-tight text-xs", cell: ({ tx }) => (tx.description) },
+{ header: words('bankFeedImport.amount'), headClassName: "px-4 py-4 font-black text-[var(--muted)] uppercase tracking-widest text-xs", className: "px-4 py-4 font-mono font-black text-[var(--text)] text-sm tabular-nums", cell: ({ tx }) => (formatCurrency(tx.amountCents)) },
+{ header: words('bankFeedImport.suggestedCategory'), headClassName: "px-4 py-4 font-black text-[var(--muted)] uppercase tracking-widest text-xs", className: "px-4 py-4", cell: ({ tx }) => (isMapping ? (
                             <div className="h-2 w-24 bg-[var(--ink)] animate-pulse rounded-full" />
                           ) : (
                             <div className="flex flex-col gap-0.5">
                               <div className="flex items-center gap-2">
                                 <span className="px-3 py-1 bg-[var(--brass)]/10 text-[var(--brass-text)] border border-[var(--brass)]/20 rounded-lg text-xs font-medium uppercase tracking-wider">
-                                  {tx.category || 'PENDING'}
+                                  {tx.category || words('bankFeedImport.pending')}
                                 </span>
                                 <CategoryWhyPopover 
                                   description={tx.description}
                                   accountName={tx.category}
                                 />
                                 <span className="text-xs font-mono text-[var(--muted)]/40 font-bold uppercase tracking-tighter">
-                                  {Math.round((tx.confidence || 0) * 100)}% Match
+                                  {words('bankFeedImport.match', { value: Math.round((tx.confidence || 0) * 100) })}
                                 </span>
                               </div>
                               {tx.matchSource && (
@@ -505,26 +508,26 @@ columns={[
         <div className="p-4 md:p-8 border-t border-[var(--line)] flex items-center justify-end gap-5 bg-[var(--ink)]/20">
           {rawTransactions.length > 0 && (
             <label className="mr-auto flex items-center gap-2 text-xs font-black text-[var(--muted)] uppercase tracking-[0.2em]">
-              Bank account
+              {words('bankFeedImport.bankAccount')}
               <select
                 value={bankAccountId}
                 onChange={e => setBankAccountId(e.target.value)}
                 className="input-field min-h-11 normal-case tracking-normal text-xs font-semibold text-[var(--text)] bg-[var(--ink)] border border-[var(--line)] rounded-xl px-3 py-2"
               >
-                {bankAccounts.length === 0 && <option value="">No bank account in the chart of accounts</option>}
+                {bankAccounts.length === 0 && <option value="">{words('bankFeedImport.noBankAccountChartAccounts')}</option>}
                 {bankAccounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
               </select>
             </label>
           )}
-          <button onClick={onClose} className="px-8 py-3 text-xs font-black text-[var(--muted)] uppercase tracking-[0.2em] hover:text-[var(--text)] transition-all" aria-label="Cancel">
-            Cancel
+          <button onClick={onClose} className="px-8 py-3 text-xs font-black text-[var(--muted)] uppercase tracking-[0.2em] hover:text-[var(--text)] transition-all" aria-label={words('bankFeedImport.cancel')}>
+            {words('bankFeedImport.cancel')}
           </button>
           <button 
             onClick={handleConfirm}
             disabled={!selectedIndices.size || isMapping || !bankAccountId || !checkedStatement}
             className="px-10 py-3 btn-tonal rounded-xl font-black uppercase tracking-[0.2em] text-xs hover:brightness-110 disabled:opacity-30 disabled:grayscale transition-all shadow-xl shadow-ledger-accent/20"
-           aria-label="Import selected rows">
-            Import {selectedIndices.size} rows
+           aria-label={words('bankFeedImport.importSelectedRows')}>
+            {words('bankFeedImport.importRows', { count: selectedIndices.size })}
           </button>
         </div>
       </motion.div>

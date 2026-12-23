@@ -28,6 +28,8 @@ import { downloadCsv } from '../../lib/csvExport';
 import { ConstructionActions } from './ConstructionActions';
 import DepreciationScheduleTable from './DepreciationScheduleTable';
 import { assetCandidates } from '../../lib/assetFromBill';
+import { assetsWords } from '../../locales/areas/assets';
+import { useArea } from '../../locales/useArea';
 
 /**
  * Fixed asset register (R-06). Assets are saved in the database ('assets'); depreciation is posted
@@ -46,6 +48,7 @@ function previousMonth(today: string): string {
 const byName = (pattern: RegExp, type: string) => (a: ChartAccount) => pattern.test(a.name) && String(a.type).toLowerCase() === type;
 
 export const FixedAssetsView: React.FC = () => {
+  const words = useArea(assetsWords);
   const assets = useLedgerStore(s => s.assets) as FixedAsset[] | undefined;
   const accounts = useLedgerStore(s => s.accounts) as ChartAccount[] | undefined;
   const bills = useLedgerStore(s => s.bills);
@@ -76,7 +79,7 @@ export const FixedAssetsView: React.FC = () => {
   }));
   const [baseForm, setBaseForm] = useState(form);
   const addAssetDirty = JSON.stringify(form) !== JSON.stringify(baseForm);
-  const closeAddAsset = useGuardedClose(addAssetDirty, 'fixed asset', () => {
+  const closeAddAsset = useGuardedClose(addAssetDirty, words('fixedAssetsView.fixedAsset'), () => {
     setIsAdding(false);
     setForm(baseForm);
   }, isAdding);
@@ -105,8 +108,8 @@ export const FixedAssetsView: React.FC = () => {
       }
       if (!sameBooks()) return;
       const failed = untagged.length - saved;
-      if (failed === 0) toast.success(`${saved} asset${saved === 1 ? '' : 's'} tagged`);
-      else toast.error(`${saved} of ${untagged.length} assets tagged; ${failed} not saved (see the messages above).`);
+      if (failed === 0) toast.success(saved === 1 ? words('fixedAssetsView.1AssetTagged') : words('fixedAssetsView.assetsTagged', { saved }));
+      else toast.error(words('fixedAssetsView.assetsTaggedNotSavedSee', { saved, count: untagged.length, failed }));
     } finally {
       setTagging(false);
     }
@@ -138,7 +141,7 @@ export const FixedAssetsView: React.FC = () => {
         path: `/api/v1/workspaces/${encodeURIComponent(workspace.id)}/assets/${encodeURIComponent(asset.id)}/disposal`,
         method: 'DELETE',
       });
-      toast.success(`${asset.name} is back on the books; its disposal entry is void`);
+      toast.success(words('fixedAssetsView.backBooksItsDisposalEntry', { name: asset.name }));
     } catch (err) {
       toast.error(commandErrorMessage(err, uiLanguageNow()));
     } finally {
@@ -155,7 +158,7 @@ export const FixedAssetsView: React.FC = () => {
         path: `/api/v1/workspaces/${encodeURIComponent(workspace.id)}/assets/${encodeURIComponent(asset.id)}/transfer`,
         method: 'DELETE',
       });
-      toast.success(`${asset.name} is back where it was`);
+      toast.success(words('fixedAssetsView.backWhereWas', { name: asset.name }));
     } catch (err) {
       toast.error(commandErrorMessage(err, uiLanguageNow()));
     } finally {
@@ -183,17 +186,17 @@ export const FixedAssetsView: React.FC = () => {
   };
 
   const saveAsset = async () => {
-    if (!isAmountText(form.cost, { complete: true })) return toast.error('Enter the asset name and its cost');
-    if (form.salvage.trim() && !isAmountText(form.salvage, { complete: true })) return toast.error('The salvage value must be between 0 and the cost');
+    if (!isAmountText(form.cost, { complete: true })) return toast.error(words('fixedAssetsView.enterAssetNameItsCost'));
+    if (form.salvage.trim() && !isAmountText(form.salvage, { complete: true })) return toast.error(words('fixedAssetsView.salvageValueMustBeBetween'));
     // MU-01: typed in the workspace currency, so its own minor units (¥ whole, KWD three decimals)
     const cost = parseAmountToCents(form.cost, { currency: workspace?.currency || 'USD' });
     const salvage = parseAmountToCents(form.salvage, { currency: workspace?.currency || 'USD' });
     const years = Number(form.years);
-    if (!form.name.trim() || cost <= 0) return toast.error('Enter the asset name and its cost');
-    if (salvage < 0 || salvage > cost) return toast.error('The salvage value must be between 0 and the cost');
-    if (!(years > 0 && years <= 100)) return toast.error('Useful life must be between 0 and 100 years');
-    if (!form.expenseAccountId || !form.accumulatedAccountId) return toast.error('Choose the depreciation expense and accumulated depreciation accounts');
-    if (form.building && !form.assetAccountId) return toast.error('Choose the construction-in-progress account its costs are posted to');
+    if (!form.name.trim() || cost <= 0) return toast.error(words('fixedAssetsView.enterAssetNameItsCost'));
+    if (salvage < 0 || salvage > cost) return toast.error(words('fixedAssetsView.salvageValueMustBeBetween'));
+    if (!(years > 0 && years <= 100)) return toast.error(words('fixedAssetsView.usefulLifeMustBeBetween'));
+    if (!form.expenseAccountId || !form.accumulatedAccountId) return toast.error(words('fixedAssetsView.chooseDepreciationExpenseAccumulatedDepreciation'));
+    if (form.building && !form.assetAccountId) return toast.error(words('fixedAssetsView.chooseConstructionProgressAccountIts'));
     const asset: Omit<FixedAsset, 'id' | 'uid' | 'workspaceId' | 'createdAt'> = {
       name: form.name.trim(),
       purchaseDate: form.purchaseDate,
@@ -208,7 +211,7 @@ export const FixedAssetsView: React.FC = () => {
       accumulatedAccountId: form.accumulatedAccountId,
       ...(form.source ? { sourceBillId: form.source.split('#')[0], sourceBillLine: Number(form.source.split('#')[1]) } : {}),
     };
-    await addEntity('assets', asset, `"${asset.name}" added to the register`);
+    await addEntity('assets', asset, words('fixedAssetsView.addedRegister', { name: asset.name }));
     setIsAdding(false);
     setForm(f => ({ ...f, name: '', cost: '', salvage: '0', source: '', building: false }));
   };
@@ -222,7 +225,7 @@ export const FixedAssetsView: React.FC = () => {
         method: 'POST',
         body: {},
       });
-      toast.success(data.assets ? `Posted ${formatCurrency(data.totalCents)} depreciation for ${runMonth} (${data.assets} asset${data.assets === 1 ? '' : 's'}).` : `Nothing to post for ${runMonth}: everything is up to date.`);
+      toast.success(data.assets ? (data.assets === 1 ? words('fixedAssetsView.postedDepreciation1Asset', { amount: formatCurrency(data.totalCents), runMonth }) : words('fixedAssetsView.postedDepreciationAssets', { amount: formatCurrency(data.totalCents), runMonth, assets: data.assets })) : words('fixedAssetsView.nothingPostEverythingUpDate', { runMonth }));
     } catch (err) {
       toast.error(commandErrorMessage(err, uiLanguageNow()));
     } finally {
@@ -232,27 +235,27 @@ export const FixedAssetsView: React.FC = () => {
 
   return (
     <div className="w-full min-w-0 space-y-6 max-w-6xl mx-auto p-4 sm:p-6" id="fixed-assets-view">
-      <ScreenDataNotice failedKeys={dataHealth.failedKeys} message={dataHealth.message} onRetry={dataHealth.retry} what="this register" />
+      <ScreenDataNotice failedKeys={dataHealth.failedKeys} message={dataHealth.message} onRetry={dataHealth.retry} what={words('fixedAssetsView.register')} />
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[var(--line)] pb-5">
         <div>
           <h1 className="text-xl font-bold text-[var(--text)] flex items-center gap-2">
-            <Building className="w-5 h-5" aria-hidden="true" /> Fixed Asset Register
+            <Building className="w-5 h-5" aria-hidden="true" /> {words('fixedAssetsView.fixedAssetRegister')}
           </h1>
-          <p className="text-sm text-[var(--muted)] mt-1">Equipment, vehicles and other long-lived assets, depreciated once a month.</p>
+          <p className="text-sm text-[var(--muted)] mt-1">{words('fixedAssetsView.equipmentVehiclesOtherLongLived')}</p>
         </div>
         {canWrite && (
           <div className="flex items-end gap-2 flex-wrap">
             <div>
-              <label htmlFor="dep-month" className="block text-xs font-semibold text-[var(--muted)] mb-1">Depreciation month</label>
+              <label htmlFor="dep-month" className="block text-xs font-semibold text-[var(--muted)] mb-1">{words('fixedAssetsView.depreciationMonth')}</label>
               <input id="dep-month" type="month" value={runMonth} onChange={e => e.target.value && setRunMonth(e.target.value)} className={['input-field', inputClass].filter(Boolean).join(' ')} />
             </div>
             <button type="button" onClick={runDepreciation} disabled={running || dueForRun.length === 0}
               className="px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--brass)] text-[var(--ink)] disabled:opacity-50"
-              title={dueForRun.length === 0 ? 'Nothing to depreciate for this month' : undefined}>
-              Post depreciation{dueForRun.length ? ` (${dueForRun.length})` : ''}
+              title={dueForRun.length === 0 ? words('fixedAssetsView.nothingDepreciateMonth') : undefined}>
+              {words('fixedAssetsView.postDepreciation', { value: dueForRun.length ? ` (${dueForRun.length})` : '' })}
             </button>
             <button type="button" onClick={openForm} className="px-4 py-2 text-sm font-semibold rounded-lg border border-[var(--line)] text-[var(--text)] inline-flex items-center gap-1.5">
-              <Plus className="w-4 h-4" aria-hidden="true" /> Add asset
+              <Plus className="w-4 h-4" aria-hidden="true" /> {words('fixedAssetsView.addAsset')}
             </button>
           </div>
         )}
@@ -260,9 +263,9 @@ export const FixedAssetsView: React.FC = () => {
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {[
-          { label: 'Cost', value: totals.cost, note: `${list.length} asset${list.length === 1 ? '' : 's'}` },
-          { label: 'Accumulated depreciation', value: totals.accumulated, note: 'Posted so far' },
-          { label: 'Book value', value: totals.book, note: 'Cost less depreciation' },
+          { label: words('fixedAssetsView.cost'), value: totals.cost, note: list.length === 1 ? words('fixedAssetsView.1Asset') : words('fixedAssetsView.assets', { count: list.length }) },
+          { label: words('fixedAssetsView.accumulatedDepreciation'), value: totals.accumulated, note: words('fixedAssetsView.postedSoFar') },
+          { label: words('depreciationScheduleTable.bookValue'), value: totals.book, note: words('fixedAssetsView.costLessDepreciation') },
         ].map(card => (
           <div key={card.label} className="p-4 rounded-lg border border-[var(--line)] bg-[var(--surface)]">
             <div className="text-xs font-semibold text-[var(--muted)] uppercase">{card.label}</div>
@@ -274,87 +277,87 @@ export const FixedAssetsView: React.FC = () => {
 
       {list.length > 0 && (
         <div className="flex flex-wrap items-end gap-2">
-          <label className="text-xs font-semibold text-[var(--muted)]">Find (name, tag or place; a scanned label types its tag here)
+          <label className="text-xs font-semibold text-[var(--muted)]">{words('fixedAssetsView.findNameTagPlaceScanned')}
             <input type="search" value={find} onChange={e => setFind(e.target.value)} className={`input-field ${inputClass} block`} />
           </label>
           {canWrite && untagged.length > 0 && (
-            <button type="button" disabled={tagging} onClick={() => void giveTags()} className="px-3 py-2 text-xs font-semibold rounded-lg border border-[var(--line)] text-[var(--text)] disabled:opacity-50">Give tags ({untagged.length})</button>
+            <button type="button" disabled={tagging} onClick={() => void giveTags()} className="px-3 py-2 text-xs font-semibold rounded-lg border border-[var(--line)] text-[var(--text)] disabled:opacity-50">{words('fixedAssetsView.giveTags', { count: untagged.length })}</button>
           )}
-          <button type="button" onClick={() => setLabels(true)} className="px-3 py-2 text-xs font-semibold rounded-lg border border-[var(--line)] text-[var(--text)]">Print labels</button>
+          <button type="button" onClick={() => setLabels(true)} className="px-3 py-2 text-xs font-semibold rounded-lg border border-[var(--line)] text-[var(--text)]">{words('fixedAssetsView.printLabels')}</button>
           {/* BD-08: the whole register as a spreadsheet */}
-          <button type="button" onClick={() => downloadCsv(`fixed-asset-register-${today}.csv`, ASSET_REGISTER_HEADERS, assetRegisterRows(list, chart))} className="px-3 py-2 text-xs font-semibold rounded-lg border border-[var(--line)] text-[var(--text)]">Export register</button>
+          <button type="button" onClick={() => downloadCsv(`fixed-asset-register-${today}.csv`, ASSET_REGISTER_HEADERS, assetRegisterRows(list, chart))} className="px-3 py-2 text-xs font-semibold rounded-lg border border-[var(--line)] text-[var(--text)]">{words('fixedAssetsView.exportRegister')}</button>
         </div>
       )}
       {labels && <AssetLabels assets={shown} company={workspace?.name || ''} onClose={() => setLabels(false)} />}
 
       {list.length === 0 ? (
         // a register the session already knows is empty gets the words; still arriving gets the spinner
-        loading ? <LoadingState what="assets" /> : (
+        loading ? <LoadingState what={words('fixedAssetsView.assets2')} /> : (
           <EmptyState
-            title="No fixed assets yet"
-            description="Equipment, vehicles or computers the business bought show here; the month-end close posts their depreciation."
-            actionLabel={canWrite ? 'Add your first asset' : undefined}
+            title={words('fixedAssetsView.noFixedAssetsYet')}
+            description={words('fixedAssetsView.equipmentVehiclesComputersBusinessBought')}
+            actionLabel={canWrite ? words('fixedAssetsView.addYourFirstAsset') : undefined}
             onAction={canWrite ? () => setIsAdding(true) : undefined}
           />
         )
       ) : (
         <div className="rounded-lg border border-[var(--line)] bg-[var(--surface)] overflow-x-auto">
           <TanStackDataGrid
-caption={"Fixed assets"}
+caption={words('fixedAssetsView.fixedAssets')}
 data={shown}
 getRowId={asset => asset.id}
 columnScope="fixed-assets"
-columnLabel={"Fixed assets"}
+columnLabel={words('fixedAssetsView.fixedAssets')}
 rowHeaderColumn="asset"
 hidePaginationOnSinglePage
 renderDetail={asset => (scheduleOf === asset.id && (<DepreciationScheduleTable asset={asset} currency={workspace?.currency || 'USD'} />))}
 columns={[
-{ id: 'asset', header: "Asset", accessorFn: asset => asset.name, cell: ({ row: { original: asset } }) => (<><AssetInlineDetails asset={asset} currency={workspace?.currency || 'USD'} />
-                    <div className="text-xs text-[var(--muted)] font-normal">{asset.status === 'in_progress' ? 'Being built (construction in progress)' : asset.depreciationMethod === 'declining-balance' ? 'Declining balance' : 'Straight line'}{asset.status === 'disposed' ? ' · disposed' : ''}</div>
-                    {asset.placedInService && <div className="text-xs text-[var(--muted)] font-normal">In service since {formatDate(asset.placedInService.date)} (building started {formatDate(asset.placedInService.startedOn)})</div>}
+{ id: 'asset', header: words('fixedAssetsView.asset'), accessorFn: asset => asset.name, cell: ({ row: { original: asset } }) => (<><AssetInlineDetails asset={asset} currency={workspace?.currency || 'USD'} />
+                    <div className="text-xs text-[var(--muted)] font-normal">{asset.status === 'in_progress' ? words('fixedAssetsView.beingBuiltConstructionProgress') : asset.depreciationMethod === 'declining-balance' ? words('fixedAssetsView.decliningBalance') : words('fixedAssetsView.straightLine')}{asset.status === 'disposed' ? ` ${words('fixedAssetsView.disposed')}` : ''}</div>
+                    {asset.placedInService && <div className="text-xs text-[var(--muted)] font-normal">{words('fixedAssetsView.serviceSinceBuildingStarted', { date: formatDate(asset.placedInService.date), date2: formatDate(asset.placedInService.startedOn) })}</div>}
                     {(asset.transfers || []).slice(-1).map(m => (
-                      <div key={`${m.date}-${m.description}`} className="text-xs text-[var(--muted)] font-normal">{m.description} on {formatDate(m.date)}</div>
+                      <div key={`${m.date}-${m.description}`} className="text-xs text-[var(--muted)] font-normal">{words('fixedAssetsView.on', { description: m.description, date: formatDate(m.date) })}</div>
                     ))}
                     {(asset.partialDisposals || []).map(p => (
                       <div key={p.transactionId} className="text-xs text-[var(--muted)] font-normal">
-                        {p.percent}% {p.proceedsCents > 0 ? 'sold' : 'scrapped'} {formatDate(p.date)}{p.gainLossCents ? ` · ${p.gainLossCents > 0 ? 'gain' : 'loss'} ${formatCurrency(Math.abs(p.gainLossCents))}` : ''}
+                        {p.proceedsCents > 0 ? words('fixedAssetsView.sold', { percent: p.percent, date: formatDate(p.date) }) : words('fixedAssetsView.scrapped', { percent: p.percent, date: formatDate(p.date) })}{p.gainLossCents ? ` · ${p.gainLossCents > 0 ? 'gain' : 'loss'} ${formatCurrency(Math.abs(p.gainLossCents))}` : ''}
                       </div>
                     ))}
                     <button type="button" aria-expanded={scheduleOf === asset.id} onClick={() => setScheduleOf(scheduleOf === asset.id ? '' : asset.id)}
                       className="mt-1 text-xs font-semibold text-[var(--brass-text)] hover:underline">
-                      {scheduleOf === asset.id ? 'Hide schedule' : 'Schedule'}<span className="sr-only"> of {asset.name}</span>
+                      {scheduleOf === asset.id ? words('fixedAssetsView.hideSchedule') : words('fixedAssetsView.schedule')}<span className="sr-only"> {words('fixedAssetsView.of', { name: asset.name })}</span>
                     </button></>) },
-{ id: 'bought', header: "Bought", accessorFn: asset => asset.purchaseDate, cell: ({ row: { original: asset } }) => (formatDate(asset.purchaseDate)) },
-{ id: 'cost', header: "Cost", accessorFn: asset => asset.purchasePriceCents, cell: ({ row: { original: asset } }) => (<div className="text-end tabular-nums">{formatCurrency(asset.purchasePriceCents)}</div>) },
-{ id: 'life', header: "Life", accessorFn: asset => asset.usefulLifeYears, cell: ({ row: { original: asset } }) => (<div className="text-end tabular-nums">{<>{asset.usefulLifeYears} yr</>}</div>) },
-{ id: 'depreciated', header: "Depreciated", accessorFn: asset => asset.accumulatedDepreciationCents, cell: ({ row: { original: asset } }) => (<div className="text-end tabular-nums">{formatCurrency(asset.accumulatedDepreciationCents || 0)}</div>) },
-{ id: 'book-value', header: "Book value", accessorFn: asset => (asset.purchasePriceCents || 0) - (asset.accumulatedDepreciationCents || 0), enableSorting: false, cell: ({ row: { original: asset } }) => (<div className="text-end tabular-nums">{asset.status === 'disposed' ? '—' : formatCurrency((asset.purchasePriceCents || 0) - (asset.accumulatedDepreciationCents || 0))}</div>) },
-{ id: 'posted-through', header: "Posted through", accessorFn: asset => asset.depreciatedThrough, cell: ({ row: { original: asset } }) => (asset.status === 'disposed' && asset.disposedOn
-                      ? <>{(asset.disposalProceedsCents || 0) > 0 ? 'Sold' : 'Scrapped'} {formatDate(asset.disposedOn)}{asset.disposalGainLossCents ? ` · ${asset.disposalGainLossCents > 0 ? 'gain' : 'loss'} ${formatCurrency(Math.abs(asset.disposalGainLossCents))}` : ''}</>
-                      : asset.status === 'in_progress' ? `Being built since ${formatDate(asset.purchaseDate)}` : asset.depreciatedThrough || 'not yet') },
-...(canWrite ? [{ id: 'actions', header: "Actions", enableSorting: false, cell: ({ row: { original: asset } }: { row: { original: FixedAsset } }) => (<div className="text-end tabular-nums">{<>{asset.status !== 'disposed' ? (
+{ id: 'bought', header: words('fixedAssetsView.bought'), accessorFn: asset => asset.purchaseDate, cell: ({ row: { original: asset } }) => (formatDate(asset.purchaseDate)) },
+{ id: 'cost', header: words('fixedAssetsView.cost'), accessorFn: asset => asset.purchasePriceCents, cell: ({ row: { original: asset } }) => (<div className="text-end tabular-nums">{formatCurrency(asset.purchasePriceCents)}</div>) },
+{ id: 'life', header: words('fixedAssetsView.life'), accessorFn: asset => asset.usefulLifeYears, cell: ({ row: { original: asset } }) => (<div className="text-end tabular-nums">{<>{words('fixedAssetsView.yr', { usefulLifeYears: asset.usefulLifeYears })}</>}</div>) },
+{ id: 'depreciated', header: words('fixedAssetsView.depreciated'), accessorFn: asset => asset.accumulatedDepreciationCents, cell: ({ row: { original: asset } }) => (<div className="text-end tabular-nums">{formatCurrency(asset.accumulatedDepreciationCents || 0)}</div>) },
+{ id: 'book-value', header: words('depreciationScheduleTable.bookValue'), accessorFn: asset => (asset.purchasePriceCents || 0) - (asset.accumulatedDepreciationCents || 0), enableSorting: false, cell: ({ row: { original: asset } }) => (<div className="text-end tabular-nums">{asset.status === 'disposed' ? '—' : formatCurrency((asset.purchasePriceCents || 0) - (asset.accumulatedDepreciationCents || 0))}</div>) },
+{ id: 'posted-through', header: words('fixedAssetsView.postedThrough'), accessorFn: asset => asset.depreciatedThrough, cell: ({ row: { original: asset } }) => (asset.status === 'disposed' && asset.disposedOn
+                      ? <>{(asset.disposalProceedsCents || 0) > 0 ? words('fixedAssetsView.sold2', { date: formatDate(asset.disposedOn) }) : words('fixedAssetsView.scrapped2', { date: formatDate(asset.disposedOn) })}{asset.disposalGainLossCents ? ` · ${asset.disposalGainLossCents > 0 ? 'gain' : 'loss'} ${formatCurrency(Math.abs(asset.disposalGainLossCents))}` : ''}</>
+                      : asset.status === 'in_progress' ? words('fixedAssetsView.beingBuiltSince', { date: formatDate(asset.purchaseDate) }) : asset.depreciatedThrough || words('depreciationScheduleTable.notYet')) },
+...(canWrite ? [{ id: 'actions', header: words('fixedAssetsView.actions'), enableSorting: false, cell: ({ row: { original: asset } }: { row: { original: FixedAsset } }) => (<div className="text-end tabular-nums">{<>{asset.status !== 'disposed' ? (
                         <button type="button" onClick={() => setDisposing(asset)} className="text-xs font-semibold text-[var(--brass-text)] hover:underline">
-                          Sell or scrap<span className="sr-only"> {asset.name}</span>
+                          {words('fixedAssetsView.sellScrap')}<span className="sr-only"> {asset.name}</span>
                         </button>
                       ) : asset.disposalTransactionId ? (
                         <button type="button" disabled={undoing === asset.id} onClick={() => void undoDisposal(asset)} className="text-xs font-semibold text-[var(--muted)] hover:underline disabled:opacity-50">
-                          Undo disposal<span className="sr-only"> of {asset.name}</span>
+                          {words('fixedAssetsView.undoDisposal')}<span className="sr-only"> {words('fixedAssetsView.of', { name: asset.name })}</span>
                         </button>
                       ) : null}
                       {workspace && <ConstructionActions asset={asset} accounts={chart} workspaceId={workspace.id} today={today} currency={workspace.currency || 'USD'} />}
                       {asset.status !== 'disposed' && (
                         <button type="button" onClick={() => setMoving(asset)} className="block ml-auto mt-1 text-xs font-semibold text-[var(--brass-text)] hover:underline">
-                          Move<span className="sr-only"> {asset.name}</span>
+                          {words('fixedAssetsView.move')}<span className="sr-only"> {asset.name}</span>
                         </button>
                       )}
                       {asset.status !== 'disposed' && (asset.transfers || []).length > 0 && (
                         <button type="button" disabled={undoing === asset.id} onClick={() => void undoMove(asset)} className="block ml-auto mt-1 text-xs font-semibold text-[var(--muted)] hover:underline disabled:opacity-50">
-                          Undo last move<span className="sr-only"> of {asset.name}</span>
+                          {words('fixedAssetsView.undoLastMove')}<span className="sr-only"> {words('fixedAssetsView.of', { name: asset.name })}</span>
                         </button>
                       )}
                       {asset.status !== 'disposed' && (asset.partialDisposals || []).length > 0 && (
                         <button type="button" disabled={undoing === asset.id} onClick={() => void undoDisposal(asset)} className="block ml-auto mt-1 text-xs font-semibold text-[var(--muted)] hover:underline disabled:opacity-50">
-                          Undo last part sold<span className="sr-only"> of {asset.name}</span>
+                          {words('fixedAssetsView.undoLastPartSold')}<span className="sr-only"> {words('fixedAssetsView.of', { name: asset.name })}</span>
                         </button>
                       )}</>}</div>) }] : [])
 ]}
@@ -373,72 +376,72 @@ columns={[
         <div {...addAssetDialogProps} className="fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50">
           <div className="rounded-xl shadow-xl max-w-lg w-full overflow-hidden border border-[var(--line)] bg-[var(--surface)]">
             <div className="p-4 border-b border-[var(--line)] flex items-center justify-between">
-              <h2 id={addAssetTitleId} className="text-sm font-bold text-[var(--text)]">Add a fixed asset</h2>
-              <button type="button" onClick={closeAddAsset} className="p-1.5 text-[var(--muted)] rounded-md" aria-label="Close">
+              <h2 id={addAssetTitleId} className="text-sm font-bold text-[var(--text)]">{words('fixedAssetsView.addFixedAsset')}</h2>
+              <button type="button" onClick={closeAddAsset} className="p-1.5 text-[var(--muted)] rounded-md" aria-label={words('assetLabels.close')}>
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
             <div className="p-5 space-y-3 text-xs">
               {fromBills.length > 0 && (
                 <div>
-                  <label htmlFor="asset-from-bill" className="block font-semibold text-[var(--text)] mb-1">From a bill (optional)</label>
+                  <label htmlFor="asset-from-bill" className="block font-semibold text-[var(--text)] mb-1">{words('fixedAssetsView.fromBillOptional')}</label>
                   <select id="asset-from-bill" value={form.source} onChange={e => pickBillLine(e.target.value)} className={['input-field', inputClass].filter(Boolean).join(' ')}>
-                    <option value="">Not from a bill</option>
+                    <option value="">{words('fixedAssetsView.notFromBill')}</option>
                     {fromBills.map(c => <option key={`${c.billId}#${c.line}`} value={`${c.billId}#${c.line}`}>{c.label}</option>)}
                   </select>
                 </div>
               )}
               <label className="flex items-start gap-2 text-[var(--text)]">
                 <input type="checkbox" className="mt-0.5" checked={form.building} onChange={e => setForm({ ...form, building: e.target.checked })} />
-                <span>Still being built (construction in progress): costs are added as they come in, and it starts depreciating once it is placed in service</span>
+                <span>{words('fixedAssetsView.stillBeingBuiltConstructionProgress')}</span>
               </label>
               <div>
-                <label htmlFor="asset-name" className="block font-semibold text-[var(--text)] mb-1">Name</label>
-                <input id="asset-name" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="e.g. Delivery van" className={['input-field', inputClass].filter(Boolean).join(' ')} />
+                <label htmlFor="asset-name" className="block font-semibold text-[var(--text)] mb-1">{words('fixedAssetsView.name')}</label>
+                <input id="asset-name" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder={words('fixedAssetsView.eGDeliveryVan')} className={['input-field', inputClass].filter(Boolean).join(' ')} />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="asset-cost" className="block font-semibold text-[var(--text)] mb-1">Cost</label>
+                  <label htmlFor="asset-cost" className="block font-semibold text-[var(--text)] mb-1">{words('fixedAssetsView.cost')}</label>
                   <input id="asset-cost" inputMode="decimal" value={form.cost} onChange={e => setForm({ ...form, cost: e.target.value })} placeholder="4500.00" className={`input-field ${inputClass} font-mono`} />
                 </div>
                 <div>
-                  <label htmlFor="asset-salvage" className="block font-semibold text-[var(--text)] mb-1">Value at the end (salvage)</label>
+                  <label htmlFor="asset-salvage" className="block font-semibold text-[var(--text)] mb-1">{words('fixedAssetsView.valueEndSalvage')}</label>
                   <input id="asset-salvage" inputMode="decimal" value={form.salvage} onChange={e => setForm({ ...form, salvage: e.target.value })} className={`input-field ${inputClass} font-mono`} />
                 </div>
                 <div>
-                  <label htmlFor="asset-years" className="block font-semibold text-[var(--text)] mb-1">Useful life (years)</label>
+                  <label htmlFor="asset-years" className="block font-semibold text-[var(--text)] mb-1">{words('constructionActions.usefulLifeYears')}</label>
                   <input id="asset-years" type="number" min="0.5" step="0.5" value={form.years} onChange={e => setForm({ ...form, years: e.target.value })} className={['input-field', inputClass].filter(Boolean).join(' ')} />
                 </div>
                 <div>
-                  <label htmlFor="asset-date" className="block font-semibold text-[var(--text)] mb-1">{form.building ? 'Building started on' : 'Bought on'}</label>
+                  <label htmlFor="asset-date" className="block font-semibold text-[var(--text)] mb-1">{form.building ? words('fixedAssetsView.buildingStarted') : words('fixedAssetsView.bought2')}</label>
                   <input id="asset-date" type="date" value={form.purchaseDate} onChange={e => setForm({ ...form, purchaseDate: e.target.value })} className={['input-field', inputClass].filter(Boolean).join(' ')} />
                 </div>
               </div>
               <div>
-                <label htmlFor="asset-method" className="block font-semibold text-[var(--text)] mb-1">Method</label>
+                <label htmlFor="asset-method" className="block font-semibold text-[var(--text)] mb-1">{words('fixedAssetsView.method')}</label>
                 <select id="asset-method" value={form.method} onChange={e => setForm({ ...form, method: e.target.value as FixedAsset['depreciationMethod'] })} className={['input-field', inputClass].filter(Boolean).join(' ')}>
-                  <option value="straight-line">Straight line (the same every month)</option>
-                  <option value="declining-balance">Declining balance (more at the start)</option>
+                  <option value="straight-line">{words('fixedAssetsView.straightLineSameEveryMonth')}</option>
+                  <option value="declining-balance">{words('fixedAssetsView.decliningBalanceMoreStart')}</option>
                 </select>
               </div>
               {[
-                { id: 'assetAccountId' as const, label: form.building ? 'Construction-in-progress account' : 'Asset account (optional)', options: assetAccounts },
-                { id: 'expenseAccountId' as const, label: 'Depreciation expense account', options: expenseAccounts },
-                { id: 'accumulatedAccountId' as const, label: 'Accumulated depreciation account', options: assetAccounts },
+                { id: 'assetAccountId' as const, label: form.building ? words('fixedAssetsView.constructionProgressAccount') : words('fixedAssetsView.assetAccountOptional'), options: assetAccounts },
+                { id: 'expenseAccountId' as const, label: words('fixedAssetsView.depreciationExpenseAccount'), options: expenseAccounts },
+                { id: 'accumulatedAccountId' as const, label: words('fixedAssetsView.accumulatedDepreciationAccount'), options: assetAccounts },
               ].map(field => (
                 <div key={field.id}>
                   <label htmlFor={`asset-${field.id}`} className="block font-semibold text-[var(--text)] mb-1">{field.label}</label>
                   <select id={`asset-${field.id}`} value={form[field.id]} onChange={e => setForm({ ...form, [field.id]: e.target.value })} className={['input-field', inputClass].filter(Boolean).join(' ')}>
-                    <option value="">Choose…</option>
+                    <option value="">{words('constructionActions.choose')}</option>
                     {field.options.map(a => <option key={a.id} value={a.id}>{a.code ? `${a.code} · ` : ''}{a.name}</option>)}
                   </select>
                 </div>
               ))}
-              <p className="text-xs text-[var(--muted)]">Record the purchase itself as a bill or a transaction to the asset account. Depreciation starts the month after it was bought.</p>
+              <p className="text-xs text-[var(--muted)]">{words('fixedAssetsView.recordPurchaseItselfAsBill')}</p>
               <div className="pt-2 flex items-center justify-end gap-2">
-                <button type="button" onClick={closeAddAsset} className="px-4 py-2 font-semibold text-[var(--text)] rounded-lg">Cancel</button>
+                <button type="button" onClick={closeAddAsset} className="px-4 py-2 font-semibold text-[var(--text)] rounded-lg">{words('constructionActions.cancel')}</button>
                 <button type="button" onClick={saveAsset} className="px-4 py-2 font-semibold rounded-lg bg-[var(--brass)] text-[var(--ink)] inline-flex items-center gap-1.5">
-                  <Check className="w-3.5 h-3.5" aria-hidden="true" /> Save
+                  <Check className="w-3.5 h-3.5" aria-hidden="true" /> {words('fixedAssetsView.save')}
                 </button>
               </div>
             </div>

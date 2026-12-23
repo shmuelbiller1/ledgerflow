@@ -29,6 +29,8 @@ import AttachmentsPanel from './AttachmentsPanel';
 import PartyProfilePanel from './PartyProfilePanel';
 import PartyLinkPanel from './PartyLinkPanel';
 import UnappliedPayments from './UnappliedPayments';
+import { contactsWords } from '../../locales/areas/contacts';
+import { useArea } from '../../locales/useArea';
 
 export interface PartyDetailViewProps {
   partyId: string;
@@ -45,6 +47,7 @@ export interface PartyDetailViewProps {
  * balance, overdue, document and payment rules; PARTY_SIDES supplies only their wording and direction.
  */
 export function PartyDetailView({ partyId, side, onBack, onNewDocument, scopedLink = false }: PartyDetailViewProps) {
+  const t = useArea(contactsWords);
   const config = PARTY_SIDES[side];
   const language = useUIStore(s => s.language);
   const role = useCurrentRole();
@@ -70,7 +73,7 @@ export function PartyDetailView({ partyId, side, onBack, onNewDocument, scopedLi
     && !dataHealth.failedKeys.some(key => key === docKey || key === 'payments')
     && !truncated?.[docKey] && !truncated?.payments;
   const dataNotice = <ScreenDataNotice failedKeys={dataHealth.failedKeys} message={dataHealth.message}
-    onRetry={dataHealth.retry} what={`this ${config.partySingular.toLowerCase()}`} />;
+    onRetry={dataHealth.retry} what={t('partyDetailView.this', { partySingular: config.partySingular.toLowerCase() })} />;
 
   const listedParty = useMemo(() => current ? parties.find(p => p.id === partyId && (!scopedLink || p.workspaceId === workspaceId)) : undefined, [parties, partyId, current, scopedLink, workspaceId]);
   const direct = useScopedRecord<Customer | Vendor>({ enabled: scopedLink && current && !!partyLoaded && capped && !listedParty,
@@ -98,8 +101,8 @@ export function PartyDetailView({ partyId, side, onBack, onNewDocument, scopedLi
   // collection (with a working retry), and an actually absent record.
   if (!current || (scopedLink && guest && !partyLoaded)) return <div className="p-4 sm:p-6"><LoadingState what={config.partySingular.toLowerCase()} /></div>;
   if (!party && dataHealth.failedKeys.includes(partyKey)) {
-    return <div className="p-4 sm:p-6 space-y-4">{dataNotice}<EmptyState title={`${config.partySingular} unavailable`}
-      description="The contact list could not be loaded yet." actionLabel={`Back to ${config.partyPlural}`} onAction={onBack} /></div>;
+    return <div className="p-4 sm:p-6 space-y-4">{dataNotice}<EmptyState title={t('partyDetailView.unavailable', { partySingular: config.partySingular })}
+      description={t('partyDetailView.contactListCouldNotBe')} actionLabel={t('partyDetailView.back', { partyPlural: config.partyPlural })} onAction={onBack} /></div>;
   }
   if (loading && !party && dataHealth.loadingKeys.includes(partyKey)) {
     return <div className="p-4 sm:p-6"><LoadingState what={config.partySingular.toLowerCase()} /></div>;
@@ -108,13 +111,13 @@ export function PartyDetailView({ partyId, side, onBack, onNewDocument, scopedLi
     return <div className="p-4 sm:p-6"><LoadingState what={config.partySingular.toLowerCase()} /></div>;
   }
   if (!party && capped && scopedLink && direct.status === 'error') {
-    return <div className="p-4 sm:p-6 space-y-3"><EmptyState title={`${config.partySingular} unavailable`} description="The record could not be checked. Try again." actionLabel={`Back to ${config.partyPlural}`} onAction={onBack} /><button type="button" onClick={direct.retry}>Try again</button></div>;
+    return <div className="p-4 sm:p-6 space-y-3"><EmptyState title={t('partyDetailView.unavailable', { partySingular: config.partySingular })} description={t('partyDetailView.recordCouldNotBeChecked')} actionLabel={t('partyDetailView.back', { partyPlural: config.partyPlural })} onAction={onBack} /><button type="button" onClick={direct.retry}>{t('partyDetailView.tryAgain')}</button></div>;
   }
   if (!party && capped && (!scopedLink || direct.status === 'idle')) {
-    return <div className="p-4 sm:p-6"><EmptyState title={language === 'he' ? 'הרשומה אינה ברשימה שנטענה' : `${config.partySingular} not in the loaded list`} description={language === 'he' ? 'רשימת אנשי הקשר חלקית, ולכן לא ניתן היה לבדוק את הרשומה.' : 'The contact list is incomplete, so this record could not be checked.'} actionLabel={`Back to ${config.partyPlural}`} onAction={onBack} /></div>;
+    return <div className="p-4 sm:p-6"><EmptyState title={language === 'he' ? 'הרשומה אינה ברשימה שנטענה' : `${config.partySingular} not in the loaded list`} description={language === 'he' ? 'רשימת אנשי הקשר חלקית, ולכן לא ניתן היה לבדוק את הרשומה.' : 'The contact list is incomplete, so this record could not be checked.'} actionLabel={t('partyDetailView.back', { partyPlural: config.partyPlural })} onAction={onBack} /></div>;
   }
   if (!party) {
-    return <div className="p-4 sm:p-6"><EmptyState title={`${config.partySingular} not found`} description="This record may have been deleted or belongs to another workspace." actionLabel={`Back to ${config.partyPlural}`} onAction={onBack} /></div>;
+    return <div className="p-4 sm:p-6"><EmptyState title={t('partyDetailView.notFound', { partySingular: config.partySingular })} description={t('partyDetailView.recordMayHaveBeenDeleted')} actionLabel={t('partyDetailView.back', { partyPlural: config.partyPlural })} onAction={onBack} /></div>;
   }
 
   // A party is an ongoing relationship, not a document with a terminal 'Paid' state. The shared
@@ -132,20 +135,20 @@ export function PartyDetailView({ partyId, side, onBack, onNewDocument, scopedLi
     { id: 'overdue', label: config.detail.overdueLabel, value: formatCurrency(stats.overdueCents, baseCurrency), tone: stats.overdueCents > 0 ? 'danger' : 'default' },
     { id: 'lifetime', label: config.detail.lifetimeLabel, value: formatCurrency(stats.lifetimeCents, baseCurrency), tone: side === 'customer' ? 'positive' : 'default' },
     { id: 'payments', label: config.detail.paymentsLabel, value: formatCurrency(stats.paymentsCents, baseCurrency), tone: 'positive' },
-  ] satisfies RecordMetric[]).map(metric => totalsReady ? metric : { ...metric, value: 'Not available', tone: 'default', hint: 'Related lists are incomplete.' });
+  ] satisfies RecordMetric[]).map(metric => totalsReady ? metric : { ...metric, value: 'Not available', tone: 'default', hint: t('partyDetailView.relatedListsIncomplete') });
 
   return (
     <RecordPage
-      backLabel={`Back to ${config.partyPlural}`}
+      backLabel={t('partyDetailView.back', { partyPlural: config.partyPlural })}
       onBack={onBack}
       focusKey={`${side}:${partyId}`}
       dir={language === 'he' ? 'rtl' : 'ltr'}
       lang={language}
       title={party.name}
-      subtitle={<>{party.email || 'No email'} | {party.phone || 'No phone'}{side === 'vendor' ? ` | ${(party as Vendor).category || 'Standard Vendor Category'}` : ''}</>}
+      subtitle={<>{party.email || t('partyDetailView.noEmail')} | {party.phone || t('partyDetailView.noPhone')}{side === 'vendor' ? ` | ${(party as Vendor).category || 'Standard Vendor Category'}` : ''}</>}
       metrics={metrics}
       nextStepAction={nextStepAction}
-      banner={<>{dataNotice}{!totalsReady && <p role="status" className="rounded-xl border border-[var(--line)] p-3 text-sm">Related documents or payments are still loading, failed, or are incomplete. Totals are unavailable and the lists below are only a preview.</p>}</>}
+      banner={<>{dataNotice}{!totalsReady && <p role="status" className="rounded-xl border border-[var(--line)] p-3 text-sm">{t('partyDetailView.relatedDocumentsPaymentsStillLoading')}</p>}</>}
       related={
         <>
         <div className="bg-[var(--panel)] rounded-xl border border-[var(--line)] overflow-hidden flex flex-col">
@@ -174,11 +177,11 @@ export function PartyDetailView({ partyId, side, onBack, onNewDocument, scopedLi
                             ? 'bg-[var(--neg)]/10 text-[var(--neg)]'
                             : 'bg-[var(--warn-soft)] text-[var(--warn)]'
                       }`}>
-                        {document.status || 'Pending'}
+                        {document.status || t('partyDetailView.pending')}
                       </span>
                     </div>
                     <div className="text-xs text-[var(--muted)] dark:text-[var(--faint)] mt-1">
-                      Date: {document.date?.slice(0, 10)} | Due: {document.dueDate?.slice(0, 10) || 'N/A'}
+                      {t('partyDetailView.dateDue', { date: document.date?.slice(0, 10) ?? '', dueDate: document.dueDate?.slice(0, 10) || 'N/A' })}
                     </div>
                   </div>
                   <div className="text-right">
@@ -186,14 +189,14 @@ export function PartyDetailView({ partyId, side, onBack, onNewDocument, scopedLi
                       {formatCurrency(document.amountCents || 0, document.currency)}
                     </div>
                     <div className="text-xs text-[var(--muted)] mt-0.5">
-                      Open: {formatCurrency(outstanding, document.currency)}
+                      {t('partyDetailView.open', { amount: formatCurrency(outstanding, document.currency) })}
                     </div>
                   </div>
                 </div>
               );
             })}
             {documents.length === 0 && (
-              <div className="p-8 text-center text-[var(--muted)] dark:text-[var(--faint)]">{totalsReady ? config.detail.emptyDocuments : 'No documents in the loaded preview.'}</div>
+              <div className="p-8 text-center text-[var(--muted)] dark:text-[var(--faint)]">{totalsReady ? config.detail.emptyDocuments : t('partyDetailView.noDocumentsLoadedPreview')}</div>
             )}
           </div>
         </div>
@@ -210,10 +213,10 @@ export function PartyDetailView({ partyId, side, onBack, onNewDocument, scopedLi
               <div key={payment.id} className="p-4 hover:bg-[var(--elevated)]/30 transition-colors flex items-center justify-between">
                 <div>
                   <div className="font-semibold text-[var(--text)] text-sm">
-                    {payment.reference ? `Ref: ${payment.reference}` : `Payment ${payment.id.slice(0, 8).toUpperCase()}`}
+                    {payment.reference ? t('partyDetailView.ref', { reference: payment.reference }) : t('partyDetailView.payment', { id: payment.id.slice(0, 8).toUpperCase() })}
                   </div>
                   <div className="text-xs text-[var(--muted)] dark:text-[var(--faint)] mt-1">
-                    Date: {payment.date?.slice(0, 10)} | Method: {payment.method.replace('_', ' ')}
+                    {t('partyDetailView.dateMethod', { date: payment.date?.slice(0, 10), method: payment.method.replace('_', ' ') })}
                   </div>
                 </div>
                 <div className="text-right">
@@ -224,7 +227,7 @@ export function PartyDetailView({ partyId, side, onBack, onNewDocument, scopedLi
               </div>
             ))}
             {partyPayments.length === 0 && (
-              <div className="p-8 text-center text-[var(--muted)] dark:text-[var(--faint)]">{totalsReady ? config.detail.emptyPayments : 'No payments in the loaded preview.'}</div>
+              <div className="p-8 text-center text-[var(--muted)] dark:text-[var(--faint)]">{totalsReady ? config.detail.emptyPayments : t('partyDetailView.noPaymentsLoadedPreview')}</div>
             )}
           </div>
         </div>

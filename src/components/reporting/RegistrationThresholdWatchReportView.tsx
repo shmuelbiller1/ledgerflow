@@ -14,6 +14,8 @@ import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import ReportTableScroll from './ReportTableScroll';
 import { RowTable } from '../ui/RowTable';
 import { useReportText } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 /** Code names, form numbers, paths and identifiers shown as-is: they are not words to translate (EU-G1). */
 const CODE_NAMES = { c0: 'il_osek_patur_turnover', c1: 'uk_vat_taxable_turnover', c2: 'ca_gst_taxable_supplies', c3: 'eu_oss_qualifying_b2c_supplies' } as const;
@@ -23,6 +25,7 @@ interface DimensionSelection { key: string; entity: string; activity: string }
 const field = 'min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]';
 
 export default function RegistrationThresholdWatchReportView({ endDate = '' }: { endDate?: string }) {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const truncated = useLedgerStore(state => state.truncatedCollections);
   const failed = useDataNeedsStore(state => state.failed);
@@ -65,7 +68,7 @@ export default function RegistrationThresholdWatchReportView({ endDate = '' }: {
     activity: selected.activity === entity ? '' : selected.activity,
   });
   const setActivityDimension = (activity: string) => setDimensionSelection({ key: selectionKey, entity: entityDimensionId, activity });
-  const money = (cents: number, code?: string) => code ? formatCurrency(cents, code) : `${csvMoneyIn(undefined)(cents)} (base currency unknown)`;
+  const money = (cents: number, code?: string) => code ? formatCurrency(cents, code) : t('registrationThresholdWatchReportView.baseCurrencyUnknown', { amount: csvMoneyIn(undefined)(cents) });
 
   return <section aria-label={reportText('r.registration-threshold-watch', 'Registration threshold watch')} className="p-4 space-y-4 min-w-0">
     <h2 className="text-lg font-semibold">{reportText('r.registration-threshold-watch', 'Registration threshold watch')}</h2>
@@ -125,16 +128,16 @@ export default function RegistrationThresholdWatchReportView({ endDate = '' }: {
         { header: reportText('r.col-period', 'Period'), headClassName: "", cell: (row) => (<><bdi>{row.periodLabel}</bdi><div className="text-xs text-[var(--muted)]">{row.periodStart} – {row.periodEnd}</div></>) },
         { header: reportText('r.posted-sales', 'Posted sales'), className: "text-right tabular-nums", headClassName: "", cell: (row) => (<>{money(row.salesCents, row.baseCurrency)}{row.notCountedCents ? <div className="text-xs text-[var(--muted)]" data-not-counted>{reportText('r.not-counted', 'Not counted:')} {money(row.notCountedCents, row.baseCurrency)} {reportText('r.on-days-the-entity-s-facts-did-not-meet-this-rule', '(on days the entity’s facts did not meet this rule)')}</div> : null}{row.undecidedCents ? <div className="text-xs text-[var(--muted)]" data-undecided>{reportText('r.not-counted', 'Not counted:')} {money(row.undecidedCents, row.baseCurrency)} {reportText('r.on-days-the-entity-s-facts-for-this-rule-conflict', '(on days the entity’s facts for this rule conflicted or were not verified)')}</div> : null}</>) },
         { header: reportText('r.threshold', 'Threshold'), className: "text-right tabular-nums", headClassName: "", cell: (row) => formatCurrency(row.thresholdCents, row.thresholdCurrency) },
-        { header: reportText('r.progress', 'Progress'), className: "text-right tabular-nums", headClassName: "", cell: (row) => row.progressPercent === null ? 'Not comparable' : `${row.progressPercent.toFixed(1)}%` },
+        { header: reportText('r.progress', 'Progress'), className: "text-right tabular-nums", headClassName: "", cell: (row) => row.progressPercent === null ? t('registrationThresholdWatchReportView.notComparable') : `${row.progressPercent.toFixed(1)}%` },
         { header: reportText('r.comparison', 'Comparison'), headClassName: "", cell: (row) => row.result === 'currency-mismatch'
-          ? `Not compared: ledger base ${row.baseCurrency || 'unknown'}, threshold ${row.thresholdCurrency}`
+          ? t('registrationThresholdWatchReportView.notComparedLedgerBaseThreshold', { baseCurrency: row.baseCurrency || 'unknown', thresholdCurrency: row.thresholdCurrency })
           : row.result === 'potentially-over'
-            ? `Could exceed if undecided sales qualify — review scope and dates`
+            ? t('registrationThresholdWatchReportView.couldExceedIfUndecidedSales')
             : row.result === 'over'
-              ? `${money(Math.abs(row.remainingCents || 0), row.baseCurrency)} over — review scope and dates`
+              ? t('registrationThresholdWatchReportView.overReviewScopeDates', { amount: money(Math.abs(row.remainingCents || 0), row.baseCurrency) })
               : row.result === 'at'
-              ? 'At threshold — review scope and dates'
-              : `${money(row.remainingCents || 0, row.baseCurrency)} below` },
+              ? t('registrationThresholdWatchReportView.thresholdReviewScopeDates')
+              : t('registrationThresholdWatchReportView.below', { amount: money(row.remainingCents || 0, row.baseCurrency) }) },
         { header: reportText('r.official-sources', 'Official sources'), className: "whitespace-nowrap", headClassName: "", cell: (row) => (<><a className="underline" href={row.rule.source.url} target="_blank" rel="noopener noreferrer">{reportText('r.rule-source', 'Rule source')}</a>
           {row.rule.effect.kind === 'registration-threshold' && row.rule.effect.guidanceUrl && <> · <a className="underline" href={row.rule.effect.guidanceUrl} target="_blank" rel="noopener noreferrer">{reportText('r.scope-guidance', 'Scope guidance')}</a></>}</>) },
       ]}
@@ -162,7 +165,7 @@ export default function RegistrationThresholdWatchReportView({ endDate = '' }: {
           { header: reportText('r.tax-year', 'Tax year'), className: "text-left font-normal", headClassName: "text-left", cell: (row) => row.year },
           { header: reportText('r.ceiling', 'Ceiling'), className: "text-right tabular-nums", headClassName: "text-left", cell: (row) => formatCurrency(row.ceilingCents, 'ILS') },
           { header: reportText('r.from', 'From'), headClassName: "text-left", cell: (row) => row.validFrom },
-          { header: reportText('r.until', 'Until'), headClassName: "text-left", cell: (row) => row.validTo || 'open — the Authority sets each year' },
+          { header: reportText('r.until', 'Until'), headClassName: "text-left", cell: (row) => row.validTo || t('registrationThresholdWatchReportView.openAuthoritySetsEachYear') },
           { header: reportText('r.how-the-year-s-figure-came-about', 'How the year\'s figure came about'), headClassName: "text-left", cell: (row) => row.basis === 'indexed' ? 'indexed to the consumer price index on 1 January' : row.basis === 'statute' ? 'fixed in the definition of "עוסק פטור"' : 'the published figure did not move for that January' },
           { header: reportText('r.read-from', 'Read from'), headClassName: "text-left", cell: (row) => (<><a className="underline" href={row.source.url} target="_blank" rel="noopener noreferrer">{row.source.authority}</a>
             {row.corroboratedBy ? <> · <a className="underline" href={row.corroboratedBy} target="_blank" rel="noopener noreferrer">{reportText('r.also-cited', 'also cited')}</a></> : null}

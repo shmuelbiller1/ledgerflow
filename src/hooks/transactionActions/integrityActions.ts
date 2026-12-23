@@ -10,6 +10,7 @@ import { DoubleEntryAuditor } from '../../services/auditor';
 import { kMeans } from '../../lib/algorithms';
 import type { ActionContext } from './shared';
 import { errorMessage } from './shared';
+import { actionsWords } from '../../locales/areas/actions';
 
 /** Integrity tools: repair the chain, and group uncategorised entries (clusters). (F-05, moved from useTransactionActions.) */
 export function createIntegrityActions(ctx: ActionContext) {
@@ -17,7 +18,7 @@ export function createIntegrityActions(ctx: ActionContext) {
 
   const handleBulkRepair = async (repairedTxs: Transaction[]) => {
     if (!user || !currentWorkspaceId) return;
-    const loader = toast.loading('Synchronizing re-serialized chain...');
+    const loader = toast.loading(actionsWords.t('integrityActions.synchronizingReSerializedChain'));
     
     try {
       const batchRepair = repairedTxs.map(tx => ({ id: tx.id, data: { verification: tx.verification } }));
@@ -30,9 +31,9 @@ export function createIntegrityActions(ctx: ActionContext) {
             body: { workspaceId: currentWorkspaceId, updates: batchRepair }
          });
       }
-      toast.success('Ledger chain cryptographically certified.', { id: loader });
+      toast.success(actionsWords.t('integrityActions.ledgerChainCryptographicallyCertified'), { id: loader });
     } catch (error) {
-      toast.error('Sync failed: ' + (errorMessage(error) || 'Network error'), { id: loader });
+      toast.error(actionsWords.t('integrityActions.syncFailed', { errorMessage: errorMessage(error) || 'Network error' }), { id: loader });
     }
   };
 
@@ -50,19 +51,19 @@ export function createIntegrityActions(ctx: ActionContext) {
       const repaired = DoubleEntryAuditor.repairChain(txs);
       await handleBulkRepair(repaired);
     } else if (action === 'prune-range') {
-      toast.info('Analyzing orphaned nodes...');
+      toast.info(actionsWords.t('integrityActions.analyzingOrphanedNodes'));
     }
   };
 
   const handleSmartCluster = async () => {
     if (!user || !currentWorkspaceId) return;
-    const loader = toast.loading('Calculating transaction clusters...');
+    const loader = toast.loading(actionsWords.t('integrityActions.calculatingTransactionClusters'));
     try {
       const txs = (useLedgerStore.getState().transactions || []).filter(isPostable);
       const uncategorized = txs.filter(t => t.lines?.[0]?.accountId === 'uncategorized');
       
       if (uncategorized.length < 5) {
-        toast.info('Insufficient data for statistical clustering.', { id: loader });
+        toast.info(actionsWords.t('integrityActions.insufficientDataStatisticalClustering'), { id: loader });
         return;
       }
 
@@ -93,10 +94,10 @@ export function createIntegrityActions(ctx: ActionContext) {
       const k = Math.min(5, Math.ceil(uncategorized.length / 10));
       const clusters = kMeans(clusterData, k);
       
-      toast.success(`Discovered ${k} distinct spending patterns.`, { id: loader });
+      toast.success(actionsWords.t('integrityActions.discoveredDistinctSpendingPatterns', { k }), { id: loader });
       return clusters;
     } catch {
-      toast.error('Cluster analysis failed.', { id: loader });
+      toast.error(actionsWords.t('integrityActions.clusterAnalysisFailed'), { id: loader });
     }
   };
 

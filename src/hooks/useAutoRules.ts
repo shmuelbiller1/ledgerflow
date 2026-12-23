@@ -14,6 +14,7 @@ import { useEntityOperations } from './useEntityOperations';
 import type { AutoRule, Transaction } from '../types';
 // aliased: this hook already destructures a `runCommand` (the named-command runner) from `useEntityOperations`
 import { commandErrorMessage, runCommand as sendRequest, writeWasAccepted, ServerCommandError } from '../lib/runCommand';
+import { actionsWords } from '../locales/areas/actions';
 
 /**
  * Saving automation rules (Settings → Rules, "Create rule" in the transaction list). Rules used to
@@ -79,18 +80,18 @@ export function useAutoRules() {
   }, [workspaceId]);
 
   const updateGroup = useCallback(async (groupName: string, change: { groupName?: string; groupIsActive?: boolean }) => {
-    if (!canManageRules || !currentContext()) throw new Error('Your role cannot edit rules.');
-    if (pending.current) throw new Error('A group change is still being saved.');
+    if (!canManageRules || !currentContext()) throw new Error(actionsWords.t('useAutoRules.yourRoleCannotEditRules'));
+    if (pending.current) throw new Error(actionsWords.t('useAutoRules.groupChangeStillBeingSaved'));
     const name = change.groupName?.trim();
-    if (change.groupName !== undefined && (!name || name.length > 120)) throw new Error('Enter a group name of 1–120 characters.');
+    if (change.groupName !== undefined && (!name || name.length > 120)) throw new Error(actionsWords.t('useAutoRules.enterGroupName1120'));
     pending.current = true;
     setIsUpdatingGroup(true);
     try {
       const allRules = await workspaceRules();
       if (!currentContext()) throw new Error('The workspace changed; retry in the current workspace.');
       const members = allRules.filter(rule => ruleGroupName(rule) === groupName);
-      if (!members.length) throw new Error('This group no longer contains rules.');
-      if (name && name !== groupName && allRules.some(rule => ruleGroupName(rule) === name)) throw new Error('That group already exists. Choose another name.');
+      if (!members.length) throw new Error(actionsWords.t('useAutoRules.groupNoLongerContainsRules'));
+      if (name && name !== groupName && allRules.some(rule => ruleGroupName(rule) === name)) throw new Error(actionsWords.t('useAutoRules.groupAlreadyExistsChooseAnother'));
       const patch = name ? { groupName: name } : { groupIsActive: change.groupIsActive };
       if (isLocalSampleWorkspace(workspaceId)) {
         await localUpdateMany('autoRules', members.map(rule => ({ id: rule.id, data: patch })));
@@ -111,9 +112,9 @@ export function useAutoRules() {
   }, [canManageRules, currentContext, workspaceRules, runCommand, workspaceId]);
 
   const setRulePriority = useCallback(async (ruleId: string, priority: number) => {
-    if (!currentContext()) throw new Error('Your role cannot edit rules.');
-    if (!(useLedgerStore.getState().autoRules as AutoRule[]).some(rule => rule.id === ruleId && rule.workspaceId === workspaceId)) throw new Error('This rule is not in the current workspace.');
-    if (!Number.isSafeInteger(priority)) throw new Error('Enter a whole-number priority.');
+    if (!currentContext()) throw new Error(actionsWords.t('useAutoRules.yourRoleCannotEditRules'));
+    if (!(useLedgerStore.getState().autoRules as AutoRule[]).some(rule => rule.id === ruleId && rule.workspaceId === workspaceId)) throw new Error(actionsWords.t('useAutoRules.ruleNotCurrentWorkspace'));
+    if (!Number.isSafeInteger(priority)) throw new Error(actionsWords.t('useAutoRules.enterWholeNumberPriority'));
     if (isLocalSampleWorkspace(workspaceId)) await localUpdate('autoRules', ruleId, { priority });
     else await runCommand('autorule.update', { id: ruleId, data: { priority } });
     if (!currentContext()) return;
@@ -126,20 +127,20 @@ export function useAutoRules() {
    * rule's whole condition (the update replaces it), so the rule's other conditions are kept. Throws to refuse.
    */
   const setRuleText = useCallback(async (ruleId: string, field: 'name' | 'descriptionContains', value: string) => {
-    if (!currentContext()) throw new Error('Your role cannot edit rules.');
+    if (!currentContext()) throw new Error(actionsWords.t('useAutoRules.yourRoleCannotEditRules'));
     const rule = (useLedgerStore.getState().autoRules as AutoRule[]).find(r => r.id === ruleId && r.workspaceId === workspaceId);
-    if (!rule) throw new Error('This rule is not in the current workspace.');
+    if (!rule) throw new Error(actionsWords.t('useAutoRules.ruleNotCurrentWorkspace'));
     const text = value.trim();
     let patch: Partial<AutoRule>;
     if (field === 'name') {
-      if (!text) throw new Error('Give the rule a name.');
+      if (!text) throw new Error(actionsWords.t('useAutoRules.giveRuleName'));
       patch = { name: text };
     } else {
       const condition = { ...rule.condition };
       if (text) condition.descriptionContains = text;
       else delete condition.descriptionContains;
       // a rule with no condition left would match every transaction
-      if (!hasEffectiveRuleCondition(condition)) throw new Error('A rule needs something to match: keep the text, or add another condition in the rule.');
+      if (!hasEffectiveRuleCondition(condition)) throw new Error(actionsWords.t('useAutoRules.ruleNeedsSomethingMatchKeep'));
       patch = { condition };
     }
     if (isLocalSampleWorkspace(workspaceId)) await localUpdate('autoRules', ruleId, patch as never);
@@ -231,11 +232,11 @@ export function useAutoRules() {
       const lastMatches = new Map(dry.matches.map(match => [match.transactionId, match]));
       const financial = dry.matches.filter(match => match.recategorization);
       const ordinary = dry.matches.filter(match => !match.recategorization);
-      if (financial.length && ordinary.length) throw new Error('Apply account/type rules separately from other actions. Select one group or pause the other groups.');
+      if (financial.length && ordinary.length) throw new Error(actionsWords.t('useAutoRules.applyAccountTypeRulesSeparately'));
       const changes = [...lastMatches.values()].flatMap(match => match.recategorization ? [match.recategorization] : []);
-      if (changes.length > 500) throw new Error('Account/type actions support at most 500 entries per run. Narrow the rule conditions.');
+      if (changes.length > 500) throw new Error(actionsWords.t('useAutoRules.accountTypeActionsSupportMost'));
       if (financial.some(match => match.recategorization!.bankAccountId !== lastMatches.get(match.transactionId)?.recategorization?.bankAccountId)) {
-        throw new Error('Rules on the same entry must preserve the same bank account.');
+        throw new Error(actionsWords.t('useAutoRules.rulesSameEntryMustPreserve'));
       }
       const updates = [...lastMatches.values()]
         .map(m => ({ id: m.transactionId, data: changedRuleFields(byId.get(m.transactionId) || m.txModified, m.txModified) }))
@@ -259,7 +260,7 @@ export function useAutoRules() {
         }
       }
       if (!currentContext()) return 0;
-      if (changes.length && body.changed !== changes.length) throw new Error('The server did not confirm every account change. Refresh before retrying.');
+      if (changes.length && body.changed !== changes.length) throw new Error(actionsWords.t('useAutoRules.serverDidNotConfirmEvery'));
       if (changes.length) {
         // Re-read the accepted records; a preview is not authoritative saved state.
         try {
@@ -269,7 +270,7 @@ export function useAutoRules() {
           const cached = useLedgerStore.getState().transactions;
           useLedgerStore.getState().setTransactions(cached.map(tx => saved.get(tx.id)?.workspaceId === workspaceId ? saved.get(tx.id)! : tx));
         } catch {
-          toast.info('Account changes were saved. Reload to see the latest entries.');
+          toast.info(actionsWords.t('useAutoRules.accountChangesWereSavedReload'));
         }
       }
       const hitUpdates = Object.entries(dry.summary.rulesTriggered).flatMap(([ruleId, hits]) =>
@@ -295,7 +296,7 @@ export function useAutoRules() {
       }
       return changes.length || updates.length;
     } catch (err) {
-      if (currentContext()) setApplyError(err instanceof Error ? err.message : 'The changes were not saved.');
+      if (currentContext()) setApplyError(err instanceof Error ? err.message : actionsWords.t('useAutoRules.changesWereNotSaved'));
       fail(err);
       return 0;
     } finally { applying.current = false; }

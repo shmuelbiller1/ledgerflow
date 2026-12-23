@@ -10,6 +10,7 @@ import { runCommand } from '../../lib/runCommand';
 import { RowTable } from '../ui/RowTable';
 import { useReportText, fill } from './useReportText';
 import { LoadingState } from '../ui/LoadingState';
+import { reportingWords } from '../../locales/areas/reporting';
 const field = 'px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]';
 
 /**
@@ -35,7 +36,7 @@ export default function ImportAcceptanceView() {
     let live = true;
     (async () => {
       const body = await runCommand<{ accounts?: LedgerRow[] }>({ path: `/api/v1/reports/trial-balance?${key}` }) ?? {};
-      if (!Array.isArray(body.accounts)) throw new Error('The trial balance could not be read');
+      if (!Array.isArray(body.accounts)) throw new Error(reportingWords.t('importAcceptanceView.trialBalanceCouldNotBe'));
       return body.accounts as LedgerRow[];
     })().then(rows => { if (live) setResult({ key, rows }); }).catch(err => { if (live) setResult({ key, error: err instanceof Error ? err.message : String(err) }); });
     return () => { live = false; };

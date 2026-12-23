@@ -12,12 +12,14 @@ import {
 import { MAX_LOGO_BYTES } from '../../../lib/brandingConstants';
 import { useUIStore } from '../../../stores/useUIStore';
 import { runCommand, ServerCommandError } from '../../../lib/runCommand';
+import { settingsWords } from '../../../locales/areas/settings';
+import { useArea } from '../../../locales/useArea';
 
 const field = 'min-h-11 w-full rounded border border-[var(--line)] bg-[var(--surface)] px-2';
 
 /** Every word on the screen as an [English, Hebrew] pair (C-99: both languages must carry the page). */
 const TEXT = {
-  title: ['Entity profiles', 'פרופילי ישויות'],
+  get title() { return [settingsWords.t('entityProfileSettings.entityProfiles'), 'פרופילי ישויות']; },
   short: ['The legal name, tax ids, registered address and logo of these books and of each label value. This is the entity’s own registry record: it is not a fact, not document branding, and saving it posts nothing, verifies nothing and files nothing. Only owners and accountants can change a profile here.', 'השם המשפטי, מספרי המס, כתובת הרישום והלוגו של הספרים ושל כל ערך תווית. זהו רישום הרישום של הישות עצמה: אינו עובדה ואינו מיתוג מסמכים, והשמירה אינה מפרסמת, מאשרת או מגישה דבר. רק בעלים ורואי חשבון יכולים לשנות פרופיל כאן.'],
   entity: ['Entity', 'ישות'],
   theBooks: ['The books', 'הספרים'],
@@ -51,12 +53,12 @@ const TEXT = {
   save: ['Save profile', 'שמור פרופיל'],
   saving: ['Saving…', 'שומר…'],
   cancel: ['Cancel', 'ביטול'],
-  saved: ['Entity profile saved.', 'פרופיל הישות נשמר.'],
+  get saved() { return [settingsWords.t('entityProfileSettings.entityProfileSaved'), 'פרופיל הישות נשמר.']; },
   conflict: ['This profile changed while you were editing. Your draft is retained; cancel and reopen it to review the newer version.', 'פרופיל זה השתנה תוך כדי העריכה. הטיוטה נשמרה; ביטלו ופתחו מחדש כדי לבדוק את הגרסה החדשה.'],
   onlyWriters: ['Only owners and accountants can edit entity profiles.', 'רק בעלים ורואי חשבון יכולים לערוך פרופילי ישויות.'],
   logoType: ['Use a PNG or JPEG image for the logo.', 'השתמשו ב-PNG או JPEG עבור הלוגו.'],
   logoSize: [(kb: number) => `The logo is ${kb} KB; use one under 200 KB.`, (kb: number) => `הלוגו הוא ${kb}KB; השתמשו בקובץ קטן מ-200KB.`],
-  notReadable: [(reason: string) => `The saved entity profiles cannot be displayed safely: ${reason}. Reload the workspace or ask an accountant to review them.`, (reason: string) => `לא ניתן להציג את פרופילי הישויות השמורים בבטחה: ${reason}. טענו מחדש את העבודה או בקשו מרואה חשבון לסקור אותם.`],
+  notReadable: [(reason: string) => settingsWords.t('entityProfileSettings.savedEntityProfilesCannotBe', { reason }), (reason: string) => `לא ניתן להציג את פרופילי הישויות השמורים בבטחה: ${reason}. טענו מחדש את העבודה או בקשו מרואה חשבון לסקור אותם.`],
   staleProfiles: ['The current entity profiles are not readable. Reload before editing.', 'פרופיל הישויות הנוכחי אינו ניתן לקריאה. טענו מחדש לפני העריכה.'],
   noWorkspace: ['No workspace is selected.', 'לא נבחרה עבודה.'],
   truncated: ['The loaded label catalogue is incomplete. Existing profiles are listed; enter an exact label:value key to edit another.', 'קטלוג התוויות שנטען אינו שלם. הפרופילים הקיימים מפורטים; הקלידו מפתח תווית:ערך מדויק כדי לערוך אחר.'],
@@ -65,7 +67,7 @@ const TEXT = {
   gone: ['This workspace is no longer available.', 'עבודה זו אינה זמינה עוד.'],
   permissionsChanged: ['Your permissions changed. The draft is retained; reopen this workspace before saving.', 'ההרשאות שלכם השתנו. הטיוטה נשמרה; פתחו מחדש את העבודה הזו לפני השמירה.'],
   signIn: ['Sign in again before saving this profile.', 'התחברו מחדש לפני שמירת הפרופיל.'],
-  taxIdRows: [(n: number) => `${n} tax id(s)`, (n: number) => `${n} מספרי מס`],
+  taxIdRows: [(n: number) => settingsWords.t('entityProfileSettings.taxIdS', { n }), (n: number) => `${n} מספרי מס`],
 } as const;
 /** The words of one language: each phrase is kept as an [English, Hebrew] pair, so the two never drift apart. */
 type Copy = { [K in keyof typeof TEXT]: (typeof TEXT)[K][0] };
@@ -84,6 +86,7 @@ export default function EntityProfileSettings() {
 }
 
 function ScopedEntityProfiles() {
+  const t = useArea(settingsWords);
   const workspace = useAuthStore(state => state.getCurrentWorkspace()), uid = useAuthStore(state => state.user?.uid);
   const language = useUIStore(state => state.language);
   const copy = COPY[language === 'he' ? 1 : 0];
@@ -215,7 +218,7 @@ function ScopedEntityProfiles() {
         <label className="block">{copy.legalNameLabel}<input className={['input-field', field].filter(Boolean).join(' ')} data-testid="entity-legal-name-input" value={editing.draft.legalName || ''} maxLength={200} placeholder={copy.legalNameHint} onChange={event => change({ ...editing.draft, legalName: event.target.value || undefined })} /></label>
         <fieldset className="rounded border p-2 space-y-2"><legend className="text-xs font-semibold">{copy.taxIds} ({copy.taxIdRows((editing.draft.taxIds || []).length)})</legend>
           {(editing.draft.taxIds || []).map((taxId, rowIndex) => <div key={editing.rowKeys[rowIndex]} className="grid grid-cols-1 sm:grid-cols-[100px_150px_1fr_auto] gap-2" data-testid={`entity-tax-id-row-${rowIndex}`}>
-            <label className="block text-xs">{copy.country}<input className={['input-field', field].filter(Boolean).join(' ')} data-testid={`entity-tax-id-country-${rowIndex}`} value={taxId.country} maxLength={2} placeholder="IL" onChange={event => setTaxId(rowIndex, { country: event.target.value.toUpperCase() })} /></label>
+            <label className="block text-xs">{copy.country}<input className={['input-field', field].filter(Boolean).join(' ')} data-testid={`entity-tax-id-country-${rowIndex}`} value={taxId.country} maxLength={2} placeholder={t('entityProfileSettings.il')} onChange={event => setTaxId(rowIndex, { country: event.target.value.toUpperCase() })} /></label>
             <label className="block text-xs">{copy.kind}<select className={['input-field', field].filter(Boolean).join(' ')} data-testid={`entity-tax-id-kind-${rowIndex}`} value={taxId.kind} onChange={event => setTaxId(rowIndex, { kind: event.target.value as TaxIdKind })}>{TAX_ID_KINDS.map(kind => <option key={kind} value={kind}>{TAX_ID_KIND_LABELS[kind][language === 'he' ? 'he' : 'en']}</option>)}</select></label>
             <label className="block text-xs">{copy.value}<input className={['input-field', field].filter(Boolean).join(' ')} data-testid={`entity-tax-id-value-${rowIndex}`} value={taxId.value} maxLength={64} onChange={event => setTaxId(rowIndex, { value: event.target.value })} /></label>
             <button type="button" onClick={() => setEditing({ ...editing, draft: { ...editing.draft, taxIds: (editing.draft.taxIds || []).filter((_, i) => i !== rowIndex) }, rowKeys: editing.rowKeys.filter((_, i) => i !== rowIndex) })} data-testid={`entity-tax-id-remove-${rowIndex}`} className="min-h-11 border rounded px-3 text-xs">{copy.remove}</button>
@@ -234,7 +237,7 @@ function ScopedEntityProfiles() {
         </fieldset>
         <fieldset className="rounded border p-2 space-y-2"><legend className="text-xs font-semibold">{copy.logoLegend}</legend>
           <input type="file" accept="image/png,image/jpeg" data-testid="entity-logo-input" className="text-xs" onChange={event => pickLogo(event.target.files?.[0])} />
-          {editing.draft.logoDataUrl && <div className="flex items-center gap-2"><img src={editing.draft.logoDataUrl} alt={`${copy.logo} preview`} data-testid="entity-logo-preview" className="max-h-10 max-w-[140px] border border-[var(--line)] rounded bg-[var(--panel)] p-1" /><button type="button" onClick={() => change({ ...editing.draft, logoDataUrl: undefined })} data-testid="entity-logo-remove" className="min-h-11 border rounded px-3 text-xs">{copy.removeLogo}</button></div>}
+          {editing.draft.logoDataUrl && <div className="flex items-center gap-2"><img src={editing.draft.logoDataUrl} alt={t('entityProfileSettings.preview', { logo: copy.logo })} data-testid="entity-logo-preview" className="max-h-10 max-w-[140px] border border-[var(--line)] rounded bg-[var(--panel)] p-1" /><button type="button" onClick={() => change({ ...editing.draft, logoDataUrl: undefined })} data-testid="entity-logo-remove" className="min-h-11 border rounded px-3 text-xs">{copy.removeLogo}</button></div>}
         </fieldset>
         <button type="submit" data-testid="entity-profile-save" className="min-h-11 border rounded px-3">{busy ? copy.saving : copy.save}</button>
       </fieldset>

@@ -27,6 +27,8 @@ import type { Estimate, InventoryItem, Invoice, Transaction } from '../../types'
 import ReportTableScroll from './ReportTableScroll';
 import { RowTable } from '../ui/RowTable';
 import { useReportText, fill } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 /** Code names, form numbers, paths and identifiers shown as-is: they are not words to translate (EU-G1). */
 const CODE_NAMES = { c0: 'SKU', printCss: '@media print { /* H-7 (AI #10): the slip is the print root, so the shared rules in src/index.css narrow the paper to it. The body class is kept for the one thing those rules do not do here — the slip\'s own white paper box — and as a fallback for an engine without :has(). */ body.warehouse-packing-print * { visibility: hidden !important; } body.warehouse-packing-print [data-warehouse-packing-slip], body.warehouse-packing-print [data-warehouse-packing-slip] * { visibility: visible !important; } body.warehouse-packing-print [data-warehouse-packing-slip] { position: absolute !important; left: 0 !important; top: 0 !important; width: 100% !important; padding: 24px !important; background: white !important; color: black !important; } }' } as const;
@@ -36,6 +38,7 @@ const PICK_CSV_HEADERS = ['Sales order', 'Customer', 'Location', 'Bin', 'SKU', '
 const displayQty = (value: number) => Number(value).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 
 export default function PickPackShipPanel({ embedded = false }: { embedded?: boolean } = {}) {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const estimates = useLedgerStore(state => state.estimates) as Estimate[];
   const invoices = useLedgerStore(state => state.invoices) as Invoice[];
@@ -114,15 +117,15 @@ export default function PickPackShipPanel({ embedded = false }: { embedded?: boo
     if (shipmentPending.current) return;
     setProblem('');
     if (!order || !currentSource) {
-      setProblem('Choose an existing delivery or issued invoice first.');
+      setProblem(t('pickPackShipPanel.chooseExistingDeliveryIssuedInvoice'));
       return;
     }
     if (!mayUseCurrentRows) {
-      setProblem('Shipment records are read-only while one of the required lists is still loading, capped, or failed.');
+      setProblem(t('pickPackShipPanel.shipmentRecordsReadOnlyWhile'));
       return;
     }
     if (!user || !workspaceId || !canEdit) {
-      setProblem('You do not have permission to record shipment tracking.');
+      setProblem(t('pickPackShipPanel.youDoNotHavePermission'));
       return;
     }
     const existing = shipmentForSource(order.metadata, currentSource);
@@ -135,7 +138,7 @@ export default function PickPackShipPanel({ embedded = false }: { embedded?: boo
     try {
       token = randomWarehouseToken().toLowerCase();
     } catch (error) {
-      setProblem(error instanceof Error ? error.message : 'Secure ID generation is unavailable.');
+      setProblem(error instanceof Error ? error.message : t('pickPackShipPanel.secureIdGenerationUnavailable'));
       return;
     }
     const record = createShipmentRecord({
@@ -151,18 +154,18 @@ export default function PickPackShipPanel({ embedded = false }: { embedded?: boo
     });
     const path = shipmentFieldPath(currentSource.sourceType, currentSource.sourceId);
     if (!path) {
-      setProblem('The selected fulfilment record has an invalid identifier.');
+      setProblem(t('pickPackShipPanel.selectedFulfilmentRecordHasInvalid'));
       return;
     }
     shipmentPending.current = true;
     setSaving(true);
     try {
-      await updateEntity('estimates', order.id, { [path]: record } as Record<string, unknown>, `Shipment tracking recorded for ${order.number || order.id}.`);
+      await updateEntity('estimates', order.id, { [path]: record } as Record<string, unknown>, t('pickPackShipPanel.shipmentTrackingRecorded', { number: order.number || order.id }));
       setCarrier('');
       setTrackingNumber('');
       setProblem('');
     } catch (error) {
-      setProblem(error instanceof Error ? error.message : 'Shipment tracking could not be saved.');
+      setProblem(error instanceof Error ? error.message : t('pickPackShipPanel.shipmentTrackingCouldNotBe'));
     } finally {
       shipmentPending.current = false;
       setSaving(false);

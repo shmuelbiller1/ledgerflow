@@ -14,6 +14,8 @@ import {
   type CreditLimitRow,
 } from '../../lib/customerCreditLimits';
 import { useReportText, fill } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 const stateLabelsFor = (reportText: ReturnType<typeof useReportText>): Record<CreditLimitRow['state'], string> => ({
   over: reportText('r.over-limit', 'Over limit'),
@@ -28,6 +30,7 @@ const stateLabelsFor = (reportText: ReturnType<typeof useReportText>): Record<Cr
  * report changes no amount, posts nothing and decides nothing.
  */
 export default function CustomerCreditLimitReportView() {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const customers = useLedgerStore(state => state.customers);
   const invoices = useLedgerStore(state => state.invoices);
@@ -98,7 +101,7 @@ export default function CustomerCreditLimitReportView() {
                     const cents = typeof next === 'number' ? next : 0;
                     await updateEntity('customers', customer.id, {
                       metadata: { [CREDIT_LIMIT_METADATA_KEY]: cents },
-                    }, `Credit limit of ${row.name} saved`);
+                    }, t('customerCreditLimitReportView.creditLimitSaved', { name: row.name }));
                   }} />; } },
         { header: reportText('r.open-balance', 'Open balance'), align: 'right', cell: row => formatCurrency(row.openCents, home) },
         { header: reportText('r.overdue-2', 'Overdue'), align: 'right', cell: row => row.overdueCents ? formatCurrency(row.overdueCents, home) : '—' },

@@ -10,6 +10,8 @@ import { csvMoneyForBook } from '../../lib/csvExport';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useReportText } from './useReportText';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 interface Props {
   selectedYear?: number;
@@ -22,6 +24,7 @@ const LoadedReport: React.FC<Props> = ({
   startDate,
   endDate
 }) => {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const bookCurrency = useBookCurrency();
   const [activeTab, setActiveTab] = useState<'expenses' | 'income'>('expenses');
@@ -99,10 +102,10 @@ const LoadedReport: React.FC<Props> = ({
           rowHeaderColumn="description"
           pageSize={25}
           searchPlaceholder={reportText('r.search-descriptions-payees-and-accounts', 'Search descriptions, payees and accounts...')}
-          searchLabel="Search descriptions, payees and accounts"
+          searchLabel={t('topExpensesIncomeReportView.searchDescriptionsPayeesAccounts')}
           columnScope={`report-top-lines-${activeTab}`}
-          columnLabel={`Top ${activeTab} columns`}
-          columnNames={['Date', 'Description & Payee', 'Account / Category', 'Amount']}
+          columnLabel={t('topExpensesIncomeReportView.topColumns', { activeTab })}
+          columnNames={[t('bankClearanceReportView.date'), t('topExpensesIncomeReportView.descriptionPayee'), t('topExpensesIncomeReportView.accountCategory'), t('topExpensesIncomeReportView.amount')]}
           exportConfig={read.source === 'loaded-incomplete' ? undefined : {
             filename: `top-${activeTab}.csv`,
             label: reportText('r.export-csv', 'Export CSV'),

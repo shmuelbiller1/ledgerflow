@@ -58,7 +58,7 @@ export function ApiHubKeys({ model }: { model: ReturnType<typeof useApiHubModel>
    setExpiration('never');
    setPerMinute(120);
  };
- const closeCreateModal = useGuardedClose(createKeyDirty, 'API key', () => {
+ const closeCreateModal = useGuardedClose(createKeyDirty, t('apiHubKeys.apiKey'), () => {
    setShowCreateModal(false);
    resetCreateFields();
  }, showCreateModal);
@@ -75,8 +75,8 @@ export function ApiHubKeys({ model }: { model: ReturnType<typeof useApiHubModel>
                   <Key aria-hidden="true" size={24} />
                 </div>
                 <div>
-                  <h2 className="text-xl font-bold font-display text-[var(--text)]">Workspace API Keys</h2>
-                  <p className="text-sm text-[var(--muted)]">Manage Bearer tokens with full or granular access scopes to integrate with external systems.</p>
+                  <h2 className="text-xl font-bold font-display text-[var(--text)]">{t('apiHubKeys.workspaceApiKeys')}</h2>
+                  <p className="text-sm text-[var(--muted)]">{t('apiHubKeys.manageBearerTokensFullGranular')}</p>
                 </div>
               </div>
               <button
@@ -87,7 +87,7 @@ export function ApiHubKeys({ model }: { model: ReturnType<typeof useApiHubModel>
                  className="px-5 py-2.5 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] font-bold rounded-xl text-sm hover:brightness-95 transition-all flex items-center gap-2 self-start sm:self-auto shrink-0 shadow-sm hover:scale-[1.01]"
                >
                  <RefreshCw aria-hidden="true" size={14} />
-                 Generate New Key
+                 {t('apiHubKeys.generateNewKey')}
                </button>
             </div>
 
@@ -95,10 +95,10 @@ export function ApiHubKeys({ model }: { model: ReturnType<typeof useApiHubModel>
               <div className="p-6 bg-[var(--pos)]/10 rounded-xl border border-[var(--pos)]/30/20 shadow-3xs">
                 <div className="flex gap-3 items-center mb-3">
                    <AlertCircle aria-hidden="true" className="text-[var(--pos)] shrink-0" size={20} />
-                   <h4 className="text-sm font-black uppercase text-[var(--pos)] tracking-wider">Secret Key Generated Successfully</h4>
+                   <h4 className="text-sm font-black uppercase text-[var(--pos)] tracking-wider">{t('apiHubKeys.secretKeyGeneratedSuccessfully')}</h4>
                 </div>
                 <p className="text-xs text-[var(--pos)]/80 mb-4 font-medium">
-                  <strong>Private Hashing Notice:</strong> Please copy this secret key now. For your security, {BRAND_NAME} does NOT store this raw token string in the database. You will not be able to retrieve or see these characters again after you close this warning.
+                  <strong>{t('apiHubKeys.privateHashingNotice')}</strong> {t('apiHubKeys.pleaseCopySecretKeyNow', { product: BRAND_NAME })}
                 </p>
 
                 <div className="flex flex-col md:flex-row items-stretch md:items-center gap-3">
@@ -108,15 +108,15 @@ export function ApiHubKeys({ model }: { model: ReturnType<typeof useApiHubModel>
                   <button
                     onClick={copyKey}
                     className="px-6 py-4 bg-[var(--pos)] text-[var(--on-pos)] rounded-xl font-bold hover:bg-[var(--pos)] transition-all flex items-center justify-center gap-2 shrink-0 shadow-sm"
-                   aria-label={isCopied ? 'Token copied' : 'Copy token'}>
+                   aria-label={isCopied ? t('apiHubKeys.tokenCopied') : t('apiHubKeys.copyToken')}>
                     {isCopied ? <CheckCircle2 aria-hidden="true" size={18} /> : <Copy aria-hidden="true" size={18} />}
-                    {isCopied ? 'Copied' : 'Copy Token'}
+                    {isCopied ? t('apiHubKeys.copied') : t('apiHubKeys.copyToken2')}
                   </button>
                 </div>
 
                 <div className="mt-5 bg-[var(--surface)]/40 p-4 rounded-xl border border-[var(--pos)]/30/10 text-xs">
-                  <div className="font-bold text-[var(--pos)] mb-2">Configure Client Integrations:</div>
-                  <p className="text-[var(--muted)] mb-2">{fillNodes(t('apiHubKeys.provideCredential'), { header: <code className="bg-[var(--surface)] px-1 py-0.5 rounded font-mono font-bold text-[var(--text)] border">Authorization</code> })}</p>
+                  <div className="font-bold text-[var(--pos)] mb-2">{t('apiHubKeys.configureClientIntegrations')}</div>
+                  <p className="text-[var(--muted)] mb-2">{fillNodes(t('apiHubKeys.provideCredential'), { header: <code className="bg-[var(--surface)] px-1 py-0.5 rounded font-mono font-bold text-[var(--text)] border">{t('apiHubArchitecture.authorization')}</code> })}</p>
                   <pre className="bg-[var(--surface)]/80 p-3 rounded-lg border border-[var(--line)] font-mono text-xs text-[var(--text)] overflow-x-auto">
                     {`curl -H "Authorization: Bearer ${apiKey}" \\\n  "https://${window.location.host}/api/v1/status?workspaceId=${currentWorkspace?.id || 'ws_123'}"`}
                   </pre>
@@ -127,36 +127,36 @@ export function ApiHubKeys({ model }: { model: ReturnType<typeof useApiHubModel>
             <div className="mt-6">
                <h3 className="font-bold text-sm text-[var(--text)] mb-4 flex items-center gap-2">
                  <Shield aria-hidden="true" size={16} className="text-[var(--faint)]" />
-                 Active Credentials ({publicKeys.length})
+                 {t('apiHubKeys.activeCredentials', { count: publicKeys.length })}
                </h3>
                {keysError ? (
                   <div role="alert" className="text-sm text-[var(--text)] p-6 border border-[var(--line)] rounded-xl text-center space-y-3">
-                    <p>The API keys could not be loaded: {keysError}. Nothing is shown rather than an empty list.</p>
-                    <button type="button" onClick={() => inBackground(loadWorkspaceKeys())} className="min-h-11 px-4 rounded-full border border-[var(--line)] font-bold text-xs">Try again</button>
+                    <p>{t('apiHubKeys.apiKeysCouldNotBe', { keysError })}</p>
+                    <button type="button" onClick={() => inBackground(loadWorkspaceKeys())} className="min-h-11 px-4 rounded-full border border-[var(--line)] font-bold text-xs">{t('apiHubKeys.tryAgain')}</button>
                   </div>
                ) : publicKeys.length === 0 ? (
                   <div className="text-sm text-[var(--muted)] italic p-6 border border-[var(--line)] bg-[var(--ink)]/50 rounded-xl text-center">
-                    No active integration keys registered. Generate an API Key above to begin orchestrating external transactions and AI analyses.
+                    {t('apiHubKeys.noActiveIntegrationKeysRegistered')}
                   </div>
                ) : (
                   <div className="border border-[var(--line)] rounded-xl shadow-3xs overflow-hidden">
                      <TanStackDataGrid
-caption={"API keys"}
+caption={t('apiHubKeys.apiKeys')}
 data={publicKeys.map((k) => { const isExpired = k.expiresAt !== 'never' && new Date(k.expiresAt).getTime() < nowMs;
 return { k, isExpired }; })}
 getRowId={({ k }) => k.id}
 columnScope="api-keys"
-columnLabel={"API keys"}
+columnLabel={t('apiHubKeys.apiKeys')}
 rowHeaderColumn="details"
 hidePaginationOnSinglePage
 getRowProps={() => ({ className: "hover:bg-[var(--ink)]/40 transition-colors" })}
 columns={[
-{ id: 'details', header: "Details", accessorFn: ({ k }) => k.name, cell: ({ row: { original: { k } } }) => (<><div className="font-bold text-[var(--text)] text-xs"><InlineEdit value={k.name} label={`Name of the API key ${k.id}`} onSave={next => renameKey(k.id, String(next))} validate={next => (String(next).trim() ? null : 'Give the key a name.')} suggestions={keyNames} canEdit={canRename} /></div>
+{ id: 'details', header: t('apiHubKeys.details'), accessorFn: ({ k }) => k.name, cell: ({ row: { original: { k } } }) => (<><div className="font-bold text-[var(--text)] text-xs"><InlineEdit value={k.name} label={t('apiHubKeys.nameApiKey', { id: k.id })} onSave={next => renameKey(k.id, String(next))} validate={next => (String(next).trim() ? null : t('apiHubKeys.giveKeyName'))} suggestions={keyNames} canEdit={canRename} /></div>
                                      <div className="font-mono text-xs text-[var(--muted)] mt-0.5">{k.id}</div>
-                                     <div className="text-xs text-[var(--faint)]/90 mt-1">Created: {k.createdAt ? new Date(k.createdAt).toLocaleDateString() : '—'}</div></>) },
-{ id: 'granted-scopes', header: "Granted Scopes", enableSorting: false, cell: ({ row: { original: { k } } }) => (<div className="flex flex-wrap gap-1">
+                                     <div className="text-xs text-[var(--faint)]/90 mt-1">{t('apiHubKeys.created', { date: k.createdAt ? new Date(k.createdAt).toLocaleDateString() : '—' })}</div></>) },
+{ id: 'granted-scopes', header: t('apiHubKeys.grantedScopes'), enableSorting: false, cell: ({ row: { original: { k } } }) => (<div className="flex flex-wrap gap-1">
                                         {k.scopes.length === 0 ? (
-                                           <span className="text-xs bg-[var(--ink)] text-[var(--muted)] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border border-[var(--line)]">No Scopes</span>
+                                           <span className="text-xs bg-[var(--ink)] text-[var(--muted)] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border border-[var(--line)]">{t('apiHubKeys.noScopes')}</span>
                                         ) : (
                                            k.scopes.map((scope: string) => (
                                               <span
@@ -173,18 +173,18 @@ columns={[
                                            ))
                                         )}
                                      </div>) },
-{ id: 'usage-telemetry', header: "Usage Telemetry", accessorFn: ({ k }) => k.totalRequests, cell: ({ row: { original: { k } } }) => (<><div className="font-bold">{k.totalRequests} API calls</div>
+{ id: 'usage-telemetry', header: t('apiHubKeys.usageTelemetry'), accessorFn: ({ k }) => k.totalRequests, cell: ({ row: { original: { k } } }) => (<><div className="font-bold">{k.totalRequests} {t('apiHubKeys.apiCalls')}</div>
                                      <div className="text-xs text-[var(--muted)] mt-1 flex items-center gap-1">
                                         <Clock aria-hidden="true" size={10} />
-                                        Last Used: {k.lastUsedAt ? new Date(k.lastUsedAt).toLocaleString() : 'Never'}
+                                        {k.lastUsedAt ? t('apiHubKeys.lastUsed', { value: new Date(k.lastUsedAt).toLocaleString() }) : t('apiHubKeys.lastUsedNever')}
                                      </div></>) },
-{ id: 'expiration', header: "Expiration", accessorFn: ({ k }) => k.expiresAt, cell: ({ row: { original: { k, isExpired } } }) => (isExpired ? (
+{ id: 'expiration', header: t('apiHubKeys.expiration'), accessorFn: ({ k }) => k.expiresAt, cell: ({ row: { original: { k, isExpired } } }) => (isExpired ? (
                                         <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase bg-[var(--neg)]/10 border border-[var(--neg)]/30/20 text-[var(--neg)] px-2.5 py-1 rounded-full">
-                                          <Shield aria-hidden="true" size={10} className="stroke-[3]" /> Expired
+                                          <Shield aria-hidden="true" size={10} className="stroke-[3]" /> {t('apiHubKeys.expired')}
                                         </span>
                                      ) : k.expiresAt === 'never' ? (
                                         <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase bg-[var(--surface)] text-[var(--muted)] px-2.5 py-1 rounded-full border border-[var(--line)]">
-                                          <Lock aria-hidden="true" size={10} /> Indefinite
+                                          <Lock aria-hidden="true" size={10} /> {t('apiHubKeys.indefinite')}
                                         </span>
                                      ) : (
                                         <div className="text-xs">
@@ -192,15 +192,15 @@ columns={[
                                           <div className="text-xs text-[var(--muted)] mt-0.5">{new Date(k.expiresAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
                                         </div>
                                      )) },
-{ id: 'actions', header: "Actions", enableSorting: false, cell: ({ row: { original: { k } } }) => (<div className="text-end tabular-nums">{<button
+{ id: 'actions', header: t('apiHubKeys.actions'), enableSorting: false, cell: ({ row: { original: { k } } }) => (<div className="text-end tabular-nums">{<button
                                        onClick={() => {
-                                         if(confirm('Are you absolutely certain you wish to revoke this credential? Any servers using this token will instantly lose secure database access coordinates.')) {
+                                         if(confirm(t('apiHubKeys.youAbsolutelyCertainYouWish'))) {
                                            inBackground(revokeKey(k.id));
                                          }
                                        }}
                                        className="inline-flex items-center justify-center w-8 h-8 text-[var(--muted)] hover:text-[var(--neg)] hover:bg-[var(--neg)]/10 rounded-lg transition-all"
-                                       title="Revoke Credential"
-                                       aria-label={`Revoke credential ${k.name}`}
+                                       title={t('apiHubKeys.revokeCredential')}
+                                       aria-label={t('apiHubKeys.revokeCredential2', { name: k.name })}
                                      >
                                        <Trash2 aria-hidden="true" size={15} />
                                      </button>}</div>) }
@@ -221,13 +221,13 @@ columns={[
                       <Key aria-hidden="true" size={20} />
                     </div>
                     <div>
-                      <h3 id={overlayTitleId} className="font-bold text-[var(--text)] font-display text-base">Provision New Developer Credential</h3>
-                      <p className="text-xs text-[var(--muted)] font-mono mt-0.5">Workspace: {currentWorkspace?.name}</p>
+                      <h3 id={overlayTitleId} className="font-bold text-[var(--text)] font-display text-base">{t('apiHubKeys.provisionNewDeveloperCredential')}</h3>
+                      <p className="text-xs text-[var(--muted)] font-mono mt-0.5">{t('apiHubKeys.workspace', { name: currentWorkspace?.name ?? '' })}</p>
                     </div>
                   </div>
                   <button
                     onClick={closeCreateModal}
-                    aria-label="Close credential form"
+                    aria-label={t('apiHubKeys.closeCredentialForm')}
                     className="p-1 px-1.5 text-[var(--muted)] hover:text-[var(--text)] rounded-lg hover:bg-[var(--ink)]"
                   >
                     <X aria-hidden="true" size={18} />
@@ -237,12 +237,12 @@ columns={[
                 <div className="p-6 space-y-6">
                   {/* Name Input */}
                   <div className="space-y-2">
-                    <Labelled labelClassName="text-xs font-black uppercase tracking-wider text-[var(--muted)] block" label="Credential Name">
+                    <Labelled labelClassName="text-xs font-black uppercase tracking-wider text-[var(--muted)] block" label={t('apiHubKeys.credentialName')}>
                       <input
                         type="text"
                         value={newKeyName}
                         onChange={(e) => setNewKeyName(e.target.value)}
-                        placeholder="e.g. Acme Production Integration"
+                        placeholder={t('apiHubKeys.eGAcmeProductionIntegration')}
                         className="input-field w-full bg-[var(--ink)] border border-[var(--line)] p-3.5 rounded-xl text-sm font-bold text-[var(--text)] focus:outline-none focus:ring-1 focus:ring-[var(--line)] focus:bg-[var(--surface)] transition-all shadow-3xs"
                       />
                     </Labelled>
@@ -250,30 +250,30 @@ columns={[
 
                   {/* Expiration dropdown */}
                   <div className="space-y-2">
-                    <Labelled labelClassName="text-xs font-black uppercase tracking-wider text-[var(--muted)] block" label="TTL / Expiration Age">
+                    <Labelled labelClassName="text-xs font-black uppercase tracking-wider text-[var(--muted)] block" label={t('apiHubKeys.ttlExpirationAge')}>
                       <select
                         value={expiration}
                         onChange={(e) => setExpiration(e.target.value as typeof expiration)}
                         className="input-field w-full bg-[var(--ink)] border border-[var(--line)] p-3.5 rounded-xl text-sm font-bold text-[var(--text)] focus:outline-none focus:ring-1 focus:ring-[var(--line)] focus:bg-[var(--surface)] transition-all shadow-3xs"
                       >
-                        <option value="never">Indefinite (Never Expire)</option>
-                        <option value="1h">1 Hour (Ephemeral Transient Testing)</option>
-                        <option value="24h">24 Hours (Daily Rotation)</option>
-                        <option value="30d">30 Days</option>
-                        <option value="90d">90 Days</option>
+                        <option value="never">{t('apiHubKeys.indefiniteNeverExpire')}</option>
+                        <option value="1h">{t('apiHubKeys.1HourEphemeralTransientTesting')}</option>
+                        <option value="24h">{t('apiHubKeys.24HoursDailyRotation')}</option>
+                        <option value="30d">{t('apiHubKeys.30Days')}</option>
+                        <option value="90d">{t('apiHubKeys.90Days')}</option>
                       </select>
                     </Labelled>
                   </div>
 
                   {/* Z-02: this key's own limit */}
                   <div className="space-y-2">
-                    <Labelled labelClassName="text-xs font-black uppercase tracking-wider text-[var(--muted)] block" label="Requests a minute (this key)">
+                    <Labelled labelClassName="text-xs font-black uppercase tracking-wider text-[var(--muted)] block" label={t('apiHubKeys.requestsMinuteKey')}>
                       <select
                         value={perMinute}
                         onChange={(e) => setPerMinute(Number(e.target.value))}
                         className="input-field w-full bg-[var(--ink)] border border-[var(--line)] p-3.5 rounded-xl text-sm font-bold text-[var(--text)] focus:outline-none focus:ring-1 focus:ring-[var(--line)] focus:bg-[var(--surface)] transition-all shadow-3xs"
                       >
-                        {[30, 60, 120, 300, 600, 1200].map(n => <option key={n} value={n}>{n} a minute{n === 120 ? ' (usual)' : ''}</option>)}
+                        {[30, 60, 120, 300, 600, 1200].map(n => <option key={n} value={n}>{n === 120 ? t('apiHubKeys.minuteUsual', { n }) : t('apiHubKeys.minute', { n })}</option>)}
                       </select>
                     </Labelled>
                   </div>
@@ -281,20 +281,20 @@ columns={[
                   {/* Scopes selection */}
                   <div role="group" aria-labelledby={`${formId}-scopes`} className="space-y-3">
                     <div className="flex justify-between items-center">
-                      <div id={`${formId}-scopes`} className="text-xs font-black uppercase tracking-wider text-[var(--muted)]">Access Scopes & Permissions</div>
+                      <div id={`${formId}-scopes`} className="text-xs font-black uppercase tracking-wider text-[var(--muted)]">{t('apiHubKeys.accessScopesPermissions')}</div>
                       <div className="flex gap-2">
                         <button
                           onClick={() => setSelectedScopes(AVAILABLE_SCOPES.map(s => s.id))}
                           className="text-xs font-black text-[var(--muted)] hover:text-[var(--text)] uppercase"
                         >
-                          Select All
+                          {t('apiHubKeys.selectAll')}
                         </button>
                         <span className="text-xs text-[var(--faint)] font-bold">|</span>
                         <button
                           onClick={() => setSelectedScopes([])}
                           className="text-xs font-black text-[var(--muted)] hover:text-[var(--text)] uppercase"
                         >
-                          Clear
+                          {t('apiHubKeys.clear')}
                         </button>
                       </div>
                     </div>
@@ -340,7 +340,7 @@ columns={[
 
                   {/* Private hashing notice */}
                   <div className="p-4 rounded-xl bg-[var(--ink)] border border-[var(--line)] text-xs text-[var(--muted)] leading-relaxed font-medium">
-                     🔓 <strong>Hashed Storage Guarantee:</strong> {BRAND_NAME} stores credentials using a one-way salt-hashed SHA-256 match protocol. Nobody can ever decrypt or view the original secret sequence. Copy the key safely when displayed.
+                     🔓 <strong>{t('apiHubKeys.hashedStorageGuarantee')}</strong> {t('apiHubKeys.storesCredentialsUsingOneWay', { product: BRAND_NAME })}
                   </div>
                 </div>
 
@@ -349,14 +349,14 @@ columns={[
                     onClick={closeCreateModal}
                     className="px-4 py-2 bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] font-bold rounded-xl text-xs hover:bg-[var(--surface)] transition-all shrink-0"
                   >
-                    Cancel
+                    {t('apiHubKeys.cancel')}
                   </button>
                   <button
                     onClick={generateNewKey}
                     disabled={isRegenerating || selectedScopes.length === 0}
                     className="px-5 py-2 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] font-bold rounded-xl text-xs hover:brightness-95 transition-all disabled:opacity-50 shrink-0 shadow-sm"
-                   aria-label={isRegenerating ? 'Generating credential' : 'Confirm and Provision'}>
-                    {isRegenerating ? 'Generating...' : 'Confirm and Provision'}
+                   aria-label={isRegenerating ? t('apiHubKeys.generatingCredential') : t('apiHubKeys.confirmProvision')}>
+                    {isRegenerating ? t('apiHubKeys.generating') : t('apiHubKeys.confirmProvision')}
                   </button>
                 </div>
               </div>

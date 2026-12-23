@@ -9,6 +9,8 @@ import {
   saveListHidden,
   toggleListColumn,
 } from '../../lib/listColumns';
+import { uiWords } from '../../locales/areas/ui';
+import { useArea } from '../../locales/useArea';
 
 interface Props {
   /** Stable DOM scope, matching `data-list-columns` on the list's scroll wrapper. */
@@ -44,6 +46,7 @@ export default function ListColumnChooser(props: Props) {
 }
 
 function ScopedChooser({ scope, label, columns, storageKey, lockedColumns, onHiddenChange }: Props & { storageKey: string }) {
+  const t = useArea(uiWords);
   // a locked column is never hidden, even if an older saved choice hid it
   const listText = useListText();
   const [hidden, setHidden] = useState(() => readListHidden(storageKey, columns.length).filter(index => !lockedColumns?.includes(index)));
@@ -71,8 +74,7 @@ function ScopedChooser({ scope, label, columns, storageKey, lockedColumns, onHid
         summaryClassName="text-xs font-medium text-[var(--muted)] hover:text-[var(--text)]"
       >
         <p className="mb-2 text-xs text-[var(--muted)]">
-          Hide columns to fit {label.toLowerCase()} on this screen. Your choice is saved for this
-          workspace on this device. Selection and actions stay visible; print includes every column.
+          {t('listColumnChooser.hideColumnsFitScreenYour', { label: label.toLowerCase() })}
         </p>
         <fieldset className="flex flex-wrap gap-3">
           <legend className="sr-only">{listText('Columns to show in {label}', { label })}</legend>
@@ -91,7 +93,7 @@ function ScopedChooser({ scope, label, columns, storageKey, lockedColumns, onHid
         </fieldset>
         <button type="button" onClick={showAll}
           className="mt-2 min-h-11 rounded border px-3" disabled={hidden.length === 0}>{listText('Show all columns')}</button>
-        {storageWarning && <p role="status" className="mt-2 text-xs">Browser storage is unavailable. This choice lasts until the screen reloads.</p>}
+        {storageWarning && <p role="status" className="mt-2 text-xs">{t('listColumnChooser.browserStorageUnavailableChoiceLasts')}</p>}
       </ExpandableSection>
     </>
   );

@@ -15,8 +15,11 @@ import { cashLegForBankLine, cashLegFromLegs, cashLegsOf, type CashLegs } from '
 
 import type { BankLineActionTarget } from './BankLineActionDialog';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
+import { reconcileWords } from '../../locales/areas/reconcile';
+import { useArea } from '../../locales/useArea';
 
 export function useReconciliationModel() {
+  const t = useArea(reconcileWords);
   const user = useAuthStore(s => s.user);
   const homeCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
   useAuthStore(s => s.currentWorkspaceId);
@@ -224,7 +227,7 @@ export function useReconciliationModel() {
     }).filter(p => p.ledgerId && p.isChecked);
 
     if (pairsToMatch.length === 0) {
-        toast.info("No matches selected.");
+        toast.info(t('useReconciliationModel.noMatchesSelected'));
         setIsProcessing(false);
         return;
     }
@@ -234,11 +237,11 @@ export function useReconciliationModel() {
            await onMatch(pair.bankId, pair.ledgerId!);
            matchedCount++;
         }
-        toast.success(`${matchedCount} match${matchedCount === 1 ? "" : "es"} applied.`);
+        toast.success(matchedCount === 1 ? t('useReconciliationModel.1MatchApplied') : t('useReconciliationModel.matchesApplied', { matchedCount }));
         setShowAutoConfirm(false);
     } catch (err) {
-        toast.error("Could not apply the matches.", {
-          description: `Please try again. (${errorMessage(err) || 'Network error'})`
+        toast.error(t('useReconciliationModel.couldNotApplyMatches'), {
+          description: t('useReconciliationModel.pleaseTryAgain', { errorMessage: errorMessage(err) || 'Network error' })
         });
     } finally {
         setIsProcessing(false);
@@ -251,8 +254,8 @@ export function useReconciliationModel() {
        // The action layer reports its own completion toasts (with the applied count, or no-match).
        await onAutoReconcile({ bankLines: unmatchedBankLines, transactions: unclearedLedgerTransactions });
     } catch (e) {
-        toast.error("Could not finish automatic matching.", {
-          description: `Please try again. (${errorMessage(e) || 'Network error'})`
+        toast.error(t('useReconciliationModel.couldNotFinishAutomaticMatching'), {
+          description: t('useReconciliationModel.pleaseTryAgain', { errorMessage: errorMessage(e) || 'Network error' })
         });
     } finally {
        setIsAutoReconciling(false);
@@ -262,7 +265,7 @@ export function useReconciliationModel() {
   // Revert / Undo a confirmed reconciliation link
   const handleUndoAlignment = async (bankLineId: string, matchedTxId?: string) => {
     if (!onUndoMatch) {
-      toast.error("Undoing matches is not available in this workspace.");
+      toast.error(t('useReconciliationModel.undoingMatchesNotAvailableWorkspace'));
       return;
     }
 
@@ -270,7 +273,7 @@ export function useReconciliationModel() {
     try {
       await onUndoMatch(bankLineId, matchedTxId);
     } catch (e) {
-      toast.error("Could not undo the match: " + errorMessage(e));
+      toast.error(t('useReconciliationModel.couldNotUndoMatch', { errorMessage: errorMessage(e) }));
     } finally {
       setIsProcessing(false);
     }

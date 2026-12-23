@@ -3,6 +3,8 @@ import { AlertCircle, Laptop, LogOut, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { runCommand } from '../../../lib/runCommand';
 import { useAuthStore } from '../../../stores/useAuthStore';
+import { settingsAccessWords } from '../../../locales/areas/settings-access';
+import { useArea } from '../../../locales/useArea';
 
 export interface ActiveAuthSessionItem {
   id: string;
@@ -15,7 +17,7 @@ export interface ActiveAuthSessionItem {
 }
 
 function summarizeUserAgent(ua: string | null): string {
-  if (!ua || !ua.trim()) return 'Signed-in browser or device';
+  if (!ua || !ua.trim()) return settingsAccessWords.t('activeSessionsSection.signedBrowserDevice');
   const trimmed = ua.trim();
   const browser =
     /Edg\//i.test(trimmed) ? 'Edge'
@@ -30,7 +32,7 @@ function summarizeUserAgent(ua: string | null): string {
     : /Android/i.test(trimmed) ? 'Android'
     : /Linux/i.test(trimmed) ? 'Linux'
     : null;
-  if (browser && os) return `${browser} on ${os}`;
+  if (browser && os) return settingsAccessWords.t('activeSessionsSection.on', { browser, os });
   if (browser) return browser;
   if (os) return os;
   return trimmed.slice(0, 80);
@@ -50,6 +52,7 @@ export default function ActiveSessionsSection() {
 }
 
 function ActiveSessionsPanel({ uid, available }: { uid: string | null; available: boolean }) {
+  const t = useArea(settingsAccessWords);
   const titleId = useId();
   const [sessions, setSessions] = useState<ActiveAuthSessionItem[] | null>(null);
   const [loading, setLoading] = useState(() => Boolean(uid && available));
@@ -94,7 +97,7 @@ function ActiveSessionsPanel({ uid, available }: { uid: string | null; available
       }
     } catch (err) {
       if (isCurrentAccount(gen)) {
-        setError(err instanceof Error ? err.message : 'Active sessions could not be loaded.');
+        setError(err instanceof Error ? err.message : settingsAccessWords.t('activeSessionsSection.activeSessionsCouldNotBe'));
       }
     } finally {
       if (isCurrentAccount(gen)) {
@@ -120,7 +123,7 @@ function ActiveSessionsPanel({ uid, available }: { uid: string | null; available
       })
       .catch((err: unknown) => {
         if (isCurrentAccount(gen)) {
-          setError(err instanceof Error ? err.message : 'Active sessions could not be loaded.');
+          setError(err instanceof Error ? err.message : settingsAccessWords.t('activeSessionsSection.activeSessionsCouldNotBe'));
           setLoading(false);
         }
       });
@@ -141,12 +144,12 @@ function ActiveSessionsPanel({ uid, available }: { uid: string | null; available
       });
       generationRef.current += 1;
       setSessions(prev => (prev ? prev.filter(item => item.id !== session.id) : prev));
-      toast.success(session.current ? 'Signed out this device.' : 'Signed out device session.');
+      toast.success(session.current ? t('activeSessionsSection.signedOutDevice') : t('activeSessionsSection.signedOutDeviceSession'));
       return true;
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Could not sign out that device.';
+      const msg = err instanceof Error ? err.message : t('activeSessionsSection.couldNotSignOutDevice');
       setError(msg);
-      toast.error(`Failed to sign out device: ${msg}`);
+      toast.error(t('activeSessionsSection.failedSignOutDevice', { msg }));
       return false;
     } finally {
       setRevokingId(null);
@@ -161,12 +164,12 @@ function ActiveSessionsPanel({ uid, available }: { uid: string | null; available
       await runCommand({ path: '/api/v1/auth/revoke-sessions', method: 'POST' });
       generationRef.current += 1;
       setSessions([]);
-      toast.success('Sessions revoked. You will be signed out.');
+      toast.success(t('activeSessionsSection.sessionsRevokedYouWillBe'));
       return true;
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Failed to revoke sessions';
+      const msg = err instanceof Error ? err.message : t('activeSessionsSection.failedRevokeSessions');
       setError(msg);
-      toast.error('Failed to revoke sessions: ' + msg);
+      toast.error(t('activeSessionsSection.failedRevokeSessions2', { msg }));
       return false;
     } finally {
       setRevokingAll(false);
@@ -178,10 +181,10 @@ function ActiveSessionsPanel({ uid, available }: { uid: string | null; available
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1">
           <h3 id={titleId} className="text-base font-black text-[var(--text)] uppercase tracking-tight">
-            Active Sessions
+            {t('activeSessionsSection.activeSessions')}
           </h3>
           <p className="text-xs font-medium text-[var(--muted)] leading-relaxed max-w-xl">
-            Review devices currently signed in to your account, sign out an unfamiliar device individually, or revoke all sessions globally.
+            {t('activeSessionsSection.reviewDevicesCurrentlySignedYour')}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -193,7 +196,7 @@ function ActiveSessionsPanel({ uid, available }: { uid: string | null; available
               className="min-h-11 px-4 bg-[var(--surface)] text-[var(--text)] border border-[var(--line)] rounded-xl text-xs font-bold uppercase tracking-wider hover:bg-[var(--ink)] transition-all flex items-center gap-2 disabled:opacity-50"
             >
               <RefreshCw aria-hidden="true" size={14} className={loading ? 'animate-spin' : ''} />
-              Refresh devices
+              {t('activeSessionsSection.refreshDevices')}
             </button>
           )}
           <button
@@ -203,23 +206,23 @@ function ActiveSessionsPanel({ uid, available }: { uid: string | null; available
             className="min-h-11 px-5 py-3 bg-[var(--surface)] text-[var(--text)] border border-[var(--line)] rounded-xl text-xs font-bold uppercase tracking-wider hover:bg-[var(--ink)] transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
           >
             <AlertCircle aria-hidden="true" size={14} />
-            REVOKE ALL SESSIONS
+            {t('activeSessionsSection.revokeAllSessions')}
           </button>
         </div>
       </div>
 
       {!available ? (
-        <p className="text-xs text-[var(--muted)]">Sign in to inspect and manage active devices.</p>
+        <p className="text-xs text-[var(--muted)]">{t('activeSessionsSection.signInspectManageActiveDevices')}</p>
       ) : error ? (
         <p role="alert" className="text-xs text-[var(--neg)]">
           {error}
         </p>
       ) : loading && sessions === null ? (
         <p role="status" className="text-xs text-[var(--muted)]">
-          Loading active sessions…
+          {t('activeSessionsSection.loadingActiveSessions')}
         </p>
       ) : sessions && sessions.length > 0 ? (
-        <ul className="divide-y divide-[var(--line)] border-t border-[var(--line)]" aria-label="Signed-in devices">
+        <ul className="divide-y divide-[var(--line)] border-t border-[var(--line)]" aria-label={t('activeSessionsSection.signedDevices')}>
           {sessions.map(session => {
             const label = summarizeUserAgent(session.userAgent);
             const isBusy = revokingId === session.id;
@@ -232,37 +235,36 @@ function ActiveSessionsPanel({ uid, available }: { uid: string | null; available
                       <span className="font-bold text-[var(--text)] break-words">{label}</span>
                       {session.current && (
                         <span className="px-2 py-0.5 rounded-md text-xs font-bold uppercase tracking-wider bg-[var(--pos)]/15 text-[var(--pos)] border border-[var(--pos)]/30/30">
-                          This device
+                          {t('activeSessionsSection.device')}
                         </span>
                       )}
                       {session.aal === 'aal2' && (
                         <span className="px-2 py-0.5 rounded-md text-xs font-bold uppercase tracking-wider bg-[var(--surface)] text-[var(--muted)] border border-[var(--line)]">
-                          2FA verified
+                          {t('activeSessionsSection.2faVerified')}
                         </span>
                       )}
                     </div>
                     <div className="text-[var(--muted)] tabular-nums break-words">
-                      {session.ip ? `IP ${session.ip}` : 'IP unavailable'}
-                      {session.lastActiveAt ? ` · Last active ${new Date(session.lastActiveAt).toLocaleString()}` : ''}
+                      {session.ip ? t('activeSessionsSection.ip', { ip: session.ip }) : t('activeSessionsSection.ipUnavailable')}{session.lastActiveAt ? ` ${t('activeSessionsSection.lastActive', { value: new Date(session.lastActiveAt).toLocaleString() })}` : ''}
                     </div>
                   </div>
                 </div>
                 <button
                   type="button"
                   disabled={isBusy || revokingAll}
-                  aria-label={`Sign out ${label}${session.current ? ' (this device)' : ''}`}
+                  aria-label={session.current ? t('activeSessionsSection.signOutDevice', { label }) : t('activeSessionsSection.signOut', { label })}
                   onClick={() => void handleRevokeOne(session)}
                   className="min-h-11 px-3.5 bg-[var(--surface)] text-[var(--text)] border border-[var(--line)] rounded-xl text-xs font-bold uppercase tracking-wider hover:border-[var(--neg)]/30/40 hover:text-[var(--neg)] transition-all flex items-center gap-1.5 disabled:opacity-50"
                 >
                   <LogOut aria-hidden="true" size={13} />
-                  {isBusy ? 'Signing out…' : 'Sign out'}
+                  {isBusy ? t('activeSessionsSection.signingOut') : t('activeSessionsSection.signOut2')}
                 </button>
               </li>
             );
           })}
         </ul>
       ) : (
-        <p className="text-xs text-[var(--muted)]">No active server sessions listed for this account.</p>
+        <p className="text-xs text-[var(--muted)]">{t('activeSessionsSection.noActiveServerSessionsListed')}</p>
       )}
     </section>
   );

@@ -11,6 +11,8 @@ import { downloadCsv } from '../../lib/csvExport';
 import ReportTableScroll from './ReportTableScroll';
 import { RowTable } from '../ui/RowTable';
 import { useReportText, fill } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 /** Drafts, voids and cancelled documents are not part of the issued sequence. */
 const NOT_ISSUED = new Set(['draft', 'void', 'cancelled', 'canceled', 'rejected']);
@@ -68,6 +70,7 @@ export function DocumentNumberGapsPanel({ report, documents = 0, excludedDrafts 
   loading?: boolean;
   partial?: boolean;
 }) {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const [onlyGaps, setOnlyGaps] = useState(false);
   const visible = report.series.filter(series => !onlyGaps || series.missingCount > 0 || series.duplicates.length > 0);
@@ -115,7 +118,7 @@ export function DocumentNumberGapsPanel({ report, documents = 0, excludedDrafts 
         bodyClassName=""
         columns={[
           { header: reportText('r.document-type', 'Document type'), className: "text-left font-normal py-1 px-2", headClassName: "text-left py-1 px-2", cell: (series) => series.collection },
-          { header: reportText('r.series', 'Series'), className: "py-1 px-2 font-mono", headClassName: "text-left py-1 px-2", cell: (series) => series.prefix || '(no prefix)' },
+          { header: reportText('r.series', 'Series'), className: "py-1 px-2 font-mono", headClassName: "text-left py-1 px-2", cell: (series) => series.prefix || t('documentNumberGapsReportView.noPrefix') },
           { header: reportText('r.documents-heading', 'Documents'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (series) => series.documents },
           { header: reportText('r.first-last', 'First–last'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (series) => (<>{series.first}–{series.last}</>) },
           { header: reportText('r.missing', 'Missing'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (series) => series.missingCount === 0 ? 'None' : missingText(series) },

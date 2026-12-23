@@ -3,6 +3,7 @@ import { moveGuestStage, readGuestStages } from '../../lib/guestSettings';
 import { create } from 'zustand';
 import { runCommand } from '../../lib/runCommand';
 import type { StageKind } from '../../lib/stages';
+import { collaborationWords } from '../../locales/areas/collaboration';
 
 /**
  * Custom stages (BG-06) read once per list: every row's chip shares one request for its kind.
@@ -45,7 +46,7 @@ export const useStageStore = create<StageState>((set, get) => ({
     if (sampleSession) {
       moveGuestStage(workspaceId, kind, id, stage);
     } else {
-      if (workspaceId === SAMPLE_WORKSPACE_ID) throw new Error('The sample company is closed.');
+      if (workspaceId === SAMPLE_WORKSPACE_ID) throw new Error(collaborationWords.t('stageStore.sampleCompanyClosed'));
       // `runCommand` throws the server's own sentence for a refusal, which is what this error was built from
       await runCommand({ path: url(workspaceId), method: 'PUT', body: { kind, id, stage } });
     }

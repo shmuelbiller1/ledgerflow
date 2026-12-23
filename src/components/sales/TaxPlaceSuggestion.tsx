@@ -12,13 +12,15 @@ const packRates = ruleRateTable();
 import { DEFAULT_WORKSPACE_DIMENSIONS } from '../../lib/dimensionUtils';
 
 import { BRAND_NAME } from '../../config/brand';
+import { salesWords } from '../../locales/areas/sales';
+import { useArea } from '../../locales/useArea';
 const SAYS: Record<Exclude<LineTaxReason, 'taxed'>, string> = {
-  'exempt-certificate': 'no tax: the customer has an exemption certificate',
-  export: 'no tax: sold to another country',
-  'intra-eu': 'a sale to another EU country is not an export: it can be zero-rated',
-  'zero-area': 'no tax: a zero-rated area',
-  'exempt-area': 'Eilat dealer selling in Eilat: the sale can be exempt',
-  'not-registered': 'no tax: the seller has no tax registration for the customer\'s place',
+  get 'exempt-certificate'() { return salesWords.t('taxPlaceSuggestion.noTaxCustomerHasExemption'); },
+  get export() { return salesWords.t('taxPlaceSuggestion.noTaxSoldAnotherCountry'); },
+  get 'intra-eu'() { return salesWords.t('taxPlaceSuggestion.saleAnotherEuCountryNot'); },
+  get 'zero-area'() { return salesWords.t('taxPlaceSuggestion.noTaxZeroRatedArea'); },
+  get 'exempt-area'() { return salesWords.t('taxPlaceSuggestion.eilatDealerSellingEilatSale'); },
+  get 'not-registered'() { return salesWords.t('taxPlaceSuggestion.noTaxSellerHasNo'); },
   'no-rate-table': `${BRAND_NAME} has no rates for this place yet; choose the tax yourself`,
 };
 
@@ -52,6 +54,7 @@ export default function TaxPlaceSuggestion({ customer, date, lineLabels, lineCat
   exempt: boolean;
   onUseRate: (rate: number, treatment?: 'zero_rated' | 'exempt', parts?: TaxJurisdictionPart[], source?: string) => void;
 }) {
+  const t = useArea(salesWords);
   const profiles = useAuthStore(s => s.getCurrentWorkspace()?.taxProfiles);
   const dimensions = useAuthStore(s => s.getCurrentWorkspace()?.dimensions) || DEFAULT_WORKSPACE_DIMENSIONS;
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
@@ -74,12 +77,12 @@ export default function TaxPlaceSuggestion({ customer, date, lineLabels, lineCat
     const offerOrdinary = ordinary !== undefined && (Math.abs(ordinary - currentRate) > 1e-6 || (currentTreatment !== undefined && currentTreatment !== 'standard'));
     return (
       <p role="status" className="text-xs text-[var(--muted)]">
-        {who}{tax.reason === 'exempt-area' || tax.reason === 'intra-eu' ? SAYS[tax.reason] : 'a special VAT area: the sale can be zero-rated'} only when {tax.conditions}.
-        {ordinary !== undefined && <> Otherwise VAT is {pct(ordinary)}.</>}
-        {tax.treatment === 'exempt' && <> An exempt sale also means the input VAT on purchases for it is not deductible; the VAT report does not split those purchases out, so review them.</>}
-        {noCode && <> To record it, add a {kind} sales tax code in Settings → Tax Manager; a 0% custom rate is not counted on the VAT report.</>}
-        {offerRelief && <> <button type="button" onClick={() => onUseRate(0, tax.treatment)} className={ACTION}>It qualifies: use {kind}</button></>}
-        {offerOrdinary && <> <button type="button" onClick={() => onUseRate(ordinary)} className={ACTION}>Use {pct(ordinary)}</button></>}
+        {tax.reason === 'exempt-area' || tax.reason === 'intra-eu' ? t('taxPlaceSuggestion.onlyWhen', { who, says: SAYS[tax.reason], conditions: tax.conditions }) : t('taxPlaceSuggestion.specialVatAreaSaleCan', { who, conditions: tax.conditions })}
+        {ordinary !== undefined && <> {t('taxPlaceSuggestion.otherwiseVat', { pct: pct(ordinary) })}</>}
+        {tax.treatment === 'exempt' && <> {t('taxPlaceSuggestion.exemptSaleAlsoMeansInput')}</>}
+        {noCode && <> {t('taxPlaceSuggestion.recordAddSalesTaxCode', { kind })}</>}
+        {offerRelief && <> <button type="button" onClick={() => onUseRate(0, tax.treatment)} className={ACTION}>{t('taxPlaceSuggestion.qualifiesUse', { kind })}</button></>}
+        {offerOrdinary && <> <button type="button" onClick={() => onUseRate(ordinary)} className={ACTION}>{t('taxPlaceSuggestion.use', { pct: pct(ordinary) })}</button></>}
       </p>
     );
   }
@@ -94,10 +97,10 @@ export default function TaxPlaceSuggestion({ customer, date, lineLabels, lineCat
       <div>
         <p role="status" className="text-xs text-[var(--muted)]">
           {who}{SAYS[tax.reason]}.
-          {tax.reason === 'export' && tax.conditions && <> It is zero-rated only when {tax.conditions}.{ordinary !== undefined && <> Otherwise VAT is {pct(ordinary)}.</>}</>}
-          {noCode && <> To record it, add a zero-rated sales tax code in Settings → Tax Manager; a 0% custom rate is not counted on the VAT report.</>}
-          {differs && <> <button type="button" onClick={() => onUseRate(0, tax.treatment)} className={tax.treatment ? ACTION : 'underline font-semibold text-[var(--text)]'}>Use no tax</button></>}
-          {offerOrdinary && <> <button type="button" onClick={() => onUseRate(ordinary)} className={ACTION}>Use {pct(ordinary)}</button></>}
+          {tax.reason === 'export' && tax.conditions && <> {t('taxPlaceSuggestion.zeroRatedOnlyWhen', { conditions: tax.conditions })}{ordinary !== undefined && <> {t('taxPlaceSuggestion.otherwiseVat', { pct: pct(ordinary) })}</>}</>}
+          {noCode && <> {t('taxPlaceSuggestion.recordAddZeroRatedSales')}</>}
+          {differs && <> <button type="button" onClick={() => onUseRate(0, tax.treatment)} className={tax.treatment ? ACTION : 'underline font-semibold text-[var(--text)]'}>{t('taxPlaceSuggestion.useNoTax')}</button></>}
+          {offerOrdinary && <> <button type="button" onClick={() => onUseRate(ordinary)} className={ACTION}>{t('taxPlaceSuggestion.use', { pct: pct(ordinary) })}</button></>}
         </p>
         {isIlExport && (
           <IlForeignResidentServiceCheck
@@ -113,8 +116,8 @@ export default function TaxPlaceSuggestion({ customer, date, lineLabels, lineCat
   const same = Math.abs(tax.rate - currentRate) < 1e-6;
   return (
     <p role="status" className="text-xs text-[var(--muted)]">
-      {who}expected tax {pct(tax.rate)} ({tax.components.map(c => `${c.name} ${pct(c.rate)}`).join(' + ')}).
-      {!same && <> <button type="button" onClick={() => onUseRate(tax.rate)} className="underline font-semibold text-[var(--text)]">Use {pct(tax.rate)}</button></>}
+      {t('taxPlaceSuggestion.expectedTax', { who, pct: pct(tax.rate), components: tax.components.map(c => `${c.name} ${pct(c.rate)}`).join(' + ') })}
+      {!same && <> <button type="button" onClick={() => onUseRate(tax.rate)} className="underline font-semibold text-[var(--text)]">{t('taxPlaceSuggestion.use', { pct: pct(tax.rate) })}</button></>}
     </p>
   );
 }
@@ -132,6 +135,7 @@ function UsSalesTaxSuggestion({ answer, who, currentRate, onUseRate, customer, d
   customer: { workspaceId?: string | null; customerId?: string; hasAddress: boolean; revision?: string };
   date?: string;
 }) {
+  const t = useArea(salesWords);
   // only a fully taxed sale at the state's general rate, with no local rates loaded, asks for the address rate:
   // a reduced category (food, clothing) has its own rate that the address service does not know
   // Alaska has no state sales tax but its boroughs and cities charge one, so a 0% state answer there still asks
@@ -141,44 +145,41 @@ function UsSalesTaxSuggestion({ answer, who, currentRate, onUseRate, customer, d
     const same = Math.abs(addressRate.rate - currentRate) < 1e-6;
     return (
       <p role="status" className="text-xs text-[var(--muted)]">
-        {who}expected sales tax {pct(addressRate.rate)} for the customer's address ({addressRate.components.map(c => `${c.name} ${pct(c.rate)}`).join(' + ')}), from the state's published tax areas.
-        {answer.linesWithoutItem ? ` ${answer.linesWithoutItem} line(s) without an item are counted as general goods.` : ''}
-        {!same && <> <button type="button" onClick={() => onUseRate(addressRate.rate, undefined, addressRate.components.map(c => ({ ...c, rate: Math.round(c.rate * 1e8) / 1e6 })), addressRate.source)} className={ACTION}>Use {pct(addressRate.rate)}</button></>}
+        {answer.linesWithoutItem ? t('taxPlaceSuggestion.expectedSalesTaxCustomersAddress', { who, pct: pct(addressRate.rate), components: addressRate.components.map(c => `${c.name} ${pct(c.rate)}`).join(' + '), linesWithoutItem: answer.linesWithoutItem }) : t('taxPlaceSuggestion.expectedSalesTaxCustomersAddress2', { who, pct: pct(addressRate.rate), components: addressRate.components.map(c => `${c.name} ${pct(c.rate)}`).join(' + ') })}
+        {!same && <> <button type="button" onClick={() => onUseRate(addressRate.rate, undefined, addressRate.components.map(c => ({ ...c, rate: Math.round(c.rate * 1e8) / 1e6 })), addressRate.source)} className={ACTION}>{t('taxPlaceSuggestion.use', { pct: pct(addressRate.rate) })}</button></>}
       </p>
     );
   }
   const local = answer.kind !== 'confirm' && answer.localIncluded
-    ? ' City, county and district rates are included.'
-    : ` This is the ${answer.state} state rate only: city, county and district rates are not included, so add them for the customer's address.${addressRate.note ? ` ${addressRate.note}` : ''}`;
-  const verified = answer.verified ? '' : ` Not verified: ${BRAND_NAME} has checked the state tables of ${US_SUPPORTED_STATES.join(', ')} only.`;
-  const noItem = answer.linesWithoutItem ? ` ${answer.linesWithoutItem} line(s) without an item are counted as general goods.` : '';
+    ? ` ${t('taxPlaceSuggestion.cityCountyDistrictRatesIncluded')}`
+    : ` ${t('taxPlaceSuggestion.stateRateOnlyCityCounty', { state: answer.state, value: addressRate.note ? ` ${addressRate.note}` : '' })}`;
+  const verified = answer.verified ? '' : ` ${t('taxPlaceSuggestion.notVerifiedHasCheckedState', { product: BRAND_NAME, usSupportedStates: US_SUPPORTED_STATES.join(', ') })}`;
+  const noItem = answer.linesWithoutItem ? ` ${t('taxPlaceSuggestion.lineSWithoutItemCounted', { linesWithoutItem: answer.linesWithoutItem })}` : '';
   if (answer.kind === 'confirm') {
     return (
       <p role="status" className="text-xs text-[var(--muted)]">
         <>{who}</>
-        <>{answer.unclear.length ? `whether ${categoriesInWords(answer.unclear)} ${answer.unclear.length === 1 ? 'is' : 'are'} taxed in ${answer.state} is not settled in ${BRAND_NAME}'s table` : ''}</>
+        <>{answer.unclear.length ? answer.unclear.length === 1 ? t('taxPlaceSuggestion.whetherTaxedNotSettledS', { categoriesInWords: categoriesInWords(answer.unclear), state: answer.state, product: BRAND_NAME }) : t('taxPlaceSuggestion.whetherTaxedNotSettledS2', { categoriesInWords: categoriesInWords(answer.unclear), state: answer.state, product: BRAND_NAME }) : ''}</>
         <>{answer.unclear.length && answer.unknown.length ? '; ' : ''}</>
-        <>{answer.unknown.length ? `an item has a tax category ${BRAND_NAME} does not know (${answer.unknown.join(', ')})` : ''}</>
+        <>{answer.unknown.length ? t('taxPlaceSuggestion.itemHasTaxCategoryDoes', { product: BRAND_NAME, unknown: answer.unknown.join(', ') }) : ''}</>
         <>{(answer.unclear.length || answer.unknown.length) && answer.unloaded ? '; ' : ''}</>
-        <>{answer.unloaded ? `${answer.unloaded} line(s) have an item that is not loaded yet, so its tax category is not known` : ''}</>
-        <>: confirm with the state and choose the tax yourself.</>{verified}{noItem}
+        <>{answer.unloaded ? t('taxPlaceSuggestion.lineSHaveItemNot', { unloaded: answer.unloaded }) : ''}</>
+        <>{t('taxPlaceSuggestion.confirmStateChooseTaxYourself')}</>{verified}{noItem}
       </p>
     );
   }
   if (answer.kind === 'mixed') {
     return (
       <p role="status" className="text-xs text-[var(--muted)]">
-        {who}the lines are taxed differently in {answer.state} (mixed): {answer.groups.map(g => `${categoriesInWords([g.category])} ${pct(g.rate)}`).join(', ')}. One invoice carries one tax rate, so put them on separate invoices or choose the rate yourself.{local}{verified}{noItem}
+        {t('taxPlaceSuggestion.linesTaxedDifferentlyMixedOne', { who, state: answer.state, groups: answer.groups.map(g => `${categoriesInWords([g.category])} ${pct(g.rate)}`).join(', ') })}{local}{verified}{noItem}
       </p>
     );
   }
   const same = Math.abs(answer.rate - currentRate) < 1e-6;
   return (
     <p role="status" className="text-xs text-[var(--muted)]">
-      {who}{answer.rate === 0
-        ? `no state sales tax: ${categoriesInWords(answer.categories)} ${answer.categories.length === 1 ? 'is' : 'are'} not taxed by ${answer.state}.${answer.localIncluded ? '' : ' City, county and district taxes are not included, and some places tax what the state does not, so check them for the customer\'s address.'}`
-        : `expected sales tax ${pct(answer.rate)} (${answer.components.map(c => `${c.name} ${pct(c.rate)}`).join(' + ')}).${local}`}{verified}{noItem}
-      {!same && <> <button type="button" onClick={() => onUseRate(answer.rate)} className={ACTION}>{answer.rate === 0 ? 'Use no tax' : `Use ${pct(answer.rate)}`}</button></>}
+      {who}{answer.rate === 0 ? answer.categories.length === 1 ? answer.localIncluded ? t('taxPlaceSuggestion.noStateSalesTaxNot', { categoriesInWords: categoriesInWords(answer.categories), state: answer.state, verified, noItem }) : t('taxPlaceSuggestion.noStateSalesTaxNot2', { categoriesInWords: categoriesInWords(answer.categories), state: answer.state, verified, noItem }) : answer.localIncluded ? t('taxPlaceSuggestion.noStateSalesTaxNot3', { categoriesInWords: categoriesInWords(answer.categories), state: answer.state, verified, noItem }) : t('taxPlaceSuggestion.noStateSalesTaxNot4', { categoriesInWords: categoriesInWords(answer.categories), state: answer.state, verified, noItem }) : t('taxPlaceSuggestion.expectedSalesTax', { pct: pct(answer.rate), components: answer.components.map(c => `${c.name} ${pct(c.rate)}`).join(' + '), local, verified, noItem })}
+      {!same && <> <button type="button" onClick={() => onUseRate(answer.rate)} className={ACTION}>{answer.rate === 0 ? t('taxPlaceSuggestion.useNoTax') : t('taxPlaceSuggestion.use', { pct: pct(answer.rate) })}</button></>}
     </p>
   );
 }

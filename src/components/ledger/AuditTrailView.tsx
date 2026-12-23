@@ -9,12 +9,15 @@ import { auditDescription, auditTime } from '../../lib/auditFormat';
 import { downloadCsv } from '../../lib/csvExport';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
+import { ledgerWords } from '../../locales/areas/ledger';
+import { useArea } from '../../locales/useArea';
 
 interface AuditTrailViewProps {
   auditLogs: AuditLog[];
 }
 
 const Row = ({ index, style, data }: { index: number, style: React.CSSProperties, data: AuditLog[] }) => {
+  const t = useArea(ledgerWords);
   const log = data[index];
   if (!log) return null;
 
@@ -42,7 +45,7 @@ const Row = ({ index, style, data }: { index: number, style: React.CSSProperties
             </div>
             <div className="flex items-center gap-4 text-xs font-bold text-[var(--muted)] uppercase tracking-wider italic">
               <span className="flex items-center gap-1.5"><History aria-hidden="true" size={11} className="text-[var(--brass-text)]" />{auditTime(log) ? format(auditTime(log)!, 'MMM dd, HH:mm:ss') : 'N/A'}</span>
-              <span className="flex items-center gap-1.5"><User aria-hidden="true" size={11} className="text-[var(--brass-text)]" />{log.email || log.userEmail || (log.uid && log.uid.substring(0, 8)) || 'System'}</span>
+              <span className="flex items-center gap-1.5"><User aria-hidden="true" size={11} className="text-[var(--brass-text)]" />{log.email || log.userEmail || (log.uid && log.uid.substring(0, 8)) || t('auditTrailView.system')}</span>
             </div>
           </div>
         </div>
@@ -52,7 +55,7 @@ const Row = ({ index, style, data }: { index: number, style: React.CSSProperties
               0x{(log.id || 'xxxxxxxxx').substring(0, 10).toUpperCase()}
             </p>
           </div>
-          <p className="text-xs text-[var(--muted)] uppercase tracking-[0.2em] font-bold">Integrity Hash</p>
+          <p className="text-xs text-[var(--muted)] uppercase tracking-[0.2em] font-bold">{t('auditTrailView.integrityHash')}</p>
         </div>
       </div>
     </div>
@@ -60,6 +63,7 @@ const Row = ({ index, style, data }: { index: number, style: React.CSSProperties
 };
 
 const AuditTrailView = React.memo(({ auditLogs = [] }: AuditTrailViewProps) => {
+  const t = useArea(ledgerWords);
   useLedgerCollections('auditLogs');
   const [searchTerm, setSearchTerm] = useState('');
   const [userFilter, setUserFilter] = useState('ALL');
@@ -115,11 +119,11 @@ const AuditTrailView = React.memo(({ auditLogs = [] }: AuditTrailViewProps) => {
     <div className="bg-[var(--surface)] rounded-2xl border border-[var(--line)] shadow-sm overflow-hidden flex-1 min-h-[500px] flex flex-col">
       <div className="p-4 md:p-6 border-b border-[var(--line)] flex flex-col md:flex-row md:items-center justify-between gap-4 bg-[var(--ink)]/30 shrink-0">
         <div>
-          <h2 className="text-lg font-black text-[var(--text)] uppercase tracking-tight">Audit Trail Matrix</h2>
-          <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mt-0.5">Hash-chained record of system actions: an edit or gap shows when the chain is checked</p>
+          <h2 className="text-lg font-black text-[var(--text)] uppercase tracking-tight">{t('auditTrailView.auditTrailMatrix')}</h2>
+          <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mt-0.5">{t('auditTrailView.hashChainedRecordSystemActions')}</p>
           {auditTruncated && (
             <p role="status" className="text-xs font-semibold text-[var(--warn)] mt-1">
-              Loaded audit trail is capped in the browser; CSV export includes only loaded entries. Download an Audit Evidence Pack in Settings for the full server archive.
+              {t('auditTrailView.loadedAuditTrailCappedBrowser')}
             </p>
           )}
         </div>
@@ -128,11 +132,11 @@ const AuditTrailView = React.memo(({ auditLogs = [] }: AuditTrailViewProps) => {
             onClick={handleExportCSV}
             className="px-3 py-1.5 bg-[var(--surface)] hover:bg-[var(--elevated)] border border-[var(--line)] text-[var(--faint)] rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all"
           >
-            <Download aria-hidden="true" size={14} /> Export CSV
+            <Download aria-hidden="true" size={14} /> {t('accountantQueueView.exportCsv')}
           </button>
           <div className="flex items-center gap-2 px-3 py-1.5 bg-[var(--brass-soft)] text-[var(--brass-text)] rounded-xl border border-[var(--brass-line)] shadow-sm">
             <ShieldCheck aria-hidden="true" size={16} />
-            <span className="text-xs font-bold uppercase tracking-wider">Authenticity Verified</span>
+            <span className="text-xs font-bold uppercase tracking-wider">{t('auditTrailView.authenticityVerified')}</span>
           </div>
         </div>
       </div>
@@ -141,23 +145,23 @@ const AuditTrailView = React.memo(({ auditLogs = [] }: AuditTrailViewProps) => {
       <div className="p-4 border-b border-[var(--line)] bg-[var(--ink)]/10 grid grid-cols-1 sm:grid-cols-12 gap-3 shrink-0">
         <div className="relative sm:col-span-5">
           <Search aria-hidden="true" size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)]" />
-          <input aria-label="Search audit trail by description, entity, or ID"
+          <input aria-label={t('auditTrailView.searchAuditTrailDescriptionEntity')}
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search audit trail by description, entity, or ID..."
+            placeholder={t('auditTrailView.searchAuditTrailDescriptionEntity2')}
             className="input-field w-full pl-9 pr-3 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-xs font-semibold text-[var(--text)] focus:outline-none focus:ring-1 focus:ring-[var(--focus)]"
           />
         </div>
 
         <div className="sm:col-span-4 flex items-center gap-2">
           <Filter aria-hidden="true" size={14} className="text-[var(--muted)] shrink-0" />
-          <select aria-label="Filter audit trail by user"
+          <select aria-label={t('auditTrailView.filterAuditTrailUser')}
             value={userFilter}
             onChange={(e) => setUserFilter(e.target.value)}
             className="input-field w-full px-2.5 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-xs font-bold text-[var(--text)] focus:outline-none focus:ring-1 focus:ring-[var(--focus)]"
           >
-            <option value="ALL">All Users / Service Accounts</option>
+            <option value="ALL">{t('auditTrailView.allUsersServiceAccounts')}</option>
             {uniqueUsers.map(u => (
               <option key={u} value={u}>{u}</option>
             ))}
@@ -165,12 +169,12 @@ const AuditTrailView = React.memo(({ auditLogs = [] }: AuditTrailViewProps) => {
         </div>
 
         <div className="sm:col-span-3">
-          <select aria-label="Filter audit trail by action"
+          <select aria-label={t('auditTrailView.filterAuditTrailAction')}
             value={actionFilter}
             onChange={(e) => setActionFilter(e.target.value)}
             className="input-field w-full px-2.5 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-xs font-bold text-[var(--text)] focus:outline-none focus:ring-1 focus:ring-[var(--focus)]"
           >
-            <option value="ALL">All Action Directives</option>
+            <option value="ALL">{t('auditTrailView.allActionDirectives')}</option>
             {uniqueActions.map(a => (
               <option key={a} value={a}>{a}</option>
             ))}
@@ -199,7 +203,7 @@ const AuditTrailView = React.memo(({ auditLogs = [] }: AuditTrailViewProps) => {
             <div className="w-16 h-16 bg-[var(--ink)] rounded-2xl flex items-center justify-center mx-auto mb-4 border border-[var(--line)]">
               <ShieldCheck aria-hidden="true" size={32} className="text-[var(--muted)]" />
             </div>
-            <p className="font-bold uppercase tracking-wider text-xs text-[var(--muted)]">No matching audit directives found</p>
+            <p className="font-bold uppercase tracking-wider text-xs text-[var(--muted)]">{t('auditTrailView.noMatchingAuditDirectivesFound')}</p>
           </div>
         )}
       </div>

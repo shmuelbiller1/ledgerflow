@@ -3,71 +3,74 @@ import React, { useMemo } from 'react';
 import { motion } from 'motion/react';
 import { Database, Activity, Brain, Settings, FileText, Component, Zap, GitCommit, Code } from 'lucide-react';
 import { APP_TABS, SETTINGS_TABS_REGISTRY, REPORT_TABS_REGISTRY, INTELLIGENCE_TABS_REGISTRY, ANALYTICAL_LENSES_REGISTRY, DASHBOARD_KPI_REGISTRY, SYSTEM_COMMANDS } from '../../config/registry';
+import { adminWords } from '../../locales/areas/admin';
+import { useArea } from '../../locales/useArea';
 
 export default function ArchitectureMonitor(_props: { layerStatus?: unknown[] }) {
+  const t = useArea(adminWords);
   
   const structureNodes = useMemo(() => [
     {
       id: 'core_apps',
-      name: 'Core Applications',
+      name: t('architectureMonitor.coreApplications'),
       count: APP_TABS.length,
       icon: Component,
       color: 'text-[var(--brass-text)]',
       bg: 'bg-[var(--brass-soft)]',
       border: 'border-[var(--brass-line)]',
-      desc: 'Main operations and workflows'
+      desc: t('architectureMonitor.mainOperationsWorkflows')
     },
     {
       id: 'intelligence',
-      name: 'Intelligence Engine',
+      name: t('architectureMonitor.intelligenceEngine'),
       count: INTELLIGENCE_TABS_REGISTRY.length + ANALYTICAL_LENSES_REGISTRY.length,
       icon: Brain,
       color: 'text-[var(--brass-text)]',
       bg: 'bg-[var(--brass-soft)]',
       border: 'border-[var(--brass-line)]',
-      desc: 'AI copilot & analytical lenses'
+      desc: t('architectureMonitor.aiCopilotAnalyticalLenses')
     },
     {
       id: 'reports',
-      name: 'Reporting Suite',
+      name: t('architectureMonitor.reportingSuite'),
       count: REPORT_TABS_REGISTRY.length,
       icon: FileText,
       color: 'text-[var(--pos)]',
       bg: 'bg-[var(--pos)]/10',
       border: 'border-[var(--pos)]/30',
-      desc: 'Financial & operational reports'
+      desc: t('architectureMonitor.financialOperationalReports')
     },
     {
       id: 'settings',
-      name: 'System Config',
+      name: t('architectureMonitor.systemConfig'),
       count: SETTINGS_TABS_REGISTRY.length,
       icon: Settings,
       color: 'text-[var(--muted)]',
       bg: 'bg-[var(--ink)]',
       border: 'border-[var(--line)]',
-      desc: 'Platform & workspace settings'
+      desc: t('architectureMonitor.platformWorkspaceSettings')
     },
     {
       id: 'kpis',
-      name: 'KPI Metrics',
+      name: t('architectureMonitor.kpiMetrics'),
       count: DASHBOARD_KPI_REGISTRY.length,
       icon: Activity,
       color: 'text-[var(--warn)]',
       bg: 'bg-[var(--warn-soft)]',
       border: 'border-[var(--warn-line)]',
-      desc: 'Dynamic dashboard indicators'
+      desc: t('architectureMonitor.dynamicDashboardIndicators')
     },
     {
       id: 'commands',
-      name: 'Command Palette',
+      name: t('architectureMonitor.commandPalette'),
       count: SYSTEM_COMMANDS.length,
       icon: Zap,
       color: 'text-[var(--brass-text)]',
       bg: 'bg-[var(--brass-soft)]',
       border: 'border-[var(--brass-line)]',
-      desc: 'Omni-search commands'
+      desc: t('architectureMonitor.omniSearchCommands')
     }
-  ], []);
+  ], [t]);
 
   const totalModules = structureNodes.reduce((acc, curr) => acc + curr.count, 0);
 
@@ -76,7 +79,7 @@ export default function ArchitectureMonitor(_props: { layerStatus?: unknown[] })
       <div className="absolute top-0 right-0 p-4 md:p-8 z-20">
         <div className="flex items-center gap-2 px-3 py-1 bg-[var(--pos)]/10 text-[var(--pos)] rounded-full border border-[var(--pos)]/30 h-fit shadow-sm">
           <div className="w-1.5 h-1.5 bg-[var(--pos)] rounded-full animate-pulse" />
-          <span className="text-xs font-bold uppercase tracking-widest">Architecture Stable</span>
+          <span className="text-xs font-bold uppercase tracking-widest">{t('architectureMonitor.architectureStable')}</span>
         </div>
       </div>
       
@@ -93,9 +96,9 @@ export default function ArchitectureMonitor(_props: { layerStatus?: unknown[] })
               <div className="w-14 h-14 bg-[var(--brass)]/20 text-[var(--brass-text)] rounded-2xl border border-[var(--brass)]/30 flex items-center justify-center mb-4">
                 <Database size={28} />
               </div>
-              <h3 className="text-xs font-black uppercase tracking-[0.3em] text-[var(--brass-text)] mb-1">State Machine</h3>
-              <h2 className="text-xl font-bold text-[var(--text)] tracking-tight">Zustand Central Store</h2>
-              <p className="text-xs text-[var(--muted)] mt-2">Single source of integrity for UI state, Active Tools, and Global Data.</p>
+              <h3 className="text-xs font-black uppercase tracking-[0.3em] text-[var(--brass-text)] mb-1">{t('architectureMonitor.stateMachine')}</h3>
+              <h2 className="text-xl font-bold text-[var(--text)] tracking-tight">{t('architectureMonitor.zustandCentralStore')}</h2>
+              <p className="text-xs text-[var(--muted)] mt-2">{t('architectureMonitor.singleSourceIntegrityUiState')}</p>
             </div>
           </div>
         </motion.div>
@@ -121,9 +124,9 @@ export default function ArchitectureMonitor(_props: { layerStatus?: unknown[] })
               <div className="w-12 h-12 bg-[var(--pos)]/10 text-[var(--pos)] rounded-2xl border border-[var(--pos)]/30 flex items-center justify-center mb-4 shadow-inner">
                 <Database size={24} />
               </div>
-              <h3 className="text-xs font-black uppercase tracking-[0.3em] text-[var(--pos)] mb-1">Data Access Layer (DAL)</h3>
-              <h2 className="text-lg font-bold text-[var(--text)] tracking-tight">Supabase (Postgres)</h2>
-              <p className="text-xs text-[var(--muted)] mt-2">Screens read through src/lib/db with row level security; live lists fetch only what changed.</p>
+              <h3 className="text-xs font-black uppercase tracking-[0.3em] text-[var(--pos)] mb-1">{t('architectureMonitor.dataAccessLayerDal')}</h3>
+              <h2 className="text-lg font-bold text-[var(--text)] tracking-tight">{t('architectureMonitor.supabasePostgres')}</h2>
+              <p className="text-xs text-[var(--muted)] mt-2">{t('architectureMonitor.screensReadThroughSrcLib')}</p>
             </div>
           </div>
         </motion.div>
@@ -151,8 +154,8 @@ export default function ArchitectureMonitor(_props: { layerStatus?: unknown[] })
                 <GitCommit size={24} />
               </div>
               <div>
-                <h2 className="text-lg font-bold text-[var(--text)] tracking-tight">Dynamic Registry Hub</h2>
-                <p className="text-xs font-black uppercase tracking-widest text-[var(--muted)] mt-1">{totalModules} Total Active Modules</p>
+                <h2 className="text-lg font-bold text-[var(--text)] tracking-tight">{t('architectureMonitor.dynamicRegistryHub')}</h2>
+                <p className="text-xs font-black uppercase tracking-widest text-[var(--muted)] mt-1">{totalModules} {t('architectureMonitor.totalActiveModules')}</p>
               </div>
             </div>
           </div>
@@ -171,7 +174,7 @@ export default function ArchitectureMonitor(_props: { layerStatus?: unknown[] })
                     <node.icon size={18} />
                   </div>
                   <div className="px-2.5 py-1 bg-[var(--surface)] border border-[var(--line)] rounded-full shadow-sm text-xs font-bold text-[var(--text)]">
-                    {node.count} Nodes
+                    {node.count} {t('architectureMonitor.nodes')}
                   </div>
                 </div>
                 <div>
@@ -192,7 +195,7 @@ export default function ArchitectureMonitor(_props: { layerStatus?: unknown[] })
         >
           <Code size={16} className="text-[var(--brass-text)]" />
           <p className="text-xs font-medium text-[var(--brass-text)]">
-            <strong>Highly Extensible:</strong> Adding new features simply requires appending to the arrays in <code className="bg-[var(--surface)] px-1.5 py-0.5 rounded text-[var(--brass-text)] font-mono text-xs border border-[var(--brass-line)]">src/config/registry.tsx</code>. The UI dynamically adapts.
+            <strong>{t('architectureMonitor.highlyExtensible')}</strong> {t('architectureMonitor.addingNewFeaturesSimplyRequires')} <code className="bg-[var(--surface)] px-1.5 py-0.5 rounded text-[var(--brass-text)] font-mono text-xs border border-[var(--brass-line)]">src/config/registry.tsx</code>{t('architectureMonitor.uiDynamicallyAdapts')}
           </p>
         </motion.div>
 

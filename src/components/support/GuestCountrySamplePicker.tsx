@@ -11,6 +11,9 @@ import {
   type DemoCountry,
   seedCountryDemoWorkspace,
 } from '../../lib/countryDemoWorkspace';
+import { supportWords } from '../../locales/areas/support';
+import { useArea } from '../../locales/useArea';
+import { fillNodes } from '../../locales/fillNodes';
 
 const COUNTRY_META: Record<
   DemoCountry,
@@ -33,6 +36,7 @@ const COUNTRY_META: Record<
 };
 
 export default function GuestCountrySamplePicker() {
+  const t = useArea(supportWords);
   useLedgerCollections('invoices', 'bills', 'customers', 'vendors');
   const user = useAuthStore(s => s.user);
   const isGuest = useAuthStore(s => s.isGuest);
@@ -100,7 +104,7 @@ export default function GuestCountrySamplePicker() {
         ? `נטענה חברת הדמו: ${meta.nameHe} (${seeded.accounts.length} חשבונות, ${seeded.transactions.length} פקודות יומן).`
         : `Loaded ${meta.nameEn} (${seeded.accounts.length} accounts, ${seeded.transactions.length} journal entries across 12 months).`,
     );
-    } catch (error) { setStatusNote(`Could not load the sample: ${error instanceof Error ? error.message : String(error)}`); }
+    } catch (error) { setStatusNote(t('guestCountrySamplePicker.couldNotLoadSample', { reason: error instanceof Error ? error.message : String(error) })); }
   };
 
   const handleReset = (mode: 'starter' | 'empty') => {
@@ -120,7 +124,7 @@ export default function GuestCountrySamplePicker() {
           ? 'סביבת הדמו נוקתה לספרים ריקים.'
           : 'Cleared guest sandbox to empty books.',
     );
-    } catch (error) { setStatusNote(`Could not reset the sample: ${error instanceof Error ? error.message : String(error)}`); }
+    } catch (error) { setStatusNote(t('guestCountrySamplePicker.couldNotResetSample', { reason: error instanceof Error ? error.message : String(error) })); }
   };
 
   return (
@@ -144,14 +148,14 @@ export default function GuestCountrySamplePicker() {
           </p>
         </div>
 
-        <div className="inline-flex rounded-lg border border-[var(--line)] overflow-hidden" role="group" aria-label="Sample picker language">
+        <div className="inline-flex rounded-lg border border-[var(--line)] overflow-hidden" role="group" aria-label={t('guestCountrySamplePicker.samplePickerLanguage')}>
           <button
             type="button"
             onClick={() => setLanguage('en')}
             aria-pressed={language === 'en'}
             className="option-state min-h-11 px-3 text-xs font-medium border border-transparent bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)]"
           >
-            English
+            {t('accessibilityAndLanguagePanel.english')}
           </button>
           <button
             type="button"
@@ -198,7 +202,7 @@ export default function GuestCountrySamplePicker() {
                     <span className="text-xs font-semibold px-2 py-0.5 rounded bg-[var(--panel)] border border-[var(--line)] text-[var(--text)]">
                       {country} · {info.currency}
                     </span>
-                    <span className="text-xs text-[var(--muted)]">2025 · 12 months</span>
+                    <span className="text-xs text-[var(--muted)]">{t('guestCountrySamplePicker.202512Months')}</span>
                   </div>
                   <div>
                     <div className="font-semibold text-sm text-[var(--text)]">
@@ -224,7 +228,7 @@ export default function GuestCountrySamplePicker() {
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[var(--line)]">
             <div className="text-xs text-[var(--muted)] tabular-nums">
-              <bdi>{currentWorkspace?.name || 'Guest Workspace'}</bdi> ({currentWorkspace?.currency || baseCurrency}) · {accountsCount} accounts · {entriesCount} entries · {invoicesCount} invoices · {billsCount} bills
+              {fillNodes(t('guestCountrySamplePicker.accountsEntriesInvoicesBills'), { name: <bdi>{currentWorkspace?.name || t('guestCountrySamplePicker.guestWorkspace')}</bdi>, currency: currentWorkspace?.currency || baseCurrency, accountsCount, entriesCount, invoicesCount, billsCount })}
             </div>
             <div className="flex flex-wrap gap-2">
               <button

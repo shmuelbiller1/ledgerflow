@@ -12,6 +12,8 @@ import { useTimeout } from '../../hooks/useTimeout';
 
 import { BRAND_NAME } from '../../config/brand';
 import { useSharedReportText, fill } from './reportTextShared';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 /** Code names, form numbers, paths and identifiers shown as-is: they are not words to translate (EU-G1). */
 const CODE_NAMES = { c0: '0.05' } as const;
@@ -20,6 +22,7 @@ const CODE_NAMES = { c0: '0.05' } as const;
 const BENFORD_DIGITS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 
 export default function ForensicAuditor({ isEmbedded = false }: { isEmbedded?: boolean }) {
+  const words = useArea(reportingWords);
   const reportText = useSharedReportText();
   const transactions = useLedgerStore(s => s.transactions);
   const capped = useLedgerStore(s => Boolean(s.truncatedCollections?.transactions));
@@ -95,11 +98,11 @@ export default function ForensicAuditor({ isEmbedded = false }: { isEmbedded?: b
         link.click();
         document.body.removeChild(link);
         
-        toast.success("Audit Log Downloaded!", {
+        toast.success(words('forensicAuditor.auditLogDownloaded'), {
           description: reportText('r.your-full-transactional-integrity-audit-trail-ha', 'Your full transactional integrity audit trail has been generated and exported.')
         });
       } catch (err) {
-        toast.error("Could not generate audit report.", { 
+        toast.error(words('forensicAuditor.couldNotGenerateAuditReport'), { 
           description: fill(reportText('r.please-try-again-0', 'Please try again. ({0})'), { 0: (err as Error)?.message || 'Unknown network error' })
         });
       } finally {

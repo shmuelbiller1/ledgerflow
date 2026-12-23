@@ -8,9 +8,12 @@ import {
 import { BRAND_NAME } from '../../config/brand';
 import { takeWhatsNewHistoryRequest } from '../../lib/whatsNew';
 import ExpandableSection from '../ui/ExpandableSection';
+import { supportWords } from '../../locales/areas/support';
+import { useArea } from '../../locales/useArea';
 
 /** Help → What's new: every release in src/content/whats-new.json plus the earlier weekly notes, newest first. */
 export default function ReleaseNotes() {
+  const t = useArea(supportWords);
   const [selectedTag, setSelectedTag] = useState<ChangelogTag | 'All'>('All');
   const releases = useMemo(() => filterChangelogReleases(selectedTag), [selectedTag]);
   // arriving from "See all updates" on the Overview card: open the history and bring it into view
@@ -22,7 +25,7 @@ export default function ReleaseNotes() {
 
   return (
     <ExpandableSection
-      title="What’s new"
+      title={t('releaseNotes.whatsNew')}
       id="whats-new"
       dataTestId="release-notes"
       detailsRef={detailsRef}
@@ -31,8 +34,8 @@ export default function ReleaseNotes() {
       bodyClassName="max-h-96 overflow-y-auto p-4 space-y-5"
     >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-bold text-[var(--text)]">Updates to {BRAND_NAME}</h2>
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter updates by topic">
+          <h2 className="text-base font-bold text-[var(--text)]">{t('releaseNotes.updates', { product: BRAND_NAME })}</h2>
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('releaseNotes.filterUpdatesTopic')}>
             {(['All', ...CHANGELOG_TAGS] as const).map(tag => (
               <button
                 key={tag}

@@ -10,6 +10,8 @@ import { formatCurrency } from '../../lib/utils';
 import GoldenYearFixturesSection from './GoldenYearFixturesSection';
 import { RowTable } from '../ui/RowTable';
 import { useReportText, fill } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 const money = (cents: number, currency: string) => formatCurrency(cents, currency);
 
@@ -31,6 +33,7 @@ export function GoldenTaxFixturesPanel({ invoices, bills, failures }: {
   bills: readonly GoldenBillCase[];
   failures: readonly { id: string; detail: string }[];
 }) {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const [country, setCountry] = useState<'all' | 'IL' | 'US'>('all');
   const inv = invoices.filter(c => country === 'all' || c.country === country);
@@ -84,7 +87,7 @@ export function GoldenTaxFixturesPanel({ invoices, bills, failures }: {
           { header: reportText('r.net', 'Net'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (c) => money(c.lines.reduce((s, l) => s + l.netCents, 0), c.currency) },
           { header: reportText('r.expected-tax', 'Expected tax'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (c) => money(c.expectedTaxTotalCents, c.currency) },
           { header: reportText('r.gross', 'Gross'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (c) => money(c.expectedGrossCents, c.currency) },
-          { header: reportText('r.check', 'Check'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (c) => failedIds.has(c.id) ? 'Fails — see above' : 'Matches table' },
+          { header: reportText('r.check', 'Check'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (c) => failedIds.has(c.id) ? t('goldenTaxFixturesReportView.failsSeeAbove') : t('goldenTaxFixturesReportView.matchesTable') },
         ]}
       />
       {!inv.length && <p className="text-sm text-[var(--muted)]">{reportText('r.no-invoice-fixtures-for-this-choice', 'No invoice fixtures for this choice.')}</p>}
@@ -104,12 +107,12 @@ export function GoldenTaxFixturesPanel({ invoices, bills, failures }: {
         columns={[
           { header: reportText('r.case', 'Case'), className: "text-left font-normal py-1 px-2 font-mono", headClassName: "text-left py-1 px-2", cell: (b) => b.id },
           { header: reportText('r.date-2', 'Date'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (b) => b.date },
-          { header: reportText('r.kind', 'Kind'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (b) => b.country === 'IL' ? `IL withholding · ${b.paymentType} · ${b.residence}` : `US ${b.form} box ${b.box}` },
+          { header: reportText('r.kind', 'Kind'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (b) => b.country === 'IL' ? `IL withholding · ${b.paymentType} · ${b.residence}` : t('goldenTaxFixturesReportView.usBox', { form: String(b.form), box: String(b.box) }) },
           { header: reportText('r.paid', 'Paid'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (b) => money(b.paidCents, b.currency) },
           { header: reportText('r.expected', 'Expected'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (b) => b.country === 'IL'
-              ? `${b.expectedRatePercent}% → ${money(b.expectedWithheldCents ?? 0, b.currency)} withheld`
-              : `${money(b.expectedThresholdCents ?? 0, b.currency)} threshold → ${b.expectedReportable ? 'reportable' : 'below threshold'}` },
-          { header: reportText('r.check', 'Check'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (b) => failedIds.has(b.id) ? 'Fails — see above' : 'Matches table' },
+              ? t('goldenTaxFixturesReportView.withheld', { expectedRatePercent: String(b.expectedRatePercent), amount: money(b.expectedWithheldCents ?? 0, b.currency) })
+              : b.expectedReportable ? t('goldenTaxFixturesReportView.thresholdReportable', { amount: money(b.expectedThresholdCents ?? 0, b.currency) }) : t('goldenTaxFixturesReportView.thresholdBelowThreshold', { amount: money(b.expectedThresholdCents ?? 0, b.currency) }) },
+          { header: reportText('r.check', 'Check'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (b) => failedIds.has(b.id) ? t('goldenTaxFixturesReportView.failsSeeAbove') : t('goldenTaxFixturesReportView.matchesTable') },
         ]}
       />
       {!bil.length && <p className="text-sm text-[var(--muted)]">{reportText('r.no-bill-fixtures-for-this-choice', 'No bill fixtures for this choice.')}</p>}

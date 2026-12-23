@@ -8,6 +8,9 @@ import { useAuthStore } from '../../../stores/useAuthStore';
 import { useLedgerStore } from '../../../stores/useLedgerStore';
 import { useCurrentRole } from '../../../hooks/useCurrentRole';
 import { previewNumber } from '../../../lib/documentNumbers';
+import { settingsWords } from '../../../locales/areas/settings';
+import { useArea } from '../../../locales/useArea';
+import { fillNodes } from '../../../locales/fillNodes';
 
 type NumberedType = 'invoice' | 'bill' | 'estimate' | 'creditNote' | 'vendorCredit' | 'payment';
 type SeriesLanguage = '' | 'en' | 'he';
@@ -23,12 +26,12 @@ interface SeriesView {
 }
 
 const LABELS: Record<NumberedType, string> = {
-  invoice: 'Invoices',
-  bill: 'Bills',
-  estimate: 'Estimates',
-  creditNote: 'Credit notes',
-  vendorCredit: 'Vendor credits',
-  payment: 'Payments',
+  get invoice() { return settingsWords.t('numberingSettings.invoices'); },
+  get bill() { return settingsWords.t('numberingSettings.bills'); },
+  get estimate() { return settingsWords.t('numberingSettings.estimates'); },
+  get creditNote() { return settingsWords.t('numberingSettings.creditNotes'); },
+  get vendorCredit() { return settingsWords.t('numberingSettings.vendorCredits'); },
+  get payment() { return settingsWords.t('numberingSettings.payments'); },
 };
 
 function buildQueryPath(entityId: string, language: SeriesLanguage): string {
@@ -50,7 +53,7 @@ async function api(
     if (!init || init.method !== 'PUT') return { series: readGuestNumbering(workspaceId, scope) };
     return { series: saveGuestNumbering(workspaceId, path.slice(1) as NumberedType, JSON.parse(String(init.body)), scope) };
   }
-  if (workspaceId === SAMPLE_WORKSPACE_ID) throw new Error('The sample company is closed.');
+  if (workspaceId === SAMPLE_WORKSPACE_ID) throw new Error(settingsWords.t('alertsSettings.sampleCompanyClosed'));
   const data = await runCommand<NumberingAnswer>({
     path: `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/numbering${path}`,
     method: (init?.method as 'GET' | 'POST' | 'PUT' | 'DELETE') || 'GET',
@@ -80,6 +83,7 @@ function SeriesRow({
   language: SeriesLanguage;
   onSaved: (s: SeriesView) => void;
 }) {
+  const t = useArea(settingsWords);
   const id = useId();
   const [prefix, setPrefix] = useState(series.prefix);
   const [next, setNext] = useState(String(series.nextNumber));
@@ -107,7 +111,7 @@ function SeriesRow({
       if (guestSession() !== sampleSession || useAuthStore.getState().currentWorkspaceId !== workspaceId) return;
       const saved = data.series as SeriesView;
       onSaved(saved);
-      toast.success(`${LABELS[series.type]}: the next number is ${saved.next}`);
+      toast.success(t('numberingSettings.nextNumber', { labels: LABELS[series.type], next: saved.next }));
     } catch (err) {
       toast.error((err as Error).message);
     } finally {
@@ -121,7 +125,7 @@ function SeriesRow({
       <legend className="px-1 text-sm font-bold text-[var(--text)]">{LABELS[series.type]}</legend>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div>
-          <label htmlFor={`${id}-prefix`} className="block text-xs font-semibold text-[var(--muted)] mb-1">Prefix</label>
+          <label htmlFor={`${id}-prefix`} className="block text-xs font-semibold text-[var(--muted)] mb-1">{t('numberingSettings.prefix')}</label>
           <input
             id={`${id}-prefix`}
             dir={language === 'he' ? 'rtl' : undefined}
@@ -132,21 +136,21 @@ function SeriesRow({
           />
         </div>
         <div>
-          <label htmlFor={`${id}-next`} className="block text-xs font-semibold text-[var(--muted)] mb-1">Next number</label>
+          <label htmlFor={`${id}-next`} className="block text-xs font-semibold text-[var(--muted)] mb-1">{t('numberingSettings.nextNumber2')}</label>
           <input id={`${id}-next`} type="number" min={1} value={next} onChange={e => setNext(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} />
         </div>
         <div>
-          <label htmlFor={`${id}-pad`} className="block text-xs font-semibold text-[var(--muted)] mb-1">Digits</label>
+          <label htmlFor={`${id}-pad`} className="block text-xs font-semibold text-[var(--muted)] mb-1">{t('numberingSettings.digits')}</label>
           <input id={`${id}-pad`} type="number" min={1} max={10} value={padding} onChange={e => setPadding(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} />
         </div>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
         <p className="text-[var(--muted)]">
-          Next: <span className="font-mono text-[var(--text)]" data-testid={`next-${series.type}`}>{preview}</span>
-          {series.highestUsed > 0 && <> · highest used with this prefix: {series.highestUsed}</>}
+          {fillNodes(t('numberingSettings.next'), { preview: <span className="font-mono text-[var(--text)]" data-testid={`next-${series.type}`}>{preview}</span> })}
+          {series.highestUsed > 0 && <> {t('numberingSettings.highestUsedPrefix', { highestUsed: series.highestUsed })}</>}
         </p>
         <button type="button" disabled={!changed || saving} onClick={save} className="px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--pos)] text-[var(--on-pos)] disabled:opacity-40">
-          {saving ? 'Saving…' : `Save ${LABELS[series.type].toLowerCase()}`}
+          {saving ? t('alertsSettings.saving') : t('numberingSettings.save', { labels: LABELS[series.type].toLowerCase() })}
         </button>
       </div>
     </fieldset>
@@ -160,6 +164,7 @@ function SeriesRow({
  * numbers never repeat.
  */
 export default function NumberingSettings() {
+  const t = useArea(settingsWords);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const dimensionNodes = useLedgerStore(s => s.dimensionNodes);
   const role = useCurrentRole();
@@ -199,16 +204,16 @@ export default function NumberingSettings() {
     <section className="space-y-4" aria-labelledby="numbering-title">
       <div className="flex items-center gap-2">
         <Hash aria-hidden="true" className="w-5 h-5 text-[var(--muted)]" />
-        <h2 id="numbering-title" className="text-lg font-bold text-[var(--text)]">Document numbering</h2>
+        <h2 id="numbering-title" className="text-lg font-bold text-[var(--text)]">{t('numberingSettings.documentNumbering')}</h2>
       </div>
       <p className="text-sm text-[var(--muted)]">
-        Each new invoice, bill, estimate, credit note, vendor credit and payment gets the next number of its series. Change the prefix (for example a new year) or configure separate Hebrew/English and entity series.
+        {t('numberingSettings.eachNewInvoiceBillEstimate')}
       </p>
       {canChange && (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 rounded-xl border border-[var(--line)] bg-[var(--ink)]/40">
           <div>
             <label htmlFor="numbering-entity-scope" className="block text-xs font-semibold text-[var(--muted)] mb-1">
-              Entity series
+              {t('numberingSettings.entitySeries')}
             </label>
             <select
               id="numbering-entity-scope"
@@ -216,25 +221,25 @@ export default function NumberingSettings() {
               onChange={e => setEntitySelect(e.target.value)}
               className={['input-field', field].filter(Boolean).join(' ')}
             >
-              <option value="">Workspace default</option>
+              <option value="">{t('numberingSettings.workspaceDefault')}</option>
               {entityNodes.map(node => (
                 <option key={node.id} value={node.id}>
                   {node.description} ({node.id})
                 </option>
               ))}
-              <option value="__custom__">Custom entity code…</option>
+              <option value="__custom__">{t('numberingSettings.customEntityCode')}</option>
             </select>
           </div>
           {entitySelect === '__custom__' && (
             <div>
               <label htmlFor="numbering-custom-entity" className="block text-xs font-semibold text-[var(--muted)] mb-1">
-                Entity code
+                {t('numberingSettings.entityCode')}
               </label>
               <input
                 id="numbering-custom-entity"
                 value={customEntity}
                 maxLength={64}
-                placeholder="e.g. IL-NORTH"
+                placeholder={t('numberingSettings.eGIlNorth')}
                 onChange={e => setCustomEntity(e.target.value)}
                 className={['input-field', field].filter(Boolean).join(' ')}
               />
@@ -242,7 +247,7 @@ export default function NumberingSettings() {
           )}
           <div>
             <label htmlFor="numbering-language-scope" className="block text-xs font-semibold text-[var(--muted)] mb-1">
-              Document language
+              {t('numberingSettings.documentLanguage')}
             </label>
             <select
               id="numbering-language-scope"
@@ -250,22 +255,22 @@ export default function NumberingSettings() {
               onChange={e => setLanguage(e.target.value as SeriesLanguage)}
               className={['input-field', field].filter(Boolean).join(' ')}
             >
-              <option value="">All languages (default)</option>
-              <option value="en">English (en)</option>
+              <option value="">{t('numberingSettings.allLanguagesDefault')}</option>
+              <option value="en">{t('numberingSettings.englishEn')}</option>
               <option value="he">עברית — Hebrew (he)</option>
             </select>
           </div>
         </div>
       )}
-      {!canChange && <p className="text-sm text-[var(--muted)]">Only owners and accountants change document numbers.</p>}
+      {!canChange && <p className="text-sm text-[var(--muted)]">{t('numberingSettings.onlyOwnersAccountantsChangeDocument')}</p>}
       {error && (
         <p role="alert" className="text-sm text-[var(--neg)]">
-          {error} <button type="button" onClick={load} className="underline">Try again</button>
+          {error} <button type="button" onClick={load} className="underline">{t('numberingSettings.tryAgain')}</button>
         </p>
       )}
-      {canChange && !awaitingCustomEntity && !visibleSeries && !error && <p className="text-sm text-[var(--muted)]">Loading…</p>}
+      {canChange && !awaitingCustomEntity && !visibleSeries && !error && <p className="text-sm text-[var(--muted)]">{t('incomingEventsSettings.loading')}</p>}
       {canChange && awaitingCustomEntity && (
-        <p className="text-sm text-[var(--muted)]">Enter an entity code above to inspect or save its numbering series.</p>
+        <p className="text-sm text-[var(--muted)]">{t('numberingSettings.enterEntityCodeAboveInspect')}</p>
       )}
       {visibleSeries && workspaceId && visibleSeries.map(s => (
         <SeriesRow

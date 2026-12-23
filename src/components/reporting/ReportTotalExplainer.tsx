@@ -3,6 +3,8 @@ import { useUIStore } from '../../stores/useUIStore';
 import { explanationsForReport } from '../../lib/reportTotalExplanations';
 import { useReportText } from './useReportText';
 import ExpandableSection from '../ui/ExpandableSection';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 /**
  * A-202: "what does this number mean?" — a disclosure under the report that explains, in plain
@@ -13,6 +15,7 @@ import ExpandableSection from '../ui/ExpandableSection';
  * shows no empty control.
  */
 export default function ReportTotalExplainer({ reportId }: { reportId: string }) {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const language = useUIStore((state) => (state.language === 'he' ? 'he' : 'en'));
   const explanations = explanationsForReport(reportId);
@@ -29,13 +32,13 @@ export default function ReportTotalExplainer({ reportId }: { reportId: string })
         notProves: 'מה זה לא מוכיח',
       }
     : {
-        summary: 'What does this number mean?',
+        summary: t('reportTotalExplainer.whatDoesNumberMean'),
         intro:
-          'Plain words for each total on this report: what it counts, what it leaves out, and what it must not be read as proof of. The words describe the calculation that produced the figure.',
+          t('reportTotalExplainer.plainWordsEachTotalReport'),
         what: reportText('r.what-it-is', 'What it is'),
-        includes: 'What it counts',
-        leavesOut: 'What it leaves out',
-        notProves: 'What it does not prove',
+        includes: t('reportTotalExplainer.whatCounts'),
+        leavesOut: t('reportTotalExplainer.whatLeavesOut'),
+        notProves: t('reportTotalExplainer.whatDoesNotProve'),
       };
 
   return (

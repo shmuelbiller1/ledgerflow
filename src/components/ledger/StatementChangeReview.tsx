@@ -13,6 +13,7 @@ import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { useReportDates } from '../reporting/useReportDates';
 import { useReportText } from '../reporting/useReportText';
+import { statementsWords } from '../../locales/areas/statements';
 
 interface Props {
   column: ReportColumn;
@@ -89,7 +90,7 @@ function ChangeEntries({ filter, accounts, transactions, workspaceId, guest, gro
       const { label, ...range } = filter;
       const result = await runCommand<Explanation>({ path: '/api/v1/reports/explain', method: 'POST', signal: controller.signal,
         body: { workspaceId, ...range, ...(label && { labelDimension: label.dimensionId, labelValue: label.value }) } });
-      if (!Array.isArray(result?.lines)) throw new Error('Missing explanation');
+      if (!Array.isArray(result?.lines)) throw new Error(statementsWords.t('statementChangeReview.missingExplanation'));
       return result.lines;
     }
     const publish = (lines: Explanation['lines'] | null) => { if (!controller.signal.aborted) setAnswer({ request, lines }); };

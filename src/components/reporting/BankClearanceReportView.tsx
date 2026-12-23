@@ -16,6 +16,8 @@ import { csvMoneyForBook } from '../../lib/csvExport';
 import { TanStackDataGrid } from '../ui/TanStackDataGrid';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useReportText } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 type ClearanceRow = ReturnType<typeof bankClearance>['rows'][number];
 
@@ -29,6 +31,7 @@ const field = 'px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)]
  * the balance the bank should show (src/lib/bankClearance.ts). Each entry opens.
  */
 export default function BankClearanceReportView() {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const { loading } = useLedgerCollections('accounts', 'transactions', 'bankLines');
   const health = useScreenDataHealth(COLLECTIONS);
@@ -126,10 +129,10 @@ export default function BankClearanceReportView() {
             rowHeaderColumn="entry"
             pageSize={25}
             searchPlaceholder={reportText('r.search-this-account-s-entries', 'Search this account\'s entries...')}
-            searchLabel="Search this account's entries"
+            searchLabel={t('bankClearanceReportView.searchAccountsEntries')}
             columnScope="report-bank-clearance"
-            columnLabel="Bank clearance columns"
-            columnNames={['Date', 'Entry', 'In', 'Out', 'Cleared']}
+            columnLabel={t('bankClearanceReportView.bankClearanceColumns')}
+            columnNames={[t('bankClearanceReportView.date'), t('bankClearanceReportView.entry'), t('bankClearanceReportView.in'), t('bankClearanceReportView.out'), t('bankClearanceReportView.cleared')]}
             exportConfig={{
               filename: 'bank-clearance.csv',
               label: reportText('r.export-csv', 'Export CSV'),

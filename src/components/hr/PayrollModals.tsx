@@ -9,6 +9,8 @@ import { Labelled } from '../ui/Labelled';
 import { RowTable } from '../ui/RowTable';
 import { EmployeeInlineDetails } from './EmployeeInlineDetails';
 import { LocalTaxNotCalculatedNote } from './LocalTaxNotCalculatedNote';
+import { hrWords } from '../../locales/areas/hr';
+import { useArea } from '../../locales/useArea';
 
 type PayrollCalculationResult = ReturnType<typeof computePeriodPayroll>;
 type RegionalTaxLookup = (typeof REGIONAL_TAX_LOOKUPS)[string];
@@ -78,22 +80,24 @@ export const AddEmployeeModal: React.FC<AddEmployeeModalProps> = ({
   employeeError,
   onClose,
   onSave,
-}) => (
+}) => {
+  const t = useArea(hrWords);
+  return (
   <div {...dialogProps} className="fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 z-50">
     <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-md w-full overflow-hidden border border-[var(--line)]">
       <div className="p-4 border-b border-[var(--line)] flex items-center justify-between bg-[var(--panel)]">
-        <h2 id={titleId} className="text-sm font-bold text-[var(--text)]">Add Employee to Roster</h2>
-        <button disabled={employeeSaving} aria-label="Close employee dialog" onClick={onClose} className="p-1.5 text-[var(--muted)] hover:text-[var(--text)] rounded-md">
+        <h2 id={titleId} className="text-sm font-bold text-[var(--text)]">{t('payrollModals.addEmployeeRoster')}</h2>
+        <button disabled={employeeSaving} aria-label={t('payrollModals.closeEmployeeDialog')} onClick={onClose} className="p-1.5 text-[var(--muted)] hover:text-[var(--text)] rounded-md">
           <X aria-hidden="true" className="w-4 h-4" />
         </button>
       </div>
 
       <fieldset disabled={employeeSaving || !canWrite} className="p-5 space-y-4 text-xs">
         <div>
-          <Labelled labelClassName="block font-semibold text-[var(--text)] mb-1" label="Full Name">
+          <Labelled labelClassName="block font-semibold text-[var(--text)] mb-1" label={t('payrollModals.fullName')}>
             <input
               type="text" dir="auto"
-              placeholder="e.g. Alex Morgan"
+              placeholder={t('payrollModals.eGAlexMorgan')}
               value={empName}
               onChange={e => setEmpName(e.target.value)}
               className="input-field w-full p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg focus:ring-1 focus:ring-[var(--line)] focus:outline-hidden"
@@ -103,10 +107,10 @@ export const AddEmployeeModal: React.FC<AddEmployeeModalProps> = ({
 
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <Labelled labelClassName="block font-semibold text-[var(--text)] mb-1" label="Email">
+            <Labelled labelClassName="block font-semibold text-[var(--text)] mb-1" label={t('payrollModals.email')}>
               <input
                 type="email"
-                placeholder="alex@company.com"
+                placeholder={t('payrollModals.alexCompanyCom')}
                 value={empEmail}
                 onChange={e => setEmpEmail(e.target.value)}
                 className="input-field w-full p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg focus:ring-1 focus:ring-[var(--line)] focus:outline-hidden"
@@ -114,10 +118,10 @@ export const AddEmployeeModal: React.FC<AddEmployeeModalProps> = ({
             </Labelled>
           </div>
           <div>
-            <Labelled labelClassName="block font-semibold text-[var(--text)] mb-1" label="Job Role / Title">
+            <Labelled labelClassName="block font-semibold text-[var(--text)] mb-1" label={t('payrollModals.jobRoleTitle')}>
               <input
                 type="text" dir="auto"
-                placeholder="Senior Engineer"
+                placeholder={t('payrollModals.seniorEngineer')}
                 value={empRole}
                 onChange={e => setEmpRole(e.target.value)}
                 className="input-field w-full p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg focus:ring-1 focus:ring-[var(--line)] focus:outline-hidden"
@@ -128,7 +132,7 @@ export const AddEmployeeModal: React.FC<AddEmployeeModalProps> = ({
 
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <Labelled labelClassName="block font-semibold text-[var(--text)] mb-1" label="Annual Salary ($)">
+            <Labelled labelClassName="block font-semibold text-[var(--text)] mb-1" label={t('payrollModals.annualSalary')}>
               <input
                 type="number"
                 placeholder="95000"
@@ -139,60 +143,60 @@ export const AddEmployeeModal: React.FC<AddEmployeeModalProps> = ({
             </Labelled>
           </div>
           <div>
-            <Labelled labelClassName="block font-semibold text-[var(--text)] mb-1" label="Pay Frequency">
+            <Labelled labelClassName="block font-semibold text-[var(--text)] mb-1" label={t('payrollModals.payFrequency')}>
               <select
                 value={empFrequency}
                 onChange={e => setEmpFrequency(e.target.value as Employee['payFrequency'])}
                 className="input-field w-full p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg focus:ring-1 focus:ring-[var(--line)] focus:outline-hidden"
               >
-                <option value="Weekly">Weekly (52/yr)</option>
-                <option value="Bi-Weekly">Bi-Weekly (26/yr)</option>
-                <option value="Monthly">Monthly (12/yr)</option>
+                <option value="Weekly">{t('payrollModals.weekly52Yr')}</option>
+                <option value="Bi-Weekly">{t('payrollModals.biWeekly26Yr')}</option>
+                <option value="Monthly">{t('payrollModals.monthly12Yr')}</option>
               </select>
             </Labelled>
           </div>
         </div>
 
         <div>
-          <Labelled labelClassName="block font-semibold text-[var(--text)] mb-1" label="Worker type">
+          <Labelled labelClassName="block font-semibold text-[var(--text)] mb-1" label={t('payrollModals.workerType')}>
             <select value={empWorkerType} onChange={e => setEmpWorkerType(e.target.value === 'contractor' ? 'contractor' : 'employee')}
               className="input-field w-full p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg focus:ring-1 focus:ring-[var(--line)] focus:outline-hidden">
-              <option value="employee">Employee on the payroll (taxes withheld)</option>
-              <option value="contractor">Contractor (paid in full, nothing withheld; 1099-NEC)</option>
+              <option value="employee">{t('payrollModals.employeePayrollTaxesWithheld')}</option>
+              <option value="contractor">{t('payrollModals.contractorPaidFullNothingWithheld')}</option>
             </select>
           </Labelled>
         </div>
 
         {empWorkerType === 'employee' && <div className="grid grid-cols-2 gap-3">
           <div>
-            <Labelled labelClassName="block font-semibold text-[var(--text)] mb-1" label="Filing Status">
+            <Labelled labelClassName="block font-semibold text-[var(--text)] mb-1" label={t('payrollModals.filingStatus')}>
               <select
                 value={empStatus}
                 onChange={e => setEmpStatus(e.target.value as Employee['filingStatus'])}
                 className="input-field w-full p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg focus:ring-1 focus:ring-[var(--line)] focus:outline-hidden"
               >
-                <option value="Single">Single</option>
-                <option value="Married">Married Filing Jointly</option>
-                <option value="Head of Household">Head of Household</option>
+                <option value="Single">{t('payrollModals.single')}</option>
+                <option value="Married">{t('payrollModals.marriedFilingJointly')}</option>
+                <option value="Head of Household">{t('payrollModals.headHousehold')}</option>
               </select>
             </Labelled>
           </div>
           <div>
-            <Labelled labelClassName="block font-semibold text-[var(--text)] mb-1" label="State Tax Code">
+            <Labelled labelClassName="block font-semibold text-[var(--text)] mb-1" label={t('payrollModals.stateTaxCode')}>
               <input
                 type="text" dir="auto"
                 maxLength={2}
-                placeholder="CA / NY / TX"
+                placeholder={t('payrollModals.caNyTx')}
                 value={empState}
                 onChange={e => setEmpState(e.target.value.toUpperCase())}
                 className="input-field w-full p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg focus:ring-1 focus:ring-[var(--line)] focus:outline-hidden uppercase"
               />
             </Labelled>
           </div>
-          {localTaxCity && <div className="col-span-2"><Labelled labelClassName="block font-semibold text-[var(--text)] mb-1" label="Local income tax">
+          {localTaxCity && <div className="col-span-2"><Labelled labelClassName="block font-semibold text-[var(--text)] mb-1" label={t('payrollModals.localIncomeTax')}>
             <select value={empLocalTax} onChange={e => setEmpLocalTax(e.target.value)} className="input-field w-full p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg focus:ring-1 focus:ring-[var(--line)] focus:outline-hidden">
-              <option value="">None (does not live or work in a taxing city)</option>
-              <option value={localTaxCity.cityCode}>{localTaxCity.cityName} (estimate)</option>
+              <option value="">{t('payrollModals.noneDoesNotLiveWork')}</option>
+              <option value={localTaxCity.cityCode}>{t('payrollModals.estimate', { cityName: localTaxCity.cityName ?? '' })}</option>
             </select>
           </Labelled></div>}
         </div>}
@@ -205,7 +209,7 @@ export const AddEmployeeModal: React.FC<AddEmployeeModalProps> = ({
             disabled={employeeSaving}
             className="px-4 py-2 text-xs font-semibold text-[var(--text)] hover:bg-[var(--elevated)] rounded-lg transition-colors cursor-pointer"
           >
-            Cancel
+            {t('directDepositDialog.cancel')}
           </button>
           <button
             type="button"
@@ -214,13 +218,14 @@ export const AddEmployeeModal: React.FC<AddEmployeeModalProps> = ({
             className="px-4 py-2 text-xs font-semibold bg-[var(--contrast-bg)] hover:brightness-95 text-[var(--contrast-fg)] rounded-lg flex items-center gap-1.5 shadow-sm transition-colors disabled:opacity-50 cursor-pointer"
           >
             <Check aria-hidden="true" className="w-3.5 h-3.5" />
-            {employeeSaving ? 'Saving employee…' : 'Save Employee'}
+            {employeeSaving ? t('payrollModals.savingEmployee') : t('payrollModals.saveEmployee')}
           </button>
         </div>
       </fieldset>
     </div>
   </div>
 );
+};
 
 export interface ExecutePayRunModalProps {
   dialogProps: React.HTMLAttributes<HTMLDivElement>;
@@ -278,17 +283,19 @@ export const ExecutePayRunModal: React.FC<ExecutePayRunModalProps> = ({
   needsApproval,
   onClose,
   onSubmit,
-}) => (
+}) => {
+  const t = useArea(hrWords);
+  return (
   <div {...dialogProps} className="fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 z-50">
     <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden border border-[var(--line)]">
       <div className="p-4 border-b border-[var(--line)] flex items-center justify-between bg-[var(--panel)]">
         <div>
-          <h2 id={titleId} className="text-base font-bold text-[var(--text)]">Execute Pay Run</h2>
+          <h2 id={titleId} className="text-base font-bold text-[var(--text)]">{t('payrollModals.executePayRun')}</h2>
           <p className="text-xs text-[var(--muted)] mt-0.5">
-            Preview withholding taxes and post balanced journal entries to the ledger.
+            {t('payrollModals.previewWithholdingTaxesPostBalanced')}
           </p>
         </div>
-        <button aria-label="Close payroll run dialog" onClick={onClose} className="p-1.5 text-[var(--muted)] hover:text-[var(--text)] rounded-md">
+        <button aria-label={t('payrollModals.closePayrollRunDialog')} onClick={onClose} className="p-1.5 text-[var(--muted)] hover:text-[var(--text)] rounded-md">
           <X aria-hidden="true" className="w-4 h-4" />
         </button>
       </div>
@@ -296,7 +303,7 @@ export const ExecutePayRunModal: React.FC<ExecutePayRunModalProps> = ({
       <div className="flex-1 overflow-y-auto p-5 space-y-4 text-xs">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <Labelled labelClassName="block font-semibold text-[var(--text)] mb-1" label="Disbursement Date">
+            <Labelled labelClassName="block font-semibold text-[var(--text)] mb-1" label={t('payrollModals.disbursementDate')}>
               <input
                 type="date"
                 value={runPayDate}
@@ -306,12 +313,12 @@ export const ExecutePayRunModal: React.FC<ExecutePayRunModalProps> = ({
             </Labelled>
           </div>
           <div>
-            <Labelled labelClassName="block font-semibold text-[var(--text)] mb-1" label="Who is paid">
+            <Labelled labelClassName="block font-semibold text-[var(--text)] mb-1" label={t('payRunApprovals.whoPaid')}>
               <select value={runSchedule} onChange={e => setRunSchedule(e.target.value as typeof runSchedule)} className="input-field w-full p-2 bg-[var(--surface)] border border-[var(--line)] rounded-lg">
-                <option value="all">Everyone (each one period of their own schedule)</option>
-                <option value="Monthly">Monthly-paid people</option>
-                <option value="Bi-Weekly">People paid every two weeks</option>
-                <option value="Weekly">Weekly-paid people</option>
+                <option value="all">{t('payrollModals.everyoneEachOnePeriodTheir')}</option>
+                <option value="Monthly">{t('payrollModals.monthlyPaidPeople')}</option>
+                <option value="Bi-Weekly">{t('payrollModals.peoplePaidEveryTwoWeeks')}</option>
+                <option value="Weekly">{t('payrollModals.weeklyPaidPeople')}</option>
               </select>
             </Labelled>
           </div>
@@ -324,7 +331,7 @@ export const ExecutePayRunModal: React.FC<ExecutePayRunModalProps> = ({
             <div key={label}>
               <Labelled labelClassName="block font-semibold text-[var(--text)] mb-1" label={label}>
                 <select value={value} onChange={e => set(e.target.value)} className="input-field w-full p-2 bg-[var(--surface)] border border-[var(--line)] rounded-lg">
-                  <option value="">Choose…</option>
+                  <option value="">{t('hourlyPayCell.choose')}</option>
                   {options.map(acc => <option key={acc.id} value={acc.id}>{acc.code ? `${acc.code} · ` : ''}{acc.name}</option>)}
                 </select>
               </Labelled>
@@ -337,19 +344,19 @@ export const ExecutePayRunModal: React.FC<ExecutePayRunModalProps> = ({
         {/* Calculation Summary KPIs */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-[var(--panel)] p-3 rounded-lg border border-[var(--line)]">
           <div>
-            <div className="text-xs text-[var(--muted)]">Gross Wages</div>
+            <div className="text-xs text-[var(--muted)]">{t('payrollModals.grossWages')}</div>
             <div className="font-mono font-bold text-[var(--text)]">{formatCurrency(calculatedPayRun.totalGrossCents)}</div>
           </div>
           <div>
-            <div className="text-xs text-[var(--muted)]">Employee Withholdings</div>
+            <div className="text-xs text-[var(--muted)]">{t('payrollModals.employeeWithholdings')}</div>
             <div className="font-mono font-bold text-[var(--neg)]">{formatCurrency(calculatedPayRun.totalTaxWithheldCents)}</div>
           </div>
           <div>
-            <div className="text-xs text-[var(--muted)]">Employer Taxes</div>
+            <div className="text-xs text-[var(--muted)]">{t('payrollModals.employerTaxes')}</div>
             <div className="font-mono font-bold text-[var(--neg)]">{formatCurrency(calculatedPayRun.totalEmployerTaxesCents)}</div>
           </div>
           <div>
-            <div className="text-xs text-[var(--muted)]">Net Distribution</div>
+            <div className="text-xs text-[var(--muted)]">{t('payrollModals.netDistribution')}</div>
             <div className="font-mono font-bold text-[var(--pos)]">{formatCurrency(calculatedPayRun.totalNetCents)}</div>
           </div>
         </div>
@@ -359,42 +366,43 @@ export const ExecutePayRunModal: React.FC<ExecutePayRunModalProps> = ({
         <div className="border border-[var(--line)] rounded-lg overflow-hidden">
           <RowTable
             rowHeaderColumn={false}
-            caption={(<>Pay run by employee</>)}
+            caption={(<>{t('payrollModals.payRunEmployee')}</>)}
             rows={calculatedPayRun.items}
             rowKey={item => item.employee.id}
             tableClassName="w-full text-left text-xs"
             headRowClassName="bg-[var(--panel)] border-b border-[var(--line)] text-[var(--muted)] font-semibold"
             bodyClassName="divide-y divide-[var(--line)]"
             columns={[
-              { header: "Employee", className: "py-2 px-3 font-medium text-[var(--text)]", headClassName: "py-2 px-3", cell: (item) => <EmployeeInlineDetails employee={item.employee} /> },
-              { header: "Gross", align: 'right', className: "py-2 px-3 font-mono", headClassName: "py-2 px-3", cell: (item) => formatCurrency(item.calc.grossPayCents) },
-              { header: "Income Tax W/H", align: 'right', className: "py-2 px-3 font-mono text-[var(--muted)]", headClassName: "py-2 px-3", cell: (item) => formatCurrency(item.calc.employeeFederalTaxCents + item.calc.employeeStateTaxCents) },
-              { header: "FICA & Med", align: 'right', className: "py-2 px-3 font-mono text-[var(--muted)]", headClassName: "py-2 px-3", cell: (item) => formatCurrency(item.calc.employeeFicaSocialSecurityCents + item.calc.employeeFicaMedicareCents) },
-              { header: "Net Pay", align: 'right', className: "py-2 px-3 font-mono font-bold text-[var(--pos)]", headClassName: "py-2 px-3", cell: (item) => formatCurrency(item.calc.netPayCents) },
+              { header: t('payrollModals.employee'), className: "py-2 px-3 font-medium text-[var(--text)]", headClassName: "py-2 px-3", cell: (item) => <EmployeeInlineDetails employee={item.employee} /> },
+              { header: t('payrollModals.gross'), align: 'right', className: "py-2 px-3 font-mono", headClassName: "py-2 px-3", cell: (item) => formatCurrency(item.calc.grossPayCents) },
+              { header: t('payrollModals.incomeTaxWH'), align: 'right', className: "py-2 px-3 font-mono text-[var(--muted)]", headClassName: "py-2 px-3", cell: (item) => formatCurrency(item.calc.employeeFederalTaxCents + item.calc.employeeStateTaxCents) },
+              { header: t('payrollModals.ficaMed'), align: 'right', className: "py-2 px-3 font-mono text-[var(--muted)]", headClassName: "py-2 px-3", cell: (item) => formatCurrency(item.calc.employeeFicaSocialSecurityCents + item.calc.employeeFicaMedicareCents) },
+              { header: t('payrollModals.netPay'), align: 'right', className: "py-2 px-3 font-mono font-bold text-[var(--pos)]", headClassName: "py-2 px-3", cell: (item) => formatCurrency(item.calc.netPayCents) },
             ]}
           />
         </div>
       </div>
 
-      {!postingOn && <p role="note" className="px-4 pt-3 text-xs text-[var(--muted)]">These figures are estimates, so posting pay runs is off. {role === 'owner' ? 'Turn on posting estimated pay runs under Approval' : 'An owner can turn on posting estimated pay runs'} after checking them, or import the pay run from your payroll provider.</p>}
+      {!postingOn && <p role="note" className="px-4 pt-3 text-xs text-[var(--muted)]">{role === 'owner' ? t('payrollModals.theseFiguresEstimatesSoPosting') : t('payrollModals.theseFiguresEstimatesSoPosting2')}</p>}
       <div className="p-4 border-t border-[var(--line)] bg-[var(--panel)] flex items-center justify-between">
         <button
           onClick={onClose}
           className="px-4 py-2 text-xs font-semibold text-[var(--text)] hover:bg-[var(--elevated)] rounded-lg transition-colors cursor-pointer"
         >
-          Cancel
+          {t('directDepositDialog.cancel')}
         </button>
         <button
           type="button"
           onClick={onSubmit}
           disabled={posting || !canRunPayroll || !postingOn || staleTaxTable('us-federal-payroll', runPayDate) !== null}
-          title={!canRunPayroll ? 'Owners and accountants post pay runs' : staleTaxTable('us-federal-payroll', runPayDate) ? 'The payroll tax tables need updating for this date' : postingOn ? undefined : 'Posting estimated pay runs is off'}
+          title={!canRunPayroll ? t('payrollModals.ownersAccountantsPostPayRuns') : staleTaxTable('us-federal-payroll', runPayDate) ? t('payrollModals.payrollTaxTablesNeedUpdating') : postingOn ? undefined : t('payrollModals.postingEstimatedPayRunsOff')}
           className="px-4 py-2 text-xs font-semibold bg-[var(--contrast-bg)] hover:brightness-95 text-[var(--contrast-fg)] rounded-lg flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer disabled:opacity-50"
         >
           <Check aria-hidden="true" className="w-3.5 h-3.5" />
-          {posting ? (needsApproval ? 'Sending…' : 'Posting…') : needsApproval ? 'Send the pay run for approval' : 'Post the pay run to the ledger'}
+          {posting ? needsApproval ? t('payrollModals.sending') : t('payrollModals.posting') : needsApproval ? t('payrollModals.sendPayRunApproval') : t('payrollModals.postPayRunLedger')}
         </button>
       </div>
     </div>
   </div>
 );
+};

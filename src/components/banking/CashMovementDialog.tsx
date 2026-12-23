@@ -20,6 +20,8 @@ import { BudgetLeft } from '../common/BudgetLeft';
 import { Labelled } from '../ui/Labelled';
 import { ArrowDownToLine, ArrowUpFromLine, X } from 'lucide-react';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
+import { bankingWords } from '../../locales/areas/banking';
+import { useArea } from '../../locales/useArea';
 
 interface CashMovementDialogProps {
   isOpen: boolean;
@@ -34,6 +36,7 @@ interface CashMovementDialogProps {
  * `src/lib/cashMovement.ts`, where they are tested.
  */
 const CashMovementDialog: React.FC<CashMovementDialogProps> = ({ isOpen, onClose, direction }) => {
+  const t = useArea(bankingWords);
   const amountId = useId();
   const language = useUIStore(st => st.language);
   const bankText = (key: string, fallback: string) => translateScreenString('banking', key, language, fallback);
@@ -71,7 +74,7 @@ const CashMovementDialog: React.FC<CashMovementDialogProps> = ({ isOpen, onClose
     || reference.trim() !== ''
     || date !== initialDate
   );
-  const requestClose = useGuardedClose(isDirty, 'cash movement', onClose, isOpen);
+  const requestClose = useGuardedClose(isDirty, t('cashMovementDialog.cashMovement'), onClose, isOpen);
   const { dialogProps, titleId } = useDialog(requestClose, isOpen);
 
   const cashAccounts = useMemo(() => cashAccountOptions(accounts), [accounts]);

@@ -6,6 +6,8 @@ import { toast } from 'sonner';
 import { useAuthStore } from '../../../stores/useAuthStore';
 import { useCurrentRole } from '../../../hooks/useCurrentRole';
 import { safeConfirm } from '../../../lib/utils';
+import { settingsRulesWords } from '../../../locales/areas/settings-rules';
+import { useArea } from '../../../locales/useArea';
 
 /**
  * Settings → Tags (K-15): every tag in use in the workspace — on customers, vendors, projects,
@@ -17,7 +19,7 @@ interface TagUse { tag: string; total: number; byKind: Record<string, number> }
 
 const KIND: Record<string, string> = {
   customers: 'customers', vendors: 'vendors', projects: 'projects', invoices: 'invoices', bills: 'bills',
-  creditNotes: 'credit notes', vendorCredits: 'vendor credits', transactions: 'entries', journalEntries: 'journal entries',
+  get creditNotes() { return settingsRulesWords.t('tagsSettings.creditNotes'); }, get vendorCredits() { return settingsRulesWords.t('tagsSettings.vendorCredits'); }, transactions: 'entries', get journalEntries() { return settingsRulesWords.t('tagsSettings.journalEntries'); },
 };
 const field = 'px-2 py-1 text-sm border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]';
 
@@ -34,6 +36,7 @@ async function api(workspaceId: string, path: string, body?: unknown): Promise<{
 }
 
 export default function TagsSettings() {
+  const words = useArea(settingsRulesWords);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId) || '';
   const role = useCurrentRole();
   const canChange = role === 'owner' || role === 'accountant' || role === 'bookkeeper';
@@ -70,7 +73,7 @@ export default function TagsSettings() {
     setBusy(true);
     try {
       const { changed = 0 } = await api(workspaceId, '/change', { from, to });
-      toast.success(to === null ? `"${from}" removed from ${changed} records` : `"${from}" is now "${to}" on ${changed} records`);
+      toast.success(to === null ? words('tagsSettings.removedFromRecords', { from, changed }) : words('tagsSettings.nowRecords', { from, to, changed }));
       setEditing(null);
       setAsked(n => n + 1);
     } catch (err) {
@@ -83,16 +86,16 @@ export default function TagsSettings() {
   return (
     <section aria-labelledby="tags-title" className="space-y-4">
       <div>
-        <h2 id="tags-title" className="text-lg font-bold text-[var(--text)] flex items-center gap-2"><Tag className="w-5 h-5" aria-hidden="true" /> Tags</h2>
-        <p className="text-xs text-[var(--muted)]">Labels group line amounts in reports; tags help you find records.</p>
-        <p className="text-sm text-[var(--muted)]">Every tag used in this workspace and where. Rename one everywhere at once; renaming it to another tag&apos;s name merges the two.</p>
+        <h2 id="tags-title" className="text-lg font-bold text-[var(--text)] flex items-center gap-2"><Tag className="w-5 h-5" aria-hidden="true" /> {words('tagsSettings.tags')}</h2>
+        <p className="text-xs text-[var(--muted)]">{words('dimensionsSettings.labelsGroupLineAmountsReports')}</p>
+        <p className="text-sm text-[var(--muted)]">{words('tagsSettings.everyTagUsedWorkspaceWhere')}</p>
       </div>
-      <input type="search" aria-label="Find a tag" value={search} onChange={e => setSearch(e.target.value)} placeholder="Find a tag" className={`input-field ${field} w-64`} dir="auto" />
+      <input type="search" aria-label={words('tagsSettings.findTag')} value={search} onChange={e => setSearch(e.target.value)} placeholder={words('tagsSettings.findTag')} className={`input-field ${field} w-64`} dir="auto" />
       {error && <p role="alert" className="text-sm text-[var(--neg)]">{error}</p>}
       {tags === null ? (
-        <p className="text-sm text-[var(--muted)]">Loading…</p>
+        <p className="text-sm text-[var(--muted)]">{words('groupsSettings.loading')}</p>
       ) : shown.length === 0 ? (
-        <p className="text-sm text-[var(--muted)]">{tags.length === 0 ? 'No tags yet. Tags typed on customers, vendors, projects or documents show here.' : 'No tag matches.'}</p>
+        <p className="text-sm text-[var(--muted)]">{tags.length === 0 ? words('tagsSettings.noTagsYetTagsTyped') : words('tagsSettings.noTagMatches')}</p>
       ) : (
         <ul className="divide-y divide-[var(--line)] rounded-xl border border-[var(--line)] bg-[var(--surface)]">
           {shown.map(t => {
@@ -106,20 +109,20 @@ export default function TagsSettings() {
                   </span>
                   {canChange && editing !== t.tag && (
                     <>
-                      <button type="button" onClick={() => { setEditing(t.tag); setName(t.tag); }} className="text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline" aria-label={`Rename ${t.tag}`}>Rename</button>
-                      <button type="button" disabled={busy} onClick={() => { if (safeConfirm(`Remove the tag "${t.tag}" from ${t.total} records?`)) void change(t.tag, null); }}
-                        className="text-xs text-[var(--muted)] hover:text-[var(--neg)]" aria-label={`Remove ${t.tag}`}>Remove</button>
+                      <button type="button" onClick={() => { setEditing(t.tag); setName(t.tag); }} className="text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline" aria-label={words('tagsSettings.rename', { tag: t.tag })}>{words('tagsSettings.rename2')}</button>
+                      <button type="button" disabled={busy} onClick={() => { if (safeConfirm(words('tagsSettings.removeTagFromRecords', { tag: t.tag, total: t.total }))) void change(t.tag, null); }}
+                        className="text-xs text-[var(--muted)] hover:text-[var(--neg)]" aria-label={words('tagsSettings.remove', { tag: t.tag })}>{words('allocationRulesSettings.remove')}</button>
                     </>
                   )}
                 </div>
                 {editing === t.tag && (
                   <div className="flex flex-wrap items-center gap-2">
-                    <input aria-label={`New name for ${t.tag}`} value={name} onChange={e => setName(e.target.value)} maxLength={50} className={['input-field', field].filter(Boolean).join(' ')} dir="auto" />
+                    <input aria-label={words('tagsSettings.newName', { tag: t.tag })} value={name} onChange={e => setName(e.target.value)} maxLength={50} className={['input-field', field].filter(Boolean).join(' ')} dir="auto" />
                     <button type="button" disabled={busy || !name.trim() || name.trim() === t.tag} onClick={() => void change(t.tag, merging || name.trim())}
                       className="px-2 py-1 text-xs rounded bg-[var(--brass)] text-[var(--on-brass)] font-semibold disabled:opacity-50">
-                      {merging ? `Merge into "${merging}"` : 'Rename everywhere'}
+                      {merging ? words('tagsSettings.mergeInto', { merging }) : words('tagsSettings.renameEverywhere')}
                     </button>
-                    <button type="button" onClick={() => setEditing(null)} className="text-xs text-[var(--muted)] hover:underline">Cancel</button>
+                    <button type="button" onClick={() => setEditing(null)} className="text-xs text-[var(--muted)] hover:underline">{words('allocationRulesSettings.cancel')}</button>
                   </div>
                 )}
               </li>

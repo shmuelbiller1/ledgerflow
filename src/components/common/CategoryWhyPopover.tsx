@@ -4,6 +4,9 @@ import { MatchingEngine } from '../../lib/MatchingEngine';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { LoadedEntriesOnlyNote } from './LoadedEntriesOnlyNote';
+import { commonWords } from '../../locales/areas/common';
+import { useArea } from '../../locales/useArea';
+import { fillNodes } from '../../locales/fillNodes';
 
 interface CategoryWhyPopoverProps {
   description: string;
@@ -12,6 +15,7 @@ interface CategoryWhyPopoverProps {
 }
 
 export default function CategoryWhyPopover({ description, accountName, className = '' }: CategoryWhyPopoverProps) {
+  const t = useArea(commonWords);
   const [isOpen, setIsOpen] = useState(false);
 
   const autoRules = useLedgerStore(s => s.autoRules);
@@ -45,7 +49,7 @@ export default function CategoryWhyPopover({ description, accountName, className
   const isManual = !debugInfo.accountName || debugInfo.accountName === 'Manual Review' || debugInfo.layer.includes('Manual') || debugInfo.layer.includes('Empty');
   const rawConf = debugInfo.confidence;
 
-  let bandLabel = 'No Evidence';
+  let bandLabel = t('categoryWhyPopover.noEvidence');
   let badgeClasses = 'bg-[var(--surface)] text-[var(--faint)] border-[var(--line)]';
 
   if (!isManual && rawConf !== undefined && rawConf !== null && rawConf > 0) {
@@ -54,10 +58,10 @@ export default function CategoryWhyPopover({ description, accountName, className
       bandLabel = `Confident (${pct}%)`;
       badgeClasses = 'bg-[var(--pos)] text-[var(--on-pos)] border-[var(--pos)]/30';
     } else if (rawConf >= 0.40) {
-      bandLabel = `Weak Evidence (${pct}%)`;
+      bandLabel = t('categoryWhyPopover.weakEvidence', { pct });
       badgeClasses = 'bg-[var(--warn)] text-[var(--on-warn)] border-[var(--warn-line)]';
     } else {
-      bandLabel = `No Evidence (${pct}%)`;
+      bandLabel = t('categoryWhyPopover.noEvidence2', { pct });
       badgeClasses = 'bg-[var(--surface)] text-[var(--faint)] border-[var(--line)]';
     }
   }
@@ -67,11 +71,11 @@ export default function CategoryWhyPopover({ description, accountName, className
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        title="Category Resolution Audit Trail (Why?)"
+        title={t('categoryWhyPopover.categoryResolutionAuditTrailWhy')}
         className="inline-flex items-center gap-1 px-1.5 py-0.5 text-xs font-bold tracking-wider text-[var(--brass-text)] dark:text-[var(--brass-text)] bg-[var(--brass-soft)] hover:bg-[var(--brass-soft)] dark:hover:bg-[var(--brass)]/60 rounded border border-[var(--brass-line)] transition-colors cursor-pointer group"
       >
         <BrainCircuit size={10} className="text-[var(--brass-text)] group-hover:scale-110 transition-transform" />
-        <span>Why?</span>
+        <span>{t('categoryWhyPopover.why')}</span>
       </button>
 
       {isOpen && (
@@ -83,7 +87,7 @@ export default function CategoryWhyPopover({ description, accountName, className
           <div className="absolute top-full left-0 mt-1 z-[110] w-72 p-3 bg-[var(--surface)] text-[var(--faint)] rounded-xl shadow-2xl border border-[var(--brass)]/30 text-xs font-sans space-y-2 animate-in fade-in zoom-in-95 duration-100">
             <div className="flex items-center justify-between border-b border-[var(--line)] pb-1.5">
               <span className="font-bold text-xs uppercase tracking-wider text-[var(--brass-text)] flex items-center gap-1">
-                <Cpu size={12} /> Resolution Audit Trail
+                <Cpu size={12} /> {t('categoryWhyPopover.resolutionAuditTrail')}
               </span>
               <span className={`text-xs font-mono px-1.5 py-0.5 rounded border font-bold ${badgeClasses}`}>
                 {bandLabel}
@@ -92,18 +96,18 @@ export default function CategoryWhyPopover({ description, accountName, className
 
             <div className="space-y-1">
               <div className="text-xs text-[var(--muted)]">
-                Description: <span className="text-[var(--faint)] font-mono italic">"{description}"</span>
+                {fillNodes(t('categoryWhyPopover.description'), { part: <span className="text-[var(--faint)] font-mono italic">"{description}"</span> })}
               </div>
               <div className="text-xs text-[var(--muted)] flex items-center gap-1">
-                Resolved Account: <span className="font-bold text-[var(--text)]">{debugInfo.accountName || accountName || 'Manual Review'}</span>
+                {fillNodes(t('categoryWhyPopover.resolvedAccount'), { accountName: <span className="font-bold text-[var(--text)]">{debugInfo.accountName || accountName || t('categoryWhyPopover.manualReview')}</span> })}
               </div>
             </div>
 
-            <LoadedEntriesOnlyNote testId="category-why-loaded-only" what="the past entries this explanation learns from" className="text-xs text-[var(--warn)]" />
+            <LoadedEntriesOnlyNote testId="category-why-loaded-only" what={t('categoryWhyPopover.pastEntriesExplanationLearnsFrom')} className="text-xs text-[var(--warn)]" />
 
             <div className="p-2 rounded bg-[var(--surface)]/80 border border-[var(--line)] text-xs space-y-1">
               <div className="text-xs uppercase tracking-wider text-[var(--brass-text)] font-bold">
-                Matching Layer
+                {t('categoryWhyPopover.matchingLayer')}
               </div>
               <div className="font-medium text-[var(--faint)] flex items-center gap-1">
                 <ShieldCheck size={12} className="text-[var(--brass-text)] shrink-0" />
@@ -114,7 +118,7 @@ export default function CategoryWhyPopover({ description, accountName, className
             {debugInfo.dimensions && Object.keys(debugInfo.dimensions).length > 0 && (
               <div className="space-y-1">
                 <div className="text-xs uppercase tracking-wider text-[var(--muted)] font-bold">
-                  Extracted Labels
+                  {t('categoryWhyPopover.extractedLabels')}
                 </div>
                 <div className="flex flex-wrap gap-1">
                   {Object.entries(debugInfo.dimensions).map(([k, v]) => (
@@ -128,7 +132,7 @@ export default function CategoryWhyPopover({ description, accountName, className
 
             <div className="text-xs text-[var(--muted)] italic pt-1 border-t border-[var(--line)] flex items-center gap-1">
               <ArrowRight size={9} className="text-[var(--brass-text)]" />
-              100% deterministic matching pipeline — cost-ordered rule execution.
+              {t('categoryWhyPopover.100DeterministicMatchingPipelineCost')}
             </div>
           </div>
         </>

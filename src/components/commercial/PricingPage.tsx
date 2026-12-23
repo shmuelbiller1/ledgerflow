@@ -4,19 +4,23 @@ import { getTrialStatus as _getTrialStatus } from '../../lib/trialManager';
 import React from 'react';
 import { Check, Shield, Zap, Building, Sparkles } from 'lucide-react';
 import { PRICING_TIERS } from '../../lib/featureFlags';
+import { commercialWords } from '../../locales/areas/commercial';
+import { useArea } from '../../locales/useArea';
+import { fillNodes } from '../../locales/fillNodes';
 
 export const PricingPage: React.FC = () => {
+  const t = useArea(commercialWords);
   return (
     <div className="max-w-7xl mx-auto px-4 py-12">
       <div className="text-center max-w-3xl mx-auto mb-12">
         <div className="inline-flex items-center gap-2 px-3 py-1 bg-[var(--pos)]/10 text-[var(--pos)] dark:text-[var(--pos)] rounded-full text-xs font-semibold uppercase tracking-wider mb-4 border border-[var(--pos)]/30 dark:border-[var(--pos)]/30">
-          <Sparkles className="w-3.5 h-3.5" /> Commercial Plans
+          <Sparkles className="w-3.5 h-3.5" /> {t('pricingPage.commercialPlans')}
         </div>
         <h1 className="text-3xl sm:text-4xl font-extrabold text-[var(--text)] tracking-tight">
-          Pricing
+          {t('pricingPage.pricing')}
         </h1>
         <p className="mt-3 text-base sm:text-lg text-[var(--muted)]">
-          One price per workspace, billed monthly in US dollars. Start free and change plans any time in Settings → Billing &amp; Plan.
+          {t('pricingPage.onePricePerWorkspaceBilled')}
         </p>
 
       </div>
@@ -36,7 +40,7 @@ export const PricingPage: React.FC = () => {
             >
               {tier.recommended && (
                 <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-[var(--pos)] text-[var(--on-pos)] text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">
-                  Most Popular
+                  {t('pricingPage.mostPopular')}
                 </div>
               )}
 
@@ -76,7 +80,7 @@ export const PricingPage: React.FC = () => {
                     : 'bg-[var(--elevated)] hover:bg-[var(--elevated)] dark:hover:bg-[var(--surface)] text-[var(--text)]'
                 }`}
               >
-                Review plans in billing
+                {t('pricingPage.reviewPlansBilling')}
               </button>
             </div>
           );
@@ -84,10 +88,10 @@ export const PricingPage: React.FC = () => {
       </div>
 
       <div className="mt-10 max-w-3xl mx-auto text-sm text-slate-600 dark:text-slate-400 space-y-2">
-        <p><strong className="text-slate-900 dark:text-white">Prices</strong> are per workspace, per month, in US dollars. There is no annual plan yet. Payments go through Stripe.</p>
-        <p><strong className="text-slate-900 dark:text-white">AI credits</strong> are used when Flo answers questions or reads receipts. Your balance is shown in Billing.</p>
-        <p><strong className="text-slate-900 dark:text-white">Free plan:</strong> to help improve Flo, cleaned diagnostics are on by default once that feature launches. Names, amounts and account numbers are removed first, copies are kept for 30 days, and you can turn this off in Settings. Paid plans share diagnostics only when you report a problem.</p>
-        <p><strong className="text-slate-900 dark:text-white">Private beta:</strong> features are still changing. Keep your original records and check important figures.</p>
+        <p>{fillNodes(t('pricingPage.perWorkspacePerMonthUs'), { prices: <strong className="text-slate-900 dark:text-white">{t('pricingPage.prices')}</strong> })}</p>
+        <p>{fillNodes(t('pricingPage.usedWhenFloAnswersQuestions'), { aiCredits: <strong className="text-slate-900 dark:text-white">{t('pricingPage.aiCredits')}</strong> })}</p>
+        <p><strong className="text-slate-900 dark:text-white">{t('pricingPage.freePlan')}</strong> {t('pricingPage.helpImproveFloCleanedDiagnostics')}</p>
+        <p><strong className="text-slate-900 dark:text-white">{t('pricingPage.privateBeta')}</strong> {t('pricingPage.featuresStillChangingKeepYour')}</p>
       </div>
     </div>
   );

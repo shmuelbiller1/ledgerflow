@@ -5,6 +5,7 @@ import { workspaceScope } from '../lib/serverAction';
 import { openingCutoff, openingDayFingerprint, type ServerOpening } from '../lib/serverBalances';
 import type { Transaction } from '../types';
 import { runCommand } from '../lib/runCommand';
+import { actionsWords } from '../locales/areas/actions';
 
 /**
  * L-123 step 3: the server's account balances through the oldest loaded day (src/lib/serverBalances.ts), read again
@@ -31,7 +32,7 @@ export function useServerOpening(transactions: Transaction[]): ServerOpening | n
       const body = await runCommand<{ accounts?: Record<string, number> }>({
         path: `/api/v1/balances?${query}`,
       }) ?? {};
-      if (!body.accounts || typeof body.accounts !== 'object') throw new Error('balances: no accounts in the answer');
+      if (!body.accounts || typeof body.accounts !== 'object') throw new Error(actionsWords.t('useServerOpening.balancesNoAccountsAnswer'));
       return { workspaceId, asOf, accounts: body.accounts, dayFingerprint: cutoffDay };
     })().then(opening => {
       if (live && scope.isCurrent()) setAnswer({ key, opening });

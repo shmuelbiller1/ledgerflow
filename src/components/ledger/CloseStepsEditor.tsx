@@ -6,6 +6,8 @@ import { workspaceRole } from '../../lib/periodLock';
 import { closeStepsProblem, FREQUENCY_LABEL, MAX_CLOSE_STEPS, type CloseStep, type CloseStepFrequency } from '../../lib/closeSteps';
 import type { Workspace } from '../../types';
 import { runCommand, type CommandBody } from '../../lib/runCommand';
+import { closeWords } from '../../locales/areas/close';
+import { useArea } from '../../locales/useArea';
 
 /**
  * A checklist per client (BD-10): owners and accountants keep this workspace's own month-end steps
@@ -29,6 +31,7 @@ interface Props {
 }
 
 export default function CloseStepsEditor({ workspace, workspaces, onSaved }: Props) {
+  const t = useArea(closeWords);
   const uid = useAuthStore(s => s.user?.uid) || '';
   const saved = useMemo(() => workspace.closeSteps || [], [workspace.closeSteps]);
   const [open, setOpen] = useState(false);
@@ -57,7 +60,7 @@ export default function CloseStepsEditor({ workspace, workspaces, onSaved }: Pro
     const extra = (source.closeSteps || []).filter(s => !have.has(s.title.trim().toLocaleLowerCase())).map(s => ({ title: s.title, frequency: s.frequency }));
     const next = [...steps, ...extra].slice(0, MAX_CLOSE_STEPS);
     setSteps(next);
-    toast.success(extra.length ? `${extra.length} step${extra.length === 1 ? '' : 's'} copied from ${source.name}. Save to keep them.` : `${source.name} has no steps this client does not have`);
+    toast.success(extra.length ? (extra.length === 1 ? t('closeStepsEditor.1StepCopiedFromSave', { name: source.name }) : t('closeStepsEditor.stepsCopiedFromSaveKeep', { count: extra.length, name: source.name })) : t('closeStepsEditor.hasNoStepsClientDoes', { name: source.name }));
   };
   const save = async () => {
     const problem = closeStepsProblem(steps);
@@ -66,7 +69,7 @@ export default function CloseStepsEditor({ workspace, workspaces, onSaved }: Pro
     try {
       onSaved(await saveSteps(workspace.id, steps));
       setOpen(false);
-      toast.success('Month-end steps saved');
+      toast.success(t('closeStepsEditor.monthEndStepsSaved'));
     } catch (err) {
       toast.error(err instanceof Error ? err.message : String(err));
     } finally { setBusy(false); }
@@ -76,10 +79,10 @@ export default function CloseStepsEditor({ workspace, workspaces, onSaved }: Pro
     return (
       <div className="p-4 border-t border-[var(--line)] flex items-center justify-between gap-3 flex-wrap">
         <p className="text-sm text-[var(--muted)]">
-          {saved.length ? `${saved.length} step${saved.length === 1 ? '' : 's'} of this client's own are in the checklist when due.` : 'Add this client\'s own steps (e.g. "Get the payroll report") to the checklist.'}
+          {saved.length ? saved.length === 1 ? t('closeStepsEditor.1StepClientsOwnChecklist') : t('closeStepsEditor.stepsClientsOwnChecklistWhen', { count: saved.length }) : t('closeStepsEditor.addClientsOwnStepsE')}
         </p>
         <button type="button" onClick={start} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--line)] text-xs font-semibold text-[var(--text)]">
-          <ListChecks className="w-3.5 h-3.5" aria-hidden="true" /> {saved.length ? 'Edit this client\'s steps' : 'Add this client\'s steps'}
+          <ListChecks className="w-3.5 h-3.5" aria-hidden="true" /> {saved.length ? t('closeStepsEditor.editClientsSteps') : t('closeStepsEditor.addClientsSteps')}
         </button>
       </div>
     );
@@ -88,22 +91,22 @@ export default function CloseStepsEditor({ workspace, workspaces, onSaved }: Pro
   return (
     <section aria-labelledby={`${id}-title`} className="p-4 border-t border-[var(--line)] space-y-3 bg-[var(--panel)]">
       <h3 id={`${id}-title`} className="text-sm font-semibold text-[var(--text)] flex items-center gap-2">
-        <ListChecks className="w-4 h-4" aria-hidden="true" /> This client's own month-end steps
+        <ListChecks className="w-4 h-4" aria-hidden="true" /> {t('closeStepsEditor.clientsOwnMonthEndSteps')}
       </h3>
       {steps.length === 0 ? (
-        <p className="text-sm text-[var(--muted)]">No steps yet.</p>
+        <p className="text-sm text-[var(--muted)]">{t('closeStepsEditor.noStepsYet')}</p>
       ) : (
         <ul className="space-y-2">
           {steps.map((step, i) => (
             <li key={step.id || `new-${i}`} className="flex flex-wrap items-center gap-2">
               <bdi className="flex-1 min-w-[12rem] text-sm text-[var(--text)]">{step.title}</bdi>
-              <label className="sr-only" htmlFor={`${id}-freq-${i}`}>How often: {step.title}</label>
+              <label className="sr-only" htmlFor={`${id}-freq-${i}`}>{t('closeStepsEditor.howOften', { title: step.title })}</label>
               <select id={`${id}-freq-${i}`} value={step.frequency}
                 onChange={e => setSteps(steps.map((s, j) => (j === i ? { ...s, frequency: e.target.value as CloseStepFrequency } : s)))}
                 className="input-field px-2 py-1 rounded-lg border border-[var(--line)] bg-[var(--surface)] text-xs text-[var(--text)]">
                 {FREQUENCIES.map(f => <option key={f} value={f}>{FREQUENCY_LABEL[f]}</option>)}
               </select>
-              <button type="button" onClick={() => setSteps(steps.filter((_, j) => j !== i))} aria-label={`Remove ${step.title}`}
+              <button type="button" onClick={() => setSteps(steps.filter((_, j) => j !== i))} aria-label={t('closeStepsEditor.remove', { title: step.title })}
                 className="p-1.5 rounded-lg text-[var(--muted)] hover:text-[var(--neg)]">
                 <Trash2 className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -113,13 +116,13 @@ export default function CloseStepsEditor({ workspace, workspaces, onSaved }: Pro
       )}
       <div className="flex flex-wrap items-end gap-2">
         <div className="flex-1 min-w-[12rem]">
-          <label htmlFor={`${id}-new`} className="block text-xs font-semibold text-[var(--muted)] mb-1">New step</label>
+          <label htmlFor={`${id}-new`} className="block text-xs font-semibold text-[var(--muted)] mb-1">{t('closeStepsEditor.newStep')}</label>
           <input id={`${id}-new`} value={title} onChange={e => setTitle(e.target.value)} maxLength={120}
             onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); add(); } }}
             className="input-field w-full px-3 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] text-sm text-[var(--text)]" />
         </div>
         <div>
-          <label htmlFor={`${id}-new-freq`} className="block text-xs font-semibold text-[var(--muted)] mb-1">How often</label>
+          <label htmlFor={`${id}-new-freq`} className="block text-xs font-semibold text-[var(--muted)] mb-1">{t('closeStepsEditor.howOften2')}</label>
           <select id={`${id}-new-freq`} value={frequency} onChange={e => setFrequency(e.target.value as CloseStepFrequency)}
             className="input-field px-2 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] text-sm text-[var(--text)]">
             {FREQUENCIES.map(f => <option key={f} value={f}>{FREQUENCY_LABEL[f]}</option>)}
@@ -127,23 +130,23 @@ export default function CloseStepsEditor({ workspace, workspaces, onSaved }: Pro
         </div>
         <button type="button" onClick={add} disabled={title.trim().length < 2 || steps.length >= MAX_CLOSE_STEPS}
           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--line)] text-xs font-semibold text-[var(--text)] disabled:opacity-50">
-          <Plus className="w-3.5 h-3.5" aria-hidden="true" /> Add step
+          <Plus className="w-3.5 h-3.5" aria-hidden="true" /> {t('closeStepsEditor.addStep')}
         </button>
       </div>
       {sources.length > 0 && (
         <div>
-          <label htmlFor={`${id}-copy`} className="block text-xs font-semibold text-[var(--muted)] mb-1">Copy the steps of another client</label>
+          <label htmlFor={`${id}-copy`} className="block text-xs font-semibold text-[var(--muted)] mb-1">{t('closeStepsEditor.copyStepsAnotherClient')}</label>
           <select id={`${id}-copy`} value="" onChange={e => e.target.value && copyFrom(e.target.value)}
             className="input-field px-2 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] text-sm text-[var(--text)]">
-            <option value="">Choose a client…</option>
+            <option value="">{t('closeStepsEditor.chooseClient')}</option>
             {sources.map(w => <option key={w.id} value={w.id}>{w.name} ({(w.closeSteps || []).length})</option>)}
           </select>
         </div>
       )}
       <div className="flex justify-end gap-2">
-        <button type="button" onClick={() => setOpen(false)} className="px-3 py-1.5 text-xs font-semibold text-[var(--muted)]">Cancel</button>
+        <button type="button" onClick={() => setOpen(false)} className="px-3 py-1.5 text-xs font-semibold text-[var(--muted)]">{t('closeStepsEditor.cancel')}</button>
         <button type="button" onClick={save} disabled={busy} className="px-3 py-1.5 rounded-lg bg-[var(--text)] text-[var(--surface)] text-xs font-semibold disabled:opacity-50">
-          {busy ? 'Saving…' : 'Save steps'}
+          {busy ? t('closeStepsEditor.saving') : t('closeStepsEditor.saveSteps')}
         </button>
       </div>
     </section>

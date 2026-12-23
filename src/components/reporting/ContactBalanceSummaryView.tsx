@@ -17,6 +17,8 @@ import {
   computeContactBalanceSummary, computeCustomerBalanceSummary, computeVendorBalanceSummary, ContactBalanceSummaryRow,
 } from '../../server/reports/partyReports';
 import { useReportText } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 /**
  * Contact Balance Summary (J-03): every customer and vendor with what they owe you, what you owe
@@ -25,6 +27,7 @@ import { useReportText } from './useReportText';
 const COLLECTIONS = ['bills', 'creditNotes', 'customers', 'invoices', 'payments', 'vendorCredits', 'vendors'] as const;
 
 export const ContactBalanceSummaryView: React.FC<{ asOfDate?: string }> = ({ asOfDate: pageAsOfDate }) => {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const customers = useLedgerStore(s => s.customers);
   const vendors = useLedgerStore(s => s.vendors);
@@ -78,7 +81,7 @@ export const ContactBalanceSummaryView: React.FC<{ asOfDate?: string }> = ({ asO
     downloadCsv(`contact_balance_summary_${asOfDate}.csv`,
       ['Contact', 'Email', 'Is', 'They owe you', 'You owe them', 'Net'],
       shown.map(r => [r.name, r.email || '', role(r), moneyCell(r.receivableCents), moneyCell(r.payableCents), moneyCell(r.netCents)]));
-    toast.success('Contact Balance Summary exported to CSV');
+    toast.success(t('contactBalanceSummaryView.contactBalanceSummaryExportedCsv'));
   };
 
   const columns: ColumnDef<ContactBalanceSummaryRow>[] = [

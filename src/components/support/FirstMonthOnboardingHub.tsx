@@ -10,6 +10,8 @@ import {
 } from '../../lib/firstMonthChecklist';
 import { runNamedCommand } from '../../lib/commandByName';
 import { buildOnboardingEmails, type OnboardingEmailDay } from '../../lib/onboardingEmails';
+import { supportWords } from '../../locales/areas/support';
+import { useArea } from '../../locales/useArea';
 
 export default function FirstMonthOnboardingHub() {
   const uid = useAuthStore(s => s.user?.uid);
@@ -18,6 +20,7 @@ export default function FirstMonthOnboardingHub() {
 }
 
 function FirstMonthOnboardingContent() {
+  const t = useArea(supportWords);
   const user = useAuthStore(s => s.user);
   const userProfile = useAuthStore(s => s.userProfile);
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
@@ -43,10 +46,10 @@ function FirstMonthOnboardingContent() {
     () =>
       buildOnboardingEmails({
         ownerName: user?.email?.split('@')[0] || 'Owner',
-        workspaceName: currentWorkspace?.name || 'Your Workspace',
+        workspaceName: currentWorkspace?.name || t('firstMonthOnboardingHub.yourWorkspace'),
         appOrigin: typeof window !== 'undefined' ? window.location.origin : 'https://app.ledgerflow.example',
       }),
-    [user?.email, currentWorkspace?.name],
+    [user?.email, currentWorkspace?.name, t],
   );
 
   const activeEmail = emails.find(template => template.day === selectedDay) ?? emails[0];
@@ -103,14 +106,14 @@ function FirstMonthOnboardingContent() {
                 : `${evaluation.completedCount} of ${evaluation.totalCount} first-month milestones marked complete`}
             </p>
           </div>
-          <div className="inline-flex rounded-lg border border-[var(--line)] overflow-hidden" role="group" aria-label="First month checklist language">
+          <div className="inline-flex rounded-lg border border-[var(--line)] overflow-hidden" role="group" aria-label={t('firstMonthOnboardingHub.firstMonthChecklistLanguage')}>
             <button
               type="button"
               onClick={() => setLanguage('en')}
               aria-pressed={language === 'en'}
               className="option-state min-h-11 px-3 text-xs font-medium border border-transparent bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)]"
             >
-              English
+              {t('accessibilityAndLanguagePanel.english')}
             </button>
             <button
               type="button"
@@ -186,7 +189,7 @@ function FirstMonthOnboardingContent() {
                 : 'Preview only. Emails are not scheduled or sent from this screen.'}
             </p>
           </div>
-          <div className="flex gap-1.5" role="group" aria-label="Onboarding email day">
+          <div className="flex gap-1.5" role="group" aria-label={t('firstMonthOnboardingHub.onboardingEmailDay')}>
             {([1, 3, 7] as const).map(day => (
               <button
                 key={day}

@@ -22,6 +22,7 @@ import { runCommand } from '../../lib/runCommand';
 import { chartColor, chartColors, chartTick } from '../../lib/chartPalette';
 import { useScreenText } from '../../lib/i18n/screenText';
 import { FORENSIC_AUDIT_TEXT } from '../../lib/i18n/screens/forensicAuditText';
+import { forensicsWords } from '../../locales/areas/forensics';
 
 
 type Anomaly = { id: string; description: string; amountCents: number; reason: string };
@@ -104,7 +105,7 @@ const ForensicAudit = React.memo(() => {
         const data = await runCommand<Record<string, unknown> & { anomalies?: unknown }>({
           path: '/api/v1/forensics/anomaly-scan', method: 'POST', body: { workspaceId: scope },
         });
-        if (!validAnomalies(data?.anomalies)) throw new Error('Invalid anomaly response');
+        if (!validAnomalies(data?.anomalies)) throw new Error(forensicsWords.t('forensicAudit.invalidAnomalyResponse'));
         if (active) setScanResult({ scope, state: 'ready', anomalies: data.anomalies, info: scanInfo(data) });
       } catch {
         if (active) setScanResult({ scope, state: 'error', anomalies: [] });

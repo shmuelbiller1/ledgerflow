@@ -10,6 +10,7 @@ import { runCommand } from '../../lib/runCommand';
 import { useReportText, fill } from './useReportText';
 import ReportEmptyState from './ReportEmptyState';
 import { LoadingState } from '../ui/LoadingState';
+import { reportingWords } from '../../locales/areas/reporting';
 
 type Kind = 'asset' | 'liability' | 'equity';
 interface Sheet { assets: Record<string, number>; liabilities: Record<string, number>; equity: Record<string, number>; totalAssets: number; totalLiabilities: number; totalEquity: number; netIncome: number; totalClaims: number; isBalanced: boolean }
@@ -43,7 +44,7 @@ export default function LabelBalanceSheetReportView() {
     let live = true;
     (async () => {
       const body = await runCommand<Partial<Report>>({ path: `/api/v1/reports/balance-sheet-by-label?${key}` }) ?? {};
-      if (!body.sheet || !Array.isArray(body.rows)) throw new Error('The report could not be made');
+      if (!body.sheet || !Array.isArray(body.rows)) throw new Error(reportingWords.t('labelBalanceSheetReportView.reportCouldNotBeMade'));
       return body as Report;
     })().then(report => { if (live) setResult({ key, report }); }).catch(err => { if (live) setResult({ key, error: err instanceof Error ? err.message : String(err) }); });
     return () => { live = false; };

@@ -16,6 +16,9 @@ import { buildStoredZip } from '../../../lib/zips';
 import { LoadingState } from '../../ui/LoadingState';
 import type { Bill, ChartAccount, Invoice, Payment, ReconciliationSession, Transaction } from '../../../types';
 import { runCommand, type CommandBody } from '../../../lib/runCommand';
+import { settingsAccessWords } from '../../../locales/areas/settings-access';
+import { useArea } from '../../../locales/useArea';
+import { fillNodes } from '../../../locales/fillNodes';
 
 /**
  * Settings → Security → Audit evidence pack (BJ-02 / C-36). For a chosen period it downloads one
@@ -41,23 +44,25 @@ function generatedAt(): string {
 }
 
 export default function AuditEvidencePackPanel() {
+  const t = useArea(settingsAccessWords);
   const role = useCurrentRole();
   const isGuest = useAuthStore(s => s.isGuest);
   const allowed = !isGuest && (role === 'owner' || role === 'accountant');
   const workspaceId = useAuthStore(s => s.currentWorkspaceId) || '';
   if (isGuest) return <section aria-labelledby="evidence-pack-title" className="p-6 bg-[var(--surface)] border border-[var(--line)] rounded-2xl space-y-2">
-    <h2 id="evidence-pack-title" className="text-base font-black text-[var(--text)]">Audit evidence pack</h2>
-    <p className="text-sm text-[var(--muted)]">The demo workspace has no real records to pack. Sign in to a workspace to download its evidence.</p>
+    <h2 id="evidence-pack-title" className="text-base font-black text-[var(--text)]">{t('auditEvidencePackPanel.auditEvidencePack')}</h2>
+    <p className="text-sm text-[var(--muted)]">{t('auditEvidencePackPanel.demoWorkspaceHasNoReal')}</p>
   </section>;
   return allowed
     ? <ScopedEvidencePack key={workspaceId} workspaceId={workspaceId} />
     : <section aria-labelledby="evidence-pack-title" className="p-6 bg-[var(--surface)] border border-[var(--line)] rounded-2xl space-y-2">
-      <h2 id="evidence-pack-title" className="text-base font-black text-[var(--text)]">Audit evidence pack</h2>
-      <p className="text-sm text-[var(--muted)]">Only owners and accountants can download the audit evidence pack. Ask an owner if you need it.</p>
+      <h2 id="evidence-pack-title" className="text-base font-black text-[var(--text)]">{t('auditEvidencePackPanel.auditEvidencePack')}</h2>
+      <p className="text-sm text-[var(--muted)]">{t('auditEvidencePackPanel.onlyOwnersAccountantsCanDownload')}</p>
     </section>;
 }
 
 function ScopedEvidencePack({ workspaceId }: { workspaceId: string }) {
+  const t = useArea(settingsAccessWords);
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const invoices = useLedgerStore(s => s.invoices || []);
   const payRuns = useLedgerStore(s => s.payRuns || []);
@@ -105,8 +110,8 @@ function ScopedEvidencePack({ workspaceId }: { workspaceId: string }) {
   const download = () => {
     setError(''); setNotice('');
     try {
-      if (invalidPeriod) throw new Error('Choose a valid period: the first date must not be after the last.');
-      if (!workspace) throw new Error('Open a workspace first.');
+      if (invalidPeriod) throw new Error(t('auditEvidencePackPanel.chooseValidPeriodFirstDate'));
+      if (!workspace) throw new Error(t('auditEvidencePackPanel.openWorkspaceFirst'));
       const zip = buildStoredZip(files.map(file => ({
         name: file.name,
         data: new TextEncoder().encode(file.name.endsWith('.csv') && !file.text.startsWith('\uFEFF') ? '\uFEFF' + file.text : file.text),
@@ -122,9 +127,9 @@ function ScopedEvidencePack({ workspaceId }: { workspaceId: string }) {
       link.click();
       link.remove();
       URL.revokeObjectURL(url);
-      setNotice(`Downloaded ${name}`);
+      setNotice(t('auditEvidencePackPanel.downloaded', { name }));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'The pack could not be built.');
+      setError(err instanceof Error ? err.message : t('auditEvidencePackPanel.packCouldNotBeBuilt'));
     }
   };
 
@@ -132,11 +137,11 @@ function ScopedEvidencePack({ workspaceId }: { workspaceId: string }) {
     if (lenderBusy) return;
     setError(''); setNotice('');
     if (invalidPeriod) {
-      setError('Choose a valid period: the first date must not be after the last.');
+      setError(t('auditEvidencePackPanel.chooseValidPeriodFirstDate'));
       return;
     }
     if (!workspace) {
-      setError('Open a workspace first.');
+      setError(t('auditEvidencePackPanel.openWorkspaceFirst'));
       return;
     }
     const scope = workspaceScope(() => useAuthStore.getState().currentWorkspaceId);
@@ -190,10 +195,10 @@ function ScopedEvidencePack({ workspaceId }: { workspaceId: string }) {
       link.click();
       link.remove();
       URL.revokeObjectURL(url);
-      setNotice(`Downloaded ${name}`);
+      setNotice(t('auditEvidencePackPanel.downloaded', { name }));
     } catch (err) {
       if (scope.isCurrent()) {
-        setError(err instanceof Error ? err.message : 'The lender package could not be built.');
+        setError(err instanceof Error ? err.message : t('auditEvidencePackPanel.lenderPackageCouldNotBe'));
       }
     } finally {
       if (scope.isCurrent()) setLenderBusy(false);
@@ -202,47 +207,45 @@ function ScopedEvidencePack({ workspaceId }: { workspaceId: string }) {
 
   const busy = !failed && review.status !== 'error' && (loading || review.status === 'loading');
   const blocked = failed
-    ? `The documents this pack needs could not be loaded: ${failed}`
+    ? t('auditEvidencePackPanel.documentsPackNeedsCouldNot', { failed })
     : review.status === 'error' ? review.error : '';
 
   return (
     <section aria-labelledby="evidence-pack-title" className="p-6 md:p-8 bg-[var(--surface)] border border-[var(--line)] rounded-2xl space-y-5">
       <div className="space-y-1">
         <h2 id="evidence-pack-title" className="text-base font-black text-[var(--text)] flex items-center gap-2">
-          <FileArchive aria-hidden="true" size={18} className="text-[var(--brass-text)]" /> Audit evidence pack
+          <FileArchive aria-hidden="true" size={18} className="text-[var(--brass-text)]" /> {t('auditEvidencePackPanel.auditEvidencePack')}
         </h2>
         <p className="text-xs text-[var(--muted)] max-w-2xl">
-          One download for a chosen period: the audit trail, the period locks, the approvals and the access review, each as
-          its own file, with a README saying what the pack is and what it cannot see. It reports what the records say — it
-          does not audit, recalculate or change anything.
+          {t('auditEvidencePackPanel.oneDownloadChosenPeriodAudit')}
         </p>
       </div>
 
       <div className="flex flex-wrap items-end gap-3">
-        <label className="text-xs font-bold text-[var(--muted)]">From
+        <label className="text-xs font-bold text-[var(--muted)]">{t('auditEvidencePackPanel.from')}
           <input type="date" value={from} max={to} onChange={event => setFrom(event.target.value)}
             className="input-field mt-1 block min-h-11 w-full bg-[var(--ink)] border border-[var(--line)] rounded-xl px-3 text-[var(--text)]" />
         </label>
-        <label className="text-xs font-bold text-[var(--muted)]">To
+        <label className="text-xs font-bold text-[var(--muted)]">{t('auditEvidencePackPanel.to')}
           <input type="date" value={to} min={from} onChange={event => setTo(event.target.value)}
             className="input-field mt-1 block min-h-11 w-full bg-[var(--ink)] border border-[var(--line)] rounded-xl px-3 text-[var(--text)]" />
         </label>
         <button type="button" onClick={download} disabled={invalidPeriod || busy || Boolean(blocked)}
           className="min-h-11 px-4 border border-[var(--line)] rounded-xl text-xs font-bold flex items-center gap-2 disabled:opacity-50">
-          <Download aria-hidden="true" size={14} /> Download .zip
+          <Download aria-hidden="true" size={14} /> {t('auditEvidencePackPanel.downloadZip')}
         </button>
         <button type="button" onClick={() => void downloadLenderPack()} disabled={invalidPeriod || busy || lenderBusy || Boolean(blocked)}
           className="min-h-11 px-4 border border-[var(--pos)]/30/50 text-[var(--pos)] dark:text-[var(--pos)] rounded-xl text-xs font-bold flex items-center gap-2 disabled:opacity-50">
-          <Briefcase aria-hidden="true" size={14} /> {lenderBusy ? 'Fetching full ledger…' : 'Lender-ready package (.zip)'}
+          <Briefcase aria-hidden="true" size={14} /> {lenderBusy ? t('auditEvidencePackPanel.fetchingFullLedger') : t('auditEvidencePackPanel.lenderReadyPackageZip')}
         </button>
       </div>
 
       <AuditChainCheck workspaceId={workspaceId} auditLogs={auditLogs as unknown as HashChainableAuditEntry[]} loading={loading} />
 
-      {invalidPeriod && <p role="alert" className="text-sm text-[var(--neg)]">Choose a valid period: the first date must not be after the last.</p>}
+      {invalidPeriod && <p role="alert" className="text-sm text-[var(--neg)]">{t('auditEvidencePackPanel.chooseValidPeriodFirstDate')}</p>}
       {error && <p role="alert" className="text-sm text-[var(--neg)]">{error}</p>}
       {notice && <p role="status" className="text-sm text-[var(--pos)]">{notice}</p>}
-      {busy && <LoadingState what="the records this pack needs" />}
+      {busy && <LoadingState what={t('auditEvidencePackPanel.recordsPackNeeds')} />}
 
       {!busy && blocked && (
         <div role="alert" className="p-4 border border-[var(--neg)]/30/30 bg-[var(--neg)]/5 rounded-xl space-y-2">
@@ -251,35 +254,31 @@ function ScopedEvidencePack({ workspaceId }: { workspaceId: string }) {
             const needs = useDataNeedsStore.getState();
             needs.retry('invoices'); needs.retry('payRuns');
             review.reload();
-          }} className="min-h-11 px-4 border border-[var(--line)] rounded-xl text-xs font-bold">Try again</button>
+          }} className="min-h-11 px-4 border border-[var(--line)] rounded-xl text-xs font-bold">{t('accessReviewPanel.tryAgain')}</button>
         </div>
       )}
 
       {!busy && !blocked && files.length > 0 && (
         <div className="space-y-2">
-          <h3 className="text-xs font-black uppercase tracking-wider text-[var(--muted)]">What the pack will contain</h3>
+          <h3 className="text-xs font-black uppercase tracking-wider text-[var(--muted)]">{t('auditEvidencePackPanel.whatPackWillContain')}</h3>
           <ul className="space-y-1 text-xs">
             {files.map(file => (
               <li key={file.name} className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--line)] pb-1">
                 <span className="font-bold text-[var(--text)]">{file.name}</span>
-                <span className="text-[var(--muted)]">{file.headers.length ? `${file.rows.length} rows · ${file.headers.length} columns` : 'explains the pack and its limits'}</span>
+                <span className="text-[var(--muted)]">{file.headers.length ? t('auditEvidencePackPanel.rowsColumns', { count: file.rows.length, count2: file.headers.length }) : t('auditEvidencePackPanel.explainsPackItsLimits')}</span>
               </li>
             ))}
           </ul>
           {files.slice(1).every(file => file.rows.length === 0) && (
-            <p className="text-xs text-[var(--muted)]">Nothing was recorded in this period. The pack still downloads, and each file says so with its header row only — a missing period is evidence too.</p>
+            <p className="text-xs text-[var(--muted)]">{t('auditEvidencePackPanel.nothingWasRecordedPeriodPack')}</p>
           )}
           {(invoicesCapped || payRunsCapped) && (
             <p role="status" className="text-xs text-[var(--warn)]">
-              This workspace holds more {[invoicesCapped ? 'invoices (10,000)' : '', payRunsCapped ? 'pay runs (1,000)' : ''].filter(Boolean).join(' and ')} than
-              the browser loads, so an approval older than the loaded rows may be missing from the pack. It says so in the
-              README; nothing here pretends to be the complete history.
+              {t('auditEvidencePackPanel.workspaceHoldsMoreThanBrowser', { filter: [invoicesCapped ? 'invoices (10,000)' : '', payRunsCapped ? 'pay runs (1,000)' : ''].filter(Boolean).join(' and ') })}
             </p>
           )}
           <p className="text-xs text-[var(--muted)]">
-            The access review file holds the same rows as the access review above it, and the audit file the entries dated
-            inside the period. Times are ISO dates; each amount is the document's own figure in the currency named on that
-            row — nothing is converted.
+            {t('auditEvidencePackPanel.accessReviewFileHoldsSame')}
           </p>
         </div>
       )}
@@ -288,8 +287,8 @@ function ScopedEvidencePack({ workspaceId }: { workspaceId: string }) {
 }
 
 function checkButtonLabel(checking: boolean, done: boolean): string {
-  if (checking) return 'Checking every record…';
-  return done ? 'Check every record again' : 'Check every record on the server';
+  if (checking) return settingsAccessWords.t('auditEvidencePackPanel.checkingEveryRecord');
+  return done ? settingsAccessWords.t('auditEvidencePackPanel.checkEveryRecordAgain') : settingsAccessWords.t('auditEvidencePackPanel.checkEveryRecordServer');
 }
 
 const CHAIN_LOOK: Record<AuditChainState, { Icon: typeof ShieldCheck; tone: string }> = {
@@ -304,6 +303,7 @@ const CHAIN_LOOK: Record<AuditChainState, { Icon: typeof ShieldCheck; tone: stri
  * empty or not-yet-loaded list is never called verified, and each result carries the chain's limits.
  */
 function AuditChainCheck({ workspaceId, auditLogs, loading }: { workspaceId: string; auditLogs: HashChainableAuditEntry[]; loading: boolean }) {
+  const t = useArea(settingsAccessWords);
   const auditLogsCapped = useLedgerStore(s => Boolean(s.truncatedCollections?.auditLogs));
   const auditLogsFailed = useDataNeedsStore(s => s.failed.auditLogs);
   const local = useMemo(() => verifyAuditHashChain(auditLogs), [auditLogs]);
@@ -326,10 +326,10 @@ function AuditChainCheck({ workspaceId, auditLogs, loading }: { workspaceId: str
     try {
       const data = await runCommand<{ auditChain?: AuditChainVerification }>({ path: `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/audit-chain/verify` });
       if (!scope.isCurrent()) return;
-      if (!data?.auditChain || typeof data.auditChain.valid !== 'boolean') throw new Error('The server did not return a chain result.');
+      if (!data?.auditChain || typeof data.auditChain.valid !== 'boolean') throw new Error(t('auditEvidencePackPanel.serverDidNotReturnChain'));
       setFullRun({ result: data.auditChain, source: ranAgainst });
     } catch (err) {
-      if (scope.isCurrent()) setCheckError(err instanceof Error ? err.message : 'The full check could not run.');
+      if (scope.isCurrent()) setCheckError(err instanceof Error ? err.message : t('auditEvidencePackPanel.fullCheckCouldNotRun'));
     } finally {
       if (scope.isCurrent()) setChecking(false);
     }
@@ -342,10 +342,10 @@ function AuditChainCheck({ workspaceId, auditLogs, loading }: { workspaceId: str
 
   return (
     <section className="text-xs px-3 py-3 rounded-xl border border-[var(--line)] bg-[var(--ink)] space-y-2" aria-labelledby="audit-chain-title">
-      <h3 id="audit-chain-title" className="font-black uppercase tracking-wider text-[var(--muted)]">Audit hash chain</h3>
+      <h3 id="audit-chain-title" className="font-black uppercase tracking-wider text-[var(--muted)]">{t('auditEvidencePackPanel.auditHashChain')}</h3>
       {waiting ? (
         <p role="status" className="text-[var(--muted)]">
-          {auditLogsFailed ? `The audit records could not be loaded (${auditLogsFailed}), so the chain was not checked here. Run the full check instead.` : 'Loading the audit records before checking the chain…'}
+          {auditLogsFailed ? t('auditEvidencePackPanel.auditRecordsCouldNotBe', { auditLogsFailed }) : t('auditEvidencePackPanel.loadingAuditRecordsBeforeChecking')}
         </p>
       ) : (
         <div className="flex items-start gap-2">
@@ -353,14 +353,14 @@ function AuditChainCheck({ workspaceId, auditLogs, loading }: { workspaceId: str
           <div className="space-y-1 min-w-0">
             <p role="status" className={`font-semibold ${summary.state === 'broken' ? 'text-[var(--neg)]' : 'text-[var(--text)]'}`}>{summary.headline}</p>
             {!full && auditLogsCapped && (
-              <p className="text-[var(--muted)]">The browser holds only the newest 500 audit records, so this covers those. The full check covers every record.</p>
+              <p className="text-[var(--muted)]">{t('auditEvidencePackPanel.browserHoldsOnlyNewest500')}</p>
             )}
             {fullOutdated && (
-              <p className="text-[var(--warn)] dark:text-[var(--warn)]">Audit records changed after the full check ran, so its result is no longer shown. This is the check of the records loaded now; run the full check again.</p>
+              <p className="text-[var(--warn)] dark:text-[var(--warn)]">{t('auditEvidencePackPanel.auditRecordsChangedAfterFull')}</p>
             )}
             {summary.head && (
               <p className="text-[var(--muted)]">
-                Head hash ({summary.head.seq === null ? 'the newest chained record checked' : `record ${summary.head.seq}, the newest chained record checked`}): <span className="font-mono break-all select-all text-[var(--text)]">{summary.head.hash}</span>
+                {summary.head.seq === null ? fillNodes(t('auditEvidencePackPanel.headHashNewestChainedRecord'), { hash: <span className="font-mono break-all select-all text-[var(--text)]">{summary.head.hash}</span> }) : fillNodes(t('auditEvidencePackPanel.headHashRecordNewestChained'), { seq: summary.head.seq, hash: <span className="font-mono break-all select-all text-[var(--text)]">{summary.head.hash}</span> })}
               </p>
             )}
           </div>
@@ -372,7 +372,7 @@ function AuditChainCheck({ workspaceId, auditLogs, loading }: { workspaceId: str
           className="min-h-11 px-4 border border-[var(--line)] rounded-xl text-xs font-bold disabled:opacity-50">
           {checkButtonLabel(checking, Boolean(fullRun))}
         </button>
-        {checkError && <p role="alert" className="text-[var(--neg)]">The full check could not run: {checkError}</p>}
+        {checkError && <p role="alert" className="text-[var(--neg)]">{t('auditEvidencePackPanel.fullCheckCouldNotRun2', { checkError })}</p>}
       </div>
     </section>
   );

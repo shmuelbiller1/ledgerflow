@@ -4,8 +4,11 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 import { ArrowUpRight, ArrowDownRight, Wallet, ArrowRight, Compass, Sparkles } from 'lucide-react';
 import { explainNetProfit } from '../../lib/algorithms/number-explainer';
 import { isPostable, isIncomeTransaction, isExpenseTransaction } from '../../lib/txFilters';
+import { statementsWords } from '../../locales/areas/statements';
+import { useArea } from '../../locales/useArea';
 
 export default function OwnerLens() {
+  const words = useArea(statementsWords);
   const transactions = useLedgerStore(s => s.transactions);
   const accounts = useLedgerStore(s => s.accounts);
   const [showAllActivity, setShowAllActivity] = React.useState(false);
@@ -50,10 +53,10 @@ export default function OwnerLens() {
           <div>
             <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--brass-soft)] border border-[var(--brass-line)]/60 text-xs font-mono text-[var(--brass-text)] font-semibold mb-2 shadow-xs">
               <Compass size={12} />
-              EXECUTIVE SUMMARY
+              {words('ownerLens.executiveSummary')}
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text)] tracking-tight">Plain English Books</h1>
-            <p className="text-xs text-[var(--muted)] font-medium mt-1">No debits or credits. Just clean, immediate clarity on your bottom line.</p>
+            <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text)] tracking-tight">{words('ownerLens.plainEnglishBooks')}</h1>
+            <p className="text-xs text-[var(--muted)] font-medium mt-1">{words('ownerLens.noDebitsCreditsJustClean')}</p>
           </div>
         </div>
       </div>
@@ -63,43 +66,43 @@ export default function OwnerLens() {
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-[var(--pos)] font-mono text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5">
               <ArrowUpRight className="w-4 h-4" />
-              Money In
+              {words('ownerLens.money')}
             </h2>
             <span className="w-2 h-2 rounded-full bg-[var(--pos)] animate-pulse" />
           </div>
           <p className="text-3xl sm:text-4xl font-mono font-bold text-[var(--text)] tracking-tight">{formatCurrency(stats.moneyIn)}</p>
-          <p className="text-xs font-mono text-[var(--muted)] mt-2">Verified Revenue Collected</p>
+          <p className="text-xs font-mono text-[var(--muted)] mt-2">{words('ownerLens.verifiedRevenueCollected')}</p>
         </div>
 
         <div className="bg-[var(--panel)] border border-[var(--line)] hover:border-[var(--neg)]/50 rounded-2xl shadow-sm p-6 bg-gradient-to-b from-[var(--brass-soft)]/20 via-[var(--panel)] to-[var(--panel)] transition-all">
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-[var(--neg)] font-mono text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5">
               <ArrowDownRight className="w-4 h-4" />
-              Money Out
+              {words('ownerLens.moneyOut')}
             </h2>
             <span className="w-2 h-2 rounded-full bg-[var(--neg)]" />
           </div>
           <p className="text-3xl sm:text-4xl font-mono font-bold text-[var(--text)] tracking-tight">{formatCurrency(stats.moneyOut)}</p>
-          <p className="text-xs font-mono text-[var(--muted)] mt-2">Operating Expenditures</p>
+          <p className="text-xs font-mono text-[var(--muted)] mt-2">{words('ownerLens.operatingExpenditures')}</p>
         </div>
 
         <div className="bg-[var(--panel)] border border-[var(--brass-line)] rounded-2xl shadow-sm p-6 bg-gradient-to-b from-[var(--brass-soft)] via-[var(--brass-soft)]/30 to-[var(--panel)] transition-all">
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-[var(--brass-text)] font-mono text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5">
               <Wallet className="w-4 h-4 text-[var(--brass-text)]" />
-              Net Capital Remaining
+              {words('ownerLens.netCapitalRemaining')}
             </h2>
             <span className="w-2 h-2 rounded-full bg-[var(--brass)] shadow-[0_0_8px_var(--brass)]" />
           </div>
           <p className="text-3xl sm:text-4xl font-mono font-bold text-[var(--text)] tracking-tight">{formatCurrency(stats.left)}</p>
-          <p className="text-xs font-mono text-[var(--muted)] mt-2">Unencumbered Liquidity</p>
+          <p className="text-xs font-mono text-[var(--muted)] mt-2">{words('ownerLens.unencumberedLiquidity')}</p>
         </div>
       </div>
 
       <div className="bg-[var(--panel)] border border-[var(--brass-line)]/80 rounded-2xl shadow-sm p-6 relative overflow-hidden bg-gradient-to-r from-[var(--brass-soft)]/30 via-[var(--panel)] to-[var(--panel)]">
         <div className="flex items-center gap-2 text-xs font-mono font-semibold text-[var(--brass-text)] uppercase tracking-wider mb-2">
           <Sparkles size={14} />
-          Explain This Month's Performance
+          {words('ownerLens.explainMonthsPerformance')}
         </div>
         <p className="text-xl sm:text-2xl font-medium text-[var(--text)] leading-relaxed">
           {explainer.sentence}
@@ -108,20 +111,20 @@ export default function OwnerLens() {
       
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-[var(--text)] tracking-tight">Recent Activity Stream</h2>
+          <h2 className="text-lg font-bold text-[var(--text)] tracking-tight">{words('ownerLens.recentActivityStream')}</h2>
           {transactions.length > 5 && (
             <button 
               onClick={() => setShowAllActivity(!showAllActivity)}
               className="text-xs font-mono font-semibold text-[var(--brass-text)] hover:underline transition-colors cursor-pointer"
             >
-              {showAllActivity ? 'Show Top 5' : `View All (${transactions.length})`}
+              {showAllActivity ? words('ownerLens.showTop5') : words('ownerLens.viewAll', { count: transactions.length })}
             </button>
           )}
         </div>
         <div className="space-y-2.5 tabular-nums">
           {transactions.length === 0 ? (
             <div className="p-8 text-center bg-[var(--panel)] border border-[var(--line)] rounded-2xl text-[var(--muted)] text-sm font-mono">
-              No transactions recorded yet in this workspace.
+              {words('ownerLens.noTransactionsRecordedYetWorkspace')}
             </div>
           ) : (
             (showAllActivity ? transactions : transactions.slice(0, 5)).map(t => {

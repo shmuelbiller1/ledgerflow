@@ -7,6 +7,8 @@ import { PerformanceTelemetry } from '../lib/telemetry';
 import { parseLocalDate } from '../lib/utils';
 import { isPostable } from '../lib/txFilters';
 import { resolveAccountRole } from '../lib/accountUtils';
+import { actionsWords } from '../locales/areas/actions';
+import { useArea } from '../locales/useArea';
 
 /**
  * A pure pseudo-uniform in [0, 1) from two coordinates (sine-hash). Deterministic, so the runway
@@ -23,6 +25,7 @@ function uniform01(a: number, b: number): number {
  * Provides real-time financial health monitoring.
  */
 export function useAuditTelemetry(transactions: Transaction[] = [], accounts: ChartAccount[] = [], days = 30, passedMetrics?: AnalyticalMetrics): AnalyticalMetrics {
+  const words = useArea(actionsWords);
 
   return useMemo(() => {
     const safeTxs = Array.isArray(transactions) ? transactions : [];
@@ -230,7 +233,7 @@ export function useAuditTelemetry(transactions: Transaction[] = [], accounts: Ch
           metrics.anomalies.push({
             transactionId: txId,
             score: score,
-            reason: `Variance [${catName}]: Statistical deviation score is ${score.toFixed(2)}. Outlier from historical norms detected.`,
+            reason: words('useAuditTelemetry.varianceStatisticalDeviationScoreOutlier', { catName, score: score.toFixed(2) }),
             signature: `AUDIT_${(txId || 'xxxxxx').slice(-8).toUpperCase()}`,
             zScore: Number((score * 10).toFixed(2)) // Mapping back for UI σ representation
           });
@@ -386,7 +389,7 @@ export function useAuditTelemetry(transactions: Transaction[] = [], accounts: Ch
       metrics.periodicity = cycles.map(c => ({
         period: c.lag,
         confidence: c.confidence,
-        label: c.lag === 7 ? 'Weekly' : c.lag === 30 ? 'Monthly' : `${c.lag}-Day`
+        label: c.lag === 7 ? words('useAuditTelemetry.weekly') : c.lag === 30 ? words('useAuditTelemetry.monthly') : words('useAuditTelemetry.day', { lag: c.lag })
       })).slice(0, 3);
 
       const links: { source: string; target: string; weight: number }[] = [];
@@ -434,27 +437,27 @@ export function useAuditTelemetry(transactions: Transaction[] = [], accounts: Ch
     );
 
     metrics.layerStatus = [
-      { name: 'Balance Verification', status: 'active', algorithm: 'Trial Balance Consistency Check' },
+      { name: words('useAuditTelemetry.balanceVerification'), status: 'active', algorithm: 'Trial Balance Consistency Check' },
       { 
-        name: 'Ledger Reconciliation', 
+        name: words('useAuditTelemetry.ledgerReconciliation'), 
         status: discrepancyMap.size > 0 ? 'error' : 'active', 
         algorithm: 'Multi-matrix Vector Reconciliation' 
       },
       { 
-        name: 'Double-Entry Validation', 
+        name: words('useAuditTelemetry.doubleEntryValidation'), 
         status: unbalancedCount > 0 ? 'error' : 'active', 
         algorithm: 'Zero-Sum Line Verification' 
       },
       { 
-        name: 'Anomaly Detection', 
+        name: words('useAuditTelemetry.anomalyDetection'), 
         status: abnormalCount > 10 ? 'error' : 'active', 
         algorithm: 'Statistical Variance Analysis' 
       },
-      { name: 'Financial Integrity', status: 'active', algorithm: 'Deterministic Transaction Hashing' },
-      { name: 'Historical Sampling', status: 'active', algorithm: 'Periodic Variance Analysis' }
+      { name: words('useAuditTelemetry.financialIntegrity'), status: 'active', algorithm: 'Deterministic Transaction Hashing' },
+      { name: words('useAuditTelemetry.historicalSampling'), status: 'active', algorithm: 'Periodic Variance Analysis' }
     ];
 
     PerformanceTelemetry.end("useAuditTelemetry:compute");
     return metrics;
-  }, [transactions, accounts, days, passedMetrics]);
+  }, [transactions, accounts, days, passedMetrics, words]);
 }

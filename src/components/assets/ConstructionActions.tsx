@@ -7,6 +7,8 @@ import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { formatCurrency, formatDate, isAmountText, minorToMajor, parseAmountToCents } from '../../lib/utils';
 import type { ChartAccount, FixedAsset } from '../../types';
+import { assetsWords } from '../../locales/areas/assets';
+import { useArea } from '../../locales/useArea';
 
 /**
  * Construction in progress on the Fixed Asset Register (X-09). While an asset is being built:
@@ -18,6 +20,7 @@ import type { ChartAccount, FixedAsset } from '../../types';
 const field = 'w-full p-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm text-[var(--text)]';
 
 export function ConstructionActions({ asset, accounts, workspaceId, today, currency }: { asset: FixedAsset; accounts: ChartAccount[]; workspaceId: string; today: string; currency: string }) {
+  const t = useArea(assetsWords);
   const [mode, setMode] = useState<'' | 'cost' | 'service'>('');
   const defaultYears = String(asset.usefulLifeYears || 5);
   const defaultSalvage = String(minorToMajor(asset.salvageValueCents || 0, currency));
@@ -37,7 +40,7 @@ export function ConstructionActions({ asset, accounts, workspaceId, today, curre
       : false;
   const closeDialog = useGuardedClose(
     dirty,
-    mode === 'cost' ? 'cost addition' : 'asset placement',
+    mode === 'cost' ? t('constructionActions.costAddition') : t('constructionActions.assetPlacement'),
     () => setMode(''),
     mode !== '',
   );
@@ -55,7 +58,7 @@ export function ConstructionActions({ asset, accounts, workspaceId, today, curre
 
   const addCost = async () => {
     const cents = isAmountText(amount, { complete: true }) ? parseAmountToCents(amount, { currency }) : 0;
-    if (!(cents > 0)) { toast.error('Enter what it cost'); return; }
+    if (!(cents > 0)) { toast.error(t('constructionActions.enterWhatCost')); return; }
     setBusy(true);
     try {
       // `asset.costaddition` appends the one cost and derives the new basis from the list it reads, so the two
@@ -65,7 +68,7 @@ export function ConstructionActions({ asset, accounts, workspaceId, today, curre
       });
       const costAdditions = [...(asset.costAdditions || []), { date, amountCents: cents, ...(note.trim() ? { note: note.trim().slice(0, 120) } : {}) }];
       useLedgerStore.setState(state => ({ assets: state.assets.map(a => (a.id === asset.id ? { ...a, purchasePriceCents, costAdditions } : a)) }));
-      toast.success(`${formatCurrency(cents, currency)} added to ${asset.name}`);
+      toast.success(t('constructionActions.added', { amount: formatCurrency(cents, currency), name: asset.name }));
       setMode('');
     } catch (err) {
       toast.error(commandErrorMessage(err, uiLanguageNow()));
@@ -84,11 +87,11 @@ export function ConstructionActions({ asset, accounts, workspaceId, today, curre
     });
 
   const placeInService = async () => {
-    if (salvage.trim() && !isAmountText(salvage, { complete: true })) { toast.error('Enter the salvage value as an amount'); return; }
+    if (salvage.trim() && !isAmountText(salvage, { complete: true })) { toast.error(t('constructionActions.enterSalvageValueAsAmount')); return; }
     setBusy(true);
     try {
       const data = await call('POST', { date, assetAccountId: accountId, usefulLifeYears: Number(years), salvageValueCents: parseAmountToCents(salvage, { currency }) || 0 });
-      toast.success(data.description || `${asset.name} is in service`);
+      toast.success(data.description || t('constructionActions.service', { name: asset.name }));
       setMode('');
     } catch (err) {
       toast.error(commandErrorMessage(err, uiLanguageNow()));
@@ -101,7 +104,7 @@ export function ConstructionActions({ asset, accounts, workspaceId, today, curre
     setBusy(true);
     try {
       await call('DELETE');
-      toast.success(`${asset.name} is being built again`);
+      toast.success(t('constructionActions.beingBuiltAgain', { name: asset.name }));
     } catch (err) {
       toast.error(commandErrorMessage(err, uiLanguageNow()));
     } finally {
@@ -113,7 +116,7 @@ export function ConstructionActions({ asset, accounts, workspaceId, today, curre
     const undoable = !(asset.accumulatedDepreciationCents || 0) && !asset.depreciatedThrough;
     return undoable ? (
       <button type="button" disabled={busy} onClick={() => void undo()} className="block ml-auto mt-1 text-xs font-semibold text-[var(--muted)] hover:underline disabled:opacity-50">
-        Undo placing in service<span className="sr-only"> {asset.name}</span>
+        {t('constructionActions.undoPlacingService')}<span className="sr-only"> {asset.name}</span>
       </button>
     ) : null;
   }
@@ -122,59 +125,59 @@ export function ConstructionActions({ asset, accounts, workspaceId, today, curre
   return (
     <>
       <button type="button" onClick={() => open('cost')} className="block ml-auto text-xs font-semibold text-[var(--brass-text)] hover:underline">
-        Add cost<span className="sr-only"> to {asset.name}</span>
+        {t('constructionActions.addCost')}<span className="sr-only"> {t('constructionActions.to', { name: asset.name })}</span>
       </button>
       <button type="button" onClick={() => open('service')} className="block ml-auto mt-1 text-xs font-semibold text-[var(--brass-text)] hover:underline">
-        Place in service<span className="sr-only"> {asset.name}</span>
+        {t('constructionActions.placeService')}<span className="sr-only"> {asset.name}</span>
       </button>
       {mode && (
         <div {...dialogProps} className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 text-left">
           <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-md w-full border border-[var(--line)] p-5 space-y-3 text-xs whitespace-normal">
-            <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{mode === 'cost' ? `Add a cost to ${asset.name}` : `Place ${asset.name} in service`}</h2>
+            <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{mode === 'cost' ? t('constructionActions.addCost2', { name: asset.name }) : t('constructionActions.placeService2', { name: asset.name })}</h2>
             <div>
-              <label htmlFor={`cip-date-${asset.id}`} className="block font-semibold text-[var(--text)] mb-1">{mode === 'cost' ? 'Day' : 'Ready to use on'}</label>
+              <label htmlFor={`cip-date-${asset.id}`} className="block font-semibold text-[var(--text)] mb-1">{mode === 'cost' ? t('constructionActions.day') : t('constructionActions.readyUse')}</label>
               <input id={`cip-date-${asset.id}`} type="date" value={date} max={today} onChange={e => setDate(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} />
             </div>
             {mode === 'cost' ? (
               <>
                 <div>
-                  <label htmlFor={`cip-amount-${asset.id}`} className="block font-semibold text-[var(--text)] mb-1">Amount</label>
+                  <label htmlFor={`cip-amount-${asset.id}`} className="block font-semibold text-[var(--text)] mb-1">{t('constructionActions.amount')}</label>
                   <input id={`cip-amount-${asset.id}`} inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} className={`input-field ${field} font-mono`} />
                 </div>
                 <div>
-                  <label htmlFor={`cip-note-${asset.id}`} className="block font-semibold text-[var(--text)] mb-1">What for (optional)</label>
+                  <label htmlFor={`cip-note-${asset.id}`} className="block font-semibold text-[var(--text)] mb-1">{t('constructionActions.whatOptional')}</label>
                   <input id={`cip-note-${asset.id}`} value={note} maxLength={120} onChange={e => setNote(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} />
                 </div>
-                <p className="text-[var(--muted)]">Post the bill itself to the construction-in-progress account; this keeps the register's total.</p>
+                <p className="text-[var(--muted)]">{t('constructionActions.postBillItselfConstructionProgress')}</p>
               </>
             ) : (
               <>
                 <div>
-                  <label htmlFor={`cip-account-${asset.id}`} className="block font-semibold text-[var(--text)] mb-1">Asset account it belongs in</label>
+                  <label htmlFor={`cip-account-${asset.id}`} className="block font-semibold text-[var(--text)] mb-1">{t('constructionActions.assetAccountBelongs')}</label>
                   <select id={`cip-account-${asset.id}`} value={accountId} onChange={e => setAccountId(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')}>
-                    <option value="">Choose…</option>
+                    <option value="">{t('constructionActions.choose')}</option>
                     {assetAccounts.map(a => <option key={a.id} value={a.id}>{a.code ? `${a.code} · ` : ''}{a.name}</option>)}
                   </select>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label htmlFor={`cip-years-${asset.id}`} className="block font-semibold text-[var(--text)] mb-1">Useful life (years)</label>
+                    <label htmlFor={`cip-years-${asset.id}`} className="block font-semibold text-[var(--text)] mb-1">{t('constructionActions.usefulLifeYears')}</label>
                     <input id={`cip-years-${asset.id}`} type="number" min="0.5" step="0.5" value={years} onChange={e => setYears(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} />
                   </div>
                   <div>
-                    <label htmlFor={`cip-salvage-${asset.id}`} className="block font-semibold text-[var(--text)] mb-1">Value at the end</label>
+                    <label htmlFor={`cip-salvage-${asset.id}`} className="block font-semibold text-[var(--text)] mb-1">{t('constructionActions.valueEnd')}</label>
                     <input id={`cip-salvage-${asset.id}`} inputMode="decimal" value={salvage} onChange={e => setSalvage(e.target.value)} className={`input-field ${field} font-mono`} />
                   </div>
                 </div>
                 <p role="status" className="text-[var(--text)] bg-[var(--ink)] border border-[var(--line)] rounded-lg p-3">
-                  {formatCurrency(asset.purchasePriceCents || 0, currency)} moves out of construction in progress on {date ? formatDate(date) : 'that day'}; depreciation starts the month after.
+                  {date ? t('constructionActions.movesOutConstructionProgressDepreciation', { amount: formatCurrency(asset.purchasePriceCents || 0, currency), date: formatDate(date) }) : t('constructionActions.movesOutConstructionProgressDay', { amount: formatCurrency(asset.purchasePriceCents || 0, currency) })}
                 </p>
               </>
             )}
             <div className="flex justify-end gap-3">
-              <button type="button" onClick={closeDialog} className="px-4 py-2 text-sm rounded-lg text-[var(--text)]">Cancel</button>
+              <button type="button" onClick={closeDialog} className="px-4 py-2 text-sm rounded-lg text-[var(--text)]">{t('constructionActions.cancel')}</button>
               <button type="button" disabled={busy || (mode === 'service' && !accountId)} onClick={() => void (mode === 'cost' ? addCost() : placeInService())} className="px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--brass)] text-[var(--ink)] disabled:opacity-50">
-                {mode === 'cost' ? 'Add' : 'Place in service'}
+                {mode === 'cost' ? t('constructionActions.add') : t('constructionActions.placeService')}
               </button>
             </div>
           </div>

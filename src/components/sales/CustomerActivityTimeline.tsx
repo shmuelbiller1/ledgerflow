@@ -11,6 +11,8 @@ import { formatCurrency } from '../../lib/utils';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useUIStore } from '../../stores/useUIStore';
 import type { Customer, Invoice, Payment } from '../../types';
+import { salesWords } from '../../locales/areas/sales';
+import { useArea } from '../../locales/useArea';
 
 export interface CustomerActivityTimelineProps {
   customer: Customer;
@@ -85,6 +87,7 @@ export default function CustomerActivityTimeline({
   payments,
   baseCurrency,
 }: CustomerActivityTimelineProps) {
+  const words = useArea(salesWords);
   const language = useUIStore(s => s.language);
   const t = language === 'he' ? LABELS.he : LABELS.en;
   const isGuest = useAuthStore(s => s.isGuest);
@@ -185,8 +188,7 @@ export default function CustomerActivityTimeline({
                         ) : null}
                       </div>
                       <div className="text-xs text-[var(--muted)] dark:text-[var(--faint)] mt-0.5">
-                        {item.at.slice(0, 10)}
-                        {item.dueDate ? ` · Due ${item.dueDate}` : ''}
+                        {item.dueDate ? words('customerActivityTimeline.due', { at: item.at.slice(0, 10), dueDate: item.dueDate }) : item.at.slice(0, 10)}
                       </div>
                     </>
                   )}

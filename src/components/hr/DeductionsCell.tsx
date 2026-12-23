@@ -15,6 +15,8 @@ import { formatCurrency, readAmountCents } from '../../lib/utils';
 import { useAuthStore } from '../../stores/useAuthStore';
 import type { Employee } from '../../types';
 import { saveEmployee } from '../../lib/recordWrites';
+import { hrWords } from '../../locales/areas/hr';
+import { useArea } from '../../locales/useArea';
 
 async function save(employee: Employee, deductions: EmployeeDeduction[]) {
   await saveEmployee(employee.workspaceId, employee.id, { deductions });
@@ -22,12 +24,13 @@ async function save(employee: Employee, deductions: EmployeeDeduction[]) {
 }
 
 const describe = (d: EmployeeDeduction) => {
-  const how = d.amountCents !== undefined ? `${formatCurrency(d.amountCents)} a pay period` : `${d.percent}% of ${d.kind === 'garnishment' ? 'disposable earnings' : 'gross pay'}`;
-  if (d.kind === 'pre_tax' && d.ficaExempt) return `${how}, section 125 (outside Social Security and Medicare)`;
-  return d.kind === 'garnishment' ? `${how}, at most ${d.maxPercent ?? DEFAULT_GARNISHMENT_PERCENT}% of disposable earnings` : how;
+  const how = d.amountCents !== undefined ? hrWords.t('deductionsCell.payPeriod', { amount: formatCurrency(d.amountCents) }) : d.kind === 'garnishment' ? hrWords.t('deductionsCell.disposableEarnings', { percent: String(d.percent) }) : hrWords.t('deductionsCell.grossPay', { percent: String(d.percent) });
+  if (d.kind === 'pre_tax' && d.ficaExempt) return hrWords.t('deductionsCell.section125OutsideSocialSecurity', { how });
+  return d.kind === 'garnishment' ? hrWords.t('deductionsCell.mostDisposableEarnings', { how, maxPercent: d.maxPercent ?? DEFAULT_GARNISHMENT_PERCENT }) : how;
 };
 
 export function DeductionsCell({ employee, canWrite }: { employee: Employee; canWrite: boolean }) {
+  const t = useArea(hrWords);
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
   const [kind, setKind] = useState<DeductionKind>('pre_tax');
@@ -46,7 +49,7 @@ export function DeductionsCell({ employee, canWrite }: { employee: Employee; can
     limit !== String(DEFAULT_GARNISHMENT_PERCENT) ||
     section125,
   );
-  const closeDialog = useGuardedClose(deductionDirty, 'deduction', () => setOpen(false), open);
+  const closeDialog = useGuardedClose(deductionDirty, t('deductionsCell.deduction'), () => setOpen(false), open);
   const { dialogProps, titleId } = useDialog(closeDialog, open);
 
   if (employee.workerType === 'contractor') return null;
@@ -90,7 +93,7 @@ export function DeductionsCell({ employee, canWrite }: { employee: Employee; can
       ...(how === 'amount' ? { amountCents: number } : { percent: number }),
       ...(kind === 'garnishment' ? { maxPercent: Number(limit) } : {}),
       ...(kind === 'pre_tax' && section125 ? { ficaExempt: true } : {}) };
-    if (!value.trim() || !Number.isFinite(number)) { setError(how === 'amount' ? 'Enter the amount a pay period' : 'Enter the percent'); return; }
+    if (!value.trim() || !Number.isFinite(number)) { setError(how === 'amount' ? t('deductionsCell.enterAmountPayPeriod') : t('deductionsCell.enterPercent')); return; }
     const problem = deductionProblem(entry);
     if (problem) { setError(problem); return; }
     if (await store([...list, entry], `${entry.name} added`)) { setName(''); setValue(''); setSection125(false); }
@@ -98,26 +101,26 @@ export function DeductionsCell({ employee, canWrite }: { employee: Employee; can
 
   return (
     <>
-      {total > 0 && <div className="text-xs text-[var(--muted)]">after {formatCurrency(total)} deducted</div>}
+      {total > 0 && <div className="text-xs text-[var(--muted)]">{t('deductionsCell.afterDeducted', { amount: formatCurrency(total) })}</div>}
       <button type="button" onClick={start} className="mt-1 text-xs font-semibold text-[var(--text)] hover:underline">
-        Deductions<span className="sr-only"> of {employee.name}</span>
+        {t('deductionsCell.deductions')}<span className="sr-only"> {t('deductionsCell.of', { name: employee.name })}</span>
       </button>
       {open && (
         <div {...dialogProps} className="fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50">
           <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 space-y-4 text-xs text-left font-sans">
             <div className="flex items-start justify-between gap-3">
-              <h2 id={titleId} className="text-base font-bold text-[var(--text)]">Deductions: {employee.name}</h2>
-              <button type="button" onClick={closeDialog} className="text-[var(--muted)] hover:text-[var(--text)]">Close</button>
+              <h2 id={titleId} className="text-base font-bold text-[var(--text)]">{t('deductionsCell.deductions2', { name: employee.name })}</h2>
+              <button type="button" onClick={closeDialog} className="text-[var(--muted)] hover:text-[var(--text)]">{t('deductionsCell.close')}</button>
             </div>
             <p role="status" className="text-sm text-[var(--text)]">
-              This pay period: {formatCurrency(period.grossPayCents)} gross, {formatCurrency(period.totalWithholdingCents)} taxes, {formatCurrency(total)} deducted, {formatCurrency(period.netPayCents)} net pay.
+              {t('deductionsCell.payPeriodGrossTaxesDeducted', { amount: formatCurrency(period.grossPayCents), amount2: formatCurrency(period.totalWithholdingCents), amount3: formatCurrency(total), amount4: formatCurrency(period.netPayCents) })}
             </p>
             {error && <p role="alert" className="text-sm text-[var(--neg)]">{error}</p>}
 
-            {list.length === 0 && !employee.preTaxDeductionsCents ? <p className="text-[var(--muted)]">No deductions.</p> : (
-              <ul aria-label={`Deductions of ${employee.name}`} className="divide-y divide-[var(--line)] border-y border-[var(--line)]">
+            {list.length === 0 && !employee.preTaxDeductionsCents ? <p className="text-[var(--muted)]">{t('deductionsCell.noDeductions')}</p> : (
+              <ul aria-label={t('deductionsCell.deductions3', { name: employee.name })} className="divide-y divide-[var(--line)] border-y border-[var(--line)]">
                 {employee.preTaxDeductionsCents ? (
-                  <li className="py-1.5">Pre-tax deductions: {formatCurrency(employee.preTaxDeductionsCents)} a pay period</li>
+                  <li className="py-1.5">{t('deductionsCell.preTaxDeductionsPayPeriod', { amount: formatCurrency(employee.preTaxDeductionsCents) })}</li>
                 ) : null}
                 {list.map(d => {
                   const line = taken.get(d.id);
@@ -126,12 +129,12 @@ export function DeductionsCell({ employee, canWrite }: { employee: Employee; can
                       <span>
                         <span className="font-semibold">{d.name}</span> · {KIND_LABEL[d.kind]} · {describe(d)}
                         {line && line.cents < line.requestedCents && (
-                          <span className="block text-[var(--warn)]">This period takes {formatCurrency(line.cents)} of {formatCurrency(line.requestedCents)}: {d.kind === 'garnishment' ? 'the limit or the pay left allows no more' : 'not enough pay is left'}</span>
+                          <span className="block text-[var(--warn)]">{d.kind === 'garnishment' ? t('deductionsCell.periodTakesLimitPayLeft', { amount: formatCurrency(line.cents), amount2: formatCurrency(line.requestedCents) }) : t('deductionsCell.periodTakesNotEnoughPay', { amount: formatCurrency(line.cents), amount2: formatCurrency(line.requestedCents) })}</span>
                         )}
                       </span>
                       {canWrite && (
                         <button type="button" disabled={busy} onClick={() => void store(list.filter(x => x.id !== d.id), `${d.name} removed`)} className="text-[var(--muted)] hover:underline disabled:opacity-50">
-                          Remove<span className="sr-only"> {d.name}</span>
+                          {t('deductionsCell.remove')}<span className="sr-only"> {d.name}</span>
                         </button>
                       )}
                     </li>
@@ -142,40 +145,40 @@ export function DeductionsCell({ employee, canWrite }: { employee: Employee; can
 
             {canWrite && (
               <fieldset disabled={busy} className="space-y-2">
-                <legend className="font-semibold text-[var(--text)]">Add a deduction</legend>
+                <legend className="font-semibold text-[var(--text)]">{t('deductionsCell.addDeduction')}</legend>
                 <div className="grid grid-cols-2 gap-2">
-                  <label className="block">Name
-                    <input type="text" maxLength={60} value={name} onChange={e => setName(e.target.value)} placeholder="401(k), Health, Child support" className="input-field mt-1 w-full rounded-lg border border-[var(--line)] p-2" />
+                  <label className="block">{t('deductionsCell.name')}
+                    <input type="text" maxLength={60} value={name} onChange={e => setName(e.target.value)} placeholder={t('deductionsCell.401KHealthChildSupport')} className="input-field mt-1 w-full rounded-lg border border-[var(--line)] p-2" />
                   </label>
-                  <label className="block">Kind
+                  <label className="block">{t('deductionsCell.kind')}
                     <select value={kind} onChange={e => setKind(e.target.value as DeductionKind)} className="input-field mt-1 w-full rounded-lg border border-[var(--line)] p-2">
-                      <option value="pre_tax">Pre-tax (401(k), health, HSA)</option>
-                      <option value="post_tax">After-tax (Roth, dues)</option>
-                      <option value="garnishment">Garnishment (court or agency order)</option>
+                      <option value="pre_tax">{t('deductionsCell.preTax401KHealth')}</option>
+                      <option value="post_tax">{t('deductionsCell.afterTaxRothDues')}</option>
+                      <option value="garnishment">{t('deductionsCell.garnishmentCourtAgencyOrder')}</option>
                     </select>
                   </label>
-                  <label className="block">How much
+                  <label className="block">{t('deductionsCell.howMuch')}
                     <select value={how} onChange={e => setHow(e.target.value as 'amount' | 'percent')} className="input-field mt-1 w-full rounded-lg border border-[var(--line)] p-2">
-                      <option value="amount">An amount each pay period</option>
-                      <option value="percent">{kind === 'garnishment' ? 'A percent of disposable earnings' : 'A percent of gross pay'}</option>
+                      <option value="amount">{t('deductionsCell.amountEachPayPeriod')}</option>
+                      <option value="percent">{kind === 'garnishment' ? t('deductionsCell.percentDisposableEarnings') : t('deductionsCell.percentGrossPay')}</option>
                     </select>
                   </label>
-                  <label className="block">{how === 'amount' ? 'Amount' : 'Percent'}
+                  <label className="block">{how === 'amount' ? t('deductionsCell.amount') : t('deductionsCell.percent')}
                     <input type="number" min="0" step={how === 'amount' ? '0.01' : '0.5'} value={value} onChange={e => setValue(e.target.value)} className="input-field mt-1 w-full rounded-lg border border-[var(--line)] p-2" />
                   </label>
                   {kind === 'garnishment' && (
-                    <label className="block col-span-2">Most the order allows (% of disposable earnings: pay less taxes)
+                    <label className="block col-span-2">{t('deductionsCell.mostOrderAllowsDisposableEarnings')}
                       <input type="number" min="1" max="65" step="1" value={limit} onChange={e => setLimit(e.target.value)} className="input-field mt-1 w-full rounded-lg border border-[var(--line)] p-2" />
                     </label>
                   )}
                   {kind === 'pre_tax' && (
                     <label className="col-span-2 flex items-start gap-2">
                       <input type="checkbox" className="mt-0.5" checked={section125} onChange={e => setSection125(e.target.checked)} />
-                      <span>Section 125 (cafeteria plan, e.g. health insurance): also outside Social Security and Medicare. Leave unchecked for a 401(k), which is still taxed for them.</span>
+                      <span>{t('deductionsCell.section125CafeteriaPlanE')}</span>
                     </label>
                   )}
                 </div>
-                <button type="button" disabled={busy} onClick={() => void add()} className="min-h-9 px-3 rounded-lg bg-[var(--contrast-bg)] text-[var(--contrast-fg)] font-semibold disabled:opacity-50">Add</button>
+                <button type="button" disabled={busy} onClick={() => void add()} className="min-h-9 px-3 rounded-lg bg-[var(--contrast-bg)] text-[var(--contrast-fg)] font-semibold disabled:opacity-50">{t('deductionsCell.add')}</button>
               </fieldset>
             )}
           </div>

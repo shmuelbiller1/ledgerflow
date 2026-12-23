@@ -19,6 +19,7 @@ import { DELIVERY_METHODS, preferredDelivery } from '../../lib/delivery';
 import { RMAS_METADATA_FIELD, WARRANTIES_METADATA_FIELD } from '../../lib/warehouseRecords';
 import type { DeliveryMethod } from '../../lib/delivery';
 import type { ContactPerson } from '../../lib/contacts';
+import { contactsWords } from '../../locales/areas/contacts';
 
 /**
  * Add or edit a customer or vendor (one form for both sides): name, email, phone, address, status,
@@ -96,8 +97,9 @@ function placeFields(initial?: { metadata?: Record<string, unknown> } | null) {
 
 /** Edit either contact type, announcing validation without changing the saved payload. */
 export default function PartyModal({ side, isOpen, initial, onClose, onSave, saveFailure, onRetrySave, onDismissSaveFailure }: PartyModalProps) {
+  const t = useArea(contactsWords);
   const { formRef, showFieldError } = useNativeFormErrors(isOpen, initial);
-  const noun = side === 'customer' ? 'Customer' : 'Vendor';
+  const noun = side === 'customer' ? t('openingDocumentsDialog.customer') : t('openingDocumentsDialog.vendor');
   const editing = Boolean(initial?.id);
   const [saving, setSaving] = useState(false);
   const workspaceCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
@@ -144,7 +146,7 @@ export default function PartyModal({ side, isOpen, initial, onClose, onSave, sav
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     // "required" lets a name of only spaces through; spaces around an email would break sending
-    if (!form.name.trim()) { showFieldError('partyName', 'Enter a name, not just spaces.'); return; }
+    if (!form.name.trim()) { showFieldError('partyName', t('partyModal.enterNameNotJustSpaces')); return; }
     const party: Party = { name: form.name.trim(), email: form.email.trim(), phone: form.phone.trim(), status: form.status };
     if (side === 'vendor') party.category = form.category.trim() || 'Standard';
     if (!editing) party.balanceCents = 0;
@@ -210,53 +212,53 @@ export default function PartyModal({ side, isOpen, initial, onClose, onSave, sav
     <div {...dialogProps} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
       <div className="bg-[var(--panel)] rounded-xl shadow-xl max-w-lg w-full max-h-[92vh] overflow-y-auto border border-[var(--line)]">
         <div className="flex items-center justify-between p-6 border-b border-[var(--line)]">
-          <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{editing ? 'Edit' : 'Add'} {noun}</h2>
-          <button type="button" aria-label="Close" onClick={guardedClose} className="text-[var(--muted)] hover:text-[var(--muted)] p-1 rounded-lg">
+          <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{editing ? side === 'customer' ? t('partyModal.editCustomer') : t('partyModal.editVendor') : side === 'customer' ? t('partyModal.addCustomer') : t('partyModal.addVendor')}</h2>
+          <button type="button" aria-label={t('openingDocumentsDialog.close')} onClick={guardedClose} className="text-[var(--muted)] hover:text-[var(--muted)] p-1 rounded-lg">
             <X className="w-5 h-5" />
           </button>
         </div>
 
         <form ref={formRef} onSubmit={handleSubmit} className="p-6 space-y-4">
           <div>
-            <Labelled labelClassName={labelClass} label={`${noun} Name`}>
+            <Labelled labelClassName={labelClass} label={side === 'customer' ? t('partyModal.customerName') : t('partyModal.vendorName')}>
               <input name="partyName" type="text" required value={form.name} onChange={e => set({ name: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
             </Labelled>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <Labelled labelClassName={labelClass} label="Email Address">
+              <Labelled labelClassName={labelClass} label={t('partyModal.emailAddress')}>
                 <input type="email" value={form.email} onChange={e => set({ email: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
               </Labelled>
             </div>
             <div>
-              <Labelled labelClassName={labelClass} label="Phone Number">
+              <Labelled labelClassName={labelClass} label={t('partyModal.phoneNumber')}>
                 <input type="text" value={form.phone} onChange={e => set({ phone: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
               </Labelled>
             </div>
           </div>
           <div>
-            <Labelled labelClassName={labelClass} label="Address">
+            <Labelled labelClassName={labelClass} label={t('partyModal.address')}>
               <textarea rows={2} maxLength={300} value={form.address} onChange={e => set({ address: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
             </Labelled>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             {side === 'vendor' && (
               <div>
-                <Labelled labelClassName={labelClass} label="Category">
+                <Labelled labelClassName={labelClass} label={t('partyModal.category')}>
                   <input type="text" required value={form.category} onChange={e => set({ category: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
                 </Labelled>
               </div>
             )}
             <div>
-              <Labelled labelClassName={labelClass} label="Status">
+              <Labelled labelClassName={labelClass} label={t('partyModal.status')}>
                 <select value={form.status} onChange={e => set({ status: e.target.value as 'active' | 'inactive' })} className={['input-field', field].filter(Boolean).join(' ')}>
-                  <option value="active">Active</option>
-                  <option value="inactive">Inactive</option>
+                  <option value="active">{t('partyModal.active')}</option>
+                  <option value="inactive">{t('partyModal.inactive')}</option>
                 </select>
               </Labelled>
             </div>
             <div>
-              <Labelled labelClassName={labelClass} label={`Default currency for new ${side === 'customer' ? 'invoices' : 'bills'}`}>
+              <Labelled labelClassName={labelClass} label={side === 'customer' ? t('partyModal.defaultCurrencyNewInvoices') : t('partyModal.defaultCurrencyNewBills')}>
                 <select value={form.currency} onChange={e => set({ currency: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')}>
                   <option value="">{currencyText('partyNone')}</option>
                   {currencies.map(c => <option key={c} value={c}>{c}</option>)}
@@ -266,94 +268,94 @@ export default function PartyModal({ side, isOpen, initial, onClose, onSave, sav
           </div>
           {side === 'customer' && (customerGroups.length > 0 || form.groupId) && (
             <div>
-              <Labelled labelClassName={labelClass} label="Customer group (its default payment terms apply when this customer has none)">
+              <Labelled labelClassName={labelClass} label={t('partyModal.customerGroupItsDefaultPayment')}>
                 <select value={form.groupId} onChange={e => set({ groupId: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')}>
-                  <option value="">No group</option>
+                  <option value="">{t('partyModal.noGroup')}</option>
                   {customerGroups.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
-                  {form.groupId && !customerGroups.some(g => g.id === form.groupId) && <option value={form.groupId}>A removed group</option>}
+                  {form.groupId && !customerGroups.some(g => g.id === form.groupId) && <option value={form.groupId}>{t('partyModal.removedGroup')}</option>}
                 </select>
               </Labelled>
             </div>
           )}
           <div>
-            <Labelled labelClassName={labelClass} label={`Preferred delivery for ${side === 'customer' ? 'invoices and statements' : 'bills and remittances'}`}>
+            <Labelled labelClassName={labelClass} label={side === 'customer' ? t('partyModal.preferredDeliveryInvoicesStatements') : t('partyModal.preferredDeliveryBillsRemittances')}>
               <select value={form.deliveryMethod} onChange={e => set({ deliveryMethod: e.target.value as DeliveryMethod })} className={['input-field', field].filter(Boolean).join(' ')}>
                 {DELIVERY_METHODS.map(m => <option key={m.value} value={m.value}>{m.label} — {m.note}</option>)}
               </select>
             </Labelled>
           </div>
           <div>
-            <Labelled labelClassName={labelClass} label="Language of their documents">
+            <Labelled labelClassName={labelClass} label={t('partyModal.languageTheirDocuments')}>
               <select value={form.language} onChange={e => set({ language: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')}>
-                <option value="">The workspace's (Settings → Branding)</option>
+                <option value="">{t('partyModal.workspacesSettingsBranding')}</option>
                 {DOCUMENT_LANGUAGES.map(l => <option key={l.value} value={l.value}>{l.label}</option>)}
               </select>
             </Labelled>
           </div>
           <div>
-            <Labelled labelClassName={labelClass} label="Their own terms on their documents (in place of the workspace's)">
-              <textarea rows={2} maxLength={MAX_CONTACT_TERMS} value={form.terms} onChange={e => set({ terms: e.target.value })} placeholder="Leave empty for the workspace's terms (Settings → Branding)" className={['input-field', field].filter(Boolean).join(' ')} />
+            <Labelled labelClassName={labelClass} label={t('partyModal.theirOwnTermsTheirDocuments')}>
+              <textarea rows={2} maxLength={MAX_CONTACT_TERMS} value={form.terms} onChange={e => set({ terms: e.target.value })} placeholder={t('partyModal.leaveEmptyWorkspacesTermsSettings')} className={['input-field', field].filter(Boolean).join(' ')} />
             </Labelled>
           </div>
           {side === 'vendor' && (
             <div className="grid grid-cols-3 gap-3">
-              <Labelled labelClassName={labelClass} label="Tax withheld at source, %">
-                <input type="number" min="0" max="100" step="0.01" value={form.whtRate} onChange={e => set({ whtRate: e.target.value })} placeholder="From their certificate" className={['input-field', field].filter(Boolean).join(' ')} />
+              <Labelled labelClassName={labelClass} label={t('partyModal.taxWithheldSource')}>
+                <input type="number" min="0" max="100" step="0.01" value={form.whtRate} onChange={e => set({ whtRate: e.target.value })} placeholder={t('partyModal.fromTheirCertificate')} className={['input-field', field].filter(Boolean).join(' ')} />
               </Labelled>
-              <Labelled labelClassName={labelClass} label="Withholding certificate">
+              <Labelled labelClassName={labelClass} label={t('partyModal.withholdingCertificate')}>
                 <input type="text" maxLength={40} value={form.whtNumber} onChange={e => set({ whtNumber: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
               </Labelled>
-              <Labelled labelClassName={labelClass} label="Withholding certificate good until">
+              <Labelled labelClassName={labelClass} label={t('partyModal.withholdingCertificateGoodUntil')}>
                 <input type="date" value={form.whtUntil} onChange={e => set({ whtUntil: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
               </Labelled>
             </div>
           )}
           {side === 'customer' && (
             <div className="grid grid-cols-3 gap-3">
-              <Labelled labelClassName={labelClass} label="Tax country">
-                <input type="text" maxLength={2} value={form.placeCountry} onChange={e => set({ placeCountry: e.target.value })} placeholder="US, IL" className={['input-field', field].filter(Boolean).join(' ')} />
+              <Labelled labelClassName={labelClass} label={t('partyModal.taxCountry')}>
+                <input type="text" maxLength={2} value={form.placeCountry} onChange={e => set({ placeCountry: e.target.value })} placeholder={t('partyModal.usIl')} className={['input-field', field].filter(Boolean).join(' ')} />
               </Labelled>
-              <Labelled labelClassName={labelClass} label="Tax state">
-                <input type="text" maxLength={3} value={form.placeState} onChange={e => set({ placeState: e.target.value })} placeholder="TX" className={['input-field', field].filter(Boolean).join(' ')} />
+              <Labelled labelClassName={labelClass} label={t('partyModal.taxState')}>
+                <input type="text" maxLength={3} value={form.placeState} onChange={e => set({ placeState: e.target.value })} placeholder={t('partyModal.tx')} className={['input-field', field].filter(Boolean).join(' ')} />
               </Labelled>
-              <Labelled labelClassName={labelClass} label="Tax city">
+              <Labelled labelClassName={labelClass} label={t('partyModal.taxCity')}>
                 <input type="text" maxLength={80} value={form.placeCity} onChange={e => set({ placeCity: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
               </Labelled>
-              <Labelled labelClassName={labelClass} label="Their VAT / dealer number">
-                <input type="text" maxLength={20} value={form.vatNumber} onChange={e => set({ vatNumber: e.target.value })} placeholder="When they are a business" className={['input-field', field].filter(Boolean).join(' ')} />
+              <Labelled labelClassName={labelClass} label={t('partyModal.theirVatDealerNumber')}>
+                <input type="text" maxLength={20} value={form.vatNumber} onChange={e => set({ vatNumber: e.target.value })} placeholder={t('partyModal.whenTheyBusiness')} className={['input-field', field].filter(Boolean).join(' ')} />
               </Labelled>
             </div>
           )}
           {side === 'customer' && (
             <div className="grid grid-cols-2 gap-3">
-              <Labelled labelClassName={labelClass} label="Tax exemption certificate">
-                <input type="text" maxLength={80} value={form.exemptNumber} onChange={e => set({ exemptNumber: e.target.value })} placeholder="Its number, if they don't pay tax" className={['input-field', field].filter(Boolean).join(' ')} />
+              <Labelled labelClassName={labelClass} label={t('partyModal.taxExemptionCertificate')}>
+                <input type="text" maxLength={80} value={form.exemptNumber} onChange={e => set({ exemptNumber: e.target.value })} placeholder={t('partyModal.itsNumberIfTheyDont')} className={['input-field', field].filter(Boolean).join(' ')} />
               </Labelled>
-              <Labelled labelClassName={labelClass} label="Certificate good until">
+              <Labelled labelClassName={labelClass} label={t('partyModal.certificateGoodUntil')}>
                 <input type="date" value={form.exemptUntil} disabled={!form.exemptNumber.trim()} onChange={e => set({ exemptUntil: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
               </Labelled>
             </div>
           )}
           <div>
-            <Labelled labelClassName={labelClass} label="Tags (separated by commas)">
-              <input type="text" value={form.tags} onChange={e => set({ tags: e.target.value })} placeholder="wholesale, priority" className={['input-field', field].filter(Boolean).join(' ')} />
+            <Labelled labelClassName={labelClass} label={t('partyModal.tagsSeparatedCommas')}>
+              <input type="text" value={form.tags} onChange={e => set({ tags: e.target.value })} placeholder={t('partyModal.wholesalePriority')} className={['input-field', field].filter(Boolean).join(' ')} />
             </Labelled>
           </div>
 
           <DocumentDefaultsEditor side={side} value={form.documentDefaults} onChange={documentDefaults => set({ documentDefaults })} />
           <fieldset className="space-y-2">
-            <legend className="text-xs font-semibold text-[var(--text)]">People to contact</legend>
+            <legend className="text-xs font-semibold text-[var(--text)]">{t('partyModal.peopleContact')}</legend>
             <datalist id={`contact-roles-${side}`}>
               {STANDARD_CONTACT_ROLES.map(r => <option key={r} value={r} />)}
             </datalist>
             {form.contacts.map((person, i) => (
               <div key={person.rowKey} className="grid grid-cols-2 gap-2 p-2 rounded-lg border border-[var(--line)]">
-                <input aria-label={`Contact ${i + 1} name`} placeholder="Name" value={person.name} onChange={e => setPerson(i, { name: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
-                <input aria-label={`Contact ${i + 1} role`} list={`contact-roles-${side}`} placeholder="Role (Billing, Shipping, AP…)" value={person.role || ''} onChange={e => setPerson(i, { role: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
-                <input aria-label={`Contact ${i + 1} email`} type="email" placeholder="Email" value={person.email || ''} onChange={e => setPerson(i, { email: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
+                <input aria-label={t('partyModal.contactName', { i: i + 1 })} placeholder={t('partyModal.name')} value={person.name} onChange={e => setPerson(i, { name: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
+                <input aria-label={t('partyModal.contactRole', { i: i + 1 })} list={`contact-roles-${side}`} placeholder={t('partyModal.roleBillingShippingAp')} value={person.role || ''} onChange={e => setPerson(i, { role: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
+                <input aria-label={t('partyModal.contactEmail', { i: i + 1 })} type="email" placeholder={t('partyModal.email')} value={person.email || ''} onChange={e => setPerson(i, { email: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
                 <div className="flex gap-2">
-                  <input aria-label={`Contact ${i + 1} phone`} placeholder="Phone" value={person.phone || ''} onChange={e => setPerson(i, { phone: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
-                  <button type="button" aria-label={`Remove contact ${i + 1}`} onClick={() => set({ contacts: form.contacts.filter((_, n) => n !== i) })} className="p-2 text-[var(--neg)]">
+                  <input aria-label={t('partyModal.contactPhone', { i: i + 1 })} placeholder={t('partyModal.phone')} value={person.phone || ''} onChange={e => setPerson(i, { phone: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
+                  <button type="button" aria-label={t('partyModal.removeContact', { i: i + 1 })} onClick={() => set({ contacts: form.contacts.filter((_, n) => n !== i) })} className="p-2 text-[var(--neg)]">
                     <Trash2 aria-hidden="true" className="w-4 h-4" />
                   </button>
                 </div>
@@ -361,7 +363,7 @@ export default function PartyModal({ side, isOpen, initial, onClose, onSave, sav
             ))}
             {form.contacts.length < 20 && (
               <button type="button" onClick={() => set({ contacts: [...form.contacts, { name: '', rowKey: crypto.randomUUID() }] })} className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)]">
-                <Plus aria-hidden="true" className="w-3.5 h-3.5" /> Add a person
+                <Plus aria-hidden="true" className="w-3.5 h-3.5" /> {t('partyModal.addPerson')}
               </button>
             )}
           </fieldset>
@@ -383,8 +385,8 @@ export default function PartyModal({ side, isOpen, initial, onClose, onSave, sav
           />
 
           <div className="flex justify-end gap-3 pt-2">
-            <button type="button" onClick={guardedClose} className="px-4 py-2 text-sm font-semibold text-[var(--text)] hover:bg-[var(--elevated)] rounded-lg">Cancel</button>
-            <button type="submit" disabled={saving} className="px-4 py-2 text-sm font-semibold bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] rounded-lg disabled:opacity-50">Save {noun}</button>
+            <button type="button" onClick={guardedClose} className="px-4 py-2 text-sm font-semibold text-[var(--text)] hover:bg-[var(--elevated)] rounded-lg">{t('mergePartyDialog.cancel')}</button>
+            <button type="submit" disabled={saving} className="px-4 py-2 text-sm font-semibold bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] rounded-lg disabled:opacity-50">{side === 'customer' ? t('partyModal.saveCustomer') : t('partyModal.saveVendor')}</button>
           </div>
         </form>
       </div>

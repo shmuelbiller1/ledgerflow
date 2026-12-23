@@ -14,6 +14,8 @@ import type { SpreadBasis } from '../../lib/landedCostPreview';
 import type { Bill, ChartAccount } from '../../types';
 import { RowTable } from '../ui/RowTable';
 import { useReportText, fill } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 interface Props {
   workspaceId: string;
@@ -31,6 +33,7 @@ const newAllocationId = () => `lc-${Date.now().toString(36)}-${Math.random().toS
 const field = 'min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]';
 
 export default function LandedCostPostPanel({ workspaceId, currency, bills, accounts, receipts, defaultReceiptId }: Props) {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const charges = useMemo(() => bills.filter(b => !DEAD.includes(String(b.status))).flatMap(b => (b.splits || []).map((s, line) => ({ b, s, line })))
     .filter(({ s }) => !s.itemId && !s.landedCost && (Number(s.amountCents) || 0) > 0)
@@ -53,10 +56,10 @@ export default function LandedCostPostPanel({ workspaceId, currency, bills, acco
     ? { kind: 'manual', amountCents: manualCents, accountId: offsetId, allocationId }
     : (() => { const c = charges.find(x => x.value === chargeKey); return c ? { kind: 'bill', billId: c.billId, line: c.line } : null; })();
   const body = { workspaceId, charge, receiptBillIds: chosen, basis };
-  const problem = !charge ? 'Choose the charge to land.'
-    : chargeKey === MANUAL && !(manualCents > 0) ? 'Enter the amount to land.'
-    : chargeKey === MANUAL && !offsetId ? 'Choose the account the amount comes from.'
-    : chosen.length === 0 ? 'Choose the receipts the charge is for.' : '';
+  const problem = !charge ? t('landedCostPostPanel.chooseChargeLand')
+    : chargeKey === MANUAL && !(manualCents > 0) ? t('landedCostPostPanel.enterAmountLand')
+    : chargeKey === MANUAL && !offsetId ? t('landedCostPostPanel.chooseAccountAmountComesFrom')
+    : chosen.length === 0 ? t('landedCostPostPanel.chooseReceiptsCharge') : '';
 
   /** runs one request; its answer is used only while it is still the latest one */
   const run = async (work: () => Promise<void>, onError: (e: unknown) => void = e => setNotice(e instanceof Error ? e.message : String(e))) => {
@@ -80,7 +83,7 @@ export default function LandedCostPostPanel({ workspaceId, currency, bills, acco
       if (!dryRun) {
         setPostedId(result.entryId);
         setAllocationId(newAllocationId());
-        setNotice(result.replayed ? `Already posted as ${result.entryId}: nothing was posted again.` : `Posted ${result.entryId} on ${result.date}${result.movedToOpenDay ? ' (the day asked for is locked, so it is dated today)' : ''}.`);
+        setNotice(result.replayed ? t('landedCostPostPanel.alreadyPostedAsNothingWas', { entryId: result.entryId }) : result.movedToOpenDay ? t('landedCostPostPanel.postedDayAskedLockedSo', { entryId: result.entryId, date: result.date }) : t('landedCostPostPanel.posted', { entryId: result.entryId, date: result.date }));
       }
     }, e => {
       // what would post changed since the review: show the new plan to review, post nothing
@@ -96,7 +99,7 @@ export default function LandedCostPostPanel({ workspaceId, currency, bills, acco
       if (mine !== request.current) return;
       setPostedId(null);
       setPlan(null);
-      setNotice(`Undone: ${result.undoEntryId} on ${result.date} reverses ${result.entryId} and its stock moves.`);
+      setNotice(t('landedCostPostPanel.undoneReversesItsStockMoves', { undoEntryId: result.undoEntryId, date: result.date, entryId: result.entryId }));
     });
   };
   const change = (fn: () => void) => { fn(); request.current++; setBusy(false); setPlan(null); setNotice(null); setPostedId(null); };

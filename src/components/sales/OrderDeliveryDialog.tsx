@@ -13,6 +13,9 @@ import { findAccount, reversalDate } from '../../services/ledgerPost/postingKit'
 import { deliveredByLine, deliveryLines, deliveryProblem, newDeliveryId, newReturnId, orderDeliveries, returnProblem } from '../../lib/deliveries';
 import type { Estimate } from '../../types';
 import { RowTable } from '../ui/RowTable';
+import { estimatesWords } from '../../locales/areas/estimates';
+import { useArea } from '../../locales/useArea';
+import { fillNodes } from '../../locales/fillNodes';
 
 const field = 'px-2 py-1 text-sm bg-[var(--ink)] border border-[var(--line)] rounded text-[var(--text)]';
 
@@ -25,6 +28,7 @@ const field = 'px-2 py-1 text-sm bg-[var(--ink)] border border-[var(--line)] rou
  * credit note, made apart). The rules: src/lib/deliveries.ts.
  */
 export default function OrderDeliveryDialog({ order, canWrite, onClose }: { order: Estimate; canWrite: boolean; onClose: () => void }) {
+  const t = useArea(estimatesWords);
   const closeRef = useRef(onClose); const { dialogProps, titleId } = useDialog(() => closeRef.current(), true);
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   useLedgerCollections('transactions', 'accounts');
@@ -67,7 +71,7 @@ export default function OrderDeliveryDialog({ order, canWrite, onClose }: { orde
     if (!workspace) return;
     try {
       const res = await fetch(`/api/v1/inventory/deliveries/${encodeURIComponent(id)}/note?${new URLSearchParams({ workspaceId: workspace.id, orderId: order.id })}`, { headers: { Authorization: `Bearer ${await getIdToken()}` } });
-      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'The delivery note could not be made');
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || t('orderDeliveryDialog.deliveryNoteCouldNotBe'));
       const url = URL.createObjectURL(await res.blob());
       window.open(url, '_blank', 'noopener');
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
@@ -81,17 +85,17 @@ export default function OrderDeliveryDialog({ order, canWrite, onClose }: { orde
     || locationId.trim() !== ''
     || lines.some(l => (now[l.position] ?? String(l.left)) !== String(l.left))
     || Object.values(back).some(v => v.trim() !== '');
-  const requestClose = useGuardedClose(dirty, 'delivery', onClose, true);
+  const requestClose = useGuardedClose(dirty, t('orderDeliveryDialog.delivery'), onClose, true);
   useEffect(() => { closeRef.current = requestClose; });
 
   const recordReturn = async () => {
     if (backProblem || busy || !workspace) return;
     const accountIds = stockAccounts();
-    if (!accountIds) { toast.error('Add an Inventory account and a Cost of Goods Sold account first'); return; }
+    if (!accountIds) { toast.error(t('orderDeliveryDialog.addInventoryAccountCostGoods')); return; }
     setBusy(true);
     try {
       await request('/api/v1/inventory/deliveries/returns', { workspaceId: workspace.id, orderId: order.id, returnId, date, lines: backQuantities.filter(q => q.quantity > 0), ...accountIds });
-      toast.success('Recorded: the goods are back in stock. Make a credit note for the money if it is owed back.');
+      toast.success(t('orderDeliveryDialog.recordedGoodsBackStockMake'));
       setBack({});
       setReturnId(newReturnId());
     } catch (err) {
@@ -106,7 +110,7 @@ export default function OrderDeliveryDialog({ order, canWrite, onClose }: { orde
     const mappings = workspace.defaultAccountMappings || {};
     const inventory = findAccount(accounts || [], mappings, ['inventory', 'stock', 'inventory asset'], a => resolveAccountRole(a) === 'inventory');
     const cogs = findAccount(accounts || [], mappings, ['cogs', 'cost of goods sold', 'direct costs'], a => resolveAccountRole(a) === 'cogs');
-    if (!inventory || !cogs) { toast.error('Add an Inventory account and a Cost of Goods Sold account first'); return; }
+    if (!inventory || !cogs) { toast.error(t('orderDeliveryDialog.addInventoryAccountCostGoods')); return; }
     setBusy(true);
     try {
       const data = await request('/api/v1/inventory/deliveries', {
@@ -114,7 +118,7 @@ export default function OrderDeliveryDialog({ order, canWrite, onClose }: { orde
         inventoryAccountId: inventory.id, cogsAccountId: cogs.id, ...(locationId.trim() ? { locationId: locationId.trim() } : {}),
       });
       (data.warnings || []).forEach(w => toast.warning(w));
-      toast.success(`Delivered from order ${name}`);
+      toast.success(t('orderDeliveryDialog.deliveredFromOrder', { name }));
       setDeliveryId(newDeliveryId());
       onClose();
     } catch (err) {
@@ -129,7 +133,7 @@ export default function OrderDeliveryDialog({ order, canWrite, onClose }: { orde
     setBusy(true);
     try {
       await request(`/api/v1/inventory/deliveries/${encodeURIComponent(id)}/undo`, { workspaceId: workspace.id, orderId: order.id, date: reversalDate(deliveredOn, getLocalDateISO()) });
-      toast.success('Delivery undone: the units are back in stock');
+      toast.success(t('orderDeliveryDialog.deliveryUndoneUnitsBackStock'));
     } catch (err) {
       toast.error(err instanceof Error ? err.message : String(err));
     } finally {
@@ -137,78 +141,78 @@ export default function OrderDeliveryDialog({ order, canWrite, onClose }: { orde
     }
   };
 
-  const describe = (position: number) => lines.find(l => l.position === position)?.description || 'item';
+  const describe = (position: number) => lines.find(l => l.position === position)?.description || t('orderDeliveryDialog.item');
 
   return (
     <div {...dialogProps} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
       <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-lg w-full max-h-[90vh] overflow-y-auto border border-[var(--line)]">
         <div className="flex items-center justify-between p-5 border-b border-[var(--line)]">
-          <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">Deliver: order <bdi>{name}</bdi></h2>
-          <button type="button" onClick={requestClose} aria-label="Close" className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
+          <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{fillNodes(t('orderDeliveryDialog.deliverOrder'), { name: <bdi>{name}</bdi> })}</h2>
+          <button type="button" onClick={requestClose} aria-label={t('orderDeliveryDialog.close')} className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
             <X aria-hidden="true" className="w-5 h-5" />
           </button>
         </div>
         <div className="p-5 space-y-4 text-sm">
-          <p className="text-xs text-[var(--muted)]">The units that leave now come out of stock and their cost is booked. Invoicing is separate.</p>
+          <p className="text-xs text-[var(--muted)]">{t('orderDeliveryDialog.unitsLeaveNowComeOut')}</p>
           <RowTable
             rowHeaderColumn={false}
             rowClassName="border-b border-[var(--line)]/50"
-            caption={(<>Items of order {name}</>)}
+            caption={(<>{t('orderDeliveryDialog.itemsOrder', { name })}</>)}
             rows={lines}
             rowKey={l => l.position}
             headRowClassName="text-[var(--muted)] border-b border-[var(--line)]"
             bodyClassName=""
             columns={[
-              { header: "Item", className: "py-1", headClassName: "text-left font-semibold py-1", cell: (l) => <bdi>{l.description || 'Item'}</bdi> },
-              { header: "Ordered", align: 'right', className: "py-1 font-mono", headClassName: "font-semibold py-1", cell: (l) => l.ordered },
-              { header: "Delivered", align: 'right', className: "py-1 font-mono", headClassName: "font-semibold py-1", cell: (l) => l.delivered },
-              { header: "Now", align: 'right', className: "py-1", headClassName: "font-semibold py-1", cell: (l) => <input aria-label={`Deliver now: ${l.description || 'item'}`} inputMode="decimal" value={now[l.position] ?? ''} disabled={!canWrite || l.left === 0}
+              { header: t('orderDeliveryDialog.item2'), className: "py-1", headClassName: "text-left font-semibold py-1", cell: (l) => <bdi>{l.description || t('orderDeliveryDialog.item2')}</bdi> },
+              { header: t('orderDeliveryDialog.ordered'), align: 'right', className: "py-1 font-mono", headClassName: "font-semibold py-1", cell: (l) => l.ordered },
+              { header: t('orderDeliveryDialog.delivered'), align: 'right', className: "py-1 font-mono", headClassName: "font-semibold py-1", cell: (l) => l.delivered },
+              { header: t('orderDeliveryDialog.now'), align: 'right', className: "py-1", headClassName: "font-semibold py-1", cell: (l) => <input aria-label={t('orderDeliveryDialog.deliverNow', { description: l.description || 'item' })} inputMode="decimal" value={now[l.position] ?? ''} disabled={!canWrite || l.left === 0}
                       onChange={e => setNow(n => ({ ...n, [l.position]: e.target.value }))} className={`input-field ${field} w-20 text-right font-mono`} /> },
             ]}
           />
           {canWrite && (
             <div className="flex flex-wrap items-end gap-3 text-xs">
-              <label className="flex flex-col gap-0.5 text-[var(--muted)]">Date
+              <label className="flex flex-col gap-0.5 text-[var(--muted)]">{t('estimatesView.date')}
                 <input type="date" value={date} onChange={e => setDate(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} />
               </label>
-              <label className="flex flex-col gap-0.5 text-[var(--muted)]">From location (optional)
+              <label className="flex flex-col gap-0.5 text-[var(--muted)]">{t('orderDeliveryDialog.fromLocationOptional')}
                 <input list="delivery-locations" value={locationId} onChange={e => setLocationId(e.target.value)} className={`input-field ${field} w-36`} />
               </label>
               <datalist id="delivery-locations">{(nodes || []).filter(n => n.dimensionId === 'location').map(n => <option key={n.id} value={n.id}>{n.description}</option>)}</datalist>
               <button type="button" onClick={() => void deliver()} disabled={Boolean(problem) || busy}
-                className="ml-auto rounded-lg bg-[var(--brass)] px-3 py-1.5 font-semibold text-[var(--on-brass)] disabled:opacity-50">Deliver</button>
+                className="ml-auto rounded-lg bg-[var(--brass)] px-3 py-1.5 font-semibold text-[var(--on-brass)] disabled:opacity-50">{t('estimatesView.deliver')}</button>
               {problem && <p role="status" className="w-full text-[var(--warn)] dark:text-[var(--warn)]">{problem}</p>}
             </div>
           )}
           {canWrite && anyDelivered && (
             <fieldset className="space-y-2 rounded-lg border border-[var(--line)] p-3 text-xs">
-              <legend className="px-1 font-semibold text-[var(--muted)]">Came back</legend>
+              <legend className="px-1 font-semibold text-[var(--muted)]">{t('orderDeliveryDialog.cameBack')}</legend>
               {lines.filter(l => l.delivered > 0).map(l => (
                 <label key={l.position} className="flex items-center justify-between gap-2">
-                  <span><bdi>{l.description || 'Item'}</bdi> <span className="text-[var(--muted)]">(of {l.delivered} delivered)</span></span>
-                  <input aria-label={`Came back: ${l.description || 'item'}`} inputMode="decimal" value={back[l.position] ?? ''}
+                  <span><bdi>{l.description || t('orderDeliveryDialog.item2')}</bdi> <span className="text-[var(--muted)]">{t('orderDeliveryDialog.delivered2', { delivered: l.delivered })}</span></span>
+                  <input aria-label={t('orderDeliveryDialog.cameBack2', { description: l.description || 'item' })} inputMode="decimal" value={back[l.position] ?? ''}
                     onChange={e => setBack(b => ({ ...b, [l.position]: e.target.value }))} className={`input-field ${field} w-20 text-right font-mono`} />
                 </label>
               ))}
               {Object.values(back).some(v => v.trim()) && backProblem && <p role="status" className="text-[var(--warn)] dark:text-[var(--warn)]">{backProblem}</p>}
               <button type="button" onClick={() => void recordReturn()} disabled={Boolean(backProblem) || busy}
-                className="rounded-lg border border-[var(--line)] px-3 py-1.5 font-semibold text-[var(--text)] disabled:opacity-50">Record what came back</button>
+                className="rounded-lg border border-[var(--line)] px-3 py-1.5 font-semibold text-[var(--text)] disabled:opacity-50">{t('orderDeliveryDialog.recordWhatCameBack')}</button>
             </fieldset>
           )}
           {deliveries.length > 0 && (
             <section aria-labelledby={`${titleId}-done`}>
-              <h3 id={`${titleId}-done`} className="text-xs font-semibold text-[var(--muted)] mb-1">Delivered so far</h3>
+              <h3 id={`${titleId}-done`} className="text-xs font-semibold text-[var(--muted)] mb-1">{t('orderDeliveryDialog.deliveredSoFar')}</h3>
               <ul className="space-y-1 text-xs">
                 {deliveries.map(d => (
                   <li key={d.deliveryId} className="flex items-center justify-between gap-2 rounded border border-[var(--line)] px-2 py-1">
                     <span>{formatDate(d.date)}: {d.lines.map(l => `${describe(l.position)} × ${l.quantity}`).join(', ')}</span>
                     <span className="flex gap-3">
                       <button type="button" onClick={() => void openNote(d.deliveryId)} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">
-                        Delivery note<span className="sr-only"> of {formatDate(d.date)}</span>
+                        {t('orderDeliveryDialog.deliveryNote')}<span className="sr-only"> {t('orderDeliveryDialog.of', { date: formatDate(d.date) })}</span>
                       </button>
                       {canWrite && (
                         <button type="button" disabled={busy} onClick={() => void undo(d.deliveryId, d.date)} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline disabled:opacity-50">
-                          Undo<span className="sr-only"> the delivery of {formatDate(d.date)}</span>
+                          {t('orderDeliveryDialog.undo')}<span className="sr-only"> {t('orderDeliveryDialog.delivery2', { date: formatDate(d.date) })}</span>
                         </button>
                       )}
                     </span>

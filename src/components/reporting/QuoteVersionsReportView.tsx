@@ -16,6 +16,8 @@ import { downloadCsv } from '../../lib/csvExport';
 import ReportTableScroll from './ReportTableScroll';
 import type { Estimate } from '../../types';
 import { fill, useReportText } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 const field = 'min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]';
 const CURRENT = 'current';
@@ -25,7 +27,7 @@ const metadataOf = (estimate: Estimate): Record<string, unknown> =>
 
 const changeText = (changes: QuoteChange[]) => changes.length
   ? changes.map(change => change.detail).join('; ')
-  : 'nothing changed';
+  : reportingWords.t('quoteVersionsReportView.nothingChanged');
 
 /**
  * A-61: quote versions. An estimate keeps its earlier versions — who recorded each one, when, and
@@ -36,6 +38,7 @@ const changeText = (changes: QuoteChange[]) => changes.length
  * this screen says so. Read-only about money: nothing here posts, re-prices or sends a quote.
  */
 export default function QuoteVersionsReportView() {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const estimates = useLedgerStore(state => state.estimates);
   const truncated = useLedgerStore(state => state.truncatedCollections);
@@ -92,7 +95,7 @@ export default function QuoteVersionsReportView() {
       await updateEntity('estimates', chosen.estimate.id, {
         metadata: quoteVersionsToMetadata(metadataOf(chosen.estimate), result.versions),
         updatedAt: new Date().toISOString(),
-      }, `Version ${result.versions.length} of ${chosen.estimate.number || chosen.estimate.id} recorded`);
+      }, t('quoteVersionsReportView.versionRecorded', { count: result.versions.length, number: chosen.estimate.number || chosen.estimate.id }));
       setSavedVersions(previous => ({ ...previous, [chosen.estimate.id]: result.versions }));
     } finally {
       setBusy(false);

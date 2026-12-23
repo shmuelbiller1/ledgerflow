@@ -26,8 +26,12 @@ import { PaymentTypesSettings } from './PaymentTypesSettings';
 import { CustomerGroupsSettings } from './CustomerGroupsSettings';
 import { saveWorkspaceSettings } from '../../../lib/workspaceSettingsSave';
 import ResetLayoutPanel from './ResetLayoutPanel';
+import { settingsWords } from '../../../locales/areas/settings';
+import { useArea } from '../../../locales/useArea';
+import { fillNodes } from '../../../locales/fillNodes';
 
 export default function AppearanceSettings() {
+  const t = useArea(settingsWords);
   const settingsId = useId();
   const theme = useUIStore(state => state.theme);
   const setTheme = useUIStore(state => state.setTheme);
@@ -72,7 +76,7 @@ export default function AppearanceSettings() {
       setWorkspaces(updated);
     } catch (err) {
       console.error("[Settings] Failed to save workspace timezone:", err);
-      toast.error('The time zone could not be saved (owners and accountants can change it).');
+      toast.error(t('appearanceSettings.timeZoneCouldNotBe'));
     } finally {
       setIsUpdatingZone(false);
     }
@@ -85,10 +89,10 @@ export default function AppearanceSettings() {
     try {
       await saveWorkspaceSettings(currentWorkspaceId, { fiscalYearStartMonth: month, fiscalYearStartDay: 1 });
       setWorkspaces(workspaces.map(w => (w.id === currentWorkspaceId ? { ...w, fiscalYearStartMonth: month, fiscalYearStartDay: 1 } : w)));
-      toast.success('Fiscal year start saved');
+      toast.success(t('appearanceSettings.fiscalYearStartSaved'));
     } catch (err) {
       console.error("[Settings] Failed to save fiscal year start:", err);
-      toast.error('The fiscal year start could not be saved (owners and accountants can change it).');
+      toast.error(t('appearanceSettings.fiscalYearStartCouldNot'));
     }
   };
 
@@ -110,37 +114,37 @@ export default function AppearanceSettings() {
       const now = useAuthStore.getState();
       if (now.user?.uid !== startedBy) return;
       now.setWorkspaces(now.workspaces.map(w => (w.id === workspaceId ? { ...w, taxRounding: mode } : w)));
-      toast.success('Tax rounding saved');
+      toast.success(t('appearanceSettings.taxRoundingSaved'));
     }, (err: unknown) => {
       console.error("[Settings] Failed to save tax rounding:", err);
-      toast.error('Tax rounding could not be saved (owners and accountants can change it).');
+      toast.error(t('appearanceSettings.taxRoundingCouldNotBe'));
     }).finally(() => setIsSavingTaxRounding(false));
   };
 
   const fontPresets = [
-    { id: 'small', label: 'Small', scale: 90, desc: 'Compact data view (90%)' },
-    { id: 'normal', label: 'Normal', scale: 100, desc: 'Standard typography (100%)' },
-    { id: 'medium', label: 'Medium', scale: 110, desc: 'Enhanced legibility (110%)' },
-    { id: 'large', label: 'Large', scale: 120, desc: 'High visibility display (120%)' },
-    { id: 'xlarge', label: 'Extra Large', scale: 130, desc: 'Maximum accessibility (130%)' }
+    { id: 'small', label: t('appearanceSettings.small'), scale: 90, desc: t('appearanceSettings.compactDataView90') },
+    { id: 'normal', label: t('appearanceSettings.normal'), scale: 100, desc: t('appearanceSettings.standardTypography100') },
+    { id: 'medium', label: t('appearanceSettings.medium'), scale: 110, desc: t('appearanceSettings.enhancedLegibility110') },
+    { id: 'large', label: t('appearanceSettings.large'), scale: 120, desc: t('appearanceSettings.highVisibilityDisplay120') },
+    { id: 'xlarge', label: t('appearanceSettings.extraLarge'), scale: 130, desc: t('appearanceSettings.maximumAccessibility130') }
   ];
 
   const fontFamilies = [
-    { id: 'system', name: 'System Sans', style: 'font-sans', desc: 'Native OS font stack' },
-    { id: 'inter', name: 'Inter UI', style: 'font-sans', desc: 'Precision geometric sans' },
-    { id: 'jakarta', name: 'Plus Jakarta', style: 'font-sans', desc: 'Modern high-contrast display' },
-    { id: 'serif', name: 'Playfair Serif', style: 'font-serif', desc: 'Classical editorial typography' },
-    { id: 'mono', name: 'JetBrains Mono', style: 'font-mono', desc: 'Technical financial ledger code' }
+    { id: 'system', name: 'System Sans', style: 'font-sans', desc: t('appearanceSettings.nativeOsFontStack') },
+    { id: 'inter', name: 'Inter UI', style: 'font-sans', desc: t('appearanceSettings.precisionGeometricSans') },
+    { id: 'jakarta', name: 'Plus Jakarta', style: 'font-sans', desc: t('appearanceSettings.modernHighContrastDisplay') },
+    { id: 'serif', name: 'Playfair Serif', style: 'font-serif', desc: t('appearanceSettings.classicalEditorialTypography') },
+    { id: 'mono', name: 'JetBrains Mono', style: 'font-mono', desc: t('appearanceSettings.technicalFinancialLedgerCode') }
   ];
 
   const accentPalettes = [
-    { id: 'emerald', name: 'Emerald Brass', hex: '#D6A852' },
-    { id: 'indigo', name: 'Royal Sapphire', hex: '#6366F1' },
-    { id: 'amber', name: 'Amber Gold', hex: '#F59E0B' },
-    { id: 'teal', name: 'Ocean Teal', hex: '#14B8A6' },
-    { id: 'violet', name: 'Crystal Amethyst', hex: '#A855F7' },
-    { id: 'rose', name: 'Ruby Rose', hex: '#F43F5E' },
-    { id: 'slate', name: 'Steel Slate', hex: '#94A3B8' }
+    { id: 'emerald', name: t('appearanceSettings.emeraldBrass'), hex: '#D6A852' },
+    { id: 'indigo', name: t('appearanceSettings.royalSapphire'), hex: '#6366F1' },
+    { id: 'amber', name: t('appearanceSettings.amberGold'), hex: '#F59E0B' },
+    { id: 'teal', name: t('appearanceSettings.oceanTeal'), hex: '#14B8A6' },
+    { id: 'violet', name: t('appearanceSettings.crystalAmethyst'), hex: '#A855F7' },
+    { id: 'rose', name: t('appearanceSettings.rubyRose'), hex: '#F43F5E' },
+    { id: 'slate', name: t('appearanceSettings.steelSlate'), hex: '#94A3B8' }
   ];
 
   return (
@@ -154,18 +158,18 @@ export default function AppearanceSettings() {
               <Type aria-hidden="true" size={22} />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-[var(--text)]">Text Sizing & Font Scale</h2>
-              <p className="text-xs text-[var(--muted)]">Adjust text size dynamically across all views, tables, and dashboards.</p>
+              <h2 className="text-xl font-bold text-[var(--text)]">{t('appearanceSettings.textSizingFontScale')}</h2>
+              <p className="text-xs text-[var(--muted)]">{t('appearanceSettings.adjustTextSizeDynamicallyAcross')}</p>
             </div>
           </div>
           <div className="px-3.5 py-1.5 bg-[var(--panel)] border border-[var(--line)] rounded-xl font-mono text-xs font-bold text-[var(--brass-text)]">
-            Current Scale: {fontSizeScale}%
+            {t('appearanceSettings.currentScale', { fontSizeScale })}
           </div>
         </div>
 
         {/* Preset Selector */}
         <div role="group" aria-labelledby={`${settingsId}-size-presets`} className="space-y-3">
-          <span id={`${settingsId}-size-presets`} className="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Size Presets</span>
+          <span id={`${settingsId}-size-presets`} className="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">{t('appearanceSettings.sizePresets')}</span>
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
             {fontPresets.map((preset) => (
               <button
@@ -189,7 +193,7 @@ export default function AppearanceSettings() {
           <div className="flex items-center justify-between text-xs font-bold text-[var(--text)]">
             <label htmlFor={`${settingsId}-font-scale`} className="flex items-center gap-2">
               <Sliders aria-hidden="true" size={14} className="text-[var(--brass-text)]" />
-              Fine-Grained Font Scale Slider
+              {t('appearanceSettings.fineGrainedFontScaleSlider')}
             </label>
             <span className="font-mono text-[var(--brass-text)]">{fontSizeScale}%</span>
           </div>
@@ -204,30 +208,30 @@ export default function AppearanceSettings() {
             className="w-full accent-[var(--brass)] cursor-pointer h-2 bg-[var(--surface)] rounded-lg"
           />
           <div className="flex justify-between text-xs font-mono text-[var(--faint)]">
-            <span>80% (Compact)</span>
-            <span>100% (Standard)</span>
-            <span>120% (Large)</span>
-            <span>150% (Max)</span>
+            <span>{t('appearanceSettings.80Compact')}</span>
+            <span>{t('appearanceSettings.100Standard')}</span>
+            <span>{t('appearanceSettings.120Large')}</span>
+            <span>{t('appearanceSettings.150Max')}</span>
           </div>
         </div>
 
         {/* Live Typography Preview */}
         <div className="p-6 bg-[var(--ink)] border border-[var(--line)] rounded-xl space-y-3">
           <span className="text-xs font-mono font-bold uppercase tracking-widest text-[var(--brass-text)]">
-            Live Typography Preview
+            {t('appearanceSettings.liveTypographyPreview')}
           </span>
           <div className="space-y-1">
             <h3 className="text-lg font-bold text-[var(--text)]">
-              General Ledger Account Summary - FY 2026
+              {t('appearanceSettings.generalLedgerAccountSummaryFy')}
             </h3>
             <p className="text-sm text-[var(--muted)] leading-relaxed">
-              Operating cash flow generated $142,500.00 this month across all active accounts. All double-entry transactions meet double-entry balance constraints.
+              {t('appearanceSettings.operatingCashFlowGenerated142')}
             </p>
           </div>
           <div className="flex items-center gap-4 text-xs font-mono text-[var(--faint)] pt-2 border-t border-[var(--line)]/50">
-            <span>Code: 1010-CASH</span>
-            <span>Debit: $14,250.00</span>
-            <span className="text-[var(--pos)]">Status: Cleared</span>
+            <span>{t('appearanceSettings.code1010Cash')}</span>
+            <span>{t('appearanceSettings.debit1425000')}</span>
+            <span className="text-[var(--pos)]">{t('appearanceSettings.statusCleared')}</span>
           </div>
         </div>
       </div>
@@ -235,8 +239,8 @@ export default function AppearanceSettings() {
       {/* 3. Typography & Font Family */}
       <div className="ledger-card p-8 md:p-10 bg-[var(--surface)] border border-[var(--line)] shadow-sm rounded-2xl space-y-6">
         <div>
-          <h2 className="text-xl font-bold text-[var(--text)]">Typography & Font Family</h2>
-          <p className="text-xs text-[var(--muted)] mt-1">Select the typeface family for the user interface.</p>
+          <h2 className="text-xl font-bold text-[var(--text)]">{t('appearanceSettings.typographyFontFamily')}</h2>
+          <p className="text-xs text-[var(--muted)] mt-1">{t('appearanceSettings.selectTypefaceFamilyUserInterface')}</p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
@@ -255,7 +259,7 @@ export default function AppearanceSettings() {
                 {fontFamily === font.id && <Check aria-hidden="true" size={16} className="text-[var(--brass-text)]" />}
               </div>
               <p className={cn("text-base text-[var(--text)] font-semibold truncate", font.style)}>
-                Sample $1,250.00
+                {t('appearanceSettings.sample125000')}
               </p>
               <span className="text-xs text-[var(--muted)]">{font.desc}</span>
             </button>
@@ -266,16 +270,16 @@ export default function AppearanceSettings() {
       {/* 4. Color Palette & Theme Modes */}
       <div className="ledger-card p-8 md:p-10 bg-[var(--surface)] border border-[var(--line)] shadow-sm rounded-2xl space-y-8">
         <div>
-          <h2 className="text-xl font-bold text-[var(--text)]">Theme Mode & Color Accent</h2>
-          <p className="text-xs text-[var(--muted)] mt-1">Choose your base theme mode and accent color highlight palette.</p>
+          <h2 className="text-xl font-bold text-[var(--text)]">{t('appearanceSettings.themeModeColorAccent')}</h2>
+          <p className="text-xs text-[var(--muted)] mt-1">{t('appearanceSettings.chooseYourBaseThemeMode')}</p>
         </div>
 
         {/* Theme Mode Buttons */}
         <div className="grid grid-cols-3 gap-4">
           {[
-            { id: 'light', name: 'Light Mode', icon: Sun },
-            { id: 'dark', name: 'Dark Mode', icon: Moon },
-            { id: 'system', name: 'System Auto', icon: Monitor }
+            { id: 'light', name: t('appearanceSettings.lightMode'), icon: Sun },
+            { id: 'dark', name: t('appearanceSettings.darkMode'), icon: Moon },
+            { id: 'system', name: t('appearanceSettings.systemAuto'), icon: Monitor }
           ].map((item) => {
             const Icon = item.icon;
             return (
@@ -299,7 +303,7 @@ export default function AppearanceSettings() {
         <div role="group" aria-labelledby={`${settingsId}-accent-palette`} className="space-y-3">
           <span id={`${settingsId}-accent-palette`} className="text-xs font-bold uppercase tracking-wider text-[var(--muted)] flex items-center gap-2">
             <Palette aria-hidden="true" size={14} className="text-[var(--brass-text)]" />
-            Accent Palette
+            {t('appearanceSettings.accentPalette')}
           </span>
           <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-3">
             {accentPalettes.map((palette) => (
@@ -323,8 +327,8 @@ export default function AppearanceSettings() {
       {/* 5. Layout Density & Formatting */}
       <div className="ledger-card p-8 md:p-10 bg-[var(--surface)] border border-[var(--line)] shadow-sm rounded-2xl space-y-8">
         <div>
-          <h2 className="text-xl font-bold text-[var(--text)]">Layout Density & Regional Preferences</h2>
-          <p className="text-xs text-[var(--muted)] mt-1">Configure row spacing, date formats, and contrast options.</p>
+          <h2 className="text-xl font-bold text-[var(--text)]">{t('appearanceSettings.layoutDensityRegionalPreferences')}</h2>
+          <p className="text-xs text-[var(--muted)] mt-1">{t('appearanceSettings.configureRowSpacingDateFormats')}</p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -332,13 +336,13 @@ export default function AppearanceSettings() {
           <div role="group" aria-labelledby={`${settingsId}-row-density`} className="p-5 bg-[var(--panel)] border border-[var(--line)] rounded-xl space-y-3">
             <span id={`${settingsId}-row-density`} className="text-xs font-bold uppercase tracking-wider text-[var(--text)] flex items-center gap-2">
               <Grid aria-hidden="true" size={15} className="text-[var(--brass-text)]" />
-              Table & Row Density
+              {t('appearanceSettings.tableRowDensity')}
             </span>
             <div className="flex gap-2">
               {[
-                { id: 'compact', label: 'Compact' },
-                { id: 'normal', label: 'Normal' },
-                { id: 'comfortable', label: 'Comfortable' }
+                { id: 'compact', label: t('appearanceSettings.compact') },
+                { id: 'normal', label: t('appearanceSettings.normal') },
+                { id: 'comfortable', label: t('appearanceSettings.comfortable') }
               ].map((d) => (
                 <button
                   key={d.id}
@@ -365,7 +369,7 @@ export default function AppearanceSettings() {
           <div role="group" aria-labelledby={`${settingsId}-date-format`} className="p-5 bg-[var(--panel)] border border-[var(--line)] rounded-xl space-y-3">
             <span id={`${settingsId}-date-format`} className="text-xs font-bold uppercase tracking-wider text-[var(--text)] flex items-center gap-2">
               <Calendar aria-hidden="true" size={15} className="text-[var(--brass-text)]" />
-              Date Display Format
+              {t('appearanceSettings.dateDisplayFormat')}
             </span>
             <div className="flex gap-2">
               {DATE_DISPLAY_FORMATS.map((fmt) => (
@@ -388,7 +392,7 @@ export default function AppearanceSettings() {
           <div className="p-5 bg-[var(--panel)] border border-[var(--line)] rounded-xl space-y-3 md:col-span-2">
             <label htmlFor={`${settingsId}-timezone`} className="text-xs font-bold uppercase tracking-wider text-[var(--text)] flex items-center gap-2">
               <Clock aria-hidden="true" size={15} className="text-[var(--brass-text)]" />
-              Workspace Timezone
+              {t('appearanceSettings.workspaceTimezone')}
             </label>
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
               <select
@@ -398,30 +402,30 @@ export default function AppearanceSettings() {
                 disabled={isUpdatingZone}
                 className="input-field flex-1 bg-[var(--surface)] text-[var(--text)] text-sm font-medium p-2.5 rounded-lg border border-[var(--line)] focus:outline-none focus:ring-1 focus:ring-[var(--focus)] cursor-pointer"
               >
-                <option value="UTC">UTC (Coordinated Universal Time)</option>
-                <option value="America/New_York">America/New_York (Eastern Time)</option>
-                <option value="America/Chicago">America/Chicago (Central Time)</option>
-                <option value="America/Denver">America/Denver (Mountain Time)</option>
-                <option value="America/Los_Angeles">America/Los_Angeles (Pacific Time)</option>
-                <option value="Europe/London">Europe/London (Greenwich Mean Time / BST)</option>
-                <option value="Europe/Paris">Europe/Paris (Central European Time)</option>
-                <option value="Asia/Jerusalem">Asia/Jerusalem (Israel Standard Time)</option>
-                <option value="Asia/Tokyo">Asia/Tokyo (Japan Standard Time)</option>
-                <option value="Australia/Sydney">Australia/Sydney (Australian Eastern Time)</option>
+                <option value="UTC">{t('appearanceSettings.utcCoordinatedUniversalTime')}</option>
+                <option value="America/New_York">{t('appearanceSettings.americaNewYorkEasternTime')}</option>
+                <option value="America/Chicago">{t('appearanceSettings.americaChicagoCentralTime')}</option>
+                <option value="America/Denver">{t('appearanceSettings.americaDenverMountainTime')}</option>
+                <option value="America/Los_Angeles">{t('appearanceSettings.americaLosAngelesPacificTime')}</option>
+                <option value="Europe/London">{t('appearanceSettings.europeLondonGreenwichMeanTime')}</option>
+                <option value="Europe/Paris">{t('appearanceSettings.europeParisCentralEuropeanTime')}</option>
+                <option value="Asia/Jerusalem">{t('appearanceSettings.asiaJerusalemIsraelStandardTime')}</option>
+                <option value="Asia/Tokyo">{t('appearanceSettings.asiaTokyoJapanStandardTime')}</option>
+                <option value="Australia/Sydney">{t('appearanceSettings.australiaSydneyAustralianEasternTime')}</option>
               </select>
               <div className="flex items-center gap-2 text-xs text-[var(--muted)] px-3 py-2 bg-[var(--surface)] border border-[var(--line)] rounded-lg">
                 <Globe aria-hidden="true" size={14} className="text-[var(--brass-text)]" />
-                <span>Active: <strong>{currentTimezone}</strong></span>
+                <span>{fillNodes(t('appearanceSettings.active'), { currentTimezone: <strong>{currentTimezone}</strong> })}</span>
               </div>
             </div>
-            <p className="text-xs text-[var(--muted)]">Lock the general ledger transaction entry timestamps, lock periods, and reports specifically to your entity's operational timezone.</p>
+            <p className="text-xs text-[var(--muted)]">{t('appearanceSettings.lockGeneralLedgerTransactionEntry')}</p>
           </div>
 
           {/* Fiscal year start */}
           <div className="p-5 bg-[var(--panel)] border border-[var(--line)] rounded-xl space-y-3 md:col-span-2">
             <label htmlFor={`${settingsId}-fiscal-start`} className="text-xs font-bold uppercase tracking-wider text-[var(--text)] flex items-center gap-2">
               <Clock aria-hidden="true" size={15} className="text-[var(--brass-text)]" />
-              Fiscal year starts in
+              {t('appearanceSettings.fiscalYearStarts')}
             </label>
             <select
               id={`${settingsId}-fiscal-start`}
@@ -433,13 +437,13 @@ export default function AppearanceSettings() {
                 <option key={m} value={i + 1}>{m}</option>
               ))}
             </select>
-            <p className="text-xs text-[var(--muted)]">Reports use it for the year and quarter pickers (a fiscal year is named after the calendar year it ends in).</p>
+            <p className="text-xs text-[var(--muted)]">{t('appearanceSettings.reportsUseYearQuarterPickers')}</p>
           </div>
 
           {/* Tax rounding (Y-35) */}
           <div className="p-5 bg-[var(--panel)] border border-[var(--line)] rounded-xl space-y-3 md:col-span-2">
             <label htmlFor={`${settingsId}-tax-rounding`} className="text-xs font-bold uppercase tracking-wider text-[var(--text)] flex items-center gap-2">
-              Tax rounding
+              {t('appearanceSettings.taxRounding')}
             </label>
             <select
               id={`${settingsId}-tax-rounding`}
@@ -468,15 +472,15 @@ export default function AppearanceSettings() {
           {/* High Contrast Toggle */}
           <div className="p-5 bg-[var(--panel)] border border-[var(--line)] rounded-xl flex items-center justify-between">
             <div>
-              <h3 className="text-xs font-bold text-[var(--text)] uppercase tracking-wider">High Contrast Mode</h3>
-              <p className="text-xs text-[var(--muted)] mt-0.5">Increases text contrast and border legibility.</p>
+              <h3 className="text-xs font-bold text-[var(--text)] uppercase tracking-wider">{t('appearanceSettings.highContrastMode')}</h3>
+              <p className="text-xs text-[var(--muted)] mt-0.5">{t('appearanceSettings.increasesTextContrastBorderLegibility')}</p>
             </div>
             {/* ui-control-exception: switch track keeps its own on/off geometry, not an option-state button */}
             <button
               type="button"
               role="switch"
               aria-checked={highContrast}
-              aria-label="High contrast"
+              aria-label={t('appearanceSettings.highContrast')}
               onClick={() => setHighContrast(!highContrast)}
               className={cn(
                 "w-12 h-6 rounded-full transition-colors relative cursor-pointer p-0.5",
@@ -493,15 +497,15 @@ export default function AppearanceSettings() {
           {/* Reduced Motion Toggle */}
           <div className="p-5 bg-[var(--panel)] border border-[var(--line)] rounded-xl flex items-center justify-between">
             <div>
-              <h3 className="text-xs font-bold text-[var(--text)] uppercase tracking-wider">Reduced Motion</h3>
-              <p className="text-xs text-[var(--muted)] mt-0.5">Minimizes page transitions and animations.</p>
+              <h3 className="text-xs font-bold text-[var(--text)] uppercase tracking-wider">{t('appearanceSettings.reducedMotion')}</h3>
+              <p className="text-xs text-[var(--muted)] mt-0.5">{t('appearanceSettings.minimizesPageTransitionsAnimations')}</p>
             </div>
             {/* ui-control-exception: switch track keeps its own on/off geometry, not an option-state button */}
             <button
               type="button"
               role="switch"
               aria-checked={reduceMotion}
-              aria-label="Reduce motion"
+              aria-label={t('appearanceSettings.reduceMotion')}
               onClick={() => setReduceMotion(!reduceMotion)}
               className={cn(
                 "w-12 h-6 rounded-full transition-colors relative cursor-pointer p-0.5",

@@ -7,6 +7,8 @@ import { useCurrentRole } from '../../../hooks/useCurrentRole';
 import { saveWorkspaceSettings } from '../../../lib/workspaceSettingsSave';
 import { DEFAULT_ACCOUNT_SLOTS, accountInUse, withDefault, type DefaultAccountSlot } from '../../../lib/accountDefaults';
 import type { ChartAccount } from '../../../types';
+import { settingsWords } from '../../../locales/areas/settings';
+import { useArea } from '../../../locales/useArea';
 
 const accountLabel = (a: ChartAccount) => `${a.code ? `${a.code} – ` : ''}${a.name}`;
 
@@ -18,6 +20,7 @@ const accountLabel = (a: ChartAccount) => `${a.code ? `${a.code} – ` : ''}${a.
  * one marked default in the tax codes.
  */
 export default function DefaultsSettings() {
+  const t = useArea(settingsWords);
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const storedAccounts = useLedgerStore(s => s.accounts);
   useLedgerCollections('accounts');
@@ -45,9 +48,9 @@ export default function DefaultsSettings() {
   return (
     <div className="ledger-card p-4 md:p-8 bg-[var(--surface)] border border-[var(--line)] space-y-4">
       <div>
-        <h2 className="text-lg font-bold text-[var(--text)]">Default accounts</h2>
+        <h2 className="text-lg font-bold text-[var(--text)]">{t('defaultsSettings.defaultAccounts')}</h2>
         <p className="text-xs text-[var(--muted)]">
-          Where invoices, bills and payments post when a line or document doesn’t name an account. “Automatic” is what the app picks by itself from your chart.
+          {t('defaultsSettings.whereInvoicesBillsPaymentsPost')}
         </p>
       </div>
       <ul className="divide-y divide-[var(--line)]">
@@ -60,7 +63,7 @@ export default function DefaultsSettings() {
               <div className="min-w-0">
                 <label htmlFor={id} className="text-sm font-bold text-[var(--text)]">{slot.label}</label>
                 <p className="text-xs text-[var(--muted)]">{slot.hint}</p>
-                {!inUse.account && <p className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">None in your chart yet: postings that need it stop and say so. Add one in the Chart of Accounts.</p>}
+                {!inUse.account && <p className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">{t('defaultsSettings.noneYourChartYetPostings')}</p>}
               </div>
               {canEdit ? (
                 <select
@@ -70,18 +73,18 @@ export default function DefaultsSettings() {
                   onChange={e => void choose(slot, e.target.value)}
                   className="input-field w-full p-2 bg-[var(--panel)] border border-[var(--line)] rounded-lg text-sm text-[var(--text)]"
                 >
-                  <option value="">Automatic{automatic ? ` (${accountLabel(automatic)})` : ' (none found)'}</option>
+                  <option value="">{automatic ? t('defaultsSettings.automatic', { accountLabel: accountLabel(automatic) }) : t('defaultsSettings.automaticNoneFound')}</option>
                   {accounts.filter(slot.fits).map(a => <option key={a.id} value={a.id}>{accountLabel(a)}</option>)}
                 </select>
               ) : (
-                <p id={id} className="text-sm text-[var(--text)]">{inUse.account ? accountLabel(inUse.account) : '—'}{inUse.account && !inUse.chosen ? ' (automatic)' : ''}</p>
+                <p id={id} className="text-sm text-[var(--text)]">{inUse.account ? accountLabel(inUse.account) : '—'}{inUse.account && !inUse.chosen ? ` ${t('defaultsSettings.automatic2')}` : ''}</p>
               )}
             </li>
           );
         })}
       </ul>
       <p className="text-xs text-[var(--muted)]">
-        Payment terms on a new invoice come from the customer (or their last invoice). The default tax code is the one marked default in your tax codes.
+        {t('defaultsSettings.paymentTermsNewInvoiceCome')}
       </p>
     </div>
   );

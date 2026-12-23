@@ -6,6 +6,8 @@ import { useUIStore } from '../../stores/useUIStore';
 import { RowTable } from '../ui/RowTable';
 import type { CompactScreenTextReport } from '../../lib/i18n/screenTextCoverage';
 import ScreenTextCoverageSection from './ScreenTextCoverageSection';
+import { supportWords } from '../../locales/areas/support';
+import { useArea } from '../../locales/useArea';
 
 interface AccessibilityAndLanguagePanelProps {
   onOpenSupport?: () => void;
@@ -21,6 +23,7 @@ interface AccessibilityAndLanguagePanelProps {
 }
 
 export default function AccessibilityAndLanguagePanel({ onOpenSupport, bundles: givenBundles, loadParts = fetchScreenTextParts, loadCoverage }: AccessibilityAndLanguagePanelProps) {
+  const t = useArea(supportWords);
   const [parts, setParts] = useState<ScreenTextPartRows[]>([]);
   useEffect(() => {
     if (givenBundles) return undefined;
@@ -58,14 +61,14 @@ export default function AccessibilityAndLanguagePanel({ onOpenSupport, bundles: 
                 : 'Some screens have automated and keyboard checks in light and dark themes and at phone width. These checks do not cover every screen or device.'}
             </p>
           </div>
-          <div className="inline-flex rounded-lg border border-[var(--line)] overflow-hidden" role="group" aria-label="Accessibility panel language">
+          <div className="inline-flex rounded-lg border border-[var(--line)] overflow-hidden" role="group" aria-label={t('accessibilityAndLanguagePanel.accessibilityPanelLanguage')}>
             <button
               type="button"
               onClick={() => setLanguage('en')}
               aria-pressed={language === 'en'}
               className="option-state min-h-11 px-3 text-xs font-medium border border-transparent bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)]"
             >
-              English
+              {t('accessibilityAndLanguagePanel.english')}
             </button>
             <button
               type="button"
@@ -128,7 +131,7 @@ export default function AccessibilityAndLanguagePanel({ onOpenSupport, bundles: 
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Select screen translation bundle">
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('accessibilityAndLanguagePanel.selectScreenTranslationBundle')}>
           {auditRows.map(row => (
             <button
               key={row.screenId}
@@ -157,16 +160,16 @@ export default function AccessibilityAndLanguagePanel({ onOpenSupport, bundles: 
           <RowTable
             rowHeaderColumn={false}
             rowClassName="border-b border-[var(--line)]/60"
-            caption={(<>English and Hebrew UI strings for {activeBundle.screenNameEn}</>)}
+            caption={(<>{t('accessibilityAndLanguagePanel.englishHebrewUiStrings', { screenNameEn: activeBundle.screenNameEn })}</>)}
             rows={visibleStrings}
             rowKey={item => item.key}
             tableClassName="w-full text-sm"
             headRowClassName="border-b border-[var(--line)] text-xs text-[var(--muted)]"
             bodyClassName=""
             columns={[
-              { header: "Key", className: "py-2 pr-3 font-mono text-xs text-[var(--muted)]", headClassName: "text-left py-2 pr-3", cell: (item) => item.key },
-              { header: "English (`en`)", className: "py-2 pr-3 text-[var(--text)]", headClassName: "text-left py-2 pr-3", cell: (item) => item.en.trim() ? item.en : (language === 'he' ? 'חסר' : 'Missing') },
-              { header: "Hebrew (`he`)", align: 'right', className: "py-2 pl-3 text-[var(--text)]", headClassName: "py-2 pl-3", cellProps: { dir: "rtl" }, cell: (item) => <bdi>{item.he.trim() ? item.he : (language === 'he' ? 'חסר' : 'Missing')}</bdi> },
+              { header: t('accessibilityAndLanguagePanel.key'), className: "py-2 pr-3 font-mono text-xs text-[var(--muted)]", headClassName: "text-left py-2 pr-3", cell: (item) => item.key },
+              { header: t('accessibilityAndLanguagePanel.englishEn'), className: "py-2 pr-3 text-[var(--text)]", headClassName: "text-left py-2 pr-3", cell: (item) => item.en.trim() ? item.en : (language === 'he' ? 'חסר' : 'Missing') },
+              { header: t('accessibilityAndLanguagePanel.hebrewHe'), align: 'right', className: "py-2 pl-3 text-[var(--text)]", headClassName: "py-2 pl-3", cellProps: { dir: "rtl" }, cell: (item) => <bdi>{item.he.trim() ? item.he : (language === 'he' ? 'חסר' : 'Missing')}</bdi> },
             ]}
           />
         </div>}

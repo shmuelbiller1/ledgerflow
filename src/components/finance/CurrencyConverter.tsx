@@ -6,6 +6,8 @@ import React, { useState, useId } from 'react';
 import FxRevaluationPanel from './FxRevaluationPanel';
 
 import { useAuthStore } from '../../stores/useAuthStore';
+import { financeWords } from '../../locales/areas/finance';
+import { useArea } from '../../locales/useArea';
 
 interface CurrencyConverterProps {
   isOpen?: boolean;
@@ -14,6 +16,7 @@ interface CurrencyConverterProps {
 }
 
 export default function CurrencyConverter({ isOpen, onClose }: CurrencyConverterProps) {
+  const t = useArea(financeWords);
   const { dialogProps: overlayDialogProps, titleId: overlayTitleId } = useDialog(() => onClose?.(), !!isOpen);
   const formId = useId();
 
@@ -36,9 +39,9 @@ export default function CurrencyConverter({ isOpen, onClose }: CurrencyConverter
         });
         if (cancelled) return;
         if (data.rates) { setExchangeRates(data.rates); setRatesError(''); }
-        else { setExchangeRates({}); setRatesError(data.error || 'Exchange rates are not available right now'); }
+        else { setExchangeRates({}); setRatesError(data.error || financeWords.t('currencyConverter.exchangeRatesNotAvailableRight')); }
       } catch {
-        if (!cancelled) { setExchangeRates({}); setRatesError('Exchange rates are not available right now'); }
+        if (!cancelled) { setExchangeRates({}); setRatesError(financeWords.t('currencyConverter.exchangeRatesNotAvailableRight')); }
       }
     };
     void fetchRates();
@@ -53,13 +56,13 @@ export default function CurrencyConverter({ isOpen, onClose }: CurrencyConverter
   const innerContent = (
     <div className="p-6 w-full max-w-xl mx-auto bg-[var(--surface)] dark:bg-[var(--surface)] border border-[var(--line)] dark:border-[var(--line)] rounded-xl shadow-sm hover:shadow-md transition-all duration-200">
       <h2 className="text-xl font-medium text-[var(--text)] mb-6">
-        Currency Converter
+        {t('currencyConverter.currencyConverter')}
       </h2>
 
       <div className="space-y-4">
         <div>
           <label htmlFor={`${formId}-amount`} className="block text-sm font-medium text-[var(--muted)] mb-1">
-            Amount
+            {t('creditActionDialog.amount')}
           </label>
           <input
             id={`${formId}-amount`}
@@ -73,7 +76,7 @@ export default function CurrencyConverter({ isOpen, onClose }: CurrencyConverter
         <div className="grid grid-cols-2 gap-4">
           <div>
             <label htmlFor={`${formId}-from`} className="block text-sm font-medium text-[var(--muted)] mb-1">
-              From
+              {t('currencyConverter.from')}
             </label>
             <select
               id={`${formId}-from`}
@@ -89,7 +92,7 @@ export default function CurrencyConverter({ isOpen, onClose }: CurrencyConverter
 
           <div>
             <label htmlFor={`${formId}-to`} className="block text-sm font-medium text-[var(--muted)] mb-1">
-              To
+              {t('currencyConverter.to')}
             </label>
             <select
               id={`${formId}-to`}
@@ -106,7 +109,7 @@ export default function CurrencyConverter({ isOpen, onClose }: CurrencyConverter
 
         <div className="pt-4 border-t border-[var(--line)] mt-6">
           <p className="text-sm text-[var(--muted)] mb-1">
-            Converted Amount
+            {t('currencyConverter.convertedAmount')}
           </p>
           <div className="text-3xl font-medium text-[var(--text)]">
             {calculateConversion()} {toCurrency}
@@ -123,7 +126,7 @@ export default function CurrencyConverter({ isOpen, onClose }: CurrencyConverter
     if (!isOpen) return null;
     return (
       <div {...overlayDialogProps} className="fixed inset-0 z-[300] flex items-center justify-center p-4">
-        <h2 id={overlayTitleId} className="sr-only">Currency converter</h2>
+        <h2 id={overlayTitleId} className="sr-only">{t('currencyConverter.currencyConverter2')}</h2>
         <motion.div 
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -138,7 +141,7 @@ export default function CurrencyConverter({ isOpen, onClose }: CurrencyConverter
           className="relative w-full max-w-xl bg-[var(--surface)] dark:bg-[var(--surface)] rounded-2xl shadow-xl border border-[var(--line)] dark:border-[var(--line)] overflow-hidden"
         >
           {onClose && (
-            <button aria-label="Close" 
+            <button aria-label={t('currencyConverter.close')} 
               onClick={onClose}
               className="absolute top-4 right-4 p-2 text-[var(--faint)] hover:bg-[var(--elevated)] rounded-full transition-colors z-10"
             ><X aria-hidden="true" size={20} /></button>

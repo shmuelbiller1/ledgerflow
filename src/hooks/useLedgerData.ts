@@ -30,6 +30,7 @@ import { LedgerEngine } from '../kernel/ledger/LedgerEngine';
 import { runCommand, type CommandBody } from '../lib/runCommand';
 import { runNamedCommand } from '../lib/commandByName';
 import { isViewOnlyMember } from '../lib/guestActor';
+import { startupWords } from '../locales/areas/startup';
 
 type LedgerState = ReturnType<typeof useLedgerStore.getState>;
 type AnalyticalPattern = LedgerState['analyticalPatternCache'][string];
@@ -359,8 +360,8 @@ function toStore(key: LedgerKey, rows: StoredRow[]): void {
       const scenarios = rows as unknown as Scenario[];
       useScenarioStore.getState().setScenarios(scenarios.length > 0 ? scenarios : [{
         id: 'default-scenario',
-        name: 'Base Evolution',
-        description: 'The natural trajectory of current operations.',
+        name: startupWords.t('useLedgerData.baseEvolution'),
+        description: startupWords.t('useLedgerData.naturalTrajectoryCurrentOperations'),
         ghosts: [],
         isActive: true
       }]);

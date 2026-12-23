@@ -16,6 +16,7 @@ import { stockTransfersCsvRows, STOCK_TRANSFERS_CSV_HEADERS, transferPairs } fro
 import ReportSchedule from './ReportSchedule';
 import { useReportDates } from './useReportDates';
 import { useReportText, fill } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
 
 /** The newest moves read; reaching it means older moves (and possibly pairs) are not shown. */
 const MOVES_CAP = 5000;
@@ -48,7 +49,7 @@ function Transfers({ workspaceId, loader }: { workspaceId: string; loader?: Load
   }, [workspaceId, loader, attempt]);
   const moves = loaded?.moves ?? null, capped = !!loaded?.capped, error = loaded?.error;
 
-  const locationName = useCallback((id: string) => (id === NO_LOCATION || !id ? 'No location' : resolveDimensionLabel(nodes, 'location', id)), [nodes]);
+  const locationName = useCallback((id: string) => (id === NO_LOCATION || !id ? reportingWords.t('cycleCountReportView.noLocation') : resolveDimensionLabel(nodes, 'location', id)), [nodes]);
   const displayLocation = useCallback((id: string) => id && id !== NO_LOCATION ? locationName(id) : reportText('r.no-location', 'No location'), [locationName, reportText]);
   const pairs = useMemo(() => transferPairs(moves || []), [moves]);
   const incomplete = useMemo(() => pairs.filter(p => !p.complete).length, [pairs]);

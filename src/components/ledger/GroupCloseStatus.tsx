@@ -8,6 +8,8 @@ import { groupCloseRows, worldCloseRows, type GroupCloseRow, type WorldCloseRow 
 import type { ColumnDef } from '@tanstack/react-table';
 import { TanStackDataGrid } from '../ui/TanStackDataGrid';
 import type { WorkspaceGroup } from '../../lib/workspaceGroups';
+import { closeWords } from '../../locales/areas/close';
+import { useArea } from '../../locales/useArea';
 
 /**
  * #1319 Trust (line 90): the close, company by company, in a multi-entity setup.
@@ -21,13 +23,14 @@ import type { WorkspaceGroup } from '../../lib/workspaceGroups';
  */
 
 const STATE_TEXT: Record<MonthCloseState, { text: string; tone: string }> = {
-  open: { text: 'Open', tone: 'text-[var(--muted)]' },
-  soft: { text: 'Soft-closed', tone: 'text-[var(--warn)]' },
-  hard: { text: 'Closed', tone: 'text-[var(--pos)]' },
-  'partly-open': { text: 'Closed, with dates unlocked', tone: 'text-[var(--warn)]' },
+  open: { get text() { return closeWords.t('groupCloseStatus.open'); }, tone: 'text-[var(--muted)]' },
+  soft: { get text() { return closeWords.t('groupCloseStatus.softClosed'); }, tone: 'text-[var(--warn)]' },
+  hard: { get text() { return closeWords.t('groupCloseStatus.closed'); }, tone: 'text-[var(--pos)]' },
+  'partly-open': { get text() { return closeWords.t('groupCloseStatus.closedDatesUnlocked'); }, tone: 'text-[var(--warn)]' },
 };
 
 export default function GroupCloseStatus({ workspaceId, month }: { workspaceId: string; month: string }) {
+  const t = useArea(closeWords);
   const workspaces = useAuthStore(s => s.workspaces) || [];
   const workspace = workspaces.find(w => w.id === workspaceId);
   const transactions = useLedgerStore(s => s.transactions);
@@ -51,61 +54,61 @@ export default function GroupCloseStatus({ workspaceId, month }: { workspaceId: 
   const worldRows = useMemo<WorldCloseRow[]>(() => (world && workspace ? worldCloseRows(workspace, month, world.id, transactions || []) : []), [transactions, world, workspace, month]);
   const worldCount = worldRows.length;
   const worldColumns = useMemo<ColumnDef<WorldCloseRow, unknown>[]>(() => [
-    { id: 'world', header: world?.name || 'World / Entity', accessorFn: row => row.worldId, cell: info => <bdi>{String(info.getValue())}</bdi> },
+    { id: 'world', header: world?.name || t('groupCloseStatus.worldEntity'), accessorFn: row => row.worldId, cell: info => <bdi>{String(info.getValue())}</bdi> },
     {
       id: 'state', header: month,
       accessorFn: row => STATE_TEXT[row.state].text,
       cell: info => <span className={STATE_TEXT[info.row.original.state].tone}>{String(info.getValue())}</span>,
     },
-    { id: 'closedThrough', header: 'Closed through', accessorFn: row => row.closedThrough || 'Nothing closed', cell: info => <span className="font-mono text-[var(--muted)]">{String(info.getValue())}</span> },
-  ], [month, world]);
+    { id: 'closedThrough', header: t('groupCloseStatus.closedThrough'), accessorFn: row => row.closedThrough || t('groupCloseStatus.nothingClosed'), cell: info => <span className="font-mono text-[var(--muted)]">{String(info.getValue())}</span> },
+  ], [month, world, t]);
   const end = monthEnd(month);
   const columns = useMemo<ColumnDef<GroupCloseRow, unknown>[]>(() => [
     {
-      id: 'company', header: 'Company',
+      id: 'company', header: t('groupCloseStatus.company'),
       accessorFn: row => `${row.state === null ? 'A company you cannot open' : row.name}${row.workspaceId === workspaceId ? ' (these books)' : ''}`,
       cell: info => <bdi>{String(info.getValue())}</bdi>,
     },
     {
       id: 'state', header: month,
-      accessorFn: row => (row.state ? STATE_TEXT[row.state].text : 'Not known'),
+      accessorFn: row => (row.state ? STATE_TEXT[row.state].text : t('groupCloseStatus.notKnown')),
       cell: info => <span className={info.row.original.state ? STATE_TEXT[info.row.original.state].tone : 'text-[var(--muted)]'}>{String(info.getValue())}</span>,
     },
     {
-      id: 'closedThrough', header: 'Closed through',
-      accessorFn: row => (row.state === null ? '—' : row.closedThrough || 'Nothing closed'),
+      id: 'closedThrough', header: t('groupCloseStatus.closedThrough'),
+      accessorFn: row => (row.state === null ? '—' : row.closedThrough || t('groupCloseStatus.nothingClosed')),
       cell: info => <span className="font-mono text-[var(--muted)]">{String(info.getValue())}</span>,
     },
-  ], [month, workspaceId]);
+  ], [month, workspaceId, t]);
 
   if (!mine.length && worldCount < 2 && !error) return null;
 
   return (
     <section aria-labelledby="group-close-title" className="ledger-card p-6 bg-[var(--surface)] border border-[var(--line)] rounded-2xl space-y-4">
       <h3 id="group-close-title" className="text-sm font-black text-[var(--text)] flex items-center gap-2">
-        <Building2 aria-hidden="true" size={16} className="text-[var(--brass-text)]" /> Close across companies
+        <Building2 aria-hidden="true" size={16} className="text-[var(--brass-text)]" /> {t('groupCloseStatus.closeAcrossCompanies')}
       </h3>
       {worldCount >= 2 && (
         <div className="space-y-2">
           <p className="text-xs text-[var(--muted)]">
-            These books hold {worldCount} values of “{world?.name || 'World / Entity'}”. Each world can be closed, reopened or unlocked on its own from Month-End Close; a whole-book close still closes every world at once.
+            {t('groupCloseStatus.theseBooksHoldValuesEach', { worldCount, name: world?.name || t('groupCloseStatus.worldEntity') })}
           </p>
           <p role="status" className="text-xs text-[var(--text)] font-semibold">
-            {worldRows.filter(r => r.state === 'hard').length} of {worldCount} worlds closed through {end}.
+            {t('groupCloseStatus.worldsClosedThrough', { count: worldRows.filter(r => r.state === 'hard').length, worldCount, end })}
           </p>
           <TanStackDataGrid
-            caption={`Close state of each world for ${month}`}
+            caption={t('groupCloseStatus.closeStateEachWorld', { month })}
             data={worldRows}
             columns={worldColumns}
             rowHeaderColumn="world"
             pageSize={25}
             enableGlobalFilter={worldCount > 10}
-            searchLabel="Search the worlds"
+            searchLabel={t('groupCloseStatus.searchWorlds')}
             getRowId={row => row.worldId}
           />
         </div>
       )}
-      {error && <p role="alert" className="text-xs text-[var(--neg)]">Your groups of books could not be read, so other companies are not shown: {error}</p>}
+      {error && <p role="alert" className="text-xs text-[var(--neg)]">{t('groupCloseStatus.yourGroupsBooksCouldNot', { error })}</p>}
       {mine.map(group => {
         const rows = groupCloseRows(group, month, workspaces);
         const closed = rows.filter(r => r.state === 'hard').length;
@@ -113,16 +116,16 @@ export default function GroupCloseStatus({ workspaceId, month }: { workspaceId: 
         return (
           <div key={group.id} className="space-y-2">
             <p role="status" className="text-xs text-[var(--text)] font-semibold">
-              {group.name}: {closed} of {rows.length} companies closed through {end}{unknown ? ` (${unknown} you cannot open, so not known)` : ''}.
+              {unknown ? t('groupCloseStatus.companiesClosedThroughYouCannot', { name: group.name, closed, count: rows.length, end, unknown }) : t('groupCloseStatus.companiesClosedThrough', { name: group.name, closed, count: rows.length, end })}
             </p>
             <TanStackDataGrid
-              caption={`Close state of each company in ${group.name} for ${month}`}
+              caption={t('groupCloseStatus.closeStateEachCompany', { name: group.name, month })}
               data={rows}
               columns={columns}
               rowHeaderColumn="company"
               pageSize={25}
               enableGlobalFilter={rows.length > 10}
-              searchLabel="Search the companies"
+              searchLabel={t('groupCloseStatus.searchCompanies')}
               getRowId={row => row.workspaceId}
             />
           </div>

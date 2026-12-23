@@ -14,6 +14,7 @@ import type { ActionContext, ReconcileOperation } from './shared';
 import { errorMessage } from './shared';
 import type { PostingHelpers } from './postingHelpers';
 import { reconcileCreateDefaults, type ReconcileCreateChoice } from '../../lib/bankRules';
+import { actionsWords } from '../../locales/areas/actions';
 
 /** Bank reconciliation: match, ignore, create from a bank line, undo, automatic matching. (F-05, moved from useTransactionActions.) */
 export function createReconcileActions(ctx: ActionContext, posting: PostingHelpers) {
@@ -34,9 +35,9 @@ export function createReconcileActions(ctx: ActionContext, posting: PostingHelpe
         { type: 'updateBankLine', id: bankLineId, data: { status: 'matched', matchedTransactionId: transactionId } },
         { type: 'updateTransaction', id: transactionId, data: { status: 'reconciled' } },
       ]);
-      toast.success('Match saved.');
+      toast.success(actionsWords.t('reconcileActions.matchSaved'));
     } catch (error) {
-      toast.error('Could not save the match: ' + (errorMessage(error) || 'Network error'));
+      toast.error(actionsWords.t('reconcileActions.couldNotSaveMatch', { errorMessage: errorMessage(error) || 'Network error' }));
     } finally {
       setIsSyncing(false);
     }
@@ -47,9 +48,9 @@ export function createReconcileActions(ctx: ActionContext, posting: PostingHelpe
     setIsSyncing(true);
     try {
       await postReconcile([{ type: 'updateBankLine', id: bankLineId, data: { status: 'ignored' } }]);
-      toast.info('Item ignored');
+      toast.info(actionsWords.t('reconcileActions.itemIgnored'));
     } catch (error) {
-      toast.error('Action failed: ' + (errorMessage(error) || 'Network error'));
+      toast.error(actionsWords.t('reconcileActions.actionFailed', { errorMessage: errorMessage(error) || 'Network error' }));
     } finally {
       setIsSyncing(false);
     }
@@ -68,7 +69,7 @@ export function createReconcileActions(ctx: ActionContext, posting: PostingHelpe
       // what the person sent wins, also a field they cleared; the account falls back to the pre-filled one
       const chosen: ReconcileCreateChoice = { ...prefill, ...choice, accountId: choice.accountId || prefill.accountId };
       const target = accounts.find(a => a.id === chosen.accountId);
-      if (!target) throw new Error('No expense account is available for the new entry.');
+      if (!target) throw new Error(actionsWords.t('reconcileActions.noExpenseAccountAvailableNew'));
       const tags = chosen.tags && chosen.tags.length ? chosen.tags : undefined;
       const dimensions = chosen.dimensions && Object.keys(chosen.dimensions).length ? chosen.dimensions : undefined;
 
@@ -78,9 +79,9 @@ export function createReconcileActions(ctx: ActionContext, posting: PostingHelpe
       const bankAccount = bankLine.accountId
         ? accounts.find(a => a.id === bankLine.accountId && resolveAccountRole(a) === 'cash')
         : undefined;
-      if (bankLine.accountId && !bankAccount) throw new Error('The bank line\'s account is not available as a cash account.');
+      if (bankLine.accountId && !bankAccount) throw new Error(actionsWords.t('reconcileActions.bankLinesAccountNotAvailable'));
       // a Plaid line from an account not tied to a ledger account: which bank it cleared is not known (Codex on #439)
-      if (bankLine.source === 'plaid' && !bankLine.accountId) throw new Error('Choose the bank account for this line first (use Pay or Split).');
+      if (bankLine.source === 'plaid' && !bankLine.accountId) throw new Error(actionsWords.t('reconcileActions.chooseBankAccountLineFirst'));
       const rawLines: Array<Record<string, unknown> & { accountId: string; amountCents: number }> = [{ accountId: target.id, accountName: target.name || 'General Expense', amountCents: -bankLine.amountCents, ...(tags ? { tags } : {}), ...(dimensions ? { dimensions } : {}) }];
       if (bankAccount && bankLine.amountCents !== 0) {
         rawLines.push({ accountId: bankAccount.id, accountName: bankAccount.name, amountCents: bankLine.amountCents, description: 'Bank Settlement' });
@@ -128,10 +129,10 @@ export function createReconcileActions(ctx: ActionContext, posting: PostingHelpe
           },
         },
       ]);
-      toast.success('Entry created and matched.');
+      toast.success(actionsWords.t('reconcileActions.entryCreatedMatched'));
     } catch (error) {
       handleFirestoreError(error, OperationType.WRITE, 'bankLines/create');
-      toast.error('Could not create the entry: ' + (errorMessage(error) || 'Network error'));
+      toast.error(actionsWords.t('reconcileActions.couldNotCreateEntry', { errorMessage: errorMessage(error) || 'Network error' }));
     } finally {
       setIsSyncing(false);
     }
@@ -145,9 +146,9 @@ export function createReconcileActions(ctx: ActionContext, posting: PostingHelpe
          operations.push({ type: 'updateTransaction', id: transactionId, data: { status: 'completed' } });
       }
       await postReconcile(operations);
-      toast.success('Match undone. The line is back in To review.');
+      toast.success(actionsWords.t('reconcileActions.matchUndoneLineBackReview'));
     } catch {
-      toast.error('Failed to undo match.');
+      toast.error(actionsWords.t('reconcileActions.failedUndoMatch'));
     } finally {
       setIsSyncing(false);
     }
@@ -162,7 +163,7 @@ export function createReconcileActions(ctx: ActionContext, posting: PostingHelpe
   const handleAutoReconcile = async (scope?: { bankLines: BankStatementLine[]; transactions: Transaction[] }) => {
     if (!user || !currentWorkspaceId) return;
     setIsSyncing(true);
-    const loader = toast.loading('Auto-matching…');
+    const loader = toast.loading(actionsWords.t('reconcileActions.autoMatching'));
     
     try {
       const loaded = useLedgerStore.getState();
@@ -269,12 +270,12 @@ export function createReconcileActions(ctx: ActionContext, posting: PostingHelpe
       }
 
       if (matchCount > 0) {
-        toast.success(`Automatic matching complete. ${matchCount} matches applied.`, { id: loader });
+        toast.success(actionsWords.t('reconcileActions.automaticMatchingCompleteMatchesApplied', { matchCount }), { id: loader });
       } else {
-        toast.info('No confident matches found.', { id: loader });
+        toast.info(actionsWords.t('reconcileActions.noConfidentMatchesFound'), { id: loader });
       }
     } catch (error) {
-      toast.error('Could not finish automatic matching: ' + (errorMessage(error) || 'Error occurred'), { id: loader });
+      toast.error(actionsWords.t('reconcileActions.couldNotFinishAutomaticMatching', { errorMessage: errorMessage(error) || 'Error occurred' }), { id: loader });
     } finally {
       setIsSyncing(false);
     }

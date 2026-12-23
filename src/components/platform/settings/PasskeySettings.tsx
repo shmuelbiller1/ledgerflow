@@ -4,6 +4,8 @@ import { addPasskey, listPasskeys, MAX_PASSKEY_NAME, passkeyName, passkeysOff, p
 import InlineEdit from '../../ui/InlineEdit';
 import { safeConfirm } from '../../../lib/utils';
 import AsyncButton from '../../ui/AsyncButton';
+import { settingsAccessWords } from '../../../locales/areas/settings-access';
+import { useArea } from '../../../locales/useArea';
 
 /**
  * Passkeys (CC-12): sign in with the device's fingerprint, face or PIN. Personal to the account, like
@@ -17,11 +19,12 @@ export function PasskeySettings() {
 }
 
 function message(e: unknown, fallback: string): string {
-  if (passkeysOff(e)) return 'Passkeys are not turned on for this site yet.';
+  if (passkeysOff(e)) return settingsAccessWords.t('passkeySettings.passkeysNotTurnedSiteYet');
   return e instanceof Error && e.message ? e.message : fallback;
 }
 
 function PasskeyPanel({ available, uid }: { available: boolean; uid?: string }) {
+  const t = useArea(settingsAccessWords);
   const [supported] = useState(passkeysSupported);
   const [passkeys, setPasskeys] = useState<PasskeyInfo[] | null>(null);
   const [name, setName] = useState('');
@@ -56,8 +59,8 @@ function PasskeyPanel({ available, uid }: { available: boolean; uid?: string }) 
     try {
       const { named } = await addPasskey(name);
       setName('');
-      if (named) setNotice('Passkey added. You can now sign in with it.');
-      else setError('Passkey added and it works, but its name was not saved. Rename it in the list.');
+      if (named) setNotice(t('passkeySettings.passkeyAddedYouCanNow'));
+      else setError(t('passkeySettings.passkeyAddedWorksButIts'));
     } catch (e) {
       setError(message(e, 'The passkey was not added.'));
       return;
@@ -66,47 +69,47 @@ function PasskeyPanel({ available, uid }: { available: boolean; uid?: string }) 
   };
 
   const remove = async (passkey: PasskeyInfo) => {
-    if (!safeConfirm(`Remove the passkey "${passkey.name}"? You can still sign in with your password.`)) return;
+    if (!safeConfirm(t('passkeySettings.removePasskeyYouCanStill', { name: passkey.name }))) return;
     setError(''); setNotice('');
     try {
       await removePasskey(passkey.id);
-      setNotice(`Removed ${passkey.name}.`);
+      setNotice(t('passkeySettings.removed', { name: passkey.name }));
       await load();
     } catch (e) {
       setError(message(e, 'The passkey was not removed.'));
     }
   };
 
-  const status = !available ? 'Sign in to manage your passkeys.'
-    : !supported ? 'This browser cannot use passkeys.'
-    : passkeys === null ? (loadFailed ? 'Your passkeys could not be loaded.' : 'Loading your passkeys…')
-    : passkeys.length ? `${passkeys.length} passkey${passkeys.length === 1 ? '' : 's'} can sign in to this account.`
-    : 'No passkeys yet.';
+  const status = !available ? t('passkeySettings.signManageYourPasskeys')
+    : !supported ? t('passkeySettings.browserCannotUsePasskeys')
+    : passkeys === null ? (loadFailed ? t('passkeySettings.yourPasskeysCouldNotBe') : t('passkeySettings.loadingYourPasskeys'))
+    : passkeys.length ? (passkeys.length === 1 ? t('passkeySettings.1PasskeyCanSignAccount') : t('passkeySettings.passkeysCanSignAccount', { count: passkeys.length }))
+    : t('passkeySettings.noPasskeysYet');
   const buttonClass = 'min-h-11 max-w-full';
   return (
     <section aria-labelledby={`${id}-title`} className="p-6 bg-[var(--ink)] border border-[var(--line)] rounded-xl space-y-4 min-w-0">
-      <h3 id={`${id}-title`} className="text-base font-black text-[var(--text)] uppercase tracking-tight">Passkeys</h3>
-      <p className="text-xs text-[var(--muted)]">Sign in with your device's fingerprint, face or PIN instead of typing your password. If you use an authenticator app, it still asks for its code.</p>
+      <h3 id={`${id}-title`} className="text-base font-black text-[var(--text)] uppercase tracking-tight">{t('passkeySettings.passkeys')}</h3>
+      <p className="text-xs text-[var(--muted)]">{t('passkeySettings.signYourDevicesFingerprintFace')}</p>
       <p role="status" className="text-sm text-[var(--text)]">{status}</p>
       {error && <p role="alert" className="text-sm text-[var(--neg)] break-words">{error}</p>}
       {notice && <p role="status" className="text-sm text-[var(--pos)]">{notice}</p>}
-      {available && supported && passkeys === null && loadFailed && <AsyncButton type="button" variant="secondary" className={buttonClass} onClick={() => { setError(''); return load(); }}>Try again</AsyncButton>}
+      {available && supported && passkeys === null && loadFailed && <AsyncButton type="button" variant="secondary" className={buttonClass} onClick={() => { setError(''); return load(); }}>{t('accessReviewPanel.tryAgain')}</AsyncButton>}
       {available && supported && passkeys !== null && <>
         <ul className="space-y-3">{passkeys.map(p => <li key={p.id} className="flex flex-wrap items-center justify-between gap-3">
           <span className="min-w-0 break-words text-sm flex flex-wrap items-center gap-1">
-            <InlineEdit value={p.name} label="Passkey name" validate={v => (passkeyName(String(v), '') ? null : 'Give the passkey a name')}
-              onSave={async next => { await renamePasskey(p.id, String(next)); setNotice(`Renamed to ${passkeyName(String(next))}.`); await load(); }} />
-            <span>— added {p.createdAt.slice(0, 10)}{p.lastUsedAt ? `, last used ${p.lastUsedAt.slice(0, 10)}` : ''}</span>
+            <InlineEdit value={p.name} label={t('passkeySettings.passkeyName')} validate={v => (passkeyName(String(v), '') ? null : t('passkeySettings.givePasskeyName'))}
+              onSave={async next => { await renamePasskey(p.id, String(next)); setNotice(t('passkeySettings.renamed', { passkeyName: passkeyName(String(next)) })); await load(); }} />
+            <span>{p.lastUsedAt ? t('passkeySettings.addedLastUsed', { createdAt: p.createdAt.slice(0, 10), lastUsedAt: p.lastUsedAt.slice(0, 10) }) : t('passkeySettings.added', { createdAt: p.createdAt.slice(0, 10) })}</span>
           </span>
-          <AsyncButton type="button" variant="secondary" className={buttonClass} onClick={() => remove(p)}>Remove {p.name}</AsyncButton>
+          <AsyncButton type="button" variant="secondary" className={buttonClass} onClick={() => remove(p)}>{t('passkeySettings.remove', { name: p.name })}</AsyncButton>
         </li>)}</ul>
         <div className="flex flex-wrap items-end gap-3">
           <div className="min-w-0">
-            <label htmlFor={`${id}-name`} className="block text-sm">Name (optional)</label>
-            <input id={`${id}-name`} type="text" value={name} maxLength={MAX_PASSKEY_NAME} placeholder="e.g. Work laptop" onChange={e => setName(e.target.value)}
+            <label htmlFor={`${id}-name`} className="block text-sm">{t('passkeySettings.nameOptional')}</label>
+            <input id={`${id}-name`} type="text" value={name} maxLength={MAX_PASSKEY_NAME} placeholder={t('passkeySettings.eGWorkLaptop')} onChange={e => setName(e.target.value)}
               className="input-field min-h-11 w-full max-w-64 px-3 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-[var(--text)]" />
           </div>
-          <AsyncButton type="button" className={buttonClass} loadingText="Waiting for your passkey…" onClick={add}>Add a passkey</AsyncButton>
+          <AsyncButton type="button" className={buttonClass} loadingText={t('passkeySettings.waitingYourPasskey')} onClick={add}>{t('passkeySettings.addPasskey')}</AsyncButton>
         </div>
       </>}
     </section>

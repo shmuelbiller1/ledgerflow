@@ -240,9 +240,19 @@ class FileConverter {
 
   private wanted(spot: PlainSpot): boolean {
     if (isNotText(this.notText, this.file, spotText(spot.node))) return false;
+    if (this.isKey(spot.node)) { this.list(spot.node, 'a key: the code allows only certain words here'); return false; }
     if (spot.sure || this.options.also?.has(`${this.file}:${this.line(spot.node)}`)) return true;
     this.list(spot.node, `${spot.kind} ${spot.where}: could be a stored value`);
     return false;
+  }
+
+  /** `const kind: 'Sales' | 'Tax' = 'Sales'`: a word the types name one by one is compared or looked up, never only shown. */
+  private isKey(node: ts.Node): boolean {
+    if (!ts.isStringLiteralLike(node)) return false;
+    const type = this.checker.getContextualType(node);
+    if (!type) return false;
+    const parts = (type.isUnion() ? type.types : [type]).filter(part => (part.flags & (ts.TypeFlags.Undefined | ts.TypeFlags.Null)) === 0);
+    return parts.length > 1 && parts.some(part => part.isStringLiteral() && part.value === node.text) && parts.every(part => (part.flags & ts.TypeFlags.StringLike) === 0 || part.isStringLiteral());
   }
 
   // ---- what a value is -------------------------------------------------------------------------------------
@@ -311,7 +321,7 @@ class FileConverter {
     if (word) return word;
     const kind = this.valueKind(cur);
     const code = this.rewrite(cur);
-    const filled = kind === 'plain' || (jsx && kind === 'node') ? code : jsx ? (/ [?|]|=>/.test(code) ? `(${code}) ?? ''` : `${code} ?? ''`) : `String(${code})`;
+    const filled = kind === 'plain' || (jsx && kind === 'node') ? code : jsx ? (/ [?|&]|=>/.test(code) ? `(${code}) ?? ''` : `${code} ?? ''`) : `String(${code})`;
     return [{ kind: 'value', code: filled, name: valueName(cur, this.sf), node: jsx && kind === 'node', source: cur.getText(this.sf) }];
   }
 
@@ -394,7 +404,7 @@ class FileConverter {
       if (part.kind !== 'value') continue;
       let name = used.get(part.code);
       if (!name) {
-        const wanted = RESERVED.test(part.name) ? 'value' : part.name;
+        const wanted = RESERVED.test(part.name) || /^\d/.test(part.name) ? 'value' : part.name;
         name = wanted;
         for (let n = 2; [...used.values()].includes(name); n++) name = `${wanted}${n}`;
         used.set(part.code, name);

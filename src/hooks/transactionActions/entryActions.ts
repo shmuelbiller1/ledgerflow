@@ -22,6 +22,7 @@ import { countMonthJournals } from '../../lib/monthJournals';
 import { db } from '../../firebase';
 import { doc, getDoc } from '../../lib/db/firestore';
 import { resolveAccountRole } from '../../lib/accountUtils';
+import { actionsWords } from '../../locales/areas/actions';
 
 /** One entry or a selection: add, change, void, reverse, duplicate, flag, bulk changes. (F-05, moved from useTransactionActions.) */
 /**
@@ -45,12 +46,12 @@ export function createEntryActions(ctx: ActionContext, posting: PostingHelpers, 
     const tx = useLedgerStore.getState().transactions.find(t => t.id === id);
     if (!tx) return;
     if (isDocumentEntry(tx)) {
-      toast.error('This entry belongs to a document', { description: 'Void or credit the invoice, bill or payment it came from; the entry follows.' });
+      toast.error(actionsWords.t('entryActions.entryBelongsDocument'), { description: actionsWords.t('entryActions.voidCreditInvoiceBillPayment') });
       return;
     }
     const today = getLocalDateISO();
     if (isPeriodLocked(today, tx)) {
-      toast.error('Security alert: This period is locked for historical integrity.');
+      toast.error(actionsWords.t('entryActions.securityAlertPeriodLockedHistorical'));
       return;
     }
     await handleReverseTransaction(id, today, 'Reversed from the ledger list').catch(() => undefined);
@@ -82,12 +83,12 @@ export function createEntryActions(ctx: ActionContext, posting: PostingHelpers, 
     const transactions = useLedgerStore.getState().transactions;
     const journalsThisMonth = countMonthJournals(transactions || [], new Date());
     if (!checkQuota(currentWorkspace?.plan, journalsThisMonth)) {
-      toast.error("Usage Limit Reached: Please upgrade your plan to record more transactions.");
+      toast.error(actionsWords.t('entryActions.usageLimitReachedPleaseUpgrade'));
       return false;
     }
     
     if (data.date && isPeriodLocked(data.date, data)) {
-      toast.error("Historical freeze active. Cannot inject data into locked periods.");
+      toast.error(actionsWords.t('entryActions.historicalFreezeActiveCannotInject'));
       return false;
     }
     
@@ -98,7 +99,7 @@ export function createEntryActions(ctx: ActionContext, posting: PostingHelpers, 
     };
     // an entry needs two sides; say so here instead of the server's 'Protocol interrupted … 2 lines required'
     if (processedLines.length < 2) {
-      toast.error('This entry has no amount or accounts to post. Enter an amount and an account, then save again.');
+      toast.error(actionsWords.t('entryActions.entryHasNoAmountAccounts'));
       return false;
     }
 
@@ -124,7 +125,7 @@ export function createEntryActions(ctx: ActionContext, posting: PostingHelpers, 
     // Double-Entry Integrity Check
     const balance = optimisticTx.lines?.reduce((sum, l) => sum + (l.amountCents || 0), 0) || 0;
     if (balance !== 0) {
-      toast.error("Double-entry violation: Debits and Credits must sum to zero.");
+      toast.error(actionsWords.t('entryActions.doubleEntryViolationDebitsCredits'));
       return false;
     }
 
@@ -173,7 +174,7 @@ export function createEntryActions(ctx: ActionContext, posting: PostingHelpers, 
       incrementTransaction();
       if (workspaceChangedSince(currentWorkspaceId)) {
         // the reply came after the user opened other books: say where it was saved, not "added" here (PREV-5)
-        toast.info(savedInOtherWorkspace('The transaction', currentWorkspaceId));
+        toast.info(savedInOtherWorkspace(actionsWords.t('entryActions.transaction'), currentWorkspaceId));
         return true;
       }
       // learn categorising rules only from an entry the server saved, in the books it was saved in
@@ -187,16 +188,16 @@ export function createEntryActions(ctx: ActionContext, posting: PostingHelpers, 
           }
         });
       }
-      toast.success('Transaction added and certified', {
+      toast.success(actionsWords.t('entryActions.transactionAddedCertified'), {
         duration: UNDO_WINDOW_MS,
         action: {
-          label: 'Undo',
+          label: actionsWords.t('entryActions.undo'),
           onClick: () => handleVoidTransaction(optimisticTx.id)
         }
       });
     } else {
       // Handled by true sync errors
-      toast.error('Failed to add transaction. Protocol interrupted.', { description: errorMessage(err) });
+      toast.error(actionsWords.t('entryActions.failedAddTransactionProtocolInterrupted'), { description: errorMessage(err) });
     }
     return !err;
   };
@@ -205,7 +206,7 @@ export function createEntryActions(ctx: ActionContext, posting: PostingHelpers, 
     if (!user || !currentWorkspaceId || !ids || ids.length === 0) return;
     
     setIsSyncing(true);
-    const loader = toast.loading(`Synchronizing ${ids.length} updates...`);
+    const loader = toast.loading(actionsWords.t('entryActions.synchronizingUpdates', { count: ids.length }));
 
     try {
       const oldStates = new Map<string, Transaction>();
@@ -305,14 +306,14 @@ export function createEntryActions(ctx: ActionContext, posting: PostingHelpers, 
         })
       }));
       
-      toast.success(`Updated ${updatesMap.size} transaction${updatesMap.size === 1 ? '' : 's'}${skipped.length ? `; ${skipped.length} transfer or journal entr${skipped.length === 1 ? 'y' : 'ies'} left as they were (change those one by one)` : ''}.`, {
+      toast.success(updatesMap.size === 1 ? skipped.length ? skipped.length === 1 ? actionsWords.t('entryActions.updated1Transaction1Transfer') : actionsWords.t('entryActions.updated1TransactionTransferJournal', { count: skipped.length }) : actionsWords.t('entryActions.updated1Transaction') : skipped.length ? skipped.length === 1 ? actionsWords.t('entryActions.updatedTransactions1TransferJournal', { count: updatesMap.size }) : actionsWords.t('entryActions.updatedTransactionsTransferJournalEntries', { count: updatesMap.size, count2: skipped.length }) : actionsWords.t('entryActions.updatedTransactions', { count: updatesMap.size }), {
         id: loader,
         // EU-B5: categorise and Set label act at once; the Undo stays up for ten seconds
         duration: UNDO_MS,
         action: {
-          label: 'Undo',
+          label: actionsWords.t('entryActions.undo'),
           onClick: async () => {
-            const undoLoader = toast.loading('Reverting bulk updates...');
+            const undoLoader = toast.loading(actionsWords.t('entryActions.revertingBulkUpdates'));
             try {
               const undoPayload: { id: string; data: Partial<Transaction> }[] = [];
               for (const id of ids) {
@@ -344,19 +345,19 @@ export function createEntryActions(ctx: ActionContext, posting: PostingHelpers, 
               useLedgerStore.setState(state => ({
                 transactions: state.transactions.map(t => oldStates.get(t.id) || t)
               }));
-              toast.success('Bulk update reverted.', { id: undoLoader });
+              toast.success(actionsWords.t('entryActions.bulkUpdateReverted'), { id: undoLoader });
             } catch {
-              toast.error('Failed to revert bulk update.', { id: undoLoader });
+              toast.error(actionsWords.t('entryActions.failedRevertBulkUpdate'), { id: undoLoader });
             }
           }
         }
       });
     } catch (error) {
       console.error('Bulk update error:', error);
-      const message = errorMessage(error) || 'Unknown network error';
-      toast.error('Could not complete bulk update.', { 
+      const message = errorMessage(error) || actionsWords.t('entryActions.unknownNetworkError');
+      toast.error(actionsWords.t('entryActions.couldNotCompleteBulkUpdate'), { 
         id: loader,
-        description: `Sequence aborted. (${message})`
+        description: actionsWords.t('entryActions.sequenceAborted', { message })
       });
       throw error;
     } finally {
@@ -384,7 +385,7 @@ export function createEntryActions(ctx: ActionContext, posting: PostingHelpers, 
       // the server took the change — so the read below completes the work instead of inviting a second click.
       if (!writeWasAccepted(error)) {
         if (!scope.isCurrent()) return false;
-        toast.error(commandErrorMessage(error, uiLanguageNow()) || 'Could not update transaction flag');
+        toast.error(commandErrorMessage(error, uiLanguageNow()) || actionsWords.t('entryActions.couldNotUpdateTransactionFlag'));
         return false;
       }
     }
@@ -417,7 +418,7 @@ export function createEntryActions(ctx: ActionContext, posting: PostingHelpers, 
         return authoritative ? { ...t, ...authoritative } : { ...t, isFlagged: nextFlagged };
       }),
     );
-    toast.info(tx.isFlagged ? 'Transaction flag removed' : 'Transaction flagged for review');
+    toast.info(tx.isFlagged ? actionsWords.t('entryActions.transactionFlagRemoved') : actionsWords.t('entryActions.transactionFlaggedReview'));
     return true;
   };
 
@@ -465,7 +466,7 @@ export function createEntryActions(ctx: ActionContext, posting: PostingHelpers, 
       description: `${tx.description || 'Transaction'} (Copy)`,
       date: getLocalDateISO(),
     });
-    if (ok) toast.success('Transaction duplicated');
+    if (ok) toast.success(actionsWords.t('entryActions.transactionDuplicated'));
   };
 
   /** Optimistically applies transaction edits, registers any new dimension labels, and persists with workspace-scoped rollback on failure. */
@@ -478,11 +479,11 @@ export function createEntryActions(ctx: ActionContext, posting: PostingHelpers, 
     const txIndex = originalTransactions.findIndex(t => t.id === id);
     const tx = txIndex === -1 ? original : originalTransactions[txIndex];
     if (!tx || tx.id !== id || tx.workspaceId !== currentWorkspaceId) {
-      toast.error('This transaction is no longer available in these books.');
+      toast.error(actionsWords.t('entryActions.transactionNoLongerAvailableThese'));
       return false;
     }
     if (updates.date && isPeriodLocked(updates.date, { dimensions: updates.dimensions, lines: updates.lines ?? tx.lines })) {
-      toast.error("Period freeze active. Modification blocked.");
+      toast.error(actionsWords.t('entryActions.periodFreezeActiveModificationBlocked'));
       return false;
     }
 
@@ -490,7 +491,7 @@ export function createEntryActions(ctx: ActionContext, posting: PostingHelpers, 
     if (updates.lines) {
       const balance = updates.lines.reduce((sum, l) => sum + (l.amountCents || 0), 0) || 0;
       if (balance !== 0) {
-        toast.error("Double-entry violation: Modified lines are unbalanced.");
+        toast.error(actionsWords.t('entryActions.doubleEntryViolationModifiedLines'));
         return false;
       }
     }
@@ -550,7 +551,7 @@ export function createEntryActions(ctx: ActionContext, posting: PostingHelpers, 
           const body = (error instanceof ServerCommandError ? error.body : null) as { error?: string; message?: string; currentTransaction?: Transaction } | null;
           const status = error instanceof ServerCommandError ? error.status : 0;
           if (status === 409 || body?.error === 'version_conflict') {
-            const err: TransactionConflictError = new Error(body?.message || 'This transaction was modified by another user.');
+            const err: TransactionConflictError = new Error(body?.message || actionsWords.t('entryActions.transactionWasModifiedAnotherUser'));
             err.isConflict = true;
             err.currentTransaction = body?.currentTransaction;
             throw err;
@@ -589,8 +590,8 @@ export function createEntryActions(ctx: ActionContext, posting: PostingHelpers, 
     } catch(e) {
       if (!scope.isCurrent()) return false;
       if (isConflictError(e)) {
-        toast.error('Version conflict: Transaction modified by another user.', {
-          description: 'Your changes were not saved to prevent overwriting someone else\'s updates. Loaded latest version.'
+        toast.error(actionsWords.t('entryActions.versionConflictTransactionModifiedAnother'), {
+          description: actionsWords.t('entryActions.yourChangesWereNotSaved')
         });
         if (e.currentTransaction) {
           const currentTxs = [...useLedgerStore.getState().transactions];
@@ -602,9 +603,9 @@ export function createEntryActions(ctx: ActionContext, posting: PostingHelpers, 
           return false;
         }
       } else {
-        const message = errorMessage(e) || 'Unknown network error';
-        toast.error('Could not save your changes.', {
-          description: `Please try again. (${message})`
+        const message = errorMessage(e) || actionsWords.t('entryActions.unknownNetworkError');
+        toast.error(actionsWords.t('entryActions.couldNotSaveYourChanges'), {
+          description: actionsWords.t('entryActions.pleaseTryAgain', { message })
         });
       }
       // roll back only this entry, in the list as it is now (other changes made meanwhile stay)
@@ -615,9 +616,9 @@ export function createEntryActions(ctx: ActionContext, posting: PostingHelpers, 
 
     await recordAudit('UPDATE_TRANSACTION', 'transaction', id, updates);
       
-      toast.success('Transaction updated', {
+      toast.success(actionsWords.t('entryActions.transactionUpdated'), {
         action: {
-          label: 'Undo',
+          label: actionsWords.t('entryActions.undo'),
           onClick: () => {
             const { updatedAt: _staleUpdatedAt, ...undoSnapshot } = tx;
             void handleUpdateTransaction(id, undoSnapshot);
@@ -648,10 +649,10 @@ export function createEntryActions(ctx: ActionContext, posting: PostingHelpers, 
         ) : null;
 
         if (!existingRule && mainLine.accountName && mainLine.accountName !== 'Uncategorized') {
-          toast("Pattern detected", {
-            description: `Should I always categorize "${description}" as ${mainLine.accountName}?`,
+          toast(actionsWords.t('entryActions.patternDetected'), {
+            description: actionsWords.t('entryActions.shouldIAlwaysCategorizeAs', { description, accountName: mainLine.accountName }),
             action: {
-              label: "Create Rule",
+              label: actionsWords.t('entryActions.createRule'),
               onClick: () => handleAddRule({
                 condition: { descriptionContains: description },
                 action: { 
@@ -676,7 +677,7 @@ export function createEntryActions(ctx: ActionContext, posting: PostingHelpers, 
     replacement?: Partial<Transaction>
   ) => {
     if (!user || !currentWorkspaceId) return null;
-    const loader = toast.loading('Executing reverse & correct...');
+    const loader = toast.loading(actionsWords.t('entryActions.executingReverseCorrect'));
     try {
       // A reversal that went through and lost only its answer must not be reported as failed: the person would
       // try again and reverse the same entry twice. `{}` means "committed, nothing to show" — the list reloads.
@@ -706,10 +707,10 @@ export function createEntryActions(ctx: ActionContext, posting: PostingHelpers, 
         reason
       });
 
-      toast.success(replacement ? 'Transaction reversed & corrected successfully' : 'Transaction reversed successfully', { id: loader });
+      toast.success(replacement ? actionsWords.t('entryActions.transactionReversedCorrectedSuccessfully') : actionsWords.t('entryActions.transactionReversedSuccessfully'), { id: loader });
       return data;
     } catch (err) {
-      toast.error(errorMessage(err) || 'Failed to reverse transaction', { id: loader });
+      toast.error(errorMessage(err) || actionsWords.t('entryActions.failedReverseTransaction'), { id: loader });
       throw err;
     }
   };

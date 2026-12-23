@@ -37,6 +37,7 @@ import {
   type UniformWriteOptions,
 } from '../../lib/tax/uniformStructureWriter';
 import { buildUniformBooksInput, ilDealerNumber, uniformDate8 } from '../../lib/tax/uniformBooksInput';
+import { reportingWords } from '../../locales/areas/reporting';
 
 const th = 'font-semibold py-1 px-2';
 
@@ -79,7 +80,7 @@ function usePriorEntryBalances(workspaceId: string | null | undefined, year: str
     let live = true;
     runCommand<{ accounts?: Record<string, number> }>({ path: `/api/v1/balances?${new URLSearchParams({ workspaceId, asOf }).toString()}` })
       .then(body => {
-        if (!body?.accounts || typeof body.accounts !== 'object') throw new Error('balances: no accounts in the answer');
+        if (!body?.accounts || typeof body.accounts !== 'object') throw new Error(reportingWords.t('uniformStructureReportView.balancesNoAccountsAnswer'));
         if (live && scope.isCurrent()) setAnswer({ key, accounts: body.accounts });
       })
       .catch(() => { if (live && scope.isCurrent()) setAnswer({ key, accounts: null }); });

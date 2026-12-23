@@ -21,6 +21,8 @@ import InventoryWorkflowTabs from './InventoryWorkflowTabs';
 import ReportEmptyState from './ReportEmptyState';
 import { CappedCollectionsNote } from '../common/LoadedEntriesOnlyNote';
 import { fill, useReportText } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 const field = 'min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]';
 const CSV_HEADERS = ['Item', 'SKU', 'Expected', 'Counted', 'Difference', 'Unit cost', 'Value', 'Expected figure explained'];
@@ -36,6 +38,7 @@ const CSV_HEADERS = ['Item', 'SKU', 'Expected', 'Counted', 'Difference', 'Unit c
  * differences, values — is computed by `src/lib/cycleCounts.ts` and shown as it is.
  */
 export default function CycleCountReportView({ endDate = '', loadMoves = loadWorkspaceStockMoves, embedded = false }: { endDate?: string; loadMoves?: (workspaceId: string) => Promise<StockMove[]>; embedded?: boolean }) {
+  const t = useArea(reportingWords);
   const dates = useReportDates();
   const reportText = useReportText();
   const items = useLedgerStore(state => state.inventory);
@@ -58,7 +61,7 @@ export default function CycleCountReportView({ endDate = '', loadMoves = loadWor
 
   const currency = workspace?.currency || 'USD';
   const locations = useMemo(() => (nodes || []).filter(n => n.dimensionId === 'location' && n.status !== 'archived'), [nodes]);
-  const locationName = (id: string) => (id === NO_LOCATION ? 'No location' : resolveDimensionLabel(nodes, 'location', id) || id);
+  const locationName = (id: string) => (id === NO_LOCATION ? t('cycleCountReportView.noLocation') : resolveDimensionLabel(nodes, 'location', id) || id);
 
   useEffect(() => {
     let live = true;
@@ -78,7 +81,7 @@ export default function CycleCountReportView({ endDate = '', loadMoves = loadWor
       ...(note.trim() ? { note: note.trim() } : {}),
     });
     setSheet(opened);
-    if (!opened.rows.length) toast.info('The ledger puts nothing at this place — tick “every item” for a full count.');
+    if (!opened.rows.length) toast.info(t('cycleCountReportView.ledgerPutsNothingPlaceTick'));
   };
 
   const variance = sheet ? countSheetVariance(sheet) : null;
@@ -91,7 +94,7 @@ export default function CycleCountReportView({ endDate = '', loadMoves = loadWor
     const result = markReady(sheet, who, new Date().toISOString());
     if (result.problem) { toast.error(result.problem); return; }
     setSheet(result.sheet);
-    toast.success('Sheet marked ready. The adjustment is posted from the Inventory stock count, not here.');
+    toast.success(t('cycleCountReportView.sheetMarkedReadyAdjustmentPosted'));
   };
 
   const onScanBarcode = () => {
@@ -105,22 +108,22 @@ export default function CycleCountReportView({ endDate = '', loadMoves = loadWor
     }
     const match = findItemByBarcode(items, scan.code);
     if (match.status === 'none') {
-      setScanMessage(`No item has barcode “${scan.code}”.`);
+      setScanMessage(t('cycleCountReportView.noItemHasBarcode', { code: scan.code }));
       return;
     }
     if (match.status === 'ambiguous') {
-      setScanMessage(`More than one item uses barcode “${scan.code}” (${match.items.map(i => i.name).join(', ')}) — enter the count on its row.`);
+      setScanMessage(t('cycleCountReportView.moreThanOneItemUses', { code: scan.code, items: match.items.map(i => i.name).join(', ') }));
       return;
     }
     const row = sheet.rows.find(r => r.itemId === match.item.id);
     if (!row) {
-      setScanMessage(`${match.item.name} (${scan.code}) is not on this sheet — tick “List every item” and reopen the sheet to count it here.`);
+      setScanMessage(t('cycleCountReportView.notSheetTickListEvery', { name: match.item.name, code: scan.code }));
       return;
     }
     const nextQty = (row.counted ?? 0) + 1;
     setSheet(current => (current ? enterCount(current, match.item.id, String(nextQty)) : current));
     setScanInput('');
-    setScanMessage(`Scanned ${match.item.name} (${scan.code})${burst ? ' via scanner' : ''}: counted quantity is now ${nextQty}.`);
+    setScanMessage(burst ? t('cycleCountReportView.scannedViaScannerCountedQuantity', { name: match.item.name, code: scan.code, nextQty }) : t('cycleCountReportView.scannedCountedQuantityNow', { name: match.item.name, code: scan.code, nextQty }));
   };
 
   return <>

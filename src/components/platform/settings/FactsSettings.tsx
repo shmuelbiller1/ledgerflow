@@ -19,6 +19,8 @@ import { TanStackDataGrid } from '../../ui/TanStackDataGrid';
 import type { ColumnDef } from '@tanstack/react-table';
 import { FACT_ATTRIBUTES } from '../../../lib/rules/factSourcesSave';
 import type { Evidence, Fact, FactAttribute, FactSources } from '../../../lib/rules/facts';
+import { settingsWords } from '../../../locales/areas/settings';
+import { useArea } from '../../../locales/useArea';
 
 const field = 'min-h-11 w-full rounded border border-[var(--line)] bg-[var(--surface)] px-2';
 const pick = 'min-h-9 rounded border border-[var(--line)] bg-[var(--surface)] px-1';
@@ -151,6 +153,7 @@ export default function FactsSettings() {
 }
 
 function ScopedFacts() {
+  const words = useArea(settingsWords);
   const workspace = useAuthStore(state => state.getCurrentWorkspace()), uid = useAuthStore(state => state.user?.uid);
   const user = useAuthStore(state => state.user);
   const language = useUIStore(state => state.language);
@@ -188,7 +191,7 @@ function ScopedFacts() {
     if (!current()) return false;
     const fresh = await getDoc(doc(db, 'workspaces', workspace.id));
     if (!current()) return false;
-    if (!fresh.exists()) throw new Error('This workspace is no longer available.');
+    if (!fresh.exists()) throw new Error(words('brandingProfilesSettings.workspaceNoLongerAvailable'));
     const data = fresh.data();
     const freshRole = data.uid === uid ? 'owner' : data.roles?.[uid];
     if (freshRole !== 'owner' && freshRole !== 'accountant') throw new Error(t.onlyWriters);
@@ -203,7 +206,7 @@ function ScopedFacts() {
       method: 'PUT', body: { facts: merged }, token,
     });
     if (!current()) return false;
-    if (result.status !== 'success') throw new Error('The server did not confirm the facts. Reload to check the saved state.');
+    if (result.status !== 'success') throw new Error(words('factsSettings.serverDidNotConfirmFacts'));
     const auth = useAuthStore.getState();
     auth.setWorkspaces(auth.workspaces.map(row => row.id === workspace.id ? { ...row, factSources: result.facts || merged } : row));
     return true;
@@ -217,7 +220,7 @@ function ScopedFacts() {
         setNotice(savedMessage); setAdding(false); setDraft(EMPTY_DRAFT); setVerifying(null);
       }
     } catch (reason) {
-      if (current()) setError(reason instanceof Error ? reason.message : 'The facts were not saved.');
+      if (current()) setError(reason instanceof Error ? reason.message : words('factsSettings.factsWereNotSaved'));
     } finally {
       pending.current = false; if (current()) setBusy(false);
     }
@@ -312,7 +315,7 @@ function ScopedFacts() {
       )}
       <label className="block text-sm">{t.target}
         <select className={['input-field', field].filter(Boolean).join(' ')} value={target} disabled={busy || adding || Boolean(verifying)} onChange={event => { setTarget(event.target.value); setError(''); setNotice(''); setVerifying(null); }}>
-          {targets.map(key => <option key={key} value={key}>{key === 'books' ? 'The books' : `${names.get(key) || key} (${key})`}</option>)}
+          {targets.map(key => <option key={key} value={key}>{key === 'books' ? words('factsSettings.books') : `${names.get(key) || key} (${key})`}</option>)}
         </select>
       </label>
 

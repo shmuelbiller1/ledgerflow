@@ -11,6 +11,7 @@ import { claimOf } from '../../lib/expenseClaims';
 import { inBackground } from '../../lib/inBackground';
 import { daysOverdue } from '../../lib/aging';
 import { billMayBeVoided } from './billVoidEligibility';
+import { purchases } from '../../locales/areas/purchases';
 
 type PurchaseText = (key: string, fallback: string) => string;
 
@@ -61,7 +62,7 @@ export function buildBillColumns({
               display={b.number || b.id.slice(0, 8).toUpperCase()}
               label={purchasesText('label.billNumberFrom', 'Number of bill from {vendor}').replace('{vendor}', () => b.vendorName || purchasesText('fallback.vendor', 'vendor'))}
               canEdit={canEditBill(b) && b.status !== 'void'}
-              onSave={x => updateEntity('bills', b.id, { number: String(x) }, 'Bill number saved')}
+              onSave={x => updateEntity('bills', b.id, { number: String(x) }, purchases.t('billRecordPage.billNumberSaved'))}
               className="text-[var(--muted)] font-mono text-xs"
             />
             <button id={billOpenerId(b.id)} type="button" onClick={() => openRecord({ type: 'bill', id: b.id })}
@@ -84,7 +85,7 @@ export function buildBillColumns({
             value={b.date?.slice(0, 10)}
             label={`Date of bill ${b.number || ''}`.trim()}
             canEdit={canEditBill(b) && b.status === 'draft'}
-            onSave={x => updateEntity('bills', b.id, { date: String(x) }, 'Date saved')}
+            onSave={x => updateEntity('bills', b.id, { date: String(x) }, purchases.t('billColumns.dateSaved'))}
           />
         );
       },
@@ -100,8 +101,8 @@ export function buildBillColumns({
             value={b.dueDate?.slice(0, 10)}
             label={`Due date of bill ${b.number || ''}`.trim()}
             canEdit={canEditBill(b) && b.status !== 'paid' && b.status !== 'void'}
-            validate={x => (b.date && String(x) < b.date.slice(0, 10) ? 'The due date is before the bill date' : null)}
-            onSave={x => updateEntity('bills', b.id, { dueDate: String(x) }, 'Due date saved')}
+            validate={x => (b.date && String(x) < b.date.slice(0, 10) ? purchases.t('billRecordPage.dueDateBeforeBillDate') : null)}
+            onSave={x => updateEntity('bills', b.id, { dueDate: String(x) }, purchases.t('billRecordPage.dueDateSaved'))}
           />
         );
       },

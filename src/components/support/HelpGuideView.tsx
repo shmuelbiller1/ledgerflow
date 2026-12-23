@@ -30,6 +30,7 @@ import { HOW_TO_ARTICLES, SCREEN_HELP_DOCS, findScreenHelpDoc, howToCategoryLabe
 import { BRAND_NAME } from '../../config/brand';
 import { useScreenText } from '../../lib/i18n/screenText';
 import { HELP_VIEW_TEXT } from '../../lib/i18n/screens/helpViewText';
+import { supportWords } from '../../locales/areas/support';
 interface SectionDoc {
   id: string;
   title: string;
@@ -43,69 +44,69 @@ interface SectionDoc {
 const GUIDE_SECTIONS: SectionDoc[] = [
   {
     id: "getting-started",
-    title: "Getting Started & System Overview",
+    get title() { return supportWords.t('helpGuideView.gettingStartedSystemOverview'); },
     icon: Sparkles,
     category: "Core Concepts",
-    summary: `${BRAND_NAME} is double-entry bookkeeping for your business: every entry balances, and posted entries are corrected, never rewritten.`,
-    steps: [
-      "Navigate modules using the sidebar or press ⌘K (Ctrl+K) to open the Command Palette.",
-      "Configure Chart of Accounts in the Account Register or Ledger views.",
-      "Connect live bank accounts via Plaid in Bank Connections or import statement files (CSV/OFX/QBO)."
-    ],
-    tips: [
-      "All transactions strictly enforce double-entry equilibrium: debits must equal credits.",
-      "Amounts are always absolute, with direction determined by line item debits/credits."
-    ]
+    get summary() { return supportWords.t('helpGuideView.doubleEntryBookkeepingYourBusiness', { product: BRAND_NAME }); },
+    get steps() { return [
+      supportWords.t('helpGuideView.navigateModulesUsingSidebarPress'),
+      supportWords.t('helpGuideView.configureChartAccountsAccountRegister'),
+      supportWords.t('helpGuideView.connectLiveBankAccountsVia')
+    ]; },
+    get tips() { return [
+      supportWords.t('helpGuideView.allTransactionsStrictlyEnforceDouble'),
+      supportWords.t('helpGuideView.amountsAlwaysAbsoluteDirectionDetermined')
+    ]; }
   },
   {
     id: "sales-invoicing",
-    title: "Sales & Customer Invoices",
+    get title() { return supportWords.t('helpGuideView.salesCustomerInvoices'); },
     icon: DollarSign,
     category: "Money In",
-    summary: "Create, send, track, and reconcile sales invoices with tax calculations and payment terms.",
-    steps: [
-      "Go to Sales and choose \"Add Invoice\".",
-      "Select or type a customer name and set the invoice date and due date.",
-      "Add line items with descriptions, quantities, unit prices, and revenue accounts.",
-      "Toggle Tax Inclusive if prices already include sales tax, or enter a tax rate percentage.",
-      "Click \"Preview PDF\" to generate and download an official formatted PDF document."
-    ],
-    tips: [
-      "Draft invoices do not affect the general ledger until posted.",
-      "Overdue invoices can be written off as Bad Debt Expense directly from the action menu."
-    ]
+    get summary() { return supportWords.t('helpGuideView.createSendTrackReconcileSales'); },
+    get steps() { return [
+      supportWords.t('helpGuideView.goSalesChooseAddInvoice'),
+      supportWords.t('helpGuideView.selectTypeCustomerNameSet'),
+      supportWords.t('helpGuideView.addLineItemsDescriptionsQuantities'),
+      supportWords.t('helpGuideView.toggleTaxInclusiveIfPrices'),
+      supportWords.t('helpGuideView.clickPreviewPdfGenerateDownload')
+    ]; },
+    get tips() { return [
+      supportWords.t('helpGuideView.draftInvoicesDoNotAffect'),
+      supportWords.t('helpGuideView.overdueInvoicesCanBeWritten')
+    ]; }
   },
   {
     id: "purchases-bills",
-    title: "Purchases & Vendor Bills",
+    get title() { return supportWords.t('helpGuideView.purchasesVendorBills'); },
     icon: Building,
     category: "Money Out",
-    summary: "Record vendor bills, allocate expenses across cost centers, and manage accounts payable.",
-    steps: [
-      "Go to Purchases and choose \"Record Bill\".",
-      "Select a vendor to auto-fill default expense categories.",
-      "Add split line items for multi-category expense allocation.",
-      "Attach receipts or drag-and-drop document files.",
-      "Submit the bill to update Accounts Payable."
-    ]
+    get summary() { return supportWords.t('helpGuideView.recordVendorBillsAllocateExpenses'); },
+    get steps() { return [
+      supportWords.t('helpGuideView.goPurchasesChooseRecordBill'),
+      supportWords.t('helpGuideView.selectVendorAutoFillDefault'),
+      supportWords.t('helpGuideView.addSplitLineItemsMulti'),
+      supportWords.t('helpGuideView.attachReceiptsDragDropDocument'),
+      supportWords.t('helpGuideView.submitBillUpdateAccountsPayable')
+    ]; }
   },
   {
     id: "payments-allocation",
-    title: "Payment Receipts & Bill Settlements",
+    get title() { return supportWords.t('helpGuideView.paymentReceiptsBillSettlements'); },
     icon: RotateCcw,
     category: "Money In / Out",
-    summary: "Process single or multi-invoice settlement payments with automated oldest-first allocation.",
-    steps: [
-      "From Sales or Purchases, click \"Receive Payment\" or \"Pay Vendor Bill\".",
-      "Select the customer or vendor to automatically populate open documents.",
-      "Enter the total settlement amount.",
-      "Use \"Apply to oldest first\" or type an amount for each document.",
-      "Confirm the deposit/payment cash account and submit."
-    ]
+    get summary() { return supportWords.t('helpGuideView.processSingleMultiInvoiceSettlement'); },
+    get steps() { return [
+      supportWords.t('helpGuideView.fromSalesPurchasesClickReceive'),
+      supportWords.t('helpGuideView.selectCustomerVendorAutomaticallyPopulate'),
+      supportWords.t('helpGuideView.enterTotalSettlementAmount'),
+      supportWords.t('helpGuideView.useApplyOldestFirstType'),
+      supportWords.t('helpGuideView.confirmDepositPaymentCashAccount')
+    ]; }
   },
   {
     id: "banking-reconciliation",
-    title: "Match bank statement lines",
+    get title() { return supportWords.t('helpGuideView.matchBankStatementLines'); },
     icon: Layers,
     category: "Reconcile",
     summary: findScreenHelpDoc('reconciliation').summaryEn,
@@ -113,69 +114,69 @@ const GUIDE_SECTIONS: SectionDoc[] = [
   },
   {
     id: "period-close-reversals",
-    title: "Month-End Close & \"Reverse & Correct\"",
+    get title() { return supportWords.t('helpGuideView.monthEndCloseReverseCorrect'); },
     icon: ShieldCheck,
     category: "Integrity & Security",
-    summary: "Lock fiscal periods to prevent retroactive tampering while preserving an auditable correction workflow.",
-    steps: [
-      "Open Month-End Close and complete the period checklist.",
-      "Set the Lock Date to prevent direct edits to transactions on or prior to that date.",
-      "If a locked entry requires adjustment, use the \"Reverse & Correct\" action.",
-      "Specify the open-period Reversal Date and correction audit reason.",
-      "Submit the balanced reversal and replacement entry in the current period."
-    ]
+    get summary() { return supportWords.t('helpGuideView.lockFiscalPeriodsPreventRetroactive'); },
+    get steps() { return [
+      supportWords.t('helpGuideView.openMonthEndCloseComplete'),
+      supportWords.t('helpGuideView.setLockDatePreventDirect'),
+      supportWords.t('helpGuideView.ifLockedEntryRequiresAdjustment'),
+      supportWords.t('helpGuideView.specifyOpenPeriodReversalDate'),
+      supportWords.t('helpGuideView.submitBalancedReversalReplacementEntry')
+    ]; }
   },
   {
     id: "reports-lenses",
-    title: "Financial Statements & Intelligence Lenses",
+    get title() { return supportWords.t('helpGuideView.financialStatementsIntelligenceLenses'); },
     icon: TrendingUp,
     category: "Reports",
-    summary: "Generate deterministic Balance Sheet, P&L, Cash Flow, Tax Liability, and Aging reports.",
-    steps: [
-      "Navigate to Reports to view real-time Profit & Loss and Balance Sheets.",
-      "Filter by period, dimension, project, or cash vs. accrual basis.",
-      "Inspect A/R and A/P Aging reports to monitor liquidity and past-due balances."
-    ]
+    get summary() { return supportWords.t('helpGuideView.generateDeterministicBalanceSheetP'); },
+    get steps() { return [
+      supportWords.t('helpGuideView.navigateReportsViewRealTime'),
+      supportWords.t('helpGuideView.filterPeriodDimensionProjectCash'),
+      supportWords.t('helpGuideView.inspectRPAgingReports')
+    ]; }
   },
   {
     id: "keyboard-shortcuts",
-    title: "Keyboard Shortcuts & Power Navigation",
+    get title() { return supportWords.t('helpGuideView.keyboardShortcutsPowerNavigation'); },
     icon: Command,
     category: "Productivity",
-    summary: "Speed up your daily accounting workflows with keyboard shortcuts.",
-    steps: [
-      "⌘K or Ctrl+K — Open Coordinate Search & Command Palette",
-      "? — Show every keyboard shortcut (also in the command palette: \"Keyboard shortcuts\")",
-      "Esc — Close active modal, drilldown, or dialog",
-      "⌘Enter or Ctrl+Enter — Submit and save active form / journal"
-    ]
+    get summary() { return supportWords.t('helpGuideView.speedUpYourDailyAccounting'); },
+    get steps() { return [
+      supportWords.t('helpGuideView.kCtrlKOpenCoordinate'),
+      supportWords.t('helpGuideView.showEveryKeyboardShortcutAlso'),
+      supportWords.t('helpGuideView.escCloseActiveModalDrilldown'),
+      supportWords.t('helpGuideView.enterCtrlEnterSubmitSave')
+    ]; }
   },
   {
     id: "views-directory",
-    title: "All Views & Modules Directory",
+    get title() { return supportWords.t('helpGuideView.allViewsModulesDirectory'); },
     icon: LayoutGrid,
     category: "Reference",
-    summary: "Complete reference index of all 37 views and tools available across the platform.",
-    steps: [
-      "Credit Notes (credit-notes): Issue customer credit memos and record vendor credit notes.",
-      "Estimates & Quotes (estimates): Draft quotes, track client acceptance, and convert directly to sales invoices.",
-      "Statement View (statement): Generate formal customer billing statements and accounts receivable balance summaries.",
-      "General Ledger (general-ledger): Deep, chronologically sorted account-by-account transaction logs with running balances.",
-      "Tax Liability (tax-liability): Real-time sales tax and VAT reporting with tax-inclusive / exclusive breakdowns.",
-      "Projects (projects): Assign revenue, costs, and billable hours to project dimension codes for job costing.",
-      "Budgets (budgets): Establish department and account fiscal budgets and track real-time variance against actuals.",
-      "Consolidation (consolidation): A view across entities. For your groups of companies side by side, in one currency, with what they owe each other taken out, use Reports → Group Summary; dealings between them are checked, not yet eliminated from sales (docs/CAPABILITIES.md).",
-      "Time Machine (time-machine): Inspect the exact historical state of the entire financial ledger at any prior timestamp.",
-      "Vault (vault): One place for invoices, bill receipts, tax forms, and compliance documents. Documents here can be deleted, so it is not tamper-proof storage.",
-      "Forecaster (forecaster): Monte Carlo cash flow simulation and runway projection engine.",
-      "Ask your books (copilot): Natural language financial queries, pattern recognition, and ledger analysis.",
-      "Account Register (register): Single-account checkbook register with inline transaction recording.",
-      "Audit Trail (audit-trail): A log of every write, reversal, and user modification. Each record carries the hash of the one before it, so an edited or missing record shows when the chain is checked; it is evidence of tampering, not proof that none happened.",
-      "API Platform (api-hub): Manage webhook endpoints, API tokens, and programmatic integrations."
-    ],
-    tips: [
-      "Press ⌘K or Ctrl+K anytime to quickly jump to any of these views by typing its name."
-    ]
+    get summary() { return supportWords.t('helpGuideView.completeReferenceIndexAll37'); },
+    get steps() { return [
+      supportWords.t('helpGuideView.creditNotesCreditNotesIssue'),
+      supportWords.t('helpGuideView.estimatesQuotesEstimatesDraftQuotes'),
+      supportWords.t('helpGuideView.statementViewStatementGenerateFormal'),
+      supportWords.t('helpGuideView.generalLedgerGeneralLedgerDeep'),
+      supportWords.t('helpGuideView.taxLiabilityTaxLiabilityReal'),
+      supportWords.t('helpGuideView.projectsProjectsAssignRevenueCosts'),
+      supportWords.t('helpGuideView.budgetsBudgetsEstablishDepartmentAccount'),
+      supportWords.t('helpGuideView.consolidationConsolidationViewAcrossEntities'),
+      supportWords.t('helpGuideView.timeMachineTimeMachineInspect'),
+      supportWords.t('helpGuideView.vaultVaultOnePlaceInvoices'),
+      supportWords.t('helpGuideView.forecasterForecasterMonteCarloCash'),
+      supportWords.t('helpGuideView.askYourBooksCopilotNatural'),
+      supportWords.t('helpGuideView.accountRegisterRegisterSingleAccount'),
+      supportWords.t('helpGuideView.auditTrailAuditTrailLog'),
+      supportWords.t('helpGuideView.apiPlatformApiHubManage')
+    ]; },
+    get tips() { return [
+      supportWords.t('helpGuideView.pressKCtrlKAnytime')
+    ]; }
   }
 ];
 

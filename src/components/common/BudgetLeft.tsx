@@ -7,6 +7,8 @@ import type { SavedBudget } from '../../lib/budgetActual';
 import { formatCurrency } from '../../lib/utils';
 import { useServerActivity } from '../../hooks/useServerActivity';
 import { monthEnd } from '../../lib/periodActivity';
+import { commonWords } from '../../locales/areas/common';
+import { useArea } from '../../locales/useArea';
 
 /** Every month a budget period (at most 12 months) holding `date` can span: 11 months either side, first to last day. */
 function budgetWindow(date: string): [string, string] {
@@ -22,6 +24,7 @@ function budgetWindow(date: string): [string, string] {
  * budget for that date. Amounts in the home currency.
  */
 export function BudgetLeft({ accountId, date, addingCents = 0, excludeDocumentId, currency }: { accountId: string; date: string; addingCents?: number; excludeDocumentId?: string; currency?: string }) {
+  const t = useArea(commonWords);
   useLedgerCollections('budgets');
   const budgets = useLedgerStore(s => s.budgets) as SavedBudget[];
   const accounts = useLedgerStore(s => s.accounts);
@@ -40,8 +43,7 @@ export function BudgetLeft({ accountId, date, addingCents = 0, excludeDocumentId
   const over = left.leftCents < 0;
   return (
     <p role="status" className={`text-xs ${left.wouldExceed || over ? 'text-[var(--warn)] font-semibold' : 'text-[var(--muted)]'}`}>
-      {left.name}, {left.period}: {over ? `${money(-left.leftCents)} over` : `${money(left.leftCents)} left`} of {money(left.budgetCents)}
-      {left.wouldExceed && !over ? `; this goes ${money(addingCents - left.leftCents)} over` : ''}
+      {over ? left.wouldExceed && !over ? t('budgetLeft.overGoesOver', { name: left.name, period: left.period, amount: money(-left.leftCents), amount2: money(left.budgetCents), amount3: money(addingCents - left.leftCents) }) : t('budgetLeft.over', { name: left.name, period: left.period, amount: money(-left.leftCents), amount2: money(left.budgetCents) }) : left.wouldExceed && !over ? t('budgetLeft.leftGoesOver', { name: left.name, period: left.period, amount: money(left.leftCents), amount2: money(left.budgetCents), amount3: money(addingCents - left.leftCents) }) : t('budgetLeft.left', { name: left.name, period: left.period, amount: money(left.leftCents), amount2: money(left.budgetCents) })}
     </p>
   );
 }

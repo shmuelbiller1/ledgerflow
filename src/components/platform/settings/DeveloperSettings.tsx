@@ -10,8 +10,11 @@ import { getLocalDateISO } from '../../../lib/utils';
 import { toast } from 'sonner';
 import { copyWithFeedback } from '../../../lib/clipboard';
 import { BRAND } from '../../../config/brand';
+import { settingsAccessWords } from '../../../locales/areas/settings-access';
+import { useArea } from '../../../locales/useArea';
 
 export default function DeveloperSettings() {
+  const words = useArea(settingsAccessWords);
   const transactions = useLedgerStore(state => state.transactions);
   const rawAccounts = useLedgerStore(state => state.accounts);
   const computedAccounts = useLedgerStore(state => state.computedAccounts);
@@ -32,12 +35,12 @@ export default function DeveloperSettings() {
     const formatted = JSON.stringify(lexiconOverrides, null, 2);
     // Wrap as complete patch
     const patchCode = `// Add this object inside SYSTEM_GLOSSARY in /src/config/registry.tsx:\nconst LexiconPatch = ${formatted};`;
-    void copyWithFeedback(patchCode, "Lexicon configuration patch copied to clipboard!");
+    void copyWithFeedback(patchCode, words('developerSettings.lexiconConfigurationPatchCopiedClipboard'));
   };
 
   const handleOFXExport = () => {
     if (accounts.length === 0) {
-      toast.error("No accounts found for export.");
+      toast.error(words('developerSettings.noAccountsFoundExport'));
       return;
     }
     const defaultAcc = accounts[0];
@@ -46,7 +49,7 @@ export default function DeveloperSettings() {
     const book = String(bookCurrency || '').trim().toUpperCase();
     const own = String(defaultAcc.currency || book).trim().toUpperCase();
     if (!book || own !== book) {
-      toast.error(book ? `This account is kept in ${own}; export it from Settings > Export.` : 'Set the workspace currency before exporting.');
+      toast.error(book ? words('developerSettings.accountKeptExportFromSettings', { own }) : words('developerSettings.setWorkspaceCurrencyBeforeExporting'));
       return;
     }
     const ofx = generateOFX(transactions.filter(t => t.lines.some(l => l.accountId === defaultAcc.id)), { ...defaultAcc, currency: book });
@@ -56,25 +59,25 @@ export default function DeveloperSettings() {
     a.href = url;
     a.download = `${BRAND.fileSlug}_${defaultAcc.code}_${getLocalDateISO()}.ofx`;
     a.click();
-    toast.success("OFX Export Layer Successful");
+    toast.success(words('developerSettings.ofxExportLayerSuccessful'));
   };
 
   const exportData = (format: 'json' | 'csv') => {
-    toast.success(`Archive generated and transmitted to vault. (${format.toUpperCase()})`);
+    toast.success(words('developerSettings.archiveGeneratedTransmittedVault', { format: format.toUpperCase() }));
   };
 
   return (
     <div className="space-y-10">
       <div className="p-6 bg-[var(--surface)] border border-[var(--line)] rounded-xl flex items-start justify-between gap-4">
         <div className="space-y-1">
-          <h2 id="dev-mode-title" className="text-base font-black text-[var(--text)] uppercase tracking-tight">Developer switch</h2>
-          <p id="dev-mode-help" className="text-xs text-[var(--muted)] max-w-xl">Shows demo screens that run on made-up data (the Admin Panel&apos;s simulated logs and load figures). Off for normal use. Only on this device.</p>
+          <h2 id="dev-mode-title" className="text-base font-black text-[var(--text)] uppercase tracking-tight">{words('developerSettings.developerSwitch')}</h2>
+          <p id="dev-mode-help" className="text-xs text-[var(--muted)] max-w-xl">{words('developerSettings.showsDemoScreensRunMade')}</p>
         </div>
         {/* ui-control-exception: switch track keeps its own on/off geometry, not an option-state button */}
         <button type="button" role="switch" aria-checked={developerMode} aria-labelledby="dev-mode-title" aria-describedby="dev-mode-help"
           onClick={() => setDeveloperMode(!developerMode)}
           className={`shrink-0 px-4 py-2 rounded-lg text-xs font-bold border ${developerMode ? 'bg-[var(--brass)] text-[var(--on-brass)] border-[var(--brass)]' : 'border-[var(--line)] text-[var(--text)]'}`}>
-          {developerMode ? 'On' : 'Off'}
+          {developerMode ? words('aISettings.on') : words('aISettings.off')}
         </button>
       </div>
       <ConnectedAppsPanel key={`${currentUserId ?? 'anonymous'}:${currentWorkspaceId ?? 'none'}`} />
@@ -85,40 +88,40 @@ export default function DeveloperSettings() {
             <Globe size={24} />
           </div>
           <div>
-            <h2 className="text-2xl font-black text-[var(--text)] uppercase tracking-wider">Enterprise API & Webhooks</h2>
-            <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest mt-1">Autonomous Event Propagation</p>
+            <h2 className="text-2xl font-black text-[var(--text)] uppercase tracking-wider">{words('developerSettings.enterpriseApiWebhooks')}</h2>
+            <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest mt-1">{words('developerSettings.autonomousEventPropagation')}</p>
           </div>
         </div>
 
         <div className="space-y-12">
           <div className="space-y-6">
-            <h3 className="text-xs font-black uppercase text-[var(--text)] tracking-widest border-l-4 border-[var(--brass)] pl-4">Active Webhooks</h3>
+            <h3 className="text-xs font-black uppercase text-[var(--text)] tracking-widest border-l-4 border-[var(--brass)] pl-4">{words('developerSettings.activeWebhooks')}</h3>
             <div className="p-4 md:p-8 bg-[var(--ink)]/50 rounded-2xl border border-[var(--line)] flex flex-col items-center justify-center text-center gap-4 py-16">
               <Webhook size={40} className="text-[var(--muted)]" />
               <div className="space-y-1">
-                <p className="text-sm font-bold text-[var(--text)]">No External Nodes Connected</p>
+                <p className="text-sm font-bold text-[var(--text)]">{words('developerSettings.noExternalNodesConnected')}</p>
                 <p className="text-xs text-[var(--muted)] max-w-xs mx-auto leading-relaxed">
-                  Register endpoints to receive real-time rule updates and fiscal anomaly detected events.
+                  {words('developerSettings.registerEndpointsReceiveRealTime')}
                 </p>
               </div>
-              <div className="min-w-0 space-y-1"><button className="disabled:cursor-not-allowed disabled:opacity-50 mt-4 px-8 py-3 bg-[var(--brass)] text-[var(--ink)] rounded-xl text-xs font-bold uppercase tracking-wider hover:opacity-90 transition-all cursor-pointer" type="button" disabled aria-describedby="endpoint-help" title="Endpoint provisioning is not available. No external endpoint will be registered." aria-label="Provision New Endpoint">
-                Provision New Endpoint
+              <div className="min-w-0 space-y-1"><button className="disabled:cursor-not-allowed disabled:opacity-50 mt-4 px-8 py-3 bg-[var(--brass)] text-[var(--ink)] rounded-xl text-xs font-bold uppercase tracking-wider hover:opacity-90 transition-all cursor-pointer" type="button" disabled aria-describedby="endpoint-help" title={words('developerSettings.endpointProvisioningNotAvailableNo')} aria-label={words('developerSettings.provisionNewEndpoint')}>
+                {words('developerSettings.provisionNewEndpoint')}
               </button>
-            <p id="endpoint-help" className="text-xs text-[var(--muted)] max-w-sm">Endpoint provisioning is not available. No external endpoint will be registered.</p></div>
+            <p id="endpoint-help" className="text-xs text-[var(--muted)] max-w-sm">{words('developerSettings.endpointProvisioningNotAvailableNo')}</p></div>
             </div>
           </div>
 
           <div className="space-y-6">
-            <h3 className="text-xs font-black uppercase text-[var(--text)] tracking-widest border-l-4 border-[var(--brass)] pl-4">Visual Content & Lexicon Engine</h3>
+            <h3 className="text-xs font-black uppercase text-[var(--text)] tracking-widest border-l-4 border-[var(--brass)] pl-4">{words('developerSettings.visualContentLexiconEngine')}</h3>
             <div className="p-4 md:p-8 bg-[var(--ink)]/50 rounded-2xl border border-[var(--line)] space-y-6">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="space-y-1">
                   <p className="text-sm font-bold text-[var(--text)] flex items-center gap-2">
                     <FileJson size={16} className="text-[var(--brass-text)]" />
-                    Interactive Translation Overwrites
+                    {words('developerSettings.interactiveTranslationOverwrites')}
                   </p>
                   <p className="text-xs text-[var(--muted)] leading-relaxed max-w-lg">
-                    In Dev Mode (click the Zap icon in top header), you can hover and in-line edit any text card or sentence on any page. Edits are tracked here live in state.
+                    {words('developerSettings.devModeClickZapIcon')}
                   </p>
                 </div>
                 
@@ -126,8 +129,8 @@ export default function DeveloperSettings() {
                   <button 
                     onClick={resetLexiconOverrides}
                     className="px-4 py-2 border border-[var(--neg)]/30 hover:bg-[var(--neg)]/10 rounded-xl text-xs font-black uppercase text-[var(--neg)] tracking-wider flex items-center gap-2 transition-colors self-start md:self-auto"
-                   aria-label="Purge Edits">
-                    <Trash2 size={12} /> Purge Edits
+                   aria-label={words('developerSettings.purgeEdits')}>
+                    <Trash2 size={12} /> {words('developerSettings.purgeEdits')}
                   </button>
                 )}
               </div>
@@ -144,7 +147,7 @@ export default function DeveloperSettings() {
                   </div>
 
                   <div className="space-y-2">
-                    <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest">Get Permanent Copy Code:</p>
+                    <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest">{words('developerSettings.getPermanentCopyCode')}</p>
                     <div className="relative">
                       <pre className="text-xs font-mono bg-[var(--surface)] text-[var(--faint)] p-4 rounded-xl overflow-x-auto leading-relaxed max-h-32">
 {`// Add this directly inside SYSTEM_GLOSSARY in /src/config/registry.tsx:
@@ -153,8 +156,8 @@ ${JSON.stringify(lexiconOverrides, null, 2)}`}
                       <button 
                         onClick={copyLexiconCodeToClipboard}
                         className="absolute top-2 right-2 p-2 bg-[var(--surface)]/10 hover:bg-[var(--surface)]/20 text-[var(--text)] rounded-lg transition-colors cursor-pointer"
-                        title="Copy Config Patch"
-                       aria-label="Copy Config Patch">
+                        title={words('developerSettings.copyConfigPatch')}
+                       aria-label={words('developerSettings.copyConfigPatch')}>
                         <Copy size={12} />
                       </button>
                     </div>
@@ -162,14 +165,14 @@ ${JSON.stringify(lexiconOverrides, null, 2)}`}
                 </div>
               ) : (
                 <div className="p-4 border border-dashed border-[var(--line)] rounded-xl text-center text-xs font-medium text-[var(--muted)] py-8">
-                  No copy overrides active. Enable Dev Mode (Zap Icon) in top header, click or hover over any text element on the Dashboard to edit it inline instantly!
+                  {words('developerSettings.noCopyOverridesActiveEnable')}
                 </div>
               )}
             </div>
           </div>
 
           <div className="space-y-6">
-            <h3 className="text-xs font-black uppercase text-[var(--text)] tracking-widest border-l-4 border-[var(--brass)] pl-4">Institutional Export Protocols</h3>
+            <h3 className="text-xs font-black uppercase text-[var(--text)] tracking-widest border-l-4 border-[var(--brass)] pl-4">{words('developerSettings.institutionalExportProtocols')}</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               <button 
                 onClick={() => exportData('json')}
@@ -180,8 +183,8 @@ ${JSON.stringify(lexiconOverrides, null, 2)}`}
                     <Download size={18} />
                   </div>
                   <div className="text-left">
-                    <p className="text-xs font-bold text-[var(--text)] uppercase tracking-tight">Full Archive (JSON)</p>
-                    <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest">Machine Readable</p>
+                    <p className="text-xs font-bold text-[var(--text)] uppercase tracking-tight">{words('developerSettings.fullArchiveJson')}</p>
+                    <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest">{words('developerSettings.machineReadable')}</p>
                   </div>
                 </div>
                 <ChevronRight size={16} className="text-[var(--muted)] group-hover:text-[var(--brass-text)] transition-colors" />
@@ -196,8 +199,8 @@ ${JSON.stringify(lexiconOverrides, null, 2)}`}
                     <Database size={18} />
                   </div>
                   <div className="text-left">
-                    <p className="text-xs font-bold text-[var(--text)] uppercase tracking-tight">Standard Ledger (CSV)</p>
-                    <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest">Excel / Audit Ready</p>
+                    <p className="text-xs font-bold text-[var(--text)] uppercase tracking-tight">{words('developerSettings.standardLedgerCsv')}</p>
+                    <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest">{words('developerSettings.excelAuditReady')}</p>
                   </div>
                 </div>
                 <ChevronRight size={16} className="text-[var(--muted)] group-hover:text-[var(--brass-text)] transition-colors" />
@@ -206,14 +209,14 @@ ${JSON.stringify(lexiconOverrides, null, 2)}`}
               <button 
                 onClick={handleOFXExport}
                 className="flex items-center justify-between p-5 bg-[var(--surface)] border border-[var(--line)] rounded-xl hover:border-[var(--brass-line)] transition-all group cursor-pointer"
-               aria-label="Bank Interchange (OFX) Intuit / Quicken Compatible">
+               aria-label={words('developerSettings.bankInterchangeOfxIntuitQuicken')}>
                 <div className="flex items-center gap-3">
                   <div className="w-9 h-9 bg-[var(--ink)] rounded-lg flex items-center justify-center text-[var(--text)] group-hover:bg-[var(--brass)] group-hover:text-[var(--on-brass)] transition-all">
                     <RefreshCw size={18} />
                   </div>
                   <div className="text-left">
-                    <p className="text-xs font-bold text-[var(--text)] uppercase tracking-tight">Bank Interchange (OFX)</p>
-                    <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest">Intuit / Quicken Compatible</p>
+                    <p className="text-xs font-bold text-[var(--text)] uppercase tracking-tight">{words('developerSettings.bankInterchangeOfx')}</p>
+                    <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest">{words('developerSettings.intuitQuickenCompatible')}</p>
                   </div>
                 </div>
                 <ChevronRight size={16} className="text-[var(--muted)] group-hover:text-[var(--brass-text)] transition-colors" />

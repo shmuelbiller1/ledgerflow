@@ -16,10 +16,13 @@ import { useCurrentReportReadiness } from '../../hooks/useCurrentReportReadiness
 import { usePartialReportInputs } from '../../hooks/usePartialReportInputs';
 import { PartyBalanceBoundary } from './PartyBalanceBoundary';
 import { useReportText } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 const COLLECTIONS = ['creditNotes', 'customers', 'invoices', 'payments'] as const;
 
 export const CustomerBalanceSummaryView: React.FC<{ asOfDate?: string }> = ({ asOfDate: pageAsOfDate }) => {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const customers = useLedgerStore(s => s.customers);
   const invoices = useLedgerStore(s => s.invoices);
@@ -77,7 +80,7 @@ export const CustomerBalanceSummaryView: React.FC<{ asOfDate?: string }> = ({ as
     downloadCsv(`customer_balance_summary_${getLocalDateISO()}.csv`,
       ['Customer Name', 'Email', 'Phone', 'Open Invoices', 'Total Invoiced', 'Total Paid', 'Balance Due'],
       filteredRows.map(r => [r.name, r.email || '', r.phone || '', r.openInvoicesCount, moneyCell(r.totalInvoicedCents), moneyCell(r.totalPaidCents), moneyCell(r.balanceCents)]));
-    toast.success('Customer Balance Summary exported to CSV');
+    toast.success(t('customerBalanceSummaryView.customerBalanceSummaryExportedCsv'));
   };
 
   const columns: ColumnDef<CustomerBalanceSummaryRow>[] = [
