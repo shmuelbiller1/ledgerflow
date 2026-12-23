@@ -22,7 +22,7 @@ import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedge
 import { AGENT_EVIDENCE_COLLECTION, AGENT_GRANTS_COLLECTION, AgentGrantRefused, assertAgentGrantUsable, type AgentGrantRecord } from '../auth/agentGrant';
 import { PARTNER_HANDOFF_CLAIM_TTL_SECONDS } from '../../lib/agentPartnerContract';
 import type { AgentEvidenceRecord } from './agentPartner';
-import { awaitsReturn, beingDecided, returnEndedHandoffItem } from './agentHandoffReturn';
+import { answerClaim, awaitsReturn, beingDecided, returnEndedHandoffItem, settleLostAnswer } from './agentHandoffReturn';
 
 export interface HandoffState {
   id: string;
@@ -260,20 +260,44 @@ export async function createAccountantHandoff(
       const earlier = fresh.handoff?.projection;
       tx.set(ref, {
         ...fresh,
-        handoff: { ...handoff, projection: item.projection }, decisionClaim: null, returnClaim: null, preparingIn: (fresh.preparingIn ?? []).filter(id => id !== projection.id), updatedAt: at,
+        handoff: { ...handoff, projection: item.projection }, decisionClaim: null, returnClaim: null, updatedAt: at,
         ...(earlier ? { retiredCopies: [...(fresh.retiredCopies ?? []), earlier] } : {}),
       }, { merge: false });
     }
   });
+  // Saved, but a draft could not be closed: end the hand-over, so every bill goes back to its person.
+  const endHandoff = async (): Promise<void> => {
+    await db.runTransaction(async tx => {
+      const reads = [];
+      for (const { evidence } of prepared) {
+        const ref = db.collection(AGENT_EVIDENCE_COLLECTION).doc(evidence.id);
+        reads.push({ ref, fresh: (await tx.get(ref)).data() as HandoffEvidenceRecord | undefined });
+      }
+      for (const { ref, fresh } of reads) {
+        if (fresh?.handoff?.id === handoffId) tx.set(ref, { ...fresh, handoff: { ...fresh.handoff, status: 'revoked', updatedAt: at }, updatedAt: at }, { merge: false });
+      }
+    });
+    for (const { evidence } of prepared) await returnEndedHandoffItem(db, evidence.id, now);
+  };
+  let saved = false;
   try {
-    // Before a copy exists: an accept in the accountant's draft is refused until the hand-over is saved.
+    // Before a copy exists: an accept in the accountant's draft is refused until the hand-over is complete.
     await markPreparing(true);
     await fillCopies();
-    for (const row of prepared) await closeOriginal(row);
+    // Saved before the first draft closes: if anything stops from here on, the record says what to give back.
     await saveHandoff();
+    saved = true;
+    for (const row of prepared) await closeOriginal(row);
+    const copies = await stepsOf(db.pool, projection.id);
+    if (items.some(item => !copies.some(step => step.id === item.projection.stepId && isUnresolved(step)))) {
+      throw new AgentGrantRefused('The review copy was closed while it was handed over. Hand it over again.', 409, 'HANDOFF_NOT_FOUND');
+    }
+    await markPreparing(false);
   } catch (error) {
+    if (saved) await endHandoff().catch(endError => console.error('[agent] could not end a half-made hand-over', endError instanceof Error ? endError.message : endError));
     await reviewSandbox(accountantReq, { workspaceId, sandboxId: projection.id }, { kind: 'review' }, db)
       .then(open => reviewSandbox(accountantReq, { workspaceId, sandboxId: projection.id }, { kind: 'reject', revision: open.revision }, db))
+      .catch(closeError => { if (!(closeError instanceof CommandRefusal)) throw closeError; })
       .then(() => markPreparing(false))
       .catch(closeError => console.error('[agent] could not close an unused review copy', closeError instanceof Error ? closeError.message : closeError));
     throw error;
@@ -324,7 +348,7 @@ export async function revokeAccountantHandoff(
     }
     for (const { ref, fresh } of reads) {
       if (!fresh?.handoff || fresh.handoff.id !== handoffId || fresh.handoff.decision) continue;
-      tx.set(ref, { ...fresh, handoff: { ...fresh.handoff, status: 'revoked', updatedAt: at }, decisionClaim: beingDecided(fresh.decisionClaim, now) ? fresh.decisionClaim : null, updatedAt: at }, { merge: false });
+      tx.set(ref, { ...fresh, handoff: { ...fresh.handoff, status: 'revoked', updatedAt: at }, decisionClaim: answerClaim(fresh.decisionClaim), updatedAt: at }, { merge: false });
     }
   });
   for (const row of rows) await returnEndedHandoffItem(db, row.id, now);
@@ -352,7 +376,7 @@ export async function revokeHandoffsForGrant(
     }
     for (const { ref, fresh } of reads) {
       if (!fresh?.handoff || fresh.handoff.status !== 'active') continue;
-      tx.set(ref, { ...fresh, handoff: { ...fresh.handoff, status: 'revoked', updatedAt: at }, decisionClaim: beingDecided(fresh.decisionClaim, now) ? fresh.decisionClaim : null, updatedAt: at }, { merge: false });
+      tx.set(ref, { ...fresh, handoff: { ...fresh.handoff, status: 'revoked', updatedAt: at }, decisionClaim: answerClaim(fresh.decisionClaim), updatedAt: at }, { merge: false });
     }
   });
   for (const row of rows) await returnEndedHandoffItem(db, row.id, now);
@@ -372,6 +396,8 @@ export async function claimHandoffItem(
   if (!LEDGER_WRITER_ROLES.includes(roleInWorkspace(workspace, actor.uid))) throw new AgentGrantRefused('Only a workspace writer can review handed-off items', 403, 'ROLE_REQUIRED');
   const at = new Date(now).toISOString();
   const claimId = `claim_${crypto.randomUUID()}`;
+  // An answer that was recorded, but whose note here was lost, is final: it is not claimed a second time.
+  if (await settleLostAnswer(db, evidenceId, now)) throw new AgentGrantRefused('This item was already decided', 409, 'HANDOFF_ALREADY_DECIDED');
   const expiresAt = new Date(now + PARTNER_HANDOFF_CLAIM_TTL_SECONDS * 1000).toISOString();
   let result: { evidenceId: string; claimId: string; expiresAt: string } | undefined;
   await db.runTransaction(async tx => {
@@ -388,6 +414,7 @@ export async function claimHandoffItem(
       throw new AgentGrantRefused('This handoff has expired', 409, 'HANDOFF_EXPIRED');
     }
     if (actor.uid !== handoff.toUid) throw new AgentGrantRefused('This handoff belongs to another accountant', 403, 'FORBIDDEN');
+    if (evidence.preparingIn?.includes(handoff.projection?.sandboxId ?? '')) throw new AgentGrantRefused('This item is still being handed over. Try again in a moment.', 409, 'HANDOFF_ACTIVE');
     await requireSourceGrantActive(db, evidence, now);
     const current = evidence.decisionClaim;
     if (current && Date.parse(current.expiresAt) > now) {
@@ -416,7 +443,7 @@ export async function releaseHandoffClaim(
     const ref = db.collection(AGENT_EVIDENCE_COLLECTION).doc(evidenceId);
     const evidence = (await tx.get(ref)).data() as HandoffEvidenceRecord | undefined;
     if (!evidence || evidence.workspaceId !== workspaceId || evidence.handoff?.id !== handoffId) throw new AgentGrantRefused('Handoff item not found', 404, 'HANDOFF_NOT_FOUND');
-    if (!evidence.decisionClaim) return;
+    if (!evidence.decisionClaim || answerClaim(evidence.decisionClaim)) return;
     if (evidence.decisionClaim.claimantId !== actor.uid) throw new AgentGrantRefused('Another reviewer holds this claim', 403, 'FORBIDDEN');
     tx.set(ref, { ...evidence, decisionClaim: null, updatedAt: new Date(now).toISOString() }, { merge: false });
   });
@@ -425,6 +452,8 @@ export async function releaseHandoffClaim(
 export interface HandoffActionGuard {
   decisions: Array<{ evidenceId: string; handoffId: string; claimId: string; stepId: string; outcome: 'applied' | 'rejected' }>;
   consumedAt: string;
+  /** This draft only holds handed-over copies: when the last one is rejected the draft closes, so it stops using up the accountant's three. */
+  isCopy?: boolean;
 }
 
 /**
@@ -491,13 +520,18 @@ export async function prepareHandoffAction(
       if (!fresh?.handoff) continue;
       if (isOriginal) {
         const handoffStatus = effectiveHandoffStatus(fresh.handoff, now);
+        // Handing over closes the person's own draft while the accountant's copy is not open yet.
+        if (intent.kind === 'reject' && fresh.preparingIn?.includes(fresh.handoff.projection?.sandboxId ?? '')) continue;
         if (handoffStatus === 'active') throw new CommandRefusal('This item was handed to an accountant; decide it in the accountant projection', 409, 'HANDOFF_ACTIVE', { handoffId: fresh.handoff.id });
         if (fresh.handoff.decision) throw new CommandRefusal('This item was already decided', 409, 'HANDOFF_ALREADY_DECIDED', { handoffId: fresh.handoff.id });
         continue;
       }
       if (!isDecision) throw new CommandRefusal('Handed-off items are immutable in the accountant projection', 409, 'HANDOFF_ITEM_IMMUTABLE', { stepId });
       // Clearing an ended copy away decides nothing: the bill itself went back to the person.
-      if (intent.kind === 'reject' && !fresh.handoff.decision && effectiveHandoffStatus(fresh.handoff, now) !== 'active') continue;
+      if (intent.kind === 'reject' && !fresh.handoff.decision && effectiveHandoffStatus(fresh.handoff, now) !== 'active') {
+        if (fresh.decisionClaim && !beingDecided(fresh.decisionClaim, now)) tx.set(ref, { ...fresh, decisionClaim: null, updatedAt: at }, { merge: false });
+        continue;
+      }
       if (fresh.handoff.status === 'revoked') throw new CommandRefusal('This handoff was revoked', 409, 'HANDOFF_NOT_FOUND');
       if (effectiveHandoffStatus(fresh.handoff, now) !== 'active') throw new CommandRefusal('This handoff has expired', 409, 'HANDOFF_EXPIRED');
       if (fresh.handoff.decision) throw new CommandRefusal('This item was already decided', 409, 'HANDOFF_ALREADY_DECIDED');
@@ -516,7 +550,7 @@ export async function prepareHandoffAction(
       decisions.push({ evidenceId: row.id, handoffId: fresh.handoff.id, claimId: claim.id, stepId, outcome: intent.kind === 'accept' ? 'applied' : 'rejected' });
     }
   });
-  return { decisions, consumedAt };
+  return { decisions, consumedAt, isCopy: retired.length > 0 || rows.some(row => row.handoff?.projection?.sandboxId === sandboxId) };
 }
 
 /**

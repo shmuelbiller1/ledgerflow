@@ -512,7 +512,8 @@ export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxR
     } else if (intent.kind === 'accept') {
       result = await applySelection(batch, actor, all, active, intent, callbacks);
     } else {
-      result = await editDraft(batch, db, actor, all, active, intent, issuedRole !== undefined || assistantClaims(req) !== undefined);
+      const clearsCopy = intent.kind === 'reject' && handoffGuard.isCopy && active.every(step => intent.stepIds?.includes(step.id));
+      result = await editDraft(batch, db, actor, all, active, clearsCopy ? { kind: 'reject', revision: intent.revision } : intent, issuedRole !== undefined || assistantClaims(req) !== undefined);
     }
     const closed = result.outcome === 'closed';
     const bytes = closed ? 0 : await batch.draft(id, phase => draftBytes(phase.runner));

@@ -519,4 +519,102 @@ describe('Outside assistant C01/C02/E03/E07/E09/E10 (PostgreSQL)', { skip: !hasD
     const { revision } = await reviewSandbox(accountantPerson, scope, { kind: 'review' }, db);
     await assert.rejects(reviewSandbox(accountantPerson, scope, { kind: 'reject', revision }, db), (error: unknown) => (error as { code?: string }).code === 'HANDOFF_CLAIM_REQUIRED');
   });
+
+  const proposedBill = async (name: string, number: string): Promise<string> => {
+    const submitted = await api(base, 'POST', '/api/v1/agent/v1/evidence', partnerToken, {
+      ...evidenceBody, sourceRef: { externalId: `inv-${name}-${tag}` }, invoiceNumber: `${number}-${tag}`,
+    }, { 'Idempotency-Key': `ev-${tag}-${name}` });
+    assert.equal(submitted.status, 201, submitted.text);
+    const id = String(submitted.json.evidenceId);
+    const proposed = await api(base, 'POST', '/api/v1/agent/v1/proposals/bill', partnerToken, { evidenceId: id, accountId: `${ws}_exp` }, { 'Idempotency-Key': `bill-${tag}-${name}` });
+    assert.equal(proposed.status, 201, proposed.text);
+    return id;
+  };
+  const as = (uid: string) => ({ user: { uid, admin: false }, headers: {} }) as unknown as Parameters<typeof reviewSandbox>[0];
+  const openDrafts = async (uid: string, id: string) => (await db.pool.query<{ sandbox: string; step: string }>(`select s.id as sandbox, t.id as step from sandbox.sandboxes s join sandbox."sandboxSteps" t on t.sandbox_id = s.id
+    where s.workspace_id = $1 and s.person_id = $2 and t.state not in ('accepted', 'rejected', 'undone') and t.input::text like $3`, [ws, uid, `%${id}%`])).rows;
+  /** Runs `work` while the first database transaction after `when` turns true fails, as if the server stopped there. */
+  const failingOnce = async <T>(when: () => Promise<boolean>, work: () => Promise<T>): Promise<T> => {
+    const real = db.runTransaction;
+    let failed = false;
+    (db as { runTransaction: unknown }).runTransaction = async (...args: unknown[]) => {
+      if (!failed && await when()) { failed = true; throw new Error('the server stopped here'); }
+      return (real as (...all: unknown[]) => Promise<unknown>).apply(db, args);
+    };
+    try { return await work(); } finally { (db as { runTransaction: unknown }).runTransaction = real; assert.ok(failed, 'the failure was reached'); }
+  };
+
+  test('E10: a rejection whose note was lost stays the accountant\'s decision', async () => {
+    const id = await proposedBill('lost', '4004');
+    const created = await api(base, 'POST', `/api/v1/workspaces/${ws}/accountant-handoffs`, ownerToken, { accountantId: accountant, evidenceIds: [id], expiresInHours: 1 });
+    assert.equal(created.status, 201, created.text);
+    const { id: handoffId, items: [item] } = created.json.handoff as { id: string; items: Array<{ projectionSandboxId: string; stepId: string }> };
+    const claimPath = `/api/v1/workspaces/${ws}/accountant-handoffs/${handoffId}/items/${id}/claim`;
+    assert.equal((await api(base, 'POST', claimPath, accountantToken)).status, 200);
+    const scope = { workspaceId: ws, sandboxId: item.projectionSandboxId };
+    const { revision } = await reviewSandbox(as(accountant), scope, { kind: 'review' }, db);
+    const stepRejected = async () => (await db.pool.query(`select 1 from sandbox."sandboxSteps" where id = $1 and state = 'rejected'`, [item.stepId])).rowCount === 1;
+    await assert.rejects(failingOnce(stepRejected, () => reviewSandbox(as(accountant), scope, { kind: 'reject', stepIds: [item.stepId], revision }, db)), /stopped here/);
+
+    const later = Date.now() + 2 * 3_600_000;
+    await returnEndedHandoffs(db, later);
+    assert.equal((await openDrafts(owner, id)).length, 0, 'a rejected bill is not offered again');
+    const saved = (await db.collection('agentEvidence').doc(id).get()).data() as { handoff: { status: string; decision?: { outcome: string } } };
+    assert.equal(saved.handoff.decision?.outcome, 'rejected');
+    assert.equal((await api(base, 'GET', `/api/v1/agent/v1/status/${id}`, partnerToken)).json.status, 'rejected');
+    assert.equal((await api(base, 'POST', claimPath, accountantToken)).status, 409);
+  });
+
+  test('E10: an ended copy the accountant only cleared away still gives the bill back', async () => {
+    const id = await proposedBill('cleared', '5005');
+    const created = await api(base, 'POST', `/api/v1/workspaces/${ws}/accountant-handoffs`, ownerToken, { accountantId: accountant, evidenceIds: [id], expiresInHours: 1 });
+    assert.equal(created.status, 201, created.text);
+    const [item] = (created.json.handoff as { items: Array<{ projectionSandboxId: string; stepId: string }> }).items;
+    const ref = db.collection('agentEvidence').doc(id);
+    const row = (await ref.get()).data() as { handoff: Record<string, unknown> };
+    await ref.set({ ...row, handoff: { ...row.handoff, expiresAt: new Date(Date.now() - 1000).toISOString() } }, { merge: false });
+    const scope = { workspaceId: ws, sandboxId: item.projectionSandboxId };
+    const { revision } = await reviewSandbox(as(accountant), scope, { kind: 'review' }, db);
+    await reviewSandbox(as(accountant), scope, { kind: 'reject', stepIds: [item.stepId], revision }, db);
+    await returnEndedHandoffs(db);
+    assert.equal((await openDrafts(owner, id)).length, 1);
+  });
+
+  test('E10: a hand-over that fails half way gives every bill back, and never one that was recorded', async () => {
+    const ids = [await proposedBill('half-a', '6006'), await proposedBill('half-b', '7007')];
+    const handOver = () => api(base, 'POST', `/api/v1/workspaces/${ws}/accountant-handoffs`, ownerToken, { accountantId: accountant, evidenceIds: ids });
+    const before = (await Promise.all(ids.map(id => openDrafts(owner, id)))).map(rows => rows[0]);
+    const firstClosed = async () => ((await db.pool.query(`select 1 from sandbox."sandboxSteps" where id = any($1) and state = 'rejected'`, [before.map(row => row.step)])).rowCount ?? 0) > 0;
+    const failed = await failingOnce(firstClosed, handOver);
+    assert.ok(failed.status >= 400, failed.text);
+    for (const id of ids) {
+      assert.equal((await openDrafts(owner, id)).length, 1, 'the person can still decide it');
+      assert.equal((await openDrafts(accountant, id)).length, 0);
+    }
+    const again = await handOver();
+    assert.equal(again.status, 201, again.text);
+    const { id: handoffId } = again.json.handoff as { id: string };
+    assert.equal((await api(base, 'DELETE', `/api/v1/workspaces/${ws}/accountant-handoffs/${handoffId}`, ownerToken)).status, 200);
+
+    // The person records the second bill in the moment between saving the hand-over and closing their draft.
+    const mine = (await openDrafts(owner, ids[1]))[0];
+    const real = db.runTransaction;
+    let recorded = false;
+    (db as { runTransaction: unknown }).runTransaction = async (...args: unknown[]) => {
+      const answer = await (real as (...all: unknown[]) => Promise<unknown>).apply(db, args);
+      const row = recorded ? undefined : (await db.collection('agentEvidence').doc(ids[1]).get()).data() as { handoff?: { status: string } };
+      if (row?.handoff?.status === 'active') {
+        recorded = true;
+        await db.pool.query(`update sandbox."sandboxSteps" set state = 'accepted' where id = $1`, [mine.step]);
+      }
+      return answer;
+    };
+    let race: ApiResult;
+    try { race = await handOver(); } finally { (db as { runTransaction: unknown }).runTransaction = real; }
+    assert.ok(recorded);
+    assert.equal(race.status, 409, race.text);
+    assert.equal((await openDrafts(owner, ids[0])).length, 1);
+    assert.equal((await openDrafts(owner, ids[1])).length, 0, 'a recorded bill is not offered a second time');
+    for (const id of ids) assert.equal((await openDrafts(accountant, id)).length, 0);
+  });
 });

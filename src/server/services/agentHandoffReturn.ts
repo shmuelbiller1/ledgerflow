@@ -8,7 +8,7 @@ import crypto from 'node:crypto';
 import express from 'express';
 import type { Firestore } from '../db/firestore';
 import { CommandRefusal } from '../utils/commandExecutor';
-import { isUnresolved, listOpenSandboxes, stepsOf } from '../db/pg/sandboxReviewStore';
+import { isUnresolved, listOpenSandboxes, stepsOf, type StoredStep } from '../db/pg/sandboxReviewStore';
 import { openSandbox, reviewSandbox } from '../commands/sandboxReview';
 import { AGENT_EVIDENCE_COLLECTION } from '../auth/agentGrant';
 import { isBillStepForEvidence } from './agentPartner';
@@ -20,6 +20,36 @@ const RETURN_CLAIM_MS = 60_000;
 /** True while the accountant's accept or reject is being saved: only that answer may settle the item. */
 export function beingDecided(claim: HandoffDecisionClaim | null | undefined, now: number): boolean {
   return claim?.state === 'applying' && Date.parse(claim.expiresAt) > now;
+}
+
+/** A claim whose accept or reject was sent: it stays until its outcome is read, even after its time ran out. */
+export const answerClaim = (claim: HandoffDecisionClaim | null | undefined): HandoffDecisionClaim | null => (claim?.state === 'applying' ? claim : null);
+
+/** What the accountant's copy says was decided. A copy that was only cleared away has no answer. */
+function recordedAnswer(step: StoredStep | undefined, claim: HandoffDecisionClaim | null | undefined): 'applied' | 'rejected' | null {
+  if (step?.state === 'accepted' || step?.state === 'undone') return 'applied';
+  return step?.state === 'rejected' && answerClaim(claim) ? 'rejected' : null;
+}
+
+const decided = (row: HandoffEvidenceRecord, outcome: 'applied' | 'rejected', at: string): HandoffEvidenceRecord => ({
+  ...row, decisionClaim: null, updatedAt: at,
+  handoff: { ...row.handoff!, status: 'decided', decision: { byUid: row.handoff!.toUid, at, outcome }, updatedAt: at },
+});
+
+/** The answer was saved in the draft and the process stopped before it was noted here: note it now. */
+export async function settleLostAnswer(db: Firestore, evidenceId: string, now = Date.now()): Promise<boolean> {
+  const ref = db.collection(AGENT_EVIDENCE_COLLECTION).doc(evidenceId);
+  const row = (await ref.get()).data() as HandoffEvidenceRecord | undefined;
+  const copy = row?.handoff?.projection;
+  const claim = answerClaim(row?.decisionClaim);
+  if (!copy || !claim || row?.handoff?.decision || beingDecided(claim, now)) return false;
+  const answer = recordedAnswer((await stepsOf(db.pool, copy.sandboxId)).find(item => item.id === copy.stepId), claim);
+  if (!answer) return false;
+  await db.runTransaction(async tx => {
+    const fresh = (await tx.get(ref)).data() as HandoffEvidenceRecord | undefined;
+    if (fresh?.handoff && !fresh.handoff.decision && fresh.decisionClaim?.id === claim.id) tx.set(ref, decided(fresh, answer, new Date(now).toISOString()), { merge: false });
+  });
+  return true;
 }
 
 /** The hand-over is over, nobody decided, and the bill has not been given back yet. */
@@ -43,7 +73,7 @@ export async function returnEndedHandoffItem(db: Firestore, evidenceId: string, 
     if (!fresh || !awaitsReturn(fresh, now)) return;
     if (fresh.returnClaim && Date.parse(fresh.returnClaim.expiresAt) > now) return;
     const next: HandoffEvidenceRecord = {
-      ...fresh, decisionClaim: null, returnClaim: { id: claimId, expiresAt: new Date(now + RETURN_CLAIM_MS).toISOString() }, updatedAt: at,
+      ...fresh, returnClaim: { id: claimId, expiresAt: new Date(now + RETURN_CLAIM_MS).toISOString() }, updatedAt: at,
       handoff: { ...fresh.handoff!, status: fresh.handoff!.status === 'active' ? 'expired' : fresh.handoff!.status, updatedAt: at },
     };
     tx.set(ref, next, { merge: false });
@@ -61,9 +91,17 @@ export async function returnEndedHandoffItem(db: Firestore, evidenceId: string, 
   try {
     const step = (await stepsOf(db.pool, copy.sandboxId)).find(item => item.id === copy.stepId);
     if (!step) throw new Error('the handed-over draft no longer exists');
-    // The accept was recorded, only its note here was lost: the bill is in the books and stays decided.
-    if (step.state === 'accepted' || step.state === 'undone') {
-      await save(fresh => ({ ...fresh, handoff: { ...fresh.handoff!, status: 'decided', decision: { byUid: handoff.toUid, at, outcome: 'applied' }, updatedAt: at } }));
+    // The answer was recorded, only its note here was lost: it stays what the accountant decided.
+    const answer = recordedAnswer(step, row.decisionClaim);
+    if (answer) {
+      await save(fresh => decided(fresh, answer, at));
+      return false;
+    }
+    // The person recorded their own draft while it was being handed over: there is nothing to give back.
+    const first = row.proposal ? (await stepsOf(db.pool, row.proposal.sandboxId)).find(item => item.id === row.proposal!.stepId) : undefined;
+    if (first?.state === 'accepted' || first?.state === 'undone') {
+      await save(fresh => ({ ...fresh, decisionClaim: null, updatedAt: at, handoff: { ...fresh.handoff!, returnedAt: at, updatedAt: at } }));
+      await closeAccountantCopy(db, row.workspaceId, handoff.toUid, copy);
       return false;
     }
     const person = row.createdBy;
@@ -83,7 +121,7 @@ export async function returnEndedHandoffItem(db: Firestore, evidenceId: string, 
     }
     const { sandboxId, stepId } = back;
     await save(fresh => ({
-      ...fresh, updatedAt: at, handoff: { ...fresh.handoff!, returnedAt: at, updatedAt: at },
+      ...fresh, decisionClaim: null, updatedAt: at, handoff: { ...fresh.handoff!, returnedAt: at, updatedAt: at },
       proposal: {
         ...fresh.proposal!, sandboxId, stepId,
         reviewUrl: `/?sandboxId=${encodeURIComponent(sandboxId)}&workspaceId=${encodeURIComponent(fresh.workspaceId)}#sandbox-review`,
