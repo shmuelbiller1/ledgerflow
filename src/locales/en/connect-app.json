@@ -11,6 +11,8 @@
   "failed": "It could not be connected. Please try again.",
   "books": "Set of books",
   "noBooks": "Only the owner of a set of books can connect an app, and you don't own one yet.",
+  "name": "What to call it in your books",
+  "nameNote": "The history shows this name for everything it prepares.",
   "purpose": "What is it for? (optional)",
   "may": "What it may do",
   "always": "always on",

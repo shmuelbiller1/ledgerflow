@@ -18,6 +18,7 @@ export interface StepPreview extends CommandPreview {
   originalInput?: unknown;
   /** The connected app that sent this step, as named when the person allowed it; set by the server only. */
   submittedApp?: string;
+  submittedAppId?: string;
   /** The call of that app the step came with (agentPrepare.ts); set by the server only. */
   submittedDraft?: string;
 }

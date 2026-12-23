@@ -94,7 +94,7 @@ function person(req: Request, options: { allowAgentGrant?: boolean } = {}): Requ
  * again here so a revoked grant cannot finish a draft started just before revocation. Returns the app's
  * name from that grant, never from the request, so the review can say who sent the step.
  */
-async function assertPartnerMayDo(user: RequestUser, intent: SandboxReviewIntent, db: Firestore, workspaceId: string): Promise<string | undefined> {
+async function assertPartnerMayDo(user: RequestUser, intent: SandboxReviewIntent, db: Firestore, workspaceId: string): Promise<{ submittedApp: string; submittedAppId: string } | undefined> {
   if (!user.agentGrantId) return undefined;
   const prepares = intent.kind === 'add-batch' && Boolean(intent.draftId);
   if (!prepares && (intent.kind !== 'add' || intent.command !== 'bill.create')) {
@@ -112,7 +112,7 @@ async function assertPartnerMayDo(user: RequestUser, intent: SandboxReviewIntent
         throw new CommandRefusal('This connection cannot prepare that action', 403, 'PARTNER_CANNOT_COMMIT');
       }
     }
-    return grant.clientName;
+    return { submittedApp: grant.clientName, submittedAppId: grant.id };
   } catch (error) {
     const refusal = error as { message?: string; status?: number; code?: string; details?: unknown };
     if (refusal?.code && typeof refusal.status === 'number') {
@@ -323,7 +323,7 @@ async function applySelection(batch: SandboxBatch, actor: ReviewActor, all: Stor
         }
         // an accepted draft says so on what it posts: whose draft, and which one
         const app = step.preview.submittedApp;
-        const replay = await withEntryOrigin({ via: app ? 'app_draft' : 'flo_draft', ...(app ? { app } : {}), command: command.name, from: { kind: 'draft', id } },
+        const replay = await withEntryOrigin({ via: app ? 'app_draft' : 'flo_draft', ...(app ? { app, ...(step.preview.submittedAppId ? { appId: step.preview.submittedAppId } : {}) } : {}), command: command.name, from: { kind: 'draft', id } },
           () => replayReviewedStep(actor, db, tx, command, step.input, callbacks));
         const basis = (preview: typeof replay.preview) => requestPayloadHash([preview.entityId, preview.effectiveDate, preview.ledgerHash, preview.effects,
           // only a command that decides its posting without ledger rows adds anything: every other step's
@@ -335,7 +335,7 @@ async function applySelection(batch: SandboxBatch, actor: ReviewActor, all: Stor
         return replay;
       });
       await saveStep(batch.runner, id, { ...step, ...value, state: 'accepted',
-        preview: { ...value.preview, allocatedIds: step.preview.allocatedIds, ...(step.preview.submittedApp ? { submittedApp: step.preview.submittedApp } : {}), ...(step.preview.submittedDraft ? { submittedDraft: step.preview.submittedDraft } : {}) } });
+        preview: { ...value.preview, allocatedIds: step.preview.allocatedIds, ...(step.preview.submittedApp ? { submittedApp: step.preview.submittedApp, ...(step.preview.submittedAppId ? { submittedAppId: step.preview.submittedAppId } : {}) } : {}), ...(step.preview.submittedDraft ? { submittedDraft: step.preview.submittedDraft } : {}) } });
     } catch (err) {
       throw stepFailure(err, step);
     }
@@ -514,7 +514,7 @@ export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxR
         const step = { id: addId, position: (all.at(-1)?.position ?? 0) + 1, command: intent.command, input: intent.input, attemptId: execution?.attemptId ?? null };
         try {
           const drafted = await saveDraftStep(phase, actor, step, ids);
-          if (submittedApp) drafted.preview.submittedApp = submittedApp;
+          Object.assign(drafted.preview, submittedApp);
           await saveStep(phase.runner, id, drafted);
         }
         catch (err) { throw stepFailure(err, step); }
@@ -534,7 +534,7 @@ export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxR
           // same command never propose the same new document id
           try {
             const drafted = await saveDraftStep(phase, actor, step, new Map());
-            if (submittedApp) Object.assign(drafted.preview, { submittedApp, ...(draftId ? { submittedDraft: draftId } : {}) });
+            if (submittedApp) Object.assign(drafted.preview, submittedApp, draftId ? { submittedDraft: draftId } : {});
             await saveStep(phase.runner, id, drafted);
           } catch (err) {
             const failure = stepFailure(err, step);

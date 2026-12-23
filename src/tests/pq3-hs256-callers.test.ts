@@ -139,6 +139,8 @@ const PINNED_INDIRECT_HELPER_CALLER_TESTS = [
   'src/tests/security-sec4-sandbox-agents.test.ts',
   'src/tests/security-sec5-keys-stepup-outbound.test.ts',
   'src/tests/security-sec6-money-integrity.test.ts',
+  // #1470 E13: people with different roles read the history through the real route
+  'src/tests/who-did-what-postgres.test.ts',
   'src/tests/workspace-csv-export-962.test.ts',
 ] as const;
 
