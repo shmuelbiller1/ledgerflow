@@ -3,6 +3,7 @@
  * a call — quota cents and compute credits on the workspace, the monthly counters, and the trace row
  * the billing ledger keeps — so every metered route charges the same way.
  */
+import { BRAND } from '../../config/brand';
 import { FieldValue } from '../db/firestore';
 import crypto from 'crypto';
 import type { Firestore } from '../db/firestore';
@@ -74,7 +75,7 @@ export async function chargeUsageAndTrace(params: ChargeUsageParams): Promise<Ch
     id: traceId,
     workspaceId,
     uid: params.uid || 'api_user',
-    userEmail: params.userEmail || 'developer@ledgerflow.io',
+    userEmail: params.userEmail || `developer@${BRAND.domain}`,
     ...params.trace,
     weightScore,
     timestamp: new Date().toISOString()

@@ -24,6 +24,7 @@ import { billingRecordComputeCommand } from '../billingCompute';
 import { userProvisionCommand, workspaceCreateCommand } from '../bootstrap';
 import { workspaceBudgetControlCommand } from '../budgetControl';
 import { workspaceBudgetEditorsCommand } from '../budgetEditors';
+import { workspaceScheduledWorkCommand } from '../scheduledWork';
 import { SELLER_BILLING_COMMANDS } from '../sellerBilling';
 import { CLIENT_QUERY_COMMANDS } from '../clientQueries';
 import { dimensionAxesCommand, dimensionNodeCommand, dimensionNodesCommand, dimensionNodesMigrateCommand } from '../dimensions';
@@ -114,6 +115,7 @@ export const WORKSPACE_AND_PLATFORM_COMMANDS: readonly AnyCommandDefinition[] = 
   dimensionAxesCommand,
   workspaceBudgetControlCommand,
   workspaceBudgetEditorsCommand,
+  workspaceScheduledWorkCommand,
   workspaceModulesCommand,
   bankReconnectCommand,
   autoRuleResetCommand,

@@ -5,6 +5,7 @@ import { CommandRefusal } from '../utils/commandExecutor';
 import { HttpError } from '../auth/requestUser';
 import type { CommandContext, CommandDefinition } from './types';
 import { assertStorableFile, assertStorableName, StoredFileRefused } from '../services/storedFileCheck';
+import { assertStorageCapacity, storedFileBytes, writeStorageBytesCache } from '../services/planLimitEnforcement';
 
 /**
  * A file kept with the books: the Vault's uploads, the receipt a person snapped, the invoice a record was attached to.
@@ -99,10 +100,15 @@ export const documentSaveCommand: CommandDefinition<typeof documentSaveInput, Do
       }
     }
     if (!id) {
+      // CR6: the plan storage cap is checked inside this transaction before the file row is kept.
+      const wsData = (await tx.get(ctx.db.collection('workspaces').doc(ctx.workspaceId))).data() as Record<string, unknown> | undefined;
+      const measuredBytes = storedFileBytes(fields);
+      const storageCache = await assertStorageCapacity(tx, ctx.db, ctx.workspaceId, wsData || {}, measuredBytes, 0);
       const ref = ctx.db.collection('documents').doc();
       const rowId = (ref as unknown as { id: string }).id;
       tx.set(ref, {
         ...fields,
+        storageBytes: measuredBytes,
         ...(ocrText !== undefined ? { metadata: { ocrText } } : {}),
         id: rowId,
         uid: ctx.actor,
@@ -110,6 +116,7 @@ export const documentSaveCommand: CommandDefinition<typeof documentSaveInput, Do
         createdAt: now,
         updatedAt: now,
       });
+      writeStorageBytesCache(tx, ctx.db, storageCache);
       return { id: rowId, created: true };
     }
     const ref = ctx.db.collection('documents').doc(id);
@@ -145,7 +152,24 @@ export const documentSaveCommand: CommandDefinition<typeof documentSaveInput, Do
     const sentLinks = fields as Record<string, unknown>;
     const linksIt = EVIDENCE_LINK_FIELDS.some(key => typeof sentLinks[key] === 'string' && sentLinks[key] !== '');
     const keepPatch = linksIt && existing.deleteAfter != null ? { deleteAfter: null } : {};
-    tx.update(ref, { ...fields, ...metadataPatch, ...keepPatch, updatedAt: now });
+    const replacesFile = typeof fields.fileUrl === 'string' && fields.fileUrl !== existing.fileUrl;
+    const resizesFile = fields.sizeBytes !== undefined && fields.sizeBytes !== existing.sizeBytes;
+    let sizePatch: { sizeBytes?: number; storageBytes?: number } = {};
+    if (replacesFile || resizesFile) {
+      // When the file is replaced or its recorded size changes, the saved row's size must match the
+      // resulting file, not keep a stale larger sizeBytes that would later block unrelated uploads.
+      const nextFile = replacesFile
+        ? { fileUrl: fields.fileUrl, ...(fields.sizeBytes !== undefined ? { sizeBytes: fields.sizeBytes } : {}) }
+        : { ...existing, ...fields };
+      const nextBytes = storedFileBytes(nextFile);
+      const wsData = (await tx.get(ctx.db.collection('workspaces').doc(ctx.workspaceId))).data() as Record<string, unknown> | undefined;
+      const storageCache = await assertStorageCapacity(tx, ctx.db, ctx.workspaceId, wsData || {}, nextBytes, storedFileBytes(existing));
+      sizePatch = { sizeBytes: nextBytes, storageBytes: nextBytes };
+      tx.update(ref, { ...fields, ...sizePatch, ...metadataPatch, ...keepPatch, updatedAt: now });
+      writeStorageBytesCache(tx, ctx.db, storageCache.filter(update => update.id !== id));
+      return { id, created: false };
+    }
+    tx.update(ref, { ...fields, ...sizePatch, ...metadataPatch, ...keepPatch, updatedAt: now });
     return { id, created: false };
   },
   async preview(ctx: CommandContext, input: SaveInput) {
@@ -174,6 +198,7 @@ export const documentSaveCommand: CommandDefinition<typeof documentSaveInput, Do
       { code: 'INVALID_INPUT', when: 'A new document has no name or no file, or a link names only half of what it points at.', next: 'Send the name and the file for a new document, and both the collection and the record for a link.' },
       { code: 'NOT_FOUND', when: 'The document being changed is not in the selected workspace.', next: 'Reload the documents and choose one in this workspace.' },
       { code: 'ROLE_REQUIRED', when: 'The caller is a viewer.', next: 'Ask an owner, accountant or bookkeeper to keep the file.' },
+      { code: 'STORAGE_CAPACITY_EXCEEDED', when: 'The file would exceed the workspace plan storage allowance.', next: 'Remove old files or upgrade the workspace plan in Settings → Billing & Plan.' },
     ],
     next: [{ command: 'bill.create', label: 'Record the bill it supports' }],
   },

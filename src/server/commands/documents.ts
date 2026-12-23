@@ -4,6 +4,7 @@ import { writerRoleRequired } from './sharedRefusals';
 import { createHash } from 'node:crypto';
 import { assertStorableFile, assertStorableName, StoredFileRefused } from '../services/storedFileCheck';
 import { CommandRefusal } from '../utils/commandExecutor';
+import { assertStorageCapacity, storedFileBytes, writeStorageBytesCache, type StorageBytesUpdate } from '../services/planLimitEnforcement';
 import { BillSchema, CreditNoteSchema, InvoiceSchema, VendorCreditSchema } from '../../schemas';
 import { isIsoDate } from '../../lib/warehouseRecordUtils';
 import { agreedPostingDay, todayIn } from '../services/postingContextLoader';
@@ -434,18 +435,25 @@ export const billCreateCommand: typeof ordinaryBillCreate = {
     }, input.postingDay);
   },
   async handler(ctx, tx, input) {
+    const receiptBytes = input.emailReceipt ? storedFileBytes(input.emailReceipt as unknown as Record<string, unknown>) : 0;
+    let storageCache: StorageBytesUpdate[] = [];
+    if (input.emailReceipt) {
+      const wsData = (await tx.get(ctx.db.collection('workspaces').doc(ctx.workspaceId))).data() as Record<string, unknown> | undefined;
+      storageCache = await assertStorageCapacity(tx, ctx.db, ctx.workspaceId, wsData || {}, receiptBytes, 0);
+    }
     const result = await commitPrepared(ctx, tx);
     if (input.emailReceipt) {
       const { ocrText, messageId, ...receipt } = input.emailReceipt;
       const id = `${result.documentId}-receipt`;
       const now = new Date().toISOString();
       tx.create(ctx.db.collection('documents').doc(id), {
-        ...receipt, id, uid: ctx.actor, workspaceId: ctx.workspaceId,
+        ...receipt, storageBytes: receiptBytes, id, uid: ctx.actor, workspaceId: ctx.workspaceId,
         source: 'email-inbox', tags: ['Receipt', 'Email Inbox'],
         linkedCollection: 'bills', linkedId: result.documentId,
         metadata: { ...(ocrText ? { ocrText } : {}), ...(messageId ? { emailMessageId: messageId } : {}) },
         createdAt: now, updatedAt: now,
       });
+      writeStorageBytesCache(tx, ctx.db, storageCache);
     }
     return result;
   },

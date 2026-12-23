@@ -86,7 +86,8 @@ async function generateInvoice(db: Firestore, rule: RecurringTransaction, date: 
   if (!existing.empty) throw new RecurringSkip(`Occurrence ${key} already generated`);
   const workspace = (await db.collection('workspaces').doc(rule.workspaceId).get()).data() || {};
 
-  const t = rule.invoiceTemplate || {};
+  // a template copied from a sent invoice can carry its pay code: the new invoice gets its own
+  const { paymentToken: _sentCode, ...t } = (rule.invoiceTemplate || {}) as DocumentData;
   const legacy = (rule.template || {}) as DocumentData;
   // the schedule's amount (saved with the schedule since it was created)
   const amountCents = typeof t.amountCents === 'number' ? t.amountCents : Number(rule.amountCents) || 0;

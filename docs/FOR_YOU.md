@@ -12,22 +12,42 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-22 (every section compared with the code, the merged PRs and your later decisions).
+Last updated: 2026-12-23 (Launch day added; every section was compared with the code on 22 Dec).
 
+
+## 23 Dec — #1567 (work Flo does each day): migration to apply
+
+- [ ] `supabase/migrations/20261223040000_workspace_scheduled_work.sql` merged with #1567 (998991eb7). AI #1 had no database
+connection in that session; the session that has one applies it. It only tells the row guard about one new field and is
+safe to run twice. Until then, leave the new daily work switched off: the row guard does not know the field yet, so other settings of a
+workspace that has it could be refused. Everything else works as before.
+
+## 23 Dec — database updates: AI #1 runs them itself (your decision)
+
+You said on 23 Dec: AI #1 checks each merged database update and runs it without asking you, also when you are away.
+
+- [x] `supabase/migrations/20261223040000_workspace_scheduled_work.sql` (from #1567) applied to the live database on 23 Dec.
+
+## 22 Dec — #1527 (one approval for a large run): migration to apply
+
+`supabase/migrations/20261222220000_review_manifests.sql` merged with #1527. AI #1 had no database connection in that
+session, so it is **not applied**. It adds one new private table, changes no existing data and is safe to run twice.
+Until then, freezing and approving a large run does not work. Everything else is unaffected.
+
+- [x] Applied to the live database on 22 Dec (`review_manifests`).
 
 ## 22 Dec — four bugs from #1513: you chose the suggestions
 
 - [x] **Two checkout tabs (LB-05).** The second subscription is cancelled and refunded. Done in #1548.
 - [x] **View-only members and shared AI credits (LB-07).** They cannot spend them. Done in #1548.
 - [x] **Older Stripe notice addresses (LB-04).** Removed in #1548.
-- [ ] **Link codes (LB-28).** Kept where only the server reads them; sent links keep working. In two steps: #1551
+- [x] **Link codes (LB-28).** Kept where only the server reads them; sent links keep working. In two steps: #1551
   (merged, ceab268f3), then the move. Each needs a database change applied after its merge.
 - [x] `supabase/migrations/20261222230000_public_link_codes.sql` (from #1551) applied to the live database on 22 Dec.
+- [x] `supabase/migrations/20261222233000_move_public_link_codes.sql` (from #1560) applied to the live database on 23 Dec.
+  No codes were on the live rows, so nothing had to move.
 
-**Two settings only you can change (after #1548):**
-- [ ] In Vercel, add `STRIPE_CONNECT_WEBHOOK_SECRET` (the signing secret of the Stripe **Connect** endpoint). Until
-  then Stripe's payout and disconnect notices are refused.
-- [ ] In Stripe, add the `refund.failed` event to the **main** webhook, so a refund that fails is reported.
+The two Stripe settings that were listed here are now in "Launch day" below (you, 23 Dec: no Stripe before launch).
 
 ## 22 Dec — #1493 (closing one company at a time): migration to confirm
 
@@ -93,7 +113,7 @@ secrets) fell back to `SYSTEM_SALT`. On 21 Dec Claude added a temporary `FIELD_E
 (normal, not Sensitive; production + preview) and redeployed, with your OK. Its value is in that chat's
 history, so it is temporary. Nothing was encrypted at the time (0 bank/app connections).
 
-- [ ] **You, when your PC can reach Vercel:** replace it with a value only you have seen (32+ random
+- [x] **Done by you, 23 Dec** (you said so in chat; the value itself can't be checked from here): replace it with a value only you have seen (32+ random
   characters, e.g. from Proton Pass). Do this **before** any bank or app connection is saved: then you
   can just edit the value and redeploy. If something has been saved by then, follow
   `docs/runbooks/key-rotation.md` (add `FIELD_ENCRYPTION_KEY_V3`, re-encrypt, keep the old one until done).
@@ -109,7 +129,7 @@ recurring entries. The normal setting is "warn", which stops nothing.
 
 ## #1423: two pricing questions left
 
-The plan table is final (you, 22 Dec) and in the code (#1518). The monthly email allowance and yearly prices are not built yet.
+The plan table is final (you, 22 Dec) and in the code (#1518, plus the monthly email allowance in this branch). Yearly prices are not built yet.
 
 Still yours: who pays Stripe's card fee on invoices (CR-D1; online card payments stay off until then), and whether the second Supabase project is needed (CR-D2).
 
@@ -119,13 +139,49 @@ Flo will be able to prepare draft bills from files while you are away. The first
 
 ## 21 Dec — Payment-volume limit (#1473): warn or block?
 
-When a business passes its plan's monthly online payment volume, should LedgerFlow only warn, or refuse the payment? **Default: not merged until you answer;** AI #1 suggests warning only.
+**Answered by the owner (23 Dec): only a warning.** When a business passes its plan's monthly online payment volume, LedgerFlow says so to its owner. No customer payment and no payout is ever refused or held back because of it. AI #1 builds the warning; the refusal in #1549 is not used. The other limits (books, clients, storage, emails) are in since #1473 and still refuse.
 
 ## 19 Dec — One GitHub secret (needs you)
 
 **The Google Drive backup works:** the encrypted backup you started on 22 Dec at 02:01 UTC succeeded, and the nightly schedule is on. The first automatic run had not happened yet at 05:07 UTC (GitHub often starts these jobs hours late). A failed run e-mails you.
 
 **`SUPABASE_ACCESS_TOKEN` and `SUPABASE_PROJECT_REF` are not set,** so two other nightly checks are red without checking anything: "Backup verification", which only looks at Supabase's own backups (S-19), and the check that live database changes match the code (#1419). Not urgent. Create a token at supabase.com → Account → Access Tokens, then add both in GitHub → Settings → Secrets and variables → Actions. The second is the project's reference ID (Supabase → Project Settings → General). Never paste the token in a chat.
+
+## Launch day: what to add, in order (waiting for your name and company, 23 Dec)
+
+You decided on 23 Dec: no Stripe and no paying customers until testers say it is ready. Nothing here is needed for testers.
+Without these settings the app says "not set up" or "not open yet" and everything else works.
+
+**Start these early. They depend on other people and can take days:** the company (LLC) and its tax number, a business
+bank account, Stripe's check of the business, the domain, Plaid's approval for real banks, and the lawyer and accountant
+items under "Before real customers". Bank connections and email wait for the name and the domain (you, 23 Dec). Until then
+people import a bank file and upload their receipts.
+
+**On the day:**
+
+1. **Name and domain.** Tell Claude the name and domain. The name is in one file, and `docs/RENAMING.md` has the steps.
+   Then add the domain in Vercel and Supabase, and set `APP_URL` in Vercel to `https://<your domain>`.
+2. **Email.** `RESEND_API_KEY` and `EMAIL_FROM` in Vercel, and the same sender in Supabase for sign-up emails.
+   Create the support mailbox that `src/config/brand.ts` names, because people are told to write to it.
+3. **Plans people pay for.** `STRIPE_SECRET_KEY` (the live key) in Vercel. In Stripe, add a webhook to
+   `https://<your domain>/api/webhook/stripe` with these events: `checkout.session.completed`,
+   `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `customer.subscription.updated`,
+   `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`, `refund.failed`. Put its signing secret in
+   Vercel as `STRIPE_WEBHOOK_SECRET`. In Stripe, switch on the customer portal, which "Manage subscription" opens, and allow
+   changing plan and cancelling in it. For plan changes, first create one monthly US dollar price in Stripe for each paid
+   plan, with exactly the amounts in `src/lib/plans.ts`: the app recognises a changed plan by its price.
+4. **Customers paying invoices online** (can come later). Turn on Stripe Connect. Add a second webhook, for events on
+   connected accounts, to `https://<your domain>/api/webhooks/stripe` with `account.updated`,
+   `account.application.deauthorized`, `payout.paid` and `payout.failed`. Put its signing secret in Vercel as
+   `STRIPE_CONNECT_WEBHOOK_SECRET`. The screen where a business connects its Stripe account and chooses its bank account
+   is not built yet (LB-04 in #1513); Claude builds it before launch. You also still decide who pays the card fee (#1423 CR-D1).
+5. **Hosting.** Supabase Pro, and a paid Vercel plan (Vercel's free plan is not for business use).
+6. **Redeploy, then check.** `/status` must show Email and Card payments as "Working". Buy the cheapest plan once with a real
+   card, see the plan change, then cancel and refund it.
+7. **Take the "Test environment" banner off:** `VITE_TEST_ENVIRONMENT` = `off` in Vercel, then redeploy.
+
+A practice run with Stripe's free sandbox keys, which move no real money, can be done any day before this. The same goes for
+Plaid's free sandbox, which has made-up banks.
 
 ## Before inviting testers — a few minutes on the live site (needs you)
 
@@ -156,7 +212,7 @@ What the code does now is written in `docs/QUOTA_LIMIT_INVENTORY.md`: ordinary p
 ## Only when you want the feature (waiting)
 
 - **Bank feeds:** `PLAID_*` keys and `PLAID_WEBHOOK_URL` = `https://<your domain>/api/webhook/plaid` in Vercel.
-- **Online card payments:** turn on Stripe Connect, and put the sandbox keys `STRIPE_SECRET_KEY` and `VITE_STRIPE_PUBLIC_KEY` in Vercel.
+- **Online card payments:** see "Launch day", steps 3 and 4.
 - **App connections (Composio):** `COMPOSIO_API_KEY` through the secure form. Shopify also needs your own Shopify app.
   Checked again 22 Dec. **Default: keep Composio, test with a test mailbox only, no real customer mail yet.** The Gmail receipts part is built (#1264) but has never run with a real key.
   - Composio was broken into in May 2026: 5,001 GitHub connections leaked and 5,241 API keys may have been. It has since rebuilt that part, and outside firms checked it ([its report](https://composio.dev/blog/composio-may-2026-security-incident)). It still holds the sign-ins and no longer lets you take them out, so leaving it later means customers connect again.
@@ -203,6 +259,7 @@ These are built with the default shown. Say so if you want one changed. The full
 **Security and access**
 - API keys cannot close a year, restate FX or change workspace settings. A repeat of the same request without a key within 10 minutes is not posted twice (#942).
 - The four Flo admin pages that show customer content require two-step (21 Dec).
+- LedgerFlow may record clear bank matches by itself, if the owner of the books turns that on. Everything it records is marked and can be undone (23 Dec, `docs/PLAN.md` §20).
 - The “Test environment” banner stays until you allow real books (`VITE_TEST_ENVIRONMENT` = `off` in Vercel).
 - Optional: dismiss code-scanning alerts 24, 25 and 32 in GitHub; they are false positives or development only.
 - Not built: IP allowlist, new-country alert, a log of failed sign-ins, virus-scan service, scans of the live site.

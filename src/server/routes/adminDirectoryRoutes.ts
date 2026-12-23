@@ -4,7 +4,7 @@ import { authenticate, requireAdmin, handleApiError, sendError } from '../http/s
 import type { AuthenticatedRequest } from '../http/serverKit';
 import { getDb } from '../db/firestore';
 import { authAdmin } from '../auth/supabaseAuth';
-import { extractCanonicalOperationId } from '../utils/idempotency';
+import { deriveScopedOperationKey, extractCanonicalOperationId } from '../utils/idempotency';
 import { writeServerAuditLog } from '../services/auditLogService';
 import {
   directoryUserDetail,
@@ -17,9 +17,18 @@ import {
   listPlatformGrants,
   revokePlatformGrant,
 } from '../services/platformGrantService';
-import { previewPlatformGrant } from '../services/platformGrantPreview';
+import { grantPreviewTokenMatches, previewPlatformGrant } from '../services/platformGrantPreview';
 import { requireAdminStepUp } from '../services/adminStepUpService';
 import { MAX_GRANT_AI_CREDITS } from '../../lib/entitlements';
+
+/** True when an operation id already committed a grant; an unchanged retry replays it without a new preview. */
+async function hasCommittedGrantOperation(db: ReturnType<typeof getDb>, operationId: string | undefined): Promise<boolean> {
+  const id = operationId?.trim();
+  if (!id) return false;
+  const snap = await db.collection('idempotencyKeys').doc(deriveScopedOperationKey('system', 'PLATFORM_GRANT_CREATE', id)).get();
+  const data = snap.exists ? (snap.data() as { status?: string; result?: unknown }) : undefined;
+  return data?.status === 'success' && Boolean(data.result);
+}
 import {
   adminIdentityStatus,
   reactivatePlatformUser,
@@ -61,6 +70,11 @@ const GrantFieldsBase = z.object({
   operationId: operationIdField,
 });
 
+/** E15: creation carries the previewId issued by the read-only preview route for the same input. */
+const GrantCreateBodyBase = GrantFieldsBase.extend({
+  previewId: z.string().trim().min(1, 'Preview the grant effect before creating the grant').max(128),
+});
+
 function validateGrantShape(
   val: { email?: string; uid?: string; kind: 'tester' | 'complimentary'; level?: 'full' | 'growth' | 'pro'; scope: 'all_owned_workspaces' | 'selected_workspaces'; workspaceIds?: string[] },
   ctx: z.RefinementCtx,
@@ -79,7 +93,7 @@ function validateGrantShape(
   }
 }
 
-export const GrantCreateBody = GrantFieldsBase.superRefine(validateGrantShape);
+export const GrantCreateBody = GrantCreateBodyBase.superRefine(validateGrantShape);
 export const GrantPreviewBody = GrantFieldsBase.omit({ reason: true, operationId: true }).superRefine(validateGrantShape);
 
 export const GrantExtendBody = z.object({ expiresAt: z.string().datetime(), reason: reasonField, operationId: operationIdField });
@@ -305,7 +319,33 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
 
       // Stable operation identity (review P2): x-operation-id / idempotency-key header or
       // body.operationId — a retry after a lost response replays the committed grant.
+      const previewInput = {
+        uid: target.uid,
+        email: target.email || '',
+        kind: body.kind,
+        ...(body.level ? { level: body.level } : {}),
+        scope: body.scope,
+        ...(body.scope === 'selected_workspaces' ? { workspaceIds: body.workspaceIds } : {}),
+        durationDays: body.durationDays ?? null,
+        expiresAt: body.durationDays ? null : (body.expiresAt ? new Date(body.expiresAt).toISOString() : null),
+        ...(body.aiCredits !== undefined ? { aiCredits: body.aiCredits } : {}),
+      };
       const operationId = extractCanonicalOperationId(req);
+      // E15: the preview gate is enforced here on the server, not only in the browser.
+      // One timestamp binds the preview to its UTC credit month so a boundary crossing needs a new preview.
+      // An unchanged retry of a committed operation id replays that grant without a new preview: its
+      // effects have already been applied, and createPlatformGrant still checks actor and payload.
+      if (!(await hasCommittedGrantOperation(db, operationId))) {
+        const previewNow = new Date();
+        const preview = await previewPlatformGrant(db, previewInput, previewNow);
+        if (!preview.ok) {
+          return sendError(res, preview.blockingReason || 'This grant would change nothing; the preview refused it.', 400);
+        }
+        if (!grantPreviewTokenMatches(previewInput, true, body.previewId, previewNow.toISOString().slice(0, 7), preview)) {
+          return sendError(res, 'The grant preview does not match this request. Preview the grant effect again before creating it.', 409);
+        }
+      }
+
       const result = await createPlatformGrant(db,
         { uid: authReq.user.uid, email: authReq.user.email || '' },
         {

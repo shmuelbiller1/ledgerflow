@@ -105,9 +105,9 @@ export default function LandedCostPostPanel({ workspaceId, currency, bills, acco
     <section aria-label={reportText('r.post-landed-cost', 'Post landed cost')} className="space-y-3 border-t pt-4">
       <h3>{reportText('r.post-landed-cost', 'Post landed cost')}</h3>
       <div className="flex flex-wrap items-end gap-3">
-        <label className="flex flex-col gap-1 text-sm">
+        <label className="flex flex-col gap-1 text-sm max-w-full min-w-0">
           {reportText('r.charge-to-land', 'Charge to land')}
-          <select aria-label={reportText('r.charge-to-land', 'Charge to land')} value={chargeKey} onChange={e => change(() => setChargeKey(e.target.value))} className={['input-field', field].filter(Boolean).join(' ')}>
+          <select aria-label={reportText('r.charge-to-land', 'Charge to land')} value={chargeKey} onChange={e => change(() => setChargeKey(e.target.value))} className={['input-field max-w-full', field].filter(Boolean).join(' ')}>
             {charges.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
             <option value={MANUAL}>{reportText('r.a-manual-amount', 'A manual amount')}</option>
           </select>

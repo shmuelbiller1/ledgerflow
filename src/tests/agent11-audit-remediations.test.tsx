@@ -29,7 +29,8 @@ import { reloadForNewVersionUnlessUnsaved, reloadOnceForNewVersion } from '../li
 import { runDataChecks } from '../lib/dataChecks';
 import { parseMT940Statement } from '../lib/mt940Parser';
 import { parseCamt053Statement } from '../lib/camt053Parser';
-import { buildSampleBusinessYear, verifySampleBusinessYear } from '../lib/sampleBusinessYear';
+import { buildSampleBusinessYear } from '../lib/sampleBusinessYear';
+import { verifySampleBusinessYear } from '../lib/sampleBusinessYearChecks';
 import { registrationKey } from '../lib/tax/profile';
 import { usSalesTaxReturn } from '../lib/tax/usSalesTaxReturn';
 import { useAuthStore } from '../stores/useAuthStore';

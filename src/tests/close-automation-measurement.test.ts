@@ -12,6 +12,7 @@ import {
   measureCloseAutomationWorkspace,
 } from '../lib/closeAutomationMeasurement';
 import { measureCloseAutomation, measureWorkspaceCloseAutomation } from '../server/services/closeAutomationService';
+import { measureCloseAutomationFromExport, parseCloseAutomationExport } from '../lib/closeAutomationExport';
 import type { Transaction } from '../types';
 import { MemoryDb } from './helpers/commandTestUtils';
 
@@ -109,4 +110,43 @@ test('service reads only the requested workspace and month and writes nothing', 
   assert.equal(all.totalBankLines, 2);
   assert.equal(all.ratePercent, 50);
   assert.equal(db.directWriteCount, before, 'measurement is read-only');
+});
+
+test('real workspace backup export: same arithmetic, multi-workspace aggregate and filter', () => {
+  const line = (id: string, status = 'matched') => status === 'matched'
+    ? { id, date: '2026-11-03', status, matchedTransactionId: 't1', ruleIdsApplied: ['r1'], suggestion: { accountId: 'acct-sales' } }
+    : { id, date: '2026-11-04', status, matchedTransactionId: null };
+  const backup = {
+    schemaVersion: 1,
+    workspace: { id: 'ws_real', name: 'Real Books' },
+    bankLines: [line('b1'), line('b2', 'ignored')],
+    transactions: [tx('t1')],
+  };
+  const one = measureCloseAutomationFromExport(backup, '2026-11');
+  assert.equal(one.workspaceCount, 1);
+  assert.equal(one.totalBankLines, 2);
+  assert.equal(one.noTouchCount, 1);
+  assert.equal(one.ratePercent, 50);
+  assert.equal(one.excludedCount, 1);
+
+  const multi = { workspaces: [backup, { workspaceId: 'ws_second', workspaceName: 'Second', bankLines: [line('c1'), line('c2', 'pending'), line('c3', 'pending')], transactions: [tx('t1')] }] };
+  const both = measureCloseAutomationFromExport(multi, '2026-11');
+  assert.equal(both.workspaceCount, 2);
+  assert.equal(both.noTouchCount, 2);
+  assert.equal(both.totalBankLines, 5);
+  assert.equal(both.ratePercent, 40);
+  const onlySecond = measureCloseAutomationFromExport(multi, '2026-11', ['ws_second']);
+  assert.equal(onlySecond.workspaceCount, 1);
+  assert.equal(onlySecond.workspaces[0]?.workspaceId, 'ws_second');
+  assert.equal(onlySecond.ratePercent, 33.3);
+});
+
+test('export parser refuses incomplete input and empty months report null, not a guessed rate', () => {
+  assert.throws(() => parseCloseAutomationExport({ workspace: { id: 'ws_x' }, bankLines: [] }), /transactions array/);
+  assert.throws(() => parseCloseAutomationExport({ bankLines: [], transactions: [] }), /workspace id/);
+  assert.throws(() => parseCloseAutomationExport({ workspaces: [] }), /no workspaces/);
+  const empty = measureCloseAutomationFromExport({ workspaceId: 'ws_empty', bankLines: [], transactions: [] }, '2026-11');
+  assert.equal(empty.ratePercent, null);
+  assert.equal(empty.workspaceCount, 1);
+  assert.throws(() => measureCloseAutomationFromExport({ workspaceId: 'ws_a', bankLines: [], transactions: [] }, '2026-11', ['ws_missing']), /matches --workspaces/);
 });

@@ -11,7 +11,10 @@ import ts from 'typescript';
 import { BRAND } from '../config/brand';
 
 const ROOT = process.cwd();
-const NAME = new RegExp(BRAND.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const upperFirst = BRAND.name.charAt(0).toUpperCase() + BRAND.name.slice(1).toLowerCase();
+/** The name in any of the ways it gets typed, and any address on a domain named after it (`ledgerflow.app`, `x@ledgerflow.io`). */
+const NAME = new RegExp([BRAND.name, upperFirst, BRAND.name.toUpperCase()].map(escaped).join('|') + `|${escaped(BRAND.fileSlug)}\\.(?:app|io|com|net)\\b`);
 const SLUG_FILE = new RegExp(`['"\`]${BRAND.fileSlug}[-_][^'"\`]*\\.(csv|json|txt|zip|ofx|iif|pdf)`);
 
 function sourceFiles(dir: string): string[] {
@@ -43,6 +46,21 @@ test('no screen text or string in the app spells out the product name', () => {
     visit(sf);
   }
   assert.deepEqual(found, [], `use BRAND from src/config/brand.ts instead of writing the name:\n${found.join('\n')}`);
+});
+
+test('no translated sentence spells out the product name or its address', () => {
+  const found: string[] = [];
+  for (const language of fs.readdirSync(path.join(ROOT, 'src/locales'))) {
+    const dir = path.join(ROOT, 'src/locales', language);
+    if (!fs.statSync(dir).isDirectory()) continue;
+    for (const file of fs.readdirSync(dir).filter(name => name.endsWith('.json'))) {
+      const strings = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8')) as Record<string, unknown>;
+      for (const [key, value] of Object.entries(strings)) {
+        if (NAME.test(String(value)) || String(value).includes(BRAND.nameHe)) found.push(`${language}/${file} ${key}`);
+      }
+    }
+  }
+  assert.deepEqual(found, [], `write the sentence without the name, or fill it in from BRAND:\n${found.join('\n')}`);
 });
 
 test('the page shell, installed-app settings and email sources take the name from BRAND', () => {

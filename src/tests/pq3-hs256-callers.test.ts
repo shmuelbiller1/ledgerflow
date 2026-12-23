@@ -100,6 +100,8 @@ const PINNED_INDIRECT_HELPER_CALLER_TESTS = [
   'src/tests/b7-customer-effective-policy.test.tsx',
   // #1392: the same harness, for who may edit budgets on real PostgreSQL
   'src/tests/budget-editors-postgres.test.ts',
+  // CR6 follow-up: live HTTP grant preview effects test boots the real app and signs in an admin
+  'src/tests/cr6-grant-preview-effects.test.ts',
   // #1335 D1: live HTTP admin grant matrix boots liveApiServer/signTestJwt
   'src/tests/d1-admin-grant-api-matrix.test.ts',
   'src/tests/helpers/sec13RouteMatrix.ts',
@@ -111,6 +113,8 @@ const PINNED_INDIRECT_HELPER_CALLER_TESTS = [
   'src/tests/refusal-status-914.test.ts',
   'src/tests/s5-1133-headerless-retry.test.ts',
   'src/tests/s5-942-payout-run-idempotency.test.ts',
+  // #1470 D13: the same harness, for the daily work switches on real PostgreSQL
+  'src/tests/scheduled-work-postgres.test.ts',
   'src/tests/sec11-restore-proof.test.ts',
   'src/tests/section-d-evidence-intake-worker.test.ts',
   'src/tests/security-s11-session-hardening.test.ts',
@@ -124,6 +128,8 @@ const PINNED_INDIRECT_HELPER_CALLER_TESTS = [
   'src/tests/security-sec2b-money-ai-read.test.ts',
   'src/tests/security-sec2c-idempotency-membership.test.ts',
   'src/tests/security-sec2d-cache-periodlocks.test.ts',
+  // SEC-2j: the same harness, two sets of books against the newer doors on real PostgreSQL
+  'src/tests/security-sec2j-newer-doors-postgres.test.ts',
   'src/tests/security-sec3-stored-records-presets-tasks.test.ts',
   'src/tests/security-sec4-sandbox-agents.test.ts',
   'src/tests/security-sec5-keys-stepup-outbound.test.ts',

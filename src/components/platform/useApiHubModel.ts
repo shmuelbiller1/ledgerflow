@@ -16,6 +16,9 @@ import { useVisibilityPolling } from '../../hooks/useVisibilityPolling';
 
 import { AVAILABLE_SCOPES, ApiLogEntry, PublicKeyRow } from './ApiHubShared';
 import { copyText } from '../../lib/clipboard';
+/** The part of GET /billing/status this page shows. */
+export type ApiBilling = { plan?: string; effectivePlan?: string; effectiveSeatLimit?: number; effectiveBillingBypassed?: boolean };
+
 /** Provides state, API key lifecycle actions, sandbox runner, and visibility-gated log polling for ApiHub. */
 export function useApiHubModel() {
   const formId = useId();
@@ -51,9 +54,7 @@ export function useApiHubModel() {
   const { dialogProps: overlayDialogProps, titleId: overlayTitleId } = useDialog(() => setShowCreateModal(false), showCreateModal);
 
   // Corporate Billing and Computational Resource Metering
-  const [simSeatsCount, setSimSeatsCount] = useState(1);
-  const [simRequestsCount, setSimRequestsCount] = useState(50);
-  const [isSimulatingBurst, setIsSimulatingBurst] = useState(false);
+  const [billing, setBilling] = useState<ApiBilling | null>(null);
   useState<string | null>(null);
 
   // Live Interactive Playground Sandbox State
@@ -86,33 +87,15 @@ export function useApiHubModel() {
   const loadBillingStatus = useCallback(async function loadBillingStatus() {
     if (!workspaceId || !userUid) return;
     try {
-      const data = await runCommand<{ seatCount?: number }>({
+      const data = await runCommand<ApiBilling>({
         path: `/api/v1/billing/status?workspaceId=${workspaceId}`,
       });
       if (useAuthStore.getState().currentWorkspaceId !== workspaceId) return;
-      if (data?.seatCount) setSimSeatsCount(data.seatCount);
+      setBilling(data ?? null);
     } catch (e) {
       console.error("Failed to load billing status", e);
     }
   }, [workspaceId, userUid]);
-
-  const handleCheckout = async (plan: string) => {
-    if (!currentWorkspace?.id || !user) return;
-    try {
-      const data = await runCommand<{ url?: string; message?: string }>({
-        path: '/api/v1/billing/checkout',
-        method: 'POST',
-        body: { workspaceId: currentWorkspace.id, plan },
-      }) ?? {};
-      if (data.url) {
-        window.location.href = data.url;
-      } else {
-        throw new Error(data.message || 'Failed to create checkout session');
-      }
-    } catch (e) {
-      toast.error('Checkout Error', { description: errorMessage(e) });
-    }
-  };
 
   const loadWorkspaceKeys = useCallback(async function loadWorkspaceKeys() {
     if (!workspaceId || !userUid) return;
@@ -629,5 +612,5 @@ export function useApiHubModel() {
     }
   };
 
-  return { keysError, logsError, loadWorkspaceKeys, overlayDialogProps, overlayTitleId, formId, currentWorkspaceId, workspaces, setCurrentWorkspaceId, currentWorkspace, nowMs, apiKey, apiLogs, isRegenerating, isCopied, activeTab, setActiveTab, keysSubTab, setKeysSubTab, activeDoc, setActiveDoc, docLang, setDocLang, publicKeys, newKeyName, setNewKeyName, selectedScopes, setSelectedScopes, expiration, setExpiration, perMinute, setPerMinute, showCreateModal, setShowCreateModal, simSeatsCount, setSimSeatsCount, simRequestsCount, setSimRequestsCount, isSimulatingBurst, setIsSimulatingBurst, sandboxEndpoint, setSandboxEndpoint, sandboxCredType, setSandboxCredType, sandboxSelectedKey, setSandboxSelectedKey, sandboxResult, setSandboxResult, sandboxStatus, setSandboxStatus, sandboxLatency, setSandboxLatency, sandboxLoading, sandboxLang, setSandboxLang, fieldDesc, setFieldDesc, fieldAmountCents, setFieldAmountCents, fieldDate, setFieldDate, fieldDryRun, setFieldDryRun, fieldIdempotencyKey, setFieldIdempotencyKey, fieldCOAName, setFieldCOAName, fieldCOAType, setFieldCOAType, fieldCOACode, setFieldCOACode, fieldProjectName, setFieldProjectName, fieldProjectCode, setFieldProjectCode, fieldMatchDesc, setFieldMatchDesc, fieldAIPrompt, setFieldAIPrompt, loadBillingStatus, handleCheckout, fetchLogs, generateNewKey, revokeKey, renameKey, copyKey, getEndpointPath, getSandboxPayload, runSandboxRequest, runSandboxCommand, sandboxMethod };
+  return { keysError, logsError, loadWorkspaceKeys, overlayDialogProps, overlayTitleId, formId, currentWorkspaceId, workspaces, setCurrentWorkspaceId, currentWorkspace, nowMs, apiKey, apiLogs, isRegenerating, isCopied, activeTab, setActiveTab, keysSubTab, setKeysSubTab, activeDoc, setActiveDoc, docLang, setDocLang, publicKeys, newKeyName, setNewKeyName, selectedScopes, setSelectedScopes, expiration, setExpiration, perMinute, setPerMinute, showCreateModal, setShowCreateModal, billing, sandboxEndpoint, setSandboxEndpoint, sandboxCredType, setSandboxCredType, sandboxSelectedKey, setSandboxSelectedKey, sandboxResult, setSandboxResult, sandboxStatus, setSandboxStatus, sandboxLatency, setSandboxLatency, sandboxLoading, sandboxLang, setSandboxLang, fieldDesc, setFieldDesc, fieldAmountCents, setFieldAmountCents, fieldDate, setFieldDate, fieldDryRun, setFieldDryRun, fieldIdempotencyKey, setFieldIdempotencyKey, fieldCOAName, setFieldCOAName, fieldCOAType, setFieldCOAType, fieldCOACode, setFieldCOACode, fieldProjectName, setFieldProjectName, fieldProjectCode, setFieldProjectCode, fieldMatchDesc, setFieldMatchDesc, fieldAIPrompt, setFieldAIPrompt, loadBillingStatus, fetchLogs, generateNewKey, revokeKey, renameKey, copyKey, getEndpointPath, getSandboxPayload, runSandboxRequest, runSandboxCommand, sandboxMethod };
 }

@@ -81,7 +81,10 @@ export async function checkSystemStatus(db: Firestore, env: NodeJS.ProcessEnv = 
   components.push(
     configured('signin', 'Sign-in', Boolean(env.SUPABASE_URL), 'Sign-in'),
     configured('email', 'Email (invoices, reminders)', isMailConfigured(), 'Sending email'),
-    configured('payments', 'Card payments of invoices', Boolean(env.STRIPE_SECRET_KEY), 'Card payment'),
+    // the key without the webhook secret takes a payment and never records it, so that is not "set up"
+    env.STRIPE_SECRET_KEY && !env.STRIPE_WEBHOOK_SECRET
+      ? { id: 'payments', name: 'Card payments of invoices', state: 'degraded', detail: 'One setting is missing, so payments would not be recorded.' }
+      : configured('payments', 'Card payments of invoices', Boolean(env.STRIPE_SECRET_KEY), 'Card payment'),
     configured('banks', 'Bank feeds', Boolean(env.PLAID_CLIENT_ID && env.PLAID_SECRET), 'Bank feeds'),
   );
 

@@ -138,8 +138,8 @@ function PriceChart({ row, rows, currency, onChoose, keyOf }: { row: VendorPrice
   const path = row.points.map((point, index) => `${index ? 'L' : 'M'}${x(index).toFixed(1)},${y(point.unitCents).toFixed(1)}`).join(' ');
 
   return <div className="space-y-2">
-    <label className="flex flex-col gap-1 text-sm w-fit" data-print-hide>{reportText('r.series-to-chart', 'Series to chart')}
-      <select aria-label={reportText('r.series-to-chart', 'Series to chart')} className={['input-field', field].filter(Boolean).join(' ')} value={keyOf(row)} onChange={event => onChoose(event.target.value)}>
+    <label className="flex flex-col gap-1 text-sm w-fit max-w-full min-w-0" data-print-hide>{reportText('r.series-to-chart', 'Series to chart')}
+      <select aria-label={reportText('r.series-to-chart', 'Series to chart')} className={['input-field max-w-full', field].filter(Boolean).join(' ')} value={keyOf(row)} onChange={event => onChoose(event.target.value)}>
         {rows.map(option => <option key={keyOf(option)} value={keyOf(option)}>{option.vendorName} — {option.itemName} ({option.currency})</option>)}
       </select>
     </label>

@@ -512,7 +512,7 @@ A feature with labels, limits or Flo is not finished until it works for at least
 
 **The four rules, adopted by the owner:**
 
-1. LedgerFlow adapts to the user; the user does not have to adapt to LedgerFlow.
+1. LedgerFlow adapts to the user; the user does not have to adapt to LedgerFlow. This includes plan limits on people's own work (owner, 23 Dec): passing the monthly online payment volume gives a warning, never a refused payment.
 2. The full power (labels, many companies, automation, financial controls) stays available without putting its
    complexity on simpler users.
 3. Everything meaningful can be found, understood, edited where that is right, recovered, and leads to the next step.
@@ -535,3 +535,45 @@ labels and accounts (#1319 Phase 6).
 
 **Not now, until testers ask:** custom or nested groups in the side panel, renaming pages, a different layout per role,
 several dashboards, voice setup, folders for bookmarks, counting clicks.
+
+## 20. LedgerFlow may record clear bank matches by itself (owner, 23 Dec)
+
+The owner said yes to this on 23 Dec: "yes with a switch that can be edited later", with everything it does marked, so that
+it is easy to find what was entered and in which way.
+
+**The switch**
+
+- Off at the start, for each set of books. The owner of the books turns it on and can change it or turn it off at any time.
+- Turning it on asks for one amount: "always ask me above this". There is no built-in amount.
+- Turning it off stops new entries at once. It changes nothing already recorded.
+
+**What it may record alone**
+
+- A bank line that matches exactly one open invoice or bill: same currency, same amount, same customer or vendor, and
+  nothing else fits.
+- A bank line covered by a rule a person approved ("this phone company is always Phone expense").
+
+**What it always asks about:** more than one possible match, part payments, another currency, a new customer or vendor, an
+amount above the limit, and a line the bank later changed or withdrew.
+
+**What it never does alone:** pay, send, file, delete, or change a closed month.
+
+**Marked, so it is easy to find**
+
+- The server, never the browser, writes on each entry how it came in: by hand, bank match by itself, approved rule, file
+  import, Flo draft a person accepted, outside app, or API. It also keeps the bank line, the rule or match, the reason, the
+  time, and who had the switch on.
+- Entries and the history page get a "How it was entered" filter, and it is in the download. Today the history page
+  filters by person, action and text only.
+- The weekly page lists everything recorded alone since the last look. A person can leave it, change it or undo it.
+  An undo adds a reversing entry, so the first entry and the undo both stay in the history.
+- Older entries say "not recorded" instead of a guess.
+- The history page shows the start of a row's id under the words "Integrity Hash" (`AuditTrailView.tsx`). That label is
+  wrong and is fixed in the same work.
+
+**Before anyone can turn it on:** it runs first in "would have recorded" mode on made-up books, and its choices are compared
+with the right answers. Any wrong match among the clear ones is a bug to fix first. Tests cover: the same line twice, two workers at
+once, a line the bank withdrew, a closed month, a removed person, yen and dinar books, and two sets of books.
+
+**Order of work:** (1) "how it was entered" on every entry, with the filter; (2) matches proposed every day; (3) the switch
+and recording alone; (4) the weekly page. Checklist: #1470 D07 and H08.

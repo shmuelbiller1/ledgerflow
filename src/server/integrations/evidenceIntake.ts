@@ -1,16 +1,19 @@
 import crypto from 'node:crypto';
 import type { Firestore } from '../db/firestore';
-import { getIntegrationCredentials, type IntegrationConnectionRecord, type IntegrationProvider } from './connectionVault';
+import { getIntegrationCredentials, type IntegrationConnectionRecord } from './connectionVault';
 import {
   claimExternalEntityLinkInTx,
   externalEntityLinkDocId,
   listExternalLinksForInternalEntity,
   resolveInternalIdForExternalEntity,
   type ExternalEntityLinkRecord,
+  type ExternalLinkProvider,
 } from './externalLinks';
 import { quarantineSyncException } from './syncQuarantine';
 import { assertStorableFile, assertStorableName, StoredFileRefused } from '../services/storedFileCheck';
 import { printedAmountToMinor } from '../services/receiptOcr';
+import { readScannedText } from '../../lib/scanText';
+import { evidenceContentHash, evidenceSourceVersion, uploadIdentity } from './evidenceIdentity';
 import {
   FOUR_DECIMAL_CURRENCIES,
   THREE_DECIMAL_CURRENCIES,
@@ -26,6 +29,9 @@ import {
  * external identity comes from `externalEntityLinks` when present (provider `gmail`), with a stable
  * vault fallback for rows created before a link existed. Identity is reused through `externalLinks`;
  * source-version changes and provider failures are recorded through `syncQuarantine`.
+ *
+ * A file someone put in the Vault themselves has no outside id. Its identity is the row and its content
+ * (`vault:<id>:<version>`), so a replaced file is a new source and the same file uploaded twice is one.
  */
 
 export interface EvidenceSourceDocument {
@@ -49,7 +55,7 @@ export interface NormalizedEvidence {
   sizeBytes: number;
   contentHash: string;
   sourceVersion: string;
-  provider: IntegrationProvider;
+  provider: ExternalLinkProvider;
   connectionId: string;
   externalId: string;
 }
@@ -81,6 +87,17 @@ function isGmailDocument(doc: EvidenceSourceDocument): boolean {
   return doc.source === 'gmail' || (Array.isArray(doc.tags) && doc.tags.some(tag => String(tag).toLowerCase() === 'gmail'));
 }
 
+const UPLOAD_CONNECTION = 'vault:upload';
+
+/**
+ * Who a selected file came from, or null when it cannot be prepared: a supplier's file waits for someone to accept or
+ * reject it (vendorUploadService.ts), and a rejected one is on its way out.
+ */
+function evidenceProvider(doc: EvidenceSourceDocument): 'gmail' | 'vault' | null {
+  if (isGmailDocument(doc)) return 'gmail';
+  return doc.source === 'vendor_portal' || doc.deleteAfter != null ? null : 'vault';
+}
+
 /** Stable lowercase name, trimmed to the stored-file limit, without control characters. */
 export function normalizeEvidenceName(name: unknown): string {
   let cleaned = '';
@@ -110,29 +127,6 @@ export function assertEvidenceFile(doc: EvidenceSourceDocument): void {
   }
 }
 
-/**
- * Hash the stored content, not the row id or a URL's text, so the same bytes through another
- * connector match. A data address carries the bytes. An https address uses the trusted digest from
- * its server-written external link; without that digest the file is refused for review.
- */
-export function evidenceContentHash(doc: Pick<EvidenceSourceDocument, 'fileUrl'>, trustedContentHash?: string | null): string {
-  const fileUrl = String(doc.fileUrl ?? '');
-  const data = /^data:[^;]+;base64,([\s\S]*)$/i.exec(fileUrl);
-  if (data) {
-    const bytes = Buffer.from(data[1].replace(/\s+/g, ''), 'base64');
-    return sha256(bytes);
-  }
-  const trusted = typeof trustedContentHash === 'string' && /^[a-f0-9]{64}$/i.test(trustedContentHash)
-    ? trustedContentHash.toLowerCase()
-    : null;
-  if (trusted) return trusted;
-  throw Object.assign(new Error('This file has no trusted content digest; review it before intake.'), { status: 422, code: 'SOURCE_VERSION_UNVERIFIED' });
-}
-
-export function evidenceSourceVersion(contentHash: string): string {
-  return contentHash.slice(0, 16);
-}
-
 export function evidenceExternalId(doc: EvidenceSourceDocument): string {
   const metadata = doc.metadata && typeof doc.metadata === 'object' ? doc.metadata : {};
   const external = metadata.gmailMessageId || metadata.externalId || metadata.messageId;
@@ -141,7 +135,7 @@ export function evidenceExternalId(doc: EvidenceSourceDocument): string {
 }
 
 /**
- * Normalize one selected Gmail Vault reference. Existing Gmail links keep their connection id and
+ * Normalize one selected Vault file. Existing Gmail links keep their connection id and
  * external id; a legacy Vault row uses the deterministic `gmail:vault` connection scope.
  */
 export async function normalizeEvidenceSource(
@@ -152,15 +146,21 @@ export async function normalizeEvidenceSource(
   if (doc.workspaceId !== input.workspaceId) {
     throw Object.assign(new Error('That file is not in the selected workspace.'), { status: 404, code: 'NOT_FOUND' });
   }
-  if (!isGmailDocument(doc)) {
-    throw Object.assign(new Error('Only Gmail Vault files can be selected for evidence intake.'), { status: 400, code: 'SOURCE_NOT_GMAIL' });
+  const provider = evidenceProvider(doc);
+  if (!provider) {
+    throw Object.assign(new Error('A file a supplier sent is accepted or rejected in its own list first.'), { status: 400, code: 'SOURCE_NOT_ALLOWED' });
   }
   assertEvidenceFile(doc);
   const name = normalizeEvidenceName(doc.name);
   const mimeType = normalizeEvidenceMimeType(doc.mimeType);
+  const sizeBytes = typeof doc.sizeBytes === 'number' && Number.isFinite(doc.sizeBytes) ? Math.max(0, Math.trunc(doc.sizeBytes)) : 0;
+  if (provider === 'vault') {
+    const contentHash = evidenceContentHash(doc);
+    const sourceVersion = evidenceSourceVersion(contentHash);
+    return { documentId: doc.id, name, mimeType, sizeBytes, contentHash, sourceVersion, provider, connectionId: UPLOAD_CONNECTION, externalId: uploadIdentity(doc.id, sourceVersion) };
+  }
   const externalId = input.link?.externalId || evidenceExternalId(doc);
   const connectionId = input.link?.connectionId || 'gmail:vault';
-  const provider: IntegrationProvider = 'gmail';
   let link = input.link ?? await resolveInternalIdForExternalEntity(db, {
     workspaceId: input.workspaceId,
     provider,
@@ -184,7 +184,7 @@ export async function normalizeEvidenceSource(
     documentId: doc.id,
     name,
     mimeType,
-    sizeBytes: typeof doc.sizeBytes === 'number' && Number.isFinite(doc.sizeBytes) ? Math.max(0, Math.trunc(doc.sizeBytes)) : contentHash.length >= 0 ? Buffer.byteLength(contentHash) : 0,
+    sizeBytes,
     contentHash,
     sourceVersion,
     provider,
@@ -306,7 +306,7 @@ export async function assertEvidenceConnectionUsable(
   db: Firestore,
   input: { workspaceId: string; connectionId: string },
 ): Promise<IntegrationConnectionRecord | null> {
-  if (input.connectionId === 'gmail:vault') return null;
+  if (input.connectionId === 'gmail:vault' || input.connectionId === UPLOAD_CONNECTION) return null;
   const snap = await db.collection('integrationConnections').doc(input.connectionId).get();
   const connection = snap.data() as IntegrationConnectionRecord | undefined;
   if (!connection || connection.workspaceId !== input.workspaceId || connection.provider !== 'gmail') {
@@ -400,6 +400,20 @@ export function proposeEvidenceBill(
 ): EvidenceProposal {
   const metadata = doc.metadata && typeof doc.metadata === 'object' ? doc.metadata : {};
   const ocr = typeof metadata.ocrText === 'string' ? metadata.ocrText : '';
+  const fallbackVendor = normalized.name.replace(/\.[a-z0-9]{2,5}$/i, '').replace(/[_-]+/g, ' ').trim().slice(0, 120) || 'Unmatched vendor';
+  const fallbackNumber = `EVID-${normalized.contentHash.slice(0, 8).toUpperCase()}`;
+  // a file scanned in the Vault keeps what the scan read, in a fixed form
+  const scan = readScannedText(ocr);
+  if (scan) {
+    const words: Record<string, string> = { vendorName: 'supplier', total: 'amount', confidence: 'the scan was not sure' };
+    const day = scan.date ?? isoDate(today);
+    return {
+      vendorName: (scan.vendorName || fallbackVendor).slice(0, 120), number: (scan.number || fallbackNumber).slice(0, 60),
+      date: day, dueDate: day, amountCents: scan.amountMinor, currency: scan.currency,
+      confidence: scan.unclear.length ? 0.3 : 0.9,
+      needsReview: [...scan.unclear.map(field => words[field] ?? field), ...(scan.amountMinor > 0 || scan.unclear.includes('total') ? [] : ['amount'])],
+    };
+  }
   const haystack = `${normalized.name}\n${ocr}`;
   const labelledVendor = /\b(?:vendor|supplier|from|merchant)\b\s*[:=-]\s*([^\n\r]{2,80})/i.exec(haystack)?.[1]?.trim();
   const numbered = /\b(?:invoice|bill|receipt)\s*(?:no\.?|number|num|#)[ \t]*[:=#-]?[ \t]*([A-Z0-9][A-Z0-9._/-]{1,30})\b/i.exec(haystack)?.[1]
@@ -416,12 +430,11 @@ export function proposeEvidenceBill(
   const dueDate = dueMatch && /^\d{4}-\d{2}-\d{2}$/.test(dueMatch) ? dueMatch : date;
   const parsed = parseAmountValue(haystack);
   const { currency, cents: amountCents, needsReview } = parsed;
-  const fallbackVendor = normalized.name.replace(/\.[a-z0-9]{2,5}$/i, '').replace(/[_-]+/g, ' ').trim().slice(0, 120) || 'Unmatched vendor';
   const vendorName = (labelledVendor || fallbackVendor).slice(0, 120);
   const confidence = (labelledVendor ? 0.4 : 0.1) + (number ? 0.25 : 0) + (amountCents > 0 ? 0.25 : 0) + (labelledDate ? 0.1 : 0) - (needsReview.length ? 0.3 : 0);
   return {
     vendorName,
-    number: (number || `EVID-${normalized.contentHash.slice(0, 8).toUpperCase()}`).slice(0, 60),
+    number: (number || fallbackNumber).slice(0, 60),
     date,
     dueDate,
     amountCents,
@@ -440,4 +453,4 @@ export function redactEvidenceDiagnostic(input: { documentId: string; version: s
   };
 }
 
-export { externalEntityLinkDocId };
+export { evidenceContentHash, evidenceSourceVersion, externalEntityLinkDocId };

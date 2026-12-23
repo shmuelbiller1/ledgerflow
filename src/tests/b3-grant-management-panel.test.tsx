@@ -63,12 +63,24 @@ describe('B3: GrantManagementPanel grant ledger', () => {
       if (url.includes('/api/v1/admin/platform-grants') && (!init || !init.method)) {
         return new Response(JSON.stringify({ status: 'success', data: grants }), { status: 200, headers: { 'Content-Type': 'application/json' } });
       }
+      if (url.includes('/api/v1/admin/platform-grants/preview') && init?.method === 'POST') {
+        return new Response(JSON.stringify({ status: 'success', data: {
+          ok: true, previewId: 'preview-token-ok', blockingReason: null, coversFutureWorkspaces: true, rejectedWorkspaceIds: [], stillBilled: ['ws-2'], expiresAt: null,
+          workspaces: [{
+            id: 'ws-1', name: 'Acme',
+            before: { effectivePlan: 'free', planSource: 'default_free', billingBypassed: false, tester: false },
+            after: { effectivePlan: 'free', planSource: 'platform_grant', billingBypassed: true, tester: true },
+            stillBilled: true,
+          }],
+        } }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
       if (url.includes('/api/v1/admin/platform-grants') && init?.method === 'POST') {
         const parsed = JSON.parse(String(init.body || '{}')) as Record<string, unknown>;
         postBodies.push(parsed);
         assert.ok(parsed.operationId, 'a stable operation id is sent for idempotent replay');
         assert.equal(parsed.kind, 'tester');
         assert.equal(parsed.reason, 'New tester');
+        assert.equal(parsed.previewId, 'preview-token-ok', 'the previewId from the preview is sent on create');
         grants = [...grants, grant({ id: 'grant-2', uid: 'u-2', email: parsed.email as string, reason: parsed.reason as string })];
         return new Response(JSON.stringify({
           status: 'success',
@@ -92,7 +104,12 @@ describe('B3: GrantManagementPanel grant ledger', () => {
       fireEvent.change(grantEmailInput, { target: { value: 'bob@example.com' } });
       fireEvent.change(screen.getByLabelText(/^Kind$/i), { target: { value: 'tester' } });
       fireEvent.change(screen.getByLabelText(/^Reason/i), { target: { value: 'New tester' } });
-      fireEvent.click(screen.getByRole('button', { name: 'Grant access' }));
+      const createButton = screen.getByRole('button', { name: 'Grant access' }) as HTMLButtonElement;
+      assert.equal(createButton.disabled, true, 'create is disabled until the effect is previewed');
+      fireEvent.click(screen.getByRole('button', { name: 'Preview effect' }));
+      await screen.findByRole('region', { name: 'Grant effect preview' });
+      await waitFor(() => assert.equal(createButton.disabled, false));
+      fireEvent.click(createButton);
 
       await waitFor(() => {
         assert.equal(postBodies.length, 1);
@@ -112,6 +129,17 @@ describe('B3: GrantManagementPanel grant ledger', () => {
 
     globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
+      if (url === '/api/v1/admin/platform-grants/preview' && init?.method === 'POST') {
+        return new Response(JSON.stringify({ status: 'success', data: {
+          ok: true, previewId: 'preview-token-ok', blockingReason: null, coversFutureWorkspaces: false, rejectedWorkspaceIds: [], stillBilled: [], expiresAt: null,
+          workspaces: [{
+            id: 'ws-1', name: 'Acme Books',
+            before: { effectivePlan: 'free', planSource: 'default_free', billingBypassed: false, tester: false },
+            after: { effectivePlan: 'growth', planSource: 'platform_grant', billingBypassed: true, tester: false },
+            stillBilled: false,
+          }],
+        } }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
       if (url === '/api/v1/admin/platform-grants' && init?.method === 'POST') {
         const parsed = JSON.parse(String(init.body || '{}')) as Record<string, unknown>;
         postBodies.push(parsed);
@@ -156,6 +184,9 @@ describe('B3: GrantManagementPanel grant ledger', () => {
       fireEvent.change(screen.getByLabelText(/shown in the audit trail/i), { target: { value: 'Approved Growth pilot' } });
 
       const submit = screen.getByRole('button', { name: 'Grant access' }) as HTMLButtonElement;
+      fireEvent.click(screen.getByRole('button', { name: 'Preview effect' }));
+      await screen.findByRole('region', { name: 'Grant effect preview' });
+      await waitFor(() => assert.equal(submit.disabled, false));
       fireEvent.click(submit);
       await waitFor(() => assert.equal(postBodies.length, 1));
       await waitFor(() => assert.equal(submit.disabled, false));
@@ -275,6 +306,7 @@ describe('B3: GrantManagementPanel grant ledger', () => {
           status: 'success',
           data: {
             ok: true,
+            previewId: 'preview-token-ok',
             blockingReason: null,
             coversFutureWorkspaces: true,
             rejectedWorkspaceIds: [],
@@ -336,7 +368,7 @@ describe('B3: GrantManagementPanel grant ledger', () => {
         const body = JSON.parse(String(init.body || '{}')) as Record<string, unknown>;
         previewBodies.push(body);
         return new Response(JSON.stringify({ status: 'success', data: {
-          ok: true, blockingReason: null, coversFutureWorkspaces: true, rejectedWorkspaceIds: [], stillBilled: [], expiresAt: null,
+          ok: true, previewId: 'preview-token-ok', blockingReason: null, coversFutureWorkspaces: true, rejectedWorkspaceIds: [], stillBilled: [], expiresAt: null,
           aiCredits: { grant: 2500, month: '2026-12', appliesTo: 'each covered workspace in the grant month; not rolled over' },
           workspaces: [{
             id: 'ws-1', name: 'Acme',
@@ -383,6 +415,9 @@ describe('B3: GrantManagementPanel grant ledger', () => {
       // first a refused stale-session attempt, then the fresh grant
       fireEvent.change(emailInput, { target: { value: 'refused@example.com' } });
       fireEvent.change(screen.getByLabelText(/^Reason/i), { target: { value: 'Refused stale admin session' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Preview effect' }));
+      await waitFor(() => assert.equal(previewBodies.length, 2, 'the changed form is previewed again'));
+      await waitFor(() => assert.equal((screen.getByRole('button', { name: 'Grant access' }) as HTMLButtonElement).disabled, false));
       fireEvent.click(screen.getByRole('button', { name: 'Grant access' }));
       await waitFor(() => assert.ok(said.some(m => m.startsWith('error: ') && m.includes('two-step verification'))));
       assert.equal(createBodies[0].email, 'refused@example.com');
@@ -391,6 +426,9 @@ describe('B3: GrantManagementPanel grant ledger', () => {
       fireEvent.change(emailInput, { target: { value: 'bob@example.com' } });
       fireEvent.change(screen.getByLabelText(/AI credits/i), { target: { value: '2500' } });
       fireEvent.change(screen.getByLabelText(/^Reason/i), { target: { value: 'Approved grant with explicit AI credits' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Preview effect' }));
+      await waitFor(() => assert.equal(previewBodies.length, 3, 'the restored form is previewed again'));
+      await waitFor(() => assert.equal((screen.getByRole('button', { name: 'Grant access' }) as HTMLButtonElement).disabled, false));
       fireEvent.click(screen.getByRole('button', { name: 'Grant access' }));
       await waitFor(() => assert.ok(createBodies.some(b => b.email === 'bob@example.com' && b.aiCredits === 2500)));
       await waitFor(() => assert.ok(screen.getByText('bob@example.com')));

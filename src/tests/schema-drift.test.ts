@@ -65,7 +65,9 @@ describe('Schema drift & index consistency guard (database rules)', () => {
       // C-99: an entity's profile — legal name, tax ids, address, logo — server-written (migration 20261209120000)
       'entityProfiles',
       // who may edit budgets, the owner's choice, server-written (migration 20261222100000)
-      'budgetEditors'
+      'budgetEditors',
+      // the daily work an owner turned on, server-written (migration 20261223040000)
+      'scheduledWorkflows'
     ];
     for (const key of expectedWorkspaceKeys) {
       assert.ok(allowed.includes(key), `workspaces allowed fields missing '${key}'`);

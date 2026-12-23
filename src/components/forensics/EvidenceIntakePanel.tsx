@@ -3,6 +3,10 @@ import { CheckCircle2, Clock, FileText, PauseCircle, XCircle } from 'lucide-reac
 import { toast } from 'sonner';
 import { percentWidthStyle } from '../../lib/percentBar';
 import { useAuthStore } from '../../stores/useAuthStore';
+import { useUIStore } from '../../stores/useUIStore';
+import ExpandableSection from '../ui/ExpandableSection';
+import ScheduledWorkSetting from '../platform/ScheduledWorkSetting';
+import { formatDate } from '../../lib/utils';
 import type { CloudDocument } from '../../types';
 import {
   changeEvidenceIntakeRun,
@@ -12,9 +16,14 @@ import {
   type PublicAgentRun,
 } from '../../services/agentRuns';
 
-function isGmailVaultFile(doc: CloudDocument): boolean {
-  return (doc as CloudDocument & { source?: string }).source === 'gmail' || Boolean(doc.tags?.some(tag => String(tag).toLowerCase() === 'gmail'));
-}
+const SHOWN = 10;
+/** The last runs a person can look back at, so what a daily run did while they were away is not lost. */
+const RUNS_SHOWN = 10;
+const isActive = (run: PublicAgentRun) => ['queued', 'running', 'waiting_retry'].includes(run.status);
+
+const wasScanned = (doc: CloudDocument) => typeof doc.metadata?.ocrText === 'string' && doc.metadata.ocrText.trim() !== '';
+/** Such a file can still be picked: the record may be deleted by now, and the server checks. */
+const isLinked = (doc: CloudDocument) => Boolean(doc.linkedTransactionId || (doc.linkedId && doc.linkedCollection));
 
 function newRequestKey(): string {
   if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) return `evidence:${crypto.randomUUID()}`;
@@ -25,12 +34,18 @@ const STATUS_TEXT: Record<PublicAgentRun['status'], string> = {
   queued: 'Waiting to start', running: 'Working', waiting_retry: 'Trying again soon', succeeded: 'Finished', failed: 'Failed', cancelled: 'Stopped',
 };
 
-/** One person-triggered action: prepare draft bills from selected Gmail Vault files and show run state. */
+/** One person-triggered action: prepare draft bills from selected Vault files and show run state. */
 export default function EvidenceIntakePanel({ documents }: { documents: CloudDocument[] }) {
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
-  const gmailFiles = useMemo(() => documents.filter(isGmailVaultFile), [documents]);
+  // a supplier's file is accepted or rejected in its own list
+  const usable = useMemo(() => documents.filter(doc => doc.source !== 'vendor_portal' && !doc.deleteAfter), [documents]);
+  const files = useMemo(() => usable.filter(wasScanned).sort((a, b) => Number(isLinked(a)) - Number(isLinked(b))), [usable]);
+  const unread = usable.length - files.length;
+  const [showAll, setShowAll] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
+  const chosen = files.map(doc => doc.id).filter(id => selected.includes(id));
   const [run, setRun] = useState<PublicAgentRun | null>(null);
+  const [past, setPast] = useState<PublicAgentRun[]>([]);
   const [starting, setStarting] = useState(false);
   const [changing, setChanging] = useState(false);
   const requestKey = useRef('');
@@ -38,14 +53,18 @@ export default function EvidenceIntakePanel({ documents }: { documents: CloudDoc
   useEffect(() => {
     if (!workspaceId) return;
     let cancelled = false;
-    void readEvidenceIntakeRuns(workspaceId, 1).then(runs => {
-      if (!cancelled && runs[0] && ['queued', 'running', 'waiting_retry'].includes(runs[0].status)) setRun(runs[0]);
+    void readEvidenceIntakeRuns(workspaceId, RUNS_SHOWN).then(runs => {
+      if (cancelled) return;
+      setPast(runs);
+      // a run the person started meanwhile stays on the screen
+      setRun(current => current ?? runs.find(isActive) ?? runs[0] ?? null);
     }).catch(() => undefined);
-    return () => { cancelled = true; };
+    // another set of books never shows these
+    return () => { cancelled = true; setRun(null); setPast([]); };
   }, [workspaceId]);
 
   useEffect(() => {
-    if (!workspaceId || !run || run.pausedAt || !['queued', 'running', 'waiting_retry'].includes(run.status)) return;
+    if (!workspaceId || !run || run.pausedAt || !isActive(run)) return;
     const timer = window.setTimeout(() => {
       void readEvidenceIntakeRun(workspaceId, run.id).then(setRun)
         // one failed look must not end the watching
@@ -54,7 +73,7 @@ export default function EvidenceIntakePanel({ documents }: { documents: CloudDoc
     return () => window.clearTimeout(timer);
   }, [workspaceId, run]);
 
-  if (gmailFiles.length === 0 && !run) return null;
+  if (!workspaceId || (usable.length === 0 && !run)) return null;
 
   const toggle = (id: string) => {
     requestKey.current = '';
@@ -62,12 +81,13 @@ export default function EvidenceIntakePanel({ documents }: { documents: CloudDoc
   };
 
   const start = async () => {
-    if (!workspaceId || selected.length === 0 || starting) return;
+    if (!workspaceId || chosen.length === 0 || starting) return;
     setStarting(true);
     try {
       requestKey.current = requestKey.current || newRequestKey();
-      const started = await startEvidenceIntakeRun(workspaceId, selected, requestKey.current);
+      const started = await startEvidenceIntakeRun(workspaceId, chosen, requestKey.current);
       setRun(started);
+      setPast(prev => [started, ...prev.filter(other => other.id !== started.id)]);
       requestKey.current = '';
       setSelected([]);
       toast.success('Preparing draft bills from the selected files.');
@@ -92,36 +112,51 @@ export default function EvidenceIntakePanel({ documents }: { documents: CloudDoc
     }
   };
 
-  const active = run ? ['queued', 'running', 'waiting_retry'].includes(run.status) : false;
+  const active = run ? isActive(run) : false;
+  const earlier = active ? [] : past.filter(other => other.id !== run?.id);
 
   return (
-    <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-3" aria-label="Prepare bills from Gmail files">
+    <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-3" aria-label="Prepare bills from files">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-sm font-black text-[var(--text)]">Prepare bills from Gmail files</h2>
-          <p className="text-xs text-[var(--muted)]">Select files already in the Vault. This makes draft bills and links the existing files; it does not post to the ledger.</p>
+          <h2 className="text-sm font-black text-[var(--text)]">Prepare bills from files</h2>
+          <p className="text-xs text-[var(--muted)]">Choose scanned files from the Vault or your email. Each becomes a draft bill for you to check; nothing is posted.</p>
         </div>
-        {gmailFiles.length > 0 && (
-          <button type="button" onClick={() => void start()} disabled={starting || selected.length === 0}
+        {files.length > 0 && (
+          <button type="button" onClick={() => void start()} disabled={starting || active || chosen.length === 0}
             className="h-10 px-4 rounded-lg bg-[var(--brass)] text-[var(--on-brass)] font-bold text-xs disabled:opacity-50">
-            {starting ? 'Starting…' : `Prepare bills (${selected.length})`}
+            {starting ? 'Starting…' : `Prepare bills (${chosen.length})`}
           </button>
         )}
       </div>
 
-      {gmailFiles.length > 0 && (
+      {files.length > 0 && (
         <ul className="grid gap-2 sm:grid-cols-2">
-          {gmailFiles.map(doc => (
-            <li key={doc.id}>
+          {(showAll ? files : files.slice(0, SHOWN)).map(doc => (
+            <li key={doc.id} className="min-w-0">
               <label className="flex items-center gap-2 rounded-lg border border-[var(--line)] px-3 py-2 text-sm cursor-pointer">
-                <input type="checkbox" checked={selected.includes(doc.id)} onChange={() => toggle(doc.id)} disabled={active} />
-                <FileText size={14} aria-hidden="true" />
+                <input type="checkbox" checked={chosen.includes(doc.id)} onChange={() => toggle(doc.id)} disabled={active} />
+                <FileText size={14} aria-hidden="true" className="shrink-0" />
                 <span className="truncate">{doc.name || doc.id}</span>
+                {isLinked(doc) && <span className="ms-auto shrink-0 text-xs text-[var(--muted)]">Linked already</span>}
               </label>
             </li>
           ))}
         </ul>
       )}
+      {files.length > SHOWN && (
+        <button type="button" onClick={() => setShowAll(value => !value)} aria-expanded={showAll} className="h-10 px-1 text-xs font-bold underline">
+          {showAll ? 'Show fewer files' : `Show all ${files.length} files`}
+        </button>
+      )}
+
+      {unread > 0 && (
+        <p className="text-xs text-[var(--muted)]">
+          {unread === 1 ? '1 file has' : `${unread} files have`} not been scanned yet. Open a file below and press Deep OCR Scan to use it here.
+        </p>
+      )}
+
+      <ScheduledWorkSetting works={['prepareBills']} />
 
       {run && (
         <div className="rounded-xl border border-[var(--line)] bg-[var(--panel)] p-3 space-y-2" aria-live="polite">
@@ -129,6 +164,7 @@ export default function EvidenceIntakePanel({ documents }: { documents: CloudDoc
             <div className="flex items-center gap-2 text-sm font-bold">
               {run.status === 'succeeded' ? <CheckCircle2 size={16} aria-hidden="true" /> : run.status === 'failed' || run.status === 'cancelled' ? <XCircle size={16} aria-hidden="true" /> : run.pausedAt ? <PauseCircle size={16} aria-hidden="true" /> : <Clock size={16} aria-hidden="true" />}
               <span>{run.pausedAt ? 'Paused' : STATUS_TEXT[run.status]}</span>
+              {run.completedAt && <span className="text-xs font-normal text-[var(--muted)]">{formatDate(run.completedAt)}</span>}
             </div>
             {active && (
               <div className="flex gap-1">
@@ -153,13 +189,27 @@ export default function EvidenceIntakePanel({ documents }: { documents: CloudDoc
               {run.steps.map(step => (
                 <li key={step.documentId} className="flex flex-wrap items-center justify-between gap-x-2">
                   <span className="truncate">{step.name}</span>
-                  <span className="text-[var(--muted)]">{step.billId ? `Draft ${step.billId.slice(0, 14)}…` : step.status.replace('_', ' ')}</span>
+                  {step.billId
+                    ? <button type="button" onClick={() => useUIStore.getState().openRecord({ type: 'bill', id: step.billId! })} aria-label={`Open the draft bill for ${step.name}`} className="h-10 px-1 font-bold underline">Open draft</button>
+                    : <span className="text-[var(--muted)]">{step.status.replace('_', ' ')}</span>}
                   {(step.error || step.note) && <span className={`w-full ${step.error ? 'text-[var(--warn)]' : 'text-[var(--muted)]'}`}>{step.error || step.note}</span>}
                 </li>
               ))}
             </ul>
           )}
         </div>
+      )}
+
+      {earlier.length > 0 && (
+        <ExpandableSection title={`Earlier runs (${earlier.length})`} className="text-xs">
+          <div className="flex flex-col items-start">
+            {earlier.map(other => (
+              <button key={other.id} type="button" onClick={() => setRun(other)} className="min-h-10 px-1 text-start underline">
+                {formatDate(other.completedAt || other.createdAt)}: {STATUS_TEXT[other.status]}, {other.progress.prepared} of {other.progress.total} prepared
+              </button>
+            ))}
+          </div>
+        </ExpandableSection>
       )}
     </section>
   );
