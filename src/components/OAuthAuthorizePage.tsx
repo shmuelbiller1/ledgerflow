@@ -12,14 +12,13 @@ import { useAuthStore } from '../stores/useAuthStore';
 import { useArea } from '../locales/useArea';
 import { connectAppWords } from '../locales/areas/connect-app';
 import {
-  PARTNER_DEFAULT_OPERATIONS, PARTNER_GRANT_DEFAULT_DAYS, PARTNER_OPERATION_NAMES,
+  PARTNER_ALWAYS_OPERATIONS, PARTNER_DEFAULT_OPERATIONS, PARTNER_GRANT_DEFAULT_DAYS, PARTNER_OPERATION_NAMES, withNeededOperations,
   type PartnerOAuthClientMetadata, type PartnerOperation,
 } from '../lib/agentPartnerContract';
 
 interface ClientInfoResponse { status: 'success'; client: PartnerOAuthClientMetadata }
 interface AuthorizeResponse { status: 'success'; redirectUrl: string; grantId: string; codeExpiresAt: string }
 
-const ALWAYS_ON: readonly PartnerOperation[] = ['capabilities.read', 'status.read'];
 const DAY_CHOICES = [7, PARTNER_GRANT_DEFAULT_DAYS, 90] as const;
 
 /** The site the person goes back to; null for an app on this computer. */
@@ -53,8 +52,14 @@ export default function OAuthAuthorizePage() {
   const challengeMethod = query.get('code_challenge_method') || 'S256';
   const responseType = query.get('response_type') || 'code';
   const asked = useMemo(() => new Set((query.get('scope') || '').split(/\s+/)), [query]);
-  const [picked, setPicked] = useState('');
   const [client, setClient] = useState<PartnerOAuthClientMetadata | null>(null);
+  // An app that registered for less is only offered that: the server refuses the rest.
+  const offered = useMemo(() => {
+    const registered = (client?.scope ?? '').split(/\s+/);
+    const known = PARTNER_OPERATION_NAMES.filter(name => registered.includes(name));
+    return known.length ? withNeededOperations(known) : PARTNER_OPERATION_NAMES;
+  }, [client]);
+  const [picked, setPicked] = useState('');
   const [operations, setOperations] = useState<PartnerOperation[]>([...PARTNER_DEFAULT_OPERATIONS]);
   const [days, setDays] = useState<number>(PARTNER_GRANT_DEFAULT_DAYS);
   const [purpose, setPurpose] = useState('');
@@ -106,7 +111,7 @@ export default function OAuthAuthorizePage() {
         method: 'POST',
         body: {
           workspaceId, clientId, redirectUri, responseType: 'code', codeChallenge, codeChallengeMethod: 'S256', expiresInDays: days,
-          scope: operations.join(' '), ...(state ? { state } : {}), ...(purpose.trim().length >= 3 ? { purpose: purpose.trim() } : {}),
+          scope: operations.filter(operation => offered.includes(operation)).join(' '), ...(state ? { state } : {}), ...(purpose.trim().length >= 3 ? { purpose: purpose.trim() } : {}),
         },
       });
       setRedirectUrl(body.redirectUrl);
@@ -150,8 +155,8 @@ export default function OAuthAuthorizePage() {
             ) : <p role="alert" className="text-sm text-[var(--neg)]">{t('noBooks')}</p>}
             <fieldset className="space-y-1">
               <legend className="text-sm font-semibold">{t('may')}</legend>
-              {PARTNER_OPERATION_NAMES.map(operation => {
-                const locked = ALWAYS_ON.includes(operation);
+              {offered.map(operation => {
+                const locked = PARTNER_ALWAYS_OPERATIONS.includes(operation);
                 const note = locked ? t('always') : asked.has(operation) && !PARTNER_DEFAULT_OPERATIONS.includes(operation) ? t('asked') : '';
                 return (
                   <label key={operation} className="flex min-h-11 items-center gap-3 text-sm">

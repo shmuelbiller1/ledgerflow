@@ -9,6 +9,7 @@ import { Link2, Trash2, Copy, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { runCommand } from '../../../lib/runCommand';
 import { useAuthStore } from '../../../stores/useAuthStore';
+import { formatCurrency } from '../../../lib/moneyFormat';
 import { copyWithFeedback } from '../../../lib/clipboard';
 import { useArea } from '../../../locales/useArea';
 import { connectAppWords } from '../../../locales/areas/connect-app';
@@ -283,7 +284,7 @@ export default function ConnectedAppsPanel() {
                   <div className="space-y-1 pt-1">
                     <p className="text-xs font-bold text-[var(--text)]">Work requests ({grant.workRequests.length})</p>
                     {grant.workRequests.slice(-5).map(request => (
-                      <p key={request.id} className="text-xs text-[var(--muted)]"><span className="font-mono">{request.kind}</span> · {request.status} · evidence {request.evidenceId}{request.note ? ` · ${request.note}` : ''}</p>
+                      <p key={request.id} className="text-xs text-[var(--muted)]"><span className="font-mono">{request.kind}</span> · {request.status} · {request.about ? `${request.about.vendorName}${request.about.invoiceNumber ? ` ${request.about.invoiceNumber}` : ''}, ${request.about.date}, ${formatCurrency(request.about.amountCents, request.about.currency)}` : `evidence ${request.evidenceId}`}{request.note ? ` · ${request.note}` : ''}</p>
                     ))}
                   </div>
                 )}

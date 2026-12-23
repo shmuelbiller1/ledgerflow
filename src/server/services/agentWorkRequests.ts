@@ -11,6 +11,7 @@ import {
   type AgentGrantContext, type AgentGrantRecord,
 } from '../auth/agentGrant';
 import { removeUnusedOAuthClients } from '../auth/agentOAuth';
+import { returnEndedHandoffs } from './agentHandoffReturn';
 import { notify } from './notificationService';
 import { daysInMonth } from '../../lib/calendarDate';
 import {
@@ -74,6 +75,28 @@ export function nextPartnerScheduleRun(frequency: PartnerSchedule['frequency'], 
   return new Date(at(`${nextYear}-${pad2(nextMonth)}-${pad2(nextDay)}`)).toISOString();
 }
 
+/**
+ * The next run after a slot that is over, kept on the schedule's own weekday or day of the month (the day it
+ * was made). Counting from "now" would move a weekly schedule to the day after each late run. Missed runs are skipped.
+ */
+export function nextPartnerSlot(schedule: Pick<PartnerSchedule, 'frequency' | 'timeUtc' | 'nextRunAt' | 'createdAt'>, nowMs: number): string {
+  const slot = Date.parse(schedule.nextRunAt);
+  if (schedule.frequency === 'daily' || !Number.isFinite(slot)) return nextPartnerScheduleRun(schedule.frequency, schedule.timeUtc, nowMs);
+  if (slot > nowMs) return schedule.nextRunAt;
+  if (schedule.frequency === 'weekly') return new Date(slot + (Math.floor((nowMs - slot) / (7 * DAY_MS)) + 1) * 7 * DAY_MS).toISOString();
+  const anchorDay = Number(schedule.createdAt.slice(8, 10));
+  for (let months = Number(schedule.nextRunAt.slice(0, 4)) * 12 + Number(schedule.nextRunAt.slice(5, 7)) - 1; ; months += 1) {
+    const year = Math.floor(months / 12); const month = (months % 12) + 1;
+    const run = `${year}-${pad2(month)}-${pad2(Math.min(anchorDay, daysInMonth(year, month)))}T${schedule.timeUtc}:00.000Z`;
+    if (Date.parse(run) > nowMs) return run;
+  }
+}
+
+/** A work request that drafts a bill spends the app's daily drafts, whichever door it came through. */
+export function workRequestBudget(rawInput: unknown): 'proposal' | 'request' {
+  return (rawInput as { kind?: unknown } | null)?.kind === 'draft_bill' ? 'proposal' : 'request';
+}
+
 function scheduleIdFor(grantId: string, workRequestId: string): string {
   return `sch_${sha256(`${grantId}\u001f${workRequestId}`).slice(0, 24)}`;
 }
@@ -87,6 +110,8 @@ async function updateWorkRequest(db: Firestore, grantId: string, workRequestId: 
     const records = (grant.workRequests ?? []) as unknown as PartnerWorkRequestRecord[];
     const index = records.findIndex(record => record.id === workRequestId);
     if (index < 0) return;
+    // A second try that lost the race must not mark a bill that was drafted as failed.
+    if (patch.status === 'failed' && records[index].proposalId) { updated = records[index]; return; }
     const next = { ...records[index], ...patch, updatedAt: new Date(now).toISOString() };
     updated = next;
     const workRequests = [...records]; workRequests[index] = next;
@@ -159,13 +184,15 @@ export async function createPartnerWorkRequest(
     outcome = { record, ...(schedule ? { schedule } : {}), created: true };
   });
   const result = outcome!;
-  if (!result.created) return { workRequest: publicWorkRequest(result.record), ...(result.schedule ? { schedule: result.schedule } : {}), created: false };
+  // The same request again: answer it, unless its bill was never drafted (the first try failed or was cut off).
+  const unfinishedDraft = input.kind === 'draft_bill' && !result.record.proposalId && result.record.status !== 'cancelled';
+  if (!result.created && !unfinishedDraft) return { workRequest: publicWorkRequest(result.record), ...(result.schedule ? { schedule: result.schedule } : {}), created: false };
 
   if (input.kind === 'review_evidence') {
     await notify(db, {
       workspaceId: context.workspaceId, workspace: context.workspace, kind: 'draft.ready', onlyUids: [context.personId],
       title: `${context.grant.clientName} asked you to review evidence`, message: input.note || 'Nothing is recorded until you review it.',
-      eventKey: `work:${recordId}`, recordId: input.evidenceId,
+      eventKey: `work:${recordId}`, linkTab: 'settings',
     });
     return { workRequest: publicWorkRequest(result.record), ...(result.schedule ? { schedule: result.schedule } : {}), created: true };
   }
@@ -175,7 +202,7 @@ export async function createPartnerWorkRequest(
       status: proposal.proposalStatus as PartnerWorkRequestView['status'], proposalId: proposal.proposalId,
       sandboxId: proposal.sandboxId, reviewUrl: proposal.reviewUrl,
     }, now);
-    return { workRequest: publicWorkRequest(updated ?? { ...result.record, proposalId: proposal.proposalId, sandboxId: proposal.sandboxId, reviewUrl: proposal.reviewUrl }), ...(result.schedule ? { schedule: result.schedule } : {}), created: true };
+    return { workRequest: publicWorkRequest(updated ?? { ...result.record, proposalId: proposal.proposalId, sandboxId: proposal.sandboxId, reviewUrl: proposal.reviewUrl }), ...(result.schedule ? { schedule: result.schedule } : {}), created: result.created };
   } catch (error) {
     await updateWorkRequest(db, context.grant.id, recordId, { status: 'failed' }, now).catch(() => { /* keep the original refusal */ });
     throw error;
@@ -186,6 +213,19 @@ function grantEffectiveStatusOf(grant: AgentGrantRecord, now: number): 'active' 
   if (grant.revokedAt || grant.status === 'revoked') return 'revoked';
   if (grant.status === 'expired' || Date.parse(grant.expiresAt) <= now) return 'expired';
   return 'active';
+}
+
+/** The draft can move (a hand-over that ended gives it back as a new one): the evidence knows where it is now. */
+async function workRequestView(db: Firestore, record: PartnerWorkRequestRecord): Promise<PartnerWorkRequestView> {
+  const view = publicWorkRequest(record);
+  if (record.kind !== 'draft_bill' || !record.sandboxId) return view;
+  const evidence = (await db.collection(AGENT_EVIDENCE_COLLECTION).doc(record.evidenceId).get()).data() as AgentEvidenceRecord | undefined;
+  const draft = evidence?.proposal ?? { sandboxId: record.sandboxId, stepId: record.proposalId || '', reviewUrl: record.reviewUrl };
+  const status = await proposalStatusWithHandoff(db, draft, evidence as unknown as { handoff?: { status?: string; expiresAt?: string; decision?: { outcome?: string } } });
+  return {
+    ...view, sandboxId: draft.sandboxId, ...(draft.reviewUrl ? { reviewUrl: draft.reviewUrl } : {}),
+    status: (status === 'accepted' || status === 'rejected' ? 'completed' : status) as PartnerWorkRequestView['status'],
+  };
 }
 
 export async function partnerListWorkRequests(
@@ -200,13 +240,7 @@ export async function partnerListWorkRequests(
   const records = ((grant.workRequests ?? []) as unknown as PartnerWorkRequestRecord[]).slice(0, limit);
   const views: PartnerWorkRequestView[] = [];
   for (const record of records) {
-    const view = publicWorkRequest(record);
-    if (record.kind === 'draft_bill' && record.sandboxId) {
-      const evidence = (await db.collection(AGENT_EVIDENCE_COLLECTION).doc(record.evidenceId).get()).data() as AgentEvidenceRecord | undefined;
-      const status = await proposalStatusWithHandoff(db, { sandboxId: record.sandboxId, stepId: record.proposalId || '' }, evidence as unknown as { handoff?: { status?: string; expiresAt?: string; decision?: { outcome?: string } } });
-      view.status = (status === 'accepted' || status === 'rejected' ? 'completed' : status) as PartnerWorkRequestView['status'];
-    }
-    views.push(view);
+    views.push(await workRequestView(db, record));
   }
   return { items: views };
 }
@@ -225,7 +259,7 @@ export async function setPartnerScheduleEnabled(
     if (index < 0) throw new AgentGrantRefused('Schedule not found', 404, 'NOT_FOUND');
     const at = new Date(now).toISOString();
     const next = { ...schedules[index], enabled, updatedAt: at,
-      ...(enabled ? { nextRunAt: nextPartnerScheduleRun(schedules[index].frequency, schedules[index].timeUtc, now) } : {}) };
+      ...(enabled ? { nextRunAt: nextPartnerSlot(schedules[index], now) } : {}) };
     const nextSchedules = [...schedules]; nextSchedules[index] = next;
     updated = { ...grant, schedules: nextSchedules, updatedAt: at };
     tx.set(ref, updated, { merge: false });
@@ -264,6 +298,7 @@ export async function runDuePartnerWorkRequests(db: Firestore, now = Date.now())
     for (const schedule of schedules) {
       let claimed: { slot: string; record?: PartnerWorkRequestRecord } | null = null;
       await db.runTransaction(async tx => {
+        claimed = null; // a run lost to another worker claimed nothing
         const ref = db.collection(AGENT_GRANTS_COLLECTION).doc(grant.id);
         const fresh = (await tx.get(ref)).data() as AgentGrantRecord | undefined;
         if (!fresh || grantEffectiveStatusOf(fresh, now) !== 'active') return;
@@ -271,7 +306,7 @@ export async function runDuePartnerWorkRequests(db: Firestore, now = Date.now())
         const index = currentSchedules.findIndex(row => row.id === schedule.id && row.enabled && row.nextRunAt <= nowIso);
         if (index < 0) return;
         const slot = currentSchedules[index].nextRunAt;
-        const nextSchedule = { ...currentSchedules[index], lastRunAt: nowIso, nextRunAt: nextPartnerScheduleRun(currentSchedules[index].frequency, currentSchedules[index].timeUtc, now), updatedAt: nowIso };
+        const nextSchedule = { ...currentSchedules[index], lastRunAt: nowIso, nextRunAt: nextPartnerSlot(currentSchedules[index], now), updatedAt: nowIso };
         const nextSchedules = [...currentSchedules]; nextSchedules[index] = nextSchedule;
         const records = (fresh.workRequests ?? []) as unknown as PartnerWorkRequestRecord[];
         const record = records.find(row => row.id === nextSchedule.workRequestId);
@@ -288,11 +323,12 @@ export async function runDuePartnerWorkRequests(db: Firestore, now = Date.now())
           iat: Math.floor(now / 1000), exp: Math.floor(now / 1000) + 60,
         };
         const context = await resolveAgentGrantContext(db, claims, now);
+        requireAgentOperation(context, 'work.request');
         if (record.kind === 'review_evidence') {
           await notify(db, {
             workspaceId: grant.workspaceId, workspace: context.workspace, kind: 'draft.ready', onlyUids: [grant.personId],
             title: `${grant.clientName} asked you to review evidence`, message: record.note || 'Nothing is recorded until you review it.',
-            eventKey: `work:${schedule.id}:${run.slot}`, recordId: record.evidenceId,
+            eventKey: `work:${schedule.id}:${run.slot}`, linkTab: 'settings',
           });
           await updateWorkRequest(db, grant.id, record.id, { status: 'requested' }, now);
           results.push({ grantId: grant.id, scheduleId: schedule.id, workRequestId: record.id, outcome: 'reminded' });
@@ -319,6 +355,7 @@ export async function runDuePartnerWorkRequests(db: Firestore, now = Date.now())
 /** Registered daily job entry point. */
 export async function runDailyPartnerWorkRequests(): Promise<void> {
   await runDuePartnerWorkRequests(getDb());
+  await returnEndedHandoffs(getDb());
   await removeUnusedOAuthClients(getDb());
 }
 
@@ -327,13 +364,7 @@ export async function partnerGetWorkRequest(db: Firestore, context: AgentGrantCo
   const grant = await assertAgentGrantUsable(db, { grantId: context.grant.id, workspaceId: context.workspaceId, personId: context.personId, tokenVersion: context.grant.tokenVersion, now });
   const record = ((grant.workRequests ?? []) as unknown as PartnerWorkRequestRecord[]).find(row => row.id === id);
   if (!record) throw new AgentGrantRefused('Status link not found for this grant', 404, 'NOT_FOUND');
-  const view = publicWorkRequest(record);
-  if (record.kind === 'draft_bill' && record.sandboxId) {
-    const evidence = (await db.collection(AGENT_EVIDENCE_COLLECTION).doc(record.evidenceId).get()).data() as AgentEvidenceRecord | undefined;
-    const status = await proposalStatusWithHandoff(db, { sandboxId: record.sandboxId, stepId: record.proposalId || '' }, evidence as unknown as { handoff?: { status?: string; expiresAt?: string; decision?: { outcome?: string } } });
-    view.status = (status === 'accepted' || status === 'rejected' ? 'completed' : status) as PartnerWorkRequestView['status'];
-  }
-  return view;
+  return workRequestView(db, record);
 }
 
 export async function partnerListStatus(

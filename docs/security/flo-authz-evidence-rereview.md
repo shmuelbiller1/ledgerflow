@@ -32,9 +32,8 @@ an independent security review or a claim that the entire PR is safe to merge.
 
 At code revision `17829e83055b2df0471b5012f1aa50b6d2c49bdb`, the author re-checked the
 fingerprints of the 271 `assistant-proposal-tool` and `assistant-read-tool` associations whose
-source file is `src/server/services/agentOperations.ts`. The file changed to route assistant
-report/explain/ask reads through typed report readers and to add the C02 operation/plan
-derivation; no associated command roles, scope, risk, API-key metadata or policy changed.
+source file is `src/server/services/agentOperations.ts`. The file changed to add the C02
+operation/plan derivation (report, explain and ask reads still run through the bound report router); no associated command roles, scope, risk, API-key metadata or policy changed.
 
 Focused verification run against local PostgreSQL: `agent-operations-boundary.test.ts`,
 `assistant-live-privacy.test.ts`, `report-contract-coverage.test.ts`, `c05-record-egress.test.ts`,

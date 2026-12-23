@@ -15,7 +15,8 @@ import {
 } from './helpers/secHarness';
 import { reviewSandbox } from '../server/commands/sandboxReview';
 import { derivePartnerAllowedOperations, PARTNER_PLAN_OPERATIONS } from '../server/services/partnerPolicy';
-import { runDuePartnerWorkRequests } from '../server/services/agentWorkRequests';
+import { nextPartnerSlot, runDuePartnerWorkRequests } from '../server/services/agentWorkRequests';
+import { returnEndedHandoffs } from '../server/services/agentHandoffReturn';
 import { PARTNER_OPERATION_NAMES } from '../lib/agentPartnerContract';
 
 const hasDb = Boolean(process.env.LF_TEST_DATABASE_URL);
@@ -206,6 +207,49 @@ describe('Outside assistant C01/C02/E03/E07/E09/E10 (PostgreSQL)', { skip: !hasD
     partnerToken = String(refreshed.json.access_token);
   });
 
+  test('E09: an app that registered for reports only can finish signing in, and gets no more than that', async () => {
+    const registered = await api(base, 'POST', '/api/v1/agent/v1/oauth/register', undefined, { client_name: 'Reader', redirect_uris: [redirectUri], scope: 'reports.read' });
+    assert.equal(registered.status, 201, registered.text);
+    assert.equal(registered.json.scope, 'capabilities.read reports.read status.read');
+    const ask = (scope?: string) => api(base, 'POST', '/api/v1/agent/v1/oauth/authorize', ownerToken, {
+      workspaceId: ws, clientId: String(registered.json.client_id), redirectUri, codeChallenge: pkce().challenge, ...(scope ? { scope } : {}),
+    });
+    for (const scope of ['capabilities.read reports.read status.read', undefined]) assert.equal((await ask(scope)).status, 200);
+    assert.equal((await ask('reports.read evidence.submit')).status, 403);
+    await db.pool.query(`delete from public."agentClients" where data->>'clientId' = $1`, [registered.json.client_id]);
+  });
+
+  test('an app connected before the ids changed keeps its access, its refresh token and its grant', async () => {
+    const { consentAgentGrant, resolveAgentGrantContext, refreshAgentGrantToken, verifyAgentAccessToken } = await import('../server/auth/agentGrant');
+    const oldClient = `legacy-${tag}`;
+    const hash = (value: string) => crypto.createHash('sha256').update(value).digest('hex');
+    const short = hash(`${ws}\u001f${oldClient}`).slice(0, 32);
+    const input = { clientId: oldClient, clientName: 'Older app', purpose: 'Reading reports' } as unknown as Parameters<typeof consentAgentGrant>[3];
+    const made = await consentAgentGrant(db, ws, { uid: owner }, input);
+    const grants = db.collection('agentGrants'); const clients = db.collection('agentClients');
+    // Put the records where the first version kept them, with its plain refresh hash.
+    const grant = (await grants.doc(made.grant.id).get()).data() as Record<string, unknown>;
+    const client = (await clients.where('clientId', '==', oldClient).get()).docs[0];
+    const { grantId: _grantId, ...oldRecord } = client.data() as Record<string, unknown>;
+    await clients.doc(client.id).delete(); await grants.doc(made.grant.id).delete();
+    await clients.doc(`client_${short}`).set({ ...oldRecord, id: `client_${short}` });
+    await grants.doc(`grant_${short}`).set({ ...grant, id: `grant_${short}`, refreshHash: hash('older-refresh-token'), refreshExpiresAt: new Date(Date.now() + 3_600_000).toISOString() });
+    const tokens = await refreshAgentGrantToken(db, { grantId: `grant_${short}`, clientId: oldClient, refreshToken: 'older-refresh-token' });
+    assert.equal((await resolveAgentGrantContext(db, verifyAgentAccessToken(tokens.access_token)!)).grant.id, `grant_${short}`);
+    await assert.rejects(refreshAgentGrantToken(db, { grantId: `grant_${short}`, clientId: oldClient, refreshToken: 'older-refresh-token' }), 'an old token works once');
+    assert.equal((await consentAgentGrant(db, ws, { uid: owner }, input)).grant.id, `grant_${short}`, 'allowing it again renews the same connection');
+  });
+
+  test('E07: weekly and monthly schedules keep their day when a run is late', () => {
+    const weekly = { frequency: 'weekly', timeUtc: '09:30', createdAt: '2026-03-02T08:00:00.000Z', nextRunAt: '2026-03-02T09:30:00.000Z' } as const;
+    assert.equal(nextPartnerSlot(weekly, Date.parse('2026-03-03T05:00:00Z')), '2026-03-09T09:30:00.000Z');
+    assert.equal(nextPartnerSlot(weekly, Date.parse('2026-03-20T05:00:00Z')), '2026-03-23T09:30:00.000Z', 'missed weeks are skipped, still a Monday');
+    const monthly = { frequency: 'monthly', timeUtc: '09:30', createdAt: '2026-01-31T10:00:00.000Z', nextRunAt: '2026-02-28T09:30:00.000Z' } as const;
+    assert.equal(nextPartnerSlot(monthly, Date.parse('2026-03-01T05:00:00Z')), '2026-03-31T09:30:00.000Z', 'back to the 31st after February');
+    assert.equal(nextPartnerSlot({ ...monthly, nextRunAt: '2026-12-31T09:30:00.000Z' }, Date.parse('2027-01-01T05:00:00Z')), '2027-01-31T09:30:00.000Z');
+    assert.equal(nextPartnerSlot({ ...weekly, frequency: 'daily' }, Date.parse('2026-03-03T10:00:00Z')), '2026-03-04T09:30:00.000Z');
+  });
+
   test('C01: typed report readers serve all four permitted contract reports and refuse undeclared params', async () => {
     for (const [name, query] of [
       ['profit-and-loss', 'startDate=2026-01-01&endDate=2026-12-31&basis=accrual'],
@@ -221,6 +265,8 @@ describe('Outside assistant C01/C02/E03/E07/E09/E10 (PostgreSQL)', { skip: !hasD
     }
     const extra = await api(base, 'GET', '/api/v1/agent/v1/reports/trial-balance?asOfDate=2026-12-31&basis=accrual', partnerToken);
     assert.equal(extra.status, 400, extra.text);
+    const mcpExtra = await api(base, 'POST', '/api/v1/agent/v1/mcp', partnerToken, { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'ledgerflow_report_cash_flow', arguments: { startDate: '2026-01-01', endDate: '2026-12-31', basis: 'cash' } } }, { Accept: 'application/json, text/event-stream' });
+    assert.match(mcpExtra.text, /are allowed for this report/, 'a setting the report cannot follow is refused, never ignored');
     const balance = await api(base, 'GET', '/api/v1/balances?workspaceId=' + ws + '&asOf=2026-12-31', ownerToken);
     assert.equal(balance.status, 200, balance.text);
     const partnerOnBalances = await api(base, 'GET', '/api/v1/balances?workspaceId=' + ws + '&asOf=2026-12-31', partnerToken);
@@ -249,6 +295,20 @@ describe('Outside assistant C01/C02/E03/E07/E09/E10 (PostgreSQL)', { skip: !hasD
     const replay = await api(base, 'POST', '/api/v1/agent/v1/work-requests', partnerToken, workBody, { 'Idempotency-Key': `work-${tag}-1` });
     assert.equal(replay.status, 200, replay.text);
     assert.equal(replay.json.created, false);
+    const usage = async () => ((await db.collection('agentGrants').doc(grantId).get()).data() as { usage: { proposals: number } }).usage.proposals;
+    assert.equal(await usage(), 2, 'a drafting work request counts as a draft, like a direct one');
+    const cut = `work-${tag}-cut`;
+    const failing = { kind: 'draft_bill', evidenceId, accountId: 'no_such_account' };
+    // The bill already exists for this evidence, so first take the proposal away to act a cut-off first try.
+    const evidenceRef = db.collection('agentEvidence').doc(evidenceId);
+    const whole = (await evidenceRef.get()).data() as Record<string, unknown>;
+    await evidenceRef.set({ ...whole, proposal: null, status: 'submitted' }, { merge: false });
+    const firstTry = await api(base, 'POST', '/api/v1/agent/v1/work-requests', partnerToken, failing, { 'Idempotency-Key': cut });
+    assert.equal(firstTry.status, 422, firstTry.text);
+    await evidenceRef.set(whole, { merge: false });
+    const secondTry = await api(base, 'POST', '/api/v1/agent/v1/work-requests', partnerToken, failing, { 'Idempotency-Key': cut });
+    assert.equal(secondTry.status, 200, secondTry.text);
+    assert.equal((secondTry.json.workRequest as { status: string; sandboxId?: string }).sandboxId, proposalSandboxId, 'the same request again finishes the draft');
     const conflict = await api(base, 'POST', '/api/v1/agent/v1/work-requests', partnerToken, { ...workBody, note: 'Different' }, { 'Idempotency-Key': `work-${tag}-1` });
     assert.equal(conflict.status, 409, conflict.text);
 
@@ -262,6 +322,8 @@ describe('Outside assistant C01/C02/E03/E07/E09/E10 (PostgreSQL)', { skip: !hasD
     const listedGrant = (settings.json.grants as Array<{ id: string; schedules: Array<{ id: string; enabled: boolean }>; workRequests: Array<{ id: string }> }>).find(grant => grant.id === grantId)!;
     assert.equal(listedGrant.schedules.some(row => row.id === schedule.id && row.enabled), true);
     assert.equal(listedGrant.workRequests.some(row => row.id === workRequest.id), true);
+    assert.deepEqual((listedGrant.workRequests.find(row => row.id === workRequest.id) as unknown as { about: unknown }).about, { vendorName: 'Northwind Supplies', invoiceNumber: `1001-${tag}`, date: '2026-03-15', amountCents: 12500, currency: 'USD' });
+    assert.equal(listed.text.includes('Northwind'), false, 'the app itself is not told more than it sent');
 
     const paused = await api(base, 'PATCH', `/api/v1/workspaces/${ws}/connected-apps/${grantId}/schedules/${schedule.id}`, ownerToken, { enabled: false });
     assert.equal(paused.status, 200, paused.text);
@@ -276,6 +338,21 @@ describe('Outside assistant C01/C02/E03/E07/E09/E10 (PostgreSQL)', { skip: !hasD
     assert.equal(due.filter(row => row.scheduleId === schedule.id).length, 1);
     const again = await runDuePartnerWorkRequests(db, Date.parse(resumedNext) + 120_000);
     assert.equal(again.some(row => row.scheduleId === schedule.id), false, 'one run per due slot');
+
+    // Work it may no longer ask for does not run, even when the schedule is still on.
+    const grantRef = db.collection('agentGrants').doc(grantId);
+    const allowed = (await grantRef.get()).data() as { operations: string[]; schedules: Array<{ nextRunAt: string }> };
+    await grantRef.update({ operations: allowed.operations.filter(name => name !== 'work.request') });
+    const refused = await runDuePartnerWorkRequests(db, Date.parse(allowed.schedules[0].nextRunAt) + 60_000);
+    assert.match(refused.find(row => row.scheduleId === schedule.id)!.outcome, /^failed:.*work\.request/);
+    await grantRef.update({ operations: allowed.operations });
+    // A grant for one report's own figure never opens the totals of another report.
+    await grantRef.update({ fields: ['income'] });
+    assert.equal((await api(base, 'GET', '/api/v1/agent/v1/reports/profit-and-loss?startDate=2026-01-01&endDate=2026-12-31', partnerToken)).status, 200);
+    const wider = await api(base, 'GET', '/api/v1/agent/v1/reports/trial-balance?asOfDate=2026-12-31', partnerToken);
+    assert.equal(wider.status, 403, wider.text);
+    assert.equal(wider.json.code, 'REPORT_NOT_GRANTED');
+    await grantRef.update({ fields: ['totals'] });
 
     const removed = await api(base, 'DELETE', `/api/v1/workspaces/${ws}/connected-apps/${grantId}/schedules/${schedule.id}`, ownerToken);
     assert.equal(removed.status, 200, removed.text);
@@ -379,6 +456,48 @@ describe('Outside assistant C01/C02/E03/E07/E09/E10 (PostgreSQL)', { skip: !hasD
     assert.equal((revoked.json.handoff as { status: string }).status, 'revoked');
     const claimAfter = await api(base, 'POST', `/api/v1/workspaces/${ws}/accountant-handoffs/${handoffId}/items/${secondEvidenceId}/claim`, accountantToken);
     assert.ok(claimAfter.status === 409 || claimAfter.status === 404, claimAfter.text);
+
+    // The bill is back with the person as one open draft; the accountant's copy can never be accepted.
+    const openCopies = async (uid: string) => (await db.pool.query<{ sandbox: string; step: string }>(`select s.id as sandbox, t.id as step from sandbox.sandboxes s join sandbox."sandboxSteps" t on t.sandbox_id = s.id
+      where s.workspace_id = $1 and s.person_id = $2 and t.state not in ('accepted', 'rejected', 'undone') and t.input::text like $3`, [ws, uid, `%${secondEvidenceId}%`])).rows;
+    const person = (uid: string) => ({ user: { uid, admin: false }, headers: {} }) as unknown as Parameters<typeof reviewSandbox>[0];
+    assert.equal((await openCopies(owner)).length, 1);
+    assert.equal((await openCopies(accountant)).length, 0);
+    const mine = (await openCopies(owner))[0];
+    const status = await api(base, 'GET', `/api/v1/agent/v1/status/${secondEvidenceId}`, partnerToken);
+    assert.equal(status.json.status, 'awaiting_person_review');
+    assert.equal(status.json.sandboxId, mine.sandbox);
+
+    // Handed over again, it runs out: the daily job brings it back once, however often it runs.
+    const again = await api(base, 'POST', `/api/v1/workspaces/${ws}/accountant-handoffs`, ownerToken, { accountantId: accountant, evidenceIds: [secondEvidenceId], expiresInHours: 1 });
+    assert.equal(again.status, 201, again.text);
+    const copy = (await openCopies(accountant))[0];
+    assert.equal((await openCopies(owner)).length, 0);
+    const later = Date.now() + 2 * 3_600_000;
+    await Promise.all([returnEndedHandoffs(db, later), returnEndedHandoffs(db, later)]);
+    await returnEndedHandoffs(db, later);
+    assert.equal((await openCopies(owner)).length, 1);
+    assert.equal((await openCopies(accountant)).length, 0);
+    // Neither of the accountant's two old copies can be accepted, whatever became of their drafts.
+    const { prepareHandoffAction } = await import('../server/services/agentHandoff');
+    const firstCopy = (handoffRes.json.handoff as { items: Array<{ projectionSandboxId: string; stepId: string }> }).items[0];
+    for (const [sandbox, step, code] of [[firstCopy.projectionSandboxId, firstCopy.stepId, 'HANDOFF_NOT_FOUND'], [copy.sandbox, copy.step, 'HANDOFF_EXPIRED']]) {
+      await assert.rejects(prepareHandoffAction(db, ws, sandbox, { uid: accountant }, { kind: 'accept', stepIds: [step], revision: 'x' }, later), (error: unknown) => (error as { code?: string }).code === code);
+    }
+    // While a hand-over is being filled, nothing in the accountant's draft can be accepted.
+    const evidenceRef = db.collection('agentEvidence').doc(secondEvidenceId);
+    const whole = (await evidenceRef.get()).data() as Record<string, unknown>;
+    assert.deepEqual(whole.preparingIn, []);
+    await evidenceRef.set({ ...whole, preparingIn: ['draft-being-filled'] }, { merge: false });
+    await assert.rejects(prepareHandoffAction(db, ws, 'draft-being-filled', { uid: accountant }, { kind: 'accept', stepIds: ['s'], revision: 'x' }), (error: unknown) => (error as { code?: string }).code === 'HANDOFF_ACTIVE');
+    await evidenceRef.set(whole, { merge: false });
+
+    // And the person can record it themselves.
+    const back = (await openCopies(owner))[0];
+    const { revision } = await reviewSandbox(person(owner), { workspaceId: ws, sandboxId: back.sandbox }, { kind: 'review' }, db);
+    const accepted = await reviewSandbox(person(owner), { workspaceId: ws, sandboxId: back.sandbox }, { kind: 'accept', stepIds: [back.step], revision }, db);
+    assert.equal(accepted.steps.find(step => step.id === back.step)?.state, 'accepted', JSON.stringify(accepted));
+    assert.equal((await api(base, 'GET', `/api/v1/agent/v1/status/${secondEvidenceId}`, partnerToken)).json.status, 'accepted');
   });
   test('E10: two hand-overs at once leave one review copy, and it cannot be cleared without a claim', async () => {
     const submitted = await api(base, 'POST', '/api/v1/agent/v1/evidence', partnerToken, {

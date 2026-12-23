@@ -27,7 +27,7 @@ import {
   partnerReadReport, partnerReportDefinition, partnerReportParamsFor, proposePartnerBill, runPartnerOperation, submitPartnerEvidence,
 } from '../services/agentPartner';
 import {
-  partnerGetStatus, partnerListStatus, partnerListWorkRequests, createPartnerWorkRequest, setPartnerScheduleEnabled, removePartnerSchedule,
+  partnerGetStatus, partnerListStatus, partnerListWorkRequests, createPartnerWorkRequest, workRequestBudget, setPartnerScheduleEnabled, removePartnerSchedule,
 } from '../services/agentWorkRequests';
 import {
   authorizeOAuthClient, getOAuthClient, oauthAuthorizationServerMetadata, oauthClientMetadata,
@@ -295,7 +295,7 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
   surface.post('/work-requests', async (req, res) => {
     const context = agentGrantContext(req);
     const key = req.headers['idempotency-key'];
-    const result = await runPartnerOperation(db, context, 'work.request', async () => createPartnerWorkRequest(db, context, req.body, key), { budgetKind: 'request' });
+    const result = await runPartnerOperation(db, context, 'work.request', async () => createPartnerWorkRequest(db, context, req.body, key), { budgetKind: workRequestBudget(req.body) });
     res.status(result.created ? 201 : 200).json({ status: 'success', ...result, correlationId: correlationFor(req) });
   });
 

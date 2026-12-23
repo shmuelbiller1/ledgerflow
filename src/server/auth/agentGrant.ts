@@ -278,6 +278,19 @@ const idPart = (value: string) => Buffer.from(value, 'utf8').toString('base64url
 export const agentClientIdFor = (workspaceId: string, clientId: string) =>
   `client_${idPart(`${workspaceId}\u001f${clientId}`)}`;
 
+/** Apps connected before contract 1.1 were saved under a shortened hash; they keep working under it. */
+const firstVersionId = (kind: 'client' | 'grant', workspaceId: string, clientId: string) =>
+  `${kind}_${crypto.createHash('sha256').update(`${workspaceId}\u001f${clientId}`).digest('hex').slice(0, 32)}`;
+
+async function findAgentClient(workspaceId: string, clientId: string, read: (id: string) => Promise<unknown>): Promise<{ id: string; grantId?: string; record: AgentClientRecord } | null> {
+  const id = agentClientIdFor(workspaceId, clientId);
+  const record = await read(id) as AgentClientRecord | undefined;
+  if (record) return { id, grantId: record.grantId, record };
+  const oldId = firstVersionId('client', workspaceId, clientId);
+  const old = await read(oldId) as AgentClientRecord | undefined;
+  return old ? { id: oldId, grantId: old.grantId ?? firstVersionId('grant', workspaceId, clientId), record: old } : null;
+}
+
 async function requireWorkspaceOwner(db: Firestore, workspaceId: string, actorUid: string): Promise<Record<string, unknown>> {
   const workspace = (await db.collection('workspaces').doc(workspaceId).get()).data() as Record<string, unknown> | undefined;
   if (!workspace || !isWorkspaceMemberData(workspace, { uid: actorUid }, workspaceId)) {
@@ -299,8 +312,6 @@ export async function consentAgentGrant(
 ): Promise<{ grant: PartnerGrantPublic; authorizationCode: string; codeExpiresAt: string; codeChallengeRequired: boolean; tokenEndpoint: string; mcpEndpoint: string }> {
   await requireWorkspaceOwner(db, workspaceId, actor.uid);
   const at = new Date(now).toISOString();
-  const clientId = agentClientIdFor(workspaceId, input.clientId);
-  const clientRef = db.collection(AGENT_CLIENTS_COLLECTION).doc(clientId);
   const candidateGrantId = `grant_${randomToken(16)}`;
   let grantId = candidateGrantId;
   // The code carries its grant id so a standard OAuth client that only sends `code` (not our
@@ -318,8 +329,10 @@ export async function consentAgentGrant(
   };
   let grant: AgentGrantRecord | undefined;
   await db.runTransaction(async tx => {
-    const existingClient = (await tx.get(clientRef)).data() as AgentClientRecord | undefined;
-    grantId = existingClient?.grantId ?? candidateGrantId;
+    const existing = await findAgentClient(workspaceId, input.clientId, async id => (await tx.get(db.collection(AGENT_CLIENTS_COLLECTION).doc(id))).data());
+    const clientId = existing?.id ?? agentClientIdFor(workspaceId, input.clientId);
+    const clientRef = db.collection(AGENT_CLIENTS_COLLECTION).doc(clientId);
+    grantId = existing?.grantId ?? candidateGrantId;
     const grantRef = db.collection(AGENT_GRANTS_COLLECTION).doc(grantId);
     code = `${grantId}.${randomToken(24)}`;
     const previous = (await tx.get(grantRef)).data() as AgentGrantRecord | undefined;
@@ -346,7 +359,8 @@ export async function consentAgentGrant(
       codeChallengeMethod: input.codeChallenge ? 'S256' : null, codeExpiresAt, codeUsedAt: null,
       refreshHash: null, refreshExpiresAt: null, openSandboxId: previous?.openSandboxId ?? null,
       usage: emptyUsage(new Date(now)), lastAccessAt: previous?.lastAccessAt ?? null, lastError: null,
-      schedules: previous?.schedules ?? [], workRequests: previous?.workRequests ?? [],
+      // Allowing the app again without work requests also stops the work it had scheduled.
+      schedules: (previous?.schedules ?? []).map(schedule => operations.includes('work.request') ? schedule : { ...schedule, enabled: false, updatedAt: at }), workRequests: previous?.workRequests ?? [],
       createdAtBy: previous?.createdAtBy ?? actor.uid,
     };
     grant = nextGrant;
@@ -372,7 +386,17 @@ export async function consentAgentGrant(
 
 export async function listAgentGrants(db: Firestore, workspaceId: string, now = Date.now()): Promise<PartnerGrantPublic[]> {
   const snap = await db.collection(AGENT_GRANTS_COLLECTION).where('workspaceId', '==', workspaceId).get();
-  return snap.docs.map(doc => publicGrantView(doc.data() as AgentGrantRecord, now))
+  const grants = snap.docs.map(doc => publicGrantView(doc.data() as AgentGrantRecord, now));
+  if (grants.some(grant => grant.workRequests.length)) {
+    // The owner is asked to look at a document: say which one, not only its number.
+    const evidence = new Map((await db.collection(AGENT_EVIDENCE_COLLECTION).where('workspaceId', '==', workspaceId).get()).docs
+      .map(doc => [doc.id, doc.data() as NonNullable<PartnerWorkRequestView['about']>]));
+    for (const grant of grants) grant.workRequests = grant.workRequests.map(request => {
+      const row = evidence.get(request.evidenceId);
+      return row ? { ...request, about: { vendorName: row.vendorName, date: row.date, amountCents: row.amountCents, currency: row.currency, ...(row.invoiceNumber ? { invoiceNumber: row.invoiceNumber } : {}) } } : request;
+    });
+  }
+  return grants
     .sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : a.clientId.localeCompare(b.clientId)));
 }
 
@@ -522,6 +546,12 @@ export async function exchangeAgentGrantCode(db: Firestore, input: TokenExchange
   };
 }
 
+/** A refresh token given out before contract 1.1 was saved as a plain hash; it is replaced on its first use. */
+function refreshTokenMatches(token: string, saved: string): boolean {
+  return constantTimeEqualHex(secretDigest(token), saved)
+    || constantTimeEqualHex(crypto.createHash('sha256').update(token).digest('hex'), saved);
+}
+
 export async function refreshAgentGrantToken(db: Firestore, input: { grantId?: string; clientId?: string; refreshToken: string }, now = Date.now()): Promise<PartnerTokenResponse> {
   const grantId = input.grantId || grantIdFromCredential(input.refreshToken);
   if (!grantId) throw new AgentGrantRefused('The refresh token is invalid or expired', 400, 'INVALID_GRANT');
@@ -532,7 +562,7 @@ export async function refreshAgentGrantToken(db: Firestore, input: { grantId?: s
   if (status === 'revoked') throw new AgentGrantRefused('This grant was revoked', 401, 'AGENT_GRANT_REVOKED');
   if (status === 'expired') throw new AgentGrantRefused('This grant has expired', 401, 'AGENT_GRANT_EXPIRED');
   if (!grant.refreshHash || !grant.refreshExpiresAt || Date.parse(grant.refreshExpiresAt) <= now
-    || !input.refreshToken || !constantTimeEqualHex(secretDigest(input.refreshToken), grant.refreshHash)) {
+    || !input.refreshToken || !refreshTokenMatches(input.refreshToken, grant.refreshHash)) {
     throw new AgentGrantRefused('The refresh token is invalid or expired', 400, 'INVALID_GRANT');
   }
   return issueTokensForGrant(db, grantRef, grant, now, grant.operations, { requireRefresh: true, refreshHash: grant.refreshHash });
@@ -563,7 +593,7 @@ export async function resolveAgentGrantContext(db: Firestore, claims: AgentAcces
     grantId: claims.grantId, workspaceId: claims.workspaceId, personId: claims.personId, tokenVersion: claims.tokenVersion, now,
   });
   if (grant.clientId !== claims.clientId) throw new AgentGrantRefused('This grant belongs to another client', 401, 'AGENT_GRANT_MISMATCH');
-  const client = (await db.collection(AGENT_CLIENTS_COLLECTION).doc(agentClientIdFor(grant.workspaceId, grant.clientId)).get()).data() as AgentClientRecord | undefined;
+  const client = (await findAgentClient(grant.workspaceId, grant.clientId, async id => (await db.collection(AGENT_CLIENTS_COLLECTION).doc(id).get()).data()))?.record;
   if (!client || client.workspaceId !== grant.workspaceId || client.clientId !== grant.clientId || client.status !== 'active') {
     throw new AgentGrantRefused('The connected client is disabled', 401, 'AGENT_GRANT_REVOKED');
   }

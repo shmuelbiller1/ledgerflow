@@ -18,7 +18,7 @@ import {
   partnerCapabilities, partnerReadReport, parsePartnerReportQuery,
   proposePartnerBill, runPartnerOperation, submitPartnerEvidence,
 } from '../services/agentPartner';
-import { partnerGetStatus, partnerListStatus, createPartnerWorkRequest } from '../services/agentWorkRequests';
+import { partnerGetStatus, partnerListStatus, createPartnerWorkRequest, workRequestBudget } from '../services/agentWorkRequests';
 import { errorEnvelope, normalizeAgentError } from '../services/agentPartnerErrors';
 import { PARTNER_API_BASE, PARTNER_CONTRACT_VERSION, PARTNER_MCP_TOOL_NAMES, PARTNER_REPORTS, type PartnerReportName } from '../../lib/agentPartnerContract';
 
@@ -193,7 +193,7 @@ async function callMcpTool(db: Firestore, context: AgentGrantContext, name: stri
     case 'ledgerflow_request_work': {
       const { idempotencyKey, ...payload } = args;
       const key = typeof idempotencyKey === 'string' && idempotencyKey.trim() ? idempotencyKey : `mcp-${correlationId}`;
-      const result = await runPartnerOperation(db, context, 'work.request', () => createPartnerWorkRequest(db, context, payload, key, now), { budgetKind: 'request', now });
+      const result = await runPartnerOperation(db, context, 'work.request', () => createPartnerWorkRequest(db, context, payload, key, now), { budgetKind: workRequestBudget(payload), now });
       return { status: 'success', ...result, correlationId };
     }
     case 'ledgerflow_list_status': {

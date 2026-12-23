@@ -6,6 +6,7 @@
  * service what is allowed and runs through the same checks. HTTP parsing and response status
  * mapping stay in `sandboxRoutes.ts`; conversation orchestration stays in `assistantTurnHandler.ts`.
  */
+import express from 'express';
 import { BrandingSchema } from '../../lib/branding';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
 import { formatTzDate } from '../utils/formatTzDate';
@@ -35,7 +36,6 @@ import { AccountMergeError, previewAccountMerge } from './accountMergeService';
 import { ScheduledReportError, previewSchedule } from './scheduledReportService';
 import { sandboxToolCache, type ToolCache } from './assistantReadCache';
 import { booksAcross, booksOfRead, readsTheBooks, scopeOfRead } from './figureScopeOfRead';
-import { readBalance, readExplain, readReport } from '../reports/reportReaders';
 import { effectivePlanLimits } from './planLimitEnforcement';
 import { PARTNER_PLAN_OPERATIONS } from './partnerPolicy';
 import { planFor, type PlanId } from '../../lib/plans';
@@ -479,6 +479,53 @@ function parse<T>(schema: z.ZodType<T>, body: unknown): T {
   return parsed.data;
 }
 
+/** Run a bound report/balance router without an HTTP server, returning its JSON answer. */
+async function callBoundRouter(live: Firestore, books: Firestore, source: 'reports' | 'balances', user: RequestUser,
+  method: string, url: string, body?: unknown): Promise<{ status: number; body: unknown }> {
+  const router = source === 'balances'
+    ? (await import('../routes/balanceRoutes')).createBalanceRouter(live, books)
+    : (await import('../routes/reportRoutes')).createReportRouter(live, books);
+  const [path, search = ''] = url.split('?');
+  const query: Record<string, string> = {};
+  for (const [key, value] of new URLSearchParams(search)) query[key] = value;
+  let status = 200;
+  let payload: unknown;
+  const req = {
+    method, url, originalUrl: url, baseUrl: '', path, params: {}, query, body, headers: {}, user,
+  } as unknown as express.Request;
+  let settled = false;
+  const res = {
+    statusCode: 200,
+    setHeader() { return res; },
+    set() { return res; },
+    status(code: number) { status = code; return res; },
+    send(data: unknown) { payload = data; settled = true; return res; },
+    json(data: unknown) { payload = data; settled = true; return res; },
+    end() { settled = true; return res; },
+  } as unknown as express.Response;
+  await new Promise<void>(resolve => {
+    const finish = () => resolve();
+    const originalJson = res.json.bind(res);
+    (res as unknown as { json: (data: unknown) => unknown }).json = data => {
+      payload = data; settled = true;
+      finish();
+      return originalJson(data);
+    };
+    router(req, res, err => {
+      if (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        status = /Forbidden|FORBIDDEN/.test(message) ? 403 : /not found|NOT_FOUND/i.test(message) ? 404 : 500;
+        payload = { status: 'error', message };
+      } else if (!settled) {
+        status = 404;
+        payload = { status: 'error', code: 'REPORT_NOT_FOUND', message: `No such report: ${url.split('?')[0]}` };
+      }
+      finish();
+    });
+  });
+  return { status, body: payload };
+}
+
 export interface AgentReadOptions {
   cache?: ToolCache;
   namespace?: 'http' | 'turn' | 'turn-private-v1' | 'partner';
@@ -545,28 +592,21 @@ export async function executeAgentRead(caller: AgentCaller, handle: AgentBookHan
       }
       case 'run_report': {
         const { report, source, params } = parse(runReportInput, input);
-        const query = { ...Object.fromEntries(Object.entries(params).map(([key, value]) => [key, String(value)])), workspaceId };
-        const readInput = { live, books, user, workspaceId, query };
-        if (source === 'reports') {
-          const result = await readReport(readInput, report, query);
-          return { status: result.status, body: result.body };
-        }
-        if (source === 'balances') {
-          const result = await readBalance({ ...readInput, path: report });
-          return { status: result.status, body: result.body };
-        }
-        throw new CommandRefusal('Unknown report source', 404, 'REPORT_SOURCE_NOT_FOUND');
+        const search = new URLSearchParams(Object.entries(params).map(([key, value]) => [key, String(value)]));
+        search.set('workspaceId', workspaceId);
+        if (source !== 'reports' && source !== 'balances') throw new CommandRefusal('Unknown report source', 404, 'REPORT_SOURCE_NOT_FOUND');
+        return callBoundRouter(live, books, source, user, 'GET', `/${report}?${search.toString()}`);
       }
       case 'explain_number': {
         const explain = parse(explainNumberInput, input);
-        return readExplain({ live, books, user, workspaceId, query: {} }, { ...explain, workspaceId });
+        return callBoundRouter(live, books, 'reports', user, 'POST', '/explain', { ...explain, workspaceId });
       }
       case 'ask_books': {
         const { question, reading, today } = await readBooksQuestion(books, workspaceId, currentWorkspace, input);
         if (!reading.filter) return ok({ question, today, reading, answer: null });
         const { accountIds, startDate, endDate, label, labels } = reading.filter;
         const body = { workspaceId, accountIds, startDate, endDate, ...(labels ? { labels } : label ? { labelDimension: label.dimensionId, labelValue: label.value } : {}) };
-        const explained = await readExplain({ live, books, user, workspaceId, query: {} }, body);
+        const explained = await callBoundRouter(live, books, 'reports', user, 'POST', '/explain', body);
         const explanation = explained.body as { totalCents?: number } | undefined;
         return typeof explanation?.totalCents === 'number'
           ? ok({ question, today, reading, answer: { ...explanation, answerCents: answerCents(explanation.totalCents, reading.sense), sense: reading.sense } })

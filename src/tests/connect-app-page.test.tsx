@@ -15,16 +15,18 @@ const LINK = `/oauth/authorize?${new URLSearchParams({
 })}`;
 const savedFetch = globalThis.fetch;
 let sent: Record<string, unknown> | undefined;
+let registeredFor: string | undefined;
 
 const box = (name: RegExp) => screen.getByRole('checkbox', { name }) as HTMLInputElement;
 
 describe('connecting an outside assistant', () => {
   beforeEach(() => {
     sent = undefined;
+    registeredFor = undefined;
     window.history.replaceState(null, '', LINK);
     globalThis.fetch = (async (input: unknown, init?: RequestInit) => {
       const url = String(input);
-      if (url.includes('/oauth/client?')) return Response.json({ status: 'success', client: { client_name: 'Helpful Robot', redirect_uris: ['https://assistant.example/callback'] } });
+      if (url.includes('/oauth/client?')) return Response.json({ status: 'success', client: { client_name: 'Helpful Robot', redirect_uris: ['https://assistant.example/callback'], ...(registeredFor ? { scope: registeredFor } : {}) } });
       if (url.endsWith('/oauth/authorize')) { sent = JSON.parse(String(init?.body)); return Response.json({ status: 'error', code: 'INVALID_INPUT', message: 'stopped here by the test' }, { status: 400 }); }
       return Response.json({});
     }) as typeof fetch;
@@ -58,6 +60,17 @@ describe('connecting an outside assistant', () => {
     assert.equal(sent!.workspaceId, 'w1');
     assert.equal(sent!.expiresInDays, 7);
     assert.equal(sent!.scope, 'capabilities.read reports.read evidence.submit bills.propose status.read');
+    await screen.findByText(/stopped here by the test/);
+  });
+
+  test('an app that registered for reports only is offered no more, and can still be allowed', async () => {
+    registeredFor = 'reports.read';
+    render(<OAuthAuthorizePage />);
+    await screen.findByText(/Helpful Robot/);
+    assert.equal(screen.queryByRole('checkbox', { name: /Prepare a draft bill/ }), null);
+    fireEvent.click(screen.getByRole('button', { name: 'Allow' }));
+    await waitFor(() => assert.ok(sent));
+    assert.equal(sent!.scope, 'capabilities.read reports.read status.read');
     await screen.findByText(/stopped here by the test/);
   });
 

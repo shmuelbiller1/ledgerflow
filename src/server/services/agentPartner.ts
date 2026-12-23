@@ -125,8 +125,11 @@ export function partnerReportParamsFor(reportName: string, query: PartnerReportQ
   const definition = partnerReportDefinition(reportName);
   const allowed = new Set<string>(definition.parameters);
   const params: Record<string, string> = {};
+  const unsupported = Object.entries(query).filter(([key, value]) => value !== undefined && !allowed.has(key)).map(([key]) => key);
+  // Dropping one silently would answer another question than the one asked (cash basis, for example).
+  if (unsupported.length) throw new AgentGrantRefused(`Only ${definition.parameters.join(', ')} are allowed for this report`, 400, 'INVALID_INPUT', { parameters: unsupported });
   for (const [key, value] of Object.entries(query)) {
-    if (value !== undefined && allowed.has(key)) params[key] = value;
+    if (value !== undefined) params[key] = value;
   }
   if (reportName === 'balance-sheet' && params.asOfDate && params.endDate && params.asOfDate !== params.endDate) {
     throw new AgentGrantRefused('asOfDate and endDate name different dates; give one', 400, 'INVALID_INPUT');
@@ -213,14 +216,13 @@ export async function runPartnerOperation<T>(
 
 function projectReport(reportName: PartnerReportName, body: Record<string, unknown>, fields: PartnerReportField[]): Record<string, unknown> {
   const definition = partnerReportDefinition(reportName);
-  const effectiveFields = fields.filter(field => (definition.fields as readonly string[]).includes(field));
-  const selected = effectiveFields.length ? effectiveFields : ['totals' as PartnerReportField];
+  const selected = fields.filter(field => (definition.fields as readonly string[]).includes(field));
   const out: Record<string, unknown> = {
     report: reportName,
     amountUnit: 'minor-units-of-workspace-currency',
     fields: selected,
   };
-  const totalsWanted = selected.includes('totals') || selected.length === 0;
+  const totalsWanted = selected.includes('totals');
   if (reportName === 'profit-and-loss') {
     const income = (body.income ?? {}) as { total?: unknown; accounts?: Record<string, unknown> };
     const expense = (body.expense ?? {}) as { total?: unknown; accounts?: Record<string, unknown> };
@@ -264,6 +266,10 @@ export async function partnerReadReport(
   requireAgentOperation(context, 'reports.read');
   const definition = partnerReportDefinition(reportName);
   const query = partnerReportParamsFor(reportName, params);
+  // The owner allowed other figures than this report has: never widen that to its totals.
+  if (!context.fields.some(field => (definition.fields as readonly string[]).includes(field))) {
+    throw new AgentGrantRefused('This grant does not include any figure of this report', 403, 'REPORT_NOT_GRANTED', { fields: definition.fields });
+  }
   if (typeof context.workspace.currency !== 'string' || !context.workspace.currency.trim()) {
     throw new AgentGrantRefused('The workspace currency is not set', 409, 'INVALID_INPUT', { reason: 'WORKSPACE_CURRENCY_MISSING' });
   }
@@ -454,7 +460,7 @@ async function proposalAnswer(db: Firestore, evidence: AgentEvidenceRecord, crea
   return { proposalId, sandboxId, stepId, reviewUrl, proposalStatus: await proposalStatusWithHandoff(db, evidence.proposal!, evidence as unknown as { handoff?: { status?: string; expiresAt?: string; decision?: { outcome?: string } } }), evidenceId: evidence.id, created };
 }
 
-function isBillStepForEvidence(step: StoredStep, evidenceId: string): boolean {
+export function isBillStepForEvidence(step: StoredStep, evidenceId: string): boolean {
   return step.command === 'bill.create'
     && (step.input as { bill?: { metadata?: { evidenceId?: string } } })?.bill?.metadata?.evidenceId === evidenceId;
 }

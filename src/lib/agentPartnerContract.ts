@@ -40,6 +40,14 @@ export type PartnerOperation = typeof PARTNER_OPERATIONS[number]['name'];
 export const PARTNER_OPERATION_NAMES = PARTNER_OPERATIONS.map(operation => operation.name) as PartnerOperation[];
 /** Default consent is a minimal read subset. Evidence submission, drafting and work requests need explicit consent. */
 export const PARTNER_DEFAULT_OPERATIONS: readonly PartnerOperation[] = ['capabilities.read', 'reports.read', 'status.read'];
+/** Every connected app may see what it is allowed to do and how its own work stands. */
+export const PARTNER_ALWAYS_OPERATIONS: readonly PartnerOperation[] = ['capabilities.read', 'status.read'];
+/** Adds what the asked operations cannot work without, in the usual order. */
+export function withNeededOperations(operations: readonly PartnerOperation[]): PartnerOperation[] {
+  const all = new Set<PartnerOperation>([...operations, ...PARTNER_ALWAYS_OPERATIONS]);
+  if (all.has('bills.propose')) all.add('evidence.submit');
+  return PARTNER_OPERATION_NAMES.filter(name => all.has(name));
+}
 export const PARTNER_EXPLICIT_OPERATIONS: readonly PartnerOperation[] = ['evidence.submit', 'bills.propose', 'work.request'];
 
 export const PARTNER_MCP_TOOL_NAMES = [
@@ -148,6 +156,8 @@ export interface PartnerWorkRequestView {
   reviewUrl?: string;
   note?: string;
   scheduleId?: string;
+  /** What the evidence says. Only in the owner's own settings, never in an answer to the app. */
+  about?: { vendorName: string; invoiceNumber?: string; date: string; amountCents: number; currency: string };
   createdAt: string;
   updatedAt: string;
 }
