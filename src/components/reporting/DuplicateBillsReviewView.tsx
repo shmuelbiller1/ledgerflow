@@ -72,7 +72,7 @@ export function DuplicateBillsReviewPanel({ review, currency = 'USD', loading = 
   const evidence = (pair: DuplicateBillPair) => pair.signals.map(signal =>
     signal === 'same-document-number' ? t('duplicateBillsReviewView.sameDocumentNumber')
       : signal === 'same-reference' ? t('duplicateBillsReviewView.sameOrderReference')
-        : signal === 'same-day' ? t('duplicateBillsReviewView.sameDay') : 'Within 3 days').join(' · ');
+        : signal === 'same-day' ? t('duplicateBillsReviewView.sameDay') : t('duplicateBillsReviewView.within3Days')).join(' · ');
   const visible = review.pairs.filter(pair => {
     if (strength !== 'all' && pair.strength !== strength) return false;
     if (!query) return true;

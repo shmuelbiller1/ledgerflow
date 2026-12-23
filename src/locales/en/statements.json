@@ -274,5 +274,19 @@
   "trialBalanceView.accountCode": "Account Code",
   "trialBalanceView.classification": "Classification",
   "trialBalanceView.credit": "Credit ($)",
-  "trialBalanceView.debit": "Debit ($)"
+  "trialBalanceView.debit": "Debit ($)",
+  "pivotSheetView.unassigned": "Unassigned",
+  "balanceSheetReport.cashBasisTotalsIncludeServers2": "Cash basis totals include the server’s cash adjustments; switch to accrual to open the entries.",
+  "balanceSheetReport.currentLiability": "Current Liability",
+  "balanceSheetReport.directAsset": "Direct Asset",
+  "balanceSheetReport.ownerEquity": "Owner Equity",
+  "balanceSheetReport.retainedEarningsIncomeExpenses": "Retained Earnings (Income & Expenses)",
+  "balanceSheetView.assets": "Assets",
+  "balanceSheetView.balanced": "Balanced",
+  "balanceSheetView.liabilities": "Liabilities",
+  "cashFlowView.endowmentsBorrowing": "Endowments & Borrowing",
+  "pivotSheetView.pivotSheet": "Pivot sheet",
+  "profitAndLossView.expenses": "Expenses",
+  "profitAndLossView.income": "Income",
+  "profitAndLossView.profitLoss": "Profit & Loss"
 }

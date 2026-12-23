@@ -630,7 +630,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
 
                           <button
                             onClick={() => togglePinView(view.id)}
-                            aria-label={`${view.isPinned ? 'Unpin' : 'Pin'} ${view.name}`}
+                            aria-label={t(view.isPinned ? 'savedViewsManagerModal.unpinNamed' : 'savedViewsManagerModal.pinNamed', { name: view.name })}
                             aria-pressed={view.isPinned}
                             title={view.isPinned ? t('savedViewsManagerModal.unpinFromHeaderBar') : t('savedViewsManagerModal.pinHeaderBar')}
                             className={cn(

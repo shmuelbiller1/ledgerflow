@@ -27,7 +27,7 @@ export interface PlainOptions {
   areaFor: (file: string) => string;
   /** English → Hebrew; a key `<area>::<English>` wins over the bare English */
   hebrew: ReadonlyMap<string, string>;
-  /** places a person has said are shown, not stored: `file:line` */
+  /** places a person has said are shown, not stored: `file:line`, or `file:line=text` for one text the scanner does not list */
   also?: ReadonlySet<string>;
   dryRun?: boolean;
   program?: ts.Program;
@@ -228,6 +228,11 @@ class FileConverter {
     const hook = new RegExp(`const (\\w+) = useArea\\(${this.areaVar}\\)`).exec(this.text);
     this.hookVar = hook?.[1] ?? ['t', 'words', 'w', 'tx'].find(name => !this.names.has(name)) ?? 'areaText';
     for (const spot of plainSpots(sf)) if (this.wanted(spot)) this.spots.set(spot.node, spot);
+    const named = (node: ts.Node) => {
+      if (ts.isExpression(node) && isStringish(node) && options.also?.has(`${file}:${this.line(node)}=${spotText(node)}`)) this.spots.set(node, { node, kind: 'sentence', where: 'named', sure: true });
+      else ts.forEachChild(node, named);
+    };
+    named(sf);
   }
 
   private line(node: ts.Node): number {

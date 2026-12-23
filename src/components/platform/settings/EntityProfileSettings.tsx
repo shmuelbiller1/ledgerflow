@@ -57,7 +57,7 @@ const TEXT = {
   conflict: ['This profile changed while you were editing. Your draft is retained; cancel and reopen it to review the newer version.', 'פרופיל זה השתנה תוך כדי העריכה. הטיוטה נשמרה; ביטלו ופתחו מחדש כדי לבדוק את הגרסה החדשה.'],
   onlyWriters: ['Only owners and accountants can edit entity profiles.', 'רק בעלים ורואי חשבון יכולים לערוך פרופילי ישויות.'],
   logoType: ['Use a PNG or JPEG image for the logo.', 'השתמשו ב-PNG או JPEG עבור הלוגו.'],
-  logoSize: [(kb: number) => `The logo is ${kb} KB; use one under 200 KB.`, (kb: number) => `הלוגו הוא ${kb}KB; השתמשו בקובץ קטן מ-200KB.`],
+  logoSize: [(kb: number) => settingsWords.t('entityProfileSettings.logoKbUseOneUnder', { kb }), (kb: number) => `הלוגו הוא ${kb}KB; השתמשו בקובץ קטן מ-200KB.`],
   notReadable: [(reason: string) => settingsWords.t('entityProfileSettings.savedEntityProfilesCannotBe', { reason }), (reason: string) => `לא ניתן להציג את פרופילי הישויות השמורים בבטחה: ${reason}. טענו מחדש את העבודה או בקשו מרואה חשבון לסקור אותם.`],
   staleProfiles: ['The current entity profiles are not readable. Reload before editing.', 'פרופיל הישויות הנוכחי אינו ניתן לקריאה. טענו מחדש לפני העריכה.'],
   noWorkspace: ['No workspace is selected.', 'לא נבחרה עבודה.'],

@@ -23,5 +23,6 @@
   "runtime.extensionpostingportHasNotBeenInitialized": "ExtensionPostingPort לא אותחל",
   "runtime.extensionRecordValueMustBe": "ערך של רשומת הרחבה חייב להיות אובייקט פשוט",
   "runtime.invalidExtensionStorage": "{label} לא תקין לאחסון ההרחבה",
-  "runtime.invalidKeyExtensionStorage": "מפתח לא תקין לאחסון ההרחבה"
+  "runtime.invalidKeyExtensionStorage": "מפתח לא תקין לאחסון ההרחבה",
+  "manifest.closingPrincipalAfterPayment": "יתרת הקרן אחרי התשלום: {amount}"
 }

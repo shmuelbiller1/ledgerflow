@@ -161,7 +161,7 @@ export function ExpenseReceiptChecklistPanel({
     <ReportTableScroll>
       <RowTable
         rowClassName="border-b border-[var(--line)]/50 align-top"
-        caption={(<>{reportText('r.expense-claims', 'Expense claims')}{from || to ? ` ${fill(reportText('r.from-0-to-1', 'from {0} to {1}'), { 0: from || 'any date', 1: to || 'any date' })}` : ` ${reportText('r.in-the-loaded-history', 'in the loaded history')}`}{reportText('r.receipt-evidence-is-not-verified', '; receipt evidence is not verified')}</>)}
+        caption={(<>{reportText('r.expense-claims', 'Expense claims')}{from || to ? ` ${fill(reportText('r.from-0-to-1', 'from {0} to {1}'), { 0: from || t('expenseByEmployeeReportView.anyDate'), 1: to || t('expenseByEmployeeReportView.anyDate') })}` : ` ${reportText('r.in-the-loaded-history', 'in the loaded history')}`}{reportText('r.receipt-evidence-is-not-verified', '; receipt evidence is not verified')}</>)}
         rows={report.rows}
         rowKey={row => row.billId}
         captionClassName=""

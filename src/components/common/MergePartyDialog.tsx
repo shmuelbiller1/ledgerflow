@@ -35,7 +35,6 @@ export default function MergePartyDialog({ side, party, onClose }: MergePartyDia
   const payments = useLedgerStore(s => s.payments);
   const [mergeId, setMergeId] = useState('');
   const [saving, setSaving] = useState(false);
-  const label = side === 'customer' ? t('mergePartyDialog.customer') : t('mergePartyDialog.vendor');
   const requestClose = useGuardedClose(mergeId !== '', side === 'customer' ? t('mergePartyDialog.customerMerge') : t('mergePartyDialog.vendorMerge'), onClose, true);
   const { dialogProps, titleId } = useDialog(requestClose, true);
 

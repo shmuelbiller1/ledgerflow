@@ -46,10 +46,10 @@ function FirstMonthOnboardingContent() {
     () =>
       buildOnboardingEmails({
         ownerName: user?.email?.split('@')[0] || 'Owner',
-        workspaceName: currentWorkspace?.name || t('firstMonthOnboardingHub.yourWorkspace'),
+        workspaceName: currentWorkspace?.name || 'Your Workspace',
         appOrigin: typeof window !== 'undefined' ? window.location.origin : 'https://app.ledgerflow.example',
       }),
-    [user?.email, currentWorkspace?.name, t],
+    [user?.email, currentWorkspace?.name],
   );
 
   const activeEmail = emails.find(template => template.day === selectedDay) ?? emails[0];

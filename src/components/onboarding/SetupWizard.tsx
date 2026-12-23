@@ -19,8 +19,6 @@ import { withLabelRole } from '../../lib/labelRoles';
 import type { DimensionDefinition } from '../../types';
 import { BusinessKindsField, ChartTemplatesField, LabelChoicesField } from './SetupChoices';
 import { labelChoices, namesOf, type ChosenLabel } from './setupLabels';
-import { onboardingScreensWords } from '../../locales/areas/onboarding-screens';
-import { useArea } from '../../locales/useArea';
 
 /**
  * The kinds of business (as many as fit) suggest starter accounts and labels; the person ticks what they want, and any
@@ -52,7 +50,6 @@ interface Props {
 }
 
 export default function SetupWizard({ onStarted, onDone }: Props) {
-  const words = useArea(onboardingScreensWords);
   // AI12-N10-01 (#838): the wizard speaks the language chosen in Accessibility & language.
   const language = useUiLanguage();
   const t = (key: Parameters<typeof setupText>[0]) => setupText(key, language);
@@ -120,7 +117,7 @@ export default function SetupWizard({ onStarted, onDone }: Props) {
   const addOwnLabel = (label: string) => {
     const known = offered.find(d => d.name.toLowerCase() === label.toLowerCase());
     if (existing.some(d => d.name.toLowerCase() === label.toLowerCase())) return;
-    const id = known?.id || deriveDimensionAxisId(label, [...existing, ...LABEL_CHOICES, ...ownLabels, { id: 'category', name: words('setupWizard.category') }]);
+    const id = known?.id || deriveDimensionAxisId(label, [...existing, ...LABEL_CHOICES, ...ownLabels, { id: 'category', name: 'Category' }]);
     if (!known) setOwnLabels(labels => [...labels, { id, name: label }]);
     setTicked(all => ({ ...all, [id]: true }));
   };

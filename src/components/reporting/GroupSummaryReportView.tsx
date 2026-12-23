@@ -124,7 +124,7 @@ export default function GroupSummaryReportView() {
   const foreign = reportCurrency ? memberCurrencies.filter(c => c !== reportCurrency) : [];
   const parsed = parseRates(foreign, entered);
   const translation = reportCurrency && 'rates' in parsed ? { reportCurrency, rates: JSON.stringify(parsed.rates) } : null;
-  const query = groupId && startDate && endDate ? new URLSearchParams({ groupId, startDate, endDate, ...(translation || {}), ...(byAccount ? { detail: t('groupSummaryReportView.accounts'), ...(version ? { _read: String(version) } : {}) } : {}) }).toString() : '';
+  const query = groupId && startDate && endDate ? new URLSearchParams({ groupId, startDate, endDate, ...(translation || {}), ...(byAccount ? { detail: 'accounts', ...(version ? { _read: String(version) } : {}) } : {}) }).toString() : '';
 
   useEffect(() => {
     let live = true;
@@ -286,7 +286,7 @@ export default function GroupSummaryReportView() {
                   ...summary.members.map(m => ({ key: m.workspaceId, className: "text-right font-mono py-1.5 px-2", content: formatCurrency(m.translated?.cta || 0, summary.total!.currency) })),
                   { className: "text-right font-mono py-1.5 px-2", content: formatCurrency(summary.total.cta || 0, summary.total.currency) },
                 ] }),
-                summary.total?.otherOwners && ([['netIncome', 'of which net income of other owners'], ['totalEquity', 'of which equity of other owners']] as const).map(([key, label]) => ({ key, className: "border-b border-[var(--line)]/50 text-[var(--muted)]", cells: [
+                summary.total?.otherOwners && ([['netIncome', t('groupSummaryReportView.whichNetIncomeOtherOwners')], ['totalEquity', t('groupSummaryReportView.whichEquityOtherOwners')]] as const).map(([key, label]) => ({ key, className: "border-b border-[var(--line)]/50 text-[var(--muted)]", cells: [
                   { scope: 'row', className: "text-left font-normal py-1.5", content: label },
                   ...summary.members.map(m => {
                     const figure = m.translated ? m.translated[key] : m[key];
@@ -294,7 +294,7 @@ export default function GroupSummaryReportView() {
                   }),
                   { className: "text-right font-mono py-1.5 px-2", content: formatCurrency(summary.total!.otherOwners![key === 'netIncome' ? 'netIncome' : 'equity'], summary.total!.currency) },
                 ] })),
-                summary.total?.associates && ([['profit', 'of which net income: share of associates\' profit'], ['equity', 'of which equity: share of associates\' equity since bought']] as const).map(([key, label]) => ({ key, className: "border-b border-[var(--line)]/50 text-[var(--muted)]", cells: [
+                summary.total?.associates && ([['profit', t('groupSummaryReportView.whichNetIncomeShareAssociates')], ['equity', t('groupSummaryReportView.whichEquityShareAssociatesEquity')]] as const).map(([key, label]) => ({ key, className: "border-b border-[var(--line)]/50 text-[var(--muted)]", cells: [
                   { scope: 'row', className: "text-left font-normal py-1.5", content: label },
                   ...summary.members.map(m => ({ key: m.workspaceId, className: "py-1.5 px-2", content: '' })),
                   { className: "text-right font-mono py-1.5 px-2", content: formatCurrency(summary.total!.associates![key], summary.total!.currency) },

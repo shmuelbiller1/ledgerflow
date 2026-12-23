@@ -88,7 +88,7 @@ export function useSystemActions() {
       await applyTemplate({ templateId });
       useUIStore.getState().setTemplateSelectorOpen(false);
       useUIStore.getState().setActiveTab('ledger');
-      toast.success(actionsWords.t('useSystemActions.chartAccountsSet', { name: template.name || 'the template' }), { id: loader });
+      toast.success(actionsWords.t('useSystemActions.chartAccountsSet', { name: template.name || actionsWords.t('useSystemActions.template') }), { id: loader });
     } catch (e) {
       console.error("Template setup failed:", e);
       toast.error(actionsWords.t('useSystemActions.setupFailed', { reason: e instanceof Error ? e.message : String(e) }), { id: loader });

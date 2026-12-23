@@ -26,7 +26,7 @@ export const AcceptInviteView: React.FC<AcceptInviteViewProps> = ({ token: initi
   });
   const [inviteDetails, setInviteDetails] = useState<{ email: string; workspaceName: string; role: string } | null>(null);
   const [loading, setLoading] = useState<boolean>(Boolean(token));
-  const [error, setError] = useState<string | null>(token ? null : 'No invite token provided');
+  const [error, setError] = useState<string | null>(token ? null : t('acceptInviteView.noInviteTokenProvided'));
   const [accepting, setAccepting] = useState<boolean>(false);
   const [accepted, setAccepted] = useState<boolean>(false);
   const { setSafeTimeout } = useTimeout();
@@ -120,7 +120,7 @@ export const AcceptInviteView: React.FC<AcceptInviteViewProps> = ({ token: initi
             {t('acceptInviteView.workspaceInvitation')}
           </h1>
           <p className="text-xs text-[var(--muted)]">
-            {BRAND_NAME} {t('acceptInviteView.enterprisePermissionedMultiUserInvite')}
+            {t('acceptInviteView.enterprisePermissionedMultiUserInvite', { product: BRAND_NAME })}
           </p>
         </div>
 

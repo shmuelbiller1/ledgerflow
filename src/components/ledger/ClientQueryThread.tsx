@@ -41,7 +41,7 @@ export default function ClientQueryThread({ query, workspaceId, uid, role, onOpe
   const boxId = useId();
   const isAsker = query.askedBy === uid;
   const mayClose = isAsker || role === 'owner' || role === 'accountant';
-  const who = (m: { uid: string; email?: string }) => (m.uid === uid ? 'You' : m.email || t('clientQueryThread.teamMember'));
+  const who = (m: { uid: string; email?: string }) => (m.uid === uid ? t('clientQueryThread.you') : m.email || t('clientQueryThread.teamMember'));
 
   const send = async () => {
     const problem = replyProblem(text);
@@ -69,7 +69,7 @@ export default function ClientQueryThread({ query, workspaceId, uid, role, onOpe
   };
 
   return (
-    <article className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-3" aria-label={t('clientQueryThread.questionAbout', { description: query.entry?.description || 'an entry' })}>
+    <article className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-3" aria-label={t('clientQueryThread.questionAbout', { description: query.entry?.description || t('clientQueryThread.entry2') })}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           {onOpenEntry && (

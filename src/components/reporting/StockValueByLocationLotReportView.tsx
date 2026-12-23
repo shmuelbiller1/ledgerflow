@@ -232,8 +232,8 @@ function StockValue({ purchaseOrders: purchaseOrdersProp, history: historyProp, 
                     </tr>
                   ))}</>} />
             <p className="text-xs text-[var(--muted)]">
-              {byLocation.unknownItems > 0 && `${fill(reportText('r.0-item-1-could-not-be-valued-the-reason-is-on-it', '{0} item{1} could not be valued (the reason is on its row).'), { 0: byLocation.unknownItems, 1: byLocation.unknownItems === 1 ? '' : 's' })} `}
-              {byLocation.negativeStockItems > 0 && `${fill(reportText('r.0-item-1-negative-stock-valued-at-zero', '{0} item{1} negative stock (valued at zero).'), { 0: byLocation.negativeStockItems, 1: byLocation.negativeStockItems === 1 ? ' has' : 's have' })} `}
+              {byLocation.unknownItems > 0 && `${words(byLocation.unknownItems === 1 ? 'stockValueByLocationLot.itemNotValued' : 'stockValueByLocationLot.itemsNotValued', { count: byLocation.unknownItems })} `}
+              {byLocation.negativeStockItems > 0 && `${words(byLocation.negativeStockItems === 1 ? 'stockValueByLocationLot.itemNegative' : 'stockValueByLocationLot.itemsNegative', { count: byLocation.negativeStockItems })} `}
               {reportText('r.location-rows-for-an-item-add-up-to-the-value-it', 'Location rows for an item add up to the value its moves booked.')}
             </p>
           </>

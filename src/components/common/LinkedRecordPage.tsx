@@ -7,25 +7,24 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { useUIStore } from '../../stores/useUIStore';
 import { useScreenText } from '../../lib/i18n/screenText';
 import { LINKED_RECORD_TEXT } from '../../lib/i18n/screens/linkedRecordText';
-import { commonWords } from '../../locales/areas/common';
 
 // The screen shows only direct, non-sensitive scalar fields of the live record. Derived balances,
 // related document state and actions are deliberately absent: the corresponding lists may be capped.
 const records = {
-  estimate: { collection: 'estimates', get fields() { return [[commonWords.t('linkedRecordPage.number'), 'number'], [commonWords.t('linkedRecordPage.customer'), 'customerName'], [commonWords.t('linkedRecordPage.date'), 'date'], [commonWords.t('linkedRecordPage.expires'), 'expiryDate'], [commonWords.t('linkedRecordPage.status'), 'status']]; } },
-  purchaseOrder: { collection: 'purchaseOrders', get fields() { return [[commonWords.t('linkedRecordPage.number'), 'poNumber'], [commonWords.t('linkedRecordPage.vendor'), 'vendorName'], [commonWords.t('linkedRecordPage.issued'), 'issueDate'], [commonWords.t('linkedRecordPage.expected'), 'expectedDeliveryDate'], [commonWords.t('linkedRecordPage.status'), 'status']]; } },
-  payment: { collection: 'payments', get fields() { return [[commonWords.t('linkedRecordPage.number'), 'number'], [commonWords.t('linkedRecordPage.contact'), 'contactName'], [commonWords.t('linkedRecordPage.date'), 'date'], [commonWords.t('linkedRecordPage.direction'), 'direction'], [commonWords.t('linkedRecordPage.method'), 'method'], [commonWords.t('linkedRecordPage.status'), 'status'], [commonWords.t('linkedRecordPage.reference'), 'reference']]; } },
-  creditNote: { collection: 'creditNotes', get fields() { return [[commonWords.t('linkedRecordPage.number'), 'number'], [commonWords.t('linkedRecordPage.customer'), 'customerName'], [commonWords.t('linkedRecordPage.date'), 'date'], [commonWords.t('linkedRecordPage.status'), 'status'], [commonWords.t('linkedRecordPage.reason'), 'reason']]; } },
-  vendorCredit: { collection: 'vendorCredits', get fields() { return [[commonWords.t('linkedRecordPage.number'), 'number'], [commonWords.t('linkedRecordPage.vendor'), 'vendorName'], [commonWords.t('linkedRecordPage.date'), 'date'], [commonWords.t('linkedRecordPage.status'), 'status'], [commonWords.t('linkedRecordPage.reason'), 'reason']]; } },
-  asset: { collection: 'fixedAssets', get fields() { return [[commonWords.t('linkedRecordPage.name'), 'name'], [commonWords.t('linkedRecordPage.tag'), 'assetTag'], [commonWords.t('linkedRecordPage.purchased'), 'purchaseDate'], [commonWords.t('linkedRecordPage.location'), 'location'], [commonWords.t('linkedRecordPage.status'), 'status']]; } },
-  loan: { collection: 'loans', get fields() { return [[commonWords.t('linkedRecordPage.lender'), 'lender'], [commonWords.t('linkedRecordPage.reference'), 'reference'], [commonWords.t('linkedRecordPage.startDate'), 'startDate']]; } },
-  journalEntry: { collection: 'journalEntries', get fields() { return [[commonWords.t('documentLineEditor.description'), 'description'], [commonWords.t('linkedRecordPage.date'), 'date'], [commonWords.t('linkedRecordPage.reference'), 'reference']]; } },
-  period: { collection: 'periods', get fields() { return [[commonWords.t('linkedRecordPage.period'), 'periodId'], [commonWords.t('linkedRecordPage.start'), 'startDate'], [commonWords.t('linkedRecordPage.end'), 'endDate'], [commonWords.t('linkedRecordPage.recordedStatus'), 'status']]; } },
-  document: { collection: 'documents', get fields() { return [[commonWords.t('linkedRecordPage.name'), 'name'], [commonWords.t('linkedRecordPage.fileType'), 'mimeType'], [commonWords.t('linkedRecordPage.created'), 'createdAt']]; } },
-  reconciliation: { collection: 'reconciliations', get fields() { return [[commonWords.t('linkedRecordPage.statementDate'), 'statementDate'], [commonWords.t('linkedRecordPage.recordedStatus'), 'status'], [commonWords.t('linkedRecordPage.created'), 'createdAt']]; } },
-  stockMove: { collection: 'stockMoves', get fields() { return [[commonWords.t('linkedRecordPage.item'), 'itemName'], [commonWords.t('linkedRecordPage.date'), 'date'], [commonWords.t('linkedRecordPage.kind'), 'kind'], [commonWords.t('linkedRecordPage.purpose'), 'purpose']]; } },
-  budget: { collection: 'budgets', get fields() { return [[commonWords.t('linkedRecordPage.targetType'), 'targetType'], [commonWords.t('linkedRecordPage.target'), 'targetId'], [commonWords.t('linkedRecordPage.period'), 'period']]; } },
-  taxRate: { collection: 'taxRates', get fields() { return [[commonWords.t('linkedRecordPage.name'), 'name'], [commonWords.t('linkedRecordPage.type'), 'type'], [commonWords.t('linkedRecordPage.treatment'), 'treatment'], [commonWords.t('linkedRecordPage.jurisdiction'), 'jurisdiction'], [commonWords.t('linkedRecordPage.applies'), 'appliesTo']]; } },
+  estimate: { collection: 'estimates', fields: [['Number', 'number'], ['Customer', 'customerName'], ['Date', 'date'], ['Expires', 'expiryDate'], ['Status', 'status']] },
+  purchaseOrder: { collection: 'purchaseOrders', fields: [['Number', 'poNumber'], ['Vendor', 'vendorName'], ['Issued', 'issueDate'], ['Expected', 'expectedDeliveryDate'], ['Status', 'status']] },
+  payment: { collection: 'payments', fields: [['Number', 'number'], ['Contact', 'contactName'], ['Date', 'date'], ['Direction', 'direction'], ['Method', 'method'], ['Status', 'status'], ['Reference', 'reference']] },
+  creditNote: { collection: 'creditNotes', fields: [['Number', 'number'], ['Customer', 'customerName'], ['Date', 'date'], ['Status', 'status'], ['Reason', 'reason']] },
+  vendorCredit: { collection: 'vendorCredits', fields: [['Number', 'number'], ['Vendor', 'vendorName'], ['Date', 'date'], ['Status', 'status'], ['Reason', 'reason']] },
+  asset: { collection: 'fixedAssets', fields: [['Name', 'name'], ['Tag', 'assetTag'], ['Purchased', 'purchaseDate'], ['Location', 'location'], ['Status', 'status']] },
+  loan: { collection: 'loans', fields: [['Lender', 'lender'], ['Reference', 'reference'], ['Start date', 'startDate']] },
+  journalEntry: { collection: 'journalEntries', fields: [['Description', 'description'], ['Date', 'date'], ['Reference', 'reference']] },
+  period: { collection: 'periods', fields: [['Period', 'periodId'], ['Start', 'startDate'], ['End', 'endDate'], ['Recorded status', 'status']] },
+  document: { collection: 'documents', fields: [['Name', 'name'], ['File type', 'mimeType'], ['Created', 'createdAt']] },
+  reconciliation: { collection: 'reconciliations', fields: [['Statement date', 'statementDate'], ['Recorded status', 'status'], ['Created', 'createdAt']] },
+  stockMove: { collection: 'stockMoves', fields: [['Item', 'itemName'], ['Date', 'date'], ['Kind', 'kind'], ['Purpose', 'purpose']] },
+  budget: { collection: 'budgets', fields: [['Target type', 'targetType'], ['Target', 'targetId'], ['Period', 'period']] },
+  taxRate: { collection: 'taxRates', fields: [['Name', 'name'], ['Type', 'type'], ['Treatment', 'treatment'], ['Jurisdiction', 'jurisdiction'], ['Applies to', 'appliesTo']] },
 } as const;
 const amountFields: Record<keyof typeof records, ReadonlyArray<readonly [string, string]>> = {
   estimate: [], purchaseOrder: [['Recorded total', 'totalAmountCents']],

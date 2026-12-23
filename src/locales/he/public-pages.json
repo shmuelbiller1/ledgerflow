@@ -109,5 +109,14 @@
   "publicInvoicePage.processing": "מעבד…",
   "publicInvoicePage.servicesRendered": "שירותים שניתנו",
   "publicInvoicePage.totalAmount": "הסכום הכולל",
-  "publicInvoicePage.unableLoadInvoice": "לא ניתן לטעון את החשבונית"
+  "publicInvoicePage.unableLoadInvoice": "לא ניתן לטעון את החשבונית",
+  "customerPortalPage.all": "הכול ({count})",
+  "customerPortalPage.closed": "סגורות",
+  "customerPortalPage.expired": "פג תוקף",
+  "customerPortalPage.overdue": "באיחור",
+  "customerPortalPage.paid": "שולמו ({count})",
+  "customerPortalPage.pay": "לתשלום ({count})",
+  "customerPortalPage.signed": "נחתם",
+  "freeInvoiceMaker.invoiceEmailed": "החשבונית נשלחה במייל אל {to}.{value}",
+  "freeInvoiceMaker.pdfDownloadedFromServer": "ה־PDF הורד מהשרת."
 }

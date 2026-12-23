@@ -54,6 +54,8 @@ interface StatementColumnsProps {
   compare: boolean;
   /** the heading of the comparison column (R-2: "Budget"); "Previous" when not given */
   compareLabel?: string;
+  /** the figures beside the actual ones are a budget, not an earlier period: there are no entries to explain a change */
+  comparesBudget?: boolean;
   labelFilter?: ReportLabelFilterValue;
   mode: ReportColumnMode;
   onModeChange: (mode: ReportColumnMode) => void;
@@ -388,7 +390,7 @@ export function StatementColumns(props: StatementColumnsProps) {
               }) }]}
             />
           </div>
-          {mode === 'total' && compare && compareLabel !== 'Budget' && columns[0]?.previousData && columns[0].previousPeriod && (
+          {mode === 'total' && compare && !props.comparesBudget && columns[0]?.previousData && columns[0].previousPeriod && (
             <StatementChangeReview key={JSON.stringify([userId, workspaceId, periods, previousPeriods, props.labelFilter])}
               column={columns[0]} chartSections={report.columns[0].data} rows={rows} accounts={accounts} transactions={transactions}
               formatMoney={formatMoney} labelFilter={props.labelFilter} />

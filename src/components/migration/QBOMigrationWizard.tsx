@@ -328,7 +328,7 @@ function useQBOMigrationWizardModel({ isOpen, onClose, labelsIo }: {
       toast.success(words('qBOMigrationWizard.parsedTransactionsAccounts', { count: rows.length, count2: mappings.length }));
     } catch (err) {
       console.error('File parsing error:', err);
-      failRead(words('qBOMigrationWizard.couldNotReadFileChoose', { message: (err as Error).message || 'unknown error' }), seq);
+      failRead(words('qBOMigrationWizard.couldNotReadFileChoose', { message: (err as Error).message || words('qBOMigrationWizard.unknownError') }), seq);
     }
   };
 
@@ -662,7 +662,7 @@ function useQBOMigrationWizardModel({ isOpen, onClose, labelsIo }: {
         onClose();
       } catch (err) {
         console.error('Migration commit error:', err);
-        toast.error(words('qBOMigrationWizard.failedCommitMigration', { message: (err as Error).message || 'Unknown error' }));
+        toast.error(words('qBOMigrationWizard.failedCommitMigration', { message: (err as Error).message || words('qBOMigrationWizard.unknownError2') }));
         setIsProcessing(false);
       }
     }

@@ -29,7 +29,6 @@ export default function OpenAdvancesView({ endDate = '' }: { startDate?: string;
   const { loading } = useLedgerCollections('payments');
   const asOf = /^\d{4}-\d{2}-\d{2}$/.test(endDate) ? endDate : '';
   const result = useMemo(() => (asOf && !loading ? openAdvances(payments || [], direction, asOf) : null), [asOf, loading, payments, direction]);
-  const title = direction === 'received' ? t('openAdvancesView.openCustomerDeposits') : t('openAdvancesView.openVendorPrepayments');
   const money = (cents: number, currency?: string) => formatCurrency(cents, currency || home);
 
   return (
@@ -53,7 +52,7 @@ export default function OpenAdvancesView({ endDate = '' }: { startDate?: string;
             <RowTable
               caption={
                 <>
-                  {direction === 'received' ? t('openAdvancesView.openCustomerDeposits2', { reportText: reportText('r.as-of-3', 'as of'), asOf }) : t('openAdvancesView.openVendorPrepayments2', { reportText: reportText('r.as-of-3', 'as of'), asOf })}
+                  {direction === 'received' ? t('openAdvancesView.depositsAsOf', { asOf }) : t('openAdvancesView.prepaymentsAsOf', { asOf })}
                 </>
               }
               captionClassName=""

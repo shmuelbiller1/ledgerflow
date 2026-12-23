@@ -73,7 +73,7 @@ function post<T>(path: string, body: unknown, headers?: Record<string, string>):
 
 // #643: the four document kinds the posting check covers, where each is saved (saving re-posts it) and what it is called
 const MISMATCH_COLLECTION = { invoice: 'invoices', bill: 'bills', 'credit-note': 'creditNotes', 'vendor-credit': 'vendorCredits' } as const;
-const MISMATCH_LABEL = { invoice: 'Invoice', bill: 'Bill', get 'credit-note'() { return closeWords.t('monthEndCloseView.creditNote'); }, get 'vendor-credit'() { return closeWords.t('monthEndCloseView.vendorCredit'); } } as const;
+const MISMATCH_LABEL = { get invoice() { return closeWords.t('monthEndCloseView.invoice'); }, get bill() { return closeWords.t('monthEndCloseView.bill'); }, get 'credit-note'() { return closeWords.t('monthEndCloseView.creditNote'); }, get 'vendor-credit'() { return closeWords.t('monthEndCloseView.vendorCredit'); } } as const;
 const CLOSE_INPUTS = ['accounts', 'assets', 'bankLines', 'bills', 'creditNotes', 'invoices', 'journalEntries', 'transactions', 'vendorCredits'] as const;
 
 export default function MonthEndCloseView() {
@@ -263,7 +263,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
       try {
         if (await updateEntity(MISMATCH_COLLECTION[m.kind], m.id, {})) done++;
       } catch (err) {
-        if (scope.isCurrent()) toast.error(`${MISMATCH_LABEL[m.kind]} ${m.number}: ${err instanceof Error ? err.message : 'could not be reposted'}`);
+        if (scope.isCurrent()) toast.error(`${MISMATCH_LABEL[m.kind]} ${m.number}: ${err instanceof Error ? err.message : t('monthEndCloseView.couldNotBeReposted')}`);
       }
     }
     setBusy(false);
@@ -429,7 +429,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
                     {signed && <p className="text-xs text-[var(--muted)] mt-1">{t('monthEndCloseView.signedOff2', { by: signed.by, at: signed.at.slice(0, 10), value: signed.note ? `: ${signed.note}` : '' })}</p>}
                   </div>
                   {checklistReady && canSign && state !== 'hard' && (
-                    <button type="button" disabled={busy} onClick={() => sign(item.id, !!signed)} aria-label={`${signed ? 'Remove sign-off' : 'Sign off'}: ${item.title}`}
+                    <button type="button" disabled={busy} onClick={() => sign(item.id, !!signed)} aria-label={t(signed ? 'monthEndCloseView.removeSignOffFrom' : 'monthEndCloseView.signOffFor', { title: item.title })}
                       className="shrink-0 text-xs font-semibold px-2.5 py-1 rounded-lg border border-[var(--line)] text-[var(--text)] disabled:opacity-50">
                       {signed ? t('monthEndCloseView.removeSignOff') : t('monthEndCloseView.signOff')}
                     </button>

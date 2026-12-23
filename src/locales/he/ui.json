@@ -235,5 +235,7 @@
   "tanStackDataGrid.row": "שורה {index}",
   "tanStackDataGrid.searchTable": "חיפוש בטבלה",
   "tanStackDataGrid.selectAllRowsShown": "בחירת כל השורות המוצגות",
-  "tanStackDataGrid.selectRow": "בחירת שורה"
+  "tanStackDataGrid.selectRow": "בחירת שורה",
+  "savedViewsManagerModal.unpinNamed": "ביטול ההצמדה של {name}",
+  "savedViewsManagerModal.pinNamed": "הצמדת {name}"
 }

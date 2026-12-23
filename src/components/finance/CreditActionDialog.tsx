@@ -58,7 +58,6 @@ export default function CreditActionDialog({ target, onClose }: { target: Credit
       .filter(d => d.dueCents > 0);
   }, [invoices, bills, target, workspaceCurrency, currency]);
   const cashAccounts = useMemo(() => (accounts || []).filter(a => resolveAccountRole(a) === 'cash'), [accounts]);
-  const documentLabel = target.kind === 'customer' ? t('applyCreditsButton.invoice') : t('applyCreditsButton.bill');
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -87,7 +86,9 @@ export default function CreditActionDialog({ target, onClose }: { target: Credit
     }
   };
 
-  const title = `${target.mode === 'apply' ? 'Apply' : 'Refund'} ${target.number || 'credit'}`;
+  const title = target.number
+    ? t(target.mode === 'apply' ? 'creditActionDialog.applyNamed' : 'creditActionDialog.refundNamed', { number: target.number })
+    : t(target.mode === 'apply' ? 'creditActionDialog.applyCredit' : 'creditActionDialog.refundCredit');
   return (
     <div {...dialogProps} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
       <form onSubmit={submit} className="w-full max-w-md space-y-4 rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-6 text-[var(--text)]">

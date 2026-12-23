@@ -241,7 +241,7 @@ export function useReconciliationModel() {
         setShowAutoConfirm(false);
     } catch (err) {
         toast.error(t('useReconciliationModel.couldNotApplyMatches'), {
-          description: t('useReconciliationModel.pleaseTryAgain', { errorMessage: errorMessage(err) || 'Network error' })
+          description: t('useReconciliationModel.pleaseTryAgain', { errorMessage: errorMessage(err) || t('useReconciliationModel.networkError') })
         });
     } finally {
         setIsProcessing(false);
@@ -255,7 +255,7 @@ export function useReconciliationModel() {
        await onAutoReconcile({ bankLines: unmatchedBankLines, transactions: unclearedLedgerTransactions });
     } catch (e) {
         toast.error(t('useReconciliationModel.couldNotFinishAutomaticMatching'), {
-          description: t('useReconciliationModel.pleaseTryAgain', { errorMessage: errorMessage(e) || 'Network error' })
+          description: t('useReconciliationModel.pleaseTryAgain', { errorMessage: errorMessage(e) || t('useReconciliationModel.networkError') })
         });
     } finally {
        setIsAutoReconciling(false);

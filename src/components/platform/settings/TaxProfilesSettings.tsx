@@ -87,12 +87,12 @@ function ScopedTaxProfiles() {
     const currentRole=data.uid===uid?'owner':data.roles?.[uid];
     if(currentRole!=='owner'&&currentRole!=='accountant')throw new Error(t('taxProfilesSettings.onlyOwnersAccountantsCanEdit'));
     if(taxProfilesProblem(latest))throw new Error(t('taxProfilesSettings.currentTaxProfilesNotReadable'));
-    if(JSON.stringify(own(submitted.target,latest))!==JSON.stringify(submitted.original))throw new Error('This profile changed while you were editing. Your draft is retained; cancel and reopen it to review the newer version.');
+    if(JSON.stringify(own(submitted.target,latest))!==JSON.stringify(submitted.original))throw new Error(t('taxProfilesSettings.profileChangedWhileYouWere'));
     const next:TaxProfiles=submitted.target==='books'?{...latest,books:submitted.draft}:{...latest,labels:{...latest.labels,[submitted.target]:submitted.draft}};
     if(!current())return false;
     const active=useAuthStore.getState(), activeWorkspace=active.getCurrentWorkspace();
     const activeRole=activeWorkspace?.uid===uid?'owner':activeWorkspace?.roles?.[uid];
-    if(active.isGuest||(activeRole!=='owner'&&activeRole!=='accountant'))throw new Error('Your permissions changed. The draft is retained; reopen this workspace before saving.');
+    if(active.isGuest||(activeRole!=='owner'&&activeRole!=='accountant'))throw new Error(t('brandingProfilesSettings.yourPermissionsChangedDraftRetained'));
     // The permission check above runs before the request. The token is fetched here, and the role is checked
     // again once it is in hand: that fetch can take a moment, and a role removed during it must still stop the
     // write. `token` is passed so `runCommand` uses this one rather than fetching a second, later one.
@@ -102,7 +102,7 @@ function ScopedTaxProfiles() {
     const again = useAuthStore.getState(), againWorkspace = again.getCurrentWorkspace();
     const againRole = againWorkspace?.uid === uid ? 'owner' : againWorkspace?.roles?.[uid];
     if (again.isGuest || (againRole !== 'owner' && againRole !== 'accountant')) {
-      throw new Error('Your permissions changed. The draft is retained; reopen this workspace before saving.');
+      throw new Error(t('brandingProfilesSettings.yourPermissionsChangedDraftRetained'));
     }
     const result = await runCommand<{ status?: string; profiles?: TaxProfiles }>({
       path: `/api/v1/workspaces/${encodeURIComponent(workspace.id)}/tax-profiles`,
@@ -181,11 +181,11 @@ function ScopedTaxProfiles() {
     {truncated&&<p role="status">{t('brandingProfilesSettings.loadedLabelCatalogueIncompleteExisting')}</p>}
     <label className="block">{t('taxProfilesSettings.profile')}<select className={['input-field', field].filter(Boolean).join(' ')} value={target} disabled={Boolean(editing)} onChange={event=>setTarget(event.target.value)}>{targets.map(key=><option key={key} value={key}>{key==='books' ? t('factsSettings.books') : `${names.get(key)||key} (${key})`}</option>)}</select></label>
     <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2">{([
-      ['Name',selected.name,'name'], ['Accounting basis',selected.basis,'basis'],
+      [t('customerGroupsSettings.name'),selected.name,'name'], [t('taxProfilesSettings.accountingBasis'),selected.basis,'basis'],
       ['Advance income-tax rate (מקדמות)',selected.advanceTaxRatePercent!==undefined?`${selected.advanceTaxRatePercent}%`:undefined,'advanceTaxRatePercent'],
-      ['Advance income-tax frequency',selected.advanceTaxFrequency?(selected.advanceTaxFrequency==='bimonthly'?'Bi-monthly':'Monthly'):undefined,'advanceTaxFrequency'],
-      ...(['country','state','city','county','district','postalCode'] as const).map(key=>[key==='postalCode'?'Postal code':key[0].toUpperCase()+key.slice(1),selected.place?.[key],`place.${key}`]),
-      ['Registrations',(selected.registrations||[]).map(reg=>`${reg.kind.replaceAll('_',' ')}: ${reg.number} (${reg.place.country}${reg.place.state?` / ${reg.place.state}`:''}${reg.place.city?` / ${reg.place.city}`:''}; ${reg.filing||'frequency not set'}; ${reg.validFrom||'no start'} – ${reg.validTo||'no end'})`).join('; '),'registrations'],
+      [t('taxProfilesSettings.advanceIncomeTaxFrequency'),selected.advanceTaxFrequency?(selected.advanceTaxFrequency==='bimonthly'?t('taxProfilesSettings.biMonthly'):t('taxProfilesSettings.monthly')):undefined,'advanceTaxFrequency'],
+      ...(['country','state','city','county','district','postalCode'] as const).map(key=>[key==='postalCode'?t('taxProfilesSettings.postalCode'):key[0].toUpperCase()+key.slice(1),selected.place?.[key],`place.${key}`]),
+      [t('taxProfilesSettings.registrations'),(selected.registrations||[]).map(reg=>`${reg.kind.replaceAll('_',' ')}: ${reg.number} (${reg.place.country}${reg.place.state?` / ${reg.place.state}`:''}${reg.place.city?` / ${reg.place.city}`:''}; ${reg.filing||t('taxProfilesSettings.frequencyNotSet')}; ${reg.validFrom||t('taxProfilesSettings.noStart')} – ${reg.validTo||t('taxProfilesSettings.noEnd')})`).join('; '),'registrations'],
     ] as Array<[string,string|undefined,string]>).map(([label,value,key])=>{
       const source=selected.from.find(parent=>{
         const profile=own(parent); if(!profile)return false;

@@ -61,6 +61,7 @@ export function SalesByTerritoryPanel({ report, from = '', to = '', locationLabe
   partial?: boolean;
   validPeriod?: boolean;
 }) {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const [search, setSearch] = useState('');
   const query = normalizeSearchText(search.trim());
@@ -93,7 +94,7 @@ export function SalesByTerritoryPanel({ report, from = '', to = '', locationLabe
       columnControls
       allowDisplayedExport={!partial && !loading && validPeriod}
       empty={validPeriod && !loading && !partial ? <p role="status" data-report-empty-state className="text-sm text-[var(--muted)]">{reportText('r.no-issued-invoice-item-line-is-recorded-in-this', 'No issued invoice item line is recorded in this period.')}</p> : null}
-      caption={<>{reportText('r.issued-invoice-line-sales-by', 'Issued invoice line sales by')} {locationLabel}{from || to ? ` ${fill(reportText('r.from-0-to-1', 'from {0} to {1}'), { 0: from || 'any date', 1: to || 'any date' })}` : ''}{reportText('r.amounts-in', '; amounts in $')}{currency} {reportText('r.base-minor-units', 'base minor units')}</>}
+      caption={<>{reportText('r.issued-invoice-line-sales-by', 'Issued invoice line sales by')} {locationLabel}{from || to ? ` ${fill(reportText('r.from-0-to-1', 'from {0} to {1}'), { 0: from || t('expenseByEmployeeReportView.anyDate'), 1: to || t('expenseByEmployeeReportView.anyDate') })}` : ''}{reportText('r.amounts-in', '; amounts in $')}{currency} {reportText('r.base-minor-units', 'base minor units')}</>}
       rowClassName="border-b border-[var(--line)]/50"
       bodyClassName=""
       rows={rows} rowKey={row => row.key}

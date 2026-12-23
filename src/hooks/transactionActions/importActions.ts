@@ -190,8 +190,8 @@ export function createImportActions(ctx: ActionContext, posting: PostingHelpers,
       const current = useLedgerStore.getState().transactions;
       setTransactions([...storedTxs, ...current]);
       const leftOut: string[] = [];
-      if (duplicateRows + skipped > 0) leftOut.push(`${duplicateRows + skipped} already imported`);
-      if (lockedRows > 0) leftOut.push(`${lockedRows} in a locked month, left out`);
+      if (duplicateRows + skipped > 0) leftOut.push(actionsWords.t('importActions.alreadyImported', { count: duplicateRows + skipped }));
+      if (lockedRows > 0) leftOut.push(actionsWords.t('importActions.lockedMonthLeftOut', { count: lockedRows }));
       toast.success(actionsWords.t('importActions.importedTransactions', { imported, value: leftOut.length ? ` (${leftOut.join(', ')})` : '' }), { id: loader });
       return true;
     } catch (error) {

@@ -283,5 +283,15 @@
   "workpapersPanel.workpapers": "Workpapers",
   "workpapersPanel.workpapers2": "Workpapers of {monthLabel}",
   "workpapersPanel.workpapersEachAccountsBalanceIts": "Workpapers of {monthLabel}: each account's balance at {endDate}, its note, its files and its review mark",
-  "workpapersPanel.workspaceDatabaseHasNotBeen": "This workspace database has not been updated for workpapers yet: the owner applies supabase/migrations/20261013050000_chart_account_workpapers.sql, and saving works from then on."
+  "workpapersPanel.workspaceDatabaseHasNotBeen": "This workspace database has not been updated for workpapers yet: the owner applies supabase/migrations/20261013050000_chart_account_workpapers.sql, and saving works from then on.",
+  "groupCloseStatus.companyYouCannotOpen": "A company you cannot open",
+  "groupCloseStatus.theseBooks": "(these books)",
+  "monthEndCloseView.bill": "Bill",
+  "monthEndCloseView.couldNotBeReposted": "could not be reposted",
+  "monthEndCloseView.invoice": "Invoice",
+  "periodClosingPanel.costGoods": "Cost of goods",
+  "periodClosingPanel.expenses": "Expenses",
+  "periodClosingPanel.server": "the server",
+  "monthEndCloseView.removeSignOffFrom": "Remove sign-off: {title}",
+  "monthEndCloseView.signOffFor": "Sign off: {title}"
 }

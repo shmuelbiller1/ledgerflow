@@ -141,7 +141,6 @@
   "auditEvidencePackPanel.serverDidNotReturnChain": "The server did not return a chain result.",
   "auditEvidencePackPanel.to": "To",
   "auditEvidencePackPanel.whatPackWillContain": "What the pack will contain",
-  "auditEvidencePackPanel.workspaceHoldsMoreThanBrowser": "This workspace holds more {filter} than the browser loads, so an approval older than the loaded rows may be missing from the pack. It says so in the README; nothing here pretends to be the complete history.",
   "billingSettings.active": "Active",
   "billingSettings.changeManageSubscription": "Change to {name} in Manage subscription",
   "billingSettings.checkoutCouldNotBeOpened": "The checkout could not be opened",
@@ -530,5 +529,15 @@
   "usagePanel.through": "· through {grantExpiresAt}.",
   "usagePanel.usage": "Usage",
   "usagePanel.usageCouldNotBeLoaded": "Usage could not be loaded.",
-  "usagePanel.usagePlan": "Usage on the {name} plan"
+  "usagePanel.usagePlan": "Usage on the {name} plan",
+  "auditEvidencePackPanel.moreInvoicesThanLoaded": "This workspace holds more invoices (10,000) than the browser loads, so an approval older than the loaded rows may be missing from the pack. It says so in the README; nothing here pretends to be the complete history.",
+  "auditEvidencePackPanel.morePayRunsThanLoaded": "This workspace holds more pay runs (1,000) than the browser loads, so an approval older than the loaded rows may be missing from the pack. It says so in the README; nothing here pretends to be the complete history.",
+  "auditEvidencePackPanel.moreInvoicesAndPayRunsThanLoaded": "This workspace holds more invoices (10,000) and pay runs (1,000) than the browser loads, so an approval older than the loaded rows may be missing from the pack. It says so in the README; nothing here pretends to be the complete history.",
+  "accessReviewPanel.workspace": "Workspace",
+  "passkeySettings.couldNotLoadYourPasskeys": "Could not load your passkeys.",
+  "passkeySettings.passkeyWasNotAdded": "The passkey was not added.",
+  "passkeySettings.passkeyWasNotRemoved": "The passkey was not removed.",
+  "securitySettings.enabled": "Enabled",
+  "securitySettings.queued": "Queued",
+  "securitySettings.realTime": "Real-time"
 }

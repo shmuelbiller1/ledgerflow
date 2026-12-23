@@ -47,3 +47,9 @@ export function reportPlain(result: PlainResult, dryRun: boolean): void {
   for (const miss of result.missingHebrew) console.log(`no Hebrew: ${miss.file} [${miss.area}] ${JSON.stringify(miss.en)}`);
   for (const item of result.listed) console.log(`unsure: ${item.file}:${item.line} ${item.why}: ${item.text}`);
 }
+
+/** `npm run i18n:convert … --plain`, from the command line. */
+export function plainCommand(args: string[]): never {
+  reportPlain(runPlain(args), args.includes('--dry-run'));
+  process.exit(0);
+}

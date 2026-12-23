@@ -87,7 +87,7 @@ export default function AskLoop() {
       });
       toast.success(words('askLoop.categorizedAs', { description: tx.description, accountName }));
     } catch (err) {
-      toast.error(words('askLoop.failedUpdateTransaction', { message: (err as Error)?.message || 'Double-entry integrity check failed' }));
+      toast.error(words('askLoop.failedUpdateTransaction', { message: (err as Error)?.message || words('askLoop.doubleEntryIntegrityCheckFailed') }));
     }
   };
 

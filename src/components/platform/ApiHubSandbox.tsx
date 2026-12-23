@@ -302,7 +302,7 @@ export function ApiHubSandbox({ model }: { model: ReturnType<typeof useApiHubMod
                     <div className="space-y-1">
                       <div className="flex justify-between items-center">
                         <label htmlFor={`${formId}-prompt`} className="text-xs font-black uppercase text-[var(--muted)]">{t('apiHubSandbox.cognitivePromptDirective')}</label>
-                        <span className="text-xs text-[var(--muted)] font-semibold bg-[var(--brass-soft)] px-1.5 rounded">{BRAND_NAME} {t('apiHubSandbox.aiModel')}</span>
+                        <span className="text-xs text-[var(--muted)] font-semibold bg-[var(--brass-soft)] px-1.5 rounded">{t('apiHubSandbox.aiModel', { product: BRAND_NAME })}</span>
                       </div>
                       <textarea
                         id={`${formId}-prompt`}

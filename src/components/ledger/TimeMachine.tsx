@@ -42,6 +42,7 @@ export default function TimeMachine() {
 
   const [diffPeriodA, setDiffPeriodA] = useState('Tax Filing (March 15)');
   const [diffPeriodB, setDiffPeriodB] = useState('Today (Live)');
+  const periodName = (period: string) => t(period === 'Today (Live)' ? 'timeMachine.todayLive' : period === 'Q1 Close (April 1)' ? 'timeMachine.q1CloseApril1' : 'timeMachine.taxFilingMarch15');
   const [diffCalculated, setDiffCalculated] = useState<boolean>(false);
 
   // Group transactions by date as "commits"
@@ -336,7 +337,7 @@ export default function TimeMachine() {
           <button 
             onClick={() => {
               setDiffCalculated(true);
-              toast.success(t('timeMachine.computedLedgerDiffBetween', { diffPeriodA, diffPeriodB }));
+              toast.success(t('timeMachine.computedLedgerDiffBetween', { diffPeriodA: periodName(diffPeriodA), diffPeriodB: periodName(diffPeriodB) }));
             }}
             className="mt-8 px-8 py-3 bg-[var(--brass)] hover:bg-[var(--brass-hover)] text-[var(--on-brass)] font-bold text-sm rounded-xl transition-all shadow-md cursor-pointer" 
             aria-label={t('timeMachine.computeDiff')}
@@ -350,7 +351,7 @@ export default function TimeMachine() {
                 <span className="text-xs font-bold text-[var(--pos)] uppercase tracking-widest">{t('timeMachine.0UnpostedAdjustments')}</span>
                 <span className="text-xs font-bold text-[var(--muted)] font-mono">{t('timeMachine.0Delta')}</span>
               </div>
-              <p className="text-xs text-[var(--muted)] font-medium">{t('timeMachine.ledgerStates100SynchronizedBetween', { diffPeriodA, diffPeriodB })}</p>
+              <p className="text-xs text-[var(--muted)] font-medium">{t('timeMachine.ledgerStates100SynchronizedBetween', { diffPeriodA: periodName(diffPeriodA), diffPeriodB: periodName(diffPeriodB) })}</p>
             </div>
           )}
         </div>

@@ -88,7 +88,7 @@ export function useAutoRules() {
     setIsUpdatingGroup(true);
     try {
       const allRules = await workspaceRules();
-      if (!currentContext()) throw new Error('The workspace changed; retry in the current workspace.');
+      if (!currentContext()) throw new Error(actionsWords.t('useAutoRules.workspaceChangedRetryCurrentWorkspace'));
       const members = allRules.filter(rule => ruleGroupName(rule) === groupName);
       if (!members.length) throw new Error(actionsWords.t('useAutoRules.groupNoLongerContainsRules'));
       if (name && name !== groupName && allRules.some(rule => ruleGroupName(rule) === name)) throw new Error(actionsWords.t('useAutoRules.groupAlreadyExistsChooseAnother'));

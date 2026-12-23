@@ -63,7 +63,6 @@ function ScopedOpeningDocumentsDialog({ side, onClose }: { side: 'customer' | 'v
   const currency = workspace?.currency || 'USD';
   const startDate = workspace?.openingBalanceDate;
   const [text, setText] = useState('');
-  const word = side === 'customer' ? 'invoice' : 'bill';
   const requestClose = useGuardedClose(text.trim() !== '', side === 'customer' ? t('openingDocumentsDialog.openingInvoices') : t('openingDocumentsDialog.openingBills'), onClose);
   const { dialogProps, titleId } = useDialog(requestClose, true);
   const [busy, setBusy] = useState<'preview' | 'confirm' | null>(null);

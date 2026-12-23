@@ -250,7 +250,7 @@ export function ApiHubIntegrations({ workspaceId }: { workspaceId: string | null
       if (!scope.isCurrent()) return false;
       const link = res?.data?.connectUrl;
       if (link?.startsWith('https://')) window.location.assign(link);
-      else if (command === 'connectrefresh') toast.message(t('apiHubIntegrations.gmail', { status: res?.data?.connection?.status ?? 'unknown' }));
+      else if (command === 'connectrefresh') toast.message(t('apiHubIntegrations.gmail', { status: res?.data?.connection?.status ?? t('apiHubIntegrations.unknown') }));
       await refreshIntegrations();
       return true;
     } catch (err) {

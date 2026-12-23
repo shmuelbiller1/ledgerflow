@@ -24,6 +24,8 @@ import type { Customer, Estimate, InventoryItem, Invoice, Transaction } from '..
 import ReportTableScroll from './ReportTableScroll';
 import { printElementById } from '../../lib/printRoot';
 import { fill, useReportText } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 interface SourceEntry {
   key: string;
@@ -40,6 +42,7 @@ export default function DeliveryNotesReportView({ embedded = false }: { embedded
 }
 
 function DeliveryNotesContent({ embedded }: { embedded: boolean }) {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
@@ -74,7 +77,7 @@ function DeliveryNotesContent({ embedded }: { embedded: boolean }) {
       if (workspaceId && est.workspaceId && est.workspaceId !== workspaceId) continue;
       if (est.status === 'declined') continue;
       const customer = est.customerId ? customersById.get(est.customerId) : undefined;
-      const customerName = est.customerName || customer?.name || 'Customer';
+      const customerName = est.customerName || customer?.name || t('contactBalanceSummaryView.customer');
       const currency = (customer?.currency || homeCurrency).toUpperCase();
       const orderNum = est.number || est.id;
 
@@ -130,7 +133,7 @@ function DeliveryNotesContent({ embedded }: { embedded: boolean }) {
       if (workspaceId && inv.workspaceId && inv.workspaceId !== workspaceId) continue;
       if (inv.status === 'void' || inv.status === 'cancelled' || inv.status === 'rejected') continue;
       const customer = inv.customerId ? customersById.get(inv.customerId) : undefined;
-      const customerName = inv.customerName || customer?.name || 'Customer';
+      const customerName = inv.customerName || customer?.name || t('contactBalanceSummaryView.customer');
       const currency = (inv.currency || homeCurrency).toUpperCase();
       const invNum = inv.number || inv.id;
       const metaDn = typeof inv.metadata?.deliveryNoteNumber === 'string' ? inv.metadata.deliveryNoteNumber : undefined;
@@ -174,7 +177,7 @@ function DeliveryNotesContent({ embedded }: { embedded: boolean }) {
     }
 
     return { sources: list, existingNumbers: numbers };
-  }, [estimates, invoices, transactions, itemsById, customersById, workspaceId, homeCurrency, today, reportText]);
+  }, [estimates, invoices, transactions, itemsById, customersById, workspaceId, homeCurrency, today, reportText, t]);
 
   const defaultNextNumber = useMemo(
     () => nextDeliveryNoteNumber(existingNumbers, currentYear),

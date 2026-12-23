@@ -5,5 +5,7 @@
   "reportPicker.sales": "Sales",
   "reportPicker.statements": "Statements",
   "reportPicker.stock": "Stock",
-  "reportPicker.tax": "Tax"
+  "reportPicker.tax": "Tax",
+  "reportPicker.pinnedReports": "Pinned reports",
+  "reportPicker.recentReports": "Recent reports"
 }

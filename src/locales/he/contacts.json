@@ -301,5 +301,15 @@
   "unappliedPayments.paidAdvanceNotAppliedBill": "שולם מראש, עדיין לא שויך לחשבון ספק",
   "unappliedPayments.paidAdvanceNotAppliedInvoice": "שולם מראש, עדיין לא שויך לחשבונית",
   "unappliedPayments.payment": "תשלום",
-  "unappliedPayments.unapplied": "לא שויך: {amount}"
+  "unappliedPayments.unapplied": "לא שויך: {amount}",
+  "partyDetailView.notAvailable": "לא זמין",
+  "partyDetailView.standardVendorCategory": "קטגוריית ספק רגילה",
+  "partyLinkPanel.owedToUs": "חייבים לנו {amount}",
+  "partyLinkPanel.owedByUs": "אנחנו חייבים {amount}",
+  "partyRowActions.archivedNamed": "\"{name}\" הועבר לארכיון",
+  "partyRowActions.restoredNamed": "\"{name}\" שוחזר",
+  "partyRowActions.customerNamed": "הלקוח \"{name}\"",
+  "partyRowActions.vendorNamed": "הספק \"{name}\"",
+  "partyRowActions.archiveNamed": "העברת {name} לארכיון",
+  "partyRowActions.restoreNamed": "שחזור {name}"
 }

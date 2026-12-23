@@ -109,7 +109,7 @@ export default function FreeInvoiceMaker() {
         link.click();
         link.remove();
         URL.revokeObjectURL(url);
-        setStatus('PDF downloaded from the server.');
+        setStatus(t('freeInvoiceMaker.pdfDownloadedFromServer'));
       } else {
         const res = await fetch(`/api/v1/invoices/public/free/${encodeURIComponent(saved.token)}/email`, {
           method: 'POST',
@@ -119,7 +119,7 @@ export default function FreeInvoiceMaker() {
         const data = await res.json().catch(() => ({})) as { error?: string; to?: string; warning?: string };
         if (!res.ok) throw new Error(data.error || t('freeInvoiceMaker.emailCouldNotBeSent'));
         if (seq !== actionSeq.current) return;
-        setStatus(`Invoice emailed to ${data.to || customerEmail.trim()}.${data.warning ? ` ${data.warning}` : ''}`);
+        setStatus(t('freeInvoiceMaker.invoiceEmailed', { to: data.to || customerEmail.trim(), value: data.warning ? ` ${data.warning}` : '' }));
       }
     } catch (err) {
       if (seq !== actionSeq.current) return;

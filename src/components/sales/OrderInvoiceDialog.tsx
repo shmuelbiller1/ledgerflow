@@ -120,7 +120,7 @@ export default function OrderInvoiceDialog({ estimate, progress, currency, onCre
                   { header: t('orderInvoiceDialog.line'), className: "py-0.5 pr-2", headClassName: "text-left font-semibold py-0.5", cell: (line) => (<>{line.description}{line.itemId ? '' : <span className="text-[var(--muted)]"> {t('orderInvoiceDialog.notStockItem')}</span>}</>) },
                   { header: t('orderDeliveryDialog.ordered'), align: 'right', className: "py-0.5 font-mono", headClassName: "font-semibold py-0.5", cell: (line) => line.quantity },
                   { header: t('orderInvoiceDialog.left2'), align: 'right', className: "py-0.5 font-mono", headClassName: "font-semibold py-0.5", cell: (line) => line.leftQuantity },
-                  { header: t('orderDeliveryDialog.now'), align: 'right', className: "py-0.5 pl-2", headClassName: "font-semibold py-0.5", cell: (line) => <input aria-label={t('orderInvoiceDialog.howManyInvoiceNow2', { description: line.description || `line ${line.position + 1}` })} inputMode="decimal" value={quantities[line.position] ?? ''}
+                  { header: t('orderDeliveryDialog.now'), align: 'right', className: "py-0.5 pl-2", headClassName: "font-semibold py-0.5", cell: (line) => <input aria-label={t('orderInvoiceDialog.howManyInvoiceNow2', { description: line.description || t('orderInvoiceDialog.line2', { position: line.position + 1 }) })} inputMode="decimal" value={quantities[line.position] ?? ''}
                           disabled={line.leftQuantity <= 0 || locked}
                           onChange={e => { setDirty(true); setQuantities(qs => qs.map((q, i) => (i === line.position ? e.target.value : q))); }} className={`input-field ${field} w-20 font-mono text-right`} /> },
                 ]}
@@ -131,15 +131,15 @@ export default function OrderInvoiceDialog({ estimate, progress, currency, onCre
             <legend className="text-xs font-semibold text-[var(--muted)] mb-1">{t('orderInvoiceDialog.howMuchInvoiceNow')}</legend>
             <MilestoneSchedule estimateId={estimate.id} milestones={milestones} canWrite={canWrite && !locked} onSaved={setMilestones}
               onPick={m => { setMilestone(m); setDirty(true); setMode('percent'); setPercent(String(m.percent)); }} />
-            {choice('rest', `All that is left (${money(progress.leftCents)})`)}
+            {choice('rest', t('orderInvoiceDialog.allLeft', { amount: money(progress.leftCents) }))}
             <div className="flex items-center gap-2">
-              {choice('percent', 'A percentage of the order')}
+              {choice('percent', t('orderInvoiceDialog.percentageOrder2'))}
               {mode === 'percent' && (
                 <input aria-label={t('orderInvoiceDialog.percentageOrder')} inputMode="decimal" value={percent} disabled={locked} onChange={e => { setDirty(true); setPercent(e.target.value); }} className={`input-field ${field} w-20 font-mono text-right`} />
               )}
             </div>
             <div className="flex items-center gap-2">
-              {choice('amount', 'An amount')}
+              {choice('amount', t('orderInvoiceDialog.amount'))}
               {mode === 'amount' && (
                 <input aria-label={t('orderInvoiceDialog.amountInvoice', { currency })} inputMode="decimal" value={amount} disabled={locked} onChange={e => { setDirty(true); setAmount(e.target.value); }} className={`input-field ${field} w-28 font-mono text-right`} />
               )}

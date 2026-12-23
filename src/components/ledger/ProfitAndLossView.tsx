@@ -232,14 +232,14 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
     } else {
       return {
         title: reportText('r.profit-loss-statement', 'Profit & Loss Statement'),
-        inflowLabel: "Income",
+        inflowLabel: words('profitAndLossView.income'),
         inflowSub: words('profitAndLossView.totalIncome'),
-        outflowLabel: "Expenses",
+        outflowLabel: words('profitAndLossView.expenses'),
         outflowSub: words('profitAndLossView.totalExpenses'),
         netLabel: words('profitAndLossView.netProfit'),
         netSub: words('profitAndLossView.incomeLessExpenses'),
-        revenueStreams: "Income",
-        expenseClusters: "Expenses",
+        revenueStreams: words('profitAndLossView.income'),
+        expenseClusters: words('profitAndLossView.expenses'),
         netChangeTitle: words('profitAndLossView.netProfit'),
         exportName: "Profit_and_Loss_Statement"
       };
@@ -639,7 +639,7 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
       {vsBudget && <BudgetComparisonNotice labelFiltered={Boolean(labelFilter)} />}
       {vsBudget && columnMode !== 'total' && <p role="status" className="text-sm">{reportText('r.the-budget-comparison-is-shown-for-the-whole-per', 'The budget comparison is shown for the whole period: choose Columns → Total to see it beside the actual figures.')}</p>}
       {basis === 'accrual' && !refused && <StatementColumns kind="pl" title={labels.title} accounts={accounts} transactions={transactions}
-        startDate={dateRange.start} endDate={dateRange.end} compare={isComparative && (!vsBudget || columnMode === 'total')} compareLabel={vsBudget ? words('profitAndLossView.budget') : undefined}
+        startDate={dateRange.start} endDate={dateRange.end} compare={isComparative && (!vsBudget || columnMode === 'total')} compareLabel={vsBudget ? words('profitAndLossView.budget') : undefined} comparesBudget={vsBudget}
         compareStartDate={prevRange.start} compareEndDate={prevRange.end} labelFilter={labelFilter ?? undefined}
         mode={columnMode} onModeChange={setColumnMode} showPercent={showPercent} onPercentChange={setShowPercent}
         totalData={data} previousTotalData={prevData} totalAuthoritative={useServer}
@@ -788,7 +788,7 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
           isOpen={!!drillDownTarget}
           onClose={() => setDrillDownTarget(null)}
           accountName={drillDownTarget.accountName}
-          from="Profit & Loss"
+          from={words('profitAndLossView.profitLoss')}
           transactions={drillDownTarget.transactions}
           formatCurrency={formatCurrency}
           explain={drillDownTarget.explain}

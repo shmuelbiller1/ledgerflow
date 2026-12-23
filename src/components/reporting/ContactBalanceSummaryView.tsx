@@ -74,7 +74,7 @@ export const ContactBalanceSummaryView: React.FC<{ asOfDate?: string }> = ({ asO
   }, [rows, searchTerm]);
 
   const netCents = rows.reduce((sum, r) => sum + r.netCents, 0);
-  const role = (r: ContactBalanceSummaryRow) => [r.customerId && 'Customer', r.vendorId && 'Vendor'].filter(Boolean).join(' & ');
+  const role = (r: ContactBalanceSummaryRow) => [r.customerId && t('contactBalanceSummaryView.customer'), r.vendorId && t('contactBalanceSummaryView.vendor')].filter(Boolean).join(' & ');
 
   const exportCsv = () => {
     if (!ready || (partial && !serverRows)) return;

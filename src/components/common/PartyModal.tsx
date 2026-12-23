@@ -99,7 +99,6 @@ function placeFields(initial?: { metadata?: Record<string, unknown> } | null) {
 export default function PartyModal({ side, isOpen, initial, onClose, onSave, saveFailure, onRetrySave, onDismissSaveFailure }: PartyModalProps) {
   const t = useArea(contactsWords);
   const { formRef, showFieldError } = useNativeFormErrors(isOpen, initial);
-  const noun = side === 'customer' ? t('openingDocumentsDialog.customer') : t('openingDocumentsDialog.vendor');
   const editing = Boolean(initial?.id);
   const [saving, setSaving] = useState(false);
   const workspaceCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';

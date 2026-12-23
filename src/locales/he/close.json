@@ -283,5 +283,15 @@
   "workpapersPanel.workpapers": "ניירות עבודה",
   "workpapersPanel.workpapers2": "ניירות עבודה של {monthLabel}",
   "workpapersPanel.workpapersEachAccountsBalanceIts": "ניירות עבודה של {monthLabel}: היתרה של כל חשבון ליום {endDate}, ההערה, הקבצים וסימון הבדיקה שלו",
-  "workpapersPanel.workspaceDatabaseHasNotBeen": "מסד הנתונים של סביבת העבודה הזו עדיין לא עודכן לניירות עבודה: הבעלים מחילים את supabase/migrations/20261013050000_chart_account_workpapers.sql, ומאותו רגע השמירה פועלת."
+  "workpapersPanel.workspaceDatabaseHasNotBeen": "מסד הנתונים של סביבת העבודה הזו עדיין לא עודכן לניירות עבודה: הבעלים מחילים את supabase/migrations/20261013050000_chart_account_workpapers.sql, ומאותו רגע השמירה פועלת.",
+  "groupCloseStatus.companyYouCannotOpen": "חברה שאין לכם גישה אליה",
+  "groupCloseStatus.theseBooks": "(הספרים האלה)",
+  "monthEndCloseView.bill": "חשבון ספק",
+  "monthEndCloseView.couldNotBeReposted": "לא ניתן היה לרשום מחדש",
+  "monthEndCloseView.invoice": "חשבונית",
+  "periodClosingPanel.costGoods": "עלות המכר",
+  "periodClosingPanel.expenses": "הוצאות",
+  "periodClosingPanel.server": "השרת",
+  "monthEndCloseView.removeSignOffFrom": "ביטול האישור: {title}",
+  "monthEndCloseView.signOffFor": "אישור: {title}"
 }

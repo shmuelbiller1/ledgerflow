@@ -42,7 +42,6 @@ export default function BulkPaymentDialog({ side, documents, onClose, onDone }: 
   const { dialogProps, titleId } = useDialog(requestClose, true);
   const { payments, skipped } = useMemo(() => paymentPlan(documents, side, currency), [documents, side, currency]);
   const total = payments.reduce((sum, p) => sum + p.amountCents, 0);
-  const noun = side === 'invoice' ? t('bulkPaymentDialog.invoice') : t('bulkPaymentDialog.bill');
   const field = 'w-full px-3 py-2 text-sm bg-[var(--ink)] border border-[var(--line)] rounded-lg text-[var(--text)]';
 
   const submit = async () => {

@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from 'react';
+import { createElement, Fragment, type ReactNode } from 'react';
 
 /**
  * A row whose `{places}` are filled with parts of the screen — a link, a bold name, an amount in `<Money>` —
@@ -10,14 +10,14 @@ import { Fragment, type ReactNode } from 'react';
  *
  * A place with no value stays visible, like `fillPlaceholders` (src/locales/table.ts).
  */
-export function fillNodes(text: string, values: Readonly<Record<string, ReactNode>>): ReactNode[] {
-  return text
+export function fillNodes(text: string, values: Readonly<Record<string, ReactNode>>): ReactNode {
+  const pieces = text
     .split(/(\{\w+\})/)
     .filter(piece => piece !== '')
-    .map((piece, index) => {
+    .map(piece => {
       const name = /^\{(\w+)\}$/.exec(piece)?.[1];
-      const node = name !== undefined && Object.hasOwn(values, name) ? values[name] : piece;
-      // the pieces of one sentence never reorder within a language, so their place is their identity
-      return <Fragment key={`${index}:${name ?? ''}`}>{node}</Fragment>;
+      return name !== undefined && Object.hasOwn(values, name) ? values[name] : piece;
     });
+  // the pieces are children in order, not a list: the parts of a sentence never reorder within a language
+  return createElement(Fragment, null, ...pieces);
 }

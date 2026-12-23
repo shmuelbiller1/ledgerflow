@@ -158,7 +158,7 @@ export default function JournalView({ journalEntries = [], formatCurrency, canEd
               <li key={e.id} className="text-sm">
                 <div className="flex items-center gap-3 px-4 py-2">
                   <button type="button" onClick={() => setOpen(isOpen ? null : e.id)} aria-expanded={isOpen}
-                    aria-label={isOpen ? words('journalView.hideLines', { description: e.description || 'the entry', date: e.date }) : words('journalView.showLines', { description: e.description || 'the entry', date: e.date })}
+                    aria-label={isOpen ? words('journalView.hideLines', { description: e.description || words('journalView.entry'), date: e.date }) : words('journalView.showLines', { description: e.description || words('journalView.entry'), date: e.date })}
                     className="p-0.5 text-[var(--muted)] hover:text-[var(--text)]">
                     {isOpen ? <ChevronDown className="w-4 h-4" aria-hidden="true" /> : <ChevronRight className="w-4 h-4" aria-hidden="true" />}
                   </button>
@@ -176,19 +176,19 @@ export default function JournalView({ journalEntries = [], formatCurrency, canEd
                     type="button"
                     onClick={() => setFilesOpenId(prev => (prev === e.id ? null : e.id))}
                     aria-expanded={filesOpenId === e.id}
-                    aria-label={words('journalView.files', { description: e.description || 'the entry', date: e.date })}
+                    aria-label={words('journalView.files', { description: e.description || words('journalView.entry'), date: e.date })}
                     title={words('journalView.attachedFiles')}
                     className="p-1 text-[var(--muted)] hover:text-[var(--text)]"
                   >
                     <Paperclip className="w-4 h-4" aria-hidden="true" />
                   </button>
                   {canEdit && e.kind === 'journal' && onDuplicate && (
-                    <button type="button" onClick={() => onDuplicate(e)} title={words('journalView.newEntrySameLines')} aria-label={words('journalView.duplicate', { description: e.description || 'the entry', date: e.date })}
+                    <button type="button" onClick={() => onDuplicate(e)} title={words('journalView.newEntrySameLines')} aria-label={words('journalView.duplicate', { description: e.description || words('journalView.entry'), date: e.date })}
                       className="p-1 text-[var(--muted)] hover:text-[var(--text)]"><Copy className="w-4 h-4" aria-hidden="true" /></button>
                   )}
                   {canReverse && (
                     <button type="button" onClick={() => { setReversing(e.id); setReverseOn(getLocalDateISO()); setReason(''); }} title={e.deposit ? words('journalView.undoDepositItsPaymentsWait') : words('journalView.undoMirrorEntry')}
-                      aria-label={words('journalView.reverse', { description: e.description || 'the entry', date: e.date })} className="p-1 text-[var(--muted)] hover:text-[var(--warn)]"><Undo2 className="w-4 h-4" aria-hidden="true" /></button>
+                      aria-label={words('journalView.reverse', { description: e.description || words('journalView.entry'), date: e.date })} className="p-1 text-[var(--muted)] hover:text-[var(--warn)]"><Undo2 className="w-4 h-4" aria-hidden="true" /></button>
                   )}
                 </div>
                 {reversing === e.id && (

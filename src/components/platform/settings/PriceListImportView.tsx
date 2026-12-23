@@ -183,7 +183,7 @@ export default function PriceListImportView() {
     {undoPlan && <div className="border rounded p-3 border-[var(--line)] space-y-2">
       <p className="text-sm">{undoPlan.createdLists ? t('priceListImportView.importSavedPriceSCreated', { pricesSet: undoPlan.pricesSet, createdLists: undoPlan.createdLists }) : t('priceListImportView.importSavedPriceSUndo', { pricesSet: undoPlan.pricesSet })}</p>
       <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={busy || !canChange || (isGuest && !localSample)}
-        onClick={() => save(undoPlan.previous, 'The import was undone; the price lists are as they were.')}>
+        onClick={() => save(undoPlan.previous, t('priceListImportView.importWasUndonePriceLists'))}>
         {busy ? t('priceListImportView.saving') : t('priceListImportView.undoImport')}</button>
     </div>}
 

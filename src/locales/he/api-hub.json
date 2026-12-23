@@ -112,7 +112,7 @@
   "apiHubKeys.accessScopesPermissions": "הרשאות וגישה",
   "apiHubKeys.actions": "פעולות",
   "apiHubKeys.activeCredentials": "מפתחות פעילים ({count})",
-  "apiHubKeys.apiCalls": "קריאות API",
+  "apiHubKeys.apiCalls": "{count} קריאות API",
   "apiHubKeys.apiKey": "מפתח API",
   "apiHubKeys.apiKeys": "מפתחות API",
   "apiHubKeys.apiKeysCouldNotBe": "לא ניתן היה לטעון את מפתחות ה־API: {keysError}. לא מוצג דבר, במקום רשימה ריקה.",
@@ -196,7 +196,7 @@
   "apiHubSandbox.accountTypeClass": "סוג החשבון",
   "apiHubSandbox.activeAdminJwtSession": "התחברות מנהל פעילה (JWT)",
   "apiHubSandbox.aiEngine": "מנוע ה־AI של {product}",
-  "apiHubSandbox.aiModel": "מודל AI",
+  "apiHubSandbox.aiModel": "מודל ה־AI של {product}",
   "apiHubSandbox.amountCents": "סכום (באגורות/סנטים)",
   "apiHubSandbox.aperiodicScopeParameters": "פרמטרים של הבקשה",
   "apiHubSandbox.apiBearerKey": "מפתח Bearer של API",
@@ -395,5 +395,8 @@
   "useApiHubModel.requestLogCouldNotBe": "לא ניתן היה לטעון את יומן הבקשות.",
   "useApiHubModel.sandboxExecutionFaulted": "ההרצה בארגז החול נכשלה",
   "useApiHubModel.serverDidNotReturnNew": "השרת לא החזיר את סוד המפתח החדש. בדקו את רשימת המפתחות לפני ניסיון נוסף.",
-  "useApiHubModel.unsupportedSandboxEndpointSelectivePathway": "הנתיב שנבחר אינו נתמך בארגז החול."
+  "useApiHubModel.unsupportedSandboxEndpointSelectivePathway": "הנתיב שנבחר אינו נתמך בארגז החול.",
+  "apiHubBilling.noLimit": "ללא הגבלה",
+  "apiHubIntegrations.unknown": "לא ידוע",
+  "apiHubWebhooks.no2xxResponse": "לא התקבלה תשובת 2xx"
 }

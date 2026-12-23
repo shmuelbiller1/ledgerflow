@@ -155,7 +155,7 @@ export default function ArchitectureMonitor(_props: { layerStatus?: unknown[] })
               </div>
               <div>
                 <h2 className="text-lg font-bold text-[var(--text)] tracking-tight">{t('architectureMonitor.dynamicRegistryHub')}</h2>
-                <p className="text-xs font-black uppercase tracking-widest text-[var(--muted)] mt-1">{totalModules} {t('architectureMonitor.totalActiveModules')}</p>
+                <p className="text-xs font-black uppercase tracking-widest text-[var(--muted)] mt-1">{t('architectureMonitor.totalActiveModules', { count: totalModules })}</p>
               </div>
             </div>
           </div>
@@ -174,7 +174,7 @@ export default function ArchitectureMonitor(_props: { layerStatus?: unknown[] })
                     <node.icon size={18} />
                   </div>
                   <div className="px-2.5 py-1 bg-[var(--surface)] border border-[var(--line)] rounded-full shadow-sm text-xs font-bold text-[var(--text)]">
-                    {node.count} {t('architectureMonitor.nodes')}
+                    {t('architectureMonitor.nodes', { count: node.count })}
                   </div>
                 </div>
                 <div>

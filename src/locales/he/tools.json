@@ -84,5 +84,12 @@
   "toolsCatalog.taxTime": "עונת המס",
   "toolsCatalog.toolCatalog": "קטלוג הכלים",
   "toolsCatalog.unpinFromSpeedDial": "ביטול ההצמדה לחיוג המהיר",
-  "toolsCatalog.wheresMoneyGoing": "לאן הולך הכסף"
+  "toolsCatalog.wheresMoneyGoing": "לאן הולך הכסף",
+  "algorithmHelp.combinesCashReceivablesAfterSelected": "מחבר את המזומן ואת החייבים אחרי ההפחתה שנבחרה, ואז משווה אותם לתשלומים החודשיים המשוערים בזעזוע שנבחר. תפקידי החשבונות והיתרות שנטענו קובעים את נתוני הקלט.",
+  "algorithmHelp.groupsPostedCashAccountMovements": "מקבץ לפי תאריך את התנועות הרשומות בחשבונות המזומן, אומד מגמה ותנודתיות, ומריץ סימולציה של מסלולים מיתרת המזומן הנוכחית שנטענה. נדרשים לפחות חמישה ימים שונים עם תנועות מזומן. \"סימולציות (x100)\" קובע את מספר המסלולים.",
+  "algorithmHelp.looksCombinationsCandidateEntriesMatching": "מחפש צירופים של רישומים שמתאימים לסכום היעד בסטייה המותרת. בדקו כל התאמה מוצעת מול הבנק או המסמכים עצמם.",
+  "algorithmHelp.reconstructsCashFromOpeningBalances": "משחזר את המזומן מיתרות הפתיחה ומהתנועות הרשומות בחשבונות המזומן, ואז מחשב ממוצע של תנועת המזומן נטו בחודשים הקלנדריים האחרונים שנבחרו.",
+  "algorithmHelp.selectsAccountLevelBudgetsWhose": "בוחר תקציבים ברמת החשבון שהתקופה שלהם זהה בדיוק לתקופת התקציב, ואז משווה אותם לפעילות שנרשמה באותו חשבון ובאותה תקופה.",
+  "algorithmHelp.usesOpenInvoicesBillsRemaining": "משתמש בחשבוניות ובחשבונות ספקים פתוחים, ביתרות אחרי תשלומים וזיכויים ובהמרה למטבע הבסיס. החלוקה לטווחים היא לפי תאריך הפירעון (או תאריך המסמך כשאין תאריך פירעון); סף האזהרה משנה את האזהרה על איחור.",
+  "algorithmHelp.usesPostedIncomeExpenseActivity": "משתמש בהכנסות ובהוצאות שנרשמו, בהנחה שנבחרה להפרשה קבועה למס, במזומן הזמין וברזרבה התפעולית שקבועה בחישוב."
 }

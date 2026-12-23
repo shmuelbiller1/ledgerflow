@@ -7,7 +7,7 @@ import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import type { DetailAdapter, DetailData, DetailTarget } from '../../lib/recordDetails';
 import { contactsWords } from '../../locales/areas/contacts';
 import { useArea } from '../../locales/useArea';
-const LABELS: Record<string, string> = { get name() { return contactsWords.t('partyModal.name'); }, email: 'Email', phone: 'Phone', address: 'Address', notes: 'Notes', category: 'Category', get description() { return contactsWords.t('recordDetailsForm.description'); }, sku: 'SKU' };
+const LABELS: Record<string, string> = { get name() { return contactsWords.t('partyModal.name'); }, get email() { return contactsWords.t('partyModal.email'); }, get phone() { return contactsWords.t('partyModal.phone'); }, get address() { return contactsWords.t('partyModal.address'); }, get notes() { return contactsWords.t('partyProfilePanel.notes'); }, get category() { return contactsWords.t('partyModal.category'); }, get description() { return contactsWords.t('recordDetailsForm.description'); }, sku: 'SKU' };
 export function RecordDetailsForm({ target, adapter, onSaved }: { target: DetailTarget; adapter: DetailAdapter; onSaved?: (record: DetailData) => void }) {
   const t = useArea(contactsWords);
   const suggestionId = useId();

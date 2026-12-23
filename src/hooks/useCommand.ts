@@ -179,7 +179,7 @@ export function useCommand<T = Record<string, unknown>>(
           ?? (code === 'REQUEST_TIMEOUT'
             ? (lang === 'he'
               ? 'בדקו את החיבור ונסו שוב: לחיצה חוזרת עם אותם פרטים לא תשמור פעמיים. אם שיניתם משהו, רעננו קודם ובדקו אם זה נשמר.'
-              : 'Check your connection and try again: pressing again with the same details will not save it twice. If you change anything, reload first and check whether it was saved.')
+              : actionsWords.t('useCommand.checkYourConnectionTryAgain'))
             : undefined),
       });
       return null;

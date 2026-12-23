@@ -59,13 +59,13 @@ export function UsW2Review({ payRuns, homeCurrency }: { payRuns: readonly PayRun
 
   const result = useMemo(() => usW2Review(inputs, year), [inputs, year]);
   const blockers = [
-    ...(isGuest ? ['Demo payroll does not prove a tax-year history.'] : []),
-    ...(!currentWorkspaceId ? ['Select a workspace before reviewing payroll.'] : []),
-    ...(!loaded || loadedWorkspaceId !== currentWorkspaceId ? ['Pay runs have not finished loading for this workspace.'] : []),
-    ...(failed ? ['The pay-run collection could not be loaded; retry before exporting.'] : []),
-    ...(payRuns.length >= LEDGER_COLLECTIONS.payRuns.cap ? ['The pay-run browser history reached its limit and may omit older records.'] : []),
-    ...(payRuns.some(run => run.workspaceId !== currentWorkspaceId) ? ['The pay-run cache contains a different workspace.'] : []),
-    ...(homeCurrency.toUpperCase() !== 'USD' ? ['This worksheet requires a USD workspace and verified US payroll details.'] : []),
+    ...(isGuest ? [t('usW2Review.demoPayrollDoesNotProve')] : []),
+    ...(!currentWorkspaceId ? [t('usW2Review.selectWorkspaceBeforeReviewingPayroll')] : []),
+    ...(!loaded || loadedWorkspaceId !== currentWorkspaceId ? [t('usW2Review.payRunsHaveNotFinished')] : []),
+    ...(failed ? [t('usW2Review.payRunCollectionCouldNot')] : []),
+    ...(payRuns.length >= LEDGER_COLLECTIONS.payRuns.cap ? [t('usW2Review.payRunBrowserHistoryReached')] : []),
+    ...(payRuns.some(run => run.workspaceId !== currentWorkspaceId) ? [t('usW2Review.payRunCacheContainsDifferent')] : []),
+    ...(homeCurrency.toUpperCase() !== 'USD' ? [t('usW2Review.worksheetRequiresUsdWorkspaceVerified')] : []),
     ...result.blockers,
   ];
   const canDownload = blockers.length === 0 && result.canDownloadForReview && confirmedYear === year;

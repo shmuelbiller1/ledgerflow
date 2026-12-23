@@ -189,5 +189,11 @@
   "orderInvoiceDialog.orderInvoiced": "· הזמנה בסך {amount} · חויבו {amount2}",
   "orderInvoiceDialog.percentageOrder": "אחוז מההזמנה",
   "orderInvoiceDialog.previousInvoiceRequestMayHave": "ייתכן שבקשת חשבונית קודמת הושלמה. הבחירה המקורית נעולה; נסו אותה שוב כדי לשחזר בבטחה את אותה חשבונית לפני בחירת חלק אחר.",
-  "orderInvoiceDialog.savedAsDraftReviewSales": "היא נשמרת כטיוטה: בדקו אותה ב\"מכירות\", ואז שלחו."
+  "orderInvoiceDialog.savedAsDraftReviewSales": "היא נשמרת כטיוטה: בדקו אותה ב\"מכירות\", ואז שלחו.",
+  "estimatesView.deliverOrder": "אספקת ההזמנה {number}",
+  "estimatesView.takeDepositEstimate": "קבלת מקדמה עבור הצעת המחיר {number}",
+  "orderInvoiceDialog.allLeft": "כל מה שנותר ({amount})",
+  "orderInvoiceDialog.amount": "סכום",
+  "orderInvoiceDialog.line2": "שורה {position}",
+  "orderInvoiceDialog.percentageOrder2": "אחוז מההזמנה"
 }

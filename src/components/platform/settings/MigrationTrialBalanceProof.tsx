@@ -100,14 +100,14 @@ export function MigrationTrialBalanceProof({ workspaceId }: { workspaceId: strin
     ? [
         {
           id: 'debits',
-          measure: 'Debits',
+          measure: t('migrationTrialBalanceProof.debits'),
           source: amount(proof.sourceDebitCents),
           ledger: amount(proof.ledgerDebitCents),
           difference: amount(proof.debitDifferenceCents),
         },
         {
           id: 'credits',
-          measure: 'Credits',
+          measure: t('migrationTrialBalanceProof.credits'),
           source: amount(proof.sourceCreditCents),
           ledger: amount(proof.ledgerCreditCents),
           difference: amount(proof.creditDifferenceCents),

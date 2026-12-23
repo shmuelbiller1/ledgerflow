@@ -184,7 +184,7 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
       id: `lens-${lens.id}`,
       type: 'command',
       label: words('commandPalette.open', { label: (lens.label && lens.label[language]) || (lens.label && lens.label['en']) || (lens as typeof lens & { name?: string }).name || lens.id }),
-      category: 'Calculators & Analytics',
+      category: words('commandPalette.calculatorsAnalytics'),
       actionId: 'switch-tab',
       payload: { tab: 'intelligence', channel: lens.id },
       icon: <ArrowRight aria-hidden="true" size={16} />
@@ -236,8 +236,8 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
         results.push({
           id: `tx-${t.id}`,
           type: 'data',
-          label: `${t.description || 'Transaction'} - ${formatCurrency(absAmount, t.currency)}`,
-          category: `Transaction • ${t.date} ${t.tags ? '• ' + t.tags.join(', ') : ''}`,
+          label: `${t.description || words('commandPalette.kind.transaction')} - ${formatCurrency(absAmount, t.currency)}`,
+          category: `${words('commandPalette.kind.transaction')} • ${t.date} ${t.tags ? '• ' + t.tags.join(', ') : ''}`,
           actionId: 'switch-tab',
           record: { type: 'transaction', id: t.id },
               payload: { tab: 'transactions', id: t.id },
@@ -254,7 +254,7 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
               id: `tx-line-${t.id}-${line.accountId}`,
               type: 'data',
               label: words('commandPalette.in', { description: line.description || t.description, accName }),
-              category: `Transaction Line • ${formatCurrency(Math.abs(amount), t.currency || booksCurrency)} ${line.tags ? '• ' + line.tags.join(', ') : ''}`,
+              category: `${words('commandPalette.kind.transactionLine')} • ${formatCurrency(Math.abs(amount), t.currency || booksCurrency)} ${line.tags ? '• ' + line.tags.join(', ') : ''}`,
               actionId: 'switch-tab',
               record: { type: 'transaction', id: t.id },
               payload: { tab: 'transactions', id: t.id },
@@ -273,7 +273,7 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
           id: `dim-${node.id}`,
           type: 'data',
           label: `${node.id.toUpperCase()}: ${node.description}`,
-          category: `Dimension Node • ${node.dimensionId}`,
+          category: words('commandPalette.dimensionNode', { dimensionId: node.dimensionId }),
           actionId: 'switch-tab',
           payload: { tab: 'intelligence' },
           icon: <FolderPlus aria-hidden="true" size={16} className="text-[var(--brass-text)] shrink-0" />
@@ -288,7 +288,7 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
           id: `proj-${p.id}`,
           type: 'data',
           label: p.name,
-          category: `Project / Unit • ${p.status}`,
+          category: words('commandPalette.projectUnit', { status: p.status }),
           actionId: 'switch-tab',
           payload: { tab: 'projects', id: p.id },
           icon: <FolderKanban aria-hidden="true" size={16} className="text-[var(--brass-text)] shrink-0" />
@@ -303,7 +303,7 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
           id: `cust-${c.id}`,
           type: 'data',
           label: c.name,
-          category: `Customer ${(c as typeof c & { group?: string }).group ? '• ' + (c as typeof c & { group?: string }).group : ''}`,
+          category: `${words('commandPalette.kind.customer')} ${(c as typeof c & { group?: string }).group ? '• ' + (c as typeof c & { group?: string }).group : ''}`,
           actionId: 'switch-tab',
           payload: { tab: 'sales', id: c.id },
           icon: <User aria-hidden="true" size={16} className="text-[var(--warn)] shrink-0" />
@@ -318,7 +318,7 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
           id: `vend-${v.id}`,
           type: 'data',
           label: v.name,
-          category: `Vendor ${(v as typeof v & { group?: string }).group ? '• ' + (v as typeof v & { group?: string }).group : ''}`,
+          category: words('commandPalette.vendor', { value: (v as typeof v & { group?: string }).group ? '• ' + (v as typeof v & { group?: string }).group : '' }),
           actionId: 'switch-tab',
           payload: { tab: 'purchases', id: v.id },
           icon: <Building aria-hidden="true" size={16} className="text-[var(--neg)] shrink-0" />
@@ -333,7 +333,7 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
           id: `acc-${a.id}`,
           type: 'data',
           label: `${a.code ? a.code + ' - ' : ''}${a.name}`,
-          category: `Account • ${a.type} ${a.category ? '• ' + a.category : ''}`,
+          category: `${words('commandPalette.kind.account')} • ${words(`commandPalette.accountType.${a.type}`)} ${a.category ? '• ' + a.category : ''}`,
           actionId: 'switch-tab',
           record: { type: 'account', id: a.id },
           payload: { tab: 'ledger', accountId: a.id },
@@ -348,8 +348,8 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
         results.push({
           id: `inv-${i.id}`,
           type: 'data',
-          label: words('commandPalette.invoice', { number: i.number || 'Draft', amount: formatCurrency(i.amountCents, i.currency) }),
-          category: `Invoice • ${i.customerName} • ${i.number}`,
+          label: words('commandPalette.invoice', { number: i.number || words('commandPalette.draft'), amount: formatCurrency(i.amountCents, i.currency) }),
+          category: words('commandPalette.invoice2', { customerName: String(i.customerName), number: String(i.number) }),
           actionId: 'switch-tab',
           record: { type: 'invoice', id: i.id },
           payload: { tab: 'sales', id: i.id },
@@ -364,8 +364,8 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
         results.push({
           id: `bill-${b.id}`,
           type: 'data',
-          label: words('commandPalette.bill', { number: b.number || 'Draft', amount: formatCurrency(b.amountCents, b.currency) }),
-          category: `Bill • ${b.vendorName} • ${b.number}`,
+          label: words('commandPalette.bill', { number: b.number || words('commandPalette.draft'), amount: formatCurrency(b.amountCents, b.currency) }),
+          category: words('commandPalette.bill2', { vendorName: String(b.vendorName), number: String(b.number) }),
           actionId: 'switch-tab',
           record: { type: 'bill', id: b.id },
           payload: { tab: 'purchases', id: b.id },
@@ -381,7 +381,7 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
           id: `item-${item.id}`,
           type: 'data',
           label: `${item.name}${item.sku ? ` (${item.sku})` : ''}`,
-          category: `Item • ${item.category || 'Inventory'}`,
+          category: words('commandPalette.item', { category: item.category || 'Inventory' }),
           actionId: 'switch-tab',
           record: { type: 'item', id: item.id },
           payload: { tab: 'inventory', id: item.id },
@@ -430,13 +430,13 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
       )
     : localizedCommands;
 
-  const recentResults: PaletteResult[] = query.trim() ? [] : recentRecords.map(record => ({ id: `recent-${record.type}-${record.id}`, type: 'recent', label: recentRecordLabel(record, ledger), category: 'Recent items', record, icon: <FileText aria-hidden="true" size={16} /> }));
+  const recentResults: PaletteResult[] = query.trim() ? [] : recentRecords.map(record => ({ id: `recent-${record.type}-${record.id}`, type: 'recent', label: recentRecordLabel(record, ledger), category: words('commandPalette.recentItems'), record, icon: <FileText aria-hidden="true" size={16} /> }));
 
 const pageResults: PaletteResult[] = useMemo(() => (query.trim().length < 2 ? [] : searchPages(pages, query).slice(0, 8).map(p => ({
     id: `page-${pageKey(p.page)}${p.disabledModuleId ? `-${p.disabledModuleId}` : ''}`,
     type: 'page',
     label: p.disabledModuleId ? p.label : words('commandPalette.go', { label: p.label }),
-    category: p.disabledModuleId ? 'Modules (Turn on in Settings)' : 'Pages',
+    category: p.disabledModuleId ? words('commandPalette.modulesTurnSettings') : words('commandPalette.pages'),
     payload: p.page,
     icon: <ArrowRight aria-hidden="true" size={16} />,
   }))), [pages, query, words]);
@@ -444,7 +444,7 @@ const pageResults: PaletteResult[] = useMemo(() => (query.trim().length < 2 ? []
   // K-34: "Switch to …" for the workspaces the person belongs to
   const workspaceResults: PaletteResult[] = useMemo(() => (query.trim().length < 1 || workspaces.length < 2 ? [] : switcherRows(workspaces, { uid: switcherUid, query, recent: recentWorkspaceIds(), currentId: currentWorkspaceId })
     .filter(w => !w.current).slice(0, 5).map(w => ({
-      id: `workspace-${w.id}`, type: 'workspace', label: words('commandPalette.switch', { name: w.name }), category: 'Workspaces', payload: w.id, icon: <ArrowRight aria-hidden="true" size={16} />,
+      id: `workspace-${w.id}`, type: 'workspace', label: words('commandPalette.switch', { name: w.name }), category: words('workspaceSwitcher.workspaces'), payload: w.id, icon: <ArrowRight aria-hidden="true" size={16} />,
     }))), [query, workspaces, switcherUid, currentWorkspaceId, words]);
 
   const exactResults: PaletteResult[] = exactMatches.map(found => numberedResult(found, booksCurrency));
@@ -538,7 +538,7 @@ const pageResults: PaletteResult[] = useMemo(() => (query.trim().length < 2 ? []
                         <p className="text-sm font-bold tracking-wide uppercase text-[var(--on-brass)]">{words('commandPalette.instantCommandExecutionPressEnter2')}</p>
                         <p className="text-base font-semibold" data-testid="typed-entry-preview">{plan ? plan.preview : parsedIntent.displaySummary}</p>
                         {plan && (plan.because || plan.question || plan.unknownLabels.length > 0) && (
-                          <p className="text-xs text-[var(--on-brass)]">{plan.question || `${plan.because}${plan.cashBecause ? ` · ${plan.cashAccountName}: ${plan.cashBecause}` : ''}${plan.unknownLabels.length ? ` · no label value "${plan.unknownLabels.join('", "')}"` : ''}${confirming ? ' · press Enter again to post' : ''}`}</p>
+                          <p className="text-xs text-[var(--on-brass)]">{plan.question || `${plan.because}${plan.cashBecause ? ` · ${plan.cashAccountName}: ${plan.cashBecause}` : ''}${plan.unknownLabels.length ? ` · ${words('commandPalette.noLabelValue', { names: plan.unknownLabels.join('", "') })}` : ''}${confirming ? words('commandPalette.pressEnterPost') : ''}`}</p>
                         )}
                       </div>
                     </div>

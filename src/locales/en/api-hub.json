@@ -112,7 +112,7 @@
   "apiHubKeys.accessScopesPermissions": "Access Scopes & Permissions",
   "apiHubKeys.actions": "Actions",
   "apiHubKeys.activeCredentials": "Active Credentials ({count})",
-  "apiHubKeys.apiCalls": "API calls",
+  "apiHubKeys.apiCalls": "{count} API calls",
   "apiHubKeys.apiKey": "API key",
   "apiHubKeys.apiKeys": "API keys",
   "apiHubKeys.apiKeysCouldNotBe": "The API keys could not be loaded: {keysError}. Nothing is shown rather than an empty list.",
@@ -196,7 +196,7 @@
   "apiHubSandbox.accountTypeClass": "Account Type Class",
   "apiHubSandbox.activeAdminJwtSession": "Active Admin JWT Session",
   "apiHubSandbox.aiEngine": "{product} AI engine",
-  "apiHubSandbox.aiModel": "AI Model",
+  "apiHubSandbox.aiModel": "{product} AI Model",
   "apiHubSandbox.amountCents": "Amount (Cents)",
   "apiHubSandbox.aperiodicScopeParameters": "Aperiodic Scope Parameters",
   "apiHubSandbox.apiBearerKey": "API Bearer Key",
@@ -395,5 +395,8 @@
   "useApiHubModel.requestLogCouldNotBe": "The request log could not be loaded.",
   "useApiHubModel.sandboxExecutionFaulted": "Sandbox Execution Faulted",
   "useApiHubModel.serverDidNotReturnNew": "The server did not return the new key secret. Check the key list before trying again.",
-  "useApiHubModel.unsupportedSandboxEndpointSelectivePathway": "Unsupported sandbox endpoint selective pathway."
+  "useApiHubModel.unsupportedSandboxEndpointSelectivePathway": "Unsupported sandbox endpoint selective pathway.",
+  "apiHubBilling.noLimit": "No limit",
+  "apiHubIntegrations.unknown": "unknown",
+  "apiHubWebhooks.no2xxResponse": "No 2xx response"
 }

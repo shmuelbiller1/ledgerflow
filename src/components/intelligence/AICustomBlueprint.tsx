@@ -108,7 +108,7 @@ export default function AICustomBlueprint({ isOpen, onClose, onGenerated }: AICu
           name: bestMatch.name,
           description: bestMatch.description,
           industry: bestMatch.name,
-          strategicAdvice: ["Based on algorithmic matching, this is the optimal structure.", "Monitor your key expense categories.", "Review income channels periodically."],
+          strategicAdvice: [t('aICustomBlueprint.basedAlgorithmicMatchingOptimalStructure'), t('aICustomBlueprint.monitorYourKeyExpenseCategories'), t('aICustomBlueprint.reviewIncomeChannelsPeriodically')],
           chartOfAccounts: bestMatch.accounts.map(a => ({
              category: a.category,
              code: a.code,

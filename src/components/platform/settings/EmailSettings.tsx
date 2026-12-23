@@ -220,7 +220,7 @@ function EmailSettingsContent({ scopeVersion }: { scopeVersion: React.RefObject<
     const settings = normalizeReminderSettings({ enabled: reminders.enabled, daysAfterDue: days, thankYou: reminders.thankYou, monthlyStatements: reminders.monthlyStatements });
     setReminders(settings);
     setDaysText(settings.daysAfterDue.join(', '));
-    void save({ reminderSettings: settings }, `${settings.enabled ? `Reminders on: ${settings.daysAfterDue.join(', ')} days after the due date.` : 'Automatic reminders are off.'} ${settings.thankYou ? 'Thank-you emails on.' : 'No thank-you emails.'} ${settings.monthlyStatements ? 'Monthly statements on.' : ''}`.trim(), remindersSectionRef.current);
+    void save({ reminderSettings: settings }, `${settings.enabled ? t('emailSettings.remindersDaysAfterDueDate', { daysAfterDue: settings.daysAfterDue.join(', ') }) : t('emailSettings.automaticRemindersOff')} ${settings.thankYou ? t('emailSettings.thankYouEmails') : t('emailSettings.noThankYouEmails')} ${settings.monthlyStatements ? t('emailSettings.monthlyStatements') : ''}`.trim(), remindersSectionRef.current);
   };
 
   const langDefault = defaultTemplateForLanguage(key, lang);

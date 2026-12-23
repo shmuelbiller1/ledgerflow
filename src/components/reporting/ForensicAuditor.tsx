@@ -103,7 +103,7 @@ export default function ForensicAuditor({ isEmbedded = false }: { isEmbedded?: b
         });
       } catch (err) {
         toast.error(words('forensicAuditor.couldNotGenerateAuditReport'), { 
-          description: fill(reportText('r.please-try-again-0', 'Please try again. ({0})'), { 0: (err as Error)?.message || 'Unknown network error' })
+          description: fill(reportText('r.please-try-again-0', 'Please try again. ({0})'), { 0: (err as Error)?.message || words('forensicAuditor.unknownNetworkError') })
         });
       } finally {
         setIsRunning(false);
@@ -224,13 +224,13 @@ export default function ForensicAuditor({ isEmbedded = false }: { isEmbedded?: b
                </h3>
                <div className="space-y-3">
                   {(forensicData.score > 0.3 ? [
-                    "Analyze high digit frequency skewness",
-                    "Verify outlier values distribution",
-                    "Continuous transaction precision monitoring"
+                    words('forensicAuditor.analyzeHighDigitFrequencySkewness'),
+                    words('forensicAuditor.verifyOutlierValuesDistribution'),
+                    words('forensicAuditor.continuousTransactionPrecisionMonitoring')
                   ] : [
-                    "Transactional integrity verified",
-                    "Standard pattern distribution",
-                    "Autonomous scanning loops active"
+                    words('forensicAuditor.transactionalIntegrityVerified'),
+                    words('forensicAuditor.standardPatternDistribution'),
+                    words('forensicAuditor.autonomousScanningLoopsActive')
                   ]).map((rec, i) => (
                     <div key={rec} className="flex items-center gap-3">
                        <div className="w-5 h-5 bg-[var(--surface)] border border-[var(--line)]/50 rounded-md flex items-center justify-center text-xs font-bold text-[var(--text)] font-mono">

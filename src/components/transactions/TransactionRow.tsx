@@ -202,7 +202,7 @@ const TransactionRow = React.memo(({
           isCompactMode && "px-1 text-xs",
           isFocused && focusedField === 'date' && "ring-2 ring-inset ring-[var(--focus)] bg-[var(--brass)]/5"
         )}>
-          <InlineEdit kind="date" value={displayTx.date} label={t('transactionRow.date', { description: displayTx.description || 'this entry' })} canEdit={canEditDate}
+          <InlineEdit kind="date" value={displayTx.date} label={t('transactionRow.date', { description: displayTx.description || t('transactionRow.entry') })} canEdit={canEditDate}
             display={displayTx.date ? formatDate(displayTx.date) : 'N/A'} onSave={v => onUpdate?.(tx.id, { date: String(v) })}
             validate={v => (v ? null : t('transactionRow.enterDate'))} />
         </div>
@@ -218,7 +218,7 @@ const TransactionRow = React.memo(({
         >
           <>
               <div className="text-left w-full min-w-0 font-sans tracking-tight flex items-center gap-1.5">
-                <InlineEdit value={displayTx.description} label={t('transactionRow.description', { description: displayTx.description || 'this entry' })}
+                <InlineEdit value={displayTx.description} label={t('transactionRow.description', { description: displayTx.description || t('transactionRow.entry') })}
                   canEdit={!isLocked && !!onUpdate && tx.status !== 'void'} suggestions={descriptions}
                   display={<span className="line-clamp-2 break-words">{<HighlightMatch text={displayTx.description} match={searchTerm} />}</span>}
                   validate={v => (String(v).trim() ? null : t('transactionRow.enterDescription'))}
@@ -269,7 +269,7 @@ const TransactionRow = React.memo(({
                   <div className="flex items-center gap-1 w-full min-w-0" title={others.length ? `${name} · ${others.join(', ')}` : name}>
                     <span dir="auto" className="line-clamp-2 break-words leading-tight min-w-0 flex-1 text-xs font-medium text-[var(--text)] group-hover/active:text-[var(--surface)]">
                       {shown === categoryLine ? (
-                        <InlineEdit kind="select" value={shown.accountId} label={t('transactionRow.category', { description: displayTx.description || 'this entry' })}
+                        <InlineEdit kind="select" value={shown.accountId} label={t('transactionRow.category', { description: displayTx.description || t('transactionRow.entry') })}
                           options={choices.some(c => c.value === shown.accountId) ? choices : [{ value: shown.accountId, label: name }, ...choices]}
                           display={<span className="line-clamp-2 break-words">{<HighlightMatch text={name} match={searchTerm} />}</span>}
                           onSave={setCategory} className="leading-tight min-w-0" />
@@ -325,7 +325,7 @@ const TransactionRow = React.memo(({
             isFocused && focusedField === 'class' && "ring-2 ring-inset ring-[var(--focus)] bg-[var(--brass)]/5"
           )}>
             <div className="flex flex-wrap gap-1 w-full">
-              <InlineEdit value={classText} label={t('transactionRow.class', { description: displayTx.description || 'this entry' })} canEdit={canEditLines}
+              <InlineEdit value={classText} label={t('transactionRow.class', { description: displayTx.description || t('transactionRow.entry') })} canEdit={canEditLines}
                 placeholder="—" suggestions={classes} onSave={v => setOnLines('class', v)}
                 display={classText ? (
                   <span className="px-2 py-0.5 bg-[var(--ink)] text-[var(--muted)] rounded text-xs font-bold border border-[var(--line)] truncate uppercase group-hover/active:text-[var(--ink)] group-hover/active:border-[var(--ink)]/20 group-hover/active:bg-[var(--surface)]/10">
@@ -342,7 +342,7 @@ const TransactionRow = React.memo(({
             isFocused && focusedField === 'location' && "ring-2 ring-inset ring-[var(--focus)] bg-[var(--brass)]/5"
           )}>
             <div className="flex flex-wrap gap-1 w-full">
-              <InlineEdit value={locationText} label={t('transactionRow.location', { description: displayTx.description || 'this entry' })} canEdit={canEditLines}
+              <InlineEdit value={locationText} label={t('transactionRow.location', { description: displayTx.description || t('transactionRow.entry') })} canEdit={canEditLines}
                 placeholder="—" suggestions={locations} onSave={v => setOnLines('location', v)}
                 display={locationText ? (
                   <span className="px-2 py-0.5 bg-[var(--ink)] text-[var(--muted)] rounded text-xs font-bold border border-[var(--line)] truncate uppercase group-hover/active:text-[var(--ink)] group-hover/active:border-[var(--ink)]/20 group-hover/active:bg-[var(--surface)]/10">
@@ -363,7 +363,7 @@ const TransactionRow = React.memo(({
         >
           <span data-testid="tx-amount" className={cn("relative z-10 tabular-nums tracking-tight whitespace-nowrap", isPrivacyMode && "blur-[6px] select-none pointer-events-none opacity-20 transition-all")}>
             {/* sign as well as colour (E-26): money in +, money out − */}
-            <InlineEdit kind="money" currency={displayTx.currency} value={displayTx.totalAmountCents} label={t('transactionRow.amount', { description: displayTx.description || 'this entry' })} canEdit={canEditAmount}
+            <InlineEdit kind="money" currency={displayTx.currency} value={displayTx.totalAmountCents} label={t('transactionRow.amount', { description: displayTx.description || t('transactionRow.entry') })} canEdit={canEditAmount}
               display={formatSignedAmount(displayTx.totalAmountCents, isInflow(tx, accounts) ? 'in' : 'out')}
               validate={v => (Number(v) > 0 ? null : t('inlineEntryRow.enterAmountAbove0'))} onSave={setAmount} inputClassName="text-right w-28" />
           </span>

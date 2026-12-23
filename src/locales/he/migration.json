@@ -55,7 +55,7 @@
   "qBOMigrationWizardView.targetAccount2": "חשבון היעד עבור {qbAccount}",
   "qBOMigrationWizardView.totalCredits": "סך זכות",
   "qBOMigrationWizardView.totalDebits": "סך חובה",
-  "qBOMigrationWizardView.totalRows": "סך השורות",
+  "qBOMigrationWizardView.totalRows": "סה״כ {count} שורות",
   "qBOMigrationWizardView.transactions": "{txCount} תנועות",
   "qBOMigrationWizardView.transactionsParsedReadyMapping": "{count} תנועות פוענחו ומוכנות למיפוי",
   "qBOMigrationWizardView.trialBalanceNet": "מאזן בוחן נטו",
@@ -63,5 +63,7 @@
   "qBOMigrationWizardView.txCount": "מספר תנועות",
   "qBOMigrationWizardView.uploadQuickbooksExport": "העלאת ייצוא מ־QuickBooks",
   "qBOMigrationWizardView.weParsedSpanning": "פענחנו {part} בתוך {part2}.",
-  "qBOMigrationWizardView.xlsx": ".XLSX"
+  "qBOMigrationWizardView.xlsx": ".XLSX",
+  "qBOMigrationWizard.unknownError": "שגיאה לא ידועה",
+  "qBOMigrationWizard.unknownError2": "שגיאה לא ידועה"
 }

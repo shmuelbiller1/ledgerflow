@@ -56,7 +56,7 @@ export default function CurrenciesSettings() {
             { header: t('currenciesSettings.currency'), className: "text-left font-mono py-1", headClassName: "text-left font-semibold py-1", cell: (r) => r.currency },
             { header: t('currenciesSettings.invoicesBills'), align: 'right', className: "py-1", headClassName: "font-semibold py-1", cell: (r) => r.documents },
             { header: t('currenciesSettings.stillOpen'), align: 'right', className: "py-1", headClassName: "font-semibold py-1", cell: (r) => r.open },
-            { header: (<>{t('currenciesSettings.lastRate1')} {home})</>), align: 'right', className: "font-mono py-1", headClassName: "font-semibold py-1", cell: (r) => r.lastRate ? t('currenciesSettings.on', { lastRate: r.lastRate, date: formatDate(r.lastDate || '') }) : '—' },
+            { header: t('currenciesSettings.lastRate1', { currency: home }), align: 'right', className: "font-mono py-1", headClassName: "font-semibold py-1", cell: (r) => r.lastRate ? t('currenciesSettings.on', { lastRate: r.lastRate, date: formatDate(r.lastDate || '') }) : '—' },
           ]}
         />
       )}
@@ -92,7 +92,7 @@ export default function CurrenciesSettings() {
               columns={[
                 { header: t('currenciesSettings.code'), className: "px-3 py-1.5 text-left font-mono", headClassName: "px-3 py-2 text-left", cell: (currency) => currency.code },
                 { header: t('currenciesSettings.currency'), className: "px-3 py-1.5", headClassName: "px-3 py-2 text-left", cell: (currency) => currency.name },
-                { header: t('currenciesSettings.symbol'), className: "px-3 py-1.5 font-mono", headClassName: "px-3 py-2 text-left", cellProps: (currency) => ({ 'aria-label': currency.symbol ? t('currenciesSettings.symbol2', { symbol: currency.symbol }) : `No symbol listed; use ${currency.code}` }), cell: (currency) => currency.symbol ?? currency.code },
+                { header: t('currenciesSettings.symbol'), className: "px-3 py-1.5 font-mono", headClassName: "px-3 py-2 text-left", cellProps: (currency) => ({ 'aria-label': currency.symbol ? t('currenciesSettings.symbol2', { symbol: currency.symbol }) : t('currenciesSettings.noSymbolListedUse', { code: currency.code }) }), cell: (currency) => currency.symbol ?? currency.code },
                 { header: t('currenciesSettings.minorUnitDigits'), align: 'right', className: "px-3 py-1.5 tabular-nums", headClassName: "px-3 py-2", cell: (currency) => currency.minorUnitDigits ?? 'N.A.' },
                 { header: t('currenciesSettings.numericCode'), align: 'right', className: "px-3 py-1.5 font-mono", headClassName: "px-3 py-2", cell: (currency) => currency.numeric },
               ]}

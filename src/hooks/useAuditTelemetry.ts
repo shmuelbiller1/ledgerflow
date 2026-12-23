@@ -437,24 +437,24 @@ export function useAuditTelemetry(transactions: Transaction[] = [], accounts: Ch
     );
 
     metrics.layerStatus = [
-      { name: words('useAuditTelemetry.balanceVerification'), status: 'active', algorithm: 'Trial Balance Consistency Check' },
+      { name: words('useAuditTelemetry.balanceVerification'), status: 'active', algorithm: words('useAuditTelemetry.trialBalanceConsistencyCheck') },
       { 
         name: words('useAuditTelemetry.ledgerReconciliation'), 
         status: discrepancyMap.size > 0 ? 'error' : 'active', 
-        algorithm: 'Multi-matrix Vector Reconciliation' 
+        algorithm: words('useAuditTelemetry.multiMatrixVectorReconciliation') 
       },
       { 
         name: words('useAuditTelemetry.doubleEntryValidation'), 
         status: unbalancedCount > 0 ? 'error' : 'active', 
-        algorithm: 'Zero-Sum Line Verification' 
+        algorithm: words('useAuditTelemetry.zeroSumLineVerification') 
       },
       { 
         name: words('useAuditTelemetry.anomalyDetection'), 
         status: abnormalCount > 10 ? 'error' : 'active', 
-        algorithm: 'Statistical Variance Analysis' 
+        algorithm: words('useAuditTelemetry.statisticalVarianceAnalysis') 
       },
-      { name: words('useAuditTelemetry.financialIntegrity'), status: 'active', algorithm: 'Deterministic Transaction Hashing' },
-      { name: words('useAuditTelemetry.historicalSampling'), status: 'active', algorithm: 'Periodic Variance Analysis' }
+      { name: words('useAuditTelemetry.financialIntegrity'), status: 'active', algorithm: words('useAuditTelemetry.deterministicTransactionHashing') },
+      { name: words('useAuditTelemetry.historicalSampling'), status: 'active', algorithm: words('useAuditTelemetry.periodicVarianceAnalysis') }
     ];
 
     PerformanceTelemetry.end("useAuditTelemetry:compute");

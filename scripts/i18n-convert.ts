@@ -868,11 +868,7 @@ export function convertFolder(options: ConvertOptions, rootDir = process.cwd()):
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2);
-  if (args.includes('--plain')) {
-    const { runPlain, reportPlain } = await import('./i18n-plain-run');
-    reportPlain(runPlain(args), args.includes('--dry-run'));
-    process.exit(0);
-  }
+  if (args.includes('--plain')) (await import('./i18n-plain-run')).plainCommand(args);
   const folder = args.find(arg => !arg.startsWith('--') && !(args[args.indexOf(arg) - 1] === '--review'));
   const dryRun = args.includes('--dry-run');
   const reviewIndex = args.indexOf('--review');

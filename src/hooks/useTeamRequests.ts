@@ -40,7 +40,7 @@ export function useTeamRequests(workspaceId: string) {
   }, [uid]);
   const request = useCallback(async (path: string, options: RequestInit = {}, ownerOnly = false): Promise<TeamResponse> => {
     if (!user || !isCurrent()) throw new Error(actionsWords.t('useTeamRequests.openSignedWorkspaceManageIts'));
-    if (ownerOnly && (!ownerNow() || busy.current)) throw new Error('Only an owner can change the team; wait for the current change.');
+    if (ownerOnly && (!ownerNow() || busy.current)) throw new Error(actionsWords.t('useTeamRequests.onlyOwnerCanChangeTeam'));
     if (ownerOnly) { busy.current = true; setSaving(true); }
     try {
       // The token used to be fetched here and the scope re-checked once it arrived. `runCommand` fetches the

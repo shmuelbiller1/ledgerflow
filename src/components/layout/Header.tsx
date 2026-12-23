@@ -204,7 +204,7 @@ const Header = React.memo(function Header({ onLogout, onLoginPrompt }: HeaderPro
             <button
               type="button"
               onClick={onLogout}
-              aria-label={isAdmin ? words('header.loggedAsAdministratorClickLog', { email: user.email || 'user' }) : words('header.loggedAsClickLogOut', { email: user.email || 'user' })}
+              aria-label={isAdmin ? words('header.loggedAsAdministratorClickLog', { email: user.email || words('header.user') }) : words('header.loggedAsClickLogOut', { email: user.email || words('header.user') })}
               title={isAdmin ? words('header.loggedAsAdministratorClickLog', { email: String(user.email) }) : words('header.loggedAsClickLogOut', { email: String(user.email) })}
               className="h-11 w-11 rounded-full bg-[var(--brass-soft)] border border-[var(--brass-line)] flex items-center justify-center text-[var(--brass-text)] text-xs font-mono font-bold cursor-pointer hover:bg-[var(--brass)] hover:text-[var(--on-brass)] transition-colors"
             >

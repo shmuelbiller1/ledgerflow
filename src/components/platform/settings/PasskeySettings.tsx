@@ -41,7 +41,7 @@ function PasskeyPanel({ available, uid }: { available: boolean; uid?: string }) 
       const list = await listPasskeys();
       if (current(version)) { setPasskeys(list); setLoadFailed(false); }
     } catch (e) {
-      if (current(version)) { setLoadFailed(true); setError(message(e, 'Could not load your passkeys.')); }
+      if (current(version)) { setLoadFailed(true); setError(message(e, settingsAccessWords.t('passkeySettings.couldNotLoadYourPasskeys'))); }
     }
   }, [current]);
 
@@ -49,7 +49,7 @@ function PasskeyPanel({ available, uid }: { available: boolean; uid?: string }) 
     const version = ++generation.current;
     if (available && supported) {
       void listPasskeys().then(list => { if (current(version)) setPasskeys(list); })
-        .catch(e => { if (current(version)) { setLoadFailed(true); setError(message(e, 'Could not load your passkeys.')); } });
+        .catch(e => { if (current(version)) { setLoadFailed(true); setError(message(e, settingsAccessWords.t('passkeySettings.couldNotLoadYourPasskeys'))); } });
     }
     return () => { generation.current = version + 1; };
   }, [available, supported, current]);
@@ -62,7 +62,7 @@ function PasskeyPanel({ available, uid }: { available: boolean; uid?: string }) 
       if (named) setNotice(t('passkeySettings.passkeyAddedYouCanNow'));
       else setError(t('passkeySettings.passkeyAddedWorksButIts'));
     } catch (e) {
-      setError(message(e, 'The passkey was not added.'));
+      setError(message(e, t('passkeySettings.passkeyWasNotAdded')));
       return;
     }
     await load();
@@ -76,7 +76,7 @@ function PasskeyPanel({ available, uid }: { available: boolean; uid?: string }) 
       setNotice(t('passkeySettings.removed', { name: passkey.name }));
       await load();
     } catch (e) {
-      setError(message(e, 'The passkey was not removed.'));
+      setError(message(e, t('passkeySettings.passkeyWasNotRemoved')));
     }
   };
 

@@ -50,7 +50,7 @@ export default function WorkspaceExportDialog({onClose}:{onClose:()=>void}){
    else{
     if(!current())return;
     // the refusal is wrapped: the first thing this person needs to know is that no half-written file landed
-    const data:unknown=await readVerifiedBackup(workspace,abort.current.signal,'The complete workspace export was refused or unavailable. Try again; no partial file was downloaded.');
+    const data:unknown=await readVerifiedBackup(workspace,abort.current.signal,t('workspaceExportDialog.completeWorkspaceExportWasRefused'));
     if(!data||typeof data!=='object')throw new Error(t('workspaceExportDialog.invalidWorkspaceExportResponse'));
     const value=data as Record<string,unknown>;
     if(!['accounts','customers','vendors','transactions'].every(key=>Array.isArray(value[key])))throw new Error(t('workspaceExportDialog.exportResponseMissingRecordCollections'));

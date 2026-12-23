@@ -16,7 +16,6 @@ interface DocumentTotalsFootProps {
 /** The totals row under an invoice or bill list (I-14); stays visible at the bottom while scrolling. */
 export default function DocumentTotalsFoot({ docs, homeCurrency, colSpan, noun: documentKind }: DocumentTotalsFootProps) {
   const words = useArea(uiWords);
-  const noun = documentKind === 'invoice' ? words('bulkPaymentDialog.invoice') : words('bulkPaymentDialog.bill');
   const totals = documentTotals(docs, homeCurrency);
   if (totals.length === 0) return null;
   return (

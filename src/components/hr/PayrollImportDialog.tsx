@@ -200,7 +200,7 @@ export default function PayrollImportDialog({ workspaceId, accounts, dimensions,
           <div className="flex justify-end gap-3">
             <button type="button" onClick={guardedClose} className="min-h-11 px-4 py-2 text-sm rounded-lg text-[var(--text)] hover:bg-[var(--elevated)]">{t('directDepositDialog.cancel')}</button>
             <button type="submit" disabled={saving || !!problems.length || !preview.payDates.length} className="min-h-11 px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--contrast-bg)] text-[var(--contrast-fg)] disabled:opacity-50">
-              {saving ? t('payrollImportDialog.recording') : `Record ${preview.payDates.length || ''} ${preview.payDates.length === 1 ? 'entry' : 'entries'}`.replace(/\s+/g, ' ')}
+              {saving ? t('payrollImportDialog.recording') : !preview.payDates.length ? t('payrollImportDialog.recordNoEntries') : t(preview.payDates.length === 1 ? 'payrollImportDialog.recordOneEntry' : 'payrollImportDialog.recordEntries', { count: preview.payDates.length })}
             </button>
           </div>
         </form>

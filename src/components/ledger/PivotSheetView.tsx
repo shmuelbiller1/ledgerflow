@@ -15,6 +15,7 @@ import { useArea } from '../../locales/useArea';
 /** the period choices as the screen names them, for the workbook's header */
 export function PivotSheetView({ homeCurrency, layouts, saveCurrentLayout, applyLayout, removeLayout, transactions, isEmbedded, accounts, activeDimensions, pivotMode, setPivotMode, rowDim, setRowDim, colDim, setColDim, groupBy, setGroupBy, searchTerm, setSearchTerm, period, setPeriod, customStartDate, setCustomStartDate, customEndDate, setCustomEndDate, expandedGroups, drillDownTarget, setDrillDownTarget, toggleGroup, scopedTransactions, formatDimensionDisplay, groupedData, matrixData }: PivotSheetModel) {
   const words = useArea(statementsWords);
+  const groupLabel = (name: string) => (name === 'Unassigned' ? words('pivotSheetView.unassigned') : name);
   const csvMoney = csvMoneyForBook(homeCurrency);
   return (
     <div className={cn(
@@ -241,7 +242,7 @@ export function PivotSheetView({ homeCurrency, layouts, saveCurrentLayout, apply
                         <td className="px-4 py-3.5">
                            <div className="flex items-center gap-3">
                               <span className="text-xs font-mono font-bold text-[var(--muted)] w-5">{(gIdx + 1).toString().padStart(2, '0')}</span>
-                              <span className="text-xs font-bold text-[var(--text)] uppercase tracking-tight">{groupName}</span>
+                              <span className="text-xs font-bold text-[var(--text)] uppercase tracking-tight">{groupLabel(groupName)}</span>
                            </div>
                         </td>
                         <td className="px-4 py-3.5 text-center">
@@ -249,7 +250,7 @@ export function PivotSheetView({ homeCurrency, layouts, saveCurrentLayout, apply
                              onClick={(e) => {
                                e.stopPropagation();
                                setDrillDownTarget({
-                                 title: words('pivotSheetView.transactions', { groupName, count: data.items.length }),
+                                 title: words('pivotSheetView.transactions', { groupName: groupLabel(groupName), count: data.items.length }),
                                  transactions: data.items
                                });
                              }}
@@ -479,7 +480,7 @@ export function PivotSheetView({ homeCurrency, layouts, saveCurrentLayout, apply
           isOpen={!!drillDownTarget}
           onClose={() => setDrillDownTarget(null)}
           accountName={drillDownTarget.title}
-          from="Pivot sheet"
+          from={words('pivotSheetView.pivotSheet')}
           transactions={drillDownTarget.transactions}
           formatCurrency={formatCurrency}
         />

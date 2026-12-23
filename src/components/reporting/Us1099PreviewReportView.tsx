@@ -173,7 +173,7 @@ export default function Us1099PreviewReportView() {
             { header: reportText('r.amount', 'Amount'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (row) => formatCurrency(row.amountCents, workspace?.currency || 'USD') },
             { header: reportText('r.threshold', 'Threshold'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (row) => formatCurrency(row.thresholdCents, workspace?.currency || 'USD') },
             { header: reportText('r.tin-last-4', 'TIN (last 4)'), className: "py-1 px-2 font-mono", headClassName: "text-left py-1 px-2", cell: (row) => row.tinLastFour ? `****${row.tinLastFour}` : 'MISSING' },
-            { header: reportText('r.needs-details', 'Needs details'), className: "py-1 px-2 text-xs", headClassName: "text-left py-1 px-2", cell: (row) => row.needsTaxDetails ? words('us1099PreviewReportView.yesNeedsPayerRecipientDetails') : 'No' },
+            { header: reportText('r.needs-details', 'Needs details'), className: "py-1 px-2 text-xs", headClassName: "text-left py-1 px-2", cell: (row) => row.needsTaxDetails ? words('us1099PreviewReportView.yesNeedsPayerRecipientDetails') : words('us1099PreviewReportView.no') },
           ]}
         />
       </ReportTableScroll>

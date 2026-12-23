@@ -210,7 +210,7 @@ function ScopedFxRevaluationPanel() {
       {historical && rateCurrencies.length > 0 && (
         <fieldset disabled={busy || Boolean(plan?.posted)} className="space-y-2 rounded-lg border border-[var(--line)] p-3 disabled:opacity-60">
           <legend className="px-1 text-xs font-semibold text-[var(--text)]">{t('fxRevaluationPanel.rates', { valuationDate })}</legend>
-          <p className="text-xs text-[var(--muted)]">{t('fxRevaluationPanel.enterBaseCurrencyValueOne')} {base}.</p>
+          <p className="text-xs text-[var(--muted)]">{t('fxRevaluationPanel.enterBaseCurrencyValueOne', { currency: base })}</p>
           <div className="grid gap-2 sm:grid-cols-2">
             {rateCurrencies.map(currency => (
               <div key={currency}>

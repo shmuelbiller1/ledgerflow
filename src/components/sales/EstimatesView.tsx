@@ -534,7 +534,7 @@ columns={[
                       {canTakeDeposit && !['converted', 'declined', 'expired'].includes(est.status) && (
                         <button type="button" disabled={isGuest} title={isGuest ? t('estimatesView.depositsNeedSignedWorkspace') : undefined} onClick={() => { if (!isGuest) setDepositFor(est); }}
                           className="px-2.5 py-1 text-xs font-semibold border border-[var(--line)] text-[var(--text)] rounded-md hover:bg-[var(--elevated)]"
-                          aria-label={`Take a deposit for estimate ${est.number || ''}`.trim()}>
+                          aria-label={t('estimatesView.takeDepositEstimate', { number: est.number || '' }).trim()}>
                           {t('estimatesView.deposit')}
                         </button>
                       )}
@@ -556,14 +556,14 @@ columns={[
                       {deliveriesShip && isOrder(est) && hasItemLines(est) && stage !== 'declined' && (
                         <button type="button" onClick={() => setDelivering(est)}
                           className="px-2.5 py-1 text-xs font-semibold border border-[var(--brass)]/40 text-[var(--brass-text)] dark:text-[var(--brass-text)] rounded-md hover:bg-[var(--brass)]/10 ms-1"
-                          aria-label={`Deliver order ${est.number || ''}`.trim()} title={t('estimatesView.goodsLeavingStockGoesDown')}>
+                          aria-label={t('estimatesView.deliverOrder', { number: est.number || '' }).trim()} title={t('estimatesView.goodsLeavingStockGoesDown')}>
                           {t('estimatesView.deliver')}
                         </button>
                       )}
                       {canWrite && isOrder(est) && progress.leftCents > 0 && stage !== 'declined' && (
                         <button type="button" onClick={() => setInvoicing(est)}
                           className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] rounded-md transition-colors ms-1"
-                          aria-label={`Invoice order ${est.number || ''}`.trim()}>
+                          aria-label={t('orderInvoiceDialog.invoiceOrder', { number: est.number || '' }).trim()}>
                           <span>{t('estimatesView.invoice')}</span>
                           <ArrowRight className="w-3 h-3 rtl:rotate-180" aria-hidden="true" />
                         </button>

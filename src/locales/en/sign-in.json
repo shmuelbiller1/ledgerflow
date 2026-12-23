@@ -3,7 +3,7 @@
   "acceptInviteView.acceptJoin": "Accept & Join {workspaceName}",
   "acceptInviteView.assignedRole": "Assigned Role:",
   "acceptInviteView.authenticationRequired": "Authentication required",
-  "acceptInviteView.enterprisePermissionedMultiUserInvite": "Enterprise Permissioned Multi-User Invite",
+  "acceptInviteView.enterprisePermissionedMultiUserInvite": "{product} Enterprise Permissioned Multi-User Invite",
   "acceptInviteView.errorOccurred": "An error occurred",
   "acceptInviteView.failedAcceptInvite": "Failed to accept invite",
   "acceptInviteView.invalidExpiredInviteToken": "Invalid or expired invite token",
@@ -40,5 +40,6 @@
   "twoStepSetupScreen.saveYourRecoveryCodesFirst": "Save your recovery codes first",
   "twoStepSetupScreen.setUpTwoStepLogin": "Set up two-step login",
   "twoStepSetupScreen.signOut": "Sign out",
-  "twoStepSetupScreen.workspaceYouBelong": "A workspace you belong to"
+  "twoStepSetupScreen.workspaceYouBelong": "A workspace you belong to",
+  "acceptInviteView.noInviteTokenProvided": "No invite token provided"
 }

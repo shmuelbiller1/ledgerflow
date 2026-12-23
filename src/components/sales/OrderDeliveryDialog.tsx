@@ -166,7 +166,7 @@ export default function OrderDeliveryDialog({ order, canWrite, onClose }: { orde
               { header: t('orderDeliveryDialog.item2'), className: "py-1", headClassName: "text-left font-semibold py-1", cell: (l) => <bdi>{l.description || t('orderDeliveryDialog.item2')}</bdi> },
               { header: t('orderDeliveryDialog.ordered'), align: 'right', className: "py-1 font-mono", headClassName: "font-semibold py-1", cell: (l) => l.ordered },
               { header: t('orderDeliveryDialog.delivered'), align: 'right', className: "py-1 font-mono", headClassName: "font-semibold py-1", cell: (l) => l.delivered },
-              { header: t('orderDeliveryDialog.now'), align: 'right', className: "py-1", headClassName: "font-semibold py-1", cell: (l) => <input aria-label={t('orderDeliveryDialog.deliverNow', { description: l.description || 'item' })} inputMode="decimal" value={now[l.position] ?? ''} disabled={!canWrite || l.left === 0}
+              { header: t('orderDeliveryDialog.now'), align: 'right', className: "py-1", headClassName: "font-semibold py-1", cell: (l) => <input aria-label={t('orderDeliveryDialog.deliverNow', { description: l.description || t('orderDeliveryDialog.item') })} inputMode="decimal" value={now[l.position] ?? ''} disabled={!canWrite || l.left === 0}
                       onChange={e => setNow(n => ({ ...n, [l.position]: e.target.value }))} className={`input-field ${field} w-20 text-right font-mono`} /> },
             ]}
           />
@@ -190,7 +190,7 @@ export default function OrderDeliveryDialog({ order, canWrite, onClose }: { orde
               {lines.filter(l => l.delivered > 0).map(l => (
                 <label key={l.position} className="flex items-center justify-between gap-2">
                   <span><bdi>{l.description || t('orderDeliveryDialog.item2')}</bdi> <span className="text-[var(--muted)]">{t('orderDeliveryDialog.delivered2', { delivered: l.delivered })}</span></span>
-                  <input aria-label={t('orderDeliveryDialog.cameBack2', { description: l.description || 'item' })} inputMode="decimal" value={back[l.position] ?? ''}
+                  <input aria-label={t('orderDeliveryDialog.cameBack2', { description: l.description || t('orderDeliveryDialog.item') })} inputMode="decimal" value={back[l.position] ?? ''}
                     onChange={e => setBack(b => ({ ...b, [l.position]: e.target.value }))} className={`input-field ${field} w-20 text-right font-mono`} />
                 </label>
               ))}

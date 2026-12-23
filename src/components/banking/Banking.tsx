@@ -101,7 +101,7 @@ export default function Banking() {
         toast.info(data.message || t('banking.bankFeedSyncedNoNew'));
       } else if (!ok) {
         // a busy-only answer is a 200 and already said "try again" above; only a failed request is an error (Codex on #455)
-        toast.error(t('banking.bankFeedError', { error: data.error || data.message || 'Failed to sync with institution.' }));
+        toast.error(t('banking.bankFeedError', { error: data.error || data.message || t('banking.failedSyncInstitution') }));
       }
     } catch (err) {
       if (useAuthStore.getState().currentWorkspaceId !== workspaceId) return;

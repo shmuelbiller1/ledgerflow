@@ -82,7 +82,7 @@ export function isEnglishText(value: string): boolean {
 export function isSentence(value: string): boolean {
   const text = value.replace(/\s+/g, ' ').trim();
   if (!isEnglishText(text)) return false;
-  return /[a-z}] [A-Za-z{]/.test(text) && !/[;=<>]/.test(text) || /^[A-Z][a-z]+…$/.test(text);
+  return /[a-z}] [A-Za-z{]/.test(text) && !/[=<>]|;(?! )/.test(text) || /^[A-Z][a-z]+…$/.test(text);
 }
 
 export type PlainKind = 'jsx' | 'attribute' | 'call' | 'property' | 'sentence';

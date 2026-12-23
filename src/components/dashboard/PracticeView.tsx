@@ -12,8 +12,8 @@ import { byCodeUnit } from '../../lib/codeUnitOrder';
 import { dashboardWords } from '../../locales/areas/dashboard';
 import { useArea } from '../../locales/useArea';
 
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-const monthName = (m: string) => `${MONTHS[Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}`;
+const MONTHS = () => [dashboardWords.t('practiceView.january'), dashboardWords.t('practiceView.february'), dashboardWords.t('practiceView.march'), dashboardWords.t('practiceView.april'), dashboardWords.t('practiceView.may'), dashboardWords.t('practiceView.june'), dashboardWords.t('practiceView.july'), dashboardWords.t('practiceView.august'), dashboardWords.t('practiceView.september'), dashboardWords.t('practiceView.october'), dashboardWords.t('practiceView.november'), dashboardWords.t('practiceView.december')];
+const monthName = (m: string) => `${MONTHS()[Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}`;
 
 /**
  * The Practice view (BD-01): every workspace you can open, with what is waiting there (bank lines,
@@ -46,8 +46,8 @@ export default function PracticeView() {
     closeReadiness: r.closeReadiness ?? computeCloseReadiness(r),
   }))), [shown]);
   const open = (r: PracticeRow, page: PinnedPage) => { setCurrentWorkspaceId(r.workspaceId); goToPage(page); };
-  const count = (r: PracticeRow, n: number, label: string, page: PinnedPage) => (n > 0
-    ? <button type="button" onClick={() => open(r, page)} className="font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">{n}<span className="sr-only"> {t('practiceView.open', { label, name: r.name })}</span></button>
+  const count = (r: PracticeRow, n: number, openIt: string, page: PinnedPage) => (n > 0
+    ? <button type="button" onClick={() => open(r, page)} className="font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">{n}<span className="sr-only"> {openIt}</span></button>
     : <span className="text-[var(--muted)]">0</span>);
 
   return (
@@ -109,11 +109,11 @@ getRowProps={() => ({ className: "border-b border-[var(--line)]/50" })}
 columns={[
 { id: 'books', header: t('practiceView.books'), accessorFn: ({ r }) => r.name, cell: ({ row: { original: { r } } }) => (<><button type="button" onClick={() => open(r, { tab: 'dashboard' })} className="font-semibold text-[var(--text)] hover:underline"><bdi>{r.name}</bdi></button>
                     <span className="block text-xs text-[var(--muted)]">{r.role} · {r.currency}{r.groups.length ? ` · ${r.groups.join(', ')}` : ''}{practiceWork(r) === 0 ? ` ${t('practiceView.nothingWaiting')}` : ''}</span></>) },
-{ id: 'bank-lines', header: t('practiceView.bankLines'), accessorFn: ({ r }) => r.bankLines, cell: ({ row: { original: { r } } }) => (<div className="text-end tabular-nums">{count(r, r.bankLines, 'bank lines to review', { tab: 'reconciliation' })}</div>) },
-{ id: 'bank-logins', header: t('practiceView.bankLogins'), accessorFn: ({ r }) => r.bankLogins, cell: ({ row: { original: { r } } }) => (<div className="text-end tabular-nums">{count(r, r.bankLogins, 'banks to log in to again', { tab: 'banking' })}</div>) },
-{ id: 'questions', header: t('practiceView.questions'), accessorFn: ({ r }) => r.questions, cell: ({ row: { original: { r } } }) => (<div className="text-end tabular-nums">{count(r, r.questions, 'questions waiting', { tab: 'client-queries' })}</div>) },
-{ id: 'drafts', header: t('practiceView.drafts'), accessorFn: ({ r }) => r.drafts, cell: ({ row: { original: { r } } }) => (<div className="text-end tabular-nums">{count(r, r.drafts, 'drafts', { tab: 'transactions' })}</div>) },
-{ id: 'bills-without-a-file', header: t('practiceView.billsWithoutFile'), accessorFn: ({ r }) => r.billsWithoutFile, cell: ({ row: { original: { r } } }) => (<div className="text-end tabular-nums">{count(r, r.billsWithoutFile, 'bills without a file', { tab: 'purchases' })}</div>) },
+{ id: 'bank-lines', header: t('practiceView.bankLines'), accessorFn: ({ r }) => r.bankLines, cell: ({ row: { original: { r } } }) => (<div className="text-end tabular-nums">{count(r, r.bankLines, t('practiceView.openBankLines', { name: r.name }), { tab: 'reconciliation' })}</div>) },
+{ id: 'bank-logins', header: t('practiceView.bankLogins'), accessorFn: ({ r }) => r.bankLogins, cell: ({ row: { original: { r } } }) => (<div className="text-end tabular-nums">{count(r, r.bankLogins, t('practiceView.openBankLogins', { name: r.name }), { tab: 'banking' })}</div>) },
+{ id: 'questions', header: t('practiceView.questions'), accessorFn: ({ r }) => r.questions, cell: ({ row: { original: { r } } }) => (<div className="text-end tabular-nums">{count(r, r.questions, t('practiceView.openQuestions', { name: r.name }), { tab: 'client-queries' })}</div>) },
+{ id: 'drafts', header: t('practiceView.drafts'), accessorFn: ({ r }) => r.drafts, cell: ({ row: { original: { r } } }) => (<div className="text-end tabular-nums">{count(r, r.drafts, t('practiceView.openDrafts', { name: r.name }), { tab: 'transactions' })}</div>) },
+{ id: 'bills-without-a-file', header: t('practiceView.billsWithoutFile'), accessorFn: ({ r }) => r.billsWithoutFile, cell: ({ row: { original: { r } } }) => (<div className="text-end tabular-nums">{count(r, r.billsWithoutFile, t('practiceView.openBillsWithoutFile', { name: r.name }), { tab: 'purchases' })}</div>) },
 { id: 'data-health', header: t('practiceView.dataHealth'), enableSorting: false, cell: ({ row: { original: { r } } }) => (<div title={r.health ? (r.health.warnings === 1 ? t('practiceView.checked1Warning', { date: formatDate(r.health.checkedAt.slice(0, 10)) }) : t('practiceView.checkedWarnings', { date: formatDate(r.health.checkedAt.slice(0, 10)), warnings: r.health.warnings })) : t('practiceView.notCheckedYet')}>{r.health ? count(r, r.health.serious, 'serious problems', { tab: 'data-health' }) : <span className="text-[var(--muted)]">—</span>}</div>) },
 { id: 'no-touch', header: t('practiceView.noTouch'), enableSorting: false, cell: ({ row: { original: { r } } }) => (<div className="text-end tabular-nums">{r.noTouch && r.noTouch.ratePercent !== null ? (
                       <span title={t('practiceView.bankLinesPostedFromRule', { noTouchCount: r.noTouch.noTouchCount, totalBankLines: r.noTouch.totalBankLines })}>

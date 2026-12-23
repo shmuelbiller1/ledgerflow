@@ -33,7 +33,7 @@ export function createIntegrityActions(ctx: ActionContext) {
       }
       toast.success(actionsWords.t('integrityActions.ledgerChainCryptographicallyCertified'), { id: loader });
     } catch (error) {
-      toast.error(actionsWords.t('integrityActions.syncFailed', { errorMessage: errorMessage(error) || 'Network error' }), { id: loader });
+      toast.error(actionsWords.t('integrityActions.syncFailed', { errorMessage: errorMessage(error) || actionsWords.t('integrityActions.networkError') }), { id: loader });
     }
   };
 

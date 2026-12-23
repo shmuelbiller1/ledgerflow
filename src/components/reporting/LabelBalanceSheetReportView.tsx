@@ -11,11 +11,12 @@ import { useReportText, fill } from './useReportText';
 import ReportEmptyState from './ReportEmptyState';
 import { LoadingState } from '../ui/LoadingState';
 import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 type Kind = 'asset' | 'liability' | 'equity';
 interface Sheet { assets: Record<string, number>; liabilities: Record<string, number>; equity: Record<string, number>; totalAssets: number; totalLiabilities: number; totalEquity: number; netIncome: number; totalClaims: number; isBalanced: boolean }
 interface Report { sheet: Sheet; notLabelled: { lines: number; openings: number; sheet: Sheet }; rows: Array<{ id: string; name: string; code?: string; type: Kind }> }
-const SECTIONS: Array<[Kind, string, 'assets' | 'liabilities' | 'equity']> = [['asset', 'Assets', 'assets'], ['liability', 'Liabilities', 'liabilities'], ['equity', 'Equity', 'equity']];
+const SECTIONS = (): Array<[Kind, string, 'assets' | 'liabilities' | 'equity']> => [['asset', reportingWords.t('labelBalanceSheetReportView.assets'), 'assets'], ['liability', reportingWords.t('labelBalanceSheetReportView.liabilities'), 'liabilities'], ['equity', reportingWords.t('labelBalanceSheetReportView.equity'), 'equity']];
 const field = 'px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]';
 
 /**
@@ -25,6 +26,7 @@ const field = 'px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)]
  * not balance says so. Read by the server from the full history (src/server/reports/byLabel.ts).
  */
 export default function LabelBalanceSheetReportView() {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const nodes = useLedgerStore(s => s.dimensionNodes || []);
@@ -97,7 +99,7 @@ export default function LabelBalanceSheetReportView() {
               { scope: 'col', className: "text-right font-semibold py-2 px-2", content: <bdi>{valueName}</bdi> },
               { scope: 'col', className: "text-right font-semibold py-2 px-2", content: reportText('r.not-labelled', 'Not labelled') },
             ] }]}
-            groups={SECTIONS.map(([kind, title, part]) => ({
+            groups={SECTIONS().map(([kind, title, part]) => ({
               key: kind,
               rows: [
                 { cells: [{ scope: 'rowgroup', colSpan: 3, className: "text-left text-xs font-semibold uppercase tracking-wide text-[var(--muted)] pt-3", content: title }] },
@@ -111,10 +113,10 @@ export default function LabelBalanceSheetReportView() {
                   money(report.sheet.netIncome),
                   money(report.notLabelled.sheet.netIncome),
                 ] },
-                kind === 'asset' && total('Total assets', report.sheet.totalAssets, report.notLabelled.sheet.totalAssets),
+                kind === 'asset' && total(t('labelBalanceSheetReportView.totalAssets'), report.sheet.totalAssets, report.notLabelled.sheet.totalAssets),
               ],
             }))}
-            foot={[total('Total liabilities and equity', report.sheet.totalClaims, report.notLabelled.sheet.totalClaims)]}
+            foot={[total(t('labelBalanceSheetReportView.totalLiabilitiesEquity'), report.sheet.totalClaims, report.notLabelled.sheet.totalClaims)]}
           />
           {report.sheet.isBalanced
             ? <p className="mt-1 text-xs text-[var(--muted)]">{reportText('r.assets-liabilities-equity-for', 'Assets = liabilities + equity for')} <bdi>{valueName}</bdi>.</p>

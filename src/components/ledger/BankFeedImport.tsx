@@ -192,7 +192,7 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
               accountId: matchedAcct.id,
               category: matchedAcct.name,
               confidence: 1.0,
-              matchSource: 'Excel/CSV Labeled'
+              matchSource: words('bankFeedImport.source.labeled')
             });
             continue;
           }
@@ -202,7 +202,7 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
         const ruled = suggestFromRules(activeRules, { description: t.description, amountCents: t.amountCents, date: t.date }, { accounts, nodes: dimensionNodes });
         const ruledAcct = ruled?.accountId ? accounts.find(a => a.id === ruled.accountId) : undefined;
         if (ruled && ruledAcct) {
-          resolvedBatch.push({ ...t, accountId: ruledAcct.id, category: ruledAcct.name, confidence: 1, matchSource: `Rule: ${ruled.ruleIds[0]}`, dimensions: Object.keys(ruled.dimensions).length ? ruled.dimensions : undefined });
+          resolvedBatch.push({ ...t, accountId: ruledAcct.id, category: ruledAcct.name, confidence: 1, matchSource: words('bankFeedImport.source.rule', { rule: ruled.ruleIds[0]! }), dimensions: Object.keys(ruled.dimensions).length ? ruled.dimensions : undefined });
           continue;
         }
 
@@ -245,7 +245,7 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
               accountId: matchedAcct.id,
               category: matchedAcct.name,
               confidence: Number(dbg.confidence?.toFixed(2)) || 0.65,
-              matchSource: dbg.layer || 'Fast Math Model Fallback',
+              matchSource: dbg.layer || words('bankFeedImport.source.model'),
               dimensions: dbg.dimensions || undefined
             });
           } else {
@@ -256,7 +256,7 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
               accountId: uncatAcc?.id || '',
               category: uncatAcc?.name || 'Uncategorized',
               confidence: 0,
-              matchSource: dbg.layer || 'Classification Insufficient - Manual Review',
+              matchSource: dbg.layer || words('bankFeedImport.source.manual'),
               dimensions: dbg.dimensions || undefined
             });
           }
@@ -378,7 +378,7 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
               {file ? (
                 <div className="text-center">
                   <p className="text-lg font-black text-[var(--text)] italic uppercase tracking-tight">{file.name}</p>
-                  <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest mt-1">{(file.size / 1024).toFixed(1)} {words('bankFeedImport.kbFile')}</p>
+                  <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest mt-1">{words('bankFeedImport.kbFile', { size: (file.size / 1024).toFixed(1) })}</p>
                   {/* inside the drop area: a click on the choice must not open the file browser */}
                   <div role="presentation" className="mt-6 text-left" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
                     <label className="block text-sm font-semibold text-[var(--text)]">

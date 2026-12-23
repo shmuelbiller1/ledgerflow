@@ -8,6 +8,7 @@ import { useReportText } from './useReportText';
 import ExpandableSection from '../ui/ExpandableSection';
 import { businessKinds } from '../../lib/businessKinds';
 import { reportPickerWords } from '../../locales/areas/report-picker';
+import { useArea } from '../../locales/useArea';
 
 type GroupId = 'statements' | 'sales' | 'purchases' | 'stock' | 'tax' | 'banking' | 'analysis';
 const GROUP_ORDER: GroupId[] = ['statements', 'sales', 'purchases', 'stock', 'tax', 'banking', 'analysis'];
@@ -155,6 +156,7 @@ const GROUP_LABEL: Record<GroupId, string> = {
 
 /** Native disclosure and select retain normal Tab, typing and platform keyboard behaviour. */
 export default function ReportPicker({ activeTab, onSelect }: { activeTab: string; onSelect: (id: string) => void }) {
+  const t = useArea(reportPickerWords);
   const reportText = useReportText();
   const [query, setQuery] = useState('');
   const recent = useUIStore(s => s.recentReports);
@@ -198,7 +200,7 @@ export default function ReportPicker({ activeTab, onSelect }: { activeTab: strin
         <div className="flex flex-wrap gap-2">{starred.map(id => <button type="button" key={id} onClick={() => select(id)} className="min-h-11 px-3 border border-[var(--line)] rounded text-start">{label(id)}</button>)}</div>
         <p className="text-xs text-[var(--muted)]">{reportText('r.pin-your-own-with-alt-p-on-a-report-they-replace', 'Pin your own with Alt+P on a report; they replace these.')}</p>
       </section>}
-      {!query.trim() && [['Pinned reports', pinned], ['Recent reports', recent]].map(([title, ids]) => <section key={title as string} aria-label={title as string}>
+      {!query.trim() && [[t('reportPicker.pinnedReports'), pinned], [t('reportPicker.recentReports'), recent]].map(([title, ids]) => <section key={title as string} aria-label={title as string}>
         <h2 className="font-semibold">{title}</h2>
         <div className="flex flex-wrap gap-2">{(ids as string[]).length ? (ids as string[]).map(id => <button type="button" key={id} onClick={() => select(id)} className="min-h-11 px-3 border border-[var(--line)] rounded text-start">{label(id)}</button>) : <p className="text-sm">{title === 'Pinned reports' ? reportText('r.use-alt-p-to-pin-the-current-report', 'Use Alt+P to pin the current report.') : reportText('r.reports-selected-here-appear-here-on-this-device', 'Reports selected here appear here on this device.')}</p>}</div>
       </section>)}

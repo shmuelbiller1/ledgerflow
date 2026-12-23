@@ -319,7 +319,7 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
       if (res.ping?.delivered) {
         toast.success(t('apiHubWebhooks.testPingDeliveredHttpMs', { httpStatus: res.ping.httpStatus ?? 200, durationMs: res.ping.durationMs }));
       } else {
-        toast.error(t('apiHubWebhooks.testPingFailed', { error: res.ping?.error ?? 'No 2xx response' }));
+        toast.error(t('apiHubWebhooks.testPingFailed', { error: res.ping?.error ?? t('apiHubWebhooks.no2xxResponse') }));
       }
       await loadWebhooks();
       return Boolean(res.ping?.delivered);

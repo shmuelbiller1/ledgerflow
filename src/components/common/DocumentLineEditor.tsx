@@ -302,7 +302,6 @@ return (<div className="relative">
                           </div>); } })) : []),
 ...((['debit', 'credit'] as const).map((side) => ({key: side, header: side === 'debit' ? t('documentLineEditor.debit') : t('documentLineEditor.credit'), headClassName: "p-3.5 font-bold text-[var(--muted)] uppercase tracking-widest text-xs text-right w-32", className: "p-2.5", cell: ({ line, idx }: { line: T; idx: number }) => { if (!isJournalLine(line)) return null; const isDebit = side === 'debit';
                       const sideValue = isDebit ? line.debit : line.credit;
-                      const labelPrefix = isDebit ? 'Debit' : 'Credit';
 return (<MoneyInput
                             id={`je-line-${side}-${idx}`}
                             currency={currency}

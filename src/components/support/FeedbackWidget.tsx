@@ -76,7 +76,7 @@ function FeedbackForm({ workspaceId, uid }: { workspaceId: string | null; uid?: 
         if (result.saved.length !== 1 || result.refused.length) throw new Error(result.refused[0]?.reason || t('feedbackWidget.screenshotWasNotAttachedRetry'));
       }
       // G-06: a reference the tester can quote later (the ticket's short id)
-      finish(`${screenshot ? 'Feedback saved with screenshot' : 'Feedback saved as a support ticket'}. Reference: ${feedbackReference(ticketId)}`);
+      finish(t(screenshot ? 'feedbackWidget.savedWithScreenshot' : 'feedbackWidget.savedAsTicket', { reference: feedbackReference(ticketId) }));
     } catch (failure) { if (current()) setError(failure instanceof Error ? failure.message : t('feedbackWidget.couldNotSendFeedbackYour')); }
     finally { pending.current = false; if (current()) setBusy(false); }
   }

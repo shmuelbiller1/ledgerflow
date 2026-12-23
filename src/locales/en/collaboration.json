@@ -115,5 +115,16 @@
   "watchingPanel.watch2": "Watch it",
   "watchingPanel.watchingYouToldOnceDay": "Watching {label}: you are told once a day when it changes",
   "watchingPanel.watchWasSavedButServer": "The watch was saved but the server did not send it back. Reload to see it.",
-  "watchingPanel.youNotWatchingAnything": "You are not watching anything."
+  "watchingPanel.youNotWatchingAnything": "You are not watching anything.",
+  "handOver.you": "you",
+  "tasksView.openAgain": "Open again",
+  "timeView.draftInvoiceWasSavedBut": "Draft invoice {number} was saved, but the time was not marked as invoiced ({commandErrorMessage}). Press \"Make a draft invoice\" again to link it; no second invoice is made.",
+  "timeView.someTimeChangedSinceList": "Some of this time changed since the list was loaded ({commandErrorMessage}). The time list was reloaded; check draft invoice {number} before pressing again.",
+  "timeView.you": "You",
+  "timeView.approvedOne": "Approved",
+  "timeView.aTeammate": "A teammate",
+  "timeView.everyonesTimeTitle": "Everyone's time",
+  "timeView.yourTimeTitle": "Your time",
+  "timeView.everyonesTime": "Everyone's time ({hours} h)",
+  "timeView.yourTime": "Your time ({hours} h)"
 }

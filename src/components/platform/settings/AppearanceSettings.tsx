@@ -433,7 +433,7 @@ export default function AppearanceSettings() {
               onChange={(e) => handleFiscalStartChange(Number(e.target.value))}
               className="input-field w-full sm:w-64 bg-[var(--surface)] text-[var(--text)] text-sm font-medium p-2.5 rounded-lg border border-[var(--line)] focus:outline-none focus:ring-1 focus:ring-[var(--focus)] cursor-pointer"
             >
-              {['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'].map((m, i) => (
+              {[t('appearanceSettings.january'), t('appearanceSettings.february'), t('appearanceSettings.march'), t('appearanceSettings.april'), t('appearanceSettings.may'), t('appearanceSettings.june'), t('appearanceSettings.july'), t('appearanceSettings.august'), t('appearanceSettings.september'), t('appearanceSettings.october'), t('appearanceSettings.november'), t('appearanceSettings.december')].map((m, i) => (
                 <option key={m} value={i + 1}>{m}</option>
               ))}
             </select>

@@ -27,7 +27,6 @@ interface DocumentBulkBarProps {
  */
 export default function DocumentBulkBar({ type, noun: documentKind, ids, workspaceId, onClear, documents }: DocumentBulkBarProps) {
   const t = useArea(uiWords);
-  const noun = documentKind === 'invoice' ? t('bulkPaymentDialog.invoice') : t('bulkPaymentDialog.bill');
   const [busy, setBusy] = useState(false);
   const [sending, setSending] = useState(false);
   const [paying, setPaying] = useState(false);

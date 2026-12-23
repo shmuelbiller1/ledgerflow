@@ -9,6 +9,7 @@ import React from 'react';
 import type { DuplicateChoice, ImportMatch } from '../../../lib/importDuplicateChoices';
 import { settingsImportWords } from '../../../locales/areas/settings-import';
 import { useArea } from '../../../locales/useArea';
+import { andList } from '../../../locales/andList';
 export type { DuplicateChoice, ImportMatch } from '../../../lib/importDuplicateChoices';
 
 export interface ImportDuplicateChoicesProps {
@@ -23,7 +24,6 @@ const ON_WORDS: Record<ImportMatch['on'][number], string> = { get name() { retur
 
 export default function ImportDuplicateChoices({ noun: side, matches, choices, onChange, disabled }: ImportDuplicateChoicesProps) {
   const t = useArea(settingsImportWords);
-  const noun = side === 'customer' ? t('importDuplicateChoices.customer') : t('importDuplicateChoices.vendor');
   if (matches.length === 0) return null;
   const chosen = matches.map(m => choices[m.row] || 'skip');
   const updates = chosen.filter(c => c === 'update').length;
@@ -43,7 +43,7 @@ export default function ImportDuplicateChoices({ noun: side, matches, choices, o
           return (
             <li key={match.row} className="text-xs text-[var(--text)] space-y-1">
               <p id={`${name}-label`}>
-                {t('importDuplicateChoices.rowAlreadyThereAsSame', { row: match.row, label: match.label, existingName, on: match.on.map(f => ON_WORDS[f]).join(' and ') })}
+                {t('importDuplicateChoices.rowAlreadyThereAsSame', { row: match.row, label: match.label, existingName, on: andList(match.on.map(f => ON_WORDS[f])) })}
               </p>
               <div role="radiogroup" aria-labelledby={`${name}-label`} className="flex flex-wrap gap-x-4 gap-y-1">
                 <label className="inline-flex items-center gap-1.5 min-h-11">

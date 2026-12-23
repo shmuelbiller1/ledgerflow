@@ -170,7 +170,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                           <label htmlFor={`${formId}-category-${encodeURIComponent(val)}`} key={val} className="flex items-center gap-3 p-2 hover:bg-[var(--ink)] rounded-lg cursor-pointer transition-colors">
                             <input
                               id={`${formId}-category-${encodeURIComponent(val)}`}
-                              aria-label={words('transactionGridBody.categoryFilter', { val: val || "Unassigned" })}
+                              aria-label={words('transactionGridBody.categoryFilter', { val: val || words('transactionGridBody.unassigned') })}
                               type="checkbox"
                               checked={filterCriteria?.selectedCategories?.includes(val)}
                               onChange={() => toggleColumnFilter('category', val)}
@@ -233,7 +233,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                           <label htmlFor={`${formId}-project-${encodeURIComponent(val)}`} key={val} className="flex items-center gap-3 p-2 hover:bg-[var(--ink)] rounded-lg cursor-pointer transition-colors">
                             <input
                               id={`${formId}-project-${encodeURIComponent(val)}`}
-                              aria-label={words('transactionGridBody.projectFilter', { val: val || "Unassigned" })}
+                              aria-label={words('transactionGridBody.projectFilter', { val: val || words('transactionGridBody.unassigned') })}
                               type="checkbox"
                               checked={filterCriteria?.selectedProjects?.includes(val)}
                               onChange={() => toggleColumnFilter('project', val)}
@@ -269,7 +269,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                           <label htmlFor={`${formId}-class-${encodeURIComponent(val)}`} key={val} className="flex items-center gap-3 p-2 hover:bg-[var(--ink)] rounded-lg cursor-pointer transition-colors">
                             <input
                               id={`${formId}-class-${encodeURIComponent(val)}`}
-                              aria-label={words('transactionGridBody.classFilter', { val: val || "Unassigned" })}
+                              aria-label={words('transactionGridBody.classFilter', { val: val || words('transactionGridBody.unassigned') })}
                               type="checkbox"
                               checked={filterCriteria?.selectedClasses?.includes(val)}
                               onChange={() => toggleColumnFilter('class', val)}
@@ -305,7 +305,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                           <label htmlFor={`${formId}-location-${encodeURIComponent(val)}`} key={val} className="flex items-center gap-3 p-2 hover:bg-[var(--ink)] rounded-lg cursor-pointer transition-colors">
                             <input
                               id={`${formId}-location-${encodeURIComponent(val)}`}
-                              aria-label={words('transactionGridBody.locationFilter', { val: val || "Unassigned" })}
+                              aria-label={words('transactionGridBody.locationFilter', { val: val || words('transactionGridBody.unassigned') })}
                               type="checkbox"
                               checked={filterCriteria?.selectedLocations?.includes(val)}
                               onChange={() => toggleColumnFilter('location', val)}
@@ -426,17 +426,17 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                     <div className="absolute top-full right-0 z-[100] mt-1 w-48 bg-[var(--ink)] border border-[var(--line)] rounded-xl shadow-2xl p-4 normal-case font-medium">
                       <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mb-3">{words('transactionGridBody.filterType')}</p>
                       <div className="max-h-64 overflow-y-auto space-y-1 custom-scrollbar">
-                        {['Active', 'Pending', 'Void', 'Reconciled'].map(val => (
+                        {(['Active', 'Pending', 'Void', 'Reconciled'] as const).map(val => (
                           <label htmlFor={`${formId}-status-${encodeURIComponent(val)}`} key={val} className="flex items-center gap-3 p-2 hover:bg-[var(--ink)] rounded-lg cursor-pointer transition-colors">
                             <input
                               id={`${formId}-status-${encodeURIComponent(val)}`}
-                              aria-label={words('transactionGridBody.statusFilter', { val: val || "Unassigned" })}
+                              aria-label={words('transactionGridBody.statusFilter', { val: words(`transactionGridBody.status.${val}`) })}
                               type="checkbox"
                               checked={filterCriteria?.selectedStatuses?.includes(val)}
                               onChange={() => toggleColumnFilter('status', val)}
                               className="w-4 h-4 rounded border-[var(--line)] text-[var(--brass-text)]"
                             />
-                            <span className="text-sm text-[var(--text)] truncate">{val}</span>
+                            <span className="text-sm text-[var(--text)] truncate">{words(`transactionGridBody.status.${val}`)}</span>
                           </label>
                         ))}
                       </div>

@@ -82,7 +82,7 @@ export default function IntelligenceChannelGroup({ group, allItems, items, activ
         <span className="text-xs font-mono font-bold uppercase tracking-widest text-[var(--muted)] block">
           {heading}
         </span>
-        <span className="text-xs font-mono text-[var(--faint)] font-semibold">{shown.length} {t('intelligenceChannelGroup.lenses')}</span>
+        <span className="text-xs font-mono text-[var(--faint)] font-semibold">{t('intelligenceChannelGroup.lenses', { count: shown.length })}</span>
       </div>
 
       <div className="space-y-0.5">

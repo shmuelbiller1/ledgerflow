@@ -116,7 +116,7 @@
   "vault.injectSyncLedger": "רישום וסנכרון בספרים",
   "vault.invalidReceiptData": "נתוני הקבלה אינם תקינים",
   "vault.isolatedDeposit": "מסמך ללא קישור",
-  "vault.kb": "KB",
+  "vault.kb": "{size} KB",
   "vault.keptScreenOnlySignSave": "נשמר במסך הזה בלבד: התחברו כדי לשמור מסמכים",
   "vault.ledgerEntryWasCreatedBut": "הרישום בספרים נוצר אך המזהה שלו לא התקבל. בדקו בספרים לפני ניסיון נוסף.",
   "vault.ledgerInjectedCryptographicallyLinked": "נרשם בספרים וקושר למסמך!",
@@ -176,5 +176,12 @@
   "vault.vendorCredit": "זיכוי מספק ({counts})",
   "vault.withoutDateAlwaysShown": "· {undated} ללא תאריך מוצגים תמיד",
   "vault.yourDocumentsCouldNotBe": "לא ניתן היה לטעון את המסמכים שלכם",
-  "vault.youSureYouWantDelete": "למחוק את המסמך הזה?"
+  "vault.youSureYouWantDelete": "למחוק את המסמך הזה?",
+  "vault.databaseRefused": "מסד הנתונים סירב לבקשה",
+  "vault.document": "מסמך",
+  "vault.image": "תמונה",
+  "vault.noDate": "ללא תאריך",
+  "vault.other": "אחר",
+  "vault.spreadsheet": "גיליון אלקטרוני",
+  "vault.kb.ofSize": "{size} KB"
 }

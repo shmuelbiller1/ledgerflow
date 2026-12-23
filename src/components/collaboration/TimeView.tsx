@@ -128,7 +128,7 @@ export default function TimeView() {
   const problem = draft.duration && minutes === null ? t('timeView.howLong1301') : timeProblem(input);
   const customerName = (id?: string) => (customers || []).find(c => c.id === id)?.name || '';
   const projectName = (id?: string) => (projects || []).find(p => p.id === id)?.name || '';
-  const personName = (id: string) => (id === uid ? 'You' : people.find(p => p.uid === id)?.email || 'A teammate');
+  const personName = (id: string) => (id === uid ? t('timeView.you') : people.find(p => p.uid === id)?.email || t('timeView.aTeammate'));
   const replace = (changed: TimeEntry[]) => setEntries(list => (list || []).map(e => changed.find(c => c.id === e.id) || e));
 
   const log = async () => {
@@ -155,8 +155,8 @@ export default function TimeView() {
   };
 
   const all = entries || [];
-  const timeLabel = listText(canApprove ? "Everyone's time" : 'Your time');
-  const timeCaption = `${timeLabel} (${formatDuration(all.reduce((sum, entry) => sum + entry.minutes, 0))} h)`;
+  const timeLabel = t(canApprove ? 'timeView.everyonesTimeTitle' : 'timeView.yourTimeTitle');
+  const timeCaption = t(canApprove ? 'timeView.everyonesTime' : 'timeView.yourTime', { hours: formatDuration(all.reduce((sum, entry) => sum + entry.minutes, 0)) });
   const mineOpen = all.filter(e => e.person === uid && e.status === 'open');
   const waiting = all.filter(e => e.status === 'submitted');
   const billable = all.filter(e => e.billable && e.status === 'approved' && !e.invoiceId && (!billFor || e.customerId === billFor));
@@ -194,7 +194,7 @@ export default function TimeView() {
           if (err instanceof ServerCommandError && (err.status === 404 || err.status === 409)) {
             staleDraft.current = { hours, customerId: billFor, number: pending.number };
             setLoadCount(n => n + 1);
-            throw new Error(`Some of this time changed since the list was loaded (${commandErrorMessage(err, uiLanguageNow())}). The time list was reloaded; check draft invoice ${pending.number} before pressing again.`, { cause: err });
+            throw new Error(t('timeView.someTimeChangedSinceList', { commandErrorMessage: commandErrorMessage(err, uiLanguageNow()), number: pending.number }), { cause: err });
           }
           throw err;
         }
@@ -219,7 +219,7 @@ export default function TimeView() {
       try {
         await call(workspaceId, '/invoiced', 'POST', { entryIds: billable.map(e => e.id), invoiceId: ref.id });
       } catch (err) {
-        throw new Error(`Draft invoice ${number} was saved, but the time was not marked as invoiced (${commandErrorMessage(err, uiLanguageNow())}). Press "Make a draft invoice" again to link it; no second invoice is made.`, { cause: err });
+        throw new Error(t('timeView.draftInvoiceWasSavedBut', { number, commandErrorMessage: commandErrorMessage(err, uiLanguageNow()) }), { cause: err });
       }
       forgetPendingTimeInvoice(workspaceId, hours);
       setEntries(list => (list || []).map(e => (billable.some(b => b.id === e.id) ? { ...e, status: 'invoiced', invoiceId: ref.id } : e)));
@@ -281,7 +281,7 @@ export default function TimeView() {
                 <li key={e.id} className="flex flex-wrap items-center justify-between gap-2">
                   <span><bdi>{personName(e.person)}</bdi> · {formatDate(e.date)} · {formatDuration(e.minutes)} h · <bdi>{e.description}</bdi>{e.customerId ? ` · ${customerName(e.customerId)}` : ''}</span>
                   <span className="flex gap-2 text-xs">
-                    <button type="button" onClick={() => void move([e], 'approved', 'Approved')} className="text-[var(--pos)] hover:underline">{t('timeView.approve')}<span className="sr-only"> {e.description}</span></button>
+                    <button type="button" onClick={() => void move([e], 'approved', t('timeView.approvedOne'))} className="text-[var(--pos)] hover:underline">{t('timeView.approve')}<span className="sr-only"> {e.description}</span></button>
                     <button type="button" onClick={() => { const note = window.prompt(t('timeView.whatShouldChangeOptional')); if (note !== null) void move([e], 'open', t('timeView.sentBack'), note); }} className="text-[var(--neg)] hover:underline">{t('timeView.sendBack')}<span className="sr-only"> {e.description}</span></button>
                   </span>
                 </li>

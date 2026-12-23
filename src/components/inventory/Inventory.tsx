@@ -129,7 +129,7 @@ function InventoryForSession() {
   const [isManagingCategories, setIsManagingCategories] = useState(false);
   const baseCurrency = useLedgerStore(s => s.baseCurrency);
   // J-15: "Export CSV" writes the shown rows in the shown order, hidden columns left out, prices in the books' decimals
-  const itemExport = useMemo(() => itemListExport(baseCurrency, 'Export CSV'), [baseCurrency]);
+  const itemExport = useMemo(() => itemListExport(baseCurrency, t('inventory.exportCsv')), [baseCurrency, t]);
   const role = useCurrentRole();
   const canChangeStock = role !== 'viewer';
   const canPostStock = canChangeStock && !isGuest;

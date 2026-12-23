@@ -16,17 +16,5 @@
       "n"
     ],
     "why": "Same shape: English `{n} change`, Hebrew `שינוי אחד`. Wording fix, listed."
-  },
-  "reports-more3/r.0-item-1-could-not-be-valued-the-reason-is-on-it": {
-    "missing": [
-      "1"
-    ],
-    "why": "The `{1}` place is English's plural suffix (`item{1}`); Hebrew pluralises in the word itself (`פריטים`) and deliberately has no place for it. The number `{0}` is kept."
-  },
-  "reports-more3/r.0-item-1-negative-stock-valued-at-zero": {
-    "missing": [
-      "1"
-    ],
-    "why": "The `{1}` place is English's plural suffix; Hebrew pluralises in the word itself and has no place for it. The number `{0}` is kept."
   }
 }

@@ -76,7 +76,7 @@ export default function SelectionBar({
       <div className="flex items-center gap-6 border-r border-[var(--line)] pr-8">
         <div className="flex flex-col">
           <span className="text-xs font-black text-[var(--muted)] uppercase tracking-widest">{t('selectionBar.selectionVector')}</span>
-          <span className="text-sm font-black">{selectedCount} {t('selectionBar.transactions')}</span>
+          <span className="text-sm font-black">{t('selectionBar.transactions', { count: selectedCount })}</span>
         </div>
         <div className="flex flex-col">
           <span className="text-xs font-black text-[var(--muted)] uppercase tracking-widest">{t('selectionBar.netValue')}</span>

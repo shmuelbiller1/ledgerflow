@@ -55,7 +55,7 @@
   "qBOMigrationWizardView.targetAccount2": "Target account for {qbAccount}",
   "qBOMigrationWizardView.totalCredits": "Total Credits",
   "qBOMigrationWizardView.totalDebits": "Total Debits",
-  "qBOMigrationWizardView.totalRows": "Total Rows",
+  "qBOMigrationWizardView.totalRows": "{count} Total Rows",
   "qBOMigrationWizardView.transactions": "{txCount} transactions",
   "qBOMigrationWizardView.transactionsParsedReadyMapping": "{count} transactions parsed ready for mapping",
   "qBOMigrationWizardView.trialBalanceNet": "Trial Balance Net",
@@ -63,5 +63,7 @@
   "qBOMigrationWizardView.txCount": "Tx Count",
   "qBOMigrationWizardView.uploadQuickbooksExport": "Upload QuickBooks export",
   "qBOMigrationWizardView.weParsedSpanning": "We parsed {part} spanning {part2}.",
-  "qBOMigrationWizardView.xlsx": ".XLSX"
+  "qBOMigrationWizardView.xlsx": ".XLSX",
+  "qBOMigrationWizard.unknownError": "unknown error",
+  "qBOMigrationWizard.unknownError2": "Unknown error"
 }

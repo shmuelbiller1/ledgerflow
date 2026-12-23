@@ -117,7 +117,7 @@ export default function WarehouseBinLocationsPanel() {
         rowClassName="border-b border-[var(--line)]/50"
         rows={visibleItems.map((item) => {
           const current = location && location.id !== NO_LOCATION_VALUE ? itemBinForLocation(item, location.id) : '';
-          const label = t('warehouseBinLocationsPanel.bin', { name: item.name, description: location?.description || location?.id || 'Location' });
+          const label = t('warehouseBinLocationsPanel.bin', { name: item.name, description: location?.description || location?.id || t('salesByTerritoryReportView.location') });
           return { item, current, label };
         })}
         rowKey={({ item }) => item.id}

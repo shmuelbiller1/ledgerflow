@@ -380,5 +380,9 @@
   "stockRevalueDialog.sayWhyCostChanges": "Say why the cost changes.",
   "stockRevalueDialog.stockRevaluation": "stock revaluation",
   "stockRevalueDialog.stockValueChanged": "Stock value changed by {amount}",
-  "stockRevalueDialog.unit": "{name}: {amount} a unit"
+  "stockRevalueDialog.unit": "{name}: {amount} a unit",
+  "inventory.exportCsv": "Export CSV",
+  "inventoryItemDialog.removedPart": "the removed part",
+  "itemImagePanel.newImageWasSavedBut": "The new image was saved, but 1 older image attachment could not be removed. The new image is shown; try replacing again or ask a workspace owner to remove them.",
+  "itemImagePanel.newImageWasSavedBut2": "The new image was saved, but {failedCleanupCount} older image attachments could not be removed. The new image is shown; try replacing again or ask a workspace owner to remove them."
 }

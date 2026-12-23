@@ -235,5 +235,7 @@
   "tanStackDataGrid.row": "Row {index}",
   "tanStackDataGrid.searchTable": "Search table",
   "tanStackDataGrid.selectAllRowsShown": "Select all rows shown",
-  "tanStackDataGrid.selectRow": "Select row"
+  "tanStackDataGrid.selectRow": "Select row",
+  "savedViewsManagerModal.unpinNamed": "Unpin {name}",
+  "savedViewsManagerModal.pinNamed": "Pin {name}"
 }

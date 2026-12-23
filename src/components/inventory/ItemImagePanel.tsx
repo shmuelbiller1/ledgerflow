@@ -72,7 +72,7 @@ export default function ItemImagePanel({
       const cleanup = await Promise.allSettled(existingImages.map(oldImage => removeAttachment(workspaceId, oldImage.id)));
       const failedCleanupCount = cleanup.filter(r => r.status === 'rejected').length;
       const replacementWarning = failedCleanupCount
-        ? `The new image was saved, but ${failedCleanupCount} older image attachment${failedCleanupCount === 1 ? '' : 's'} could not be removed. The new image is shown; try replacing again or ask a workspace owner to remove them.`
+        ? (failedCleanupCount === 1 ? t('itemImagePanel.newImageWasSavedBut') : t('itemImagePanel.newImageWasSavedBut2', { failedCleanupCount }))
         : '';
       if (useAuthStore.getState().currentWorkspaceId === workspaceId) {
         setLoaded({ key: loadKey, image: next });

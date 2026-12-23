@@ -27,7 +27,6 @@ export default function ApplyCreditsButton({ kind, partyId, className }: { kind:
   const role = useCurrentRole();
   const [busy, setBusy] = useState(false);
   if (!workspaceId || role === 'viewer') return null;
-  const noun = kind === 'customer' ? t('applyCreditsButton.invoice') : t('applyCreditsButton.bill');
 
   const run = async () => {
     setBusy(true);

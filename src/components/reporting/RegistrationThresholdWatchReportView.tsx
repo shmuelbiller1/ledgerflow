@@ -130,7 +130,7 @@ export default function RegistrationThresholdWatchReportView({ endDate = '' }: {
         { header: reportText('r.threshold', 'Threshold'), className: "text-right tabular-nums", headClassName: "", cell: (row) => formatCurrency(row.thresholdCents, row.thresholdCurrency) },
         { header: reportText('r.progress', 'Progress'), className: "text-right tabular-nums", headClassName: "", cell: (row) => row.progressPercent === null ? t('registrationThresholdWatchReportView.notComparable') : `${row.progressPercent.toFixed(1)}%` },
         { header: reportText('r.comparison', 'Comparison'), headClassName: "", cell: (row) => row.result === 'currency-mismatch'
-          ? t('registrationThresholdWatchReportView.notComparedLedgerBaseThreshold', { baseCurrency: row.baseCurrency || 'unknown', thresholdCurrency: row.thresholdCurrency })
+          ? t('registrationThresholdWatchReportView.notComparedLedgerBaseThreshold', { baseCurrency: row.baseCurrency || t('registrationThresholdWatchReportView.unknown'), thresholdCurrency: row.thresholdCurrency })
           : row.result === 'potentially-over'
             ? t('registrationThresholdWatchReportView.couldExceedIfUndecidedSales')
             : row.result === 'over'
@@ -166,7 +166,7 @@ export default function RegistrationThresholdWatchReportView({ endDate = '' }: {
           { header: reportText('r.ceiling', 'Ceiling'), className: "text-right tabular-nums", headClassName: "text-left", cell: (row) => formatCurrency(row.ceilingCents, 'ILS') },
           { header: reportText('r.from', 'From'), headClassName: "text-left", cell: (row) => row.validFrom },
           { header: reportText('r.until', 'Until'), headClassName: "text-left", cell: (row) => row.validTo || t('registrationThresholdWatchReportView.openAuthoritySetsEachYear') },
-          { header: reportText('r.how-the-year-s-figure-came-about', 'How the year\'s figure came about'), headClassName: "text-left", cell: (row) => row.basis === 'indexed' ? 'indexed to the consumer price index on 1 January' : row.basis === 'statute' ? 'fixed in the definition of "עוסק פטור"' : 'the published figure did not move for that January' },
+          { header: reportText('r.how-the-year-s-figure-came-about', 'How the year\'s figure came about'), headClassName: "text-left", cell: (row) => row.basis === 'indexed' ? t('registrationThresholdWatchReportView.indexedConsumerPriceIndex1') : row.basis === 'statute' ? 'fixed in the definition of "עוסק פטור"' : t('registrationThresholdWatchReportView.publishedFigureDidNotMove') },
           { header: reportText('r.read-from', 'Read from'), headClassName: "text-left", cell: (row) => (<><a className="underline" href={row.source.url} target="_blank" rel="noopener noreferrer">{row.source.authority}</a>
             {row.corroboratedBy ? <> · <a className="underline" href={row.corroboratedBy} target="_blank" rel="noopener noreferrer">{reportText('r.also-cited', 'also cited')}</a></> : null}
             <div className="text-xs text-[var(--muted)]"><bdi>{row.note}</bdi></div></>) },

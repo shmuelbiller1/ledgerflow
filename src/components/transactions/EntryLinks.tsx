@@ -70,7 +70,7 @@ function EntryLinksForScope({ workspaceId, uid, transactionId }: { workspaceId: 
   if (!workspaceId || !uid || (!canLink && currentRead?.links && links.length === 0)) return null;
   const describe = (id: string) => {
     const t = (transactions || []).find(x => x.id === id);
-    return t ? `${t.date} · ${t.description || 'Entry'} · ${formatCurrency(t.totalAmountCents || 0, t.currency)}` : words('entryLinks.entryNotLoadedHere');
+    return t ? `${t.date} · ${t.description || words('entryLinks.entry')} · ${formatCurrency(t.totalAmountCents || 0, t.currency)}` : words('entryLinks.entryNotLoadedHere');
   };
   const linked = new Set(links.map(l => otherEnd(l, transactionId)));
   const choices = [...(transactions || [])].filter(t => t.id !== transactionId && !linked.has(t.id)).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 300);

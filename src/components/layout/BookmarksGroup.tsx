@@ -19,6 +19,7 @@ function ScopedBookmarks({ uid, workspaceId, expanded }: { uid: string; workspac
   const storageKey = bookmarkStorageKey(uid, workspaceId);
   const [pages, setPages] = useState(() => { try { return parseBookmarks(localStorage.getItem(storageKey), registry); } catch { return []; } });
   const [error, setError] = useState(''), [notice, setNotice] = useState('');
+  const language = useUIStore(s => s.language);
   const activeTab = useUIStore(s => s.activeTab), activeReportTab = useUIStore(s => s.activeReportTab), activeSettingsTab = useUIStore(s => s.activeSettingsTab);
   const isAdmin = useAuthStore(s => s.isAdmin), developerMode = useUIStore(s => s.developerMode);
   const modules = useAuthStore(s => s.getCurrentWorkspace()?.modules);
@@ -58,12 +59,12 @@ function ScopedBookmarks({ uid, workspaceId, expanded }: { uid: string; workspac
     else if (pages.length < MAX_BOOKMARKS) save([...pages, page]);
     else setError(words('bookmarksGroup.upBookmarksRemoveOneFirst', { maxBookmarks: MAX_BOOKMARKS }));
   }
-  const label = page ? pageLabel(page, 'en') : '';
+  const label = page ? pageLabel(page, language) : '';
   return <section aria-label={words('bookmarksGroup.bookmarks')} className="min-w-0 space-y-1">
     {expanded && <h2 className="text-xs font-bold">{words('bookmarksGroup.bookmarks')}</h2>}
-    <button type="button" disabled={!page} aria-label={expanded ? `${starred ? 'Bookmarked' : 'Bookmark this page'}: ${label}` : `${starred ? 'Remove bookmark for' : 'Bookmark'} ${label}`} aria-pressed={Boolean(starred)} onClick={toggle} className="option-state min-h-11 w-full flex items-center gap-2 rounded-lg border border-[var(--line)] px-1 text-[var(--text)]" title={label}><Star size={16} aria-hidden="true" fill={starred ? 'currentColor' : 'none'} />{expanded && <span className="text-xs truncate">{starred ? words('bookmarksGroup.bookmarked') : words('bookmarksGroup.bookmarkPage')}</span>}</button>
+    <button type="button" disabled={!page} aria-label={words(expanded ? (starred ? 'bookmarksGroup.bookmarkedPage' : 'bookmarksGroup.bookmarkThisPage') : (starred ? 'bookmarksGroup.removeBookmarkFor' : 'bookmarksGroup.bookmarkNamed'), { label })} aria-pressed={Boolean(starred)} onClick={toggle} className="option-state min-h-11 w-full flex items-center gap-2 rounded-lg border border-[var(--line)] px-1 text-[var(--text)]" title={label}><Star size={16} aria-hidden="true" fill={starred ? 'currentColor' : 'none'} />{expanded && <span className="text-xs truncate">{starred ? words('bookmarksGroup.bookmarked') : words('bookmarksGroup.bookmarkPage')}</span>}</button>
     {expanded && pages.length === 0 && <p className="text-xs text-[var(--muted)]">{words('bookmarksGroup.starPageReturnHere')}</p>}
-    {expanded && <ol className="space-y-1">{pages.filter(canOpen).map(page => { const key = bookmarkKey(page), name = pageLabel(page, 'en'), index = pages.findIndex(p => bookmarkKey(p) === key); return <li key={key} className="min-w-0">
+    {expanded && <ol className="space-y-1">{pages.filter(canOpen).map(page => { const key = bookmarkKey(page), name = pageLabel(page, language), index = pages.findIndex(p => bookmarkKey(p) === key); return <li key={key} className="min-w-0">
       <button type="button" onClick={() => open(page)} className="min-h-11 w-full text-start text-xs break-words link-affordance rounded-lg px-1" aria-label={words('bookmarksGroup.openBookmark', { name })}>{name}</button>
       <div className="flex gap-1"><button type="button" disabled={index === 0} onClick={event => move(key, -1, event.currentTarget, name)} aria-label={words('bookmarksGroup.moveUp', { name })} className="btn-quiet btn-icon border border-[var(--line)]">↑</button><button type="button" disabled={index === pages.length - 1} onClick={event => move(key, 1, event.currentTarget, name)} aria-label={words('bookmarksGroup.moveDown', { name })} className="btn-quiet btn-icon border border-[var(--line)]">↓</button><button type="button" onClick={() => save(pages.filter(p => bookmarkKey(p) !== key))} aria-label={words('bookmarksGroup.removeBookmark', { name })} className="btn-quiet btn-icon border border-[var(--line)]">×</button></div>
     </li>; })}</ol>}

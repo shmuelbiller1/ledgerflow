@@ -45,11 +45,11 @@ export default function StatusBar() {
           </span>
         </div>
         <span className="text-[var(--brass-text)]">·</span>
-        <span>{accounts.length} {t('statusBar.accountsTransactions', { count: transactions.length })}</span>
+        <span>{t('statusBar.accountsTransactions', { accounts: accounts.length, count: transactions.length })}</span>
       </div>
 
       <div className="flex items-center gap-4 text-[var(--faint)]">
-        <span>{t('statusBar.baseCurrency', { currency: currentWorkspace?.currency || '—' })}</span>
+        <span>{t('statusBar.baseCurrency', { currency: homeCurrency })}</span>
         <span className="text-[var(--brass-text)]">·</span>
         {isBalanced ? (
           <span className="text-[var(--pos)] font-medium">{t('statusBar.doubleEntryBalanced')}</span>

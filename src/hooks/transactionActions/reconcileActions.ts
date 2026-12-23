@@ -37,7 +37,7 @@ export function createReconcileActions(ctx: ActionContext, posting: PostingHelpe
       ]);
       toast.success(actionsWords.t('reconcileActions.matchSaved'));
     } catch (error) {
-      toast.error(actionsWords.t('reconcileActions.couldNotSaveMatch', { errorMessage: errorMessage(error) || 'Network error' }));
+      toast.error(actionsWords.t('reconcileActions.couldNotSaveMatch', { errorMessage: errorMessage(error) || actionsWords.t('integrityActions.networkError') }));
     } finally {
       setIsSyncing(false);
     }
@@ -50,7 +50,7 @@ export function createReconcileActions(ctx: ActionContext, posting: PostingHelpe
       await postReconcile([{ type: 'updateBankLine', id: bankLineId, data: { status: 'ignored' } }]);
       toast.info(actionsWords.t('reconcileActions.itemIgnored'));
     } catch (error) {
-      toast.error(actionsWords.t('reconcileActions.actionFailed', { errorMessage: errorMessage(error) || 'Network error' }));
+      toast.error(actionsWords.t('reconcileActions.actionFailed', { errorMessage: errorMessage(error) || actionsWords.t('integrityActions.networkError') }));
     } finally {
       setIsSyncing(false);
     }
@@ -132,7 +132,7 @@ export function createReconcileActions(ctx: ActionContext, posting: PostingHelpe
       toast.success(actionsWords.t('reconcileActions.entryCreatedMatched'));
     } catch (error) {
       handleFirestoreError(error, OperationType.WRITE, 'bankLines/create');
-      toast.error(actionsWords.t('reconcileActions.couldNotCreateEntry', { errorMessage: errorMessage(error) || 'Network error' }));
+      toast.error(actionsWords.t('reconcileActions.couldNotCreateEntry', { errorMessage: errorMessage(error) || actionsWords.t('integrityActions.networkError') }));
     } finally {
       setIsSyncing(false);
     }
@@ -275,7 +275,7 @@ export function createReconcileActions(ctx: ActionContext, posting: PostingHelpe
         toast.info(actionsWords.t('reconcileActions.noConfidentMatchesFound'), { id: loader });
       }
     } catch (error) {
-      toast.error(actionsWords.t('reconcileActions.couldNotFinishAutomaticMatching', { errorMessage: errorMessage(error) || 'Error occurred' }), { id: loader });
+      toast.error(actionsWords.t('reconcileActions.couldNotFinishAutomaticMatching', { errorMessage: errorMessage(error) || actionsWords.t('reconcileActions.errorOccurred') }), { id: loader });
     } finally {
       setIsSyncing(false);
     }

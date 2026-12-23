@@ -5,5 +5,7 @@
   "reportPicker.sales": "מכירות",
   "reportPicker.statements": "דפי חשבון",
   "reportPicker.stock": "מלאי",
-  "reportPicker.tax": "מס"
+  "reportPicker.tax": "מס",
+  "reportPicker.pinnedReports": "דוחות מוצמדים",
+  "reportPicker.recentReports": "דוחות אחרונים"
 }

@@ -14,7 +14,7 @@ export function HandOver({ record, hand }: { record: RecordRef & { label: string
   const uid = useAuthStore(s => s.user?.uid) || '';
   const role = useCurrentRole();
   const [busy, setBusy] = useState(false);
-  const nameOf = (id: string) => (id === uid ? 'you' : hand.people.find(p => p.uid === id)?.email || t('handOver.teammate'));
+  const nameOf = (id: string) => (id === uid ? t('handOver.you') : hand.people.find(p => p.uid === id)?.email || t('handOver.teammate'));
   const has = hand.holder(record);
   if (has) return <span className="text-xs text-[var(--muted)]">{t('handOver.with', { nameOf: nameOf(has.assignee) })}</span>;
   if (!['owner', 'accountant', 'bookkeeper'].includes(role) || hand.people.length === 0) return null;

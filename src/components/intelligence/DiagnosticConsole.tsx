@@ -129,14 +129,14 @@ export default function DiagnosticConsole({ isOpen, onClose }: DiagnosticConsole
     switch (command) {
       case 'help':
         newHistory.push(
-          'Available commands:',
-          '  accounts   - List all connected financial nodes',
-          '  history    - Display recent transactions',
-          '  audit      - Run a system-wide integrity check',
-          '  status     - Show current system health metrics',
+          words('diagnosticConsole.availableCommands'),
+          `  ${words('diagnosticConsole.accountsListAllConnectedFinancial')}`,
+          `  ${words('diagnosticConsole.historyDisplayRecentTransactions')}`,
+          `  ${words('diagnosticConsole.auditRunSystemWideIntegrity')}`,
+          `  ${words('diagnosticConsole.statusShowCurrentSystemHealth')}`,
           '  / [query]  - Use AI for natural language analysis',
-          '  clear      - Clear terminal screen',
-          '  exit       - Close terminal'
+          `  ${words('diagnosticConsole.clearClearTerminalScreen')}`,
+          `  ${words('diagnosticConsole.exitCloseTerminal')}`
         );
         break;
       case 'accounts':
@@ -148,22 +148,22 @@ export default function DiagnosticConsole({ isOpen, onClose }: DiagnosticConsole
         transactions.slice(0, 25).forEach(t => {
           newHistory.push(`  [Tx] ${t.date} | ${t.description.slice(0, 30).padEnd(32)} | ${formatCurrency(t.totalAmountCents, workspaceCurrency)}`);
         });
-        if (transactions.length > 25) newHistory.push(`  ... and ${transactions.length - 25} more transactions.`);
+        if (transactions.length > 25) newHistory.push(`  ${words('diagnosticConsole.moreTransactions', { count: transactions.length - 25 })}`);
         break;
       case 'audit': {
         setIsProcessing(true);
-        newHistory.push('Running comprehensive cryptographic integrity audit...');
+        newHistory.push(words('diagnosticConsole.runningComprehensiveCryptographicIntegrityAudit'));
         setHistory([...newHistory]);
         
         // Execute real auditor logic
         const { accounts: allAccounts } = useLedgerStore.getState();
         const auditResult = DoubleEntryAuditor.auditLedger(transactions, allAccounts);
         
-        newHistory.push(`Audit complete: ${auditResult.isBalanced ? 'System is Balanced.' : 'Imbalance Detected.'}`);
+        newHistory.push(auditResult.isBalanced ? words('diagnosticConsole.auditCompleteSystemBalanced') : words('diagnosticConsole.auditCompleteImbalanceDetected'));
         newHistory.push(`> Total Debits: ${formatCurrency(auditResult.totalDebits, workspaceCurrency)}`);
         newHistory.push(`> Total Credits: ${formatCurrency(auditResult.totalCredits, workspaceCurrency)}`);
         if (!auditResult.hashChainValid) {
-           newHistory.push(`> WARNING: Cryptographic chain drift detected at index ${auditResult.brokenChainIndex}.`);
+           newHistory.push(words('diagnosticConsole.warningCryptographicChainDriftDetected', { brokenChainIndex: String(auditResult.brokenChainIndex) }));
         }
         setIsProcessing(false);
         break;
@@ -179,12 +179,12 @@ export default function DiagnosticConsole({ isOpen, onClose }: DiagnosticConsole
       }
       case 'status':
         newHistory.push(
-          'System Status:',
-          `  Engine: ${BRAND_NAME} v2.4 (Material Core)`,
-          `  Storage: ${accounts.length} active nodes`,
-          `  Records: ${transactions.length} processed`,
-          '  Region: us-east-1',
-          '  Security: Verified Google Login'
+          words('diagnosticConsole.systemStatus'),
+          `  ${words('diagnosticConsole.engineV24MaterialCore', { product: BRAND_NAME })}`,
+          `  ${words('diagnosticConsole.storageActiveNodes', { count: accounts.length })}`,
+          `  ${words('diagnosticConsole.recordsProcessed', { count: transactions.length })}`,
+          `  ${words('diagnosticConsole.regionUsEast1')}`,
+          `  ${words('diagnosticConsole.securityVerifiedGoogleLogin')}`
         );
         break;
       case 'clear':
@@ -194,7 +194,7 @@ export default function DiagnosticConsole({ isOpen, onClose }: DiagnosticConsole
         onClose();
         return;
       default:
-        newHistory.push(`Unknown command: "${command}". Type "help" for a list of valid commands.`);
+        newHistory.push(words('diagnosticConsole.unknownCommandTypeHelpList', { command }));
     }
 
     setHistory(newHistory);

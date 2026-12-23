@@ -12,6 +12,13 @@ import { supportWords } from '../../locales/areas/support';
 import { useArea } from '../../locales/useArea';
 
 /** Help → What's new: every release in src/content/whats-new.json plus the earlier weekly notes, newest first. */
+/** An update is filed and filtered under its topic; the row is the topic's name on the screen. */
+const TAG_ROWS = {
+  All: 'releaseNotes.tag.All', Reports: 'releaseNotes.tag.Reports', Banking: 'releaseNotes.tag.Banking',
+  'Tax preview': 'releaseNotes.tag.TaxPreview', Onboarding: 'releaseNotes.tag.Onboarding',
+  Accessibility: 'releaseNotes.tag.Accessibility', Controls: 'releaseNotes.tag.Controls',
+} as const satisfies Record<ChangelogTag | 'All', string>;
+
 export default function ReleaseNotes() {
   const t = useArea(supportWords);
   const [selectedTag, setSelectedTag] = useState<ChangelogTag | 'All'>('All');
@@ -44,7 +51,7 @@ export default function ReleaseNotes() {
                 onClick={() => setSelectedTag(tag)}
                 className="option-state min-h-11 px-3 rounded-lg text-xs font-medium border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)]"
               >
-                {tag}
+                {t(TAG_ROWS[tag])}
               </button>
             ))}
           </div>
@@ -61,7 +68,7 @@ export default function ReleaseNotes() {
             <ul className="list-disc pl-5 space-y-2 text-sm leading-relaxed text-[var(--text)]">
               {release.items.map(item => (
                 <li key={item.text}>
-                  <span className="font-semibold text-xs mr-1.5">[{item.tag}]</span>
+                  <span className="font-semibold text-xs mr-1.5">[{t(TAG_ROWS[item.tag])}]</span>
                   {item.text}
                 </li>
               ))}

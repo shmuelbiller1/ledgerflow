@@ -9,7 +9,7 @@
   "taxManager.basis": "בסיס",
   "taxManager.basisEffFactor": "בסיס: {value}% שיעור אפקטיבי",
   "taxManager.cancel": "ביטול",
-  "taxManager.classification": "סיווג",
+  "taxManager.classification": "סיווג: {type}",
   "taxManager.close": "סגירה",
   "taxManager.crossAnalysisActive": "ניתוח צולב פעיל",
   "taxManager.datedIncomeTaxRateCould": "לא ניתן היה לקבוע את שיעור מס ההכנסה לפי תאריך לשנת {selectedYear}, ולכן נעשה שימוש בשיעור של {value}%. בדקו למטה את התאריכים של השיעור.",
@@ -22,7 +22,7 @@
   "taxManager.federalCorporateLevy": "מס חברות פדרלי",
   "taxManager.federalRatesProvisions": "שיעורים והפרשות פדרליים",
   "taxManager.fiscalComplianceProtocol": "ציות מס",
-  "taxManager.fiscalDomain": "תחום המס",
+  "taxManager.fiscalDomain": "תחום המס {year}",
   "taxManager.fiscalExport": "ייצוא מס",
   "taxManager.fiscalExportNotAvailableReview": "ייצוא המס אינו זמין. בדקו את דוחות המס לפני הכנת דיווח.",
   "taxManager.fiscalPeriodYield": "התשואה בתקופה הכספית",
@@ -126,5 +126,7 @@
   "taxReserveWidget.unpaidOutlaysPreFundingSafety": "נעילת סכומים לחשבונות שטרם שולמו",
   "taxReserveWidget.vendor": "ספק",
   "taxReserveWidget.wantRealTimeSafetyBuffers": "רוצים רזרבת ביטחון בזמן אמת, הגנה על חשבונות ספק מחייבים ושמירת סכומים להוצאות לא סדירות?",
-  "taxReserveWidget.yourSafetyMarginThinYou": "מרווח הביטחון שלכם קטן. אפשר להוציא בבטחה עד {amount} ביום עד ההכנסה הבאה ב־{nextPayday} ולהישאר מאוזנים."
+  "taxReserveWidget.yourSafetyMarginThinYou": "מרווח הביטחון שלכם קטן. אפשר להוציא בבטחה עד {amount} ביום עד ההכנסה הבאה ב־{nextPayday} ולהישאר מאוזנים.",
+  "taxManager.between0100": "בין 0 ל־100",
+  "taxManager.componentOnTop": "{name} {rate}% (נוסף מעל)"
 }

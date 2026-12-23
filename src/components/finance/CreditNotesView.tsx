@@ -316,7 +316,7 @@ hidePaginationOnSinglePage
 getRowProps={() => ({ className: "hover:bg-[var(--surface)] dark:hover:bg-[var(--surface)]/50" })}
 renderDetail={({ cn, attachmentKey, label }) => (filesOpen(attachmentKey) && (<AttachmentsPanel target={{ collection: 'creditNotes', id: cn.id, label }} />))}
 columns={[
-{ id: 'number', header: reportText('r.number', 'Number'), accessorFn: ({ cn }) => cn.number, cell: ({ row: { original: { cn, label: _label } } }) => (<InlineEdit value={cn.number} label={`Number of credit note ${cn.number || ''}`.trim()} canEdit={canEdit}
+{ id: 'number', header: reportText('r.number', 'Number'), accessorFn: ({ cn }) => cn.number, cell: ({ row: { original: { cn, label: _label } } }) => (<InlineEdit value={cn.number} label={t('creditNotesView.numberCreditNote', { number: cn.number || '' }).trim()} canEdit={canEdit}
                           validate={x => duplicateNumber(creditNotes, cn.id, String(x))}
                           onSave={x => updateEntity('creditNotes', cn.id, { number: String(x) }, t('creditNotesView.creditNoteNumberSaved'))} />) },
 { id: 'customer', header: reportText('r.customer', 'Customer'), accessorFn: ({ cn }) => cn.customerName, cell: ({ row: { original: { cn } } }) => (cn.customerName) },
@@ -330,7 +330,7 @@ columns={[
                           {cn.status.toUpperCase()}
                         </span>) },
 { id: 'actions', header: reportText('r.actions', 'Actions'), enableSorting: false, cell: ({ row: { original: { cn, attachmentKey, label: _label } } }) => (<div className="text-end tabular-nums">{<div className="flex items-center justify-end gap-1.5">
-                          <button type="button" aria-expanded={filesOpen(attachmentKey)} aria-label={`Manage files for credit note ${cn.number || ''}`.trim()}
+                          <button type="button" aria-expanded={filesOpen(attachmentKey)} aria-label={t('creditNotesView.manageFilesCreditNote', { number: cn.number || '' }).trim()}
                             onClick={() => toggleFiles(attachmentKey)}
                             className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-[var(--muted)] hover:text-[var(--brass-text)] focus-visible:outline focus-visible:outline-2" title={t('creditNotesView.files')}>
                             <Paperclip className="w-4 h-4" aria-hidden="true" />
@@ -338,7 +338,7 @@ columns={[
                           {canEdit && cn.status === 'draft' && (
                             <button
                               type="button"
-                              aria-label={`Issue credit note ${cn.number || ''}`.trim()}
+                              aria-label={t('creditNotesView.issueCreditNote', { number: cn.number || '' }).trim()}
                               onClick={() => void updateEntity('creditNotes', cn.id, { status: 'open' }, t('creditNotesView.creditNoteIssued', { number: cn.number || cn.id }))}
                               className="min-h-11 rounded-md border border-[var(--brass)] px-2.5 py-1 text-xs font-bold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:bg-[var(--brass-soft)] dark:hover:bg-[var(--brass)]"
                             >
@@ -351,14 +351,14 @@ columns={[
                               <button type="button" onClick={() => setCreditAction({ kind: 'customer', mode: 'refund', id: cn.id, number: cn.number, partyId: cn.customerId, partyName: cn.customerName, remainingCents: cn.remainingCents, currency: cn.currency })} className="rounded-md border border-[var(--line)] px-2 py-1 text-xs font-bold hover:border-[var(--brass-line)]">{t('creditNotesView.refund')}</button>
                             </>
                           )}
-                          <button type="button" aria-label={`Preview PDF of credit note ${cn.number || ''}`.trim()}
+                          <button type="button" aria-label={t('creditNotesView.previewPdfCreditNote', { number: cn.number || '' }).trim()}
                             onClick={() => setPreviewCreditNote(cn)}
                             className="p-1.5 text-[var(--muted)] hover:text-[var(--brass-text)] hover:bg-[var(--surface)] dark:hover:bg-[var(--surface)] rounded-md transition-colors"
                             title={t('creditNotesView.previewPdf')}
                           >
                             <Eye className="w-4 h-4" />
                           </button>
-                          <button type="button" aria-label={`Download PDF of credit note ${cn.number || ''}`.trim()}
+                          <button type="button" aria-label={t('creditNotesView.downloadPdfCreditNote', { number: cn.number || '' }).trim()}
                             onClick={() => downloadDocumentPdf('creditNote', cn.id, currentWorkspaceId || 'default', `credit_note_${cn.number || cn.id}.pdf`)}
                             className="p-1.5 text-[var(--muted)] hover:text-[var(--brass-text)] hover:bg-[var(--surface)] dark:hover:bg-[var(--surface)] rounded-md transition-colors"
                             title={t('creditNotesView.downloadPdf')}
@@ -395,7 +395,7 @@ hidePaginationOnSinglePage
 getRowProps={() => ({ className: "hover:bg-[var(--surface)] dark:hover:bg-[var(--surface)]/50" })}
 renderDetail={({ vc, attachmentKey, label }) => (filesOpen(attachmentKey) && (<AttachmentsPanel target={{ collection: 'vendorCredits', id: vc.id, label }} />))}
 columns={[
-{ id: 'number', header: reportText('r.number', 'Number'), accessorFn: ({ vc }) => vc.number, cell: ({ row: { original: { vc, label: _label } } }) => (<InlineEdit value={vc.number} label={`Number of vendor credit ${vc.number || ''}`.trim()} canEdit={canEdit}
+{ id: 'number', header: reportText('r.number', 'Number'), accessorFn: ({ vc }) => vc.number, cell: ({ row: { original: { vc, label: _label } } }) => (<InlineEdit value={vc.number} label={t('creditNotesView.numberVendorCredit', { number: vc.number || '' }).trim()} canEdit={canEdit}
                           validate={x => duplicateNumber(vendorCredits, vc.id, String(x))}
                           onSave={x => updateEntity('vendorCredits', vc.id, { number: String(x) }, t('creditNotesView.vendorCreditNumberSaved'))} />) },
 { id: 'vendor', header: reportText('r.vendor', 'Vendor'), accessorFn: ({ vc }) => vc.vendorName, cell: ({ row: { original: { vc } } }) => (vc.vendorName) },
@@ -409,7 +409,7 @@ columns={[
                           {vc.status.toUpperCase()}
                         </span>) },
 { id: 'actions', header: reportText('r.actions', 'Actions'), enableSorting: false, cell: ({ row: { original: { vc, attachmentKey, label: _label } } }) => (<div className="text-end tabular-nums">{<div className="flex items-center justify-end gap-1.5">
-                          <button type="button" aria-expanded={filesOpen(attachmentKey)} aria-label={`Manage files for vendor credit ${vc.number || ''}`.trim()}
+                          <button type="button" aria-expanded={filesOpen(attachmentKey)} aria-label={t('creditNotesView.manageFilesVendorCredit', { number: vc.number || '' }).trim()}
                             onClick={() => toggleFiles(attachmentKey)}
                             className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-[var(--muted)] hover:text-[var(--brass-text)] focus-visible:outline focus-visible:outline-2" title={t('creditNotesView.files')}>
                             <Paperclip className="w-4 h-4" aria-hidden="true" />
@@ -418,7 +418,7 @@ columns={[
                             <button type="button" onClick={() => setCreditAction({ kind: 'vendor', mode: 'apply', id: vc.id, number: vc.number, partyId: vc.vendorId, partyName: vc.vendorName, remainingCents: vc.remainingCents, currency: vc.currency })} className="rounded-md border border-[var(--line)] px-2 py-1 text-xs font-bold hover:border-[var(--brass-line)]">{t('creditNotesView.apply')}</button>
                             <button type="button" onClick={() => setCreditAction({ kind: 'vendor', mode: 'refund', id: vc.id, number: vc.number, partyId: vc.vendorId, partyName: vc.vendorName, remainingCents: vc.remainingCents, currency: vc.currency })} className="rounded-md border border-[var(--line)] px-2 py-1 text-xs font-bold hover:border-[var(--brass-line)]">{t('creditNotesView.refund')}</button>
                           </>)}
-                          <button type="button" onClick={() => setPreviewCreditNote({ ...vc, pdfKind: 'vendorCredit' })} aria-label={`PDF of vendor credit ${vc.number || ''}`.trim()} className="rounded-md border border-[var(--line)] px-2 py-1 text-xs font-bold hover:border-[var(--brass-line)]">{t('creditNotesView.pdf')}</button>
+                          <button type="button" onClick={() => setPreviewCreditNote({ ...vc, pdfKind: 'vendorCredit' })} aria-label={t('creditNotesView.pdfVendorCredit', { number: vc.number || '' }).trim()} className="rounded-md border border-[var(--line)] px-2 py-1 text-xs font-bold hover:border-[var(--brass-line)]">{t('creditNotesView.pdf')}</button>
                         </div>}</div>) }
 ]}
 />

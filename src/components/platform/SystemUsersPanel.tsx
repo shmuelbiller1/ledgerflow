@@ -41,7 +41,7 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
     return () => clearTimeout(timer);
   }, [searchDraft, setUsersFilter]);
   const columns: ColumnDef<(typeof usersList)[number], unknown>[] = [
-    { id: 'user', accessorFn: row => `${row.email || 'Unknown Email'} ${row.uid}`, header: t('systemUsersPanel.userDetails'), cell: info => {
+    { id: 'user', accessorFn: row => `${row.email || t('systemUsersPanel.unknownEmail')} ${row.uid}`, header: t('systemUsersPanel.userDetails'), cell: info => {
       const row = info.row.original as (typeof usersList)[number];
       return (
         <span className="flex flex-col">
@@ -258,9 +258,9 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
                           <h3 className="font-black uppercase tracking-widest text-[var(--muted)] mb-2">{t('systemUsersPanel.identityRole')}</h3>
                           <ul className="space-y-1 text-[var(--text)]">
                             <li>{userDetail.user.isAdmin ? t('systemUsersPanel.directoryStateRoleAdminIndex', { accountState: userDetail.user.accountState, role: userDetail.user.role }) : t('systemUsersPanel.directoryStateRole', { accountState: userDetail.user.accountState, role: userDetail.user.role })}</li>
-                            <li>{t('systemUsersPanel.registeredLastUpdated', { createdAt: userDetail.user.createdAt || 'Unknown', updatedAt: userDetail.user.updatedAt || 'Unknown' })}</li>
-                            <li>{userDetail.user.auth.emailVerified === null ? t('systemUsersPanel.emailVerifiedUnavailable') : userDetail.user.auth.emailVerified ? t('systemUsersPanel.emailVerifiedYes') : t('systemUsersPanel.emailVerifiedNo')}{` ${t('systemUsersPanel.provider', { provider: userDetail.user.auth.provider || 'Unavailable' })}`}{userDetail.user.auth.mfaEnrolled === null ? ` ${t('systemUsersPanel.mfaUnavailable')}` : userDetail.user.auth.mfaEnrolled ? ` ${t('systemUsersPanel.mfaEnrolled')}` : ` ${t('systemUsersPanel.mfaNotEnrolled')}`}</li>
-                            <li>{t('systemUsersPanel.lastSign', { lastSignInAt: userDetail.user.auth.lastSignInAt || 'Unavailable' })}</li>
+                            <li>{t('systemUsersPanel.registeredLastUpdated', { createdAt: userDetail.user.createdAt || t('systemUsersPanel.unknown'), updatedAt: userDetail.user.updatedAt || t('systemUsersPanel.unknown') })}</li>
+                            <li>{userDetail.user.auth.emailVerified === null ? t('systemUsersPanel.emailVerifiedUnavailable') : userDetail.user.auth.emailVerified ? t('systemUsersPanel.emailVerifiedYes') : t('systemUsersPanel.emailVerifiedNo')}{` ${t('systemUsersPanel.provider', { provider: userDetail.user.auth.provider || t('adminOperationsPanel.unavailable') })}`}{userDetail.user.auth.mfaEnrolled === null ? ` ${t('systemUsersPanel.mfaUnavailable')}` : userDetail.user.auth.mfaEnrolled ? ` ${t('systemUsersPanel.mfaEnrolled')}` : ` ${t('systemUsersPanel.mfaNotEnrolled')}`}</li>
+                            <li>{t('systemUsersPanel.lastSign', { lastSignInAt: userDetail.user.auth.lastSignInAt || t('adminOperationsPanel.unavailable') })}</li>
                             <li>{userDetail.identity.claimAdmin === null ? userDetail.identity.directoryAdmin ? t('systemUsersPanel.claimsVsDirectoryNoClaim') : t('systemUsersPanel.claimsVsDirectoryNoClaim2') : userDetail.identity.claimAdmin ? userDetail.identity.directoryAdmin ? t('systemUsersPanel.claimsVsDirectoryAdminClaim') : t('systemUsersPanel.claimsVsDirectoryAdminClaim2') : userDetail.identity.directoryAdmin ? t('systemUsersPanel.claimsVsDirectoryNoAdmin') : t('systemUsersPanel.claimsVsDirectoryNoAdmin2')}{userDetail.identity.claimSyncNeeded && <> {t('systemUsersPanel.projectionNeedsRepair')}</>}{userDetail.identity.needsReview && <> {t('systemUsersPanel.needsReview')}</>}</li>
                             {userDetail.identity.notes.map(note => <li key={note} className="text-[var(--warn)]">{note}</li>)}
                           </ul>
@@ -292,13 +292,13 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
                                 <li key={w.id} className="border border-[var(--line)] rounded-lg p-2">
                                   <div className="font-bold">{`${w.name} (${w.relationship})`}</div>
                                   <div>
-                                    {t('systemUsersPanel.planMeterFromSources', { effectivePlan: w.entitlement.effectivePlan, planSource: w.entitlement.planSource, sources: w.entitlement.sources.join(', ') || 'none' })}{w.entitlement.tester ? ` ${t('systemUsersPanel.tester')}` : ''}{w.entitlement.suspended ? ` ${t('systemUsersPanel.suspended2')}` : ''}{w.billingBypassed ? ` ${t('systemUsersPanel.billingBypassedGrant')}` : ''}
+                                    {t('systemUsersPanel.planMeterFromSources', { effectivePlan: w.entitlement.effectivePlan, planSource: w.entitlement.planSource, sources: w.entitlement.sources.join(', ') || t('adminOperationsPanel.none') })}{w.entitlement.tester ? ` ${t('systemUsersPanel.tester')}` : ''}{w.entitlement.suspended ? ` ${t('systemUsersPanel.suspended2')}` : ''}{w.billingBypassed ? ` ${t('systemUsersPanel.billingBypassedGrant')}` : ''}
                                   </div>
                                   <div className="text-[var(--muted)]">
-                                    {w.planBeforeGrant ? t('systemUsersPanel.subscriptionPlanBeforeGrant', { subscriptionStatus: w.subscription.subscriptionStatus || 'none', value: w.subscription.paymentStatus ? ` / ${w.subscription.paymentStatus}` : '', planBeforeGrant: w.planBeforeGrant }) : t('systemUsersPanel.subscription', { subscriptionStatus: w.subscription.subscriptionStatus || 'none', value: w.subscription.paymentStatus ? ` / ${w.subscription.paymentStatus}` : '' })}
+                                    {w.planBeforeGrant ? t('systemUsersPanel.subscriptionPlanBeforeGrant', { subscriptionStatus: w.subscription.subscriptionStatus || t('adminOperationsPanel.none'), value: w.subscription.paymentStatus ? ` / ${w.subscription.paymentStatus}` : '', planBeforeGrant: w.planBeforeGrant }) : t('systemUsersPanel.subscription', { subscriptionStatus: w.subscription.subscriptionStatus || t('adminOperationsPanel.none'), value: w.subscription.paymentStatus ? ` / ${w.subscription.paymentStatus}` : '' })}
                                   </div>
                                   <div className="text-[var(--muted)]">
-                                    {t('systemUsersPanel.limitsComputeCreditsMonthApi', { computeCreditBalance: w.limits.computeCreditBalance ?? 'unknown', apiQuotaMonthlyLimit: w.limits.apiQuotaMonthlyLimitCents ?? 'unknown', maxSeats: w.limits.maxSeats ?? 'plan default' })}
+                                    {t('systemUsersPanel.limitsComputeCreditsMonthApi', { computeCreditBalance: w.limits.computeCreditBalance ?? t('grantManagementPanel.unknown'), apiQuotaMonthlyLimit: w.limits.apiQuotaMonthlyLimitCents ?? t('grantManagementPanel.unknown'), maxSeats: w.limits.maxSeats ?? t('systemUsersPanel.planDefault') })}
                                   </div>
                                   {w.entitlement.discrepancies.length > 0 ? (
                                     <ul className="mt-1 text-[var(--warn)]">

@@ -313,7 +313,7 @@ function TaxManager({
                className="input-field px-6 py-3.5 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-xs font-black uppercase tracking-widest text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--line)] transition-all appearance-none cursor-pointer pe-10 shadow-sm"
              >
                {[2023, 2024, 2025, 2026].map(year => (
-                 <option key={year} value={year}>{year} {words('taxManager.fiscalDomain')}</option>
+                 <option key={year} value={year}>{words('taxManager.fiscalDomain', { year })}</option>
                ))}
              </select>
           </div>
@@ -439,17 +439,17 @@ function TaxManager({
                     <InlineEdit value={rate.name} label={words('taxManager.nameTax', { name: rate.name })} canEdit={canEdit}
                       validate={v => (String(v).trim() ? null : words('taxManager.taxNeedsName'))} onSave={v => onUpdateTaxRate(rate.id, { name: String(v) })}
                       className="text-sm font-black text-[var(--text)] leading-none uppercase tracking-tight" />
-                    <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest">{rate.type} {words('taxManager.classification')}</p>
+                    <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest">{words('taxManager.classification', { type: rate.type })}</p>
                   </div>
                   <div className="text-right">
                     {/* one-part taxes: type a new percentage; taxes with several parts change in the dialog */}
                     <InlineEdit kind="number" value={Math.round(rate.rate * 100000) / 1000} label={words('taxManager.rateTax', { name: rate.name })}
                       canEdit={canEdit && (rate.components?.length ?? 0) <= 1}
                       display={`${(rate.rate * 100).toFixed(rate.components?.some(c => !Number.isInteger(c.rate)) ? 3 : 1)}%`}
-                      validate={v => (Number(v) >= 0 && Number(v) <= 100 ? null : 'Between 0 and 100')}
+                      validate={v => (Number(v) >= 0 && Number(v) <= 100 ? null : words('taxManager.between0100'))}
                       onSave={v => saveRatePercent(rate, Number(v))}
                       className="text-2xl font-black font-mono text-[var(--text)] tracking-tighter" />
-                    {rate.components && rate.components.length > 1 && <p className="text-xs text-[var(--muted)]">{rate.components.map(c => `${c.name} ${c.rate}%${c.compound ? ' (on top)' : ''}`).join(' + ')}</p>}
+                    {rate.components && rate.components.length > 1 && <p className="text-xs text-[var(--muted)]">{rate.components.map(c => (c.compound ? words('taxManager.componentOnTop', { name: c.name, rate: c.rate }) : `${c.name} ${c.rate}%`)).join(' + ')}</p>}
                     {rate.treatment && rate.treatment !== 'standard' && <p className="text-xs text-[var(--muted)]">{TAX_TREATMENTS[rate.treatment]}</p>}
                     <div className="flex items-center justify-end gap-3 mt-2 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity">
                       {canEdit && <button type="button" aria-label={words('taxManager.editTax', { name: rate.name })} onClick={() => { setEditingRate(rate); setIsModalOpen(true); }} className="text-[var(--muted)] hover:text-[var(--text)] transition-colors"><Edit2 aria-hidden="true" size={14} /></button>}

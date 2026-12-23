@@ -85,7 +85,7 @@ export default function WarrantyRegisterPanel() {
         serial: candidate.serial,
       },
       endDate: String(next),
-    }, `Warranty end date saved for ${candidate.serial}.`);
+    }, t('warrantyRegisterPanel.warrantyEndDateSaved', { serial: candidate.serial }));
   };
 
   const csvRows = rows.map(({ candidate, warranty, endDate }) => [

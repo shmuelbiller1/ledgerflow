@@ -74,7 +74,7 @@
   "selectionBar.set": "Set",
   "selectionBar.setLabel": "Set label",
   "selectionBar.setLabel2": "Set label…",
-  "selectionBar.transactions": "Transactions",
+  "selectionBar.transactions": "{count} Transactions",
   "splitEditor.accountItemDescription": "Account / Item Description",
   "splitEditor.accountSplitLine": "Account for split line {idx}",
   "splitEditor.amountSplitLine": "Amount for split line {idx}",
@@ -220,5 +220,6 @@
   "transactionRow.sealed": "SEALED",
   "transactionRow.selectTransaction": "Select transaction {description}",
   "transactionRow.splitTransaction": "Split Transaction",
-  "transactionRow.unflagTransaction": "Unflag transaction"
+  "transactionRow.unflagTransaction": "Unflag transaction",
+  "transactionRow.entry": "this entry"
 }

@@ -148,7 +148,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
         operatingSub: words('cashFlowView.charitableGrantReceiptsProgramSpending'),
         investing: words('cashFlowView.charitableCapitalProgramOutlays'),
         investingSub: words('cashFlowView.developmentProgramInfrastructure'),
-        financing: "Endowments & Borrowing",
+        financing: words('cashFlowView.endowmentsBorrowing'),
         financingSub: words('cashFlowView.restrictedEndowmentFundsBorrowing'),
         netChange: words('cashFlowView.netShiftReserveLiquidity'),
         netChangeSub: words('cashFlowView.liquidityDeltaSynthesisPosition'),

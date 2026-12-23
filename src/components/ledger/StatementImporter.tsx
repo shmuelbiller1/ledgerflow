@@ -570,7 +570,7 @@ function StatementImporterContent({
                   </div>
                   {(['date', 'description', 'amount', 'debit', 'credit', 'payee', 'memo'] as const).map(field => (
                     <div key={field} className="space-y-3">
-                      <Labelled labelClassName="micro-label !text-[var(--text)] capitalize" label={<>{field} {words('statementImporter.column')}</>}>
+                      <Labelled labelClassName="micro-label !text-[var(--text)] capitalize" label={<>{words('statementImporter.column', { field })}</>}>
                         <select 
                           value={mapping[field]}
                           onChange={(e) => setMapping({...mapping, [field]: Number.parseInt(e.target.value, 10)})}
@@ -625,12 +625,12 @@ function StatementImporterContent({
                       {parsedTxs.every(t => t.selected) ? words('reconciliationView.deselectAll') : words('reconciliationView.selectAll')}
                     </button>
                     <span className="text-xs text-[var(--muted)] font-bold uppercase tracking-widest">
-                      {parsedTxs.filter(t => t.selected).length} {words('statementImporter.selected')}
+                      {words('statementImporter.selected', { count: parsedTxs.filter(t => t.selected).length })}
                     </span>
                   </div>
                   <div className="flex items-center gap-2 text-xs font-black text-[var(--neg)] uppercase tracking-widest">
                     <AlertCircle aria-hidden="true" size={12} />
-                    {parsedTxs.filter(t => t.isDuplicate).length} {words('statementImporter.potentialDuplicates')}
+                    {words('statementImporter.potentialDuplicates', { count: parsedTxs.filter(t => t.isDuplicate).length })}
                   </div>
                 </div>
 
@@ -702,7 +702,7 @@ function StatementImporterContent({
                                   {item.description}
                                   {item.quantity && item.quantity > 1 && (
                                     <span className="ml-2 text-xs text-[var(--muted)] font-bold px-1 py-0.5 bg-[var(--surface)] rounded border border-[var(--line)]">
-                                      {words('statementImporter.units', { quantity: item.quantity })} {formatCurrency((item.unitPriceCents || 0), bookCurrency)}
+                                      {words('statementImporter.units', { price: formatCurrency((item.unitPriceCents || 0), bookCurrency), quantity: item.quantity })}
                                     </span>
                                   )}
                                 </p>

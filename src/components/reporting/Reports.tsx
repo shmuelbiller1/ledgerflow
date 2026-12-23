@@ -68,7 +68,7 @@ function linkedReportParams(): URLSearchParams {
   return new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search);
 }
 
-const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const monthNames = () => [reportingWords.t('reports.january'), reportingWords.t('reports.february'), reportingWords.t('reports.march'), reportingWords.t('reports.april'), reportingWords.t('reports.may'), reportingWords.t('reports.june'), reportingWords.t('reports.july'), reportingWords.t('reports.august'), reportingWords.t('reports.september'), reportingWords.t('reports.october'), reportingWords.t('reports.november'), reportingWords.t('reports.december')];
 const quarterNames = ["Q1", "Q2", "Q3", "Q4"];
 
 const Reports = React.memo(() => {
@@ -292,7 +292,7 @@ const Reports = React.memo(() => {
     // style, so this line does not repeat them in the storage format.
     if (customPeriod) return words('reports.customRange');
     const fy = fiscalYearStartMonth === 1 ? String(selectedYear) : `FY${selectedYear}`;
-    if (timeframe === 'month') return `${monthNames[selectedMonth]} ${period.startDate.slice(0, 4)}`;
+    if (timeframe === 'month') return `${monthNames()[selectedMonth]} ${period.startDate.slice(0, 4)}`;
     if (timeframe === 'quarter') return `${quarterNames[selectedQuarter]} ${fy}`;
     return fiscalYearStartMonth === 1 ? `FY ${selectedYear}` : fy;
   }, [customPeriod, timeframe, selectedMonth, selectedYear, selectedQuarter, fiscalYearStartMonth, period.startDate, words]);
@@ -426,7 +426,7 @@ const Reports = React.memo(() => {
                 aria-label={reportText('r.select-month', 'Select Month')}
                 className="input-field px-2.5 py-1 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-xs font-bold text-[var(--text)] hover:border-[var(--brass-line)] focus:outline-none focus:ring-1 focus:ring-[var(--focus)] cursor-pointer animate-fade-in"
               >
-                {monthNames.map((name, idx) => (
+                {monthNames().map((name, idx) => (
                   <option key={name} value={idx}>{name}</option>
                 ))}
               </select>
@@ -575,7 +575,7 @@ const Reports = React.memo(() => {
           onClose={() => { setDrillDownAccount(null); setDrillDownExplain(undefined); }}
           accountName={drillDownAccount || ''}
           explain={drillDownExplain}
-          from="Reports"
+          from={words('reports.reports')}
           transactions={drillDownTransactions}
           formatCurrency={formatCurrency}
         />

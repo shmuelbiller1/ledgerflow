@@ -3,7 +3,7 @@
   "acceptInviteView.acceptJoin": "קבלת ההזמנה והצטרפות אל {workspaceName}",
   "acceptInviteView.assignedRole": "התפקיד שהוקצה:",
   "acceptInviteView.authenticationRequired": "נדרשת התחברות",
-  "acceptInviteView.enterprisePermissionedMultiUserInvite": "הזמנה לעבודה משותפת עם הרשאות",
+  "acceptInviteView.enterprisePermissionedMultiUserInvite": "{product} · הזמנה לעבודה משותפת עם הרשאות",
   "acceptInviteView.errorOccurred": "אירעה שגיאה",
   "acceptInviteView.failedAcceptInvite": "קבלת ההזמנה נכשלה",
   "acceptInviteView.invalidExpiredInviteToken": "קישור ההזמנה אינו תקין או שפג תוקפו",
@@ -40,5 +40,6 @@
   "twoStepSetupScreen.saveYourRecoveryCodesFirst": "שמרו קודם את קודי השחזור שלכם",
   "twoStepSetupScreen.setUpTwoStepLogin": "הגדרת התחברות דו־שלבית",
   "twoStepSetupScreen.signOut": "התנתקות",
-  "twoStepSetupScreen.workspaceYouBelong": "סביבת עבודה שאתם שייכים אליה"
+  "twoStepSetupScreen.workspaceYouBelong": "סביבת עבודה שאתם שייכים אליה",
+  "acceptInviteView.noInviteTokenProvided": "חסר קוד הזמנה"
 }

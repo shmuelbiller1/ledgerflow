@@ -100,7 +100,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
             kind="date"
             value={inv.date?.slice(0, 10)}
             display={inv.date ? formatDate(inv.date) : 'N/A'}
-            label={`Date of invoice ${inv.number || ''}`.trim()}
+            label={salesWords.t('salesColumns.dateInvoice', { number: inv.number || '' }).trim()}
             canEdit={canEditContacts && inv.status === 'draft'}
             onSave={v => updateEntity('invoices', inv.id, { date: String(v) }, salesWords.t('salesColumns.dateSaved'))}
             className="whitespace-nowrap font-semibold text-[var(--text)]"
@@ -119,7 +119,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
               kind="date"
               value={inv.dueDate?.slice(0, 10)}
               display={inv.dueDate ? formatDate(inv.dueDate) : 'N/A'}
-              label={`Due date of invoice ${inv.number || ''}`.trim()}
+              label={salesWords.t('salesColumns.dueDateInvoice', { number: inv.number || '' }).trim()}
               canEdit={canEditContacts && !['paid', 'void', 'written_off'].includes(String(inv.status))}
               validate={v => (inv.date && String(v) < inv.date.slice(0, 10) ? salesWords.t('invoiceRecordPage.dueDateBeforeInvoiceDate') : null)}
               onSave={v => updateEntity('invoices', inv.id, { dueDate: String(v) }, salesWords.t('salesColumns.dueDateSaved'))}
@@ -215,7 +215,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
                 onClick={() => onEditInvoice(inv)}
                 className="p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--muted)] hover:text-[var(--brass-text)] transition-colors"
                 title={salesWords.t('invoiceRecordPage.editInvoice')}
-                aria-label={`Edit invoice ${inv.number || ''}`.trim()}
+                aria-label={salesWords.t('invoiceModal.editInvoice', { number: inv.number || '' }).trim()}
               >
                 <Pencil aria-hidden="true" size={15} />
               </button>
@@ -236,7 +236,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
                 type="button"
                 onClick={() => void applyEstimateDeposits(currentWorkspaceId || '', inv, deposit.waiting, due)}
                 className="px-3 py-2 text-xs font-semibold text-[var(--pos)] border border-[var(--pos)]/30 rounded-lg hover:bg-[var(--pos)]/10"
-                aria-label={`Apply the estimate's deposit to invoice ${inv.number || ''}`.trim()}
+                aria-label={salesWords.t('salesColumns.applyEstimatesDepositInvoice', { number: inv.number || '' }).trim()}
               >
                 {salesText('action.applyDeposit', 'Apply deposit')} {formatCurrency(Math.min(deposit.unappliedCents, due), inv.currency)}
               </button>
@@ -249,7 +249,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
                     && await undoSpreadRequest('invoice', currentWorkspaceId || '', inv.id)) toast.success(salesWords.t('salesColumns.spreadUndone'));
                 }}
                 className="px-3 py-2 text-xs text-[var(--muted)] hover:text-[var(--text)] rounded-xl"
-                aria-label={`Undo the spread of invoice ${inv.number || ''}`.trim()}
+                aria-label={salesWords.t('salesColumns.undoSpreadInvoice', { number: inv.number || '' }).trim()}
               >
                 {salesText('action.undoSpread', 'Undo spread')}
               </button>
@@ -259,7 +259,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
                 onClick={() => onSpreadInvoice(inv)}
                 className="px-3 py-2 text-xs text-[var(--brass-text)] hover:underline rounded-lg"
                 title={salesWords.t('salesColumns.incomeEarnedOverTimeSubscription')}
-                aria-label={`Spread invoice ${inv.number || ''} over months`.replace('  ', ' ')}
+                aria-label={salesWords.t('salesColumns.spreadInvoiceOverMonths', { number: inv.number || '' }).replace('  ', ' ')}
               >
                 {salesText('action.spread', 'Spread')}
               </button>
@@ -337,7 +337,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
               type="button"
               onClick={async () => {
                 const spread = inv.revenueSchedule ? ` ${salesWords.t('salesColumns.itsSpreadOverMonthsUndone')}` : '';
-                if (safeConfirm(salesWords.t('salesColumns.voidInvoiceStaysRecordAs', { number: inv.number || '', customerName: inv.customerName || 'this customer', amount: formatCurrency(inv.amountCents || 0, inv.currency), spread }))) {
+                if (safeConfirm(salesWords.t('salesColumns.voidInvoiceStaysRecordAs', { number: inv.number || '', customerName: inv.customerName || salesWords.t('salesColumns.customer'), amount: formatCurrency(inv.amountCents || 0, inv.currency), spread }))) {
                   await onVoidInvoice(inv);
                 }
               }}

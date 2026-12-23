@@ -21,7 +21,7 @@ const SAYS: Record<Exclude<LineTaxReason, 'taxed'>, string> = {
   get 'zero-area'() { return salesWords.t('taxPlaceSuggestion.noTaxZeroRatedArea'); },
   get 'exempt-area'() { return salesWords.t('taxPlaceSuggestion.eilatDealerSellingEilatSale'); },
   get 'not-registered'() { return salesWords.t('taxPlaceSuggestion.noTaxSellerHasNo'); },
-  'no-rate-table': `${BRAND_NAME} has no rates for this place yet; choose the tax yourself`,
+  get 'no-rate-table'() { return salesWords.t('taxPlaceSuggestion.hasNoRatesPlaceYet', { product: BRAND_NAME }); },
 };
 
 // CON-3: the Israeli special areas say which of the two a 0% sale is, and the VAT report needs a code of that kind

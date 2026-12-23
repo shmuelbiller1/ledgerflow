@@ -21,6 +21,7 @@ export const TransactionsByCustomerView: React.FC<{ startDate?: string; endDate?
         reportText('r.itemized-chronological-ledger-of-invoices-receip', 'Itemized chronological ledger of invoices, receipts, and credits attributed to each customer.'),
       icon: FileText,
       partyHeader: 'Customer',
+      partyLabel: reportText('r.customer', 'Customer'),
       incomeType: 'Invoice',
       incomeLabel: t('transactionsByCustomerView.totalInvoicedVolume'),
       paymentType: 'Payment',

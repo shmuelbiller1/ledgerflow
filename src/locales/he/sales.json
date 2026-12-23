@@ -405,5 +405,18 @@
   "writeOffModal.outstandingBalance": "יתרה פתוחה:",
   "writeOffModal.writeOffReasonNotes": "סיבת המחיקה / הערות",
   "writeOffModal.writingOff": "מוחק…",
-  "writeOffModal.writtenOffAsBadDebt": "{amount} נמחקו כחוב אבוד"
+  "writeOffModal.writtenOffAsBadDebt": "{amount} נמחקו כחוב אבוד",
+  "invoiceModal.editInvoice": "עריכת החשבונית {number}",
+  "invoiceRecordPage.approver": "מאשר",
+  "invoiceRecordPage.payment": "תשלום",
+  "invoiceRecordPage.system": "מערכת",
+  "invoiceRecordPage.workspace": "סביבת עבודה",
+  "sales.selectInvoice": "בחירת החשבונית {number}",
+  "salesColumns.applyEstimatesDepositInvoice": "קיזוז המקדמה של הצעת המחיר מול החשבונית {number}",
+  "salesColumns.customer": "הלקוח הזה",
+  "salesColumns.dateInvoice": "תאריך החשבונית {number}",
+  "salesColumns.dueDateInvoice": "תאריך הפירעון של החשבונית {number}",
+  "salesColumns.spreadInvoiceOverMonths": "פריסת החשבונית {number} על פני חודשים",
+  "salesColumns.undoSpreadInvoice": "ביטול הפריסה של החשבונית {number}",
+  "taxPlaceSuggestion.hasNoRatesPlaceYet": "ל־{product} עדיין אין שיעורי מס למקום הזה; בחרו את המס בעצמכם"
 }

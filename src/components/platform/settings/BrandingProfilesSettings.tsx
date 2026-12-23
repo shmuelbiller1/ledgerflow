@@ -6,7 +6,8 @@ import { useLedgerStore } from '../../../stores/useLedgerStore';
 import { useCurrentRole } from '../../../hooks/useCurrentRole';
 import { getIdToken, db } from '../../../firebase';
 import { doc, getDoc } from '../../../lib/db/firestore';
-import { DEFAULT_BRAND_COLOR, MAX_LOGO_BYTES } from '../../../lib/brandingConstants';
+import { DEFAULT_BRAND_COLOR, DOCUMENT_STYLES, MAX_LOGO_BYTES } from '../../../lib/brandingConstants';
+import { DOCUMENT_LANGUAGES } from '../../../lib/documentLanguage';
 import type { WorkspaceBranding } from '../../../lib/brandingConstants';
 import { brandingForLabels, brandingProfilesProblem, labelKey } from '../../../lib/entityBranding';
 import type { BrandingProfiles } from '../../../lib/entityBranding';
@@ -125,7 +126,7 @@ function Scoped() {
       if (currentRole !== 'owner' && currentRole !== 'accountant') throw new Error(t('brandingProfilesSettings.onlyOwnersAccountantsCanEdit'));
       if (brandingProfilesProblem(latest)) throw new Error(t('brandingProfilesSettings.currentBrandingProfilesNotReadable'));
       if (JSON.stringify(own(submitted.target, latest)) !== JSON.stringify(submitted.original)) {
-        throw new Error('This branding changed while you were editing. Your draft is retained; cancel and reopen it to review the newer version.');
+        throw new Error(t('brandingProfilesSettings.brandingChangedWhileYouWere'));
       }
       // Build next: books target edits workspace branding? For A-77 we store per-label only.
       // Keep workspace.branding untouched; per-label overrides live in brandingProfiles.
@@ -149,7 +150,7 @@ function Scoped() {
       const active = useAuthStore.getState();
       const activeWorkspace = active.getCurrentWorkspace();
       const activeRole = activeWorkspace?.uid === uid ? 'owner' : activeWorkspace?.roles?.[uid];
-      if (active.isGuest || (activeRole !== 'owner' && activeRole !== 'accountant')) throw new Error('Your permissions changed. The draft is retained; reopen this workspace before saving.');
+      if (active.isGuest || (activeRole !== 'owner' && activeRole !== 'accountant')) throw new Error(t('brandingProfilesSettings.yourPermissionsChangedDraftRetained'));
       let result: Record<string, unknown>;
       try {
         result = await runCommand<Record<string, unknown>>({
@@ -226,20 +227,20 @@ function Scoped() {
         <h3 className="text-sm font-bold text-[var(--text)]">{target === 'books' ? t('brandingProfilesSettings.effectiveBrandingBooks') : t('brandingProfilesSettings.effectiveBranding', { target })}</h3>
         <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
           {([
-            ['Logo', selected.logoDataUrl ? 'Set' : 'Not set', 'logoDataUrl' as const],
-            ['Brand colour', selected.color || DEFAULT_BRAND_COLOR, 'color' as const],
-            ['Address', selected.address || 'Not set', 'address' as const],
-            ['Footer', selected.footer || 'Not set', 'footer' as const],
-            ['Style', selected.style || 'classic', 'style' as const],
-            ['Language', selected.language || 'en', 'language' as const],
+            [t('brandingProfilesSettings.field.logo'), selected.logoDataUrl ? t('brandingProfilesSettings.value.set') : '', 'logoDataUrl' as const],
+            [t('brandingProfilesSettings.field.color'), selected.color || DEFAULT_BRAND_COLOR, 'color' as const],
+            [t('brandingProfilesSettings.field.address'), selected.address || '', 'address' as const],
+            [t('brandingProfilesSettings.field.footer'), selected.footer || '', 'footer' as const],
+            [t('brandingProfilesSettings.field.style'), DOCUMENT_STYLES.find(style => style.value === (selected.style || 'classic'))?.label ?? '', 'style' as const],
+            [t('brandingProfilesSettings.field.language'), DOCUMENT_LANGUAGES.find(language => language.value === (selected.language || 'en'))?.label ?? '', 'language' as const],
           ] as Array<[string, string, keyof WorkspaceBranding]>).map(([label, value, key]) => {
             const src = sourceFor(key);
-            const inherited = Boolean(value && value !== 'Not set' && src && src !== target && src !== null);
+            const inherited = Boolean(value && src && src !== target && src !== null);
             return (
               <div key={key}>
                 <dt className="font-semibold text-xs text-[var(--muted)]">{label}</dt>
                 <dd className={inherited ? 'min-w-0 break-words text-[var(--muted)]' : 'min-w-0 break-words text-[var(--text)]'}>
-                  {key === 'logoDataUrl' && selected.logoDataUrl ? <img src={selected.logoDataUrl} alt={t('brandingProfilesSettings.logoPreview')} className="max-h-10 max-w-[140px] border border-[var(--line)] rounded bg-white p-1" /> : key === 'color' ? <span className="inline-flex items-center gap-2"><span className="inline-block h-4 w-4 rounded border border-[var(--line)]" style={{ background: value }} aria-hidden />{value}</span> : <bdi dir="auto" className="break-words whitespace-pre-wrap">{value}</bdi>}
+                  {key === 'logoDataUrl' && selected.logoDataUrl ? <img src={selected.logoDataUrl} alt={t('brandingProfilesSettings.logoPreview')} className="max-h-10 max-w-[140px] border border-[var(--line)] rounded bg-white p-1" /> : key === 'color' ? <span className="inline-flex items-center gap-2"><span className="inline-block h-4 w-4 rounded border border-[var(--line)]" style={{ background: value }} aria-hidden />{value}</span> : <bdi dir="auto" className="break-words whitespace-pre-wrap">{value || t('brandingProfilesSettings.value.notSet')}</bdi>}
                   {inherited && src && <span className="block text-xs">{fillNodes(t('brandingProfilesSettings.inheritedFrom'), { src: <bdi>{src === 'books' ? t('brandingProfilesSettings.books') : src}</bdi> })}</span>}
                 </dd>
               </div>

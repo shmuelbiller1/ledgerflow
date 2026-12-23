@@ -164,7 +164,7 @@ export default function ImportIifTransactions({ workspaceId, userId, iif }: Impo
       return ok({ posted, skipped: alreadySaved });
     } catch (err) {
       if (controller.signal.aborted) return failed(words('accountArchive.importCancelled'));
-      toast.error(words('importIifTransactions.failedImportTransactions', { message: (err as Error).message || 'Unknown error' }));
+      toast.error(words('importIifTransactions.failedImportTransactions', { message: (err as Error).message || words('importIifTransactions.unknownError') }));
       return failed(err);
     } finally {
       runRef.current = null;

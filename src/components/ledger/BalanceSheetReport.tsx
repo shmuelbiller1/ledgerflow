@@ -54,7 +54,7 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
   const totalIds = (section?: Record<string, number>) => Object.keys(section || {});
   /** the accounts whose balances make the earnings on this date (the same rule as calculateNetIncome) */
   const earningsAccountIds = accounts.filter(isEarningsAccount).map(account => account.id);
-  const cashReason = 'Cash basis totals include the server’s cash adjustments; switch to accrual to open the entries.';
+  const cashReason = words('balanceSheetReport.cashBasisTotalsIncludeServers2');
   const entriesLink = "min-h-11 px-1 text-xs font-bold uppercase tracking-wider text-[var(--muted)] underline decoration-dotted underline-offset-2 hover:text-[var(--brass-text)] focus-visible:text-[var(--focus)] disabled:no-underline disabled:opacity-60 self-end";
   // Account groups (K-14): the same accounts, a group's children indented under their parent with a
   // subtotal under them. A group starts open, and the section totals below are the report's own.
@@ -300,7 +300,7 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
               <BalanceSheetAccountRows
                 rows={assetGroups.rows} subtotals={assetGroups.subtotals} balances={currentData.assets}
                 priorBalances={prevData.assets} isComparative={isComparative} greenWhen="up"
-                fallbackCategory="Direct Asset" formatCurrency={formatCurrency}
+                fallbackCategory={words('balanceSheetReport.directAsset')} formatCurrency={formatCurrency}
                 collapsedGroups={collapsedGroups}
                 onToggleGroup={(accountId) => setCollapsedGroups(collapsed => toggleAccountGroup(collapsed, accountId))}
                 onDrillDown={setDrillDownTarget} transactions={transactions} asOfDate={asOfDate} />
@@ -353,7 +353,7 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
                 <BalanceSheetAccountRows
                   rows={liabilityGroups.rows} subtotals={liabilityGroups.subtotals} balances={currentData.liabilities}
                   priorBalances={prevData.liabilities} isComparative={isComparative} greenWhen="down"
-                  fallbackCategory="Current Liability" formatCurrency={formatCurrency}
+                  fallbackCategory={words('balanceSheetReport.currentLiability')} formatCurrency={formatCurrency}
                   collapsedGroups={collapsedGroups}
                   onToggleGroup={(accountId) => setCollapsedGroups(collapsed => toggleAccountGroup(collapsed, accountId))}
                   onDrillDown={setDrillDownTarget} transactions={transactions} asOfDate={asOfDate} />
@@ -383,7 +383,7 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
                 <BalanceSheetAccountRows
                   rows={equityGroups.rows} subtotals={equityGroups.subtotals} balances={currentData.equity}
                   priorBalances={prevData.equity} isComparative={isComparative} greenWhen="down"
-                  fallbackCategory="Owner Equity" formatCurrency={formatCurrency}
+                  fallbackCategory={words('balanceSheetReport.ownerEquity')} formatCurrency={formatCurrency}
                   collapsedGroups={collapsedGroups}
                   onToggleGroup={(accountId) => setCollapsedGroups(collapsed => toggleAccountGroup(collapsed, accountId))}
                   onDrillDown={setDrillDownTarget} transactions={transactions} asOfDate={asOfDate} />
@@ -395,7 +395,7 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
                       const account = accounts.find(a => a.id === l.accountId);
                       return account && (account.type === 'income' || account.type === 'revenue' || account.type === 'expense' || account.type === 'cost_of_goods');
                     }));
-                    setDrillDownTarget({ accountName: 'Retained Earnings (Income & Expenses)', transactions: matchedTxs });
+                    setDrillDownTarget({ accountName: words('balanceSheetReport.retainedEarningsIncomeExpenses'), transactions: matchedTxs });
                   }}
                   title={words('balanceSheetReport.clickDrillDownIntoRetained')}
                   className="w-full text-start flex justify-between items-center bg-[var(--brass-soft)] hover:bg-[var(--surface)] text-[var(--text)] p-2 rounded-lg transition-all border border-[var(--brass-line)] hover:border-[var(--brass)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)] min-h-11 min-w-0 cursor-pointer group/row"
@@ -503,7 +503,7 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
           isOpen={!!drillDownTarget}
           onClose={() => setDrillDownTarget(null)}
           accountName={drillDownTarget.accountName}
-          from="Balance Sheet"
+          from={words('balanceSheetReport.balanceSheet')}
           transactions={drillDownTarget.transactions}
           formatCurrency={formatCurrency}
           explain={drillDownTarget.explain}

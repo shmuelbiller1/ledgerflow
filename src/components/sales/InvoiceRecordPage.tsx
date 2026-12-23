@@ -130,26 +130,26 @@ export default function InvoiceRecordPage({
         id: log.id,
         when: log.timestamp,
         summary: log.details?.description || log.action,
-        actor: log.userEmail || log.email || log.uid || 'System',
+        actor: log.userEmail || log.email || log.uid || words('invoiceRecordPage.system'),
       }));
     const derived: Array<{ id: string; when: string; summary: string; actor: string }> = [];
     if (invoice.createdAt) {
-      derived.push({ id: 'created', when: invoice.createdAt, summary: words('invoiceRecordPage.invoiceCreated'), actor: 'Workspace' });
+      derived.push({ id: 'created', when: invoice.createdAt, summary: words('invoiceRecordPage.invoiceCreated'), actor: words('invoiceRecordPage.workspace') });
     }
     const lastSentAt = typeof invoice.metadata?.lastSentAt === 'string' ? invoice.metadata.lastSentAt : '';
     if (lastSentAt) {
-      derived.push({ id: 'sent', when: lastSentAt, summary: words('invoiceRecordPage.invoiceEmailedCustomer'), actor: 'Workspace' });
+      derived.push({ id: 'sent', when: lastSentAt, summary: words('invoiceRecordPage.invoiceEmailedCustomer'), actor: words('invoiceRecordPage.workspace') });
     }
     if (invoice.approval?.decidedAt) {
       derived.push({
         id: 'approval',
         when: invoice.approval.decidedAt,
         summary: words('invoiceRecordPage.approval', { state: invoice.approval.state }),
-        actor: invoice.approval.decidedBy || 'Approver',
+        actor: invoice.approval.decidedBy || words('invoiceRecordPage.approver'),
       });
     }
     if (invoice.paidAt) {
-      derived.push({ id: 'paid', when: invoice.paidAt, summary: words('invoiceRecordPage.invoiceMarkedPaid'), actor: 'Payment' });
+      derived.push({ id: 'paid', when: invoice.paidAt, summary: words('invoiceRecordPage.invoiceMarkedPaid'), actor: words('invoiceRecordPage.payment') });
     }
     const merged = matchedLogs.length > 0 ? matchedLogs : derived;
     return merged.sort((a, b) => String(b.when).localeCompare(String(a.when)));

@@ -476,5 +476,20 @@
   "withholdingField.certificateGoodUntil": "Certificate {number}: {ratePercent}%, good until {expires}.",
   "withholdingField.taxWithheldSource": "Tax withheld at source, %",
   "withholdingField.theirWithholdingCertificateRanOut": "Their withholding certificate ran out on {expires}: ask for a new one, or withhold at the full rate.",
-  "withholdingField.withheldBeforeVatVendorGets": "Withheld {amount} on {amount2} before VAT; the vendor gets {amount3}."
+  "withholdingField.withheldBeforeVatVendorGets": "Withheld {amount} on {amount2} before VAT; the vendor gets {amount3}.",
+  "billColumns.dateBill": "Date of bill {number}",
+  "billColumns.dueDateBill": "Due date of bill {number}",
+  "billModal.editBill": "Edit bill {number}",
+  "billRecordPage.payment": "Payment",
+  "billRecordPage.system": "System",
+  "billRecordPage.workspace": "Workspace",
+  "purchaseOrdersView.awaitingDelivery": "Awaiting delivery",
+  "purchaseOrdersView.awaitingVendorsBill": "Awaiting the vendor's bill",
+  "purchaseOrdersView.expectedDeliverySaved": "Expected delivery saved",
+  "purchaseOrdersView.fullyMatched": "Fully matched",
+  "purchaseOrdersView.priceQuantityDifferences": "Price / quantity differences",
+  "purchaseOrdersView.vendorChanged": "Vendor changed",
+  "purchases.billNamed": "bill {number} from {vendorName} ({amount})",
+  "purchases.billUnnumbered": "bill from {vendorName} ({amount})",
+  "purchases.thisVendor": "this vendor"
 }

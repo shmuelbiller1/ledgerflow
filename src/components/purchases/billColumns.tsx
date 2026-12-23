@@ -83,7 +83,7 @@ export function buildBillColumns({
           <InlineEdit
             kind="date"
             value={b.date?.slice(0, 10)}
-            label={`Date of bill ${b.number || ''}`.trim()}
+            label={purchases.t('billColumns.dateBill', { number: b.number || '' }).trim()}
             canEdit={canEditBill(b) && b.status === 'draft'}
             onSave={x => updateEntity('bills', b.id, { date: String(x) }, purchases.t('billColumns.dateSaved'))}
           />
@@ -99,7 +99,7 @@ export function buildBillColumns({
           <InlineEdit
             kind="date"
             value={b.dueDate?.slice(0, 10)}
-            label={`Due date of bill ${b.number || ''}`.trim()}
+            label={purchases.t('billColumns.dueDateBill', { number: b.number || '' }).trim()}
             canEdit={canEditBill(b) && b.status !== 'paid' && b.status !== 'void'}
             validate={x => (b.date && String(x) < b.date.slice(0, 10) ? purchases.t('billRecordPage.dueDateBeforeBillDate') : null)}
             onSave={x => updateEntity('bills', b.id, { dueDate: String(x) }, purchases.t('billRecordPage.dueDateSaved'))}

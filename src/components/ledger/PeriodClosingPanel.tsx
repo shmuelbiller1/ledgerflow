@@ -83,7 +83,7 @@ export default function PeriodClosingPanel({ workspaceId, currency, onOpenMonth 
     </div>
 
     <p className="text-sm text-[var(--text)]">
-      {doc.status === 'superseded' && doc.supersededAt ? fillNodes(t('periodClosingPanel.yearVersionClosedLockedThrough'), { yearStart: doc.yearStart, yearEnd: doc.yearEnd, version: doc.version, value: <b>{doc.status === 'superseded' ? t('periodClosingPanel.superseded') : t('periodClosingPanel.current')}</b>, closedBy: doc.closedBy, closedAt: doc.closedAt.slice(0, 10), lockDate: doc.lockDate, supersededAt: doc.supersededAt.slice(0, 10), supersededBy: doc.supersededBy || 'the server', value2: doc.supersededReason ? `: ${doc.supersededReason}` : '' }) : fillNodes(t('periodClosingPanel.yearVersionClosedLockedThrough2'), { yearStart: doc.yearStart, yearEnd: doc.yearEnd, version: doc.version, value: <b>{doc.status === 'superseded' ? t('periodClosingPanel.superseded') : t('periodClosingPanel.current')}</b>, closedBy: doc.closedBy, closedAt: doc.closedAt.slice(0, 10), lockDate: doc.lockDate })}
+      {doc.status === 'superseded' && doc.supersededAt ? fillNodes(t('periodClosingPanel.yearVersionClosedLockedThrough'), { yearStart: doc.yearStart, yearEnd: doc.yearEnd, version: doc.version, value: <b>{doc.status === 'superseded' ? t('periodClosingPanel.superseded') : t('periodClosingPanel.current')}</b>, closedBy: doc.closedBy, closedAt: doc.closedAt.slice(0, 10), lockDate: doc.lockDate, supersededAt: doc.supersededAt.slice(0, 10), supersededBy: doc.supersededBy || t('periodClosingPanel.server'), value2: doc.supersededReason ? `: ${doc.supersededReason}` : '' }) : fillNodes(t('periodClosingPanel.yearVersionClosedLockedThrough2'), { yearStart: doc.yearStart, yearEnd: doc.yearEnd, version: doc.version, value: <b>{doc.status === 'superseded' ? t('periodClosingPanel.superseded') : t('periodClosingPanel.current')}</b>, closedBy: doc.closedBy, closedAt: doc.closedAt.slice(0, 10), lockDate: doc.lockDate })}
     </p>
 
     <GroupedRowTable
@@ -91,7 +91,7 @@ export default function PeriodClosingPanel({ workspaceId, currency, onOpenMonth 
         caption={<>{t('periodClosingPanel.profitLoss2', { yearStart: doc.yearStart, yearEnd: doc.yearEnd })}</>}
         captionClassName="text-left font-semibold text-[var(--text)] pb-1"
         tableClassName="w-full text-sm"
-        groups={[group('Income', doc.profitAndLoss.income), group('Cost of goods', doc.profitAndLoss.cogs), group('Expenses', doc.profitAndLoss.expense), { key: 'net', rows: [{ className: "border-t-2 border-[var(--line)]", cells: [
+        groups={[group(t('timeMachine.income'), doc.profitAndLoss.income), group(t('periodClosingPanel.costGoods'), doc.profitAndLoss.cogs), group(t('periodClosingPanel.expenses'), doc.profitAndLoss.expense), { key: 'net', rows: [{ className: "border-t-2 border-[var(--line)]", cells: [
           { scope: 'row', className: "text-left py-1", content: <>{doc.profitAndLoss.netIncome >= 0 ? t('periodClosingPanel.netProfit') : t('periodClosingPanel.netLoss')}</> },
           { className: "text-right tabular-nums font-semibold", content: money(doc.profitAndLoss.netIncome) },
         ] }] }]}

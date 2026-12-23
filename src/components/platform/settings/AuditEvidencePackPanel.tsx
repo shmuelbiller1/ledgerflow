@@ -274,7 +274,7 @@ function ScopedEvidencePack({ workspaceId }: { workspaceId: string }) {
           )}
           {(invoicesCapped || payRunsCapped) && (
             <p role="status" className="text-xs text-[var(--warn)]">
-              {t('auditEvidencePackPanel.workspaceHoldsMoreThanBrowser', { filter: [invoicesCapped ? 'invoices (10,000)' : '', payRunsCapped ? 'pay runs (1,000)' : ''].filter(Boolean).join(' and ') })}
+              {invoicesCapped && payRunsCapped ? t('auditEvidencePackPanel.moreInvoicesAndPayRunsThanLoaded') : invoicesCapped ? t('auditEvidencePackPanel.moreInvoicesThanLoaded') : t('auditEvidencePackPanel.morePayRunsThanLoaded')}
             </p>
           )}
           <p className="text-xs text-[var(--muted)]">

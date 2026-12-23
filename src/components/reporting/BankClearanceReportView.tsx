@@ -54,20 +54,21 @@ export default function BankClearanceReportView() {
   const money = (cents: number) => formatCurrency(cents, currency);
   // #910 family: clearance amounts are in the book currency, so the file's decimals come from it
   const moneyCell = csvMoneyForBook(currency);
+  const isOutstanding = (row: ClearanceRow) => row.clearedOn === null || Boolean(row.clearedOn && row.clearedOn > to);
   const clearedText = (row: ClearanceRow) =>
-    row.clearedOn === null || (row.clearedOn && row.clearedOn > to) ? 'Outstanding' : row.clearedOn ? formatDate(row.clearedOn) : 'Reconciled';
+    isOutstanding(row) ? t('bankClearanceReportView.outstanding') : row.clearedOn ? formatDate(row.clearedOn) : t('bankClearanceReportView.reconciled');
   /**
    * The order the Cleared column sorts in: reconciled entries, then the dates, then outstanding ones.
    * An entry that cleared after the period reads as outstanding, and `clearedOn` is `null` for an
-   * outstanding entry but `''` for one reconciled with no date, so the state comes from `clearedText`
+   * outstanding entry but `''` for one reconciled with no date, so the state comes from `isOutstanding`
    * — the same rule the cell prints.
    */
   const clearedSortKey = (row: ClearanceRow) =>
-    clearedText(row) === 'Outstanding' ? '2Outstanding' : row.clearedOn ? `1${row.clearedOn}` : '0Reconciled';
+    isOutstanding(row) ? '2Outstanding' : row.clearedOn ? `1${row.clearedOn}` : '0Reconciled';
 
   const clearanceColumns: ColumnDef<ClearanceRow, unknown>[] = [
     { id: 'date', accessorFn: row => row.date, header: reportText('r.date-2', 'Date'), cell: info => <span className="font-mono text-xs">{formatDate(String(info.getValue()))}</span> },
-    { id: 'entry', accessorFn: row => row.description || 'Entry', header: reportText('r.entry', 'Entry'), cell: info => (
+    { id: 'entry', accessorFn: row => row.description || t('bankClearanceReportView.entry'), header: reportText('r.entry', t('bankClearanceReportView.entry')), cell: info => (
       <button type="button" className="text-left text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline" onClick={() => openRecord({ type: 'transaction', id: (info.row.original as ClearanceRow).id })}>
         <bdi>{String(info.getValue())}</bdi><span className="sr-only">{reportText('r.open-it', ': open it')}</span>
       </button>
@@ -91,7 +92,7 @@ export default function BankClearanceReportView() {
     { id: 'cleared', accessorFn: clearedText, sortingFn: (a, b) => clearedSortKey(a.original).localeCompare(clearedSortKey(b.original)), header: reportText('r.cleared', 'Cleared'), cell: info => {
       // the cell prints the record's own state; only the sort key carries the stored date
       const text = clearedText(info.row.original as ClearanceRow);
-      return text === 'Outstanding' ? <span className="text-[var(--warn)] dark:text-[var(--warn)]">{text}</span> : <span className="text-xs">{text}</span>;
+      return isOutstanding(info.row.original as ClearanceRow) ? <span className="text-[var(--warn)] dark:text-[var(--warn)]">{text}</span> : <span className="text-xs">{text}</span>;
     } },
   ];
 
@@ -115,7 +116,7 @@ export default function BankClearanceReportView() {
       {ready && summary && (
         <>
           <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
-            {[['Book balance', summary.bookBalanceCents], ['Deposits not yet on the statement', summary.outstandingInCents], ['Payments not yet taken', summary.outstandingOutCents], ['The bank should show', summary.bankBalanceCents]].map(([label, cents]) => (
+            {[[t('bankClearanceReportView.bookBalance'), summary.bookBalanceCents], [t('bankClearanceReportView.depositsNotYetStatement'), summary.outstandingInCents], [t('bankClearanceReportView.paymentsNotYetTaken'), summary.outstandingOutCents], [t('bankClearanceReportView.bankShouldShow'), summary.bankBalanceCents]].map(([label, cents]) => (
               <div key={label} className="rounded-lg border border-[var(--line)] bg-[var(--surface)] p-3">
                 <dt className="text-xs text-[var(--muted)]">{label} {reportText('r.on-2', 'on')} {formatDate(to)}</dt>
                 <dd className="font-mono font-semibold text-[var(--text)]">{money(Number(cents))}</dd>

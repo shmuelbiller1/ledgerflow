@@ -265,7 +265,7 @@ export function AdminOperationsPanel() {
                 ))}
               </dl>
               {overview.unavailable.length > 0 && <p className="text-xs text-[var(--warn)]">{words('adminOperationsPanel.unavailableSources', { unavailable: overview.unavailable.join(', ') })}</p>}
-              <p className="text-sm">{overview.lastDailyRun?.finishedAt ? words('adminOperationsPanel.lastDailyRun', { status: overview.lastDailyRun.status || 'unknown', finishedAt: overview.lastDailyRun.finishedAt }) : words('adminOperationsPanel.lastDailyRunNoRun')}</p>
+              <p className="text-sm">{overview.lastDailyRun?.finishedAt ? words('adminOperationsPanel.lastDailyRun', { status: overview.lastDailyRun.status || words('grantManagementPanel.unknown'), finishedAt: overview.lastDailyRun.finishedAt }) : words('adminOperationsPanel.lastDailyRunNoRun')}</p>
               <p className="text-xs text-[var(--muted)]">{words('adminOperationsPanel.scheduledJobSScheduleS', { count: overview.jobs.length, count2: overview.schedules.length, checkedAt: overview.checkedAt })}</p>
             </>
           )}

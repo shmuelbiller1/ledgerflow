@@ -55,7 +55,7 @@ export default function CategoryWhyPopover({ description, accountName, className
   if (!isManual && rawConf !== undefined && rawConf !== null && rawConf > 0) {
     const pct = Math.round(rawConf * 100);
     if (rawConf >= 0.75) {
-      bandLabel = `Confident (${pct}%)`;
+      bandLabel = t('categoryWhyPopover.confident', { pct });
       badgeClasses = 'bg-[var(--pos)] text-[var(--on-pos)] border-[var(--pos)]/30';
     } else if (rawConf >= 0.40) {
       bandLabel = t('categoryWhyPopover.weakEvidence', { pct });

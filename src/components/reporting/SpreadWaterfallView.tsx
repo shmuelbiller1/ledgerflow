@@ -33,9 +33,6 @@ export default function SpreadWaterfallView({ startDate = '', endDate = '' }: { 
   const waiting = loading && !settled;
   const valid = validCustomReportPeriod({ startDate, endDate });
   const { waterfall: result, source } = useServerSpreadWaterfall(side, startDate, endDate, valid && !waiting);
-  const title = side === 'invoice' ? t('spreadWaterfallView.deferredRevenueWaterfall') : t('spreadWaterfallView.prepaidExpensesWaterfall');
-  const done = side === 'invoice' ? 'Earned' : 'Expensed';
-  const left = side === 'invoice' ? t('spreadWaterfallView.stillDeferred') : t('spreadWaterfallView.stillPrepaid');
   const money = (cents: number) => formatCurrency(cents, currency);
 
   return (
@@ -97,7 +94,7 @@ export default function SpreadWaterfallView({ startDate = '', endDate = '' }: { 
               {
                 header: (
                   <>
-                    {side === 'invoice' ? t('spreadWaterfallView.earned', { reportText: reportText('r.by-2', 'by'), endDate }) : t('spreadWaterfallView.expensed', { reportText: reportText('r.by-2', 'by'), endDate })}
+                    {side === 'invoice' ? t('spreadWaterfallView.earnedBy', { endDate }) : t('spreadWaterfallView.expensedBy', { endDate })}
                   </>
                 ),
                 headClassName: '', className: 'text-right font-mono',
@@ -106,7 +103,7 @@ export default function SpreadWaterfallView({ startDate = '', endDate = '' }: { 
               {
                 header: (
                   <>
-                    {side === 'invoice' ? t('spreadWaterfallView.stillDeferred2', { reportText: reportText('r.after', 'after'), endDate }) : t('spreadWaterfallView.stillPrepaid2', { reportText: reportText('r.after', 'after'), endDate })}
+                    {side === 'invoice' ? t('spreadWaterfallView.deferredAfter', { endDate }) : t('spreadWaterfallView.prepaidAfter', { endDate })}
                   </>
                 ),
                 headClassName: '', className: 'text-right font-mono',

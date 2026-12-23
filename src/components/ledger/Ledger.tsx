@@ -254,7 +254,7 @@ const Ledger = React.memo(() => {
               name: 'Opening Balance Equity',
               type: 'equity',
               category: 'Equity',
-              description: words('ledger.balancesBroughtWhenAccountsWere'),
+              description: 'Balances brought in when accounts were established',
             })).id;
           } catch (createErr) {
             const existing = useLedgerStore.getState().accounts.find(a => a.code === '3900');

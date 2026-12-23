@@ -34,7 +34,7 @@ export default function PartyRowActions({ side, party }: { side: PartySide; part
     setChanging(true);
     try {
       return await changeWithUndo({
-        done: on ? `"${party.name}" archived` : `"${party.name}" restored`,
+        done: t(on ? 'partyRowActions.archivedNamed' : 'partyRowActions.restoredNamed', { name: party.name }),
         undone: t('partyRowActions.backAsWas', { name: party.name }),
         before: party.status ?? 'active', after: on ? 'inactive' : 'active',
         save: status => updateEntity(path, party.id, { status }),
@@ -57,7 +57,7 @@ export default function PartyRowActions({ side, party }: { side: PartySide; part
       const at = keep.findIndex(p => p.id === party.id);
       deleteWithUndo({
         key: `${path}/${party.id}`,
-        label: `${side === 'customer' ? 'Customer' : 'Vendor'} "${party.name}"`,
+        label: t(side === 'customer' ? 'partyRowActions.customerNamed' : 'partyRowActions.vendorNamed', { name: party.name }),
         hide: () => useLedgerStore.setState(s => ({ [list]: (s[list] as Array<Customer | Vendor>).filter(p => p.id !== party.id) })),
         restore: () => useLedgerStore.setState(s => {
           const rows = (s[list] as Array<Customer | Vendor>).filter(p => p.id !== party.id);
@@ -80,7 +80,7 @@ export default function PartyRowActions({ side, party }: { side: PartySide; part
   return (
     <span className="inline-flex items-center gap-1" onClick={e => e.stopPropagation()} role="presentation">
       <button type="button" className={button} disabled={changing} onClick={() => { void setArchived(!archived); }}
-        aria-label={`${archived ? 'Restore' : 'Archive'} ${party.name}`} title={archived ? t('partyRowActions.restoreShowListsAgain') : t('partyRowActions.archiveHideFromListsRecords')}>
+        aria-label={t(archived ? 'partyRowActions.restoreNamed' : 'partyRowActions.archiveNamed', { name: party.name })} title={archived ? t('partyRowActions.restoreShowListsAgain') : t('partyRowActions.archiveHideFromListsRecords')}>
         {archived ? <ArchiveRestore aria-hidden="true" className="w-4 h-4" /> : <Archive aria-hidden="true" className="w-4 h-4" />}
       </button>
       <button type="button" className={`${button} hover:text-[var(--neg)]`} disabled={busy} onClick={remove}
@@ -94,7 +94,6 @@ export default function PartyRowActions({ side, party }: { side: PartySide; part
 /** "Show archived (3)" above a contact list; nothing when none are archived. */
 export function ShowArchivedToggle({ count, on, onChange, noun: side }: { count: number; on: boolean; onChange: (on: boolean) => void; noun: 'customer' | 'vendor' }) {
   const t = useArea(contactsWords);
-  const noun = side === 'customer' ? t('mergePartyDialog.customer') : t('mergePartyDialog.vendor');
   if (count === 0) return null;
   return (
     <button type="button" aria-pressed={on} onClick={() => onChange(!on)}

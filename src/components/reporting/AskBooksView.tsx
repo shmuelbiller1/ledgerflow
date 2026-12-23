@@ -10,6 +10,7 @@ import ReportEmptyState from './ReportEmptyState';
 import { RowTable } from '../ui/RowTable';
 import { useReportText, fill } from './useReportText';
 import ExpandableSection from '../ui/ExpandableSection';
+import { reportingWords } from '../../locales/areas/reporting';
 
 interface Line { key: string; date: string; description: string; payee?: string; accountName: string; amountCents: number; document: { type: 'invoice' | 'bill' | 'transaction'; id: string } | null; bankMatched: boolean; attachments: number }
 interface Explanation { lines: Line[]; totalCents: number; entries: number }
@@ -62,7 +63,7 @@ export default function AskBooksView() {
         path: `/api/v1/reports/explain?${key}`,
         parse: (raw): Explanation => {
           const body = raw as Explanation;
-          if (!Array.isArray(body.lines)) throw new ServerCommandError(200, 'The answer could not be calculated');
+          if (!Array.isArray(body.lines)) throw new ServerCommandError(200, reportingWords.t('askBooksView.answerCouldNotBeCalculated'));
           return body;
         },
       });

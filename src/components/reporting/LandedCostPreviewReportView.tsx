@@ -77,7 +77,7 @@ export default function LandedCostPreviewReportView() {
     for (const bill of bills || []) {
       if (workspaceId && bill.workspaceId && bill.workspaceId !== workspaceId) continue;
       if (bill.status === 'void' || bill.status === 'cancelled' || bill.status === 'rejected') continue;
-      const vendorName = bill.vendorName || vendorsById.get(bill.vendorId)?.name || bill.vendorId || 'Vendor';
+      const vendorName = bill.vendorName || vendorsById.get(bill.vendorId)?.name || bill.vendorId || t('contactBalanceSummaryView.vendor');
       const billCurrency = (bill.currency || homeCurrency).toUpperCase();
       const lines: Array<LandedCostLine & { sku?: string }> = [];
       for (const [idx, split] of (bill.splits || []).entries()) {
@@ -109,7 +109,7 @@ export default function LandedCostPreviewReportView() {
       }
     }
     return out;
-  }, [bills, workspaceId, vendorsById, itemsById, homeCurrency, reportText]);
+  }, [bills, workspaceId, vendorsById, itemsById, homeCurrency, reportText, t]);
 
   const [selectedKey, setSelectedKey] = useState<string>('');
   const [basis, setBasis] = useState<SpreadBasis>('value');

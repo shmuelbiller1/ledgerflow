@@ -178,7 +178,7 @@ export default function RecordNotesPanel({ entityType, entityId, entityName, met
       },
       people,
     );
-    if (await saveThread([...thread, created], `Comment posted on ${entityName}`)) {
+    if (await saveThread([...thread, created], t('recordNotesPanel.commentPosted', { entityName }))) {
       setThreadDraft('');
     }
   };
@@ -190,7 +190,7 @@ export default function RecordNotesPanel({ entityType, entityId, entityName, met
     if (refusal) { setThreadProblem(refusal); return; }
     setThreadProblem('');
     const updated = editedThreadComment(comment, threadEditDraft, people);
-    if (await saveThread(thread.map(c => (c.id === comment.id ? updated : c)), `Comment updated on ${entityName}`)) {
+    if (await saveThread(thread.map(c => (c.id === comment.id ? updated : c)), t('recordNotesPanel.commentUpdated', { entityName }))) {
       setThreadEditId('');
       setThreadEditDraft('');
     }

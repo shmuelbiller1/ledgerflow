@@ -191,5 +191,9 @@
   "transferAssetDialog.nothingChangesYet": "Nothing changes yet.",
   "transferAssetDialog.nothingPostedOnlyPlaceChanges": "{summary}. Nothing is posted (only the place changes).",
   "transferAssetDialog.notRecorded": "Not recorded",
-  "transferAssetDialog.postedDay": "{summary}. Posted on that day: {filter}."
+  "transferAssetDialog.postedDay": "{summary}. Posted on that day: {filter}.",
+  "assetInlineDetails.name": "Name",
+  "assetInlineDetails.tag": "Tag",
+  "assetInlineDetails.location": "Location",
+  "assetInlineDetails.category": "Category"
 }

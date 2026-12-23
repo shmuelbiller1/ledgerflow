@@ -650,7 +650,7 @@ export default function Sales() {
             selectedIds={pickedInvoices}
             onSelectionChange={setPickedInvoices}
             selectAllLabel={salesText('table.selectAll', 'Select all invoices shown')}
-            selectRowLabel={inv => `Select invoice ${inv.number || ''}`.trim()}
+            selectRowLabel={inv => t('sales.selectInvoice', { number: inv.number || '' }).trim()}
             bulkActions={currentWorkspaceId ? (
               <DocumentBulkBar
                 type="invoice"

@@ -141,7 +141,6 @@
   "auditEvidencePackPanel.serverDidNotReturnChain": "השרת לא החזיר תוצאת שרשרת.",
   "auditEvidencePackPanel.to": "עד תאריך",
   "auditEvidencePackPanel.whatPackWillContain": "מה תכלול החבילה",
-  "auditEvidencePackPanel.workspaceHoldsMoreThanBrowser": "בסביבת העבודה הזו יש יותר {filter} ממה שהדפדפן טוען, ולכן אישור ישן מהשורות שנטענו עלול להיות חסר בחבילה. כך כתוב ב־README; שום דבר כאן אינו מתיימר להיות ההיסטוריה המלאה.",
   "billingSettings.active": "פעיל",
   "billingSettings.changeManageSubscription": "מעבר ל־{name} ב\"ניהול המנוי\"",
   "billingSettings.checkoutCouldNotBeOpened": "לא ניתן היה לפתוח את עמוד התשלום",
@@ -530,5 +529,15 @@
   "usagePanel.through": "· עד {grantExpiresAt}.",
   "usagePanel.usage": "שימוש",
   "usagePanel.usageCouldNotBeLoaded": "לא ניתן היה לטעון את נתוני השימוש.",
-  "usagePanel.usagePlan": "השימוש במסלול {name}"
+  "usagePanel.usagePlan": "השימוש במסלול {name}",
+  "auditEvidencePackPanel.moreInvoicesThanLoaded": "בסביבת העבודה הזו יש יותר חשבוניות (10,000) ממה שהדפדפן טוען, ולכן אישור ישן מהשורות שנטענו עלול להיות חסר בחבילה. כך כתוב ב־README; שום דבר כאן אינו מתיימר להיות ההיסטוריה המלאה.",
+  "auditEvidencePackPanel.morePayRunsThanLoaded": "בסביבת העבודה הזו יש יותר ריצות שכר (1,000) ממה שהדפדפן טוען, ולכן אישור ישן מהשורות שנטענו עלול להיות חסר בחבילה. כך כתוב ב־README; שום דבר כאן אינו מתיימר להיות ההיסטוריה המלאה.",
+  "auditEvidencePackPanel.moreInvoicesAndPayRunsThanLoaded": "בסביבת העבודה הזו יש יותר חשבוניות (10,000) וריצות שכר (1,000) ממה שהדפדפן טוען, ולכן אישור ישן מהשורות שנטענו עלול להיות חסר בחבילה. כך כתוב ב־README; שום דבר כאן אינו מתיימר להיות ההיסטוריה המלאה.",
+  "accessReviewPanel.workspace": "סביבת עבודה",
+  "passkeySettings.couldNotLoadYourPasskeys": "לא ניתן היה לטעון את מפתחות הגישה שלכם.",
+  "passkeySettings.passkeyWasNotAdded": "מפתח הגישה לא נוסף.",
+  "passkeySettings.passkeyWasNotRemoved": "מפתח הגישה לא הוסר.",
+  "securitySettings.enabled": "מופעל",
+  "securitySettings.queued": "בתור",
+  "securitySettings.realTime": "בזמן אמת"
 }

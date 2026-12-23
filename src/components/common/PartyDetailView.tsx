@@ -135,7 +135,7 @@ export function PartyDetailView({ partyId, side, onBack, onNewDocument, scopedLi
     { id: 'overdue', label: config.detail.overdueLabel, value: formatCurrency(stats.overdueCents, baseCurrency), tone: stats.overdueCents > 0 ? 'danger' : 'default' },
     { id: 'lifetime', label: config.detail.lifetimeLabel, value: formatCurrency(stats.lifetimeCents, baseCurrency), tone: side === 'customer' ? 'positive' : 'default' },
     { id: 'payments', label: config.detail.paymentsLabel, value: formatCurrency(stats.paymentsCents, baseCurrency), tone: 'positive' },
-  ] satisfies RecordMetric[]).map(metric => totalsReady ? metric : { ...metric, value: 'Not available', tone: 'default', hint: t('partyDetailView.relatedListsIncomplete') });
+  ] satisfies RecordMetric[]).map(metric => totalsReady ? metric : { ...metric, value: t('partyDetailView.notAvailable'), tone: 'default', hint: t('partyDetailView.relatedListsIncomplete') });
 
   return (
     <RecordPage
@@ -145,7 +145,7 @@ export function PartyDetailView({ partyId, side, onBack, onNewDocument, scopedLi
       dir={language === 'he' ? 'rtl' : 'ltr'}
       lang={language}
       title={party.name}
-      subtitle={<>{party.email || t('partyDetailView.noEmail')} | {party.phone || t('partyDetailView.noPhone')}{side === 'vendor' ? ` | ${(party as Vendor).category || 'Standard Vendor Category'}` : ''}</>}
+      subtitle={<>{party.email || t('partyDetailView.noEmail')} | {party.phone || t('partyDetailView.noPhone')}{side === 'vendor' ? ` | ${(party as Vendor).category || t('partyDetailView.standardVendorCategory')}` : ''}</>}
       metrics={metrics}
       nextStepAction={nextStepAction}
       banner={<>{dataNotice}{!totalsReady && <p role="status" className="rounded-xl border border-[var(--line)] p-3 text-sm">{t('partyDetailView.relatedDocumentsPaymentsStillLoading')}</p>}</>}

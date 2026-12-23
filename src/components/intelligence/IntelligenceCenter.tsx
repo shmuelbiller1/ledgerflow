@@ -364,7 +364,7 @@ export default function AnalyticalCenter() {
                     </div>
                     <div className="space-y-0.5">
                       <p className="text-lg font-black text-[var(--text)] leading-none whitespace-nowrap">
-                        {metrics.kpis.runwayMonths.toFixed(1)} {t('intelligenceCenter.months')}
+                        {t('intelligenceCenter.months', { months: metrics.kpis.runwayMonths.toFixed(1) })}
                       </p>
                       <p className="text-xs text-[var(--muted)] font-mono tracking-tight leading-normal whitespace-nowrap truncate">
                         {t('intelligenceCenter.moBurn', { amount: formatCurrency(Math.round(metrics.kpis.burnRate * 30)) })}
@@ -578,10 +578,10 @@ export default function AnalyticalCenter() {
 
             {/* ----------------- ALGORITHM TOOL SANDBOX ----------------- */}
             {FINANCIAL_ALGORITHMS[activeChannel] && (
-              <ViewErrorBoundary viewName={FINANCIAL_ALGORITHMS[activeChannel]?.name || 'Algorithm Sandbox'}>
+              <ViewErrorBoundary viewName={FINANCIAL_ALGORITHMS[activeChannel]?.name || t('intelligenceCenter.algorithmSandbox')}>
                 <ToolSandbox 
                   toolId={activeChannel} 
-                  toolName={FINANCIAL_ALGORITHMS[activeChannel]?.name || 'Algorithm Sandbox'} 
+                  toolName={FINANCIAL_ALGORITHMS[activeChannel]?.name || t('intelligenceCenter.algorithmSandbox')} 
                   onClose={() => setActiveChannel('radar')} 
                 />
               </ViewErrorBoundary>

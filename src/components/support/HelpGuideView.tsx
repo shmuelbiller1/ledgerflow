@@ -41,6 +41,16 @@ interface SectionDoc {
   tips?: string[];
 }
 
+/** The sections are grouped and filtered by these words; the row is the name on the screen. */
+const CATEGORY_ROWS = {
+  All: 'helpGuideView.category.All', 'Core Concepts': 'helpGuideView.category.CoreConcepts',
+  'Money In': 'helpGuideView.category.MoneyIn', 'Money Out': 'helpGuideView.category.MoneyOut',
+  'Money In / Out': 'helpGuideView.category.MoneyInOut', Reconcile: 'helpGuideView.category.Reconcile',
+  'Integrity & Security': 'helpGuideView.category.Integrity', Reports: 'helpGuideView.category.Reports',
+  Productivity: 'helpGuideView.category.Productivity', Reference: 'helpGuideView.category.Reference',
+} as const;
+const categoryLabel = (category: string) => supportWords.t(CATEGORY_ROWS[category as keyof typeof CATEGORY_ROWS]);
+
 const GUIDE_SECTIONS: SectionDoc[] = [
   {
     id: "getting-started",
@@ -256,7 +266,7 @@ export default function HelpGuideView() {
                   : "bg-[var(--panel)] text-[var(--muted)] hover:text-[var(--text)] border border-[var(--line)]"
               )}
             >
-              {cat}
+              {categoryLabel(cat)}
             </button>
           ))}
         </div>
@@ -332,7 +342,7 @@ export default function HelpGuideView() {
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs uppercase tracking-wider font-mono font-bold text-[var(--muted)]">{section.category}</span>
+                    <span className="text-xs uppercase tracking-wider font-mono font-bold text-[var(--muted)]">{categoryLabel(section.category)}</span>
                     <ChevronRight aria-hidden="true" size={14} className={isSelected ? "text-[var(--brass-text)]" : "text-transparent"} />
                   </div>
                   <h2 className="text-sm font-bold truncate mt-0.5">{section.title}</h2>
@@ -356,7 +366,7 @@ export default function HelpGuideView() {
                 <selectedSection.icon size={24} />
               </div>
               <div>
-                <span className="text-xs font-mono font-bold uppercase tracking-widest text-[var(--brass-text)]">{selectedSection.category}</span>
+                <span className="text-xs font-mono font-bold uppercase tracking-widest text-[var(--brass-text)]">{categoryLabel(selectedSection.category)}</span>
                 <h2 className="text-2xl font-black tracking-tight">{selectedSection.title}</h2>
               </div>
             </div>

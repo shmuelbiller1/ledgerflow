@@ -431,7 +431,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
               <CreditCard size={24} />
             </div>
             <div>
-              <h2 id={titleId} className="text-2xl font-black text-[var(--text)] tracking-tight">{editingExisting ? `Edit bill ${bill.number || ''}`.trim() : t('billModal.recordNewBill')}</h2>
+              <h2 id={titleId} className="text-2xl font-black text-[var(--text)] tracking-tight">{editingExisting ? t('billModal.editBill', { number: bill.number || '' }).trim() : t('billModal.recordNewBill')}</h2>
               <p className="text-xs text-[var(--muted)] font-bold uppercase tracking-widest">{t('billModal.purchasesPayables')}</p>
             </div>
           </div>

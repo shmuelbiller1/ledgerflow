@@ -13,6 +13,7 @@ import type { Employee, PayRun } from '../../types';
 import { saveEmployee } from '../../lib/recordWrites';
 import { hrWords } from '../../locales/areas/hr';
 import { useArea } from '../../locales/useArea';
+import { payFrequencyWord } from './payFrequencyWord';
 
 type Saved = Pick<Employee, 'ptoHoursPerYear' | 'ptoOpeningHours' | 'ptoTaken'>;
 
@@ -132,7 +133,7 @@ export function TimeOffCell({ employee, runs, canWrite }: { employee: Employee; 
                   <input type="number" min="0" step="0.25" value={opening} onChange={e => setOpening(e.target.value)} className="input-field mt-1 w-full rounded-lg border border-[var(--line)] p-2" />
                 </label>
               </div>
-              <p className="text-[var(--muted)]">{words('timeOffCell.spreadOverPayRunsYear', { value: employee.payFrequency === 'Weekly' ? '52' : employee.payFrequency === 'Bi-Weekly' ? '26' : '12', payFrequency: employee.payFrequency.toLowerCase() })}</p>
+              <p className="text-[var(--muted)]">{words('timeOffCell.spreadOverPayRunsYear', { value: employee.payFrequency === 'Weekly' ? '52' : employee.payFrequency === 'Bi-Weekly' ? '26' : '12', payFrequency: payFrequencyWord(employee.payFrequency) })}</p>
               <button type="button" disabled={!canWrite || busy} onClick={saveAllowance} className="min-h-9 px-3 rounded-lg bg-[var(--contrast-bg)] text-[var(--contrast-fg)] font-semibold disabled:opacity-50">{words('timeOffCell.saveAllowance')}</button>
             </fieldset>
 

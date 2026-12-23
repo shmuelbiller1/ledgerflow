@@ -114,7 +114,7 @@ export default function FinancialCalculatorView({ type }: FinancialCalculatorVie
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5 p-6 bg-[var(--panel)] text-[var(--text)] rounded-xl border border-[var(--line)] shadow-lg">
               <div>
                 <span className="text-xs font-bold uppercase tracking-widest text-[var(--brass-text)]">{words('financialCalculatorView.requiredBreakEvenUnits')}</span>
-                <p className="text-3xl font-black mt-1">{breakEvenUnits.toLocaleString()} {words('financialCalculatorView.units')}</p>
+                <p className="text-3xl font-black mt-1">{words('financialCalculatorView.units', { units: breakEvenUnits.toLocaleString() })}</p>
                 <p className="text-xs text-[var(--muted)] mt-1">{words('financialCalculatorView.contributionMarginPerUnit', { cm: cm.toLocaleString() })}</p>
               </div>
               <div>
@@ -179,7 +179,7 @@ export default function FinancialCalculatorView({ type }: FinancialCalculatorVie
 
             <div className="p-6 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl border border-[var(--line)]">
               <span className="text-xs font-bold uppercase tracking-widest text-[var(--brass-text)]">{words('financialCalculatorView.estimatedYearsDoubleCapital')}</span>
-              <p className="text-4xl font-black mt-2">{yearsToDouble} {words('financialCalculatorView.years')}</p>
+              <p className="text-4xl font-black mt-2">{words('financialCalculatorView.years', { years: yearsToDouble })}</p>
               <p className="text-xs text-[var(--muted)] mt-2">{words('financialCalculatorView.constantReturnCapitalDoublesEvery', { rate, yearsToDouble })}</p>
             </div>
           </div>
@@ -412,7 +412,7 @@ export default function FinancialCalculatorView({ type }: FinancialCalculatorVie
         </div>
         <div>
           <h2 className="text-lg font-bold text-[var(--text)] uppercase tracking-tight">
-            {type.toUpperCase()} {words('financialCalculatorView.analyticalLensCalculator')}
+            {words('financialCalculatorView.analyticalLensCalculator', { type: type.toUpperCase() })}
           </h2>
           <p className="text-xs text-[var(--muted)] font-mono">
             {words('financialCalculatorView.interactiveFinancialComputationPoweredLive')}

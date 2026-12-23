@@ -96,10 +96,10 @@ export default function BillRecordPage({
   const historyItems = useMemo(() => {
     if (!bill) return [];
     const logs = (auditLogs || []).filter(log => (!scopedLink || (log as { workspaceId?: string }).workspaceId === workspaceId) && log.entityId === bill.id && ['bill', 'bills'].includes(log.entityType || ''))
-      .map(log => ({ id: log.id, when: log.timestamp, summary: log.details?.description || log.action, actor: log.userEmail || log.email || log.uid || 'System' }));
+      .map(log => ({ id: log.id, when: log.timestamp, summary: log.details?.description || log.action, actor: log.userEmail || log.email || log.uid || t('billRecordPage.system') }));
     const derived = [
-      ...(bill.createdAt ? [{ id: 'created', when: bill.createdAt, summary: t('billRecordPage.billRecorded'), actor: 'Workspace' }] : []),
-      ...(bill.paidAt ? [{ id: 'paid', when: bill.paidAt, summary: t('billRecordPage.billMarkedPaid'), actor: 'Payment' }] : []),
+      ...(bill.createdAt ? [{ id: 'created', when: bill.createdAt, summary: t('billRecordPage.billRecorded'), actor: t('billRecordPage.workspace') }] : []),
+      ...(bill.paidAt ? [{ id: 'paid', when: bill.paidAt, summary: t('billRecordPage.billMarkedPaid'), actor: t('billRecordPage.payment') }] : []),
     ];
     return (logs.length ? logs : derived).sort((a, b) => String(b.when).localeCompare(String(a.when)));
   }, [auditLogs, bill, scopedLink, workspaceId, t]);

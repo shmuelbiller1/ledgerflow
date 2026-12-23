@@ -149,7 +149,7 @@ export default function ProjectPipeline({ projects, onUpdateProject }: ProjectPi
                 </div>
                 <div>
                   <h2 className="font-bold text-[var(--text)] tracking-tight">{stage.label}</h2>
-                  <p className="text-xs font-medium uppercase tracking-wider text-[var(--muted)] mt-0.5">{stageProjects.length} {words('projectPipeline.projects')}</p>
+                  <p className="text-xs font-medium uppercase tracking-wider text-[var(--muted)] mt-0.5">{words('projectPipeline.projects', { count: stageProjects.length })}</p>
                 </div>
               </div>
             </div>
@@ -220,7 +220,7 @@ export default function ProjectPipeline({ projects, onUpdateProject }: ProjectPi
                       </div>
                       <div className="flex justify-between items-center text-xs font-medium uppercase tracking-wider text-[var(--muted)]">
                          <span>{words('projectPipeline.used', { progress: progress.toFixed(0) })}</span>
-                         <div className="flex items-center gap-1"><Users size={10} /> {(project.splitRules || []).length || 1} {words('projectPipeline.mbrs')}</div>
+                         <div className="flex items-center gap-1"><Users size={10} /> {words('projectPipeline.mbrs', { count: (project.splitRules || []).length || 1 })}</div>
                       </div>
                     </div>
                   </motion.div>

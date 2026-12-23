@@ -395,7 +395,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
       >
         <div data-print-hide className="p-4 md:p-8 border-b border-[var(--line)] flex items-center justify-between bg-[var(--ink)]/50">
           <div>
-            <h2 id={titleId} className="text-2xl font-black text-[var(--text)] tracking-tight">{receipt ? t('invoiceModal.newSaleReceipt') : editingExisting ? `Edit invoice ${invoice.number || ''}`.trim() : t('invoiceModal.newInvoice')}</h2>
+            <h2 id={titleId} className="text-2xl font-black text-[var(--text)] tracking-tight">{receipt ? t('invoiceModal.newSaleReceipt') : editingExisting ? t('invoiceModal.editInvoice', { number: invoice.number || '' }).trim() : t('invoiceModal.newInvoice')}</h2>
             <p className="text-xs text-[var(--muted)] font-bold uppercase tracking-widest">{t('invoiceModal.salesReceivables')}</p>
           </div>
           <div className="flex items-center gap-2">

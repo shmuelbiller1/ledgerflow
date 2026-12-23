@@ -128,7 +128,7 @@ export function QBOMigrationWizardView({ bookCurrency, onClose, withOccurrenceKe
                   <div className="p-4 bg-[var(--panel)] rounded-xl border border-[var(--line)]">
                     <div className="flex items-center justify-between mb-3">
                       <span className="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">{t('qBOMigrationWizardView.previewParsedDataFirst3')}</span>
-                      <span className="text-xs font-mono font-bold text-[var(--brass-text)]">{parsedRows.length} {t('qBOMigrationWizardView.totalRows')}</span>
+                      <span className="text-xs font-mono font-bold text-[var(--brass-text)]">{t('qBOMigrationWizardView.totalRows', { count: parsedRows.length })}</span>
                     </div>
                     <div className="overflow-x-auto">
                       <RowTable

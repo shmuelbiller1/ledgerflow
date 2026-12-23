@@ -31,6 +31,15 @@ import {
 import { ledgerWords } from '../../locales/areas/ledger';
 import { useArea } from '../../locales/useArea';
 
+/** What the notice says once entries are filed: which action did it, for one entry and for many. */
+const FILED = {
+  filed: { one: 'inboxView.filedOne', many: 'inboxView.filedMany' },
+  autoPosted: { one: 'inboxView.autoPostedOne', many: 'inboxView.autoPostedMany' },
+  accepted: { one: 'inboxView.acceptedOne', many: 'inboxView.acceptedMany' },
+  acceptedByRule: { one: 'inboxView.acceptedRuleOne', many: 'inboxView.acceptedRuleMany' },
+  guesses: { one: 'inboxView.guessesOne', many: 'inboxView.guessesMany' },
+} as const;
+
 export default function InboxView() {
   const words = useArea(ledgerWords);
   const transactions = useLedgerStore(s => s.transactions);
@@ -161,7 +170,7 @@ export default function InboxView() {
     inBackground((async () => {
       try {
         // MA12: the guess is the suggestion — fileEach stamps it (and any change from it)
-        const saved = await fileEach([{ id: t.id, accountId, ...(label ? { label } : {}), suggestedAccountId: t.reason.accountId }], 'Accepted');
+        const saved = await fileEach([{ id: t.id, accountId, ...(label ? { label } : {}), suggestedAccountId: t.reason.accountId }], 'accepted');
         if (saved && alwaysFor.has(t.id)) await makeRuleFor(t, accountId, label);
       } finally { accepting.current.delete(t.id); }
     })());
@@ -169,7 +178,7 @@ export default function InboxView() {
   const lowConfidence = pendingTransactions.filter(t => t.reason.kind === 'none');
 
   /** EU-C1: file each entry to its own suggested account (a rule's, history's or the guess on the line). */
-  const fileEach = async (items: Array<{ id: string; accountId?: string; label?: { axis: string; value: string }; suggestedAccountId?: string }>, what: string): Promise<boolean> => {
+  const fileEach = async (items: Array<{ id: string; accountId?: string; label?: { axis: string; value: string }; suggestedAccountId?: string }>, what: keyof typeof FILED): Promise<boolean> => {
     if (!currentWorkspaceId) return false;
     const workspaceAtSend = currentWorkspaceId;
     // AUP-21: each update names the version it was made from, so the server refuses (409) instead of
@@ -236,7 +245,7 @@ export default function InboxView() {
     useLedgerStore.getState().setTransactions(
       useLedgerStore.getState().transactions.map(t => (patches.has(t.id) ? { ...t, ...patches.get(t.id)! } : t)),
     );
-    toast.success(`${what}: ${updates.length} ${updates.length === 1 ? 'entry' : 'entries'}`);
+    toast.success(words(updates.length === 1 ? FILED[what].one : FILED[what].many, { count: updates.length }));
     return true;
   };
 
@@ -248,21 +257,21 @@ export default function InboxView() {
     }
     resolvedAcc = resolvedAcc || accounts.find(a => a.type === 'expense') || accounts[0];
     if (!resolvedAcc) return;
-    await fileEach(transactionIds.map(id => ({ id, accountId: resolvedAcc.id })), 'Filed');
+    await fileEach(transactionIds.map(id => ({ id, accountId: resolvedAcc.id })), 'filed');
   };
 
   const handleCalibratedAutoPost = async () => {
     if (calibratedReady.length === 0) return;
-    await fileEach(calibratedReady.map(item => ({ id: item.id, accountId: item.calibration.suggestedAccountId || undefined, suggestedAccountId: item.calibration.suggestedAccountId || undefined })), 'Auto-posted calibrated');
+    await fileEach(calibratedReady.map(item => ({ id: item.id, accountId: item.calibration.suggestedAccountId || undefined, suggestedAccountId: item.calibration.suggestedAccountId || undefined })), 'autoPosted');
   };
 
   const handleAutoFile = () => {
-    inBackground(fileEach(highConfidence.map(t => ({ id: t.id, accountId: accountOverride[t.id] ?? t.reason.accountId, ...(labelOverride[t.id] ? { label: labelOverride[t.id] } : {}), suggestedAccountId: t.reason.accountId })), 'Accepted with a rule or history'));
+    inBackground(fileEach(highConfidence.map(t => ({ id: t.id, accountId: accountOverride[t.id] ?? t.reason.accountId, ...(labelOverride[t.id] ? { label: labelOverride[t.id] } : {}), suggestedAccountId: t.reason.accountId })), 'acceptedByRule'));
   };
 
   const handleBatchConfirm = () => {
     // EU-C1: each guess keeps its own account (this used to file the whole group to a "Software / SaaS" account)
-    inBackground(fileEach(mediumConfidence.map(t => ({ id: t.id, accountId: accountOverride[t.id] ?? t.reason.accountId, ...(labelOverride[t.id] ? { label: labelOverride[t.id] } : {}), suggestedAccountId: t.reason.accountId })), 'Guesses accepted'));
+    inBackground(fileEach(mediumConfidence.map(t => ({ id: t.id, accountId: accountOverride[t.id] ?? t.reason.accountId, ...(labelOverride[t.id] ? { label: labelOverride[t.id] } : {}), suggestedAccountId: t.reason.accountId })), 'guesses'));
   };
 
   const handleResolveLow = (id: string, category: string) => {

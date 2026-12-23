@@ -109,5 +109,14 @@
   "publicInvoicePage.processing": "Processing...",
   "publicInvoicePage.servicesRendered": "Services rendered",
   "publicInvoicePage.totalAmount": "Total Amount",
-  "publicInvoicePage.unableLoadInvoice": "Unable to Load Invoice"
+  "publicInvoicePage.unableLoadInvoice": "Unable to Load Invoice",
+  "customerPortalPage.all": "All ({count})",
+  "customerPortalPage.closed": "Closed",
+  "customerPortalPage.expired": "Expired",
+  "customerPortalPage.overdue": "Overdue",
+  "customerPortalPage.paid": "Paid ({count})",
+  "customerPortalPage.pay": "To pay ({count})",
+  "customerPortalPage.signed": "Signed",
+  "freeInvoiceMaker.invoiceEmailed": "Invoice emailed to {to}.{value}",
+  "freeInvoiceMaker.pdfDownloadedFromServer": "PDF downloaded from the server."
 }

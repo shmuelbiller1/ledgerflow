@@ -90,7 +90,7 @@ export default function StagedAttachmentsField({
       else accepted.push(file);
     }
     if (incoming.length > MAX_FILES_AT_ONCE) {
-      refused.push(`Only the first ${MAX_FILES_AT_ONCE} files were staged at once.`);
+      refused.push(t('stagedAttachmentsField.onlyFirstFilesWereStaged', { maxFilesAtOnce: MAX_FILES_AT_ONCE }));
     }
     if (refused.length > 0) {
       toast.error(refused.join('; '));

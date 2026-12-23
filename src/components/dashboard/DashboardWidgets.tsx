@@ -44,6 +44,13 @@ const WIDGET_SOURCES: Record<DashboardWidget, readonly LedgerKey[]> = {
   integrity: ['accounts', 'transactions'], receivables: ['customers', 'invoices'],
   payables: ['vendors', 'bills'], billsDue: ['bills'], scenario: ['scenarios'], feeds: [],
 };
+/** What each of those is called when a widget says which one it is waiting for. */
+const SOURCE_NAMES = {
+  accounts: 'dashboardWidgets.source.accounts', transactions: 'dashboardWidgets.source.transactions',
+  customers: 'dashboardWidgets.source.customers', invoices: 'dashboardWidgets.source.invoices',
+  vendors: 'dashboardWidgets.source.vendors', bills: 'dashboardWidgets.source.bills',
+  scenarios: 'dashboardWidgets.source.scenarios',
+} as const satisfies Partial<Record<LedgerKey, string>>;
 /** The summary cards always use these, so a refresh always reads them (one consistent version). */
 const SUMMARY_KEYS: readonly LedgerKey[] = ['accounts', 'transactions', 'invoices', 'bills', 'customers', 'vendors'];
 const PARTIAL_KEYS: readonly LedgerKey[] = ['transactions', 'accounts', 'invoices', 'bills', 'customers', 'vendors'];
@@ -383,12 +390,13 @@ function ScopedDashboardWidgets({ children, afterTopBar, viewsBar }: { children?
   const renderWidgetCard = (id: DashboardWidget) => {
     const widget = snapshotForWorkspace;
     const sources = WIDGET_SOURCES[id];
+    const sourceName = (key: LedgerKey) => (key in SOURCE_NAMES ? t(SOURCE_NAMES[key as keyof typeof SOURCE_NAMES]) : key);
     const sourceFailures = sources.filter(key => failed[key] && !freshFromSnapshot(key));
     const pending = isGuest ? [] : sources.filter(key => !loaded[key] && !freshFromSnapshot(key));
     const isKpi = KPIS.includes(id as typeof KPIS[number]);
     const sourceFresh = sources.length > 0 && sources.every(freshFromSnapshot);
-    const liveDataText = isGuest ? t('dashboardWidgets.demoDataNoLiveRefresh') : sourceFresh && widget ? (t('dashboardWidgets.refreshed', { localeTimeString: new Date(widget.at).toLocaleTimeString(uiLanguageNow() === 'he' ? 'he-IL' : 'en-US') })) : id === 'feeds' ? 'Latest server response; sync date shown below' : 'Live data; update time not tracked';
-    const agingNote = id === 'receivables' || id === 'payables' ? ` Current unpaid amounts aged at ${period.endDate}; documents dated later are excluded. Past payments are not rewound.` : '';
+    const liveDataText = isGuest ? t('dashboardWidgets.demoDataNoLiveRefresh') : sourceFresh && widget ? (t('dashboardWidgets.refreshed', { localeTimeString: new Date(widget.at).toLocaleTimeString(uiLanguageNow() === 'he' ? 'he-IL' : 'en-US') })) : id === 'feeds' ? t('dashboardWidgets.latestServerResponseSyncDate') : t('dashboardWidgets.liveDataUpdateTimeNot');
+    const agingNote = id === 'receivables' || id === 'payables' ? ` ${t('dashboardWidgets.currentUnpaidAmountsAgedDocuments', { endDate: period.endDate })}` : '';
     return <article key={id} aria-label={LABELS[id]} className="min-w-0 border border-[var(--line)] rounded-xl bg-[var(--panel)] p-4">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
         <div className="flex min-w-0 items-center gap-1.5">
@@ -397,9 +405,9 @@ function ScopedDashboardWidgets({ children, afterTopBar, viewsBar }: { children?
         </div>
         {isKpi && <button type="button" onClick={() => setDetailsFor(id)} aria-label={t('dashboardWidgets.openDetails', { labels: LABELS[id] })} className="btn-quiet min-h-9 px-2 text-xs">{t('dashboardWidgets.details')}</button>}
       </div>
-      {(sourceFailures.length > 0) ? <p role="alert">{t('dashboardWidgets.couldNotLoadUseRefresh', { sourceFailures: sourceFailures.join(', ') })}</p> : <>
-        {pending.length ? <p role="status">{t('dashboardWidgets.loading', { pending: pending.join(', ') })}</p> : <>
-        {sources.some(key => snapshotTruncated.has(key)) ? <p role="status">{t('dashboardWidgets.partialHistory', { filter: sources.filter(key => snapshotTruncated.has(key)).join(', ') })}</p> : null}
+      {(sourceFailures.length > 0) ? <p role="alert">{t('dashboardWidgets.couldNotLoadUseRefresh', { sourceFailures: sourceFailures.map(sourceName).join(', ') })}</p> : <>
+        {pending.length ? <p role="status">{t('dashboardWidgets.loading', { pending: pending.map(sourceName).join(', ') })}</p> : <>
+        {sources.some(key => snapshotTruncated.has(key)) ? <p role="status">{t('dashboardWidgets.partialHistory', { filter: sources.filter(key => snapshotTruncated.has(key)).map(sourceName).join(', ') })}</p> : null}
         {renderWidget(id)}</>}
       </>}
     </article>;
@@ -424,7 +432,7 @@ function ScopedDashboardWidgets({ children, afterTopBar, viewsBar }: { children?
           { label: t('dashboardWidgets.youOwe'), cents: youOwe, report: 'ap-aging' },
           { label: range === 'month' ? t('dashboardWidgets.profitMonth') : t('dashboardWidgets.profitPeriod'), cents: data?.current.profit, report: 'pnl' },
          ].map(item => {
-          const amount = summaryReady ? formatCurrency(item.cents ?? 0, currency) : !valid ? t('dashboardWidgets.chooseDates') : partial.length ? 'Unavailable' : t('dashboardWidgets.loading2');
+          const amount = summaryReady ? formatCurrency(item.cents ?? 0, currency) : !valid ? t('dashboardWidgets.chooseDates') : partial.length ? t('dashboardWidgets.unavailable') : t('dashboardWidgets.loading2');
           return <a key={item.report} role={valid ? undefined : 'link'} tabIndex={valid ? undefined : -1} href={valid ? reportLink(item.report) : undefined} onPointerEnter={valid ? () => preloadReportView(item.report) : undefined} onFocus={valid ? () => preloadReportView(item.report) : undefined} onClick={valid ? event => openReportInSpa(event, item.report) : undefined} aria-disabled={!valid} data-summary-report={item.report} className="min-w-0 rounded-xl border border-[var(--line)] bg-[var(--panel)] px-3 py-2 min-h-11 transition-colors hover:border-[var(--brass-line)]">
           {/* the name comes from what is shown (label + amount), so it always includes the visible text */}
           <span className="block text-sm text-[var(--muted)]">{item.label}</span>{' '}

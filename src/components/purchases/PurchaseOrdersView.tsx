@@ -361,7 +361,7 @@ export const PurchaseOrdersView: React.FC = () => {
                     canEdit={canEdit && canChangeOrder(po)}
                     onSave={(x) => {
                       const v = vendors.find((vendor) => vendor.id === x);
-                      return v ? saveOrder(po, { vendorId: v.id, vendorName: v.name }, 'Vendor changed') : undefined;
+                      return v ? saveOrder(po, { vendorId: v.id, vendorName: v.name }, t('purchaseOrdersView.vendorChanged')) : undefined;
                     }}
                   />
                 ),
@@ -382,7 +382,7 @@ export const PurchaseOrdersView: React.FC = () => {
                       placeholder={t('purchaseOrdersView.addDate')}
                       canEdit={canEdit && canMoveDelivery(po)}
                       validate={(x) => (po.issueDate && String(x) < po.issueDate.slice(0, 10) ? t('purchaseOrdersView.deliveryCantBeBeforeOrder') : null)}
-                      onSave={(x) => saveOrder(po, { expectedDeliveryDate: String(x) }, 'Expected delivery saved')}
+                      onSave={(x) => saveOrder(po, { expectedDeliveryDate: String(x) }, t('purchaseOrdersView.expectedDeliverySaved'))}
                     />
                   </div>
                 ),
@@ -511,7 +511,7 @@ export const PurchaseOrdersView: React.FC = () => {
       {activeTab === 'match' && (
         <div className="space-y-4">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            {([['Fully matched', matchSummary.matchedCount], ['Price / quantity differences', matchSummary.varianceCount], ['Awaiting delivery', matchSummary.unreceivedCount], ['Awaiting the vendor\'s bill', matchSummary.missingBillCount]] as [string, number][]).map(([label, n]) => (
+            {([[t('purchaseOrdersView.fullyMatched'), matchSummary.matchedCount], [t('purchaseOrdersView.priceQuantityDifferences'), matchSummary.varianceCount], [t('purchaseOrdersView.awaitingDelivery'), matchSummary.unreceivedCount], [t('purchaseOrdersView.awaitingVendorsBill'), matchSummary.missingBillCount]] as [string, number][]).map(([label, n]) => (
               <div key={label} className="p-4 bg-[var(--surface)] rounded-lg border border-[var(--line)]">
                 <div className="text-xs font-semibold text-[var(--muted)] uppercase">{label}</div>
                 <div className="text-xl font-mono font-bold mt-1">{n}</div>

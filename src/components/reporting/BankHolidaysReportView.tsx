@@ -15,7 +15,7 @@ const weekdayText = (date: string) =>
   new Date(`${date}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 
 const banksText = (kind: 'closed' | 'short-day' | 'note') =>
-  kind === 'closed' ? 'Closed' : kind === 'short-day' ? reportingWords.t('bankHolidaysReportView.shortDay') : reportingWords.t('bankHolidaysReportView.openSeeNote');
+  kind === 'closed' ? reportingWords.t('groupDashboardView.closed') : kind === 'short-day' ? reportingWords.t('bankHolidaysReportView.shortDay') : reportingWords.t('bankHolidaysReportView.openSeeNote');
 
 /**
  * A-137: bank holiday calendars and the due-date move. The lists are generated from each

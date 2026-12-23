@@ -247,8 +247,9 @@ export default function XeroDocumentsImport({ onSave, labelsIo }: XeroDocumentsI
     if (failures.length) {
       const numbers = failures.slice(0, 3).map(failure => failure.item.number).join(', ');
       throw new Error(
-        `${done.length} of ${documents.length} drafts were saved; ${failures.length} failed (${numbers}${failures.length > 3 ? ', …' : ''}). ` +
-        'Nothing was sent or posted. Fix the reason and upload the file again: the drafts already saved are kept and their numbers are skipped as duplicates.',
+        t('xeroDocumentsImport.draftsPartlySaved', {
+          saved: done.length, total: documents.length, failed: failures.length, numbers: failures.length > 3 ? `${numbers}, …` : numbers,
+        }),
       );
     }
     return done.length;

@@ -52,7 +52,7 @@ function ScopedAccessReview({ workspaceId }: { workspaceId: string }) {
   const t = useArea(settingsAccessWords);
   const review = useAccessReview(workspaceId);
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
-  const workspaceName = workspace?.name || 'Workspace';
+  const workspaceName = workspace?.name || t('accessReviewPanel.workspace');
   const [lastReviewedAt, setLastReviewedAt] = useState<string | null>(() => readLastAccessReviewAt(workspaceId));
   const reminder = useMemo(() => accessReviewReminderState(lastReviewedAt), [lastReviewedAt]);
   const today = getLocalDateISO();

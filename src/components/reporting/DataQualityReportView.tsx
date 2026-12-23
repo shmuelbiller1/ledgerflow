@@ -335,7 +335,7 @@ export function DataQualityReportPanel({
                   {
                     header: reportText('r.missing', 'Missing'),
                     headClassName: 'text-left py-2 px-2', className: 'py-2 px-2',
-                    cell: (row) => row.missingFields.map((f) => (f === 'taxId' ? t('dataQualityReportView.taxId') : 'Address')).join(', '),
+                    cell: (row) => row.missingFields.map((f) => (f === 'taxId' ? t('dataQualityReportView.taxId') : t('dataQualityReportView.address'))).join(', '),
                   },
                   { header: reportText('r.why-needed', 'Why needed'), headClassName: 'text-left py-2 px-2', className: 'py-2 px-2', cell: (row) => row.filingReasons.join('; ') },
                   {

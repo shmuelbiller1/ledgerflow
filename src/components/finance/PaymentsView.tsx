@@ -179,7 +179,7 @@ columns={[
                         <Download aria-hidden="true" size={16} />
                       </button>
                       {canPrintCheques && payment.direction === 'made' && payment.status !== 'void' && (
-                        <button type="button" aria-label={t('paymentsView.printCheque', { contactName: payment.contactName || 'the vendor' })}
+                        <button type="button" aria-label={t('paymentsView.printCheque', { contactName: payment.contactName || t('paymentsView.vendor2') })}
                           onClick={() => downloadDocumentPdf('cheque', payment.id, currentWorkspaceId || 'default', `cheque_${payment.reference || payment.number || payment.id}.pdf`)}
                           className="p-2 text-[var(--muted)] hover:text-[var(--brass-text)] hover:bg-[var(--surface)] rounded-xl border border-transparent hover:border-[var(--line)] transition-all"
                           title={t('paymentsView.printChequeUsLetterCheque')}>

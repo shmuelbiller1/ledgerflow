@@ -147,13 +147,13 @@ export default function AccountantExportPackView({ startDate: pageStartDate, end
   const capped = useMemo(() => isGuest || loading ? [] : ([...COLLECTIONS, 'transactions', 'accounts'] as LedgerKey[])
     .filter(key => isCollectionCapped(truncated, key) || failed[key] || !loaded[key]), [isGuest, loading, truncated, failed, loaded]);
   const blockers = useMemo(() => [
-    ...(isGuest ? ['This is the demo workspace: sign in to a real workspace to download an accountant pack.'] : []),
-    ...(!workspaceId ? ['Choose a workspace before preparing a pack.'] : []),
-    ...(loading ? ['Waiting for this workspace\'s customers, vendors, invoices and bills to load.'] : []),
-    ...(!loading && loadedWorkspaceId !== workspaceId ? ['The loaded lists belong to another workspace; open this workspace again before downloading.'] : []),
-    ...(capped.length ? [`The browser list is incomplete or failed to load: ${capped.map(key => LEDGER_COLLECTIONS[key].collection).join(', ')}. Retry the load before downloading.`] : []),
-    ...(!validPeriod ? ['Choose a valid period: both dates filled in, the start not after the end.'] : []),
-  ], [isGuest, workspaceId, loading, loadedWorkspaceId, capped, validPeriod]);
+    ...(isGuest ? [t('accountantExportPackView.demoWorkspaceSignRealWorkspace')] : []),
+    ...(!workspaceId ? [t('accountantExportPackView.chooseWorkspaceBeforePreparingPack')] : []),
+    ...(loading ? [t('accountantExportPackView.waitingWorkspacesCustomersVendorsInvoices')] : []),
+    ...(!loading && loadedWorkspaceId !== workspaceId ? [t('accountantExportPackView.loadedListsBelongAnotherWorkspace')] : []),
+    ...(capped.length ? [t('accountantExportPackView.browserListIncompleteFailedLoad', { capped: capped.map(key => LEDGER_COLLECTIONS[key].collection).join(', ') })] : []),
+    ...(!validPeriod ? [t('accountantExportPackView.chooseValidPeriodBothDates')] : []),
+  ], [isGuest, workspaceId, loading, loadedWorkspaceId, capped, validPeriod, t]);
 
   const canPrepare = blockers.length === 0 && !preparing;
 

@@ -155,7 +155,7 @@ export default function PartyLinkPanel({ side, partyId, directParty, scopedWorks
           <div>
             <dt className="text-xs text-[var(--muted)]">{t('partyLinkPanel.net')}</dt>
             <dd className="font-mono font-bold">
-              {position.netCents === 0 ? formatCurrency(0, currency) : `${formatCurrency(Math.abs(position.netCents), currency)} ${position.netCents > 0 ? 'owed to us' : 'owed by us'}`}
+              {position.netCents === 0 ? formatCurrency(0, currency) : t(position.netCents > 0 ? 'partyLinkPanel.owedToUs' : 'partyLinkPanel.owedByUs', { amount: formatCurrency(Math.abs(position.netCents), currency) })}
             </dd>
           </div>
         </dl>

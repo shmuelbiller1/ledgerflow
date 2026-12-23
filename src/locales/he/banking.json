@@ -19,5 +19,7 @@
   "transferModal.pairedAsOneTransferBetween": "צומדו כהעברה אחת בין החשבונות שלכם",
   "transferModal.sourceDestinationAccountsMustBe": "חשבון המקור וחשבון היעד חייבים להיות שונים.",
   "transferModal.transfer": "העברה",
-  "transferModal.transferredFrom": "הועברו {amount} מ־{name} אל {name2}"
+  "transferModal.transferredFrom": "הועברו {amount} מ־{name} אל {name2}",
+  "banking.failedSyncInstitution": "הסנכרון עם המוסד הפיננסי נכשל.",
+  "cashMovementDialog.needsYouBeSigned": "צריך להתחבר כדי לעשות זאת."
 }

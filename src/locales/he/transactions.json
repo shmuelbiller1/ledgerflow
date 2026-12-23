@@ -74,7 +74,7 @@
   "selectionBar.set": "קביעה",
   "selectionBar.setLabel": "קביעת תווית",
   "selectionBar.setLabel2": "קביעת תווית…",
-  "selectionBar.transactions": "תנועות",
+  "selectionBar.transactions": "{count} תנועות",
   "splitEditor.accountItemDescription": "חשבון / תיאור הפריט",
   "splitEditor.accountSplitLine": "חשבון לשורת פיצול {idx}",
   "splitEditor.amountSplitLine": "סכום לשורת פיצול {idx}",
@@ -220,5 +220,6 @@
   "transactionRow.sealed": "חתום",
   "transactionRow.selectTransaction": "בחירת התנועה {description}",
   "transactionRow.splitTransaction": "פיצול התנועה",
-  "transactionRow.unflagTransaction": "הסרת הסימון מהתנועה"
+  "transactionRow.unflagTransaction": "הסרת הסימון מהתנועה",
+  "transactionRow.entry": "הרישום הזה"
 }

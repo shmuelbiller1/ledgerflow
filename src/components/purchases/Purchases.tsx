@@ -258,7 +258,10 @@ export default function Purchases() {
   const decideClaim = (b: Bill, approve: boolean, reason?: string) =>
     updateEntity('bills', b.id, claimDecision(b, approve, currentUser?.uid || '', new Date().toISOString(), reason), approve ? t('purchases.claimApprovedNowBillPay') : t('purchases.claimRejected'));
 
-  const describeBill = (b: Bill) => `bill ${b.number || ''} from ${b.vendorName || 'this vendor'} (${formatCurrency(b.amountCents || 0, b.currency)})`.replace('bill  from', 'bill from');
+  const describeBill = (b: Bill) => {
+    const values = { vendorName: b.vendorName || purchases.t('purchases.thisVendor'), amount: formatCurrency(b.amountCents || 0, b.currency) };
+    return b.number ? purchases.t('purchases.billNamed', { ...values, number: b.number }) : purchases.t('purchases.billUnnumbered', values);
+  };
 
   const handleDeleteBill = useCallback(async (b: Bill) => {
     const at = useLedgerStore.getState().bills.findIndex(x => x.id === b.id);

@@ -191,5 +191,9 @@
   "transferAssetDialog.nothingChangesYet": "שום דבר לא משתנה עדיין.",
   "transferAssetDialog.nothingPostedOnlyPlaceChanges": "{summary}. לא נרשם דבר (רק המקום משתנה).",
   "transferAssetDialog.notRecorded": "לא נרשם",
-  "transferAssetDialog.postedDay": "{summary}. נרשם באותו יום: {filter}."
+  "transferAssetDialog.postedDay": "{summary}. נרשם באותו יום: {filter}.",
+  "assetInlineDetails.name": "שם",
+  "assetInlineDetails.tag": "תג",
+  "assetInlineDetails.location": "מיקום",
+  "assetInlineDetails.category": "קטגוריה"
 }

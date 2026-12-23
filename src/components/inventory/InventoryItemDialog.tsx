@@ -279,7 +279,7 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
                       {parts.map(part => (
                         <li key={part.itemId} className="flex items-center gap-2 px-3 py-1.5 rounded-full border border-[var(--line)] text-xs font-semibold">
                           <span>{part.quantity} × {allItems.find(i => i.id === part.itemId)?.name || t('inventoryItemDialog.removedItem')}</span>
-                          <button type="button" aria-label={t('inventoryItemDialog.remove', { name: allItems.find(i => i.id === part.itemId)?.name || 'the removed part' })}
+                          <button type="button" aria-label={t('inventoryItemDialog.remove', { name: allItems.find(i => i.id === part.itemId)?.name || t('inventoryItemDialog.removedPart') })}
                             onClick={() => setParts(prev => prev.filter(p => p.itemId !== part.itemId))} className="min-h-11 min-w-11 text-[var(--muted)] hover:text-[var(--text)]">×</button>
                         </li>
                       ))}
@@ -396,7 +396,7 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
                 <div className="space-y-6 p-4 md:p-8 border-t border-[var(--line)]">
                   <ItemImagePanel itemId={editingItem.id} itemName={editingItem.name || t('inventoryItemDialog.item2')} workspaceId={editingItem.workspaceId || ''}
                     onChange={() => onItemImageChange?.(editingItem.id)} />
-                  <RecordNotesPanel entityType="item" entityId={editingItem.id} entityName={editingItem.name || 'this item'}
+                  <RecordNotesPanel entityType="item" entityId={editingItem.id} entityName={editingItem.name || t('inventoryItemDialog.item2')}
                     metadata={(editingItem as { metadata?: Record<string, unknown> }).metadata}
                     canEdit={canChangeStock} />
                 </div>

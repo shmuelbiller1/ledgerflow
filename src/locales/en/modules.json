@@ -23,5 +23,6 @@
   "runtime.extensionpostingportHasNotBeenInitialized": "ExtensionPostingPort has not been initialized",
   "runtime.extensionRecordValueMustBe": "Extension record value must be a plain object",
   "runtime.invalidExtensionStorage": "Invalid {label} for extension storage",
-  "runtime.invalidKeyExtensionStorage": "Invalid key for extension storage"
+  "runtime.invalidKeyExtensionStorage": "Invalid key for extension storage",
+  "manifest.closingPrincipalAfterPayment": "Closing principal after payment: {amount}"
 }

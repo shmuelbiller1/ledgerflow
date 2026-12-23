@@ -3,13 +3,14 @@ import { AlertTriangle, Loader2 } from 'lucide-react';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
-import { COLLECTION_LABELS, collectionList, CORE_KEYS, LEDGER_COLLECTIONS } from '../../lib/ledgerCollections';
+import { collectionLabel, collectionList, CORE_KEYS, LEDGER_COLLECTIONS } from '../../lib/ledgerCollections';
 import type { LedgerKey } from '../../lib/ledgerCollections';
 import { useUIStore } from '../../stores/useUIStore';
 import { fullReportsFor } from '../../lib/fullReportFor';
 import type { AppTab } from '../../types';
 import { fillNodes } from '../../locales/fillNodes';
 import { useArea } from '../../locales/useArea';
+import { andList } from '../../locales/andList';
 import { layoutWords } from '../../locales/areas/layout';
 
 /**
@@ -57,7 +58,7 @@ export default function DataStatusBar() {
               collectionList: collectionList(failedKeys),
               retry: failedKeys.map(k => (
                 <button key={k} type="button" onClick={() => retry(k)} className="me-2 underline font-semibold">
-                  {failedKeys.length > 1 ? t('dataStatusBar.tryAgainWhat', { label: COLLECTION_LABELS[k] }) : t('dataStatusBar.tryAgain')}
+                  {failedKeys.length > 1 ? t('dataStatusBar.tryAgainWhat', { label: collectionLabel(k) }) : t('dataStatusBar.tryAgain')}
                 </button>
               )),
             })}
@@ -71,7 +72,7 @@ export default function DataStatusBar() {
       )}
       {cut.length > 0 && (
         <div role="status" className="text-[var(--brass-text)]">
-          {t('dataStatusBar.onlyMostRecentLoadedTotals', { cut: cut.map(k => `${LEDGER_COLLECTIONS[k].cap.toLocaleString()} ${COLLECTION_LABELS[k]}`).join(' and ') })}
+          {t('dataStatusBar.onlyMostRecentLoadedTotals', { cut: andList(cut.map(k => `${LEDGER_COLLECTIONS[k].cap.toLocaleString()} ${collectionLabel(k)}`)) })}
           {/* F-2: the server's reports count every record */}
           {fullReportsFor(cut).map(report => (
             <button key={report.tab} type="button" onClick={() => useUIStore.getState().setActiveTab(report.tab as AppTab)} className="ml-2 underline font-semibold">

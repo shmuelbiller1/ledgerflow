@@ -66,7 +66,7 @@ export default function GroupCloseStatus({ workspaceId, month }: { workspaceId: 
   const columns = useMemo<ColumnDef<GroupCloseRow, unknown>[]>(() => [
     {
       id: 'company', header: t('groupCloseStatus.company'),
-      accessorFn: row => `${row.state === null ? 'A company you cannot open' : row.name}${row.workspaceId === workspaceId ? ' (these books)' : ''}`,
+      accessorFn: row => `${row.state === null ? t('groupCloseStatus.companyYouCannotOpen') : row.name}${row.workspaceId === workspaceId ? ` ${t('groupCloseStatus.theseBooks')}` : ''}`,
       cell: info => <bdi>{String(info.getValue())}</bdi>,
     },
     {

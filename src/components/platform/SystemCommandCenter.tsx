@@ -398,11 +398,11 @@ function useSystemCommandCenterModel() {
     const fetchTelemetry = async () => {
       try {
         const res = await fetchWithAuth('/api/v1/admin/telemetry');
-        if (!res.ok) throw new Error(t('systemCommandCenter.adminTelemetryReturnedHttp', { status: res.status }));
+        if (!res.ok) throw new Error(adminWords.t('systemCommandCenter.adminTelemetryReturnedHttp', { status: res.status }));
         const data: unknown = await res.json();
         if (!data || typeof data !== 'object' || !('status' in data) || data.status !== 'success' ||
             !('tenants' in data) || !Array.isArray(data.tenants) || !('liveLogs' in data) || !Array.isArray(data.liveLogs)) {
-          throw new Error(t('systemCommandCenter.adminTelemetryResponseWasNot'));
+          throw new Error(adminWords.t('systemCommandCenter.adminTelemetryResponseWasNot'));
         }
         setTelemetry(data as CommandCenterTelemetry);
         setTelemetryError('');
@@ -433,10 +433,10 @@ function useSystemCommandCenterModel() {
         if (opts.startAfter) params.set('startAfter', opts.startAfter);
         const qs = params.toString();
         const res = await fetchWithAuth(`/api/v1/admin/users${qs ? `?${qs}` : ''}`);
-        if (!res.ok) throw new Error(t('systemCommandCenter.adminUsersReturnedHttp', { status: res.status }));
+        if (!res.ok) throw new Error(adminWords.t('systemCommandCenter.adminUsersReturnedHttp', { status: res.status }));
         const data: unknown = await res.json();
         if (!data || typeof data !== 'object' || !('status' in data) || data.status !== 'success' ||
-            !('users' in data) || !Array.isArray(data.users)) throw new Error(t('systemCommandCenter.adminUsersResponseWasNot'));
+            !('users' in data) || !Array.isArray(data.users)) throw new Error(adminWords.t('systemCommandCenter.adminUsersResponseWasNot'));
         const payload = data as { users: AdminUser[]; orphaned?: AdminUser[]; counts?: { profiles: number; orphaned: number }; nextStartAfter?: string };
         if (generation !== usersFetchSeq.current) return; // superseded while in flight
         // Orphaned auth identities ride along with the first page (the server only returns them
@@ -508,7 +508,7 @@ function useSystemCommandCenterModel() {
         const data = await res.json();
         const config = parseGlobalConfig(data?.globalAdminConfig);
         if (data?.status !== 'success' || !config) {
-          throw new Error(t('systemCommandCenter.invalidGlobalConfiguration'));
+          throw new Error(adminWords.t('systemCommandCenter.invalidGlobalConfiguration'));
         }
         setGlobalConfig(config);
         setGlobalConfigLoaded(true);

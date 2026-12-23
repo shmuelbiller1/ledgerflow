@@ -461,7 +461,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
           await attachFiles(
             workspaceId,
             user.uid,
-            { collection: 'transactions', id: entryId, label: `Journal entry ${reference || description || date}`.trim() },
+            { collection: 'transactions', id: entryId, label: tx('journalEntryModal.journalEntry3', { reference: reference || description || date }).trim() },
             stagedFiles,
           ),
         );

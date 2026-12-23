@@ -323,10 +323,10 @@ export const ExecutePayRunModal: React.FC<ExecutePayRunModalProps> = ({
             </Labelled>
           </div>
           {([
-            ['Bank account the pay goes out of', selectedBankAccountId, setSelectedBankAccountId, bankAccounts],
-            ['Wages expense account', wagesAccountId, setWagesAccountId, expenseAccounts],
-            ['Payroll tax expense account', taxExpenseAccountId, setTaxExpenseAccountId, expenseAccounts],
-            ['Payroll liabilities account (taxes and deductions to pay over)', liabilitiesAccountId, setLiabilitiesAccountId, liabilityAccounts],
+            [t('payrollModals.bankAccountPayGoesOut'), selectedBankAccountId, setSelectedBankAccountId, bankAccounts],
+            [t('payrollModals.wagesExpenseAccount'), wagesAccountId, setWagesAccountId, expenseAccounts],
+            [t('payrollModals.payrollTaxExpenseAccount'), taxExpenseAccountId, setTaxExpenseAccountId, expenseAccounts],
+            [t('payrollModals.payrollLiabilitiesAccountTaxesDeductions'), liabilitiesAccountId, setLiabilitiesAccountId, liabilityAccounts],
           ] as const).map(([label, value, set, options]) => (
             <div key={label}>
               <Labelled labelClassName="block font-semibold text-[var(--text)] mb-1" label={label}>

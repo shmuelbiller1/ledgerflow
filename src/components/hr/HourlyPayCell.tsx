@@ -11,6 +11,7 @@ import type { Employee } from '../../types';
 import { saveEmployee } from '../../lib/recordWrites';
 import { hrWords } from '../../locales/areas/hr';
 import { useArea } from '../../locales/useArea';
+import { andList } from '../../locales/andList';
 
 /**
  * How an employee is paid (U-11): a yearly salary, or by the hour from their approved time on Time.
@@ -80,7 +81,7 @@ export function HourlyPayCell({ employee, canWrite }: { employee: Employee; canW
                     {people.map(p => <option key={p.uid} value={p.uid}>{p.email || t('hourlyPayCell.teammate', { role: p.role })}</option>)}
                   </select>
                 </label>
-                {alsoPaid.length > 0 && <p role="status" className="text-[var(--warn)]">{alsoPaid.length === 1 ? t('hourlyPayCell.alreadyPaidFromPersonsTime', { alsoPaid: alsoPaid.map(e => e.name).join(' and ') }) : t('hourlyPayCell.alreadyPaidFromPersonsTime2', { alsoPaid: alsoPaid.map(e => e.name).join(' and ') })}</p>}
+                {alsoPaid.length > 0 && <p role="status" className="text-[var(--warn)]">{alsoPaid.length === 1 ? t('hourlyPayCell.alreadyPaidFromPersonsTime', { alsoPaid: andList(alsoPaid.map(e => e.name)) }) : t('hourlyPayCell.alreadyPaidFromPersonsTime2', { alsoPaid: andList(alsoPaid.map(e => e.name)) })}</p>}
                 <p className="text-[var(--muted)]">{t('hourlyPayCell.eachPayRunPaysTheir')}</p>
               </div>
             )}

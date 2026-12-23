@@ -66,7 +66,7 @@ export default function TasksView() {
   }, [workspaceId]);
 
   if (!workspace) return <div className="p-6 md:p-8"><h1 className="text-2xl font-bold text-[var(--text)]">{words('tasksView.tasks')}</h1><p className="text-sm text-[var(--muted)]">{words('tasksView.openWorkspaceSeeItsTasks')}</p></div>;
-  const nameOf = (id: string) => (id === uid ? 'you' : people.find(p => p.uid === id)?.email || words('tasksView.teammate', { id: id.slice(0, 6) }));
+  const nameOf = (id: string) => (id === uid ? words('handOver.you') : people.find(p => p.uid === id)?.email || words('tasksView.teammate', { id: id.slice(0, 6) }));
   const record = draft.recordType && draft.recordId ? { type: draft.recordType, id: draft.recordId, label: choices.find(c => c.id === draft.recordId)?.label || draft.recordId } : undefined;
   const input = { title: draft.title, assignee: draft.assignee || uid, ...(draft.note.trim() ? { note: draft.note } : {}), ...(draft.due ? { due: draft.due } : {}), ...(record ? { record } : {}) };
   const problem = taskProblem(input);
@@ -158,7 +158,7 @@ export default function TasksView() {
             )}
             {shown.map(t => (
               <li key={t.id} className="p-4 flex flex-wrap items-start gap-3 text-sm">
-                <input type="checkbox" checked={t.status === 'done'} aria-label={`${t.status === 'done' ? 'Open again' : 'Done'}: ${t.title}`}
+                <input type="checkbox" checked={t.status === 'done'} aria-label={`${t.status === 'done' ? words('tasksView.openAgain') : words('tasksView.done')}: ${t.title}`}
                   disabled={!(role === 'owner' || t.assignee === uid || t.createdBy === uid)} onChange={e => void change(t, e.target.checked ? 'done' : 'open')} className="mt-1" />
                 <div className="flex-1 min-w-0">
                   <p className={`font-semibold text-[var(--text)] ${t.status === 'done' ? 'line-through' : ''}`}><bdi>{t.title}</bdi></p>

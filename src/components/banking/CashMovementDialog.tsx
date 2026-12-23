@@ -98,7 +98,7 @@ const CashMovementDialog: React.FC<CashMovementDialogProps> = ({ isOpen, onClose
     const cents = amount.trim() ? TruthEngine.parseAmountToCents(amount, getCurrentWorkspace()?.currency) : 0;
     const why = cashMovementProblem({ direction, amountCents: cents, date, cashAccountId, counterAccountId }, accounts);
     if (why || !cashAccount || !counterAccount || !user) {
-      setRefused(why || 'This needs you to be signed in.');
+      setRefused(why || t('cashMovementDialog.needsYouBeSigned'));
       return;
     }
     const input = {

@@ -476,5 +476,20 @@
   "withholdingField.certificateGoodUntil": "אישור {number}: {ratePercent}%, בתוקף עד {expires}.",
   "withholdingField.taxWithheldSource": "מס שנוכה במקור, %",
   "withholdingField.theirWithholdingCertificateRanOut": "תוקף אישור ניכוי המס במקור פג ב־{expires}: בקשו אישור חדש, או נכו בשיעור המלא.",
-  "withholdingField.withheldBeforeVatVendorGets": "נוכו {amount} מתוך {amount2} לפני מע\"מ; הספק מקבל {amount3}."
+  "withholdingField.withheldBeforeVatVendorGets": "נוכו {amount} מתוך {amount2} לפני מע\"מ; הספק מקבל {amount3}.",
+  "billColumns.dateBill": "תאריך חשבון הספק {number}",
+  "billColumns.dueDateBill": "תאריך הפירעון של חשבון הספק {number}",
+  "billModal.editBill": "עריכת חשבון הספק {number}",
+  "billRecordPage.payment": "תשלום",
+  "billRecordPage.system": "מערכת",
+  "billRecordPage.workspace": "סביבת עבודה",
+  "purchaseOrdersView.awaitingDelivery": "ממתין לאספקה",
+  "purchaseOrdersView.awaitingVendorsBill": "ממתין לחשבון הספק",
+  "purchaseOrdersView.expectedDeliverySaved": "מועד האספקה הצפוי נשמר",
+  "purchaseOrdersView.fullyMatched": "התאמה מלאה",
+  "purchaseOrdersView.priceQuantityDifferences": "הפרשי מחיר / כמות",
+  "purchaseOrdersView.vendorChanged": "הספק שונה",
+  "purchases.billNamed": "חשבון ספק {number} מ־{vendorName} ({amount})",
+  "purchases.billUnnumbered": "חשבון ספק מ־{vendorName} ({amount})",
+  "purchases.thisVendor": "הספק הזה"
 }

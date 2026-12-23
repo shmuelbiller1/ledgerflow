@@ -116,7 +116,7 @@
   "vault.injectSyncLedger": "Inject & Sync Ledger",
   "vault.invalidReceiptData": "Invalid receipt data",
   "vault.isolatedDeposit": "ISOLATED DEPOSIT",
-  "vault.kb": "KB",
+  "vault.kb": "{size} KB",
   "vault.keptScreenOnlySignSave": "Kept on this screen only: sign in to save documents",
   "vault.ledgerEntryWasCreatedBut": "The ledger entry was created but its id was not returned. Check the ledger before retrying.",
   "vault.ledgerInjectedCryptographicallyLinked": "Ledger injected and cryptographically linked!",
@@ -176,5 +176,12 @@
   "vault.vendorCredit": "Vendor credit ({counts})",
   "vault.withoutDateAlwaysShown": "· {undated} without a date are always shown",
   "vault.yourDocumentsCouldNotBe": "Your documents could not be loaded",
-  "vault.youSureYouWantDelete": "Are you sure you want to delete this document?"
+  "vault.youSureYouWantDelete": "Are you sure you want to delete this document?",
+  "vault.databaseRefused": "the database refused it",
+  "vault.document": "Document",
+  "vault.image": "Image",
+  "vault.noDate": "No date",
+  "vault.other": "Other",
+  "vault.spreadsheet": "Spreadsheet",
+  "vault.kb.ofSize": "{size} KB"
 }

@@ -405,5 +405,18 @@
   "writeOffModal.outstandingBalance": "Outstanding Balance:",
   "writeOffModal.writeOffReasonNotes": "Write-off Reason / Notes",
   "writeOffModal.writingOff": "Writing off...",
-  "writeOffModal.writtenOffAsBadDebt": "Written off {amount} as bad debt"
+  "writeOffModal.writtenOffAsBadDebt": "Written off {amount} as bad debt",
+  "invoiceModal.editInvoice": "Edit invoice {number}",
+  "invoiceRecordPage.approver": "Approver",
+  "invoiceRecordPage.payment": "Payment",
+  "invoiceRecordPage.system": "System",
+  "invoiceRecordPage.workspace": "Workspace",
+  "sales.selectInvoice": "Select invoice {number}",
+  "salesColumns.applyEstimatesDepositInvoice": "Apply the estimate's deposit to invoice {number}",
+  "salesColumns.customer": "this customer",
+  "salesColumns.dateInvoice": "Date of invoice {number}",
+  "salesColumns.dueDateInvoice": "Due date of invoice {number}",
+  "salesColumns.spreadInvoiceOverMonths": "Spread invoice {number} over months",
+  "salesColumns.undoSpreadInvoice": "Undo the spread of invoice {number}",
+  "taxPlaceSuggestion.hasNoRatesPlaceYet": "{product} has no rates for this place yet; choose the tax yourself"
 }

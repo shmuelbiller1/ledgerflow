@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type React from 'react';
 import { moveButton, nearestDropTarget, type ButtonBox, type DropPosition, type ReorderAxis } from '../lib/buttonOrder';
+import { actionsWords } from '../locales/areas/actions';
 
 /**
  * Rearranging a list of buttons by dragging them, or from the keyboard.
@@ -333,7 +334,7 @@ export function useDragReorder(options: DragReorderOptions): DragReorder {
     if (index < 0) return;
     const label = labelFor(id);
     if (index + delta < 0 || index + delta >= ids.length || onStep(id, delta) === false) {
-      setStatus(`${label} is already ${delta === -1 ? 'first' : 'last'}.`);
+      setStatus(delta === -1 ? actionsWords.t('useDragReorder.alreadyFirst', { label }) : actionsWords.t('useDragReorder.alreadyLast', { label }));
       return;
     }
     setStatus(`${label} moved ${delta === -1 ? 'earlier' : 'later'}: now ${index + delta + 1} of ${ids.length}.`);

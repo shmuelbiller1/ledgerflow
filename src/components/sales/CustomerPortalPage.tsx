@@ -43,8 +43,8 @@ interface PortalData {
 
 type InvoiceFilter = 'all' | 'due' | 'paid';
 
-const STATUS = { get open() { return publicPagesWords.t('customerPortalPage.open'); }, overdue: 'Overdue', paid: 'Paid' } as const;
-const QUOTE_STATE = { get open() { return publicPagesWords.t('customerPortalPage.open'); }, expired: 'Expired', signed: 'Signed', closed: 'Closed' } as const;
+const STATUS = { get open() { return publicPagesWords.t('customerPortalPage.open'); }, get overdue() { return publicPagesWords.t('customerPortalPage.overdue'); }, get paid() { return publicPagesWords.t('publicInvoicePage.paid'); } } as const;
+const QUOTE_STATE = { get open() { return publicPagesWords.t('customerPortalPage.open'); }, get expired() { return publicPagesWords.t('customerPortalPage.expired'); }, get signed() { return publicPagesWords.t('customerPortalPage.signed'); }, get closed() { return publicPagesWords.t('customerPortalPage.closed'); } } as const;
 
 export default function CustomerPortalPage() {
   const t = useArea(publicPagesWords);
@@ -137,9 +137,9 @@ export default function CustomerPortalPage() {
             {data.invoices.length > 0 && (
               <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('customerPortalPage.filterInvoices')}>
                 {([
-                  ['all', `All (${data.invoices.length})`],
-                  ['due', `To pay (${data.invoices.filter(i => i.status !== 'paid').length})`],
-                  ['paid', `Paid (${data.invoices.filter(i => i.status === 'paid').length})`],
+                  ['all', t('customerPortalPage.all', { count: data.invoices.length })],
+                  ['due', t('customerPortalPage.pay', { count: data.invoices.filter(i => i.status !== 'paid').length })],
+                  ['paid', t('customerPortalPage.paid', { count: data.invoices.filter(i => i.status === 'paid').length })],
                 ] as const).map(([key, label]) => (
                   <button
                     key={key}

@@ -17,15 +17,15 @@ import { useArea } from '../../../locales/useArea';
 
 const SHOWN_PROBLEMS = 10;
 const button = 'min-h-11 px-4 py-2 bg-[var(--surface)] hover:bg-[var(--ink)] text-[var(--text)] text-xs font-bold rounded-xl border border-[var(--line)] flex items-center gap-2 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60';
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+const words = settingsImportWords;
 
 /** The dry run in words: what the import would add, nothing saved yet. */
 function planSummary(plan: LabelImportPlan): string {
   const parts = [
-    plan.addAxes.length ? `${plural(plan.addAxes.length, 'new label', 'new labels')} (${plan.addAxes.map(axis => axis.name).join(', ')})` : '',
-    plural(plan.create.length, 'new value', 'new values'),
-    plan.reactivate.length ? `${plural(plan.reactivate.length, 'archived value', 'archived values')} brought back` : '',
-    `${plural(plan.unchanged, 'row', 'rows')} already here`,
+    plan.addAxes.length ? words.t(plan.addAxes.length === 1 ? 'labelImportExport.newLabelOne' : 'labelImportExport.newLabelMany', { count: plan.addAxes.length, names: plan.addAxes.map(axis => axis.name).join(', ') }) : '',
+    words.t(plan.create.length === 1 ? 'labelImportExport.newValueOne' : 'labelImportExport.newValueMany', { count: plan.create.length }),
+    plan.reactivate.length ? words.t(plan.reactivate.length === 1 ? 'labelImportExport.archivedValueOne' : 'labelImportExport.archivedValueMany', { count: plan.reactivate.length }) : '',
+    words.t(plan.unchanged === 1 ? 'labelImportExport.rowAlreadyHereOne' : 'labelImportExport.rowAlreadyHereMany', { count: plan.unchanged }),
   ].filter(Boolean);
   return parts.join(', ');
 }
@@ -124,7 +124,9 @@ export function LabelImportExport({ onAxesChanged, io = { readSaved: readSavedLa
       const removed = new Set(undo.addedAxisIds.filter(id => !keptAxisIds.includes(id)));
       setStores(saved.axes.filter(axis => !removed.has(axis.id)), archived);
       setUndo(null);
-      setMessage({ kind: 'done', text: keptAxisIds.length ? t('labelImportExport.importUndoneArchivedKeptLabel', { plural: plural(archived.length, 'value', 'values'), keptAxisIds: keptAxisIds.join(', ') }) : t('labelImportExport.importUndoneArchived', { plural: plural(archived.length, 'value', 'values') }) });
+      setMessage({ kind: 'done', text: keptAxisIds.length
+        ? t(archived.length === 1 ? 'labelImportExport.undoneKeptOne' : 'labelImportExport.undoneKeptMany', { count: archived.length, keptAxisIds: keptAxisIds.join(', ') })
+        : t(archived.length === 1 ? 'labelImportExport.undoneOne' : 'labelImportExport.undoneMany', { count: archived.length }) });
     } catch (error) {
       if (!scope.isCurrent()) return;
       setMessage({ kind: 'error', text: error instanceof Error ? error.message : String(error) });
@@ -182,7 +184,7 @@ export function LabelImportExport({ onAxesChanged, io = { readSaved: readSavedLa
           <p className="text-sm text-[var(--text)]">{t('labelImportExport.checkNothingHasBeenSaved', { name: file.name, planSummary: planSummary(plan) })}</p>
           {plan.problems.length > 0 && (
             <>
-              <p className="text-sm font-bold text-[var(--text)]">{t('labelImportExport.fixingBeforeAnythingCanBe', { plural: plural(plan.problems.length, 'row needs', 'rows need') })}</p>
+              <p className="text-sm font-bold text-[var(--text)]">{t(plan.problems.length === 1 ? 'labelImportExport.rowNeedsFixingOne' : 'labelImportExport.rowNeedsFixingMany', { count: plan.problems.length })}</p>
               <ul className="list-disc pl-5 text-sm text-[var(--text)]">
                 {plan.problems.slice(0, SHOWN_PROBLEMS).map(problem => <li key={`${problem.row}:${problem.message}`}>{t('labelImportExport.row', { row: problem.row, message: problem.message })}</li>)}
               </ul>

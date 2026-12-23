@@ -38,7 +38,7 @@ export const loanInstallmentEstimatorAlgorithm: AlgorithmDefinition = {
         { label: modulesWords.t('manifest.principal'), value: formatCurrency(split.principalCents, ctx.reportingCurrency) },
       ],
       charts: [],
-      insights: [`Closing principal after payment: ${formatCurrency(split.closingPrincipalCents, ctx.reportingCurrency)}`],
+      insights: [modulesWords.t('manifest.closingPrincipalAfterPayment', { amount: formatCurrency(split.closingPrincipalCents, ctx.reportingCurrency) })],
     };
   },
 };

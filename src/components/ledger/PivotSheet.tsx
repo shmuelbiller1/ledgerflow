@@ -139,7 +139,8 @@ function usePivotSheetModel({ transactions, isEmbedded = false, homeCurrency }: 
       const d = new Date(Number(year), Number(month) - 1, 1);
       return d.toLocaleString('default', { month: 'short', year: 'numeric' });
     }
-    return key;
+    // the group is found by this word; only its name on the screen is translated
+    return key === 'Unassigned' ? statementsWords.t('pivotSheetView.unassigned') : key;
   };
 
   // 1. FLAT MODE COMPILATION (Line-accurate Aggregation)

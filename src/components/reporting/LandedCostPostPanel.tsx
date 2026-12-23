@@ -37,7 +37,7 @@ export default function LandedCostPostPanel({ workspaceId, currency, bills, acco
   const reportText = useReportText();
   const charges = useMemo(() => bills.filter(b => !DEAD.includes(String(b.status))).flatMap(b => (b.splits || []).map((s, line) => ({ b, s, line })))
     .filter(({ s }) => !s.itemId && !s.landedCost && (Number(s.amountCents) || 0) > 0)
-    .map(({ b, s, line }) => ({ value: `${b.id}#${line}`, billId: b.id, line, label: `${b.number || b.id} · ${s.description || 'Charge'} · ${formatCurrency(s.amountCents, currency)}` })), [bills, currency]);
+    .map(({ b, s, line }) => ({ value: `${b.id}#${line}`, billId: b.id, line, label: `${b.number || b.id} · ${s.description || t('landedCostPostPanel.charge')} · ${formatCurrency(s.amountCents, currency)}` })), [bills, currency, t]);
   const [chargeKey, setChargeKey] = useState(charges[0]?.value || MANUAL);
   const [amount, setAmount] = useState('');
   const [offsetId, setOffsetId] = useState('');

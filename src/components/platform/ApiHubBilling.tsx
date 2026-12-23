@@ -13,7 +13,7 @@ export function ApiHubBilling({ model }: { model: ReturnType<typeof useApiHubMod
     { label: t('apiHubBilling.plan'), value: billing ? planFor(billing.effectivePlan || billing.plan).name : '—', note: t('apiHubBilling.planTheseBooksNow') },
     {
       label: t('apiHubBilling.people'),
-      value: !billing ? '—' : billing.effectiveBillingBypassed ? 'No limit' : String(billing.effectiveSeatLimit ?? '—'),
+      value: !billing ? '—' : billing.effectiveBillingBypassed ? t('apiHubBilling.noLimit') : String(billing.effectiveSeatLimit ?? '—'),
       note: t('apiHubBilling.howManyPeopleTheseBooks'),
     },
     { label: t('apiHubBilling.recentApiRequests'), value: String(apiLogs.length), note: t('apiHubBilling.requestsListedLogsTab') },

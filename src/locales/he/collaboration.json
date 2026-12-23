@@ -115,5 +115,16 @@
   "watchingPanel.watch2": "התחלת מעקב",
   "watchingPanel.watchingYouToldOnceDay": "במעקב: {label}. תקבלו הודעה פעם ביום כשיש שינוי",
   "watchingPanel.watchWasSavedButServer": "המעקב נשמר אך השרת לא החזיר אותו. טענו מחדש כדי לראות אותו.",
-  "watchingPanel.youNotWatchingAnything": "אין לכם רשומות במעקב."
+  "watchingPanel.youNotWatchingAnything": "אין לכם רשומות במעקב.",
+  "handOver.you": "את/ה",
+  "tasksView.openAgain": "פתיחה מחדש",
+  "timeView.draftInvoiceWasSavedBut": "טיוטת החשבונית {number} נשמרה, אך השעות לא סומנו כמחויבות ({commandErrorMessage}). לחצו שוב על \"יצירת טיוטת חשבונית\" כדי לקשר אותן; לא תיווצר חשבונית שנייה.",
+  "timeView.someTimeChangedSinceList": "חלק מהשעות האלה השתנה מאז שהרשימה נטענה ({commandErrorMessage}). רשימת השעות נטענה מחדש; בדקו את טיוטת החשבונית {number} לפני לחיצה נוספת.",
+  "timeView.you": "אתם",
+  "timeView.approvedOne": "אושר",
+  "timeView.aTeammate": "חבר צוות",
+  "timeView.everyonesTimeTitle": "שעות הצוות",
+  "timeView.yourTimeTitle": "השעות שלך",
+  "timeView.everyonesTime": "שעות הצוות ({hours} שע׳)",
+  "timeView.yourTime": "השעות שלך ({hours} שע׳)"
 }

@@ -274,5 +274,19 @@
   "trialBalanceView.accountCode": "קוד חשבון",
   "trialBalanceView.classification": "סיווג",
   "trialBalanceView.credit": "זכות ($)",
-  "trialBalanceView.debit": "חובה ($)"
+  "trialBalanceView.debit": "חובה ($)",
+  "pivotSheetView.unassigned": "לא משויך",
+  "balanceSheetReport.cashBasisTotalsIncludeServers2": "סכומים על בסיס מזומן כוללים את התאמות המזומן של השרת; עברו לבסיס צבירה כדי לפתוח את הרישומים.",
+  "balanceSheetReport.currentLiability": "התחייבות שוטפת",
+  "balanceSheetReport.directAsset": "נכס ישיר",
+  "balanceSheetReport.ownerEquity": "הון הבעלים",
+  "balanceSheetReport.retainedEarningsIncomeExpenses": "עודפים (הכנסות והוצאות)",
+  "balanceSheetView.assets": "נכסים",
+  "balanceSheetView.balanced": "מאוזן",
+  "balanceSheetView.liabilities": "התחייבויות",
+  "cashFlowView.endowmentsBorrowing": "קרנות הקדש והלוואות",
+  "pivotSheetView.pivotSheet": "גיליון ציר",
+  "profitAndLossView.expenses": "הוצאות",
+  "profitAndLossView.income": "הכנסות",
+  "profitAndLossView.profitLoss": "רווח והפסד"
 }

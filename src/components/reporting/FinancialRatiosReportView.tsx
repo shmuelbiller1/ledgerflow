@@ -11,7 +11,10 @@ import ReportSchedule from './ReportSchedule';
 import ExpandableSection from '../ui/ExpandableSection';
 import {opensForPeriod,periodEntries} from '../../lib/serverBalances';
 import { useReportText } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 export default function FinancialRatiosReportView({startDate='',endDate='',compareStartDate='',compareEndDate=''}:{startDate?:string;endDate?:string;compareStartDate?:string;compareEndDate?:string}){
+  const t = useArea(reportingWords);
   const dates = useReportDates();
   const reportText = useReportText();
  const accounts=useLedgerStore(state=>state.accounts),transactions=useLedgerStore(state=>state.transactions);
@@ -29,7 +32,7 @@ export default function FinancialRatiosReportView({startDate='',endDate='',compa
  const previous=useMemo(()=>new Map(compared&&!loading?financialRatiosReport(scoped.accounts,periodEntries(scoped.transactions,serverOpening,compareStartDate,workspace||undefined),{startDate:compareStartDate,endDate:compareEndDate},groups).map(row=>[row.id,row.value]):[]),[scoped,compared,loading,compareStartDate,compareEndDate,groups,serverOpening,workspace]);
  const serverAsOf=valid&&opensForPeriod(scoped.transactions,serverOpening,startDate,workspace||undefined)&&(!compared||opensForPeriod(scoped.transactions,serverOpening,compareStartDate,workspace||undefined))?serverOpening?.asOf||'':'';
  const toggle=(group:keyof RatioGroups,id:string)=>setSelection({key,groups:{...groups,[group]:groups[group].includes(id)?groups[group].filter(value=>value!==id):[...groups[group],id]}});
- const display=(value:number|null|undefined,unit:string)=>value===null||value===undefined?'Undefined':`${value.toFixed(2)} ${unit}`;
+ const display=(value:number|null|undefined,unit:string)=>value===null||value===undefined?t('financialRatiosReportView.undefined'):`${value.toFixed(2)} ${unit}`;
  const accountsPartial = usePartialReportInputs(['accounts']);
  const historyPartial = usePartialReportInputs(['transactions']);
  // A confirmed opening balance can cover a known transactions cap, never a failed read.

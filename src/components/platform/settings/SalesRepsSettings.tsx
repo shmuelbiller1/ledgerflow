@@ -38,8 +38,8 @@ const draftGroupDuplicateProblem = (d: Draft): string | null => {
   const seen = new Set<string>();
   for (const row of d.groupRows) {
     const key = row.group.normalize('NFC').toLocaleLowerCase().replace(/\s+/g, ' ').trim();
-    if (!key) return settingsWords.t('salesRepsSettings.eachItemGroupNameMust', { name: d.name.trim() || 'Sales rep' });
-    if (seen.has(key)) return settingsWords.t('salesRepsSettings.itemGroupRatesTwice', { name: d.name.trim() || 'Sales rep', group: row.group.trim() });
+    if (!key) return settingsWords.t('salesRepsSettings.eachItemGroupNameMust', { name: d.name.trim() || settingsWords.t('salesRepsSettings.salesRep') });
+    if (seen.has(key)) return settingsWords.t('salesRepsSettings.itemGroupRatesTwice', { name: d.name.trim() || settingsWords.t('salesRepsSettings.salesRep'), group: row.group.trim() });
     seen.add(key);
   }
   return null;

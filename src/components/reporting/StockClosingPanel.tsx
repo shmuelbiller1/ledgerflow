@@ -44,7 +44,7 @@ export const StockClosingPanel: React.FC<{ workspaceId: string | null | undefine
             <div>
               <p>{reportText('r.closing-of', 'Closing of')} {closing.asOf}{reportText('r.stock-2', ': stock')} {money(closing.stockValueCents)}{reportText('r.inventory-account', ', Inventory account')} {money(closing.inventoryBalanceCents)}{reportText('r.difference', ', difference')} {money(closing.differenceCents)} ({closing.moveCount} {reportText('r.stock-moves-2', 'stock moves).')}</p>
               {closing.complete === false && (
-                <p>{reportText('r.incomplete-the-stock-value-leaves-out', 'Incomplete: the stock value leaves out')} {(closing.incompleteItems || []).map(i => `${i.itemName} (${i.reason || `the history starts with ${i.quantity} units it has no value for`})`).join('; ')}.</p>
+                <p>{reportText('r.incomplete-the-stock-value-leaves-out', 'Incomplete: the stock value leaves out')} {(closing.incompleteItems || []).map(i => `${i.itemName} (${i.reason || t('stockClosingPanel.historyStartsUnitsHasNo', { quantity: i.quantity })})`).join('; ')}.</p>
               )}
               <RowTable
                 rowHeaderColumn={false}

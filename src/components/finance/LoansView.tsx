@@ -224,7 +224,7 @@ function LoansView() {
       setFormOpen(false);
       setRefused(null);
     } catch (error) {
-      setRefused(error instanceof Error ? error.message : 'The loan could not be saved.');
+      setRefused(error instanceof Error ? error.message : words('loansView.loanCouldNotBeSaved'));
     } finally {
       setBusy(false);
     }

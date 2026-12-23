@@ -152,9 +152,9 @@ function useBalanceSheetModel({ accounts = [], formatCurrency, asOfDate: pageAsO
       };
     } else {
       return {
-        assetsLabel: "Assets",
+        assetsLabel: t('balanceSheetView.assets'),
         assetsSub: t('balanceSheetView.whatBusinessOwns'),
-        liabilitiesLabel: "Liabilities",
+        liabilitiesLabel: t('balanceSheetView.liabilities'),
         liabilitiesSub: t('balanceSheetView.whatBusinessOwes'),
         equityLabel: t('balanceSheetView.ownerEquityCapital'),
         equitySub: t('balanceSheetView.capitalRetainedEarnings'),
@@ -162,7 +162,7 @@ function useBalanceSheetModel({ accounts = [], formatCurrency, asOfDate: pageAsO
         retainedEarningsSub: t('balanceSheetView.profitDate'),
         totalClaimsLabel: t('balanceSheetView.totalEquityLiabilities'),
         totalClaimsSub: t('balanceSheetView.mustEqualTotalAssets'),
-        isBalancedSuccess: "Balanced",
+        isBalancedSuccess: t('balanceSheetView.balanced'),
         isBalancedDrift: t('balanceSheetReport.balanceDriftDetected')
       };
     }

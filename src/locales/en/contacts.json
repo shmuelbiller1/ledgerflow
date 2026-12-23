@@ -301,5 +301,15 @@
   "unappliedPayments.paidAdvanceNotAppliedBill": "Paid in advance, not applied to a bill yet",
   "unappliedPayments.paidAdvanceNotAppliedInvoice": "Paid in advance, not applied to an invoice yet",
   "unappliedPayments.payment": "Payment",
-  "unappliedPayments.unapplied": "Unapplied: {amount}"
+  "unappliedPayments.unapplied": "Unapplied: {amount}",
+  "partyDetailView.notAvailable": "Not available",
+  "partyDetailView.standardVendorCategory": "Standard Vendor Category",
+  "partyLinkPanel.owedToUs": "{amount} owed to us",
+  "partyLinkPanel.owedByUs": "{amount} owed by us",
+  "partyRowActions.archivedNamed": "\"{name}\" archived",
+  "partyRowActions.restoredNamed": "\"{name}\" restored",
+  "partyRowActions.customerNamed": "Customer \"{name}\"",
+  "partyRowActions.vendorNamed": "Vendor \"{name}\"",
+  "partyRowActions.archiveNamed": "Archive {name}",
+  "partyRowActions.restoreNamed": "Restore {name}"
 }

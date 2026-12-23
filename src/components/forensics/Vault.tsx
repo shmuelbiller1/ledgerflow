@@ -157,7 +157,7 @@ function Vault() {
           } catch (saveErr) {
             // not saved: it doesn't stay on the list as if it were
             setDocuments(prev => prev.filter(d => d.id !== generatedId));
-            toast.error(words('vault.notSaved', { message: (saveErr as Error)?.message || 'the database refused it' }), { id: toastId });
+            toast.error(words('vault.notSaved', { message: (saveErr as Error)?.message || words('vault.databaseRefused') }), { id: toastId });
             return;
           }
 
@@ -358,7 +358,7 @@ function Vault() {
   const selectedOwner = selectedDoc ? documentOwnerLabel(selectedDoc) : null;
 
   const allTags = Array.from(new Set(documents.flatMap(d => d.tags || [])));
-  const FILE_TYPE_LABELS: Record<DocumentFileType, string> = { pdf: 'PDF', image: 'Image', spreadsheet: 'Spreadsheet', document: 'Document', other: 'Other' };
+  const FILE_TYPE_LABELS: Record<DocumentFileType, string> = { pdf: 'PDF', image: words('vault.image'), spreadsheet: words('vault.spreadsheet'), document: words('vault.document'), other: words('vault.other') };
   const clearFilters = () => {
     setSearchTerm('');
     setFileType('all');
@@ -493,9 +493,9 @@ function Vault() {
               <div className="space-y-2">
                 <h3 className="text-base font-black text-[var(--text)] line-clamp-1 leading-none tracking-tight">{docItem.name}</h3>
                 <div className="flex items-center gap-3 text-xs font-bold text-[var(--muted)] uppercase tracking-[0.1em] font-mono">
-                  <span>{formatDocDate(docItem.createdAt, 'MMM dd, yyyy', 'No date')}</span>
+                  <span>{formatDocDate(docItem.createdAt, 'MMM dd, yyyy', words('vault.noDate'))}</span>
                   <span className="w-1 h-1 bg-[var(--surface)] rounded-full" />
-                  <span>{((docItem.sizeBytes || 0) / 1024).toFixed(1)} {words('vault.kb')}</span>
+                  <span>{words('vault.kb.ofSize', { size: ((docItem.sizeBytes || 0) / 1024).toFixed(1) })}</span>
                   <span className="w-1 h-1 bg-[var(--surface)] rounded-full" />
                   <span>{documentFileType(docItem.mimeType)}</span>
                 </div>
@@ -595,7 +595,7 @@ function Vault() {
                   <div>
                     <h2 id={overlayTitleId} className="text-2xl font-black text-[var(--text)] tracking-tight line-clamp-1 leading-none mb-2">{selectedDoc.name}</h2>
                     <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest truncate opacity-40 font-mono">
-                      {words('vault.timestamp', { docDate: formatDocDate(selectedDoc.createdAt, 'yyyy-MM-dd HH:mm:ss', 'No date') })}
+                      {words('vault.timestamp', { docDate: formatDocDate(selectedDoc.createdAt, 'yyyy-MM-dd HH:mm:ss', words('vault.noDate')) })}
                     </p>
                   </div>
                 </div>
@@ -687,7 +687,7 @@ function Vault() {
                     </div>
                     <div className="p-6 bg-[var(--ink)]/30 rounded-xl border border-[var(--line)] font-mono">
                        <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest truncate opacity-40 mb-3">{words('vault.dataMagnitude')}</p>
-                       <p className="font-black text-sm text-[var(--text)] tracking-tight">{((selectedDoc.sizeBytes || 0) / 1024).toFixed(1)} {words('vault.kb')}</p>
+                       <p className="font-black text-sm text-[var(--text)] tracking-tight">{words('vault.kb', { size: ((selectedDoc.sizeBytes || 0) / 1024).toFixed(1) })}</p>
                     </div>
                  </div>
 

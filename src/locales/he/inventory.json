@@ -380,5 +380,9 @@
   "stockRevalueDialog.sayWhyCostChanges": "כתבו למה העלות משתנה.",
   "stockRevalueDialog.stockRevaluation": "שערוך מלאי",
   "stockRevalueDialog.stockValueChanged": "שווי המלאי השתנה ב־{amount}",
-  "stockRevalueDialog.unit": "{name}: {amount} ליחידה"
+  "stockRevalueDialog.unit": "{name}: {amount} ליחידה",
+  "inventory.exportCsv": "ייצוא CSV",
+  "inventoryItemDialog.removedPart": "הרכיב שהוסר",
+  "itemImagePanel.newImageWasSavedBut": "התמונה החדשה נשמרה, אך לא ניתן היה להסיר תמונה מצורפת ישנה אחת. התמונה החדשה מוצגת; נסו להחליף שוב או בקשו מבעלי סביבת העבודה להסיר אותה.",
+  "itemImagePanel.newImageWasSavedBut2": "התמונה החדשה נשמרה, אך לא ניתן היה להסיר {failedCleanupCount} תמונות מצורפות ישנות. התמונה החדשה מוצגת; נסו להחליף שוב או בקשו מבעלי סביבת העבודה להסיר אותן."
 }

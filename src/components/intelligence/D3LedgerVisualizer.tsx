@@ -17,7 +17,7 @@ export const D3LedgerVisualizer = ({ data }: { data: (Transaction & { category?:
   const sample = data.slice(-20);
   const rows = sample.map((record, index) => ({
     id: record.id,
-    label: `${record.date || 'Date unavailable'} — ${record.description || 'System Ledger'}`,
+    label: `${record.date || t('d3LedgerVisualizer.dateUnavailable')} — ${record.description || t('d3LedgerVisualizer.systemLedger')}`,
     operation: `T-${sample.length - index}`,
     cents: Math.abs(record.totalAmountCents),
   }));

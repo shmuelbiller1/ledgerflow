@@ -152,7 +152,6 @@ export function useEntityOperations() {
       );
     } catch (e) {
       console.warn(`[useEntityOperations] balanceCents sync deferred for ${entityType}/${entityId}`, e);
-      const label = entityType === 'customers' ? t('useEntityOperations.customer') : t('useEntityOperations.vendor');
       toast.warning(entityType === 'customers' ? t('useEntityOperations.documentWasSavedButCustomer') : t('useEntityOperations.documentWasSavedButVendor'));
     }
   };
@@ -348,7 +347,7 @@ export function useEntityOperations() {
           headers: { 'Idempotency-Key': attempt.operationId },
         });
       } else if (path === 'reconciliations' || path === 'payments' || path === 'journalEntries') {
-        throw new Error(`Direct browser creation on ${path} is disabled; use the server ledger API.`);
+        throw new Error(t('useEntityOperations.directBrowserCreationDisabledUse', { path }));
       } else if (path === 'chartAccounts') {
         const account = finalData as Record<string, unknown>;
         const created = await runDocumentCommand(
@@ -466,7 +465,7 @@ export function useEntityOperations() {
     }
     const customer = invoiceData.customerId ? await readSavedDocumentRecord<Customer>('customers', invoiceData.customerId) : undefined;
     if (!sendsByEmail(customer)) {
-      toast.info(t('useEntityOperations.invoiceWasSavedWasNot', { name: customer?.name || 'this customer', deliveryPhrase: deliveryPhrase(preferredDelivery(customer)) }));
+      toast.info(t('useEntityOperations.invoiceWasSavedWasNot', { name: customer?.name || t('useEntityOperations.customer2'), deliveryPhrase: deliveryPhrase(preferredDelivery(customer)) }));
       return false;
     }
     const to = String(invoiceData.metadata?.sentTo || customer?.email || '').trim();
@@ -601,7 +600,7 @@ export function useEntityOperations() {
           headers: { 'Idempotency-Key': attempt.operationId },
         });
       } else if (path === 'reconciliations' || path === 'payments' || path === 'journalEntries') {
-        throw new Error(`Direct browser updates on ${path} is disabled; use the server ledger API.`);
+        throw new Error(t('useEntityOperations.directBrowserUpdatesDisabledUse', { path }));
       } else {
         const localData: Record<string, unknown> = { ...finalData };
         if (!currentWorkspaceId) throw new Error(t('useEntityOperations.signChooseWorkspaceBeforeUpdating6'));
@@ -651,7 +650,7 @@ export function useEntityOperations() {
         throw new Error(
           path === 'reconciliations'
             ? t('useEntityOperations.completedReconciliationsCannotBeDeleted')
-            : `Direct browser deletion on ${path} is disabled; use the server ledger API.`,
+            : t('useEntityOperations.directBrowserDeletionDisabledUse', { path }),
         );
       } else {
         if (!currentWorkspaceId) throw new Error(t('useEntityOperations.signChooseWorkspaceBeforeDeleting5'));

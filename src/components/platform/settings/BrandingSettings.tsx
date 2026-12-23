@@ -106,7 +106,7 @@ function BrandingSettingsContent() {
     setBusy('preview');
     try {
       const res = await previewBranding(workspace.id, draft);
-      if (!res.ok) throw new Error(await brandingPdfFailure(res, 'The preview could not be made'));
+      if (!res.ok) throw new Error(await brandingPdfFailure(res, t('brandingSettings.previewCouldNotBeMade')));
       const url = URL.createObjectURL(await res.blob());
       if (tab) tab.location.href = url; else window.location.assign(url);
     } catch (err) {

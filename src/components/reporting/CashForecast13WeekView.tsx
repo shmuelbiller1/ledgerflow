@@ -14,6 +14,8 @@ import ReportTableScroll from './ReportTableScroll';
 import type { Bill, Invoice } from '../../types';
 import { RowTable } from '../ui/RowTable';
 import { useReportText, fill } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 const field = 'min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]';
 const MAX_LINE_ROWS = 200;
@@ -28,6 +30,7 @@ function centsFromText(value: string, currency?: string): number | undefined {
  * and recurring rules — week by week. Read-only; nothing is posted and no rate is guessed.
  */
 export default function CashForecast13WeekView() {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const invoices = useLedgerStore(state => state.invoices);
   const bills = useLedgerStore(state => state.bills);
@@ -73,11 +76,11 @@ export default function CashForecast13WeekView() {
       homeCurrency,
       openingCashCents,
       weeks: DEFAULT_FORECAST_WEEKS,
-      invoices: invoices.filter(inWorkspace).map(invoice => toDocument(invoice, invoice.customerName || 'Invoice')),
-      bills: bills.filter(inWorkspace).map(bill => toDocument(bill, bill.vendorName || 'Bill')),
+      invoices: invoices.filter(inWorkspace).map(invoice => toDocument(invoice, invoice.customerName || t('partyTransactionsShared.type.Invoice'))),
+      bills: bills.filter(inWorkspace).map(bill => toDocument(bill, bill.vendorName || t('partyTransactionsShared.type.Bill'))),
       recurring: rules,
     });
-  }, [invoices, bills, recurring, accounts, workspaceId, homeCurrency, asOf, openingCashCents, validDay, reportText]);
+  }, [invoices, bills, recurring, accounts, workspaceId, homeCurrency, asOf, openingCashCents, validDay, reportText, t]);
 
   const partial = Boolean(truncated.invoices || failed.invoices || truncated.bills || failed.bills || truncated.recurring || failed.recurring);
   return <CashForecast13WeekPanel
@@ -106,6 +109,7 @@ export function CashForecast13WeekPanel({ report, currency = 'USD', asOf, onAsOf
   validDay?: boolean;
   openingCashValid?: boolean;
 }) {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const lines = report ? report.weeks.flatMap(week => week.lines.map(line => ({ ...line, week: week.index }))) : [];
   return <section aria-label={reportText('r.13-week-cash-forecast', '13-week cash forecast')} className="p-4 space-y-4 min-w-0">
@@ -211,7 +215,7 @@ export function CashForecast13WeekPanel({ report, currency = 'USD', asOf, onAsOf
           columns={[
             { header: reportText('r.date-2', 'Date'), className: "text-left font-normal py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (line) => (<>{line.date}{line.overdue ? ` ${reportText('r.past-due', '(past due)')}` : ''}</>) },
             { header: reportText('r.week', 'Week'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (line) => line.week },
-            { header: reportText('r.direction', 'Direction'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (line) => line.kind === 'bill' ? 'Out' : 'In' },
+            { header: reportText('r.direction', 'Direction'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (line) => line.kind === 'bill' ? t('bankClearanceReportView.out') : t('bankClearanceReportView.in') },
             { header: reportText('r.document', 'Document'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (line) => <bdi>{line.label}</bdi> },
             { header: reportText('r.amount', 'Amount'), className: "py-1 px-2 tabular-nums whitespace-nowrap", headClassName: "text-left py-1 px-2", cell: (line) => formatCurrency(line.cents, currency) },
           ]}

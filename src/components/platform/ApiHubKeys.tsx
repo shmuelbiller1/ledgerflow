@@ -173,7 +173,7 @@ columns={[
                                            ))
                                         )}
                                      </div>) },
-{ id: 'usage-telemetry', header: t('apiHubKeys.usageTelemetry'), accessorFn: ({ k }) => k.totalRequests, cell: ({ row: { original: { k } } }) => (<><div className="font-bold">{k.totalRequests} {t('apiHubKeys.apiCalls')}</div>
+{ id: 'usage-telemetry', header: t('apiHubKeys.usageTelemetry'), accessorFn: ({ k }) => k.totalRequests, cell: ({ row: { original: { k } } }) => (<><div className="font-bold">{t('apiHubKeys.apiCalls', { count: k.totalRequests })}</div>
                                      <div className="text-xs text-[var(--muted)] mt-1 flex items-center gap-1">
                                         <Clock aria-hidden="true" size={10} />
                                         {k.lastUsedAt ? t('apiHubKeys.lastUsed', { value: new Date(k.lastUsedAt).toLocaleString() }) : t('apiHubKeys.lastUsedNever')}

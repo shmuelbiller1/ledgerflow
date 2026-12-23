@@ -38,6 +38,7 @@ import {
 } from '../../../lib/importFileReader';
 import { fillNodes } from '../../../locales/fillNodes';
 import { useArea } from '../../../locales/useArea';
+import { andList } from '../../../locales/andList';
 import { settingsImportWords } from '../../../locales/areas/settings-import';
 
 /**
@@ -588,7 +589,7 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
                         )}</p>
                         <ul className="text-xs text-[var(--muted)] space-y-0.5" aria-label={t('importSettings.rowsLookLikeExistingContacts')}>
                           {duplicateCheck.possible.map(d => (
-                            <li key={`possible-${d.row}:${d.existingId}`}>{t('importSettings.rowLooksLikeSame', { row: d.row, name: d.name, existingName: d.existingName, signals: d.signals.map(s => (s === 'tax-id' ? t('importSettings.taxId') : s === 'email' ? t('importSettings.emailAddress') : t('importSettings.phoneNumber'))).join(' and ') })}</li>
+                            <li key={`possible-${d.row}:${d.existingId}`}>{t('importSettings.rowLooksLikeSame', { row: d.row, name: d.name, existingName: d.existingName, signals: andList(d.signals.map(s => (s === 'tax-id' ? t('importSettings.taxId') : s === 'email' ? t('importSettings.emailAddress') : t('importSettings.phoneNumber')))) })}</li>
                           ))}
                         </ul>
                       </>
@@ -735,11 +736,11 @@ headRowClassName={''}
 headerRowClassName={"border-b border-[var(--line)]"}
 bodyClassName={"text-[var(--text)]"}
 rows={([
-                    ['Source data rows', countProof?.sourceRows],
-                    ['Validated rows submitted', countProof?.preparedRows],
-                    ['Reported as created', countProof?.created],
-                    ['Reported as existing (skipped)', countProof?.skipped],
-                    ['Reported as existing (updated)', countProof?.updated],
+                    [t('importSettings.sourceDataRows'), countProof?.sourceRows],
+                    [t('importSettings.validatedRowsSubmitted'), countProof?.preparedRows],
+                    [t('importSettings.reportedAsCreated'), countProof?.created],
+                    [t('importSettings.reportedAsExistingSkipped'), countProof?.skipped],
+                    [t('importSettings.reportedAsExistingUpdated'), countProof?.updated],
                     ['Submitted rows not accounted for', countProof?.unexplained],
                   ] as Array<[string, number | undefined]>)}
 rowKey={([label, _value]) => label}

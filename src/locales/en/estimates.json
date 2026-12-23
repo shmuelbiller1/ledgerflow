@@ -189,5 +189,11 @@
   "orderInvoiceDialog.orderInvoiced": "· order of {amount} · invoiced {amount2}",
   "orderInvoiceDialog.percentageOrder": "Percentage of the order",
   "orderInvoiceDialog.previousInvoiceRequestMayHave": "A previous invoice request may have completed. The original selection is locked; retry it to safely recover the same invoice before choosing another part.",
-  "orderInvoiceDialog.savedAsDraftReviewSales": "It is saved as a draft: review it in Sales, then send it."
+  "orderInvoiceDialog.savedAsDraftReviewSales": "It is saved as a draft: review it in Sales, then send it.",
+  "estimatesView.deliverOrder": "Deliver order {number}",
+  "estimatesView.takeDepositEstimate": "Take a deposit for estimate {number}",
+  "orderInvoiceDialog.allLeft": "All that is left ({amount})",
+  "orderInvoiceDialog.amount": "An amount",
+  "orderInvoiceDialog.line2": "line {position}",
+  "orderInvoiceDialog.percentageOrder2": "A percentage of the order"
 }

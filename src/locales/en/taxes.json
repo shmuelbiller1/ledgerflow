@@ -9,7 +9,7 @@
   "taxManager.basis": "Basis",
   "taxManager.basisEffFactor": "Basis: {value}% Eff. Factor",
   "taxManager.cancel": "Cancel",
-  "taxManager.classification": "Classification",
+  "taxManager.classification": "{type} Classification",
   "taxManager.close": "Close",
   "taxManager.crossAnalysisActive": "Cross-Analysis active",
   "taxManager.datedIncomeTaxRateCould": "The dated income tax rate for {selectedYear} could not be worked out, so this uses the rate of {value}%. Check the rate's dates below.",
@@ -22,7 +22,7 @@
   "taxManager.federalCorporateLevy": "Federal Corporate Levy",
   "taxManager.federalRatesProvisions": "Federal Rates & Provisions",
   "taxManager.fiscalComplianceProtocol": "Fiscal Compliance Protocol",
-  "taxManager.fiscalDomain": "Fiscal Domain",
+  "taxManager.fiscalDomain": "{year} Fiscal Domain",
   "taxManager.fiscalExport": "Fiscal Export",
   "taxManager.fiscalExportNotAvailableReview": "Fiscal export is not available. Review the tax reports before preparing a filing.",
   "taxManager.fiscalPeriodYield": "Fiscal Period Yield",
@@ -126,5 +126,7 @@
   "taxReserveWidget.unpaidOutlaysPreFundingSafety": "Unpaid outlays pre-funding safety lock",
   "taxReserveWidget.vendor": "Vendor",
   "taxReserveWidget.wantRealTimeSafetyBuffers": "Want real-time safety buffers, committed bill protection, and irregular outlays reserving?",
-  "taxReserveWidget.yourSafetyMarginThinYou": "Your safety margin is thin. You can safely spend up to {amount}/day until your next income event on {nextPayday} to remain fully balanced."
+  "taxReserveWidget.yourSafetyMarginThinYou": "Your safety margin is thin. You can safely spend up to {amount}/day until your next income event on {nextPayday} to remain fully balanced.",
+  "taxManager.between0100": "Between 0 and 100",
+  "taxManager.componentOnTop": "{name} {rate}% (on top)"
 }

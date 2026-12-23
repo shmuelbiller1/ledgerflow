@@ -66,7 +66,7 @@ export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
     try {
       await runCommand({ path: `/api/v1/workspaces/${encodeURIComponent(workspace.id)}/pay-runs/${encodeURIComponent(run.id)}`, method: 'DELETE' });
       setPayRuns(payRuns.map(r => (r.id === run.id ? { ...r, status: 'undone' } : r)));
-      onDone(`Pay run of ${formatDate(run.date)} undone; its entry is void.`);
+      onDone(t('payRunHistory.payRunUndoneItsEntry', { date: formatDate(run.date) }));
     } catch (err) {
       onError(commandErrorMessage(err, uiLanguageNow()));
     } finally {

@@ -391,9 +391,9 @@ export default function SecuritySettings() {
         <div className="flex flex-col gap-4">
           {[
             { label: t('securitySettings.ruleEncryption'), status: 'AES-256 GCM', desc: t('securitySettings.symmetricEncryptionAllStoredRule'), active: true },
-            { label: t('securitySettings.institutionalSync'), status: 'Real-time', desc: t('securitySettings.secureProfileSynchronizationFirestoreEnterprise'), active: true },
-            { label: t('securitySettings.deterministicFallback'), status: 'Enabled', desc: t('securitySettings.automaticallySwitchAlgorithmicLogicIf'), active: true },
-            { label: t('securitySettings.blockchainHashing'), status: 'Queued', desc: t('securitySettings.optionalCommitLedgerHashesImmutable'), active: false }
+            { label: t('securitySettings.institutionalSync'), status: t('securitySettings.realTime'), desc: t('securitySettings.secureProfileSynchronizationFirestoreEnterprise'), active: true },
+            { label: t('securitySettings.deterministicFallback'), status: t('securitySettings.enabled'), desc: t('securitySettings.automaticallySwitchAlgorithmicLogicIf'), active: true },
+            { label: t('securitySettings.blockchainHashing'), status: t('securitySettings.queued'), desc: t('securitySettings.optionalCommitLedgerHashesImmutable'), active: false }
           ].map((item) => (
             <div key={item.label} className="flex items-start gap-6 p-5 bg-[var(--ink)]/40 border border-[var(--line)] rounded-xl hover:border-[var(--brass-line)] transition-all group">
               <div className="flex-1">
