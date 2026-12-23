@@ -691,7 +691,7 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
       const missingBudgets = {
         ...explanation.missingBudgets,
         accounts: explanation.missingBudgets.accounts.map(account => ({
-          accountId: account.accountId, accountName: account.accountName, actualCents: account.actualCents,
+          accountId: account.accountId, accountName: account.accountName, type: account.type, actualCents: account.actualCents,
           lineCount: account.lines.length, note: account.note,
           ...(account.dimensions ? {
             dimensions: account.dimensions.map(share => ({ value: share.value, actualCents: share.actualCents, lineCount: share.lines.length })),
@@ -706,9 +706,11 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
         budget: explanation.totalBudget, actual: explanation.totalActual, variance: explanation.totalVariance,
         totals: {
           budget: explanation.totalBudget, actual: explanation.totalActual, variance: explanation.totalVariance,
-          unbudgetedActual: explanation.missingBudgets.actualCents,
-          allActivityActual: explanation.totalActual + explanation.missingBudgets.actualCents,
+          unbudgetedCosts: explanation.missingBudgets.costCents,
+          unbudgetedIncome: explanation.missingBudgets.incomeCents,
         },
+        // Same rule as /budget-vs-actual; said here because Flo quotes these figures.
+        actualNote: 'Actual on budgeted accounts counts charges only: refunds and credits do not lower it.',
         rows, missingBudgets,
         lines: pageLines,
         sourceLinks,

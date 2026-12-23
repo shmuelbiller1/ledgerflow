@@ -13,6 +13,8 @@ import { computeBudgetActual, type BudgetActualInput, type BudgetActualResult, t
 export interface BudgetUnbudgetedAccount {
   accountId: string;
   accountName: string;
+  type: 'income' | 'expense';
+  /** Net for the month, in the account's own direction: a refund lowers it. */
   actualCents: number;
   lines: BudgetActualSourceLine[];
   dimensions?: NonNullable<BudgetActualResult['rows'][number]['dimensions']>;
@@ -28,7 +30,9 @@ export interface BudgetActualExplanation extends BudgetActualResult {
   entries: number;
   missingBudgets: {
     accounts: BudgetUnbudgetedAccount[];
-    actualCents: number;
+    /** Costs and income are never added together. */
+    costCents: number;
+    incomeCents: number;
     note: string;
   };
 }
@@ -45,12 +49,13 @@ function documentOf(tx: Transaction): BudgetActualSourceLine['document'] {
   return { type: 'transaction', id: tx.id };
 }
 
-/** Split one account's positive debit lines by the chosen dimension, allocation by allocation. */
+/** Split one account's lines by the chosen dimension, allocation by allocation. */
 function byDimension(
   baseLines: BudgetActualSourceLine[],
   byId: Map<string, Transaction>,
   dimension: { dimensionId: string; value?: string } | undefined,
   bookCurrency: string,
+  amountOf: (cents: number) => number = cents => Math.max(0, cents),
 ): { lines: BudgetActualSourceLine[]; dimensions?: NonNullable<BudgetActualResult['rows'][number]['dimensions']>; unassignedCents?: number } {
   if (!dimension) return { lines: baseLines };
   const lines: BudgetActualSourceLine[] = [];
@@ -61,7 +66,7 @@ function byDimension(
     const hasSplit = Array.isArray(whole.splitAllocations)
       && whole.splitAllocations.some(allocation => allocation?.dimensions?.[dimension.dimensionId]);
     for (const [shareIndex, share] of lineLabelShares(whole, tx, dimension.dimensionId, bookCurrency).entries()) {
-      const part = Math.max(0, lineAmount(share.line, tx, bookCurrency));
+      const part = amountOf(lineAmount(share.line, tx, bookCurrency));
       if (!part) continue;
       lines.push({
         ...base, key: hasSplit ? `${base.transactionId}:${base.lineIndex}:${shareIndex}` : base.key, amountCents: part,
@@ -113,8 +118,8 @@ export function explainBudgetActual(input: BudgetActualInput): BudgetActualExpla
       || !isTransactionInDateRange(tx, startDate, endDate)) continue;
     const doc = documentOf(tx);
     for (const [lineIndex, line] of (tx.lines || []).entries()) {
-      const whole = Math.max(0, lineAmount(line, tx, input.bookCurrency));
-      if (!whole || budgetedAccounts.has(line.accountId)) continue;
+      const debit = lineAmount(line, tx, input.bookCurrency);
+      if (!debit || budgetedAccounts.has(line.accountId)) continue;
       const account = input.accounts.find(a => a.id === line.accountId);
       // Budgets are kept for income and expense accounts; a balance-sheet movement is not a
       // missing budget and must not be reported as one.
@@ -122,24 +127,33 @@ export function explainBudgetActual(input: BudgetActualInput): BudgetActualExpla
       const source: BudgetActualSourceLine = {
         key: `${tx.id}:${lineIndex}`, transactionId: tx.id, lineIndex, date: String(tx.date || '').slice(0, 10),
         description: line.description || tx.description || '', accountId: line.accountId,
-        accountName: account?.name || line.accountName || line.accountId, amountCents: whole, document: doc,
+        accountName: account.name || line.accountName || line.accountId, amountCents: account.type === 'income' ? -debit : debit, document: doc,
       };
       unbudgetedLinesByAccount.set(line.accountId, [...(unbudgetedLinesByAccount.get(line.accountId) || []), source]);
     }
   }
   const missingAccounts: BudgetUnbudgetedAccount[] = [...unbudgetedLinesByAccount.entries()]
     .map(([accountId, baseLines]) => {
-      const expanded = byDimension(baseLines, byId, dimension, input.bookCurrency);
+      const account = input.accounts.find(a => a.id === accountId);
+      const type: BudgetUnbudgetedAccount['type'] = account?.type === 'income' ? 'income' : 'expense';
+      const expanded = byDimension(baseLines, byId, dimension, input.bookCurrency, cents => type === 'income' ? -cents : cents);
+      const actualCents = baseLines.reduce((sum, line) => sum + line.amountCents, 0);
       return {
         accountId,
-        accountName: input.accounts.find(a => a.id === accountId)?.name || baseLines[0]?.accountName || accountId,
-        actualCents: baseLines.reduce((sum, line) => sum + line.amountCents, 0),
+        accountName: account?.name || baseLines[0]?.accountName || accountId,
+        type,
+        actualCents,
         lines: expanded.lines,
         ...(dimension ? { dimensions: expanded.dimensions || [], unassignedCents: expanded.unassignedCents || 0 } : {}),
-        note: 'No budget exists for this account in this month. No variance is calculated.',
+        note: actualCents === 0
+          ? 'No budget exists for this account in this month. Its entries cancel out to zero. No variance is calculated.'
+          : 'No budget exists for this account in this month. No variance is calculated.',
       };
     })
     .sort((a, b) => a.accountName.localeCompare(b.accountName) || a.accountId.localeCompare(b.accountId));
+
+  const missingTotal = (type: BudgetUnbudgetedAccount['type']) => missingAccounts
+    .reduce((sum, account) => account.type === type ? sum + account.actualCents : sum, 0);
 
   const lines = rows.flatMap(row => row.lines);
   const dimensionScope = dimension?.value
@@ -163,9 +177,10 @@ export function explainBudgetActual(input: BudgetActualInput): BudgetActualExpla
     entries: new Set(lines.map(line => line.transactionId)).size,
     missingBudgets: {
       accounts: missingAccounts,
-      actualCents: missingAccounts.reduce((sum, account) => sum + account.actualCents, 0),
+      costCents: missingTotal('expense'),
+      incomeCents: missingTotal('income'),
       note: missingAccounts.length
-        ? 'Actual activity on these accounts has no saved budget in this month; it is kept separate from budgeted variance.'
+        ? 'Actual activity on these accounts has no saved budget in this month; it is kept separate from budgeted variance. Refunds lower these amounts; income and costs are separate totals.'
         : 'Every account with actual activity in this month has a saved budget.',
     },
   };
