@@ -183,6 +183,12 @@ export function RootLayout() {
             </div>
           </div>
         )}
+        {/* Focus mode hides the header rows but keeps contextual Help reachable. */}
+        {isFocusMode && (
+          <div className="flex min-h-11 shrink-0 items-center justify-end border-b border-[var(--line)] bg-[var(--surface)] px-2 lg:px-4">
+            <ScreenHelpHeader activeTab={activeTab as string} />
+          </div>
+        )}
         {!isFocusMode && <PinnedPagesBar />}
         {!isFocusMode && <ModuleSubNav activeTab={activeTab as unknown as string} onTabChange={setActiveTab as unknown as (tabId: string) => void} />}
         
