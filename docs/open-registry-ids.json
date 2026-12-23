@@ -3498,5 +3498,9 @@
   "docs/FOR_YOU.md:Customers paying invoices online (can come later). Turn on Stripe Connect. Add a second webhook, for events on": "OPEN-3497",
   "docs/FOR_YOU.md:Hosting. Supabase Pro, and a paid Vercel plan (Vercel's free plan is not for business use).": "OPEN-3498",
   "docs/FOR_YOU.md:Redeploy, then check. `/status` must show Email and Card payments as \"Working\". Buy the cheapest plan once with a real": "OPEN-3499",
-  "docs/FOR_YOU.md:Take the \"Test environment\" banner off: `VITE_TEST_ENVIRONMENT` = `off` in Vercel, then redeploy.": "OPEN-3500"
+  "docs/FOR_YOU.md:Take the \"Test environment\" banner off: `VITE_TEST_ENVIRONMENT` = `off` in Vercel, then redeploy.": "OPEN-3500",
+  "docs/FOR_YOU.md:23 Dec — Who may connect the Stripe account? (#1575)": "OPEN-3501",
+  "docs/FOR_YOU.md:23 Dec — #1567 (work Flo does each day): migration to apply": "OPEN-3502",
+  "docs/FOR_YOU.md:23 Dec — database updates: AI #1 runs them itself (your decision)": "OPEN-3503",
+  "tracker:docs/TRACKER.md:H-32": "OPEN-3504"
 }

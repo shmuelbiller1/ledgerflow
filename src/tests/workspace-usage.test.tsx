@@ -65,7 +65,7 @@ describe('Against the database', { skip: !process.env.LF_TEST_DATABASE_URL && 'L
       entries: { used: 0, limit: null },
       entities: { used: 1, limit: 10 },
       firmClients: { used: 0, limit: 5 },
-      paymentVolumeCents: { used: 0, limit: 5_000_000, platformFeeBps: 35, reliable: false },
+      paymentVolumeCents: { used: 0, limit: 5_000_000, currency: 'USD', uncounted: 0, platformFeeBps: 35, reliable: true },
       seats: { used: 2, limit: 5 },
       storageMb: { used: 12, limit: 5000 },
       // SBX-2 Part 7: this month's assistant use against the growth plan's allowance
@@ -75,18 +75,16 @@ describe('Against the database', { skip: !process.env.LF_TEST_DATABASE_URL && 'L
     assert.equal((await get('stranger')).status, 403);
   });
 
-  test('legacy payment totals disclose that mixed currencies cannot be used as a money meter', async () => {
+  test('payments recorded by hand are not online payments, and unlike currencies are never added up', async () => {
     const month = new Date().toISOString().slice(0, 7);
     for (const [currency, amountCents] of [['JPY', 10_000], ['KWD', 10_000]] as const) {
       await db.collection('payments').doc(`${ws}_${currency}`).set({ workspaceId: ws, currency, amountCents, status: 'posted', paymentDate: `${month}-01` });
     }
-    const read = (uid: string) => fetch(`${base}/api/v1/workspaces/${ws}/usage`, { headers: { 'x-test-uid': uid } });
-    const response = await read('view-1');
-    assert.equal(response.status, 200);
-    const body = await response.json() as { usage: { paymentVolumeCents: { used: number; reliable: boolean } } };
-    assert.equal(body.usage.paymentVolumeCents.used, 20_000, 'compatibility field is the old sum of unlike minor units');
-    assert.equal(body.usage.paymentVolumeCents.reliable, false);
-    assert.equal((await read('outsider')).status, 403);
+    const read = async () => (await (await fetch(`${base}/api/v1/workspaces/${ws}/usage`, { headers: { 'x-test-uid': 'view-1' } })).json() as { usage: { paymentVolumeCents: { used: number; uncounted: number } } }).usage.paymentVolumeCents;
+    assert.deepEqual([(await read()).used, (await read()).uncounted], [0, 0]);
+    for (const currency of ['JPY', 'KWD']) await db.collection('payments').doc(`${ws}_${currency}`).update({ metadata: { stripeSessionId: `cs_${currency}` }, ...(currency === 'KWD' ? { exchangeRate: 3 } : {}) });
+    // 10.000 dinar at 3 dollars = $30.00; the yen payment has no rate, so it is named and not guessed
+    assert.deepEqual([(await read()).used, (await read()).uncounted], [3_000, 1]);
   });
 
   test('legacy rental cap is ignored without changing stored workspace data', async () => {
@@ -149,7 +147,7 @@ describe('Settings → Billing: usage', () => {
         entries: { used: 420, limit: null },
         entities: { used: 1, limit: 1 },
         firmClients: { used: 0, limit: 1 },
-        paymentVolumeCents: { used: 200_000, limit: 1_000_000, platformFeeBps: 50 },
+        paymentVolumeCents: { used: 200_000, limit: 1_000_000, currency: 'USD', uncounted: 0, platformFeeBps: 50 },
         seats: { used: 1, limit: 1 },
         storageMb: { used: 410, limit: 500 },
       },
@@ -160,12 +158,28 @@ describe('Settings → Billing: usage', () => {
     assert.ok(screen.getByText(/420 journal entries this month · Unlimited entries/));
     assert.match(screen.getByText('People with access').closest('li')?.textContent || '', /1 of 1/, 'Free usage shows 1 of 1 seats');
     assert.equal(screen.queryByText('Rental units'), null, 'legacy rental caps never show as enforced');
-    assert.equal(screen.queryByText('Monthly payment volume'), null, 'mixed currency sums are not a USD meter');
-    assert.ok(screen.getByText(/Payment volume is not available as a verified meter/));
+    assert.ok(screen.getByText('$2,000.00 of $10,000.00'), 'online payments this month');
+    assert.equal(screen.queryByText(/Your payments keep working/), null);
     assert.ok(screen.getByText(/Legacy resource figures are informational/));
     assert.equal(screen.queryByText(/new companies are refused/), null);
     assert.equal(screen.queryByText(/new people with access are refused/), null);
     assert.ok(screen.getByText('Near the displayed reference value.'), 'storage at 82%');
+  });
+
+  test('passing the plan amount for online payments is a calm notice, in the books\' own currency', async () => {
+    setComponentWorkspace('owner');
+    const usage = (volume: object) => ({ status: 'success', usage: { plan: 'free', unlimited: false, seats: { used: 0, limit: 1 }, storageMb: { used: 0, limit: 500 }, paymentVolumeCents: volume } });
+    stubFetchWithBodies(200, usage({ used: 1_600_000, limit: 1_500_000, currency: 'JPY', uncounted: 0 }));
+    const first = render(<UsagePanel />);
+    await waitFor(() => assert.ok(screen.getByText('¥1,600,000 of ¥1,500,000')));
+    assert.equal(screen.getByText('More than your plan includes. Your payments keep working.').getAttribute('role'), 'status');
+    assert.equal(screen.queryByRole('alert'), null);
+    first.unmount();
+    stubFetchWithBodies(200, usage({ used: 5_000, limit: null, currency: 'KWD', uncounted: 2 }));
+    render(<UsagePanel />);
+    await waitFor(() => assert.ok(screen.getByText(/There is no exchange rate right now to compare it with your plan/)));
+    assert.match(document.body.textContent || '', /5\.000/);
+    assert.ok(screen.getByText(/no exchange rate: 2 online payments\./));
   });
 
   test('assistant AI use is shown against the plan; at the limit it says book answers still work', async () => {
