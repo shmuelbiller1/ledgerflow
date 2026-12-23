@@ -140,7 +140,9 @@ You decided on 23 Dec: no Stripe and no paying customers until testers say it is
 Without these settings the app says "not set up" or "not open yet" and everything else works.
 
 **Start these early. They depend on other people and can take days:** the company (LLC) and its tax number, a business
-bank account, Stripe's check of the business, the domain, and the lawyer and accountant items under "Before real customers".
+bank account, Stripe's check of the business, the domain, Plaid's approval for real banks, and the lawyer and accountant
+items under "Before real customers". Bank connections and email wait for the name and the domain (you, 23 Dec). Until then
+people import a bank file and upload their receipts.
 
 **On the day:**
 
@@ -165,7 +167,8 @@ bank account, Stripe's check of the business, the domain, and the lawyer and acc
    card, see the plan change, then cancel and refund it.
 7. **Take the "Test environment" banner off:** `VITE_TEST_ENVIRONMENT` = `off` in Vercel, then redeploy.
 
-A practice run with Stripe's free sandbox keys, which move no real money, can be done any day before this.
+A practice run with Stripe's free sandbox keys, which move no real money, can be done any day before this. The same goes for
+Plaid's free sandbox, which has made-up banks.
 
 ## Before inviting testers — a few minutes on the live site (needs you)
 
