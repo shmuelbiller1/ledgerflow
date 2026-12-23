@@ -21,6 +21,7 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 import { isPostable, lineAmount, isTransactionInDateRange } from '../../lib/txFilters';
 import { useFinancialReporting, ServerTrialBalanceData } from '../../hooks/useFinancialReporting';
 import MonthNavigator from '../ui/MonthNavigator';
+import { useReportMoney } from '../../hooks/useReportMoney';
 import { csvMoneyForBook, downloadCsv } from '../../lib/csvExport';
 import { minorToMajor } from '../../lib/currencyMinorUnits';
 import { ACCOUNT_GROUP_INDENT_PX, accountGroupLayout, groupSubtotals, toggleAccountGroup, visibleGroupRows } from '../../lib/accountGroups';
@@ -66,6 +67,7 @@ export default function TrialBalanceView({ accounts, formatCurrency, onDrillDown
   const dataHealth = useScreenDataHealth(['accounts', 'transactions', 'journalEntries']);
   
   const [asOfDate, setAsOfDate] = usePageSyncedState(pageAsOfDate || '', pageAsOfDate, () => format(new Date(), 'yyyy-MM-dd'));
+  useReportMoney({ asOf: asOfDate });
   // L-123 step 3c: the browser-side sum reads the server's balances through the oldest loaded day
   const { entries: balanceTx, serverAsOf } = useBalanceEntries(transactions, asOfDate);
   const [sortField, setSortField] = useState<SortField>('code');
