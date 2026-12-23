@@ -1,34 +1,17 @@
 import { useBookCurrency } from '../../../hooks/useBookCurrency';
-import { runCommand, ServerCommandError } from '../../../lib/runCommand';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { AlertCircle, CheckCircle2, Download, FileUp, History, Loader2, Undo2, Upload } from 'lucide-react';
 import { useAuthStore } from '../../../stores/useAuthStore';
 import { useCurrentRole } from '../../../hooks/useCurrentRole';
-import { db } from '../../../firebase';
-import { collection, getDocs, limit, orderBy, query, where } from '../../../lib/db/firestore';
-import { parseCsvChecked } from '../../../lib/csv';
-import { assertReadableText } from '../../../lib/bankCsvRows';
-import { parseExcelToRows } from '../../../lib/excelExport';
 import { cn, formatCurrency, getLocalDateISO } from '../../../lib/utils';
 import {
   IMPORT_DEFINITIONS, IMPORT_KINDS, MAX_IMPORT_ROWS, applyMapping, guessMapping, openingStockCents, prepareImport,
 } from '../../../lib/recordImport';
 import type { FieldMapping, ImportIssue, ImportKind } from '../../../lib/recordImport';
-import { downloadCsv } from '../../../lib/csvExport';
 import { importPreviewRows } from '../../../lib/importPreview';
-import { normalizeFreshBooksCsv } from '../../../lib/freshBooksImport';
-import { normalizeQuickBooksCsv } from '../../../lib/quickBooksCsvImport';
-import { normalizeXeroCsv } from '../../../lib/xeroChartContactsImport';
-import { normalizeWaveCsv } from '../../../lib/waveImport';
-import { normalizeZohoBooksCsv } from '../../../lib/zohoBooksImport';
-import { normalizeSage50Csv } from '../../../lib/sage50Import';
-import { normalizeOdooCsv } from '../../../lib/odooImport';
-import { decodeIifBytes, readIif, type IifReadResult } from '../../../lib/iifImport';
-import {
-  contactImportDuplicates, googleContactsToContactTable, isGoogleContactsHeader, vCardToContactTable,
-  type ContactFileRead,
-} from '../../../lib/contactFileImport';
+import { type ContactFileRead, contactImportDuplicates } from '../../../lib/contactFileImport';
+import type { IifReadResult } from '../../../lib/iifImport';
 import type { ReviewContact } from '../../../lib/contactDuplicateReview';
 import { useLedgerStore } from '../../../stores/useLedgerStore';
 import { useLedgerCollections } from '../../../hooks/useLedgerCollections';
@@ -48,23 +31,10 @@ import { inBackground } from '../../../lib/inBackground';
 
 import { BRAND_NAME } from '../../../config/brand';
 import { RowTable } from '../../ui/RowTable';
-/** PREV-6: a garbled (non-UTF-8) or cut-off CSV is refused whole, with a message. */
-const readCsvUpload = (text: string): string[][] => {
-  assertReadableText(text);
-  return parseCsvChecked(text);
-};
-
-type CsvSource = 'generic' | 'freshbooks' | 'quickbooks' | 'iif' | 'xero' | 'wave' | 'zoho' | 'sage' | 'odoo';
-const normalizeSourceTable = (source: CsvSource, kind: ImportKind, cells: string[][]): string[][] =>
-  source === 'freshbooks' ? normalizeFreshBooksCsv(kind, cells) :
-  source === 'quickbooks' ? normalizeQuickBooksCsv(kind, cells) :
-  source === 'xero' ? normalizeXeroCsv(kind, cells) :
-  source === 'wave' ? normalizeWaveCsv(kind, cells) :
-  source === 'zoho' ? normalizeZohoBooksCsv(kind, cells) :
-  source === 'sage' ? normalizeSage50Csv(kind, cells) :
-  source === 'odoo' ? normalizeOdooCsv(kind, cells) : cells;
-// E-29: an IIF carries several list sections at once, so the file is read once and its section for
-// the chosen kind is used (readIif in src/lib/iifImport.ts).
+import {
+  loadRecentImports, downloadSample, readImportFile, normalizeSourceTable, post,
+  type RecentImport, type CsvSource,
+} from '../../../lib/importFileReader';
 
 /**
  * Settings → Import data (K-01): customers, vendors, items or accounts from a CSV or Excel file.
@@ -85,12 +55,6 @@ interface ImportResult extends DuplicateOutcome {
   errors?: ImportIssue[];
 }
 
-interface RecentImport {
-  batchId: string;
-  description: string;
-  timestamp: string;
-}
-
 const KIND_HELP: Record<ImportKind, string> = {
   customers: 'Name, email, phone, address, tax ID, terms…',
   vendors: 'Name, email, phone, address, category, 1099…',
@@ -98,56 +62,6 @@ const KIND_HELP: Record<ImportKind, string> = {
   accounts: 'Name, code, type (asset, bank, income…)',
 };
 
-async function post<T>(path: string, body: unknown, signal: AbortSignal): Promise<T> {
-  try {
-    return await runCommand<T>({ path, method: 'POST', body, signal });
-  } catch (err) {
-    // an import that fails per row still lists the rows, so the refusal's details are kept
-    const data = ((err as ServerCommandError).body || {}) as { message?: string; details?: unknown };
-    const error = new Error((err as ServerCommandError).message) as Error & { issues?: ImportIssue[] };
-    if (Array.isArray(data.details) && data.details.every((d: unknown) => typeof (d as ImportIssue)?.row === 'number')) error.issues = data.details;
-    throw error;
-  }
-}
-
-async function loadRecentImports(workspaceId: string): Promise<RecentImport[]> {
-  if (!workspaceId) return [];
-  try {
-    const snap = await getDocs(query(collection(db, 'auditLogs'), where('workspaceId', '==', workspaceId), where('action', '==', 'records_imported'), orderBy('timestamp', 'desc'), limit(8)));
-    return snap.docs.map(d => {
-      const data = d.data();
-      return { batchId: String(data.entityId || ''), description: String(data.details?.description || 'Import'), timestamp: String(data.timestamp || '') };
-    }).filter(r => r.batchId.startsWith('imp_'));
-  } catch {
-    return [];
-  }
-}
-
-function downloadSample(kind: ImportKind) {
-  downloadCsv(`${kind}-import-template.csv`, IMPORT_DEFINITIONS[kind].fields.map(f => f.label), []);
-}
-
-type ReadImportFile =
-  | { type: 'iif'; iif: IifReadResult }
-  | { type: 'spreadsheet'; cells: string[][]; contacts: ContactFileRead | null };
-
-async function readImportFile(file: File, kind: ImportKind, currency: string): Promise<ReadImportFile> {
-  const lower = file.name.toLowerCase();
-  if (lower.endsWith('.iif') || lower.endsWith('.qbi')) {
-    return { type: 'iif', iif: readIif(decodeIifBytes(await file.arrayBuffer()), currency) };
-  }
-  const isContact = kind === 'customers' || kind === 'vendors';
-  if (lower.endsWith('.vcf')) {
-    if (!isContact) throw new Error('Choose Customers or Vendors before importing an address book.');
-    return { type: 'spreadsheet', cells: [], contacts: vCardToContactTable(await file.text()) };
-  }
-  const cells = lower.endsWith('.xlsx')
-    ? (await parseExcelToRows(await file.arrayBuffer())).map(r => r.map(c => (c === null || c === undefined ? '' : String(c).trim())))
-    : readCsvUpload(await file.text());
-  if (cells.length < 2) throw new Error('The file needs a header row and at least one row of data.');
-  const contacts = isContact && isGoogleContactsHeader(cells[0]) ? googleContactsToContactTable(cells) : null;
-  return { type: 'spreadsheet', cells, contacts };
-}
 
 export default function ImportSettings() {
   const workspaceId = useAuthStore(s => s.currentWorkspaceId) || '';

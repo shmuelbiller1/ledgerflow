@@ -29,6 +29,7 @@ import { ok, failed, type ActionResult } from '../../../lib/serverAction';
 import type { IifReadResult } from '../../../lib/iifImport';
 import type { IifTransactionGroup } from '../../../lib/iifTransactions';
 import { RowTable } from '../../ui/RowTable';
+import { isPostable } from '../../../lib/txFilters';
 
 const BATCH_SIZE = 50;
 const PREVIEW_LIMIT = 20;
@@ -85,9 +86,10 @@ export default function ImportIifTransactions({ workspaceId, userId, iif }: Impo
   const idsLoading = plan.ready.length > 0 && ids === null;
 
   // Live read from the store: a group already in the books is detected by its id, not by a snapshot
-  // taken when this section mounted.
+  // taken when this section mounted. Only postable records count — a draft or void entry is not
+  // "in the books" and must not swallow a real re-import of that id.
   const transactions = useLedgerStore(s => s.transactions);
-  const savedIds = useMemo(() => new Set(transactions.map(t => t.id)), [transactions]);
+  const savedIds = useMemo(() => new Set(transactions.filter(isPostable).map(t => t.id)), [transactions]);
 
   const previewRows = useMemo<PreviewRow[]>(() => {
     const readyByLine = new Map(plan.ready.map(r => [r.group.line, r]));
