@@ -635,3 +635,7 @@ Owner (29 Nov): "a user should be able to work a whole day basically just throug
 4. New test books: several currencies, partial payments, 1,000+ invoices, a closed period, a different chart of accounts.
 5. Tools: drill-down from a report figure to its entries; clear "missing field" replies; exact command lookup.
 6. Fewer tool calls: compact summaries; don't resend unchanged results.
+
+## Found while checking the sample company (23 Dec, AI #1)
+
+- [ ] TAX-RESALE (Low) The US use-tax review counts stock bought for resale as taxable: `src/lib/tax/usUseTax.ts` has no resale exemption, so a reseller's inventory bills with no tax are estimated as owing use tax. Found with the sample company (#1565).
