@@ -203,8 +203,8 @@ export async function enqueueBackgroundJob(
   });
 }
 
-/** Mark expired leases at their attempt cap as dead letters before a claim pass. */
-export async function recoverExpiredBackgroundJobs(db: Firestore, now = new Date()): Promise<number> {
+/** Mark expired leases at their attempt cap as dead letters before a claim pass; a pass for one company leaves the others alone. */
+export async function recoverExpiredBackgroundJobs(db: Firestore, now = new Date(), workspaceId?: string): Promise<number> {
   const nowIso = now.toISOString();
   if (isLivePg(db)) {
     const res = await db.pool.query(
@@ -219,8 +219,9 @@ export async function recoverExpiredBackgroundJobs(db: Firestore, now = new Date
             'completedAt', $2::text,
             'retainUntil', $3::text
           ), updated_at = now()
-        where status = 'running' and lease_expires_at <= $1 and attempt >= max_attempts`,
-      [nowIso, nowIso, addDays(nowIso, 90)],
+        where status = 'running' and lease_expires_at <= $1 and attempt >= max_attempts
+          and ($4::text is null or workspace_id = $4::text)`,
+      [nowIso, nowIso, addDays(nowIso, 90), workspaceId ?? null],
     );
     return res.rowCount ?? 0;
   }
@@ -229,6 +230,7 @@ export async function recoverExpiredBackgroundJobs(db: Firestore, now = new Date
   for (const doc of snap.docs) {
     const job = asJob(doc.data());
     if (!job || !job.leaseExpiresAt || Date.parse(job.leaseExpiresAt) > now.getTime() || job.attempt < job.maxAttempts) continue;
+    if (workspaceId && job.workspaceId !== workspaceId) continue;
     await doc.ref.update({
       ...job,
       status: 'dead_letter',

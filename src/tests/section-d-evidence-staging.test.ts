@@ -13,7 +13,8 @@ import {
   insertUser, makeAccount, makeWorkspace, mintJwt, request, restoreEnv, saveEnv, setTestEnv, startServer,
   type CreateApp, type Db,
 } from './helpers/secHarness';
-import { drainBackgroundJobs } from '../server/services/agentRuns';
+import { claimBackgroundJobs, enqueueBackgroundJob, getBackgroundJob } from '../server/jobs/backgroundJobs';
+import { drainBackgroundJobs, EVIDENCE_INTAKE_JOB_KIND } from '../server/services/agentRuns';
 import { openSandbox } from '../server/commands/sandboxReview';
 import { evidenceBillId } from '../server/integrations/evidenceIntake';
 
@@ -310,5 +311,18 @@ describe('Section D evidence staging and sandbox materialization', { skip: !hasD
     assert.equal(freedStep.sandboxId, sandboxIds[0], 'the freed sandbox is reused');
     assert.ok(freedStep.sandboxStepId);
     assert.equal(await noDocBill(), 0);
+  });
+
+  test('a worker for one company leaves the expired jobs of another company alone', async () => {
+    const { job } = await enqueueBackgroundJob(db, {
+      workspaceId: ws, kind: EVIDENCE_INTAKE_JOB_KIND, idempotencyKey: `other-company-${tag}`, payload: { runId: 'none' }, actorUid: owner, maxAttempts: 1,
+    });
+    const [claimed] = await claimBackgroundJobs(db, { workspaceId: ws, workerId: 'worker-gone', now: new Date(Date.now() + 1000) });
+    assert.equal(claimed?.id, job.id);
+    const later = () => new Date(Date.now() + 40 * 60_000);
+    await drainBackgroundJobs(db, { workspaceId: `${ws}_other`, workerId: 'worker-other-company', now: later });
+    assert.equal((await getBackgroundJob(db, job.id))?.status, 'running');
+    await drainBackgroundJobs(db, { workspaceId: ws, workerId: 'worker-own-company', now: later });
+    assert.equal((await getBackgroundJob(db, job.id))?.status, 'dead_letter');
   });
 });
