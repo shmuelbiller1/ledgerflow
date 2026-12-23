@@ -149,15 +149,14 @@ async function canonicalPartnerDocument(
   };
 }
 
-/** A second submission for the same file or source id must not silently drop corrected figures. */
+/** A second submission for the same file or source id must not silently drop corrected figures. A note is not a figure. */
 function figuresDifferFrom(existing: AgentEvidenceRecord, input: PartnerEvidenceInput): boolean {
   return existing.vendorName !== input.vendorName
     || (existing.invoiceNumber ?? '') !== (input.invoiceNumber ?? '')
     || existing.date !== input.date
     || (existing.dueDate ?? '') !== (input.dueDate ?? '')
     || existing.amountCents !== input.amountCents
-    || existing.currency !== input.currency
-    || (existing.memo ?? '') !== (input.memo ?? '');
+    || existing.currency !== input.currency;
 }
 
 export async function submitPartnerEvidence(
@@ -216,9 +215,9 @@ export async function submitPartnerEvidence(
     if (duplicate) {
       if ((duplicate.canonicalSourceId === canonicalSourceId && duplicate.contentHash !== contentHash)
         || figuresDifferFrom(duplicate, input)) {
-        throw new AgentGrantRefused('This file or source id was already submitted with different figures', 409, 'EVIDENCE_CONFLICT', {
-          existingEvidenceId: duplicate.id, statusUrl: `${PARTNER_API_BASE}/status/${duplicate.id}`,
-        });
+        throw new AgentGrantRefused('This file or source id was already submitted with different figures', 409, 'EVIDENCE_CONFLICT',
+          // another connection's record is not this app's to know
+          duplicate.grantId === context.grant.id ? { existingEvidenceId: duplicate.id, statusUrl: `${PARTNER_API_BASE}/status/${duplicate.id}` } : undefined);
       }
       if (duplicate.grantId !== context.grant.id) {
         // Another connected app submitted the same document: keep workspace-level deduplication but
