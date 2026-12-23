@@ -2,9 +2,8 @@ import { RowTable } from '../ui/RowTable';
 import React, { useMemo, useState } from 'react';
 import {
   buildSampleBusinessYear,
-  summarizeSampleBusinessYear,
-  verifySampleBusinessYear,
 } from '../../lib/sampleBusinessYear';
+import { summarizeSampleBusinessYear, verifySampleBusinessYear } from '../../lib/sampleBusinessYearChecks';
 import {
   REPORT_BUDGET_MS,
   runSampleYearReportBenchmark,

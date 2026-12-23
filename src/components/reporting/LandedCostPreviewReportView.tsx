@@ -233,7 +233,7 @@ export default function LandedCostPreviewReportView() {
       )}
 
       <div className="flex flex-wrap items-end gap-3" data-print-hide>
-        <label className="flex flex-col gap-1 text-sm">
+        <label className="flex flex-col gap-1 text-sm max-w-full min-w-0">
           {reportText('r.receipt-source', 'Receipt source')}
           <select
             aria-label={reportText('r.receipt-source', 'Receipt source')}
@@ -242,7 +242,7 @@ export default function LandedCostPreviewReportView() {
               setSelectedKey(e.target.value);
               setScannedLines([]);
             }}
-            className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
+            className="input-field max-w-full min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
           >
             {receipts.map(r => (
               <option key={r.key} value={r.key}>{r.label} ({r.currency})</option>
