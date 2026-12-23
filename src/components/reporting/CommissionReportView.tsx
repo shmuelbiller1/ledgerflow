@@ -8,6 +8,7 @@ import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { commissionLines } from '../../lib/salesReps';
 import { useReportText } from './useReportText';
 import { LoadingState } from '../ui/LoadingState';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const field = 'px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]';
 
@@ -29,7 +30,7 @@ export default function CommissionReportView() {
   const [from, setFrom] = useState(`${today.slice(0, 8)}01`);
   const [to, setTo] = useState(today);
   if (!workspace) return null;
-  const currency = workspace.currency || 'USD';
+  const currency = workspace.currency || openBooksCurrency();
   const reps = workspace.salesReps || [];
   const lines = from && to ? commissionLines(reps, invoices || [], payments || [], from, to, inventory || [], currency) : [];
   const money = (cents: number) => formatCurrency(cents, currency);

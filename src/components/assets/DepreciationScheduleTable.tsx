@@ -5,6 +5,7 @@ import { downloadCsv } from '../../lib/csvExport';
 import { formatCurrency, formatDecimal } from '../../lib/utils';
 import type { FixedAsset } from '../../types';
 import { RowTable } from '../ui/RowTable';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 /**
  * An asset's depreciation schedule (X-02): by year on screen (depreciation, accumulated and book
@@ -15,7 +16,7 @@ export default function DepreciationScheduleTable({ asset, currency }: { asset: 
   const months = useMemo(() => depreciationSchedule(asset), [asset]);
   const years = useMemo(() => scheduleByYear(months), [months]);
   // MU-01: the CSV writes the books' currency's own decimals (whole yen, three-decimal dinars)
-  const cents = (c: number) => formatDecimal(c, currency || 'USD');
+  const cents = (c: number) => formatDecimal(c, currency || openBooksCurrency());
   const download = () => downloadCsv(`depreciation-${asset.name.replace(/[^\w-]+/g, '-').toLowerCase()}.csv`,
     ['Month', 'Depreciation', 'Accumulated', 'Book value', 'Posted'],
     months.map(m => [m.month, cents(m.amountCents), cents(m.accumulatedCents), cents(m.bookValueCents), m.posted ? 'yes' : 'no']));

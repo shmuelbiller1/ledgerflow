@@ -13,6 +13,7 @@ import ReportTableScroll from './ReportTableScroll';
 import type { Bill } from '../../types';
 import { RowTable } from '../ui/RowTable';
 import { useReportText } from './useReportText';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const field = 'min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]';
 const STATE_NAMES = new Map(US_STATE_SALES_TAX.map(row => [row.state, row.stateName]));
@@ -40,7 +41,7 @@ export default function UseTaxReportView({ endDate = '' }: { endDate?: string })
   const to = endDate || getLocalDateISO();
   const valid = validCustomReportPeriod({ startDate: to, endDate: to });
   const from = chosenFrom && validCustomReportPeriod({ startDate: chosenFrom, endDate: chosenFrom }) ? chosenFrom : `${to.slice(0, 4)}-01-01`;
-  const homeCurrency = (workspace?.currency || 'USD').toUpperCase();
+  const homeCurrency = (workspace?.currency || openBooksCurrency()).toUpperCase();
 
   const review = useMemo(() => reviewUseTax({
     bills: bills as Bill[], items, state: chosenState, from, to, workspaceId: workspaceId || undefined, homeCurrency,

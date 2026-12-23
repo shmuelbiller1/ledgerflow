@@ -13,6 +13,7 @@ import {
 import type { ReceiptChecklistRow } from '../../lib/receiptChecklist';
 import ReportTableScroll from './ReportTableScroll';
 import { useReportText, fill } from './useReportText';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const stateText: Record<string, string> = { submitted: 'Waiting', approved: 'Approved', rejected: 'Rejected' };
 const evidenceText = (row: ReceiptChecklistRow) =>
@@ -58,7 +59,7 @@ export default function ExpenseByEmployeeReportView({ startDate = '', endDate = 
     attachmentIndexComplete,
     from: startDate || undefined,
     to: endDate || undefined,
-    homeCurrency: workspace?.currency || 'USD',
+    homeCurrency: workspace?.currency || openBooksCurrency(),
   }), [scopedBills, currentAttachmentSnapshot?.rows, attachmentIndexComplete, startDate, endDate, workspace?.currency]);
 
   const loading = billsLoading || attachmentLoading;

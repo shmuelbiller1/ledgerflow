@@ -13,7 +13,7 @@ import { isBundle } from './itemBundles';
 import { missingLabels, requiredLabelRules, type MissingLabel } from './requiredLabels';
 import { allocationThresholdCents } from './tax/ilAllocation';
 import { threshold1099Row } from './tax/us1099Thresholds';
-import { isPostable, lineAmount } from './txFilters';
+import { baseAbsoluteTotal, isPostable } from './txFilters';
 import { maskRecordedTaxId } from './vendorTaxRecords';
 import { convertMinorUnits } from './currencyMinorUnits';
 
@@ -156,7 +156,10 @@ export function missingRequiredLabelEntries(input: {
   transactions: Transaction[];
   accounts: ChartAccount[];
   dimensions?: DimensionDefinition[];
+  /** the books' currency, which the amounts are given in; without one the entry's stored total and currency are kept */
+  homeCurrency?: string;
 }): MissingLabelEntryRow[] {
+  const home = (input.homeCurrency || '').toUpperCase();
   const rules = requiredLabelRules(input.dimensions);
   if (!rules.length) return [];
   const refusingDimIds = new Set(rules.filter(r => r.refuse).map(r => r.dimensionId));
@@ -171,17 +174,13 @@ export function missingRequiredLabelEntries(input: {
     if (tx.reversalEventId || tx.metadata?.isReversal || tx.metadata?.reversesTxId || reversed.has(tx.id)) continue;
     const misses = missingLabels(tx, input.dimensions, input.accounts);
     if (!misses.length) continue;
-    const debitSum = (tx.lines || []).reduce((sum, line) => {
-      const amt = lineAmount(line);
-      return amt > 0 ? sum + amt : sum;
-    }, 0);
     rows.push({
       transactionId: tx.id,
       date: tx.date || '',
       description: tx.description || 'Entry',
-      // the entry's own currency; '' when it has none, so nothing downstream reads it as dollars
-      currency: tx.currency || '',
-      totalAmountCents: tx.totalAmountCents ?? debitSum,
+      // '' when neither names a currency, so nothing downstream reads it as dollars
+      currency: home || tx.currency || '',
+      totalAmountCents: home ? baseAbsoluteTotal(tx, home) : tx.totalAmountCents ?? baseAbsoluteTotal(tx),
       severity: misses.some(m => refusingDimIds.has(m.dimensionId)) ? 'medium' : 'low',
       missing: misses,
       summary: misses.map(m => `no ${m.dimensionName} on ${m.accountName}`).join('; '),
@@ -450,6 +449,7 @@ export function evaluateDataQuality(input: DataQualityInput): DataQualityReport 
       transactions: input.transactions,
       accounts: input.accounts,
       dimensions: input.dimensions,
+      homeCurrency,
     }),
     missingFilingParties: contactsMissingFilingDetails({
       customers: input.customers,

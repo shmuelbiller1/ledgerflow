@@ -4,7 +4,6 @@ import { LucideIcon } from 'lucide-react';
 import type { LedgerState } from '../../stores/useLedgerStore';
 import { isCollectionCapped, type LedgerKey } from '../../lib/ledgerCollections';
 import { useLedgerStore } from '../../stores/useLedgerStore';
-import { useAuthStore } from '../../stores/useAuthStore';
 import { PartyReportLayout, ColumnDef } from './PartyReportLayout';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { getFiscalYearBounds } from '../../lib/fiscalCalendar';
@@ -17,6 +16,7 @@ import { usePartialReportInputs } from '../../hooks/usePartialReportInputs';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { LoadingState } from '../ui/LoadingState';
 import { useReportText } from './useReportText';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 /**
  * Configuration for a party-transaction report (customer or vendor).
@@ -103,7 +103,7 @@ export function TransactionsByPartyView<P, D1, D2>({
   const docs1 = useLedgerStore(docStore1);
   const payments = useLedgerStore(paymentStore);
   const docs2 = useLedgerStore(docStore2);
-  const currency = useAuthStore((s) => s.getCurrentWorkspace()?.currency) || 'USD';
+  const currency = useBookCurrency();
   // #910 family: the rows are summed in the book currency, so the file's decimals come from it
   const moneyCell = csvMoneyForBook(currency);
   const truncatedCollections = useLedgerStore(s => s.truncatedCollections);

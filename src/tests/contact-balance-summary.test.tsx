@@ -45,7 +45,7 @@ describe('Contact Balance Summary screen', () => {
   afterEach(() => cleanup());
 
   test('lists both sides from the books, as of the report date', () => {
-    useAuthStore.setState({ isGuest: true, user: null, currentWorkspaceId: 'guest' });
+    useAuthStore.setState({ isGuest: true, user: null, currentWorkspaceId: 'guest', workspaces: [{ id: 'guest', currency: 'USD' }] } as never);
     markComponentCollectionsLoaded('bills', 'creditNotes', 'customers', 'invoices', 'payments', 'vendorCredits', 'vendors');
     useLedgerStore.setState({
       customers: [makeCustomer({ id: 'c1', name: 'Acme Ltd', email: 'ap@acme.test' })],

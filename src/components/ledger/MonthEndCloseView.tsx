@@ -35,6 +35,7 @@ import { closePackageSheets } from '../../lib/closePackage';
 import { computeNoTouchRate } from '../../lib/practiceAutomation';
 import type { ClientQuery } from '../../lib/clientQueries';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 /**
  * Month-End Close (R-01 checklist, R-02 sign-offs, R-03 soft/hard close, R-08 drafts, R-10 roles,
@@ -150,9 +151,9 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
 
   const baseCurrency = workspace?.currency;
   const items = useMemo(() => buildCloseChecklist({
-    month, baseCurrency: baseCurrency || 'USD', transactions: transactions || [], bankLines: bankLines || [], invoices: invoices || [], bills: bills || [], creditNotes: creditNotes || [], vendorCredits: vendorCredits || [], journalEntries: journalEntries || [], assets: assets || [],
+    month, baseCurrency: baseCurrency || openBooksCurrency(), transactions: transactions || [], bankLines: bankLines || [], invoices: invoices || [], bills: bills || [], creditNotes: creditNotes || [], vendorCredits: vendorCredits || [], journalEntries: journalEntries || [], assets: assets || [],
   }), [month, baseCurrency, transactions, bankLines, invoices, bills, creditNotes, vendorCredits, journalEntries, assets]);
-  const mismatches = useMemo(() => postingMismatchesThrough({ invoices: invoices || [], bills: bills || [], creditNotes: creditNotes || [], vendorCredits: vendorCredits || [], transactions: transactions || [], baseCurrency: baseCurrency || 'USD' }, monthEnd(month)), [invoices, bills, creditNotes, vendorCredits, transactions, baseCurrency, month]);
+  const mismatches = useMemo(() => postingMismatchesThrough({ invoices: invoices || [], bills: bills || [], creditNotes: creditNotes || [], vendorCredits: vendorCredits || [], transactions: transactions || [], baseCurrency: baseCurrency || openBooksCurrency() }, monthEnd(month)), [invoices, bills, creditNotes, vendorCredits, transactions, baseCurrency, month]);
   const stepItems = useMemo(() => closeStepItems(workspace?.closeSteps, month, workspace?.fiscalYearStartMonth || 1), [workspace?.closeSteps, workspace?.fiscalYearStartMonth, month]);
   const signOffs = period?.signOffs || {};
   const readiness = readyToClose([...items, ...stepItems], signOffs);
@@ -543,7 +544,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
 
         {/* A-151: the month's path in order, read-only; signing off and closing stay above. */}
         {dataReady && <CloseJourneyPanel partial={partial} month={month} state={state} items={items} accounts={accounts} bankLines={bankLines}
-          invoices={invoices} bills={bills} journalEntries={journalEntries} currency={workspace?.currency || 'USD'} />}
+          invoices={invoices} bills={bills} journalEntries={journalEntries} currency={workspace?.currency || openBooksCurrency()} />}
 
         {/* EG-3: the closing document of each closed year, every version, read-only and printable */}
         <PeriodClosingPanel key={`${workspace?.lockDate || ''}`} workspaceId={workspaceId} currency={workspace?.currency} onOpenMonth={chooseMonth} />

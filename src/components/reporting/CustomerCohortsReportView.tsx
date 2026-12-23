@@ -10,6 +10,7 @@ import { formatCurrency } from '../../lib/utils';
 import { downloadCsv, csvMoneyForBook } from '../../lib/csvExport';
 import ReportTableScroll from './ReportTableScroll';
 import { useReportText, fill } from './useReportText';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 export default function CustomerCohortsReportView({ endDate = '' }: { endDate?: string }) {
   const reportText = useReportText();
@@ -19,7 +20,7 @@ export default function CustomerCohortsReportView({ endDate = '' }: { endDate?: 
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const currency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
   // #910 family: cohort invoiced amounts are in the book currency, so the file's decimals come from it
-  const moneyCell = csvMoneyForBook(currency || 'USD');
+  const moneyCell = csvMoneyForBook(currency || openBooksCurrency());
   const { loading } = useLedgerCollections('invoices');
   const [windowMonths, setWindowMonths] = useState(12);
   const [ageMonths, setAgeMonths] = useState(12);
@@ -27,7 +28,7 @@ export default function CustomerCohortsReportView({ endDate = '' }: { endDate?: 
   const valid = validCustomReportPeriod({ startDate: endDate, endDate });
   const partial = Boolean(truncated.invoices || failed.invoices);
   const report = useMemo(() => valid && !loading
-    ? customerCohortReport(invoices.filter(invoice => !workspaceId || invoice.workspaceId === workspaceId), endDate, windowMonths, ageMonths, currency || 'USD')
+    ? customerCohortReport(invoices.filter(invoice => !workspaceId || invoice.workspaceId === workspaceId), endDate, windowMonths, ageMonths, currency || openBooksCurrency())
     : null, [invoices, workspaceId, endDate, windowMonths, ageMonths, currency, valid, loading]);
   const headers = ['First invoice month', 'Customers', ...Array.from({ length: ageMonths }, (_, age) => fill(reportText('r.month-0', 'Month {0}'), { 0: String(age) }))];
   const show = (cell: NonNullable<typeof report>['rows'][number]['months'][number]) => {

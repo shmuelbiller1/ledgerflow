@@ -3,6 +3,7 @@ import { Search, X, Filter, DollarSign, Tag, Shield, Building, FolderKanban, Hel
 import { formatCurrency } from '../../lib/utils';
 import { cn } from '../../lib/utils';
 import { useTimeout } from '../../hooks/useTimeout';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 interface DeepSearchBarProps {
   value: string;
@@ -30,6 +31,7 @@ const SEARCH_OPERATORS = [
 ];
 
 export default function DeepSearchBar({ value, onChange, metrics, placeholder = "Search entries… (e.g. > 500, this month, category: Meals)", className }: DeepSearchBarProps) {
+  const bookCurrency = useBookCurrency();
   const [isFocused, setIsFocused] = useState(false);
   const [showHelper, setShowHelper] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -78,7 +80,7 @@ export default function DeepSearchBar({ value, onChange, metrics, placeholder = 
         {value.trim() && metrics && (
           <div className="flex items-center gap-2 pl-2 border-l border-[var(--line)] shrink-0">
             <span className="text-xs font-bold text-[var(--brass-text)] bg-[var(--brass)]/15 px-2 py-0.5 rounded-md tabular-nums">
-              {formatCurrency(metrics.totalExposure)}
+              {formatCurrency(metrics.totalExposure, bookCurrency)}
             </span>
             <span className="text-xs text-[var(--muted)] font-mono">
               ({metrics.count} found)

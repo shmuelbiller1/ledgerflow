@@ -1,6 +1,7 @@
 import { minorToMajor } from '../currencyMinorUnits';
 import { AlgorithmDefinition } from './types';
 import { Transaction } from '../../types';
+import { baseAbsoluteTotal } from '../txFilters';
 
 export interface LocalizedAnomalyNode {
   coordinatePath: string;
@@ -25,7 +26,7 @@ export function computeLocalizedForensics(transactions: readonly Transaction[], 
   }> = {};
 
   transactions.forEach(tx => {
-    const amt = Math.abs(minorToMajor(tx.totalAmountCents, tx.currency || bookCurrency));
+    const amt = minorToMajor(baseAbsoluteTotal(tx, bookCurrency), bookCurrency);
     const payee = tx.payee || 'Unspecified Payee';
     
     // Group by Payee/Vendor

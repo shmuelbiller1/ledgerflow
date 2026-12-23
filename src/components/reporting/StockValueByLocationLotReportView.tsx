@@ -33,6 +33,7 @@ import type { ItemDetails } from '../../lib/stockMoves';
 import type { InventoryItem, Invoice, PurchaseOrder } from '../../types';
 import ReportSchedule from './ReportSchedule';
 import { fill, useReportText } from './useReportText';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const HISTORY_START = '1900-01-01';
 
@@ -63,7 +64,7 @@ function StockValue({ purchaseOrders: purchaseOrdersProp, history: historyProp, 
   const inventory = useLedgerStore(s => s.inventory) as InventoryItem[];
   const invoices = useLedgerStore(s => s.invoices) as Invoice[];
   const dimensionNodes = useLedgerStore(s => s.dimensionNodes);
-  const currency = useAuthStore(s => s.getCurrentWorkspace()?.currency || 'USD');
+  const currency = useAuthStore(s => s.getCurrentWorkspace()?.currency || openBooksCurrency());
   const inventoryPartial = usePartialReportInputs(['inventory']);
   const invoicesPartial = usePartialReportInputs(['invoices']);
   const { loading: itemsLoading } = useLedgerCollections('inventory');

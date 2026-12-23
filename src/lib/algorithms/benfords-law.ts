@@ -1,5 +1,6 @@
 import { minorToMajor } from '../currencyMinorUnits';
 import { AlgorithmDefinition, AlgoResult } from './types';
+import { baseAbsoluteTotal } from '../txFilters';
 
 export const BENFORDS_LAW_ALGO: AlgorithmDefinition = {
   id: 'forensics_benford',
@@ -22,13 +23,13 @@ export const BENFORDS_LAW_ALGO: AlgorithmDefinition = {
     const minAmount = inputs['minAmount'] ?? 10;
     
     // 1. Filter and Extract Leading Digits
-    const validTransactions = transactions.filter(t => Math.abs(minorToMajor(t.totalAmountCents, t.currency || ctx.reportingCurrency)) >= minAmount);
+    const totals = transactions.map(t => baseAbsoluteTotal(t, ctx.reportingCurrency)).filter(total => minorToMajor(total, ctx.reportingCurrency) >= minAmount);
     
     const digitCounts: Record<number, number> = { 1:0, 2:0, 3:0, 4:0, 5:0, 6:0, 7:0, 8:0, 9:0 };
     let totalCount = 0;
     
-    validTransactions.forEach(tx => {
-      const amountStr = String(Math.abs(tx.totalAmountCents)).replace(/^0+/, '');
+    totals.forEach(total => {
+      const amountStr = String(total).replace(/^0+/, '');
       let leadingDigit = 0;
       
       const match = amountStr.match(/^[1-9]/);

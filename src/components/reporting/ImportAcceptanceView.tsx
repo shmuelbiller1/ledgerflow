@@ -10,6 +10,7 @@ import { runCommand } from '../../lib/runCommand';
 import { RowTable } from '../ui/RowTable';
 import { useReportText, fill } from './useReportText';
 import { LoadingState } from '../ui/LoadingState';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 const field = 'px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]';
 
 /**
@@ -25,7 +26,7 @@ export default function ImportAcceptanceView() {
   const [asOf, setAsOf] = useState(getLocalDateISO());
   const [sourceFile, setSource] = useState<{ scope: string; name: string; data: SourceTrialBalance } | null>(null);
   const [result, setResult] = useState<{ key: string; rows?: LedgerRow[]; error?: string } | null>(null);
-  const currency = workspace?.currency || 'USD';
+  const currency = workspace?.currency || openBooksCurrency();
   const scope = JSON.stringify([workspace?.id, currency]);
   const source = sourceFile?.scope === scope ? sourceFile : null;
   const key = workspace && source && /^\d{4}-\d{2}-\d{2}$/.test(asOf) ? new URLSearchParams({ workspaceId: workspace.id, asOfDate: asOf }).toString() : '';

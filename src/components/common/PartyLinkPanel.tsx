@@ -14,6 +14,7 @@ import { formatCurrency } from '../../lib/utils';
 import type { PartySide } from './PartyModal';
 import type { Customer, Vendor } from '../../types';
 import { RelatedRecordEditButton } from './RelatedRecordEditButton';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 /**
  * CA-29: on a customer's or vendor's page, the other side of the same business. The customer's page
@@ -34,7 +35,7 @@ export default function PartyLinkPanel({ side, partyId, directParty, scopedWorks
   const allBills = useLedgerStore(s => s.bills);
   const invoices = useMemo(() => scopedWorkspaceId === undefined ? allInvoices : allInvoices.filter(i => i.workspaceId === scopedWorkspaceId), [allInvoices, scopedWorkspaceId]);
   const bills = useMemo(() => scopedWorkspaceId === undefined ? allBills : allBills.filter(b => b.workspaceId === scopedWorkspaceId), [allBills, scopedWorkspaceId]);
-  const currency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const currency = useBookCurrency();
   const { updateEntity } = useEntityOperations();
   /**
    * The link itself is one command. It brings what `updateEntity` cannot: when the server refuses

@@ -20,6 +20,7 @@ import { ReportProvenanceNote } from './ReportProvenanceNote';
 import { useReportDates } from './useReportDates';
 import { useReportLabelFilter } from './ReportLabelFilter';
 import { scopeDocumentsToLabel } from '../../lib/reportLabelScope';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 interface PartyAgingReportViewProps {
   side: 'customer' | 'vendor';
@@ -49,7 +50,7 @@ export default function PartyAgingReportView({ side }: PartyAgingReportViewProps
   // N-12: the documents behind an aging row open themselves, add up to the row, and say when the list is partial
   const openRecord = useUIStore(s => s.openRecord);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
-  const currency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const currency = useBookCurrency();
   const keys = isCustomer ? ['customers', 'invoices'] as const : ['vendors', 'bills'] as const;
   useLedgerCollections(isCustomer ? 'customers' : 'vendors', isCustomer ? 'invoices' : 'bills');
   const health = useScreenDataHealth(keys);

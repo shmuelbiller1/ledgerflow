@@ -28,6 +28,7 @@ import { RowTable } from '../ui/RowTable';
 import { useUIStore } from '../../stores/useUIStore';
 import ReportTableScroll from './ReportTableScroll';
 import ReportEmptyState from './ReportEmptyState';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 const field = 'min-h-11 w-full px-3 py-2 text-sm bg-[var(--panel)] border border-[var(--line)] rounded-lg text-[var(--text)]';
 const COMMON_CURRENCIES = ['USD', 'ILS', 'EUR', 'GBP', 'CAD', 'AUD'];
@@ -40,7 +41,7 @@ function ScopedVendorQuotesCompareView() {
   const bills = useLedgerStore(s => s.bills);
   const capped = useLedgerStore(s => anyCollectionCapped(s.truncatedCollections, ['bills', 'inventory']));
   const { loading } = useLedgerCollections('inventory', 'vendors', 'bills');
-  const workspaceCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const workspaceCurrency = useBookCurrency();
   const canWrite = useCurrentRole() !== 'viewer';
   const { updateEntity } = useEntityOperations();
 

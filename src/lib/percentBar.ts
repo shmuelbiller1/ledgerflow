@@ -33,3 +33,6 @@ export function clampPercentWidth(value: unknown, min = 0, max = 100): number {
 export function percentWidthStyle(value: unknown, min = 0, max = 100): { width: string } {
   return { width: `${clampPercentWidth(value, min, max)}%` };
 }
+
+/** How many per cent `part` is of `whole` (30 of 120 is 25). Not a money conversion: the two amounts share a unit. */
+export const percentOf = (part: number, whole: number): number => (part / whole) * 100;

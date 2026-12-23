@@ -43,6 +43,7 @@ import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { EstimateSignLink } from '../sales/EstimateSignLink';
 import type { Customer, Estimate, RecurringTransaction } from '../../types';
 import { fill, useReportText } from './useReportText';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 /** Code names, paths and URL shapes shown as-is: they are not words to translate (EU-G1). */
 const CODE_NAMES = { signLink: '/e/<token>' } as const;
@@ -57,7 +58,7 @@ function CustomerQuotesContent() {
   const reportText = useReportText();
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
-  const homeCurrency = (workspace?.currency || 'USD').toUpperCase();
+  const homeCurrency = (workspace?.currency || openBooksCurrency()).toUpperCase();
   const truncated = useLedgerStore(s => s.truncatedCollections);
   const failed = useDataNeedsStore(s => s.failed);
   const { loading } = useLedgerCollections('estimates', 'customers', 'recurring');

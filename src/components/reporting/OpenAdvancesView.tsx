@@ -1,13 +1,13 @@
 import { RowTable } from '../ui/RowTable';
 import React, { useMemo, useState } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
-import { useAuthStore } from '../../stores/useAuthStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { openAdvances, type AgeBucket, type PaymentDirection } from '../../lib/advancePayments';
 import { formatCurrency } from '../../lib/utils';
 import ReportTableScroll from './ReportTableScroll';
 import { useReportText, fill } from './useReportText';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 const BUCKETS: AgeBucket[] = ['0-30', '31-60', '61-90', '90+'];
 
@@ -22,7 +22,7 @@ export default function OpenAdvancesView({ endDate = '' }: { startDate?: string;
   const payments = useLedgerStore(s => s.payments);
   const truncated = useLedgerStore(s => s.truncatedCollections);
   const failed = useDataNeedsStore(s => s.failed);
-  const home = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const home = useBookCurrency();
   const { loading } = useLedgerCollections('payments');
   const asOf = /^\d{4}-\d{2}-\d{2}$/.test(endDate) ? endDate : '';
   const result = useMemo(() => (asOf && !loading ? openAdvances(payments || [], direction, asOf) : null), [asOf, loading, payments, direction]);

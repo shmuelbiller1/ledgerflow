@@ -15,6 +15,7 @@ import type {Payment} from '../../types';
 import { useReportText } from './useReportText';
 import TaxChart from './TaxChart';
 import { withholdingByMonth } from '../../lib/taxCharts';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 interface Snapshot {payments:Payment[];cache:Payment[];retrieved:string}
 export default function VendorWithholdingView(){
@@ -24,7 +25,7 @@ export default function VendorWithholdingView(){
 function ScopedReport(){
   const reportText = useReportText();
   const uid=useAuthStore(state=>state.user?.uid),workspaceId=useAuthStore(state=>state.currentWorkspaceId),guest=useAuthStore(state=>state.isGuest);
-  const currency=useAuthStore(state=>state.workspaces.find(workspace=>workspace.id===state.currentWorkspaceId)?.currency||'USD');
+  const currency=useAuthStore(state=>state.workspaces.find(workspace=>workspace.id===state.currentWorkspaceId)?.currency||openBooksCurrency());
   const payments=useLedgerStore(state=>state.payments),{loading}=useLedgerCollections('payments');
   const [month,setMonth]=useState(()=>getLocalDateISO().slice(0,7)),[snapshot,setSnapshot]=useState<Snapshot|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
   const mounted=useRef(true),pending=useRef(false);useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);

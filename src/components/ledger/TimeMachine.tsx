@@ -4,13 +4,13 @@ import { LoadedEntriesOnlyNote } from '../common/LoadedEntriesOnlyNote';
 import { useScenarioStore } from '../../lib/scenarioStore';
 import { GitMerge, GitPullRequest, GitBranch, RotateCcw, Clock, ArrowRight, Trash2, CheckCircle2, Plus, FileText, Activity } from 'lucide-react';
 import { parseLocalDate, formatCurrency, cn, getLocalDateISO, safeConfirm, formatDate, readAmountCents } from '../../lib/utils';
-import { useAuthStore } from '../../stores/useAuthStore';
-import { isPostable } from '../../lib/txFilters';
+import { baseAbsoluteTotal, isPostable } from '../../lib/txFilters';
 import { motion, AnimatePresence } from 'motion/react';
 import { toast } from 'sonner';
 import AsyncButton from '../ui/AsyncButton';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { Labelled } from '../ui/Labelled';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 export default function TimeMachine() {
   const transactions = useLedgerStore(s => s.transactions);
@@ -33,7 +33,7 @@ export default function TimeMachine() {
   const [showNewGhostModal, setShowNewGhostModal] = useState<string | null>(null); // scenario id
   const [ghostForm, setGhostForm] = useState({ description: '', amount: '', type: 'expense' as const });
   // MU-01: a scenario amount is in the books' currency's minor units (whole yen, three-decimal dinars)
-  const bookCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const bookCurrency = useBookCurrency();
   const [expandedCommitHash, setExpandedCommitHash] = useState<string | null>(null);
 
   const [diffPeriodA, setDiffPeriodA] = useState('Tax Filing (March 15)');
@@ -286,7 +286,7 @@ export default function TimeMachine() {
                           <FileText aria-hidden="true" size={14} className="text-[var(--muted)]" />
                           {tx.description || 'Unknown'}
                         </span>
-                        <span className="font-mono text-[var(--text)] font-bold ml-4 tabular-nums">{formatCurrency(tx.totalAmountCents, tx.currency)}</span>
+                        <span className="font-mono text-[var(--text)] font-bold ml-4 tabular-nums">{formatCurrency(baseAbsoluteTotal(tx, bookCurrency), bookCurrency)}</span>
                       </div>
                     ))}
                     {commit.txs.length > 3 && (

@@ -8,6 +8,7 @@ import { useFigureExplanation } from '../../hooks/useFigureExplanation';
 import type { ExplainRequest } from '../../lib/reportExplain';
 import type { StatementChangeRow, StatementChangeSet } from '../../lib/statementChange';
 import { changePercent } from '../../lib/statementChange';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 /** Where the entries behind a change come from. */
 export type ChangeEntrySource =
@@ -23,7 +24,7 @@ interface StatementChangePanelProps {
   /** the day range (balance sheet) or the two periods (profit and loss) whose entries are the change */
   source: ChangeEntrySource;
   /** the report's own formatter, in cents */
-  formatCurrency: (cents: number) => string;
+  formatCurrency: (cents: number, currency: string) => string;
   /** -1 where the report prints credits as positive, so a line's amount is shown the way the figure is */
   sign: 1 | -1;
   onClose: () => void;
@@ -46,6 +47,7 @@ interface StatementChangePanelProps {
  * offers "Try again"; it never shows an empty list as if nothing were there.
  */
 export default function StatementChangePanel({ title, summary, change, source, formatCurrency, sign, onClose, labelFilter }: StatementChangePanelProps) {
+  const bookCurrency = useBookCurrency();
   const reportText = useReportText();
   const [openAccountId, setOpenAccountId] = useState<string | null>(null);
   const openRow = change.rows.find(row => row.accountId === openAccountId) || null;
@@ -98,8 +100,8 @@ export default function StatementChangePanel({ title, summary, change, source, f
                   </span>
                 ),
               },
-              { header: reportText('r.column-now', 'Now'), align: 'right' as const, className: 'py-2 font-mono whitespace-nowrap', cell: (row: StatementChangeRow) => formatCurrency(row.currentCents) },
-              { header: reportText('r.column-before', 'Before'), align: 'right' as const, className: 'py-2 font-mono whitespace-nowrap', cell: (row: StatementChangeRow) => formatCurrency(row.priorCents) },
+              { header: reportText('r.column-now', 'Now'), align: 'right' as const, className: 'py-2 font-mono whitespace-nowrap', cell: (row: StatementChangeRow) => formatCurrency(row.currentCents, bookCurrency) },
+              { header: reportText('r.column-before', 'Before'), align: 'right' as const, className: 'py-2 font-mono whitespace-nowrap', cell: (row: StatementChangeRow) => formatCurrency(row.priorCents, bookCurrency) },
               {
                 header: reportText('r.column-change', 'Change'),
                 align: 'right' as const,
@@ -108,7 +110,7 @@ export default function StatementChangePanel({ title, summary, change, source, f
                   const percent = changePercent(row.changeCents, row.priorCents);
                   return (
                     <span className="flex flex-col items-end">
-                      <span>{formatCurrency(row.changeCents)}</span>
+                      <span>{formatCurrency(row.changeCents, bookCurrency)}</span>
                       {percent === null ? null : <span className="text-xs text-[var(--muted)]">{percent.toFixed(1)}%</span>}
                     </span>
                   );
@@ -118,7 +120,7 @@ export default function StatementChangePanel({ title, summary, change, source, f
                 header: reportText('r.effect-on-this-figure', 'Effect on this figure'),
                 align: 'right' as const,
                 className: 'py-2 font-mono whitespace-nowrap',
-                cell: (row: StatementChangeRow) => formatCurrency(row.effectCents),
+                cell: (row: StatementChangeRow) => formatCurrency(row.effectCents, bookCurrency),
               },
               {
                 header: reportText('r.entries', 'Entries'),
@@ -180,8 +182,9 @@ function ExplainedSide({ title, workspaceId, request, sign, formatCurrency }: {
   workspaceId: string | null | undefined;
   request: ExplainRequest | null;
   sign: 1 | -1;
-  formatCurrency: (cents: number) => string;
+  formatCurrency: (cents: number, currency: string) => string;
 }) {
+  const bookCurrency = useBookCurrency();
   const reportText = useReportText();
   const openRecord = useUIStore(s => s.openRecord);
   const { data, loading, failed, retry } = useFigureExplanation(workspaceId, request);
@@ -218,7 +221,7 @@ function ExplainedSide({ title, workspaceId, request, sign, formatCurrency }: {
               footer={(
                 <tr className="font-semibold">
                   <th scope="row" colSpan={2} className="py-1 text-left">{reportText('r.total', 'Total')}</th>
-                  <td className="py-1 text-right font-mono">{formatCurrency(sign * data.totalCents)}</td>
+                  <td className="py-1 text-right font-mono">{formatCurrency(sign * data.totalCents, bookCurrency)}</td>
                 </tr>
               )}
               columns={[
@@ -249,7 +252,7 @@ function ExplainedSide({ title, workspaceId, request, sign, formatCurrency }: {
                   header: reportText('r.amount', 'Amount'),
                   align: 'right' as const,
                   className: 'py-1 font-mono whitespace-nowrap',
-                  cell: line => formatCurrency(sign * line.amountCents),
+                  cell: line => formatCurrency(sign * line.amountCents, bookCurrency),
                 },
               ]}
             />
@@ -275,7 +278,7 @@ function ChangeEntries({ row, source, sign, formatCurrency, labelFilter }: {
   row: StatementChangeRow;
   source: ChangeEntrySource;
   sign: 1 | -1;
-  formatCurrency: (cents: number) => string;
+  formatCurrency: (cents: number, currency: string) => string;
   labelFilter?: { dimensionId: string; value: string };
 }) {
   const reportText = useReportText();

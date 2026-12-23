@@ -16,6 +16,7 @@ import { useCurrentReportReadiness } from '../../hooks/useCurrentReportReadiness
 import { usePartialReportInputs } from '../../hooks/usePartialReportInputs';
 import { PartyBalanceBoundary } from './PartyBalanceBoundary';
 import { useReportText } from './useReportText';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 const COLLECTIONS = ['creditNotes', 'customers', 'invoices', 'payments'] as const;
 
@@ -30,7 +31,7 @@ export const CustomerBalanceSummaryView: React.FC<{ asOfDate?: string }> = ({ as
   const readiness = useCurrentReportReadiness(COLLECTIONS);
   const { ready } = readiness;
   const partial = usePartialReportInputs(COLLECTIONS);
-  const currency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const currency = useBookCurrency();
   // #910 family: the summary is computed in the book currency, so the file's decimals come from it
   const moneyCell = csvMoneyForBook(currency);
   useLedgerCollections('creditNotes', 'customers', 'invoices', 'payments');

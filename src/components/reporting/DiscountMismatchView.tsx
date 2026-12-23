@@ -13,6 +13,7 @@ import type { PriceList } from '../../lib/priceLists';
 import ReportTableScroll from './ReportTableScroll';
 import { RowTable } from '../ui/RowTable';
 import { useReportText } from './useReportText';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 interface Props { startDate?: string; endDate?: string }
 interface Snapshot { invoices: Invoice[]; items: InventoryItem[]; lists: PriceList[]; loadedAt: string }
 export default function DiscountMismatchView(props: Props) {
@@ -22,7 +23,7 @@ export default function DiscountMismatchView(props: Props) {
 function ScopedDiscountMismatch({startDate='',endDate=''}: Props) {
   const reportText = useReportText();
   const workspaceId = useAuthStore(state=>state.currentWorkspaceId), uid = useAuthStore(state=>state.user?.uid), guest = useAuthStore(state=>state.isGuest);
-  const workspace = useAuthStore(state=>state.getCurrentWorkspace()), currency = workspace?.currency || 'USD', priceLists = workspace?.priceLists;
+  const workspace = useAuthStore(state=>state.getCurrentWorkspace()), currency = workspace?.currency || openBooksCurrency(), priceLists = workspace?.priceLists;
   const invoices = useLedgerStore(state=>state.invoices), items = useLedgerStore(state=>state.inventory);
   const {loading} = useLedgerCollections('invoices','inventory');
   const [snapshot,setSnapshot] = useState<Snapshot|null>(null), [busy,setBusy] = useState(false), [error,setError] = useState('');

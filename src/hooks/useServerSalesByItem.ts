@@ -9,6 +9,7 @@ import { anyCollectionCapped } from '../lib/ledgerCollections';
 import { useDataNeedsStore } from '../stores/useDataNeedsStore';
 import { useScreenDataHealth } from './useScreenDataHealth';
 import { useLedgerCollections } from './useLedgerCollections';
+import { useBookCurrency } from './useBookCurrency';
 
 const inputs = ['invoices', 'creditNotes', 'inventory', 'transactions', 'accounts'] as const;
 
@@ -27,7 +28,7 @@ export function useServerSalesByItem(from: string | undefined, to: string | unde
   const uid = useAuthStore(s => s.user?.uid);
   const guest = useAuthStore(s => s.isGuest && !s.user);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId) || '';
-  const baseCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const baseCurrency = useBookCurrency();
   const currentBook = !!workspaceId && workspaceId === loadedBook;
   const needed = !guest && currentBook && capped && !!from && !!to && from <= to;
   // an edit to any loaded entry (a range invoice's cost of goods sold may be posted or reversed before the range), to a range invoice or credit note, or to any item or account (names, SKUs, unit costs, account

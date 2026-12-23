@@ -6,6 +6,7 @@ import {
 import { mayApprove } from '../../lib/twoPersonRule';
 import { approvesInPlace, workspaceToday } from '../../lib/approvalDelegation';
 import { useAuthStore } from '../../stores/useAuthStore';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 /**
  * The approval line under an invoice's state chip (BE-04).
@@ -34,7 +35,7 @@ export function InvoiceApprovalFlag({ invoice, settings, currency, canDecide, on
     const ws = s.getCurrentWorkspace();
     return Boolean(approvesInPlace(ws, s.user?.uid, workspaceToday(ws, new Date().toISOString())));
   });
-  const state = approvalStatus(invoice, settings, currency || 'USD');
+  const state = approvalStatus(invoice, settings, currency || openBooksCurrency());
   if (state !== 'awaiting' && state !== 'rejected') return null;
   const mayApproveIt = mayApprove(twoPerson, uid, invoice.approval?.requestedBy || invoice.uid);
   const detail = approvalDetail(state, settings, invoice.approval, currency);
