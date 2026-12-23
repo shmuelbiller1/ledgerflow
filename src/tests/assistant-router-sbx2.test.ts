@@ -190,11 +190,17 @@ test('"today", "now" and "current" do not cost a balance its free answer; a word
       callTool: async (name, args) => name === 'ask_books' ? { reading: readQuestion(String(args.question), { accounts, dimensions: [], nodes: [], today: '2026-12-23' }) } : { totalCents: 100000 } });
     return { answer, calls: calls.length };
   };
-  for (const question of ['What is my cash balance?', 'What is my cash balance today?', 'What is my cash balance now?', 'What is my cash balance right now?', 'What is my current cash balance?']) {
+  for (const question of ['What is my cash balance?', 'What is my cash balance today?', 'What is my cash balance now?', 'What is my cash balance right now?', 'What is my current cash balance?', 'What is my cash balance currently?', 'What is my cash balance at the moment?']) {
     const { answer, calls } = await ask(question);
     assert.equal(calls, 0, question);
     assert.match(answer, /^1,000\.00 USD/, question);
   }
+  // in a period figure "today" is the period itself: unread, so never answered as this year's figure
+  const figure = { tool: 'ask_books', args: { question: '' }, template: 'figure' } as const;
+  const spent = readQuestion('What did we spend today?', { accounts: [{ id: 'acc_rent', name: 'Rent', type: 'expense' }] as unknown as typeof accounts, dimensions: [], nodes: [], today: '2026-12-23' });
+  assert.ok(spent.problem || spent.unread?.includes('today'));
+  assert.equal(wordCodeAnswer(figure, { reading: spent, answer: { answerCents: 100 } }, 'USD'), null);
+  assert.equal(wordCodeAnswer(figure, { reading: { problem: null, unread: ['today'], understood: { accounts: ['Rent'], period: 'this year' } }, answer: { answerCents: 100 } }, 'USD'), null);
   assert.equal((await ask('What is my petty cash balance?')).calls, 1, '"petty" was not read: the model answers');
 });
 
