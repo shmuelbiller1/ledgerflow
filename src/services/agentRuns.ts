@@ -70,7 +70,8 @@ export async function readEvidenceIntakeRuns(workspaceId: string, limit = 5): Pr
   const body = await runCommand<{ status: 'success'; runs: PublicAgentRun[] }>({
     path: `${base(workspaceId)}?limit=${limit}`,
   });
-  return body.runs;
+  // an answer without a list must not take the page down
+  return Array.isArray(body.runs) ? body.runs : [];
 }
 
 /** Stop, pause or continue a run. What it already prepared stays. */

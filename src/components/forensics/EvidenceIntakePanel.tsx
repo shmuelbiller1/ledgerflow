@@ -3,6 +3,10 @@ import { CheckCircle2, Clock, FileText, PauseCircle, XCircle } from 'lucide-reac
 import { toast } from 'sonner';
 import { percentWidthStyle } from '../../lib/percentBar';
 import { useAuthStore } from '../../stores/useAuthStore';
+import { useUIStore } from '../../stores/useUIStore';
+import ExpandableSection from '../ui/ExpandableSection';
+import ScheduledWorkSetting from '../platform/ScheduledWorkSetting';
+import { formatDate } from '../../lib/utils';
 import type { CloudDocument } from '../../types';
 import {
   changeEvidenceIntakeRun,
@@ -13,6 +17,9 @@ import {
 } from '../../services/agentRuns';
 
 const SHOWN = 10;
+/** The last runs a person can look back at, so what a daily run did while they were away is not lost. */
+const RUNS_SHOWN = 10;
+const isActive = (run: PublicAgentRun) => ['queued', 'running', 'waiting_retry'].includes(run.status);
 
 const wasScanned = (doc: CloudDocument) => typeof doc.metadata?.ocrText === 'string' && doc.metadata.ocrText.trim() !== '';
 /** Such a file can still be picked: the record may be deleted by now, and the server checks. */
@@ -38,6 +45,7 @@ export default function EvidenceIntakePanel({ documents }: { documents: CloudDoc
   const [selected, setSelected] = useState<string[]>([]);
   const chosen = files.map(doc => doc.id).filter(id => selected.includes(id));
   const [run, setRun] = useState<PublicAgentRun | null>(null);
+  const [past, setPast] = useState<PublicAgentRun[]>([]);
   const [starting, setStarting] = useState(false);
   const [changing, setChanging] = useState(false);
   const requestKey = useRef('');
@@ -45,14 +53,18 @@ export default function EvidenceIntakePanel({ documents }: { documents: CloudDoc
   useEffect(() => {
     if (!workspaceId) return;
     let cancelled = false;
-    void readEvidenceIntakeRuns(workspaceId, 1).then(runs => {
-      if (!cancelled && runs[0] && ['queued', 'running', 'waiting_retry'].includes(runs[0].status)) setRun(runs[0]);
+    void readEvidenceIntakeRuns(workspaceId, RUNS_SHOWN).then(runs => {
+      if (cancelled) return;
+      setPast(runs);
+      // a run the person started meanwhile stays on the screen
+      setRun(current => current ?? runs.find(isActive) ?? runs[0] ?? null);
     }).catch(() => undefined);
-    return () => { cancelled = true; };
+    // another set of books never shows these
+    return () => { cancelled = true; setRun(null); setPast([]); };
   }, [workspaceId]);
 
   useEffect(() => {
-    if (!workspaceId || !run || run.pausedAt || !['queued', 'running', 'waiting_retry'].includes(run.status)) return;
+    if (!workspaceId || !run || run.pausedAt || !isActive(run)) return;
     const timer = window.setTimeout(() => {
       void readEvidenceIntakeRun(workspaceId, run.id).then(setRun)
         // one failed look must not end the watching
@@ -75,6 +87,7 @@ export default function EvidenceIntakePanel({ documents }: { documents: CloudDoc
       requestKey.current = requestKey.current || newRequestKey();
       const started = await startEvidenceIntakeRun(workspaceId, chosen, requestKey.current);
       setRun(started);
+      setPast(prev => [started, ...prev.filter(other => other.id !== started.id)]);
       requestKey.current = '';
       setSelected([]);
       toast.success('Preparing draft bills from the selected files.');
@@ -99,7 +112,8 @@ export default function EvidenceIntakePanel({ documents }: { documents: CloudDoc
     }
   };
 
-  const active = run ? ['queued', 'running', 'waiting_retry'].includes(run.status) : false;
+  const active = run ? isActive(run) : false;
+  const earlier = active ? [] : past.filter(other => other.id !== run?.id);
 
   return (
     <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-3" aria-label="Prepare bills from files">
@@ -142,12 +156,15 @@ export default function EvidenceIntakePanel({ documents }: { documents: CloudDoc
         </p>
       )}
 
+      <ScheduledWorkSetting works={['prepareBills']} />
+
       {run && (
         <div className="rounded-xl border border-[var(--line)] bg-[var(--panel)] p-3 space-y-2" aria-live="polite">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-sm font-bold">
               {run.status === 'succeeded' ? <CheckCircle2 size={16} aria-hidden="true" /> : run.status === 'failed' || run.status === 'cancelled' ? <XCircle size={16} aria-hidden="true" /> : run.pausedAt ? <PauseCircle size={16} aria-hidden="true" /> : <Clock size={16} aria-hidden="true" />}
               <span>{run.pausedAt ? 'Paused' : STATUS_TEXT[run.status]}</span>
+              {run.completedAt && <span className="text-xs font-normal text-[var(--muted)]">{formatDate(run.completedAt)}</span>}
             </div>
             {active && (
               <div className="flex gap-1">
@@ -172,13 +189,27 @@ export default function EvidenceIntakePanel({ documents }: { documents: CloudDoc
               {run.steps.map(step => (
                 <li key={step.documentId} className="flex flex-wrap items-center justify-between gap-x-2">
                   <span className="truncate">{step.name}</span>
-                  <span className="text-[var(--muted)]">{step.billId ? `Draft ${step.billId.slice(0, 14)}…` : step.status.replace('_', ' ')}</span>
+                  {step.billId
+                    ? <button type="button" onClick={() => useUIStore.getState().openRecord({ type: 'bill', id: step.billId! })} aria-label={`Open the draft bill for ${step.name}`} className="h-10 px-1 font-bold underline">Open draft</button>
+                    : <span className="text-[var(--muted)]">{step.status.replace('_', ' ')}</span>}
                   {(step.error || step.note) && <span className={`w-full ${step.error ? 'text-[var(--warn)]' : 'text-[var(--muted)]'}`}>{step.error || step.note}</span>}
                 </li>
               ))}
             </ul>
           )}
         </div>
+      )}
+
+      {earlier.length > 0 && (
+        <ExpandableSection title={`Earlier runs (${earlier.length})`} className="text-xs">
+          <div className="flex flex-col items-start">
+            {earlier.map(other => (
+              <button key={other.id} type="button" onClick={() => setRun(other)} className="min-h-10 px-1 text-start underline">
+                {formatDate(other.completedAt || other.createdAt)}: {STATUS_TEXT[other.status]}, {other.progress.prepared} of {other.progress.total} prepared
+              </button>
+            ))}
+          </div>
+        </ExpandableSection>
       )}
     </section>
   );

@@ -19,6 +19,7 @@ import {
 import { progressOf, scrub, toPublicAgentRun } from './agentRunView';
 import {
   addDays,
+  RUN_KEPT_DAYS,
   billIdFromResult,
   cleanupCancelledDraft,
   commandOrRefuse,
@@ -31,7 +32,7 @@ import {
   saveRunFenced,
   saveRunGuarded,
   settleReservation,
-  similarBillsNote,
+  preparedBillNote,
   stepOperationId,
   stepProgress,
   updateRunFenced,
@@ -525,7 +526,7 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
         continue;
       }
 
-      const note = await similarBillsNote(db, current.workspaceId, proposal);
+      const note = await preparedBillNote(db, current.workspaceId, proposal, String(sourceDoc.metadata?.ocrText ?? ''));
       const billData = await commandOrRefuse(db, current.actorUid, current.workspaceId, 'bill.create', stepOperationId(job, 'bill', normalized.contentHash), {
         bill: {
           id: billId,
@@ -605,7 +606,7 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
     progress: progressOf(current, 'done'),
     updatedAt: doneAt,
     completedAt: doneAt,
-    retainUntil: addDays(doneAt, 30),
+    retainUntil: addDays(doneAt, RUN_KEPT_DAYS),
     lastError: allFailed ? 'No files could be prepared.' : null,
     lastErrorCode: allFailed ? 'EVIDENCE_ALL_FAILED' : null,
   };
@@ -739,11 +740,13 @@ export function scheduleBackgroundDrain(db: Firestore): void {
  * Daily recovery pass registered in jobRegistry.ts: clear expired records past retention, recover
  * expired leases and finish any queued/retryable evidence work left from the day.
  */
-export async function runDailyAgentRuns(db?: Firestore): Promise<{ prunedJobs: number; prunedRuns: number; drain: DrainResult }> {
+export async function runDailyAgentRuns(db?: Firestore): Promise<{ prunedJobs: number; prunedRuns: number; scheduled: { started: number; files: number }; drain: DrainResult }> {
   const live = db ?? (await import('../db/firestore')).getDb();
   const now = new Date();
   const prunedJobs = await pruneBackgroundJobs(live, now);
   const prunedRuns = await pruneAgentRuns(live, now);
+  // loaded here because it starts its runs through this file
+  const scheduled = await (await import('./scheduledBillPreparation')).startScheduledBillPreparation(live, now);
   const drain = await drainBackgroundJobs(live, { workerId: 'daily_recovery', maxJobs: 50, limit: 5 });
-  return { prunedJobs, prunedRuns, drain };
+  return { prunedJobs, prunedRuns, scheduled, drain };
 }
