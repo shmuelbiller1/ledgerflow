@@ -63,21 +63,20 @@ describe('Setup wizard', () => {
     assert.ok(screen.getByText(/Your starter settings are ready/));
   });
 
-  test('the suggested-labels sentence names the chosen preset and explains a self-balancing label only there', () => {
+  test('the kinds of business only tick suggestions, and say which labels keep their own balance sheet', () => {
     render(<SetupWizard onStarted={() => {}} onDone={() => {}} />);
-    // Before a business type is chosen there are no suggested labels, and nothing is claimed about a fund.
-    assert.ok(screen.getByText(/Suggested labels: None\. Existing labels stay unchanged\.$/));
-    assert.equal(screen.queryByText(/self-balancing/), null);
+    const ticked = (name: string) => (screen.queryByLabelText(name) as HTMLInputElement | null)?.checked;
+    assert.deepEqual([ticked('Fund'), ticked('Company'), ticked('Location')], [false, false, false]);
+    assert.equal(screen.queryByLabelText('Fund: each needs its own balance sheet'), null);
 
-    // Non-profit: the fund keeps its stored English name (it is data, a person may rename it) and its role is explained.
     fireEvent.click(screen.getByLabelText('Non-profit'));
-    assert.ok(screen.getByText(/Suggested labels: Fund and Program\./));
-    assert.ok(screen.getByText(/The Fund label is self-balancing/));
+    assert.deepEqual([ticked('Fund'), ticked('Program'), ticked('Fund: each needs its own balance sheet'), ticked('Program: each needs its own balance sheet')], [true, true, true, false]);
 
-    // A preset with no self-balancing label says nothing about one.
+    // a second kind adds to the first; taking the first away takes only its own suggestions
     fireEvent.click(screen.getByLabelText('Shop'));
-    assert.ok(screen.getByText(/Suggested labels: Location\./));
-    assert.equal(screen.queryByText(/self-balancing/), null);
+    assert.deepEqual([ticked('Fund'), ticked('Location'), ticked('Location: each needs its own balance sheet')], [true, true, false]);
+    fireEvent.click(screen.getByLabelText('Non-profit'));
+    assert.deepEqual([ticked('Fund'), ticked('Location')], [false, true]);
   });
 
   test('viewers are told to ask an owner or accountant', () => {

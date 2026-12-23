@@ -20,6 +20,7 @@ import { cn } from '../../lib/utils';
 import { motion, AnimatePresence } from 'motion/react';
 import ToolSandbox from './ToolSandbox';
 import { FINANCIAL_ALGORITHMS } from '../../lib/financial-algorithms';
+import { businessKinds } from '../../lib/businessKinds';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { AlgorithmDefinition } from '../../lib/algorithms/types';
 
@@ -125,7 +126,8 @@ export default function ToolsCatalog({ isEmbedded }: { isEmbedded?: boolean } = 
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
   const workspaces = useAuthStore(s => s.workspaces);
   const currentWorkspace = workspaces.find(w => w.id === currentWorkspaceId);
-  const businessType = currentWorkspace?.businessType || 'services';
+  const kinds = businessKinds(currentWorkspace);
+  const isOneOf = (...some: string[]) => some.some(kind => kinds.includes(kind));
 
   const [speedDialIds, setSpeedDialIds] = useState<string[]>(() => {
     try {
@@ -153,12 +155,12 @@ export default function ToolsCatalog({ isEmbedded }: { isEmbedded?: boolean } = 
 
   const speedDialTools = TOOLS.filter(t => speedDialIds.includes(t.id));
 
-  // Determine relevance based on businessType. This is a simple heuristic for sorting.
+  // Determine relevance from the kinds of business. This is a simple heuristic for sorting.
   const isRelevant = (toolId: string) => {
-    if (businessType === 'saas' && toolId.includes('saas')) return true;
-    if (['retail', 'multi_brand_ecommerce', 'regional_distributor'].includes(businessType) && toolId.includes('inventory')) return true;
-    if (businessType === 'realestate' && toolId.includes('property')) return true;
-    if (['creative', 'software_agency'].includes(businessType) && toolId.includes('1099')) return true;
+    if (isOneOf('saas') && toolId.includes('saas')) return true;
+    if (isOneOf('retail', 'multi_brand_ecommerce', 'regional_distributor') && toolId.includes('inventory')) return true;
+    if (isOneOf('realestate') && toolId.includes('property')) return true;
+    if (isOneOf('creative', 'software_agency') && toolId.includes('1099')) return true;
     return false; // Default: not boosted
   };
 

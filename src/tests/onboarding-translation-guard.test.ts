@@ -22,6 +22,7 @@ const SCREENS = [
   { file: '../core/auth/AuthScreen.tsx', table: 'auth' },
   { file: '../core/auth/NewPasswordScreen.tsx', table: 'signIn' },
   { file: '../components/onboarding/SetupWizard.tsx', table: 'setup', entries: SETUP_TRANSLATIONS },
+  { file: '../components/onboarding/SetupChoices.tsx', table: 'setup', entries: SETUP_TRANSLATIONS },
   { file: '../components/onboarding/FirstHourGuide.tsx', table: 'firstHour', entries: OVERVIEW_TRANSLATIONS },
   { file: '../components/dashboard/FirstWeekChecklist.tsx', table: 'firstWeek', entries: OVERVIEW_TRANSLATIONS },
 ] as const;

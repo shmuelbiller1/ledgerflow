@@ -134,11 +134,13 @@ test('G-24 W1: setup wizard — business → chart template → done, then optio
   // Step 2 of 4 — chart of accounts: the workspace accounts are named, a template is picked.
   await expect(page.getByRole('heading', { name: 'Chart of accounts' })).toBeVisible();
   await expect(page.getByText(/This workspace has 3 accounts/)).toBeVisible();
+  // The list that goes with the kind of business is ticked already; another one can join it.
+  await page.getByText('Other ready-made lists', { exact: true }).click();
   await page.locator('label', { hasText: 'Creative Project' }).click();
   await page.getByRole('button', { name: 'Next', exact: true }).click();
   const applyCall = apiCalls.find(c => c.url.includes('/apply-template'));
   expect(applyCall?.method).toBe('POST');
-  expect((applyCall?.body as { templateId?: string } | null)?.templateId).toBe('creative');
+  expect((applyCall?.body as { templateIds?: string[] } | null)?.templateIds).toEqual(['service', 'creative']);
 
   await expect(page.getByRole('heading', { name: 'Your books are set up' })).toBeVisible();
   await page.getByRole('button', { name: 'Create the first invoice' }).click();

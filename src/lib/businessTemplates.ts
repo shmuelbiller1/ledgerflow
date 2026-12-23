@@ -1,6 +1,7 @@
 import { CORE_BUSINESS_TEMPLATES } from './businessTemplatesCore';
 import { INDUSTRY_BUSINESS_TEMPLATES } from './businessTemplatesIndustry';
 import { EXTENDED_BUSINESS_TEMPLATES } from './businessTemplatesExtended';
+import { GENERAL_BUSINESS_TEMPLATES } from './businessTemplatesGeneral';
 import { ChartAccount, DashboardSchema } from '../types';
 
 export interface BusinessTemplate {
@@ -48,7 +49,8 @@ function ensureTemplateAccounts(accounts: Partial<ChartAccount>[]): Partial<Char
 const RAW_BUSINESS_TEMPLATES: Record<string, BusinessTemplate> = {
   ...CORE_BUSINESS_TEMPLATES,
   ...INDUSTRY_BUSINESS_TEMPLATES,
-  ...EXTENDED_BUSINESS_TEMPLATES
+  ...EXTENDED_BUSINESS_TEMPLATES,
+  ...GENERAL_BUSINESS_TEMPLATES,
 };
 
 export const BUSINESS_TEMPLATES: Record<string, BusinessTemplate> = Object.fromEntries(

@@ -42,6 +42,8 @@ export interface Workspace {
   uid: string;
   name: string;
   businessType: string; // Template ID or "custom"
+  /** Every kind of business these books are for, `businessType` among them (src/lib/businessPresets.ts); set through the server. */
+  businessTypes?: string[];
   type?: string;        // Alias for businessType used in some views
   description?: string;
   createdAt: string;
