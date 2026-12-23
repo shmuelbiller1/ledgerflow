@@ -1,3 +1,4 @@
+import { useEntryOriginText } from '../../hooks/useEntryOriginText';
 import { currentLabelColumns } from '../../lib/currentLabelColumns';
 import { TransactionGridView } from './TransactionGridView';
 import { currentIdentity, useAuthStore } from '../../stores/useAuthStore';
@@ -49,6 +50,7 @@ function useTransactionGridModel() {
   // search and date range can come from a shared link (?search=&from=&to=) and stay in the address (I-17)
   const [linkedList] = useState(() => listStateFromParams(new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search)));
   const filterCriteria = useUIStore(s => s.filterCriteria);
+  const { originText, label: enteredLabel } = useEntryOriginText();
   useEffect(() => {
     if (linkedList.from || linkedList.to) {
       const current = useUIStore.getState().filterCriteria || {};
@@ -359,8 +361,8 @@ function useTransactionGridModel() {
   const handleExportCSV = () => {
     const labelCols = currentLabelColumns();
     downloadCsv(`ledger_export_${getLocalDateISO()}.csv`,
-      ['Date', 'Description', 'Category', 'Project', 'Amount', 'Currency', 'Status', ...labelCols.headers],
-      transactionsWithBalance.map(t => [t.date, t.description, resolveAccountName(accounts, t.lines?.[0]?.accountId, t.lines?.[0]?.accountName), t.project || 'General', csvMoneyIn(t.currency || baseCurrency)(signedCents(t)), t.currency || baseCurrency || '', t.status, ...labelCols.cells(t)]));
+      ['Date', 'Description', 'Category', 'Project', 'Amount', 'Currency', 'Status', enteredLabel, ...labelCols.headers],
+      transactionsWithBalance.map(t => [t.date, t.description, resolveAccountName(accounts, t.lines?.[0]?.accountId, t.lines?.[0]?.accountName), t.project || 'General', csvMoneyIn(t.currency || baseCurrency)(signedCents(t)), t.currency || baseCurrency || '', t.status, originText(t), ...labelCols.cells(t)]));
     toast.success('Transactions exported');
   };
 

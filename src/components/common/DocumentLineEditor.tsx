@@ -7,13 +7,13 @@ import type { ReactNode } from 'react';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import { billItemProblem } from '../../lib/billStock';
 import {
-  customerPricer,
   findInventoryItem,
   lineAmountCents,
   setLineDescription,
   taxCodeToFillFromItem,
 } from '../../lib/invoiceLines';
 import { cn, formatCurrency } from '../../lib/utils';
+import { cataloguePricer } from '../../lib/cataloguePrice';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
@@ -89,6 +89,8 @@ interface DocumentLineEditorProps<T extends DocumentEditorLine> {
   onTaxCodeFill?: (taxCodeId: string) => void;
   fillDefaults?: (line: T, defaults: DocumentDefaults) => T;
   onFieldEdit?: (lineId: string, field: string) => void;
+  /** Invoice-only: lines that took their price from the catalogue (line id → item id). */
+  onItemsPriced?: (lines: Record<string, string>) => void;
   /** Bill-only budget conversion and duplicate-document exclusion. */
   workspaceCurrency?: string;
   exchangeRate?: number;
@@ -127,6 +129,7 @@ export default function DocumentLineEditor<T extends DocumentEditorLine>({
   onTaxCodeFill,
   fillDefaults = line => line,
   onFieldEdit,
+  onItemsPriced,
   workspaceCurrency = currency,
   exchangeRate = 1,
   documentId,
@@ -377,7 +380,9 @@ return (<MoneyInput
                       if (!isInvoiceLine(line)) return;
                       const text = event.target.value;
                       const item = findInventoryItem(inventoryItems, text);
-                      const pricer = customerPricer(useAuthStore.getState().getCurrentWorkspace()?.priceLists, customerId, currency, currency);
+                      // the catalogue is priced in the books' currency: another document's price is worked out at its rate
+                      // (0 while it has none), unless the customer has a price list in that currency
+                      const pricer = cataloguePricer(useAuthStore.getState().getCurrentWorkspace()?.priceLists, customerId, workspaceCurrency, { currency, rate: exchangeRate });
                       // BF-03: a bundle becomes its parts, each a line of its own, `count` bundles (this line's quantity)
                       let parts: InvoiceEditorLine[] = [];
                       if (item && isBundle(item)) {
@@ -401,6 +406,7 @@ return (<MoneyInput
                         parts = bundleInvoiceLines(item, count, inventoryItems, fresh, pricer);
                       }
                       if (parts.length) {
+                        onItemsPriced?.(Object.fromEntries(parts.flatMap(part => { const partItem = findInventoryItem(inventoryItems, part.description); return partItem ? [[part.id, partItem.id]] : []; })));
                         onChange(prev => [...prev.slice(0, idx), ...(parts as unknown as T[]), ...prev.slice(idx + 1)]);
                         return;
                       }
@@ -413,6 +419,7 @@ return (<MoneyInput
                         pricer,
                       );
                       updateAt(idx, current => fillDefaults({ ...current, ...updated } as T, hints));
+                      if (item) onItemsPriced?.({ [line.id]: item.id });
                       if (fillCode) onTaxCodeFill?.(fillCode);
                     }}
                     placeholder="Service or Product"
@@ -474,7 +481,7 @@ return (<MoneyInput
                     invalid={Boolean(fieldErrors[`inv-item-rate-${idx}`])}
                     ariaDescribedBy={fieldErrors[`inv-item-rate-${idx}`] ? `inv-item-rate-${idx}-error` : undefined}
                     className="w-full min-h-11 px-3 py-2 bg-[var(--surface)] border border-[var(--line)] rounded-xl outline-none focus:ring-2 focus:ring-[var(--line)] font-mono"
-                    onChange={rateCents => updateAt(idx, current => ({ ...current, rateCents, amountCents: lineAmountCents(current.quantity || 0, rateCents) }) as T)}
+                    onChange={rateCents => { onFieldEdit?.(line.id, 'price'); updateAt(idx, current => ({ ...current, rateCents, amountCents: lineAmountCents(current.quantity || 0, rateCents) }) as T); }}
                   />
                   <EditorFieldError id={`inv-item-rate-${idx}`} errors={fieldErrors} />
                 </div>

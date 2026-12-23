@@ -21,6 +21,7 @@ import { runDailyAgentRuns } from '../services/agentRuns';
 import { runDailyPayoutSettlement } from '../services/payoutTransferService';
 import { runDailyBankMatchingWorkflow, runDailyMonthEndWorkflow, runDailyReceiptWorkflow, runDailyUtilityBillsWorkflow } from '../services/scheduledWorkflows';
 import { getDb, type Firestore } from '../db/firestore';
+import { withEntryOrigin } from '../utils/entryOriginContext';
 
 
 export interface CronSchedule {
@@ -89,7 +90,7 @@ export async function runCron(cronId: string, options: { db?: Firestore; jobs?: 
   const results: Record<string, string> = {};
   for (const job of options.jobs || jobsFor(cronId)) {
     try {
-      await job.run();
+      await withEntryOrigin({ via: 'system', command: `daily:${job.id}` }, () => job.run());
       results[job.id] = 'ok';
     } catch (err) {
       console.error(`[Cron] ${job.id} failed:`, err);

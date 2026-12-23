@@ -1,4 +1,8 @@
 import { useDocumentDefaults } from '../../hooks/useDocumentDefaults';
+import { useStartingCurrency } from '../../hooks/useStartingCurrency';
+import CurrencyDefaultNote from '../common/CurrencyDefaultNote';
+import { currencyDefaultText } from '../../locales/areas/currency-default';
+import { useArea } from '../../locales/useArea';
 import { addCalendarDays, documentDefaultsOf, usualDueDaysForVendor, vendorHistoryDefaults } from '../../lib/documentDefaults';
 import { ReceiptEmailInboxLauncher } from './ReceiptEmailInboxLauncher';
 import DocumentMoreOptions from '../common/DocumentMoreOptions';
@@ -6,6 +10,7 @@ import { hasBillOptions } from '../../lib/documentOptions';
 import { useDialog } from '../../hooks/useDialog';
 import { useSuggestedRate } from '../../hooks/useSuggestedRate';
 import { documentCurrencies } from '../../lib/exchangeRates';
+import { documentInCurrency, linesInCurrency, mustAskForRate, NO_CURRENCY, rateMissing, rateWasTyped, takenAway } from '../../lib/documentCurrencyChange';
 import { latestDocumentFor } from '../../lib/repeatDocument';
 import { isArchivedParty } from '../../lib/contacts';
 import { SaveRetryBanner } from '../ui/SaveRetryBanner';
@@ -23,6 +28,7 @@ import { billItemProblem } from '../../lib/billStock';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { nextDocumentNumber } from '../../services/documentNumbers';
 import AsyncButton from '../ui/AsyncButton';
+import ExchangeRateInput from '../common/ExchangeRateInput';
 import { evaluateApprovalRequirement } from '../../lib/approvalWorkflow';
 import { billBookCents, billLimitCents, mayDecideHeldBills } from '../../lib/billApproval';
 import { TaxCodeSuggestionPanel } from '../transactions/TaxCodeSuggestionPanel';
@@ -100,6 +106,8 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
   const editingExisting = Boolean(initialBill?.id);
   // I-23: true once a due date was chosen on purpose (typed, given by the caller, or restored from a draft)
   const [dueTyped, setDueTyped] = useState(false);
+  // the rate fills itself in for another currency until the person types one (BA-06, I-23)
+  const [rateTyped, setRateTyped] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [repeat, setRepeat] = useState<'' | 'weekly' | 'monthly' | 'quarterly' | 'yearly'>('');
   useEffect(() => {
@@ -160,9 +168,11 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
     // screen keeps this dialog mounted, and a due date typed on the last bill is not a choice for this one.
     const givenDue = typeof initialBill.dueDate === 'string' && initialBill.dueDate !== '';
     setDueTyped(givenDue);
+    // nor are the last bill's currency and rate this one's
+    setRateTyped(false);
     const openingDays = !initialBill.id && !givenDue && initialBill.vendorId ? usualDueDaysForVendor(storeBills, initialBill.vendorId) : null;
     setBill(prev => {
-      const next = { ...prev, ...defaultTax, ...fields };
+      const next = { ...prev, ...NO_CURRENCY, ...defaultTax, ...fields };
       return openingDays === null || !/^\d{4}-\d{2}-\d{2}$/.test(next.date || '') ? next : { ...next, dueDate: addCalendarDays(next.date!, openingDays) };
     });
     const savedMemo = initialBill.metadata?.memo;
@@ -192,6 +202,22 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
   const taxRounding = useAuthStore(s => s.getCurrentWorkspace()?.taxRounding) || 'half_up';
   const totals = documentTotals(total, 0, taxCode, pricesIncludeTax, taxRounding);
   const billCurrency = bill.currency || workspaceCurrency;
+  const currencyText = useArea(currencyDefaultText);
+  const currencyParty = safeVendors.find(v => v.id === bill.vendorId);
+  const savedCurrency = initialBill?.currency || workspaceCurrency;
+  const starting = useStartingCurrency({
+    isOpen, isNew: !editingExisting && !initialBill?.currency, party: currencyParty, lines: splits, home: workspaceCurrency, current: billCurrency,
+    untouched: [...splits, ...(initialBill?.splits || [])].every(sp => !sp.amountCents),
+    saved: editingExisting ? { currency: savedCurrency, rate: initialBill?.exchangeRate ?? 1, used: initialBill?.metadata?.rateUsed as Record<string, unknown> | undefined } : undefined,
+    onChange: (code, known, kept) => {
+      const change = { from: billCurrency, to: code, kept }, keep = {};
+      setBill(prev => documentInCurrency(prev, change, known));
+      setSplits(prev => linesInCurrency(prev, change));
+      setRateTyped(Boolean(known));
+      documentInCurrency(bill, { ...change, keep }); linesInCurrency(splits, { ...change, keep });
+      return keep;
+    },
+  });
   // I-23: a new bill for a vendor can copy the lines of their latest bill (amounts included)
   const lastForVendor = !editingExisting && bill.vendorId
     ? latestDocumentFor(storeBills, b => b.vendorId === bill.vendorId, b => b.splits) : null;
@@ -200,6 +226,8 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
   const splitsEmpty = splits.every(sp => !sp.amountCents);
   const repeatLast = () => {
     if (!lastForVendor?.splits) return;
+    // the copied amounts are in that bill's currency
+    starting.follow(lastForVendor.currency || workspaceCurrency);
     setSplits(lastForVendor.splits.map(s => copyLine(s, false)));
     setBill(prev => ({
       ...prev,
@@ -207,10 +235,8 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
       ...(lastForVendor.pricesIncludeTax !== undefined ? { pricesIncludeTax: lastForVendor.pricesIncludeTax } : {}),
     }));
   };
-  // the rate fills itself in for another currency until the person types one (BA-06, I-23)
-  const [rateTyped, setRateTyped] = useState(false);
   const rateNote = useSuggestedRate({
-    currency: billCurrency, homeCurrency: workspaceCurrency, enabled: !editingExisting && !rateTyped, docs: storeBills, date: bill.date,
+    currency: billCurrency, homeCurrency: workspaceCurrency, enabled: (!editingExisting || billCurrency !== savedCurrency) && !rateTyped, docs: storeBills, date: bill.date,
     // BM-06: where the rate came from, kept with the bill
     onRate: (rate, from) => setBill(prev => ({ ...prev, exchangeRate: rate, metadata: { ...prev.metadata, rateUsed: { rate, ...from } } })),
   });
@@ -223,12 +249,9 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
 
   const handleVendorSelect = (vendorId: string) => {
     const vend = safeVendors.find(v => v.id === vendorId);
+    setBill(prev => ({ ...prev, vendorId, vendorName: vend?.name, ...followedDue(prev.date || '', vend ? usualDueDaysForVendor(storeBills, vend.id) : null) }));
     // a new bill starts in the vendor's currency (Y-22); an existing one keeps its own
-    setBill(prev => {
-      const vendorCurrency = vend && !editingExisting ? (vend.currency || workspaceCurrency) : null;
-      const currencyChange = vendorCurrency && vendorCurrency !== (prev.currency || workspaceCurrency) ? { currency: vendorCurrency, exchangeRate: 1 } : {};
-      return { ...prev, vendorId, vendorName: vend?.name, ...currencyChange, ...followedDue(prev.date || '', vend ? usualDueDaysForVendor(storeBills, vend.id) : null) };
-    });
+    starting.partyChanged(vend);
 
     if (!vend || editingExisting) return;
     const hints = documentDefaultsOf(vend);
@@ -247,6 +270,10 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
     if (customProblem) { toast.error(customProblem); return; }
     if (!bill.vendorId) {
       showFieldError('bill-vendor', 'Please select a vendor');
+      return;
+    }
+    if (mustAskForRate({ document: bill, currency: billCurrency, home: workspaceCurrency, savingAs: actionStatus || 'pending', saved: initialBill })) {
+      showFieldError('bill-exchange-rate', currencyText('rateNeeded', { currency: billCurrency, home: workspaceCurrency }));
       return;
     }
     // a stock line needs its units and what they cost before it can post (J-08); the refusal
@@ -320,6 +347,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
         }),
         metadata: {
           ...(bill.metadata || {}),
+          ...takenAway({ rateUsed: initialBill?.metadata?.rateUsed }, { rateUsed: bill.metadata?.rateUsed }),
           customFields: billCustomValues,
           memo,
           // keep the hold with the bill so a reviewer (and the audit trail) can see it was held, and
@@ -356,11 +384,16 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
   // bill sets it again, so nothing has to reset it here (and a setState-in-effect would be a warning)
   const markSaved = () => setDirty(false);
   // EU-B3: the open form is kept in this browser until it is saved or discarded (files are not kept)
-  const draftValue = { bill, splits, memo, repeat, dueTyped };
+  const draftValue = { bill, splits, memo, repeat, dueTyped, currencyPicked: starting.picked };
   const restoreDraft = (kept: typeof draftValue) => {
     setBill(kept.bill); setSplits(kept.splits); setMemo(kept.memo); setRepeat(kept.repeat || ''); setDirty(true);
     // a draft from before the flag existed: its due date is treated as chosen (Codex on #1165)
     setDueTyped(kept.dueTyped ?? true);
+    // the rate typed and the currency chosen before stay the person's own (a draft from before this was kept: chosen)
+    const typed = rateWasTyped(kept.bill);
+    setRateTyped(typed);
+    starting.restored(kept.bill.currency || workspaceCurrency, kept.currencyPicked ?? true,
+      typed ? { rate: kept.bill.exchangeRate ?? 1, used: kept.bill.metadata?.rateUsed as Record<string, unknown> } : undefined);
   };
   const draft = useFormDraft({
     form: 'bill', label: 'bill', workspaceId: useAuthStore.getState().currentWorkspaceId, documentId: initialBill?.id, open: isOpen, dirty,
@@ -586,18 +619,26 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
               <div className="space-y-2">
                 <label htmlFor="bill-currency" className="micro-label">Currency</label>
                 <select id="bill-currency" value={billCurrency}
-                  onChange={(e) => setBill({ ...bill, currency: e.target.value, exchangeRate: e.target.value === workspaceCurrency ? 1 : bill.exchangeRate })}
+                  onChange={(e) => starting.pick(e.target.value)}
                   className="input-field w-full px-5 py-3.5 bg-[var(--ink)] border border-[var(--line)] rounded-xl outline-none font-bold">
                   {documentCurrencies(workspaceCurrency, billCurrency, [...storeBills, ...safeVendors]).map(c => <option key={c} value={c}>{c}</option>)}
                 </select>
+                {!editingExisting && <CurrencyDefaultNote current={billCurrency} home={workspaceCurrency} start={starting.start} labels={starting.labels}
+                  party={currencyParty ? { id: currencyParty.id, name: currencyParty.name, collection: 'vendors' } : null} />}
               </div>
               {billCurrency !== workspaceCurrency && (
                 <div className="space-y-2">
                   <label htmlFor="bill-exchange-rate" className="micro-label">1 {billCurrency} = ? {workspaceCurrency}</label>
-                  <input id="bill-exchange-rate" type="number" step="any" min="0.0000000001" value={bill.exchangeRate || 1}
-                    onChange={(e) => { setRateTyped(true); const rate = Number.parseFloat(e.target.value || '1'); setBill({ ...bill, exchangeRate: rate, metadata: { ...bill.metadata, rateUsed: { rate, date: bill.date || getLocalDateISO(), source: 'typed' } } }); }}
-                    className="input-field w-full px-5 py-3.5 bg-[var(--ink)] border border-[var(--line)] rounded-xl outline-none font-bold" />
-                  {rateNote && <p role="status" className="text-xs text-[var(--muted)] px-2">{rateNote}</p>}
+                  <ExchangeRateInput key={billCurrency} id="bill-exchange-rate" rate={rateMissing(bill, billCurrency, workspaceCurrency) ? undefined : bill.exchangeRate ?? 1}
+                    onRate={rate => {
+                      const used = rate ? { rate, date: bill.date || getLocalDateISO(), source: 'typed' } : undefined;
+                      setRateTyped(true); starting.rememberRate(rate ? { rate, used } : undefined);
+                      setBill(prev => ({ ...prev, exchangeRate: rate ?? 1, metadata: { ...prev.metadata, rateUsed: used } }));
+                    }}
+                    errorId={fieldErrors['bill-exchange-rate'] ? 'bill-exchange-rate-error' : undefined}
+                    size="px-5 py-3.5 font-bold" />
+                  {fieldError('bill-exchange-rate')}
+                  <p role="status" className="text-xs text-[var(--muted)] px-2">{rateNote ? `${rateNote}. ` : ''}{currencyText('rateIsEstimate')}</p>
                 </div>
               )}
             </div>

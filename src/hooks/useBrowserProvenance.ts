@@ -1,5 +1,6 @@
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useDataNeedsStore } from '../stores/useDataNeedsStore';
+import { useAuthStore } from '../stores/useAuthStore';
 import type { LedgerKey } from '../lib/ledgerCollections';
 import { browserProvenance, type ReportProvenance } from '../lib/reportProvenance';
 
@@ -11,5 +12,7 @@ export function useBrowserProvenance(keys: readonly LedgerKey[], serverError: bo
   const truncatedCollections = useLedgerStore(s => s.truncatedCollections);
   const isDataTruncated = useLedgerStore(s => s.isDataTruncated);
   const failed = useDataNeedsStore(s => s.failed);
-  return browserProvenance(keys, { truncatedCollections: truncatedCollections || {}, isDataTruncated, failed }, serverError);
+  // a guest's sample books are only in this browser: no server report exists, so none failed
+  const guest = useAuthStore(s => s.isGuest && !s.user);
+  return browserProvenance(keys, { truncatedCollections: truncatedCollections || {}, isDataTruncated, failed }, serverError && !guest);
 }

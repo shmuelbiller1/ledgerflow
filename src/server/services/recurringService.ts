@@ -10,6 +10,7 @@
  *    workspace and balance; otherwise nothing is written and the schedule shows the problem.
  * Before this, invoice schedules wrote ledger entries with blank accounts and no workspace.
  */
+import { withEntryOrigin } from '../utils/entryOriginContext';
 import { getDb, FieldValue, isWorkspaceMemberData } from '../db/firestore';
 import type { DocumentData, Firestore } from '../db/firestore';
 import type { Bill, Estimate, Invoice, RecurringTransaction, Transaction } from '../../types';
@@ -334,13 +335,13 @@ export async function processRecurring(db: Firestore, asOf?: string): Promise<Pr
     const operationId = `${item.templateId}:${item.transaction.date}`;
     if (!rule?.workspaceId || failedRules.has(item.templateId)) continue; // later occurrences wait for the first
     try {
-      const out = isInvoiceSchedule(rule)
-        ? await generateInvoice(db, rule, String(item.transaction.date), item.updatedNextOccurrence)
+      const out = await withEntryOrigin({ via: 'recurring', from: { kind: 'recurring', id: rule.id } }, () => isInvoiceSchedule(rule)
+        ? generateInvoice(db, rule, String(item.transaction.date), item.updatedNextOccurrence)
         : isBillSchedule(rule)
-          ? await generateBill(db, rule, String(item.transaction.date), item.updatedNextOccurrence)
+          ? generateBill(db, rule, String(item.transaction.date), item.updatedNextOccurrence)
           : isEstimateSchedule(rule)
-            ? await generateEstimate(db, rule, String(item.transaction.date), item.updatedNextOccurrence)
-            : await generateEntry(db, rule, item.transaction, item.updatedNextOccurrence);
+            ? generateEstimate(db, rule, String(item.transaction.date), item.updatedNextOccurrence)
+            : generateEntry(db, rule, item.transaction, item.updatedNextOccurrence));
       result.processedCount++;
       result.details.push({ operationId, status: 'success', ...out });
     } catch (err) {
