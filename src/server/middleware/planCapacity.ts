@@ -7,6 +7,7 @@ import { aiSpendBypassed, resolveEffectiveEntitlement, type PlatformGrantRecord 
 import { getDb, requireLiveDb } from '../db/firestore';
 import type { Firestore } from '../db/firestore';
 import { monthlyEntriesUsed, monthlyEntryLimit } from '../quotaMeter';
+import { paymentVolumeUsage, type PaymentVolumeUsage } from '../services/paymentVolumeUsage';
 import { workspaceGrantState, workspaceOwnerUids } from '../services/platformGrantService';
 import { effectiveGrantAiCredits } from '../services/platformGrantCredits';
 import { pendingInviteSeats, resolveWorkspaceSeatPolicy } from '../services/workspaceSeatPolicy';
@@ -14,7 +15,6 @@ import { pendingInviteSeats, resolveWorkspaceSeatPolicy } from '../services/work
 export type MeteredResource =
   | 'entities'
   | 'firmClients'
-  | 'paymentVolume'
   | 'seats'
   | 'storage'
   | 'transactions';
@@ -113,17 +113,6 @@ export function requirePlanCapacity(resource: MeteredResource, dbOverride?: unkn
             current: currentClients,
           });
         }
-      } else if (resource === 'paymentVolume') {
-        // Payment volume scales via platform revenue-share bps; never hard-block collecting cash unless explicitly capped.
-        if (wsData.maxMonthlyPaymentVolumeCents && Number(wsData.currentMonthPaymentVolumeCents || 0) >= Number(wsData.maxMonthlyPaymentVolumeCents)) {
-          return res.status(402).json({
-            status: 'error',
-            message: 'Payment Required: Monthly payment volume limit reached.',
-            code: 'PAYMENT_VOLUME_CAPACITY_EXCEEDED',
-            cap: Number(wsData.maxMonthlyPaymentVolumeCents),
-            current: Number(wsData.currentMonthPaymentVolumeCents || 0),
-          });
-        }
       } else if (resource === 'seats') {
         // CR5 + #1335 B7: the one seat-policy answer shared with workspace.invite,
         // invite.accept, workspace.addmember and the billing/usage screens. The plan limit (1 on
@@ -179,7 +168,7 @@ export interface WorkspaceUsage {
   entries: { used: number; limit: number | null };
   entities: { used: number; limit: number };
   firmClients: { used: number; limit: number };
-  paymentVolumeCents: { used: number; limit: number; platformFeeBps: number; reliable: false };
+  paymentVolumeCents: PaymentVolumeUsage & { platformFeeBps: number; reliable: true };
   seats: { used: number; limit: number };
   storageMb: { used: number; limit: number };
   /** SBX-2 Part 7: the in-app assistant this month */
@@ -343,7 +332,7 @@ export async function workspaceUsage(db: Firestore, workspaceId: string): Promis
   const ownerUid = String(ws.uid || '');
   const currentMonth = new Date().toISOString().slice(0, 7);
 
-  const [txRes, groupRes, clientRes, payRes] = await Promise.all([
+  const [txRes, entityRes, clientRes, paymentVolume] = await Promise.all([
     // QT1: the same immutable counter the quota takes from, so the screen cannot show a workspace "over" a
     // limit while its next journal is accepted (or the other way round)
     db.pool.query(
@@ -352,32 +341,26 @@ export async function workspaceUsage(db: Firestore, workspaceId: string): Promis
         where workspace_id = $1 and data->>'month' = $2`,
       [workspaceId, currentMonth],
     ),
-    ownerUid
-      ? db.pool.query(
-          `select coalesce(max(jsonb_array_length(coalesce(data->'workspaceIds', '[]'::jsonb))), 1)::int as n
-             from ${db.tableSource('workspaceGroups')}
-            where data->>'ownerUid' = $1`,
-          [ownerUid],
-        )
-      : Promise.resolve({ rows: [{ n: 1 }] }),
+    // Same counting rule as assertEntityCapacity: owned, non-seller-provisioned, non-deleted books.
     ownerUid
       ? db.pool.query(
           `select count(*)::int as n
              from ${db.tableSource('workspaces')}
             where data->>'uid' = $1
-               or coalesce(data->'members', '[]'::jsonb) ? $1
-               or (data->'roles' ? $1)`,
+              and (data->'deletedAt' is null or data->'deletedAt' = 'null'::jsonb)
+              and (data->'provisionedBySeller' is null or data->'provisionedBySeller' = 'null'::jsonb)`,
           [ownerUid],
         )
-      : Promise.resolve({ rows: [{ n: 1 }] }),
+      : Promise.resolve({ rows: [{ n: 0 }] }),
+    // Same counting rule as assertFirmClientCapacity: durable seller-provisioned markers, not deleted.
     db.pool.query(
-      `select coalesce(sum((data->>'amountCents')::bigint), 0)::bigint as vol
-         from ${db.tableSource('payments')}
-        where workspace_id = $1
-          and coalesce(data->>'status', 'completed') not in ('void', 'failed')
-          and left(coalesce(data->>'paymentDate', data->>'date', ''), 7) = $2`,
-      [workspaceId, currentMonth],
+      `select count(*)::int as n
+         from ${db.tableSource('workspaces')}
+        where data->'provisionedBySeller'->>'sellerWorkspaceId' = $1
+          and (data->'deletedAt' is null or data->'deletedAt' = 'null'::jsonb)`,
+      [workspaceId],
     ),
+    paymentVolumeUsage(db, workspaceId, ws, limits.paymentVolumeCents),
   ]);
 
   const assistant = (await assistantUsage(db, workspaceId, ws))!;
@@ -400,21 +383,15 @@ export async function workspaceUsage(db: Firestore, workspaceId: string): Promis
       limit: monthlyEntryLimit(ws),
     },
     entities: {
-      used: Math.max(1, Number(groupRes.rows[0]?.n || 1)),
+      used: Number(entityRes.rows[0]?.n || 0),
       limit: Number(ws.maxEntities || 0) || (limits.entities + Number(ws.extraEntities || 0)),
     },
     firmClients: {
-      used: Math.max(1, Number(clientRes.rows[0]?.n || 1)),
+      used: Number(clientRes.rows[0]?.n || 0),
       limit: Number(ws.maxFirmClients || 0) || (limits.firmClients + Number(ws.extraFirmClients || 0)),
     },
-    paymentVolumeCents: {
-      used: Number(payRes.rows[0]?.vol || 0),
-      limit: Number(ws.maxMonthlyPaymentVolumeCents || 0) || limits.paymentVolumeCents,
-      platformFeeBps: limits.platformFeeBps,
-      // Kept only for old API consumers. This adds different currencies' minor units, includes
-      // accounting payments rather than processor settlement, and has no approved billing scope.
-      reliable: false,
-    },
+    // money that really moved online, in the books' currency; passing the limit only warns (CR6)
+    paymentVolumeCents: { ...paymentVolume, platformFeeBps: limits.platformFeeBps, reliable: true },
     seats: {
       // CR5: the same occupied-seat count as the invitation command, member-add gate and billing
       // status: unique members plus the creator plus pending, unexpired invitations.

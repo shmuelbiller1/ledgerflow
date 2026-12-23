@@ -1,13 +1,13 @@
 /**
  * The customer portal page (K-27): the customer's invoices with what is still due and "View and pay";
  * a dead link says so with a heading. The link control on the customer's page makes, copies and turns
- * off the link; a viewer without a link sees nothing.
+ * off the link; a viewer sees nothing.
  */
 import './helpers/dom';
 import test, { afterEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import CustomerPortalPage from '../components/sales/CustomerPortalPage';
 import CustomerPortalLink from '../components/sales/CustomerPortalLink';
 import { setComponentWorkspace } from './helpers/componentFixtures';
@@ -16,11 +16,11 @@ import { makeCustomer } from './fixtures';
 import { getSupabase } from '../lib/db/client';
 
 const realFetch = globalThis.fetch;
-const answer = (status: number, body: unknown) => {
+const answer = (status: number, body: unknown | ((method: string) => unknown)) => {
   const calls: Array<{ url: string; method: string }> = [];
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     calls.push({ url: String(input), method: init?.method || 'GET' });
-    return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+    return new Response(JSON.stringify(typeof body === 'function' ? body(init?.method || 'GET') : body), { status, headers: { 'Content-Type': 'application/json' } });
   }) as typeof fetch;
   return calls;
 };
@@ -55,21 +55,35 @@ describe('Customer portal', () => {
     setComponentWorkspace('bookkeeper');
     const acme = makeCustomer({ id: 'c1', name: 'Acme' });
     useLedgerStore.setState({ customers: [acme] });
-    const calls = answer(200, { status: 'success', token: 'cp_new' });
-    const { rerender } = render(<CustomerPortalLink customer={acme} />);
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Make a portal link' })); });
-    await waitFor(() => assert.equal(useLedgerStore.getState().customers[0].portalToken, 'cp_new'));
-    assert.deepEqual([calls[0].url, calls[0].method], ['/api/v1/workspaces/component-workspace/customers/c1/portal-link', 'POST']);
-    rerender(<CustomerPortalLink customer={useLedgerStore.getState().customers[0]} />);
-    assert.match((screen.getByLabelText('Portal link') as HTMLInputElement).value, /\/c\/cp_new$/);
+    const calls = answer(200, (method: string) => ({ status: 'success', ...(method === 'POST' ? { token: 'cp_new' } : { token: '' }) }));
+    render(<CustomerPortalLink customer={acme} />);
+    const make = await screen.findByRole('button', { name: 'Make a portal link' });
+    await act(async () => { fireEvent.click(make); });
+    assert.match((await screen.findByLabelText<HTMLInputElement>('Portal link')).value, /\/c\/cp_new$/);
+    assert.equal(useLedgerStore.getState().customers[0].portalToken, undefined, 'the code is not kept on the record');
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Turn off' })); });
-    await waitFor(() => assert.equal(useLedgerStore.getState().customers[0].portalToken, null));
-    assert.equal(calls[1].method, 'DELETE');
+    assert.ok(await screen.findByRole('button', { name: 'Make a portal link' }));
+    const path = '/api/v1/workspaces/component-workspace/customers/c1/portal-link';
+    assert.deepEqual(calls.map(c => [c.url, c.method]), [[path, 'GET'], [path, 'POST'], [path, 'DELETE']]);
   });
 
-  test('a viewer without a link sees nothing', () => {
+  test('on the customer page: a link that exists is asked for and shown, and a failed read says so', async () => {
+    setComponentWorkspace('bookkeeper');
+    answer(200, { status: 'success', token: 'cp_kept' });
+    render(<CustomerPortalLink customer={makeCustomer({ id: 'c1', name: 'Acme' })} />);
+    assert.match((await screen.findByLabelText<HTMLInputElement>('Portal link')).value, /\/c\/cp_kept$/);
+    cleanup();
+    answer(403, { status: 'error', message: 'No access' });
+    render(<CustomerPortalLink customer={makeCustomer({ id: 'c2', name: 'Beta' })} />);
+    assert.match((await screen.findByRole('alert')).textContent || '', /could not be read/);
+    assert.equal(screen.queryByRole('button', { name: 'Make a portal link' }), null, 'a link may exist: none is replaced blindly');
+  });
+
+  test('a viewer sees nothing, and nothing is asked for, even where the record still holds an old code', () => {
     setComponentWorkspace('viewer');
-    const { container } = render(<CustomerPortalLink customer={makeCustomer({ id: 'c1', name: 'Acme' })} />);
+    const calls = answer(200, { status: 'success', token: 'cp_kept' });
+    const { container } = render(<CustomerPortalLink customer={makeCustomer({ id: 'c1', name: 'Acme', portalToken: 'cp_old' })} />);
     assert.equal(container.textContent, '');
+    assert.equal(calls.length, 0);
   });
 });

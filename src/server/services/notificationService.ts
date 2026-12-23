@@ -83,7 +83,7 @@ export async function notify(db: Firestore, input: NotifyInput): Promise<number>
     // S-18: those who chose an email for each notice get one (a notice told before is not emailed again)
     if (told.length) {
       const users = new Map(profiles.map((p, i) => [everyone[i], p.data() as Record<string, unknown> | undefined]));
-      await emailNoticeNow(told.map(uid => ({ uid, user: users.get(uid) })), { workspaceName: String(workspace.name || ''), title: input.title, message: input.message });
+      await emailNoticeNow(db, told.map(uid => ({ uid, user: users.get(uid) })), { workspaceId: input.workspaceId, workspace: workspace as Record<string, unknown>, workspaceName: String(workspace.name || ''), title: input.title, message: input.message });
     }
     return sent;
   } catch (err) {
@@ -190,10 +190,11 @@ export async function pruneNotifications(db: Firestore, now = new Date()): Promi
   return removed;
 }
 
-export async function runNotificationJobs(): Promise<{ overdue: number; removed: number }> {
+export async function runNotificationJobs(): Promise<{ overdue: number; removed: number; paymentVolume: number }> {
   const { getDb } = await import('../db/firestore');
   const db = getDb();
   const { pruneRateLimitEntries } = await import('../middleware/sharedRateLimiter');
   await pruneRateLimitEntries(db).catch(err => logger.warn('rate-limit cleanup failed', { error: err instanceof Error ? err.message : String(err) }));
-  return { overdue: await notifyNewlyOverdue(db), removed: await pruneNotifications(db) };
+  const { warnPaymentVolume } = await import('./paymentVolumeUsage');
+  return { overdue: await notifyNewlyOverdue(db), removed: await pruneNotifications(db), paymentVolume: await warnPaymentVolume(db) };
 }

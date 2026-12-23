@@ -493,7 +493,7 @@ export function accessReviewCalendarIcs(workspaceName: string, nextDueDate: stri
     `PRODID:-//${BRAND.name}//Access Review Reminder//EN`,
     'CALSCALE:GREGORIAN',
     'BEGIN:VEVENT',
-    `UID:ledgerflow-access-review-${compactDate}@ledgerflow.app`,
+    `UID:ledgerflow-access-review-${compactDate}@${BRAND.domain}`,
     `DTSTAMP:${dtStamp}`,
     `DTSTART;VALUE=DATE:${compactDate}`,
     'RRULE:FREQ=MONTHLY',

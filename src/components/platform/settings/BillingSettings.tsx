@@ -16,7 +16,7 @@ export default function BillingSettings() {
   const isGuest = useAuthStore(state => state.isGuest);
   const workspaces = useAuthStore(state => state.workspaces);
   const currentWorkspace = workspaces.find(w => w.id === currentWorkspaceId);
-  const [billingStatus, setBillingStatus] = useState<{ plan?: string; paymentStatus?: string | null; hasSubscription?: boolean; planEndsAt?: string | null; effectivePlan?: string; planSource?: string; effectiveGrantExpiresAt?: string | null } | null>(null);
+  const [billingStatus, setBillingStatus] = useState<{ plan?: string; paymentStatus?: string | null; hasSubscription?: boolean; checkoutReady?: boolean; planEndsAt?: string | null; effectivePlan?: string; planSource?: string; effectiveGrantExpiresAt?: string | null } | null>(null);
   const [isVerifying, setIsVerifying] = useState(false);
 
   useEffect(() => {
@@ -74,8 +74,8 @@ export default function BillingSettings() {
 
   const handleCheckout = async (plan: string) => {
     if (!currentWorkspace?.id || !auth.currentUser) return;
+    const toastId = toast.loading('Opening the secure checkout…');
     try {
-      const toastId = toast.loading('Initiating secure checkout via Stripe...');
       const data = await runCommand<{ url?: string; message?: string }>({
         path: '/api/v1/billing/checkout',
         method: 'POST',
@@ -88,14 +88,15 @@ export default function BillingSettings() {
         throw new Error(data.message || 'Failed to create checkout session');
       }
     } catch (e) {
-      toast.error('Checkout Error', { description: commandErrorMessage(e, uiLanguageNow()) });
+      toast.dismiss(toastId);
+      toast.error('The checkout could not be opened', { description: commandErrorMessage(e, uiLanguageNow()) });
     }
   };
 
   const handleOpenPortal = async () => {
     if (!currentWorkspace?.id || !auth.currentUser) return;
+    const toastId = toast.loading('Opening Manage subscription…');
     try {
-      const toastId = toast.loading('Opening customer portal...');
       const data = await runCommand<{ url?: string; message?: string }>({
         path: '/api/v1/billing/portal',
         method: 'POST',
@@ -108,7 +109,8 @@ export default function BillingSettings() {
         throw new Error(data.message || 'Customer portal unavailable');
       }
     } catch (e) {
-      toast.error('Portal Error', { description: commandErrorMessage(e, uiLanguageNow()) });
+      toast.dismiss(toastId);
+      toast.error('Manage subscription could not be opened', { description: commandErrorMessage(e, uiLanguageNow()) });
     }
   };
 
@@ -129,6 +131,9 @@ export default function BillingSettings() {
   // #1335 B7: when the plan comes from a platform grant, show when that grant ends — the same
   // detail the admin grant directory shows, so the customer screen is not left without it
   const grantExpiry = billingStatus?.effectiveGrantExpiresAt;
+
+  // no card payments on this installation yet: say so, and offer no button that can only fail
+  const notOpenYet = billingStatus?.checkoutReady === false && !billingStatus.hasSubscription;
 
   // the one plan table (src/lib/plans.ts), shared with the public pricing page and the checkout
   const plans = PLANS.map(p => ({
@@ -203,6 +208,9 @@ export default function BillingSettings() {
           </div>
         </div>
 
+        {notOpenYet && <p role="status" className="mb-6 p-4 rounded-2xl border border-[var(--line)] bg-[var(--surface)] text-sm text-[var(--text)]">
+          Paid plans are not open yet. The prices below are what they will cost; nothing is charged now.
+        </p>}
         {billingStatus && <p role="note" className="mb-6 text-sm text-[var(--muted)]">
           {billingStatus.hasSubscription
             ? 'Stripe billing is separate from workspace access. An access grant does not cancel a subscription or stop its charges; use Manage Portal to review invoices and amounts, including tax.'
@@ -269,6 +277,13 @@ export default function BillingSettings() {
                       className="w-full py-2.5 bg-[var(--elevated)] text-[var(--muted)] font-semibold text-xs rounded-xl cursor-not-allowed"
                     >
                       Included
+                    </button>
+                  ) : notOpenYet ? (
+                    <button
+                      disabled
+                      className="w-full py-2.5 bg-[var(--elevated)] text-[var(--muted)] font-semibold text-xs rounded-xl cursor-not-allowed"
+                    >
+                      Not open yet
                     </button>
                   ) : (
                     <RequireRole requiredRole="owner" disableOnly tooltip="Only the workspace owner can upgrade plans">

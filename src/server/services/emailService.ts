@@ -1,6 +1,6 @@
 import { sendMail } from './mailer';
 
-import { BRAND_NAME } from '../../config/brand';
+import { BRAND, BRAND_NAME } from '../../config/brand';
 export interface EmailAttachment {
   filename: string;
   content: string | Buffer;
@@ -46,7 +46,7 @@ export interface SupportNotificationParams {
  * Sends a notification email to the user when a support agent replies to their ticket.
  */
 export async function sendSupportNotification(params: SupportNotificationParams): Promise<EmailDeliveryResult> {
-  const fromEmail = process.env.EMAIL_FROM || 'support@ledgerflow.app';
+  const fromEmail = process.env.EMAIL_FROM || BRAND.supportEmail;
   
   const safeTicketSubject = escapeHtml(params.ticketSubject);
   const safeMessageBody = escapeHtml(params.messageBody).replace(/\n/g, '<br/>');
@@ -75,7 +75,7 @@ export async function sendSupportNotification(params: SupportNotificationParams)
  * All user-supplied inputs are HTML-escaped to prevent email template injection.
  */
 export async function deliverInvoiceEmail(params: SendInvoiceEmailParams): Promise<EmailDeliveryResult> {
-  const fromEmail = process.env.EMAIL_FROM || 'invoices@ledgerflow.app';
+  const fromEmail = process.env.EMAIL_FROM || `invoices@${BRAND.domain}`;
   
   const safeInvoiceNumber = params.invoiceNumber ? escapeHtml(params.invoiceNumber) : '';
   const safeCustomerName = params.customerName ? escapeHtml(params.customerName) : '';
@@ -137,7 +137,7 @@ export interface ErrorDigestEmailParams {
  * Sends a daily/periodic error digest email summarizing captured telemetry signatures.
  */
 export async function sendErrorDigestEmail(params: ErrorDigestEmailParams): Promise<EmailDeliveryResult> {
-  const fromEmail = process.env.EMAIL_FROM || 'alerts@ledgerflow.app';
+  const fromEmail = process.env.EMAIL_FROM || `alerts@${BRAND.domain}`;
   const safeSubject = escapeHtml(params.subject || `[${BRAND_NAME}] Error Digest: ${params.totalErrors} error(s) in last ${params.periodHours}h`);
 
   const groupRowsHtml = params.groups.map(g => {

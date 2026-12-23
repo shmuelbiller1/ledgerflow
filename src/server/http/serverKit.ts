@@ -3,6 +3,7 @@
  * replies, the audit writer, the admin billing config and report data loading. Route files import
  * them from here.
  */
+import { BRAND } from '../../config/brand';
 import express from "express";
 import path from "path";
 import os from "os";
@@ -280,7 +281,7 @@ export async function authorizeWorkspace(req: AuthenticatedRequest, workspaceId:
     if (!isSystemAdmin && !isBillingOrMetadataRoute) {
       // 1. Account Freeze enforcement (concurrentUserLimit = 0 denotes administratively frozen account)
       if (data?.concurrentUserLimit === 0) {
-        throw new Error("FORBIDDEN: This workspace is administratively suspended/frozen by Systems Administration. Please contact support@ledgerflow.app.");
+        throw new Error(`FORBIDDEN: This workspace is administratively suspended/frozen by Systems Administration. Please contact ${BRAND.supportEmail}.`);
       }
 
       const method = req.method || "GET";

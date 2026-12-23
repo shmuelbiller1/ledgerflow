@@ -40,8 +40,13 @@ const RevokeInvitationBody = z.object({ reason }).strict();
 const AcceptBody = z.object({ token: z.string().trim().min(8).max(200) }).strict();
 const StaffBody = z.object({ roles: z.array(z.string().trim().min(2).max(40)).min(1).max(6), reason }).strict();
 const StaffRevokeBody = z.object({ reason }).strict();
+const IdentityVerificationBody = z.object({
+  method: z.enum(['signed_in_session', 'verified_email', 'support_ticket']),
+  reference: z.string().trim().min(1, 'Add a reference for the identity verification').max(200),
+}).strict();
 const DataRequestCreateBody = z.object({
   subjectUid: targetId, type: z.enum(['access', 'export', 'deletion', 'rectification']), reason, note: z.string().trim().max(2000).optional(),
+  identityVerification: IdentityVerificationBody,
 }).strict();
 const DataRequestUpdateBody = z.object({ status: z.enum(['open', 'in_review', 'completed', 'rejected']), reason, note: z.string().trim().max(2000).optional() }).strict();
 const ConfirmBody = z.object({ confirmation: z.string().trim().min(1).max(100) }).strict();

@@ -324,7 +324,7 @@ second reviewer to recheck the new head; this document is not self-approval.
    admin are covered (`admin-support-roles`, `admin-operations-routes`).
 7. **Seller provisioning, metering and billing snapshots** — **Fixed.** Group metering now keeps
    only workspaces owned by the seller or marked `provisionedBySeller.sellerWorkspaceId ===
-   sellerWorkspaceId`; a foreign workspace in the group is refused and not billed. Owner-only
+   sellerWorkspaceId`; a foreign workspace in the group is skipped (ignored) and not billed. Owner-only
    plan save, no charge/invoice creation, Path B exclusion and idempotent daily snapshots are
    covered by `seller-billing-commands` and `seller-billing-panel` tests.
 8. **Group dashboard and Path B eliminations** — **Fixed.** No finding; the 15-entity cap, caller

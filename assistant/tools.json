@@ -3761,7 +3761,7 @@
     },
     {
       "name": "propose_document_save",
-      "description": "Propose document.save for review; never apply it to the live books. Keep a file with the books (a vault upload, a snapped receipt, an attachment) or link an existing one to the record it belongs to; do not use it to upload — the storage step produces the file first.\nExample input: {\"name\":\"receipt.jpg\",\"fileUrl\":\"https://…/receipt.jpg\",\"mimeType\":\"image/jpeg\",\"linkedCollection\":\"bills\",\"linkedId\":\"bill_1\"}\nINVALID_INPUT: A new document has no name or no file, or a link names only half of what it points at. Send the name and the file for a new document, and both the collection and the record for a link.\nNOT_FOUND: The document being changed is not in the selected workspace. Reload the documents and choose one in this workspace.\nROLE_REQUIRED: The caller is a viewer. Ask an owner, accountant or bookkeeper to keep the file.",
+      "description": "Propose document.save for review; never apply it to the live books. Keep a file with the books (a vault upload, a snapped receipt, an attachment) or link an existing one to the record it belongs to; do not use it to upload — the storage step produces the file first.\nExample input: {\"name\":\"receipt.jpg\",\"fileUrl\":\"https://…/receipt.jpg\",\"mimeType\":\"image/jpeg\",\"linkedCollection\":\"bills\",\"linkedId\":\"bill_1\"}\nINVALID_INPUT: A new document has no name or no file, or a link names only half of what it points at. Send the name and the file for a new document, and both the collection and the record for a link.\nNOT_FOUND: The document being changed is not in the selected workspace. Reload the documents and choose one in this workspace.\nROLE_REQUIRED: The caller is a viewer. Ask an owner, accountant or bookkeeper to keep the file.\nSTORAGE_CAPACITY_EXCEEDED: The file would exceed the workspace plan storage allowance. Remove old files or upgrade the workspace plan in Settings → Billing & Plan.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -10352,7 +10352,7 @@
     },
     {
       "name": "propose_seller_provisionclient",
-      "description": "Propose seller.provisionclient for review; never apply it to the live books. Provision a new independent client book for a seller (Path A), optionally inside a group the seller owns; do not use it to set a plan, price, charge or client user.\nExample input: {\"name\":\"Client Books Ltd\",\"currency\":\"USD\",\"clientReference\":\"client-001\"}\nWORKSPACE_SCOPE: A workspace-scoped key names another workspace. Use the key scoped to the seller workspace.\nFORBIDDEN: The group is not owned by the caller or does not include the seller workspace. Use your own group containing this workspace.\nINVALID_INPUT: The name or currency is invalid. Give a name of at least 2 characters and a three-letter currency.\nROLE_REQUIRED: The caller is not an owner of the seller workspace. Ask an owner.",
+      "description": "Propose seller.provisionclient for review; never apply it to the live books. Provision a new independent client book for a seller (Path A), optionally inside a group the seller owns; do not use it to set a plan, price, charge or client user.\nExample input: {\"name\":\"Client Books Ltd\",\"currency\":\"USD\",\"clientReference\":\"client-001\"}\nWORKSPACE_SCOPE: A workspace-scoped key names another workspace. Use the key scoped to the seller workspace.\nFORBIDDEN: The group is not owned by the caller or does not include the seller workspace. Use your own group containing this workspace.\nINVALID_INPUT: The name or currency is invalid. Give a name of at least 2 characters and a three-letter currency.\nROLE_REQUIRED: The caller is not an owner of the seller workspace. Ask an owner.\nFIRM_CLIENT_CAPACITY_EXCEEDED: The seller workspace already has its plan allowance of client books. Upgrade the workspace plan in Settings → Billing & Plan, or remove a client book.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -12209,7 +12209,7 @@
     },
     {
       "name": "propose_workspace_apicreate",
-      "description": "Propose workspace.apicreate for review; never apply it to the live books. Create a new workspace for the signed-in person through the developer API; do not use it to edit an existing workspace.\nExample input: {\"fields\":{\"name\":\"New books\",\"currency\":\"USD\"}}\nFORBIDDEN: The API key is restricted to an existing workspace. Sign in as a person or use an unscoped key.\nINVALID_INPUT: The workspace fields fail validation. Correct the workspace fields.",
+      "description": "Propose workspace.apicreate for review; never apply it to the live books. Create a new workspace for the signed-in person through the developer API; do not use it to edit an existing workspace.\nExample input: {\"fields\":{\"name\":\"New books\",\"currency\":\"USD\"}}\nFORBIDDEN: The API key is restricted to an existing workspace. Sign in as a person or use an unscoped key.\nINVALID_INPUT: The workspace fields fail validation. Correct the workspace fields.\nENTITY_CAPACITY_EXCEEDED: The person already owns the number of workspaces their plan allows. Upgrade the workspace plan in Settings → Billing & Plan to create more workspaces.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -12345,7 +12345,7 @@
     },
     {
       "name": "propose_workspace_create",
-      "description": "Propose workspace.create for review; never apply it to the live books. Open a new empty workspace that you own; do not use it to copy, import or seed another workspace’s books — an import is its own command.\nExample input: {\"name\":\"Personal Workspace\",\"businessType\":\"personal\",\"currency\":\"USD\",\"personal\":true}\nINVALID_INPUT: The currency is not three letters, or the input carries unexpected fields. Send a name, a business type and a three-letter currency: the workspace’s amounts are kept in it, so there is no default.\nUNAUTHENTICATED: The request has no signed-in person. Sign in and run the command again.",
+      "description": "Propose workspace.create for review; never apply it to the live books. Open a new empty workspace that you own; do not use it to copy, import or seed another workspace’s books — an import is its own command.\nExample input: {\"name\":\"Personal Workspace\",\"businessType\":\"personal\",\"currency\":\"USD\",\"personal\":true}\nINVALID_INPUT: The currency is not three letters, or the input carries unexpected fields. Send a name, a business type and a three-letter currency: the workspace’s amounts are kept in it, so there is no default.\nENTITY_CAPACITY_EXCEEDED: The person already owns the number of workspaces their plan allows. Upgrade the workspace plan in Settings → Billing & Plan to create more workspaces.\nUNAUTHENTICATED: The request has no signed-in person. Sign in and run the command again.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -13441,6 +13441,33 @@
       "parametersJsonSchema": {
         "type": "object",
         "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "propose_workspace_scheduledwork",
+      "description": "Propose workspace.scheduledwork for review; never apply it to the live books. Turn one kind of daily work on or off: draft bills from new files, or a daily list of utility bills, bank matches, receipts or month-end steps; do not use it to run the work now.\nExample input: {\"work\":\"bankMatching\",\"on\":true}\nINVALID_INPUT: The work is not one of the five kinds. Choose one of the listed kinds.\nROLE_REQUIRED: The caller is not the workspace owner. Ask the owner to change this setting.\nPERSON_ONLY: The call came from an API key. Sign in and change it in Settings → Schedule.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "work": {
+            "type": "string",
+            "enum": [
+              "prepareBills",
+              "utilityBills",
+              "bankMatching",
+              "receiptProcessing",
+              "monthEndChecklist"
+            ]
+          },
+          "on": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "work",
+          "on"
+        ],
         "additionalProperties": false
       }
     },

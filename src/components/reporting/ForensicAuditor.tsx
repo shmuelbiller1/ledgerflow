@@ -54,7 +54,7 @@ export default function ForensicAuditor({ isEmbedded = false }: { isEmbedded?: b
         const separator = "========================================================\n";
         let logContent = "";
         logContent += separator;
-        logContent += "               LEDGERFLOW REGISTRATION AUDIT PROTOCOL   \n";
+        logContent += `               ${BRAND_NAME.toUpperCase()} REGISTRATION AUDIT PROTOCOL   \n`;
         logContent += `               Timestamp: ${new Date().toISOString()}\n`;
         logContent += separator + "\n";
         

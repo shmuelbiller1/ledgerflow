@@ -321,8 +321,8 @@ function Vault() {
       toast.success('Ledger injected and cryptographically linked!', { id: toastId });
       setExtractedData(null);
       setSelectedDoc(null);
-    } catch {
-      toast.error('Failed to inject into ledger', { id: toastId });
+    } catch (err) {
+      toast.error('Failed to inject into ledger', { id: toastId, description: (err as Error)?.message });
     }
   };
 

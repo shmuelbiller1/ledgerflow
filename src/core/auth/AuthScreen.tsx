@@ -11,7 +11,7 @@ import { directionOf, type UiLanguageTag } from '../../lib/i18n/useUiLanguage';
 import { createRetryableLazy } from '../../lib/lazyWithRetry';
 import { LazyOverlayBoundary } from '../../components/ui/LazyOverlayBoundary';
 
-import { BRAND_NAME } from '../../config/brand';
+import { BRAND, BRAND_NAME } from '../../config/brand';
 const LegalModal = createRetryableLazy(() => import('../../components/legal/LegalModal'));
 
 interface AuthScreenProps {
@@ -189,7 +189,7 @@ export function AuthScreen({ onLogin, onEmailLogin, onEmailSignup, onPasswordRes
                     <p className="font-bold flex items-center gap-1.5 uppercase text-xs tracking-wider text-[var(--warn)]">{t('auth.limit.title')}</p>
                     <p className="mt-1">{fillOnboarding(
                       t('auth.limit.body'),
-                      { limit: maxRegistrationLimit, total: totalSystemUsers })}</p>
+                      { limit: maxRegistrationLimit, total: totalSystemUsers, support: BRAND.supportEmail })}</p>
                   </div>
                 )}
 

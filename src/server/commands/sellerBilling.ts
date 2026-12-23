@@ -7,8 +7,8 @@
 import { nonempty, optionalNonempty, z } from '../../lib/validation';
 import { OWNERS, type CommandDefinition } from './types';
 import { CommandRefusal } from '../utils/commandExecutor';
-import {
-  buildProvisionedClientWorkspace,
+import { assertFirmClientCapacity } from '../services/planLimitEnforcement';
+import { buildProvisionedClientWorkspace,
   sellerGroupProblem,
   SellerProvisioningError,
 } from '../services/sellerProvisioningService';
@@ -111,6 +111,8 @@ export const sellerProvisionClientCommand: CommandDefinition<typeof provisionInp
     const id = String(workspace.id);
     const ref = ctx.db.collection('workspaces').doc(id);
     if ((await tx.get(ref)).exists) throw new CommandRefusal('Workspace ID already exists', 409, 'CONFLICT');
+    // CR6: the seller plan's firm-client allowance now gates each new client book.
+    await assertFirmClientCapacity(tx, ctx.db, ctx.workspaceId, sellerWorkspace as Record<string, unknown>, new Date());
     tx.create(ref, workspace);
     if (input.groupId && groupIds) {
       tx.update(ctx.db.collection('workspaceGroups').doc(input.groupId), { workspaceIds: [...groupIds, id], updatedAt: new Date().toISOString() });
@@ -168,6 +170,7 @@ export const sellerProvisionClientCommand: CommandDefinition<typeof provisionInp
       { code: 'FORBIDDEN', when: 'The group is not owned by the caller or does not include the seller workspace.', next: 'Use your own group containing this workspace.' },
       { code: 'INVALID_INPUT', when: 'The name or currency is invalid.', next: 'Give a name of at least 2 characters and a three-letter currency.' },
       { code: 'ROLE_REQUIRED', when: 'The caller is not an owner of the seller workspace.', next: 'Ask an owner.' },
+      { code: 'FIRM_CLIENT_CAPACITY_EXCEEDED', when: 'The seller workspace already has its plan allowance of client books.', next: 'Upgrade the workspace plan in Settings → Billing & Plan, or remove a client book.' },
     ],
   },
 };

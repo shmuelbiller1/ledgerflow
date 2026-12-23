@@ -8,6 +8,7 @@ import { minorUnitRate } from '../../lib/currencyMinorUnits';
 import { writeServerAuditLog } from './auditLogService';
 import { checkLedgerEntry } from './ledgerDoor';
 import { InvoiceSchema, BillSchema, ProjectSchema, CreditNoteSchema, VendorCreditSchema } from '../../schemas';
+import { adoptRestoredCodes } from './publicLinkCodes';
 
 // Only caches that are rebuilt from the restored books. paymentAllocations / allocationOperations (the
 // EG-2 payment ledger, append-only) and periodClosings (close history) are records, not caches: a restore
@@ -149,7 +150,8 @@ export function attachmentListEntry(id: string, data: DocumentData, sha256: (tex
 export const PROTECTED_WORKSPACE_FIELDS = new Set([
   'lockDate', 'softLockDate', 'lockException',
   'id', 'uid', 'createdAt', 'plan', 'billingCycle', 'computeCreditBalance', 'apiQuotaMonthlyLimitCents',
-  'apiQuotaTotalCentsUsed', 'maxSeats', 'maxEntities', 'seatCount', 'concurrentUserLimit', 'activeUserCount',
+  'apiQuotaTotalCentsUsed', 'maxSeats', 'maxEntities', 'maxStorageMb', 'maxFirmClients', 'extraFirmClients',
+  'extraEntities', 'maxMonthlyPaymentVolumeCents', 'seatCount', 'concurrentUserLimit', 'activeUserCount',
   'stripeCustomerId', 'stripeSubscriptionId', 'bypassBilling', 'status', 'lockedUntilDate',
   'billingLedgerChain', 'allowedWorldPaths', 'analyticalTopology', 'computeHardnessScore', 'roles',
   'admins', 'members', 'adminCount', 'deletedAt', 'scheduledPurgeAt', 'retention', 'setupCompletedAt', 'openingBalanceDate', 'totalQueriesThisMonth',
@@ -409,10 +411,11 @@ export async function restoreWorkspaceBackup(db: Firestore, workspaceId: string,
     if (Array.isArray(backup.stockMoves)) {
       await t[transactionRunner]().query('create temp table lf_restore_stock_moves_active(ok int) on commit drop');
     }
+    const withoutCodes = await adoptRestoredCodes(db, t, workspaceId, records.values());
     for (const docs of existing) docs.forEach(doc => t.delete(doc.ref));
     for (const doc of staleDerivedDocs) t.delete(doc.ref);
     for (const r of records.values()) {
-      t.set(db.collection(r.coll).doc(r.id), r.data);
+      t.set(db.collection(r.coll).doc(r.id), withoutCodes.get(r) ?? r.data);
       counts[r.coll] = (counts[r.coll] || 0) + 1;
     }
     if (isRecord(backupWorkspace)) {

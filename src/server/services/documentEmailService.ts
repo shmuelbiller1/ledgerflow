@@ -31,6 +31,8 @@ import { approvalDecision, approvalStatus, holdsSending, isApproverRole } from '
 import { mayApprove, TWO_PERSON_REFUSAL, twoPersonOn } from '../../lib/twoPersonRule';
 import { approvesInPlace, workspaceToday } from '../../lib/approvalDelegation';
 import { isEmailShape, trimEndChar } from '../../lib/textShape';
+import { ensurePayCode } from './publicLinkCodes';
+import { assertEmailAllowance, PlanLimitError } from './planLimitEnforcement';
 
 /**
  * The book's currency, or '' when the workspace never set one. An email states an amount, so a
@@ -126,6 +128,7 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
   if (!isEmailShape(to)) throw new EmailSendError(400, 'The customer has no valid email address');
   if (await isSuppressed(db, to)) throw new EmailSendError(409, `${to} bounced or reported an earlier email as spam; update the customer's email address`);
   if (!isMailConfigured()) throw new EmailSendError(503, 'Email sending is not set up yet (add an email provider key in the settings)');
+  await ensureEmailAllowance(db, input.workspaceId, workspace);
 
   // BE-04: over the approval limit, a person who cannot sign gets refused; a person who can signs.
   const settings = workspace.invoiceApproval;
@@ -154,8 +157,8 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
     }
   }
 
-  let token = typeof invoice.paymentToken === 'string' ? invoice.paymentToken : '';
-  if (!token) token = `pay_${crypto.randomBytes(32).toString('hex')}`;
+  // kept before the email is written, so the link in it works whoever else asks for this invoice's code meanwhile
+  const token = await ensurePayCode(db, input.invoiceId, input.workspaceId);
 
   const currency = emailCurrency(invoice.currency, workspace);
   const today = formatTzDate(new Date(), typeof workspace.timezone === 'string' ? workspace.timezone : 'UTC');
@@ -301,7 +304,6 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
     metadata.lastDunningStep = dunningStep;
   }
   await invoiceRef.update({
-    paymentToken: token,
     // pending/approved → sent (all are issued, already in the books); other statuses stay
     ...(invoice.status === 'pending' || invoice.status === 'approved' ? { status: 'sent' } : {}),
     // an approver (or a delegate approving in place) sending a held invoice signs it off on the spot (BE-04),
@@ -345,6 +347,16 @@ export async function reconcileDunning(db: Firestore, workspaceId: string, uid: 
     if (!Number.isFinite(age) || age < 15 * 60_000) throw new EmailSendError(409, 'Wait 15 minutes for the active delivery to finish before reconciling.');
     tx.update(ref, { event: sent ? 'sent' : 'retry-authorized', reconciledBy: uid, evidence: evidence.trim(), reconciledAt: new Date().toISOString() });
   });
+}
+
+/** Shared monthly email allowance gate; refusals are HTTP 402 before any provider call. */
+async function ensureEmailAllowance(db: Firestore, workspaceId: string, workspace: DocumentData): Promise<void> {
+  try {
+    await assertEmailAllowance(db, workspaceId, workspace);
+  } catch (err) {
+    if (err instanceof PlanLimitError) throw new EmailSendError(err.status, err.message);
+    throw err;
+  }
 }
 
 /**
@@ -424,6 +436,7 @@ async function sendReceipt(
     amount_due: formatCurrency(calculateAmountDue(invoice), currency),
   };
   const message = renderEmail(resolveTemplate('receipt', workspace.emailTemplates as EmailTemplates | undefined), values);
+  await ensureEmailAllowance(db, workspaceId, workspace);
   const sent = await sendMail({ to, subject: message.subject, html: message.html, text: message.text });
   await logEmailEvent(db, {
     workspaceId,
@@ -548,6 +561,7 @@ export async function emailStatements(db: Firestore, input: { workspaceId: strin
   if (!workspace) throw new EmailSendError(404, 'Workspace not found');
   if (!input.system && !WRITER_ROLES.includes(workspaceRole(workspace, input.uid))) throw new EmailSendError(403, 'Viewers cannot send emails');
   if (!isMailConfigured()) throw new EmailSendError(503, 'Email sending is not set up yet (add an email provider key in the settings)');
+  await ensureEmailAllowance(db, input.workspaceId, workspace);
 
   const ids = input.customerIds?.length
     ? input.customerIds
@@ -587,6 +601,7 @@ export async function emailStatements(db: Firestore, input: { workspaceId: strin
       // #1293 audit S2: which statement was sent, so an entity statement and a whole-account one can be told apart
       period: { startDate: statement.scope.startDate, endDate: statement.scope.endDate }, ...(statement.entity ? { entity: statement.entity.label } : {}) };
     try {
+      await ensureEmailAllowance(db, input.workspaceId, workspace);
       const pdf = await generateDocumentPdf('statement', statement.pdf, workspace, { language: documentLanguage(labelBranding(statement.pdf, workspace), statement.contact), terms: contactTerms(statement.contact), ...contactAddress(statement.contact) });
       const sent = await sendMail({ to, subject: message.subject, html: message.html, text: message.text, attachments: [{ filename: `statement_${name.replace(/[^\w.-]+/g, '_')}.pdf`, content: pdf, contentType: 'application/pdf' }] });
       await logEmailEvent(db, { ...logBase, event: 'sent', provider: sent.provider, messageId: sent.messageId || null });
@@ -645,6 +660,7 @@ export async function emailRemittance(db: Firestore, payment: DocumentData): Pro
   const paper = againstPreference(vendor);
   const logBase = { workspaceId: payment.workspaceId, documentType: 'payment', documentId: payment.id || '', template: 'remittance', subject: message.subject, recipient: to, sentBy: 'payment', ...(paper ? { againstPreference: paper } : {}) };
   try {
+    await ensureEmailAllowance(db, String(payment.workspaceId), workspace);
     const sent = await sendMail({ to, subject: message.subject, html: message.html, text: message.text });
     await logEmailEvent(db, { ...logBase, event: 'sent', provider: sent.provider, messageId: sent.messageId || null });
     return 'sent';

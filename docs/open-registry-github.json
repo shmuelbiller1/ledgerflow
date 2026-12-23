@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-22T23:15:27.693Z",
+  "generatedAt": "2026-12-23T04:47:12.480Z",
   "issues": [
     {
       "number": 150,
@@ -923,7 +923,7 @@
         {
           "id": null,
           "checked": false,
-          "text": "Count what fraction of the month-end close is actually automated today. Methodology documented in `docs/CLOSE_AUTOMATION_MEASUREMENT.md`; no live benchmark on a representative dataset was run. The real automation rate remains unmeasured and must not be quoted as a measured percentage."
+          "text": "Count what fraction of the month-end close is actually automated today. Methodology documented in `docs/CLOSE_AUTOMATION_MEASUREMENT.md`; no live benchmark on a representative dataset was run. The real automation rate remains unmeasured and must not be quoted as a measured percentage. Since #1473 (642509d41) the script can measure an exported backup, without a database: `scripts/close-automation-measure.ts --month YYYY-MM --input file.json`. Still not run on real books."
         },
         {
           "id": null,
@@ -969,6 +969,11 @@
           "id": "ANY-6",
           "checked": false,
           "text": "ANY-6 (low) · A guard test that fails when a trade's name appears in posting, permission, limit or price code."
+        },
+        {
+          "id": "ANY-7",
+          "checked": false,
+          "text": "ANY-7 (medium) · A default currency people can change (owner, 23 Dec). Built in #1570, not merged yet. Owner's rule: a default is changed where it is used, small and neat (now in `AGENTS.md`). Nobody should have to pick a currency each time. Today a form starts in the company's currency, or the customer's or vendor's own. Add two more defaults:"
         }
       ]
     },
@@ -2332,9 +2337,8 @@
         },
         {
           "id": "E15",
-          "checked": false,
-          "partial": true,
-          "text": "E15 Replace misleading \"God Mode\"/\"Restrict\" numeric presets with explicit grant/limit/suspension operations and confirmed before/after effective results. Trace whether legacy per-user limits are actually enforced; remove misleading controls or migrate them safely, never silently increase limits. — [~] PARTIAL (reconciliation 15 Dec, main 93dc279c7) — left: \"confirmed before/after effective results\" not shown before a grant is applied (same gap as B3)"
+          "checked": true,
+          "text": "E15 Replace misleading \"God Mode\"/\"Restrict\" numeric presets with explicit grant/limit/suspension operations and confirmed before/after effective results. Trace whether legacy per-user limits are actually enforced; remove misleading controls or migrate them safely, never silently increase limits. — [~] PARTIAL (reconciliation 15 Dec, main 93dc279c7) — left: \"confirmed before/after effective results\" not shown before a grant is applied (same gap as B3) — fixed in #1473 (642509d41): a grant can on"
         },
         {
           "id": "E16",
@@ -2582,6 +2586,7 @@
         {
           "id": "CR6",
           "checked": false,
+          "partial": true,
           "text": "CR6 (P2) · Several plan limits are shown but not enforced. `planCapacity.ts` has gates for entities, firm clients, rental units, payment volume and storage, with no production callers found for these resources; storage use is read but no writer was found. After CR-D4, inventory and wire only the approved resource limits; remove misleading ones via CR9, not blanket enforcement of the old table. Reuse `plans.ts`, the existing quota/command infrastructure and #1335 A6/B7/E10; one definition, one me"
         },
         {
@@ -2921,7 +2926,7 @@
           "id": "D02",
           "checked": false,
           "partial": true,
-          "text": "D02 Introduce versioned source identity and provenance across Gmail, direct uploads and outside assistants. Support multiple documents per bill and multiple bills per document. — partly done in #1504 (5301a6e07): Gmail Vault files get a content hash, a version and a source identity. Left: direct uploads, outside assistants, and several files for one bill or several bills in one file."
+          "text": "D02 Introduce versioned source identity and provenance across Gmail, direct uploads and outside assistants. Support multiple documents per bill and multiple bills per document. — partly done in #1504 (5301a6e07): Gmail Vault files get a content hash, a version and a source identity. Files people upload themselves work too since #1559 (994764063): the same file never makes a second bill or entry, also when it was uploaded twice, and an unclear scan stays open for a person. Left: files from outsid"
         },
         {
           "id": "D03",
@@ -2948,7 +2953,7 @@
         {
           "id": "D07",
           "checked": false,
-          "text": "D07 Preserve bank-feed identity, partial settlements and source cursors. Propose a match when a bank line relates to an existing bill."
+          "text": "D07 Preserve bank-feed identity, partial settlements and source cursors. Propose a match when a bank line relates to an existing bill. — Owner, 23 Dec: a clear match may be recorded without asking when the owner of the books turned that on; every entry says how it was entered and can be undone. Rules and order of work: `docs/PLAN.md` §20."
         },
         {
           "id": "D08",
@@ -3051,51 +3056,43 @@
         },
         {
           "id": "F01",
-          "checked": false,
-          "partial": true,
-          "text": "F01 Persist immutable candidate versions and bounded previews without raising the current sandbox limits. — in review in #1527, not merged yet; `section-f-review-manifest.test.ts`"
+          "checked": true,
+          "text": "F01 Persist immutable candidate versions and bounded previews without raising the current sandbox limits. — fixed in #1527 (0cd5048a0); `section-f-review-manifest.test.ts`"
         },
         {
           "id": "F02",
-          "checked": false,
-          "partial": true,
-          "text": "F02 Partition by workspace, dependencies and shared writes. Keep inseparable groups together or block with a reason. — in review in #1527, not merged yet; partition/dependency tests in `section-f-review-manifest.test.ts`"
+          "checked": true,
+          "text": "F02 Partition by workspace, dependencies and shared writes. Keep inseparable groups together or block with a reason. — fixed in #1527 (0cd5048a0); partition/dependency tests in `section-f-review-manifest.test.ts`"
         },
         {
           "id": "F03",
-          "checked": false,
-          "partial": true,
-          "text": "F03 Freeze the precise selection, versions, source, order, amounts, effects, policy, identities and expiry. Exclude late arrivals. — in review in #1527, not merged yet; freeze/version/expiry tests in `section-f-review-manifest.test.ts`"
+          "checked": true,
+          "text": "F03 Freeze the precise selection, versions, source, order, amounts, effects, policy, identities and expiry. Exclude late arrivals. — fixed in #1527 (0cd5048a0); freeze/version/expiry tests in `section-f-review-manifest.test.ts`"
         },
         {
           "id": "F04",
-          "checked": false,
-          "partial": true,
-          "text": "F04 Authorize exact groups from one signed-in decision after independent review of the new authorization boundary. — in review in #1527, not merged yet; named reviewer/person-only route tests in `section-f-manifest-postgres.test.ts`"
+          "checked": true,
+          "text": "F04 Authorize exact groups from one signed-in decision after independent review of the new authorization boundary. — fixed in #1527 (0cd5048a0); named reviewer/person-only route tests in `section-f-manifest-postgres.test.ts`"
         },
         {
           "id": "F05",
-          "checked": false,
-          "partial": true,
-          "text": "F05 Revalidate access, source, period, limits, dependencies and preview before each apply. Pause changed or revoked work. — in review in #1527, not merged yet; revalidation and paused-group tests in `section-f-review-manifest.test.ts`"
+          "checked": true,
+          "text": "F05 Revalidate access, source, period, limits, dependencies and preview before each apply. Pause changed or revoked work. — fixed in #1527 (0cd5048a0); revalidation and paused-group tests in `section-f-review-manifest.test.ts`"
         },
         {
           "id": "F06",
-          "checked": false,
-          "partial": true,
-          "text": "F06 Commit records, source claims, audit, outbox and receipts atomically per group. Resolve uncertain commits by receipt. — in review in #1527, not merged yet; transactional receipt tests in `section-f-manifest-postgres.test.ts`"
+          "checked": true,
+          "text": "F06 Commit records, source claims, audit, outbox and receipts atomically per group. Resolve uncertain commits by receipt. — fixed in #1527 (0cd5048a0); transactional receipt tests in `section-f-manifest-postgres.test.ts`"
         },
         {
           "id": "F07",
-          "checked": false,
-          "partial": true,
-          "text": "F07 Show partial completion and cancellation clearly. Retry delivery independently and require normal corrections for completed postings. — in review in #1527, not merged yet; receipt and delivery tests in `section-f-review-manifest.test.ts`"
+          "checked": true,
+          "text": "F07 Show partial completion and cancellation clearly. Retry delivery independently and require normal corrections for completed postings. — fixed in #1527 (0cd5048a0); receipt and delivery tests in `section-f-review-manifest.test.ts`"
         },
         {
           "id": "F08",
-          "checked": false,
-          "partial": true,
-          "text": "F08 Pass the 1,200-item recovery scenario with a late 1,201st item, interrupted workers, expired overlay and stale group. — in review in #1527, not merged yet; 120-step PostgreSQL groups and late-item recovery in `section-f-manifest-postgres.test.ts`"
+          "checked": true,
+          "text": "F08 Pass the 1,200-item recovery scenario with a late 1,201st item, interrupted workers, expired overlay and stale group. — fixed in #1527 (0cd5048a0); 120-step PostgreSQL groups and late-item recovery in `section-f-manifest-postgres.test.ts`"
         },
         {
           "id": "F09",
@@ -3119,15 +3116,13 @@
         },
         {
           "id": "G04",
-          "checked": false,
-          "partial": true,
-          "text": "G04 Build independently authorized read-only group reporting while preserving sandbox and developer-key restrictions. — in review in #1527, not merged yet; group-report authorization tests in `section-f-financial-answers.test.ts`"
+          "checked": true,
+          "text": "G04 Build independently authorized read-only group reporting while preserving sandbox and developer-key restrictions. — fixed in #1527 (0cd5048a0); group-report authorization tests in `section-f-financial-answers.test.ts`"
         },
         {
           "id": "G05",
-          "checked": false,
-          "partial": true,
-          "text": "G05 Reconcile translated member contributions, eliminations, missing members and incomplete results. Refuse unsupported financial conclusions. — in review in #1527, not merged yet; elimination, missing-member and coverage tests in `section-f-financial-answers.test.ts`"
+          "checked": true,
+          "text": "G05 Reconcile translated member contributions, eliminations, missing members and incomplete results. Refuse unsupported financial conclusions. — fixed in #1527 (0cd5048a0); elimination, missing-member and coverage tests in `section-f-financial-answers.test.ts`"
         },
         {
           "id": "G06",
@@ -3177,7 +3172,7 @@
         {
           "id": "H08",
           "checked": false,
-          "text": "H08 Expand proven workflows to bank matching, receipts and month-end checklists. Keep high-risk actions and external delivery separately controlled."
+          "text": "H08 Expand proven workflows to bank matching, receipts and month-end checklists. Keep high-risk actions and external delivery separately controlled. — Bank matching follows `docs/PLAN.md` §20 (owner, 23 Dec)."
         },
         {
           "id": "H09",
@@ -3331,7 +3326,7 @@
         {
           "id": "LB-15",
           "checked": false,
-          "text": "LB-15 [P3] Then make the currency a required part of the money helpers. Where: `src/lib`. How it moved: waits for LB-14 (#1081) → checked 22 Dec, still open."
+          "text": "LB-15 [P3] Then make the currency a required part of the money helpers. This is about the code only: a helper must be told the currency instead of guessing dollars. People are never asked to pick one each time (owner, 23 Dec); forms fill it in from a default, see ANY-7 in #1319. Where: `src/lib`. How it moved: waits for LB-14 (#1081) → checked 22 Dec, still open."
         },
         {
           "id": "LB-16",
@@ -3395,9 +3390,8 @@
         },
         {
           "id": "LB-28",
-          "checked": false,
-          "partial": true,
-          "text": "LB-28 [P2] Payment and portal link codes can still be read by every member. The estimate-signing code is fixed (migration of 16 Dec). Where: `invoices.paymentToken`, `portalToken`. How it moved: found 29 Nov, partly fixed in #1094 (#1081 PR-020) → checked 22 Dec, still open. Step 1 merged in #1551 (ceab268f3): the table only the server reads. Its migration is live since 22 Dec. Left: move the codes (being built in another session, 22 Dec)."
+          "checked": true,
+          "text": "LB-28 [P2] Payment and portal link codes can still be read by every member. The estimate-signing code is fixed (migration of 16 Dec). Where: `invoices.paymentToken`, `portalToken`. How it moved: found 29 Nov, partly fixed in #1094 (#1081 PR-020) → checked 22 Dec, still open. Step 1 merged in #1551 (ceab268f3): the table only the server reads. Its migration is live since 22 Dec. Left: move the codes (being built in another session, 22 Dec). Done: fixed in #1551 and #1560; the live database was up"
         },
         {
           "id": "LB-29",
@@ -3603,7 +3597,7 @@
     },
     "1473": {
       "type": "pr",
-      "state": "open"
+      "state": "merged"
     },
     "1493": {
       "type": "pr",
@@ -3622,6 +3616,10 @@
       "state": "open"
     },
     "1523": {
+      "type": "pr",
+      "state": "merged"
+    },
+    "1527": {
       "type": "pr",
       "state": "merged"
     }

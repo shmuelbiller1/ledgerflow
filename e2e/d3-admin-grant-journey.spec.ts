@@ -54,7 +54,7 @@ test('D3: admin previews credits, is refused without step-up, then uses canonica
         return json({
           status: 'success',
           data: {
-            ok: true, blockingReason: null, coversFutureWorkspaces: true, rejectedWorkspaceIds: [], stillBilled: [],
+            ok: true, previewId: 'd3-preview-ok', blockingReason: null, coversFutureWorkspaces: true, rejectedWorkspaceIds: [], stillBilled: [],
             expiresAt: null, aiCredits: { grant: 2500, month: '2026-12', appliesTo: 'each covered workspace in the grant month; not rolled over' },
             workspaces: [{
               id: 'ws-bob', name: 'Bob Books',
@@ -124,6 +124,10 @@ test('D3: admin previews credits, is refused without step-up, then uses canonica
   await page.getByLabel(/^Email$/i).first().fill('refused@example.com');
   await page.getByRole('combobox', { name: 'Kind', exact: true }).selectOption('tester');
   await page.getByLabel(/Reason/i).first().fill('D3 refused stale session');
+  await page.getByRole('button', { name: 'Preview effect' }).click();
+  // Wait for the second preview (the mocked response is email-agnostic) before submitting.
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __d3: Array<{ url: string; method: string }> }).__d3.filter(c => c.method === 'POST' && c.url.endsWith('/api/v1/admin/platform-grants/preview')).length)).toBe(2);
+  await expect(page.getByRole('button', { name: 'Grant access' })).toBeEnabled();
   await page.getByRole('button', { name: 'Grant access' }).click();
   await expect.poll(() => page.evaluate(() => (window as unknown as { __d3: Array<{ url: string; method: string; body: Record<string, unknown> | null }> }).__d3.some(c => c.method === 'POST' && c.url.endsWith('/api/v1/admin/platform-grants') && c.body?.email === 'refused@example.com'))).toBe(true);
   await expect(page.getByText('refused@example.com')).toHaveCount(0);
@@ -134,6 +138,8 @@ test('D3: admin previews credits, is refused without step-up, then uses canonica
   await page.getByRole('combobox', { name: 'Plan level', exact: true }).selectOption('full');
   await page.getByLabel(/AI credits/i).fill('2500');
   await page.getByLabel(/Reason/i).first().fill('D3 browser grant with credits');
+  await page.getByRole('button', { name: 'Preview effect' }).click();
+  await expect(preview).toContainText('AI credits 0 → 2500');
   await page.getByRole('button', { name: 'Grant access' }).click();
   await expect(page.getByText('bob@example.com')).toBeVisible({ timeout: 10_000 });
   await expect.poll(() => page.evaluate(() => (window as unknown as { __d3: Array<{ url: string; method: string; body: Record<string, unknown> | null }> }).__d3.some(c => c.method === 'POST' && c.url.endsWith('/api/v1/admin/platform-grants') && c.body?.email === 'bob@example.com' && c.body?.aiCredits === 2500))).toBe(true);

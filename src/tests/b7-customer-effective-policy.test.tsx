@@ -293,6 +293,24 @@ describe('B7: the Billing screen names where the effective plan comes from', () 
     });
   });
 
+  it('offers no upgrade button while card payments are not set up, and offers it once they are', async () => {
+    asAdmin();
+    let checkoutReady = false;
+    globalThis.fetch = (async (input: RequestInfo | URL) => (String(input).includes('/api/v1/billing/status')
+      ? json({ plan: 'free', effectivePlan: 'free', hasSubscription: false, checkoutReady })
+      : json({ status: 'success' }))) as typeof fetch;
+    const { unmount } = render(<BillingSettings />);
+    await waitFor(() => assert.ok(screen.getByText(/Paid plans are not open yet/)));
+    assert.equal(screen.queryByRole('button', { name: /^Upgrade to/ }), null);
+    assert.equal(screen.getAllByRole('button', { name: 'Not open yet' }).length, 3, 'Growth, Pro and Enterprise');
+    unmount();
+    checkoutReady = true;
+    render(<BillingSettings />);
+    await waitFor(() => assert.ok(screen.getByText(/No Stripe subscription is recorded/)));
+    assert.equal(screen.queryByText(/Paid plans are not open yet/), null);
+    assert.equal(screen.getAllByRole('button', { name: /^Upgrade to/ }).length, 3);
+  });
+
   it('shows the paid subscription source when the plan is paid', async () => {
     asAdmin();
     globalThis.fetch = (async (input: RequestInfo | URL) => {

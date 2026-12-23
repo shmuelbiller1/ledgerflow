@@ -19,9 +19,12 @@ export const EXTERNAL_LINK_ENTITY_TYPES = [
 
 export type ExternalLinkEntityType = typeof EXTERNAL_LINK_ENTITY_TYPES[number];
 
+/** Where a linked record came from: a connected app, or `vault` for a file someone put in the Vault themselves. */
+export type ExternalLinkProvider = IntegrationProvider | 'vault';
+
 export interface ExternalEntityKey {
   workspaceId: string;
-  provider: IntegrationProvider;
+  provider: ExternalLinkProvider;
   connectionId: string;
   entityType: ExternalLinkEntityType;
   externalId: string;

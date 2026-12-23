@@ -17,12 +17,20 @@ export const EXPORT_CONFIRMATION = 'EXPORT PERSONAL DATA';
 export const DELETE_CONFIRMATION = 'DELETE ACCOUNT';
 const REQUEST_TYPES = ['access', 'export', 'deletion', 'rectification'] as const;
 const STATUSES = ['open', 'in_review', 'completed', 'rejected'] as const;
+export const IDENTITY_METHODS = ['signed_in_session', 'verified_email', 'support_ticket'] as const;
 type RequestType = (typeof REQUEST_TYPES)[number];
 type RequestStatus = (typeof STATUSES)[number];
+type IdentityMethod = (typeof IDENTITY_METHODS)[number];
 const ID_SHAPE = /^[A-Za-z0-9_.:-]{1,200}$/;
 
 function httpError(status: number, message: string, code?: string): Error {
   return Object.assign(new Error(message), { status, ...(code ? { code } : {}) });
+}
+
+export interface DataRightsIdentityVerification {
+  method: IdentityMethod;
+  /** How the operator checked the subject: session id, verified email or support ticket reference. */
+  reference: string;
 }
 
 export interface DataRightsHistoryEntry {
@@ -37,6 +45,7 @@ export interface DataRightsRequest {
   status: RequestStatus;
   reason: string;
   note: string;
+  identityVerification: DataRightsIdentityVerification;
   createdBy: { uid: string; email: string };
   createdAt: string;
   updatedAt: string;
@@ -63,7 +72,7 @@ export async function listDataRightsRequests(
 
 export async function createDataRightsRequest(
   db: Firestore, actor: { uid: string; email: string },
-  input: { subjectUid: string; type: string; reason: string; note?: string },
+  input: { subjectUid: string; type: string; reason: string; note?: string; identityVerification: DataRightsIdentityVerification },
 ): Promise<DataRightsRequest> {
   const subjectUid = String(input.subjectUid || '').trim();
   if (!ID_SHAPE.test(subjectUid)) throw httpError(400, 'Invalid subject user id');
@@ -73,28 +82,48 @@ export async function createDataRightsRequest(
   if (reason.length > 500) throw httpError(400, 'The reason is too long');
   const note = String(input.note || '').trim();
   if (note.length > 2000) throw httpError(400, 'The note can be at most 2000 characters');
-  const profile = await db.collection('users').doc(subjectUid).get();
-  if (!profile.exists) throw httpError(404, 'No account uses this user id');
-  const subjectEmail = String(profile.data()?.email || '').toLowerCase();
-  const duplicate = await db.collection('dataRightsRequests').where('subjectUid', '==', subjectUid).where('type', '==', input.type).limit(10).get();
-  if (duplicate.docs.some(d => ['open', 'in_review'].includes(String((d.data() as DataRightsRequest).status)))) {
-    throw httpError(409, 'There is already an open request of this type for this person');
+  const verificationMethod = String(input.identityVerification?.method || '').trim();
+  if (!(IDENTITY_METHODS as readonly string[]).includes(verificationMethod)) {
+    throw httpError(400, 'Record how the subject’s identity was verified');
   }
+  const verificationReference = String(input.identityVerification?.reference || '').trim();
+  if (!verificationReference || verificationReference.length > 200) {
+    throw httpError(400, 'Add a reference of 1 to 200 characters for the identity verification');
+  }
+  const identityVerification: DataRightsIdentityVerification = {
+    method: verificationMethod as IdentityMethod,
+    reference: verificationReference,
+  };
   const now = new Date().toISOString();
   const id = `dr_${crypto.randomUUID()}`;
-  const record: DataRightsRequest = {
-    id, subjectUid, subjectEmail, type: input.type as RequestType, status: 'open',
-    reason, note, createdBy: { uid: actor.uid, email: actor.email },
-    createdAt: now, updatedAt: now, completedAt: null,
-    history: [{ at: now, by: { uid: actor.uid, email: actor.email }, status: 'open', note: reason }],
-  };
-  await db.collection('dataRightsRequests').doc(id).set(record);
-  await writeServerAuditLog({
-    workspaceId: 'system', uid: actor.uid, email: actor.email,
-    action: 'DATA_RIGHTS_REQUEST_CREATED', entityType: 'dataRightsRequests', entityId: id,
-    details: { description: `Opened a ${record.type} data-rights request for ${subjectUid}: ${reason}`, requestId: id, subjectUid, type: record.type },
-  }, { db });
-  return record;
+  // The verification record and its audit entry commit together: a failed audit write must not
+  // leave an actionable request (with the operator's identity verification) without a trail.
+  return db.runTransaction(async tx => {
+    const profile = await tx.get(db.collection('users').doc(subjectUid));
+    if (!profile.exists) throw httpError(404, 'No account uses this user id');
+    const subjectEmail = String(profile.data()?.email || '').toLowerCase();
+    const duplicate = await tx.get(db.collection('dataRightsRequests').where('subjectUid', '==', subjectUid).where('type', '==', input.type).limit(10));
+    if (duplicate.docs.some(d => ['open', 'in_review'].includes(String((d.data() as DataRightsRequest).status)))) {
+      throw httpError(409, 'There is already an open request of this type for this person');
+    }
+    const record: DataRightsRequest = {
+      id, subjectUid, subjectEmail, type: input.type as RequestType, status: 'open',
+      reason, note, identityVerification, createdBy: { uid: actor.uid, email: actor.email },
+      createdAt: now, updatedAt: now, completedAt: null,
+      history: [{ at: now, by: { uid: actor.uid, email: actor.email }, status: 'open', note: `${reason} [identity verified: ${identityVerification.method}]` }],
+    };
+    tx.set(db.collection('dataRightsRequests').doc(id), record);
+    await writeServerAuditLog({
+      workspaceId: 'system', uid: actor.uid, email: actor.email,
+      action: 'DATA_RIGHTS_REQUEST_CREATED', entityType: 'dataRightsRequests', entityId: id,
+      details: {
+        description: `Opened a ${record.type} data-rights request for ${subjectUid}: ${reason}`,
+        requestId: id, subjectUid, type: record.type,
+        identityVerificationMethod: identityVerification.method, identityVerificationReference: identityVerification.reference,
+      },
+    }, { db, tx });
+    return record;
+  });
 }
 
 export async function updateDataRightsRequest(

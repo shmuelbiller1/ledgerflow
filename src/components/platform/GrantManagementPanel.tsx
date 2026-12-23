@@ -44,6 +44,7 @@ interface PlatformAdminRow {
 }
 interface GrantPreviewResult {
   ok: boolean;
+  previewId: string;
   blockingReason: string | null;
   coversFutureWorkspaces: boolean;
   rejectedWorkspaceIds: string[];
@@ -306,11 +307,10 @@ export function GrantManagementPanel() {
     e.preventDefault();
     if (creating) return;
     const normalizedEmail = grantEmail.trim().toLowerCase();
+    const currentPreview = preview && preview.key === formPreviewKey ? preview.result : null;
+    if (!currentPreview?.ok) { toast.error('Preview the grant effect first and confirm it is acceptable before creating the grant.'); return; }
     if (grantReason.trim().length < 8) { toast.error('A reason of at least 8 characters is required.'); return; }
-    if (grantScope === 'selected_workspaces' && (workspaceLookupEmail !== normalizedEmail || selectedWorkspaceIds.length === 0)) {
-      toast.error('Load this account’s workspaces and select at least one before granting access.');
-      return;
-    }
+    if (grantScope === 'selected_workspaces' && (workspaceLookupEmail !== normalizedEmail || selectedWorkspaceIds.length === 0)) { toast.error('Load this account’s workspaces and select at least one before granting access.'); return; }
     const requestId = ++createSeq.current;
     // One operation id per submission payload; an unchanged retry reuses it, while a changed
     // payload gets a fresh id. The id is cleared only after a committed response.
@@ -324,8 +324,8 @@ export function GrantManagementPanel() {
     };
     if (grantDuration) body.durationDays = Number(grantDuration);
     if (grantAiCredits.trim()) body.aiCredits = Number(grantAiCredits);
+    body.previewId = currentPreview.previewId;
     body.operationId = operationIdFor('grant-create', body);
-    setPreview(null);
     setCreating(true);
     try {
       const res = await fetchWithAuth(PLATFORM_GRANTS_ENDPOINT, {
@@ -352,6 +352,7 @@ export function GrantManagementPanel() {
       if (Array.isArray(result.stillBilled) && result.stillBilled.length) {
         toast.warning(`Still has a paid Stripe subscription: ${result.stillBilled.join(', ')}.`);
       }
+      setPreview(null);
       setGrantEmail(''); setGrantReason(''); setGrantDuration(''); setGrantAiCredits('');
       setWorkspaceOptions([]); setSelectedWorkspaceIds([]); setWorkspaceLookupEmail('');
       await loadGrants();
@@ -598,7 +599,7 @@ export function GrantManagementPanel() {
               <input id={`${ids.grantDuration}-credits`} type="number" min={1} max={10000000} step={1} value={grantAiCredits} onChange={e => setGrantAiCredits(e.target.value)} placeholder="empty = none" className="input-field min-h-11 w-36 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]" />
             </label>
             <button type="button" onClick={() => void submitPreview()} disabled={previewing || creating || !grantEmail} className="min-h-11 px-4 rounded-lg border border-[var(--line)] text-[var(--text)] text-xs font-bold disabled:opacity-50">{previewing ? 'Previewing…' : 'Preview effect'}</button>
-            <button type="submit" disabled={creating || !grantEmail} className="min-h-11 px-4 rounded-lg bg-[var(--text)] text-[var(--ink)] text-xs font-bold disabled:opacity-50">{creating ? 'Creating…' : 'Grant access'}</button>
+            <button type="submit" disabled={creating || !grantEmail || !activePreview?.ok} title={!activePreview?.ok ? 'Preview the grant effect first' : undefined} className="min-h-11 px-4 rounded-lg bg-[var(--text)] text-[var(--ink)] text-xs font-bold disabled:opacity-50">{creating ? 'Creating…' : 'Grant access'}</button>
           </div>
           {activePreview && (
             <div role="region" aria-label="Grant effect preview" className="rounded-lg border border-[var(--line)] bg-[var(--panel)] p-3 space-y-2 text-xs">

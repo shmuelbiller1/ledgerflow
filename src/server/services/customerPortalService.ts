@@ -1,15 +1,15 @@
-import crypto from 'crypto';
 import type { Firestore } from '../db/firestore';
 import { workspaceRole } from '../../lib/periodLock';
 import { calculateAmountDue } from '../../lib/documentMath';
 import { holdsSending } from '../../lib/invoiceApproval';
 import { writeServerAuditLog } from './auditLogService';
+import { codeFrom, ensurePayCode, linkCodeOf, linkRowRef, newLinkCode, portalWorldFrom, recordForCode } from './publicLinkCodes';
 
 /**
  * Customer portal (K-27 / M-19): one private link per customer (`/c/<token>`) that shows the
  * customer their issued invoices, what is still due on each, and a "View and pay" link to each
  * invoice's own page (`/i/<pay token>`). Bookkeepers and above create, replace or turn off the link;
- * the token lives on the customer, written by the server only. The page shows nothing else: no other
+ * the token is kept where only the server reads it (publicLinkCodes). The page shows nothing else: no other
  * customer, no drafts, no voided invoices, no ledger.
  */
 export class PortalError extends Error {
@@ -45,11 +45,16 @@ export async function createPortalLink(db: Firestore, input: Actor): Promise<{ t
         throw new PortalError(400, 'Choose an existing value on this workspace’s world axis');
       }
     }
-    const token = `cp_${crypto.randomBytes(24).toString('hex')}`;
-    t.update(ref, { portalToken: token, portalTokenAt: new Date().toISOString(), portalWorldId: input.worldId || null });
+    const rowRef = linkRowRef(db, 'customer', input.customerId);
+    const had = codeFrom('customer', (await t.get(rowRef)).data(), customer);
+    const token = newLinkCode('customer');
+    const at = new Date().toISOString();
+    t.set(rowRef, { workspaceId: input.workspaceId, kind: 'customer', recordId: input.customerId, code: token, createdAt: at, ...(input.worldId ? { worldId: input.worldId } : {}) });
+    // the code no longer goes on the customer row, which every member reads
+    t.update(ref, { portalToken: null, portalTokenAt: at, portalWorldId: input.worldId || null });
     await writeServerAuditLog({
       workspaceId: input.workspaceId, uid: input.uid, email: input.email, action: 'CUSTOMER_PORTAL_LINK', entityType: 'customers', entityId: input.customerId,
-      details: { description: `${customer.portalToken ? 'Replaced' : 'Created'} the portal link of "${String(customer.name || input.customerId)}"` },
+      details: { description: `${had ? 'Replaced' : 'Created'} the portal link of "${String(customer.name || input.customerId)}"` },
     }, { db, tx: t });
     return { token, ...(input.worldId ? { worldId: input.worldId } : {}) };
   });
@@ -58,12 +63,26 @@ export async function createPortalLink(db: Firestore, input: Actor): Promise<{ t
 export async function revokePortalLink(db: Firestore, input: Actor): Promise<void> {
   await db.runTransaction(async t => {
     const { ref, customer } = await customerFor(db, t, input);
-    if (!customer.portalToken) return;
+    const rowRef = linkRowRef(db, 'customer', input.customerId);
+    if (!codeFrom('customer', (await t.get(rowRef)).data(), customer)) return;
+    // kept without a code, so a code still on the customer row cannot open the page again
+    t.set(rowRef, { workspaceId: input.workspaceId, kind: 'customer', recordId: input.customerId, revokedAt: new Date().toISOString() });
     t.update(ref, { portalToken: null, portalTokenAt: null, portalWorldId: null });
     await writeServerAuditLog({
       workspaceId: input.workspaceId, uid: input.uid, email: input.email, action: 'CUSTOMER_PORTAL_LINK_OFF', entityType: 'customers', entityId: input.customerId,
       details: { description: `Turned off the portal link of "${String(customer.name || input.customerId)}"` },
     }, { db, tx: t });
+  });
+}
+
+/** The customer's live link, for someone who may share it. The code is not on any record a member can read. */
+export async function readPortalLink(db: Firestore, input: Actor): Promise<{ token: string; worldId?: string }> {
+  return db.runTransaction(async t => {
+    const { customer } = await customerFor(db, t, input);
+    const row = (await t.get(linkRowRef(db, 'customer', input.customerId))).data();
+    const token = codeFrom('customer', row, customer);
+    const worldId = portalWorldFrom(row, customer);
+    return { token, ...(token && worldId ? { worldId } : {}) };
   });
 }
 
@@ -102,12 +121,12 @@ export function invoiceMatchesPortalWorld(invoice: Record<string, unknown>, worl
  */
 export async function portalView(db: Firestore, token: string, today: string): Promise<PortalView | null> {
   if (!PORTAL_TOKEN.test(token)) return null;
-  const found = await db.collection('customers').where('portalToken', '==', token).limit(1).get();
-  const customerDoc = found.docs[0];
+  const customerDoc = await recordForCode(db, 'customer', token);
   const customer = customerDoc?.data();
   if (!customerDoc || !customer?.workspaceId) return null;
   const ws = (await db.collection('workspaces').doc(customer.workspaceId).get()).data();
   if (!ws) return null;
+  const worldId = portalWorldFrom((await linkRowRef(db, 'customer', customerDoc.id).get()).data(), customer);
   const invoices = await db.collection('invoices').where('workspaceId', '==', customer.workspaceId).where('customerId', '==', customerDoc.id).get();
   const rows: PortalInvoice[] = [];
   for (const d of invoices.docs) {
@@ -117,13 +136,11 @@ export async function portalView(db: Firestore, token: string, today: string): P
     if (holdsSending(inv as never, ws.invoiceApproval, String(ws.currency || 'USD'))) continue;
     // A link can be restricted to one Path B world. Check the invoice header and every item/split
     // dimension coordinate; do not show a document that has no explicit matching world value.
-    if (!invoiceMatchesPortalWorld(inv, customer.portalWorldId ? String(customer.portalWorldId) : undefined)) continue;
+    if (!invoiceMatchesPortalWorld(inv, worldId)) continue;
     const dueCents = calculateAmountDue(inv as never);
-    let payToken = typeof inv.paymentToken === 'string' ? inv.paymentToken : '';
-    if (!payToken && dueCents > 0) {
-      payToken = `pay_${crypto.randomBytes(32).toString('hex')}`;
-      await d.ref.update({ paymentToken: payToken });
-    }
+    const payToken = dueCents > 0
+      ? await ensurePayCode(db, d.id, customer.workspaceId)
+      : await linkCodeOf(db, 'invoice', d.id, inv);
     const dueDate = String(inv.dueDate || inv.date || '').slice(0, 10);
     rows.push({
       number: String(inv.number || ''), date: String(inv.date || '').slice(0, 10), dueDate,

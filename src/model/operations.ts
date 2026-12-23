@@ -243,7 +243,8 @@ export interface CloudDocument {
   fileUrl: string;
   mimeType: string;
   sizeBytes: number;
-  linkedTransactionId?: string;
+  linkedTransactionId?: string; linkedCollection?: string; linkedId?: string;
+  source?: string; deleteAfter?: string | null;
   tags?: string[]; metadata?: EntityMetadata;
   createdAt: string;
 }

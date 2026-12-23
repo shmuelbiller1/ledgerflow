@@ -19,18 +19,20 @@ import {
 import { progressOf, scrub, toPublicAgentRun } from './agentRunView';
 import {
   addDays,
+  RUN_KEPT_DAYS,
   billIdFromResult,
   cleanupCancelledDraft,
   commandOrRefuse,
   handleJobFailure,
   EVIDENCE_ALREADY_LINKED,
   linkEvidenceDocument,
+  liveFileLink,
   pruneAgentRuns,
   publishAgentRunNotice,
   saveRunFenced,
   saveRunGuarded,
   settleReservation,
-  similarBillsNote,
+  preparedBillNote,
   stepOperationId,
   stepProgress,
   updateRunFenced,
@@ -192,9 +194,9 @@ export async function listAgentRuns(db: Firestore, workspaceId: string, limit = 
 }
 
 function normalizeDocumentIds(input: unknown): string[] {
-  if (!Array.isArray(input)) throw new AgentRunRefused('Select one or more Gmail Vault files.', 400, 'INVALID_INPUT');
+  if (!Array.isArray(input)) throw new AgentRunRefused('Select one or more files from the Vault.', 400, 'INVALID_INPUT');
   const ids = Array.from(new Set(input.map(value => String(value ?? '').trim()).filter(Boolean)));
-  if (ids.length === 0) throw new AgentRunRefused('Select one or more Gmail Vault files.', 400, 'INVALID_INPUT');
+  if (ids.length === 0) throw new AgentRunRefused('Select one or more files from the Vault.', 400, 'INVALID_INPUT');
   if (ids.length > 50) throw new AgentRunRefused('Select at most 50 files for one run.', 400, 'INVALID_INPUT');
   if (ids.some(id => id.length > 200 || id.includes('/') || hasControlChars(id))) {
     throw new AgentRunRefused('One of the selected file ids is not valid.', 400, 'INVALID_INPUT');
@@ -256,7 +258,7 @@ export async function startEvidenceIntakeRun(
       await normalizeEvidenceSource(db, { workspaceId: input.workspaceId, doc, link: null });
     } catch (err) {
       const raw = err as { status?: number; code?: string; message?: string };
-      throw new AgentRunRefused(raw.message || 'A selected file is not a valid Gmail Vault file.', raw.status || 400, raw.code || 'INVALID_INPUT');
+      throw new AgentRunRefused(raw.message || 'One of the selected files cannot be used.', raw.status || 400, raw.code || 'INVALID_INPUT');
     }
   }
 
@@ -426,26 +428,20 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
       }
 
       // Never replace a link a person already made. Keep it and report the existing bill as a duplicate.
-      const existingLinkCollection = typeof canonicalDoc.linkedCollection === 'string' ? canonicalDoc.linkedCollection.trim() : '';
-      const existingLinkId = typeof canonicalDoc.linkedId === 'string' ? canonicalDoc.linkedId.trim() : '';
-      let linkedBillId: string | undefined;
-      if (existingLinkCollection === 'bills' && existingLinkId) {
-        const linkedBillSnap = await db.collection('bills').doc(existingLinkId).get();
-        const linkedBill = linkedBillSnap.data() as Record<string, unknown> | undefined;
-        if (linkedBillSnap.exists && linkedBill?.workspaceId === current.workspaceId) linkedBillId = existingLinkId;
-      }
-      // A link to a deleted bill is not a live link; the file can be prepared again.
-      const hasLiveLink = Boolean(existingLinkCollection && existingLinkId
-        && (existingLinkCollection !== 'bills' || linkedBillId));
-      if (hasLiveLink) {
+      const readRow = async (collection: string, id: string) => (await db.collection(collection).doc(id).get()).data();
+      // the same file uploaded twice: either one may be the one someone already used
+      const taken = await liveFileLink(readRow, current.workspaceId, canonicalDoc) ?? await liveFileLink(readRow, current.workspaceId, sourceDoc);
+      if (taken) {
         step = {
           ...step,
           status: 'skipped_duplicate',
           canonicalDocumentId: match.canonicalDocumentId,
-          ...(linkedBillId ? { billId: linkedBillId, linked: true } : {}),
-          note: linkedBillId
-            ? `This file is already linked to bill ${existingLinkId}; the existing bill and link were kept.`
-            : `This file is already linked to another record (${existingLinkCollection}); the existing link was kept for review.`,
+          ...(taken.collection === 'bills' ? { billId: taken.id, linked: true } : {}),
+          note: taken.collection === 'bills'
+            ? `This file is already linked to bill ${taken.id}; the existing bill and link were kept.`
+            : taken.collection === 'transactions'
+              ? 'This file is already recorded as a journal entry, so no bill was made from it.'
+              : `This file is already linked to another record (${taken.collection}); the existing link was kept for review.`,
         };
         current = { ...current, steps: current.steps.map(entry => entry.documentId === docId ? step! : entry), updatedAt: new Date().toISOString() };
         current.progress = progressOf(current, 'analyze');
@@ -530,7 +526,7 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
         continue;
       }
 
-      const note = await similarBillsNote(db, current.workspaceId, proposal);
+      const note = await preparedBillNote(db, current.workspaceId, proposal, String(sourceDoc.metadata?.ocrText ?? ''));
       const billData = await commandOrRefuse(db, current.actorUid, current.workspaceId, 'bill.create', stepOperationId(job, 'bill', normalized.contentHash), {
         bill: {
           id: billId,
@@ -610,7 +606,7 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
     progress: progressOf(current, 'done'),
     updatedAt: doneAt,
     completedAt: doneAt,
-    retainUntil: addDays(doneAt, 30),
+    retainUntil: addDays(doneAt, RUN_KEPT_DAYS),
     lastError: allFailed ? 'No files could be prepared.' : null,
     lastErrorCode: allFailed ? 'EVIDENCE_ALL_FAILED' : null,
   };
@@ -744,11 +740,13 @@ export function scheduleBackgroundDrain(db: Firestore): void {
  * Daily recovery pass registered in jobRegistry.ts: clear expired records past retention, recover
  * expired leases and finish any queued/retryable evidence work left from the day.
  */
-export async function runDailyAgentRuns(db?: Firestore): Promise<{ prunedJobs: number; prunedRuns: number; drain: DrainResult }> {
+export async function runDailyAgentRuns(db?: Firestore): Promise<{ prunedJobs: number; prunedRuns: number; scheduled: { started: number; files: number }; drain: DrainResult }> {
   const live = db ?? (await import('../db/firestore')).getDb();
   const now = new Date();
   const prunedJobs = await pruneBackgroundJobs(live, now);
   const prunedRuns = await pruneAgentRuns(live, now);
+  // loaded here because it starts its runs through this file
+  const scheduled = await (await import('./scheduledBillPreparation')).startScheduledBillPreparation(live, now);
   const drain = await drainBackgroundJobs(live, { workerId: 'daily_recovery', maxJobs: 50, limit: 5 });
-  return { prunedJobs, prunedRuns, drain };
+  return { prunedJobs, prunedRuns, scheduled, drain };
 }
