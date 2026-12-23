@@ -278,18 +278,17 @@ const idPart = (value: string) => Buffer.from(value, 'utf8').toString('base64url
 export const agentClientIdFor = (workspaceId: string, clientId: string) =>
   `client_${idPart(`${workspaceId}\u001f${clientId}`)}`;
 
-/** Apps connected before contract 1.1 were saved under a shortened hash; they keep working under it. */
-const firstVersionId = (kind: 'client' | 'grant', workspaceId: string, clientId: string) =>
-  `${kind}_${crypto.createHash('sha256').update(`${workspaceId}\u001f${clientId}`).digest('hex').slice(0, 32)}`;
+type FindIn = (collection: string) => Promise<Record<string, unknown> | undefined>;
 
-async function findAgentClient(workspaceId: string, clientId: string, read: (id: string) => Promise<unknown>): Promise<{ id: string; grantId?: string; record: AgentClientRecord } | null> {
-  const id = agentClientIdFor(workspaceId, clientId);
-  const record = await read(id) as AgentClientRecord | undefined;
-  if (record) return { id, grantId: record.grantId, record };
-  const oldId = firstVersionId('client', workspaceId, clientId);
-  const old = await read(oldId) as AgentClientRecord | undefined;
-  return old ? { id: oldId, grantId: old.grantId ?? firstVersionId('grant', workspaceId, clientId), record: old } : null;
+/** Looked up by the app itself, not by the record's id: apps connected before contract 1.1 were saved under other ids. */
+async function findAgentClient(find: FindIn): Promise<{ id: string; grantId?: string; record: AgentClientRecord } | null> {
+  const record = await find(AGENT_CLIENTS_COLLECTION) as AgentClientRecord | undefined;
+  if (!record) return null;
+  return { id: record.id, grantId: record.grantId ?? (await find(AGENT_GRANTS_COLLECTION) as AgentGrantRecord | undefined)?.id, record };
 }
+
+const appIn = (db: Firestore, collection: string, workspaceId: string, clientId: string) =>
+  db.collection(collection).where('workspaceId', '==', workspaceId).where('clientId', '==', clientId);
 
 async function requireWorkspaceOwner(db: Firestore, workspaceId: string, actorUid: string): Promise<Record<string, unknown>> {
   const workspace = (await db.collection('workspaces').doc(workspaceId).get()).data() as Record<string, unknown> | undefined;
@@ -329,7 +328,7 @@ export async function consentAgentGrant(
   };
   let grant: AgentGrantRecord | undefined;
   await db.runTransaction(async tx => {
-    const existing = await findAgentClient(workspaceId, input.clientId, async id => (await tx.get(db.collection(AGENT_CLIENTS_COLLECTION).doc(id))).data());
+    const existing = await findAgentClient(async collection => (await tx.get(appIn(db, collection, workspaceId, input.clientId))).docs[0]?.data());
     const clientId = existing?.id ?? agentClientIdFor(workspaceId, input.clientId);
     const clientRef = db.collection(AGENT_CLIENTS_COLLECTION).doc(clientId);
     grantId = existing?.grantId ?? candidateGrantId;
@@ -593,7 +592,7 @@ export async function resolveAgentGrantContext(db: Firestore, claims: AgentAcces
     grantId: claims.grantId, workspaceId: claims.workspaceId, personId: claims.personId, tokenVersion: claims.tokenVersion, now,
   });
   if (grant.clientId !== claims.clientId) throw new AgentGrantRefused('This grant belongs to another client', 401, 'AGENT_GRANT_MISMATCH');
-  const client = (await findAgentClient(grant.workspaceId, grant.clientId, async id => (await db.collection(AGENT_CLIENTS_COLLECTION).doc(id).get()).data()))?.record;
+  const client = (await findAgentClient(async collection => (await appIn(db, collection, grant.workspaceId, grant.clientId).get()).docs[0]?.data()))?.record;
   if (!client || client.workspaceId !== grant.workspaceId || client.clientId !== grant.clientId || client.status !== 'active') {
     throw new AgentGrantRefused('The connected client is disabled', 401, 'AGENT_GRANT_REVOKED');
   }
