@@ -36,6 +36,10 @@ export function fixToday(day: string): () => void {
 
 export interface ComplexTurn { outcome: ComplexOutcome; status: number; path: string; models: string[]; ms: number }
 
+/** What one question used: the tools it called and the models that answered. */
+interface Seen { tools: ComplexOutcome['tools']; models: string[] }
+const nothingSeen = (): Seen => ({ tools: [], models: [] });
+
 /** The books behind the real routes. `client` answers for the model; `ask` runs one case in a sandbox of its own. */
 export async function openComplexBooks(client: () => ModelClient | null) {
   const restoreDate = fixToday(COMPLEX_TODAY);
@@ -48,7 +52,7 @@ export async function openComplexBooks(client: () => ModelClient | null) {
     for (const table of ['invoices', 'customers', 'chartAccounts', 'numberingSeries']) await f.live.pool.query(`delete from public."${table}" where workspace_id = $1`, [f.workspaceId]);
     const { plain } = await seedComplexBooks(f.live, f.workspaceId, f.tag, books);
     const tool = async (name: string, input: unknown) => JSON.parse(plain(JSON.stringify((await f.assistantCall('POST', `/tools/${name}`, input)).json))) as Record<string, unknown>;
-    const ask = async (c: Pick<ComplexCase, 'q'>, seen: { tools: ComplexOutcome['tools']; models: string[] } = { tools: [], models: [] }): Promise<ComplexTurn> => {
+    const ask = async (c: Pick<ComplexCase, 'q'>, seen: Seen = nothingSeen()): Promise<ComplexTurn> => {
       const opened = await f.person('POST', '');
       const id = (opened.json.sandbox as { id: string } | undefined)?.id;
       if (!id) throw new Error(`no sandbox: ${JSON.stringify(opened.json)}`);
@@ -68,7 +72,7 @@ export async function openComplexBooks(client: () => ModelClient | null) {
       } finally { await f.live.pool.query('delete from sandbox.sandboxes where id = $1', [id]); }
     };
     /** The model with every reading tool, without the chat's shortcuts and limits; drafts land in the sandbox as usual. */
-    const askFull = async (c: Pick<ComplexCase, 'q'>, seen: { tools: ComplexOutcome['tools']; models: string[] }): Promise<ComplexTurn> => {
+    const askFull = async (c: Pick<ComplexCase, 'q'>, seen: Seen): Promise<ComplexTurn> => {
       const [{ assistantToolsFor, findAssistantCommands }, { stepCommand, stepCommandNames }, { runAssistantTurn }, { assistantFacts }, { renderScreenChat }, { chooseModel, assistantModels }, { ASSISTANT_SYSTEM_PROMPT }] = await Promise.all([
         import('../src/server/services/assistantCatalog'), import('../src/server/commands/sandboxStepCommands'), import('../src/server/services/assistantTurn'), import('../src/server/services/assistantFacts'),
         import('../src/server/services/assistantTurnHandler'), import('../src/server/services/assistantModels'), import('../assistant/systemPrompt.generated'),
@@ -124,7 +128,7 @@ async function main() {
     let res = await fetch(input, init);
     // "too many requests" is this run being in a hurry, not a wrong answer: wait and ask again
     for (let wait = 2_000; res.status === 429 && wait <= 32_000; wait *= 2) {
-      await new Promise(resolve => { setTimeout(resolve, Math.max(wait, 1000 * Number(res.headers.get('retry-after') ?? 0)) + Math.random() * 1000); });
+      await new Promise(resolve => { setTimeout(resolve, Math.max(wait, 1000 * Number(res.headers.get('retry-after') ?? 0)) + (total % 10) * 100); }); // spread, so parallel questions do not return together
       res = await fetch(input, init);
     }
     if (!res.ok) failed++;
@@ -137,7 +141,7 @@ async function main() {
   const inner = openAiCompatibleClient({ baseUrl, fetchImpl: metered });
   // each copy of the books has its own model client, so a call is always credited to the question that made it
   const openWorld = async () => {
-    const seen: { tools: ComplexOutcome['tools']; models: string[] } = { tools: [], models: [] };
+    const seen = nothingSeen();
     const client: ModelClient = { models: { generateContent: async request => {
       seen.models.push(String((request as { model?: string }).model));
       const reply = await inner.models.generateContent(request);
