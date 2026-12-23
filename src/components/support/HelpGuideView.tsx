@@ -170,7 +170,8 @@ const GUIDE_SECTIONS: SectionDoc[] = [
       "Forecaster (forecaster): Monte Carlo cash flow simulation and runway projection engine.",
       "Ask your books (copilot): Natural language financial queries, pattern recognition, and ledger analysis.",
       "Account Register (register): Single-account checkbook register with inline transaction recording.",
-      "Audit Trail (audit-trail): A log of every write, reversal, and user modification. Each record carries the hash of the one before it, so an edited or missing record shows when the chain is checked; it is evidence of tampering, not proof that none happened.",
+      "Who did what (audit-trail): Every change with who made it. Each connected app and Flo has its own name and colour, you see which person said yes, and what was added can be undone, one change or a whole draft.",
+      "Technical record (a button on that page): A log of every write, reversal, and user modification. Each record carries the hash of the one before it, so an edited or missing record shows when the chain is checked; it is evidence of tampering, not proof that none happened.",
       "API Platform (api-hub): Manage webhook endpoints, API tokens, and programmatic integrations."
     ],
     tips: [
