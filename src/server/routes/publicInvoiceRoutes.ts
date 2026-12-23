@@ -80,12 +80,14 @@ publicInvoiceRouter.get('/:token', async (req, res) => {
       ? invoice.amountPaidCents 
       : 0;
     // an old invoice that names no currency is in its books'
-    const currency = documentCurrency(invoice, invoice.currency ? undefined : await workspaceOf(db, invoice.workspaceId));
+    const books = await workspaceOf(db, invoice.workspaceId);
+    const currency = documentCurrency(invoice, books);
     // What is still due, by the one money rule (discounts, retainage, credits, payments)
     const remainingBalance = calculateAmountDue(invoice);
     // S-02: the customer opened it (recorded before answering: work after the answer may not run on the host)
     if (!['draft', 'void', 'voided'].includes(String(invoice.status || '').toLowerCase())) await recordInvoiceView(db, doc.ref, { ...invoice, currency });
-    const payOnline = Boolean(await connectedPaymentAccount(db, invoice.workspaceId));
+    // the button is shown only when pressing it can work: the same checks as POST /pay
+    const payOnline = Boolean(bookCurrencyFrom(books)) && toStripeAmount(remainingBalance, currency) !== null && Boolean(await connectedPaymentAccount(db, invoice.workspaceId));
 
     res.json({
       invoice: {

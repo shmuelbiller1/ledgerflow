@@ -178,6 +178,8 @@ describe('Checkout sessions with a mocked Stripe', { skip: !url && 'LF_TEST_DATA
       const refused = await post(`/api/v1/invoices/public/${token}/pay`);
       assert.equal(refused.status, 409);
       assert.equal(refused.body.code, 'BOOKS_CURRENCY_MISSING');
+      const page = await (await fetch(`${base}/api/v1/invoices/public/${token}`)).json() as { invoice: { payOnline: boolean } };
+      assert.equal(page.invoice.payOnline, false, 'and the page shows no pay button');
       assert.equal(calls.length, 1);
     } finally {
       await db.collection('workspaces').doc(ws).update({ currency: 'USD' });

@@ -1,4 +1,5 @@
 /** Stripe balance-transaction cursor and item building, split from stripeConnectService.ts. */
+import { fromStripeAmount } from '../../lib/stripeAmount';
 import type { ExternalSyncItem } from './syncEngine';
 /**
  * OPEN-027 (#1096): Stripe lists balance transactions newest first. The sync used to page with
@@ -69,6 +70,11 @@ export function currencyRefusal(currency: string, bookCurrency: string | undefin
   return null;
 }
 
+/** Why an amount in a currency whose units at Stripe are not known is not booked. */
+export function unknownUnits(what: string, currency: string): NonNullable<ExternalSyncItem['refusal']> {
+  return { reasonCode: 'VALIDATION_REFUSED', message: `${what} is in ${currency}, and how Stripe counts ${currency} is not known here. Record it by hand against the Stripe clearing account, then mark this item resolved.` };
+}
+
 interface StripeBalanceRow {
   id: string;
   amount: number;
@@ -79,6 +85,19 @@ interface StripeBalanceRow {
   type: string;
   status?: string | null;
   description?: string | null;
+  /** set once the amounts are in the books' units (inBookUnits); without it they are as Stripe sent them */
+  units?: 'book';
+}
+
+/**
+ * A row with its amounts in the units the books count its currency in (Stripe counts forints in hundredths). The net is
+ * worked out from the other two, so the entry still balances when a fee was a part of a forint. A currency whose units
+ * at Stripe are not known stays as it is, and is listed for a person instead of being booked.
+ */
+export function inBookUnits<T extends StripeBalanceRow>(row: T): T {
+  if (row.units === 'book') return row;
+  const amount = fromStripeAmount(row.amount, row.currency), fee = fromStripeAmount(row.fee, row.currency);
+  return amount === null || fee === null ? row : { ...row, amount, fee, net: amount - fee, units: 'book' };
 }
 
 /** Balance types that are payouts: booked from the payout webhooks, not from the balance list. */
@@ -113,6 +132,7 @@ export function buildBalanceTransactionItem(
   // M1 (#1372): a balance type this sync cannot place is listed for a person instead of being skipped,
   // so the clearing account's difference from the payouts can be explained.
   const refusal = currencyRefusal(currency, bookCurrency, what)
+    ?? (btxn.units !== 'book' ? unknownUnits(what, currency) : null)
     ?? (kind === 'other'
       ? { reasonCode: 'VALIDATION_REFUSED' as const, message: `${what} is not booked automatically: record it by hand against the Stripe clearing account, then mark this item resolved.` }
       : kind === 'fee' && !feeAccountId
@@ -158,6 +178,7 @@ export function buildBalanceTransactionItem(
       amount: btxn.amount,
       fee: btxn.fee,
       net: btxn.net,
+      ...(btxn.units ? { units: btxn.units } : {}),
       created: btxn.created,
       status: btxn.status ?? null,
       description: btxn.description ?? null,
@@ -166,7 +187,7 @@ export function buildBalanceTransactionItem(
   };
 }
 
-/** A saved balance-transaction payload as the row it came from, or null when it is not one. */
+/** A saved balance-transaction payload as the row it came from, in the books' units, or null when it is not one. */
 export function balanceRowFromSaved(saved: Record<string, unknown>, externalId: string): StripeBalanceRow | null {
   const int = (v: unknown) => (typeof v === 'number' && Number.isSafeInteger(v) ? v : null);
   const amount = int(saved.amount);
@@ -177,7 +198,7 @@ export function balanceRowFromSaved(saved: Record<string, unknown>, externalId: 
   const currency = typeof saved.currency === 'string' ? saved.currency.trim() : '';
   if (saved.id !== externalId || amount === null || fee === null || net === null || created === null) return null;
   if (!type || PAYOUT_BALANCE_TYPES.has(type) || amount === 0 || net !== amount - fee) return null;
-  return {
+  return inBookUnits({
     id: externalId,
     amount,
     fee,
@@ -187,5 +208,6 @@ export function balanceRowFromSaved(saved: Record<string, unknown>, externalId: 
     type,
     status: typeof saved.status === 'string' ? saved.status : null,
     description: typeof saved.description === 'string' ? saved.description : null,
-  };
+    ...(saved.units === 'book' ? { units: 'book' as const } : {}),
+  });
 }

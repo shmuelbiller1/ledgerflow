@@ -90,6 +90,19 @@ describe('an invoice paid online is booked once', () => {
     assert.deepEqual(await waiting(db), []);
   });
 
+  test('LB-14: Stripe counts forints in hundredths; the books do not', async () => {
+    const db = new StripeTestDb();
+    // 10,000 forints paid online with a fee of 50, and an own sale of 5,000 with a fee of 100.40
+    const id = await started(db, [row('huf', { amount: 1_000_000, fee: 5_000, net: 995_000, currency: 'huf' }), row('own', { source: 'ch_own', type: 'charge', amount: 500_000, fee: 10_040, net: 489_960, currency: 'huf' })]);
+    await db.collection('workspaces').doc(workspaceId).update({ currency: 'HUF' });
+    await paid(db, 'huf');
+    const unregister = registerIntegrationSyncAdapter('stripe', createStripeConnectSyncAdapter());
+    try { await sync(db, id); } finally { unregister(); }
+    assert.deepEqual(await waiting(db), []);
+    const amounts = (await entries(db)).map(lines => lines.map(([, amount]) => amount));
+    assert.deepEqual(amounts, [[50, -50], [4_900, 100, -5_000]]);
+  });
+
   test('the payment is not in the books yet: nothing is booked, and a retry books the fee once it is', async () => {
     const db = new StripeTestDb();
     const id = await started(db, [row('late')]);
