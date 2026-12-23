@@ -106,3 +106,11 @@ export function stubFetchWithBodies(status = 404, body: unknown = {}): FetchCall
   }) as typeof fetch;
   return calls;
 }
+
+/** The same for the bank page, which also asks for lines that pay an invoice or bill: there are none, and the asking is not listed. */
+export function stubBankPageFetch(status?: number, body?: unknown): FetchCall[] {
+  const calls = stubFetchWithBodies(status, body);
+  const send = globalThis.fetch;
+  globalThis.fetch = (async (input, init) => (String(input).includes('/bank-lines/matches') ? Response.json({ matches: [] }) : send(input, init))) as typeof fetch;
+  return calls;
+}
