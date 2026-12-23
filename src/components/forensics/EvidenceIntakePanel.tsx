@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { percentWidthStyle } from '../../lib/percentBar';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useUIStore } from '../../stores/useUIStore';
+import ExpandableSection from '../ui/ExpandableSection';
 import ScheduledWorkSetting from '../platform/ScheduledWorkSetting';
 import { formatDate } from '../../lib/utils';
 import type { CloudDocument } from '../../types';
@@ -200,8 +201,7 @@ export default function EvidenceIntakePanel({ documents }: { documents: CloudDoc
       )}
 
       {earlier.length > 0 && (
-        <details className="text-xs">
-          <summary className="cursor-pointer py-3 font-bold">Earlier runs ({earlier.length})</summary>
+        <ExpandableSection title={`Earlier runs (${earlier.length})`} className="text-xs">
           <div className="flex flex-col items-start">
             {earlier.map(other => (
               <button key={other.id} type="button" onClick={() => setRun(other)} className="min-h-10 px-1 text-start underline">
@@ -209,7 +209,7 @@ export default function EvidenceIntakePanel({ documents }: { documents: CloudDoc
               </button>
             ))}
           </div>
-        </details>
+        </ExpandableSection>
       )}
     </section>
   );
