@@ -51,7 +51,7 @@ export async function cancelAgentRun(
     await cleanupUnrecordedDrafts(db, result);
     await publishAgentRunNotice(db, result).catch(() => undefined);
   }
-  return publicAgentRunView(db, result);
+  return publicAgentRunView(db, result, input.actorUid);
 }
 
 /**
@@ -67,7 +67,7 @@ const OVER = ['succeeded', 'failed', 'cancelled'];
 
 export async function setAgentRunPaused(
   db: Firestore,
-  input: { workspaceId: string; runId: string; paused: boolean; now?: Date },
+  input: { workspaceId: string; runId: string; paused: boolean; actorUid?: string; now?: Date },
 ): Promise<PublicAgentRun | null> {
   const nowIso = (input.now ?? new Date()).toISOString();
   const runRef = db.collection('agentRuns').doc(input.runId);
@@ -96,5 +96,5 @@ export async function setAgentRunPaused(
     tx.set(runRef, next);
     return next;
   });
-  return result ? publicAgentRunView(db, result) : null;
+  return result ? publicAgentRunView(db, result, input.actorUid) : null;
 }

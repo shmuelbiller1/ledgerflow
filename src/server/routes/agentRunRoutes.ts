@@ -62,7 +62,7 @@ agentRunRouter.get('/', async (req, res) => {
   const { workspaceId } = req.params as Record<string, string>;
   try {
     const limit = Number((req.query as Record<string, unknown>).limit);
-    res.json({ status: 'success', runs: await listAgentRuns(getDb(), workspaceId, Number.isFinite(limit) ? limit : 20) });
+    res.json({ status: 'success', runs: await listAgentRuns(getDb(), workspaceId, Number.isFinite(limit) ? limit : 20, requestUser(req).uid) });
   } catch (err) {
     refused(res, err, 'The run list could not be read.');
   }
@@ -71,7 +71,7 @@ agentRunRouter.get('/', async (req, res) => {
 agentRunRouter.get('/:runId', async (req, res) => {
   const { workspaceId, runId } = req.params as Record<string, string>;
   try {
-    const run = await getAgentRun(getDb(), workspaceId, runId);
+    const run = await getAgentRun(getDb(), workspaceId, runId, requestUser(req).uid);
     if (!run) {
       res.status(404).json({ status: 'error', code: 'NOT_FOUND', message: 'That run was not found in this workspace.' });
       return;
@@ -108,10 +108,10 @@ agentRunRouter.post('/:runId/cancel', requireWriter, (req, res) =>
   answerRun(res, cancelAgentRun(getDb(), { ...runOf(req), actorUid: requestUser(req).uid }), 'The run could not be cancelled.'));
 
 agentRunRouter.post('/:runId/pause', requireWriter, (req, res) =>
-  answerRun(res, setAgentRunPaused(getDb(), { ...runOf(req), paused: true }), 'The run could not be paused.'));
+  answerRun(res, setAgentRunPaused(getDb(), { ...runOf(req), actorUid: requestUser(req).uid, paused: true }), 'The run could not be paused.'));
 
 agentRunRouter.post('/:runId/resume', requireWriter, async (req, res) => {
-  await answerRun(res, setAgentRunPaused(getDb(), { ...runOf(req), paused: false }), 'The run could not continue.');
+  await answerRun(res, setAgentRunPaused(getDb(), { ...runOf(req), actorUid: requestUser(req).uid, paused: false }), 'The run could not continue.');
   scheduleBackgroundDrain(getDb());
 });
 

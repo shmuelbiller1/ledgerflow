@@ -17,7 +17,7 @@ import {
   type BackgroundJobRecord,
 } from '../jobs/backgroundJobs';
 import { progressOf, publicAgentRunView, scrub, toPublicAgentRun } from './agentRunView';
-import { openWorkspaceSandboxIds } from '../db/pg/sandboxReviewStore';
+import { openSandboxStepKeys } from '../db/pg/sandboxReviewStore';
 import { materializeStagedRun } from './agentRunStaging';
 import {
   addDays,
@@ -190,24 +190,24 @@ async function getAgentRunRecord(db: Firestore, workspaceId: string, runId: stri
   return run;
 }
 
-export async function getAgentRun(db: Firestore, workspaceId: string, runId: string): Promise<PublicAgentRun | null> {
+export async function getAgentRun(db: Firestore, workspaceId: string, runId: string, personId?: string): Promise<PublicAgentRun | null> {
   const run = await getAgentRunRecord(db, workspaceId, runId);
-  return run ? toPublicAgentRun(run, await openWorkspaceSandboxIds(db.pool, workspaceId)) : null;
+  return run ? toPublicAgentRun(run, personId ? await openSandboxStepKeys(db.pool, workspaceId, personId) : new Set()) : null;
 }
 
-export async function listAgentRuns(db: Firestore, workspaceId: string, limit = 20): Promise<PublicAgentRun[]> {
+export async function listAgentRuns(db: Firestore, workspaceId: string, limit = 20, personId?: string): Promise<PublicAgentRun[]> {
   const capped = Math.max(1, Math.min(limit, 50));
   const snap = await db.collection('agentRuns')
     .where('workspaceId', '==', workspaceId)
     .orderBy('createdAt', 'desc')
     .limit(capped)
     .get();
-  const openSandboxIds = await openWorkspaceSandboxIds(db.pool, workspaceId);
+  const linkableStepKeys = personId ? await openSandboxStepKeys(db.pool, workspaceId, personId) : new Set<string>();
   return snap.docs
     .map(doc => doc.data() as AgentRunRecord)
     .filter(run => run.workspaceId === workspaceId)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-    .map(run => toPublicAgentRun(run, openSandboxIds));
+    .map(run => toPublicAgentRun(run, linkableStepKeys));
 }
 
 function normalizeDocumentIds(input: unknown): string[] {
@@ -259,7 +259,7 @@ export async function startEvidenceIntakeRun(
       throw new AgentRunRefused('That request key was already used with different files.', 409, 'IDEMPOTENCY_CONFLICT');
     }
     const existingRun = await getAgentRunRecord(db, input.workspaceId, agentRunIdForJob(input.workspaceId, existingJob.id));
-    if (existingRun) return { run: await publicAgentRunView(db, existingRun), created: false };
+    if (existingRun) return { run: await publicAgentRunView(db, existingRun, input.actorUser.uid), created: false };
     throw new AgentRunRefused('The existing run could not be loaded.', 409, 'RUN_NOT_FOUND');
   }
 
@@ -341,7 +341,7 @@ export async function startEvidenceIntakeRun(
   if (!enqueued.created) {
     // A concurrent start won the queue key: return the run it created.
     const existingRun = await getAgentRunRecord(db, input.workspaceId, agentRunIdForJob(input.workspaceId, enqueued.job.id));
-    if (existingRun) return { run: await publicAgentRunView(db, existingRun), created: false };
+    if (existingRun) return { run: await publicAgentRunView(db, existingRun, input.actorUser.uid), created: false };
     throw new AgentRunRefused('That request is already queued.', 409, 'IDEMPOTENCY_CONFLICT');
   }
 
@@ -351,7 +351,7 @@ export async function startEvidenceIntakeRun(
     console.warn('[agentRuns] queued notice could not be staged:', scrub(err instanceof Error ? err.message : err));
   }
   scheduleBackgroundDrain(db);
-  return { run: await publicAgentRunView(db, run), created: true };
+  return { run: await publicAgentRunView(db, run, input.actorUser.uid), created: true };
 }
 
 /**

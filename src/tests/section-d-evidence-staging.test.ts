@@ -227,10 +227,17 @@ describe('Section D evidence staging and sandbox materialization', { skip: !hasD
     const before = beforeRun.steps.find(row => row.documentId === docId)!;
     const review = await request(base, 'GET', `/api/v1/workspaces/${ws}/sandboxes/${before.sandboxId}`, ownerToken);
     assert.equal(review.status, 200, review.text);
+    const reviewJson = review.json as { revision: string; steps: Array<{ id: string; command: string }> };
     const rejected = await request(base, 'POST', `/api/v1/workspaces/${ws}/sandboxes/${before.sandboxId}/reject`, ownerToken, {
-      revision: (review.json as { revision: string }).revision,
+      revision: reviewJson.revision,
+      stepIds: reviewJson.steps.map(row => row.id),
     });
     assert.equal(rejected.status, 200, rejected.text);
+    const rejectedRun = await request(base, 'GET', `/api/v1/workspaces/${ws}/agent-runs/${read.runId}`, ownerToken);
+    assert.equal(rejectedRun.status, 200, rejectedRun.text);
+    const rejectedStep = (rejectedRun.json as { run: { steps: Array<{ documentId: string; sandboxUrl?: string }> } }).run.steps
+      .find(row => row.documentId === docId)!;
+    assert.equal(rejectedStep.sandboxUrl, undefined, 'a rejected step in an open sandbox gets no review link');
 
     const retried = await request(base, 'POST', `/api/v1/workspaces/${ws}/agent-runs/${read.runId}/materialize`, ownerToken, {});
     assert.equal(retried.status, 200, retried.text);

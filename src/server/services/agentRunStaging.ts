@@ -113,6 +113,8 @@ async function materializeOne(
 
   const draftIn = async (sandboxId: string): Promise<StagedMaterializeOutcome> => {
     const existing = await stepsOf(db.pool, sandboxId);
+    const waiting = stepForBill(existing, billId);
+    if (waiting) return { materialized: true, sandboxId, sandboxStepId: waiting.id };
     // A rejected draft keeps its row and step id, so the next materialization gets the next attempt id.
     let attempt = existing.filter(step => step.command === 'bill.create'
       && (step.input as { bill?: { id?: string } } | undefined)?.bill?.id === billId).length;
@@ -201,7 +203,7 @@ export async function materializeStagedRun(
   }
   const final = (await db.collection('agentRuns').doc(input.runId).get()).data() as AgentRunRecord | undefined;
   if (!final || final.workspaceId !== input.workspaceId) return null;
-  return { run: await publicAgentRunView(db, final), outcomes };
+  return { run: await publicAgentRunView(db, final, input.actorUser.uid), outcomes };
 }
 
 export function allStagedMaterialized(outcomes: Record<string, StagedMaterializeOutcome>): boolean {

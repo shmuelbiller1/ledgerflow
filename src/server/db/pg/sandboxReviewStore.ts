@@ -160,12 +160,14 @@ export async function ownsOpenSandbox(runner: Runner, binding: SandboxBinding): 
 
 export interface OpenSandboxSummary { id: string; createdAt: string; expiresAt: string; pendingSteps: number }
 
-/** The person's own open sandboxes in one workspace, newest first: what the review screen lists. */
-export async function openWorkspaceSandboxIds(runner: Runner, workspaceId: string): Promise<Set<string>> {
-  const { rows } = await runner.query<{ id: string }>(`
-    select id from sandbox.sandboxes
-    where workspace_id = $1 and status = 'open' and expires_at > statement_timestamp()`, [workspaceId]);
-  return new Set(rows.map(row => row.id));
+/** Keys of unresolved steps in one person's open sandboxes: where the run view may show a review link. */
+export async function openSandboxStepKeys(runner: Runner, workspaceId: string, personId: string): Promise<Set<string>> {
+  const { rows } = await runner.query<{ sandboxId: string; stepId: string }>(`
+    select s.id as "sandboxId", st.id as "stepId" from sandbox.sandboxes s
+    join sandbox."sandboxSteps" st on st.sandbox_id = s.id
+    where s.workspace_id = $1 and s.person_id = $2 and s.status = 'open' and s.expires_at > statement_timestamp()
+      and st.state not in ('accepted', 'rejected', 'undone')`, [workspaceId, personId]);
+  return new Set(rows.map(row => `${row.sandboxId}\u001f${row.stepId}`));
 }
 
 export async function listOpenSandboxes(runner: Runner, workspaceId: string, personId: string): Promise<OpenSandboxSummary[]> {
