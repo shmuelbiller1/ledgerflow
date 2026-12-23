@@ -84,9 +84,11 @@ function containsCommandRunnerCall(node: ts.Node): boolean {
   // `freezeReviewManifest` and `approveManifestGroup` are the Section F manifest door (commands/reviewManifest.ts):
   // freezing writes only the private reviewManifests row, and approval replays each frozen group through
   // `reviewSandbox`, the same proposal door as above. The manifest routes are covered by
-  // src/tests/section-f-manifest-postgres.test.ts.
+  // src/tests/section-f-manifest-postgres.test.ts. `freezeNamedWorkspaceManifests` and
+  // `approveNamedWorkspaceManifests` are the F09 named-workspace loop over that same manifest door;
+  // they are covered by src/tests/section-gh-named-approval-postgres.test.ts.
   const commandRunners = new Set(['executeCommand', 'previewCommand', 'runLegacyCommand', 'handleCreatePayment', 'openSandbox', 'reviewSandbox', 'undoSandboxStep',
-    'freezeReviewManifest', 'approveManifestGroup',
+    'freezeReviewManifest', 'approveManifestGroup', 'freezeNamedWorkspaceManifests', 'approveNamedWorkspaceManifests',
     'recordFloFeedback', 'writeContentSharingPolicy', 'writeDiagnosticsPreference', 'recordProposalOutcome',
     'startEvidenceIntakeRun', 'cancelAgentRun', 'setAgentRunPaused', 'materializeStagedRun']);
   const visit = (child: ts.Node) => {
@@ -205,6 +207,10 @@ export const READ_ONLY_ROUTE_EXCEPTIONS: readonly PostRouteException[] = [
   {
     file: 'src/server/routes/openItemImportRoutes.ts', route: '/preview',
     why: 'Validates the CSV against existing contacts, accounts and periods without saving documents. The separate /confirm still counts.',
+  },
+  {
+    file: 'src/server/routes/floQualityRoutes.ts', route: '/feedback/preview',
+    why: 'Builds the report preview the person reviews before Send: same membership, sharing policy and cleaner as a report, but writes no feedback row, support case, access log or quality record. A command would add a transaction around work that changes nothing.',
   },
 ];
 

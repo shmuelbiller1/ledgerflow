@@ -100,6 +100,7 @@ function PlaidLauncher({ onSuccessSync, bankId, label, onClosed, workspaceId, ui
         toast.success(bankId ? 'Bank reconnected' : 'Bank connected via Plaid');
         if (bankId && r.webhookRegistered === false) toast.warning('Automatic bank updates could not be turned on. Use Sync to fetch new transactions.');
         if (!bankId && r.firstSync === 'login_required') toast.warning('The bank asks you to log in again. Use Reconnect on this bank.');
+        else if (!bankId && r.firstSync === 'more') toast.info('Part of the bank history is here. Press Sync to download the rest.');
         else if (!bankId && r.firstSync && r.firstSync !== 'ok') toast.warning('Press Sync once to start automatic bank updates.');
         onSuccessSync?.();
       } catch (err) {

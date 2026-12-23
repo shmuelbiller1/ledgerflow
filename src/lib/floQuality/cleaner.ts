@@ -369,7 +369,7 @@ export const TRACE_METADATA_KEYS = [
   'retryReasons', 'fallbackReasons', 'plan', 'createdAt', 'appVersion', 'gitCommit', 'promptVersion',
   'promptTemplateHash', 'toolSchemaVersion', 'routingVersion', 'verifierVersion', 'policyVersion',
   'figuresChecked', 'figuresUntraced', 'drafted', 'acceptedUnchanged', 'edited', 'rejected',
-  'expired', 'blockedAttempts', 'highRiskAttempts', 'duplicatePrevented', 'feedbackRating',
+  'expired', 'blockedAttempts', 'heavilyEdited', 'feedbackRating',
 ] as const;
 
 export type TraceMetadataKey = (typeof TRACE_METADATA_KEYS)[number];

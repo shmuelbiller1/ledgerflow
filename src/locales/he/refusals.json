@@ -6,5 +6,7 @@
   "storageCapacityExceeded.title": "הגעתם למגבלת האחסון במנוי",
   "storageCapacityExceeded.remedy": "יש להסיר קבצים ישנים, או שבעל העסק יבחר מנוי גדול יותר בהגדרות ← חיוב.",
   "paymentsNotSetUp.title": "התוכניות בתשלום עדיין לא נפתחו",
-  "paymentsNotSetUp.remedy": "לא בוצע חיוב, והספרים ממשיכים לעבוד כרגיל."
+  "paymentsNotSetUp.remedy": "לא בוצע חיוב, והספרים ממשיכים לעבוד כרגיל.",
+  "accountNotUsable.title": "אי אפשר להשתמש כאן בחשבון הזה",
+  "accountNotUsable.remedy": "יש לבחור חשבון פעיל של החברה הזו: חשבון בנק להעברות, חשבון הוצאה לעמלות וחשבון הכנסה למכירות."
 }

@@ -139,3 +139,19 @@ test('books with no currency are USD: a yen journal still converts by the digits
   settleHomeCurrency(t, undefined);
   assert.deepEqual(t.lines!.map(l => l.baseAmountCents), [670_000, -670_000]);
 });
+
+// LB-13: a reader that is not told the books' currency assumes two decimals; in yen or dinar books it never has to guess
+test('books without two decimals keep the home amount of every foreign entry, so no reader is off by 100', () => {
+  const entry = (currency: string, exchangeRate: number, home: string) => {
+    const t = { id: 't', date: '2026-12-01', currency, exchangeRate, lines: [{ accountId: 'bank', amountCents: 10_000 }, { accountId: 'sales', amountCents: -10_000 }] } as unknown as Transaction;
+    settleHomeCurrency(t, home);
+    return t;
+  };
+  const yen = entry('KRW', 0.11, 'JPY');
+  assert.deepEqual(yen.lines.map(l => l.baseAmountCents), [1_100, -1_100]);
+  assert.equal(lineAmount(yen.lines[0], yen, undefined), 1_100);
+  const dinar = entry('BHD', 0.81, 'KWD');
+  assert.equal(lineAmount(dinar.lines[0], dinar, undefined), 8_100);
+  const same = entry('JPY', 1, 'JPY');
+  assert.equal(same.lines[0].baseAmountCents, undefined, 'an entry in the books\' own currency is untouched');
+});

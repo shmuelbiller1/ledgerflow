@@ -5037,6 +5037,39 @@
       }
     },
     {
+      "name": "propose_integration_stripeaccounts",
+      "description": "Propose integration.stripeaccounts for review; never apply it to the live books. Choose the bank account Stripe pays into and the accounts its fees and other sales are recorded in; do not use it to connect Stripe.\nExample input: {\"connectionId\":\"intconn_demo_stripe\",\"payoutBankAccountId\":\"acct_checking\",\"feeAccountId\":\"acct_bank_fees\"}\nROLE_REQUIRED: Your workspace role is neither owner nor accountant when attempting to choose the Stripe accounts. Ask a workspace owner or accountant to choose the Stripe accounts.\nPERSON_ONLY: An API key attempted to choose the Stripe accounts instead of a signed-in person. Sign in interactively as an owner or accountant to choose the Stripe accounts.\nNOT_FOUND: The target integration connection or sync exception does not exist in this workspace. Reload the Integrations & Quarantine view and verify the record ID.\nACCOUNT_NOT_USABLE: An account is not in this workspace, is closed, or is of another kind. Choose an open bank, expense or income account of this workspace.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "connectionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "payoutBankAccountId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "feeAccountId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "revenueAccountId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "connectionId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "propose_integration_stripeconnectrefresh",
       "description": "Propose integration.stripeconnectrefresh for review; never apply it to the live books. Refresh the workspace Stripe Connect account readiness (charges, payouts, verification requirements) from Stripe.\nExample input: {\"connectionId\":\"intconn_demo_stripe\"}\nROLE_REQUIRED: Your workspace role is neither owner nor accountant when attempting to refresh Stripe Connect readiness. Ask a workspace owner or accountant to refresh Stripe Connect readiness.\nPERSON_ONLY: An API key attempted to refresh Stripe Connect readiness instead of a signed-in person. Sign in interactively as an owner or accountant to refresh Stripe Connect readiness.\nNOT_FOUND: The target integration connection or sync exception does not exist in this workspace. Reload the Integrations & Quarantine view and verify the record ID.",
       "parametersJsonSchema": {
@@ -12229,7 +12262,7 @@
     },
     {
       "name": "propose_workspace_applytemplate",
-      "description": "Propose workspace.applytemplate for review; never apply it to the live books. Replace a new workspace's chart of accounts with a template's, or add the template's missing accounts to a workspace that already has entries; do not use it to edit one account — use accounts.update.\nExample input: {\"templateId\":\"consulting\"}\nINVALID_INPUT: Both templateId and accounts are sent, or neither, or no account is valid. Send either a templateId or the accounts, at least one with a name and a type.\nNOT_FOUND: No such template, or the workspace does not exist. Choose a listed template.\nROLE_REQUIRED: The caller is not an owner or accountant. Ask an owner or accountant to apply it.",
+      "description": "Propose workspace.applytemplate for review; never apply it to the live books. Replace a new workspace's chart of accounts with a template's, or add the template's missing accounts to a workspace that already has entries; do not use it to edit one account — use accounts.update.\nExample input: {\"templateId\":\"consulting\"}\nINVALID_INPUT: More than one of templateId, templateIds and accounts is sent, or none, or no account is valid. Send one of them: a templateId, several templateIds to merge, or the accounts, at least one with a name and a type.\nNOT_FOUND: No such template, or the workspace does not exist. Choose a listed template.\nROLE_REQUIRED: The caller is not an owner or accountant. Ask an owner or accountant to apply it.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -12237,6 +12270,16 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 100
+          },
+          "templateIds": {
+            "minItems": 1,
+            "maxItems": 30,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
           },
           "accounts": {
             "maxItems": 500,
@@ -13528,6 +13571,15 @@
           "businessType": {
             "type": "string",
             "maxLength": 40
+          },
+          "businessTypes": {
+            "maxItems": 30,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            }
           },
           "currency": {
             "type": "string",

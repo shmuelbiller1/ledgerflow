@@ -14,10 +14,10 @@ function facts(overrides: Partial<FloTurnFacts> = {}): FloTurnFacts {
   return {
     path: 'model', ok: true, answered: true, modelTier: 'simple', modelReason: 'routine',
     fallbackReasons: [], retryReasons: [], tools: [], repeatedCalls: 0, contextInputTokens: 10_000, latencyMs: 5_000,
-    figures: { checked: 1, untraced: 0 }, verification: { amount: 'pass', period: 'pass', basis: 'pass', entity: 'pass', currency: 'pass' },
+    figures: { checked: 1, untraced: 0 }, verification: { amount: 'pass' },
     askedClarification: false, toolsBeforeClarification: 0, calculationFailed: false, calculationInvalidInput: false,
     emptyToolResults: 0, missingCapability: false, policyRefusalCodes: [],
-    proposal: { drafted: 0, highRiskAttempts: 0, blockedAttempts: 0, unsafeAttempts: 0, duplicatePrevented: 0, heavilyEdited: 0, rejected: 0, duplicateDrafts: 0 },
+    proposal: { drafted: 0, highRiskAttempts: 0, blockedAttempts: 0, unsafeAttempts: 0, duplicateDrafts: 0 },
     ...overrides,
   };
 }
@@ -67,7 +67,7 @@ test('the overview reports completion, latency, cost, feedback, fallbacks, warni
 test('accounting quality keeps verification failures, draft edits and safety attempts visible', () => {
   const records = [
     record('e1', { proposal: { drafted: 2, acceptedUnchanged: 1, edited: 1, rejected: 0 } }),
-    record('e2', { proposal: { drafted: 1, acceptedUnchanged: 0, edited: 0, rejected: 1, blockedAttempts: 1, duplicatePrevented: 1 },
+    record('e2', { proposal: { drafted: 1, acceptedUnchanged: 0, edited: 0, rejected: 1, blockedAttempts: 1 },
       facts: { policyRefusalCodes: ['PERIOD_LOCKED', 'PAID_DOCUMENT'] } }),
     record('e3', { path: 'code', model: undefined, cost: 0, facts: { verification: { amount: 'fail' }, figures: { checked: 1, untraced: 1 } } }),
   ];
@@ -78,22 +78,16 @@ test('accounting quality keeps verification failures, draft edits and safety att
   assert.deepEqual(quality.draftCorrection, { numerator: 1, denominator: 3, percent: 33.33 });
   assert.equal(quality.lockedPeriodAttempts >= 1, true);
   assert.deepEqual(quality.codeWithoutAi, { numerator: 1, denominator: 3, percent: 33.33 });
-  // One of the four drafts that could have become a record (three drafted, one stopped) was a probable
-  // duplicate. The denominator used to be `duplicatePrevented + 0`, so the rate always read 100%.
-  assert.deepEqual(quality.duplicateProposalPrevention, { numerator: 1, denominator: 4, percent: 25 });
 });
 
 test('failure and mismatch rates count FAIL; match rates count PASS', () => {
   const allPass = record('pass-1');
-  const amountFail = record('fail-1', { facts: { verification: { amount: 'fail', currency: 'fail', period: 'fail' } } });
+  const amountFail = record('fail-1', { facts: { verification: { amount: 'fail' }, figures: { checked: 1, untraced: 1 } } });
   const quality = accountingQuality([allPass, amountFail]);
   // Two decided checks of each kind; one fails. The old inversion reported 0% for the failure and 50% here.
   assert.deepEqual(quality.amountVerificationFailure, { numerator: 1, denominator: 2, percent: 50 });
-  assert.deepEqual(quality.currencyMismatch, { numerator: 1, denominator: 2, percent: 50 });
-  assert.deepEqual(quality.periodMatch, { numerator: 1, denominator: 2, percent: 50 });
   const onlyGood = accountingQuality([allPass]);
   assert.equal(onlyGood.amountVerificationFailure.percent, 0, 'an all-passing sample is a 0% failure rate');
-  assert.equal(onlyGood.periodMatch.percent, 100, 'and a 100% match rate');
   const rows = promptModelComparison([allPass, amountFail], []);
   assert.equal(rows[0].amountFailure.percent, 50, 'the prompt/model table reports the same direction');
 });

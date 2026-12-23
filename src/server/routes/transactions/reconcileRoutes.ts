@@ -24,6 +24,7 @@ import type { CommandExecutionOutcome, CommandInvocation } from '../../commands/
 import { z } from '../../../lib/validation';
 import { errorMessage, requestUser } from '../../auth/requestUser';
 import type { ExternalBankLine } from './helpers';
+import { findBankLineMatches } from '../../services/bankLineMatchService';
 
 /** The `{ status: 'ok' }` answer and the `{ error }` refusal the reconciliation screen already reads. */
 function legacyAnswer(outcome: CommandExecutionOutcome): { status: number; body: unknown } {
@@ -157,6 +158,22 @@ export function registerReconcileRoutes(transactionRouter: express.Router): void
   // ==========================================
   // PROGRAMMATIC RECONCILIATION API (B2B)
   // ==========================================
+
+  // PLAN §20: which open invoice or bill each waiting bank line pays, and why it is or is not certain. Reads only.
+  transactionRouter.get('/bank-lines/matches', async (req, res) => {
+    try {
+      const user = requestUser(req);
+      const workspaceId = (req.query.workspaceId as string) || user.developerWorkspaceId;
+      if (!workspaceId) return res.status(400).json({ error: 'Missing workspaceId' });
+      if (user.developerWorkspaceId && user.developerWorkspaceId !== workspaceId) return res.status(403).json({ error: `Forbidden: API key is scoped strictly to workspace ${user.developerWorkspaceId}` });
+      const db = getDb();
+      const workspace = (await db.collection('workspaces').doc(workspaceId).get()).data();
+      if (!workspace || !isWorkspaceMemberData(workspace, user, workspaceId)) return res.status(403).json({ error: 'Not a member' });
+      return res.json({ status: 'ok', workspaceId, ...await findBankLineMatches(db, workspaceId, workspace) });
+    } catch (e) {
+      return res.status(500).json({ error: errorMessage(e) });
+    }
+  });
 
   transactionRouter.get('/reconciliation/status', async (req, res) => {
     try {

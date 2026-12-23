@@ -173,16 +173,16 @@ describe('Gmail sync pages: nothing silently skipped, memory and time bounded', 
   it('an answer without a message list stops the run instead of reading as no mail', async () => {
     messages = null;
     const adapter = createGmailComposioSyncAdapter();
-    await assert.rejects(adapter.pullPage({ connection, credentials, cursor: null, pageSize: 10 }), (err: { code?: string }) => err.code === 'COMPOSIO_TOOL_FAILED');
+    await assert.rejects(adapter.pullPage({ db: {} as never, connection, credentials, cursor: null, pageSize: 10 }), (err: { code?: string }) => err.code === 'COMPOSIO_TOOL_FAILED');
   });
 
   it('a receipt Composio did not stage stops the run; the cursor is not moved past it', async () => {
     messages = [mail('m1', [30_000])];
     stageMissing = 'm1-a0-30000';
     const adapter = createGmailComposioSyncAdapter();
-    await assert.rejects(adapter.pullPage({ connection, credentials, cursor: null, pageSize: 10 }), (err: { code?: string }) => err.code === 'COMPOSIO_TOOL_FAILED');
+    await assert.rejects(adapter.pullPage({ db: {} as never, connection, credentials, cursor: null, pageSize: 10 }), (err: { code?: string }) => err.code === 'COMPOSIO_TOOL_FAILED');
     stageMissing = '';
-    const ok = await adapter.pullPage({ connection, credentials, cursor: null, pageSize: 10 });
+    const ok = await adapter.pullPage({ db: {} as never, connection, credentials, cursor: null, pageSize: 10 });
     assert.equal(ok.records.length, 1, 'the same receipt is imported on the retry');
   });
 
@@ -195,7 +195,7 @@ describe('Gmail sync pages: nothing silently skipped, memory and time bounded', 
     let windowStart: number | null = null;
     for (let call = 0; call < 10; call++) {
       calls = [];
-      const page = await adapter.pullPage({ connection, credentials, cursor, pageSize: 10 });
+      const page = await adapter.pullPage({ db: {} as never, connection, credentials, cursor, pageSize: 10 });
       seen.push(...page.records.map(r => r.externalId));
       assert.ok(page.records.length >= 1 && page.records.length <= 2, 'each call makes progress and stays within the budget');
       cursor = page.nextCursor;
@@ -208,12 +208,12 @@ describe('Gmail sync pages: nothing silently skipped, memory and time bounded', 
 
   it('the file count and the time limit also cut a page short', async () => {
     messages = [mail('m1', [20_000, 20_000, 20_000])];
-    const byCount = await createGmailComposioSyncAdapter({ budget: { maxFiles: 1 } }).pullPage({ connection, credentials, cursor: null, pageSize: 10 });
+    const byCount = await createGmailComposioSyncAdapter({ budget: { maxFiles: 1 } }).pullPage({ db: {} as never, connection, credentials, cursor: null, pageSize: 10 });
     assert.equal(byCount.records.length, 1);
     assert.equal(byCount.hasMore, true);
     assert.deepEqual(JSON.parse(String(byCount.nextCursor)).partial, { id: 'm1', next: 1 });
     let t = 0;
-    const byTime = await createGmailComposioSyncAdapter({ budget: { maxMs: 5 }, clock: () => (t += 10) }).pullPage({ connection, credentials, cursor: null, pageSize: 10 });
+    const byTime = await createGmailComposioSyncAdapter({ budget: { maxMs: 5 }, clock: () => (t += 10) }).pullPage({ db: {} as never, connection, credentials, cursor: null, pageSize: 10 });
     assert.equal(byTime.records.length, 1);
     assert.equal(byTime.hasMore, true);
   });
@@ -223,7 +223,7 @@ describe('Gmail sync pages: nothing silently skipped, memory and time bounded', 
       input.includes('/connected_accounts/ca_p')
         ? json({ id: 'ca_p', status: 'EXPIRED', user_id: 'lf_wsp', toolkit: { slug: 'gmail' }, auth_config: { id: 'ac_p' } })
         : fake(input, init));
-    await assert.rejects(createGmailComposioSyncAdapter().pullPage({ connection, credentials, cursor: null, pageSize: 10 }), (err: { code?: string }) => err.code === 'reauth_required');
+    await assert.rejects(createGmailComposioSyncAdapter().pullPage({ db: {} as never, connection, credentials, cursor: null, pageSize: 10 }), (err: { code?: string }) => err.code === 'reauth_required');
     setComposioFetchForTests(fake);
   });
 });

@@ -6,6 +6,11 @@ export const COMMAND_INPUT_SCHEMA = {
   "properties": {
     "name": COMMAND_SCHEMA_PARTS.part63,
     "businessType": COMMAND_SCHEMA_PARTS.part57,
+    "businessTypes": {
+      "maxItems": 30,
+      "type": "array",
+      "items": COMMAND_SCHEMA_PARTS.part103
+    },
     "currency": COMMAND_SCHEMA_PARTS.part98,
     "timezone": COMMAND_SCHEMA_PARTS.part60,
     "fiscalYearStartMonth": {

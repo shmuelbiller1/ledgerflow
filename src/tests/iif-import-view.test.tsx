@@ -12,7 +12,7 @@ import { getSupabase } from '../lib/db/client';
 
 /**
  * E-29 screen: choosing a QuickBooks Desktop IIF in Settings → Import data.
- * The fixture holds 5 usable accounts, 2 customers, 1 vendor, 2 items, 2 transaction records to refuse,
+ * The fixture holds 5 usable accounts, 2 customers, 1 vendor, 2 items, 1 transaction group to refuse,
  * and two rows that must be reported (an unknown account type and a customer with no name).
  */
 const fixture = (name: string) => readFileSync(new URL('./fixtures/iif/' + name, import.meta.url), 'utf8');
@@ -43,20 +43,25 @@ test('E-29 the IIF panel shows the section counts for the chosen type', async ()
   assert.match(text, /IIF read: 5 accounts · 2 customers · 1 vendors · 2 items/);
 });
 
-test('E-29 the file\'s transactions are refused loudly, and the bad rows are named by line', async () => {
+test('E-29 the file\'s transactions are reviewed, refused loudly, and named by line', async () => {
   render(<ImportSettings />);
   fireEvent.change(screen.getByLabelText('CSV source'), { target: { value: 'iif' } });
   await uploadIif('lists.iif', fixture('lists.iif'));
 
-  const warning = await screen.findByRole('alert');
-  assert.match(warning.textContent || '', /2 transaction records .*were not imported/);
-  assert.match(warning.textContent || '', /this import moves lists only and never posts/);
-
+  // the lists panel reports the rows that were not imported
   const skipped = screen.getByLabelText('IIF rows that were not imported');
   const lines = within(skipped).getAllByRole('listitem').map(item => item.textContent || '');
   assert.equal(lines.length, 2);
   assert.match(lines[0], /Line 8 \(ACCNT\): account "Ask Me Later" has QuickBooks type "WEIRDTYPE"/);
   assert.match(lines[1], /Line 12 \(CUST\): a CUST row with no NAME was skipped/);
+
+  // the transactions section is the review/preview path: the file's one journal group is refused
+  // with its line number and the reason, never imported
+  const section = await screen.findByTestId('iif-transactions-section');
+  const alert = within(section).getByRole('alert');
+  assert.match(alert.textContent || '', /Line 20/);
+  assert.match(alert.textContent || '', /does not balance/);
+  assert.match(section.textContent || '', /0 ready to import/);
 });
 
 test('E-29 switching the import type reads that section of the same file', async () => {

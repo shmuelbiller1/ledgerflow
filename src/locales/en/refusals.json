@@ -6,5 +6,7 @@
   "storageCapacityExceeded.title": "This plan’s storage limit is reached",
   "storageCapacityExceeded.remedy": "Remove old files, or an owner can choose a larger plan in Settings → Billing.",
   "paymentsNotSetUp.title": "Paid plans are not open yet",
-  "paymentsNotSetUp.remedy": "Nothing was charged, and your books keep working as they are."
+  "paymentsNotSetUp.remedy": "Nothing was charged, and your books keep working as they are.",
+  "accountNotUsable.title": "That account cannot be used here",
+  "accountNotUsable.remedy": "Choose an account of this company that is in use: a bank account for payouts, an expense account for fees, an income account for sales."
 }

@@ -8,19 +8,11 @@ import { checkoutIdempotencyKey, checkoutParamsFingerprint, getStripe, isIdempot
 import { publicPortalRouter } from './customerPortalRoutes';
 import { publicEstimateRouter } from './estimateSignRoutes';
 import { recordInvoiceView } from '../services/invoiceViewService';
+import { connectedPaymentAccount } from '../services/onlinePaymentAccount';
 import { recordForCode } from '../services/publicLinkCodes';
 
 export const publicInvoiceRouter = express.Router();
 
-/**
- * The business's own connected Stripe account, the only place an invoice payment may go. Without one the
- * checkout would run on the platform's Stripe account: the money would land with the platform while the
- * business's books marked the invoice paid. So no connected account means no online payment (fail closed).
- */
-function connectedPayoutAccount(ws: Record<string, unknown> | undefined): string | null {
-  const id = ws?.stripeConnectAccountId;
-  return typeof id === 'string' && id.trim() ? id.trim() : null;
-}
 async function workspaceOf(db: ReturnType<typeof getDb>, workspaceId: unknown): Promise<Record<string, unknown> | undefined> {
   if (typeof workspaceId !== 'string' || !workspaceId) return undefined;
   try {
@@ -92,7 +84,7 @@ publicInvoiceRouter.get('/:token', async (req, res) => {
     const remainingBalance = calculateAmountDue(invoice);
     // S-02: the customer opened it (recorded before answering: work after the answer may not run on the host)
     if (!['draft', 'void', 'voided'].includes(String(invoice.status || '').toLowerCase())) await recordInvoiceView(db, doc.ref, invoice);
-    const payOnline = Boolean(connectedPayoutAccount(await workspaceOf(db, invoice.workspaceId)));
+    const payOnline = Boolean(await connectedPaymentAccount(db, invoice.workspaceId));
 
     res.json({
       invoice: {
@@ -158,7 +150,7 @@ publicInvoiceRouter.post('/:token/pay', async (req, res) => {
     const origin = getTrustedAppUrl(req);
 
     const wsData = await workspaceOf(db, invoice.workspaceId);
-    const connectDestination = connectedPayoutAccount(wsData);
+    const connectDestination = await connectedPaymentAccount(db, invoice.workspaceId);
     if (!connectDestination) {
       return res.status(409).json({
         error: 'This business has not set up online payments yet. Contact them to pay this invoice.',

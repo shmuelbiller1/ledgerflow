@@ -8,7 +8,7 @@
 > Severity/owner/status corrections and duplicate merges: `docs/open-registry-overrides.json`, then re-run the script.
 > Every other file keeps its detail but only points here.
 
-Generated: 2026-12-23 · Rows scanned: 2746 · Open: 484 (source-stated P0–P2: 54, unrated: 374, backlog P3: 56) · Decided: 1 · Done: 766 · Duplicates merged: 402
+Generated: 2026-12-23 · Rows scanned: 2746 · Open: 484 (source-stated P0–P2: 53, unrated: 375, backlog P3: 56) · Decided: 1 · Done: 766 · Duplicates merged: 402
 
 ## How to read this
 
@@ -42,7 +42,7 @@ Generated: 2026-12-23 · Rows scanned: 2746 · Open: 484 (source-stated P0–P2:
 | Stopped / deferred | 69 | parked on purpose ([P]) |
 | **Total open** | **484** | sum of the rows above |
 
-Severity coverage of those 484: **374 carry no severity** (no source states a grade — the check pass assigns it), 54 are source-graded P0–P2, 56 are P3 backlog.
+Severity coverage of those 484: **375 carry no severity** (no source states a grade — the check pass assigns it), 53 are source-graded P0–P2, 56 are P3 backlog.
 
 **Code check — read against the actual code, not just the citation:** 37 of 37 open rows that cite code have been read (on 2026-12-14): 8 still open in the code, 4 fixed in code (close candidates), 25 unclear; 0 cited rows not yet read. The other 447 open rows cite no code (owner questions/decisions — they are not code-checkable).
 
@@ -54,21 +54,21 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 |---|---|
 | P0 | 2 |
 | P1 | 8 |
-| P2 | 44 |
+| P2 | 43 |
 | P3 | 56 |
-| unrated | 374 |
+| unrated | 375 |
 
 | Owner | Open |
 |---|---|
+| unassigned | 147 |
 | AI #1 | 146 |
-| unassigned | 139 |
 | AI #3 | 78 |
 | AI #4 | 58 |
 | Owner | 29 |
-| AI #5 | 10 |
 | AI #7 | 10 |
 | AI #2 | 7 |
 | AI #6 | 7 |
+| AI #5 | 2 |
 
 | Status | Open |
 |---|---|
@@ -122,7 +122,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-354 | fixed | none | P3 | src/components/sales/salesColumns.tsx:141 | salesColumns:141 and billColumns:158 now call formatCurrency(amountCents, row.original.currency) — foreign invoices/bills show their own currency. |
 | OPEN-356 | fixed | none | P3 | src/components/reporting/CashForecast13WeekView.tsx:21-27 | CashForecast13WeekView centsFromText now reads readAmountCents(value, { currency }) (MU-01 comment: the typed amount is read in the currency own minor units, not a fixed x100). |
 
-## Open — source-stated P0–P2 (54) — work these first
+## Open — source-stated P0–P2 (53) — work these first
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -139,7 +139,6 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-3463 | P2 | unassigned | open | ANY-2 (medium) · Suggested labels for the 16 ready-made charts that have none (`businessPresets.ts`), including restaurants, clinics, factories, farms, transport, franchises and holding companies, and an "Other" choice w | GitHub #1319 (ANY-2) | no code cited | GitHub #1319:0 · source ID ANY-2 |
 | OPEN-3465 | P2 | unassigned | open | ANY-4 (medium) · Six test companies from PLAN §18 as sample books with hand-worked figures, taken through setup, import, invoice, bill, bank match, month close and reports. | GitHub #1319 (ANY-4) | no code cited | GitHub #1319:0 · source ID ANY-4 |
 | OPEN-3466 | P2 | unassigned | open | ANY-5 (medium) · Flo's test questions cover them too. Today all 104 are about one small company, with no question about a branch, stock or a group of companies (`scripts/eval/cases.ts`). | GitHub #1319 (ANY-5) | no code cited | GitHub #1319:0 · source ID ANY-5 |
-| OPEN-3490 | P2 | unassigned | open | ANY-7 (medium) · A default currency people can change (owner, 23 Dec). Built in #1570, not merged yet. Owner's rule: a default is changed where it is used, small and neat (now in `AGENTS.md`). Nobody should have to pick  | GitHub #1319 (ANY-7) | no code cited | GitHub #1319:0 · source ID ANY-7 · #1570 |
 | OPEN-162 | P2 | unassigned | in-progress | P2.1 (OPEN-162) Inventory actual user-facing features from APP_TABS, report/settings registries, module definitions, help, existing screen actions and command metadata. Include enabled/disabled module status, roles, busi | GitHub #1333 (P2.1) | no code cited | GitHub #1333:0 · source ID P2.1 |
 | OPEN-163 | P2 | unassigned | in-progress | P2.2 (OPEN-163) Establish a shared customer-facing feature catalog derived from existing registries (no divergent source of truth). Every entry has stable ID, English/Hebrew names, synonyms, user-language description, bu | GitHub #1333 (P2.2) | no code cited | GitHub #1333:0 · source ID P2.2 |
 | OPEN-164 | P2 | unassigned | open | P2.3 (OPEN-164) Map ordinary features into logical business areas: Sales (invoices, estimates, orders, customers, credits, payments); Purchases (bills, vendors, POs, vendor credits, expenses); Banking (accounts, imports, | GitHub #1333 (P2.3) | no code cited | GitHub #1333:0 · source ID P2.3 |
@@ -181,7 +180,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-320 | P2 | AI #6 | open | #1327-b [P2] `src/server/db/pg/sandboxHousekeeping.ts:22` and `assistantTurnExecution.ts:101`: execution | docs/coordination/AI-6.md | no code cited | docs/coordination/AI-6.md:108 · #1327 |
 | OPEN-321 | P2 | AI #6 | open | #1327-c [P2] `src/server/services/assistantTurnHandler.ts:175`: confirm the JSONB size margin before keeping the | docs/coordination/AI-6.md | no code cited | docs/coordination/AI-6.md:111 · #1327 |
 
-## Open — unrated (374): the source states no severity — assign it in the check pass
+## Open — unrated (375): the source states no severity — assign it in the check pass
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -263,46 +262,47 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-3295 | unrated | unassigned | open | H07 Add each new source, model, command or partner through its shared owner. Retire redundant paths after migration evidence. | GitHub #1470 (H07) | no code cited | GitHub #1470:0 · source ID H07 |
 | OPEN-3296 | unrated | unassigned | open | H08 Expand proven workflows to bank matching, receipts and month-end checklists. Keep high-risk actions and external delivery separately controlled. — Bank matching follows `docs/PLAN.md` §20 (owner, 23 Dec). | GitHub #1470 (H08) | no code cited | GitHub #1470:0 · source ID H08 |
 | OPEN-3297 | unrated | unassigned | open | H09 Link merged PRs, test evidence, release status, remaining exclusions and independent review before closing the tracker. | GitHub #1470 (H09) | no code cited | GitHub #1470:0 · source ID H09 |
-| OPEN-3298 | unrated | AI #5 | open | Q1 QuickBooks Online sample company (Craig's Design and Landscaping, Intuit's free test drive): export chart of accounts, customers, vendors, items, invoices, bills, journal entries and the trial balance (Excel/CSV). Add | GitHub #1477 (Q1) | no code cited | GitHub #1477:0 · source ID Q1 |
-| OPEN-3299 | unrated | AI #5 | in-progress | Q2 Intuit's official IIF sample files (iif1.zip sales tax on, iif2.zip sales tax off) and the Import Kit header spec. Check Intuit's terms before committing; otherwise keep them out of the repo and describe them in the t | GitHub #1477 (Q2) | no code cited | GitHub #1477:0 · source ID Q2 · #1479 |
-| OPEN-3300 | unrated | AI #5 | open | Q3 A large messy transaction CSV (e.g. Kaggle "Accounting Data for Financial Management"). Check the dataset license; commit only a small licensed sample, or generate a synthetic file with the same shape for volume. | GitHub #1477 (Q3) | no code cited | GitHub #1477:0 · source ID Q3 |
-| OPEN-3301 | unrated | AI #5 | open | Q4 Import the Craig's exports through the QBO migration wizard and prove the imported trial balance equals the exported QuickBooks trial balance, account by account (in its currency; no money rounding outside the currenc | GitHub #1477 (Q4) | no code cited | GitHub #1477:0 · source ID Q4 |
-| OPEN-3302 | unrated | AI #5 | in-progress | Q5 Our IIF export (`src/lib/iifExport.ts`) produces headers and rows that match Intuit's sample format (!ACCNT, !CUST, !VEND, !INVITEM, !TRNS/!SPL/!ENDTRNS). — partial in #1479 (adb74aa): export writes !INVITEM (was !ITE | GitHub #1477 (Q5) | no code cited | GitHub #1477:0 · source ID Q5 · #1479 |
-| OPEN-3303 | unrated | AI #5 | open | Q6 Volume: 10,000+ rows import within the request limits, with missing fields reported per row, not a silent skip. | GitHub #1477 (Q6) | no code cited | GitHub #1477:0 · source ID Q6 |
-| OPEN-3304 | unrated | AI #5 | in-progress | Q7 IIF import: lists (accounts, customers, vendors, items, classes) and transactions (TRNS/SPL/ENDTRNS groups that must balance). Every imported transaction goes through the existing review/preview path before posting; a | GitHub #1477 (Q7) | no code cited | GitHub #1477:0 · source ID Q7 · #1479 |
-| OPEN-3305 | unrated | AI #5 | open | Q8 Format references for later: OFX/QFX bank files and multi-currency invoice/bill CSV layouts. | GitHub #1477 (Q8) | no code cited | GitHub #1477:0 · source ID Q8 |
+| OPEN-3298 | unrated | unassigned | open | Q1 QuickBooks Online sample company (Craig's Design and Landscaping, Intuit's free test drive): export chart of accounts, customers, vendors, items, invoices, bills, journal entries and the trial balance (Excel/CSV). Add | GitHub #1477 (Q1) | no code cited | GitHub #1477:0 · source ID Q1 |
+| OPEN-3299 | unrated | unassigned | in-progress | Q2 Intuit's official IIF sample files (iif1.zip sales tax on, iif2.zip sales tax off) and the Import Kit header spec. Check Intuit's terms before committing; otherwise keep them out of the repo and describe them in the t | GitHub #1477 (Q2) | no code cited | GitHub #1477:0 · source ID Q2 · #1479 |
+| OPEN-3300 | unrated | unassigned | open | Q3 A large messy transaction CSV (e.g. Kaggle "Accounting Data for Financial Management"). Check the dataset license; commit only a small licensed sample, or generate a synthetic file with the same shape for volume. | GitHub #1477 (Q3) | no code cited | GitHub #1477:0 · source ID Q3 |
+| OPEN-3301 | unrated | unassigned | open | Q4 Import the Craig's exports through the QBO migration wizard and prove the imported trial balance equals the exported QuickBooks trial balance, account by account (in its currency; no money rounding outside the currenc | GitHub #1477 (Q4) | no code cited | GitHub #1477:0 · source ID Q4 |
+| OPEN-3302 | unrated | unassigned | in-progress | Q5 Our IIF export (`src/lib/iifExport.ts`) produces headers and rows that match Intuit's sample format (!ACCNT, !CUST, !VEND, !INVITEM, !TRNS/!SPL/!ENDTRNS). — partial in #1479 (adb74aa): export writes !INVITEM (was !ITE | GitHub #1477 (Q5) | no code cited | GitHub #1477:0 · source ID Q5 · #1479 |
+| OPEN-3303 | unrated | unassigned | open | Q6 Volume: 10,000+ rows import within the request limits, with missing fields reported per row, not a silent skip. | GitHub #1477 (Q6) | no code cited | GitHub #1477:0 · source ID Q6 |
+| OPEN-3304 | unrated | unassigned | in-progress | Q7 IIF import: lists (accounts, customers, vendors, items, classes) and transactions (TRNS/SPL/ENDTRNS groups that must balance). Every imported transaction goes through the existing review/preview path before posting; a | GitHub #1477 (Q7) | no code cited | GitHub #1477:0 · source ID Q7 · #1479 |
+| OPEN-3305 | unrated | unassigned | open | Q8 Format references for later: OFX/QFX bank files and multi-currency invoice/bill CSV layouts. | GitHub #1477 (Q8) | no code cited | GitHub #1477:0 · source ID Q8 |
 | OPEN-608 | unrated | unassigned | in-progress | AF-002: by-label rounding on invoice/bill tax/discount/receivable allocation; payment/credit/FX extensions. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: payment/credit/FX extensions named in the box not  | GitHub #150 (AF-002) | no code cited | GitHub #150:0 · source ID AF-002 |
 | OPEN-612 | unrated | unassigned | in-progress | AF-006: restore races, report-cache authorization freshness and remote database TLS. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: without DATABASE_CA_CERT the pool connects unauthenticated (warning only) | GitHub #150 (AF-006) | no code cited | GitHub #150:0 · source ID AF-006 |
 | OPEN-613 | unrated | unassigned | open | Complete the remaining full subsystem/function audit and regression ledger. | GitHub #150 | no code cited | GitHub #150:0 |
 | OPEN-614 | unrated | unassigned | open | Publish `docs/FIRST_TESTERS_GATE.md` gate evidence for Stage A synthetic tester invitations, then Stage B real-bookkeeping pilot. | GitHub #150 | no code cited | GitHub #150:0 |
 | OPEN-3459 | unrated | unassigned | open | Goal, launch steps and topics: start here | GitHub #1514 | no code cited | GitHub #1514:0 |
+| OPEN-3505 | unrated | unassigned | open | Nightly full CI failed on main | GitHub #1579 | no code cited | GitHub #1579:0 |
 | OPEN-852 | unrated | AI #1 | in-progress | G-2 Guided first month (AI #6, this branch: truthful manually marked checklist, isolated by user/workspace; local-browser-only persistence) — a checklist for a new workspace's first month (bank, opening balances, first i | docs/COORDINATION.md (G-2) | no code cited | docs/COORDINATION.md:1039 · source ID G-2 |
 | OPEN-3501 | unrated | Owner | needs-owner | 23 Dec — Who may connect the Stripe account? (#1575) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:18 · #1575 |
-| OPEN-3503 | unrated | Owner | needs-owner | 23 Dec — database updates: AI #1 runs them itself (your decision) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:29 |
-| OPEN-3489 | unrated | Owner | needs-owner | 22 Dec — four bugs from #1513: you chose the suggestions | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:43 · #1513 |
-| OPEN-3394 | unrated | Owner | needs-owner | 22 Dec — #1493 (closing one company at a time): migration to confirm | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:56 · #1493 |
-| OPEN-3484 | unrated | Owner | needs-owner | 22 Dec — #1029 (view-only members and supplier bank accounts): migration to apply, and one question | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:79 · #1029 |
-| OPEN-3469 | unrated | Owner | needs-owner | 22 Dec — Who is LedgerFlow for first? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:106 |
-| OPEN-3323 | unrated | Owner | needs-owner | 21 Dec — Field-encryption key: temporary key set (replace it later) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:113 |
-| OPEN-3470 | unrated | Owner | needs-owner | 17 Dec — Budgets (#1392): should "block" stop everything? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:127 · #1392 |
-| OPEN-3460 | unrated | Owner | needs-owner | #1423: two pricing questions left | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:134 · #1423 |
-| OPEN-3461 | unrated | Owner | needs-owner | 22 Dec — Background bill preparation (#1470 D14): does it use the AI allowance? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:140 · #1470 |
-| OPEN-3398 | unrated | Owner | needs-owner | 21 Dec — Payment-volume limit (#1473): warn or block? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:144 · #1473 |
-| OPEN-3399 | unrated | Owner | needs-owner | 19 Dec — One GitHub secret (needs you) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:148 |
-| OPEN-3493 | unrated | Owner | needs-owner | Launch day: what to add, in order (waiting for your name and company, 23 Dec) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:154 |
-| OPEN-3494 | unrated | Owner | needs-owner | Name and domain. Tell Claude the name and domain. The name is in one file, and `docs/RENAMING.md` has the steps. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:166 |
-| OPEN-3495 | unrated | Owner | needs-owner | Email. `RESEND_API_KEY` and `EMAIL_FROM` in Vercel, and the same sender in Supabase for sign-up emails. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:168 |
-| OPEN-3496 | unrated | Owner | needs-owner | Plans people pay for. `STRIPE_SECRET_KEY` (the live key) in Vercel. In Stripe, add a webhook to | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:170 |
-| OPEN-3497 | unrated | Owner | needs-owner | Customers paying invoices online (can come later). Turn on Stripe Connect. Add a second webhook, for events on | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:177 |
-| OPEN-3498 | unrated | Owner | needs-owner | Hosting. Supabase Pro, and a paid Vercel plan (Vercel's free plan is not for business use). | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:182 |
-| OPEN-3499 | unrated | Owner | needs-owner | Redeploy, then check. `/status` must show Email and Card payments as "Working". Buy the cheapest plan once with a real | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:183 |
-| OPEN-3500 | unrated | Owner | needs-owner | Take the "Test environment" banner off: `VITE_TEST_ENVIRONMENT` = `off` in Vercel, then redeploy. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:185 |
-| OPEN-3401 | unrated | Owner | needs-owner | Before inviting testers — a few minutes on the live site (needs you) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:190 |
-| OPEN-3402 | unrated | Owner | needs-owner | Old sign-in path (PQ-3): may Claude remove it? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:194 |
-| OPEN-3403 | unrated | Owner | needs-owner | Free and tester access: which limits should it lift? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:198 |
-| OPEN-3404 | unrated | Owner | needs-owner | After you buy the domain (waiting, your decision of 16 Dec) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:202 |
-| OPEN-3405 | unrated | Owner | needs-owner | Before real customers (needs you and a professional) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:208 |
-| OPEN-3406 | unrated | Owner | needs-owner | Only when you want the feature (waiting) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:216 |
+| OPEN-3503 | unrated | Owner | needs-owner | 23 Dec — database updates: AI #1 runs them itself (your decision) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:22 |
+| OPEN-3489 | unrated | Owner | needs-owner | 22 Dec — four bugs from #1513: you chose the suggestions | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:37 · #1513 |
+| OPEN-3394 | unrated | Owner | needs-owner | 22 Dec — #1493 (closing one company at a time): migration to confirm | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:50 · #1493 |
+| OPEN-3484 | unrated | Owner | needs-owner | 22 Dec — #1029 (view-only members and supplier bank accounts): migration to apply, and one question | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:73 · #1029 |
+| OPEN-3469 | unrated | Owner | needs-owner | 22 Dec — Who is LedgerFlow for first? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:100 |
+| OPEN-3323 | unrated | Owner | needs-owner | 21 Dec — Field-encryption key: temporary key set (replace it later) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:107 |
+| OPEN-3470 | unrated | Owner | needs-owner | 17 Dec — Budgets (#1392): should "block" stop everything? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:121 · #1392 |
+| OPEN-3460 | unrated | Owner | needs-owner | #1423: two pricing questions left | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:128 · #1423 |
+| OPEN-3461 | unrated | Owner | needs-owner | 22 Dec — Background bill preparation (#1470 D14): does it use the AI allowance? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:134 · #1470 |
+| OPEN-3398 | unrated | Owner | needs-owner | 21 Dec — Payment-volume limit (#1473): warn or block? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:138 · #1473 |
+| OPEN-3399 | unrated | Owner | needs-owner | 19 Dec — One GitHub secret (needs you) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:142 |
+| OPEN-3493 | unrated | Owner | needs-owner | Launch day: what to add, in order (waiting for your name and company, 23 Dec) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:148 |
+| OPEN-3494 | unrated | Owner | needs-owner | Name and domain. Tell Claude the name and domain. The name is in one file, and `docs/RENAMING.md` has the steps. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:160 |
+| OPEN-3495 | unrated | Owner | needs-owner | Email. `RESEND_API_KEY` and `EMAIL_FROM` in Vercel, and the same sender in Supabase for sign-up emails. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:162 |
+| OPEN-3496 | unrated | Owner | needs-owner | Plans people pay for. `STRIPE_SECRET_KEY` (the live key) in Vercel. In Stripe, add a webhook to | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:164 |
+| OPEN-3497 | unrated | Owner | needs-owner | Customers paying invoices online (can come later). Turn on Stripe Connect. Add a second webhook, for events on | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:171 |
+| OPEN-3498 | unrated | Owner | needs-owner | Hosting. Supabase Pro, and a paid Vercel plan (Vercel's free plan is not for business use). | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:176 |
+| OPEN-3499 | unrated | Owner | needs-owner | Redeploy, then check. `/status` must show Email and Card payments as "Working". Buy the cheapest plan once with a real | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:177 |
+| OPEN-3500 | unrated | Owner | needs-owner | Take the "Test environment" banner off: `VITE_TEST_ENVIRONMENT` = `off` in Vercel, then redeploy. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:179 |
+| OPEN-3401 | unrated | Owner | needs-owner | Before inviting testers — a few minutes on the live site (needs you) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:184 |
+| OPEN-3402 | unrated | Owner | needs-owner | Old sign-in path (PQ-3): may Claude remove it? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:188 |
+| OPEN-3403 | unrated | Owner | needs-owner | Free and tester access: which limits should it lift? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:192 |
+| OPEN-3404 | unrated | Owner | needs-owner | After you buy the domain (waiting, your decision of 16 Dec) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:196 |
+| OPEN-3405 | unrated | Owner | needs-owner | Before real customers (needs you and a professional) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:202 |
+| OPEN-3406 | unrated | Owner | needs-owner | Only when you want the feature (waiting) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:210 |
 | OPEN-1071 | unrated | AI #3 | open | P2-5 Payroll journey: employee → pay run → payslips → posting → tax forms, with "not for filing" until the accountant check. | docs/TODO_2.md (P2-5) | no code cited | docs/TODO_2.md:21 · source ID P2-5 |
 | OPEN-1072 | unrated | AI #3 | open | P2-6 Migration journey: QuickBooks/Xero/CSV import → the source-vs-LedgerFlow totals proof (AU-4) → "you are ready". | docs/TODO_2.md (P2-6) | no code cited | docs/TODO_2.md:22 · source ID P2-6 |
 | OPEN-1073 | unrated | AI #3 | open | P2-7 Accountant journey: invite an accountant → they see a queue of what needs them (questions, approvals, adjustments) → they sign off a period. | docs/TODO_2.md (P2-7) | no code cited | docs/TODO_2.md:23 · source ID P2-7 |
@@ -1462,6 +1462,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-113 | P2 | unassigned | F4 · A vendor who re-sends a file that staff rejected is told "received", and nothing reaches the inbox for 30 days · #1281 (dedupe), #1282 (reject) — fixed in #1358 (verified on main 10c6fe6 by AI #1) | GitHub #1317 (F4) | GitHub #1317:0 · source ID F4 · #1281, #1282, #1358 · GitHub #1317 closed |
 | OPEN-114 | P2 | unassigned | F5 · Every report route now answers "Workspace not found" (404) for any error whose message contains "not found" · #1287 · fixed in #1388 (6582c8d6d) | GitHub #1317 (F5) | GitHub #1317:0 · source ID F5 · #1287, #1388 · GitHub #1317 closed |
 | OPEN-3462 | P2 | unassigned | ANY-1 (medium) · One Warehouse label, not two. The distributor preset names its `location` label "Warehouse" and the distributor group blueprint adds a second label, `warehouse`. Stock follows only `location`. Make the b | GitHub #1319 (ANY-1) | GitHub #1319:0 · source ID ANY-1 · #1518 |
+| OPEN-3490 | P2 | unassigned | ANY-7 (medium) · A default currency people can change (owner, 23 Dec). Fixed in #1570 (784cd22f7); its migration is on the live database. Defaults for tax code, account and payment terms are not built; they were only to  | GitHub #1319 (ANY-7) | GitHub #1319:0 · source ID ANY-7 · #1570 |
 | OPEN-115 | P2 | unassigned | W5 · A record that imports after being quarantined keeps its open exception once the connection has more than 50 open ones · #1097 — fixed in #1358 (verified on main 10c6fe6 by AI #1) | GitHub #1321 (W5) | GitHub #1321:0 · source ID W5 · #1097, #1358 · GitHub #1321 closed |
 | OPEN-116 | P2 | unassigned | W6 · Retrying a failed "save and send" saves the invoice but never e-mails it · #1169 (save retry) · fixed in #1388 (6582c8d6d) | GitHub #1321 (W6) | GitHub #1321:0 · source ID W6 · #1169, #1388 · GitHub #1321 closed |
 | OPEN-117 | P2 | unassigned | W7 · Outbound webhook payloads carry amounts with no currency · #1073 / #1076 (EVT-1) — fixed in #1358 (verified on main 10c6fe6 by AI #1) | GitHub #1321 (W7) | GitHub #1321:0 · source ID W7 · #1073, #1076, #1358 · GitHub #1321 closed |
@@ -1542,13 +1543,13 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-198 | P2 | AI #4 | silent-catch src/hooks/useTransactionColumnLayout.ts:35 — toggleColumnVisibility | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage only, useTransactionColumnLayout.ts:35 |
 | OPEN-199 | P2 | AI #4 | silent-catch src/services/strategicEngine.ts:634 — (anonymous) | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. safe fallback for an advisory figure, strategicEngine.ts:634 · code check FAILED: src/services/strategicEngine.ts:634 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
 | OPEN-200 | P2 | AI #4 | silent-catch src/stores/useRecentRecordsStore.ts:29 — remember | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage only, useRecentRecordsStore.ts:29 |
-| OPEN-201 | P2 | AI #4 | silent-catch src/stores/useSavedViewsStore.ts:166 — loadViewsFromStorage | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage read falls back to defaults, useSavedViewsStore.ts:166 |
-| OPEN-202 | P2 | AI #4 | silent-catch src/stores/useSavedViewsStore.ts:213 — (anonymous) | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage only, useSavedViewsStore.ts:213 |
-| OPEN-203 | P2 | AI #4 | silent-catch src/stores/useSavedViewsStore.ts:236 — (anonymous) | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage pattern, same as :213, useSavedViewsStore.ts:236 |
-| OPEN-204 | P2 | AI #4 | silent-catch src/stores/useSavedViewsStore.ts:248 — (anonymous) | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage pattern, useSavedViewsStore.ts:248 |
-| OPEN-205 | P2 | AI #4 | silent-catch src/stores/useSavedViewsStore.ts:262 — (anonymous) | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage pattern, useSavedViewsStore.ts:262 |
-| OPEN-206 | P2 | AI #4 | silent-catch src/stores/useSavedViewsStore.ts:274 — (anonymous) | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage pattern, useSavedViewsStore.ts:274 |
-| OPEN-207 | P2 | AI #4 | silent-catch src/stores/useSavedViewsStore.ts:295 — resetToDefaultViews | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage removeItem only, useSavedViewsStore.ts:295 |
+| OPEN-201 | P2 | AI #4 | silent-catch src/stores/useSavedViewsStore.ts:166 — loadViewsFromStorage | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage read falls back to defaults, useSavedViewsStore.ts:166 · code check FAILED: src/stores/useSavedViewsStore.ts:166 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
+| OPEN-202 | P2 | AI #4 | silent-catch src/stores/useSavedViewsStore.ts:213 — (anonymous) | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage only, useSavedViewsStore.ts:213 · code check FAILED: src/stores/useSavedViewsStore.ts:213 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
+| OPEN-203 | P2 | AI #4 | silent-catch src/stores/useSavedViewsStore.ts:236 — (anonymous) | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage pattern, same as :213, useSavedViewsStore.ts:236 · code check FAILED: src/stores/useSavedViewsStore.ts:236 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
+| OPEN-204 | P2 | AI #4 | silent-catch src/stores/useSavedViewsStore.ts:248 — (anonymous) | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage pattern, useSavedViewsStore.ts:248 · code check FAILED: src/stores/useSavedViewsStore.ts:248 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
+| OPEN-205 | P2 | AI #4 | silent-catch src/stores/useSavedViewsStore.ts:262 — (anonymous) | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage pattern, useSavedViewsStore.ts:262 · code check FAILED: src/stores/useSavedViewsStore.ts:262 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
+| OPEN-206 | P2 | AI #4 | silent-catch src/stores/useSavedViewsStore.ts:274 — (anonymous) | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage pattern, useSavedViewsStore.ts:274 · code check FAILED: src/stores/useSavedViewsStore.ts:274 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
+| OPEN-207 | P2 | AI #4 | silent-catch src/stores/useSavedViewsStore.ts:295 — resetToDefaultViews | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage removeItem only, useSavedViewsStore.ts:295 · code check FAILED: src/stores/useSavedViewsStore.ts:295 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
 | OPEN-208 | P2 | AI #4 | silent-catch src/stores/useUIStore.ts:460 — setDeveloperMode | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. UI preference only, useUIStore.ts:460 |
 | OPEN-217 | P2 | AI #4 | success-after-call src/components/inventory/Inventory.tsx:218 — recordOpeningStock | docs/BUG_PATTERNS.md | docs/BUG_PATTERNS.md:66 · src/components/inventory/Inventory.tsx:218 · code check FAILED: src/components/inventory/Inventory.tsx:218 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
 | OPEN-218 | P2 | AI #4 | success-after-call src/components/platform/settings/BlueprintSettings.tsx:130 — handleCloseMonth | docs/BUG_PATTERNS.md | docs/BUG_PATTERNS.md:68 · src/components/platform/settings/BlueprintSettings.tsx:130 |
@@ -1582,7 +1583,6 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-250 | P2 | AI #4 | swallowing-action src/components/ledger/JournalEntryModal.tsx:149 — removeTemplate | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). JournalEntryModal.tsx catch shows toast.error · code check FAILED: src/components/ledger/JournalEntryModal.tsx:149 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
 | OPEN-251 | P2 | AI #4 | swallowing-action src/components/ledger/JournalEntryModal.tsx:253 — handleSubmit | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). JournalEntryModal.tsx:256+ checks lock, balance and FX first; failures shown as toasts and field errors · code check FAILED: src/components/ledger/JournalEntryModal.tsx:253 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
 | OPEN-252 | P2 | AI #4 | swallowing-action src/components/ledger/Ledger.tsx:185 — handleAddAccount | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). Ledger.tsx handleAddAccount shows "Parent account refused" or "Opening balance entry refused" errors · code check FAILED: src/components/ledger/Ledger.tsx:185 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
-| OPEN-253 | P2 | AI #4 | swallowing-action src/components/ledger/ReconciliationWizard.tsx:171 — handleFinalize | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: covered by another row. Same as OPEN-182. The parent's onCompleteReconciliation (Ledger.tsx:131-157) toasts the error and rethrows, so the user does see it |
 | … | | | 566 more done rows (see `--json`) | | |
 
 ## Frozen audit history (1093 rows across 85 files) — pinned to old code, not live truth
@@ -2049,7 +2049,7 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | OPEN-2719 | needs-verification | Manual Foreign-Currency Journal `exchangeRate²` Double-Conversion & Minor-Unit Bug: `JournalEntryModal` pre-multiplies `amountCents` by `appliedRate` (omitting `minorUnitRate` for `JPY`/`KWD`), sets `currency: baseCurren | audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:33 | audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:33 · src/components/ledger/JournalEntryModal.tsx:263-332 · code check FAILED: src/components/ledger/JournalEntryModal.tsx:263 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) · audit recorded no structured status — verbatim: “`AF6-003` **P0/P1 High** Multi-Currency / GL / Statements `src/components/ledger/JournalEntryModal.tsx:263-332`, `src/lib/txFilters.ts:90-125` **Manual Foreign-Currency Journal `ex” |
 | OPEN-2720 | needs-verification | IRS Pub 15-T W-4 Step 2 Standard Deduction Halving Error: When `step2Checked: true`, `standardDeductionAdjustmentCents` drops from `$8,600` (`$12,900` MFJ) to `$0`, AND the Step-2 table (`B2026_SINGLE_STEP2` / `B2025_SIN | audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:34 | audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:34 · src/lib/tax/usFederalPayroll.ts:147-168 · audit recorded no structured status — verbatim: “`AF6-004` **P1 High** US Federal Payroll Tax `src/lib/tax/usFederalPayroll.ts:147-168,200-221,272-288` **IRS Pub 15-T W-4 Step 2 Standard Deduction Halving Error**: When `step2Chec” |
 | OPEN-2721 | needs-verification | 100× / 10× FX Revaluation Error on Non-2-Decimal Currencies (`JPY`/`KRW`/`KWD`): `computeUnrealizedFxRevaluation` multiplies `foreignBalanceCents * closingRate` directly without `minorUnitRate(closingRate, accountCurrenc | audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:35 | audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:35 · src/lib/fxRevaluation.ts:195-196 · audit recorded no structured status — verbatim: “`AF6-005` **P1 High** Multi-Currency / FX Revaluation `src/lib/fxRevaluation.ts:195-196` **100× / 10× FX Revaluation Error on Non-2-Decimal Currencies (`JPY`/`KRW`/`KWD`)**: `compu” |
-| OPEN-2722 | needs-verification | Broken `auditLogService.verifyAuditHashChain` & Rollback Cache Poisoning: `writeServerAuditLog` chains `prevHash = prev.entryHash` (`auditHashChain.ts`), whereas `auditLogService.verifyAuditHashChain` compares `prevHash` | audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:36 | audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:36 · src/server/services/auditLogService.ts:61-89 · audit recorded no structured status — verbatim: “`AF6-006` **P1 High** Audit Trail / Tamper Evidence (`S-12`) `src/server/services/auditLogService.ts:61-89,115-160,208-216` **Broken `auditLogService.verifyAuditHashChain` & Rollba” |
+| OPEN-2722 | needs-verification | Broken `auditLogService.verifyAuditHashChain` & Rollback Cache Poisoning: `writeServerAuditLog` chains `prevHash = prev.entryHash` (`auditHashChain.ts`), whereas `auditLogService.verifyAuditHashChain` compares `prevHash` | audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:36 | audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:36 · src/server/services/auditLogService.ts:61-89 · code check FAILED: src/server/services/auditLogService.ts:61 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) · audit recorded no structured status — verbatim: “`AF6-006` **P1 High** Audit Trail / Tamper Evidence (`S-12`) `src/server/services/auditLogService.ts:61-89,115-160,208-216` **Broken `auditLogService.verifyAuditHashChain` & Rollba” |
 | OPEN-2723 | needs-verification | Hard-Deletion of Posted/Document-Linked/`reconciled` GL Entries: `DELETE /api/v1/transactions/:id` permanently deletes `completed` posted GL entries (instead of requiring reversal), fails to check `reconciled === true` w | audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:37 | audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:37 · src/server/routes/transactions/crudRoutes.ts:397-460 · src/server/routes/transactions/crudRoutes.ts:397 beyond EOF (335 lines) — file shrank, verify · audit recorded no structured status — verbatim: “`AF6-007` **P1 High** GL Immutability / Reconciliation / AP-AR `src/server/routes/transactions/crudRoutes.ts:397-460` **Hard-Deletion of Posted/Document-Linked/`reconciled` GL Entr” |
 | OPEN-2724 | needs-verification | `POST /transactions/batch` Guard Bypass: Allows mutating `lines`, `status`, `metadata`, `reconciled`, and `isCleared` without `revaluationEntryLock`, `isCleared`/`certified` lock checks, document-link checks, `settleHome | audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:38 | audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:38 · src/server/routes/transactions/bulkRoutes.ts:80-160 · src/server/routes/transactions/bulkRoutes.ts:80 beyond EOF (72 lines) — file shrank, verify · audit recorded no structured status — verbatim: “`AF6-008` **P1 High** GL Batch Mutation Bypass `src/server/routes/transactions/bulkRoutes.ts:80-160` **`POST /transactions/batch` Guard Bypass**: Allows mutating `lines`, `status`,” |
 | OPEN-2725 | needs-verification | Reconciliation TOCTOU & `updateTransaction` Lock/Door Bypass: Reads `wsData` and role outside `db.runTransaction` (TOCTOU against concurrent period close), writes `t.update`/`t.create` bypassing `ledgerDoor`, and lets `u | audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:39 | audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:39 · #657 · src/server/routes/transactions/reconcileRoutes.ts:40 · code check FAILED: src/server/routes/transactions/reconcileRoutes.ts:40 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) · audit recorded no structured status — verbatim: “`AF6-009` **P1 High** Bank Reconciliation / TOCTOU / `ledgerDoor` (`#657`) `src/server/routes/transactions/reconcileRoutes.ts:40,69,147-196` **Reconciliation TOCTOU & `updateTransa” |
@@ -2584,7 +2584,7 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | OPEN-2527 | needs-verification | A8-023 | audit/agent8-2026-11-16/02-FINAL-AUDIT-AND-REMEDIATION-REPORT.md:53 | audit/agent8-2026-11-16/02-FINAL-AUDIT-AND-REMEDIATION-REPORT.md:53 · source ID A8-023 · audit recorded no structured status — verbatim: “**A8-023** P1 Public Invoice Link Draft Exposure & Partial Payment `routes/publicInvoiceRoutes.ts`: Returns `404` on `draft`/`void`/`cancelled`/`rejected` invoices on `GET /:token`” |
 | OPEN-2528 | needs-verification | A8-027 | audit/agent8-2026-11-16/02-FINAL-AUDIT-AND-REMEDIATION-REPORT.md:54 | audit/agent8-2026-11-16/02-FINAL-AUDIT-AND-REMEDIATION-REPORT.md:54 · source ID A8-027 · audit recorded no structured status — verbatim: “**A8-027** P1 Online Payment Overpayment Notice Minor-Unit Formatting `onlinePaymentService.ts`: Formats overpayment notice amounts with `minorToMajor` + `currencyDigits` instead o” |
 | OPEN-2529 | needs-verification | AI12-N3-PAY-01 · Medium · UX defect | audit/ai12/2026-11-19-payment-refusals/CHECKPOINT.md:16 | audit/ai12/2026-11-19-payment-refusals/CHECKPOINT.md:16 · src/server/services/paymentService.ts:306 · code check FAILED: src/server/services/paymentService.ts:306 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) · audit recorded no structured status — verbatim: “**AI12-N3-PAY-01 · Medium · UX defect** `src/server/services/paymentService.ts:306–327,375–377` produces specific refusals for draft/void documents, mixed currency/rate, an allocat” |
-| OPEN-2530 | needs-verification | AI12-N3-PAY-02 · Low · Localization defect | audit/ai12/2026-11-19-payment-refusals/CHECKPOINT.md:17 | audit/ai12/2026-11-19-payment-refusals/CHECKPOINT.md:17 · src/components/sales/ReceivePaymentModal.tsx:253 · audit recorded no structured status — verbatim: “**AI12-N3-PAY-02 · Low · Localization defect** Base `src/components/sales/ReceivePaymentModal.tsx:253–256` prefixed every refusal with English `Payment not recorded`, even when the” |
+| OPEN-2530 | needs-verification | AI12-N3-PAY-02 · Low · Localization defect | audit/ai12/2026-11-19-payment-refusals/CHECKPOINT.md:17 | audit/ai12/2026-11-19-payment-refusals/CHECKPOINT.md:17 · src/components/sales/ReceivePaymentModal.tsx:253 · code check FAILED: src/components/sales/ReceivePaymentModal.tsx:253 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) · audit recorded no structured status — verbatim: “**AI12-N3-PAY-02 · Low · Localization defect** Base `src/components/sales/ReceivePaymentModal.tsx:253–256` prefixed every refusal with English `Payment not recorded`, even when the” |
 | OPEN-2531 | needs-verification | AI12-N3-GAP-01 · Medium · Missing verification | audit/ai12/2026-11-19-payment-refusals/CHECKPOINT.md:18 | audit/ai12/2026-11-19-payment-refusals/CHECKPOINT.md:18 · audit recorded no structured status — verbatim: “**AI12-N3-GAP-01 · Medium · Missing verification** N-3 asks for the *30 most common* server refusals. The prior fixture had 14 sample strings (some from Postgres/browser, not `src/” |
 | OPEN-2532 | needs-verification | AI12-N3-BUNDLE-01 · Medium · Build regression | audit/ai12/2026-11-19-payment-refusals/CHECKPOINT.md:19 | audit/ai12/2026-11-19-payment-refusals/CHECKPOINT.md:19 · audit recorded no structured status — verbatim: “**AI12-N3-BUNDLE-01 · Medium · Build regression** The first implementation added payment-only copy to the shared bootstrap error dictionary. [Production bundle invariant on `53d00e” |
 | OPEN-2533 | needs-verification | AI12-N3-PAY-03 · Medium · Incorrect confirmation | audit/ai12/2026-11-19-payment-refusals/CHECKPOINT.md:20 | audit/ai12/2026-11-19-payment-refusals/CHECKPOINT.md:20 · #939 · src/lib/runCommand.ts:103 · audit recorded no structured status — verbatim: “**AI12-N3-PAY-03 · Medium · Incorrect confirmation** A component probe stubbed `POST /api/v1/payments` to return HTTP 200 with truncated JSON. The screen said “Payment not recorded” |
@@ -2702,9 +2702,9 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | GitHub #1335 | 11 |
 | GitHub #1456 | 11 |
 | docs/coordination/AI-4.md | 11 |
-| GitHub #1319 | 10 |
 | GitHub #1067 | 10 |
 | docs/coordination/AI-7.md | 10 |
+| GitHub #1319 | 9 |
 | GitHub #1477 | 8 |
 | docs/coordination/AI-6.md | 7 |
 | docs/coordination/AI-2.md | 7 |
@@ -2717,6 +2717,7 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | GitHub #1029 | 1 |
 | GitHub #1373 | 1 |
 | GitHub #1514 | 1 |
+| GitHub #1579 | 1 |
 | docs/COORDINATION.md | 1 |
 | docs/coordination/AI-14.md | 1 |
 | docs/coordination/AI-18.md | 1 |
@@ -2724,4 +2725,4 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | docs/coordination/AI-9.md | 1 |
 
 Frozen audit history: every `.md` under `audit/` (recursively) — checkbox rows and status tables — is its own section at the bottom. It is pinned to old code, never counted as live open, and each row keeps the audit's own wording in its evidence.
-GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-23T05:56:22.596Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
+GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-23T16:02:37.334Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).

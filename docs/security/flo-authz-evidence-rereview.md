@@ -27,3 +27,11 @@ PR's server, authorization and notification behavior, and AI #4 the financial ef
 
 The recorded fingerprints and revision are the author's re-check of the existing assertions, not
 an independent security review or a claim that the entire PR is safe to merge.
+
+## Several kinds of business at setup (#1589)
+
+The author re-checked the eight reviewed associations of `workspaceAdmin.ts` (seven) and
+`workspaceSettingsPanel.ts` (one). `workspace.applytemplate` now also takes a list of template ids and
+`workspace.settings` a list of business kinds; the other commands in those files did not change. No role,
+scope, risk, API-key or policy metadata changed, so only the recorded source fingerprints were updated.
+This is the author's re-check, not an independent security review.
