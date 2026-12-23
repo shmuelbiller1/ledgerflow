@@ -16,7 +16,8 @@ const fromDraft = (document: { status?: string; metadata?: Record<string, unknow
 /**
  * A line picked from the catalogue stays at the catalogue's price, for this customer and in this currency at this rate,
  * until the person types a price of their own. Only lines picked here are followed: a price that was saved, copied or
- * filled in by something else is never touched, and neither is a line that is free on purpose.
+ * filled in by something else is never touched, and neither is a line that is free on purpose. Words added to the text
+ * ("Desk, oak") do not stop it: the price is still the item's, and its number alone would be wrong in another currency.
  */
 export function useCataloguePrices<L extends Line>({ items, customerId, home, pricing, document, isOpen, setLines }: {
   items: Item[]; customerId: string | undefined; home: string; pricing: DocumentPricing;

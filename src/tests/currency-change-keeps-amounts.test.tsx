@@ -441,3 +441,13 @@ test('a rate typed before the item list has loaded is used once it has; opening 
   await press('Save & Close');
   assert.equal(saved[0]?.amountCents, 9_000, 'the draft\'s own price, not today\'s');
 });
+
+test('words added to a picked item keep its price right in another currency', async () => {
+  useLedgerStore.setState({ inventory: [DESK] });
+  invoice({ customerId: 'c-none', customerName: 'Plain Buyer' });
+  change('Item / Description', 'Desk');
+  change('Item / Description', 'Desk, oak');
+  set('inv-currency', 'JPY'); typeRate('0.008');
+  await press('Save & Close');
+  assert.equal(saved[0]?.amountCents, 12_500);
+});
