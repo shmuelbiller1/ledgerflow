@@ -1,0 +1,6 @@
+{
+  "publicEstimatePage.acceptedPlain": "Accepted. Thank you.",
+  "publicEstimatePage.acceptedOn": "Accepted on {date}. Thank you.",
+  "publicEstimatePage.acceptedBy": "Accepted and signed by {name}. Thank you.",
+  "publicEstimatePage.acceptedByOn": "Accepted and signed by {name} on {date}. Thank you."
+}

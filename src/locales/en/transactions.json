@@ -1,0 +1,4 @@
+{
+  "transactionEditModalView.sanctionedExplained": "This action atomically posts a reversal to zero out the original locked entry, sets {field} on the original, and posts this corrected entry into the open period.",
+  "transactionEditModalView.historicalRate": "Historical Exchange Rate Offset (1 {originalCurrency} = {baseCurrency})"
+}

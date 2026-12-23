@@ -1,0 +1,6 @@
+{
+  "balanceBreakPanel.stoppedAfter": "The books stopped balancing on {date}; they still balanced on {balancedDate}.",
+  "balanceBreakPanel.stoppedFromStart": "The books stopped balancing on {date} — the first entries in the loaded history are already off.",
+  "balanceBreakPanel.foundInOne": "Found in 1 report probe, by halving the dates that carry an entry.",
+  "balanceBreakPanel.foundInMany": "Found in {count} report probes, by halving the dates that carry an entry."
+}

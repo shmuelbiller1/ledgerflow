@@ -1,0 +1,5 @@
+{
+  "dataStatusBar.couldNotLoad": "לא ניתן היה לטעון את {collectionList}. מסכים שמשתמשים בהם עלולים להיראות ריקים. בדקו את החיבור, ואז {retry}",
+  "dataStatusBar.tryAgain": "נסו שוב",
+  "dataStatusBar.tryAgainWhat": "נסו שוב ({label})"
+}

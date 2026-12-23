@@ -104,11 +104,11 @@ function valueName(expr: ts.Expression, sf: ts.SourceFile): string {
     if (/^BRAND/.test(name)) return 'product';
     if (/^[A-Z0-9_]+$/.test(name)) return camel(name.toLowerCase());
     const base = name.replace(/(Cents|Minor)$/, '').replace(/[^A-Za-z0-9]/g, '');
-    return base ? base[0].toLowerCase() + base.slice(1) : 'value';
+    return /^[A-Za-z]/.test(base) ? base[0].toLowerCase() + base.slice(1) : 'value';
   };
   if (ts.isCallExpression(cur)) {
     const callee = ts.isPropertyAccessExpression(cur.expression) ? cur.expression.name.text : cur.expression.getText(sf);
-    if (MONEY_CALL.test(callee)) return 'amount';
+    if (MONEY_CALL.test(callee) || (ts.isCallExpression(cur.expression) && /money|currency/i.test(callee))) return 'amount';
     if (DATE_CALL.test(callee)) return 'date';
     if (['toLocaleString', 'toFixed', 'trim', 'toLowerCase', 'toUpperCase', 'slice', 'join', 'replace', 'toString', 'map', 'substring', 'charAt'].includes(callee) && ts.isPropertyAccessExpression(cur.expression)) return valueName(cur.expression.expression, sf);
     const first = cur.arguments[0];
@@ -318,7 +318,8 @@ class FileConverter {
   private parts(expr: ts.Expression, jsx: boolean): Part[] {
     let cur = expr;
     while (ts.isParenthesizedExpression(cur) || ts.isAsExpression(cur)) cur = cur.expression;
-    if (ts.isStringLiteralLike(cur)) return cur.text === '' ? [] : [{ kind: 'text', text: cur.text }];
+    // a quoted attribute may hold entities (`&ge;`), which React shows as the character
+    if (ts.isStringLiteralLike(cur)) return cur.text === '' ? [] : [{ kind: 'text', text: ts.isJsxAttribute(cur.parent) ? decodeEntities(cur.text) : cur.text }];
     if (ts.isTemplateExpression(cur)) {
       const out: Part[] = cur.head.text ? [{ kind: 'text', text: cur.head.text }] : [];
       for (const span of cur.templateSpans) {
@@ -378,7 +379,7 @@ class FileConverter {
         const isOne = one ? (one[2] === '===') === yes : false;
         return parts.flatMap(part => {
           if (part.kind === 'choice' && part.cond === choice.cond) return yes ? part.yes : part.no;
-          if (isOne && part.kind === 'value' && part.source === one![1]) return [{ kind: 'text' as const, text: '1' }];
+          if (isOne && part.kind === 'value' && part.source.replace(/^<\w+[^>]*>\{(.+)\}<\/\w+>$/, '$1') === one![1]) return [{ kind: 'text' as const, text: '1' }];
           return [part];
         });
       };
@@ -522,7 +523,7 @@ class FileConverter {
         if (!token || !token.edge) return false;
         const near = side === 'before' ? tokens[first] : tokens[last];
         const text = ts.isJsxText(near.node) ? cookJsxText(near.node.text) : 'x';
-        return side === 'before' ? /^\s*[a-z,.;:()'’%—–-]/.test(text) && /[A-Za-z]{2,}/.test(words) : /[a-z,(“"'’—–:]\s*$/i.test(text) && !/[.!?…]\s*$/.test(text);
+        return side === 'before' ? /^\s*[a-z,.;:()'’%—–-]/.test(text) && /[A-Za-z]{2,}/.test(words) : /[a-z,(“"'’—–:−+$=~≈#·]\s*$/i.test(text) && !/[.!?…]\s*$/.test(text);
       };
       let from = first;
       while (from > 0 && (joins(tokens[from - 1], 'before') || (from < first && tokens[from - 1].edge) || (ts.isJsxText(tokens[from - 1].node) && from > 1 && tokens[from - 2].edge))) from--;
@@ -571,7 +572,7 @@ class FileConverter {
       }
       const name = ts.isJsxElement(child) ? child.openingElement.tagName.getText(this.sf) : ts.isJsxSelfClosingElement(child) ? child.tagName.getText(this.sf) : '';
       if (INLINE_TAGS.has(name) && !this.isBlockLike(child)) {
-        const holdsText = ts.isJsxElement(child) && child.children.some(inner => ts.isJsxText(inner) && /[:.]\s*$/.test(inner.text));
+        const holdsText = ts.isJsxElement(child) && child.children.some(inner => ts.isJsxText(inner) && /[:.]\s*$|^\s*\([^]*\)\s*$/.test(inner.text));
         run.push({ node: child, parts: [{ kind: 'value', code: this.rewrite(child), name: valueName(child as unknown as ts.Expression, this.sf), node: true, source: child.getText(this.sf) }], text: false, edge: !holdsText });
         continue;
       }

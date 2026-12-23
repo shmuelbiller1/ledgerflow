@@ -5,6 +5,9 @@ import { useUIStore } from '../../stores/useUIStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { findBalanceBreak } from '../../lib/balanceBreak';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { fillNodes } from '../../locales/fillNodes';
+import { useArea } from '../../locales/useArea';
+import { systemWords } from '../../locales/areas/system';
 
 /**
  * Since when don't the books balance? (A-4, CA-34): the panel on Data Health that answers it. When
@@ -17,6 +20,7 @@ import { formatCurrency, getLocalDateISO } from '../../lib/utils';
  * the checks above use.
  */
 export default function BalanceBreakPanel() {
+  const t = useArea(systemWords);
   const transactions = useLedgerStore(s => s.transactions);
   const accounts = useLedgerStore(s => s.accounts);
   const currency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
@@ -43,11 +47,11 @@ export default function BalanceBreakPanel() {
           <p className="text-sm text-[var(--warn)] dark:text-[var(--warn)] flex items-start gap-2">
             <AlertTriangle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
             <span>
-              The books stopped balancing on <strong>{result.firstUnbalancedDate}</strong>
-              {result.lastBalancedDate
-                ? <>; they still balanced on {result.lastBalancedDate}</>
-                : <> — the first entries in the loaded history are already off</>}
-              . Found in {result.probes} report probe{result.probes === 1 ? '' : 's'}, by halving the dates that carry an entry.
+              {fillNodes(t(result.lastBalancedDate ? 'balanceBreakPanel.stoppedAfter' : 'balanceBreakPanel.stoppedFromStart'), {
+                date: <strong>{result.firstUnbalancedDate}</strong>,
+                balancedDate: result.lastBalancedDate,
+              })}{' '}
+              {result.probes === 1 ? t('balanceBreakPanel.foundInOne') : t('balanceBreakPanel.foundInMany', { count: result.probes })}
             </span>
           </p>
 

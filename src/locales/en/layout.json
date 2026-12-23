@@ -1,0 +1,5 @@
+{
+  "dataStatusBar.couldNotLoad": "Couldn't load {collectionList}. Screens that use them may look empty. Check your connection, then {retry}",
+  "dataStatusBar.tryAgain": "try again",
+  "dataStatusBar.tryAgainWhat": "try again ({label})"
+}

@@ -4,6 +4,9 @@ import React, { useEffect, useState } from 'react';
 import { formatCurrency, formatDate } from '../../lib/utils';
 import { MAX_SIGNER_NAME, signatureProblem, type SignState } from '../../lib/estimateSignature';
 import { RowTable } from '../ui/RowTable';
+import { fillNodes } from '../../locales/fillNodes';
+import { useArea } from '../../locales/useArea';
+import { publicPagesWords } from '../../locales/areas/public-pages';
 
 interface SignView {
   company: string; number: string; date: string; expiryDate: string; customerName: string; currency: string;
@@ -18,6 +21,7 @@ interface SignView {
  * everything again (src/server/services/estimateSignService.ts).
  */
 export default function PublicEstimatePage() {
+  const t = useArea(publicPagesWords);
   const token = window.location.pathname.split('/e/')[1]?.split('/')[0] || '';
   const [view, setView] = useState<SignView | null>(null);
   const [error, setError] = useState('');
@@ -82,7 +86,12 @@ export default function PublicEstimatePage() {
           ]}
         />
         {view.notes && <p className="whitespace-pre-line text-sm text-[var(--muted)]"><bdi>{view.notes}</bdi></p>}
-        {view.state === 'signed' && <p role="status" className="rounded-lg bg-[var(--pos)]/10 p-3 text-[var(--pos)]">Accepted{view.signedBy ? <> and signed by <bdi>{view.signedBy}</bdi></> : ''}{view.signedAt ? ` on ${formatDate(view.signedAt.slice(0, 10))}` : ''}. Thank you.</p>}
+        {view.state === 'signed' && <p role="status" className="rounded-lg bg-[var(--pos)]/10 p-3 text-[var(--pos)]">{fillNodes(
+          view.signedBy
+            ? t(view.signedAt ? 'publicEstimatePage.acceptedByOn' : 'publicEstimatePage.acceptedBy')
+            : t(view.signedAt ? 'publicEstimatePage.acceptedOn' : 'publicEstimatePage.acceptedPlain'),
+          { name: <bdi>{view.signedBy}</bdi>, date: view.signedAt ? formatDate(view.signedAt.slice(0, 10)) : '' },
+        )}</p>}
         {view.state === 'expired' && <p role="alert" className="rounded-lg bg-[var(--warn-soft)] p-3 text-[var(--warn)]">This estimate has expired. Ask <bdi>{view.company}</bdi> for a new one.</p>}
         {view.state === 'closed' && <p role="alert" className="rounded-lg bg-[var(--surface)] p-3">This estimate can no longer be accepted.</p>}
         {view.state === 'open' && (

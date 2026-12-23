@@ -1,0 +1,16 @@
+{
+  "importSettings.noMatchesCustomers": "No matches were found in the loaded customer list using the available comparison rules. Review before importing; this is not a guarantee.",
+  "importSettings.noMatchesVendors": "No matches were found in the loaded vendor list using the available comparison rules. Review before importing; this is not a guarantee.",
+  "importSettings.sameNameCustomerOne": "1 row has exactly the same name as a customer already here, so the server is expected to skip it if the existing record is still present.",
+  "importSettings.sameNameCustomerMany": "{count} rows have exactly the same name as a customer already here, so the server is expected to skip them if the existing record is still present.",
+  "importSettings.sameNameVendorOne": "1 row has exactly the same name as a vendor already here, so the server is expected to skip it if the existing record is still present.",
+  "importSettings.sameNameVendorMany": "{count} rows have exactly the same name as a vendor already here, so the server is expected to skip them if the existing record is still present.",
+  "importSettings.potentialCustomerOne": "1 potential match share an email address, phone number or tax ID with an existing customer but the name is different. A row with the same email address or tax ID is skipped unless you choose otherwise after the check; a shared phone number alone still makes a separate record. Check these first:",
+  "importSettings.potentialCustomerMany": "{count} potential matches share an email address, phone number or tax ID with an existing customer but the name is different. A row with the same email address or tax ID is skipped unless you choose otherwise after the check; a shared phone number alone still makes a separate record. Check these first:",
+  "importSettings.potentialVendorOne": "1 potential match share an email address, phone number or tax ID with an existing vendor but the name is different. A row with the same email address or tax ID is skipped unless you choose otherwise after the check; a shared phone number alone still makes a separate record. Check these first:",
+  "importSettings.potentialVendorMany": "{count} potential matches share an email address, phone number or tax ID with an existing vendor but the name is different. A row with the same email address or tax ID is skipped unless you choose otherwise after the check; a shared phone number alone still makes a separate record. Check these first:",
+  "importSettings.rowsReadyProblemsOne": "1 row ready, {problems} with problems (fix them in the file and choose it again).",
+  "importSettings.rowsReadyProblemsMany": "{count} rows ready, {problems} with problems (fix them in the file and choose it again).",
+  "importSettings.rowsReadyCleanOne": "1 row ready.",
+  "importSettings.rowsReadyCleanMany": "{count} rows ready."
+}

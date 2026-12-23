@@ -16,11 +16,15 @@ import { AVAILABLE_SCOPES } from './ApiHubShared';
 import type { useApiHubModel } from './useApiHubModel';
 import { inBackground } from '../../lib/inBackground';
 import { BRAND_NAME } from '../../config/brand';
+import { fillNodes } from '../../locales/fillNodes';
+import { useArea } from '../../locales/useArea';
+import { apiHubWords } from '../../locales/areas/api-hub';
 
 const serializeScopes = (scopes: readonly string[]) =>
   [...scopes].sort((a, b) => a.localeCompare(b)).join(',');
 
 export function ApiHubKeys({ model }: { model: ReturnType<typeof useApiHubModel> }) {
+ const t = useArea(apiHubWords);
  const { formId, currentWorkspace, nowMs, apiKey, isRegenerating, isCopied, publicKeys, newKeyName, setNewKeyName, selectedScopes, setSelectedScopes, expiration, setExpiration, perMinute, setPerMinute, showCreateModal, setShowCreateModal, generateNewKey, revokeKey, renameKey, copyKey, keysError, loadWorkspaceKeys } = model;
  const [openedSnapshot, setOpenedSnapshot] = useState(() => ({
    name: newKeyName,
@@ -112,7 +116,7 @@ export function ApiHubKeys({ model }: { model: ReturnType<typeof useApiHubModel>
 
                 <div className="mt-5 bg-[var(--surface)]/40 p-4 rounded-xl border border-[var(--pos)]/30/10 text-xs">
                   <div className="font-bold text-[var(--pos)] mb-2">Configure Client Integrations:</div>
-                  <p className="text-[var(--muted)] mb-2">Provide this credential in the HTTP <code className="bg-[var(--surface)] px-1 py-0.5 rounded font-mono font-bold text-[var(--text)] border">Authorization</code> header as a Bearer credentials token:</p>
+                  <p className="text-[var(--muted)] mb-2">{fillNodes(t('apiHubKeys.provideCredential'), { header: <code className="bg-[var(--surface)] px-1 py-0.5 rounded font-mono font-bold text-[var(--text)] border">Authorization</code> })}</p>
                   <pre className="bg-[var(--surface)]/80 p-3 rounded-lg border border-[var(--line)] font-mono text-xs text-[var(--text)] overflow-x-auto">
                     {`curl -H "Authorization: Bearer ${apiKey}" \\\n  "https://${window.location.host}/api/v1/status?workspaceId=${currentWorkspace?.id || 'ws_123'}"`}
                   </pre>

@@ -36,6 +36,9 @@ import {
   loadRecentImports, downloadSample, readImportFile, normalizeSourceTable, post,
   type RecentImport, type CsvSource,
 } from '../../../lib/importFileReader';
+import { fillNodes } from '../../../locales/fillNodes';
+import { useArea } from '../../../locales/useArea';
+import { settingsImportWords } from '../../../locales/areas/settings-import';
 
 /**
  * Settings → Import data (K-01): customers, vendors, items or accounts from a CSV or Excel file.
@@ -79,6 +82,7 @@ export default function ImportSettings() {
 }
 
 function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { workspaceId: string; userId?: string; canImportAccounts: boolean }) {
+  const t = useArea(settingsImportWords);
   const [kind, setKind] = useState<ImportKind>('customers');
   const [source, setSource] = useState<CsvSource>('generic');
   const [fileName, setFileName] = useState('');
@@ -537,8 +541,12 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
           <div className="space-y-4" aria-live="polite">
             <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">4. Check and import</h3>
             <p className="text-sm text-[var(--text)]">
-              <strong>{prepared.records.length}</strong> row{prepared.records.length === 1 ? '' : 's'} ready
-              {issues.length > 0 && <>, <strong className="text-[var(--neg)]">{new Set(issues.map(i => i.row)).size}</strong> with problems (fix them in the file and choose it again)</>}.
+              {fillNodes(
+                issues.length > 0
+                  ? t(prepared.records.length === 1 ? 'importSettings.rowsReadyProblemsOne' : 'importSettings.rowsReadyProblemsMany')
+                  : t(prepared.records.length === 1 ? 'importSettings.rowsReadyCleanOne' : 'importSettings.rowsReadyCleanMany'),
+                { count: <strong>{prepared.records.length}</strong>, problems: <strong className="text-[var(--neg)]">{new Set(issues.map(i => i.row)).size}</strong> },
+              )}
               {batched && <span className="text-[var(--muted)]"> This file has more than {MAX_IMPORT_ROWS} rows; it is imported in {chunks.length} batches of up to {MAX_IMPORT_ROWS} rows.</span>}
             </p>
 
@@ -552,11 +560,16 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
                   <>
                     {duplicateCheck.incomplete && <p role="alert" className="text-xs text-[var(--neg)]">Some potential matches were omitted because the comparison limit was reached. Review contacts before importing.</p>}
                     {duplicateCheck.willSkipTotal === 0 && duplicateCheck.possibleTotal === 0 && !contactsIncomplete && !duplicateCheck.incomplete && (
-                      <p className="text-xs text-[var(--muted)]">No matches were found in the loaded {kind === 'customers' ? 'customer' : 'vendor'} list using the available comparison rules. Review before importing; this is not a guarantee.</p>
+                      <p className="text-xs text-[var(--muted)]">{t(kind === 'customers' ? 'importSettings.noMatchesCustomers' : 'importSettings.noMatchesVendors')}</p>
                     )}
                     {duplicateCheck.willSkipTotal > 0 && (
                       <>
-                        <p className="text-xs text-[var(--text)]"><strong>{duplicateCheck.willSkipTotal}</strong> row{duplicateCheck.willSkipTotal === 1 ? '' : 's'} {duplicateCheck.willSkipTotal === 1 ? 'has' : 'have'} exactly the same name as a {kind === 'customers' ? 'customer' : 'vendor'} already here, so the server is expected to skip {duplicateCheck.willSkipTotal === 1 ? 'it' : 'them'} if the existing record is still present.</p>
+                        <p className="text-xs text-[var(--text)]">{fillNodes(
+                          kind === 'customers'
+                            ? t(duplicateCheck.willSkipTotal === 1 ? 'importSettings.sameNameCustomerOne' : 'importSettings.sameNameCustomerMany')
+                            : t(duplicateCheck.willSkipTotal === 1 ? 'importSettings.sameNameVendorOne' : 'importSettings.sameNameVendorMany'),
+                          { count: <strong>{duplicateCheck.willSkipTotal}</strong> },
+                        )}</p>
                         <ul className="text-xs text-[var(--muted)] space-y-0.5" aria-label="Rows that will be skipped as duplicates">
                           {duplicateCheck.willSkip.map(d => (
                             <li key={`skip-${d.row}`}>Row {d.row}: &ldquo;{d.name}&rdquo; matches &ldquo;{d.existingName}&rdquo;</li>
@@ -566,7 +579,12 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
                     )}
                     {duplicateCheck.possibleTotal > 0 && (
                       <>
-                        <p className="text-xs text-[var(--text)]"><strong>{duplicateCheck.possibleTotal}</strong> potential match{duplicateCheck.possibleTotal === 1 ? '' : 'es'} share an email address, phone number or tax ID with an existing {kind === 'customers' ? 'customer' : 'vendor'} but the name is different. A row with the same email address or tax ID is skipped unless you choose otherwise after the check; a shared phone number alone still makes a separate record. Check these first:</p>
+                        <p className="text-xs text-[var(--text)]">{fillNodes(
+                          kind === 'customers'
+                            ? t(duplicateCheck.possibleTotal === 1 ? 'importSettings.potentialCustomerOne' : 'importSettings.potentialCustomerMany')
+                            : t(duplicateCheck.possibleTotal === 1 ? 'importSettings.potentialVendorOne' : 'importSettings.potentialVendorMany'),
+                          { count: <strong>{duplicateCheck.possibleTotal}</strong> },
+                        )}</p>
                         <ul className="text-xs text-[var(--muted)] space-y-0.5" aria-label="Rows that look like existing contacts">
                           {duplicateCheck.possible.map(d => (
                             <li key={`possible-${d.row}:${d.existingId}`}>Row {d.row}: &ldquo;{d.name}&rdquo; looks like &ldquo;{d.existingName}&rdquo; (same {d.signals.map(s => (s === 'tax-id' ? 'tax ID' : s === 'email' ? 'email address' : 'phone number')).join(' and ')})</li>

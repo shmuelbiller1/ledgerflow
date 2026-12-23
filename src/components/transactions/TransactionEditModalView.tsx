@@ -20,9 +20,13 @@ import AttachmentsPanel from '../common/AttachmentsPanel';
 import type { TransactionEditModalModel } from './TransactionEditModal';
 import { runCommand } from '../../lib/runCommand';
 import { safeEmbeddedDocumentUrl } from '../../lib/documentUrl';
+import { fillNodes } from '../../locales/fillNodes';
+import { useArea } from '../../locales/useArea';
+import { transactionsWords } from '../../locales/areas/transactions';
 
 /** Presentation modal for editing or reversing a multi-line ledger transaction and its dimension labels. */
 export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPreview, fxAccounts, fxAccountId, setFxAccountId, fxLabels, setFxLabelsChosen, fxApproved, setFxApprovedKey, fxPreviewKey, transaction, accounts, lockDate, onClose, onReverseAndCorrect, withOccurrenceKeys, formId, baseCurrency, isDocBacked, dimensionNodes, isReverseMode, setIsReverseMode, reversalDate, setReversalDate, correctionReason, setCorrectionReason, date, setDate, description, setDescription, payee, setPayee, type, setType, status, setStatus, project, setProject, isCleared, setIsCleared, isFlagged, setIsFlagged, fileUrls, setFileUrls, originalCurrency, setOriginalCurrency, exchangeRate, setExchangeRate, isFetchingRate, setIsFetchingRate, transactions, payeeChoices, projectChoices, rankedAccounts, guessedAccountId, activeDimensions, lines, lineKeys, isLocked, totalAmountCents, sumLines, handleAddLine, handleRemoveLine, handleLineChange, handleSave, dialogProps, titleId }: TransactionEditModalModel) {
+  const t = useArea(transactionsWords);
   const workspaceProjects = useLedgerStore(s => s.projects || []);
   const { label: enteredLabel, originText } = useEntryOriginText();
   // Manual journals created by JournalEntryModal store already-converted home
@@ -94,7 +98,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                 <div className="text-xs space-y-1">
                   <p className="font-bold">Sanctioned Closed-Period Correction</p>
                   <p className="text-[var(--brass-text)]/90 dark:text-[var(--brass-text)] leading-relaxed">
-                    This action atomically posts a reversal to zero out the original locked entry, sets <code className="font-mono bg-[var(--brass-soft)] px-1 py-0.5 rounded">reversalEventId</code> on the original, and posts this corrected entry into the open period.
+                    {fillNodes(t('transactionEditModalView.sanctionedExplained'), { field: <code className="font-mono bg-[var(--brass-soft)] px-1 py-0.5 rounded">reversalEventId</code> })}
                   </p>
                 </div>
               </div>
@@ -302,7 +306,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                 <div className="space-y-1.5 md:col-span-3">
                   <div className="flex items-center justify-between">
                     <label htmlFor={`${formId}-exchange-rate`} className="text-xs font-bold text-[var(--pos)] uppercase tracking-widest">
-                      Historical Exchange Rate Offset (1 {originalCurrency} = {baseCurrency})
+                      {t('transactionEditModalView.historicalRate', { originalCurrency, baseCurrency })}
                     </label>
                     <button
                       type="button"

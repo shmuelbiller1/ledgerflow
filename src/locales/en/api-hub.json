@@ -1,0 +1,3 @@
+{
+  "apiHubKeys.provideCredential": "Provide this credential in the HTTP {header} header as a Bearer credentials token:"
+}

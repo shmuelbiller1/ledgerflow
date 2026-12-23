@@ -1,0 +1,4 @@
+{
+  "transactionEditModalView.sanctionedExplained": "הפעולה הזו רושמת בבת אחת היפוך שמאפס את הרישום הנעול המקורי, קובעת את {field} ברישום המקורי ורושמת את הרישום המתוקן הזה בתקופה הפתוחה.",
+  "transactionEditModalView.historicalRate": "שער חליפין היסטורי (1 {originalCurrency} = {baseCurrency})"
+}

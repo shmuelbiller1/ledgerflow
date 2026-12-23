@@ -1,0 +1,6 @@
+{
+  "balanceBreakPanel.stoppedAfter": "הספרים הפסיקו להיות מאוזנים ב־{date}; ב־{balancedDate} הם עדיין היו מאוזנים.",
+  "balanceBreakPanel.stoppedFromStart": "הספרים הפסיקו להיות מאוזנים ב־{date} — כבר הרישומים הראשונים בהיסטוריה שנטענה אינם מאוזנים.",
+  "balanceBreakPanel.foundInOne": "נמצא בבדיקת דוח אחת, על ידי חציית טווח התאריכים שיש בהם רישום.",
+  "balanceBreakPanel.foundInMany": "נמצא ב־{count} בדיקות דוח, על ידי חציית טווח התאריכים שיש בהם רישום."
+}
