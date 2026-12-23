@@ -354,6 +354,7 @@
   "r.box": "Box",
   "r.filed": ": filed",
   "r.now": ", now",
+  "r.tax-in-cost": "Sales tax your suppliers charged is part of what those things cost. It does not lower the sales tax you owe.",
   "r.tax-return-boxes": "Tax return boxes",
   "r.purchases": "Purchases",
   "r.by-treatment": "by treatment",

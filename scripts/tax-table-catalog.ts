@@ -368,6 +368,7 @@ export const TAX_TABLES: readonly TableSpec[] = [
 ];
 /** Non-table modules are classified so a newly added module cannot silently escape review. */
 export const NON_TABLE_MODULES: Readonly<Record<string, string>> = {
+  "purchaseTax.ts": "ANY-10: decides from the saved tax profile and the bill whether the tax on a purchase can be claimed back; no rates and no embedded dated source table.",
   "capability.ts": "C-55 / C-60: UI capability-status vocabulary and declared-vs-verified profile fact counter; no embedded dated source table.",
   "gsaPerDiemImport.ts": "A-107: parses the GSA fiscal-year per diem file the person imports and converts it to dated PerDiemRows at runtime (every produced row carries the GSA source and the import day); no embedded dated source table.",
   "taxTableLastDays.ts": "A-295: the last covered day of each dated tax table family (worked out from the tables themselves; src/tests/a295-stale-tax-tables.test.tsx pins each day to its rows), used to warn that a table needs updating; no embedded dated rate or source table.",

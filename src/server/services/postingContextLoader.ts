@@ -86,7 +86,12 @@ export async function loadPostingContext(db: Firestore, input: {
   const ofOtherNotes = (await Promise.all(otherNotes.map(async id => (await db.collection('transactions').where('workspaceId', '==', workspaceId).where('metadata.creditNoteId', '==', id).get()).docs
     .map(d => ({ ...d.data(), id: d.id }) as Transaction)))).flat();
   const seen = new Set(before.map(tx => tx.id));
-  const invoiceEntries = [...ofInvoice, ...ofOtherNotes].filter(tx => !postedIds.has(tx.id) && !seen.has(tx.id) && (seen.add(tx.id), true));
+  // a vendor's credit takes the tax back the way the bill it credits posted it
+  const creditedBill = collection === 'vendorCredits' && typeof document.billId === 'string' ? document.billId : '';
+  const ofBill = creditedBill
+    ? (await db.collection('transactions').where('workspaceId', '==', workspaceId).where('metadata.billId', '==', creditedBill).get()).docs.map(d => ({ ...d.data(), id: d.id }) as Transaction)
+    : [];
+  const invoiceEntries = [...ofInvoice, ...ofOtherNotes, ...ofBill].filter(tx => !postedIds.has(tx.id) && !seen.has(tx.id) && (seen.add(tx.id), true));
 
   return {
     accounts: chart.docs.map(d => ({ ...d.data(), id: d.id }) as ChartAccount),

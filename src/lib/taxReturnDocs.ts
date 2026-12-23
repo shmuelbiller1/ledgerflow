@@ -22,6 +22,15 @@ export interface TaxableDocument extends DocumentTaxInput {
   taxBreakdown?: Array<{ name: string; rate: number; taxCents: number }>;
 }
 
+/** Whether a purchase's tax can be claimed back (src/lib/tax/purchaseTax.ts, bound to the books). */
+export type TaxClaimable = (doc: TaxableDocument) => boolean;
+
+/** A purchase as the return counts it: tax that cannot be claimed back is part of its price. */
+const purchase = (claimable: TaxClaimable) => (doc: TaxableDocument): TaxReturnDocument => {
+  const row = taxReturnDocument(doc);
+  return claimable(doc) ? row : { ...row, netCents: row.netCents + row.taxCents, taxCents: 0, taxTreatment: row.taxTreatment || (row.taxCents > 0 ? 'standard' : undefined), taxIsCost: true };
+};
+
 export function taxReturnDocument(doc: TaxableDocument): TaxReturnDocument {
   return {
     id: doc.id,
@@ -44,6 +53,7 @@ export function buildTaxReturn(input: {
   startDate: string;
   endDate: string;
   baseCurrency?: string;
+  claimable: TaxClaimable;
 }): TaxReturn {
   return computeTaxReturn({
     startDate: input.startDate,
@@ -51,8 +61,8 @@ export function buildTaxReturn(input: {
     baseCurrency: input.baseCurrency,
     sales: input.invoices.map(taxReturnDocument),
     salesCredits: (input.creditNotes || []).map(taxReturnDocument),
-    purchases: input.bills.map(taxReturnDocument),
-    purchaseCredits: (input.vendorCredits || []).map(taxReturnDocument),
+    purchases: input.bills.map(purchase(input.claimable)),
+    purchaseCredits: (input.vendorCredits || []).map(purchase(input.claimable)),
   });
 }
 
@@ -102,6 +112,7 @@ export function taxByRate(input: {
   startDate: string;
   endDate: string;
   baseCurrency?: string;
+  claimable: TaxClaimable;
 }): TaxRateRow[] {
   const rows = new Map<string, TaxRateRow>();
   const toBase = (cents: number, rate?: number, currency?: string) => {
@@ -113,7 +124,8 @@ export function taxByRate(input: {
       const day = String(doc.date || doc.issueDate || '').slice(0, 10);
       if (!counted.has(String(doc.status)) || day < input.startDate || day > input.endDate) continue;
       const tax = calculateDocumentTax(doc);
-      if (tax === 0) continue;
+      // tax that is part of the price is not paid towards a return
+      if (tax === 0 || (side === 'purchases' && !input.claimable(doc))) continue;
       const net = calculateDocumentNet(doc);
       const parts = doc.taxBreakdown && doc.taxBreakdown.length > 0
         ? doc.taxBreakdown

@@ -24,6 +24,7 @@ describe('Sales Tax Liability Summary: tax by rate (J-11)', () => {
     ({ id, date: '2026-07-10', status: 'sent', amountCents: netCents + taxCents, taxAmountCents: taxCents, taxInclusive: true, taxVersion: 2, ...extra });
   const gst = (taxCents: number) => ({ name: 'GST', rate: 5, taxCents });
   const input = {
+    claimable: () => true,
     invoices: [
       doc('a', 10000, 1200, { taxBreakdown: [gst(500), { name: 'PST', rate: 7, taxCents: 700 }] }),
       doc('b', 20000, 1000, { taxBreakdown: [gst(1000)], currency: 'EUR', exchangeRate: 1.1 }),
