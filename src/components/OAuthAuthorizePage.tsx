@@ -131,7 +131,7 @@ export default function OAuthAuthorizePage() {
               </button>
               <button type="button" className="btn-tonal text-sm min-h-10 px-4" onClick={() => window.location.assign('/')}>Cancel</button>
             </div>
-            {redirectUrl && <p className="text-xs text-[var(--muted)]">Continue to <a className="underline" href={redirectUrl}>{redirectUrl}</a></p>}
+            {redirectUrl && <p className="text-xs text-[var(--muted)]">Continue to <a className="underline" href={redirectUrl}>the approved app</a> <code className="break-all">{redirectUrl}</code></p>}
           </form>
         )}
       </section>

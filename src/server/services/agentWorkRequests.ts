@@ -4,13 +4,14 @@
  * status lookups share one grant-authorized path without making the partner service a monolith.
  */
 import { z } from 'zod';
-import type { Firestore } from '../db/firestore';
+import { getDb, type Firestore } from '../db/firestore';
 import {
   AGENT_EVIDENCE_COLLECTION, AGENT_GRANTS_COLLECTION, AgentGrantRefused, assertAgentGrantUsable, publicGrantView,
   recordAgentGrantError, requireAgentOperation, resolveAgentGrantContext, type AgentAccessClaims,
   type AgentGrantContext, type AgentGrantRecord,
 } from '../auth/agentGrant';
 import { notify } from './notificationService';
+import { daysInMonth } from '../../lib/calendarDate';
 import {
   PARTNER_AUDIENCE, PARTNER_ISSUER, PARTNER_MAX_WORK_REQUESTS, PARTNER_PAGE_SIZE_DEFAULT, PARTNER_PAGE_SIZE_MAX,
   type PartnerGrantPublic, type PartnerSchedule, type PartnerStatusView, type PartnerWorkRequestView,
@@ -51,10 +52,6 @@ export const partnerWorkRequestSchema = z.object({
 
 const DAY_MS = 86_400_000;
 const pad2 = (value: number) => String(value).padStart(2, '0');
-function daysInMonth(year: number, month: number): number {
-  const next = month === 12 ? Date.UTC(year + 1, 0, 1) : Date.UTC(year, month, 1);
-  return Math.round((next - Date.UTC(year, month - 1, 1)) / DAY_MS);
-}
 /** Next UTC run at or after `nowMs`, using date-string/epoch arithmetic (no local-time getters). */
 export function nextPartnerScheduleRun(frequency: PartnerSchedule['frequency'], timeUtc: string, nowMs = Date.now()): string {
   const today = new Date(nowMs).toISOString().slice(0, 10);
@@ -316,6 +313,11 @@ export async function runDuePartnerWorkRequests(db: Firestore, now = Date.now())
     }
   }
   return results;
+}
+
+/** Registered daily job entry point. */
+export async function runDailyPartnerWorkRequests(): Promise<void> {
+  await runDuePartnerWorkRequests(getDb());
 }
 
 /** Row helper used by status lookup so a work request id resolves to its own view. */

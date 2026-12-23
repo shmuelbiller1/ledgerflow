@@ -146,7 +146,6 @@ export function agentGrantKey(label: string): Buffer {
 }
 
 const sign = (payload: string) => crypto.createHmac('sha256', agentGrantKey('token')).update(payload).digest('base64url');
-const digest = (value: string) => crypto.createHmac('sha256', agentGrantKey('digest')).update(value).digest('hex');
 const secretDigest = (value: string) => crypto.createHmac('sha256', agentGrantKey('secret')).update(value).digest('hex');
 
 function constantTimeEqualHex(a: string, b: string): boolean {
@@ -274,10 +273,11 @@ export function publicGrantView(grant: AgentGrantRecord, now = Date.now()): Part
   };
 }
 
+const idPart = (value: string) => Buffer.from(value, 'utf8').toString('base64url');
 export const agentGrantIdFor = (workspaceId: string, clientId: string) =>
-  `grant_${digest(`${workspaceId}\u001f${clientId}`).slice(0, 32)}`;
+  `grant_${idPart(`${workspaceId}\u001f${clientId}`)}`;
 export const agentClientIdFor = (workspaceId: string, clientId: string) =>
-  `client_${digest(`${workspaceId}\u001f${clientId}`).slice(0, 32)}`;
+  `client_${idPart(`${workspaceId}\u001f${clientId}`)}`;
 
 async function requireWorkspaceOwner(db: Firestore, workspaceId: string, actorUid: string): Promise<Record<string, unknown>> {
   const workspace = (await db.collection('workspaces').doc(workspaceId).get()).data() as Record<string, unknown> | undefined;
@@ -695,4 +695,4 @@ export function createAgentAuthenticate(getDb: () => Firestore): express.Request
 }
 
 /** Signing key digest helper shared by the status cursor in the partner service. */
-export const agentDigest = digest;
+export const agentDigest = secretDigest;

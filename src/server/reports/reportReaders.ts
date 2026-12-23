@@ -207,7 +207,7 @@ async function readAging(input: ReportReadInput, query: Record<string, unknown>)
     const keyOf = { current: 'current', d1_30: '1-30', d31_60: '31-60', d61_90: '61-90', d90plus: '90+' } as const;
     const wsTimezone = typeof wsData?.timezone === 'string' ? wsData.timezone : undefined;
     const todayIso = getDateInTimezoneISO(new Date(), wsTimezone);
-    const currency = String((wsData as { currency?: string } | undefined)?.currency || 'USD');
+    const currency = requireBookCurrency(wsData as { currency?: unknown } | undefined);
     for (const item of items) {
       const outstanding = outstandingBaseCents(item, side, currency);
       if (outstanding <= 0) continue;
