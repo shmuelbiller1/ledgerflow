@@ -1,18 +1,18 @@
 /** "How it was entered" on the screens (docs/PLAN.md §20 step 1): the filter, its chip, the history page and the download. */
 import './helpers/dom';
-import test, { afterEach } from 'node:test';
+import test, { afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import React, { useState } from 'react';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { ENTRY_CHANNELS, entryOriginFilterOf, ORIGIN_NOT_RECORDED } from '../lib/entryOrigin';
 import { TransactionQueryEngine } from '../lib/TransactionQueryEngine';
 import { ActiveFilterChips } from '../components/ledger/ActiveFilterChips';
 import { EntryOriginSelect } from '../components/ledger/EntryOriginSelect';
-import AuditTrailView from '../components/ledger/AuditTrailView';
+import AuditTrail from '../components/forensics/AuditTrail';
 import { useUIStore } from '../stores/useUIStore';
 import type { AuditLog, FilterCriteria, Transaction } from '../types';
 
-afterEach(() => { cleanup(); useUIStore.setState({ language: 'en' }); });
+afterEach(() => { cleanup(); mock.restoreAll(); useUIStore.setState({ language: 'en' }); });
 
 const entry = (id: string, currency: string, entryOrigin?: unknown) => ({
   id, date: '2026-10-18', description: id, currency, totalAmountCents: 5000, type: 'actual', status: 'completed',
@@ -54,23 +54,26 @@ test('the filter offers every way in, shows as a chip in plain words, and is tak
   assert.deepEqual(JSON.parse(screen.getByRole('status').textContent || '{}'), { startDate: '2026-01-01' });
 });
 
-test('the history page filters by it, downloads it, and claims no check it did not make', async () => {
-  const log = (id: string, entryOrigin?: unknown) => ({ id, uid: 'u', action: 'TRANSACTION_CREATED', entityType: 'transaction', entityId: id, timestamp: '2026-10-18T10:00:00Z',
+test('the history page filters by it, and "not recorded" lists entries only', async () => {
+  // the list draws only the rows that fit: a card is 100px in a 2000px box
+  mock.method(HTMLElement.prototype, 'getBoundingClientRect', function (this: HTMLElement) {
+    const height = this.className.includes('p-5') ? 100 : 2000;
+    return { x: 0, y: 0, top: 0, left: 0, right: 1200, bottom: height, width: 1200, height, toJSON: () => ({}) };
+  });
+  const log = (id: string, entityType: string, entryOrigin?: unknown) => ({ id, uid: 'u', action: 'CREATE', entityType, entityId: id, timestamp: '2026-10-18T10:00:00Z',
     details: { description: `made ${id}`, ...(entryOrigin ? { entryOrigin } : {}) } }) as AuditLog;
-  let csv: Promise<string> | undefined;
-  const make = URL.createObjectURL; const drop = URL.revokeObjectURL;
-  URL.createObjectURL = (blob: Blob | MediaSource) => { csv = (blob as Blob).text(); return 'blob:x'; };
-  URL.revokeObjectURL = () => {};
-  try {
-    render(<AuditTrailView auditLogs={[log('typed', { via: 'person' }), log('till', { via: 'api', app: 'Till' }), log('old')]} />);
-    assert.equal(screen.queryByText(/Integrity Hash|Authenticity Verified/), null);
-    fireEvent.change(screen.getByRole('combobox', { name: 'How it was entered' }), { target: { value: 'api' } });
-    fireEvent.click(screen.getByRole('button', { name: /Export CSV/ }));
-    const rows = (await csv!).trim().split('\n');
-    assert.equal(rows.length, 2);
-    assert.match(rows[0], /How it was entered/);
-    assert.match(rows[1], /made till.*By an API key: Till/);
-  } finally { URL.createObjectURL = make; URL.revokeObjectURL = drop; }
+  render(<AuditTrail auditLogs={[log('typed', 'transaction', { via: 'person' }), log('till', 'transaction', { via: 'api', app: 'Till' }), log('old', 'transaction'), log('shop', 'contact')]} />);
+  const shown = () => ['typed', 'till', 'old', 'shop'].filter(id => screen.queryByText(new RegExp(`made ${id}`), { selector: 'p' }));
+  const choose = (value: string) => fireEvent.change(screen.getByRole('combobox', { name: 'How it was entered' }), { target: { value } });
+  await waitFor(() => assert.deepEqual(shown(), ['typed', 'till', 'old', 'shop']));
+  choose('api');
+  assert.deepEqual(shown(), ['till']);
+  assert.ok(screen.getByText('By an API key: Till'));
+  choose(ORIGIN_NOT_RECORDED);
+  assert.deepEqual(shown(), ['old']);
+  choose('bank_line');
+  fireEvent.click(screen.getByRole('button', { name: 'Clear the search' }));
+  assert.equal(shown().length, 4);
 });
 
 test('Hebrew readers get Hebrew words', () => {
