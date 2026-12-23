@@ -1,7 +1,6 @@
 import { postedControl } from '../../lib/postedControl';
-import { resolveAccountRole } from '../../lib/accountUtils';
+import { resolveAccountRole, tradeFirst } from '../../lib/accountUtils';
 import { BookCurrencyMissingError, bookCurrencyFrom } from '../../lib/bookCurrency';
-import { tradeFirst } from '../../lib/retainageAccount';
 import { roundCents } from '../../lib/cents';
 import { Bill } from '../../types';
 import { cashPostedWithDocumentCents } from '../../lib/documentMath';

@@ -104,3 +104,19 @@ export function openingDebitCents(account: { type?: string; openingBalanceCents?
   return isDebitNatureType(account.type) ? opening : -opening;
 }
 
+/** What the name of an account for retained money says; also the names of its mapping. */
+export const RETAINAGE_RECEIVABLE_KEYS = ['retainage', 'retention'];
+
+export const isRetainageReceivableAccount = (a: Pick<ChartAccount, 'type' | 'category' | 'name'>): boolean =>
+  a.type === 'asset' && a.category === 'Receivables'
+  && ((a.name || '').toLowerCase().includes('retainage') || (a.name || '').toLowerCase().includes('retention'));
+
+/**
+ * The accounts with those that hold retained money ("Retainage Withheld Receivable", "Retention Payable") last: for
+ * picking the account customers owe (or vendors are owed) on when the workspace chose none. Both kinds are filed under
+ * Receivables or Payables, so taking the first one could put every invoice in the retained account.
+ */
+export function tradeFirst<T extends Pick<ChartAccount, 'name'>>(accounts: readonly T[]): T[] {
+  const retained = (a: T) => RETAINAGE_RECEIVABLE_KEYS.some(key => (a.name || '').toLowerCase().includes(key));
+  return [...accounts.filter(a => !retained(a)), ...accounts.filter(retained)];
+}

@@ -1,6 +1,5 @@
 import { postedControl } from '../../lib/postedControl';
-import { isIncomeAccount, resolveAccountRole } from '../../lib/accountUtils';
-import { RETAINAGE_RECEIVABLE_KEYS, isRetainageReceivableAccount, tradeFirst } from '../../lib/retainageAccount';
+import { isIncomeAccount, resolveAccountRole, RETAINAGE_RECEIVABLE_KEYS, isRetainageReceivableAccount, tradeFirst } from '../../lib/accountUtils';
 import { BookCurrencyMissingError, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { roundCents } from '../../lib/cents';
 import { Invoice } from '../../types';
