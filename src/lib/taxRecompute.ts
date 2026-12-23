@@ -9,6 +9,7 @@
  */
 import type { Bill, ChartAccount, Invoice, Transaction, TransactionLine } from '../types';
 import { calculateDocumentTax } from './documentMath';
+import { claimableTaxCents, type PurchaseTaxBooks } from './tax/purchaseTax';
 import { minorUnitRate } from './currencyMinorUnits';
 import { isPostable, lineAmount } from './txFilters';
 import { activeAccruals, reversedTransactionIds } from './postingCheck';
@@ -17,7 +18,8 @@ export const TAX_ADJUSTMENT_TYPE = 'tax-adjustment';
 
 const NOT_POSTED = new Set(['draft', 'void', 'cancelled', 'rejected']);
 // the lines the posting templates write (src/kernel/templates/TransactionTemplates.ts)
-const TAX_LINE = { invoice: /^Sales tax collected on Invoice /, bill: /^Input tax recoverable on Bill / };
+export const BILL_TAX_LINE = /^Input tax (?:recoverable on|—) Bill /;
+const TAX_LINE = { invoice: /^Sales tax collected on Invoice /, bill: BILL_TAX_LINE };
 const OFFSET_LINE = { invoice: /^Sales Revenue for Invoice /, bill: /^Expense posting for Bill / };
 
 type Kind = 'invoice' | 'bill';
@@ -52,6 +54,7 @@ function check(
   docs: Array<(Invoice | Bill) & { party: string }>,
   transactions: Transaction[],
   baseCurrency?: string,
+  taxOf: (doc: Invoice | Bill) => number = calculateDocumentTax,
 ): TaxDifference[] {
   const key = kind === 'invoice' ? 'invoiceId' : 'billId';
   const accruals = activeAccruals(transactions, key, `${kind}-accrual`);
@@ -79,7 +82,7 @@ function check(
     const rate = doc.exchangeRate && doc.exchangeRate > 0 ? doc.exchangeRate : 1;
     const booksCurrency = baseCurrency || (typeof entry.currency === 'string' && entry.currency ? entry.currency : undefined);
     const factor = doc.currency && booksCurrency ? minorUnitRate(rate, doc.currency, booksCurrency) : rate;
-    const expected = Math.round(calculateDocumentTax(doc) * factor);
+    const expected = Math.round(taxOf(doc) * factor);
     if (expected === posted) continue;
     const tax = largestLine(taxLines)?.line;
     const offset = largestLine(lines.filter(x => OFFSET_LINE[kind].test(x.line.description || '')))?.line;
@@ -93,10 +96,10 @@ function check(
   return out;
 }
 
-export function findTaxDifferences(input: { invoices: Invoice[]; bills: Bill[]; transactions: Transaction[]; baseCurrency?: string }): TaxDifference[] {
+export function findTaxDifferences(input: { invoices: Invoice[]; bills: Bill[]; transactions: Transaction[]; baseCurrency?: string; books?: PurchaseTaxBooks }): TaxDifference[] {
   return [
     ...check('invoice', input.invoices.map(i => ({ ...i, party: i.customerName || '' })), input.transactions, input.baseCurrency),
-    ...check('bill', input.bills.map(b => ({ ...b, party: b.vendorName || '' })), input.transactions, input.baseCurrency),
+    ...check('bill', input.bills.map(b => ({ ...b, party: b.vendorName || '' })), input.transactions, input.baseCurrency, doc => claimableTaxCents(input.books, doc)),
   ];
 }
 

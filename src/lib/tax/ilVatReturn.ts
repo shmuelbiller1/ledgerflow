@@ -104,8 +104,9 @@ export function israelVatReturnWithBoxes(input: Parameters<typeof israelVatRetur
   const mine = (docs: IlVatDocument[] | undefined) => (docs || []).filter(d => belongsTo(d, input.profiles, input.order, input.registration));
   const period = { startDate: input.startDate, endDate: input.endDate };
   const baseCurrency = input.baseCurrency;
-  const all = buildTaxReturn({ ...period, baseCurrency, invoices: mine(input.invoices), bills: mine(input.bills), creditNotes: mine(input.creditNotes), vendorCredits: mine(input.vendorCredits) });
-  const assets = buildTaxReturn({ ...period, baseCurrency, invoices: [], bills: mine(input.bills).filter(b => b.fixedAsset), vendorCredits: mine(input.vendorCredits).filter(b => b.fixedAsset) });
+  const claimable = () => true; // a VAT registration's own documents
+  const all = buildTaxReturn({ ...period, baseCurrency, claimable, invoices: mine(input.invoices), bills: mine(input.bills), creditNotes: mine(input.creditNotes), vendorCredits: mine(input.vendorCredits) });
+  const assets = buildTaxReturn({ ...period, baseCurrency, claimable, invoices: [], bills: mine(input.bills).filter(b => b.fixedAsset), vendorCredits: mine(input.vendorCredits).filter(b => b.fixedAsset) });
   const box = (r: typeof all, key: string) => r.boxes.find(b => b.key === key)?.cents ?? 0;
   const fixedAssetInputVatCents = box(assets, '4');
   const outputVatCents = box(all, '3');
