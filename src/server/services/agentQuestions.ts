@@ -10,9 +10,10 @@ import {
   AGENT_GRANTS_COLLECTION, AgentGrantRefused, requireAgentOperation, type AgentGrantContext, type AgentGrantRecord,
 } from '../auth/agentGrant';
 import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedgerWriter';
+import { byCodeUnit } from '../../lib/codeUnitOrder';
 import { documentCurrency } from '../../lib/bookCurrency';
 import {
-  PARTNER_OPEN_QUESTIONS_MAX, PARTNER_QUESTIONS_ID, PARTNER_QUESTIONS_PER_CALL,
+  PARTNER_ANSWERS_PER_CALL, PARTNER_OPEN_QUESTIONS_MAX, PARTNER_QUESTIONS_ID, PARTNER_QUESTIONS_PER_CALL,
   type PartnerQuestion, type PartnerQuestionsView, type PartnerStatusView, type WaitingQuestions,
 } from '../../lib/agentPartnerContract';
 import { requirePartnerWriter, sha256 } from './agentPartner';
@@ -41,7 +42,7 @@ export const answerQuestionsInput = z.object({
     answer: z.string().trim().max(500).optional(),
     accountId: id.optional(),
     skip: z.literal(true).optional(),
-  }).strict().refine(row => row.skip || row.answer || row.accountId, 'Give an answer, or skip the question')).min(1).max(100),
+  }).strict().refine(row => row.skip || row.answer || row.accountId, 'Give an answer, or skip the question')).min(1).max(PARTNER_ANSWERS_PER_CALL),
 }).strict();
 
 /** The same words about the same bank line are the same question, whenever the app asks. */
@@ -110,7 +111,7 @@ export async function questionsStatus(db: Firestore, context: AgentGrantContext)
   const rows = (await asItStands(db, context.workspaceId, context.grant.questions ?? [])).map(({ row }) => forApp(row));
   if (!rows.length) return null;
   const open = rows.filter(row => row.status === 'open');
-  const latest = rows.reduce((at, row) => [at, row.askedAt, row.answeredAt ?? ''].sort().at(-1)!, '');
+  const latest = rows.flatMap(row => [row.askedAt, row.answeredAt ?? '']).sort(byCodeUnit).at(-1)!;
   return {
     id: PARTNER_QUESTIONS_ID, kind: 'questions', status: open.length ? 'awaiting_person_answer' : 'answered', reviewUrl: reviewLink(context.workspaceId),
     questions: [...open, ...rows.filter(row => row.status !== 'open').reverse()], createdAt: rows.at(-1)!.askedAt, updatedAt: latest,

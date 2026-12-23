@@ -375,7 +375,7 @@ export async function consentAgentGrant(
       usage: emptyUsage(new Date(now)), lastAccessAt: previous?.lastAccessAt ?? null, lastError: null,
       // Allowing the app again without work requests also stops the work it had scheduled.
       schedules: (previous?.schedules ?? []).map(schedule => operations.includes('work.request') ? schedule : { ...schedule, enabled: false, updatedAt: at }), workRequests: previous?.workRequests ?? [],
-      drafts: previous?.drafts ?? [],
+      drafts: previous?.drafts ?? [], questions: previous?.questions ?? [], untoldSince: previous?.untoldSince ?? null,
       createdAtBy: previous?.createdAtBy ?? actor.uid,
     };
     grant = nextGrant;

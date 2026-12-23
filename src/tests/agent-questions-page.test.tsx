@@ -68,6 +68,15 @@ describe('questions of connected apps', () => {
     assert.equal(calls.some(call => call.url.includes('autorule.create')), false, 'never a rule by itself');
   });
 
+  test('more answers than one request may hold are sent in parts', async () => {
+    apps = [1, 2, 3].map(n => ({ grantId: `g${n}`, app: `App ${n}`, questions: Array.from({ length: 40 }, (_, i) => ({ id: `g${n}q${i}`, question: `Question ${n}-${i}?`, askedAt: '2026-03-12' })) }));
+    render(<SandboxReviewView />);
+    await screen.findByText('Question 3-39?');
+    for (const skip of document.querySelectorAll<HTMLInputElement>('input[type="radio"]')) fireEvent.click(skip);
+    fireEvent.click(screen.getByRole('button', { name: 'Send all answers' }));
+    await waitFor(() => assert.deepEqual(calls.filter(call => call.url.endsWith('/answers')).map(call => call.body?.answers?.length), [100, 20]));
+  });
+
   test('the drafts page says nothing about questions when none wait; the link of an app does', async () => {
     apps = [];
     const page = render(<SandboxReviewView />);

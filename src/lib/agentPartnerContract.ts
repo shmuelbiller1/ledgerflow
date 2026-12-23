@@ -137,6 +137,8 @@ export const PARTNER_MAX_WORK_REQUESTS = 100;
 export const PARTNER_QUESTIONS_ID = 'questions';
 export const PARTNER_QUESTIONS_PER_CALL = 20;
 export const PARTNER_OPEN_QUESTIONS_MAX = 50;
+/** The most answers one request may hold; the page sends more in parts. */
+export const PARTNER_ANSWERS_PER_CALL = 100;
 export const PARTNER_HANDOFF_CLAIM_TTL_SECONDS = 15 * 60;
 
 export const AGENT_PARTNER_ERROR_HEADER = 'X-Correlation-Id';

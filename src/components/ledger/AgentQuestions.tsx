@@ -5,7 +5,7 @@ import { runCommand } from '../../lib/runCommand';
 import { runNamedCommand } from '../../lib/commandByName';
 import { formatCurrency } from '../../lib/moneyFormat';
 import { ruleFromDecision } from '../../lib/ruleFromDecision';
-import type { WaitingQuestions } from '../../lib/agentPartnerContract';
+import { PARTNER_ANSWERS_PER_CALL, type WaitingQuestions } from '../../lib/agentPartnerContract';
 import { useUiLanguage } from '../../lib/i18n/useUiLanguage';
 import { assistantDate, assistantErrorText, useAssistantText } from '../intelligence/assistantText';
 
@@ -64,13 +64,16 @@ export function AgentQuestions({ workspaceId, alone = false }: { workspaceId: st
   const send = async () => {
     setBusy(true);
     try {
-      const { saved } = await runCommand<{ saved: string[] }>({ path: `${path}/answers`, method: 'POST', body: { answers: ready.map(({ app, question, answer }) => ({ grantId: app.grantId, id: question.id, ...answer })) } });
-      toast.success(t('Answers sent'));
-      // the answers are kept whatever happens to a rule, so a rule that could not be made is said on its own
-      for (const { question, reply } of ready) {
-        const rule = reply.rule && saved.includes(question.id) ? ruleFor(question, reply) : null;
-        if (rule) await runNamedCommand('autorule.create', { rule }, { workspaceId }).catch(error => toast.error(t('The answer was sent, but the rule was not saved'), { description: said(error) }));
+      for (let from = 0; from < ready.length; from += PARTNER_ANSWERS_PER_CALL) {
+        const part = ready.slice(from, from + PARTNER_ANSWERS_PER_CALL);
+        const { saved } = await runCommand<{ saved: string[] }>({ path: `${path}/answers`, method: 'POST', body: { answers: part.map(({ app, question, answer }) => ({ grantId: app.grantId, id: question.id, ...answer })) } });
+        // the answers are kept whatever happens to a rule, so a rule that could not be made is said on its own
+        for (const { question, reply } of part) {
+          const rule = reply.rule && saved.includes(question.id) ? ruleFor(question, reply) : null;
+          if (rule) await runNamedCommand('autorule.create', { rule }, { workspaceId }).catch(error => toast.error(t('The answer was sent, but the rule was not saved'), { description: said(error) }));
+        }
       }
+      toast.success(t('Answers sent'));
       setReplies({});
     } catch (error) { toast.error(said(error)); }
     load();

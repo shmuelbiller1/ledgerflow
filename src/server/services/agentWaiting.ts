@@ -52,11 +52,13 @@ export async function tellWaiting(db: Firestore, grant: Grant, workspace: Record
   await keepUntold(db, grant.id, dayIn(workspace, now)).catch(error => console.error('[agent] could not keep a notice for tomorrow', grant.id, error instanceof Error ? error.message : error));
 }
 
-async function stillWaits(db: Firestore, grant: AgentGrantRecord): Promise<{ sandboxId?: string } | null> {
+async function stillWaits(db: Firestore, grant: AgentGrantRecord): Promise<Pick<WaitingNotice, 'recordId' | 'linkTab'> | null> {
   const sandboxId = grant.openSandboxId;
   if (sandboxId && (await listOpenSandboxes(db.pool, grant.workspaceId, grant.personId)).some(row => row.id === sandboxId)
-    && (await stepsOf(db.pool, sandboxId)).some(isUnresolved)) return { sandboxId };
-  return (await asItStands(db, grant.workspaceId, grant.questions ?? [])).some(({ row }) => row.status === 'open') ? {} : null;
+    && (await stepsOf(db.pool, sandboxId)).some(isUnresolved)) return { recordId: sandboxId };
+  if ((await asItStands(db, grant.workspaceId, grant.questions ?? [])).some(({ row }) => row.status === 'open')) return {};
+  // a document the app asked the person to look at is on the page of the connections
+  return (grant.workRequests ?? []).some(request => request.kind === 'review_evidence' && request.status === 'requested') ? { linkTab: 'settings' } : null;
 }
 
 /** The daily job: what arrived after an earlier day's notice, when it still waits. */
@@ -70,8 +72,10 @@ export async function tellUntoldWork(db: Firestore, now = Date.now(), workspaceI
       const workspace = (await db.collection('workspaces').doc(grant.workspaceId).get()).data();
       if (!workspace || dayIn(workspace, now) <= grant.untoldSince) continue;
       const waits = await stillWaits(db, grant);
-      if (waits) told += await tell(db, grant, workspace, { title: `Work from ${grant.clientName} still waits for you`, message: 'Nothing is recorded until you decide.', ...(waits.sandboxId ? { recordId: waits.sandboxId } : {}) }, now);
-      await keepUntold(db, grant.id, null);
+      const sent = waits ? await tell(db, grant, workspace, { title: `Work from ${grant.clientName} still waits for you`, message: 'Nothing is recorded until you decide.', ...waits }, now) : 0;
+      told += sent;
+      // not told (the notice failed, or another one took today's place): it is tried again the next day
+      if (sent || !waits) await keepUntold(db, grant.id, null);
     } catch (error) {
       console.error('[agent] could not tell about waiting work', grant.id, error instanceof Error ? error.message : error);
     }

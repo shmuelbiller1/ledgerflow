@@ -40,6 +40,10 @@ describe('Questions of a connected app (PostgreSQL)', { skip: !hasDb && 'needs L
   const workspace = async (id = ws) => (await db.collection('workspaces').doc(id).get()).data() as Record<string, unknown>;
   const waiting = async (uid = owner) => (await waitingQuestions(db, await workspace(), ws, uid)).flatMap(app => app.questions);
   const answer = async (uid: string, answers: unknown[], id = ws) => answerQuestions(db, await workspace(id), id, { uid }, { answers });
+  const askTwoAnswerOne = async () => {
+    const { json } = await call('POST', '/questions', { questions: [{ question: 'Who is Willow Studio?' }, { question: 'Which month is it for?' }] });
+    await answer(owner, [{ grantId, id: json.questions[0].id, answer: 'A customer' }]);
+  };
   const notices = async () => (await db.collection('notifications').where('workspaceId', '==', ws).get()).docs.map(doc => doc.data()!);
   const line = (id: string, more: object = {}) => db.collection('bankLines').doc(`${ws}_${id}`).set({
     id: `${ws}_${id}`, workspaceId: ws, accountId: `${ws}_cash`, date: '2026-03-11', amountCents: -2500, currency: 'JPY', status: 'pending', description: `HARBOR PRINT ${id}`, ...more,
@@ -159,6 +163,35 @@ describe('Questions of a connected app (PostgreSQL)', { skip: !hasDb && 'needs L
     await answer(owner, [{ grantId, id: open.id, answer: 'Yes' }]);
     assert.equal(await tellUntoldWork(db, now + 2 * DAY, ws), 0);
     assert.equal((await kept()).untoldSince, null);
+  });
+
+  test('a document to look at waits too, and a notice that did not go out is tried again the next day', async () => {
+    const now = Date.now();
+    const ref = db.collection('agentGrants').doc(grantId);
+    const today = new Date(now).toISOString().slice(0, 10);
+    const request = { id: 'wr', kind: 'review_evidence', evidenceId: 'ev', status: 'requested', createdAt: today, updatedAt: today };
+    await ref.update({ questions: [], openSandboxId: null, workRequests: [request], untoldSince: today });
+    // the notice of that day exists already, as when another app told it or the first try failed half way
+    const { notificationId } = await import('../server/services/notificationService');
+    const inThree = new Date(now + 3 * DAY).toISOString().slice(0, 10);
+    await db.collection('notifications').doc(notificationId(ws, `waiting:${inThree}`, owner)).set({ workspaceId: ws, uid: owner, title: 'Told by another app' });
+    assert.equal(await tellUntoldWork(db, now + 3 * DAY, ws), 0);
+    assert.equal((await kept()).untoldSince, today, 'still to be told');
+    assert.equal(await tellUntoldWork(db, now + 4 * DAY, ws), 1);
+    assert.equal((await notices()).find(row => row.title === 'Work from App asks still waits for you')?.linkTab, 'settings');
+    assert.equal((await kept()).untoldSince, null);
+    await ref.update({ workRequests: [] });
+  });
+
+  test('allowing the app again keeps its questions and their answers', async () => {
+    await askTwoAnswerOne();
+    const before = (await kept()).questions;
+    assert.ok(before?.some(row => row.status === 'answered') && before.some(row => row.status === 'open'));
+    ({ token } = await connect('asks', ['drafts.prepare']));
+    assert.deepEqual((await kept()).questions, before);
+    const asked = await call('POST', '/questions', { questions: [{ question: 'Who is Willow Studio?' }] });
+    assert.equal(asked.json.questions[0].answer, 'A customer', asked.text);
+    await answer(owner, (await waiting()).map(row => ({ grantId, id: row.id, skip: true })));
   });
 
   test('a disconnected app has no questions any more', async () => {
