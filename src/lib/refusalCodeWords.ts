@@ -9,16 +9,22 @@ import { registerAreaText } from '../locales/table';
 
 registerAreaText('he', refusals.name, refusalsHebrew);
 
-function paymentVolumeCapacityRefusal(): RefusalEntry {
+type CapacityRefusalId =
+  | 'entityCapacityExceeded'
+  | 'firmClientCapacityExceeded'
+  | 'storageCapacityExceeded'
+  | 'paymentVolumeCapacityExceeded';
+
+function capacityRefusal(id: CapacityRefusalId, keepsServerWords = false): RefusalEntry {
   return {
-    keepsServerWords: true,
+    ...(keepsServerWords ? { keepsServerWords: true } : {}),
     en: {
-      title: refusals.t('paymentVolumeCapacityExceeded.title', undefined, 'en'),
-      remedy: refusals.t('paymentVolumeCapacityExceeded.remedy', undefined, 'en'),
+      title: refusals.t(`${id}.title`, undefined, 'en'),
+      remedy: refusals.t(`${id}.remedy`, undefined, 'en'),
     },
     he: {
-      title: refusals.t('paymentVolumeCapacityExceeded.title', undefined, 'he'),
-      remedy: refusals.t('paymentVolumeCapacityExceeded.remedy', undefined, 'he'),
+      title: refusals.t(`${id}.title`, undefined, 'he'),
+      remedy: refusals.t(`${id}.remedy`, undefined, 'he'),
     },
   };
 }
@@ -120,7 +126,10 @@ export const REFUSAL_CODES: Readonly<Record<string, RefusalEntry>> = {
   PLAN_CAPACITY_EXCEEDED: {
     en: { title: 'This plan’s limit is reached', remedy: 'An owner can choose a larger plan in Settings → Billing.' },
     he: { title: 'הגעתם למגבלת המנוי', remedy: 'בעל העסק יכול לבחור מנוי גדול יותר בהגדרות ← חיוב.' } },
-  PAYMENT_VOLUME_CAPACITY_EXCEEDED: paymentVolumeCapacityRefusal(),
+  ENTITY_CAPACITY_EXCEEDED: capacityRefusal('entityCapacityExceeded'),
+  FIRM_CLIENT_CAPACITY_EXCEEDED: capacityRefusal('firmClientCapacityExceeded'),
+  STORAGE_CAPACITY_EXCEEDED: capacityRefusal('storageCapacityExceeded'),
+  PAYMENT_VOLUME_CAPACITY_EXCEEDED: capacityRefusal('paymentVolumeCapacityExceeded', true),
   CONNECTION_IDENTITY_MISMATCH: {
     en: { title: 'This connection belongs to another account', remedy: 'Reconnect it from the account that set it up.' },
     he: { title: 'החיבור שייך לחשבון אחר', remedy: 'יש לחבר אותו מחדש מהחשבון שהגדיר אותו.' } },

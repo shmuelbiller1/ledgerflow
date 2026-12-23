@@ -18,6 +18,7 @@ import { documentPostRouter } from './documentPostRoutes';
 import { trimEndChar } from '../../lib/textShape';
 
 import { BRAND_NAME } from '../../config/brand';
+import { linkCodeOf } from '../services/publicLinkCodes';
 export const documentRouter = express.Router();
 // L-94 step 2: POST /:type/:id/post saves an invoice or bill and builds its entries on the server
 documentRouter.use(documentPostRouter);
@@ -78,14 +79,23 @@ async function contactStyle(db: Firestore, workspace: PdfWorkspace, docData: Pdf
 }
 
 /** A document of this workspace ready for the PDF (null when missing or another workspace's). */
-async function loadDocumentForPdf(db: Firestore, type: DocType, id: string, workspaceId: string, req: express.Request): Promise<{ docData: PdfDocument; paymentUrl?: string } | null> {
+/**
+ * The pay link opens the invoice with no sign-in (LB-28), so a copy goes without it for a viewer, an outside
+ * assistant, and an API key that is only reading (a GET; a POST needs the key's write scope).
+ */
+function withoutPayLink(req: express.Request, user: ReturnType<typeof requestUser>, readOnlyCopy: boolean): boolean {
+  return readOnlyCopy || Boolean(user.agentGrantId || user.assistantSandboxId) || Boolean(user.developerWorkspaceId && req.method === 'GET');
+}
+
+async function loadDocumentForPdf(db: Firestore, type: DocType, id: string, workspaceId: string, req: express.Request, noPayLink: boolean): Promise<{ docData: PdfDocument; paymentUrl?: string } | null> {
   const snap = await db.collection(PDF_SOURCES[type].collection).doc(id).get();
   const data = snap.exists ? snap.data() : undefined;
   if (!data || data.workspaceId !== workspaceId) return null;
   let paymentUrl: string | undefined;
   // a sent invoice has a payment page: its QR code goes on the PDF (Y-15)
-  if (type === 'invoice' && typeof data.paymentToken === 'string' && data.paymentToken) {
-    try { paymentUrl = `${trimEndChar(getTrustedAppUrl(req), '/')}/i/${data.paymentToken}`; } catch { paymentUrl = undefined; }
+  const payCode = type === 'invoice' && !noPayLink ? await linkCodeOf(db, 'invoice', id, data) : '';
+  if (payCode) {
+    try { paymentUrl = `${trimEndChar(getTrustedAppUrl(req), '/')}/i/${payCode}`; } catch { paymentUrl = undefined; }
   }
   return { docData: type === 'purchaseOrder' ? purchaseOrderForPdf(data) : data as PdfDocument, paymentUrl };
 }
@@ -115,7 +125,7 @@ export async function handleZipRequest(req: express.Request, res: express.Respon
     const files: Array<{ name: string; data: Buffer }> = [];
     const used = new Set<string>();
     for (const id of [...new Set(body.ids)]) {
-      const loaded = await loadDocumentForPdf(db, body.type, id, body.workspaceId, req);
+      const loaded = await loadDocumentForPdf(db, body.type, id, body.workspaceId, req, withoutPayLink(req, user, readOnlyCopy));
       if (!loaded) continue;
       const base = `${body.type}_${String(loaded.docData.number || id).replace(/[^\p{L}\p{N}._-]+/gu, '-')}`;
       let name = `${base}.pdf`;
@@ -165,7 +175,7 @@ export async function handlePdfRequest(req: express.Request, res: express.Respon
     let style: { language: DocumentLanguage; terms?: string; recipientAddress?: string } | undefined;
 
     if (type !== 'statement') {
-      const loaded = await loadDocumentForPdf(db, type, id, workspaceId, req);
+      const loaded = await loadDocumentForPdf(db, type, id, workspaceId, req, withoutPayLink(req, user, readOnlyCopy));
       // another workspace's document answers like a missing one
       if (!loaded) return res.status(404).json({ status: 'error', message: `${PDF_SOURCES[type].label} not found` });
       ({ docData, paymentUrl } = loaded);

@@ -42,6 +42,11 @@ export interface SalesByItemInput {
   endDate?: string;
   /** workspace currency for converting each document's own minor units */
   baseCurrency?: string;
+  /**
+   * For a caller that asks about many slices of the same books (one customer, one month after another): the posted costs
+   * are read from the entries once and kept here. Share it only between calls with the same entries, accounts and currency.
+   */
+  costCache?: { posted?: Map<string, number> };
 }
 
 const CREDIT_NOTE_IS_ISSUED = new Set<string>(['open', 'applied', 'partially_applied']);
@@ -103,7 +108,8 @@ export function postedCogsByInvoiceLine(transactions: Transaction[], accounts: C
 export function computeSalesByItem(input: SalesByItemInput): SalesByItemReport {
   const { invoices, creditNotes = [], items, transactions, accounts, startDate, endDate, baseCurrency = 'USD' } = input;
   const itemById = new Map(items.map(i => [i.id, i]));
-  const posted = postedCogsByInvoiceLine(transactions, accounts, baseCurrency);
+  const posted = input.costCache?.posted ?? postedCogsByInvoiceLine(transactions, accounts, baseCurrency);
+  if (input.costCache) input.costCache.posted = posted;
   const rows = new Map<string, SalesByItemRow>();
   const ensureRow = (itemId: string | undefined, fallbackDescription?: string): SalesByItemRow => {
     const key = itemId || NO_ITEM_KEY;
@@ -161,7 +167,9 @@ export function computeSalesByItem(input: SalesByItemInput): SalesByItemReport {
   }
 
   // OPEN-071: subtract issued credit notes (net of tax, in base currency) and any posted sales-return COGS.
-  if (creditNotes.length > 0) {
+  const dueCredits = creditNotes.filter(cn => CREDIT_NOTE_IS_ISSUED.has(cn.status) && inDocumentRange(cn.date, startDate, endDate) && !isOpeningBalanceDocument(cn));
+  // the returned costs are read from every entry, so only when a credit note counts here
+  if (dueCredits.length > 0) {
     const accountById = new Map(accounts.map(a => [a.id, a]));
     const reversedTxIds = new Set<string>();
     for (const tx of transactions) {
@@ -194,11 +202,7 @@ export function computeSalesByItem(input: SalesByItemInput): SalesByItemReport {
       returnedCostByCreditLine.set(key, (returnedCostByCreditLine.get(key) || 0) + restoredCogs(tx));
     }
 
-    for (const cn of creditNotes) {
-      if (!CREDIT_NOTE_IS_ISSUED.has(cn.status)) continue;
-      if (!inDocumentRange(cn.date, startDate, endDate)) continue;
-      if (isOpeningBalanceDocument(cn)) continue;
-
+    for (const cn of dueCredits) {
       const netDoc = calculateDocumentNet({
         amountCents: cn.amountCents,
         taxAmountCents: cn.taxAmountCents,

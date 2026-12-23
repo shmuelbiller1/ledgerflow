@@ -16,7 +16,7 @@ import {
 import { RESET_CONFIRMATION, testerResetEligibility } from '../server/services/testerCohortService';
 import { buildBillingOps, buildOperationalOverview, maskSubscriptionId } from '../server/services/adminOperationsService';
 import { buildSupportTimeline } from '../server/services/adminOperationsService';
-import { DELETE_CONFIRMATION, EXPORT_CONFIRMATION, executeDataRightsDeletion, runDataRightsExport } from '../server/services/dataRightsService';
+import { DELETE_CONFIRMATION, EXPORT_CONFIRMATION, createDataRightsRequest, executeDataRightsDeletion, runDataRightsExport } from '../server/services/dataRightsService';
 
 test('E6: the matrix is least-privilege and keeps staff roles separate from platform admin', () => {
   assert.equal(SUPPORT_ROLE_IDS.length, 6);
@@ -85,6 +85,46 @@ test('E4: invitation record is saved before email; save failure sends no email a
   } finally {
     setMailTransportForTests(null);
   }
+});
+
+test('E12: a data-rights verification record and its audit entry commit together', async () => {
+  const actor = { uid: 'admin_1', email: 'admin@example.test' };
+  const input = {
+    subjectUid: 'subject_1', type: 'export', reason: 'Subject requested a copy of their data',
+    identityVerification: { method: 'verified_email' as const, reference: 'mail-thread-42' },
+  };
+  const base = new MemoryDb();
+  base.seed('users/subject_1', { id: 'subject_1', email: 'Subject@Example.test' });
+
+  const saved = await createDataRightsRequest(base as unknown as Firestore, actor, input);
+  assert.equal(base.entries('dataRightsRequests').length, 1);
+  assert.equal(base.entries('auditLogs').length, 1, 'the audit entry is stored with the request');
+  assert.equal(base.entries('auditLogs')[0].data.entityId, saved.id);
+
+  // A failed audit write rolls the transaction back: no request without its audit trail.
+  const failing = new MemoryDb();
+  failing.seed('users/subject_1', { id: 'subject_1', email: 'subject@example.test' });
+  const failingAuditDb = {
+    collection: (name: string) => failing.collection(name),
+    runTransaction: (handler: (tx: unknown) => Promise<unknown>) => failing.runTransaction(async tx => {
+      const wrapped = new Proxy(tx, {
+        get(target, prop) {
+          if (prop === 'set') {
+            return (ref: { path?: string }, data: Record<string, unknown>, options?: { merge?: boolean }) => {
+              if (String(ref?.path || '').startsWith('auditLogs/')) throw new Error('audit write failed');
+              return target.set(ref, data, options);
+            };
+          }
+          const value = Reflect.get(target, prop) as unknown;
+          return typeof value === 'function' ? value.bind(target) : value;
+        },
+      });
+      return handler(wrapped);
+    }),
+  } as unknown as Firestore;
+  await assert.rejects(() => createDataRightsRequest(failingAuditDb, actor, input), /audit write failed/);
+  assert.equal(failing.entries('dataRightsRequests').length, 0, 'no verification record survives a failed audit write');
+  assert.equal(failing.entries('auditLogs').length, 0);
 });
 
 test('E7: only a tester-owned, isolated, unpaid environment can be reset', () => {

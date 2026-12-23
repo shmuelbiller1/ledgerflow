@@ -1,6 +1,6 @@
 /**
  * CR6 (#1423): payment-volume admission, multi-currency conversion, reservations and payout retry.
- * Draft branch: owner warning-vs-refusal policy is still open.
+ * Owner policy: refusal. Over-limit payments and payouts are refused.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -19,22 +19,36 @@ import {
   reservePaymentVolumeCapacity,
 } from '../server/services/paymentVolumeEnforcement';
 
-function payoutRunFixture(db: MemoryDb, ws: string, operationId: string, paymentDate?: string) {
-  seedWorkspace(db, ws, { uid: owner.uid, plan: 'free', currency: 'USD' });
+interface PayoutFixtureOptions {
+  wsCurrency?: string;
+  maxMonthlyPaymentVolumeCents?: number;
+  billCurrency?: string;
+  billExchangeRate?: number;
+  billAmountCents?: number;
+}
+
+function payoutRunFixture(db: MemoryDb, ws: string, operationId: string, paymentDate?: string, options: PayoutFixtureOptions = {}) {
+  const wsCurrency = options.wsCurrency ?? 'USD';
+  const billAmountCents = options.billAmountCents ?? 200_000;
+  seedWorkspace(db, ws, {
+    uid: owner.uid, plan: 'free', currency: wsCurrency,
+    ...(options.maxMonthlyPaymentVolumeCents ? { maxMonthlyPaymentVolumeCents: options.maxMonthlyPaymentVolumeCents } : {}),
+  });
   db.seed('vendors/v1', { id: 'v1', workspaceId: ws, name: 'Vendor', stripeConnectAccountId: 'acct_connect_1', createdAt: '2026-12-01T00:00:00.000Z' });
-  db.seed('chartAccounts/cash-1', { id: 'cash-1', workspaceId: ws, name: 'Cash', type: 'asset', category: 'Cash', code: '1010', currency: 'USD', status: 'active', isActive: true });
-  db.seed('chartAccounts/ap-1', { id: 'ap-1', workspaceId: ws, name: 'Accounts Payable', type: 'liability', category: 'Payables', code: '2010', currency: 'USD', status: 'active', isActive: true });
+  db.seed('chartAccounts/cash-1', { id: 'cash-1', workspaceId: ws, name: 'Cash', type: 'asset', category: 'Cash', code: '1010', currency: wsCurrency, status: 'active', isActive: true });
+  db.seed('chartAccounts/ap-1', { id: 'ap-1', workspaceId: ws, name: 'Accounts Payable', type: 'liability', category: 'Payables', code: '2010', currency: wsCurrency, status: 'active', isActive: true });
   db.seed('bills/bill-1', {
     id: 'bill-1', workspaceId: ws, vendorId: 'v1', vendorName: 'Vendor', number: 'BIL-1', date: paymentDate || '2026-12-01', dueDate: '2027-01-01',
-    status: 'open', amountCents: 200_000, totalAmountCents: 200_000, amountPaidCents: 0, currency: 'USD',
+    status: 'open', amountCents: billAmountCents, totalAmountCents: billAmountCents, amountPaidCents: 0,
+    currency: options.billCurrency ?? 'USD', ...(options.billExchangeRate ? { exchangeRate: options.billExchangeRate } : {}),
   });
-  const allocations = [{ documentId: 'bill-1', documentType: 'bill', amountCents: 200_000 }];
+  const allocations = [{ documentId: 'bill-1', documentType: 'bill', amountCents: billAmountCents }];
   const call = async (stripe: { transfers: { create: () => Promise<{ id: string }> } }, operation = operationId) => {
     const req = {
       user: { uid: owner.uid, email: owner.email, aal: 'aal2', auth_time: Math.floor(Date.now() / 1000) },
       body: {
         workspaceId: ws, cashAccountId: 'cash-1', ...(paymentDate ? { paymentDate } : {}),
-        payouts: [{ vendorId: 'v1', vendorName: 'Vendor', amountCents: 200_000, operationId: operation, allocations }],
+        payouts: [{ vendorId: 'v1', vendorName: 'Vendor', amountCents: billAmountCents, operationId: operation, allocations }],
       },
     } as never;
     let status = 0;
@@ -131,6 +145,10 @@ test('CR6 payment volume: vendor payout run refuses with 402 before calling Stri
   seedWorkspace(db, ws, { uid: owner.uid, plan: 'free', currency: 'USD' });
   const month = new Date().toISOString().slice(0, 7);
   db.seed('payments/spent', { workspaceId: ws, status: 'posted', payoutTransferMetadataVersion: 1, reference: 'tr_spent', amountCents: 900_000, paymentDate: `${month}-02` });
+  db.seed('bills/bill-1', {
+    id: 'bill-1', workspaceId: ws, vendorId: 'v1', vendorName: 'Vendor', number: 'BIL-1', date: `${month}-01`, dueDate: '2027-01-01',
+    status: 'open', amountCents: 200_000, totalAmountCents: 200_000, amountPaidCents: 0, currency: 'USD',
+  });
   const req = {
     user: { uid: owner.uid, email: owner.email, aal: 'aal2', auth_time: Math.floor(Date.now() / 1000) },
     body: {
@@ -332,6 +350,92 @@ test('CR6 payment volume: checkout and payout reservations share one allowance, 
   await assert.doesNotReject(() => reservePaymentVolumeCapacity(db as never, ws, wsData, [
     { key: 'payout:op-1', amountCents: 500_000 },
   ], { now, month, kind: 'payout' }));
+});
+
+test('CR6 payment volume: a payout reserves in its bills currency and rate, not workspace minor units', async () => {
+  const month = new Date().toISOString().slice(0, 7);
+
+  // USD books: a KWD 100.000 bill at 3.25 USD/KWD is $325.00 = 32,500 USD cents.
+  // Old behaviour counted 100,000 minor units as $1,000.00, refusing this valid payout.
+  const allowedDb = new MemoryDb();
+  const allowedWs = 'ws_payout_kwd_allowed_cr6';
+  allowedDb.seed('payments/spent', {
+    workspaceId: allowedWs, status: 'posted', payoutTransferMetadataVersion: 1, reference: 'tr_spent_kwd',
+    amountCents: 960_000, paymentDate: `${month}-02`, currency: 'USD',
+  });
+  const allowed = payoutRunFixture(allowedDb, allowedWs, 'op-kwd-ok', undefined, {
+    maxMonthlyPaymentVolumeCents: 1_000_000, billCurrency: 'KWD', billExchangeRate: 3.25, billAmountCents: 100_000,
+  });
+  let allowedTransfers = 0;
+  const ok = await allowed.call({ transfers: { create: async () => { allowedTransfers += 1; return { id: 'tr_kwd' }; } } });
+  assert.equal(ok.status, 200, JSON.stringify(ok.payload));
+  assert.equal(allowedTransfers, 1);
+  assert.equal(await monthlyPaymentVolumeCents(allowedDb as never, allowedWs), 992_500, '960,000 + 32,500 USD cents');
+
+  // The same KWD bill over the remaining headroom is refused before any Stripe call.
+  const refusedDb = new MemoryDb();
+  const refusedWs = 'ws_payout_kwd_refused_cr6';
+  refusedDb.seed('payments/spent', {
+    workspaceId: refusedWs, status: 'posted', payoutTransferMetadataVersion: 1, reference: 'tr_spent_kwd_refused',
+    amountCents: 968_000, paymentDate: `${month}-02`, currency: 'USD',
+  });
+  const refused = payoutRunFixture(refusedDb, refusedWs, 'op-kwd-no', undefined, {
+    maxMonthlyPaymentVolumeCents: 1_000_000, billCurrency: 'KWD', billExchangeRate: 3.25, billAmountCents: 100_000,
+  });
+  let refusedTransfers = 0;
+  const no = await refused.call({ transfers: { create: async () => { refusedTransfers += 1; return { id: 'tr_must_not_send_kwd' }; } } });
+  assert.equal(no.status, 402, JSON.stringify(no.payload));
+  assert.equal(no.payload.code, 'PAYMENT_VOLUME_CAPACITY_EXCEEDED');
+  assert.equal(refusedTransfers, 0, 'the over-limit foreign-currency payout is refused before Stripe');
+
+  // JPY books: a $2,000.00 (200,000 USD cents) bill at 150 JPY/USD is ¥300,000, not ¥200,000.
+  const jpyDb = new MemoryDb();
+  const jpyWs = 'ws_payout_jpy_cap_cr6';
+  const jpy = payoutRunFixture(jpyDb, jpyWs, 'op-jpy-no', undefined, {
+    wsCurrency: 'JPY', maxMonthlyPaymentVolumeCents: 250_000, billCurrency: 'USD', billExchangeRate: 150, billAmountCents: 200_000,
+  });
+  let jpyTransfers = 0;
+  const jpyRefused = await jpy.call({ transfers: { create: async () => { jpyTransfers += 1; return { id: 'tr_jpy_must_not_send' }; } } });
+  assert.equal(jpyRefused.status, 402, JSON.stringify(jpyRefused.payload));
+  assert.equal(jpyTransfers, 0, 'the USD bill converts to its JPY value before admission');
+});
+
+test('CR6 payment volume: verified legacy payouts and voided processed payments keep their volume', async () => {
+  const db = new MemoryDb();
+  const ws = 'ws_pay_legacy_void_cr6';
+  const month = new Date().toISOString().slice(0, 7);
+  seedWorkspace(db, ws, { plan: 'free', currency: 'USD', maxMonthlyPaymentVolumeCents: 2_000_000 });
+  // Verified legacy payout: older metadata (no version marker), stored reference and sent state.
+  db.seed('payments/p_legacy_sent', {
+    workspaceId: ws, status: 'posted', paymentMethod: 'vendor_payout', currency: 'USD', amountCents: 200_000,
+    paymentDate: `${month}-02`, reference: 'tr_legacy_sent', payoutTransfer: { state: 'sent', operationId: 'op-legacy' },
+  });
+  // Legacy unmarked payout with no reference is not proven processed.
+  db.seed('payments/p_legacy_pending', {
+    workspaceId: ws, status: 'posted', paymentMethod: 'vendor_payout', currency: 'USD', amountCents: 300_000,
+    paymentDate: `${month}-03`, payoutTransfer: { state: 'pending', operationId: 'op-legacy-pending' },
+  });
+  // A voided online checkout was still charged: a void must not give the allowance back.
+  db.seed('payments/p_checkout_void', {
+    workspaceId: ws, status: 'void', currency: 'USD', amountCents: 500_000, paymentDate: `${month}-04`,
+    metadata: { stripeSessionId: 'cs_void_kept' },
+  });
+  // A voided payout whose transfer was sent stays counted.
+  db.seed('payments/p_payout_void_sent', {
+    workspaceId: ws, status: 'void', paymentMethod: 'vendor_payout', currency: 'USD', amountCents: 400_000,
+    paymentDate: `${month}-05`, payoutTransferMetadataVersion: 1, reference: 'tr_void_sent', payoutTransfer: { state: 'sent', operationId: 'op-void-sent' },
+  });
+  // A confirmed processor refusal (no reference, refused state) stays outside usage.
+  db.seed('payments/p_payout_refused', {
+    workspaceId: ws, status: 'void', paymentMethod: 'vendor_payout', currency: 'USD', amountCents: 700_000,
+    paymentDate: `${month}-06`, payoutTransferMetadataVersion: 1, payoutTransfer: { state: 'refused', operationId: 'op-refused' },
+  });
+  assert.equal(await monthlyPaymentVolumeCents(db as never, ws), 1_100_000, 'legacy 200,000 + voided checkout 500,000 + voided sent payout 400,000');
+  await assert.doesNotReject(() => assertPaymentVolumeCapacity(db as never, ws, { plan: 'free', currency: 'USD', maxMonthlyPaymentVolumeCents: 2_000_000 }, 900_000));
+  await assert.rejects(
+    () => assertPaymentVolumeCapacity(db as never, ws, { plan: 'free', currency: 'USD', maxMonthlyPaymentVolumeCents: 2_000_000 }, 900_001),
+    (err: unknown) => err instanceof PlanLimitError && err.status === 402 && err.code === 'PAYMENT_VOLUME_CAPACITY_EXCEEDED',
+  );
 });
 
 test('CR6 payment volume: payout admission uses the accounting month of the chosen payment date', async () => {

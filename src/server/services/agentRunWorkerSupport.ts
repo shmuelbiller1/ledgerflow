@@ -3,6 +3,7 @@ import type { Request } from 'express';
 import type { Firestore } from '../db/firestore';
 import type { RequestUser } from '../auth/requestUser';
 import { commandRegistry } from '../commands/defaultRegistry';
+import { documentSaveCommand } from '../commands/attachments';
 import { runRegisteredCommand, CommandRefusal } from '../utils/commandExecutor';
 import { stageDomainEventsInTx } from '../events/outboxDispatcher';
 import { recordAssistantTurn, type AssistantTurnMetric } from './assistantTurn';
@@ -14,7 +15,10 @@ import {
   type BackgroundJobProgress,
   type BackgroundJobRecord,
 } from '../jobs/backgroundJobs';
+import { looksLikeSameBill, type ReviewBill } from '../../lib/duplicateBills';
+import type { EvidenceProposal } from '../integrations/evidenceIntake';
 import { progressOf } from './agentRunView';
+import { entryCounts } from './billSourceGuard';
 import type { AgentRunPhase, AgentRunRecord } from './agentRuns';
 
 export function addDays(iso: string, days: number): string {
@@ -74,8 +78,8 @@ export async function commandOrRefuse(
   commandName: 'bill.create' | 'bill.delete' | 'document.save',
   opId: string,
   input: Record<string, unknown>,
+  definition = commandRegistry.get(commandName),
 ): Promise<unknown> {
-  const definition = commandRegistry.get(commandName);
   if (!definition) throw new CommandRefusal(`Unknown command ${commandName}`, 500, 'UNKNOWN_COMMAND');
   const outcome = await runRegisteredCommand(syntheticReq(actorUid, opId, input), { definition, workspaceId, input }, { getDb: () => db });
   if (!outcome.ok) throw new CommandRefusal(outcome.message, outcome.status, outcome.code ?? 'COMMAND_REFUSED');
@@ -99,6 +103,8 @@ export async function saveRunGuarded(db: Firestore, run: AgentRunRecord): Promis
     if (existing && existing.workspaceId !== run.workspaceId) throw new Error('Agent run belongs to another workspace');
     if (existing?.status === 'cancelled' && run.status !== 'cancelled') return existing;
     if (existing && ['succeeded', 'failed'].includes(existing.status) && run.status !== existing.status) return existing;
+    // paused while a failed try was being written down: the pause stands
+    if (existing?.pausedAt && !['succeeded', 'failed', 'cancelled'].includes(run.status)) return existing;
     tx.set(ref, run);
     return run;
   });
@@ -145,6 +151,38 @@ export async function updateRunFenced(
   });
 }
 
+export const EVIDENCE_ALREADY_LINKED = 'EVIDENCE_ALREADY_LINKED';
+
+type LinkedFile = { linkedCollection?: unknown; linkedId?: unknown; linkedTransactionId?: unknown; [key: string]: unknown };
+type RowReader = (collection: string, id: string) => Promise<Record<string, unknown> | undefined>;
+
+/**
+ * The record a file already belongs to: the bill or other record it is linked to, or the journal entry recorded from it.
+ * A link to a record that is gone is no link, and neither is one to an entry that was reversed.
+ */
+export async function liveFileLink(read: RowReader, workspaceId: string, file: LinkedFile | undefined): Promise<{ collection: string; id: string } | null> {
+  const text = (value: unknown) => typeof value === 'string' ? value.trim() : '';
+  for (const [collection, id] of [[text(file?.linkedCollection), text(file?.linkedId)], ['transactions', text(file?.linkedTransactionId)]]) {
+    if (!collection || !id) continue;
+    const row = await read(collection, id);
+    if (row?.workspaceId === workspaceId && (collection !== 'transactions' || entryCounts(row))) return { collection, id };
+  }
+  return null;
+}
+
+/** `document.save` that leaves a file alone when a person linked it to another record while the run was working. */
+const linkUnlessTaken: typeof documentSaveCommand = {
+  ...documentSaveCommand,
+  async handler(ctx, tx, input) {
+    const file = (await tx.get(ctx.db.collection('documents').doc(String(input.id)))).data() as LinkedFile | undefined;
+    const taken = await liveFileLink(async (collection, id) => (await tx.get(ctx.db.collection(collection).doc(id))).data(), ctx.workspaceId, file);
+    if (taken && taken.id !== input.linkedId) {
+      throw new CommandRefusal('This file was linked to another record while it was being prepared; that link was kept.', 409, EVIDENCE_ALREADY_LINKED);
+    }
+    return documentSaveCommand.handler(ctx, tx, input);
+  },
+};
+
 export async function linkEvidenceDocument(
   db: Firestore,
   input: { actorUid: string; workspaceId: string; job: BackgroundJobRecord; contentHash: string; documentId: string; billId: string; label: string },
@@ -154,7 +192,20 @@ export async function linkEvidenceDocument(
     linkedCollection: 'bills',
     linkedId: input.billId,
     linkedLabel: input.label.slice(0, 120),
-  });
+  }, linkUnlessTaken as never);
+}
+
+/** Names bills already in the books that look like the one about to be prepared. A cue for the person, never a reason to skip. */
+export async function similarBillsNote(db: Firestore, workspaceId: string, proposal: Pick<EvidenceProposal, 'vendorName' | 'number' | 'date' | 'amountCents' | 'currency'>): Promise<string | undefined> {
+  const [workspace, sameAmount] = await Promise.all([
+    db.collection('workspaces').doc(workspaceId).get(),
+    db.collection('bills').where('workspaceId', '==', workspaceId).where('amountCents', '==', proposal.amountCents).get(),
+  ]);
+  const home = String((workspace.data() as { currency?: string } | undefined)?.currency ?? '');
+  const similar = sameAmount.docs.map(row => ({ ...row.data(), id: row.id }) as ReviewBill)
+    .filter(bill => looksLikeSameBill({ ...bill, currency: bill.currency || home }, proposal));
+  if (similar.length === 0) return undefined;
+  return `Looks like ${similar.slice(0, 3).map(bill => `bill ${bill.number || bill.id}`).join(', ')}, already in the books. Both were kept; check before you issue this one.`;
 }
 
 /** Redacted run-state notice through the existing transactional outbox; no filename, bytes or PII. */
@@ -299,4 +350,15 @@ export async function cleanupCancelledDraft(
   const freshRun = runSnap.data() as AgentRunRecord | undefined;
   if (freshRun?.status !== 'cancelled' && freshJob?.status !== 'cancelled') return;
   await commandOrRefuse(db, actorUid, job.workspaceId, 'bill.delete', stepOperationId(job, 'cleanup', billId), { id: billId }).catch(() => undefined);
+}
+
+/** A stopped run whose worker was gone (paused, or it crashed) may have saved a draft it never wrote down. */
+export async function cleanupUnrecordedDrafts(db: Firestore, run: AgentRunRecord): Promise<void> {
+  const job = await getBackgroundJob(db, run.jobId);
+  if (!job) return;
+  const recorded = new Set(run.steps.map(step => step.billId).filter(Boolean));
+  const bills = await db.collection('bills').where('workspaceId', '==', run.workspaceId).where('metadata.evidenceRunId', '==', run.id).get();
+  for (const bill of bills.docs) {
+    if (!recorded.has(bill.id) && bill.data()?.status === 'draft') await cleanupCancelledDraft(db, job, run.id, run.actorUid, bill.id);
+  }
 }

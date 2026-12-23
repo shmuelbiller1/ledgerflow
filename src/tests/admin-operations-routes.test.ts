@@ -312,11 +312,16 @@ describe('admin operations routes (PostgreSQL)', { skip: !hasDb && 'needs LF_TES
 
   test('E12 data rights: request lifecycle, confirmed export, admin-only confirmed deletion', async () => {
     assert.equal((await api('GET', '/api/v1/admin/operations/data-rights', 'viewer')).status, 403);
-    const created = await api('POST', '/api/v1/admin/operations/data-rights', 'data', { subjectUid: ids.target, type: 'export', reason: 'Subject access request' });
+    const noVerification = await api('POST', '/api/v1/admin/operations/data-rights', 'data', { subjectUid: ids.target, type: 'export', reason: 'Subject access request' });
+    assert.equal(noVerification.status, 400, 'a request must record how identity was verified');
+    const verification = { method: 'signed_in_session', reference: 'session-ref-1' };
+    const created = await api('POST', '/api/v1/admin/operations/data-rights', 'data', { subjectUid: ids.target, type: 'export', reason: 'Subject access request', identityVerification: verification });
     assert.equal(created.status, 200);
-    const req = (created.json as { data: { id: string; status: string } }).data;
+    const req = (created.json as { data: { id: string; status: string; identityVerification: { method: string; reference: string }; history: Array<{ note: string }> } }).data;
     assert.equal(req.status, 'open');
-    assert.equal((await api('POST', '/api/v1/admin/operations/data-rights', 'data', { subjectUid: ids.target, type: 'export', reason: 'Duplicate request' })).status, 409);
+    assert.deepEqual(req.identityVerification, verification);
+    assert.match(req.history[0].note, /identity verified: signed_in_session/);
+    assert.equal((await api('POST', '/api/v1/admin/operations/data-rights', 'data', { subjectUid: ids.target, type: 'export', reason: 'Duplicate request', identityVerification: verification })).status, 409);
     const updated = await api('PATCH', `/api/v1/admin/operations/data-rights/${req.id}`, 'data', { status: 'in_review', reason: 'Verifying identity first' });
     assert.equal(updated.status, 200);
     const wrongExport = await api('POST', `/api/v1/admin/operations/data-rights/${req.id}/export`, 'data', { confirmation: 'go' });
@@ -327,7 +332,7 @@ describe('admin operations routes (PostgreSQL)', { skip: !hasDb && 'needs LF_TES
     assert.equal((exported.json as { data: { request: { status: string } } }).data.request.status, 'completed');
     assert.equal((await api('PATCH', `/api/v1/admin/operations/data-rights/${req.id}`, 'data', { status: 'rejected', reason: 'Too late to change' })).status, 409);
 
-    const delReq = await api('POST', '/api/v1/admin/operations/data-rights', 'data', { subjectUid: ids.deleted, type: 'deletion', reason: 'Verified deletion request' });
+    const delReq = await api('POST', '/api/v1/admin/operations/data-rights', 'data', { subjectUid: ids.deleted, type: 'deletion', reason: 'Verified deletion request', identityVerification: { method: 'verified_email', reference: 'verified-email-ref' } });
     assert.equal(delReq.status, 200);
     const delId = (delReq.json as { data: { id: string } }).data.id;
     assert.equal((await api('POST', `/api/v1/admin/operations/data-rights/${delId}/delete-account`, 'data', { confirmation: 'DELETE ACCOUNT' })).status, 403, 'data rights manager cannot delete an account');

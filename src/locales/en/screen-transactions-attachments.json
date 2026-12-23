@@ -1,0 +1,23 @@
+{
+  "attach.region": "Files of {label}",
+  "attach.title": "Files",
+  "attach.busy": "Attaching…",
+  "attach.choose": "Choose files",
+  "attach.input": "Attach files to {label}",
+  "attach.drop": "Drop files to attach to {label}",
+  "attach.dropHelp": "Drop files here, or choose files. PDFs, JPEG, PNG and WebP can be previewed. Up to {size} each.",
+  "attach.loadError": "The files could not be loaded:",
+  "attach.retry": "Try again",
+  "attach.unavailable": "The file list is unavailable.",
+  "attach.loading": "Loading files…",
+  "attach.noWorkspace": "Files are unavailable without a workspace.",
+  "attach.none": "No files yet.",
+  "attach.noneHelp": "Attach a contract, a PDF or a photo (up to {size} each).",
+  "attach.previewOf": "Preview {name}",
+  "attach.preview": "Preview",
+  "attach.download": "Download {name}",
+  "attach.noLink": "File link unavailable",
+  "attach.remove": "Remove {name}",
+  "attach.closePreview": "Close file preview",
+  "attach.previewOnly": "Preview only; the original file remains attached to this record."
+}

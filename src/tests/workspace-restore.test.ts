@@ -6,7 +6,13 @@ import test, { after, before, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'crypto';
 import { Firestore } from '../server/db/pgFirestore';
-import { RestoreError, restoreWorkspaceBackup } from '../server/services/workspaceRestoreService';
+import { PROTECTED_WORKSPACE_FIELDS, RestoreError, restoreWorkspaceBackup } from '../server/services/workspaceRestoreService';
+
+test('CR6 cap overrides are protected workspace fields, so a restore can never raise a plan gate', () => {
+  for (const field of ['maxStorageMb', 'maxFirmClients', 'extraFirmClients', 'extraEntities', 'maxMonthlyPaymentVolumeCents']) {
+    assert.ok(PROTECTED_WORKSPACE_FIELDS.has(field), `${field} must not be restorable from a backup`);
+  }
+});
 
 const url = process.env.LF_TEST_DATABASE_URL;
 const suffix = crypto.randomBytes(4).toString('hex');
@@ -44,6 +50,32 @@ describe('Workspace restore', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, 
     const restored = (await db.collection('customers').doc(`${ws}_c1`).get()).data();
     assert.equal(restored?.workspaceId, ws);
     assert.equal((await db.collection('workspaces').doc(ws).get()).data()?.name, 'Restored name');
+  });
+
+  test('CR6: an unsigned backup cannot raise the cap override fields', async () => {
+    await db.collection('workspaces').doc(ws).update({
+      maxStorageMb: 1, maxFirmClients: 2, extraFirmClients: 0, extraEntities: 0, maxMonthlyPaymentVolumeCents: 500_000,
+    });
+    try {
+      await restoreWorkspaceBackup(db, ws, {
+        workspace: {
+          id: ws, name: 'Restored name',
+          maxStorageMb: 999_999, maxFirmClients: 9_999, extraFirmClients: 9_999,
+          extraEntities: 9_999, maxMonthlyPaymentVolumeCents: 999_999_999,
+        },
+        customers: [{ id: `${ws}_c1`, name: 'Acme' }],
+      });
+      const data = (await db.collection('workspaces').doc(ws).get()).data()!;
+      assert.equal(data.maxStorageMb, 1);
+      assert.equal(data.maxFirmClients, 2);
+      assert.equal(data.extraFirmClients, 0);
+      assert.equal(data.extraEntities, 0);
+      assert.equal(data.maxMonthlyPaymentVolumeCents, 500_000);
+    } finally {
+      await db.collection('workspaces').doc(ws).update({
+        maxStorageMb: 0, maxFirmClients: 0, extraFirmClients: 0, extraEntities: 0, maxMonthlyPaymentVolumeCents: 0,
+      });
+    }
   });
 
   test('A8N-05 (#778): an accepted restore writes one WORKSPACE_RESTORED audit line with who, counts, checksum and signature', async () => {

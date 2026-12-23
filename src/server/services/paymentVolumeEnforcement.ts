@@ -1,8 +1,6 @@
 /**
- * CR6 (#1423): payment-volume allowance enforcement.
- *
- * Draft: the owner has not chosen warning vs refusal. This branch carries the limit and the
- * reservation migration separately so that policy decision can be made on its own.
+ * CR6 (#1423): payment-volume allowance enforcement. Owner policy: refusal. Over-limit online
+ * checkout payments and vendor payouts are refused before any processor call.
  */
 import { createHash } from 'node:crypto';
 import { bookCurrencyFrom } from '../../lib/bookCurrency';
@@ -73,12 +71,14 @@ export async function effectivePlanLimits(
  * ordinary accounting rows. Provenance is server-owned: checkout rows get `stripeSessionId` from
  * the verified webhook, and payout rows get `payoutTransferMetadataVersion` only from the payout
  * route's server authorization, plus a transfer reference once Stripe issued it.
+ *
+ * Processed volume counts independently of the payment row's editable lifecycle status: an
+ * accounting void reverses the ledger rows but does not refund or reverse the processor charge or
+ * transfer, so it must not give the allowance back. Only a confirmed processor refusal (no transfer
+ * reference and payoutTransfer.state 'refused') stays outside monthly usage. Verified legacy
+ * payouts (older metadata, stored transfer reference and payoutTransfer.state 'sent') count too.
  */
 export function isOnlinePayment(data: WsData): boolean {
-  const status = String(data.status ?? 'completed');
-  // A voided or failed row is not counted. Payout refusal now voids the payment and saves
-  // payoutTransfer.state 'refused'; a retry therefore reserves again and passes capacity admission.
-  if (status === 'void' || status === 'failed') return false;
   const payoutRef = typeof data.reference === 'string' && data.reference.length > 0
     ? data.reference
     : (typeof data.referenceNumber === 'string' ? data.referenceNumber : '');
@@ -87,10 +87,20 @@ export function isOnlinePayment(data: WsData): boolean {
     ? data.payoutTransfer as WsData
     : undefined;
   const transferState = typeof payoutTransfer?.state === 'string' ? payoutTransfer.state : '';
-  // An issued reference proves the transfer was sent. A pending/sending/unknown state also counts:
-  // the request may have reached the processor when the response or reference write failed.
-  // Only a confirmed failure (no reference, void/failed, or refused state) stays outside monthly usage.
-  if (data.payoutTransferMetadataVersion === 1 && (payoutRef.length > 0 || ['pending', 'unknown', 'issued', 'sending', 'sent'].includes(transferStatus) || ['pending', 'sending', 'sent'].includes(transferState))) return true;
+  const hasTransferReference = payoutRef.length > 0;
+  if (data.payoutTransferMetadataVersion === 1) {
+    // A confirmed processor refusal (no reference, refused state) stays outside monthly usage; a
+    // retry therefore reserves again and passes capacity admission. Any reference, pending,
+    // sending, unknown or sent state proves the transfer may have left the account.
+    if (transferState === 'refused' && !hasTransferReference) return false;
+    if (hasTransferReference || ['pending', 'unknown', 'issued', 'sending', 'sent'].includes(transferStatus)
+      || ['pending', 'sending', 'unknown', 'sent'].includes(transferState)) return true;
+    return false;
+  }
+  // Verified legacy payout saved before the metadata marker existed: a stored transfer reference
+  // and the sent transfer state prove the processor sent it. A retried unmarked payout stores both,
+  // so it counts once its reservation is released.
+  if (hasTransferReference && transferState === 'sent') return true;
   const metadata = data.metadata && typeof data.metadata === 'object' && !Array.isArray(data.metadata)
     ? data.metadata as WsData
     : undefined;
@@ -196,8 +206,7 @@ function sumPaymentRowsVolume(
   const countedReservationIds = new Set<string>();
   for (const doc of docs) {
     const data = doc.data() as WsData;
-    const status = String(data.status ?? 'completed');
-    if (status === 'void' || status === 'failed') continue;
+    // A voided processed payment still counts: the processor charge or transfer was not reversed.
     const date = String(data.paymentDate ?? data.date ?? '');
     if (date.slice(0, 7) !== month) continue;
     if (!isOnlinePayment(data)) continue;

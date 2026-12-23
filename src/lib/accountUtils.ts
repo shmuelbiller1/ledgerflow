@@ -12,6 +12,12 @@ export function isIncomeAccount(account: { type?: string } | undefined | null): 
   return type === 'income' || type === 'revenue';
 }
 
+/**
+ * A "… payable" that is owed to an authority, to staff or to a lender, not to a supplier. Read as Accounts Payable
+ * by its name alone, supplier withholding was added to what suppliers are owed (beta report, 22 Dec).
+ */
+const NOT_SUPPLIER_DEBT = /\b(?:tax(?:es)?|vat|gst|withh\w*|payroll|wages?|salar(?:y|ies)|social|national insurance|pensions?|benefits?|garnish\w*|deductions?|superannuation|dividends?|interest|loans?|notes?|mortgages?|leases?)\b/;
+
 export function resolveAccountRole(account: ChartAccount | undefined | null): AccountRole {
   if (!account) return 'unknown';
 
@@ -63,8 +69,10 @@ export function resolveAccountRole(account: ChartAccount | undefined | null): Ac
       return 'ap';
     }
     // W8-GOLD: "Sales Tax Payable" (the business templates' 2100, category Tax) is a tax liability, not
-    // Accounts Payable; read as A/P, bills and their payments could land on two different accounts
-    if (name.includes('payable') && !name.includes('tax') && category !== 'tax' && category !== 'taxes') return 'ap';
+    // Accounts Payable; read as A/P, bills and their payments could land on two different accounts.
+    // Only the name decides here, so anything statutory or borrowed is left a plain liability.
+    if (subtype === 'withholding' || category === 'tax' || category === 'taxes') return 'liability';
+    if (name.includes('accounts payable') || (name.includes('payable') && !NOT_SUPPLIER_DEBT.test(name))) return 'ap';
     return 'liability';
   }
 

@@ -1331,8 +1331,7 @@
         "roles": [
           "owner",
           "accountant",
-          "bookkeeper",
-          "viewer"
+          "bookkeeper"
         ],
         "scope": "workspace",
         "risk": "normal",
@@ -10188,7 +10187,7 @@
     },
     {
       "id": "command:src/server/commands/attachments.ts:document.remove#1",
-      "fingerprint": "495f15e486008beda5e6be3d4886326a92d03b0bcb63ed42e29ae2c47c16b8ca",
+      "fingerprint": "a711ccc1d126f260e73546a9bd49739f38288763cc42110e969773c35d1a442c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -10221,7 +10220,7 @@
     },
     {
       "id": "command:src/server/commands/attachments.ts:document.save#1",
-      "fingerprint": "495f15e486008beda5e6be3d4886326a92d03b0bcb63ed42e29ae2c47c16b8ca",
+      "fingerprint": "a711ccc1d126f260e73546a9bd49739f38288763cc42110e969773c35d1a442c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -10471,14 +10470,13 @@
     },
     {
       "id": "command:src/server/commands/billingCompute.ts:billing.recordcompute#1",
-      "fingerprint": "c11a6bb3ebfc38a0844c93699cd52f3d5358115747def7de45b9146243f45c14",
+      "fingerprint": "f110d78939e08a31fe16d7f605fb5c6eb65d8b2d7bbf7b45c69d5463caff70fb",
       "policy": "command-workspace",
       "details": {
         "roles": [
           "owner",
           "accountant",
-          "bookkeeper",
-          "viewer"
+          "bookkeeper"
         ],
         "scope": "workspace",
         "risk": "normal",
@@ -10503,7 +10501,7 @@
     },
     {
       "id": "command:src/server/commands/bootstrap.ts:user.provision#1",
-      "fingerprint": "4facdc3dbe584a6e262cfdfc5cbff6016b8646f17ffee63c1e4a851398f3561a",
+      "fingerprint": "241390e871363e018fdc6383ddbb0e79928bc7b71c51695360568d739d6acbca",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -10532,7 +10530,7 @@
     },
     {
       "id": "command:src/server/commands/bootstrap.ts:workspace.create#1",
-      "fingerprint": "4facdc3dbe584a6e262cfdfc5cbff6016b8646f17ffee63c1e4a851398f3561a",
+      "fingerprint": "241390e871363e018fdc6383ddbb0e79928bc7b71c51695360568d739d6acbca",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -11644,7 +11642,7 @@
     },
     {
       "id": "command:src/server/commands/documents.ts:bill.create#1",
-      "fingerprint": "9b5d22f60296adece3ad7afd54d7358ad7ae90604b8f6b34582728a660963671",
+      "fingerprint": "3d03565b806504fb8317cfaf698abb7d7b0c2170953cafd2504df388177b8c46",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11676,7 +11674,7 @@
     },
     {
       "id": "command:src/server/commands/documents.ts:bill.delete#1",
-      "fingerprint": "9b5d22f60296adece3ad7afd54d7358ad7ae90604b8f6b34582728a660963671",
+      "fingerprint": "3d03565b806504fb8317cfaf698abb7d7b0c2170953cafd2504df388177b8c46",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11707,7 +11705,7 @@
     },
     {
       "id": "command:src/server/commands/documents.ts:bill.update#1",
-      "fingerprint": "9b5d22f60296adece3ad7afd54d7358ad7ae90604b8f6b34582728a660963671",
+      "fingerprint": "3d03565b806504fb8317cfaf698abb7d7b0c2170953cafd2504df388177b8c46",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11738,7 +11736,7 @@
     },
     {
       "id": "command:src/server/commands/documents.ts:creditnote.create#1",
-      "fingerprint": "9b5d22f60296adece3ad7afd54d7358ad7ae90604b8f6b34582728a660963671",
+      "fingerprint": "3d03565b806504fb8317cfaf698abb7d7b0c2170953cafd2504df388177b8c46",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11769,7 +11767,7 @@
     },
     {
       "id": "command:src/server/commands/documents.ts:creditnote.delete#1",
-      "fingerprint": "9b5d22f60296adece3ad7afd54d7358ad7ae90604b8f6b34582728a660963671",
+      "fingerprint": "3d03565b806504fb8317cfaf698abb7d7b0c2170953cafd2504df388177b8c46",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11800,7 +11798,7 @@
     },
     {
       "id": "command:src/server/commands/documents.ts:creditnote.update#1",
-      "fingerprint": "9b5d22f60296adece3ad7afd54d7358ad7ae90604b8f6b34582728a660963671",
+      "fingerprint": "3d03565b806504fb8317cfaf698abb7d7b0c2170953cafd2504df388177b8c46",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11831,7 +11829,7 @@
     },
     {
       "id": "command:src/server/commands/documents.ts:invoice.create#1",
-      "fingerprint": "9b5d22f60296adece3ad7afd54d7358ad7ae90604b8f6b34582728a660963671",
+      "fingerprint": "3d03565b806504fb8317cfaf698abb7d7b0c2170953cafd2504df388177b8c46",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11862,7 +11860,7 @@
     },
     {
       "id": "command:src/server/commands/documents.ts:invoice.delete#1",
-      "fingerprint": "9b5d22f60296adece3ad7afd54d7358ad7ae90604b8f6b34582728a660963671",
+      "fingerprint": "3d03565b806504fb8317cfaf698abb7d7b0c2170953cafd2504df388177b8c46",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11893,7 +11891,7 @@
     },
     {
       "id": "command:src/server/commands/documents.ts:invoice.update#1",
-      "fingerprint": "9b5d22f60296adece3ad7afd54d7358ad7ae90604b8f6b34582728a660963671",
+      "fingerprint": "3d03565b806504fb8317cfaf698abb7d7b0c2170953cafd2504df388177b8c46",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11924,7 +11922,7 @@
     },
     {
       "id": "command:src/server/commands/documents.ts:vendorcredit.create#1",
-      "fingerprint": "9b5d22f60296adece3ad7afd54d7358ad7ae90604b8f6b34582728a660963671",
+      "fingerprint": "3d03565b806504fb8317cfaf698abb7d7b0c2170953cafd2504df388177b8c46",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11955,7 +11953,7 @@
     },
     {
       "id": "command:src/server/commands/documents.ts:vendorcredit.delete#1",
-      "fingerprint": "9b5d22f60296adece3ad7afd54d7358ad7ae90604b8f6b34582728a660963671",
+      "fingerprint": "3d03565b806504fb8317cfaf698abb7d7b0c2170953cafd2504df388177b8c46",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11986,7 +11984,7 @@
     },
     {
       "id": "command:src/server/commands/documents.ts:vendorcredit.update#1",
-      "fingerprint": "9b5d22f60296adece3ad7afd54d7358ad7ae90604b8f6b34582728a660963671",
+      "fingerprint": "3d03565b806504fb8317cfaf698abb7d7b0c2170953cafd2504df388177b8c46",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13517,7 +13515,7 @@
     },
     {
       "id": "command:src/server/commands/ledger.ts:journal.create#1",
-      "fingerprint": "5777a5b75db07a8e7b52ff63ba74db435b90aebd87f5b591578dcf97c57e52fc",
+      "fingerprint": "7eb346a0a928b52998795a0d2be3dbfdd15839bf05496a9a974e2f888a9206fe",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16590,7 +16588,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceApi.ts:workspace.addmember#1",
-      "fingerprint": "89c707333b3523c1e03fa78698351de2c7db24dc20ba9df3838706d9971a4515",
+      "fingerprint": "cd44781aa12dd624a1a62f412124c31c3c0d0a4bf0a62577bb26ff2301aa8c99",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16620,7 +16618,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceApi.ts:workspace.apicreate#1",
-      "fingerprint": "89c707333b3523c1e03fa78698351de2c7db24dc20ba9df3838706d9971a4515",
+      "fingerprint": "cd44781aa12dd624a1a62f412124c31c3c0d0a4bf0a62577bb26ff2301aa8c99",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -16650,7 +16648,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceApi.ts:workspace.removemember#1",
-      "fingerprint": "89c707333b3523c1e03fa78698351de2c7db24dc20ba9df3838706d9971a4515",
+      "fingerprint": "cd44781aa12dd624a1a62f412124c31c3c0d0a4bf0a62577bb26ff2301aa8c99",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16680,7 +16678,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceApi.ts:workspace.restorebackup#1",
-      "fingerprint": "89c707333b3523c1e03fa78698351de2c7db24dc20ba9df3838706d9971a4515",
+      "fingerprint": "cd44781aa12dd624a1a62f412124c31c3c0d0a4bf0a62577bb26ff2301aa8c99",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -20569,14 +20567,15 @@
     },
     {
       "id": "express-route:src/server/routes/adminRoutes.ts:app.post \"/api/v1/admin/integrity/orphan-scan\"#1",
-      "fingerprint": "105f266fb8be1a0037acff0b91e5953d05e6ed440718395628b3d0d068c95ee5",
+      "fingerprint": "e553b8060ee891777f69da2e6c69edcd027e78c4396c94f9510a4f4f901367e1",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
         "pathExpression": "\"/api/v1/admin/integrity/orphan-scan\"",
         "middleware": [
           "authenticate",
-          "requireAdmin"
+          "requireAdmin",
+          "requireAdminStepUp"
         ],
         "guardCallCandidates": [],
         "pathResolution": "literal-local-path",
@@ -21739,7 +21738,7 @@
     },
     {
       "id": "express-route:src/server/routes/billingRoutes.ts:billingRouter.post \"/verify-session\"#1",
-      "fingerprint": "baeb7d56d49387afa1ae195188424a47936c26b25953e41e6f10585ebfdfb15f",
+      "fingerprint": "769dbee1cc21096d03307158452946dd23bce75d2f3597b136bf510884608341",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -24744,14 +24743,13 @@
     },
     {
       "id": "express-route:src/server/routes/publicInvoiceRoutes.ts:publicInvoiceRouter.get '/:token'#1",
-      "fingerprint": "c33be6a33796a48915352e41daa29bfdb2f7295041ee56e42a6c55c288fa3811",
+      "fingerprint": "b104986ef524c95a2444e304abc026a5295bc154096bbf953686183da5c8a891",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
         "pathExpression": "'/:token'",
         "middleware": [],
         "guardCallCandidates": [
-          "invoiceForToken",
           "paymentTokenOf"
         ],
         "pathResolution": "literal-local-path",
@@ -24765,14 +24763,13 @@
     },
     {
       "id": "express-route:src/server/routes/publicInvoiceRoutes.ts:publicInvoiceRouter.post '/:token/pay'#1",
-      "fingerprint": "0a3ed97f12c1411ffc77e125a747cef1e6a872e2406d5b0e7445c8bbf1f25b39",
+      "fingerprint": "9189db37b9b2fa538eb16e63fb3240c31a129d8887b3a28f372b74dc88fcd7fe",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
         "pathExpression": "'/:token/pay'",
         "middleware": [],
         "guardCallCandidates": [
-          "invoiceForToken",
           "paymentTokenOf",
           "stripe.checkout.sessions.create",
           "token.slice"
@@ -24950,15 +24947,13 @@
     },
     {
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/budget-vs-actual\"#1",
-      "fingerprint": "9dfa22be9467c7636e7e3131aaa8441a98510e411ad78983a26296ef0f82e21f",
+      "fingerprint": "2a2fe1a4a9880993c30b33e794dda85e0aa7125ffad632dea5c0c8c4e8c776a2",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
         "pathExpression": "\"/budget-vs-actual\"",
         "middleware": [],
-        "guardCallCandidates": [
-          "authorizeWorkspace"
-        ],
+        "guardCallCandidates": [],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
@@ -26293,7 +26288,7 @@
     },
     {
       "id": "express-route:src/server/routes/stripeWebhookRoutes.ts:app.post '/api/webhook/stripe'#1",
-      "fingerprint": "2d4a9779ece4a436d60b3d021b1791b7faac1ee249d7a061bc89e7bd04776562",
+      "fingerprint": "4536931df739045d5fb3b2f66ec2dfebb873ba283b6bc9a08f5281540ae434dc",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -26974,7 +26969,7 @@
     },
     {
       "id": "express-route:src/server/routes/transactions/crudRoutes.ts:transactionRouter.post '/'#1",
-      "fingerprint": "ebd1a5b8ab4b76e85d2a81f5a6240c926fe59d2380a517520b41c6bd1ba1d238",
+      "fingerprint": "2da702058a16e79c854638846a3521230a2e4d6b8a96d984364e74d80cb6f59a",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",

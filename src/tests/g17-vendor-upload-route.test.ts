@@ -298,4 +298,19 @@ describe('G-17 vendor upload route', { skip: !process.env.LF_TEST_DATABASE_URL &
       assert.equal(elsewhere.rowCount, 0, 'the audit holds a full hash');
     }
   });
+
+  test('11: a vendor portal upload over the workspace storage cap refuses without exposing usage or billing details', async () => {
+    await client.query(`update public.workspaces set data = jsonb_set(data, '{maxStorageMb}', '0.00005'::jsonb) where id = $1`, [WS]);
+    try {
+      const before = await rows('vendorUploads');
+      const response = await send((await link()).token, { fileName: 'over-cap.pdf', fileUrl: dataUrl('application/pdf', pdf()) });
+      assert.equal(response.status, 402);
+      const answer = await response.json() as { code: string; message: string };
+      assert.equal(answer.code, 'STORAGE_CAPACITY_EXCEEDED');
+      assert.doesNotMatch(answer.message, /MB|storage limit|Upgrade|Settings|Billing/i);
+      assert.equal((await rows('vendorUploads')).length, before.length, 'no upload row is saved when the storage cap refuses it');
+    } finally {
+      await client.query(`update public.workspaces set data = data - 'maxStorageMb' where id = $1`, [WS]);
+    }
+  });
 });

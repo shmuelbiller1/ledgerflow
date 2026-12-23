@@ -23,6 +23,7 @@ import { claimOf, decisionProblem } from '../../lib/expenseClaims';
 import { BulkRefusal, commitLedgerBulk, readLegacyBulkReplay, type BeforeWrite, type LedgerBulkPreflight } from './ledgerBulkCommit';
 import { requestPayloadHash } from '../utils/idempotency';
 import { enforceCreditLimit } from './creditLimitGuard';
+import { refuseSecondBillFromFile, UNPOSTED_DOCUMENT_STATUSES } from './billSourceGuard';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { budgetWarningsFor, type BudgetWarning } from './budgetGuard';
 import { canonicalJson } from '../../lib/auditHashChain';
@@ -111,9 +112,10 @@ const SERVER_MANAGED_DOCUMENT_FIELDS = [
   'revenueSchedule',
   'prepaidSchedule',
   'appliedTo',
+  // the pay link's code is made and kept by the server (publicLinkCodes.ts)
+  'paymentToken',
 ] as const;
 
-const UNPOSTED_DOCUMENT_STATUSES = new Set(['draft', 'void', 'cancelled', 'rejected']);
 const PAYMENT_MANAGED_STATUSES = new Set(['paid', 'partially_paid']);
 
 /** Payment records, not document saves, own both the paid total and payment-derived status. */
@@ -337,6 +339,15 @@ function assertDocumentMutationAllowed(
  * eventual commit use this preparation path, so previews show the exact server-built ledger lines.
  * Writes are still performed only by commitPreparedDocumentPost inside the caller's transaction.
  */
+/** A credit takes back its invoice's or bill's posting, so it may carry the rate that one was saved with. */
+async function creditedRate(db: Firestore, collection: PostedDocumentType, document: Record<string, unknown>): Promise<number | undefined> {
+  const source = collection === 'creditNotes' ? { table: 'invoices', id: document.invoiceId }
+    : collection === 'vendorCredits' ? { table: 'bills', id: document.billId } : undefined;
+  if (!source || typeof source.id !== 'string' || !source.id) return undefined;
+  const credited = (await db.collection(source.table).doc(source.id).get()).data();
+  return credited && credited.workspaceId === document.workspaceId ? Number(credited.exchangeRate) : undefined;
+}
+
 export async function prepareDocumentPost(db: Firestore, user: RequestUser, input: DocumentPostInput): Promise<PreparedDocumentPost> {
   const { collection, docId, workspaceId, action } = input;
   assertWorkspaceScope(user, workspaceId);
@@ -407,6 +418,15 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
   if (action !== 'delete' && (collection === 'invoices' || collection === 'bills') && !['draft', 'rejected', 'void', 'cancelled'].includes(String(document.status))) {
     const contradiction = itemsExceedTotal(collection === 'bills' ? { ...document, items: document.splits } : document);
     if (contradiction) throw new BulkRefusal(400, { error: contradiction });
+  }
+
+  // a document in the books' own currency has no rate: one that carried 3.65 was counted 3.65 times over by every
+  // report (beta report, 22 Dec). A rate already saved is left as it is; Data Health points at it.
+  const books = String(wsRecord.currency || '').toUpperCase();
+  const rate = Number(sanitizedData.exchangeRate);
+  if (action !== 'delete' && books && rate > 0 && rate !== 1 && rate !== Number(existing?.exchangeRate) && String(document.currency || books).toUpperCase() === books
+    && rate !== await creditedRate(db, collection, document)) {
+    throw new BulkRefusal(400, { error: `This ${NAMES[collection]} is in ${books}, the currency the books are kept in, so it has no exchange rate. Set the rate to 1.` });
   }
 
   const mutation = mutationOf(collection, docId, action, action === 'delete' ? undefined : sanitizedData);
@@ -526,6 +546,13 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
     assertDocumentMutationAllowed(collection, guardAction, state.existingEntity, sanitizedData);
     assertClaimDecision(collection, guardAction, state.existingEntity, sanitizedData, state.workspace, user.uid);
     await checkConsignmentSettlement(t, state.existingEntity);
+    const wasIssued = Boolean(state.existingEntity) && !UNPOSTED_DOCUMENT_STATUSES.has(String(state.existingEntity?.status));
+    if (collection === 'bills' && action !== 'delete' && !wasIssued) {
+      // the save merges `metadata`, so an edit that sends only a note keeps the file the bill came from
+      const metadata = { ...(state.existingEntity?.metadata as object | undefined), ...(sanitizedData.metadata as object | undefined) };
+      const next = { ...state.existingEntity, ...sanitizedData, metadata, id: docId, workspaceId };
+      if (!UNPOSTED_DOCUMENT_STATUSES.has(String((next as Record<string, unknown>).status))) await refuseSecondBillFromFile(db, t, next, state.workspace);
+    }
     // Preserve the same invariant when the parent changes, including unapplied issued credits.
     if (collection === 'invoices' && state.existingEntity) {
       const linked = await t.get(db.collection('creditNotes').where('workspaceId', '==', workspaceId).where('invoiceId', '==', docId));

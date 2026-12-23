@@ -41,6 +41,16 @@ export const isIdempotencyInFlight = (err: unknown) => {
   return e?.type === 'StripeIdempotencyError' || e?.code === 'idempotency_key_in_use';
 };
 
+/**
+ * The processor answered, and the answer is a definite refusal. A network error, timeout, conflict,
+ * rate limit or 5xx has an unknown outcome and is not a refusal.
+ */
+export function isDefiniteStripeRefusal(err: unknown): boolean {
+  const { type, statusCode } = (err ?? {}) as { type?: unknown; statusCode?: unknown };
+  return ['StripeInvalidRequestError', 'StripeCardError', 'StripeAuthenticationError', 'StripePermissionError'].includes(String(type))
+    && typeof statusCode === 'number' && statusCode >= 400 && statusCode < 500 && statusCode !== 409 && statusCode !== 429;
+}
+
 /** A Stripe reference as its id (webhook objects carry ids; expanded ones carry objects). */
 export const stripeId = (ref: string | { id: string } | null | undefined): string | null => (typeof ref === 'string' ? ref : ref?.id ?? null);
 

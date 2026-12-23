@@ -6,6 +6,7 @@ import { checkoutSessionClaimId, getStripe, stripeId, type Stripe } from "../ser
 import { recordStripeInvoicePayment } from "../services/onlinePaymentService";
 import { recordInvoicePaymentFailed, recordSubscriptionPaymentFailed } from "../services/paymentFailureService";
 import { planCredits, recordSubscriptionRenewed, recordSubscriptionUpdated } from "../services/subscriptionLifecycleService";
+import { refundSecondSubscription, reportFailedRefund, stillCharging } from "../services/secondSubscription";
 import { logger } from "../utils/logger";
 
 /** Routes moved out of server.ts (F-01). Registered before the JSON body parser: Stripe signs the raw body. */
@@ -60,7 +61,7 @@ export function registerStripeWebhookRoutes(app: express.Express, _ctx: ServerCo
             const creditsToGrant = planCredits(plan);
             const wsRef = db.collection("workspaces").doc(workspaceId);
             
-            const subResult = await db.runTransaction(async (t) => {
+            const grant = (replaces?: string) => db.runTransaction(async (t) => {
               const eventSnap = await t.get(eventRef);
               if (eventSnap.exists) {
                 return { alreadyProcessed: true };
@@ -68,11 +69,20 @@ export function registerStripeWebhookRoutes(app: express.Express, _ctx: ServerCo
 
               // AUP-15: the same per-session claim the verify-session route takes; only the first grants
               const claimRef = db.collection('stripeProcessedEvents').doc(checkoutSessionClaimId(session.id));
-              const sessionClaimed = (await t.get(claimRef)).exists;
+              const claim = await t.get(claimRef);
+              const sessionClaimed = claim.exists;
+              if (claim.data()?.second) return { second: true };
               const wsSnap = await t.get(wsRef);
               const wsData = wsSnap.data() || {};
               const currentSubId = wsData.stripeSubscriptionId;
               const incomingSubId = stripeId(session.subscription);
+              // granted earlier (by verify-session) and since ended or replaced: a late notice changes nothing
+              if (sessionClaimed && incomingSubId && currentSubId !== incomingSubId) {
+                t.set(eventRef, { id: eventId, type: event.type, outcome: 'already_granted', workspaceId, processedAt: FieldValue.serverTimestamp() });
+                return { alreadyProcessed: true };
+              }
+              // another subscription is held: whether it still charges is asked outside the transaction
+              if (currentSubId && incomingSubId && currentSubId !== incomingSubId && currentSubId !== replaces) return { held: String(currentSubId) };
 
               // Only increment compute credits if this is a fresh upgrade or distinct subscription
               const isNewSubscription = incomingSubId && incomingSubId !== currentSubId;
@@ -109,7 +119,20 @@ export function registerStripeWebhookRoutes(app: express.Express, _ctx: ServerCo
               return { success: true };
             });
 
-            if (subResult?.alreadyProcessed) {
+            let subResult: { alreadyProcessed?: boolean; success?: boolean; held?: string; second?: boolean } = await grant();
+            if (subResult.held) {
+              // two checkout tabs were both paid (#1513 LB-05): the plan already charging stays, the second is refunded.
+              // If the one held has ended without its notice arriving, the new one takes its place.
+              subResult = (await stillCharging(stripe, subResult.held)) ? { second: true } : await grant(subResult.held);
+              if (subResult.held) throw new Error('The plan changed while this checkout was processed; Stripe will send it again');
+            }
+            if (subResult.second) {
+              const refunded = await refundSecondSubscription(db, stripe, session, workspaceId);
+              await eventRef.set({ id: eventId, type: event.type, outcome: refunded ? 'second_subscription_refunded' : 'old_checkout_ignored', workspaceId, processedAt: FieldValue.serverTimestamp() });
+              return res.json({ received: true, refunded });
+            }
+
+            if (subResult.alreadyProcessed) {
               logger.info('Stripe webhook event already processed, skipping replay', { eventId });
               return res.json({ received: true, skipped: true });
             }
@@ -132,8 +155,12 @@ export function registerStripeWebhookRoutes(app: express.Express, _ctx: ServerCo
           if (wsSnap.empty && customerId) {
             wsSnap = await t.get(db.collection("workspaces").where("stripeCustomerId", "==", customerId).limit(1));
           }
+          // found by the customer while holding another subscription: the one that ended (a refunded second
+          // one, or one replaced) is not the workspace's plan and takes nothing from it
+          const held = wsSnap.empty ? null : wsSnap.docs[0].data()?.stripeSubscriptionId;
+          const other = Boolean(held && held !== subscriptionId);
 
-          if (!wsSnap.empty) {
+          if (!wsSnap.empty && !other) {
             const wsDoc = wsSnap.docs[0];
             const wsData = wsDoc.data() || {};
             t.set(wsDoc.ref, {
@@ -158,11 +185,14 @@ export function registerStripeWebhookRoutes(app: express.Express, _ctx: ServerCo
           t.set(eventRef, {
             id: eventId,
             type: event.type,
-            outcome: wsSnap.empty ? 'no_workspace' : 'plan_cancelled',
+            outcome: wsSnap.empty ? 'no_workspace' : other ? 'old_subscription' : 'plan_cancelled',
             ...(wsSnap.empty ? {} : { workspaceId: wsSnap.docs[0].id }),
             processedAt: FieldValue.serverTimestamp()
           });
         });
+      } else if (event.type === 'refund.failed') {
+        const found = await reportFailedRefund(db, event.data.object as Stripe.Refund);
+        await eventRef.set({ id: eventId, type: event.type, outcome: found ? 'refund_failed' : 'ignored', processedAt: FieldValue.serverTimestamp() });
       } else if (event.type === 'customer.subscription.updated') {
         // cancel at the end of the paid month, resume, status, a plan changed in Stripe
         const outcome = await recordSubscriptionUpdated(db, eventId, event.type, event.data.object as unknown as Parameters<typeof recordSubscriptionUpdated>[3]);

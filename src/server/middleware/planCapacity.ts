@@ -343,7 +343,7 @@ export async function workspaceUsage(db: Firestore, workspaceId: string): Promis
   const ownerUid = String(ws.uid || '');
   const currentMonth = new Date().toISOString().slice(0, 7);
 
-  const [txRes, groupRes, clientRes, payRes] = await Promise.all([
+  const [txRes, entityRes, clientRes, payRes] = await Promise.all([
     // QT1: the same immutable counter the quota takes from, so the screen cannot show a workspace "over" a
     // limit while its next journal is accepted (or the other way round)
     db.pool.query(
@@ -352,24 +352,25 @@ export async function workspaceUsage(db: Firestore, workspaceId: string): Promis
         where workspace_id = $1 and data->>'month' = $2`,
       [workspaceId, currentMonth],
     ),
-    ownerUid
-      ? db.pool.query(
-          `select coalesce(max(jsonb_array_length(coalesce(data->'workspaceIds', '[]'::jsonb))), 1)::int as n
-             from ${db.tableSource('workspaceGroups')}
-            where data->>'ownerUid' = $1`,
-          [ownerUid],
-        )
-      : Promise.resolve({ rows: [{ n: 1 }] }),
+    // Same counting rule as assertEntityCapacity: owned, non-seller-provisioned, non-deleted books.
     ownerUid
       ? db.pool.query(
           `select count(*)::int as n
              from ${db.tableSource('workspaces')}
             where data->>'uid' = $1
-               or coalesce(data->'members', '[]'::jsonb) ? $1
-               or (data->'roles' ? $1)`,
+              and (data->'deletedAt' is null or data->'deletedAt' = 'null'::jsonb)
+              and (data->'provisionedBySeller' is null or data->'provisionedBySeller' = 'null'::jsonb)`,
           [ownerUid],
         )
-      : Promise.resolve({ rows: [{ n: 1 }] }),
+      : Promise.resolve({ rows: [{ n: 0 }] }),
+    // Same counting rule as assertFirmClientCapacity: durable seller-provisioned markers, not deleted.
+    db.pool.query(
+      `select count(*)::int as n
+         from ${db.tableSource('workspaces')}
+        where data->'provisionedBySeller'->>'sellerWorkspaceId' = $1
+          and (data->'deletedAt' is null or data->'deletedAt' = 'null'::jsonb)`,
+      [workspaceId],
+    ),
     db.pool.query(
       `select coalesce(sum((data->>'amountCents')::bigint), 0)::bigint as vol
          from ${db.tableSource('payments')}
@@ -400,11 +401,11 @@ export async function workspaceUsage(db: Firestore, workspaceId: string): Promis
       limit: monthlyEntryLimit(ws),
     },
     entities: {
-      used: Math.max(1, Number(groupRes.rows[0]?.n || 1)),
+      used: Number(entityRes.rows[0]?.n || 0),
       limit: Number(ws.maxEntities || 0) || (limits.entities + Number(ws.extraEntities || 0)),
     },
     firmClients: {
-      used: Math.max(1, Number(clientRes.rows[0]?.n || 1)),
+      used: Number(clientRes.rows[0]?.n || 0),
       limit: Number(ws.maxFirmClients || 0) || (limits.firmClients + Number(ws.extraFirmClients || 0)),
     },
     paymentVolumeCents: {

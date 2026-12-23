@@ -1,9 +1,3 @@
-/**
- * In-app notifications (S-01 S-03 S-04 S-06 S-12 S-14) and each person's choice of which ones they
- * get (S-19). The server creates one row per person in the `notifications` table
- * (src/server/services/notificationService.ts); the bell in the header shows the signed-in
- * person's rows and marks them read (NotificationDrawer.tsx).
- */
 import { workspaceRole } from './periodLock';
 
 import { BRAND_NAME } from '../config/brand';
@@ -30,6 +24,7 @@ export const NOTIFICATION_TYPES = {
   'payment.received': { label: 'A customer payment was received', roles: BOOKS, tab: 'payments' },
   'payment.failed': { label: "A customer's online payment did not go through", roles: BOOKS, tab: 'sales' },
   'subscription.payment_failed': { label: `The ${BRAND_NAME} plan could not be charged`, roles: OWNER, tab: 'settings' },
+  'subscription.second_refunded': { label: `A second ${BRAND_NAME} plan payment was refunded`, roles: OWNER, tab: 'settings' },
   'email.bounced': { label: 'An email to a customer bounced or was marked as spam', roles: BOOKS, tab: 'sales' },
   'bank.disconnected': { label: 'A bank connection needs to be reconnected', roles: BOOKS, tab: 'banking' },
   'member.invited': { label: 'Someone was invited to the workspace', roles: OWNER, tab: 'settings' },
@@ -55,19 +50,18 @@ export const NOTIFICATION_TYPES = {
   'security.new_sign_in': { label: 'Your account signed in from a new network (IP address)', roles: EVERYONE, tab: 'settings' },
   'security.failed_login_burst': { label: 'Repeated failed sign-in attempts on an account', roles: EVERYONE, tab: 'settings' },
   'security.two_step_removed': { label: 'Two-step login was removed from an account', roles: EVERYONE, tab: 'settings' },
-  // SEC-12: owners hear about changes that widen access or take data out (securityAlertService.ts)
   'security.bank_details_changed': { label: "A supplier's bank details were changed", roles: OWNER, tab: 'purchases' },
   'security.api_key_created': { label: 'A new API key was created', roles: OWNER, tab: 'settings' },
   'security.owner_added': { label: 'Someone was made an owner', roles: OWNER, tab: 'settings' },
   'security.two_step_off': { label: 'Two-step login stopped being required', roles: OWNER, tab: 'settings' },
   'security.large_export': { label: 'A large export (every record, or more than 1,000 rows) was downloaded', roles: OWNER, tab: 'settings' },
   'payroll.decided': { label: 'A pay run you prepared was approved or sent back', roles: ADMINS, tab: 'payroll' },
+  'workflow.ready': { label: 'A scheduled workflow found items to review', roles: BOOKS, tab: 'sandbox-review' },
 } as const;
 
 export type NotificationType = keyof typeof NOTIFICATION_TYPES;
 export const NOTIFICATION_TYPE_KEYS = Object.keys(NOTIFICATION_TYPES) as NotificationType[];
 
-/** A person's choices: `false` turns a type off; anything else (or missing) means on. */
 export type NotificationPrefs = Partial<Record<NotificationType, boolean>>;
 
 export function wantsNotification(prefs: NotificationPrefs | null | undefined, type: NotificationType): boolean {
@@ -81,7 +75,6 @@ interface WorkspaceMembership {
   admins?: unknown;
 }
 
-/** Everyone in the workspace: the owner, the member list and everyone with a role. */
 export function workspaceMemberIds(workspace: WorkspaceMembership): string[] {
   const ids = new Set<string>();
   if (typeof workspace.uid === 'string' && workspace.uid) ids.add(workspace.uid);
@@ -93,15 +86,10 @@ export function workspaceMemberIds(workspace: WorkspaceMembership): string[] {
   return [...ids];
 }
 
-/** Types a person with this role can receive (for the choices screen). */
 export function typesForRole(role: string): NotificationType[] {
   return NOTIFICATION_TYPE_KEYS.filter(t => (NOTIFICATION_TYPES[t].roles as readonly string[]).includes(role));
 }
 
-/**
- * Who gets a notification: members whose role receives this type, except the person who did it,
- * and except those who turned the type off.
- */
 export function notificationRecipients(
   workspace: WorkspaceMembership,
   type: NotificationType,

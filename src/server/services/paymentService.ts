@@ -113,6 +113,20 @@ export async function committedPaymentReplay(db: Firestore, workspaceId: string,
   return { ...(old.result as Record<string, unknown>), replayed: true };
 }
 
+/**
+ * The currency and exchange rate a payment against this document uses (the one rule
+ * `createPaymentInTransaction` applies): the document's own currency and rate, or the books'
+ * currency at rate 1 when the document has none.
+ */
+export function paymentCurrencyOfDocument(
+  baseCurrency: string,
+  docData: Record<string, unknown>,
+): { currency: string; exchangeRate: number } {
+  const currency = String(docData.currency || baseCurrency);
+  const rawRate = typeof docData.exchangeRate === 'number' && docData.exchangeRate > 0 ? docData.exchangeRate : 1;
+  return { currency, exchangeRate: currency === baseCurrency ? 1 : rawRate };
+}
+
 /** The hash an idempotent payment operation is matched on. */
 export function paymentRequestHash(request: unknown): string {
   return createHash('sha256').update(JSON.stringify(request)).digest('hex');
@@ -276,8 +290,9 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
       if (paymentCurrency !== null && (docCurrency !== paymentCurrency || docRate !== paymentRate)) {
         throw new Error('One payment can only pay documents in the same currency (and exchange rate); record separate payments');
       }
-      paymentCurrency = docCurrency;
-      paymentRate = docCurrency === baseCurrency ? 1 : docRate;
+      const docPayment = paymentCurrencyOfDocument(baseCurrency, docData);
+      paymentCurrency = docPayment.currency;
+      paymentRate = docPayment.exchangeRate;
       // BM-06: the rate the document was booked at, as its form recorded it (date and source)
       if (!documentRate) documentRate = { recorded: (docData.metadata as { rateUsed?: Partial<RateUsed> } | undefined)?.rateUsed, date: String(docData.date || docData.issueDate || paymentDate) };
 

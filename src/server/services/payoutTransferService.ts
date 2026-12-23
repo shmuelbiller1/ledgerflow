@@ -4,6 +4,7 @@ import { voidPayment } from './paymentVoidService';
 import { VENDOR_PAYOUT_FEE_CENTS } from '../../lib/paymentVolumeFee';
 import { planFor } from '../../lib/plans';
 import { workspaceRole, type PeriodLockSettings } from '../../lib/periodLock';
+import { isDefiniteStripeRefusal } from './stripeService';
 
 /**
  * The bank transfer behind a vendor payout. The payment is saved first and the transfer is sent second, so the
@@ -44,11 +45,7 @@ const messageOf = (err: unknown) => (err instanceof Error ? err.message : String
 const referenceOf = (payment: StoredPayment) => (typeof payment.referenceNumber === 'string' ? payment.referenceNumber : '');
 
 /** The processor answered, and the answer is no. A conflict, a rate limit, a 5xx or silence is not an answer. */
-export function isTransferRefusal(err: unknown): boolean {
-  const { type, statusCode } = (err ?? {}) as { type?: unknown; statusCode?: unknown };
-  return ['StripeInvalidRequestError', 'StripeCardError', 'StripeAuthenticationError', 'StripePermissionError'].includes(String(type))
-    && typeof statusCode === 'number' && statusCode >= 400 && statusCode < 500 && statusCode !== 409 && statusCode !== 429;
-}
+export const isTransferRefusal = isDefiniteStripeRefusal;
 
 /** A payment saved before the state was stored: its transfer may have been tried already. */
 function legacyTransfer(payment: StoredPayment, send: Send): PayoutTransfer {
@@ -165,6 +162,9 @@ export async function sendPayoutTransfer(db: Firestore, stripe: Stripe, send: Se
       // This "no" answers this try (a wrong key, say), not an earlier one that never answered.
       const found = await earlierTransfer(stripe, send.workspaceId, transfer).catch(() => { throw unconfirmed(); });
       if (found) return markSent(db, send.paymentId, transfer, found);
+      // An empty lookup does not prove the earlier try sent nothing: it may still be running.
+      // Keep the payment and its unknown outcome until the daily settlement reconciles it.
+      throw unconfirmed();
     }
     return undo(db, send, transfer, messageOf(err));
   }

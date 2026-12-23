@@ -43,6 +43,7 @@ export interface PublicAgentRun {
   updatedAt: string;
   startedAt: string | null;
   completedAt: string | null;
+  pausedAt: string | null;
 }
 
 type RunResponse = { status: 'success'; run: PublicAgentRun; created?: boolean };
@@ -72,9 +73,10 @@ export async function readEvidenceIntakeRuns(workspaceId: string, limit = 5): Pr
   return body.runs;
 }
 
-export async function cancelEvidenceIntakeRun(workspaceId: string, runId: string): Promise<PublicAgentRun> {
+/** Stop, pause or continue a run. What it already prepared stays. */
+export async function changeEvidenceIntakeRun(workspaceId: string, runId: string, action: 'cancel' | 'pause' | 'resume'): Promise<PublicAgentRun> {
   const body = await runCommand<RunResponse>({
-    path: `${base(workspaceId)}/${encodeURIComponent(runId)}/cancel`,
+    path: `${base(workspaceId)}/${encodeURIComponent(runId)}/${action}`,
     method: 'POST',
   });
   return body.run;

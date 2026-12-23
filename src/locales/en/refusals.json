@@ -1,4 +1,10 @@
 {
+  "entityCapacityExceeded.title": "This plan’s company limit is reached",
+  "entityCapacityExceeded.remedy": "An owner can choose a larger plan in Settings → Billing to create more companies.",
+  "firmClientCapacityExceeded.title": "This plan’s client-book limit is reached",
+  "firmClientCapacityExceeded.remedy": "An owner can choose a larger plan in Settings → Billing, or remove a client book.",
+  "storageCapacityExceeded.title": "This plan’s storage limit is reached",
+  "storageCapacityExceeded.remedy": "Remove old files, or an owner can choose a larger plan in Settings → Billing.",
   "paymentVolumeCapacityExceeded.title": "This plan’s monthly payment limit is reached",
   "paymentVolumeCapacityExceeded.remedy": "An owner can choose a larger plan in Settings → Billing. If this payment fits within the monthly allowance, try again next month."
 }

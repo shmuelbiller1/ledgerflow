@@ -4,7 +4,7 @@ import { getDb } from '../db/firestore';
 import { getTrustedAppUrl } from '../utils/urlHelper';
 import { calculateAmountDue, depositAppliedCents } from '../../lib/documentMath';
 import { computePlatformFeeQuote } from '../../lib/paymentVolumeFee';
-import { checkoutIdempotencyKey, checkoutParamsFingerprint, getStripe, isIdempotencyInFlight } from '../services/stripeService';
+import { checkoutIdempotencyKey, checkoutParamsFingerprint, getStripe, isDefiniteStripeRefusal, isIdempotencyInFlight } from '../services/stripeService';
 import { publicPortalRouter } from './customerPortalRoutes';
 import { publicEstimateRouter } from './estimateSignRoutes';
 import { recordInvoiceView } from '../services/invoiceViewService';
@@ -16,6 +16,7 @@ import {
   releasePaymentVolumeReservation,
   reservePaymentVolumeCapacity,
 } from '../services/paymentVolumeEnforcement';
+import { recordForCode } from '../services/publicLinkCodes';
 
 export const publicInvoiceRouter = express.Router();
 
@@ -52,7 +53,7 @@ const publicInvoicePayBodySchema = z.object({
 
 /**
  * #1228: the two pieces both public routes share, and nothing more. The token's shape is checked first (a 400 before
- * any read), then the invoice is found by its payment token: the top-level collection, else the legacy nested one.
+ * any read), then the invoice is found by its payment code (publicLinkCodes.ts).
  * What each route then allows (viewing hides drafts and voided invoices; paying needs a payable, unlocked invoice with
  * a balance, and the business's own Stripe account) stays in the route, in its own order.
  */
@@ -65,20 +66,14 @@ function paymentTokenOf(req: express.Request, res: express.Response): string | n
   return parsedParams.data.token;
 }
 
-async function invoiceForToken(db: ReturnType<typeof getDb>, token: string) {
-  let snapshot = await db.collection('invoices').where('paymentToken', '==', token).limit(1).get();
-  if (snapshot.empty) snapshot = await db.collectionGroup('invoices').where('paymentToken', '==', token).limit(1).get();
-  return snapshot.empty ? null : snapshot.docs[0];
-}
-
 publicInvoiceRouter.get('/:token', async (req, res) => {
   try {
     const token = paymentTokenOf(req, res);
     if (!token) return;
     const db = getDb();
-    const doc = await invoiceForToken(db, token);
+    const doc = await recordForCode(db, 'invoice', token);
     if (!doc) return res.status(404).json({ error: 'Invoice not found' });
-    const invoice = doc.data();
+    const invoice = doc.data()!;
 
     // A8-023: never expose internal draft, void, cancelled, or rejected invoices on the unauthenticated link
     if (['draft', 'void', 'voided', 'cancelled', 'rejected'].includes(String(invoice.status || '').toLowerCase())) {
@@ -120,7 +115,7 @@ publicInvoiceRouter.get('/:token', async (req, res) => {
         remainingBalanceCents: remainingBalance,
         currency: invoice.currency || 'USD',
         customerName: invoice.customerName,
-        paymentToken: invoice.paymentToken,
+        paymentToken: token,
         // the business connected its own Stripe account: only then can this invoice be paid online
         payOnline,
         lines: Array.isArray(invoice.lines) ? (invoice.lines as RawInvoiceLine[]).map((l: RawInvoiceLine) => ({
@@ -149,9 +144,9 @@ publicInvoiceRouter.post('/:token/pay', async (req, res) => {
     }
 
     const db = getDb();
-    const doc = await invoiceForToken(db, token);
+    const doc = await recordForCode(db, 'invoice', token);
     if (!doc) return res.status(404).json({ error: 'Invoice not found' });
-    const invoice = doc.data();
+    const invoice = doc.data()!;
 
     const payableStatuses = ['sent', 'unpaid', 'pending', 'overdue', 'approved', 'invoiced', 'partially_paid'];
     if (!payableStatuses.includes(invoice.status) || invoice.isLocked === true) {
@@ -192,10 +187,50 @@ publicInvoiceRouter.post('/:token/pay', async (req, res) => {
     const paymentMethodTypes = [feeRail];
     const feeQuote = computePlatformFeeQuote(remainingBalance, String(wsData?.plan || 'free'), feeRail);
 
+    // INT-6: one key per invoice, amount still due and checkout parameters — a double click gets
+    // the same session, not a second one. The reservation uses the same logical attempt identity
+    // (the parameter fingerprint without the reservation id itself), so a renamed invoice opens a
+    // separate session with its own hold instead of sharing one hold between two payable sessions.
+    const checkoutParamsBase = {
+      payment_method_types: paymentMethodTypes,
+      line_items: [
+        {
+          price_data: {
+            currency: checkoutCurrency,
+            product_data: {
+              name: `Invoice ${invoice.number || 'Payment'}`,
+              description: `Payment for ${invoice.customerName || 'Services'}`
+            },
+            unit_amount: remainingBalance,
+          },
+          quantity: 1,
+        },
+      ],
+      mode: 'payment',
+      success_url: `${origin}/i/${token}?success=true`,
+      cancel_url: `${origin}/i/${token}?canceled=true`,
+      client_reference_id: doc.id,
+      metadata: {
+        invoiceId: doc.id,
+        workspaceId: invoice.workspaceId,
+        paymentToken: token,
+        platformFeeCents: String(feeQuote.platformFeeCents),
+        platformFeeBps: String(feeQuote.platformFeeBps),
+        rail: feeRail,
+        railSelectionVersion: '1',
+      },
+      // the money goes to the business's own Stripe account; the platform keeps only its fee
+      payment_intent_data: {
+        ...(feeQuote.platformFeeCents > 0 ? { application_fee_amount: feeQuote.platformFeeCents } : {}),
+        transfer_data: { destination: connectDestination },
+      },
+    } satisfies Parameters<typeof stripe.checkout.sessions.create>[0];
+    const attemptFingerprint = checkoutParamsFingerprint(checkoutParamsBase);
+
     // CR6: reserve this checkout's amount against the shared monthly payment-volume allowance
     // before opening it. The hold is keyed to the same idempotent checkout attempt, settles when
     // the webhook records the payment, and expires if the session is never paid.
-    const reservationKey = `checkout:${doc.id}:${remainingBalance}:${feeRail}:${token.slice(-16)}`;
+    const reservationKey = `checkout:${doc.id}:${remainingBalance}:${feeRail}:${token.slice(-16)}:${attemptFingerprint}`;
     const reservationId = paymentVolumeReservationId(invoice.workspaceId, reservationKey);
     const accountingMonth = formatTzDate(new Date(), typeof wsData?.timezone === 'string' ? wsData.timezone : 'UTC').slice(0, 7);
     try {
@@ -226,50 +261,19 @@ publicInvoiceRouter.post('/:token/pay', async (req, res) => {
       throw err;
     }
 
-    // INT-6: one key per invoice and amount still due — a double click gets the same session, not a second one
     const params = {
-      payment_method_types: paymentMethodTypes,
-      line_items: [
-        {
-          price_data: {
-            currency: checkoutCurrency,
-            product_data: {
-              name: `Invoice ${invoice.number || 'Payment'}`,
-              description: `Payment for ${invoice.customerName || 'Services'}`
-            },
-            unit_amount: remainingBalance,
-          },
-          quantity: 1,
-        },
-      ],
-      mode: 'payment',
-      success_url: `${origin}/i/${token}?success=true`,
-      cancel_url: `${origin}/i/${token}?canceled=true`,
-      client_reference_id: doc.id,
-      metadata: {
-        invoiceId: doc.id,
-        workspaceId: invoice.workspaceId,
-        paymentToken: token,
-        platformFeeCents: String(feeQuote.platformFeeCents),
-        platformFeeBps: String(feeQuote.platformFeeBps),
-        rail: feeRail,
-        railSelectionVersion: '1',
-        volumeReservationId: reservationId,
-      },
-      // the money goes to the business's own Stripe account; the platform keeps only its fee
-      payment_intent_data: {
-        ...(feeQuote.platformFeeCents > 0 ? { application_fee_amount: feeQuote.platformFeeCents } : {}),
-        transfer_data: { destination: connectDestination },
-      },
-    } satisfies Parameters<typeof stripe.checkout.sessions.create>[0];
+      ...checkoutParamsBase,
+      metadata: { ...checkoutParamsBase.metadata, volumeReservationId: reservationId },
+    };
     // the same parameters get the same key; changed ones (another amount, a renamed invoice) a new one
     const idempotencyKey = checkoutIdempotencyKey(doc.id, remainingBalance, token.slice(-16), checkoutParamsFingerprint(params));
     let session: { url?: string | null };
     try {
       session = await stripe.checkout.sessions.create(params, { idempotencyKey });
     } catch (err) {
-      // Another request with the same key is already opening this session and holds the same hold.
-      if (!isIdempotencyInFlight(err)) await releasePaymentVolumeReservation(db, reservationId);
+      // Keep the hold when the outcome is unknown (network error, timeout, conflict, 5xx): the
+      // session may exist and still be payable. Release only after a definite creation refusal.
+      if (isDefiniteStripeRefusal(err)) await releasePaymentVolumeReservation(db, reservationId);
       throw err;
     }
 

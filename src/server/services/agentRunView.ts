@@ -56,5 +56,12 @@ export function toPublicAgentRun(run: AgentRunRecord): PublicAgentRun {
     updatedAt: run.updatedAt,
     startedAt: run.startedAt ?? null,
     completedAt: run.completedAt ?? null,
+    pausedAt: run.pausedAt ?? null,
   };
+}
+
+/** A run nobody is working on: its retry is due, or its worker stopped. Workers save a run far more often than this. */
+const STALLED_AFTER_MS = 15_000;
+export function isStalledRun(run: Pick<PublicAgentRun, 'status' | 'updatedAt'> & { pausedAt?: string | null }, now = Date.now()): boolean {
+  return !run.pausedAt && !['succeeded', 'failed', 'cancelled'].includes(run.status) && now - Date.parse(run.updatedAt) > STALLED_AFTER_MS;
 }

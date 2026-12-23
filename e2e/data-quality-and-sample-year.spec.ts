@@ -51,7 +51,8 @@ test.describe('Data Quality Checks & 12-Month Sample Year Benchmark', () => {
   for (const vp of VIEWPORTS) {
     test(`seeded 12-month sample business surfaces A-194/196/197 findings in Data Quality, Data Health & Speed (${vp.name})`, async ({ page }) => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
-      const sample = buildSampleBusinessYear({ year: 2026, scale: 1 });
+      // the training fixture with planted gaps: the standard sample company has none
+      const sample = buildSampleBusinessYear({ year: 2026, scale: 1, gaps: true });
       const reqAccountId = sample.workspace.dimensions?.[0]?.requiredOn?.accountIds?.[0] || sample.accounts[0].id;
       const cashAccountId = sample.accounts.find(a => a.type === 'asset')?.id || sample.accounts[1].id;
       const unlabelledEntry = {

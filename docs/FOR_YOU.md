@@ -15,17 +15,29 @@ removed from this list.
 Last updated: 2026-12-22 (every section compared with the code, the merged PRs and your later decisions).
 
 
-## 22 Dec — four bugs from #1513 that need your choice
+## 22 Dec — #1527 (one approval for a large run): migration to apply
 
-Until you answer, nothing changes for any of them.
+`supabase/migrations/20261222220000_review_manifests.sql` merged with #1527. AI #1 had no database connection in that
+session, so it is **not applied**. It adds one new private table, changes no existing data and is safe to run twice.
+Until then, freezing and approving a large run does not work. Everything else is unaffected.
 
-- [ ] **Two checkout tabs can start two subscriptions (LB-05).** The second replaces the first and adds credits twice.
-  **Suggested:** cancel the second one and refund it automatically.
-- [ ] **A viewer can use up the workspace's shared AI credits (LB-07).** **Suggested:** viewers cannot spend them.
-- [ ] **Older Stripe notice addresses stop working once the shared secret is set (LB-04).** **Suggested:** drop the
-  old addresses, since no customer has connected one yet. Say if that is wrong.
-- [ ] **Every member can read the payment and customer-portal link codes (LB-28).** The fix needs a database change.
-  **Suggested:** move the codes where only the server reads them, and keep links already sent working.
+- [x] Applied to the live database on 22 Dec (`review_manifests`).
+
+## 22 Dec — four bugs from #1513: you chose the suggestions
+
+- [x] **Two checkout tabs (LB-05).** The second subscription is cancelled and refunded. Done in #1548.
+- [x] **View-only members and shared AI credits (LB-07).** They cannot spend them. Done in #1548.
+- [x] **Older Stripe notice addresses (LB-04).** Removed in #1548.
+- [x] **Link codes (LB-28).** Kept where only the server reads them; sent links keep working. In two steps: #1551
+  (merged, ceab268f3), then the move. Each needs a database change applied after its merge.
+- [x] `supabase/migrations/20261222230000_public_link_codes.sql` (from #1551) applied to the live database on 22 Dec.
+- [x] `supabase/migrations/20261222233000_move_public_link_codes.sql` (from #1560) applied to the live database on 23 Dec.
+  No codes were on the live rows, so nothing had to move.
+
+**Two settings only you can change (after #1548):**
+- [ ] In Vercel, add `STRIPE_CONNECT_WEBHOOK_SECRET` (the signing secret of the Stripe **Connect** endpoint). Until
+  then Stripe's payout and disconnect notices are refused.
+- [ ] In Stripe, add the `refund.failed` event to the **main** webhook, so a refund that fails is reported.
 
 ## 22 Dec — #1493 (closing one company at a time): migration to confirm
 
@@ -107,7 +119,7 @@ recurring entries. The normal setting is "warn", which stops nothing.
 
 ## #1423: two pricing questions left
 
-The plan table is final (you, 22 Dec) and in the code (#1518). The monthly email allowance and yearly prices are not built yet.
+The plan table is final (you, 22 Dec) and in the code (#1518, plus the monthly email allowance in this branch). Yearly prices are not built yet.
 
 Still yours: who pays Stripe's card fee on invoices (CR-D1; online card payments stay off until then), and whether the second Supabase project is needed (CR-D2).
 
@@ -117,7 +129,7 @@ Flo will be able to prepare draft bills from files while you are away. The first
 
 ## 21 Dec — Payment-volume limit (#1473): warn or block?
 
-When a business passes its plan's monthly online payment volume, should LedgerFlow only warn, or refuse the payment? **Default: not merged until you answer;** AI #1 suggests warning only.
+When a business passes its plan's monthly online payment volume, should LedgerFlow only warn, or refuse the payment? **Default: not merged until you answer;** AI #1 suggests warning only. The other limits (books, clients, storage, emails) are in since #1473; this one waits in #1549.
 
 ## 19 Dec — One GitHub secret (needs you)
 

@@ -43,6 +43,17 @@ export interface CreateDepositInput {
   memo?: string;
 }
 
+/**
+ * The entries still standing. An entry reversed from the journal by an admin is marked on itself, and its
+ * reversal does not name the payment, so counting it would deposit money that is no longer there.
+ */
+function notReversed(entries: Transaction[]): Transaction[] {
+  const reversedBy = (e: Transaction) => (e.metadata as { reversesTxId?: string } | undefined)?.reversesTxId;
+  const reversed = new Set(entries.map(reversedBy).filter(Boolean));
+  const own = new Set(entries.map(e => e.id));
+  return entries.filter(e => !(e as { reversalEventId?: string }).reversalEventId && !reversed.has(e.id) && !own.has(String(reversedBy(e))));
+}
+
 function paymentInBookCurrency(p: DocumentData, baseCurrency: string): number {
   if (typeof p.baseAmountCents === 'number' && Number.isSafeInteger(p.baseAmountCents) && p.baseAmountCents > 0) return p.baseAmountCents;
   const currency = String(p.currency || baseCurrency).toUpperCase();
@@ -92,11 +103,11 @@ export async function createDeposit(db: Firestore, input: CreateDepositInput, ou
 
     // The deposit moves exactly what each payment put into the holding account: its own entry knows that,
     // whatever rate it used. A foreign receipt taken at the day's rate is not worth its invoice's rate.
-    // one query for every 30 payments, only live entries (a voided or draft one moved nothing)
+    // one query for every 30 payments
     const entriesOf = new Map<string, Transaction[]>();
     for (let from = 0; from < paymentIds.length; from += 30) {
       const found = await t.get(db.collection('transactions').where('workspaceId', '==', input.workspaceId).where('metadata.paymentId', 'in', paymentIds.slice(from, from + 30)));
-      for (const entry of found.docs.map(doc => doc.data() as Transaction).filter(isPostable)) {
+      for (const entry of found.docs.map(doc => ({ ...doc.data(), id: doc.id }) as Transaction)) {
         const paymentId = String((entry as { metadata?: { paymentId?: string } }).metadata?.paymentId);
         entriesOf.set(paymentId, [...(entriesOf.get(paymentId) || []), entry]);
       }
@@ -106,7 +117,8 @@ export async function createDeposit(db: Firestore, input: CreateDepositInput, ou
       const entries = entriesOf.get(p.id);
       // no entry to read at all (an imported payment): convert it from its own currency (A8-016)
       if (!entries) { totalCents += paymentInBookCurrency(p, baseCurrency); continue; }
-      const held = entries.reduce((sum, entry) => sum + (entry.lines || []).filter(l => l.accountId === holdingId).reduce((s, l) => s + lineAmount(l, entry, baseCurrency), 0), 0);
+      // only live entries hold money; a payment whose every entry was voided or reversed holds none
+      const held = notReversed(entries.filter(isPostable)).reduce((sum, entry) => sum + (entry.lines || []).filter(l => l.accountId === holdingId).reduce((s, l) => s + lineAmount(l, entry, baseCurrency), 0), 0);
       if (held <= 0) throw new DepositError(409, `Payment ${p.number || p.id} has nothing waiting in this account: its entry was reversed`);
       totalCents += held;
     }

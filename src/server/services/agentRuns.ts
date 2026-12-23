@@ -5,7 +5,6 @@ import { attachServerlessWaitUntil } from '../events/outboxDispatcher';
 import {
   backgroundJobDocId,
   backgroundJobPayloadHash,
-  cancelledBackgroundJobRecord,
   claimBackgroundJobs,
   completeBackgroundJob,
   enqueueBackgroundJob,
@@ -24,12 +23,15 @@ import {
   cleanupCancelledDraft,
   commandOrRefuse,
   handleJobFailure,
+  EVIDENCE_ALREADY_LINKED,
   linkEvidenceDocument,
+  liveFileLink,
   pruneAgentRuns,
   publishAgentRunNotice,
   saveRunFenced,
   saveRunGuarded,
   settleReservation,
+  similarBillsNote,
   stepOperationId,
   stepProgress,
   updateRunFenced,
@@ -107,6 +109,8 @@ export interface AgentRunRecord {
   startedAt?: string | null;
   completedAt?: string | null;
   retainUntil?: string | null;
+  /** Set while a person has paused the run (agentRunControl.ts). */
+  pausedAt?: string | null;
 }
 
 export interface PublicAgentRun {
@@ -132,6 +136,7 @@ export interface PublicAgentRun {
   updatedAt: string;
   startedAt: string | null;
   completedAt: string | null;
+  pausedAt: string | null;
 }
 
 export class AgentRunRefused extends Error {
@@ -188,9 +193,9 @@ export async function listAgentRuns(db: Firestore, workspaceId: string, limit = 
 }
 
 function normalizeDocumentIds(input: unknown): string[] {
-  if (!Array.isArray(input)) throw new AgentRunRefused('Select one or more Gmail Vault files.', 400, 'INVALID_INPUT');
+  if (!Array.isArray(input)) throw new AgentRunRefused('Select one or more files from the Vault.', 400, 'INVALID_INPUT');
   const ids = Array.from(new Set(input.map(value => String(value ?? '').trim()).filter(Boolean)));
-  if (ids.length === 0) throw new AgentRunRefused('Select one or more Gmail Vault files.', 400, 'INVALID_INPUT');
+  if (ids.length === 0) throw new AgentRunRefused('Select one or more files from the Vault.', 400, 'INVALID_INPUT');
   if (ids.length > 50) throw new AgentRunRefused('Select at most 50 files for one run.', 400, 'INVALID_INPUT');
   if (ids.some(id => id.length > 200 || id.includes('/') || hasControlChars(id))) {
     throw new AgentRunRefused('One of the selected file ids is not valid.', 400, 'INVALID_INPUT');
@@ -252,7 +257,7 @@ export async function startEvidenceIntakeRun(
       await normalizeEvidenceSource(db, { workspaceId: input.workspaceId, doc, link: null });
     } catch (err) {
       const raw = err as { status?: number; code?: string; message?: string };
-      throw new AgentRunRefused(raw.message || 'A selected file is not a valid Gmail Vault file.', raw.status || 400, raw.code || 'INVALID_INPUT');
+      throw new AgentRunRefused(raw.message || 'One of the selected files cannot be used.', raw.status || 400, raw.code || 'INVALID_INPUT');
     }
   }
 
@@ -324,50 +329,6 @@ export async function startEvidenceIntakeRun(
   }
   scheduleBackgroundDrain(db);
   return { run: toPublicAgentRun(run), created: true };
-}
-
-export async function cancelAgentRun(
-  db: Firestore,
-  input: { workspaceId: string; runId: string; actorUid: string; now?: Date },
-): Promise<PublicAgentRun | null> {
-  const now = input.now ?? new Date();
-  const nowIso = now.toISOString();
-  const runRef = db.collection('agentRuns').doc(input.runId);
-  const outcome = await db.runTransaction(async tx => {
-    const run = (await tx.get(runRef)).data() as AgentRunRecord | undefined;
-    if (!run || run.workspaceId !== input.workspaceId) return { run: null, changed: false };
-    if (['succeeded', 'failed', 'cancelled'].includes(run.status)) return { run, changed: false };
-    const jobRef = db.collection('backgroundJobs').doc(run.jobId);
-    const job = (await tx.get(jobRef)).data() as BackgroundJobRecord | undefined;
-    if (!job || job.workspaceId !== run.workspaceId) return { run, changed: false };
-    if (job.status === 'succeeded') return { run, changed: false };
-    if (!['dead_letter', 'cancelled'].includes(job.status)) {
-      tx.set(jobRef, cancelledBackgroundJobRecord(job, { now, reason: 'Cancelled by the person who started it.' }));
-    }
-    const cancelled: AgentRunRecord = {
-      ...run,
-      status: 'cancelled',
-      phase: 'done',
-      progress: progressOf(run, 'done'),
-      lastError: 'Cancelled by the person who started it.',
-      lastErrorCode: 'CANCELLED',
-      updatedAt: nowIso,
-      completedAt: nowIso,
-      retainUntil: addDays(nowIso, 30),
-    };
-    tx.set(runRef, cancelled);
-    return { run: cancelled, changed: true };
-  });
-  if (!outcome.run) return null;
-  let result = outcome.run;
-  if (outcome.changed || (result.status === 'cancelled' && !result.usageSettled && result.reservationId)) {
-    const settled = await settleReservation(db, result, false);
-    if (settled.usageSettled !== result.usageSettled) {
-      result = await saveRunGuarded(db, settled);
-    }
-  }
-  if (outcome.changed) await publishAgentRunNotice(db, result).catch(() => undefined);
-  return toPublicAgentRun(result);
 }
 
 /**
@@ -466,26 +427,20 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
       }
 
       // Never replace a link a person already made. Keep it and report the existing bill as a duplicate.
-      const existingLinkCollection = typeof canonicalDoc.linkedCollection === 'string' ? canonicalDoc.linkedCollection.trim() : '';
-      const existingLinkId = typeof canonicalDoc.linkedId === 'string' ? canonicalDoc.linkedId.trim() : '';
-      let linkedBillId: string | undefined;
-      if (existingLinkCollection === 'bills' && existingLinkId) {
-        const linkedBillSnap = await db.collection('bills').doc(existingLinkId).get();
-        const linkedBill = linkedBillSnap.data() as Record<string, unknown> | undefined;
-        if (linkedBillSnap.exists && linkedBill?.workspaceId === current.workspaceId) linkedBillId = existingLinkId;
-      }
-      // A link to a deleted bill is not a live link; the file can be prepared again.
-      const hasLiveLink = Boolean(existingLinkCollection && existingLinkId
-        && (existingLinkCollection !== 'bills' || linkedBillId));
-      if (hasLiveLink) {
+      const readRow = async (collection: string, id: string) => (await db.collection(collection).doc(id).get()).data();
+      // the same file uploaded twice: either one may be the one someone already used
+      const taken = await liveFileLink(readRow, current.workspaceId, canonicalDoc) ?? await liveFileLink(readRow, current.workspaceId, sourceDoc);
+      if (taken) {
         step = {
           ...step,
           status: 'skipped_duplicate',
           canonicalDocumentId: match.canonicalDocumentId,
-          ...(linkedBillId ? { billId: linkedBillId, linked: true } : {}),
-          note: linkedBillId
-            ? `This file is already linked to bill ${existingLinkId}; the existing bill and link were kept.`
-            : `This file is already linked to another record (${existingLinkCollection}); the existing link was kept for review.`,
+          ...(taken.collection === 'bills' ? { billId: taken.id, linked: true } : {}),
+          note: taken.collection === 'bills'
+            ? `This file is already linked to bill ${taken.id}; the existing bill and link were kept.`
+            : taken.collection === 'transactions'
+              ? 'This file is already recorded as a journal entry, so no bill was made from it.'
+              : `This file is already linked to another record (${taken.collection}); the existing link was kept for review.`,
         };
         current = { ...current, steps: current.steps.map(entry => entry.documentId === docId ? step! : entry), updatedAt: new Date().toISOString() };
         current.progress = progressOf(current, 'analyze');
@@ -570,6 +525,7 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
         continue;
       }
 
+      const note = await similarBillsNote(db, current.workspaceId, proposal);
       const billData = await commandOrRefuse(db, current.actorUid, current.workspaceId, 'bill.create', stepOperationId(job, 'bill', normalized.contentHash), {
         bill: {
           id: billId,
@@ -618,7 +574,7 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
         throw err;
       }
 
-      step = { ...step, status: 'prepared', billId: createdBillId, linked: true, canonicalDocumentId: match.canonicalDocumentId };
+      step = { ...step, status: 'prepared', billId: createdBillId, linked: true, canonicalDocumentId: match.canonicalDocumentId, ...(note ? { note } : {}) };
       current = { ...current, steps: current.steps.map(entry => entry.documentId === docId ? step! : entry), updatedAt: new Date().toISOString() };
       current.progress = progressOf(current, 'prepare');
       if (!await updateRunFenced(db, job, current, 'prepare')) {
@@ -630,7 +586,9 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
       // A temporary database error must stay retryable instead of failing the file for good.
       if (!isPermanentFailure(err)) throw err;
       const redacted = redactJobError(err);
-      step = { ...step!, status: 'failed', error: redacted.message };
+      // a person linked the file first: their link stays, and the draft made for it is already removed
+      const taken = (err as { code?: string }).code === EVIDENCE_ALREADY_LINKED;
+      step = { ...step!, ...(taken ? { status: 'skipped_duplicate', billId: undefined, note: redacted.message } : { status: 'failed', error: redacted.message }) };
       current = { ...current, steps: current.steps.map(entry => entry.documentId === docId ? step! : entry), updatedAt: new Date().toISOString() };
       current.progress = progressOf(current, current.phase);
       if (!await updateRunFenced(db, job, current, current.phase)) return;
@@ -775,12 +733,6 @@ export function scheduleBackgroundDrain(db: Firestore): void {
   });
   // On Vercel the function may freeze after the response; waitUntil keeps the drain and early retries alive.
   attachServerlessWaitUntil(drain.task);
-}
-
-/** A run nobody is working on: its retry is due, or its worker stopped. Workers save a run far more often than this. */
-const STALLED_AFTER_MS = 15_000;
-export function isStalledRun(run: Pick<PublicAgentRun, 'status' | 'updatedAt'>, now = Date.now()): boolean {
-  return !['succeeded', 'failed', 'cancelled'].includes(run.status) && now - Date.parse(run.updatedAt) > STALLED_AFTER_MS;
 }
 
 /**

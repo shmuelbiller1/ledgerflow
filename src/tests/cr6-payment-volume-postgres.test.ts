@@ -205,4 +205,86 @@ describe('CR6 payment volume enforced against real PostgreSQL', { skip: !databas
       assert.ok([0, 100_000].includes(Number(doc.data().amountPaidCents || 0)));
     }
   });
+
+  it('keeps a checkout hold when Stripe session creation has an unknown outcome and releases it only on a definite refusal', async () => {
+    const ws = `ws_cr6_pg_hold_${tag}`;
+    const uid = crypto.randomUUID();
+    await seedWorkspace(ws, uid);
+    const token = `pay_${crypto.randomBytes(12).toString('hex')}`;
+    const invoiceId = `${ws}_inv_hold`;
+    await db.collection('invoices').doc(invoiceId).set({
+      id: invoiceId, workspaceId: ws, uid, number: 'INV-HOLD', customerName: 'Customer',
+      status: 'sent', currency: 'USD', paymentToken: token, amountCents: 100_000, amountPaidCents: 0,
+      date: '2026-12-01', dueDate: '2027-01-01',
+    });
+    let outcome: 'unknown' | 'refuse' = 'unknown';
+    let sessionCalls = 0;
+    const stripe = {
+      checkout: {
+        sessions: {
+          create: async () => {
+            sessionCalls += 1;
+            if (outcome === 'unknown') throw new Error('socket hang up');
+            throw Object.assign(new Error('Invalid checkout parameters'), { type: 'StripeInvalidRequestError', statusCode: 400 });
+          },
+        },
+      },
+      transfers: { create: async () => ({ id: 'tr_unused_hold' }) },
+    };
+    currentStripe = stripe;
+    setStripeForTest(stripe as never);
+    const holds = async () => (await db.collection('paymentVolumeReservations').where('workspaceId', '==', ws).get()).size;
+
+    const unknown = await post(`/api/v1/invoices/public/${token}/pay`, {});
+    assert.equal(unknown.status, 500, JSON.stringify(unknown.body));
+    assert.equal(sessionCalls, 1);
+    assert.equal(await holds(), 1, 'the hold stays when the session may have been created');
+
+    // The same attempt is replayed (same hold), then Stripe definitely refuses it: release the hold.
+    outcome = 'refuse';
+    const refused = await post(`/api/v1/invoices/public/${token}/pay`, {});
+    assert.equal(refused.status, 500, JSON.stringify(refused.body));
+    assert.equal(sessionCalls, 2);
+    assert.equal(await holds(), 0, 'a definite creation refusal releases the hold');
+  });
+
+  it('keys checkout reservations to the checkout parameter fingerprint so a renamed invoice gets its own hold', async () => {
+    const ws = `ws_cr6_pg_identity_${tag}`;
+    const uid = crypto.randomUUID();
+    await seedWorkspace(ws, uid);
+    const token = `pay_${crypto.randomBytes(12).toString('hex')}`;
+    const invoiceId = `${ws}_inv_identity`;
+    await db.collection('invoices').doc(invoiceId).set({
+      id: invoiceId, workspaceId: ws, uid, number: 'INV-ORIGINAL', customerName: 'Original Customer',
+      status: 'sent', currency: 'USD', paymentToken: token, amountCents: 100_000, amountPaidCents: 0,
+      date: '2026-12-01', dueDate: '2027-01-01',
+    });
+    const calls: Array<{ key?: string; reservationId?: string }> = [];
+    const stripe = {
+      checkout: {
+        sessions: {
+          create: async (params: { metadata?: { volumeReservationId?: string } }, options?: { idempotencyKey?: string }) => {
+            calls.push({ key: options?.idempotencyKey, reservationId: params.metadata?.volumeReservationId });
+            return { id: `cs_identity_${calls.length}`, url: `https://checkout.test/identity/${calls.length}` };
+          },
+        },
+      },
+      transfers: { create: async () => ({ id: 'tr_unused_identity' }) },
+    };
+    currentStripe = stripe as never;
+    setStripeForTest(stripe as never);
+
+    const first = await post(`/api/v1/invoices/public/${token}/pay`, {});
+    assert.equal(first.status, 200, JSON.stringify(first.body));
+    await db.collection('invoices').doc(invoiceId).update({ number: 'INV-RENAMED', customerName: 'Renamed Customer' });
+    const second = await post(`/api/v1/invoices/public/${token}/pay`, {});
+    assert.equal(second.status, 200, JSON.stringify(second.body));
+    assert.equal(calls.length, 2);
+    assert.notEqual(calls[0].key, calls[1].key, 'a renamed invoice gets a new Stripe idempotency key');
+    assert.notEqual(calls[0].reservationId, calls[1].reservationId, 'and its own reservation identity');
+    assert.match(String(calls[0].reservationId), /^pvr_[0-9a-f]{32}$/);
+    assert.match(String(calls[1].reservationId), /^pvr_[0-9a-f]{32}$/);
+    const holds = await db.collection('paymentVolumeReservations').where('workspaceId', '==', ws).get();
+    assert.equal(holds.size, 2, 'two independently payable sessions keep two separate holds');
+  });
 });

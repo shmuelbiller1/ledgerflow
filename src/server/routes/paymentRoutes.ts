@@ -2,7 +2,8 @@ import express from 'express';
 import { nonempty, positiveInt, z } from '../../lib/validation';
 import type { Firestore } from '../db/firestore';
 import { getDb, validateWorkspaceMember } from '../db/firestore';
-import { committedPaymentReplay, createPaymentIdempotent, PaymentApplyError } from '../services/paymentService';
+import { committedPaymentReplay, createPaymentIdempotent, paymentCurrencyOfDocument, PaymentApplyError } from '../services/paymentService';
+import { bookCurrencyFrom } from '../../lib/bookCurrency';
 
 import { commandRefusalStatus, serviceRefusalCode } from '../http/serverKit';
 import { getDateInTimezoneISO } from '../../lib/calendarDate';
@@ -265,12 +266,48 @@ export async function handlePayoutRun(
       }
       const newPayouts = payouts.filter(item => !committedOps.has(item.operationId));
       if (newPayouts.length > 0) {
+        // Reserve each payout in its bills' currency and rate, exactly as the payment will be
+        // recorded and the transfer sent (createPaymentInTransaction's rule). Passing only the
+        // amount would read foreign-currency minor units as workspace-currency minor units.
+        const billIds = Array.from(new Set(newPayouts.flatMap(item => item.allocations.map(a => a.documentId))));
+        const billSnaps = billIds.length > 0
+          ? await db.getAll(...billIds.map(id => db.collection('bills').doc(id)))
+          : [];
+        const billById = new Map<string, Record<string, unknown>>();
+        for (const snap of billSnaps) {
+          if (snap.exists) billById.set(snap.id, (snap.data() || {}) as Record<string, unknown>);
+        }
+        const baseCurrency = bookCurrencyFrom(wsData) ?? 'USD';
+        const reservationItems = newPayouts.map(item => {
+          let paymentCurrency: string | null = null;
+          let paymentRate = 1;
+          for (const allocation of item.allocations) {
+            const bill = billById.get(allocation.documentId);
+            if (!bill || bill.workspaceId !== workspaceId) {
+              throw new Error(`Document ${allocation.documentId} not found`);
+            }
+            const docCurrency = String(bill.currency || baseCurrency);
+            const docRate = typeof bill.exchangeRate === 'number' && bill.exchangeRate > 0 ? bill.exchangeRate : 1;
+            if (paymentCurrency !== null && (docCurrency !== paymentCurrency || docRate !== paymentRate)) {
+              throw new Error('One payment can only pay documents in the same currency (and exchange rate); record separate payments');
+            }
+            const resolved = paymentCurrencyOfDocument(baseCurrency, bill);
+            paymentCurrency = resolved.currency;
+            paymentRate = resolved.exchangeRate;
+          }
+          return {
+            key: `payout:${item.operationId}`,
+            amountCents: item.amountCents,
+            currency: paymentCurrency || baseCurrency,
+            exchangeRate: paymentRate,
+          };
+        });
         const opByKey = new Map(newPayouts.map(item => [`payout:${item.operationId}`, item.operationId]));
         const reserved = await reservePaymentVolumeCapacity(
           db,
           workspaceId,
           wsData || {},
-          newPayouts.map(item => ({ key: `payout:${item.operationId}`, amountCents: item.amountCents })),
+          reservationItems,
           { month: effectiveDate.slice(0, 7), kind: 'payout' },
         );
         for (const reservation of reserved) {

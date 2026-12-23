@@ -121,7 +121,10 @@
     "20261222120000_evidence_intake_and_agent_runs.sql",
     "20261222130000_payment_volume_reservations.sql",
     "20261222190000_agent_grants.sql",
-    "20261222210000_vendor_bank_details_view_only.sql"
+    "20261222210000_vendor_bank_details_view_only.sql",
+    "20261222220000_review_manifests.sql",
+    "20261222230000_public_link_codes.sql",
+    "20261222233000_move_public_link_codes.sql"
   ],
   "migrations": {
     "20260924190000_init.sql": "db3bde7a701f02f289ba73c814a27e3f39d690ad14c310c5ae4f9395a54c6754",
@@ -244,6 +247,9 @@
     "20261222120000_evidence_intake_and_agent_runs.sql": "ed124474e6b901fb0674f95bbc3385e8832a01cdab72bfbb42e4cfec6ec6aa4d",
     "20261222130000_payment_volume_reservations.sql": "9fb43087e42019022fcd6e0c77c3a060d131eb655dafcdb6868dc6062fe2f363",
     "20261222190000_agent_grants.sql": "8c130b74a682b06d9e416e71a4b9c1a5d04d1fb9cf213ddc1f0d99bd48751ab7",
-    "20261222210000_vendor_bank_details_view_only.sql": "3291af831ae7218e941f0e299a2d0f9a2bf030c1c5704c47a8d5cdfa1821d839"
+    "20261222210000_vendor_bank_details_view_only.sql": "3291af831ae7218e941f0e299a2d0f9a2bf030c1c5704c47a8d5cdfa1821d839",
+    "20261222220000_review_manifests.sql": "2e0af62013d72b07a31524c400fd0d580f9b813819f518072ee27446b3bd6859",
+    "20261222230000_public_link_codes.sql": "5483c1466ec7e926ff5f29443eecb7c1126403045205bc621c23df5b8b88a68b",
+    "20261222233000_move_public_link_codes.sql": "2a551ff0bdfb413c8b00aa3b0cb3ac5c4260a51be0b50b0b32685fcc479d04ae"
   }
 }

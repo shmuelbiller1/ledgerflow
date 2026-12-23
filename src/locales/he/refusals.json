@@ -1,4 +1,10 @@
 {
+  "entityCapacityExceeded.title": "הגעתם למגבלת החברות במנוי",
+  "entityCapacityExceeded.remedy": "בעל העסק יכול לבחור מנוי גדול יותר בהגדרות ← חיוב כדי ליצור חברות נוספות.",
+  "firmClientCapacityExceeded.title": "הגעתם למגבלת ספרי הלקוחות במנוי",
+  "firmClientCapacityExceeded.remedy": "בעל העסק יכול לבחור מנוי גדול יותר בהגדרות ← חיוב, או להסיר ספר לקוח.",
+  "storageCapacityExceeded.title": "הגעתם למגבלת האחסון במנוי",
+  "storageCapacityExceeded.remedy": "יש להסיר קבצים ישנים, או שבעל העסק יבחר מנוי גדול יותר בהגדרות ← חיוב.",
   "paymentVolumeCapacityExceeded.title": "הגעתם למגבלת התשלומים החודשית במנוי",
   "paymentVolumeCapacityExceeded.remedy": "בעל העסק יכול לבחור מנוי גדול יותר בהגדרות ← חיוב. אם התשלום הזה נכנס למגבלה החודשית, אפשר לנסות שוב בחודש הבא."
 }
