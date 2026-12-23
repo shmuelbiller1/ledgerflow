@@ -23,6 +23,7 @@ import { withEntryOrigin } from '../utils/entryOriginContext';
 import { syntheticReq } from './agentRunWorkerSupport';
 import { findBankLineMatches } from './bankLineMatchService';
 import { notify } from './notificationService';
+import { byCodeUnit } from '../../lib/codeUnitOrder';
 
 /** At most this many for one set of books a day; the rest wait for the next day. */
 const A_DAY = 100;
@@ -109,7 +110,7 @@ async function tell(db: Firestore, workspaceId: string, home: string, done: Cert
     workspaceId, kind: 'workflow.ready', linkTab: 'transactions',
     title: done.length === 1 ? '1 bank payment was recorded for you' : `${done.length} bank payments were recorded for you`,
     message: `${named}${done.length > 5 ? '; …' : ''}. Each bank line fitted exactly one open invoice or bill. Under Entries, "How it was entered" finds them.`,
-    eventKey: `recordMatches:${crypto.createHash('sha256').update(done.map(match => match.line.id).sort().join('\n')).digest('hex').slice(0, 24)}`,
+    eventKey: `recordMatches:${crypto.createHash('sha256').update(done.map(match => match.line.id).sort(byCodeUnit).join('\n')).digest('hex').slice(0, 24)}`,
   });
 }
 
