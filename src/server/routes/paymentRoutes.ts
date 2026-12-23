@@ -278,30 +278,31 @@ export async function handlePayoutRun(
           if (snap.exists) billById.set(snap.id, (snap.data() || {}) as Record<string, unknown>);
         }
         const baseCurrency = bookCurrencyFrom(wsData) ?? 'USD';
-        const reservationItems = newPayouts.map(item => {
+        const reservationItems: Array<{ key: string; amountCents: number; currency: string; exchangeRate: number }> = [];
+        for (const item of newPayouts) {
           let paymentCurrency: string | null = null;
           let paymentRate = 1;
+          let invalid = false;
           for (const allocation of item.allocations) {
             const bill = billById.get(allocation.documentId);
-            if (!bill || bill.workspaceId !== workspaceId) {
-              throw new Error(`Document ${allocation.documentId} not found`);
-            }
+            // A missing or foreign bill fails this item in the loop below before any processor call;
+            // it never reserves allowance as a valid source document.
+            if (!bill || bill.workspaceId !== workspaceId) { invalid = true; break; }
             const docCurrency = String(bill.currency || baseCurrency);
             const docRate = typeof bill.exchangeRate === 'number' && bill.exchangeRate > 0 ? bill.exchangeRate : 1;
-            if (paymentCurrency !== null && (docCurrency !== paymentCurrency || docRate !== paymentRate)) {
-              throw new Error('One payment can only pay documents in the same currency (and exchange rate); record separate payments');
-            }
+            if (paymentCurrency !== null && (docCurrency !== paymentCurrency || docRate !== paymentRate)) { invalid = true; break; }
             const resolved = paymentCurrencyOfDocument(baseCurrency, bill);
             paymentCurrency = resolved.currency;
             paymentRate = resolved.exchangeRate;
           }
-          return {
+          if (invalid) continue;
+          reservationItems.push({
             key: `payout:${item.operationId}`,
             amountCents: item.amountCents,
             currency: paymentCurrency || baseCurrency,
             exchangeRate: paymentRate,
-          };
-        });
+          });
+        }
         const opByKey = new Map(newPayouts.map(item => [`payout:${item.operationId}`, item.operationId]));
         const reserved = await reservePaymentVolumeCapacity(
           db,
