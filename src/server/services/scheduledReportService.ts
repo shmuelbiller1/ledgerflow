@@ -15,6 +15,7 @@ import {
 import type { ChartAccount, Customer, Invoice, Transaction } from '../../types';
 import { isMailConfigured, sendMail } from './mailer';
 import { logger } from '../utils/logger';
+import { assertEmailAllowance } from './planLimitEnforcement';
 
 import { BRAND_NAME } from '../../config/brand';
 /**
@@ -86,13 +87,22 @@ export async function sendReport(db: Firestore, workspace: { id: string; name?: 
   options: { skip?: Set<string>; idempotencyPrefix?: string } = {}): Promise<ReportSendResult> {
   requireLiveDb(db, 'Send a report');
   const { subject, html, attachments } = await reportEmail(db, workspace, schedule, period);
+  const wsData = ((await db.collection('workspaces').doc(workspace.id).get()).data() || workspace) as Record<string, unknown>;
   const delivered: string[] = [];
   const failed: string[] = [];
   const errors: Record<string, string> = {};
   for (const to of schedule.recipients) {
     if (options.skip?.has(to)) continue;
     try {
-      await sendMail({ to, subject, html, attachments, ...(options.idempotencyPrefix ? { idempotencyKey: `${options.idempotencyPrefix}_${to}` } : {}) });
+      await assertEmailAllowance(db, workspace.id, wsData);
+      const result = await sendMail({ to, subject, html, attachments, ...(options.idempotencyPrefix ? { idempotencyKey: `${options.idempotencyPrefix}_${to}` } : {}) });
+      const eventRef = db.collection('emailEvents').doc();
+      await eventRef.set({
+        id: eventRef.id, workspaceId: workspace.id, event: 'sent', kind: 'scheduled_report',
+        scheduleId: schedule.id, report: schedule.report, periodKey: period.key,
+        recipient: to.toLowerCase(), provider: result.provider, messageId: result.messageId || null,
+        timestamp: new Date().toISOString(),
+      });
       delivered.push(to);
     } catch (err) {
       failed.push(to);

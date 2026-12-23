@@ -32,9 +32,22 @@ company-wide or market-wide claim.
   NODE_ENV=test LF_TEST_DATABASE_URL=postgresql://postgres@127.0.0.1:55432/postgres \
     npx tsx scripts/close-automation-measure.ts --month 2026-11 [--workspaces ws_a,ws_b]
   ```
-  The script refuses any database that is not a disposable loopback test database. For a real
-  customer figure, run the same service against an authorized export or read-only copy; do not point
-  it at production data from an agent session.
+  The database mode refuses any database that is not a disposable loopback test database.
+- Real workspace export mode (no database or credentials):
+  ```bash
+  npx tsx scripts/close-automation-measure.ts --month 2026-11 --input path/to/export.json [--workspaces ws_a,ws_b]
+  ```
+  Exact input Shmuel must supply: one owner-authorized workspace export/backup JSON and the month
+  (`YYYY-MM`). The JSON must be either one workspace backup
+  `{ "schemaVersion": 1, "workspace": { "id": "ws_...", "name": "..." }, "bankLines": [...], "transactions": [...] }`,
+  one workspace object `{ "workspaceId": "ws_...", "workspaceName": "...", "bankLines": [...], "transactions": [...] }`,
+  or several of those in `{ "workspaces": [ ... ] }` / an array. Each entry needs a workspace id and
+  the `bankLines` and `transactions` arrays. `--workspaces` filters a multi-workspace file. The script
+  prints counts, exclusions and the rate; it never writes to the file and never guesses a percentage.
+  Do not paste raw customer books into a PR, issue or chat: run it locally and share only the printed
+  counts and the month/sample size.
+  The parser and aggregation live in `src/lib/closeAutomationExport.ts` and use the same
+  `measureCloseAutomationWorkspace` + `aggregateCloseAutomation` functions as the database service.
 - Fixture evidence: `src/tests/close-automation-measurement.test.ts` proves the arithmetic (e.g. one
   of two lines no-touch = 50%; aggregate 3/5 = 60%, not an average of rates), month scoping,
   separate pending/edited/excluded counts, null on empty data and read-only behaviour.
@@ -43,5 +56,6 @@ company-wide or market-wide claim.
 
 **No representative customer dataset exists in this repository, and no production data was read.**
 Therefore no general automation percentage is recorded here. Any earlier 80–90% market claim is
-unsupported. Use only observed workspace-specific results, with customer permission and the
-methodology above.
+unsupported. Use only observed workspace-specific results from the export mode above (or an
+authorized read-only copy), with customer permission and the methodology above. Shmuel must
+supply the real workspace export and month before any customer-specific figure can be reported.

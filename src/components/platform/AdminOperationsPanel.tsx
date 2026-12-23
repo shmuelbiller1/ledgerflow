@@ -38,7 +38,7 @@ interface BillingOps {
 }
 interface TimelineEntry { id: string; at: string; kind: string; title: string; detail: string; actor: string | null }
 interface TimelineResult { entries: TimelineEntry[]; sourcesUnavailable: string[] }
-interface DataRequest { id: string; subjectUid: string; type: string; status: string; reason: string; createdAt: string }
+interface DataRequest { id: string; subjectUid: string; type: string; status: string; reason: string; createdAt: string; identityVerification?: { method: string; reference: string } }
 interface StaffRow { uid: string; email: string; roles: string[]; updatedAt: string; reason: string }
 
 type Tab = 'overview' | 'cohort' | 'invitations' | 'notes' | 'billing' | 'timeline' | 'data' | 'staff';
@@ -100,6 +100,8 @@ export function AdminOperationsPanel() {
   const [dataSubject, setDataSubject] = useState('');
   const [dataType, setDataType] = useState('export');
   const [dataReason, setDataReason] = useState('');
+  const [dataIdentityMethod, setDataIdentityMethod] = useState<'signed_in_session' | 'verified_email' | 'support_ticket'>('signed_in_session');
+  const [dataIdentityReference, setDataIdentityReference] = useState('');
   const [confirmText, setConfirmText] = useState('');
   const [staffUid, setStaffUid] = useState('');
   const [staffRoles, setStaffRoles] = useState('support_viewer');
@@ -202,9 +204,9 @@ export function AdminOperationsPanel() {
   });
 
   const createDataRequest = () => run('create-data', async () => {
-    const r = await api<DataRequest>('/data-rights', { method: 'POST', body: JSON.stringify({ subjectUid: dataSubject, type: dataType, reason: dataReason }) });
+    const r = await api<DataRequest>('/data-rights', { method: 'POST', body: JSON.stringify({ subjectUid: dataSubject, type: dataType, reason: dataReason, identityVerification: { method: dataIdentityMethod, reference: dataIdentityReference.trim() } }) });
     if (!r.ok || !r.data) throw new Error(r.error);
-    setDataRequests(prev => [r.data!, ...prev]); setDataSubject(''); setDataReason(''); toast.success('Data-rights request opened');
+    setDataRequests(prev => [r.data!, ...prev]); setDataSubject(''); setDataReason(''); setDataIdentityReference(''); toast.success('Data-rights request opened');
   });
 
   const runExport = (id: string) => run(`export-${id}`, async () => {
@@ -406,13 +408,17 @@ export function AdminOperationsPanel() {
             <Field label="Subject user id"><input className={`input-field ${inputCls}`} aria-label="Data rights subject user id" value={dataSubject} onChange={e => setDataSubject(e.target.value)} /></Field>
             <Field label="Request type"><select className={`input-field ${inputCls}`} aria-label="Data rights request type" value={dataType} onChange={e => setDataType(e.target.value)}><option value="export">Export</option><option value="access">Access</option><option value="deletion">Deletion</option><option value="rectification">Rectification</option></select></Field>
             <Field label="Request reason"><input className={`input-field ${inputCls}`} aria-label="Data rights request reason" value={dataReason} onChange={e => setDataReason(e.target.value)} /></Field>
-            <button type="button" className={primaryCls} disabled={busy !== '' || !dataSubject || dataReason.trim().length < 8} onClick={createDataRequest}>Open request</button>
+            <Field label="Identity verification method"><select className={`input-field ${inputCls}`} aria-label="Identity verification method" value={dataIdentityMethod} onChange={e => setDataIdentityMethod(e.target.value as typeof dataIdentityMethod)}><option value="signed_in_session">Signed-in session</option><option value="verified_email">Verified email</option><option value="support_ticket">Support ticket</option></select></Field>
+            <Field label="Identity verification reference"><input className={`input-field ${inputCls}`} aria-label="Identity verification reference" placeholder="Session, email or ticket reference" value={dataIdentityReference} onChange={e => setDataIdentityReference(e.target.value)} /></Field>
+            <button type="button" className={primaryCls} disabled={busy !== '' || !dataSubject || dataReason.trim().length < 8 || !dataIdentityReference.trim()} onClick={createDataRequest}>Open request</button>
           </div>
+          <p className="text-xs text-[var(--muted)]">Record how the requester&apos;s identity was checked before opening the request; the method and reference are saved in the request and audit trail.</p>
           <Field label="Exact confirmation phrase for export or account deletion"><input className={`input-field ${inputCls}`} aria-label="Data rights confirmation" value={confirmText} onChange={e => setConfirmText(e.target.value)} /></Field>
           <ul className="space-y-2 text-sm">
             {dataRequests.map(r => (
               <li key={r.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-[var(--line)] p-2">
                 <span className="break-all">{r.subjectUid}</span><span className="text-xs">{r.type}</span><span className="text-xs text-[var(--muted)]">{r.status}</span>
+                {r.identityVerification && <span className="text-xs text-[var(--muted)]">identity: {r.identityVerification.method}</span>}
                 {(r.type === 'export' || r.type === 'access') && r.status !== 'completed' && <button type="button" className={btnCls} disabled={busy !== ''} onClick={() => runExport(r.id)}>Run export</button>}
                 {r.type === 'deletion' && r.status !== 'completed' && me?.platformAdmin && <button type="button" className={btnCls} disabled={busy !== ''} onClick={() => runDeletion(r.id)}>Delete account</button>}
               </li>

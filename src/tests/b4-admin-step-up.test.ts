@@ -61,6 +61,7 @@ test('B4: every sensitive admin write route is wired to requireAdminStepUp', () 
     'app.put("/api/v1/admin/workspaces/:workspaceId", authenticate, requireAdmin, requireAdminStepUp',
     'app.put("/api/v1/admin/global-config", authenticate, requireAdmin, requireAdminStepUp',
     'app.put("/api/v1/admin/workspace-defaults", authenticate, requireAdmin, requireAdminStepUp',
+    'app.post("/api/v1/admin/integrity/orphan-scan", authenticate, requireAdmin, requireAdminStepUp',
   ]) {
     assert.ok(admin.includes(route), `missing step-up guard: ${route}`);
   }

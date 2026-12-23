@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 import { optionalNonempty, nonempty, unknownDict, z } from '../../lib/validation';
 import { WorkspaceSchema } from '../../schemas';
 import { NEW_WORKSPACE_MODULES } from '../../lib/modules';
+import { assertEntityCapacity } from '../services/planLimitEnforcement';
 import { writeServerAuditLog } from '../services/auditLogService';
 import { AuthError, authAdmin } from '../auth/supabaseAuth';
 import { CommandRefusal } from '../utils/commandExecutor';
@@ -153,6 +154,7 @@ export const workspaceApiCreateCommand: CommandDefinition<typeof workspaceProvis
     const workspace = { modules: NEW_WORKSPACE_MODULES, ...validation.data, id: newId, uid: ctx.actor, createdAt: validation.data.createdAt || new Date().toISOString() };
     const ref = ctx.db.collection('workspaces').doc(newId);
     if ((await tx.get(ref)).exists) throw new HttpError('Workspace ID already exists', 409);
+    await assertEntityCapacity(tx, ctx.db, ctx.actor, newId, new Date());
     tx.create(ref, workspace);
     // Person-scope audit must name the newly created workspace, not person:<uid>.
     await writeServerAuditLog({ workspaceId: newId, uid: ctx.actor, email: ctx.email, action: 'WORKSPACE_CREATED', entityType: 'workspace', entityId: newId, details: { description: `Created workspace "${workspace.name}"`, currency: workspace.currency } }, { db: ctx.db, tx });
@@ -163,6 +165,7 @@ export const workspaceApiCreateCommand: CommandDefinition<typeof workspaceProvis
   describe: { sentence: 'Create a new workspace for the signed-in person through the developer API; do not use it to edit an existing workspace.', example: { fields: { name: 'New books', currency: 'USD' } }, refusals: [
     { code: 'FORBIDDEN', when: 'The API key is restricted to an existing workspace.', next: 'Sign in as a person or use an unscoped key.' },
     { code: 'INVALID_INPUT', when: 'The workspace fields fail validation.', next: 'Correct the workspace fields.' },
+    { code: 'ENTITY_CAPACITY_EXCEEDED', when: 'The person already owns the number of workspaces their plan allows.', next: 'Upgrade the workspace plan in Settings → Billing & Plan to create more workspaces.' },
   ] },
 };
 
