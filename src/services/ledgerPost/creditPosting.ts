@@ -5,8 +5,7 @@ import { CreditNote, VendorCredit } from '../../types';
 import { BookCurrencyMissingError, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { getAccounts, getTransactions, getWorkspaces, inBaseCurrency, verifyLockDate, resolveAccount, postTxsServerApi, findAccount, getInvoices, postingToday, documentMinorRate, liveDocumentPostings, reversalEntries } from './postingCore';
 import { BILL_ACCRUAL_TYPE } from '../../lib/billStock';
-import { BILL_TAX_LINE, TAX_ADJUSTMENT_TYPE } from '../../lib/taxRecompute';
-import { purchaseTaxClaimable } from '../../lib/tax/purchaseTax';
+import { isBillTaxLine, purchaseTaxClaimable, TAX_ADJUSTMENT_TYPE } from '../../lib/tax/purchaseTax';
 import { validStandardCost } from '../../lib/standardCostSettings';
 import type { EntityMutation, LedgerPostContext, PostableTransaction } from './postingCore';
 
@@ -252,7 +251,7 @@ export async function postVendorCreditLedger(
   // (a bill corrected by a tax adjustment follows today's rule)
   const ofBill = vendorCreditData.billId ? liveDocumentPostings(getTransactions(context), t => t.metadata?.billId === vendorCreditData.billId) : [];
   const billEntry = ofBill.some(t => t.metadata?.type === TAX_ADJUSTMENT_TYPE) ? undefined : ofBill.find(t => t.metadata?.type === BILL_ACCRUAL_TYPE);
-  const taxApart = billEntry ? (billEntry.lines || []).some(line => BILL_TAX_LINE.test(line.description || '')) : purchaseTaxClaimable(currentWs, vendorCreditData);
+  const taxApart = billEntry ? (billEntry.lines || []).some(line => isBillTaxLine(line.description)) : purchaseTaxClaimable(currentWs, vendorCreditData);
   const vcTax = vendorCreditData.taxVersion === 2 && taxApart ? Math.min(amount, roundCents((vendorCreditData.taxAmountCents || 0) * rate)) : 0;
   const vcTaxAccount = vcTax > 0 ? resolveAccount(
     accounts,

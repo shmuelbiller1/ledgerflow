@@ -9,17 +9,16 @@
  */
 import type { Bill, ChartAccount, Invoice, Transaction, TransactionLine } from '../types';
 import { calculateDocumentTax } from './documentMath';
-import { claimableTaxCents, type PurchaseTaxBooks } from './tax/purchaseTax';
+import { claimableTaxCents, isBillTaxLine, TAX_ADJUSTMENT_TYPE, type PurchaseTaxBooks } from './tax/purchaseTax';
 import { minorUnitRate } from './currencyMinorUnits';
 import { isPostable, lineAmount } from './txFilters';
 import { activeAccruals, reversedTransactionIds } from './postingCheck';
 
-export const TAX_ADJUSTMENT_TYPE = 'tax-adjustment';
+export { TAX_ADJUSTMENT_TYPE } from './tax/purchaseTax';
 
 const NOT_POSTED = new Set(['draft', 'void', 'cancelled', 'rejected']);
 // the lines the posting templates write (src/kernel/templates/TransactionTemplates.ts)
-export const BILL_TAX_LINE = /^Input tax (?:recoverable on|—) Bill /;
-const TAX_LINE = { invoice: /^Sales tax collected on Invoice /, bill: BILL_TAX_LINE };
+const isTaxLine = { invoice: (description: string | undefined) => /^Sales tax collected on Invoice /.test(description || ''), bill: isBillTaxLine };
 const OFFSET_LINE = { invoice: /^Sales Revenue for Invoice /, bill: /^Expense posting for Bill / };
 
 type Kind = 'invoice' | 'bill';
@@ -74,7 +73,7 @@ function check(
     if (entries.length !== 1) continue;
     const [entry] = entries;
     const lines = (entry.lines || []).map(line => ({ line, amount: lineAmount(line, entry) }));
-    const taxLines = lines.filter(x => TAX_LINE[kind].test(x.line.description || ''));
+    const taxLines = lines.filter(x => isTaxLine[kind](x.line.description));
     let posted = taxLines.reduce((s, x) => s + taxSide(kind, x.amount), 0);
     for (const adj of adjustments.get(doc.id) || []) {
       for (const line of adj.lines || []) if (line.accountId === meta(adj).taxAccountId) posted += taxSide(kind, lineAmount(line, adj));

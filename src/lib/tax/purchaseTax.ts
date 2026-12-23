@@ -5,8 +5,7 @@
  * Pure. The place comes from the tax profile of the document's company or branch, then the books'.
  */
 import { calculateDocumentTax, type DocumentTaxInput } from '../documentMath';
-import { documentEntityLabels } from './ilVatReturn';
-import { registrationsOn, resolveSellerProfile, type TaxProfile, type TaxProfiles } from './profile';
+import { documentEntityLabels, registrationsOn, resolveSellerProfile, type TaxProfile, type TaxProfiles } from './profile';
 
 export interface PurchaseTaxBooks {
   taxProfiles?: unknown;
@@ -16,6 +15,10 @@ export interface PurchaseTaxBooks {
   country?: unknown;
 }
 export type PurchaseTaxDocument = Parameters<typeof documentEntityLabels>[0] & { date?: string; issueDate?: string; taxBreakdown?: unknown };
+
+/** The type of an entry that corrects the tax of a document, and how a bill's entry names its tax line. */
+export const TAX_ADJUSTMENT_TYPE = 'tax-adjustment';
+export const isBillTaxLine = (description: string | null | undefined) => /^Input tax (?:recoverable on|—) Bill /.test(description || '');
 
 const US_TIME_ZONE = /^(?:US\/|America\/(?:New_York|Detroit|Chicago|Menominee|Denver|Boise|Phoenix|Los_Angeles|Anchorage|Juneau|Sitka|Nome|Adak|Indiana\/|Kentucky\/|North_Dakota\/)|Pacific\/Honolulu$)/;
 const SUBNATIONAL = new Set(['state', 'county', 'city', 'district']);
