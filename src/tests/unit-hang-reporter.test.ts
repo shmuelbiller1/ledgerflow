@@ -147,3 +147,10 @@ test('helpers/dom neutralizes RealtimeChannel subscribe and 50s _pendingDisconne
   );
 });
 
+test('CI-HANG: test commands load tsx inside the test process, not through a helper thread (H-31)', () => {
+  // `tsx --test` starts a loader thread in every test file. Now and then the finished
+  // file waits for that thread forever at exit. `node --import tsx --test` runs the same tests without it.
+  for (const file of ['package.json', 'scripts/d1-admin-grant-matrix-ci.mjs', ...fs.readdirSync('.github/workflows').map(name => `.github/workflows/${name}`)]) {
+    assert.doesNotMatch(fs.readFileSync(file, 'utf8'), /(?<!--import )tsx --test|tsx\/dist\/cli/, `${file}: use node --import tsx --test`);
+  }
+});

@@ -258,6 +258,8 @@ export interface AuditLogDetails {
   description?: string;
   email?: string;
   role?: string;
+  /** how the action came in, written by the server (src/lib/entryOrigin.ts) */
+  entryOrigin?: unknown;
   [key: string]: unknown;
 }
 

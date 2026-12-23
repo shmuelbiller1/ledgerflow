@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { knownEntryOrigin } from '../utils/entryOriginContext';
 import type { DocumentData, DocumentReference, Firestore } from '../db/firestore';
 import { getDb } from '../db/firestore';
 import { computeAuditEntryHash, GENESIS_AUDIT_HASH } from '../../lib/auditHashChain';
@@ -112,6 +113,9 @@ export function buildAuditLogRecord(
     : { seq: 1, prevHash: typeof chainOrPrevHash === 'string' ? chainOrPrevHash : (input.prevHash || GENESIS_AUDIT_HASH) };
   const timestamp = input.timestamp || new Date().toISOString();
   const email = input.email || '';
+  // inside the details, which the entry hash covers: changing it later breaks the chain
+  const origin = knownEntryOrigin();
+  const details = origin ? { ...input.details, entryOrigin: origin } : input.details;
   const base = {
     id,
     uid: input.uid,
@@ -124,7 +128,7 @@ export function buildAuditLogRecord(
     action: input.action,
     entityType: input.entityType,
     entityId: input.entityId,
-    details: input.details,
+    details,
     severity: input.severity || 'info',
     timestamp,
   };

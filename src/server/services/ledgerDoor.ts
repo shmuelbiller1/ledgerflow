@@ -11,6 +11,8 @@ import type { Transaction, TransactionLine } from '../../types';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 import { canonicalEntryDimensions } from '../../lib/canonicalLineDimensions';
 import { CONSOLIDATION_ONLY_METADATA_KEY } from './ledgerEditGuards';
+import { currentEntryOrigin } from '../utils/entryOriginContext';
+import type { EntryOrigin } from '../../lib/entryOrigin';
 
 export class LedgerDoorError extends Error {
   status = 400;
@@ -52,10 +54,21 @@ export function checkLedgerEntry(entry: Record<string, unknown>): void {
 interface Writable { set(ref: unknown, data: Record<string, unknown>, options?: unknown): unknown }
 interface RefLike { set(data: Record<string, unknown>, options?: unknown): Promise<unknown> }
 
-/** Checks a full ledger entry, then writes it — inside a transaction `t` when given. */
-export async function ledgerWrite(t: Writable | null, ref: RefLike, entry: Record<string, unknown>): Promise<void> {
+/** A new entry with how it came in (docs/PLAN.md §20): always the server's own answer, whatever the caller sent. */
+export const withOrigin = <T extends object>(entry: T): T & { entryOrigin: EntryOrigin } => {
+  const origin = currentEntryOrigin();
+  // the QuickBooks imports post through the ordinary bulk route: a person's own file, so it reads as an import
+  const file = origin.via === 'person' && typeof (entry as { metadata?: { importedFrom?: unknown } }).metadata?.importedFrom === 'string';
+  return { ...canonicalEntryDimensions(entry as never) as T, entryOrigin: file ? { ...origin, via: 'import' } : origin };
+};
+
+/**
+ * Checks a full ledger entry, then writes it — inside a transaction `t` when given. `existing` is for an entry read
+ * from the books and written back: it keeps how it first came in.
+ */
+export async function ledgerWrite(t: Writable | null, ref: RefLike, entry: Record<string, unknown>, options: { existing?: boolean } = {}): Promise<void> {
   checkLedgerEntry(entry);
-  const stored = canonicalEntryDimensions(entry);
+  const stored = options.existing ? canonicalEntryDimensions(entry) : withOrigin(entry);
   if (t) t.set(ref, stored);
   else await ref.set(stored);
 }
@@ -65,7 +78,7 @@ interface Creatable { create(ref: unknown, data: Record<string, unknown>): unkno
 /** Checks a new ledger entry, then creates it inside the transaction `t` (fails if it exists). */
 export function ledgerCreate(t: Creatable, ref: unknown, entry: Record<string, unknown>): void {
   checkLedgerEntry(entry);
-  t.create(ref, canonicalEntryDimensions(entry));
+  t.create(ref, withOrigin(entry));
 }
 
 /** The header fields a posted entry may change after posting; amounts and lines never change in place. */
@@ -83,7 +96,8 @@ interface Updatable { update(ref: unknown, data: Record<string, unknown>): unkno
  */
 export function ledgerRewrite(t: Updatable, ref: unknown, entry: Record<string, unknown>): void {
   checkLedgerEntry(entry);
-  t.update(ref, canonicalEntryDimensions(entry));
+  const { entryOrigin: _stored, ...next } = canonicalEntryDimensions(entry) as Record<string, unknown>;
+  t.update(ref, next); // how it came in is never rewritten
 }
 
 /** Marks an existing entry (void, reversed by…) inside `t`; refuses any change to its amounts or lines. */
@@ -101,8 +115,8 @@ export function ledgerMark(t: Updatable, ref: unknown, patch: Record<string, unk
  * refuses changes to the accounting fields that a partial update must never rewrite.
  */
 export function ledgerUpdateFields(t: Updatable, ref: unknown, patch: Record<string, unknown>): void {
-  const restricted = new Set(['lines', 'amountCents', 'totalAmountCents', 'workspaceId', 'date', 'uid']);
-  const scalarGuards = new Set(['status', 'type', 'isDeleted', 'deletedAt', 'reversalEventId', 'parentEventId', 'currency', 'exchangeRate', 'baseAmountCents', 'homeAmountCents', 'id']);
+  const restricted = new Set(['lines', 'amountCents', 'totalAmountCents', 'workspaceId', 'date', 'uid', 'entryOrigin']);
+  const scalarGuards = new Set(['entryOrigin', 'status', 'type', 'isDeleted', 'deletedAt', 'reversalEventId', 'parentEventId', 'currency', 'exchangeRate', 'baseAmountCents', 'homeAmountCents', 'id']);
   const markerPath = `metadata.${CONSOLIDATION_ONLY_METADATA_KEY}`;
   for (const key of Object.keys(patch)) {
     const root = key.split('.')[0];

@@ -1,3 +1,4 @@
+import { withPersonOrigin } from '../utils/entryOriginContext';
 import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { FieldValue } from '../db/firestore';
 import { ledgerCreate } from './ledgerDoor';
@@ -94,7 +95,7 @@ export async function payFromBankLineInTransaction(
   input: PayFromBankLineInput,
   _prepared?: PayFromBankLinePrepared,
 ): Promise<{ record: PaymentRecord; result: { paymentId: string; transactionId: string; unappliedCents: number } }> {
-  {
+  return withPersonOrigin({ via: 'bank_line', from: { kind: 'bankLine', id: input.bankLineId } }, async () => {
     const { ref, line, amountCents } = await readPendingLine(db, t, input.workspaceId, input.bankLineId);
     const bank = await readBankAccount(db, t, input.workspaceId, input.bankAccountId || line.accountId);
     // BL1c: the line's suggested draft, read before the payment writes anything; voided with the match
@@ -138,7 +139,7 @@ export async function payFromBankLineInTransaction(
       record: payment.payment as PaymentRecord,
       result: { paymentId: payment.paymentId, transactionId: payment.transactionId, unappliedCents: Math.abs(amountCents) - allocated },
     };
-  }
+  });
 }
 
 export interface SplitBankLineInput {
@@ -188,7 +189,7 @@ export async function splitBankLineInTransaction(
   input: SplitBankLineInput,
   _prepared?: SplitBankLinePrepared,
 ): Promise<{ transactionId: string }> {
-  {
+  return withPersonOrigin({ via: 'bank_line', from: { kind: 'bankLine', id: input.bankLineId } }, async () => {
     const { ref, line, amountCents } = await readPendingLine(db, t, input.workspaceId, input.bankLineId);
     const bank = await readBankAccount(db, t, input.workspaceId, input.bankAccountId || line.accountId);
     // BL1c: the line's suggested draft, read before anything is written; voided with the match
@@ -224,5 +225,5 @@ export async function splitBankLineInTransaction(
     t.update(ref, { status: 'matched', matchedTransactionId: ledgerTx.id, accountId: bank.id, updatedAt: new Date().toISOString() });
     retireReplacedSuggestion(t, replaced);
     return { transactionId: ledgerTx.id };
-  }
+  });
 }

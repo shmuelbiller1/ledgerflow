@@ -14,6 +14,9 @@ import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { useScreenText } from '../../lib/i18n/screenText';
 import { AUDIT_TRAIL_TEXT } from '../../lib/i18n/screens/auditTrailText';
+import { entryOriginFilterOf, entryOriginOf, ORIGIN_NOT_RECORDED } from '../../lib/entryOrigin';
+import { useEntryOriginText } from '../../hooks/useEntryOriginText';
+import { EntryOriginSelect } from '../ledger/EntryOriginSelect';
 
 /** the event id is shown as hex, the same in both languages */
 const HEX_PREFIX = '0x';
@@ -29,6 +32,7 @@ const ROW_GAP = 16;
 const Row = ({ index, style, data }: { index: number, style: React.CSSProperties, data: { logs: (Omit<import("../../types").AuditLog, 'uid'> & { uid?: string; targetId?: string })[], expandedId: string | null, setExpandedId: (id: string | null) => void, measure: (index: number, id: string, height: number) => void } }) => {
   const log = data.logs[index];
   const trailText = useScreenText(AUDIT_TRAIL_TEXT);
+  const { originText } = useEntryOriginText();
   const cardRef = useRef<HTMLDivElement>(null);
   const { measure } = data;
   const logId = log?.id;
@@ -93,9 +97,10 @@ const Row = ({ index, style, data }: { index: number, style: React.CSSProperties
                   {log.entityType} <span className="opacity-20 mx-1">/</span> {auditDescription(log) || log.entityId || trailText('trail.system', 'SYSTEM')}
                 </p>
               </div>
-              <div className="flex items-center gap-4 text-xs font-black text-[var(--muted)] uppercase tracking-widest italic opacity-60">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-black text-[var(--muted)] uppercase tracking-widest italic opacity-60">
                 <span className="flex items-center gap-1.5"><History aria-hidden="true" size={10} />{auditTime(log) ? format(auditTime(log)!, 'MMM dd, HH:mm:ss') : trailText('trail.na', 'N/A')}</span>
                 <span className="flex items-center gap-1.5"><User aria-hidden="true" size={10} />{log.userEmail || log.email || log.uid?.substring(0, 8) || trailText('trail.system', 'SYSTEM')}</span>
+                {entryOriginOf(log.details || {}) && <span>{originText(log.details || {})}</span>}
               </div>
             </div>
           </div>
@@ -159,6 +164,7 @@ const AuditTrail = React.memo(({ auditLogs: passedLogs }: AuditTrailProps) => {
   const dataHealth = useScreenDataHealth(['auditLogs']);
   const auditLogs = passedLogs || storeLogs;
   const [searchTerm, setSearchTerm] = React.useState('');
+  const [enteredVia, setEnteredVia] = React.useState<string | undefined>(undefined);
   const [expandedId, setExpandedId] = React.useState<string | null>(null);
   const trailText = useScreenText(AUDIT_TRAIL_TEXT);
 
@@ -179,8 +185,13 @@ const AuditTrail = React.memo(({ auditLogs: passedLogs }: AuditTrailProps) => {
       );
     }
     
+    // how an entry came in (PLAN §20): "not recorded" is about older entries, not about records of other things
+    if (enteredVia) base = base.filter(log => entryOriginFilterOf(log.details || {}) === enteredVia
+      && (enteredVia !== ORIGIN_NOT_RECORDED || /transaction/i.test(log.entityType || '')));
+
     return base.sort((a, b) => b._timestampMs - a._timestampMs);
-  }, [auditLogs, searchTerm]);
+  }, [auditLogs, searchTerm, enteredVia]);
+  const narrowed = Boolean(searchTerm || enteredVia);
 
   const downloadAuditLog = () => {
     const blob = new Blob([JSON.stringify(auditLogs, null, 2)], { type: 'application/json' });
@@ -228,9 +239,9 @@ const AuditTrail = React.memo(({ auditLogs: passedLogs }: AuditTrailProps) => {
             {trailText('trail.kicker', 'Audit stream')}
           </div>
           <h1 className="text-3xl md:text-5xl font-black text-[var(--text)] tracking-tighter">{trailText('trail.title', 'Audit Trail')}</h1>
-          <p className="text-[var(--muted)] font-normal text-lg mt-2 max-w-xl leading-relaxed italic opacity-80">{trailText('trail.subtitle', 'Continuous cryptographic observability of legal and fiscal vectors.')}</p>
+          <p className="text-[var(--muted)] font-normal text-lg mt-2 max-w-xl leading-relaxed italic opacity-80">{trailText('trail.subtitle', 'Every change to the books: who made it, what changed and when.')}</p>
         </div>
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 w-full sm:w-auto">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:justify-end items-stretch sm:items-center gap-4 w-full sm:w-auto">
           <div className="relative group/search w-full sm:w-auto">
             <Search aria-hidden="true" className="absolute left-5 top-1/2 -translate-y-1/2 text-[var(--muted)] group-hover/search:text-[var(--brass-text)] transition-colors" size={18} />
             <input aria-label={trailText('trail.search', 'Search history')}
@@ -241,10 +252,11 @@ const AuditTrail = React.memo(({ auditLogs: passedLogs }: AuditTrailProps) => {
               className="input-field w-full sm:w-80 h-14 pl-14 pr-6 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-xs font-bold text-[var(--text)] focus:outline-none focus:border-[var(--focus)] transition-all shadow-sm"
             />
           </div>
+          <EntryOriginSelect value={enteredVia} onChange={setEnteredVia} className="w-full sm:w-auto" />
           <button 
             onClick={downloadAuditLog}
             className="h-14 px-8 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] hover:brightness-95 rounded-xl flex items-center justify-center gap-3 text-xs font-medium uppercase tracking-wider transition-all shadow-xl w-full sm:w-auto"
-           aria-label={trailText('trail.exportLabel', 'Export Core')}>
+           aria-label={trailText('trail.exportLabel', 'Export history')}>
             <Download aria-hidden="true" size={18} />
             {trailText('trail.export', 'Export')}
           </button>
@@ -276,10 +288,10 @@ const AuditTrail = React.memo(({ auditLogs: passedLogs }: AuditTrailProps) => {
           ) : (
             <div className="h-full flex items-center justify-center p-6">
               <EmptyState
-                title={searchTerm ? trailText('trail.noMatch', 'Nothing matches the search') : trailText('trail.empty', 'No activity yet')}
-                description={searchTerm ? trailText('trail.noMatchHelp', 'Try other words, or clear the search.') : trailText('trail.emptyHelp', 'Every change to the books (who, what, when) is listed here as soon as it happens.')}
-                actionLabel={searchTerm ? trailText('trail.clear', 'Clear the search') : undefined}
-                onAction={searchTerm ? () => setSearchTerm('') : undefined}
+                title={narrowed ? trailText('trail.noMatch', 'Nothing matches the search') : trailText('trail.empty', 'No activity yet')}
+                description={narrowed ? trailText('trail.noMatchHelp', 'Try other words, or clear the search.') : trailText('trail.emptyHelp', 'Every change to the books (who, what, when) is listed here as soon as it happens.')}
+                actionLabel={narrowed ? trailText('trail.clear', 'Clear the search') : undefined}
+                onAction={narrowed ? () => { setSearchTerm(''); setEnteredVia(undefined); } : undefined}
               />
             </div>
           )}

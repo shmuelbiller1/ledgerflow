@@ -2,6 +2,8 @@ import type express from "express";
 import crypto from "crypto";
 import { logContext, logger, type LogContext } from "../utils/logger";
 import { requestWorkspaceId } from "./apiRequestLog";
+import { withRequestOrigin } from "../utils/entryOriginContext";
+import { requestUser } from "../auth/requestUser";
 
 const INCOMING_ID = /^[A-Za-z0-9_.-]{8,128}$/;
 
@@ -91,6 +93,6 @@ export function requestContext(): express.RequestHandler {
     };
     res.on('finish', accessLine);
     res.on('close', accessLine);
-    logContext.run(context, next);
+    logContext.run(context, () => withRequestOrigin(() => requestUser(req), next));
   };
 }

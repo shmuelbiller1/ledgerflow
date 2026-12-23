@@ -1,3 +1,5 @@
+import { currencyDefaultText } from '../../locales/areas/currency-default';
+import { useArea } from '../../locales/useArea';
 import React, { useId, useState } from 'react';
 import { toast } from 'sonner';
 import { Combine, Mail, Pencil, Phone, StickyNote, Tag, UserRound } from 'lucide-react';
@@ -63,6 +65,7 @@ function PartyCustomFieldsEditor({ definitions, side, initialValues, canEdit, on
  */
 export default function PartyProfilePanel({ side, party }: { side: PartySide; party: Customer | Vendor }) {
   const id = useId();
+  const currencyText = useArea(currencyDefaultText);
   const { updateEntity } = useEntityOperations();
   const user = useAuthStore(s => s.user);
   const currentWorkspace = useAuthStore(s => s.getCurrentWorkspace());
@@ -131,9 +134,9 @@ export default function PartyProfilePanel({ side, party }: { side: PartySide; pa
           <dt className="text-[var(--muted)] font-semibold">New {side === 'customer' ? 'invoices' : 'bills'} in</dt>
           <dd className="text-[var(--text)]">
             <InlineEdit value={party.currency} label={`Currency of ${party.name}`} canEdit={canEdit}
-              display={party.currency || `${workspaceCurrency} (home)`} suggestions={[workspaceCurrency, ...COMMON_CURRENCIES.filter(c => c !== workspaceCurrency)]}
+              display={party.currency || currencyText('partyNone')} suggestions={[workspaceCurrency, ...COMMON_CURRENCIES.filter(c => c !== workspaceCurrency)]}
               validate={v => !v || /^[A-Za-z]{3}$/.test(String(v)) ? null : 'Use a 3-letter code, e.g. EUR'}
-              onSave={v => updateEntity(path, party.id, { currency: String(v).toUpperCase() === workspaceCurrency ? '' : String(v).toUpperCase() }, 'Currency saved')} />
+              onSave={v => updateEntity(path, party.id, { currency: String(v).toUpperCase() }, 'Currency saved')} />
           </dd>
         </div>
         <div>
