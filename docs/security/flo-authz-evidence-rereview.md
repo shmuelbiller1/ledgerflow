@@ -60,3 +60,15 @@ The author re-checked the eight reviewed associations of `workspaceAdmin.ts` (se
 `workspace.settings` a list of business kinds; the other commands in those files did not change. No role,
 scope, risk, API-key or policy metadata changed, so only the recorded source fingerprints were updated.
 This is the author's re-check, not an independent security review.
+
+## 23 December 2026 — PR #1592 (author re-check, not an independent review)
+
+284 records went stale because three source files changed. What changed in each, read line by line:
+
+- `src/server/services/agentOperations.ts`: `calculate` is given the workspace's currency, read from the row that was already
+  loaded and authorised. It only decides how many digits the result keeps. No check, scope or allowed tool changed.
+- `src/server/commands/documents.ts`: the example bill shows where a branch goes (`dimensions`). Text for the model only.
+- `src/server/commands/ledger.ts`: the sentence describing `journal.create`. Text for the model only.
+
+Policy and metadata are identical for all 284. The 18 test files these records cite were run at `7aa0a2834` against a local
+PostgreSQL 16: 193 passed, none failed or skipped. An independent reviewer should still confirm.
