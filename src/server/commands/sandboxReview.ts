@@ -293,6 +293,16 @@ async function applySelection(batch: SandboxBatch, actor: ReviewActor, all: Stor
       const { value } = await batch.live({ ids: new Map(Object.entries(step.preview.allocatedIds)), writable,
         expectedLive: { workspaceId: actor.workspaceId, writes: step.dependencies.filter(ref => ref.written), creates: step.recordIds } },
       async (db, tx) => {
+        const proposedBill = step.command === 'bill.create'
+          ? (step.input as { bill?: { id?: string; metadata?: { partnerGrantId?: string } } } | undefined)?.bill : undefined;
+        if (proposedBill?.id && proposedBill.metadata?.partnerGrantId) {
+          const existing = await tx.get(db.collection('bills').doc(proposedBill.id));
+          if (existing.exists && existing.data()?.workspaceId === actor.workspaceId) {
+            throw new CommandRefusal('A bill for this evidence already exists; it was not overwritten', 409, 'EVIDENCE_ALREADY_PROPOSED', {
+              existingBillId: proposedBill.id,
+            });
+          }
+        }
         // an accepted draft says so on what it posts: whose draft, and which one
         const app = step.preview.submittedApp;
         const replay = await withEntryOrigin({ via: app ? 'app_draft' : 'flo_draft', ...(app ? { app } : {}), command: command.name, from: { kind: 'draft', id } },
