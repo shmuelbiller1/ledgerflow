@@ -60,3 +60,12 @@ The author re-checked the eight reviewed associations of `workspaceAdmin.ts` (se
 `workspace.settings` a list of business kinds; the other commands in those files did not change. No role,
 scope, risk, API-key or policy metadata changed, so only the recorded source fingerprints were updated.
 This is the author's re-check, not an independent security review.
+
+## Outside assistants read the books and prepare work (#1470 E11, E12)
+
+The author re-checked the 271 reviewed associations of `agentOperations.ts`. The only change there is the order of
+equally good answers when an action is looked up by words: creating comes first. No role, scope, risk, API-key or policy
+metadata changed. The new doors for a connected app (`/books/:read`, `/actions/find`, `/drafts`) sit behind the same
+grant check as the others; an action has to be on their own list of areas, and the live grant is checked again inside the
+review service. Covered in `outside-assistant-books-postgres.test.ts`. This is the author's re-check, not an independent
+security review.
