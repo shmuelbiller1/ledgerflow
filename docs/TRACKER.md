@@ -66,6 +66,16 @@ AI #6 stopped where its UI needs server work only AI #1 may do. In this order (s
 
 ---
 
+## Found by the hard assistant test (23 Dec 2026)
+
+Details and how to repeat each one: `docs/eval/hard-test-2026-12-23.md`.
+
+- [ ] HARD-1 (High) · The chat's shortcut answers with every expense when it does not recognise the account: "How much did rent cost us this year?" gives 520,416.50, the rent was 39,825.00 (`src/lib/askBooks.ts`, `src/server/services/assistantRouter.ts`).
+- [ ] HARD-2 (High) · The chat may read only the aging report, and a profit and loss that is let through arrives empty (`LIVE_REPORTS` in `src/server/services/agentOperations.ts`, `shapeAgentToolResult`). Waits for the owner's answer in `docs/FOR_YOU.md`.
+- [ ] HARD-3 (Medium) · Luna sometimes reads cents as dollars (3 of 86 answers). The tools return whole cents without saying so next to the figure.
+- [ ] HARD-4 (Medium) · Searching the commands for a transfer between two bank accounts does not offer `journal.create`, so the assistant says it cannot be done.
+- [ ] HARD-5 (Medium) · The profit and loss shows a cost of goods total of 0 when that account is typed `expense`, so gross profit is too high (`src/server/reports/computeReports.ts`).
+
 # COMMANDS AND THE ASSISTANT — the plan (owner, 15 Nov 2026)
 
 Goal: every change to stored data goes through one list of named commands on the server, then an

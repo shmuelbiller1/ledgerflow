@@ -15,6 +15,15 @@ removed from this list.
 Last updated: 2026-12-23 (Launch day added; every section was compared with the code on 22 Dec).
 
 
+## 23 Dec — May Flo read your profit and loss, balance sheet, budgets and stock counts?
+
+Today Flo's chat may open one report, who owes whom. Every other report is refused, and so are the paid amount on an invoice and the
+number of items in stock. On a new, harder test it answered 17 of 43 questions right. The same model with the reading tools the site
+already has got 28 and 33 (`docs/eval/hard-test-2026-12-23.md`). The limit was put there for safety, so it is yours to change.
+
+- [ ] Default until you answer: nothing changes. If you say yes, Flo may read these for a person who may already open them on
+  screen. Pay, bank details and tax numbers stay hidden.
+
 ## 23 Dec — May an outside agent record in the books without asking you each time? (PLAN §21)
 
 You said your goal is an agent that does the whole bookkeeping, marked so you can check and change it. The plan has three levels
