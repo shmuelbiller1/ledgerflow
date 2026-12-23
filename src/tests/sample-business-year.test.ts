@@ -2,9 +2,8 @@ import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   buildSampleBusinessYear,
-  summarizeSampleBusinessYear,
-  verifySampleBusinessYear,
 } from '../lib/sampleBusinessYear';
+import { summarizeSampleBusinessYear, verifySampleBusinessYear } from '../lib/sampleBusinessYearChecks';
 
 describe('A-148: 12-month realistic small-business fixture generator', () => {
   test('generates all 12 months deterministically with strictly balanced double-entry and stock history', () => {
