@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { usePersonalCurrency } from '../lib/personalCurrency';
 import { currencyCode, labelValuesOnLines, startingCurrency, type StartingCurrency } from '../lib/currencyDefaults';
-import type { KnownRate } from '../lib/documentCurrencyChange';
+import type { KeptAmounts, KnownRate } from '../lib/documentCurrencyChange';
 import type { DimensionNode } from '../types';
 
 type Party = { id: string; name?: string; currency?: string };
@@ -19,8 +19,11 @@ interface Options {
   untouched: boolean;
   /** the currency and rate the document was saved with, so going back to it brings its rate back */
   saved?: { currency: string } & KnownRate;
-  /** puts the form in a currency, with its rate when one is known (also called while rendering, like the forms' other fill-ins) */
-  onChange: (currency: string, known?: KnownRate) => void;
+  /**
+   * Puts the form in a currency, with its rate when one is known (also called while rendering, like the forms' other
+   * fill-ins). `kept` is what the last change returned: the amounts as they were typed (documentCurrencyChange.ts).
+   */
+  onChange: (currency: string, known: KnownRate | undefined, kept: KeptAmounts) => KeptAmounts;
 }
 
 interface Starting {
@@ -34,6 +37,8 @@ interface Starting {
   partyChanged: (party: Party | undefined) => void;
   /** keeps a rate typed for the current currency, so going to another one and back does not lose it; undefined forgets it */
   rememberRate: (known: KnownRate | undefined) => void;
+  /** an unsaved form was taken back: whether its currency was chosen by the person, and the rate it had */
+  restored: (currency: string, picked: boolean, known: KnownRate | undefined) => void;
   picked: boolean;
 }
 
@@ -47,15 +52,17 @@ export function useStartingCurrency({ isOpen, isNew, party, lines, home, current
   const { currency: personal } = usePersonalCurrency();
   const [picked, setPicked] = useState(false);
   const [rates, setRates] = useState<Partial<Record<string, KnownRate>>>({});
+  const [kept, setKept] = useState<KeptAmounts>({});
   // the last currency filled in here, and whether it was the contact's; another foreign one was put there on purpose
   const [filled, setFilled] = useState({ currency: current, byParty: false });
   // some forms stay mounted between documents: a choice made on the last one is not a choice for this one
   const [wasOpen, setWasOpen] = useState(isOpen);
   if (isOpen !== wasOpen) {
-    setWasOpen(isOpen); setPicked(false); setRates({}); setFilled({ currency: current, byParty: false });
+    setWasOpen(isOpen); setPicked(false); setRates({}); setKept({}); setFilled({ currency: current, byParty: false });
   }
   const rateOf = (currency: string) => rates[currency] ?? (saved?.currency === currency ? saved : undefined);
-  const fill = (currency: string, byParty: boolean) => { setFilled({ currency, byParty }); if (currency !== current) onChange(currency, rateOf(currency)); };
+  const change = (currency: string) => { if (currency !== current) setKept(onChange(currency, rateOf(currency), kept)); };
+  const fill = (currency: string, byParty: boolean) => { setFilled({ currency, byParty }); change(currency); };
 
   const start = startingCurrency({ party, lines, nodes, personal, home });
   if (isOpen && isOpen === wasOpen && isNew && !picked && untouched && start.currency !== current && (current === home || current === filled.currency)) {
@@ -65,7 +72,7 @@ export function useStartingCurrency({ isOpen, isNew, party, lines, home, current
     start,
     labels: labelValuesOnLines(lines, nodes),
     picked,
-    pick: currency => { setPicked(true); if (currency !== current) onChange(currency, rateOf(currency)); },
+    pick: currency => { setPicked(true); change(currency); },
     follow: currency => fill(currency, false),
     partyChanged: next => {
       if (!isNew || picked) return;
@@ -75,5 +82,8 @@ export function useStartingCurrency({ isOpen, isNew, party, lines, home, current
       else if (untouched || filled.byParty) fill(startingCurrency({ party: next, lines, nodes, personal, home }).currency, false);
     },
     rememberRate: known => setRates(all => ({ ...all, [current]: known })),
+    restored: (currency, wasPicked, known) => {
+      setPicked(wasPicked); setKept({}); setFilled({ currency, byParty: false }); setRates(known ? { [currency]: known } : {});
+    },
   };
 }

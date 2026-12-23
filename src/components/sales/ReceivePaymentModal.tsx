@@ -11,6 +11,7 @@ import { normalizePaymentTypes } from '../../lib/paymentTypes';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { amountStep, formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { keepRate } from '../../lib/rateFormat';
+import { sameNumberIn } from '../../lib/documentCurrencyChange';
 import { currencyDefaultText } from '../../locales/areas/currency-default';
 import { useArea } from '../../locales/useArea';
 import { toast } from 'sonner';
@@ -44,6 +45,8 @@ const freshPaymentDraft = () => ({
   dayRateSource: 'typed' as 'typed' | 'last-used' | 'live' | 'books-on-date',
   withholding: null as Withholding | null,
   rateTyped: false,
+  /** the contact and currency `dayRate` is for (a suggested rate is for the currency alone) */
+  rateFor: '',
   prefillSource: null as { documentId: string; documents: ReadonlyArray<{ id: string }> } | null,
 });
 
@@ -81,7 +84,7 @@ export default function ReceivePaymentModal({
   const [contactId, setContactId] = usePageSyncedState(defaultsKey, defaultContactId, defaultContactId);
   const [draft, setDraft] = useState(freshPaymentDraft);
   const patchDraft = (patch: Partial<ReturnType<typeof freshPaymentDraft>>) => setDraft(prev => ({ ...prev, ...patch }));
-  const { date, amountDollars, method, paymentTypeId, reference, depositAccountId, allocationsMap, bankText: typedBank, bankFor, dayRate: filledRate, dayRateSource, withholding, rateTyped, prefillSource } = draft;
+  const { date, amountDollars, method, paymentTypeId, reference, depositAccountId, allocationsMap, bankText: typedBank, bankFor, dayRate: lastRate, dayRateSource, withholding, rateFor, prefillSource } = draft;
   // CC-09: one of the workspace's payment types, if chosen; its method is `method`
   const paymentTypes = normalizePaymentTypes(useAuthStore(s => s.getCurrentWorkspace()?.paymentTypes));
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -168,9 +171,15 @@ export default function ReceivePaymentModal({
   const unappliedCents = Math.max(0, paymentAmountCents - totalAllocatedCents);
 
   const isForeign = payCurrency !== homeCurrency;
+  // applied to nothing, the amount is in the books' currency although the documents are not: say so by the amount
+  const unappliedForeign = !payDoc && paymentAmountCents > 0 && openDocs.some(d => d.currency !== homeCurrency);
+  // a rate typed for one contact's payment says nothing about another's, nor about another currency
+  const typedFor = JSON.stringify([direction, contactId, payCurrency]);
+  const rateTyped = draft.rateTyped && rateFor === typedFor;
+  const filledRate = rateTyped || rateFor === payCurrency ? lastRate : null;
   const rateNote = useSuggestedRate({
     currency: payCurrency, homeCurrency, enabled: isForeign && !rateTyped,
-    docs: [...(invoices || []), ...(bills || [])], onRate: (rate, from) => patchDraft({ dayRate: rate, dayRateSource: from.source }), date,
+    docs: [...(invoices || []), ...(bills || [])], onRate: (rate, from) => patchDraft({ dayRate: rate, dayRateSource: from.source, rateTyped: false, rateFor: payCurrency }), date,
   });
   // the real rate is what the bank did, not the day's market rate: the amount it received or charged decides it
   const homeDigits = currencyDigits(homeCurrency);
@@ -185,13 +194,17 @@ export default function ReceivePaymentModal({
 
   const handleAutoAllocate = () => {
     setDirty(true);
-    let remainingToDistribute = paymentAmountCents;
+    // one payment is one currency: the one being paid, else the opened document's, else the oldest one's. The amount
+    // typed is that many of it, also when nothing was applied yet and the form was in the books' currency
+    const target = (payDoc ?? openDocs.find(d => d.id === defaultDocumentId) ?? openDocs[0])?.currency;
+    if (!target) return;
+    let remainingToDistribute = sameNumberIn(paymentAmountCents, payCurrency, target);
     const nextMap: Record<string, string> = {};
 
-    for (const docItem of openDocs) {
+    for (const docItem of openDocs.filter(d => d.currency === target)) {
       if (remainingToDistribute <= 0) break;
       const alloc = Math.min(docItem.remainingCents, remainingToDistribute);
-      nextMap[docItem.id] = minorToMajor(alloc, payCurrency).toFixed(digits);
+      nextMap[docItem.id] = minorToMajor(alloc, target).toFixed(currencyDigits(target));
       remainingToDistribute -= alloc;
     }
 
@@ -421,8 +434,10 @@ export default function ReceivePaymentModal({
                 value={amountDollars}
                 onChange={e => { setDirty(true); patchDraft({ amountDollars: e.target.value }); }}
                 required
+                aria-describedby={unappliedForeign ? 'pay-amount-help' : undefined}
                 className="input-field w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)] font-mono"
               />
+              {unappliedForeign && <p id="pay-amount-help" role="status" className="mt-1 text-xs text-[var(--warn)]">{currencyText('notApplied', { currency: homeCurrency })}</p>}
             </div>
 
             {isForeign && (
@@ -445,7 +460,7 @@ export default function ReceivePaymentModal({
                   {homeCurrency} for 1 {payCurrency} on the payment day
                 </label>
                 <input id="pay-day-rate" type="number" step="any" min="0" placeholder={String(payDoc?.rate || '')}
-                  value={dayRate ? keepRate(dayRate) : ''} onChange={e => { setDirty(true); const n = Number.parseFloat(e.target.value); patchDraft({ bankText: null, rateTyped: true, dayRateSource: 'typed', dayRate: Number.isFinite(n) && n > 0 ? n : null }); }}
+                  value={dayRate ? keepRate(dayRate) : ''} onChange={e => { setDirty(true); const n = Number.parseFloat(e.target.value); patchDraft({ bankText: null, rateTyped: true, rateFor: typedFor, dayRateSource: 'typed', dayRate: Number.isFinite(n) && n > 0 ? n : null }); }}
                   className="input-field w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)] font-mono" />
                 <p className="mt-1 text-xs text-[var(--muted)]" role="status">
                   {dayRate

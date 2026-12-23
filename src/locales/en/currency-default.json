@@ -19,6 +19,7 @@
   "bankCharged": "Your bank charged ({currency})",
   "bankEstimate": "An estimate. Type the real amount from your bank.",
   "bankActual": "The rate comes from this amount.",
+  "notApplied": "Not applied to a document, so this amount is in {currency}. Type what your bank received or charged.",
   "personalTitle": "My usual currency",
   "personalLabel": "New documents start in",
   "personalNone": "Company currency ({currency})",

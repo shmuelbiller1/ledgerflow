@@ -19,6 +19,7 @@
   "bankCharged": "חויב בבנק ({currency})",
   "bankEstimate": "הערכה. יש להקליד את הסכום האמיתי מהבנק.",
   "bankActual": "השער מחושב מהסכום הזה.",
+  "notApplied": "התשלום לא שויך למסמך, ולכן הסכום הוא ב־{currency}. יש להקליד את מה שהתקבל או חויב בבנק.",
   "personalTitle": "המטבע הרגיל שלי",
   "personalLabel": "מסמכים חדשים ייפתחו ב־",
   "personalNone": "מטבע החברה ({currency})",

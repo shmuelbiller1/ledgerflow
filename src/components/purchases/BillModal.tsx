@@ -10,7 +10,7 @@ import { hasBillOptions } from '../../lib/documentOptions';
 import { useDialog } from '../../hooks/useDialog';
 import { useSuggestedRate } from '../../hooks/useSuggestedRate';
 import { documentCurrencies } from '../../lib/exchangeRates';
-import { documentInCurrency, lineInCurrency, mustAskForRate, rateMissing } from '../../lib/documentCurrencyChange';
+import { documentInCurrency, linesInCurrency, mustAskForRate, NO_CURRENCY, rateMissing, rateWasTyped } from '../../lib/documentCurrencyChange';
 import { latestDocumentFor } from '../../lib/repeatDocument';
 import { isArchivedParty } from '../../lib/contacts';
 import { SaveRetryBanner } from '../ui/SaveRetryBanner';
@@ -106,6 +106,8 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
   const editingExisting = Boolean(initialBill?.id);
   // I-23: true once a due date was chosen on purpose (typed, given by the caller, or restored from a draft)
   const [dueTyped, setDueTyped] = useState(false);
+  // the rate fills itself in for another currency until the person types one (BA-06, I-23)
+  const [rateTyped, setRateTyped] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [repeat, setRepeat] = useState<'' | 'weekly' | 'monthly' | 'quarterly' | 'yearly'>('');
   useEffect(() => {
@@ -166,9 +168,11 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
     // screen keeps this dialog mounted, and a due date typed on the last bill is not a choice for this one.
     const givenDue = typeof initialBill.dueDate === 'string' && initialBill.dueDate !== '';
     setDueTyped(givenDue);
+    // nor are the last bill's currency and rate this one's
+    setRateTyped(false);
     const openingDays = !initialBill.id && !givenDue && initialBill.vendorId ? usualDueDaysForVendor(storeBills, initialBill.vendorId) : null;
     setBill(prev => {
-      const next = { ...prev, ...defaultTax, ...fields };
+      const next = { ...prev, ...NO_CURRENCY, ...defaultTax, ...fields };
       return openingDays === null || !/^\d{4}-\d{2}-\d{2}$/.test(next.date || '') ? next : { ...next, dueDate: addCalendarDays(next.date!, openingDays) };
     });
     const savedMemo = initialBill.metadata?.memo;
@@ -200,17 +204,18 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
   const billCurrency = bill.currency || workspaceCurrency;
   const currencyText = useArea(currencyDefaultText);
   const currencyParty = safeVendors.find(v => v.id === bill.vendorId);
-  // the rate fills itself in for another currency until the person types one (BA-06, I-23)
-  const [rateTyped, setRateTyped] = useState(false);
   const savedCurrency = initialBill?.currency || workspaceCurrency;
   const starting = useStartingCurrency({
     isOpen, isNew: !editingExisting && !initialBill?.currency, party: currencyParty, lines: splits, home: workspaceCurrency, current: billCurrency,
     untouched: [...splits, ...(initialBill?.splits || [])].every(sp => !sp.amountCents),
     saved: editingExisting ? { currency: savedCurrency, rate: initialBill?.exchangeRate ?? 1, used: initialBill?.metadata?.rateUsed as Record<string, unknown> | undefined } : undefined,
-    onChange: (code, known) => {
-      setBill(prev => documentInCurrency(prev, prev.currency || workspaceCurrency, code, known));
-      setSplits(prev => prev.map(line => lineInCurrency(line, billCurrency, code)));
+    onChange: (code, known, kept) => {
+      const change = { from: billCurrency, to: code, kept }, keep = {};
+      setBill(prev => documentInCurrency(prev, change, known));
+      setSplits(prev => linesInCurrency(prev, change));
       setRateTyped(Boolean(known));
+      documentInCurrency(bill, { ...change, keep }); linesInCurrency(splits, { ...change, keep });
+      return keep;
     },
   });
   // I-23: a new bill for a vendor can copy the lines of their latest bill (amounts included)
@@ -378,11 +383,16 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
   // bill sets it again, so nothing has to reset it here (and a setState-in-effect would be a warning)
   const markSaved = () => setDirty(false);
   // EU-B3: the open form is kept in this browser until it is saved or discarded (files are not kept)
-  const draftValue = { bill, splits, memo, repeat, dueTyped };
+  const draftValue = { bill, splits, memo, repeat, dueTyped, currencyPicked: starting.picked };
   const restoreDraft = (kept: typeof draftValue) => {
     setBill(kept.bill); setSplits(kept.splits); setMemo(kept.memo); setRepeat(kept.repeat || ''); setDirty(true);
     // a draft from before the flag existed: its due date is treated as chosen (Codex on #1165)
     setDueTyped(kept.dueTyped ?? true);
+    // the rate typed and the currency chosen before stay the person's own (a draft from before this was kept: chosen)
+    const typed = rateWasTyped(kept.bill);
+    setRateTyped(typed);
+    starting.restored(kept.bill.currency || workspaceCurrency, kept.currencyPicked ?? true,
+      typed ? { rate: kept.bill.exchangeRate ?? 1, used: kept.bill.metadata?.rateUsed as Record<string, unknown> } : undefined);
   };
   const draft = useFormDraft({
     form: 'bill', label: 'bill', workspaceId: useAuthStore.getState().currentWorkspaceId, documentId: initialBill?.id, open: isOpen, dirty,

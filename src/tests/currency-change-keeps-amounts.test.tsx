@@ -7,10 +7,10 @@ import { stubFetchWithBodies } from './helpers/dom';
 import test, { afterEach, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
 import { makeChartAccount, makeCustomer, makeInvoice, makeVendor } from './fixtures';
-import { documentInCurrency, lineInCurrency, mustAskForRate, sameNumberIn } from '../lib/documentCurrencyChange';
+import { balancedInCurrency, documentInCurrency, linesInCurrency, mustAskForRate, sameNumberIn } from '../lib/documentCurrencyChange';
 import { savePersonalCurrency } from '../lib/personalCurrency';
 import { draftKey } from '../hooks/useFormDraft';
 import { useAuthStore } from '../stores/useAuthStore';
@@ -31,13 +31,12 @@ const set = (id: string, value: string) => fireEvent.change(document.getElementB
 const value = (id: string) => (document.getElementById(id) as HTMLInputElement).value;
 const change = (label: string, to: string) => fireEvent.change(screen.getByLabelText(label, { exact: true }), { target: { value: to } });
 const press = (name: string) => act(async () => { fireEvent.click(screen.getByRole('button', { name })); });
-let calls: ReturnType<typeof stubFetchWithBodies>;
 let saved: Array<Record<string, unknown>>;
 
 beforeEach(() => {
   localStorage.clear();
   saved = [];
-  calls = stubFetchWithBodies(200, {});
+  stubFetchWithBodies(200, {});
   const ws = setComponentWorkspace('owner', 'USD');
   ws.dimensions = [{ id: 'entity', name: 'Company' }];
   useAuthStore.setState({ workspaces: [ws] });
@@ -55,8 +54,8 @@ test('the same number in another currency, whatever its decimals; prices, discou
   assert.equal(sameNumberIn(10_000, 'USD', 'JPY'), 100);
   assert.equal(sameNumberIn(100, 'JPY', 'KWD'), 100_000);
   assert.equal(sameNumberIn(10_050, 'USD', 'EUR'), 10_050);
-  assert.deepEqual(lineInCurrency({ ...line(1_000), quantity: 3, amountCents: 3_000 }, 'USD', 'JPY'), { ...line(10), quantity: 3, amountCents: 30 });
-  const document = documentInCurrency({ currency: 'EUR', exchangeRate: 1.1, discountCents: 5_000, metadata: { note: 'x', rateUsed: { rate: 1.1 } } }, 'EUR', 'JPY');
+  assert.deepEqual(linesInCurrency([{ ...line(1_000), quantity: 3, amountCents: 3_000 }], { from: 'USD', to: 'JPY' }), [{ ...line(10), quantity: 3, amountCents: 30 }]);
+  const document = documentInCurrency({ currency: 'EUR', exchangeRate: 1.1, discountCents: 5_000, metadata: { note: 'x', rateUsed: { rate: 1.1 } } }, { from: 'EUR', to: 'JPY' });
   assert.deepEqual(document, { currency: 'JPY', exchangeRate: 1, discountCents: 50, metadata: { note: 'x' } });
 });
 
@@ -69,6 +68,7 @@ test('a rate is asked for unless it is a draft or a document already booked at i
   assert.equal(ask({ saved: { id: 'i', status: 'sent', currency: 'EUR', exchangeRate: 1 } }), false, 'booked already');
   assert.equal(ask({ saved: { id: 'i', status: 'draft', currency: 'EUR', exchangeRate: 1 } }), true, 'a draft being issued is booked now');
   assert.equal(ask({ saved: { id: 'i', status: 'sent', currency: 'EUR', exchangeRate: 1.1 } }), true, 'its rate was cleared');
+  for (const status of ['rejected', 'void', 'cancelled']) assert.equal(ask({ saved: { id: 'i', status, currency: 'EUR', exchangeRate: 1 } }), true, `${status} has no entry yet`);
 });
 
 test('going to another currency and back keeps a saved document\'s rate', async () => {
@@ -193,5 +193,138 @@ test('the bank\'s amount belongs to one payment: another amount or contact start
   set('alloc-i1', '');
   assert.ok(screen.getByLabelText(/Payment Amount \(USD\)/));
   assert.equal(document.getElementById('pay-bank-amount'), null);
-  await waitFor(() => assert.ok(calls.length >= 0));
+  assert.ok(screen.getByText(/Not applied to a document, so this amount is in USD/));
+});
+
+test('"Apply to oldest first" applies the amount in the document\'s currency, whatever its decimals', async () => {
+  useLedgerStore.setState({ invoices: [
+    makeInvoice({ workspaceId: WS, id: 'usd', number: 'INV-0', customerId: 'c-none', status: 'sent', currency: 'USD', amountCents: 10_000, date: '2026-07-01' }),
+    makeInvoice({ workspaceId: WS, id: 'yen', number: 'INV-1', customerId: 'c-none', status: 'sent', currency: 'JPY', exchangeRate: 0.008, amountCents: 5_000, date: '2026-08-01' }),
+  ] });
+  render(<ReceivePaymentModal isOpen onClose={() => {}} defaultContactId="c-none" defaultDocumentId="yen" />);
+  await screen.findByLabelText('Your bank received (USD)');
+  set('alloc-yen', '');
+  fireEvent.click(screen.getByRole('button', { name: /oldest first/i }));
+  assert.equal(value('alloc-yen'), '5000');
+  assert.equal(value('alloc-usd'), '', 'one payment is one currency');
+  assert.ok(screen.getByLabelText(/Payment Amount \(JPY\)/));
+});
+
+test('a rate typed for one contact\'s payment is not used for another\'s', async () => {
+  useLedgerStore.setState({ invoices: [
+    makeInvoice({ workspaceId: WS, id: 'i1', number: 'INV-1', customerId: 'c-none', status: 'sent', currency: 'EUR', exchangeRate: 1.08, amountCents: 10_000, date: '2026-08-01' }),
+    makeInvoice({ workspaceId: WS, id: 'i2', number: 'INV-2', customerId: 'c-jpy', status: 'sent', currency: 'JPY', exchangeRate: 0.008, amountCents: 10_000, date: '2026-08-01' }),
+  ] });
+  render(<ReceivePaymentModal isOpen onClose={() => {}} defaultContactId="c-none" defaultDocumentId="i1" />);
+  await screen.findByLabelText('Your bank received (USD)');
+  set('pay-day-rate', '1.1');
+  assert.equal(value('pay-day-rate'), '1.1');
+  set('pay-contact', 'c-jpy'); set('pay-amount', '10000'); set('alloc-i2', '10000');
+  assert.notEqual(value('pay-day-rate'), '1.1');
+});
+
+test('passing through a currency with no decimals gives every amount back exactly', async () => {
+  // typing "Kyoto Labs" passes through the customer "Kyoto", whose currency is yen
+  invoice({ items: [line(10_055)] });
+  change('Customer', 'Kyoto');
+  assert.match(document.body.textContent || '', /¥101/);
+  change('Customer', 'Kyoto Labs');
+  await press('Save & Close');
+  assert.equal(saved[0]?.amountCents, 10_055);
+  cleanup();
+  bill({ splits: [split(10_055)] });
+  useLedgerStore.setState({ vendors: [...vendors, makeVendor({ id: 'v-jpy', name: 'Kyoto Supply', currency: 'JPY' })] });
+  set('bill-currency', 'JPY'); set('bill-currency', 'KWD'); set('bill-currency', 'USD');
+  change('Vendor', 'v-none');
+  await press('Save & Close');
+  assert.equal(saved[1]?.amountCents, 10_055);
+});
+
+test('an amount that was not quantity × price stays as it was; one typed over in between counts as typed', () => {
+  // a time entry (20 minutes at 100.00), a line reduced by hand, a line with no price
+  const lines = [{ ...line(10_000), id: 'a', quantity: 0.33, amountCents: 3_333 }, { ...line(10_000), id: 'b', amountCents: 9_000 }, { ...line(0), id: 'c', amountCents: 5_000 }, { ...line(1_055), id: 'd', quantity: 3, amountCents: 3_165 }];
+  assert.deepEqual(linesInCurrency(lines, { from: 'USD', to: 'EUR' }), lines);
+  const keep = {};
+  const yen = linesInCurrency(lines, { from: 'USD', to: 'JPY', keep });
+  assert.deepEqual(yen.map(l => l.amountCents), [33, 90, 50, 33]);
+  assert.deepEqual(linesInCurrency(yen, { from: 'JPY', to: 'USD', kept: keep }), lines);
+  const edited = yen.map(l => (l.id === 'b' ? { ...l, rateCents: 80, amountCents: 80 } : l));
+  assert.deepEqual(linesInCurrency(edited, { from: 'JPY', to: 'USD', kept: keep }).map(l => l.amountCents), [3_333, 8_000, 5_000, 3_165]);
+  const doubled = yen.map(l => (l.id === 'd' ? { ...l, quantity: 6, amountCents: 66 } : l));
+  assert.equal(linesInCurrency(doubled, { from: 'JPY', to: 'USD', kept: keep })[3].amountCents, 6_330, 'the price is still 10.55');
+});
+
+test('a template kept from a dinar entry still balances', () => {
+  const row = (debit: number, credit: number) => ({ debit, credit, amountCents: debit || -credit });
+  const kept = balancedInCurrency([row(335, 0), row(335, 0), row(0, 670)], { from: 'KWD', to: 'USD' });
+  assert.equal(kept.reduce((sum, l) => sum + l.debit - l.credit, 0), 0);
+  assert.deepEqual(kept.map(l => l.amountCents), kept.map(l => l.debit || -l.credit));
+});
+
+test('a catalogue price follows the currency and the rate until the person types a price', async () => {
+  useLedgerStore.setState({ inventory: [{ id: 'i', uid: 'u', workspaceId: WS, sku: 'D', reorderPoint: 0, createdAt: '', name: 'Desk', itemType: 'service', unitPriceCents: 10_000, unitCostCents: 0, quantityAtHand: 0 } as InventoryItem] });
+  const price = () => (screen.getByLabelText(/^Rate/) as HTMLInputElement).value;
+  invoice({ customerId: 'c-none', customerName: 'Plain Buyer' });
+  change('Item / Description', 'Desk');
+  set('inv-currency', 'JPY');
+  assert.equal(price(), '0', 'no rate, no price');
+  await press('Save & Close');
+  assert.equal(saved.length, 0);
+  set('inv-exchange-rate', '0.008');
+  assert.equal(price(), '12500');
+  set('inv-exchange-rate', '0.01');
+  assert.equal(price(), '10000');
+  set('inv-currency', 'USD');
+  assert.equal(Number(price()), 100);
+  set('inv-currency', 'JPY');
+  assert.equal(price(), '10000', 'its rate came back with it');
+  change(`Rate (JPY)`, '9000');
+  set('inv-exchange-rate', '0.02');
+  assert.equal(price(), '9000');
+});
+
+test('a dialog that stays open for the next order starts without the last one\'s currency and rate', async () => {
+  const props = { onClose: () => {}, vendors, accounts, onSave: (v: unknown) => { saved.push(v as Record<string, unknown>); } };
+  const order = (currency?: string) => ({ vendorId: 'v-none', vendorName: 'Plain Supply', splits: [split(10_000)], ...(currency ? { currency } : {}) });
+  const view = render(<BillModal {...props} isOpen initialBill={order('EUR')} />);
+  set('bill-exchange-rate', '1.1');
+  view.rerender(<BillModal {...props} isOpen={false} initialBill={undefined} />);
+  view.rerender(<BillModal {...props} isOpen initialBill={order('GBP')} />);
+  assert.equal(value('bill-currency'), 'GBP');
+  assert.equal(value('bill-exchange-rate'), '');
+  await press('Save & Close');
+  assert.equal(saved.length, 0);
+  view.rerender(<BillModal {...props} isOpen={false} initialBill={undefined} />);
+  view.rerender(<BillModal {...props} isOpen initialBill={order()} />);
+  assert.equal(value('bill-currency'), 'USD');
+});
+
+test('an unsaved invoice taken back keeps the currency chosen and the rate typed', async () => {
+  savePersonalCurrency(UID, WS, 'JPY');
+  const keep = (over: Record<string, unknown>) => localStorage.setItem(draftKey('invoice', WS, undefined, UID), JSON.stringify({ savedAt: Date.now(), value: { memo: '', terms: '', currencyPicked: true, items: [line(0)], ...over } }));
+  const resume = () => act(async () => { fireEvent.click(screen.getByRole('button', { name: /^Continue$/ })); });
+  keep({ invoice: { currency: 'EUR', exchangeRate: 1.2, metadata: { rateUsed: { rate: 1.2, source: 'typed' } } } });
+  useLedgerStore.setState({ invoices: [makeInvoice({ workspaceId: WS, id: 'old', customerId: 'c-cad', status: 'paid', currency: 'EUR', exchangeRate: 1.3, date: '2026-08-01' })] });
+  invoice();
+  await resume();
+  await act(async () => { await new Promise(done => setTimeout(done, 20)); });
+  assert.equal(value('inv-exchange-rate'), '1.2');
+  change('Customer', 'Kyoto');
+  assert.equal(value('inv-currency'), 'EUR');
+  cleanup();
+  keep({ invoice: { currency: 'USD', exchangeRate: 1 } });
+  invoice();
+  await resume();
+  assert.equal(value('inv-currency'), 'USD', 'chosen by hand, so the personal default stays away');
+});
+
+test('a journal entry opened again does not keep the last one\'s typed rate', () => {
+  savePersonalCurrency(UID, WS, 'EUR');
+  const journal = (isOpen: boolean) => <JournalEntryModal isOpen={isOpen} onClose={() => {}} user={useAuthStore.getState().user!} accounts={accounts} workspaceId={WS} />;
+  const view = render(journal(true));
+  const rate = () => document.getElementById('je-fx-rate') as HTMLInputElement;
+  fireEvent.change(rate(), { target: { value: '1.5' } });
+  view.rerender(journal(false));
+  view.rerender(journal(true));
+  assert.notEqual(rate().value, '1.5');
 });

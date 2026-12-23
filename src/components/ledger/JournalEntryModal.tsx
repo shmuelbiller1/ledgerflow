@@ -27,7 +27,7 @@ import { useSuggestedRate } from '../../hooks/useSuggestedRate';
 import { useStartingCurrency } from '../../hooks/useStartingCurrency';
 import CurrencyDefaultNote from '../common/CurrencyDefaultNote';
 import { documentCurrencies } from '../../lib/exchangeRates';
-import { journalLineInCurrency } from '../../lib/documentCurrencyChange';
+import { balancedInCurrency, journalLinesInCurrency } from '../../lib/documentCurrencyChange';
 import { firstOfNextMonth, reversalDateProblem, withReversal } from '../../lib/autoReversal';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useUnsavedChangesGuard } from '../../hooks/useUnsavedChangesGuard';
@@ -90,6 +90,13 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
   const [exchangeRate, setExchangeRate] = useState<number | null>(null);
   const [rateTyped, setRateTyped] = useState(false);
   
+  // the dialog stays mounted: a rate typed for the last entry is not this one's
+  const [wasOpen, setWasOpen] = useState(isOpen);
+  if (isOpen !== wasOpen) {
+    setWasOpen(isOpen);
+    if (rateTyped) { setRateTyped(false); setExchangeRate(null); }
+  }
+
   const isLocked = !!date && isLockedDate(date, lockDate, lockException);
 
   const nextLineKey = useRef(0);
@@ -139,15 +146,15 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
     // a template's amounts are numbers in the book's currency; a currency the person chose keeps the same numbers
     const hasAmounts = filled.some(l => Number(l.debit) || Number(l.credit));
     if (hasAmounts && !starting.picked) starting.follow(baseCurrency);
-    const inForm = (l: JournalEditorLine) => (hasAmounts && starting.picked ? journalLineInCurrency(l, baseCurrency, transactionCurrency) : l);
-    setLines(filled.map(l => inForm(toEditorLine(l, `template-${nextLineKey.current++}`))));
+    const templateRows = filled.map(l => toEditorLine(l, `template-${nextLineKey.current++}`));
+    setLines(hasAmounts && starting.picked ? balancedInCurrency(templateRows, { from: baseCurrency, to: transactionCurrency }) : templateRows);
     if (template.description) setDescription(template.description);
     setAdjusting(Boolean(template.adjusting));
     if (missing) toast.warning(`${missing} ${missing === 1 ? 'line was' : 'lines were'} left out: the account no longer exists`);
   };
 
   const saveTemplate = async () => {
-    const input = { name: (templateName || '').trim(), description: description.trim(), adjusting, lines: templateLines(lines.map(l => journalLineInCurrency(l, transactionCurrency, baseCurrency))) };
+    const input = { name: (templateName || '').trim(), description: description.trim(), adjusting, lines: templateLines(balancedInCurrency(lines, { from: transactionCurrency, to: baseCurrency })) };
     const problem = templateProblem(input, new Set(accounts.map(a => a.id)));
     if (problem) { toast.error(problem); return; }
     try {
@@ -174,7 +181,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
   };
 
   // EU-B3: a typed entry is kept in this browser until it is recorded or discarded (closing keeps it)
-  const draftValue = { description, date, reference, lines, currency: transactionCurrency, exchangeRate };
+  const draftValue = { description, date, reference, lines, currency: transactionCurrency, exchangeRate, rateTyped };
   // I-07/F-9: the invoice and bill dialogs already ask before discarding a typed form; the journal
   // entry is the other primary bookkeeping form and had no such guard (its draft was kept, but the
   // typed entry itself was gone on a stray backdrop click).
@@ -185,7 +192,8 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
     value: draftValue,
     restore: (kept: typeof draftValue) => { setDescription(kept.description); setDate(kept.date); setReference(kept.reference); setLines(kept.lines);
       // the kept amounts are in the currency they were typed in (a draft from before it was kept: the book's)
-      setTransactionCurrency(kept.currency || baseCurrency); setExchangeRate(kept.exchangeRate ?? null); setRateTyped(Boolean(kept.exchangeRate)); },
+      setTransactionCurrency(kept.currency || baseCurrency); setExchangeRate(kept.exchangeRate ?? null); setRateTyped(kept.rateTyped ?? Boolean(kept.exchangeRate));
+      starting.restored(kept.currency || baseCurrency, true, kept.exchangeRate ? { rate: kept.exchangeRate } : undefined); },
     valid: (v: unknown): v is typeof draftValue => typeof v === 'object' && v !== null && Array.isArray((v as { lines?: unknown }).lines) && (v as { lines: unknown[] }).lines.length > 0,
   });
   const requestClose = () => {
@@ -210,9 +218,12 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
     // a copied entry's amounts are already in the book's currency
     isOpen, isNew: !initialEntry, lines, home: baseCurrency, current: transactionCurrency,
     untouched: lines.every(l => !Number(l.debit) && !Number(l.credit)),
-    onChange: (code, known) => {
+    onChange: (code, known, kept) => {
       setTransactionCurrency(code); setExchangeRate(known?.rate ?? null); setRateTyped(Boolean(known));
-      setLines(prev => prev.map(line => journalLineInCurrency(line, transactionCurrency, code)));
+      const change = { from: transactionCurrency, to: code, kept }, keep = {};
+      setLines(prev => journalLinesInCurrency(prev, change));
+      journalLinesInCurrency(lines, { ...change, keep });
+      return keep;
     },
   });
   const analyticalPatternCache = useLedgerStore(s => s.analyticalPatternCache);
