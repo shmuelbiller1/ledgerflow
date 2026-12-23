@@ -7,7 +7,8 @@
  *     has a balance sheet of its own that balances (W5-BS shows it).
  * A line's value is read the one way the reports read it (`getLineDimension`). Postable entries only; an entry that
  * was corrected and its reversal cancel out, so neither is judged. The findings are listed (Data Health) and never
- * refuse a save; the role sits on the label's own definition (Settings → Dimensions).
+ * refuse a save unless the owner asked for that; a label set to "only where used" (`onlyWhereUsed`) asks nothing of an
+ * entry in which no line carries it; the role sits on the label's own definition (Settings → Dimensions).
  */
 import type { ChartAccount, DimensionDefinition, Transaction } from '../types';
 import { getLineDimension } from './dimensionUtils';
@@ -45,6 +46,7 @@ export function labelRoleProblems(tx: Transaction, dimensions: DimensionDefiniti
   const accountName = (id: string) => accounts.find(a => a.id === id)?.name || id;
   const base = { transactionId: tx.id, date: String(tx.date || '').slice(0, 10), description: tx.description || 'Entry' };
   return (dimensions || []).filter(d => d.id !== 'category' && labelRole(d) !== 'informational').flatMap(d => {
+    if (d.onlyWhereUsed && !(tx.lines || []).some(line => { const value = getLineDimension(line, tx, d.id); return Boolean(value) && value !== UNASSIGNED; })) return [];
     const problems: LabelRoleProblem[] = [];
     const net = new Map<string, number>();
     const homeNet = new Map<string, number>();

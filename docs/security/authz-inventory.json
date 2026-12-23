@@ -21904,7 +21904,7 @@
       "operation": "workspace.dimensionaxes",
       "source": "src/server/commands/dimensions.ts",
       "line": 1,
-      "fingerprint": "f3df3f2007201d885227eed5dcc392ab1533504f6252d4152c507d2715f0cae9",
+      "fingerprint": "e87f9c8acf8f3783737ed0fb36ab3a421faa6fbd189fa57f25f45ac96130e9b6",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -21949,7 +21949,7 @@
       "operation": "workspace.dimensionnode",
       "source": "src/server/commands/dimensions.ts",
       "line": 1,
-      "fingerprint": "f3df3f2007201d885227eed5dcc392ab1533504f6252d4152c507d2715f0cae9",
+      "fingerprint": "e87f9c8acf8f3783737ed0fb36ab3a421faa6fbd189fa57f25f45ac96130e9b6",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -21994,7 +21994,7 @@
       "operation": "workspace.dimensionnodes",
       "source": "src/server/commands/dimensions.ts",
       "line": 1,
-      "fingerprint": "f3df3f2007201d885227eed5dcc392ab1533504f6252d4152c507d2715f0cae9",
+      "fingerprint": "e87f9c8acf8f3783737ed0fb36ab3a421faa6fbd189fa57f25f45ac96130e9b6",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -22039,7 +22039,7 @@
       "operation": "workspace.dimensionnodesmigrate",
       "source": "src/server/commands/dimensions.ts",
       "line": 1,
-      "fingerprint": "f3df3f2007201d885227eed5dcc392ab1533504f6252d4152c507d2715f0cae9",
+      "fingerprint": "e87f9c8acf8f3783737ed0fb36ab3a421faa6fbd189fa57f25f45ac96130e9b6",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -22230,6 +22230,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/any4-label-remainders-postgres.test.ts",
         "src/tests/any4-settled-account-postgres.test.ts",
         "src/tests/evt1-commands-and-int1-foundation.test.tsx",
         "src/tests/lifecycle-commands.test.ts",
@@ -22263,6 +22264,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/any4-label-remainders-postgres.test.ts",
         "src/tests/lifecycle-commands.test.ts",
         "src/tests/security-sec13c-money-routes.test.ts"
       ],
@@ -22296,6 +22298,7 @@
       },
       "relatedTests": [
         "src/tests/any4-agency-postgres.test.ts",
+        "src/tests/any4-label-remainders-postgres.test.ts",
         "src/tests/any4-online-shop-postgres.test.ts",
         "src/tests/any4-settled-account-postgres.test.ts",
         "src/tests/commands.test.ts",
@@ -24964,7 +24967,7 @@
       "operation": "inventory.consignmentmove",
       "source": "src/server/commands/inventoryFlow.ts",
       "line": 1,
-      "fingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "fingerprint": "4bb4afa1059d09c65d660fd2a4c4d253b1d284f629c7a69b98dc562804d3f4be",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24996,7 +24999,7 @@
       "operation": "inventory.deliver",
       "source": "src/server/commands/inventoryFlow.ts",
       "line": 1,
-      "fingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "fingerprint": "4bb4afa1059d09c65d660fd2a4c4d253b1d284f629c7a69b98dc562804d3f4be",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -25028,7 +25031,7 @@
       "operation": "inventory.landedcost",
       "source": "src/server/commands/inventoryFlow.ts",
       "line": 1,
-      "fingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "fingerprint": "4bb4afa1059d09c65d660fd2a4c4d253b1d284f629c7a69b98dc562804d3f4be",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -25059,7 +25062,7 @@
       "operation": "inventory.landedcostundo",
       "source": "src/server/commands/inventoryFlow.ts",
       "line": 1,
-      "fingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "fingerprint": "4bb4afa1059d09c65d660fd2a4c4d253b1d284f629c7a69b98dc562804d3f4be",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -25090,7 +25093,7 @@
       "operation": "inventory.return",
       "source": "src/server/commands/inventoryFlow.ts",
       "line": 1,
-      "fingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "fingerprint": "4bb4afa1059d09c65d660fd2a4c4d253b1d284f629c7a69b98dc562804d3f4be",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -25122,7 +25125,7 @@
       "operation": "inventory.stockclosing",
       "source": "src/server/commands/inventoryFlow.ts",
       "line": 1,
-      "fingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "fingerprint": "4bb4afa1059d09c65d660fd2a4c4d253b1d284f629c7a69b98dc562804d3f4be",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -25152,7 +25155,7 @@
       "operation": "inventory.stockpolicy",
       "source": "src/server/commands/inventoryFlow.ts",
       "line": 1,
-      "fingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "fingerprint": "4bb4afa1059d09c65d660fd2a4c4d253b1d284f629c7a69b98dc562804d3f4be",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -25171,6 +25174,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/any4-label-remainders-postgres.test.ts",
         "src/tests/bf05-phases2-4-consignment.test.tsx",
         "src/tests/security-s42-assistant-scopes.test.ts",
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
@@ -25183,7 +25187,7 @@
       "operation": "inventory.transfer",
       "source": "src/server/commands/inventoryFlow.ts",
       "line": 1,
-      "fingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "fingerprint": "4bb4afa1059d09c65d660fd2a4c4d253b1d284f629c7a69b98dc562804d3f4be",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -25204,6 +25208,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/any4-label-remainders-postgres.test.ts",
         "src/tests/any4-online-shop-postgres.test.ts",
         "src/tests/bf05-phases2-4-consignment.test.tsx",
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
@@ -25216,7 +25221,7 @@
       "operation": "inventory.undodelivery",
       "source": "src/server/commands/inventoryFlow.ts",
       "line": 1,
-      "fingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "fingerprint": "4bb4afa1059d09c65d660fd2a4c4d253b1d284f629c7a69b98dc562804d3f4be",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -25915,6 +25920,7 @@
       },
       "relatedTests": [
         "src/tests/advance-payments.test.ts",
+        "src/tests/any4-label-remainders-postgres.test.ts",
         "src/tests/any4-settled-account-postgres.test.ts",
         "src/tests/aud09-outside-routers.test.ts",
         "src/tests/audit-il01-il02-form856.test.ts",
@@ -26228,6 +26234,7 @@
         "src/tests/advance-payments.test.ts",
         "src/tests/any4-agency-postgres.test.ts",
         "src/tests/any4-clinic-group-postgres.test.ts",
+        "src/tests/any4-label-remainders-postgres.test.ts",
         "src/tests/any4-settled-account-postgres.test.ts",
         "src/tests/aud09-outside-routers.test.ts",
         "src/tests/audit-il01-il02-form856.test.ts",
@@ -45514,7 +45521,7 @@
       "source": "src/server/routes/inventoryRoutes.ts",
       "line": 120,
       "operation": "router.put '/stock-policy'",
-      "fingerprint": "1e099cf79c35ce9ff662e30ac1a033ce35151d776b8c8fdd83f36de466f941e4",
+      "fingerprint": "499d485e2158f157d2e00915fd6499a2464ad4463a6597d2c888f909ab487ff7",
       "policy": "route-unreviewed",
       "details": {
         "method": "PUT",

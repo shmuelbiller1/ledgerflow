@@ -11,6 +11,7 @@ import { workspaceRole } from '../../lib/periodLock';
 import { formatTzDate } from '../../lib/calendarDate';
 import type { ChartAccount } from '../../types';
 import { writeServerAuditLog } from './auditLogService';
+import { openLabelWeights, payeeLabels } from './paymentOffsetLines';
 import { documentControl } from './postedControlService';
 import { allocationLedgerReady, liveStoredRowsOf, recordAllocation, reverseAllocation } from './allocationLedger';
 
@@ -113,10 +114,11 @@ export async function writeOffInvoice(db: Firestore, input: Input & { badDebtAcc
     const ledgerTx = await post(db, t, input, workspace, {
       date, description, totalAmountCents: baseCents,
       metadata: { type: 'invoice-bad-debt-writeoff', invoiceId: input.invoiceId, customerId: invoice.customerId || null, documentCents: dueCents },
-      lines: [
+      // each branch or job loses what it still had open
+      lines: payeeLabels(await openLabelWeights(db, t, input.workspaceId, invoice, { documentId: input.invoiceId, documentType: 'invoice', amountCents: dueCents }, ledgerReady), dueCents, [
         { accountId: badDebt.id, accountName: badDebt.name, amountCents: baseCents, description },
         { accountId: ar.id, accountName: ar.name, amountCents: -baseCents, description },
-      ],
+      ]),
     });
 
     ledgerCreate(t, db.collection('transactions').doc(ledgerTx.id), { ...ledgerTx, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
@@ -172,12 +174,13 @@ export async function reverseWriteOff(db: Firestore, input: Input, outerTx?: Tra
 
     const reason = String(input.reason || '').trim().slice(0, 300);
     const description = `Bad debt recovered: invoice ${invoice.number || input.invoiceId}${reason ? `: ${reason}` : ''}`;
-    const lines = (original.lines as Array<{ accountId: string; accountName?: string; amountCents: number; baseAmountCents?: number }>).map(l => ({
+    const lines = (original.lines as Array<{ accountId: string; accountName?: string; amountCents: number; baseAmountCents?: number; dimensions?: Record<string, string> }>).map(l => ({
       accountId: l.accountId,
       accountName: l.accountName,
       amountCents: -l.amountCents,
       ...(typeof l.baseAmountCents === 'number' && Number.isFinite(l.baseAmountCents) ? { baseAmountCents: -l.baseAmountCents } : {}),
       description,
+      ...(l.dimensions ? { dimensions: l.dimensions } : {}),
     }));
     const ledgerTx = await post(db, t, input, workspace, {
       date, description, totalAmountCents: Number(original.totalAmountCents) || 0,

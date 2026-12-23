@@ -4,7 +4,7 @@
  * server services); when it is not set, the posting picks an account by itself, and `automatic`
  * says which one (the same rule), so the page shows what will really happen.
  */
-import { isBetweenCompanies, isUndepositedFundsAccount, resolveAccountRole } from './accountUtils';
+import { inChartOrder, isCustomersAccount, isSuppliersAccount, isUndepositedFundsAccount, resolveAccountRole } from './accountUtils';
 import { tradeFirst } from './retainageAccount';
 import { advanceAccount } from './advancePayments';
 import { deferredRevenueAccount, prepaidAccount } from './prepaidSchedule';
@@ -52,12 +52,12 @@ export const DEFAULT_ACCOUNT_SLOTS: DefaultAccountSlot[] = [
   {
     key: 'ar', label: 'Accounts receivable', hint: 'What customers owe: invoices, payments received, credit notes',
     fits: a => role(a) === 'ar' || a.type === 'asset',
-    automatic: accounts => tradeFirst(accounts).find(a => a.type === 'asset' && !isBetweenCompanies(a) && (a.category === 'Receivables' || name(a).includes('receivable') || a.code === '1100')),
+    automatic: accounts => tradeFirst(accounts).find(isCustomersAccount),
   },
   {
     key: 'ap', label: 'Accounts payable', hint: 'What you owe vendors: bills, payments made, vendor credits',
     fits: a => role(a) === 'ap' || a.type === 'liability',
-    automatic: accounts => tradeFirst(accounts).find(a => role(a) === 'ap'),
+    automatic: accounts => tradeFirst(accounts).find(isSuppliersAccount),
   },
   {
     key: 'revenue', label: 'Sales', hint: 'Invoice lines without an account of their own',
@@ -125,7 +125,7 @@ export function paymentModeAccountId(method: PaymentMethod, candidates: ChartAcc
 
 /** The account a slot uses now: the chosen one if it still exists, else the automatic one. */
 export function accountInUse(slot: DefaultAccountSlot, accounts: ChartAccount[], mappings: Record<string, string | undefined> | undefined): { account?: ChartAccount; chosen: boolean } {
-  const usable = accounts.filter(a => !a.isArchived && a.isActive !== false);
+  const usable = inChartOrder(accounts.filter(a => !a.isArchived && a.isActive !== false));
   // a payment-method choice that no longer fits (reclassified) is not used by Record payment, so it is not shown as chosen
   const chosen = usable.find(a => a.id === mappings?.[slot.key] && (!isPaymentModeSlot(slot) || slot.fits(a)));
   return chosen ? { account: chosen, chosen: true } : { account: slot.automatic(usable, mappings), chosen: false };

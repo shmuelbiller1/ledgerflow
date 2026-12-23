@@ -24,6 +24,26 @@ const NOT_SUPPLIER_DEBT = /\b(?:tax(?:es)?|vat|gst|withh\w*|payroll|wages?|salar
  */
 export const isBetweenCompanies = (account: { name?: string; role?: string }) => account.role === 'intercompany' || /\bintercompany\b/i.test(account.name || '');
 
+/** Money the investors of a fund still have to pay in: owed by its owners, not by a customer. */
+const isOwnersMoney = (account: { name?: string }) => /\bcapital calls?\b/i.test(account.name || '');
+
+// the usual number of the receivable (1100) or payable (2000) counts only while nothing says the account is something else
+const ANOTHER_KIND = /\b(invest\w*|portfolio|debt|loans?|mortgage|cards?|cash|bank|inventory|stock|fixed|equipment|tax\w*)\b/i;
+const usualNumber = (a: ChartAccount, code: string) => a.code === code && !ANOTHER_KIND.test(`${a.category || ''} ${a.name || ''}`);
+
+/** An account an invoice may go on when none was chosen: what customers owe. */
+export const isCustomersAccount = (a: ChartAccount): boolean => a.type === 'asset' && !isBetweenCompanies(a) && !isOwnersMoney(a)
+  && (a.category === 'Receivables' || (a.name || '').toLowerCase().includes('receivable') || usualNumber(a, '1100'));
+
+/** An account a bill may go on when none was chosen: what suppliers are owed. */
+export const isSuppliersAccount = (a: ChartAccount): boolean => a.type === 'liability' && !isBetweenCompanies(a)
+  && (a.category === 'Payables' || resolveAccountRole(a) === 'ap' || usualNumber(a, '2000'));
+
+/** The accounts in the order of their numbers, so "the first one" is the same in every set of books with the same chart. */
+export function inChartOrder<T extends Pick<ChartAccount, 'code'>>(accounts: readonly T[]): T[] {
+  return [...accounts].sort((a, b) => (a.code && b.code ? String(a.code).localeCompare(String(b.code), 'en', { numeric: true }) : Number(!a.code) - Number(!b.code)));
+}
+
 export function resolveAccountRole(account: ChartAccount | undefined | null): AccountRole {
   if (!account) return 'unknown';
 
@@ -42,7 +62,7 @@ export function resolveAccountRole(account: ChartAccount | undefined | null): Ac
     return 'cogs';
   }
 
-  if ((type === 'asset' || type === 'liability') && isBetweenCompanies(account)) return type;
+  if ((type === 'asset' || type === 'liability') && (isBetweenCompanies(account) || isOwnersMoney(account))) return type;
 
   if (type === 'asset') {
     if (subtype === 'undeposited_funds' || name.includes('undeposited')) return 'asset';

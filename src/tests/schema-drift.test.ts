@@ -44,7 +44,7 @@ describe('Schema drift & index consistency guard (database rules)', () => {
       // (migration 20261027000000_server_fields_allowed)
       'numberingSeries', 'retention', 'setupCompletedAt', 'openingBalanceDate', 'branding', 'scheduledReportsSent',
       'closeSteps', 'ledgerHealth', 'alerts', 'alertsSent', 'payrollApproval', 'requireTwoStep', 'refuseNegativeStock',
-      'modules', 'goodsLeaveWith', 'allocationRules', 'priceLists', 'salesReps', 'twoPersonRule', 'roleDashboards',
+      'modules', 'goodsLeaveWith', 'stockMovesAccountId', 'allocationRules', 'priceLists', 'salesReps', 'twoPersonRule', 'roleDashboards',
       'approvalDelegates', 'taxProfiles', 'factSources', 'brandingProfiles', 'expensePolicy', 'budgetControl',
       // tax rounding policy (Y-35, migration 20261101000000_workspace_tax_rounding)
       'taxRounding',

@@ -1,4 +1,5 @@
 import type { ChartAccount } from '../types';
+import { inChartOrder } from './accountUtils';
 
 /**
  * PM-04: the one rule for the Retainage Receivable control account. Invoice posting debits it and a
@@ -16,7 +17,8 @@ export const isRetainageReceivableAccount = (a: Pick<ChartAccount, 'type' | 'cat
  * picking the account customers owe (or vendors are owed) on when the workspace chose none. Both kinds are filed under
  * Receivables or Payables, so taking the first one could put every invoice in the retained account.
  */
-export function tradeFirst<T extends Pick<ChartAccount, 'name'>>(accounts: readonly T[]): T[] {
+export function tradeFirst<T extends Pick<ChartAccount, 'code' | 'name'>>(unordered: readonly T[]): T[] {
+  const accounts = inChartOrder(unordered);
   const retained = (a: T) => RETAINAGE_RECEIVABLE_KEYS.some(key => (a.name || '').toLowerCase().includes(key));
   return [...accounts.filter(a => !retained(a)), ...accounts.filter(retained)];
 }

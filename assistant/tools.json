@@ -5756,7 +5756,7 @@
     },
     {
       "name": "propose_inventory_stockpolicy",
-      "description": "Propose inventory.stockpolicy for review; never apply it to the live books. An owner chooses whether a sale may take stock below zero, or whether stock leaves with the invoice or with the delivery; do not use it to change stock quantities.\nExample input: {\"refuseNegativeStock\":true}\nINVALID_INPUT: Neither setting, or both, are sent. Send { refuseNegativeStock: true|false } or { goodsLeaveWith: \"invoice\"|\"delivery\" }.\nCONFLICT: An order is part-way, so invoices shipping the goods again would ship twice. Finish or undo the delivery first.\nFORBIDDEN: The caller is not an owner. Ask an owner to change this.",
+      "description": "Propose inventory.stockpolicy for review; never apply it to the live books. An owner chooses whether a sale may take stock below zero, whether stock leaves with the invoice or with the delivery, or whether moving stock between locations moves its value in the books too; do not use it to change stock quantities.\nExample input: {\"refuseNegativeStock\":true}\nINVALID_INPUT: No setting, or more than one, is sent, or the account cannot hold the value of moved stock. Send one of { refuseNegativeStock: true|false }, { goodsLeaveWith: \"invoice\"|\"delivery\" } or { stockMovesAccountId: an asset, liability or equity account, or null }.\nCONFLICT: An order is part-way, so invoices shipping the goods again would ship twice. Finish or undo the delivery first.\nFORBIDDEN: The caller is not an owner. Ask an owner to change this.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -5773,6 +5773,17 @@
               "invoice",
               "delivery"
             ]
+          },
+          "stockMovesAccountId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false
@@ -5780,7 +5791,7 @@
     },
     {
       "name": "propose_inventory_transfer",
-      "description": "Propose inventory.transfer for review; never apply it to the live books. Move units of an item between two locations; the total on hand and the books do not change. Do not use it to add or remove stock — that is inventory.adjust.\nExample input: {\"itemId\":\"item_123\",\"from\":\"Warehouse\",\"to\":\"Shop\",\"quantity\":3,\"date\":\"2026-11-01\"}\nINVALID_INPUT: The quantity is not positive, or the two locations are the same. Send a positive quantity and two different locations.\nNOT_FOUND: The item is not in this workspace. Use an item of this workspace.\nCONFLICT: There are fewer units at the \"from\" location. Check what is at that location first.",
+      "description": "Propose inventory.transfer for review; never apply it to the live books. Move units of an item between two locations; the total on hand does not change, and the books change by location only when the owner chose that. Do not use it to add or remove stock — that is inventory.adjust.\nExample input: {\"itemId\":\"item_123\",\"from\":\"Warehouse\",\"to\":\"Shop\",\"quantity\":3,\"date\":\"2026-11-01\"}\nINVALID_INPUT: The quantity is not positive, or the two locations are the same. Send a positive quantity and two different locations.\nNOT_FOUND: The item is not in this workspace. Use an item of this workspace.\nCONFLICT: There are fewer units at the \"from\" location. Check what is at that location first.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -12482,6 +12493,9 @@
                   ]
                 },
                 "enforceOnPost": {
+                  "type": "boolean"
+                },
+                "onlyWhereUsed": {
                   "type": "boolean"
                 },
                 "requiredOn": {

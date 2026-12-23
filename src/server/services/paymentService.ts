@@ -29,7 +29,7 @@ import {
   buildRetainageAccounts,
   computeRetainageSplit,
   assertPaymentAllocation,
-  documentLabelWeights,
+  openLabelWeights,
   payeeLabels,
   documentClearing,
   paymentFxAccount,
@@ -322,7 +322,7 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
         }
       });
 
-      labelWeights.push(...documentLabelWeights(docData, alloc.documentType, alloc.amountCents));
+      labelWeights.push(...await openLabelWeights(db, tx, workspaceId, docData, alloc, ledgerReady));
 
       // each document is cleared from the account its own entry put it on; only then from today's default
       const invoice = alloc.documentType === 'invoice';

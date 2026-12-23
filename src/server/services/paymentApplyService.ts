@@ -27,7 +27,7 @@ function bookCurrency(workspace: { currency?: unknown } | undefined): string {
 }
 
 import { documentControl } from './postedControlService';
-import { documentClearing, documentLabelWeights, payeeLabels, paymentFxAccount, PaymentApplyError } from './paymentOffsetLines';
+import { documentClearing, openLabelWeights, payeeLabels, paymentFxAccount, PaymentApplyError } from './paymentOffsetLines';
 
 export { PaymentApplyError } from './paymentOffsetLines';
 
@@ -124,7 +124,7 @@ export async function applyUnappliedPayment(db: Firestore, input: {
       if (alloc.amountCents > due) throw new PaymentApplyError(409, `${doc.number || alloc.documentId} has only ${formatCurrency(due, paymentCurrency)} left to pay`);
       const paid = (Number(doc.amountPaidCents) || 0) + alloc.amountCents;
       clearedByAlloc.push(await documentClearing(db, tx, workspaceId, doc, alloc, paymentCurrency, baseCurrency, docRate, ledgerReady));
-      labelWeights.push(...documentLabelWeights(doc, alloc.documentType, alloc.amountCents));
+      labelWeights.push(...await openLabelWeights(db, tx, workspaceId, doc, alloc, ledgerReady));
       docUpdates.push({ ref, updates: {
         amountPaidCents: paid,
         settledByRecordsCents: (Number(doc.settledByRecordsCents) || 0) + alloc.amountCents,
