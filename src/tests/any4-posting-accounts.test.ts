@@ -74,6 +74,29 @@ describe('a full credit leaves nothing under any branch, to the cent', () => {
   });
 });
 
+describe('the same with a discount, in a foreign currency', () => {
+  // the odd cents fall by rounding, so this only asks that the invoice and its full credit cancel out everywhere
+  for (const [name, more, discount, tax] of [['a discount', {}, 1, 1], ['dollars', { currency: 'USD', exchangeRate: 1.37 }, 0, 1], ['both', { currency: 'USD', exchangeRate: 1.37 }, 1, 2], ['a discount and no tax', {}, 1, 0]] as const) {
+    test(name, async () => {
+      for (const parts of [[1, 1], [1, 2], [5, 5], [7, 3]]) {
+        const amountCents = parts[0] + parts[1] - discount + tax;
+        const invoiced = { id: 'i4', number: 'I-4', date: '2026-09-10', status: 'pending', currency: 'EUR', ...more, amountCents, taxVersion: 2, taxAmountCents: tax, discountCents: discount, items: parts.map((cents, i) => ({ id: `l${i}`, description: 'Goods', quantity: 1, amountCents: cents, accountId: 'sales', dimensions: [north, south][i] })) } as unknown as Invoice;
+        const capture: NonNullable<LedgerPostContext['capture']> = [];
+        const context = { accounts, workspaces: [{ id: ws, currency: 'EUR' } as unknown as Workspace], today: '2026-09-30', transactions: [] as Transaction[], invoices: [invoiced], capture } as LedgerPostContext;
+        await postInvoiceLedger('i4', invoiced, ws, 'u1', undefined, context);
+        const posted = capture.flatMap(c => c.txs).map((t, i) => ({ ...t, id: `t${i}`, workspaceId: ws })) as unknown as Transaction[];
+        await postCreditNoteLedger('c4', { ...note, ...more, invoiceId: 'i4', amountCents, taxAmountCents: tax }, ws, 'u1', undefined, { ...context, transactions: posted });
+        const left: Record<string, number> = {};
+        for (const line of capture.flatMap(c => c.txs).flatMap(t => t.lines)) {
+          const key = `${['ar', 'tax'].includes(line.accountId) ? line.accountId : 'income and costs'} ${line.dimensions?.location}`;
+          left[key] = (left[key] || 0) + line.amountCents;
+        }
+        assert.deepEqual(Object.entries(left).filter(([, cents]) => cents !== 0), [], `${parts.join(' + ')}`);
+      }
+    });
+  }
+});
+
 describe('money kept back until a job is finished has its own receivable', () => {
   test('what is due now never lands on it, whichever account the chart lists first', async () => {
     const kept = account('kept', 'Retainage Withheld Receivable', 'asset', 'Receivables');
