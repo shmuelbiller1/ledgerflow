@@ -1,7 +1,8 @@
+import { minorToMajor, openBooksCurrency } from '../../lib/currencyMinorUnits';
 import { normalizeSearchText } from '../../lib/textNormalization';
 import { lineLabel } from '../../lib/canonicalLineDimensions';
 import { ChartAccount, Transaction, JournalEntry } from '../../types';
-import { isPostable, lineAmount } from '../../lib/txFilters';
+import { isPostable, lineAmount, baseAbsoluteTotal } from '../../lib/txFilters';
 import { allocateCents } from '../../lib/Allocation';
 import { resolveAccountRole } from '../../lib/accountUtils';
 
@@ -132,7 +133,8 @@ export class LedgerEngine {
 
   /** Computes derived search, period, magnitude, and balance metadata for a single transaction. */
   private static computeNormalizedMeta(t: Transaction, metadataJson: string): NormalizedMeta {
-    const absAmount = Math.abs(Math.round((t.totalAmountCents || 0) * (t.exchangeRate || 1))) / 100;
+    const home = openBooksCurrency();
+    const absAmount = minorToMajor(baseAbsoluteTotal(t, home), home);
     const tDate = t.date || '';
     const lineSearch = t.lines
       ?.map(

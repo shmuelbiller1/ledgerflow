@@ -40,7 +40,7 @@ export default function OwnerLens() {
   }, [transactions, accountMap, bookCurrency]);
 
   const monthStr = new Date().toISOString().slice(0, 7);
-  const explainer = useMemo(() => explainNetProfit(transactions, monthStr, accounts), [transactions, monthStr, accounts]);
+  const explainer = useMemo(() => explainNetProfit(transactions, monthStr, accounts, bookCurrency), [transactions, monthStr, accounts, bookCurrency]);
 
 
   return (

@@ -285,9 +285,9 @@ export function createImportActions(ctx: ActionContext, posting: PostingHelpers,
         // Attaching receipt to an existing transaction: balance the itemized lines with the settlement leg
         // a journal typed in a foreign currency keeps its lines in the books' and the rate for reference only: these
         // lines are in the books' already, so that rate must not be applied to them
-        const atHome = kept === books.toUpperCase();
+        const referenceRate = kept === books.toUpperCase() && (attachedTo?.exchangeRate ?? 1) !== 1;
         const balancedLines = balanceTransactionLines(debitLines, data.totalAmountCents || 0)
-          .map(l => (atHome ? { ...l, exchangeRate: 1, baseAmountCents: l.amountCents } : l));
+          .map(l => (referenceRate ? { ...l, exchangeRate: 1, baseAmountCents: l.amountCents } : l));
 
         const success = await handleUpdateTransaction(transactionId, {
           description: data.vendorName,

@@ -150,6 +150,7 @@ describe('LedgerEngine.normalizationCache isolation, invalidation, and memory bo
       currency: 'EUR',
       exchangeRate: 1.25,
       date: '2026-02-29',
+      lines: [{ accountId: 'acc-cash', amountCents: 600000 }, { accountId: 'acc-rev', amountCents: -600000 }],
     });
     const [norm] = LedgerEngine.normalize([fxTx]);
     assert.equal(norm._normalized.absAmount, 7500);

@@ -2,7 +2,7 @@
 import './helpers/dom';
 import { afterEach, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanup, render, renderHook, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import DrillDownModal from '../components/layout/DrillDownModal';
 import SplitEditor from '../components/transactions/SplitEditor';
 import { useLedgerData } from '../hooks/useLedgerData';
@@ -14,6 +14,8 @@ import { receiptToRecord } from '../lib/receiptIngestion';
 import { scheduleMoney } from '../lib/recurringBills';
 import { baseAbsoluteTotal } from '../lib/txFilters';
 import { TransactionValidator } from '../kernel/validation/TransactionValidator';
+import { LedgerEngine } from '../kernel/ledger/LedgerEngine';
+import { evaluateRuleCondition } from '../lib/rulesEngine';
 import { aiService } from '../services/aiService';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
@@ -49,14 +51,33 @@ describe('a 100.00 euro entry worth 110.00 dollars', () => {
     assert.equal(screen.queryByText(/Discrepancy/), null);
   });
 
+  test('the split editor takes a normal entry with both sides as balanced', () => {
+    setComponentWorkspace('owner', 'USD');
+    let saved = 0;
+    render(<SplitEditor transaction={euroEntry('a')} accounts={accounts} projects={[]} onSave={() => { saved++; }} onClose={() => {}} />);
+    assert.equal(screen.queryByText(/Discrepancy/), null);
+    fireEvent.click(screen.getByRole('button', { name: /Apply|Commit|Save/ }));
+    assert.equal(saved, 1);
+  });
+
+  test('the rate is not applied a second time to the stored total', () => {
+    const [entry] = LedgerEngine.normalize([euroEntry('a')]);
+    assert.equal(entry._normalized.absAmount, 110);
+  });
+
+  test('a rule limit in euros is held against the euros', () => {
+    const rule = { condition: { exactAmount: 100 } } as never;
+    assert.equal(evaluateRuleCondition(rule, euroEntry('a'), 'USD'), true);
+  });
+
   test('a drill-down on one account shows dollars', () => {
     setComponentWorkspace('owner', 'USD');
     render(<DrillDownModal isOpen onClose={() => {}} accountName="Office Supplies" transactions={[euroEntry('a')]} formatCurrency={c => formatCurrency(c, 'USD')} />);
     assert.match(document.body.textContent || '', /\$110\.00/);
   });
 
-  test('two of them are 110.00 dollars at risk of being paid twice', () => {
-    const result = DUPLICATE_DETECTION_ALGO.compute({ transactions: [euroEntry('a'), euroEntry('b')], accounts, reportingCurrency: 'USD' } as never, { timeWindowDays: 3 });
+  test('two of them are 110.00 dollars at risk of being paid twice, however old their stored total is', () => {
+    const result = DUPLICATE_DETECTION_ALGO.compute({ transactions: [{ ...euroEntry('a'), totalAmountCents: 10_000 }, euroEntry('b')], accounts, reportingCurrency: 'USD' } as never, { timeWindowDays: 3 });
     assert.match(JSON.stringify(result), /\$110\.00/);
   });
 
@@ -67,7 +88,8 @@ describe('a 100.00 euro entry worth 110.00 dollars', () => {
   });
 });
 
-test('a schedule is in the currency of the invoice or bill it copies', () => {
+test('a schedule is in the currency of the invoice, bill or estimate it copies', () => {
+  assert.deepEqual(scheduleMoney({ estimateTemplate: { currency: 'EUR', exchangeRate: 1.1 } } as never, 'USD'), { currency: 'EUR', exchangeRate: 1.1 });
   const rule = { template: { description: 'Bill' }, billTemplate: { currency: 'EUR', exchangeRate: 1.1 } } as never;
   assert.deepEqual(scheduleMoney(rule, 'USD'), { currency: 'EUR', exchangeRate: 1.1 });
   assert.equal(scheduleMoney({ template: {} } as never, 'ILS').currency, 'ILS');

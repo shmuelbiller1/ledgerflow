@@ -78,7 +78,9 @@ export default function SplitEditor({
   const nextLineKey = useRef(0);
 
   const totalCents = lines.reduce((sum, l) => sum + l.amountCents, 0);
-  const diff = entryTotalCents - totalCents;
+  // an entry with both its sides adds up to nothing; one side on its own adds up to the entry's total
+  const twoSided = transaction.lines?.some(l => l.amountCents > 0) && transaction.lines.some(l => l.amountCents < 0);
+  const diff = (twoSided ? 0 : entryTotalCents) - totalCents;
   const isBalanced = diff === 0;
 
   const lineKeysRef = useRef(lineKeys);
