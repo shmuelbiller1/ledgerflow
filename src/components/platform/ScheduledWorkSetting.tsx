@@ -41,9 +41,9 @@ export default function ScheduledWorkSetting({ works }: { works: readonly Schedu
         <label key={work} className={`flex min-h-11 items-start gap-3 py-2 text-sm ${isOwner ? 'cursor-pointer' : ''}`}>
           <input type="checkbox" className="mt-1" checked={scheduledWorkOn(workspace, work)} disabled={!isOwner || saving !== null}
             onChange={event => void change(work, event.target.checked)} />
-          <span>
-            <span className="block font-bold text-[var(--text)]">{t(`${work}.name`)}</span>
-            <span className="block text-xs text-[var(--muted)]">{t(`${work}.what`)}</span>
+          <span className="font-bold text-[var(--text)]">
+            {t(`${work}.name`)}
+            <span className="block text-xs font-normal text-[var(--muted)]">{t(`${work}.what`)}</span>
           </span>
         </label>
       ))}

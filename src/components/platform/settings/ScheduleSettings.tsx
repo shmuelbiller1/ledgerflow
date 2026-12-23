@@ -97,12 +97,6 @@ export default function ScheduleSettings() {
         </p>
       </div>
 
-      <div className="rounded-lg border border-[var(--line)] p-3">
-        <h3 className="text-sm font-bold text-[var(--text)]">{t('title')}</h3>
-        <p className="text-xs text-[var(--muted)]">{t('intro')}</p>
-        <ScheduledWorkSetting works={SCHEDULED_WORK} />
-      </div>
-
       {loading && <p role="status" className="text-xs text-[var(--muted)]">Reading the last run…</p>}
       {!loading && error && (
         <p role="alert" className="rounded-lg border border-[var(--neg)]/30 bg-[var(--neg)]/10 p-3 text-xs text-[var(--neg)]">{error}</p>
@@ -129,6 +123,12 @@ export default function ScheduleSettings() {
           )}
         </>
       )}
+
+      <div className="rounded-lg border border-[var(--line)] p-3">
+        <h3 className="text-sm font-bold text-[var(--text)]">{t('title')}</h3>
+        <p className="text-xs text-[var(--muted)]">{t('intro')}</p>
+        <ScheduledWorkSetting works={SCHEDULED_WORK} />
+      </div>
     </section>
   );
 }
