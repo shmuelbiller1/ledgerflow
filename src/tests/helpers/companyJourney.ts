@@ -5,7 +5,9 @@
  */
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { callApi, closeServer, liveApiEnv, listenOnRandomPort, restoreEnv, signTestJwt } from './liveApiServer';
+import { callApi, closeServer, liveApiEnv, listenOnRandomPort, restoreEnv } from './liveApiServer';
+import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from 'jose';
+import { setSigningKeysForTests } from '../../server/auth/supabaseAuth';
 import { quoteIdent } from '../../server/db/pg/sql';
 import { addMissingLabels, suggestedLabels } from '../../lib/businessPresets';
 import { withLabelRole } from '../../lib/labelRoles';
@@ -32,6 +34,16 @@ export interface CompanySetup {
 const ROWS = ['bankLines', 'reconciliations', 'payments', 'transactions', 'journalEntries', 'invoices', 'bills', 'creditNotes', 'vendorCredits', 'estimates', 'purchaseOrders',
   'inventory', 'stockMoves', 'customers', 'vendors', 'budgets', 'projects', 'timeEntries', 'dimensionNodes', 'taxRates', 'periods', 'notifications', 'outboxEvents', 'idempotencyKeys', 'auditLogs', 'chartAccounts'];
 
+/** An owner's sign-in token, signed as Supabase signs them now (a public key, not the shared secret). */
+async function signIn(uid: string, email: string): Promise<string> {
+  const { publicKey, privateKey } = await generateKeyPair('ES256', { extractable: true });
+  const kid = `any4-${uid}`;
+  setSigningKeysForTests(createLocalJWKSet({ keys: [{ ...(await exportJWK(publicKey)), kid, alg: 'ES256', use: 'sig' }] }));
+  return new SignJWT({ email, email_verified: true, aal: 'aal2', role: 'authenticated', user_metadata: { email_verified: true } })
+    .setProtectedHeader({ alg: 'ES256', kid, typ: 'JWT' })
+    .setSubject(uid).setAudience('authenticated').setIssuer(`${process.env.SUPABASE_URL}/auth/v1`).setIssuedAt().setExpirationTime('1h').sign(privateKey);
+}
+
 /** The server, one signed-in owner, and that owner's companies. */
 export async function startCompanies(label: string) {
   const env = liveApiEnv(label);
@@ -40,7 +52,7 @@ export async function startCompanies(label: string) {
   const [{ getDb }, { createApp }, { checkLedgerHealth }] = await Promise.all([import('../../server/db/firestore'), import('../../../server'), import('../../server/services/ledgerHealthService')]);
   const db = getDb();
   await db.pool.query("insert into auth.users (id,email,email_confirmed_at,raw_app_meta_data) values ($1::uuid,$2,now(),'{}'::jsonb)", [owner, email]);
-  const token = await signTestJwt({ uid: owner, email, aal: 'aal2', userMetadata: { email_verified: true } });
+  const token = await signIn(owner, email);
   const { server, base } = await listenOnRandomPort(await createApp());
   const made: string[] = [];
 
@@ -230,6 +242,7 @@ export async function startCompanies(label: string) {
     await db.pool.query('delete from public.workspaces where id = any($1)', [made]);
     await db.pool.query('delete from public.users where id = $1', [owner]);
     await db.pool.query('delete from auth.users where id = $1::uuid', [owner]);
+    setSigningKeysForTests(null);
     restoreEnv(env);
   };
   return { db, owner, base, token, company, stop };
