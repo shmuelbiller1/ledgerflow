@@ -125,6 +125,7 @@ export function planJobs(scope) {
   const longRuns = scope.docs_only !== true;
   const plan = [
     { jobs: ['changes'], runs: true, because: 'every run classifies its diff' },
+    { jobs: ['flo_gate'], runs: true, because: 'the Flo regression gate runs on every pull request' },
     { jobs: ['docs_checks'], runs: scope.docs_only === true,
       because: 'documentation only: the unit tests that read a doc (scripts/ci-doc-tests.mjs)' },
     { jobs: ['validate'], runs: longRuns,

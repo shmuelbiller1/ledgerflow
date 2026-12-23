@@ -31,7 +31,7 @@ const facts: FloTurnFacts = {
   verification: { amount: 'pass' }, askedClarification: false, toolsBeforeClarification: 0,
   calculationFailed: false, calculationInvalidInput: false, emptyToolResults: 0, missingCapability: false,
   policyRefusalCodes: [],
-  proposal: { drafted: 0, highRiskAttempts: 0, blockedAttempts: 0, unsafeAttempts: 0, duplicatePrevented: 0, heavilyEdited: 0, rejected: 0, duplicateDrafts: 0 },
+  proposal: { drafted: 0, highRiskAttempts: 0, blockedAttempts: 0, unsafeAttempts: 0, duplicateDrafts: 0 },
 };
 
 const metric = {
@@ -170,6 +170,38 @@ test('a report records a feedback row, and an unknown answer is refused', async 
     body: JSON.stringify({ executionId: 'flo-exec-missing', stepId: 'step-1', outcome: 'rejected' }),
   });
   assert.equal(outcome.status, 404, 'the client-controlled outcome route is retired');
+});
+
+test('feedback preview cleans every ticked piece with the workspace clean-up and writes nothing', async t => {
+  const { db, rows } = memoryDb();
+  await seed(db);
+  await db.collection('customers').doc('c1').set({ workspaceId: 'w', name: 'Acme Ltd' });
+  const app = express(); app.use(express.json());
+  app.use('/api/v1/workspaces/:workspaceId/flo', signIn, createFloQualityPersonRouter(db));
+  const { base, close } = await serve(app);
+  t.after(close);
+  const beforeFeedback = rows('floFeedback').size;
+  const beforeAccess = rows('floAccessLog').size;
+  const preview = await call(base, '/api/v1/workspaces/w/flo/feedback/preview', 'owner', 'POST', {
+    executionId: 'flo-exec-routes', rating: 'down', categories: ['wrong_period'], language: 'he',
+    share: { diagnostics: true, questionAndAnswer: true, previousMessages: true, selectedAccountingDetails: true },
+    sharedText: {
+      questionAndAnswer: { question: 'Did Acme Ltd pay?', answer: 'Acme Ltd paid 1,250.00.' },
+      previousMessages: [{ role: 'person', text: 'Acme Ltd is the customer' }],
+      selectedAccountingDetails: { customer: 'Acme Ltd', period: '2026-11-01..2026-11-30', basis: 'accrual' },
+    },
+  });
+  assert.equal(preview.status, 200, JSON.stringify(preview.body));
+  const cleaned = preview.body.cleaned as Row;
+  const serialized = JSON.stringify(cleaned);
+  assert.ok(!serialized.includes('Acme Ltd'));
+  assert.ok(!serialized.includes('1,250'));
+  assert.match(String(cleaned.previousMessages), /\[CUSTOMER_1\]/);
+  assert.match(String(cleaned.selectedAccountingDetails), /period/);
+  assert.equal((preview.body.preview as Row).sending, true);
+  assert.match(JSON.stringify(preview.body.preview), /בדיקת|תצוגה|דירוג|השאלה/);
+  assert.equal(rows('floFeedback').size, beforeFeedback, 'preview does not create a feedback row');
+  assert.equal(rows('floAccessLog').size, beforeAccess, 'preview does not log a content view');
 });
 
 test('the admin half is registered under its own address and refuses a caller with no token', async t => {

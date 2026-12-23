@@ -52,6 +52,7 @@ export interface IntegrationSyncPage {
 
 export interface IntegrationSyncAdapter {
   pullPage(params: {
+    db: Firestore;
     connection: PublicIntegrationConnection;
     credentials: IntegrationCredentialMaterial;
     cursor: string | null;
@@ -60,6 +61,7 @@ export interface IntegrationSyncAdapter {
     bookCurrency?: string;
   }): Promise<IntegrationSyncPage>;
   fetchEntity?(params: {
+    db: Firestore;
     connection: PublicIntegrationConnection;
     credentials: IntegrationCredentialMaterial;
     entityType: ExternalLinkEntityType;
@@ -467,7 +469,7 @@ export async function runIntegrationConnectionSync(
 
     try {
       for (let p = 0; p < maxPages; p++) {
-        const page = await adapter.pullPage({ connection: auth.connection, credentials: auth.credentials, cursor, pageSize, bookCurrency });
+        const page = await adapter.pullPage({ db, connection: auth.connection, credentials: auth.credentials, cursor, pageSize, bookCurrency });
         for (const item of page.records) {
           const res = await forwardIngest(
             db,
@@ -590,6 +592,7 @@ export async function retryQuarantinedSyncException(
       try {
         const bookCurrency = bookCurrencyFrom((await db.collection('workspaces').doc(input.workspaceId).get()).data()) ?? '';
         item = await adapter.fetchEntity({
+          db,
           connection: auth.connection,
           credentials: auth.credentials,
           entityType: exc.entityType,

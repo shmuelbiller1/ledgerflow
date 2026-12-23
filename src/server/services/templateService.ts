@@ -1,5 +1,6 @@
 import type { DocumentData, Firestore, Transaction } from '../db/firestore';
 import { BUSINESS_TEMPLATES } from '../../lib/businessTemplates';
+import { mergedTemplateAccounts } from '../../lib/templateMerge';
 
 /**
  * Applies a chart-of-accounts template to a workspace on the server, in one database transaction.
@@ -38,6 +39,8 @@ export interface ApplyTemplateInput {
   workspaceId: string;
   uid: string;
   templateId?: string;
+  /** several built-in templates as one chart, the main one first */
+  templateIds?: string[];
   accounts?: unknown[];
 }
 
@@ -53,15 +56,17 @@ export interface PreparedTemplate {
  * are valid. Then `applyTemplateInTransaction` holds the write, so the command runner's transaction
  * also holds the audit line — a direct caller's own `db.runTransaction` awaits both steps.
  */
-export function prepareAccountTemplate(input: { templateId?: string; accounts?: unknown[] }): PreparedTemplate {
-  const template = input.templateId ? BUSINESS_TEMPLATES[input.templateId] : undefined;
-  if (input.templateId && !template) throw new TemplateError(404, `Unknown template ${input.templateId}`);
-  const source = template ? template.accounts : input.accounts;
+export function prepareAccountTemplate(input: Pick<ApplyTemplateInput, 'templateId' | 'templateIds' | 'accounts'>): PreparedTemplate {
+  const ids = input.templateId ? [input.templateId] : input.templateIds || [];
+  const unknown = ids.find(id => !Object.hasOwn(BUSINESS_TEMPLATES, id));
+  if (unknown !== undefined) throw new TemplateError(404, `Unknown template ${unknown}`);
+  // one list as it is written; several as one chart, so no list loses an account whose number another one uses
+  const source = ids.length === 1 ? BUSINESS_TEMPLATES[ids[0]].accounts : ids.length > 1 ? mergedTemplateAccounts(ids) : input.accounts;
   if (!Array.isArray(source) || source.length === 0) throw new TemplateError(400, 'Choose a template or send the accounts');
   if (source.length > 500) throw new TemplateError(400, 'Too many accounts');
   const accounts = source.map(sanitizeTemplateAccount).filter((a): a is DocumentData => a !== null);
   if (accounts.length === 0) throw new TemplateError(400, 'None of the accounts is valid (each needs a name and a type)');
-  return { accounts, templateId: input.templateId, topology: template?.topology as DocumentData | undefined };
+  return { accounts, templateId: ids[0], topology: ids.length > 0 ? BUSINESS_TEMPLATES[ids[0]].topology as DocumentData : undefined };
 }
 
 export async function applyTemplateInTransaction(db: Firestore, t: Transaction, input: ApplyTemplateInput, prepared: PreparedTemplate) {

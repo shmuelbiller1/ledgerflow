@@ -11,6 +11,7 @@ import { allowanceProblem, ptoBalance, timeOffProblem, type TimeOff } from '../.
 import { formatCurrency, formatDate, getLocalDateISO } from '../../lib/utils';
 import type { Employee, PayRun } from '../../types';
 import { saveEmployee } from '../../lib/recordWrites';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 type Saved = Pick<Employee, 'ptoHoursPerYear' | 'ptoOpeningHours' | 'ptoTaken'>;
 
@@ -31,6 +32,7 @@ function keyed(list: TimeOff[]) {
 }
 
 export function TimeOffCell({ employee, runs, canWrite }: { employee: Employee; runs: PayRun[]; canWrite: boolean }) {
+  const bookCurrency = useBookCurrency();
   const [open, setOpen] = useState(false);
   const [perYear, setPerYear] = useState('');
   const [opening, setOpening] = useState('');
@@ -103,7 +105,7 @@ export function TimeOffCell({ employee, runs, canWrite }: { employee: Employee; 
   return (
     <>
       <div className="font-mono text-[var(--text)]">{hasPto ? `${pto.balanceHours} h` : <span className="text-[var(--muted)]">not set</span>}</div>
-      {hasPto && <div className="text-xs text-[var(--muted)]">worth {formatCurrency(pto.valueCents)}</div>}
+      {hasPto && <div className="text-xs text-[var(--muted)]">worth {formatCurrency(pto.valueCents, bookCurrency)}</div>}
       <button type="button" onClick={start} className="mt-1 text-xs font-semibold text-[var(--text)] hover:underline">
         Time off<span className="sr-only"> of {employee.name}</span>
       </button>
@@ -115,7 +117,7 @@ export function TimeOffCell({ employee, runs, canWrite }: { employee: Employee; 
               <button type="button" onClick={closeDialog} className="text-[var(--muted)] hover:text-[var(--text)]">Close</button>
             </div>
             <p role="status" className="text-sm text-[var(--text)]">
-              {pto.balanceHours} hours available (worth {formatCurrency(pto.valueCents)}): {employee.ptoOpeningHours || 0} brought in + {pto.earnedHours} earned by {pto.runs} pay run{pto.runs === 1 ? '' : 's'} − {pto.takenHours} taken.
+              {pto.balanceHours} hours available (worth {formatCurrency(pto.valueCents, bookCurrency)}): {employee.ptoOpeningHours || 0} brought in + {pto.earnedHours} earned by {pto.runs} pay run{pto.runs === 1 ? '' : 's'} − {pto.takenHours} taken.
             </p>
             {error && <p role="alert" className="text-sm text-[var(--neg)]">{error}</p>}
 

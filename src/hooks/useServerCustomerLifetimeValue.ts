@@ -6,6 +6,7 @@ import { anyCollectionCapped } from '../lib/ledgerCollections';
 import { useLedgerCollections } from './useLedgerCollections';
 import { customerLifetimeValue, type CustomerLifetimeValueReport } from '../lib/customerLifetimeValue';
 import { useServerRangeReport, type RangeReportSource } from './useServerRangeReport';
+import { useBookCurrency } from './useBookCurrency';
 
 /** "All recorded history" on the wire (the route's ALL_HISTORY_FROM). */
 const ALL_HISTORY_FROM = '0001-01-01';
@@ -23,7 +24,7 @@ export function useServerCustomerLifetimeValue(asOf: string, from: string, lifes
   { report: CustomerLifetimeValueReport | null; source: RangeReportSource } {
   useLedgerCollections('customers', 'invoices', 'creditNotes', 'inventory', 'transactions', 'accounts');
   const workspaceId = useAuthStore(s => s.currentWorkspaceId) || '';
-  const baseCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const baseCurrency = useBookCurrency();
   const customers = useLedgerStore(s => s.customers);
   const invoices = useLedgerStore(s => s.invoices);
   const creditNotes = useLedgerStore(s => s.creditNotes);

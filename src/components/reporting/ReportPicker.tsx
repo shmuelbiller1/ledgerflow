@@ -6,6 +6,7 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { useUIStore } from '../../stores/useUIStore';
 import { useReportText } from './useReportText';
 import ExpandableSection from '../ui/ExpandableSection';
+import { businessKinds } from '../../lib/businessKinds';
 
 type GroupId = 'Statements' | 'Sales' | 'Purchases' | 'Stock' | 'Tax' | 'Banking' | 'Analysis';
 const GROUP_ORDER: GroupId[] = ['Statements', 'Sales', 'Purchases', 'Stock', 'Tax', 'Banking', 'Analysis'];
@@ -160,8 +161,8 @@ export default function ReportPicker({ activeTab, onSelect }: { activeTab: strin
   const filtered = REPORT_TABS_REGISTRY.filter(r => `${r.label.en} ${r.label.he} ${r.id} ${reportQuestion(r.id)} ${reportQuestion(r.id, 'he')}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
   const pinned = pins.filter(p => p.tab === 'reports' && p.sub && REPORT_TABS_REGISTRY.some(r => r.id === p.sub)).map(p => p.sub!);
   // EU-F3: until the person pins their own, eight chosen for the kind of business
-  const businessType = useAuthStore(st => st.getCurrentWorkspace()?.businessType);
-  const starred = starredReports(businessType).filter(id => REPORT_TABS_REGISTRY.some(r => r.id === id));
+  const kinds = businessKinds(useAuthStore(st => st.getCurrentWorkspace()));
+  const starred = starredReports(kinds).filter(id => REPORT_TABS_REGISTRY.some(r => r.id === id));
   const select = (id: string) => {
     if (!REPORT_TABS_REGISTRY.some(r => r.id === id)) return;
     recordRecent(id);

@@ -73,8 +73,17 @@ export async function refuseSecondBillFromFile(db: Firestore, t: FirestoreTransa
     const prepared = await t.get(bills.where('workspaceId', '==', workspaceId).where('metadata.evidenceDocumentId', '==', fileId));
     others.push(...prepared.docs.map(row => ({ ...row.data(), id: row.id }) as Row));
   }
-  const same = others.find(other => other.id !== billId && issued(other) && currency(other) === currency(bill)
-    && (other.amountCents === bill.amountCents || (plain(other.number) !== '' && plain(other.number) === plain(bill.number))));
+  const subdocument = text((bill.metadata as Record<string, unknown> | undefined)?.evidenceSubdocumentId);
+  const subdocumentOf = (row: Record<string, unknown>) => text((row.metadata as Record<string, unknown> | undefined)?.evidenceSubdocumentId);
+  const same = others.find(other => {
+    if (other.id === billId || !issued(other) || currency(other) !== currency(bill)) return false;
+    const otherSubdocument = subdocumentOf(other);
+    // One file can hold distinct subdocument bills: different stable subdocuments are not duplicates,
+    // while the same subdocument is always one bill.
+    if (subdocument && otherSubdocument && subdocument !== otherSubdocument) return false;
+    if (subdocument && otherSubdocument && subdocument === otherSubdocument) return true;
+    return other.amountCents === bill.amountCents || (plain(other.number) !== '' && plain(other.number) === plain(bill.number));
+  });
   if (same) {
     throw new BulkRefusal(409, { error: `The file for this bill is already in the books as bill ${text(same.number) || same.id}. Issuing both would count it twice. Delete this draft, or unlink the file if it belongs to a different bill.` });
   }

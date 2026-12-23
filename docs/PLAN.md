@@ -471,8 +471,8 @@ the functions, not of the screens.
 
 | Place | What was found |
 |---|---|
-| Setup | The first question offers 9 kinds of business. 16 of the 25 ready-made charts of accounts come with no suggested labels (`businessPresets.ts`). |
-| Setup | The distributor preset calls its `location` label "Warehouse"; the distributor group blueprint adds a second label, `warehouse`. Choosing both gives two labels named Warehouse, and stock follows only `location`. |
+| Setup | The first question offers 9 kinds of business. 16 of the 25 ready-made charts of accounts come with no suggested labels (`businessPresets.ts`). **Fixed in #1589 (4120eeccc):** any number of kinds, and any label with any business. |
+| Setup | The distributor preset calls its `location` label "Warehouse"; the distributor group blueprint adds a second label, `warehouse`. Choosing both gives two labels named Warehouse, and stock follows only `location`. **Fixed in #1589:** setup no longer uses the blueprints, and labels with the same name become one. |
 | Tools page | "Relevant to you" looks for business kinds that do not exist (`ecommerce`, `real-estate`, `freelance`), so only software businesses get a match (`ToolsCatalog.tsx`). |
 | Tests | `property` is the label in 136 places in the tests; `department` in 2 and `vehicle` in 1. |
 | Flo's test | All 104 questions are about one small company. None covers a branch, stock or a group of companies. |
@@ -490,6 +490,18 @@ the functions, not of the screens.
    day reports, job billing forms). They stay parked (BI-01 to BI-16).
 5. **Countries are separate from trades.** The US and Israel are the deepest today. Elsewhere, bookkeeping works and tax
    help is thinner; the product says so.
+
+**Currency, for every business (owner, 23 Dec).** One business works in one currency, another in five at once, and another
+moves to a new country. What each of them needs:
+
+| Need | Where it stands |
+|---|---|
+| Several currencies at once | Works: each invoice, bill, entry and bank account can have its own; totals are in the home currency. |
+| A label value or company (an LLC, a branch) that brings its own currency | Works for new invoices, bills and entries, and a branch follows its company (#1570). It is optional and can be changed on every form. |
+| Companies with separate books in different currencies, added up in one | Works: Group Summary. |
+| A report of one set of books, or of one label value, in another currency | Not built: ANY-9 in #1319. |
+| The wrong home currency was picked at the start | Not built, refused today: ANY-8 (a). First to build. |
+| The business moves to another home currency | Not built, refused today: ANY-8 (b): new books from a chosen day, the balances carried over, the old years kept and one click away. |
 
 **How we know it stays general: six test companies**, taken through the same steps (set up, import, invoice, bill, bank
 match, month close, reports, ask Flo):
@@ -575,5 +587,172 @@ amount above the limit, and a line the bank later changed or withdrew.
 with the right answers. Any wrong match among the clear ones is a bug to fix first. Tests cover: the same line twice, two workers at
 once, a line the bank withdrew, a closed month, a removed person, yen and dinar books, and two sets of books.
 
-**Order of work:** (1) "how it was entered" on every entry, with the filter; (2) matches proposed every day; (3) the switch
-and recording alone; (4) the weekly page. Checklist: #1470 D07 and H08.
+**Order of work:** (1) "how it was entered" on every entry, with the filter (done, #1573); (2) matches proposed every day (done, #1577); (3) the switch
+and recording alone (done for bank lines that match one invoice or bill, #1591; lines covered by an approved rule are left); (4) the weekly page (the page "Who did what" in §21). Checklist: #1470 D07 and H08.
+
+## 21. An outside agent can keep the whole set of books (owner, 23 Dec)
+
+The goal in the owner's words: an agent does all the bookkeeping, and in the books a person can see what the agent did,
+marked as the agent's, and can change it.
+
+**Where it stands.** An outside assistant (Claude, ChatGPT or another) can connect through a sign-in page (#1587). Since
+#1595 it can read the whole books at the level the owner chose, and prepare every action Flo can prepare, for a person to
+accept. Both go through one shared check of role, plan and limits; there is no second set of tools. So levels 1 and 2 below
+are built. Left: the page "Who did what", the link to the prepared work, and level 3, which waits for the owner's limits.
+
+**Three levels, chosen by the owner of the books for each app, and changed or stopped at any time:**
+
+| Level | What the agent may do |
+|---|---|
+| 1. Look | Read reports, entries, invoices, bills, customers, vendors, bank lines and open questions. Supplier tax numbers and full bank numbers stay hidden. |
+| 2. Prepare | Prepare everything Flo can prepare: invoices, bills, payments received, journal entries, bank matches, categories, labels, month-end steps. A person accepts all of it at once, some of it, or none, and can change a line first. |
+| 3. Record alone | Record without waiting, inside the limits below. What falls outside goes to level 2 by itself instead of being refused. |
+
+**Limits at level 3** (the same rules as §20, in the same code): off at the start; the owner picks an "always ask me above
+this" amount, and there is no built-in one; a new customer or vendor, another currency, and anything LedgerFlow itself is not
+sure about is asked. **Never at any level:** pay, send, file, delete, change a closed month, change who has access. Documents
+an agent reads can contain text meant to trick it, so these limits are kept by the server, never by the agent's good behaviour.
+
+**What the person sees: the books stay clean, and one page shows who did what (owner, 23 Dec)**
+
+Marks on every row of every screen would make the books hard to read, so there are none. Four ways were compared:
+
+| Way | Decision |
+|---|---|
+| A name or colour on every row, everywhere | No. It fills every screen with something a person needs once a week. |
+| A separate page for each agent | No. With three agents there are three places to look, and no way to see them side by side. |
+| Only a filter on the entries | Not enough. It finds entries, but not what was refused, changed, undone or is still waiting. |
+| **One page, "Who did what", with a light colour for each agent** | **Yes.** |
+
+- **Everyday screens** show nothing extra. Opening one entry shows one small line, "Added by …", which leads to its place on the page.
+- **"Who did what"** is the audit trail page made easy, not one more page beside it. The people, LedgerFlow itself, Flo and each
+  connected agent stand at the top with how much each did; pressing a name shows only that one. An agent's lines have its own
+  light background colour. People's lines stay plain, so an agent's work stands out. The name is always written too, because colour
+  alone does not work for everyone or on paper.
+- It opens on "since your last look". Each line says what was done, why, from which document or bank line, when, and who allowed
+  it, and can be left, changed or undone. An undo adds a reversing entry, so both stay in the history. One button undoes a whole
+  run. What an agent is waiting on and what it was refused are there too. This is also the weekly page of §20: one page, not two.
+- **A name for each connection.** The sign-in page asks "What do you want to call it?", filled in with the app's own name, so
+  two connections of the same app can be "Bills helper" and "Bank helper". LedgerFlow picks a free colour. Both can be changed
+  later in Settings. The app's own name stays visible beside the chosen one, so a name cannot hide which app it is.
+- The server writes who did it, by the connection itself and not only its name. The agent cannot leave it out or change it, a new
+  name also shows on older lines, and the history keeps the name used at the time.
+
+**The same page for people** (owner, 23 Dec)
+
+- An owner with workers uses this same page to see which person did what. Pressing a person's name shows only their lines, with
+  their role in these books.
+- People are told apart by name, not by colour: colours mean "an agent did this". Work an agent prepared and a person accepted
+  shows both: who prepared it and who accepted it.
+- "Undo the whole run" is for agents and imports. A person's work is undone line by line, by someone whose role allows it.
+- It shows work in the books only: no hours, no scores and no ranking of people. A person who left keeps their name on what they did.
+- Who may open it stays as it is for the audit trail today: everyone who can open the books.
+
+**What keeps this page dependable**
+
+- One record, not two. The page reads the audit trail that already exists, whose records are chained so a changed or missing one
+  shows. It keeps no list of its own that could disagree with it.
+- The entry and its line in the trail are saved together, or neither is. An agent's work can never be in the books without its line.
+- A stopped or removed connection keeps its name and colour on what it did. Colours come from one fixed set, readable in light and
+  dark, and are never given to a second connection while one of the set is free.
+- Undo goes through the same checks as any change: a closed month, a payment already matched or an entry changed since is explained,
+  not forced. Undoing a run says beforehand what can be undone and what cannot.
+- It is tested with several agents and people at once, thousands of lines, a renamed and a removed connection, two sets of books
+  that must never show each other's lines, and yen and dinar books.
+- It follows the books of the person using it: someone with no agents sees people and LedgerFlow only, and nothing to set up.
+
+**Order of work** (checklist: #1470 E11 to E14)
+
+1. Level 1 in full, chosen on the sign-in page.
+2. Level 2: the outside door uses the same list of actions as Flo.
+3. The page "Who did what", with a name and colour for each connection, and undo. It comes before level 3, so that nothing is ever recorded alone without a place to check it.
+4. Level 3, sharing its switch, limits and marks with §20 step 3. It first runs in "would have recorded" mode on made-up books,
+   and any wrong entry among the clear ones is a bug to fix first.
+
+Steps 1 to 3 go ahead. Step 4 is built with its switch off, and the owner confirms its limits before anyone can turn it on.
+
+## 22. One way of working for Flo and outside agents (owner, 23 Dec)
+
+The owner asked for the best way to make memory, tools, drafts and approvals work together without friction, also when a person
+accepts something on the other app's screen. This section is that answer. It adds to §20 and §21 and changes nothing in them.
+
+**The one path.** Everything an agent wants to do, Flo or an outside one, goes the same way:
+
+1. **Draft.** It is written in a separate draft area, never in the live books. Reports count it only when a person asks for that.
+2. **Check.** LedgerFlow works out the real effect and checks role, limits, closed months and duplicates.
+3. **Yes.** A person says yes, or the owner's switch does within its limits (§20, §21).
+4. **Live.** The entry goes into the books at once, marked with who prepared it and who said yes.
+
+Recording alone is this same path with the yes given beforehand. There is no second, quicker door with fewer checks.
+
+**Where a person can say yes**
+
+| Place | How it works | State |
+|---|---|---|
+| In the Flo chat | Accept, change or remove right under the answer | Works today |
+| In LedgerFlow, "Drafts" | Everything waiting, one press for all that is ready | Works today |
+| From a link the outside app shows | Opens exactly that work, already checked, with one Accept button. If signed in, that is one press | To build |
+| On the outside app's own screen | See below | To build, off until the owner of the books turns it on |
+
+**Accepting on the outside app's screen.** Claude or ChatGPT may show "Allow this?" and the person presses yes. LedgerFlow does
+not see that press. It only gets a message from the app, and the same message could come without any press, for example when the
+app is set to "always allow". So it cannot be treated as proof that a person agreed. What we do:
+
+- The owner chooses it for one connection, in plain words: "What I approve in this app goes into my books."
+- It has the same limits as §21 level 3, because in truth it is the same trust: an amount above which LedgerFlow asks, and never
+  pay, send, file, delete, change a closed month or change who has access.
+- The app must do it in two steps. First it prepares, and gets back the exact effect to show the person. Then it records that same
+  prepared work by its number. If anything changed in between, it is refused and shown again.
+- It is marked "through (name of the connection)", never "approved by" a person, since LedgerFlow did not see that person.
+- What is outside the limits is not lost. It waits as a draft, and the app gets the link.
+
+**Memory: three kinds, kept apart**
+
+| Kind | Example | Whose | At the start |
+|---|---|---|---|
+| What the books have learned | "This phone company is always Phone expense" | The set of books, so every person and agent that may see it gets the same answer | On. Seen, changed and removed in Settings |
+| Conversations with Flo | "Continue what we did yesterday" | One person in one set of books | Off. Asked once, at the moment it would help |
+| What an outside app remembers | Its own chats | That app; LedgerFlow cannot see or clear it | Not ours. The sign-in page says so |
+
+- What was learned is a suggestion, never a permission. Only a rule a person approved can record alone (§20).
+- When a person corrects something twice the same way, LedgerFlow offers to make it a rule. One press, and nobody is asked again.
+- An agent that changes loses nothing, because the knowledge is in the books and not in the agent.
+- Facts and amounts are always read again from the books, never taken from memory.
+
+**Tools: few to load, everything reachable.** Flo has about 265 actions but loads around 25 and finds the rest by searching. An
+outside agent gets the same: read, search for an action, prepare, record, and status. Not 151 separate tools, which would confuse
+the agent and fill its memory. New actions then appear for both by themselves, with the same checks.
+
+**Friction to remove, in this order**
+
+1. The link that opens exactly the prepared work with one Accept button, also on a phone.
+2. One waiting list for each person. Today a person can have three open drafts, and a steady agent would fill them. Each connection
+   gets one running draft that it adds to.
+3. Waiting work must not disappear. Drafts end after seven days; the work is kept and checked again when opened (#1470 D12).
+4. When the books changed meanwhile but nothing about this draft did, it is checked again by itself and not asked about.
+5. An agent collects its questions and asks them together, once. The answer becomes a rule where the person wants that.
+6. One notice a day at most, and only when something needs a person.
+
+**How two others do it** (owner, 23 Dec; checked on their own pages that day)
+
+| | Digits | Puzzle | LedgerFlow |
+|---|---|---|---|
+| An outside agent changes an open month | Applied at once, within the person's role ([source](https://digits.com/blog/write-mcp/)) | Reading only at first; writing is turned on for each connection, and each change is confirmed ([source](https://puzzle.io/api-mcp)) | A draft; a person says yes, or the owner's switch does within its limits |
+| It changes a closed month | Waits in a review list | Not found | Never. The work is kept as a question, see below |
+| Who did it | "What changed, who did it, and the request behind it", tied to documents and sign-off ([source](https://digits.com/blog/meet-your-digits/)) | In the audit log; under which name was not found | Each connection under its own name, with who said yes |
+
+LedgerFlow keeps its own way: a person says yes in an open month too, and an agent is never shown as the person. Three things are
+taken over:
+
+- **Kinds of work for each connection.** Beside the level, the owner can limit a connection to some kinds of work, such as bills
+  only, or sales only (E12).
+- **A change to a closed month is not lost.** The agent is told why it cannot be done, and the owner sees it as an open question
+  with the change written out. Only a person can reopen the month (E12).
+- **An unclear bank line can be answered by a short reply,** and the answer can become a rule. In the app first; by email once
+  LedgerFlow has its own address (E17).
+
+**The other direction: LedgerFlow collecting from other places.** Bank lines, a mailbox for receipts, and sales systems bring in
+facts, and the same path above turns them into drafts. Plaid and Composio stay the chosen ways in. They wait for the name and domain (owner, 23 Dec).
+
+**Order of work:** the page "Who did what" and full reading first (§21), then the small set of tools with the accept link, then one running
+draft for each connection, then recording from the outside app. Checklist: #1470 E11 to E16.

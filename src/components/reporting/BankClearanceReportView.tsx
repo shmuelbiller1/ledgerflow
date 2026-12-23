@@ -16,6 +16,7 @@ import { csvMoneyForBook } from '../../lib/csvExport';
 import { TanStackDataGrid } from '../ui/TanStackDataGrid';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useReportText } from './useReportText';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 type ClearanceRow = ReturnType<typeof bankClearance>['rows'][number];
 
@@ -37,7 +38,7 @@ export default function BankClearanceReportView() {
   const loadedWorkspaceId = useDataNeedsStore(s => s.loadedWorkspaceId);
   const current = isGuest || (!!workspaceId && workspaceId === loadedWorkspaceId);
   const ready = current && health.ready;
-  const currency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const currency = useBookCurrency();
   const accounts = useLedgerStore(s => s.accounts);
   const transactions = useLedgerStore(s => s.transactions);
   const bankLines = useLedgerStore(s => s.bankLines);

@@ -48,9 +48,11 @@ export const DAILY_JOBS: DailyJobDescriptor[] = [
   { id: 'floQualityRetention', name: 'How long Flo keeps quality records', what: 'Cleaned diagnostics of an answer are cleared after 30 days, the technical quality record after 90, and what a customer shared with support 30 days after the case closes. Nothing is deleted from the books or their audit trail.' },
   { id: 'sellerMetering', name: 'Seller metering snapshots', what: 'A seller who turned on the daily run gets one metering snapshot for last month with their own rates. It is not an invoice and no charge is made.' },
   { id: 'utilityBills', name: 'Utility bills to review', what: 'Lists due or overdue utility bills for opted-in workspaces. Read-only: nothing is posted, paid, filed or emailed.' },
+  { id: 'recordMatches', name: 'Recording certain bank matches', what: 'Only where an owner turned it on: a bank line that is certainly the payment of one open invoice or bill is recorded, up to the amount they set. Each entry says it came in this way.' },
   { id: 'bankMatching', name: 'Bank lines to match', what: 'Lists pending bank lines with an open matching invoice or bill for opted-in workspaces. Read-only: nothing is matched or posted.' },
   { id: 'receiptProcessing', name: 'Receipts to process', what: 'Lists unlinked uploaded receipts for opted-in workspaces. Read-only: nothing is linked or posted.' },
   { id: 'monthEndChecklist', name: 'Month-end checklist', what: 'Lists last month\'s close reminder and due checklist steps for opted-in workspaces. Read-only: nothing is posted, filed or closed.' },
+  { id: 'partnerWorkSchedules', name: 'Outside-assistant work schedules', what: 'Saved schedules from connected external assistants run once per due slot and only create a reminder or a draft proposal for a person to review. Nothing is accepted, posted or paid.' },
   { id: 'backgroundJobs', name: 'Preparing bills from files', what: 'Evidence runs waiting in the queue are recovered after a restart or stopped worker, expired leases are handed to a new worker, and finished run records past their retention window are cleared.' },
 ];
 

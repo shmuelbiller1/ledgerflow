@@ -1,5 +1,6 @@
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 import { runCommand } from '../../lib/runCommand';
-import { isPostable } from '../../lib/txFilters';
+import { isPostable, baseAbsoluteTotal } from '../../lib/txFilters';
 import { collection, getDocs, query, where } from '../../lib/db/firestore';
 import { db } from '../../firebase';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -66,9 +67,10 @@ export function createIntegrityActions(ctx: ActionContext) {
         return;
       }
 
+      const home = openBooksCurrency();
       // Feature Engineering: Normalized Amount and Normalized Time
       const maxAmount = txs.reduce((max, t) => {
-        const amt = Math.abs(Math.round((t.totalAmountCents || 0) * (t.exchangeRate || 1)));
+        const amt = baseAbsoluteTotal(t, home);
         return amt > max ? amt : max;
       }, 0);
       
@@ -86,7 +88,7 @@ export function createIntegrityActions(ctx: ActionContext) {
 
       const clusterData = uncategorized.map(t => ({
         id: t.id,
-        x: Math.abs(Math.round((t.totalAmountCents || 0) * (t.exchangeRate || 1))) / (maxAmount || 1),
+        x: baseAbsoluteTotal(t, home) / (maxAmount || 1),
         y: (parseLocalDate(t.date).getTime() - minTime) / timeRange
       }));
 

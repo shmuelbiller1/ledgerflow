@@ -37,6 +37,7 @@ import { blankEstimateLine, estimateLinesProblem, type EstimateLineDraft, toEsti
 import { type OrderPart, type OrderStage, hasItemLines, isOrder, orderPartInvoice, orderProgress, orderStage, partCents, partLabel, resolvePart, orderPartSelectionKey } from '../../lib/salesOrders';
 import type { Estimate } from '../../types';
 import { saveEstimate, setEstimateStatus } from '../../lib/recordWrites';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 type EstimateRow = Estimate & { currency?: string; description?: string };
 type PendingPartAttempt = {
@@ -78,7 +79,7 @@ function EstimatesView() {
     current?.workspaceId === filesWorkspaceId && current.key === key ? null : { workspaceId: filesWorkspaceId, key },
   );
   // quotes are in the workspace's currency (they were all saved as USD)
-  const workspaceCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const workspaceCurrency = useBookCurrency();
   const { convertEstimate } = useEntityOperations();
 
   const estimates = useLedgerStore(s => s.estimates);

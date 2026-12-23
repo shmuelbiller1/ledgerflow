@@ -200,7 +200,7 @@ describe('D-56 the P&L opens filtered from the link', () => {
   test('a link for the workspace’s own label kind: the selector names it, and only that property’s lines count', async () => {
     stubFetch(404);
     const ws = setComponentWorkspace('owner');
-    useAuthStore.setState({ workspaces: [{ ...ws, currency: 'USD', dimensions: [{ id: 'world', name: 'World', isWorld: true }, { id: 'property', name: 'Property' }] }] } as never);
+    useAuthStore.setState({ workspaces: [{ ...ws, dimensions: [{ id: 'world', name: 'World', isWorld: true }, { id: 'property', name: 'Property' }] }] } as never);
     useLedgerStore.setState({ accounts, transactions, journalEntries: [], isDataTruncated: false } as never);
     window.history.replaceState(null, '', `/${plLabelLink({ dimensionId: 'property', value: 'P6' }, '2026-03-01', '2026-03-31')}`);
     const view = render(<ProfitAndLossView startDate="2026-03-01" endDate="2026-03-31" />);

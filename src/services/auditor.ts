@@ -192,6 +192,7 @@ export const DoubleEntryAuditor = {
     // Canonical Object construction (Sorted Keys) - comprehensive coverage
     const canonical = {
       amount: tx.totalAmountCents,
+      // currency-fixed: USD (the text of a stored hash; another word here would break every hash already written)
       currency: tx.currency || 'USD',
       date: tx.date,
       desc: tx.description || '',

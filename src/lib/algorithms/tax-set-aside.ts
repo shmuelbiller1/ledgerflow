@@ -3,6 +3,7 @@ import { formatCurrency } from '../../lib/moneyFormat';
 import { convertMinorUnits, currencyDigits } from '../../lib/currencyMinorUnits';
 import { AlgorithmDefinition } from './types';
 import { isPostable, lineAmount } from '../../lib/txFilters';
+import { percentOf } from '../percentBar';
 
 // Calculates running safe-to-spend balance based on virtual envelopes
 export function calculateSafeToSpend(transactions: readonly Transaction[], accounts: readonly ChartAccount[], options: { entityType?: string; taxRatePercent?: number; homeCurrency?: string } = {}) {
@@ -67,7 +68,7 @@ export function calculateSafeToSpend(transactions: readonly Transaction[], accou
     // 100 and multiplying back assumed a two-decimal currency (¥1,000 is 1,000 minor units, KWD is
     // three decimals), which miscalculated the reserve on any other book.
     const estimatedTaxCents = Math.round(Math.max(0, netProfitCents) * (ratePercent / 100));
-    const effectiveTaxRate = netProfitCents > 0 ? (estimatedTaxCents / netProfitCents) * 100 : 0;
+    const effectiveTaxRate = netProfitCents > 0 ? percentOf(estimatedTaxCents, netProfitCents) : 0;
     
     // Operating Reserve Policy (2 months of average expenses)
     const monthKeys = new Set<string>();

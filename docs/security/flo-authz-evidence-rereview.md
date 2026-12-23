@@ -27,3 +27,60 @@ PR's server, authorization and notification behavior, and AI #4 the financial ef
 
 The recorded fingerprints and revision are the author's re-check of the existing assertions, not
 an independent security review or a claim that the entire PR is safe to merge.
+
+## Outside-assistant C01/C02 re-check (#1470)
+
+At code revision `17829e83055b2df0471b5012f1aa50b6d2c49bdb`, the author re-checked the
+fingerprints of the 271 `assistant-proposal-tool` and `assistant-read-tool` associations whose
+source file is `src/server/services/agentOperations.ts`. The file changed to add the C02
+operation/plan derivation (report, explain and ask reads still run through the bound report router); no associated command roles, scope, risk, API-key metadata or policy changed.
+
+Focused verification run against local PostgreSQL: `agent-operations-boundary.test.ts`,
+`assistant-live-privacy.test.ts`, `report-contract-coverage.test.ts`, `c05-record-egress.test.ts`,
+`assistant-viewer-readonly.test.ts`, `security-sec13m-scheduled-jobs-and-read-tools.test.ts`, and
+the new `outside-assistant-c-e-postgres.test.ts` passed. Existing assertion descriptions were
+kept and their recorded fingerprints updated to the new source fingerprint. This is the author's
+re-check, not an independent security review; AI #1 review of server authorization and #4 of
+financial effects is still requested.
+
+CI follow-up: `run_report` now converts tool parameters to text before the report/balance route
+contract check, so an unsupported label parameter still gets the contract's 400 refusal instead of
+being dropped. Only that read-path line changed in `agentOperations.ts`; the same 271 reviewed
+associations were re-pinned with unchanged policy, roles, scope, risk and API-key metadata.
+
+Later on 23 December (`agentHandoff.ts`, `agentWorkRequests.ts`): the named accountant's accept or reject now takes the item's
+claim itself; who may decide is unchanged (only the named accountant, only while the hand-over is active and the app's
+connection is live). A draft made by a schedule is charged to the app's daily allowance. Handed-over evidence is kept at least 14
+days. Covered in `outside-assistant-c-e-postgres.test.ts`. This is the author's re-check, not an independent security review.
+
+## Several kinds of business at setup (#1589)
+
+The author re-checked the eight reviewed associations of `workspaceAdmin.ts` (seven) and
+`workspaceSettingsPanel.ts` (one). `workspace.applytemplate` now also takes a list of template ids and
+`workspace.settings` a list of business kinds; the other commands in those files did not change. No role,
+scope, risk, API-key or policy metadata changed, so only the recorded source fingerprints were updated.
+This is the author's re-check, not an independent security review.
+
+## Outside assistants read the books and prepare work (#1470 E11, E12)
+
+The author re-checked the 271 reviewed associations of `agentOperations.ts`. The only change there is the order of
+equally good answers when an action is looked up by words: creating comes first. No role, scope, risk, API-key or policy
+metadata changed. The new doors for a connected app (`/books/:read`, `/actions/find`, `/drafts`) sit behind the same
+grant check as the others; an action has to be on their own list of areas, and the live grant is checked again inside the
+review service. Covered in `outside-assistant-books-postgres.test.ts`. This is the author's re-check, not an independent
+security review.
+
+## 23 December 2026: recording certain bank matches (PLAN §20 step 3)
+
+- `workspace.scheduledwork` takes one more kind of work, `recordMatches`, with an amount. Role (owner), API key scope and
+  "people only" are unchanged. `scheduled-work.test.ts` covers the refusals with and without an amount, and the stored switch.
+- The new daily job `recordMatches` runs `reconciliations.banklinepay` as the owner who turned the switch on, limited to owners, and reads
+  the switch, the bank line and the document again inside the transaction. `match-recording-postgres.test.ts` covers a removed
+  or demoted owner, the switch turned off or lowered during the run, two workers, a closed month and two sets of books.
+- This is the author's re-check, not an independent security review.
+
+## Restoring a backup is tried more often (#1591)
+
+The author re-checked the four reviewed associations of `workspaceApi.ts`. `workspace.restorebackup` is tried up to 16
+times after a clash with another write (it was 8): it rewrites every table of a set of books in one transaction. Who may
+run it, its scope, risk and policy did not change. This is the author's re-check, not an independent security review.

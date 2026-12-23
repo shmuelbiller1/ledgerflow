@@ -9,6 +9,7 @@ import { Labelled } from '../ui/Labelled';
 import { RowTable } from '../ui/RowTable';
 import { EmployeeInlineDetails } from './EmployeeInlineDetails';
 import { LocalTaxNotCalculatedNote } from './LocalTaxNotCalculatedNote';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 type PayrollCalculationResult = ReturnType<typeof computePeriodPayroll>;
 type RegionalTaxLookup = (typeof REGIONAL_TAX_LOOKUPS)[string];
@@ -278,7 +279,9 @@ export const ExecutePayRunModal: React.FC<ExecutePayRunModalProps> = ({
   needsApproval,
   onClose,
   onSubmit,
-}) => (
+}) => {
+  const bookCurrency = useBookCurrency();
+  return (
   <div {...dialogProps} className="fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 z-50">
     <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden border border-[var(--line)]">
       <div className="p-4 border-b border-[var(--line)] flex items-center justify-between bg-[var(--panel)]">
@@ -338,19 +341,19 @@ export const ExecutePayRunModal: React.FC<ExecutePayRunModalProps> = ({
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-[var(--panel)] p-3 rounded-lg border border-[var(--line)]">
           <div>
             <div className="text-xs text-[var(--muted)]">Gross Wages</div>
-            <div className="font-mono font-bold text-[var(--text)]">{formatCurrency(calculatedPayRun.totalGrossCents)}</div>
+            <div className="font-mono font-bold text-[var(--text)]">{formatCurrency(calculatedPayRun.totalGrossCents, bookCurrency)}</div>
           </div>
           <div>
             <div className="text-xs text-[var(--muted)]">Employee Withholdings</div>
-            <div className="font-mono font-bold text-[var(--neg)]">{formatCurrency(calculatedPayRun.totalTaxWithheldCents)}</div>
+            <div className="font-mono font-bold text-[var(--neg)]">{formatCurrency(calculatedPayRun.totalTaxWithheldCents, bookCurrency)}</div>
           </div>
           <div>
             <div className="text-xs text-[var(--muted)]">Employer Taxes</div>
-            <div className="font-mono font-bold text-[var(--neg)]">{formatCurrency(calculatedPayRun.totalEmployerTaxesCents)}</div>
+            <div className="font-mono font-bold text-[var(--neg)]">{formatCurrency(calculatedPayRun.totalEmployerTaxesCents, bookCurrency)}</div>
           </div>
           <div>
             <div className="text-xs text-[var(--muted)]">Net Distribution</div>
-            <div className="font-mono font-bold text-[var(--pos)]">{formatCurrency(calculatedPayRun.totalNetCents)}</div>
+            <div className="font-mono font-bold text-[var(--pos)]">{formatCurrency(calculatedPayRun.totalNetCents, bookCurrency)}</div>
           </div>
         </div>
 
@@ -367,10 +370,10 @@ export const ExecutePayRunModal: React.FC<ExecutePayRunModalProps> = ({
             bodyClassName="divide-y divide-[var(--line)]"
             columns={[
               { header: "Employee", className: "py-2 px-3 font-medium text-[var(--text)]", headClassName: "py-2 px-3", cell: (item) => <EmployeeInlineDetails employee={item.employee} /> },
-              { header: "Gross", align: 'right', className: "py-2 px-3 font-mono", headClassName: "py-2 px-3", cell: (item) => formatCurrency(item.calc.grossPayCents) },
-              { header: "Income Tax W/H", align: 'right', className: "py-2 px-3 font-mono text-[var(--muted)]", headClassName: "py-2 px-3", cell: (item) => formatCurrency(item.calc.employeeFederalTaxCents + item.calc.employeeStateTaxCents) },
-              { header: "FICA & Med", align: 'right', className: "py-2 px-3 font-mono text-[var(--muted)]", headClassName: "py-2 px-3", cell: (item) => formatCurrency(item.calc.employeeFicaSocialSecurityCents + item.calc.employeeFicaMedicareCents) },
-              { header: "Net Pay", align: 'right', className: "py-2 px-3 font-mono font-bold text-[var(--pos)]", headClassName: "py-2 px-3", cell: (item) => formatCurrency(item.calc.netPayCents) },
+              { header: "Gross", align: 'right', className: "py-2 px-3 font-mono", headClassName: "py-2 px-3", cell: (item) => formatCurrency(item.calc.grossPayCents, bookCurrency) },
+              { header: "Income Tax W/H", align: 'right', className: "py-2 px-3 font-mono text-[var(--muted)]", headClassName: "py-2 px-3", cell: (item) => formatCurrency(item.calc.employeeFederalTaxCents + item.calc.employeeStateTaxCents, bookCurrency) },
+              { header: "FICA & Med", align: 'right', className: "py-2 px-3 font-mono text-[var(--muted)]", headClassName: "py-2 px-3", cell: (item) => formatCurrency(item.calc.employeeFicaSocialSecurityCents + item.calc.employeeFicaMedicareCents, bookCurrency) },
+              { header: "Net Pay", align: 'right', className: "py-2 px-3 font-mono font-bold text-[var(--pos)]", headClassName: "py-2 px-3", cell: (item) => formatCurrency(item.calc.netPayCents, bookCurrency) },
             ]}
           />
         </div>
@@ -397,4 +400,5 @@ export const ExecutePayRunModal: React.FC<ExecutePayRunModalProps> = ({
       </div>
     </div>
   </div>
-);
+  );
+};

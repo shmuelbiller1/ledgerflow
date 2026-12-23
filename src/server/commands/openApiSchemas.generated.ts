@@ -81,6 +81,7 @@ export const COMMAND_INPUT_SCHEMA_NAMES = {
   "integration.gmailconnectstart": "CommandInput_integration_gmailconnectstart",
   "integration.gmaildisconnect": "CommandInput_integration_gmaildisconnect",
   "integration.retryexception": "CommandInput_integration_retryexception",
+  "integration.stripeaccounts": "CommandInput_integration_stripeaccounts",
   "integration.stripeconnectrefresh": "CommandInput_integration_stripeconnectrefresh",
   "integration.stripeconnectstart": "CommandInput_integration_stripeconnectstart",
   "integration.sync": "CommandInput_integration_sync",

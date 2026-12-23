@@ -9,11 +9,15 @@ import { Link2, Trash2, Copy, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { runCommand } from '../../../lib/runCommand';
 import { useAuthStore } from '../../../stores/useAuthStore';
+import { formatCurrency } from '../../../lib/moneyFormat';
 import { copyWithFeedback } from '../../../lib/clipboard';
+import { useArea } from '../../../locales/useArea';
+import { connectAppWords } from '../../../locales/areas/connect-app';
+import WorkKindChoices from './WorkKindChoices';
 import {
-  PARTNER_DEFAULT_OPERATIONS, PARTNER_DEFAULT_FIELDS, PARTNER_GRANT_DEFAULT_DAYS, PARTNER_GRANT_MAX_DAYS,
-  PARTNER_OPERATIONS, PARTNER_SOURCES_DEFAULT, PARTNER_OPERATION_NAMES,
-  type PartnerGrantPublic, type PartnerOperation,
+  PARTNER_API_BASE, PARTNER_DEFAULT_OPERATIONS, PARTNER_DEFAULT_FIELDS, PARTNER_GRANT_DEFAULT_DAYS, PARTNER_GRANT_MAX_DAYS,
+  PARTNER_OPERATIONS, PARTNER_SOURCES_DEFAULT, PARTNER_OPERATION_NAMES, PARTNER_WORK_KINDS,
+  type PartnerGrantPublic, type PartnerOperation, type PartnerWorkKind,
 } from '../../../lib/agentPartnerContract';
 
 interface ConsentResponse {
@@ -28,6 +32,8 @@ interface ConsentResponse {
 const sourceText = (sources: string[]) => sources.join(', ');
 
 export default function ConnectedAppsPanel() {
+  const words = useArea(connectAppWords);
+  const assistantAddress = `${window.location.origin}${PARTNER_API_BASE}/mcp`;
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const userId = useAuthStore(s => s.user?.uid ?? null);
   const [grants, setGrants] = useState<PartnerGrantPublic[]>([]);
@@ -41,6 +47,7 @@ export default function ConnectedAppsPanel() {
   const [expiresInDays, setExpiresInDays] = useState(String(PARTNER_GRANT_DEFAULT_DAYS));
   const [sources, setSources] = useState(sourceText([...PARTNER_SOURCES_DEFAULT]));
   const [operations, setOperations] = useState<PartnerOperation[]>([...PARTNER_DEFAULT_OPERATIONS]);
+  const [work, setWork] = useState<PartnerWorkKind[]>([...PARTNER_WORK_KINDS]);
   const [consent, setConsent] = useState<(ConsentResponse & { workspaceId: string; userId: string }) | null>(null);
   const requestSeq = useRef(0);
   const sameScope = useCallback((scopeWorkspaceId: string, scopeUserId: string) =>
@@ -100,6 +107,7 @@ export default function ConnectedAppsPanel() {
           clientId: clientId.trim(), clientName: clientName.trim(), ...(clientVersion.trim() ? { clientVersion: clientVersion.trim() } : {}),
           purpose: purpose.trim(),
           operations: operations.length ? operations : [...PARTNER_DEFAULT_OPERATIONS],
+          ...(operations.includes('drafts.prepare') && work.length < PARTNER_WORK_KINDS.length ? { work } : {}),
           fields: [...PARTNER_DEFAULT_FIELDS],
           sources: sources.split(',').map(item => item.trim()).filter(Boolean),
           expiresInDays: Number(expiresInDays || PARTNER_GRANT_DEFAULT_DAYS),
@@ -114,6 +122,32 @@ export default function ConnectedAppsPanel() {
       const message = err instanceof Error ? err.message : 'Consent could not be saved';
       setError(message);
       toast.error(message);
+    } finally { setBusy(false); }
+  };
+
+  const toggleSchedule = async (grantId: string, scheduleId: string, enabled: boolean) => {
+    if (!workspaceId || !userId) return;
+    setBusy(true);
+    try {
+      await runCommand({ path: `/api/v1/workspaces/${workspaceId}/connected-apps/${grantId}/schedules/${scheduleId}`, method: 'PATCH', body: { enabled } });
+      toast.success(enabled ? 'Schedule resumed. The worker stops at the next slot.' : 'Schedule paused.');
+      await load();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Schedule could not be updated');
+    } finally { setBusy(false); }
+  };
+
+  const removeSchedule = async (grantId: string, scheduleId: string): Promise<{ ok: boolean }> => {
+    if (!workspaceId || !userId) return { ok: false };
+    setBusy(true);
+    try {
+      await runCommand({ path: `/api/v1/workspaces/${workspaceId}/connected-apps/${grantId}/schedules/${scheduleId}`, method: 'DELETE' });
+      toast.success('Schedule deleted.');
+      await load();
+      return { ok: true };
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Schedule could not be deleted');
+      return { ok: false };
     } finally { setBusy(false); }
   };
 
@@ -149,6 +183,17 @@ export default function ConnectedAppsPanel() {
         <button type="button" onClick={() => void load()} disabled={loading || !workspaceId} className="btn-tonal text-xs min-h-9 px-3 flex items-center gap-2">
           <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> Refresh
         </button>
+      </div>
+
+      <div className="space-y-2 rounded-xl border border-[var(--line)] p-4">
+        <h3 className="text-sm font-bold text-[var(--text)]">{words('address.title')}</h3>
+        <p className="text-sm text-[var(--muted)] max-w-2xl">{words('address.how')}</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <code dir="ltr" className="rounded border border-[var(--line)] px-2 py-1 font-mono text-xs break-all">{assistantAddress}</code>
+          <button type="button" className="btn-tonal min-h-11 px-3 text-xs flex items-center gap-1" onClick={() => void copyWithFeedback(assistantAddress, words('address.copied'))}>
+            <Copy size={14} /> {words('address.copy')}
+          </button>
+        </div>
       </div>
 
       {error && <p role="alert" className="text-xs text-[var(--neg)]">{error}</p>}
@@ -205,7 +250,8 @@ export default function ConnectedAppsPanel() {
               );
             })}
           </div>
-          <p className="text-xs text-[var(--muted)]">Report fields: totals only. The grant reads the profit-and-loss report for a period; it cannot read individual records or change any books.</p>
+          {operations.includes('drafts.prepare') && <WorkKindChoices value={work} onChange={setWork} disabled={busy} />}
+          <p className="text-xs text-[var(--muted)]">The app only does what is ticked here. Everything it prepares waits for you as a draft: it can never record, approve, send, pay or delete anything. Tax numbers and full bank numbers stay hidden from it.</p>
         </fieldset>
         <button type="submit" disabled={busy || !workspaceId} className="btn-primary text-sm min-h-10 px-4 disabled:opacity-50">
           {busy ? 'Saving…' : 'Give consent'}
@@ -223,9 +269,29 @@ export default function ConnectedAppsPanel() {
                 <p className="text-xs text-[var(--muted)]">Purpose: {grant.purpose}</p>
                 <p className="text-xs text-[var(--muted)]">Grant ID: <code className="font-mono text-[var(--text)]">{grant.id}</code> · Client ID: <code className="font-mono text-[var(--text)]">{grant.clientId}</code></p>
                 <p className="text-xs text-[var(--muted)]">Status: <span className="font-bold uppercase">{grant.status}</span> · Expires {new Date(grant.expiresAt).toLocaleString()} · Sources: {grant.sources.join(', ')}</p>
-                <p className="text-xs text-[var(--muted)]">Operations: {grant.operations.join(', ')} · Fields: {grant.fields.join(', ')}</p>
+                <p className="text-xs text-[var(--muted)]">Operations: {grant.operations.join(', ')}{grant.work ? ` (${grant.work.join(', ')})` : ''} · Fields: {grant.fields.join(', ')}</p>
                 <p className="text-xs text-[var(--muted)]">Last access: {grant.lastAccessAt ? new Date(grant.lastAccessAt).toLocaleString() : 'never'} · Today: {grant.usage?.requests ?? 0}/{grant.budget.requestsPerDay} requests, {grant.usage?.evidence ?? 0}/{grant.budget.evidencePerDay} evidence, {grant.usage?.proposals ?? 0}/{grant.budget.proposalsPerDay} proposals</p>
-                <p className="text-xs text-[var(--muted)]">Schedules: none (a draft needs person review) · Last error: {grant.lastError ? `${grant.lastError.code} (${new Date(grant.lastError.at).toLocaleString()})` : 'none'}</p>
+                <p className="text-xs text-[var(--muted)]">Last error: {grant.lastError ? `${grant.lastError.code} (${new Date(grant.lastError.at).toLocaleString()})` : 'none'}</p>
+                {grant.schedules?.length > 0 && (
+                  <div className="space-y-1 pt-1">
+                    <p className="text-xs font-bold text-[var(--text)]">Schedules ({grant.schedules.length})</p>
+                    {grant.schedules.map(schedule => (
+                      <div key={schedule.id} className="flex flex-wrap items-center gap-2 text-xs text-[var(--muted)]">
+                        <span className="font-mono">{schedule.kind} · {schedule.frequency} at {schedule.timeUtc} UTC · {schedule.enabled ? 'active' : 'paused'} · next {new Date(schedule.nextRunAt).toLocaleString()}</span>
+                        <button type="button" disabled={busy || grant.status === 'revoked'} className="btn-tonal text-xs min-h-7 px-2 disabled:opacity-50" onClick={() => void toggleSchedule(grant.id, schedule.id, !schedule.enabled)}>{schedule.enabled ? 'Pause' : 'Resume'}</button>
+                        <button type="button" disabled={busy || grant.status === 'revoked'} className="btn-tonal text-xs min-h-7 px-2 text-[var(--neg)] disabled:opacity-50" onClick={() => void removeSchedule(grant.id, schedule.id)}>Delete</button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {grant.workRequests?.length > 0 && (
+                  <div className="space-y-1 pt-1">
+                    <p className="text-xs font-bold text-[var(--text)]">Work requests ({grant.workRequests.length})</p>
+                    {grant.workRequests.slice(-5).map(request => (
+                      <p key={request.id} className="text-xs text-[var(--muted)]"><span className="font-mono">{request.kind}</span> · {request.status} · {request.about ? `${request.about.vendorName}${request.about.invoiceNumber ? ` ${request.about.invoiceNumber}` : ''}, ${request.about.date}, ${formatCurrency(request.about.amountCents, request.about.currency)}` : `evidence ${request.evidenceId}`}{request.note ? ` · ${request.note}` : ''}</p>
+                    ))}
+                  </div>
+                )}
               </div>
               <button type="button" disabled={busy || grant.status === 'revoked'} onClick={() => void revoke(grant.id)}
                 className="btn-tonal text-xs min-h-9 px-3 flex items-center gap-2 text-[var(--neg)] disabled:opacity-50">

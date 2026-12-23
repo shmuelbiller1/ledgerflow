@@ -23,6 +23,7 @@ import {
 import EmailStatementsButton from '../sales/EmailStatementsButton';
 import { useReportText, fill } from './useReportText';
 import { CappedCollectionsNote } from '../common/LoadedEntriesOnlyNote';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 interface StatementViewProps {
   startDate?: string;
@@ -100,7 +101,7 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
   const activeEntity = entity && entityChoices.includes(entity) ? entity : '';
 
   // #1293 audit S1: what the statement leaves out is stated in the same currency computeStatement uses (#1300 audit S1)
-  const homeCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const homeCurrency = useBookCurrency();
   const scoped = useMemo(
     // a credit note carries no labels of its own: it belongs to the invoice or bill it credits
     () => scopeStatementDocuments(contactDocuments, activeEntity, entityDimensionId, { creditSourceId: creditSourceDocumentId, homeCurrency, startDate: scopeStart || undefined, endDate: scopeEnd || undefined, direction: type === 'customer' ? 'received' : 'made' }),

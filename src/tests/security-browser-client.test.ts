@@ -61,6 +61,7 @@ const ALLOWED_STORAGE_FILES = new Set([
   'src/lib/ledgerBackupHealth.ts', // last-backup timestamp per workspace
   'src/lib/listColumns.ts', // per-list hidden columns
   'src/lib/onboardingEmails.ts', // per-workspace onboarding toggle
+  'src/lib/pendingConnect.ts', // the connect link an outside app sent, this tab only, 15 minutes: public request values, never a code or token
   'src/lib/personalCurrency.ts', // a person's usual currency code per workspace (no amounts)
   'src/lib/productTour.ts', // tour-shown marker per person
   'src/lib/reportPeriodLayout.ts', // comparison period layout helper

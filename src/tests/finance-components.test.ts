@@ -400,7 +400,8 @@ describe('Finance Components & Modules Suite (src/components/finance)', () => {
       const summary = IntercompanyEliminationEngine.generateConsolidatedSummary(
         multiEntityTx,
         isIncomeLine,
-        isExpenseLine
+        isExpenseLine,
+        'USD'
       );
 
       assert.ok(summary);

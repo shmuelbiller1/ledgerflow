@@ -6,6 +6,7 @@ import { displayDimensionName } from '../../lib/dimensionUtils';
 import { categoryChoices } from '../../lib/accountChoices';
 import { motion } from 'motion/react';
 import { Clipboard, X } from 'lucide-react';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 interface SelectionBarProps {
   selectedCount: number;
@@ -15,7 +16,7 @@ interface SelectionBarProps {
   onClear: () => void;
   onBulkUpdate: (updates: Partial<Transaction> & { accountId?: string; labels?: Record<string, string> }) => void | Promise<unknown>;
   accounts: ChartAccount[];
-  formatCurrency: (cents: number) => string;
+  formatCurrency: (cents: number, currency: string) => string;
   /** PREV-1: another bulk save is running; Apply and Set wait for it (the typed text stays). */
   busy?: boolean;
 }
@@ -30,6 +31,7 @@ export default function SelectionBar({
   formatCurrency,
   busy = false,
 }: SelectionBarProps) {
+  const bookCurrency = useBookCurrency();
   // categories only (no bank accounts), the most used first; applied on Enter or Apply, never while typing
   const choices = useLedgerStore(state => categoryChoices(accounts, state.transactions));
   const [text, setText] = useState('');
@@ -78,7 +80,7 @@ export default function SelectionBar({
         <div className="flex flex-col">
           <span className="text-xs font-black text-[var(--muted)] uppercase tracking-widest">Net Value</span>
           <span className="text-sm font-black font-mono tabular-nums">
-            {formatCurrency(totalAmount)}
+            {formatCurrency(totalAmount, bookCurrency)}
           </span>
         </div>
       </div>

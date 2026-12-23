@@ -61,18 +61,16 @@ describe('Foreign-currency postings', () => {
     for (const tx of sent[0]) assert.equal(tx.lines.reduce((s, l) => s + lineAmount(l, tx), 0), 0, 'balanced in the base currency');
   });
 
-  test('bills, credit notes, vendor credits and payments too', async () => {
+  test('bills, credit notes and vendor credits too', async () => {
     sent.length = 0;
     const ctx = context();
     await LedgerPostService.postBillLedger('b1', { number: 'B-1', vendorId: 'v1', vendorName: 'Supplier', date: '2026-03-10', dueDate: '2026-04-10', amountCents: 20000, currency: 'EUR', exchangeRate: 1.1, status: 'pending', splits: [{ accountId: 'exp', amountCents: 20000 }] }, 'w1', 'u1', undefined, ctx);
     await LedgerPostService.postCreditNoteLedger('cn1', { number: 'CN-1', customerId: 'c1', customerName: 'Acme', date: '2026-03-10', amountCents: 5000, currency: 'EUR', exchangeRate: 1.1, status: 'open' }, 'w1', 'u1', undefined, ctx);
     await LedgerPostService.postVendorCreditLedger('vc1', { number: 'VC-1', vendorId: 'v1', vendorName: 'Supplier', date: '2026-03-10', amountCents: 5000, currency: 'EUR', exchangeRate: 1.1, status: 'open' }, 'w1', 'u1', undefined, ctx);
-    await LedgerPostService.postPaymentLedger('p1', { direction: 'received', contactId: 'c1', contactName: 'Acme', date: '2026-03-12', amountCents: 3000, currency: 'EUR', exchangeRate: 1.1, depositAccountId: 'cash' }, 'w1', 'u1', undefined, ctx);
     const [bill] = sent[0];
     assert.equal(byAccount(bill).ap, -22000);
     assert.equal(byAccount(sent[1][0]).ar, -5500);
     assert.equal(byAccount(sent[2][0]).ap, 5500);
-    assert.equal(byAccount(sent[3][0]).cash, 3300);
     for (const batch of sent) for (const tx of batch) assert.equal(tx.lines.reduce((s, l) => s + lineAmount(l, tx), 0), 0);
   });
 

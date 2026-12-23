@@ -32,3 +32,9 @@ export function recurringBillSchedule(bill: Partial<Bill>, frequency: RecurringT
     template: { description: `Bill: ${bill.vendorName || 'Vendor'}`, amountCents: bill.amountCents || 0, vendorId: bill.vendorId, tags: ['recurring', 'bill'] },
   };
 }
+
+/** The currency and rate a schedule's amount is in: the invoice, bill, estimate or entry it copies says so; the books' when it does not. */
+export function scheduleMoney(rule: RecurringTransaction & { billTemplate?: Partial<Bill>; estimateTemplate?: { currency?: string; exchangeRate?: number } }, booksCurrency: string): { currency: string; exchangeRate?: number } {
+  const copied = rule.invoiceTemplate ?? rule.billTemplate ?? rule.estimateTemplate ?? rule.template;
+  return { currency: copied?.currency || booksCurrency, exchangeRate: copied?.exchangeRate };
+}

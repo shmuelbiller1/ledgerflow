@@ -5,11 +5,17 @@
  * and sample client from here. This file is browser-safe: no Node imports and no server state.
  */
 
-export const PARTNER_CONTRACT_VERSION = '1.0';
-export const PARTNER_SUPPORTED_CONTRACT_VERSIONS = ['1.0'] as const;
+export const PARTNER_CONTRACT_VERSION = '1.2';
+export const PARTNER_SUPPORTED_CONTRACT_VERSIONS = ['1.0', '1.1', '1.2'] as const;
 export const PARTNER_TOKEN_PREFIX = 'lfp_';
 export const PARTNER_API_BASE = '/api/v1/agent/v1';
 export const PARTNER_MCP_ENDPOINT = `${PARTNER_API_BASE}/mcp`;
+export const PARTNER_OAUTH_AUTHORIZE_PATH = '/oauth/authorize';
+export const PARTNER_OAUTH_REGISTER_ENDPOINT = `${PARTNER_API_BASE}/oauth/register`;
+export const PARTNER_OAUTH_CLIENT_INFO_ENDPOINT = `${PARTNER_API_BASE}/oauth/client`;
+export const PARTNER_OAUTH_AUTHORIZE_ENDPOINT = `${PARTNER_API_BASE}/oauth/authorize`;
+export const PARTNER_PROTECTED_RESOURCE_METADATA_PATH = '/.well-known/oauth-protected-resource';
+export const PARTNER_AUTHORIZATION_SERVER_METADATA_PATH = '/.well-known/oauth-authorization-server';
 export const PARTNER_TOKEN_TTL_SECONDS = 15 * 60;
 export const PARTNER_REFRESH_TTL_SECONDS = 30 * 24 * 60 * 60;
 export const PARTNER_CODE_TTL_SECONDS = 10 * 60;
@@ -22,22 +28,39 @@ export const PARTNER_ISSUER = 'ledgerflow';
 
 /** Operations a grant can allow. Nothing here approves, posts, pays or deletes. */
 export const PARTNER_OPERATIONS = [
-  { name: 'capabilities.read', version: 1, method: 'GET', path: '/capabilities', write: false, description: 'Read the allowed operations, fields, limits and supported report.' },
-  { name: 'reports.read', version: 1, method: 'GET', path: '/reports/profit-and-loss', write: false, description: 'Read the permitted profit-and-loss figures for a period.' },
+  { name: 'capabilities.read', version: 1, method: 'GET', path: '/capabilities', write: false, description: 'Read the allowed operations, fields, limits and permitted reports.' },
+  { name: 'reports.read', version: 1, method: 'GET', path: '/reports/{report}', write: false, description: 'Read one permitted scoped financial report for a period or date.' },
+  { name: 'books.read', version: 1, method: 'POST', path: '/books/{read}', write: false, description: 'Read entries, invoices, bills, customers, vendors, bank lines, other records and reports with detail. Tax numbers and full bank numbers stay hidden.' },
   { name: 'evidence.submit', version: 1, method: 'POST', path: '/evidence', write: true, description: 'Submit one structured piece of evidence under the grant’s allowed source.' },
   { name: 'bills.propose', version: 1, method: 'POST', path: '/proposals/bill', write: true, description: 'Draft one draft bill proposal in the person’s review sandbox. Never accepts or posts it.' },
-  { name: 'status.read', version: 1, method: 'GET', path: '/status', write: false, description: 'Read the status of the grant’s own evidence and proposal links.' },
+  { name: 'drafts.prepare', version: 1, method: 'POST', path: '/drafts', write: true, description: 'Find an action and prepare up to 50 of them as drafts for the person to accept, change or drop. Never records them.' },
+  { name: 'work.request', version: 1, method: 'POST', path: '/work-requests', write: true, description: 'Ask the consenting person to review evidence or prepare a draft bill; never decides it.' },
+  { name: 'status.read', version: 1, method: 'GET', path: '/status', write: false, description: 'Read the status of the grant’s own evidence, work requests and proposal links.' },
 ] as const;
 
 export type PartnerOperation = typeof PARTNER_OPERATIONS[number]['name'];
 export const PARTNER_OPERATION_NAMES = PARTNER_OPERATIONS.map(operation => operation.name) as PartnerOperation[];
-/** Default consent is a minimal read subset. Evidence submission and drafting need explicit consent. */
+/** Default consent is a minimal read subset. Evidence submission, drafting and work requests need explicit consent. */
 export const PARTNER_DEFAULT_OPERATIONS: readonly PartnerOperation[] = ['capabilities.read', 'reports.read', 'status.read'];
-export const PARTNER_EXPLICIT_OPERATIONS: readonly PartnerOperation[] = ['evidence.submit', 'bills.propose'];
+/** Every connected app may see what it is allowed to do and how its own work stands. */
+export const PARTNER_ALWAYS_OPERATIONS: readonly PartnerOperation[] = ['capabilities.read', 'status.read'];
+/** Adds what the asked operations cannot work without, in the usual order. */
+export function withNeededOperations(operations: readonly PartnerOperation[]): PartnerOperation[] {
+  const all = new Set<PartnerOperation>([...operations, ...PARTNER_ALWAYS_OPERATIONS]);
+  if (all.has('bills.propose')) all.add('evidence.submit');
+  return PARTNER_OPERATION_NAMES.filter(name => all.has(name));
+}
+export const PARTNER_EXPLICIT_OPERATIONS: readonly PartnerOperation[] = ['books.read', 'evidence.submit', 'bills.propose', 'drafts.prepare', 'work.request'];
+
+/** `drafts.prepare` can be kept to some kinds of work. A connection without a choice may prepare all of them. */
+export const PARTNER_WORK_KINDS = ['sales', 'purchases', 'payments', 'bank', 'entries', 'stock', 'projects', 'details'] as const;
+export type PartnerWorkKind = typeof PARTNER_WORK_KINDS[number];
 
 export const PARTNER_MCP_TOOL_NAMES = [
-  'ledgerflow_capabilities', 'ledgerflow_report_profit_and_loss', 'ledgerflow_submit_evidence',
-  'ledgerflow_propose_bill', 'ledgerflow_list_status', 'ledgerflow_get_status',
+  'ledgerflow_capabilities', 'ledgerflow_report_profit_and_loss', 'ledgerflow_report_balance_sheet',
+  'ledgerflow_report_trial_balance', 'ledgerflow_report_cash_flow',
+  'ledgerflow_list_records', 'ledgerflow_get_record', 'ledgerflow_search_records', 'ledgerflow_read_report',
+  'ledgerflow_submit_evidence', 'ledgerflow_propose_bill', 'ledgerflow_find_action', 'ledgerflow_prepare', 'ledgerflow_request_work', 'ledgerflow_list_status', 'ledgerflow_get_status',
 ] as const;
 
 export const PARTNER_PROHIBITED_OPERATIONS = [
@@ -46,13 +69,48 @@ export const PARTNER_PROHIBITED_OPERATIONS = [
 ] as const;
 
 export const PARTNER_REPORTS = [
-  { name: 'profit-and-loss', version: 1, parameters: ['startDate', 'endDate', 'basis'], fields: ['totals', 'income', 'expense', 'cogs', 'netIncome'], amountUnit: 'minor-units-of-workspace-currency' },
+  {
+    name: 'profit-and-loss', version: 1, parameters: ['startDate', 'endDate', 'basis'],
+    fields: ['totals', 'income', 'expense', 'cogs', 'netIncome'], amountUnit: 'minor-units-of-workspace-currency',
+  },
+  {
+    name: 'balance-sheet', version: 1, parameters: ['endDate', 'asOfDate', 'basis'],
+    fields: ['totals', 'assets', 'liabilities', 'equity'], amountUnit: 'minor-units-of-workspace-currency',
+  },
+  {
+    name: 'trial-balance', version: 1, parameters: ['asOfDate', 'endDate'],
+    fields: ['totals', 'accounts'], amountUnit: 'minor-units-of-workspace-currency',
+  },
+  {
+    name: 'cash-flow', version: 1, parameters: ['startDate', 'endDate'],
+    fields: ['totals', 'operating', 'investing', 'financing'], amountUnit: 'minor-units-of-workspace-currency',
+  },
 ] as const;
 export type PartnerReportName = typeof PARTNER_REPORTS[number]['name'];
 export const PARTNER_REPORT_NAMES = PARTNER_REPORTS.map(report => report.name) as PartnerReportName[];
-export const PARTNER_REPORT_FIELDS = ['totals', 'income', 'expense', 'cogs', 'netIncome'] as const;
+export const PARTNER_REPORT_FIELDS = [
+  'totals', 'income', 'expense', 'cogs', 'netIncome', 'assets', 'liabilities', 'equity', 'accounts',
+  'operating', 'investing', 'financing',
+] as const;
 export type PartnerReportField = typeof PARTNER_REPORT_FIELDS[number];
 export const PARTNER_DEFAULT_FIELDS: readonly PartnerReportField[] = ['totals'];
+
+/** What `books.read` can read (docs/PLAN.md §21). People on the payroll are not here: their records are personal. */
+export const PARTNER_COLLECTIONS = [
+  'bankLines', 'bills', 'budgets', 'chartAccounts', 'creditNotes', 'customers', 'dimensionNodes', 'documents', 'estimates',
+  'fixedAssets', 'inventory', 'invoices', 'journalEntries', 'loans', 'paymentAllocations', 'payments', 'periods', 'projects',
+  'purchaseOrders', 'reconciliations', 'recurring', 'stockMoves', 'taxRates', 'transactions', 'vendorCredits', 'vendors',
+] as const;
+export type PartnerCollection = typeof PARTNER_COLLECTIONS[number];
+/** The registered reports `books.read` can run, with every row. */
+export const PARTNER_BOOK_REPORTS = [
+  'profit-and-loss', 'balance-sheet', 'trial-balance', 'cash-flow-statement', 'general-ledger', 'ar-aging-summary', 'ap-aging-summary',
+  'sales-by-customer', 'expenses-by-vendor', 'payment-ledger', 'budget-vs-actual', 'inventory-valuation', 'tax-summary',
+] as const;
+export const PARTNER_BOOK_READS = ['list', 'get', 'search', 'report'] as const;
+export type PartnerBookRead = typeof PARTNER_BOOK_READS[number];
+/** One answer holds at most this many report rows; the rest is asked for with a shorter period. */
+export const PARTNER_REPORT_ROWS_MAX = 1000;
 
 /** Allowed evidence source labels. A source is a label only; the server never fetches a partner URL. */
 export const PARTNER_SOURCES_DEFAULT: readonly string[] = ['partner-upload'];
@@ -74,6 +132,8 @@ export const PARTNER_PAGE_SIZE_DEFAULT = 20;
 export const PARTNER_PAGE_SIZE_MAX = 50;
 export const PARTNER_EVIDENCE_RETENTION_DAYS = 90;
 export const PARTNER_RATE_LIMIT_DEFAULT_PER_MINUTE = 120;
+export const PARTNER_MAX_WORK_REQUESTS = 100;
+export const PARTNER_HANDOFF_CLAIM_TTL_SECONDS = 15 * 60;
 
 export const AGENT_PARTNER_ERROR_HEADER = 'X-Correlation-Id';
 export const AGENT_PARTNER_VERSION_HEADER = 'X-Agent-Contract-Version';
@@ -81,9 +141,11 @@ export const AGENT_PARTNER_VERSION_HEADER = 'X-Agent-Contract-Version';
 export const PARTNER_ERROR_CODES = [
   'AGENT_CREDENTIAL_REQUIRED', 'AGENT_TOKEN_INVALID', 'AGENT_GRANT_NOT_FOUND', 'AGENT_GRANT_REVOKED',
   'AGENT_GRANT_EXPIRED', 'AGENT_GRANT_MISMATCH', 'INVALID_GRANT', 'INVALID_CODE_VERIFIER', 'UNSUPPORTED_VERSION', 'OPERATION_NOT_GRANTED',
-  'REPORT_NOT_GRANTED', 'INVALID_INPUT', 'INVALID_CURSOR', 'IDEMPOTENCY_CONFLICT', 'EVIDENCE_CONFLICT', 'GRANT_BUDGET_EXCEEDED',
+  'PLAN_OPERATION_NOT_AVAILABLE', 'REPORT_NOT_GRANTED', 'INVALID_INPUT', 'INVALID_CURSOR', 'IDEMPOTENCY_CONFLICT', 'EVIDENCE_CONFLICT', 'GRANT_BUDGET_EXCEEDED',
   'RATE_LIMITED', 'ROLE_REQUIRED', 'TWO_STEP_REQUIRED', 'ACCOUNT_NOT_FOUND', 'EVIDENCE_NOT_FOUND',
-  'EVIDENCE_INCOMPLETE', 'EVIDENCE_ALREADY_PROPOSED', 'PROPOSAL_IN_PROGRESS', 'PERSON_ONLY', 'ASSISTANT_WORLD_SCOPE', 'FORBIDDEN', 'NOT_FOUND',
+  'EVIDENCE_INCOMPLETE', 'EVIDENCE_ALREADY_PROPOSED', 'PROPOSAL_IN_PROGRESS', 'WORK_REQUEST_LIMIT', 'HANDOFF_ACTIVE',
+  'HANDOFF_NOT_FOUND', 'HANDOFF_EXPIRED', 'HANDOFF_CLAIM_REQUIRED', 'HANDOFF_ALREADY_DECIDED',
+  'PERSON_ONLY', 'ASSISTANT_WORLD_SCOPE', 'FORBIDDEN', 'NOT_FOUND',
   'INTERNAL_ERROR', 'METHOD_NOT_ALLOWED', 'MCP_UNSUPPORTED_VERSION', 'MCP_METHOD_NOT_FOUND',
 ] as const;
 
@@ -92,8 +154,37 @@ export const PARTNER_ERROR_ENVELOPE = {
   headers: { correlation: AGENT_PARTNER_ERROR_HEADER, version: AGENT_PARTNER_VERSION_HEADER },
   retry: 'Honor Retry-After on 429. Retry 5xx and network failures with the same Idempotency-Key. Never retry a 4xx refusal without changing the request.',
   pagination: 'Opaque nextCursor from GET /status; pass it as ?cursor=. It is bound to the grant and stops working on revocation.',
-  idempotency: 'Send Idempotency-Key on evidence and bill proposal requests. The same key and same input returns the first result; the same key with different input returns 409 IDEMPOTENCY_CONFLICT; the same source id with different content returns 409 EVIDENCE_CONFLICT.',
+  idempotency: 'Send Idempotency-Key on evidence, bill proposal and work request requests. The same key and same input returns the first result; the same key with different input returns 409 IDEMPOTENCY_CONFLICT; the same source id with different content returns 409 EVIDENCE_CONFLICT.',
 } as const;
+
+export interface PartnerSchedule {
+  id: string;
+  workRequestId: string;
+  kind: 'review_evidence' | 'draft_bill';
+  frequency: 'daily' | 'weekly' | 'monthly';
+  timeUtc: string;
+  enabled: boolean;
+  createdAt: string;
+  updatedAt: string;
+  lastRunAt: string | null;
+  nextRunAt: string;
+}
+
+export interface PartnerWorkRequestView {
+  id: string;
+  kind: 'review_evidence' | 'draft_bill';
+  status: 'requested' | 'in_progress' | 'awaiting_person_review' | 'completed' | 'cancelled' | 'failed';
+  evidenceId: string;
+  proposalId?: string;
+  sandboxId?: string;
+  reviewUrl?: string;
+  note?: string;
+  scheduleId?: string;
+  /** What the evidence says. Only in the owner's own settings, never in an answer to the app. */
+  about?: { vendorName: string; invoiceNumber?: string; date: string; amountCents: number; currency: string };
+  createdAt: string;
+  updatedAt: string;
+}
 
 export interface PartnerGrantPublic {
   id: string;
@@ -103,6 +194,8 @@ export interface PartnerGrantPublic {
   personId: string;
   workspaceId: string;
   operations: PartnerOperation[];
+  /** the kinds of work it may prepare; missing = all */
+  work?: PartnerWorkKind[];
   fields: PartnerReportField[];
   sources: string[];
   purpose: string;
@@ -117,7 +210,8 @@ export interface PartnerGrantPublic {
   lastAccessAt: string | null;
   lastError?: { code: string; message: string; at: string } | null;
   usage: { day: string; requests: number; evidence: number; proposals: number };
-  schedules: [];
+  schedules: PartnerSchedule[];
+  workRequests: PartnerWorkRequestView[];
   tokenVersion: number;
 }
 
@@ -127,6 +221,8 @@ export interface PartnerEvidenceInput {
     externalId: string;
     version?: string;
     contentHash?: string;
+    /** A stable subdocument identity when one file holds more than one bill (for example an invoice and a credit). */
+    subdocumentId?: string;
   };
   vendorName: string;
   invoiceNumber?: string;
@@ -144,14 +240,35 @@ export interface PartnerBillProposalInput {
   accountId: string;
 }
 
+export interface PartnerDraftStep {
+  stepId: string;
+  action: string;
+  title: string;
+  lines: string[];
+  status: string;
+  reason?: string;
+}
+
+/** The answer to `drafts.prepare`: what was prepared and where the person looks at it. `recorded` is always false. */
+export interface PartnerDraftView {
+  draftId: string;
+  sandboxId: string;
+  reviewUrl: string;
+  created: boolean;
+  recorded: false;
+  steps: PartnerDraftStep[];
+}
+
 export interface PartnerStatusView {
   id: string;
-  kind: 'evidence' | 'proposal';
+  kind: 'evidence' | 'proposal' | 'work_request' | 'draft';
   status: string;
   evidenceId?: string;
   proposalId?: string;
   sandboxId?: string;
   reviewUrl?: string;
+  workRequestId?: string;
+  steps?: PartnerDraftStep[];
   createdAt: string;
   updatedAt: string;
 }
@@ -163,8 +280,9 @@ export interface PartnerCapabilities {
   client: { id: string; name: string; version?: string };
   workspace: { id: string; currency: string | null };
   grant: {
-    id: string; operations: PartnerOperation[]; fields: PartnerReportField[]; sources: string[];
+    id: string; operations: PartnerOperation[]; work?: PartnerWorkKind[]; fields: PartnerReportField[]; sources: string[];
     purpose: string; budget: PartnerBudget; usage: PartnerGrantPublic['usage']; expiresAt: string;
+    plan: string; schedules: PartnerSchedule[];
   };
   reports: Array<typeof PARTNER_REPORTS[number]>;
   operations: Array<typeof PARTNER_OPERATIONS[number]>;
@@ -187,8 +305,32 @@ export interface PartnerTokenResponse {
   access_token: string;
   expires_in: number;
   refresh_token: string;
-  scope: PartnerOperation[];
+  /** Space-separated operations, as OAuth 2.0 (RFC 6749 section 5.1) defines it. */
+  scope: string;
   grant_id: string;
   workspace_id: string;
   contract_version: string;
+}
+
+export interface PartnerOAuthClientMetadata {
+  client_id: string;
+  client_name: string;
+  redirect_uris: string[];
+  grant_types: string[];
+  response_types: string[];
+  token_endpoint_auth_method: 'none';
+  client_id_issued_at: number;
+  scope?: string;
+}
+
+export interface PartnerOAuthDiscovery {
+  issuer: string;
+  authorization_endpoint: string;
+  token_endpoint: string;
+  registration_endpoint: string;
+  response_types_supported: string[];
+  grant_types_supported: string[];
+  token_endpoint_auth_methods_supported: string[];
+  code_challenge_methods_supported: string[];
+  scopes_supported: string[];
 }

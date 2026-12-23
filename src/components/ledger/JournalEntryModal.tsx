@@ -19,7 +19,7 @@ import { getIdToken } from '../../firebase';
 import { toast } from 'sonner';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { isPostable } from '../../lib/txFilters';
-import { convertMinorUnits } from '../../lib/currencyMinorUnits';
+import { convertMinorUnits, openBooksCurrency } from '../../lib/currencyMinorUnits';
 import AsyncButton from '../ui/AsyncButton';
 import { MatchingEngine } from '../../lib/MatchingEngine';
 import { SpellChecker } from '../../lib/algorithms';
@@ -85,7 +85,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
   const [journalCustomValues, setJournalCustomValues] = useState<Record<string, unknown>>({});
   const activeDimensions = (workspace?.dimensions || DEFAULT_WORKSPACE_DIMENSIONS).filter(d => d.id !== 'category');
   
-  const [transactionCurrency, setTransactionCurrency] = useState(baseCurrency || 'USD');
+  const [transactionCurrency, setTransactionCurrency] = useState(baseCurrency || openBooksCurrency());
   // the rate the person confirms (filled from the last one used or today's; never a made-up one, L-190)
   const [exchangeRate, setExchangeRate] = useState<number | null>(null);
   const [rateTyped, setRateTyped] = useState(false);
@@ -210,10 +210,10 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
     .filter(t => t.originalCurrency && typeof t.exchangeRate === 'number')
     .map(t => ({ currency: t.originalCurrency, exchangeRate: t.exchangeRate, date: t.date })), [transactions]);
   const rateNote = useSuggestedRate({
-    currency: transactionCurrency, homeCurrency: baseCurrency || 'USD', enabled: !rateTyped, docs: usedRates, date,
+    currency: transactionCurrency, homeCurrency: baseCurrency || openBooksCurrency(), enabled: !rateTyped, docs: usedRates, date,
     onRate: rate => setExchangeRate(rate),
   });
-  const currencyChoices = useMemo(() => documentCurrencies(baseCurrency || 'USD', transactionCurrency, usedRates), [baseCurrency, transactionCurrency, usedRates]);
+  const currencyChoices = useMemo(() => documentCurrencies(baseCurrency || openBooksCurrency(), transactionCurrency, usedRates), [baseCurrency, transactionCurrency, usedRates]);
   const starting = useStartingCurrency({
     // a copied entry's amounts are already in the book's currency
     isOpen, isNew: !initialEntry, lines, home: baseCurrency, current: transactionCurrency,
@@ -486,7 +486,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
     }
   };
 
-  const activeCurrency = (transactionCurrency && /^[A-Z]{3}$/.test(transactionCurrency)) ? transactionCurrency : (baseCurrency || 'USD');
+  const activeCurrency = (transactionCurrency && /^[A-Z]{3}$/.test(transactionCurrency)) ? transactionCurrency : (baseCurrency || openBooksCurrency());
 
   return (
     <AnimatePresence>

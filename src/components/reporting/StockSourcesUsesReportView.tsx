@@ -13,6 +13,7 @@ import type { BandRow } from '../../lib/tableBands';
 import ReportEmptyState from './ReportEmptyState';
 import { useReportText } from './useReportText';
 import { LoadingState } from '../ui/LoadingState';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 /** Code names, form numbers, paths and identifiers shown as-is: they are not words to translate (EU-G1). */
 const CODE_NAMES = { c0: '0' } as const;
@@ -38,7 +39,7 @@ export default function StockSourcesUsesReportView() {
   const [startDate, setStartDate] = useState(`${getLocalDateISO().slice(0, 4)}-01-01`);
   const [endDate, setEndDate] = useState(getLocalDateISO());
   const [result, setResult] = useState<{ key: string; items?: ItemDetails[]; error?: string } | null>(null);
-  const currency = workspace?.currency || 'USD';
+  const currency = workspace?.currency || openBooksCurrency();
   // #910 family: stock values are in the book currency, so the file's decimals come from it
   const moneyCell = csvMoneyForBook(currency);
   const key = workspace && startDate && endDate && startDate <= endDate ? new URLSearchParams({ workspaceId: workspace.id, startDate, endDate }).toString() : '';
