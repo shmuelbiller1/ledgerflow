@@ -22,7 +22,6 @@ import { assistantTurnHandler, assistantTurnResultHandler, type TurnDependencies
 import { recordProposalOutcome } from '../services/floQualityService';
 import { proposalInputFingerprint } from '../../lib/floQuality/fingerprint';
 import { brainRateLimiter, floRouteLimiter } from '../middleware/rateLimiters';
-import { createNamedApprovalRouter } from './namedApprovalRoutes';
 
 /**
  * SBX-1 "What the assistant can call" and "What the person can do", as HTTP.
@@ -460,6 +459,5 @@ export function createSandboxAssistantRouter(live: Firestore = getDb()): express
  */
 export function registerSandboxRoutes(app: express.Express, signIn: express.RequestHandler, live: Firestore = getDb()): void {
   app.use('/api/v1/workspaces/:workspaceId/sandboxes', signIn, createSandboxPersonRouter(live));
-  app.use('/api/v1/named-approvals', signIn, createNamedApprovalRouter(live));
   app.use('/api/v1/sandboxes', createSandboxAssistantRouter(live));
 }

@@ -60,3 +60,8 @@ export function createNamedApprovalRouter(live: Firestore = getDb()): express.Ro
   }));
   return router;
 }
+
+/** Mounted in server.ts behind the verified apiAuthenticate middleware. */
+export function registerNamedApprovalRoutes(app: express.Express, signIn: express.RequestHandler, live: Firestore = getDb()): void {
+  app.use('/api/v1/named-approvals', signIn, createNamedApprovalRouter(live));
+}

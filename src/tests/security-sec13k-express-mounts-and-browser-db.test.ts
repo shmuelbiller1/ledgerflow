@@ -162,13 +162,14 @@ const EXPECTED_MOUNT_COUNTS_BY_SOURCE: Record<string, number> = {
   // FLO-Q (#1456): the person's own Flo router, mounted before the workspace router
   'src/server/routes/floQualityRoutes.ts': 1,
   'src/server/routes/inventoryRoutes.ts': 1,
+  // F09 (#1470): named-workspace freeze and approve router, mounted from server.ts behind apiAuthenticate
+  'src/server/routes/namedApprovalRoutes.ts': 1,
   'src/server/routes/invitePublicRoutes.ts': 1,
   'src/server/routes/payRunRoutes.ts': 1,
   'src/server/routes/publicFreeInvoiceRoutes.ts': 1,
   'src/server/routes/publicInvoiceRoutes.ts': 2,
   'src/server/routes/reportRoutes.ts': 4,
-  // F09 (#1470): + the named-workspace freeze and approve router, mounted with signIn
-  'src/server/routes/sandboxRoutes.ts': 6,
+  'src/server/routes/sandboxRoutes.ts': 5,
   'src/server/routes/statusRoutes.ts': 1,
   'src/server/routes/taskRoutes.ts': 4,
   'src/server/routes/transactionRoutes.ts': 1,
