@@ -21,6 +21,7 @@ import type { CloudDocument } from '../model/operations';
 import { byCodeUnit } from './codeUnitOrder';
 import { formatMoney } from './moneyFormat';
 import { readerCentsToMinor, receiptAmountText } from './snapReceipt';
+import { scanDoubts } from './scanText';
 import { normalizeSearchText } from './textNormalization';
 
 export type DocumentFileType = 'pdf' | 'image' | 'spreadsheet' | 'document' | 'other';
@@ -266,6 +267,9 @@ export function buildScannedOcrText(scan: {
       parts.push(formatMoney(minor, explicitCurrency, { locale: 'en-US' }));
     }
   }
+  // readScannedText (scanText.ts) reads this text back: keep the order when it changes
+  const doubts = scanDoubts(scan.needsReview);
+  if (doubts && parts.length) parts.push(doubts);
   for (const line of scan.lines || []) {
     if (line?.description && String(line.description).trim()) parts.push(String(line.description).trim());
   }

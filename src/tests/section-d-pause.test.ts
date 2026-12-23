@@ -9,6 +9,8 @@ import { saveRunGuarded } from '../server/services/agentRunWorkerSupport';
 import { drainBackgroundJobs, getAgentRun, startEvidenceIntakeRun, type AgentRunRecord } from '../server/services/agentRuns';
 
 const url = process.env.LF_TEST_DATABASE_URL;
+/** Other tests run the daily job for every workspace in this database. Two years ahead, none of them reaches these runs. */
+const START = Date.now() + 730 * 86_400_000;
 
 it('a paused run is never taken for one that got stuck', () => {
   const run = { status: 'queued' as const, updatedAt: '2026-12-01T00:00:00.000Z' };
@@ -41,11 +43,11 @@ describe('pause and continue a background run (PostgreSQL)', { skip: !url && 'ne
         sizeBytes: bytes.length, tags: ['inbox', 'gmail'], source: 'gmail', metadata: { ocrText: `Vendor: Pause Co\nInvoice #${number}\nDate: 2026-12-10\nTotal: $${10 + documentIds.length}.00` }, createdAt: now, updatedAt: now });
       documentIds.push(id);
     }
-    return (await startEvidenceIntakeRun(db, { workspaceId: ws, actorUser: { uid: owner, email: `${owner}@example.test` } as never, documentIds, idempotencyKey: crypto.randomUUID() })).run.id;
+    return (await startEvidenceIntakeRun(db, { workspaceId: ws, actorUser: { uid: owner, email: `${owner}@example.test` } as never, documentIds, idempotencyKey: crypto.randomUUID(), now: new Date(START) })).run.id;
   };
   /** One worker pass, at a time when every lease and retry of the pass before is over. */
-  const work = (minutes: number, maxDocumentsPerJob?: number) => drainBackgroundJobs(db, { workspaceId: ws, now: () => new Date(Date.now() + minutes * 60_000), ...(maxDocumentsPerJob ? { maxDocumentsPerJob, maxJobs: 1 } : {}) });
-  const pause = (runId: string, paused: boolean, workspaceId = ws) => setAgentRunPaused(db, { workspaceId, runId, paused });
+  const work = (minutes: number, maxDocumentsPerJob?: number) => drainBackgroundJobs(db, { workspaceId: ws, now: () => new Date(START + minutes * 60_000), ...(maxDocumentsPerJob ? { maxDocumentsPerJob, maxJobs: 1 } : {}) });
+  const pause = (runId: string, paused: boolean, workspaceId = ws) => setAgentRunPaused(db, { workspaceId, runId, paused, now: new Date(START) });
   const rowOf = async (runId: string) => (await db.doc(`agentRuns/${runId}`).get()).data() as AgentRunRecord;
   const jobOf = async (runId: string) => (await db.doc(`backgroundJobs/${(await rowOf(runId)).jobId}`).get()).data()!;
   const bills = async (number: string) => (await db.collection('bills').where('workspaceId', '==', ws).where('number', '==', number).get()).docs.map(row => row.id);

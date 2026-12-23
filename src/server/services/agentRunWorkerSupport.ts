@@ -18,6 +18,7 @@ import {
 import { looksLikeSameBill, type ReviewBill } from '../../lib/duplicateBills';
 import type { EvidenceProposal } from '../integrations/evidenceIntake';
 import { progressOf } from './agentRunView';
+import { entryCounts } from './billSourceGuard';
 import type { AgentRunPhase, AgentRunRecord } from './agentRuns';
 
 export function addDays(iso: string, days: number): string {
@@ -152,15 +153,31 @@ export async function updateRunFenced(
 
 export const EVIDENCE_ALREADY_LINKED = 'EVIDENCE_ALREADY_LINKED';
 
+type LinkedFile = { linkedCollection?: unknown; linkedId?: unknown; linkedTransactionId?: unknown; [key: string]: unknown };
+type RowReader = (collection: string, id: string) => Promise<Record<string, unknown> | undefined>;
+
+/**
+ * The record a file already belongs to: the bill or other record it is linked to, or the journal entry recorded from it.
+ * A link to a record that is gone is no link, and neither is one to an entry that was reversed.
+ */
+export async function liveFileLink(read: RowReader, workspaceId: string, file: LinkedFile | undefined): Promise<{ collection: string; id: string } | null> {
+  const text = (value: unknown) => typeof value === 'string' ? value.trim() : '';
+  for (const [collection, id] of [[text(file?.linkedCollection), text(file?.linkedId)], ['transactions', text(file?.linkedTransactionId)]]) {
+    if (!collection || !id) continue;
+    const row = await read(collection, id);
+    if (row?.workspaceId === workspaceId && (collection !== 'transactions' || entryCounts(row))) return { collection, id };
+  }
+  return null;
+}
+
 /** `document.save` that leaves a file alone when a person linked it to another record while the run was working. */
 const linkUnlessTaken: typeof documentSaveCommand = {
   ...documentSaveCommand,
   async handler(ctx, tx, input) {
-    const file = (await tx.get(ctx.db.collection('documents').doc(String(input.id)))).data() as { linkedCollection?: string; linkedId?: string } | undefined;
-    if (file?.linkedCollection && file.linkedId && file.linkedId !== input.linkedId) {
-      const linked = (await tx.get(ctx.db.collection(file.linkedCollection).doc(file.linkedId))).data() as { workspaceId?: string } | undefined;
-      // a link to a record that is gone is no link
-      if (linked?.workspaceId === ctx.workspaceId) throw new CommandRefusal('This file was linked to another record while it was being prepared; that link was kept.', 409, EVIDENCE_ALREADY_LINKED);
+    const file = (await tx.get(ctx.db.collection('documents').doc(String(input.id)))).data() as LinkedFile | undefined;
+    const taken = await liveFileLink(async (collection, id) => (await tx.get(ctx.db.collection(collection).doc(id))).data(), ctx.workspaceId, file);
+    if (taken && taken.id !== input.linkedId) {
+      throw new CommandRefusal('This file was linked to another record while it was being prepared; that link was kept.', 409, EVIDENCE_ALREADY_LINKED);
     }
     return documentSaveCommand.handler(ctx, tx, input);
   },

@@ -8,9 +8,12 @@ import { after, before, describe, it } from 'node:test';
 import { looksLikeSameBill } from '../lib/duplicateBills';
 import { Firestore } from '../server/db/firestore';
 import { postDocument } from '../server/services/documentPostService';
+import { commandOrRefuse } from '../server/services/agentRunWorkerSupport';
 import { drainBackgroundJobs, getAgentRun, startEvidenceIntakeRun } from '../server/services/agentRuns';
 
 const url = process.env.LF_TEST_DATABASE_URL;
+/** Other tests run the daily job for every workspace in this database. Two years ahead, none of them reaches these runs. */
+const START = Date.now() + 730 * 86_400_000;
 
 describe('which bills look the same', () => {
   const read = { vendorName: 'Northwind Supplies', number: 'NW-1', date: '2026-12-10', amountCents: 5_000, currency: 'USD' };
@@ -57,9 +60,10 @@ describe('Section D: prepared bills next to work done by hand (PostgreSQL)', { s
     await db.doc(`bills/${id}`).create({ id, workspaceId: ws, uid: owner, vendorId: 'vendor', status: 'draft', dueDate: '2026-12-31', ...fields });
     return id;
   };
+  const entryLines = (amountCents: number) => [{ accountId: `${ws}_exp`, amountCents }, { accountId: `${ws}_cash`, amountCents: -amountCents }];
   const start = async (documentIds: string[], actorUid = owner) =>
-    (await startEvidenceIntakeRun(db, { workspaceId: ws, actorUser: { uid: actorUid, email: `${actorUid}@example.test` } as never, documentIds, idempotencyKey: crypto.randomUUID() })).run.id;
-  const work = (maxDocumentsPerJob?: number) => drainBackgroundJobs(db, { workspaceId: ws, now: () => new Date(Date.now() + 150_000), ...(maxDocumentsPerJob ? { maxDocumentsPerJob, maxJobs: 1 } : {}) });
+    (await startEvidenceIntakeRun(db, { workspaceId: ws, actorUser: { uid: actorUid, email: `${actorUid}@example.test` } as never, documentIds, idempotencyKey: crypto.randomUUID(), now: new Date(START) })).run.id;
+  const work = (maxDocumentsPerJob?: number) => drainBackgroundJobs(db, { workspaceId: ws, now: () => new Date(START + 150_000), ...(maxDocumentsPerJob ? { maxDocumentsPerJob, maxJobs: 1 } : {}) });
   const steps = async (runId: string) => (await getAgentRun(db, ws, runId))!.steps;
   const billsNumbered = async (number: string) => (await db.collection('bills').where('workspaceId', '==', ws).where('number', '==', number).get()).docs.map(row => row.id);
   const linkOf = async (id: string) => (await db.doc(`documents/${id}`).get()).data()?.linkedId;
@@ -96,6 +100,118 @@ describe('Section D: prepared bills next to work done by hand (PostgreSQL)', { s
     assert.match(first.note ?? '', /Looks like bill LA-1, already in the books/);
     assert.equal(second.note, undefined);
     assert.equal((await billsNumbered('LA-1')).length, 2, 'nothing is merged or removed');
+  });
+
+  describe('files people put in the Vault themselves', () => {
+    const upload = { tags: ['General'], source: 'vault' };
+    const text = (number: string, amount = '$30.00') => `Vendor: Upload Co\nInvoice #${number}\nDate: 2026-12-10\nTotal: ${amount}`;
+    const only = async (id: string) => { const run = await start([id]); await work(); return (await steps(run))[0]; };
+
+    const issue = (billId: string) => postDocument(db, { uid: owner, email: `${owner}@example.test` } as never, { collection: 'bills', docId: billId, workspaceId: ws, action: 'update', data: { status: 'pending' }, idempotencyKey: crypto.randomUUID() } as never);
+    const refusedAsEntry = (error: { status?: number; body?: unknown }) => error.status === 409 && /as a journal entry/.test(JSON.stringify(error.body));
+
+    it('one becomes a draft bill linked to the file; the same file uploaded again makes no second bill', async () => {
+      const first = await addFile('UP1', text('UP-1'), upload);
+      const step = await only(first);
+      assert.deepEqual([step.status, step.matchedBy], ['prepared', 'new']);
+      const [bill] = await billsNumbered('UP-1');
+      assert.equal((await db.doc(`bills/${bill}`).get()).data()?.status, 'draft');
+      assert.equal(await linkOf(first), bill);
+      const { fileUrl } = (await db.doc(`documents/${first}`).get()).data()!;
+      const again = await only(await addFile('UP1B', text('UP-1'), { ...upload, fileUrl }));
+      assert.deepEqual([again.status, again.matchedBy, again.canonicalDocumentId, again.billId], ['skipped_duplicate', 'content_hash', first, bill]);
+      const fromEmail = await only(await addFile('UP1C', text('UP-1'), { fileUrl }));
+      assert.deepEqual([fromEmail.status, fromEmail.billId], ['skipped_duplicate', bill], 'the same file by email is the same bill too');
+      assert.equal((await billsNumbered('UP-1')).length, 1);
+    });
+    it('a copy whose content is replaced is a file of its own', async () => {
+      const first = await addFile('REP', text('REP-1'), upload);
+      const copy = await addFile('REPB', text('REP-1'), { ...upload, fileUrl: (await db.doc(`documents/${first}`).get()).data()!.fileUrl });
+      await only(first);
+      await only(copy);
+      await db.doc(`documents/${copy}`).update({ fileUrl: `data:application/pdf;base64,${Buffer.from('%PDF-1.4\nnew page\n%%EOF\n').toString('base64')}`, metadata: { ocrText: text('REP-2', '$45.00') } });
+      const step = await only(copy);
+      assert.deepEqual([step.status, step.canonicalDocumentId], ['prepared', copy]);
+      assert.equal(await linkOf(copy), (await billsNumbered('REP-2'))[0]);
+    });
+    it('one that is already recorded as a journal entry makes no bill, until the entry is reversed', async () => {
+      const entry = `inject_${tag}`;
+      await db.doc(`transactions/${entry}`).create({ id: entry, workspaceId: ws, uid: owner, date: '2026-12-10', description: 'Upload Co', status: 'completed', type: 'actual', currency: 'USD', totalAmountCents: 3_000, lines: entryLines(3_000) });
+      const file = await addFile('INJ', text('INJ-1'), { ...upload, linkedTransactionId: entry });
+      const step = await only(file);
+      assert.equal(step.status, 'skipped_duplicate');
+      assert.match(step.note!, /journal entry/);
+      assert.equal((await billsNumbered('INJ-1')).length, 0);
+      await db.doc(`transactions/${entry}`).update({ reversalEventId: 'undo' });
+      assert.equal((await only(file)).status, 'prepared');
+    });
+    it('a draft or failed entry is not in the books, so the file still becomes a bill', async () => {
+      for (const status of ['draft', 'failed']) {
+        const name = `NB${status}`;
+        const entry = `${name}_${tag}`;
+        await db.doc(`transactions/${entry}`).create({ id: entry, workspaceId: ws, uid: owner, date: '2026-12-10', description: 'Upload Co', status, type: 'actual', currency: 'USD', totalAmountCents: 3_000, lines: entryLines(3_000) });
+        assert.equal((await only(await addFile(name, text(`${name}-1`), { ...upload, linkedTransactionId: entry }))).status, 'prepared', status);
+      }
+    });
+    it('the second copy of a file is recorded as an entry: no bill is made from either, and one made before cannot be issued', async () => {
+      const record = async (file: string) => {
+        const entry = `copy_${file}`;
+        await db.doc(`transactions/${entry}`).create({ id: entry, workspaceId: ws, uid: owner, date: '2026-12-10', description: 'Upload Co', status: 'completed', type: 'actual', currency: 'USD', totalAmountCents: 3_000, metadata: { vaultDocId: file }, lines: entryLines(3_000) });
+        await db.doc(`documents/${file}`).update({ linkedTransactionId: entry });
+      };
+      const copyOf = async (file: string, name: string) => addFile(name, text(`${name}-1`), { ...upload, fileUrl: (await db.doc(`documents/${file}`).get()).data()!.fileUrl });
+      // the first copy was looked at and left for a person to read; then someone recorded the second
+      const unread = await addFile('CPA', '', upload);
+      assert.equal((await only(unread)).status, 'needs_reading');
+      const recorded = await copyOf(unread, 'CPB');
+      await record(recorded);
+      const step = await only(recorded);
+      assert.deepEqual([step.status, step.canonicalDocumentId], ['skipped_duplicate', unread]);
+      assert.match(step.note!, /journal entry/);
+      // the first copy has a draft bill already when the second is recorded
+      const first = await addFile('CPC', text('CPC-1'), upload);
+      const { billId } = await only(first);
+      const second = await copyOf(first, 'CPD');
+      await only(second);
+      await record(second);
+      await assert.rejects(issue(billId!), refusedAsEntry);
+    });
+    it('a copy whose content was replaced since no longer speaks for the first file', async () => {
+      const first = await addFile('RPA', text('RPA-1'), upload);
+      const { billId } = await only(first);
+      const second = await addFile('RPB', text('RPB-1'), { ...upload, fileUrl: (await db.doc(`documents/${first}`).get()).data()!.fileUrl });
+      await only(second);
+      const entry = `vault-receipt-${second}`;
+      await db.doc(`documents/${second}`).update({ fileUrl: `data:application/pdf;base64,${Buffer.from(`%PDF-1.4\nanother ${tag}\n%%EOF\n`).toString('base64')}`, linkedTransactionId: entry });
+      await db.doc(`transactions/${entry}`).create({ id: entry, workspaceId: ws, uid: owner, date: '2026-12-10', description: 'Upload Co', status: 'completed', type: 'actual', currency: 'USD', totalAmountCents: 3_000, metadata: { vaultDocId: second }, lines: entryLines(3_000) });
+      await issue(billId!);
+      assert.equal((await db.doc(`bills/${billId}`).get()).data()?.status, 'pending');
+    });
+    it('the server refuses an entry from a file that has a bill, however old the screen is, and a bill whose entry has no link yet', async () => {
+      const record = (file: string) => commandOrRefuse(db, owner, ws, 'journal.create' as never, crypto.randomUUID(), { transaction: {
+        id: `vault-receipt-${file}`, workspaceId: ws, date: '2026-12-10', description: 'Upload Co', status: 'completed', type: 'actual', currency: 'USD',
+        totalAmountCents: 3_000, metadata: { vaultDocId: file }, lines: entryLines(3_000) } });
+      const billed = await addFile('SRA', text('SRA-1'), upload);
+      const { billId } = await only(billed);
+      await assert.rejects(record(billed), (error: Error & { status?: number }) => error.status === 409 && /already belongs to bill SRA-1/.test(error.message));
+      const copy = await addFile('SRB', text('SRB-1'), { ...upload, fileUrl: (await db.doc(`documents/${billed}`).get()).data()!.fileUrl });
+      await only(copy);
+      await assert.rejects(record(copy), /already belongs to bill SRA-1/);
+      // a bill that is gone, or void, blocks nothing
+      await db.doc(`bills/${billId}`).update({ status: 'void' });
+      await record(copy);
+      // the entry is saved, and the Vault has not put its link on the file yet
+      const other = await addFile('SRC', text('SRC-1'), upload);
+      const made = await only(other);
+      await db.doc(`transactions/vault-receipt-${other}`).create({ id: `vault-receipt-${other}`, workspaceId: ws, uid: owner, date: '2026-12-10', description: 'Upload Co', status: 'completed', type: 'actual', currency: 'USD', totalAmountCents: 3_000, metadata: { vaultDocId: other }, lines: entryLines(3_000) });
+      await assert.rejects(issue(made.billId!), refusedAsEntry);
+    });
+    it("a supplier's file waits for its own accept or reject, and a rejected one is never used", async () => {
+      for (const extra of [{ source: 'vendor_portal', tags: ['inbox', 'vendor_portal'] }, { ...upload, deleteAfter: '2027-01-20T00:00:00.000Z' }]) {
+        const file = await addFile(`SUP${crypto.randomBytes(2).toString('hex')}`, text('SUP-1'), extra);
+        await assert.rejects(start([file]), { status: 400, code: 'SOURCE_NOT_ALLOWED' });
+      }
+    });
   });
 
   describe('one file cannot be issued as two bills', () => {
@@ -149,6 +265,16 @@ describe('Section D: prepared bills next to work done by hand (PostgreSQL)', { s
       await issue(voided.prepared);
       assert.equal(await statusOf(voided.prepared), 'pending');
     });
+    it('a bill is refused while its file is recorded as a journal entry, and goes through once that is reversed', async () => {
+      const { file, prepared } = await pair('ENTRY');
+      const entry = `entry_${tag}`;
+      await db.doc(`transactions/${entry}`).create({ id: entry, workspaceId: ws, uid: owner, date: '2026-12-10', description: 'ENTRY Co', status: 'completed', type: 'actual', currency: 'USD', totalAmountCents: 7_000, metadata: { vaultDocId: file }, lines: entryLines(7_000) });
+      await db.doc(`documents/${file}`).update({ linkedCollection: null, linkedId: null, linkedTransactionId: entry });
+      await assert.rejects(issue(prepared), (error: { status?: number; body?: unknown }) => error.status === 409 && /as a journal entry/.test(JSON.stringify(error.body)));
+      await db.doc(`transactions/${entry}`).update({ reversalEventId: 'undo' });
+      await issue(prepared);
+      assert.equal(await statusOf(prepared), 'pending');
+    });
     it('a bill that was already issued can still be edited', async () => {
       const { prepared, hand } = await pair('EDIT');
       await issue(hand);
@@ -165,7 +291,7 @@ describe('Section D: prepared bills next to work done by hand (PostgreSQL)', { s
     assert.equal((await billsNumbered('AC-1')).length, 1);
     assert.deepEqual(await billsNumbered('AC-2'), [], 'the second file is still to do');
     await db.doc(`workspaces/${ws}`).update({ members: [owner], roles: {} });
-    await drainBackgroundJobs(db, { workspaceId: ws, now: () => new Date(Date.now() + 900_000) });
+    await drainBackgroundJobs(db, { workspaceId: ws, now: () => new Date(START + 900_000) });
     const [kept, refused] = await steps(run);
     assert.equal(kept.status, 'prepared');
     assert.equal(refused.status, 'failed', JSON.stringify(refused));
