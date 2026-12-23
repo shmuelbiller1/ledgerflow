@@ -4,6 +4,7 @@ import { MatchingEngine } from '../../lib/MatchingEngine';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { LoadedEntriesOnlyNote } from './LoadedEntriesOnlyNote';
+import { matchLayerText } from './matchLayerText';
 import { commonWords } from '../../locales/areas/common';
 import { useArea } from '../../locales/useArea';
 import { fillNodes } from '../../locales/fillNodes';
@@ -111,7 +112,7 @@ export default function CategoryWhyPopover({ description, accountName, className
               </div>
               <div className="font-medium text-[var(--faint)] flex items-center gap-1">
                 <ShieldCheck size={12} className="text-[var(--brass-text)] shrink-0" />
-                <span>{debugInfo.layer}</span>
+                <span>{matchLayerText(debugInfo.layer, t)}</span>
               </div>
             </div>
 

@@ -1,6 +1,8 @@
 import { AlgorithmDefinition } from './types';
 import { Transaction } from '../../types';
 import { percentOf } from '../percentBar';
+import { insightWords } from '../../locales/areas/insight-words';
+import { insightShared } from '../../locales/areas/insight-shared';
 
 export function learnCrossDimensionRules(transactions: readonly Transaction[]) {
   // Vendor -> Category/Account mapping frequency
@@ -51,8 +53,8 @@ export function learnCrossDimensionRules(transactions: readonly Transaction[]) {
 export const CROSS_DIMENSION_INFERENCE_ALGO: AlgorithmDefinition = {
   id: 'cross_dimension_inference',
   domain: 'operations',
-  name: 'Cross-Dimension Co-occurrence Auto-fill',
-  description: 'Learns co-occurrence patterns across dimensions (e.g. Vendor "Archival Paper" -> World: BookCo, Phase: Printing) so tagging one coordinate auto-populates the rest.',
+  get name() { return insightWords.t('crossDimensionInference.crossDimensionCoOccurrenceAuto'); },
+  get description() { return insightShared.t('crossDimensionInference.learnsCoOccurrencePatternsAcross'); },
   inputs: [],
   compute: (ctx, _inputs) => {
     const { transactions } = ctx;
@@ -60,9 +62,9 @@ export const CROSS_DIMENSION_INFERENCE_ALGO: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: 'Learned Co-occurrence Rules', value: `${rules.length}` },
+        { label: insightWords.t('crossDimensionInference.learnedCoOccurrenceRules'), value: `${rules.length}` },
         // measured from the books only: no accuracy is shown until an evaluation measures it (strategic review, 11 Oct)
-        { label: 'Avg Rule Share', value: rules.length ? `${Math.round(rules.reduce((a, b) => a + b.confidence, 0) / rules.length)}%` : '—' }
+        { label: insightWords.t('crossDimensionInference.avgRuleShare'), value: rules.length ? `${Math.round(rules.reduce((a, b) => a + b.confidence, 0) / rules.length)}%` : '—' }
       ],
       charts: [
         {
@@ -72,12 +74,12 @@ export const CROSS_DIMENSION_INFERENCE_ALGO: AlgorithmDefinition = {
           })),
           config: {
             xKey: 'name',
-            yKeys: [{ key: 'confidence', color: '#8b5cf6', name: 'Confidence %', type: 'bar' }]
+            yKeys: [{ key: 'confidence', color: '#8b5cf6', name: insightWords.t('crossDimensionInference.confidence'), type: 'bar' }]
           }
         }
       ],
       insights: rules.length > 0
-        ? rules.slice(0, 4).map(r => `✦ Vendor "${r.vendor}" → Auto-infers Category "${r.likelyAccount}" & Project "${r.likelyProject}" (${r.confidence}% confidence)`)
+        ? rules.slice(0, 4).map(r => insightShared.t('crossDimensionInference.vendorAutoInfersCategoryProject', { vendor: r.vendor, likelyAccount: r.likelyAccount, likelyProject: r.likelyProject, confidence: r.confidence }))
         : ['Tagging any vendor auto-infers its full coordinate tree based on past transactions.']
     };
   }

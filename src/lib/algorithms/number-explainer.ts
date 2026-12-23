@@ -3,6 +3,7 @@ import { formatCurrency } from '../../lib/moneyFormat';
 import { AlgorithmDefinition } from './types';
 import { isPostable, lineAmount, isRevenueAccount, isExpenseAccount } from '../txFilters';
 import { workspaceYearMonth } from '../utils';
+import { insightWords } from '../../locales/areas/insight-words';
 
 // Takes a number (e.g. net profit) and the transactions that make it up, and generates a natural sentence.
 export function explainNetProfit(transactions: readonly Transaction[], month: string, accounts?: readonly ChartAccount[], homeCurrency?: string) {
@@ -16,7 +17,7 @@ export function explainNetProfit(transactions: readonly Transaction[], month: st
         if (!isPostable(t)) return;
         if (!t.date.startsWith(month)) return; // Filter by month (YYYY-MM)
 
-        const payee = t.payee || t.description || 'General Ledger';
+        const payee = t.payee || t.description || insightWords.t('isolationForestAlgo.generalLedger');
         let txRev = 0;
         let txExp = 0;
 
@@ -70,7 +71,7 @@ export function explainNetProfit(transactions: readonly Transaction[], month: st
     const monthIndex = Number.parseInt(month.split('-')[1], 10) - 1;
     const monthStr = monthNames[monthIndex] || month;
 
-    let sentence = `You generated ${formatCurrency(netProfit, homeCurrency)} in net earnings for ${monthStr}: ${formatCurrency(revenue, homeCurrency)} in operating revenue`;
+    let sentence = insightWords.t('numberExplainer.youGeneratedNetEarningsOperating', { amount: formatCurrency(netProfit, homeCurrency), monthStr, amount2: formatCurrency(revenue, homeCurrency) });
     if (biggestRev.amt > 0) sentence += ` (top driver: ${biggestRev.payee}, ${formatCurrency(biggestRev.amt, homeCurrency)})`;
     
     sentence += ` minus ${formatCurrency(expenses, homeCurrency)} in expenses`;
@@ -82,10 +83,10 @@ export function explainNetProfit(transactions: readonly Transaction[], month: st
 export const NUMBER_EXPLAINER_ALGO: AlgorithmDefinition = {
   id: 'number_explainer',
   domain: 'finance',
-  name: 'Number Explainer (Data to Text)',
-  description: 'Turns raw figures like Net Profit into a plain-English explanatory sentence by analyzing the top drivers.',
+  get name() { return insightWords.t('numberExplainer.numberExplainerDataText'); },
+  get description() { return insightWords.t('numberExplainer.turnsRawFiguresLikeNet'); },
   inputs: [
-      { key: 'targetMonth', label: 'Month Index (1-12)', min: 1, max: 12, step: 1, defaultValue: workspaceYearMonth().month + 1 }
+      { key: 'targetMonth', get label() { return insightWords.t('numberExplainer.monthIndex112'); }, min: 1, max: 12, step: 1, defaultValue: workspaceYearMonth().month + 1 }
   ],
   compute: (ctx, inputs: { "targetMonth": number; [key: string]: unknown }) => {
     const { transactions, accounts } = ctx;
@@ -100,10 +101,10 @@ export const NUMBER_EXPLAINER_ALGO: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: 'Net Profit', value: `${formatCurrency(result.netProfit, ctx.reportingCurrency)}` },
-        { label: 'Revenue', value: `${formatCurrency(result.revenue, ctx.reportingCurrency)}` },
-        { label: 'Expenses', value: `${formatCurrency(result.expenses, ctx.reportingCurrency)}` },
-        { label: 'Execution Time', value: `${ms.toFixed(2)} ms` }
+        { label: insightWords.t('numberExplainer.netProfit'), value: `${formatCurrency(result.netProfit, ctx.reportingCurrency)}` },
+        { label: insightWords.t('numberExplainer.revenue'), value: `${formatCurrency(result.revenue, ctx.reportingCurrency)}` },
+        { label: insightWords.t('numberExplainer.expenses'), value: `${formatCurrency(result.expenses, ctx.reportingCurrency)}` },
+        { label: insightWords.t('autoSetup.executionTime'), value: `${ms.toFixed(2)} ms` }
       ],
       charts: [],
       insights: [

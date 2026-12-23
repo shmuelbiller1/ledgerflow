@@ -9,12 +9,13 @@ import { csvMoneyForBook, toCsv } from './csvExport';
 import { isEmailShape } from './textShape';
 
 import { BRAND_NAME } from '../config/brand';
+import { reportShared } from '../locales/areas/report-shared';
 export const SCHEDULED_REPORTS = {
-  'profit-and-loss': 'Profit and loss',
-  'balance-sheet': 'Balance sheet',
-  'receivables-aging': 'Receivables aging',
+  get 'profit-and-loss'() { return reportShared.t('reportPack.profitLoss'); },
+  get 'balance-sheet'() { return reportShared.t('reportPack.balanceSheet'); },
+  get 'receivables-aging'() { return reportShared.t('reportPack.receivablesAging'); },
   // R-3: the three together, in one email with a spreadsheet for each
-  'report-pack': 'Report pack (profit and loss, balance sheet, receivables aging)',
+  get 'report-pack'() { return reportShared.t('scheduledReports.reportPackProfitLossBalance'); },
 } as const;
 
 /** The single reports a schedule's email holds, in order. */
@@ -42,16 +43,16 @@ export const MAX_RECIPIENTS = 10;
 
 /** What is wrong with a schedule, or null. */
 export function scheduleProblem(s: Partial<ScheduledReport>): string | null {
-  if (!s.report || !Object.hasOwn(SCHEDULED_REPORTS, s.report)) return 'Choose a report';
-  if (s.frequency !== 'weekly' && s.frequency !== 'monthly') return 'Choose weekly or monthly';
+  if (!s.report || !Object.hasOwn(SCHEDULED_REPORTS, s.report)) return reportShared.t('scheduledReports.chooseReport');
+  if (s.frequency !== 'weekly' && s.frequency !== 'monthly') return reportShared.t('scheduledReports.chooseWeeklyMonthly');
   if (s.sendDay !== undefined && !(Number.isInteger(s.sendDay) && s.sendDay >= 1 && s.sendDay <= maxSendDay(s.frequency))) {
-    return s.frequency === 'weekly' ? 'Choose a day of the week' : 'Choose a day from 1 to 28';
+    return s.frequency === 'weekly' ? reportShared.t('scheduledReports.chooseDayWeek') : reportShared.t('scheduledReports.chooseDayFrom128');
   }
   const recipients = s.recipients || [];
-  if (!recipients.length) return 'Add at least one email address';
-  if (recipients.length > MAX_RECIPIENTS) return `At most ${MAX_RECIPIENTS} addresses`;
+  if (!recipients.length) return reportShared.t('scheduledReports.addLeastOneEmailAddress');
+  if (recipients.length > MAX_RECIPIENTS) return reportShared.t('scheduledReports.mostAddresses', { maxRecipients: MAX_RECIPIENTS });
   const bad = recipients.find(r => !(isEmailShape(String(r)) && !/[,;<>]/.test(String(r))) || r.length > 254);
-  if (bad) return `"${bad}" is not an email address`;
+  if (bad) return reportShared.t('scheduledReports.notEmailAddress', { bad });
   return null;
 }
 

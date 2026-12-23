@@ -1,5 +1,5 @@
 import { BRAND, BRAND_NAME } from '../config/brand';
-import { appWordsRows, appWordsWords } from './both/app-words';
+import { appWordsRows, appWords } from './both/app-words';
 
 export type SupportedLocale = 'en' | 'es' | 'fr' | 'de' | 'he';
 
@@ -10,7 +10,7 @@ export type SupportedLocale = 'en' | 'es' | 'fr' | 'de' | 'he';
 export const DICTIONARY: Record<SupportedLocale, Record<string, string>> = {
   en: {
     ...Object.fromEntries(Object.entries(appWordsRows).map(([key, row]) => [key, row.en])),
-    'app.title': appWordsWords.t('app.title', { product: BRAND_NAME, tagline: BRAND.tagline }, 'en'),
+    'app.title': appWords.t('app.title', { product: BRAND_NAME, tagline: BRAND.tagline }, 'en'),
   },
   es: {
     'app.title': `${BRAND_NAME} — Contabilidad para tu negocio`,
@@ -53,7 +53,7 @@ export const DICTIONARY: Record<SupportedLocale, Record<string, string>> = {
   },
   he: {
     ...Object.fromEntries(Object.entries(appWordsRows).map(([key, row]) => [key, row.he])),
-    'app.title': appWordsWords.t('app.title', { product: BRAND.nameHe, tagline: BRAND.taglineHe }, 'he'),
+    'app.title': appWords.t('app.title', { product: BRAND.nameHe, tagline: BRAND.taglineHe }, 'he'),
   },
 };
 

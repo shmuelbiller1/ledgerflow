@@ -8,6 +8,7 @@
  * Pure: the Kit Assembly report and the item dialog call it. Nothing here writes.
  */
 import { isBundle, type BundleHost, type BundlePart } from './itemBundles';
+import { stockWords } from '../locales/areas/stock-words';
 
 /** The stock fields a part's status needs (a subset, so tests need no full records). */
 export interface KitPartStock {
@@ -89,7 +90,7 @@ export function kitBuildPlan(kit: BundleHost & { name: string }, items: KitPartS
   }));
   const short = plan.consumption.filter(c => c.remaining < 0);
   plan.problem = !whole(n) && n !== 0
-    ? 'Enter how many kits to build (a whole number, zero or more)'
+    ? stockWords.t('kitAssembly.enterHowManyKitsBuild')
     : short.length
       ? `Only ${buildableKits} ${buildableKits === 1 ? 'kit' : 'kits'} can be built from what is on hand; ${short.map(c => `${c.name} is short ${-c.remaining}`).join(', ')}`
       : null;
@@ -116,6 +117,6 @@ export const assembleOnDemandOf = (item: { assembleOnDemand?: boolean } | null |
 
 /** Why the mark may not be saved, or null: only a bundle can be assembled on demand. */
 export function assembleOnDemandProblem(item: BundleHost, on: boolean): string | null {
-  if (on && !isBundle(item)) return 'Only a bundle (an item with parts) can be assembled on demand.';
+  if (on && !isBundle(item)) return stockWords.t('kitAssembly.onlyBundleItemPartsCan');
   return null;
 }

@@ -1,23 +1,20 @@
 import type { AlgorithmDefinition } from "./types";
 import { formatCurrency } from "../utils";
 import { guardedPreview, integer, numberInput, safeMinor } from "./previewMath";
+import { insightWords } from '../../locales/areas/insight-words';
 export const PRICING_PREVIEW: AlgorithmDefinition = {
   id: "tiered-pricing-preview",
-  name: "Tiered and Volume Pricing",
+  get name() { return insightWords.t('pricingPreview.tieredVolumePricing'); },
   domain: "operations",
   requires: [],
   tags: ["Pricing", "Sales"],
-  description:
-    "Compare graduated tier charges with a volume price applied to every unit. Three typed tiers use whole units and integer minor-unit prices; taxes and discounts are excluded.",
+  get description() { return insightWords.t('pricingPreview.compareGraduatedTierChargesVolume'); },
   help: {
-    scope:
-      "Typed quantity, two cumulative tier limits and three prices; no item or invoice is changed.",
+    get scope() { return insightWords.t('pricingPreview.typedQuantityTwoCumulativeTier'); },
     method:
       "Graduated pricing charges each band separately. Volume pricing selects the band containing the total quantity and applies its price to every unit. Limits are inclusive.",
-    example:
-      "At quantity 15, first 10 units at 100 and later units at 80: graduated total is 1,400 minor units, while volume total is 1,200.",
-    limits:
-      "Whole quantities, three bands and pre-tax prices only. Changing the selected method changes this preview, not a customer contract or saved invoice.",
+    get example() { return insightWords.t('pricingPreview.quantity15First10Units'); },
+    get limits() { return insightWords.t('pricingPreview.wholeQuantitiesThreeBandsPre'); },
   },
   inputs: [
     numberInput("quantity", "Quantity (whole units)", 15, 1e9),
@@ -29,11 +26,11 @@ export const PRICING_PREVIEW: AlgorithmDefinition = {
     {
       kind: "select",
       key: "method",
-      label: "Pricing method",
+      get label() { return insightWords.t('pricingPreview.pricingMethod'); },
       defaultValue: "graduated",
       options: [
-        { value: "graduated", label: "Graduated tiers" },
-        { value: "volume", label: "Volume price" },
+        { value: "graduated", get label() { return insightWords.t('pricingPreview.graduatedTiers'); } },
+        { value: "volume", get label() { return insightWords.t('pricingPreview.volumePrice'); } },
       ],
     },
   ],
@@ -48,7 +45,7 @@ export const PRICING_PREVIEW: AlgorithmDefinition = {
           integer(inputs, "price3", 60),
         ];
       if (limit2 <= limit1)
-        throw new Error("The second tier limit must exceed the first.");
+        throw new Error(insightWords.t('pricingPreview.secondTierLimitMustExceed'));
       const quantities = [
         Math.min(quantity, limit1),
         Math.min(Math.max(0, quantity - limit1), limit2 - limit1),
@@ -64,7 +61,7 @@ export const PRICING_PREVIEW: AlgorithmDefinition = {
         volume = safeMinor(BigInt(quantity) * BigInt(prices[selected]));
       const method = inputs.method ?? "graduated";
       if (method !== "graduated" && method !== "volume")
-        throw new Error("Choose graduated or volume pricing.");
+        throw new Error(insightWords.t('pricingPreview.chooseGraduatedVolumePricing'));
       const rows = quantities.map((units, index) => ({
         tier: index + 1,
         units,
@@ -74,18 +71,18 @@ export const PRICING_PREVIEW: AlgorithmDefinition = {
       return {
         metrics: [
           {
-            label: "Selected method total",
+            label: insightWords.t('pricingPreview.selectedMethodTotal'),
             value: formatCurrency(
               method === "volume" ? volume : graduated,
               ctx.reportingCurrency,
             ),
           },
           {
-            label: "Graduated total",
+            label: insightWords.t('pricingPreview.graduatedTotal'),
             value: formatCurrency(graduated, ctx.reportingCurrency),
           },
           {
-            label: "Volume total",
+            label: insightWords.t('pricingPreview.volumeTotal'),
             value: formatCurrency(volume, ctx.reportingCurrency),
           },
         ],

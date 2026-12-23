@@ -1,3 +1,4 @@
+import { recordWords } from '../locales/areas/record-words';
 /**
  * A-37 (tracker CG-01): owner-defined extra fields on customers, vendors and items — text, number,
  * date or a choice — shown in lists and exports. The definitions are the owner's; this module
@@ -35,15 +36,15 @@ const isRealDate = (value: string) => {
 export function customFieldProblem(defs: CustomFieldDef[]): string | null {
   const seen = new Set<string>();
   for (const def of defs) {
-    if (!String(def.label || '').trim()) return 'Every field needs a name.';
-    if (!KEY.test(def.key)) return `The key “${def.key}” must start with a letter and use letters, digits, - or _ (up to 40).`;
+    if (!String(def.label || '').trim()) return recordWords.t('customFields.everyFieldNeedsName');
+    if (!KEY.test(def.key)) return recordWords.t('customFields.keyMustStartLetterUse', { key: def.key });
     const id = `${def.entityType}:${def.key.toLocaleLowerCase()}`;
-    if (seen.has(id)) return `Two fields for the same record use the key “${def.key}”.`;
+    if (seen.has(id)) return recordWords.t('customFields.twoFieldsSameRecordUse', { key: def.key });
     seen.add(id);
     if (def.type === 'choice' && (!def.choices?.length || def.choices.some(c => !String(c).trim()))) {
-      return `The choice field “${def.label}” needs at least one option.`;
+      return recordWords.t('customFields.choiceFieldNeedsLeastOne', { label: def.label });
     }
-    if (def.type !== 'choice' && def.choices?.length) return `Only a choice field can list options (${def.label}).`;
+    if (def.type !== 'choice' && def.choices?.length) return recordWords.t('customFields.onlyChoiceFieldCanList', { label: def.label });
   }
   return null;
 }
@@ -51,12 +52,12 @@ export function customFieldProblem(defs: CustomFieldDef[]): string | null {
 /** Why this value cannot go into this field, in plain words, or null when it can. */
 export function fieldValueProblem(def: CustomFieldDef, raw: unknown): string | null {
   const empty = raw === undefined || raw === null || String(raw).trim() === '';
-  if (empty) return def.required ? `${def.label} is required.` : null;
+  if (empty) return def.required ? recordWords.t('customFields.required', { label: def.label }) : null;
   const value = String(raw).trim();
-  if (def.type === 'number' && !Number.isFinite(Number(value))) return `${def.label} must be a number.`;
-  if (def.type === 'date' && !isRealDate(value)) return `${def.label} must be a date (YYYY-MM-DD).`;
-  if (def.type === 'choice' && !(def.choices || []).includes(value)) return `${def.label} must be one of: ${(def.choices || []).join(', ')}.`;
-  if (value.length > 500) return `${def.label} can be up to 500 characters.`;
+  if (def.type === 'number' && !Number.isFinite(Number(value))) return recordWords.t('customFields.mustBeNumber', { label: def.label });
+  if (def.type === 'date' && !isRealDate(value)) return recordWords.t('customFields.mustBeDateYyyyMm', { label: def.label });
+  if (def.type === 'choice' && !(def.choices || []).includes(value)) return recordWords.t('customFields.mustBeOne', { label: def.label, choices: (def.choices || []).join(', ') });
+  if (value.length > 500) return recordWords.t('customFields.canBeUp500Characters', { label: def.label });
   return null;
 }
 

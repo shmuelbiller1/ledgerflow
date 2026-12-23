@@ -6,23 +6,20 @@ import {
   integer,
   numberInput,
 } from "./previewMath";
+import { insightWords } from '../../locales/areas/insight-words';
 export const DEPRECIATION_CONVENTIONS: AlgorithmDefinition = {
   id: "depreciation-conventions-preview",
-  name: "Depreciation Conventions",
+  get name() { return insightWords.t('depreciationConventions.depreciationConventions'); },
   domain: "finance",
   requires: [],
   tags: ["Depreciation", "Planning"],
-  description:
-    "Compare straight-line calendar-year schedules using full-month, half-month, half-year or mid-quarter timing. This is a planning preview, not statutory MACRS or a posting action.",
+  get description() { return insightWords.t('depreciationConventions.compareStraightLineCalendarYear'); },
   help: {
-    scope:
-      "Typed cost, salvage, service year/month and useful life; no asset or tax records are read.",
+    get scope() { return insightWords.t('depreciationConventions.typedCostSalvageServiceYear'); },
     method:
       "Spread cost less salvage over useful-life months. Full month includes the service month; half month includes half of it; half year uses six first-year months; mid-quarter uses the midpoint of the service quarter. The final year takes the rounding remainder.",
-    example:
-      "A 1,200-minor-unit basis over one year placed in April produces 900 then 300 under full month, 850 then 350 under half month, and 750 then 450 under mid-quarter.",
-    limits:
-      "Calendar years and straight-line depreciation only. Disposal timing, statutory eligibility, MACRS percentages and jurisdiction-specific tax rules are not included.",
+    get example() { return insightWords.t('depreciationConventions.1200MinorUnitBasis'); },
+    get limits() { return insightWords.t('depreciationConventions.calendarYearsStraightLineDepreciation'); },
   },
   inputs: [
     numberInput("costCents", "Asset cost (minor units)", 120000),
@@ -33,13 +30,13 @@ export const DEPRECIATION_CONVENTIONS: AlgorithmDefinition = {
     {
       kind: "select",
       key: "convention",
-      label: "Convention",
+      get label() { return insightWords.t('depreciationConventions.convention'); },
       defaultValue: "full-month",
       options: [
-        { value: "full-month", label: "Full month" },
-        { value: "half-month", label: "Half month" },
-        { value: "half-year", label: "Half year" },
-        { value: "mid-quarter", label: "Mid-quarter" },
+        { value: "full-month", get label() { return insightWords.t('depreciationConventions.fullMonth'); } },
+        { value: "half-month", get label() { return insightWords.t('depreciationConventions.halfMonth'); } },
+        { value: "half-year", get label() { return insightWords.t('depreciationConventions.halfYear'); } },
+        { value: "mid-quarter", get label() { return insightWords.t('depreciationConventions.midQuarter'); } },
       ],
     },
   ],
@@ -50,7 +47,7 @@ export const DEPRECIATION_CONVENTIONS: AlgorithmDefinition = {
         life = integer(inputs, "lifeYears", 5, 1, 100),
         year = integer(inputs, "serviceYear", 2026, 1900, 2899),
         month = integer(inputs, "serviceMonth", 4, 1, 12);
-      if (salvage > cost) throw new Error("Salvage cannot exceed asset cost.");
+      if (salvage > cost) throw new Error(insightWords.t('depreciationConventions.salvageCannotExceedAssetCost'));
       const convention = inputs.convention ?? "full-month";
       const first =
         convention === "full-month"
@@ -63,7 +60,7 @@ export const DEPRECIATION_CONVENTIONS: AlgorithmDefinition = {
                 ? 21 - Math.floor((month - 1) / 3) * 6
                 : 0;
       if (!first)
-        throw new Error("Choose a supported depreciation convention.");
+        throw new Error(insightWords.t('depreciationConventions.chooseSupportedDepreciationConvention'));
       let remaining = life * 24;
       const weights: number[] = [];
       while (remaining > 0) {
@@ -85,11 +82,11 @@ export const DEPRECIATION_CONVENTIONS: AlgorithmDefinition = {
       return {
         metrics: [
           {
-            label: "Total depreciation",
+            label: insightWords.t('depreciationConventions.totalDepreciation'),
             value: formatCurrency(cost - salvage, ctx.reportingCurrency),
           },
           {
-            label: "Final book value",
+            label: insightWords.t('depreciationConventions.finalBookValue'),
             value: formatCurrency(book, ctx.reportingCurrency),
           },
         ],
@@ -103,7 +100,7 @@ export const DEPRECIATION_CONVENTIONS: AlgorithmDefinition = {
                 {
                   key: "depreciationCents",
                   color: "#2563eb",
-                  name: "Depreciation (minor units)",
+                  name: insightWords.t('depreciationConventions.depreciationMinorUnits'),
                   type: "bar",
                 },
               ],

@@ -13,6 +13,7 @@ import { isCashAccount } from './txFilters';
 import { monthEnd } from './periodLock';
 import { budgetMonthAmount, computeBudgetActual, type SavedBudget } from './budgetActual';
 import { byCodeUnit } from './codeUnitOrder';
+import { appShared } from '../locales/areas/app-shared';
 
 export interface AlertSettings {
   /** Tell when the cash falls below this (home currency, cents); null or missing: off. */
@@ -38,10 +39,10 @@ export const MAX_ALERT_CENTS = 1_000_000_000_000;
 export function alertSettingsProblem(input: unknown): string | null {
   const s = (input || {}) as Record<string, unknown>;
   if (s.cashLowCents !== undefined && s.cashLowCents !== null
-    && (!Number.isSafeInteger(s.cashLowCents) || (s.cashLowCents as number) < 0 || (s.cashLowCents as number) > MAX_ALERT_CENTS)) return 'The cash amount must be a positive amount';
+    && (!Number.isSafeInteger(s.cashLowCents) || (s.cashLowCents as number) < 0 || (s.cashLowCents as number) > MAX_ALERT_CENTS)) return appShared.t('bookAlerts.cashAmountMustBePositive');
   if (s.closeReminderDay !== undefined && s.closeReminderDay !== null
-    && (!Number.isInteger(s.closeReminderDay) || (s.closeReminderDay as number) < 1 || (s.closeReminderDay as number) > 28)) return 'The reminder day must be between 1 and 28';
-  if (s.budgetAlerts !== undefined && typeof s.budgetAlerts !== 'boolean') return 'Budget alerts are on or off';
+    && (!Number.isInteger(s.closeReminderDay) || (s.closeReminderDay as number) < 1 || (s.closeReminderDay as number) > 28)) return appShared.t('bookAlerts.reminderDayMustBeBetween');
+  if (s.budgetAlerts !== undefined && typeof s.budgetAlerts !== 'boolean') return appShared.t('bookAlerts.budgetAlertsOff');
   return null;
 }
 
@@ -109,7 +110,7 @@ export function budgetsOver(budgets: SavedBudget[], accounts: ChartAccount[], tr
     if (!months) continue;
     const budgetCents = months.reduce((sum, m) => sum + budgetMonthAmount(budget, m), 0);
     if (budgetCents <= 0) continue;
-    const result = computeBudgetActual(budget, accounts, transactions, [{ id: 'now', label: 'now', startDate: `${months[0]}-01`, endDate: today }]);
+    const result = computeBudgetActual(budget, accounts, transactions, [{ id: 'now', label: appShared.t('bookAlerts.now'), startDate: `${months[0]}-01`, endDate: today }]);
     if (!result) continue;
     const actualCents = result.columns[0].actualCents;
     if (actualCents > budgetCents) over.push({ budget, account: result.account, firstMonth: months[0], budgetCents, actualCents });

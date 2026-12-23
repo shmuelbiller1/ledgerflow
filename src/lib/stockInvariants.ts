@@ -20,6 +20,7 @@ import { datedMoves, NO_LOCATION, orderedMoves, ownedStockMoves, type StockMove 
 import type { CheckFinding, DataCheck } from './dataChecks';
 import { formatCurrency } from './moneyFormat';
 import { byCodeUnit } from './codeUnitOrder';
+import { stockShared } from '../locales/areas/stock-shared';
 
 export interface StockClosingRow {
   itemId: string;
@@ -158,7 +159,7 @@ export function buildStockClosing(input: { workspaceId: string; asOf: string; mo
   for (const item of input.items || []) {
     const onHand = round6(Number(item.quantityAtHand) || 0);
     if (onHand === 0 || item.itemType === 'service' || starts.has(item.id)) continue;
-    incompleteItems.push({ itemId: item.id, itemName: String(item.name || item.id), quantity: onHand, reason: `${onHand} on hand today with no stock history, so its stock on ${input.asOf} is not known` });
+    incompleteItems.push({ itemId: item.id, itemName: String(item.name || item.id), quantity: onHand, reason: stockShared.t('stockInvariants.handTodayNoStockHistory', { onHand, asOf: input.asOf }) });
   }
   rows.sort((a, b) => a.itemName.localeCompare(b.itemName) || a.locationId.localeCompare(b.locationId));
   const stockValueCents = rows.reduce((s, r) => s + r.valueCents, 0);
@@ -219,11 +220,11 @@ export function checkStockAgainstBooks(input: { asOf: string; moves: StockMove[]
   // moves whose entry is not in the books on the date (none, voided, deleted): stock with no value in the books
   for (const m of covered) if (!m.transactionId || !seen.has(m.transactionId)) toItem(m.itemId, Number(m.valueCents) || 0);
   const opening = input.accounts.filter(a => inventory.has(a.id)).reduce((s, a) => s + (Number(a.openingBalanceCents) || 0), 0);
-  if (opening) unattributed.push({ transactionId: '', date: '', description: 'Opening balance of the Inventory account', differenceCents: -opening });
+  if (opening) unattributed.push({ transactionId: '', date: '', description: stockShared.t('stockInvariants.openingBalanceInventoryAccount'), differenceCents: -opening });
   const stockValueCents = covered.reduce((s, m) => s + (Number(m.valueCents) || 0), 0);
   const inventoryBalanceCents = input.inventoryBalanceCents ?? booksFromEntries + opening;
   const residual = inventoryBalanceCents - (booksFromEntries + opening);
-  if (residual) unattributed.push({ transactionId: '', date: '', description: 'Inventory balance not found in the entries read', differenceCents: -residual });
+  if (residual) unattributed.push({ transactionId: '', date: '', description: stockShared.t('stockInvariants.inventoryBalanceNotFoundEntries'), differenceCents: -residual });
   const differenceCents = stockValueCents - inventoryBalanceCents;
   const items = [...byItem].map(([itemId, c]) => ({ itemId, itemName: names.get(itemId) || itemId, differenceCents: c })).sort((a, b) => a.itemName.localeCompare(b.itemName));
   const parts = [
@@ -231,8 +232,8 @@ export function checkStockAgainstBooks(input: { asOf: string; moves: StockMove[]
     ...unattributed.map(u => `${u.description || u.transactionId}${u.date ? ` (${u.date})` : ''} ${fmt(u.differenceCents)}`),
   ];
   const message = differenceCents === 0
-    ? `On ${input.asOf} the stock is worth ${fmt(stockValueCents)}, the same as the Inventory account.`
-    : `On ${input.asOf} the stock is worth ${fmt(stockValueCents)} but the Inventory account shows ${fmt(inventoryBalanceCents)}: the books have ${fmt(Math.abs(differenceCents))} ${differenceCents < 0 ? 'more' : 'less'} than the stock.${parts.length ? ` From: ${parts.slice(0, 5).join('; ')}${parts.length > 5 ? `; and ${parts.length - 5} more` : ''}.` : ''}`;
+    ? stockShared.t('stockInvariants.stockWorthSameAsInventory', { asOf: input.asOf, amount: fmt(stockValueCents) })
+    : `${differenceCents < 0 ? stockShared.t('stockInvariants.stockWorthButInventoryAccount', { asOf: input.asOf, amount: fmt(stockValueCents), amount2: fmt(inventoryBalanceCents), amount3: fmt(Math.abs(differenceCents)) }) : stockShared.t('stockInvariants.stockWorthButInventoryAccount2', { asOf: input.asOf, amount: fmt(stockValueCents), amount2: fmt(inventoryBalanceCents), amount3: fmt(Math.abs(differenceCents)) })}${parts.length ? parts.length > 5 ? ` ${stockShared.t('stockInvariants.fromMore', { parts: parts.slice(0, 5).join('; '), count: parts.length - 5 })}` : ` ${stockShared.t('stockInvariants.from', { parts: parts.slice(0, 5).join('; ') })}` : ''}`;
   return { ok: differenceCents === 0, asOf: input.asOf, stockValueCents, inventoryBalanceCents, differenceCents, byItem: items, unattributed, message };
 }
 
@@ -268,8 +269,8 @@ export function negativeStockDays(moves: StockMove[], asOf?: string): { ok: bool
   }
   items.sort((a, b) => a.date.localeCompare(b.date) || a.itemName.localeCompare(b.itemName));
   const message = items.length === 0
-    ? `No item is below zero on any day${asOf ? ` through ${asOf}` : ''}.`
-    : items.slice(0, 5).map(i => `${i.itemName} is at ${i.quantity} at the end of ${i.date}`).join('; ') + (items.length > 5 ? `; and ${items.length - 5} more items` : '') + '.';
+    ? (asOf ? stockShared.t('stockInvariants.noItemBelowZeroAny', { asOf }) : stockShared.t('stockInvariants.noItemBelowZeroAny2'))
+    : items.slice(0, 5).map(i => stockShared.t('stockInvariants.end', { itemName: i.itemName, quantity: i.quantity, date: i.date })).join('; ') + (items.length > 5 ? `; and ${items.length - 5} more items` : '') + '.';
   return { ok: items.length === 0, items, message };
 }
 
@@ -282,7 +283,7 @@ export function closingFreshness(closing: Pick<StockClosing, 'asOf' | 'checksum'
   const now = buildStockClosing({ workspaceId: '', asOf: closing.asOf, moves, inventoryBalanceCents: 0, builtBy: '', at: '' });
   const booksChanged = Boolean(closing.booksChecksum && booksChecksum && closing.booksChecksum !== booksChecksum);
   const movesChanged = now.checksum !== closing.checksum;
-  if (!movesChanged && !booksChanged) return { fresh: true, changedItems: [], booksChanged: false, message: `The stock closing of ${closing.asOf} still matches its ${closing.moveCount} stock moves${closing.booksChecksum && booksChecksum ? ' and the Inventory entries' : ''}.` };
+  if (!movesChanged && !booksChanged) return { fresh: true, changedItems: [], booksChanged: false, message: closing.booksChecksum && booksChecksum ? stockShared.t('stockInvariants.stockClosingStillMatchesIts', { asOf: closing.asOf, moveCount: closing.moveCount }) : stockShared.t('stockInvariants.stockClosingStillMatchesIts2', { asOf: closing.asOf, moveCount: closing.moveCount }) };
   const key = (r: StockClosingRow) => `${r.itemId}\u0000${r.locationId}`;
   const then = new Map(closing.rows.map(r => [key(r), r]));
   const nowRows = new Map(now.rows.map(r => [key(r), r]));
@@ -294,44 +295,44 @@ export function closingFreshness(closing: Pick<StockClosing, 'asOf' | 'checksum'
     movesChanged ? `its stock moves were changed since it was taken (${now.moveCount} now, ${closing.moveCount} then${changedItems.length ? `; ${changedItems.slice(0, 5).join(', ')}` : ''})` : '',
     booksChanged ? `an entry to Inventory dated on or before ${closing.asOf} was posted, changed or removed since it was taken` : '',
   ].filter(Boolean).join('; and ');
-  return { fresh: false, changedItems, booksChanged, message: `The stock closing of ${closing.asOf} is stale: ${why}.` };
+  return { fresh: false, changedItems, booksChanged, message: stockShared.t('stockInvariants.stockClosingStale', { asOf: closing.asOf, why }) };
 }
 
 /** The nightly Data Health checks (the context carries the stock moves, the stock closings and which sources were capped). */
 export const STOCK_INVARIANT_CHECKS: DataCheck[] = [
   {
     id: 'stock-vs-books',
-    label: 'Stock value differs from the Inventory account (EG-7)',
-    remedy: 'Open Inventory Valuation and the entries named: post the stock change with its entry, or correct the journal to Inventory.',
+    get label() { return stockShared.t('stockInvariants.stockValueDiffersFromInventory'); },
+    get remedy() { return stockShared.t('stockInvariants.openInventoryValuationEntriesNamed'); },
     run: ({ stockMoves, transactions, accounts, today, truncated, baseCurrency }) => {
       // the browser does not load the stock moves: nothing to compare (an empty list is compared: stock is then 0)
       if (!stockMoves) return [];
       const capped = (truncated || []).filter(t => t === 'stockMoves' || t === 'transactions');
       if (capped.length) {
-        return [{ id: `stock-vs-books-not-compared-${capped.join('-')}`, checkId: 'stock-vs-books', severity: 'low', title: 'Stock and the Inventory account were not compared',
-          description: `Only part of the ${capped.map(c => (c === 'stockMoves' ? 'stock history' : 'entries')).join(' and the ')} could be read, so a comparison would be wrong. Open Inventory Valuation to compare them for a date.` }];
+        return [{ id: `stock-vs-books-not-compared-${capped.join('-')}`, checkId: 'stock-vs-books', severity: 'low', title: stockShared.t('stockInvariants.stockInventoryAccountWereNot'),
+          description: stockShared.t('stockInvariants.onlyPartCouldBeRead', { capped: capped.map(c => (c === 'stockMoves' ? 'stock history' : 'entries')).join(' and the ') }) }];
       }
       const check = checkStockAgainstBooks({ asOf: today, moves: stockMoves, entries: transactions, accounts, currency: baseCurrency });
-      return check.ok ? [] : [{ id: `stock-vs-books-${check.differenceCents}`, checkId: 'stock-vs-books', severity: 'high', title: `Stock and the Inventory account differ by ${money(Math.abs(check.differenceCents), baseCurrency)}`, description: check.message }];
+      return check.ok ? [] : [{ id: `stock-vs-books-${check.differenceCents}`, checkId: 'stock-vs-books', severity: 'high', title: stockShared.t('stockInvariants.stockInventoryAccountDiffer', { amount: money(Math.abs(check.differenceCents), baseCurrency) }), description: check.message }];
     },
   },
   {
     id: 'stock-negative-on-date',
-    label: 'Items below zero on a day, by the moves\' dates (EG-7)',
-    remedy: 'Date the stock that came in on or before the day it went out, or correct the move dated too early.',
+    get label() { return stockShared.t('stockInvariants.itemsBelowZeroDayMoves'); },
+    get remedy() { return stockShared.t('stockInvariants.dateStockCameBeforeDay'); },
     run: ({ stockMoves, truncated }) => (truncated || []).includes('stockMoves') ? [] : negativeStockDays(stockMoves || []).items.map((i): CheckFinding => ({
       id: `stock-negative-on-date-${i.itemId}-${i.date}`, checkId: 'stock-negative-on-date', severity: 'medium',
-      title: `${i.itemName} is below zero on ${i.date}`, description: `${i.itemName} ends ${i.date} at ${i.quantity}, by the dates of its stock moves.`,
+      title: stockShared.t('stockInvariants.belowZero', { itemName: i.itemName, date: i.date }), description: stockShared.t('stockInvariants.endsDatesItsStockMoves', { itemName: i.itemName, date: i.date, quantity: i.quantity }),
       record: { type: 'item', id: i.itemId },
     })),
   },
   {
     id: 'stock-closing-stale',
-    label: 'Stock closings whose stock moves or Inventory entries changed (EG-7)',
-    remedy: 'An owner takes the stock closing again (Inventory Valuation), after checking why a closed period\'s stock changed.',
+    get label() { return stockShared.t('stockInvariants.stockClosingsWhoseStockMoves'); },
+    get remedy() { return stockShared.t('stockInvariants.ownerTakesStockClosingAgain'); },
     run: ({ stockMoves, stockClosings, transactions, accounts, truncated }) => (truncated || []).some(t => t === 'stockMoves' || t === 'transactions') ? [] : (stockClosings || []).flatMap(c => {
       const f = closingFreshness(c, stockMoves || [], inventoryEntriesChecksum(transactions, accounts, c.asOf));
-      return f.fresh ? [] : [{ id: `stock-closing-stale-${c.asOf}-${c.checksum}`, checkId: 'stock-closing-stale', severity: 'high' as const, title: `The stock closing of ${c.asOf} is stale`, description: f.message }];
+      return f.fresh ? [] : [{ id: `stock-closing-stale-${c.asOf}-${c.checksum}`, checkId: 'stock-closing-stale', severity: 'high' as const, title: stockShared.t('stockInvariants.stockClosingStale2', { asOf: c.asOf }), description: f.message }];
     }),
   },
 ];

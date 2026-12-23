@@ -15,6 +15,7 @@
 import type { Bill } from '../types';
 import { formatDecimal, parseAmountToCents } from './utils';
 import { currencyDigits } from './currencyMinorUnits';
+import { importWords } from '../locales/areas/import-words';
 
 export interface CorporateCardCharge {
   rowNumber: number;
@@ -67,7 +68,7 @@ function splitCsvRecords(text: string): string[][] {
   }
   row.push(cell);
   if (row.some(v => v.trim() !== '')) records.push(row);
-  if (quoted) throw new Error('Corporate card CSV has an unclosed quote.');
+  if (quoted) throw new Error(importWords.t('corporateCardImport.corporateCardCsvHasUnclosed'));
   return records;
 }
 
@@ -160,7 +161,7 @@ export function parseCorporateCardCsv(
 ): CorporateCardImportResult {
   const rows = splitCsvRecords(csvText);
   if (rows.length < 2) {
-    throw new Error('The corporate card CSV has no charge rows to import.');
+    throw new Error(importWords.t('corporateCardImport.corporateCardCsvHasNo'));
   }
   const headers = rows[0];
   const dateCol = pickColumn(headers, ['transaction date', 'post date', 'date', 'posted date', 'charge date']);
@@ -181,7 +182,7 @@ export function parseCorporateCardCsv(
   if (descCol < 0) missing.push('Description / Merchant');
   if (amountCol < 0 && debitCol < 0) missing.push('Amount (or Debit)');
   if (missing.length > 0) {
-    throw new Error(`Corporate card CSV is missing required column(s): ${missing.join(', ')}.`);
+    throw new Error(importWords.t('corporateCardImport.corporateCardCsvMissingRequired', { missing: missing.join(', ') }));
   }
 
   const expectedCurrency = options.claimCurrency?.trim().toUpperCase();
@@ -260,10 +261,10 @@ export function parseCorporateCardCsv(
   }
 
   if (problems.length > 0) {
-    throw new Error(`Could not import corporate card CSV: ${problems.join('; ')}`);
+    throw new Error(importWords.t('corporateCardImport.couldNotImportCorporateCard', { problems: problems.join('; ') }));
   }
   if (charges.length === 0) {
-    throw new Error('The corporate card CSV had no positive charge rows to import.');
+    throw new Error(importWords.t('corporateCardImport.corporateCardCsvHadNo'));
   }
 
   const latestDate = charges.reduce((acc, c) => (c.date > acc ? c.date : acc), charges[0].date);

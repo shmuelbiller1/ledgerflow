@@ -1,3 +1,4 @@
+import { stockWords } from '../locales/areas/stock-words';
 /**
  * Asset tags (X-07): each fixed asset can carry a tag (AT-0001, AT-0002…) printed on a label with a
  * QR code of the tag, so a phone camera reads it back into the register's search. Tags are given in
@@ -37,6 +38,6 @@ export function assetTagProblem(tag: string, assets: Array<{ id: string; assetTa
   if (!tag) return null;
   const normalized = tag.trim().toLowerCase();
   return assets.some(asset => asset.id !== ownId && String(asset.assetTag || '').trim().toLowerCase() === normalized)
-    ? 'That tag is already used by another asset in this workspace. Choose a different tag.'
+    ? stockWords.t('assetTagAdapter.tagAlreadyUsedAnotherAsset')
     : null;
 }

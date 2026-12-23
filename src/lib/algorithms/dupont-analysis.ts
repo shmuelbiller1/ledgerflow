@@ -1,12 +1,13 @@
 import { AlgorithmDefinition, AlgoResult } from './types';
 import { isPostable, lineAmount } from '../../lib/txFilters';
+import { insightWords } from '../../locales/areas/insight-words';
 
 export const DUPONT_ANALYSIS_ALGO: AlgorithmDefinition = {
   id: 'valuation_3',
-  name: 'DuPont ROE Decomposition',
+  get name() { return insightWords.t('dupontAnalysis.dupontRoeDecomposition'); },
   domain: 'valuation',
   tags: ['DuPont', 'ROE', 'Profitability', 'Efficiency', 'Leverage'],
-  description: 'Deconstructs Return on Equity (ROE) into Profit Margin, Asset Turnover, and Financial Leverage to identify the core drivers of shareholder return.',
+  get description() { return insightWords.t('dupontAnalysis.deconstructsReturnEquityRoeInto'); },
   inputs: [],
   compute: (ctx, _inputs): AlgoResult => {
     const { transactions, accounts, accounting } = ctx;
@@ -44,7 +45,7 @@ export const DUPONT_ANALYSIS_ALGO: AlgorithmDefinition = {
 
     if (equity === 0 || totalAssets === 0) {
       return {
-        metrics: [{ label: 'Status', value: 'Insufficient Balance Sheet' }],
+        metrics: [{ label: insightWords.t('assetAmortizer.status'), value: 'Insufficient Balance Sheet' }],
         charts: [],
         insights: ['DuPont analysis requires non-zero Total Assets and Equity balances to compute leverage and turnover.']
       };
@@ -59,9 +60,9 @@ export const DUPONT_ANALYSIS_ALGO: AlgorithmDefinition = {
     const roe = profitMargin * assetTurnover * equityMultiplier;
 
     const chartData = [
-       { Component: 'Profit Margin', Value: Number.parseFloat((profitMargin * 100).toFixed(2)) },
-       { Component: 'Asset Turnover', Value: Number.parseFloat((assetTurnover * 100).toFixed(2)) },
-       { Component: 'Equity Multiplier', Value: Number.parseFloat((equityMultiplier * 100).toFixed(2)) }
+       { Component: insightWords.t('dupontAnalysis.profitMargin'), Value: Number.parseFloat((profitMargin * 100).toFixed(2)) },
+       { Component: insightWords.t('dupontAnalysis.assetTurnover'), Value: Number.parseFloat((assetTurnover * 100).toFixed(2)) },
+       { Component: insightWords.t('dupontAnalysis.equityMultiplier'), Value: Number.parseFloat((equityMultiplier * 100).toFixed(2)) }
     ];
 
     let roeColor: string;
@@ -72,16 +73,16 @@ export const DUPONT_ANALYSIS_ALGO: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: 'Return on Equity (ROE)', value: `${(roe * 100).toFixed(2)}%`, color: roeColor, trend: roeTrend },
-        { label: 'Net Profit Margin', value: `${(profitMargin * 100).toFixed(2)}%` },
-        { label: 'Asset Turnover', value: `${assetTurnover.toFixed(2)}x` },
-        { label: 'Equity Multiplier (Leverage)', value: `${equityMultiplier.toFixed(2)}x` }
+        { label: insightWords.t('dupontAnalysis.returnEquityRoe'), value: `${(roe * 100).toFixed(2)}%`, color: roeColor, trend: roeTrend },
+        { label: insightWords.t('dupontAnalysis.netProfitMargin'), value: `${(profitMargin * 100).toFixed(2)}%` },
+        { label: insightWords.t('dupontAnalysis.assetTurnover'), value: `${assetTurnover.toFixed(2)}x` },
+        { label: insightWords.t('dupontAnalysis.equityMultiplierLeverage'), value: `${equityMultiplier.toFixed(2)}x` }
       ],
       charts: [
         {
           config: {
             xKey: 'Component',
-            yKeys: [{ key: 'Value', name: 'Driver Magnitude', color: '#10b981', type: 'bar' }]
+            yKeys: [{ key: 'Value', name: insightWords.t('dupontAnalysis.driverMagnitude'), color: '#10b981', type: 'bar' }]
           },
           data: chartData
         }

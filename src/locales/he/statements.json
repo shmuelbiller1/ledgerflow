@@ -288,5 +288,6 @@
   "pivotSheetView.pivotSheet": "גיליון ציר",
   "profitAndLossView.expenses": "הוצאות",
   "profitAndLossView.income": "הכנסות",
-  "profitAndLossView.profitLoss": "רווח והפסד"
+  "profitAndLossView.profitLoss": "רווח והפסד",
+  "pivotSheet.setWorkspaceCurrencyFirst": "הגדירו את מטבע סביבת העבודה לפני בניית הדוח או המסמך: הסכומים נשמרים במטבע הזה."
 }

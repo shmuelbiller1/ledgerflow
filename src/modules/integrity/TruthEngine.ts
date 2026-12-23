@@ -9,6 +9,7 @@ import { evaluateAmountExpression } from '../../lib/amountExpression';
 
 import { lineAmount } from '../../lib/txFilters';
 import { computeBalanceSheet } from '../../server/reports/computeReports';
+import { insightShared } from '../../locales/areas/insight-shared';
 
 export class TruthEngine {
   static resolveEffectiveValue(timeSeries: TemporalValidity[], targetDateStr: string): number {
@@ -28,18 +29,18 @@ export class TruthEngine {
       }
     }
 
-    throw new Error(`Integrity Violation: No effective temporal value found for date ${targetDateStr}. System refuses to guess rates.`);
+    throw new Error(insightShared.t('truthEngine.integrityViolationNoEffectiveTemporal', { targetDateStr }));
   }
 
   static evaluateHistoricalConversion(amountCents: number, exchangeRatesTimeline: TemporalValidity[], transactionDate: string): number {
     const exchangeRate = this.resolveEffectiveValue(exchangeRatesTimeline, transactionDate);
-    if (exchangeRate <= 0) throw new Error('Integrity Violation: Exchange rate must be strictly positive.');
+    if (exchangeRate <= 0) throw new Error(insightShared.t('truthEngine.integrityViolationExchangeRateMust'));
     return new Decimal(amountCents).mul(exchangeRate).round().toNumber();
   }
 
   static evaluateHistoricalTaxLiability(amountCents: number, taxRatesTimeline: TemporalValidity[], transactionDate: string): number {
     const taxRate = this.resolveEffectiveValue(taxRatesTimeline, transactionDate);
-    if (taxRate < 0) throw new Error('Integrity Violation: Tax rate cannot be negative.');
+    if (taxRate < 0) throw new Error(insightShared.t('truthEngine.integrityViolationTaxRateCannot'));
     return new Decimal(amountCents).mul(taxRate).round().toNumber();
   }
   
@@ -75,10 +76,10 @@ export class TruthEngine {
   /** Minor units of `currency` (BM-04: whole yen, three-decimal dinars); cents when no currency is given. */
   static parseAmountToCents(amountString: string | number | null | undefined, currency?: string | null): number {
     if (amountString === null || amountString === undefined) {
-      throw new Error('Integrity Violation: Amount cannot be empty');
+      throw new Error(insightShared.t('truthEngine.integrityViolationAmountCannotBe'));
     }
     let s = String(amountString).trim();
-    if (!s) throw new Error('Integrity Violation: Amount cannot be empty');
+    if (!s) throw new Error(insightShared.t('truthEngine.integrityViolationAmountCannotBe'));
 
     // AF-010-F4: Arabic-Indic / Persian digits are the digits they are, with the Arabic decimal and
     // thousands separators as '.' and ','
@@ -116,12 +117,12 @@ export class TruthEngine {
       } else {
         val = new Decimal(s).mul(10 ** digits).round().toNumber();
       }
-      if (Number.isNaN(val)) throw new Error('Integrity Violation: Parsed amount is NaN');
+      if (Number.isNaN(val)) throw new Error(insightShared.t('truthEngine.integrityViolationParsedAmountNan'));
       if (isCR) val = -Math.abs(val);
       if (isDR) val = Math.abs(val);
       return val;
     } catch (e) {
-      throw new Error(`Integrity Violation: Invalid amount format: ${amountString}`, { cause: e });
+      throw new Error(insightShared.t('truthEngine.integrityViolationInvalidAmountFormat', { amountString }), { cause: e });
     }
   }
 
@@ -140,7 +141,7 @@ export class TruthEngine {
     let balance = new Decimal(0);
     for (const entry of entries) {
       if (typeof entry.amount !== 'number' || Number.isNaN(entry.amount)) {
-        throw new Error('Integrity Violation: Financial amounts must be precise numbers.');
+        throw new Error(insightShared.t('truthEngine.integrityViolationFinancialAmountsMust'));
       }
       const val = new Decimal(Math.abs(entry.amount));
       balance = entry.type === 'debit' ? balance.plus(val) : balance.minus(val);
@@ -151,7 +152,7 @@ export class TruthEngine {
 
   static assertImmutabilityId(recordId: string | null | undefined): void {
     if (!recordId) {
-       throw new Error('Integrity Violation: All integrity records must carry a cryptographic or system identifier.');
+       throw new Error(insightShared.t('truthEngine.integrityViolationAllIntegrityRecords'));
     }
   }
 
@@ -160,19 +161,19 @@ export class TruthEngine {
   }
 
   static calculateStraightLineDepreciation(costCents: number, salvageValueCents: number, usefulLifePeriods: number): number {
-    if (usefulLifePeriods <= 0) throw new Error('Integrity Violation: Useful life must be strictly positive.');
-    if (salvageValueCents > costCents) throw new Error('Integrity Violation: Salvage value cannot exceed initial cost.');
+    if (usefulLifePeriods <= 0) throw new Error(insightShared.t('truthEngine.integrityViolationUsefulLifeMust'));
+    if (salvageValueCents > costCents) throw new Error(insightShared.t('truthEngine.integrityViolationSalvageValueCannot'));
     return new Decimal(costCents).minus(salvageValueCents).div(usefulLifePeriods).round().toNumber();
   }
 
   static calculateDecliningBalanceDepreciation(bookValueCents: number, depreciationRate: number): number {
-    if (depreciationRate <= 0 || depreciationRate > 1) throw new Error('Integrity Violation: Rate must be between 0 and 1.');
+    if (depreciationRate <= 0 || depreciationRate > 1) throw new Error(insightShared.t('truthEngine.integrityViolationRateMustBe'));
     return new Decimal(bookValueCents).mul(depreciationRate).round().toNumber();
   }
 
   static calculateLoanAmortizationPayment(principalCents: number, annualInterestRate: number, totalPeriods: number, paymentsPerYear: number = 12): number {
-    if (totalPeriods <= 0) throw new Error('Integrity Violation: Periods must be strictly positive.');
-    if (paymentsPerYear <= 0) throw new Error('Integrity Violation: Payments per year must be strictly positive.');
+    if (totalPeriods <= 0) throw new Error(insightShared.t('truthEngine.integrityViolationPeriodsMustBe'));
+    if (paymentsPerYear <= 0) throw new Error(insightShared.t('truthEngine.integrityViolationPaymentsPerYear'));
     if (annualInterestRate === 0) return new Decimal(principalCents).div(totalPeriods).round().toNumber();
     
     const ratePerPeriod = new Decimal(annualInterestRate).div(paymentsPerYear);
@@ -203,14 +204,14 @@ export class TruthEngine {
   }
 
   static calculateDoubleDecliningBalanceDepreciation(bookValueCents: number, usefulLifePeriods: number, multiplier: number = 2): number {
-    if (usefulLifePeriods <= 0) throw new Error('Integrity Violation: Useful life must be strictly positive.');
+    if (usefulLifePeriods <= 0) throw new Error(insightShared.t('truthEngine.integrityViolationUsefulLifeMust'));
     const depreciationRate = new Decimal(multiplier).div(usefulLifePeriods);
     return new Decimal(bookValueCents).mul(depreciationRate).round().toNumber();
   }
 
   static calculateSumOfTheYearsDigitsDepreciation(costCents: number, salvageValueCents: number, usefulLifePeriods: number, currentPeriod: number): number {
-    if (usefulLifePeriods <= 0) throw new Error('Integrity Violation: Useful life must be strictly positive.');
-    if (currentPeriod <= 0 || currentPeriod > usefulLifePeriods) throw new Error('Integrity Violation: Current period is out of bounds.');
+    if (usefulLifePeriods <= 0) throw new Error(insightShared.t('truthEngine.integrityViolationUsefulLifeMust'));
+    if (currentPeriod <= 0 || currentPeriod > usefulLifePeriods) throw new Error(insightShared.t('truthEngine.integrityViolationCurrentPeriodOut'));
     
     const n = new Decimal(usefulLifePeriods);
     const sumOfDigits = n.mul(n.plus(1)).div(2);
@@ -221,7 +222,7 @@ export class TruthEngine {
   }
 
   static calculateEconomicOrderQuantity(annualDemand: number, costPerOrderCents: number, holdingCostPerUnitCents: number): number {
-    if (holdingCostPerUnitCents <= 0) throw new Error('Integrity Violation: Holding cost must be positive.');
+    if (holdingCostPerUnitCents <= 0) throw new Error(insightShared.t('truthEngine.integrityViolationHoldingCostMust'));
     const d = new Decimal(annualDemand);
     const s = new Decimal(costPerOrderCents);
     const h = new Decimal(holdingCostPerUnitCents);
@@ -294,7 +295,7 @@ export class TruthEngine {
 
   static calculateBreakEvenUnits(fixedCostsCents: number, variableCostPerUnitCents: number, pricePerUnitCents: number): number {
     const contributionMargin = new Decimal(pricePerUnitCents).minus(variableCostPerUnitCents);
-    if (contributionMargin.lessThanOrEqualTo(0)) throw new Error('Integrity Violation: Contribution margin must be positive to break even.');
+    if (contributionMargin.lessThanOrEqualTo(0)) throw new Error(insightShared.t('truthEngine.integrityViolationContributionMarginMust'));
     return new Decimal(fixedCostsCents).div(contributionMargin).ceil().toNumber();
   }
 
@@ -383,15 +384,15 @@ export class TruthEngine {
     terminalGrowthRate: number
   ): number {
     if (!Array.isArray(forecastedFCFF)) {
-      throw new Error("Integrity Violation: forecastedFCFF must be an array.");
+      throw new Error(insightShared.t('truthEngine.integrityViolationForecastedfcffMustBe'));
     }
     if (forecastedFCFF.length === 0) {
-      throw new Error("Integrity Violation: forecastedFCFF must not be empty.");
+      throw new Error(insightShared.t('truthEngine.integrityViolationForecastedfcffMustNot'));
     }
     if (forecastedFCFF.length > 1000) {
-      throw new Error("Integrity Violation: forecastedFCFF exceeds maximum supported forecast horizon.");
+      throw new Error(insightShared.t('truthEngine.integrityViolationForecastedfcffExceedsMaximum'));
     }
-    if (wacc <= terminalGrowthRate) throw new Error("Integrity Violation: WACC must be strictly greater than Terminal Growth Rate to avoid infinite valuation.");
+    if (wacc <= terminalGrowthRate) throw new Error(insightShared.t('truthEngine.integrityViolationWaccMustBe'));
     let impliedValue = new Decimal(0);
     const w = new Decimal(wacc);
     const tgr = new Decimal(terminalGrowthRate);

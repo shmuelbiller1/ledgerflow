@@ -12,18 +12,18 @@
  * Every admin *view* is logged, not only grants. The log is hash-chained so edits are detectable, and
  * the database refuses UPDATE/DELETE on it (see the migration).
  */
-import { floQualityRows } from '../../locales/both/flo-quality';
+import { floQualitySharedRows } from '../../locales/both/flo-quality-shared';
 import { createHash } from 'node:crypto';
 
 export type FloAccessMode = 'standard' | 'shared_case' | 'emergency';
 
 export const EMERGENCY_REASONS = [
-  { id: 'bug_investigation', label: floQualityRows['access.bug_investigation.label'].en, he: floQualityRows['access.bug_investigation.label'].he },
-  { id: 'data_integrity', label: floQualityRows['access.data_integrity.label'].en, he: floQualityRows['access.data_integrity.label'].he },
-  { id: 'security_incident', label: floQualityRows['access.security_incident.label'].en, he: floQualityRows['access.security_incident.label'].he },
-  { id: 'customer_request', label: floQualityRows['access.customer_request.label'].en, he: floQualityRows['access.customer_request.label'].he },
-  { id: 'legal_request', label: floQualityRows['access.legal_request.label'].en, he: floQualityRows['access.legal_request.label'].he },
-  { id: 'other', label: floQualityRows['access.other.label'].en, he: floQualityRows['access.other.label'].he },
+  { id: 'bug_investigation', label: floQualitySharedRows['access.bug_investigation.label'].en, he: floQualitySharedRows['access.bug_investigation.label'].he },
+  { id: 'data_integrity', label: floQualitySharedRows['access.data_integrity.label'].en, he: floQualitySharedRows['access.data_integrity.label'].he },
+  { id: 'security_incident', label: floQualitySharedRows['access.security_incident.label'].en, he: floQualitySharedRows['access.security_incident.label'].he },
+  { id: 'customer_request', label: floQualitySharedRows['access.customer_request.label'].en, he: floQualitySharedRows['access.customer_request.label'].he },
+  { id: 'legal_request', label: floQualitySharedRows['access.legal_request.label'].en, he: floQualitySharedRows['access.legal_request.label'].he },
+  { id: 'other', label: floQualitySharedRows['access.other.label'].en, he: floQualitySharedRows['access.other.label'].he },
 ] as const;
 
 export type EmergencyReason = (typeof EMERGENCY_REASONS)[number]['id'];

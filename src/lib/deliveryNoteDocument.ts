@@ -9,7 +9,7 @@
  * The PDF and print layout live on the server (src/server/services/deliveryNotePdf.ts, owned by
  * AI #1); they should draw this structure rather than read the order again.
  */
-import { documentsRows } from '../locales/both/documents';
+import { deliveryNoteRows } from '../locales/both/delivery-note';
 import type { Delivery } from './deliveries';
 
 export type DeliveryNoteLanguage = 'en' | 'he';
@@ -18,40 +18,40 @@ export type DeliveryNoteLabels = Record<'title' | 'number' | 'date' | 'customer'
 
 export const DELIVERY_NOTE_LABELS: Record<DeliveryNoteLanguage, DeliveryNoteLabels> = {
   en: {
-    title: documentsRows['deliveryNoteDocument.title'].en,
-    number: documentsRows['deliveryNoteDocument.number'].en,
-    date: documentsRows['deliveryNoteDocument.date'].en,
-    customer: documentsRows['deliveryNoteDocument.customer'].en,
-    order: documentsRows['deliveryNoteDocument.order'].en,
-    customerReference: documentsRows['deliveryNoteDocument.customerReference'].en,
-    item: documentsRows['deliveryNoteDocument.item'].en,
-    quantity: documentsRows['deliveryNoteDocument.quantity'].en,
-    unitPrice: documentsRows['deliveryNoteDocument.unitPrice'].en,
-    amount: documentsRows['deliveryNoteDocument.amount'].en,
-    total: documentsRows['deliveryNoteDocument.total'].en,
-    receivedBy: documentsRows['deliveryNoteDocument.receivedBy'].en,
-    receivedDate: documentsRows['deliveryNoteDocument.receivedDate'].en,
-    noPrices: documentsRows['deliveryNoteDocument.noPrices'].en,
-    serials: documentsRows['deliveryNoteDocument.serials'].en,
-    lot: documentsRows['deliveryNoteDocument.lot'].en,
+    title: deliveryNoteRows['deliveryNoteDocument.title'].en,
+    number: deliveryNoteRows['deliveryNoteDocument.number'].en,
+    date: deliveryNoteRows['deliveryNoteDocument.date'].en,
+    customer: deliveryNoteRows['deliveryNoteDocument.customer'].en,
+    order: deliveryNoteRows['deliveryNoteDocument.order'].en,
+    customerReference: deliveryNoteRows['deliveryNoteDocument.customerReference'].en,
+    item: deliveryNoteRows['deliveryNoteDocument.item'].en,
+    quantity: deliveryNoteRows['deliveryNoteDocument.quantity'].en,
+    unitPrice: deliveryNoteRows['deliveryNoteDocument.unitPrice'].en,
+    amount: deliveryNoteRows['deliveryNoteDocument.amount'].en,
+    total: deliveryNoteRows['deliveryNoteDocument.total'].en,
+    receivedBy: deliveryNoteRows['deliveryNoteDocument.receivedBy'].en,
+    receivedDate: deliveryNoteRows['deliveryNoteDocument.receivedDate'].en,
+    noPrices: deliveryNoteRows['deliveryNoteDocument.noPrices'].en,
+    serials: deliveryNoteRows['deliveryNoteDocument.serials'].en,
+    lot: deliveryNoteRows['deliveryNoteDocument.lot'].en,
   },
   he: {
-    title: documentsRows['deliveryNoteDocument.title'].he,
-    number: documentsRows['deliveryNoteDocument.number'].he,
-    date: documentsRows['deliveryNoteDocument.date'].he,
-    customer: documentsRows['deliveryNoteDocument.customer'].he,
-    order: documentsRows['deliveryNoteDocument.order'].he,
-    customerReference: documentsRows['deliveryNoteDocument.customerReference'].he,
-    item: documentsRows['deliveryNoteDocument.item'].he,
-    quantity: documentsRows['deliveryNoteDocument.quantity'].he,
-    unitPrice: documentsRows['deliveryNoteDocument.unitPrice'].he,
-    amount: documentsRows['deliveryNoteDocument.amount'].he,
-    total: documentsRows['deliveryNoteDocument.total'].he,
-    receivedBy: documentsRows['deliveryNoteDocument.receivedBy'].he,
-    receivedDate: documentsRows['deliveryNoteDocument.receivedDate'].he,
-    noPrices: documentsRows['deliveryNoteDocument.noPrices'].he,
-    serials: documentsRows['deliveryNoteDocument.serials'].he,
-    lot: documentsRows['deliveryNoteDocument.lot'].he,
+    title: deliveryNoteRows['deliveryNoteDocument.title'].he,
+    number: deliveryNoteRows['deliveryNoteDocument.number'].he,
+    date: deliveryNoteRows['deliveryNoteDocument.date'].he,
+    customer: deliveryNoteRows['deliveryNoteDocument.customer'].he,
+    order: deliveryNoteRows['deliveryNoteDocument.order'].he,
+    customerReference: deliveryNoteRows['deliveryNoteDocument.customerReference'].he,
+    item: deliveryNoteRows['deliveryNoteDocument.item'].he,
+    quantity: deliveryNoteRows['deliveryNoteDocument.quantity'].he,
+    unitPrice: deliveryNoteRows['deliveryNoteDocument.unitPrice'].he,
+    amount: deliveryNoteRows['deliveryNoteDocument.amount'].he,
+    total: deliveryNoteRows['deliveryNoteDocument.total'].he,
+    receivedBy: deliveryNoteRows['deliveryNoteDocument.receivedBy'].he,
+    receivedDate: deliveryNoteRows['deliveryNoteDocument.receivedDate'].he,
+    noPrices: deliveryNoteRows['deliveryNoteDocument.noPrices'].he,
+    serials: deliveryNoteRows['deliveryNoteDocument.serials'].he,
+    lot: deliveryNoteRows['deliveryNoteDocument.lot'].he,
   },
 };
 

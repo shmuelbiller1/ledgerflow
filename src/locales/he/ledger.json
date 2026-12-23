@@ -580,5 +580,17 @@
   "askLoop.doubleEntryIntegrityCheckFailed": "בדיקת התקינות של הרישום הכפול נכשלה",
   "clientQueryThread.entry2": "רישום",
   "clientQueryThread.you": "אתם",
-  "journalEntryModal.journalEntry3": "פקודת יומן {reference}"
+  "journalEntryModal.journalEntry3": "פקודת יומן {reference}",
+  "transactionColumn.select": "בחירה",
+  "transactionColumn.date": "תאריך",
+  "transactionColumn.description": "תיאור",
+  "transactionColumn.category": "חשבון",
+  "transactionColumn.project": "פרויקט",
+  "transactionColumn.class": "סיווג",
+  "transactionColumn.location": "מיקום",
+  "transactionColumn.amount": "סכום",
+  "transactionColumn.balance": "יתרה מצטברת",
+  "transactionColumn.status": "סטטוס",
+  "transactionColumn.actions": "פעולות",
+  "ledgerGridNav.category": "קטגוריה"
 }

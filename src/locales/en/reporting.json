@@ -487,5 +487,9 @@
   "warrantyRegisterPanel.warrantyEndDateSaved": "Warranty end date saved for {serial}.",
   "israeliBankCodesReportView.bank": "bank",
   "israeliBankCodesReportView.clearing": "clearing",
-  "israeliBankCodesReportView.retired": "retired"
+  "israeliBankCodesReportView.retired": "retired",
+  "agedReceivablesByRepReportView.noSalesRep": "No sales rep",
+  "salesByTerritoryReportView.unassigned": "Unassigned",
+  "cycleCountReportView.countPostingNote": "Marking a sheet ready does not post it: the stock-count adjustment is posted by the inventory count on the Inventory screen (the server writes the entry and the stock-moves history).",
+  "statementView.noEntityLabel": "(no entity label)"
 }

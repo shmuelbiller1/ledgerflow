@@ -6,6 +6,7 @@
  * shown on its own with the reason, never dropped and never paired by force. Pure.
  */
 import type { StockMove } from './stockMoves';
+import { stockWords } from '../locales/areas/stock-words';
 
 export interface TransferPair {
   key: string;
@@ -52,7 +53,7 @@ export function transferPairs(moves: StockMove[]): TransferPair[] {
         date: String(out.date || '').slice(0, 10), quantity,
         from: out.locationId || '', to: '',
         ...(out.uid ? { uid: out.uid } : {}), createdAt: String(out.createdAt || ''),
-        complete: false, problem: 'Its move-in half is not in the loaded history.',
+        complete: false, problem: stockWords.t('stockTransfers.itsMoveHalfNotLoaded'),
       });
       continue;
     }
@@ -74,7 +75,7 @@ export function transferPairs(moves: StockMove[]): TransferPair[] {
       date: String(m.date || '').slice(0, 10), quantity: Math.abs(Number(m.quantity) || 0),
       from: '', to: m.locationId || '',
       ...(m.uid ? { uid: m.uid } : {}), createdAt: String(m.createdAt || ''),
-      complete: false, problem: 'Its move-out half is not in the loaded history.',
+      complete: false, problem: stockWords.t('stockTransfers.itsMoveOutHalfNot'),
     });
   });
   return pairs.sort((a, b) =>

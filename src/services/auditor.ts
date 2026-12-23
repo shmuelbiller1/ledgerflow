@@ -3,6 +3,7 @@ import { Transaction, ChartAccount, JournalEntry } from '../types';
 import { MerkleTree, MinHash, sha256Sync } from '../lib/algorithms';
 import { PerformanceTelemetry } from '../lib/telemetry';
 import { parseLocalDate } from '../lib/utils';
+import { booksWords } from '../locales/areas/books-words';
 
 export interface AuditResult {
   isBalanced: boolean;
@@ -93,7 +94,7 @@ export const DoubleEntryAuditor = {
         
         const lines = t.lines || [];
         if (lines.length === 0) {
-          orphans.push({ id: t.id, type: 'transaction', message: 'No allocation lines found' });
+          orphans.push({ id: t.id, type: 'transaction', message: booksWords.t('auditor.noAllocationLinesFound') });
         }
 
         for (let lIdx = 0; lIdx < lines.length; lIdx++) {
@@ -129,7 +130,7 @@ export const DoubleEntryAuditor = {
             const prev = bucket[bIdx];
             const similarity = minHash.compare(currentSig, prev.sig);
             if (similarity > 0.95) {
-              duplicateCandidates.push({ id: t.id, reason: `Pattern similarity (${Math.round(similarity * 100)}%) with ${prev.id}` });
+              duplicateCandidates.push({ id: t.id, reason: booksWords.t('auditor.patternSimilarity', { similarity: Math.round(similarity * 100), id: prev.id }) });
               break; 
             }
           }

@@ -8,6 +8,7 @@
  * Nothing here calculates VAT rates or reads/posts accounting entries.
  */
 import { validCustomReportPeriod } from '../reportCustomPeriod';
+import { taxWords } from '../../locales/areas/tax-words';
 
 export const PCN874_DRAFT_HEADER_WIDTH = 131;
 export const PCN874_DRAFT_TRANSACTION_WIDTH = 60;
@@ -48,43 +49,43 @@ export interface Pcn874DraftOutput {
 }
 const sales = new Set(['S','L','M','Y','I']);
 const signed = (value: number, width: number): string => {
-  if (!Number.isSafeInteger(value)) throw new Error('A PCN874 total is not a safe whole number.');
+  if (!Number.isSafeInteger(value)) throw new Error(taxWords.t('pcn874Draft.pcn874TotalNotSafeWhole'));
   return (value < 0 ? '-' : '+') + numeric(String(Math.abs(value)), width);
 };
-const numeric = (value: string, width: number, label = 'numeric field') => {
-  if (!/^\d+$/.test(value) || value.length > width) throw new Error(`Invalid PCN874 ${label} (maximum ${width} digits).`);
+const numeric = (value: string, width: number, label = taxWords.t('pcn874Draft.numericField')) => {
+  if (!/^\d+$/.test(value) || value.length > width) throw new Error(taxWords.t('pcn874Draft.invalidPcn874MaximumDigits', { label, width }));
   return value.padStart(width, '0');
 };
 const date8 = (date: string) => {
-  if (!validCustomReportPeriod({ startDate: date, endDate: date })) throw new Error('Invalid PCN874 document date.');
+  if (!validCustomReportPeriod({ startDate: date, endDate: date })) throw new Error(taxWords.t('pcn874Draft.invalidPcn874DocumentDate'));
   return date.replace(/-/g, '');
 };
 const signedAmount = (doc: Pcn874FixtureDocument, name: 'baseNis' | 'vatNis') => {
   const amount = doc[name];
-  if (!Number.isSafeInteger(amount) || amount < 0) throw new Error(`Invalid PCN874 ${name}: must be nonnegative whole NIS.`);
+  if (!Number.isSafeInteger(amount) || amount < 0) throw new Error(taxWords.t('pcn874Draft.invalidPcn874MustBeNonnegative', { name }));
   return doc.sign === '-' ? -amount : amount;
 };
 export function buildPcn874FixtureDraft(request: Pcn874DraftRequest): Pcn874DraftOutput {
   const dealerId = numeric(request.dealerId, 9, 'dealer ID');
-  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(request.month)) throw new Error('Invalid PCN874 month.');
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(request.month)) throw new Error(taxWords.t('pcn874Draft.invalidPcn874Month'));
   const month = request.month.replace('-', '');
   const endMonth = (request.endMonth || request.month).replace('-', '');
   const [y, m] = request.month.split('-').map(Number);
   const nextMonth = m === 12 ? null : `${y}${String(m + 1).padStart(2, '0')}`;
-  if (endMonth !== month && (!/^\d{6}$/.test(endMonth) || endMonth !== nextMonth)) throw new Error('Invalid PCN874 period: a report is one month or two months of one year.');
+  if (endMonth !== month && (!/^\d{6}$/.test(endMonth) || endMonth !== nextMonth)) throw new Error(taxWords.t('pcn874Draft.invalidPcn874PeriodReportOne'));
   const generatedOn = date8(request.generatedOn);
   let taxableSales = 0, taxableVat = 0, zeroSales = 0, inputOther = 0, inputEquipment = 0;
   let saleCount = 0, inputCount = 0;
   const transactions = request.documents.map((doc) => {
-    if (![...sales, 'T', 'K', 'R', 'P', 'H', 'C'].includes(doc.entryType)) throw new Error('Unknown PCN874 entry type.');
+    if (![...sales, 'T', 'K', 'R', 'P', 'H', 'C'].includes(doc.entryType)) throw new Error(taxWords.t('pcn874Draft.unknownPcn874EntryType'));
     const isSale = sales.has(doc.entryType);
     if (isSale !== (doc.category === 'taxable-sale' || doc.category === 'zero-sale'))
-      throw new Error('PCN874 type/category classification mismatch.');
-    if (doc.sign !== '+' && doc.sign !== '-') throw new Error('Invalid PCN874 sign.');
+      throw new Error(taxWords.t('pcn874Draft.pcn874TypeCategoryClassificationMismatch'));
+    if (doc.sign !== '+' && doc.sign !== '-') throw new Error(taxWords.t('pcn874Draft.invalidPcn874Sign'));
     const date = date8(doc.invoiceDate);
-    if (date.slice(0, 6) < month || date.slice(0, 6) > endMonth) throw new Error('PCN874 document date is outside report month.');
-    if (!/^[\x20-\x7e]{0,4}$/.test(doc.referenceGroup)) throw new Error('Invalid PCN874 reference group.');
-    if (doc.category === 'zero-sale' && doc.vatNis !== 0) throw new Error('Zero-rate entry has VAT.');
+    if (date.slice(0, 6) < month || date.slice(0, 6) > endMonth) throw new Error(taxWords.t('pcn874Draft.pcn874DocumentDateOutsideReport'));
+    if (!/^[\x20-\x7e]{0,4}$/.test(doc.referenceGroup)) throw new Error(taxWords.t('pcn874Draft.invalidPcn874ReferenceGroup'));
+    if (doc.category === 'zero-sale' && doc.vatNis !== 0) throw new Error(taxWords.t('pcn874Draft.zeroRateEntryHasVat'));
     signedAmount(doc, 'vatNis'); signedAmount(doc, 'baseNis');
     const vat = signedAmount(doc, 'vatNis'), base = signedAmount(doc, 'baseNis');
     if (isSale) {
@@ -105,7 +106,7 @@ export function buildPcn874FixtureDraft(request: Pcn874DraftRequest): Pcn874Draf
       + doc.sign
       + numeric(String(doc.baseNis), 10, 'base amount')
       + numeric(doc.allocationNumber || '0', 9, 'future/allocation field');
-    if (row.length !== PCN874_DRAFT_TRANSACTION_WIDTH) throw new Error('PCN874 transaction width mismatch.');
+    if (row.length !== PCN874_DRAFT_TRANSACTION_WIDTH) throw new Error(taxWords.t('pcn874Draft.pcn874TransactionWidthMismatch'));
     return row;
   });
   const header = 'O' + dealerId + month + '1' + generatedOn
@@ -116,8 +117,8 @@ export function buildPcn874FixtureDraft(request: Pcn874DraftRequest): Pcn874Draf
     + signed(inputOther, 9) + signed(inputEquipment, 9)
     + numeric(String(inputCount), 9, 'input count')
     + signed(taxableVat - inputOther - inputEquipment, 11);
-  if (header.length !== PCN874_DRAFT_HEADER_WIDTH) throw new Error('PCN874 header width mismatch.');
+  if (header.length !== PCN874_DRAFT_HEADER_WIDTH) throw new Error(taxWords.t('pcn874Draft.pcn874HeaderWidthMismatch'));
   const closing = 'X' + dealerId;
-  if (closing.length !== PCN874_DRAFT_CLOSING_WIDTH) throw new Error('PCN874 closing width mismatch.');
+  if (closing.length !== PCN874_DRAFT_CLOSING_WIDTH) throw new Error(taxWords.t('pcn874Draft.pcn874ClosingWidthMismatch'));
   return { text: [header, ...transactions, closing].join('\r\n') + '\r\n', header, transactions, closing, filingReady: false };
 }

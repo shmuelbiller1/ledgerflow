@@ -13,6 +13,7 @@ import { monthCloseState, type PeriodLockSettings } from './periodLock';
 import { closeStepItems, type CloseStep } from './closeSteps';
 import { STALE_DAYS } from './bankFeedStatus';
 import { addDaysYMD } from './fiscalCalendar';
+import { reportWords } from '../locales/areas/report-words';
 
 export interface AttentionRow {
   id: string;
@@ -27,8 +28,8 @@ export interface AttentionRow {
   record?: RecordRef;
 }
 
-const BOOKKEEPING = 'owners, accountants and bookkeepers';
-const APPROVERS = 'owners and accountants';
+const BOOKKEEPING = () => reportWords.t('needsAttention.ownersAccountantsBookkeepers');
+const APPROVERS = () => reportWords.t('needsAttention.ownersAccountants');
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -64,46 +65,46 @@ export function needsAttention(input: {
 
   const pendingLines = (input.bankLines || []).filter(l => l.status === 'pending');
   const pending = pendingLines.length;
-  add({ id: 'bank-lines', count: pending, text: plural(pending, 'bank line to review', 'bank lines to review'), why: 'They came from the bank and are not matched to an entry yet.', who: BOOKKEEPING, page: { tab: 'reconciliation' }, ...only('bankLine', pendingLines.map(l => l.id)) });
+  add({ id: 'bank-lines', count: pending, text: plural(pending, 'bank line to review', 'bank lines to review'), why: reportWords.t('needsAttention.theyCameFromBankNot'), who: BOOKKEEPING(), page: { tab: 'reconciliation' }, ...only('bankLine', pendingLines.map(l => l.id)) });
 
   const settings = input.workspace?.invoiceApproval;
   const expired = (input.banks || []).filter(b => b.status === 'login_required');
-  add({ id: 'bank-login', count: expired.length, text: expired.length === 1 ? `${expired[0].institutionName || 'A bank'} needs you to log in again` : `${expired.length} bank connections need you to log in again`, why: 'The bank stopped sending lines until someone logs in to it again; nothing new arrives meanwhile.', who: BOOKKEEPING, page: { tab: 'banking' } });
+  add({ id: 'bank-login', count: expired.length, text: expired.length === 1 ? reportWords.t('needsAttention.needsYouLogAgain', { institutionName: expired[0].institutionName || 'A bank' }) : reportWords.t('needsAttention.bankConnectionsNeedYouLog', { count: expired.length }), why: reportWords.t('needsAttention.bankStoppedSendingLinesUntil'), who: BOOKKEEPING(), page: { tab: 'banking' } });
 
   // Z-28: a connection whose last sync failed, or that has not synced for more than STALE_DAYS days
   const since = addDaysYMD(input.today, -STALE_DAYS);
   const behind = (input.banks || []).filter(b => b.status === 'error' || (b.status !== 'login_required' && b.lastSyncedAt && b.lastSyncedAt.slice(0, 10) < since));
-  add({ id: 'bank-sync', count: behind.length, text: behind.length === 1 ? `${behind[0].institutionName || 'A bank'} is not syncing` : `${behind.length} bank connections are not syncing`, why: `Its last sync failed, or it has not synced for more than ${STALE_DAYS} days; its history on Banking says why.`, who: BOOKKEEPING, page: { tab: 'banking' } });
+  add({ id: 'bank-sync', count: behind.length, text: behind.length === 1 ? reportWords.t('needsAttention.notSyncing', { institutionName: behind[0].institutionName || 'A bank' }) : reportWords.t('needsAttention.bankConnectionsNotSyncing', { count: behind.length }), why: reportWords.t('needsAttention.itsLastSyncFailedHas', { staleDays: STALE_DAYS }), who: BOOKKEEPING(), page: { tab: 'banking' } });
 
   const awaitingInvoices = (input.invoices || []).filter(inv => approvalStatus(inv, settings, booksCurrency(input.workspace)) === 'awaiting');
   const awaiting = awaitingInvoices.length;
-  add({ id: 'approvals', count: awaiting, text: plural(awaiting, 'invoice waiting for approval', 'invoices waiting for approval'), why: 'They are over the approval limit and can’t be sent until someone signs them off.', who: APPROVERS, page: { tab: 'sales' }, ...only('invoice', awaitingInvoices.map(i => i.id)) });
+  add({ id: 'approvals', count: awaiting, text: plural(awaiting, 'invoice waiting for approval', 'invoices waiting for approval'), why: reportWords.t('needsAttention.theyOverApprovalLimitCant'), who: APPROVERS(), page: { tab: 'sales' }, ...only('invoice', awaitingInvoices.map(i => i.id)) });
 
   const runs = (input.payRuns || []).filter(r => r.status === 'awaiting_approval').length;
-  add({ id: 'pay-runs', count: runs, text: plural(runs, 'pay run waiting for approval', 'pay runs waiting for approval'), why: 'Nobody is paid and nothing is posted until an owner approves it or sends it back.', who: 'owners', page: { tab: 'payroll' } });
+  add({ id: 'pay-runs', count: runs, text: plural(runs, 'pay run waiting for approval', 'pay runs waiting for approval'), why: reportWords.t('needsAttention.nobodyPaidNothingPostedUntil'), who: 'owners', page: { tab: 'payroll' } });
 
   const orders = (input.purchaseOrders || []).filter(o => o.status === 'pending_approval').length;
-  add({ id: 'purchase-orders', count: orders, text: plural(orders, 'purchase order waiting for approval', 'purchase orders waiting for approval'), why: 'A bookkeeper asked to order; nothing is received or billed against it until it is approved or declined.', who: APPROVERS, page: { tab: 'purchase-orders' } });
+  add({ id: 'purchase-orders', count: orders, text: plural(orders, 'purchase order waiting for approval', 'purchase orders waiting for approval'), why: reportWords.t('needsAttention.bookkeeperAskedOrderNothingReceived'), who: APPROVERS(), page: { tab: 'purchase-orders' } });
 
   // serious findings other than the ones with a row of their own
   const own = new Set(['missing-label', 'duplicate-bill']);
   const seriousFindings = findings.filter(f => f.severity === 'high' && !own.has(f.checkId));
   const serious = seriousFindings.length;
-  add({ ...onlyFinding(seriousFindings), id: 'serious', count: serious, text: plural(serious, 'serious problem in the books', 'serious problems in the books'), why: 'Data Health found something that makes a report wrong (an entry that doesn’t balance, an account that is missing…).', who: BOOKKEEPING, page: { tab: 'data-health' } });
+  add({ ...onlyFinding(seriousFindings), id: 'serious', count: serious, text: plural(serious, 'serious problem in the books', 'serious problems in the books'), why: reportWords.t('needsAttention.dataHealthFoundSomethingMakes'), who: BOOKKEEPING(), page: { tab: 'data-health' } });
 
   const labels = of('missing-label').length;
-  add({ ...onlyFinding(of('missing-label')), id: 'missing-label', count: labels, text: plural(labels, 'entry missing a required label', 'entries missing a required label'), why: 'The workspace requires a label on these accounts, and these entries have none.', who: BOOKKEEPING, page: { tab: 'data-health' } });
+  add({ ...onlyFinding(of('missing-label')), id: 'missing-label', count: labels, text: plural(labels, 'entry missing a required label', 'entries missing a required label'), why: reportWords.t('needsAttention.workspaceRequiresLabelTheseAccounts'), who: BOOKKEEPING(), page: { tab: 'data-health' } });
 
   const duplicates = of('duplicate-bill').length;
-  add({ ...onlyFinding(of('duplicate-bill')), id: 'duplicate-bill', count: duplicates, text: plural(duplicates, 'possible duplicate bill', 'possible duplicate bills'), why: 'The same bill number from the same vendor is entered more than once; paying both would pay twice.', who: BOOKKEEPING, page: { tab: 'data-health' } });
+  add({ ...onlyFinding(of('duplicate-bill')), id: 'duplicate-bill', count: duplicates, text: plural(duplicates, 'possible duplicate bill', 'possible duplicate bills'), why: reportWords.t('needsAttention.sameBillNumberFromSame'), who: BOOKKEEPING(), page: { tab: 'data-health' } });
 
   const asked = (input.questions || []).filter(q => q.status === 'open').length;
-  add({ id: 'questions', count: asked, text: plural(asked, 'question about an entry waiting for an answer', 'questions about entries waiting for an answer'), why: 'Someone asked what an entry was; it stays unclear in the books until it is answered.', who: 'the owner', page: { tab: 'client-queries' } });
+  add({ id: 'questions', count: asked, text: plural(asked, 'question about an entry waiting for an answer', 'questions about entries waiting for an answer'), why: reportWords.t('needsAttention.someoneAskedWhatEntryWas'), who: reportWords.t('needsAttention.owner'), page: { tab: 'client-queries' } });
   const mine = (input.myTasks || []).filter(t => t.status === 'open');
   const late = mine.filter(t => t.due && t.due < input.today).length;
-  add({ id: 'tasks', count: mine.length, text: plural(mine.length, 'task for you', 'tasks for you'), why: late ? `${late} of them ${late === 1 ? 'is' : 'are'} past the date asked.` : 'A teammate asked you to do something; tick it done on Tasks.', who: 'you', page: { tab: 'tasks' } });
+  add({ id: 'tasks', count: mine.length, text: plural(mine.length, 'task for you', 'tasks for you'), why: late ? (late === 1 ? reportWords.t('needsAttention.1ThemPastDateAsked') : reportWords.t('needsAttention.themPastDateAsked', { late })) : reportWords.t('needsAttention.teammateAskedYouDoSomething'), who: 'you', page: { tab: 'tasks' } });
   const answered = (input.questions || []).filter(q => q.status === 'answered').length;
-  add({ id: 'answers', count: answered, text: plural(answered, 'answer to read', 'answers to read'), why: 'The owner answered a question; read it, fix the entry if needed, and close the question.', who: BOOKKEEPING, page: { tab: 'client-queries' } });
+  add({ id: 'answers', count: answered, text: plural(answered, 'answer to read', 'answers to read'), why: reportWords.t('needsAttention.ownerAnsweredQuestionReadFix'), who: BOOKKEEPING(), page: { tab: 'client-queries' } });
 
   // last month should be closed from the workspace's reminder day (Settings → Alerts), else the 10th, on
   const [y, m, d] = input.today.split('-').map(Number);
@@ -112,7 +113,7 @@ export function needsAttention(input: {
     const name = `${MONTHS[Number(lastMonth.slice(5)) - 1]} ${lastMonth.slice(0, 4)}`;
     const steps = closeStepItems(input.workspace?.closeSteps, lastMonth, input.workspace?.fiscalYearStartMonth);
     const left = input.lastMonthSignOffs ? steps.filter(s => !input.lastMonthSignOffs![s.id]).length : 0;
-    add({ id: 'close', count: 1, text: `${name} is not closed${left ? `: ${plural(left, 'step of its own is', 'steps of its own are')} not signed off` : ''}`, why: 'Until it is closed, entries can still be dated in it and its reports can change.', who: APPROVERS, page: { tab: 'month-end-close' } });
+    add({ id: 'close', count: 1, text: `${name} is not closed${left ? `: ${plural(left, 'step of its own is', 'steps of its own are')} not signed off` : ''}`, why: reportWords.t('needsAttention.untilClosedEntriesCanStill'), who: APPROVERS(), page: { tab: 'month-end-close' } });
   }
   return rows;
 }

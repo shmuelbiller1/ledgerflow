@@ -20,6 +20,7 @@
  */
 import { form856Year, isForm856Payment, type Form856Payment } from './form856';
 import type { TaxProfiles } from './profile';
+import { taxWords } from '../../locales/areas/tax-words';
 
 /** One column of the authority's record-60 layout, in the authority's own order. */
 export interface Form856AuthorityField {
@@ -223,7 +224,7 @@ export function form856AuthorityCsv(
 
   const rows: string[][] = [];
   for (const payee of payees) {
-    const who = String(payee.name ?? '').trim() || 'A payee record';
+    const who = String(payee.name ?? '').trim() || taxWords.t('form856AuthorityCsv.payeeRecord');
     if (!String(payee.name ?? '').trim()) {
       ctx.blockers.push('A payee record has no name.');
       continue;

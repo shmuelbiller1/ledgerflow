@@ -3,15 +3,16 @@ import { AlgorithmDefinition, AlgoResult } from './types';
 import { parseLocalDate } from '../../lib/utils';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 import { percentOf } from '../percentBar';
+import { insightWords } from '../../locales/areas/insight-words';
 
 export const CUSTOMER_CHURN_ALGO: AlgorithmDefinition = {
   id: 'intelligence_6',
-  name: 'Customer Churn & Attrition Analysis',
+  get name() { return insightWords.t('customerChurn.customerChurnAttritionAnalysis'); },
   domain: 'operations',
   tags: ['Sales', 'Customers', 'Churn', 'Retention'],
-  description: 'Identifies previously active revenue-generating customers who have stopped purchasing, flagging them as churned or at-risk.',
+  get description() { return insightWords.t('customerChurn.identifiesPreviouslyActiveRevenueGenerating'); },
   inputs: [
-    { key: 'churnThresholdDays', label: 'Churn Threshold (Days)', min: 30, max: 365, step: 30, defaultValue: 90 }
+    { key: 'churnThresholdDays', get label() { return insightWords.t('customerChurn.churnThresholdDays'); }, min: 30, max: 365, step: 30, defaultValue: 90 }
   ],
   compute: (ctx, inputs: { "churnThresholdDays": number; [key: string]: unknown }): AlgoResult => {
     const { transactions, accounting } = ctx;
@@ -77,7 +78,7 @@ export const CUSTOMER_CHURN_ALGO: AlgorithmDefinition = {
           atRiskCustomers++;
           chartData.push({
              Customer: customer,
-             Status: 'At Risk',
+             Status: insightWords.t('customerChurn.risk'),
              DaysSinceActive: Math.round(daysSinceLastTx)
           });
        } else {
@@ -87,7 +88,7 @@ export const CUSTOMER_CHURN_ALGO: AlgorithmDefinition = {
 
     if (totalCustomers === 0) {
       return {
-        metrics: [{ label: 'Status', value: 'No Customer Data' }],
+        metrics: [{ label: insightWords.t('assetAmortizer.status'), value: 'No Customer Data' }],
         charts: [],
         insights: ['No recognizable revenue/customer transactions found to analyze churn.']
       };
@@ -106,17 +107,17 @@ export const CUSTOMER_CHURN_ALGO: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: 'Overall Churn Rate', value: `${churnRate.toFixed(1)}%`, color: churnColor, trend: churnTrend },
-        { label: 'Total Customers', value: totalCustomers.toString() },
-        { label: 'Active', value: activeCustomers.toString(), color: 'green' },
-        { label: 'At Risk', value: atRiskCustomers.toString(), color: 'orange' },
-        { label: 'Churned', value: churnedCustomers.toString(), color: 'red' }
+        { label: insightWords.t('customerChurn.overallChurnRate'), value: `${churnRate.toFixed(1)}%`, color: churnColor, trend: churnTrend },
+        { label: insightWords.t('customerChurn.totalCustomers'), value: totalCustomers.toString() },
+        { label: insightWords.t('customerChurn.active'), value: activeCustomers.toString(), color: 'green' },
+        { label: insightWords.t('customerChurn.risk'), value: atRiskCustomers.toString(), color: 'orange' },
+        { label: insightWords.t('customerChurn.churned'), value: churnedCustomers.toString(), color: 'red' }
       ],
       charts: [
         {
           config: {
             xKey: 'Customer',
-            yKeys: [{ key: 'DaysSinceActive', name: 'Days Inactive', color: '#f43f5e', type: 'bar' }]
+            yKeys: [{ key: 'DaysSinceActive', name: insightWords.t('customerChurn.daysInactive'), color: '#f43f5e', type: 'bar' }]
           },
           data: topChartData
         }

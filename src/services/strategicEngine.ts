@@ -11,6 +11,7 @@ import { byCodeUnit } from '../lib/codeUnitOrder';
 import { minorToMajor } from '../lib/currencyMinorUnits';
 import { formatMoney } from '../lib/moneyFormat';
 import { percentOf } from '../lib/percentBar';
+import { insightWords } from '../locales/areas/insight-words';
 
 export interface Insight {
   type: string;
@@ -42,8 +43,8 @@ export class StrategicEngine {
       if (burnIncrease > 15) {
         insights.push({
           type: "risk",
-          title: "Burn Rate Acceleration",
-          description: `Operational burn has increased by ${burnIncrease.toFixed(1)}% compared to the previous period. Investigate variable overhead.`,
+          title: insightWords.t('strategicEngine.burnRateAcceleration'),
+          description: insightWords.t('strategicEngine.operationalBurnHasIncreasedCompared', { burnIncrease: burnIncrease.toFixed(1) }),
           impact: "high",
           confidence: 1.0
         });
@@ -59,8 +60,8 @@ export class StrategicEngine {
         if (runwayMonths < 6) {
           insights.push({
             type: "risk",
-            title: "Capital Runway Exhaustion",
-            description: `Current burn rates indicate a projected runway of ${runwayMonths.toFixed(1)} months based on ${formatMoney(totalCash, currency)} net liquidity.`,
+            title: insightWords.t('strategicEngine.capitalRunwayExhaustion'),
+            description: insightWords.t('strategicEngine.currentBurnRatesIndicateProjected', { runwayMonths: runwayMonths.toFixed(1), amount: formatMoney(totalCash, currency) }),
             impact: "critical",
             confidence: 0.95
           });
@@ -117,8 +118,8 @@ export class StrategicEngine {
        if (delta > data.min * 0.25 && data.min > 0) {
           insights.push({
              type: "efficiency",
-             title: `Arbitrage Found: ${item.toUpperCase()}`,
-             description: `Identified 25%+ price variance. Sourcing from ${data.minVendor} instead of ${data.maxVendor} yields approximately ${formatMoney(delta, currency)} per cycle.`,
+             title: insightWords.t('strategicEngine.arbitrageFound', { item: item.toUpperCase() }),
+             description: insightWords.t('strategicEngine.identified25PriceVarianceSourcing', { minVendor: data.minVendor, maxVendor: data.maxVendor, amount: formatMoney(delta, currency) }),
              impact: "high",
              confidence: 0.9
           });
@@ -132,8 +133,8 @@ export class StrategicEngine {
           if (current > avg * 1.8) {
              insights.push({
                 type: "integrity",
-                title: `Spend Anomaly: ${vendor}`,
-                description: `Outflow to ${vendor} is 80% higher than historical baseline (${formatMoney(current, currency)} vs avg ${formatMoney(avg, currency)}).`,
+                title: insightWords.t('strategicEngine.spendAnomaly', { vendor }),
+                description: insightWords.t('strategicEngine.outflow80HigherThanHistorical', { vendor, amount: formatMoney(current, currency), amount2: formatMoney(avg, currency) }),
                 impact: "medium",
                 confidence: 0.88
              });
@@ -147,8 +148,8 @@ export class StrategicEngine {
        if (estTax > 0) {
           insights.push({
              type: "efficiency",
-             title: "Tax Liability Projection",
-             description: `Projected tax liability for current cycle is approximately ${formatMoney(estTax, currency)}. Allocate to reserve.`,
+             title: insightWords.t('strategicEngine.taxLiabilityProjection'),
+             description: insightWords.t('strategicEngine.projectedTaxLiabilityCurrentCycle', { amount: formatMoney(estTax, currency) }),
              impact: "low",
              confidence: 0.7
           });
@@ -177,8 +178,8 @@ export class StrategicEngine {
     if (atRiskProjects.length > 0) {
       insights.push({
         type: "risk",
-        title: "Budget Saturation",
-        description: `${atRiskProjects.length} core projects (including ${atRiskProjects[0].name}) have utilized >90% of allocated capital core.`,
+        title: insightWords.t('strategicEngine.budgetSaturation'),
+        description: insightWords.t('strategicEngine.coreProjectsIncludingHaveUtilized', { count: atRiskProjects.length, name: atRiskProjects[0].name }),
         impact: "critical",
         confidence: 1.0
       });
@@ -196,8 +197,8 @@ export class StrategicEngine {
     if (dupCount > 0) {
       insights.push({
         type: "integrity",
-        title: "Potential Duplicates",
-        description: `Detected ${dupCount} sets of transactions with identical signatures (Amt/Date/Target). High audit risk.`,
+        title: insightWords.t('strategicEngine.potentialDuplicates'),
+        description: insightWords.t('strategicEngine.detectedSetsTransactionsIdenticalSignatures', { dupCount }),
         impact: "high",
         confidence: 0.98
       });
@@ -209,8 +210,8 @@ export class StrategicEngine {
     if (dailyOutflow > dailyInflow * 3) {
        insights.push({
           type: "efficiency",
-          title: "High Outbound Density",
-          description: "Transaction frequency is heavily skewed towards outbound vectors. Operational drag is significant.",
+          title: insightWords.t('strategicEngine.highOutboundDensity'),
+          description: insightWords.t('strategicEngine.transactionFrequencyHeavilySkewedTowards'),
           impact: "medium",
           confidence: 0.85
        });
@@ -233,8 +234,8 @@ export class StrategicEngine {
        if (amt > totalExposure * 0.45 && cat !== 'Unknown') {
           insights.push({
              type: "risk",
-             title: "Structural Concentration",
-             description: `Sector '${cat}' represents ${(percentOf(amt, totalExposure)).toFixed(1)}% of total capital flow. Diversification recommended.`,
+             title: insightWords.t('strategicEngine.structuralConcentration'),
+             description: insightWords.t('strategicEngine.sectorRepresentsTotalCapitalFlow', { cat, percentOf: (percentOf(amt, totalExposure)).toFixed(1) }),
              impact: "high",
              confidence: 0.92
           });
@@ -248,8 +249,8 @@ export class StrategicEngine {
       if (simulation.failureProbability > 0.05) {
         insights.push({
           type: "risk",
-          title: "Statistical Runway Risk",
-          description: `Simulation modeling (10k sequences) indicates a ${(simulation.failureProbability * 100).toFixed(1)}% probability of capital exhaustion within the next 90 days.`,
+          title: insightWords.t('strategicEngine.statisticalRunwayRisk'),
+          description: insightWords.t('strategicEngine.simulationModeling10kSequencesIndicates', { failureProbability: (simulation.failureProbability * 100).toFixed(1) }),
           impact: simulation.failureProbability > 0.2 ? "critical" : "high",
           confidence: 0.99
         });
@@ -264,8 +265,8 @@ export class StrategicEngine {
         if (pair.score > 0.7) {
           insights.push({
              type: "efficiency",
-             title: "Causal Revenue Driver",
-             description: `High correlation (${(pair.score * 100).toFixed(0)}%) detected between '${pair.a}' and '${pair.b}' with a ${pair.lag}-day lag. Optimizing ${pair.a} may drive future yield.`,
+             title: insightWords.t('strategicEngine.causalRevenueDriver'),
+             description: insightWords.t('strategicEngine.highCorrelationDetectedBetweenDay', { score: (pair.score * 100).toFixed(0), a: pair.a, b: pair.b, lag: pair.lag }),
              impact: "medium",
              confidence: pair.score
           });
@@ -280,8 +281,8 @@ export class StrategicEngine {
       
       insights.push({
         type: "efficiency",
-        title: "Mathematical Goal Seek",
-        description: `To reach break-even status, a ${(percentOf(gap, data.metrics.kpis.revenue || 1)).toFixed(1)}% increase in revenue OR a ${(percentOf(gap, safeExpenses)).toFixed(1)}% reduction in overhead is required.`,
+        title: insightWords.t('strategicEngine.mathematicalGoalSeek'),
+        description: insightWords.t('strategicEngine.reachBreakEvenStatusIncrease', { percentOf: (percentOf(gap, data.metrics.kpis.revenue || 1)).toFixed(1), percentOf2: (percentOf(gap, safeExpenses)).toFixed(1) }),
         impact: "high",
         confidence: 1.0
       });
@@ -294,8 +295,8 @@ export class StrategicEngine {
     if (liquidityProxy < 1.2) {
        insights.push({
          type: "risk",
-         title: "Liquidity Constraint Detected",
-         description: `Deterministic check: Velocity-weighted Liquidity Proxy is ${liquidityProxy.toFixed(2)}. Business may face friction meeting short-term obligations.`,
+         title: insightWords.t('strategicEngine.liquidityConstraintDetected'),
+         description: insightWords.t('strategicEngine.deterministicCheckVelocityWeightedLiquidity', { liquidityProxy: liquidityProxy.toFixed(2) }),
          impact: "high",
          confidence: 1.0
        });
@@ -311,8 +312,8 @@ export class StrategicEngine {
        if (Math.abs(acceleration) > 0.1) {
           insights.push({
             type: acceleration > 0 ? "growth" : "risk",
-            title: `Revenue ${acceleration > 0 ? 'Acceleration' : 'Deceleration'}`,
-            description: `Velocity check: Top-line yield has shifted by ${(acceleration * 100).toFixed(1)}% relative to the prior window.`,
+            title: acceleration > 0 ? insightWords.t('strategicEngine.revenueAcceleration') : insightWords.t('strategicEngine.revenueDeceleration'),
+            description: insightWords.t('strategicEngine.velocityCheckTopLineYield', { acceleration: (acceleration * 100).toFixed(1) }),
             impact: "medium",
             confidence: 0.95
           });
@@ -653,7 +654,7 @@ export class StrategicEngine {
           indirect: Math.round(indirectAllocation)
         },
         arbitrage: {
-          bestVendor: bestOption?.name || "Market Average",
+          bestVendor: bestOption?.name || insightWords.t('strategicEngine.marketAverage'),
           bestPrice: bestOption?.price || 0,
           worstPrice: worstOption?.price || 0,
           saving: Math.round(potentialSaving)

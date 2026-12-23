@@ -12,16 +12,18 @@ import { depreciationThrough } from './depreciationEngine';
 import { calculateAmountDue } from './documentMath';
 import { findPostingMismatches } from './postingCheck';
 import type { PostingMismatch } from './postingCheck';
+import { booksWords } from '../locales/areas/books-words';
+import { booksShared } from '../locales/areas/books-shared';
 
 export const CLOSE_CHECKLIST_ITEMS = [
-  { id: 'drafts', title: 'Drafts dated in the month' },
-  { id: 'categorize', title: 'Every transaction has an account' },
-  { id: 'reconcile', title: 'Bank lines matched' },
-  { id: 'trial-balance', title: 'Trial balance balances' },
-  { id: 'anomalies', title: 'Flagged transactions reviewed' },
-  { id: 'aging', title: 'Old receivables and payables reviewed' },
-  { id: 'depreciation', title: 'Depreciation posted' },
-  { id: 'postings', title: 'Invoices, bills and credits match the ledger' },
+  { id: 'drafts', get title() { return booksShared.t('closeChecklist.draftsDatedMonth'); } },
+  { id: 'categorize', get title() { return booksShared.t('closeChecklist.everyTransactionHasAccount'); } },
+  { id: 'reconcile', get title() { return booksShared.t('closeChecklist.bankLinesMatched'); } },
+  { id: 'trial-balance', get title() { return booksShared.t('closeChecklist.trialBalanceBalances'); } },
+  { id: 'anomalies', get title() { return booksShared.t('closeChecklist.flaggedTransactionsReviewed'); } },
+  { id: 'aging', get title() { return booksShared.t('closeChecklist.oldReceivablesPayablesReviewed'); } },
+  { id: 'depreciation', get title() { return booksShared.t('closeChecklist.depreciationPosted'); } },
+  { id: 'postings', get title() { return booksShared.t('closeChecklist.invoicesBillsCreditsMatchLedger'); } },
 ] as const;
 
 export type CloseItemId = typeof CLOSE_CHECKLIST_ITEMS[number]['id'];
@@ -101,28 +103,28 @@ export function buildCloseChecklist(input: CloseChecklistInput): CloseItem[] {
   return [
     { id: 'drafts', title: title('drafts'), count: drafts,
       status: drafts ? 'blocker' : 'done',
-      detail: drafts ? `${plural(drafts, 'draft')} dated in this month. Post, re-date or delete them first: once the month closes they can't be changed.` : 'No drafts dated in this month.' },
+      detail: drafts ? `${plural(drafts, 'draft')} dated in this month. Post, re-date or delete them first: once the month closes they can't be changed.` : booksWords.t('closeChecklist.noDraftsDatedMonth') },
     { id: 'categorize', title: title('categorize'), count: uncategorized,
       status: uncategorized ? 'attention' : 'done',
-      detail: uncategorized ? `${plural(uncategorized, 'transaction')} without an account.` : 'All transactions have an account.' },
+      detail: uncategorized ? `${plural(uncategorized, 'transaction')} without an account.` : booksWords.t('closeChecklist.allTransactionsHaveAccount') },
     { id: 'reconcile', title: title('reconcile'), count: unmatched,
       status: unmatched ? 'attention' : 'done',
-      detail: countedBankLines === 0 ? (input.bankLines.some(l => inMonth(l.date, month)) ? 'No bank lines left to match in this month.' : 'No bank lines in this month.') : unmatched ? `${plural(unmatched, 'bank line')} not matched yet.` : `All ${plural(countedBankLines, 'bank line')} matched.` },
+      detail: countedBankLines === 0 ? (input.bankLines.some(l => inMonth(l.date, month)) ? booksWords.t('closeChecklist.noBankLinesLeftMatch') : booksWords.t('closeChecklist.noBankLinesMonth')) : unmatched ? `${plural(unmatched, 'bank line')} not matched yet.` : `All ${plural(countedBankLines, 'bank line')} matched.` },
     { id: 'trial-balance', title: title('trial-balance'), count: balance === 0 ? 0 : 1,
       status: balance === 0 ? 'done' : 'blocker',
-      detail: balance === 0 ? 'Debits equal credits through the end of the month.' : `Out of balance by ${balance} cents through the end of the month. Find the entry before closing.` },
+      detail: balance === 0 ? booksWords.t('closeChecklist.debitsEqualCreditsThroughEnd') : booksWords.t('closeChecklist.outBalanceCentsThroughEnd', { balance }) },
     { id: 'anomalies', title: title('anomalies'), count: flagged,
       status: flagged ? 'attention' : 'done',
-      detail: flagged ? `${plural(flagged, 'flagged transaction')} to review.` : 'No flagged transactions.' },
+      detail: flagged ? `${plural(flagged, 'flagged transaction')} to review.` : booksWords.t('closeChecklist.noFlaggedTransactions') },
     { id: 'aging', title: title('aging'), count: old,
       status: old ? 'attention' : 'done',
-      detail: old ? `${plural(old, 'invoice or bill', 'invoices or bills')} more than 60 days overdue using ${end} as the due-date reference and today’s unpaid balances.` : `No currently unpaid document more than 60 days overdue using ${end} as the due-date reference.` },
+      detail: old ? `${plural(old, 'invoice or bill', 'invoices or bills')} more than 60 days overdue using ${end} as the due-date reference and today’s unpaid balances.` : booksWords.t('closeChecklist.noCurrentlyUnpaidDocumentMore', { end }) },
     { id: 'depreciation', title: title('depreciation'), count: undepreciated,
       status: undepreciated ? 'attention' : 'done',
-      detail: undepreciated ? `${plural(undepreciated, 'fixed asset')} not depreciated through this month yet (Fixed Asset Register → Post depreciation).` : 'Fixed assets are depreciated through this month.' },
+      detail: undepreciated ? `${plural(undepreciated, 'fixed asset')} not depreciated through this month yet (Fixed Asset Register → Post depreciation).` : booksWords.t('closeChecklist.fixedAssetsDepreciatedThroughMonth') },
     { id: 'postings', title: title('postings'), count: mismatches.length,
       status: mismatches.length ? 'attention' : 'done',
-      detail: mismatches.length ? `${plural(mismatches.length, 'document')} whose ledger entry is missing, doubled or wrong. Repost them below.` : 'Every invoice, bill, credit note and vendor credit is in the ledger once, with the right amount.' },
+      detail: mismatches.length ? `${plural(mismatches.length, 'document')} whose ledger entry is missing, doubled or wrong. Repost them below.` : booksWords.t('closeChecklist.everyInvoiceBillCreditNote') },
   ];
 }
 
@@ -146,6 +148,6 @@ export function readyToClose(items: Array<Pick<CloseItem, 'status' | 'title' | '
   const blocker = items.find(i => i.status === 'blocker');
   if (blocker) return { ready: false, reason: blocker.detail };
   const unsigned = items.filter(i => i.status === 'attention' && !signOffs[i.id]);
-  if (unsigned.length) return { ready: false, reason: `Review and sign off: ${unsigned.map(i => i.title).join(', ')}.` };
+  if (unsigned.length) return { ready: false, reason: booksWords.t('closeChecklist.reviewSignOff', { unsigned: unsigned.map(i => i.title).join(', ') }) };
   return { ready: true };
 }

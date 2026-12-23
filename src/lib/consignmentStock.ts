@@ -14,6 +14,7 @@ export type ConsignmentKind = 'from-supplier' | 'at-customer';
 import { minorToMajor } from './currencyMinorUnits';
 import { stockByLocation, type StockMove } from './stockMoves';
 import type { DimensionNode } from '../types';
+import { stockWords } from '../locales/areas/stock-words';
 
 export interface ConsignmentItem {
   id: string;
@@ -39,11 +40,11 @@ export interface ConsignmentRow {
   measurementUnit?: string;
 }
 
-export const CONSIGNMENT_OPTIONS: Array<{ value: string; label: string; description: string }> = /* @__PURE__ */ (() => [
-  { value: '', label: 'Not consignment', description: 'Ordinary stock of this business.' },
-  { value: 'from-supplier', label: 'Held from a supplier', description: 'The supplier still owns it; it sits here until it sells.' },
-  { value: 'at-customer', label: 'Ours, held elsewhere', description: 'Our stock is at a customer, showroom or repair shop.' },
-])();
+export const CONSIGNMENT_OPTIONS: Array<{ value: string; label: string; description: string }> = [
+  { value: '', get label() { return stockWords.t('consignmentStock.notConsignment'); }, get description() { return stockWords.t('consignmentStock.ordinaryStockBusiness'); } },
+  { value: 'from-supplier', get label() { return stockWords.t('consignmentStock.heldFromSupplier'); }, get description() { return stockWords.t('consignmentStock.supplierStillOwnsSitsHere'); } },
+  { value: 'at-customer', get label() { return stockWords.t('consignmentStock.oursHeldElsewhere'); }, get description() { return stockWords.t('consignmentStock.ourStockCustomerShowroomRepair'); } },
+];
 
 /** The direction of an item's mark, or undefined when it is ordinary stock. */
 export function consignmentKind(item: { consignment?: string } | null | undefined): ConsignmentKind | undefined {

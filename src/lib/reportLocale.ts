@@ -11,6 +11,7 @@
  * saved, filtered and exported to CSV (that file is data, not a page).
  */
 import { moneyText, type MoneyDisplaySettings } from './moneyFormat';
+import { reportWords } from '../locales/areas/report-words';
 
 export const REPORT_LOCALES = ['en-US', 'en-GB', 'he-IL'] as const;
 export type ReportLocale = (typeof REPORT_LOCALES)[number];
@@ -102,8 +103,8 @@ export function reportPeriodText(
   const start = reportDateText(startDate, locale);
   const end = reportDateText(endDate, locale);
   if (!start && !end) return '';
-  if (!start) return `until ${end}`;
-  if (!end) return `from ${start}`;
+  if (!start) return reportWords.t('reportLocale.until', { end });
+  if (!end) return reportWords.t('reportLocale.from', { start });
   if (String(startDate) === String(endDate)) return start;
   return `${start} – ${end}`;
 }
@@ -178,8 +179,8 @@ export function reportPeriodTextIn(
   const start = reportDateTextFor(startDate, locale, dateFormat);
   const end = reportDateTextFor(endDate, locale, dateFormat);
   if (!start && !end) return '';
-  if (!start) return `until ${end}`;
-  if (!end) return `from ${start}`;
+  if (!start) return reportWords.t('reportLocale.until', { end });
+  if (!end) return reportWords.t('reportLocale.from', { start });
   if (String(startDate) === String(endDate)) return start;
   return `${start} – ${end}`;
 }

@@ -2,6 +2,7 @@ import { toast } from 'sonner';
 import { safeConfirm } from './utils';
 
 import { BRAND_NAME } from '../config/brand';
+import { appHelpWords } from '../locales/areas/app-help';
 export type RegisterSWFn = (options?: {
   immediate?: boolean;
   onNeedReload?: () => void;
@@ -268,12 +269,12 @@ export function initPWAUpdateManager(
     });
 
   const notify = options?.notify ?? ((onAccept: () => void) => {
-    toast.info(`A new version of ${BRAND_NAME} is ready.`, {
+    toast.info(appHelpWords.t('pwaUpdateManager.newVersionReady', { product: BRAND_NAME }), {
       id: 'ledgerflow-pwa-update',
       duration: Infinity,
-      description: 'Save any open work, then update when convenient.',
+      description: appHelpWords.t('pwaUpdateManager.saveAnyOpenWorkThen'),
       action: {
-        label: 'Update now',
+        label: appHelpWords.t('pwaUpdateManager.updateNow'),
         onClick: (event) => {
           event.preventDefault();
           onAccept();

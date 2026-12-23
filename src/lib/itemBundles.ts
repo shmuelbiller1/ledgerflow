@@ -9,6 +9,7 @@
  */
 
 import { applyInventoryItem, type InvoiceLineDraft, type ItemPricer } from './invoiceLines';
+import { stockWords } from '../locales/areas/stock-words';
 
 export interface BundlePart {
   itemId: string;
@@ -52,17 +53,17 @@ const whole = (n: number) => Number.isInteger(n) && n > 0;
  * a bundle may not contain itself, and bundles do not nest (one level keeps stock and cost readable).
  */
 export function bundleProblem(bundle: BundleHost, parts: BundlePart[], items: BundlePartItem[]): string | undefined {
-  if (!parts.length) return 'A bundle needs at least one part.';
-  if (parts.length > BUNDLE_MAX_PARTS) return `A bundle can hold at most ${BUNDLE_MAX_PARTS} parts.`;
+  if (!parts.length) return stockWords.t('itemBundles.bundleNeedsLeastOnePart');
+  if (parts.length > BUNDLE_MAX_PARTS) return stockWords.t('itemBundles.bundleCanHoldMostParts', { bundleMaxParts: BUNDLE_MAX_PARTS });
   const seen = new Set<string>();
   for (const part of parts) {
-    if (!whole(part.quantity) || part.quantity > BUNDLE_MAX_QUANTITY) return 'A part’s quantity must be a positive whole number.';
-    if (seen.has(part.itemId)) return 'The same part is listed twice; change its quantity instead.';
+    if (!whole(part.quantity) || part.quantity > BUNDLE_MAX_QUANTITY) return stockWords.t('itemBundles.partsQuantityMustBePositive');
+    if (seen.has(part.itemId)) return stockWords.t('itemBundles.samePartListedTwiceChange');
     seen.add(part.itemId);
-    if (part.itemId === bundle.id) return 'A bundle cannot contain itself.';
+    if (part.itemId === bundle.id) return stockWords.t('itemBundles.bundleCannotContainItself');
     const item = items.find(i => i.id === part.itemId);
-    if (!item) return 'A part is not in the item list any more.';
-    if (isBundle(item)) return 'Bundles do not contain other bundles; add the inner items here instead.';
+    if (!item) return stockWords.t('itemBundles.partNotItemListAny');
+    if (isBundle(item)) return stockWords.t('itemBundles.bundlesDoNotContainOther');
   }
   return undefined;
 }
@@ -106,7 +107,7 @@ export function bundleSummary(bundle: BundleHost, items: BundlePartItem[], max =
     return `${part.quantity} × ${item?.name || 'a removed item'}`;
   });
   if (!parts.length) return '';
-  return parts.length > max ? `${parts.slice(0, max).join(', ')} +${parts.length - max} more` : parts.join(', ');
+  return parts.length > max ? stockWords.t('itemBundles.more', { parts: parts.slice(0, max).join(', '), count: parts.length - max }) : parts.join(', ');
 }
 
 /** The items a person may add as a part of this bundle: everything but itself and other bundles. */

@@ -1,6 +1,7 @@
 import { ChartAccount } from '../../types';
 import { lineAmount } from '../../lib/txFilters';
 import { AlgorithmDefinition } from './types';
+import { insightWords } from '../../locales/areas/insight-words';
 
 function normalize(description: string): string {
   return description
@@ -13,12 +14,12 @@ function normalize(description: string): string {
 
 export const CATEGORIZATION_CONSISTENCY_ALGO: AlgorithmDefinition = {
   id: 'forensics_categorization_consistency',
-  name: 'Categorization Consistency Checker',
+  get name() { return insightWords.t('categorizationConsistency.categorizationConsistencyChecker'); },
   domain: 'forensics',
   tags: ['audit', 'categorization', 'consistency', 'nlp'],
-  description: 'Analyzes historical categorization patterns and flags transactions that deviate from highly consistent historical routing.',
+  get description() { return insightWords.t('categorizationConsistency.analyzesHistoricalCategorizationPatternsFlags'); },
   inputs: [
-    { key: 'consistencyThreshold', label: 'Minimum Consistency Ratio', min: 0.5, max: 0.95, step: 0.05, defaultValue: 0.8 }
+    { key: 'consistencyThreshold', get label() { return insightWords.t('categorizationConsistency.minimumConsistencyRatio'); }, min: 0.5, max: 0.95, step: 0.05, defaultValue: 0.8 }
   ],
   compute: (ctx, inputs: { "consistencyThreshold": number; [key: string]: unknown }) => {
     const { transactions, accounts } = ctx;
@@ -108,16 +109,16 @@ export const CATEGORIZATION_CONSISTENCY_ALGO: AlgorithmDefinition = {
 
     const metrics = [
       { 
-        label: "Categorization Anomalies", 
+        label: insightWords.t('categorizationConsistency.categorizationAnomalies'), 
         value: exactMatchAnomalies.length, 
         color: exactMatchAnomalies.length > 0 ? "text-amber-500" : "text-emerald-500" 
       },
       {
-        label: "Analyzed Patterns",
+        label: insightWords.t('categorizationConsistency.analyzedPatterns'),
         value: groups.size
       },
       {
-        label: "Highly Consistent Patterns",
+        label: insightWords.t('categorizationConsistency.highlyConsistentPatterns'),
         value: wellCategorizedGroups,
         color: "text-emerald-500"
       }
@@ -146,7 +147,7 @@ export const CATEGORIZATION_CONSISTENCY_ALGO: AlgorithmDefinition = {
         })),
         config: {
           xKey: 'account',
-          yKeys: [{ key: 'anomalies', color: '#ef4444', name: 'Anomalies', type: 'bar' as const }]
+          yKeys: [{ key: 'anomalies', color: '#ef4444', name: insightWords.t('categorizationConsistency.anomalies'), type: 'bar' as const }]
         }
       });
     }

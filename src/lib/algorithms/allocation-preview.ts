@@ -6,41 +6,38 @@ import {
   integer,
   numberInput,
 } from "./previewMath";
+import { insightWords } from '../../locales/areas/insight-words';
 export const ALLOCATION_PREVIEW: AlgorithmDefinition = {
   id: "cost-allocation-preview",
-  name: "Cost Allocation by Percentage or Driver",
+  get name() { return insightWords.t('allocationPreview.costAllocationPercentageDriver'); },
   domain: "operations",
   requires: [],
   tags: ["Allocation", "Cost centres"],
-  description:
-    "Allocate one cost across three scenario recipients using percentages or driver counts. Percentages must total 100; the last positive-weight recipient receives the rounding remainder.",
+  get description() { return insightWords.t('allocationPreview.allocateOneCostAcrossThree'); },
   help: {
-    scope:
-      "Typed total and weights, with optional account labels from the supplied account context. No cost centre, account balance or allocation rule is saved.",
+    get scope() { return insightWords.t('allocationPreview.typedTotalWeightsOptionalAccount'); },
     method:
       "Each share is total × weight / sum of weights, floored to whole minor units. The last recipient with a positive weight receives the remaining units; zero-weight recipients receive zero.",
-    example:
-      "A 101-minor-unit cost at 50%, 30%, 20% gives 50, 30, 21. Driver weights 5, 3, 2 give the same allocation.",
-    limits:
-      "Three recipients, nonnegative costs and two-decimal percentages only. Account selections provide labels; they do not define posting accounts or persist an allocation rule.",
+    get example() { return insightWords.t('allocationPreview.101MinorUnitCost50'); },
+    get limits() { return insightWords.t('allocationPreview.threeRecipientsNonnegativeCostsTwo'); },
   },
   inputs: [
     numberInput("totalCents", "Total cost (minor units)", 101),
     {
       kind: "select",
       key: "method",
-      label: "Allocation method",
+      get label() { return insightWords.t('allocationPreview.allocationMethod'); },
       defaultValue: "percentage",
       options: [
-        { value: "percentage", label: "Percentages" },
-        { value: "driver", label: "Driver counts" },
+        { value: "percentage", get label() { return insightWords.t('allocationPreview.percentages'); } },
+        { value: "driver", get label() { return insightWords.t('allocationPreview.driverCounts'); } },
       ],
     },
     ...["A", "B", "C"].flatMap((label, index) => [
       {
         kind: "number" as const,
         key: `weight${index + 1}`,
-        label: `${label}: percentage or driver count`,
+        get label() { return insightWords.t('allocationPreview.percentageDriverCount', { label }); },
         min: 0,
         max: 1e9,
         step: 0.01,
@@ -49,7 +46,7 @@ export const ALLOCATION_PREVIEW: AlgorithmDefinition = {
       {
         kind: "account" as const,
         key: `recipient${index + 1}`,
-        label: `${label}: optional account label`,
+        get label() { return insightWords.t('allocationPreview.optionalAccountLabel', { label }); },
       },
     ]),
   ],
@@ -58,7 +55,7 @@ export const ALLOCATION_PREVIEW: AlgorithmDefinition = {
       const total = integer(inputs, "totalCents", 101),
         method = inputs.method ?? "percentage";
       if (method !== "percentage" && method !== "driver")
-        throw new Error("Choose percentages or driver counts.");
+        throw new Error(insightWords.t('allocationPreview.choosePercentagesDriverCounts'));
       const weights = [50, 30, 20].map((fallback, index) => {
         const value = inputs[`weight${index + 1}`] ?? fallback;
         if (method === "driver")
@@ -72,7 +69,7 @@ export const ALLOCATION_PREVIEW: AlgorithmDefinition = {
           Math.abs(value * 100 - Math.round(value * 100)) > 1e-7 // currency-fixed: ratio (percent check)
         )
           throw new Error(
-            "Each percentage must be between 0 and 100 with at most two decimals.",
+            insightWords.t('allocationPreview.eachPercentageMustBeBetween'),
           );
         return Math.round(value * 100); // currency-fixed: ratio (percent → hundredths of a percent)
       });
@@ -80,18 +77,18 @@ export const ALLOCATION_PREVIEW: AlgorithmDefinition = {
         method === "percentage" &&
         weights.reduce((sum, weight) => sum + weight, 0) !== 10000
       )
-        throw new Error("Allocation percentages must total exactly 100.");
+        throw new Error(insightWords.t('allocationPreview.allocationPercentagesMustTotalExactly'));
       const amounts = allocateMinor(total, weights),
         rows = amounts.map((amount, index) => {
           const accountId = inputs[`recipient${index + 1}`];
           if (accountId !== undefined && typeof accountId !== "string")
-            throw new Error("Choose a valid optional account label.");
+            throw new Error(insightWords.t('allocationPreview.chooseValidOptionalAccountLabel'));
           const account = accountId
             ? ctx.accounts.find((item) => item.id === accountId)
             : undefined;
           if (accountId && !account)
             throw new Error(
-              "A selected account label is not in the supplied context.",
+              insightWords.t('allocationPreview.selectedAccountLabelNotSupplied'),
             );
           return {
             recipient: account?.name || `Recipient ${["A", "B", "C"][index]}`,
@@ -104,7 +101,7 @@ export const ALLOCATION_PREVIEW: AlgorithmDefinition = {
       return {
         metrics: [
           {
-            label: "Allocated total",
+            label: insightWords.t('allocationPreview.allocatedTotal'),
             value: formatCurrency(total, ctx.reportingCurrency),
           },
         ],

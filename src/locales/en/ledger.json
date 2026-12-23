@@ -580,5 +580,17 @@
   "askLoop.doubleEntryIntegrityCheckFailed": "Double-entry integrity check failed",
   "clientQueryThread.entry2": "an entry",
   "clientQueryThread.you": "You",
-  "journalEntryModal.journalEntry3": "Journal entry {reference}"
+  "journalEntryModal.journalEntry3": "Journal entry {reference}",
+  "transactionColumn.select": "Selection",
+  "transactionColumn.date": "Date",
+  "transactionColumn.description": "Description",
+  "transactionColumn.category": "Account",
+  "transactionColumn.project": "Project",
+  "transactionColumn.class": "Class",
+  "transactionColumn.location": "Location",
+  "transactionColumn.amount": "Amount",
+  "transactionColumn.balance": "Running balance",
+  "transactionColumn.status": "Status",
+  "transactionColumn.actions": "Actions",
+  "ledgerGridNav.category": "Category"
 }

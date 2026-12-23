@@ -25,6 +25,7 @@ import type { TaxableDocument } from './taxReturnDocs';
 import { makeStoredZip } from './workspaceArchive';
 import type { Bill, ChartAccount, CreditNote, Customer, Invoice, Transaction, Vendor, VendorCredit } from '../types';
 import { trimChar } from './textShape';
+import { reportWords } from '../locales/areas/report-words';
 
 export const ACCOUNTANT_PACK_FORMAT = 'ledgerflow-accountant-pack-v1';
 /** More general-ledger lines than this in one pack is refused: narrow the period instead. */
@@ -104,11 +105,11 @@ export function monthEndISO(month: string): string {
 
 /** The calendar months that overlap [startDate, endDate], clipped to it. */
 export function packMonths(startDate: string, endDate: string): Array<{ month: string; from: string; to: string }> {
-  if (!DAY.test(startDate) || !DAY.test(endDate) || startDate > endDate) throw new Error('Choose a valid period: the start date must not be after the end date.');
+  if (!DAY.test(startDate) || !DAY.test(endDate) || startDate > endDate) throw new Error(reportWords.t('accountantExportPack.chooseValidPeriodStartDate'));
   const months: Array<{ month: string; from: string; to: string }> = [];
   let month = monthOf(startDate);
   while (month <= monthOf(endDate)) {
-    if (!MONTH.test(month)) throw new Error('Choose a valid period.');
+    if (!MONTH.test(month)) throw new Error(reportWords.t('accountantExportPack.chooseValidPeriod'));
     const from = `${month}-01`;
     const to = monthEndISO(month);
     months.push({
@@ -119,7 +120,7 @@ export function packMonths(startDate: string, endDate: string): Array<{ month: s
     const year = Number(month.slice(0, 4));
     const next = Number(month.slice(5, 7)) + 1;
     month = next > 12 ? `${year + 1}-01` : `${month.slice(0, 4)}-${String(next).padStart(2, '0')}`;
-    if (months.length > 600) throw new Error('The period is longer than 50 years.');
+    if (months.length > 600) throw new Error(reportWords.t('accountantExportPack.periodLongerThan50Years'));
   }
   return months;
 }
@@ -135,7 +136,7 @@ export function accountantPackFileName(pack: Pick<AccountantPack, 'workspaceName
 }
 
 function moneyHeader(currency: string): string {
-  return currency || 'base currency';
+  return currency || reportWords.t('accountantExportPack.baseCurrency');
 }
 
 function trialBalanceSection(input: AccountantPackInput): { section: AccountantPackSection; totalDebit: number; totalCredit: number; isBalanced: boolean } {
@@ -155,7 +156,7 @@ function trialBalanceSection(input: AccountantPackInput): { section: AccountantP
     isBalanced: balance.isBalanced,
     section: {
       key: 'trial-balance',
-      title: 'Trial balance',
+      title: reportWords.t('accountantExportPack.trialBalance'),
       fileName: 'trial-balance.csv',
       headers: ['Account code', 'Account name', 'Type', `Debit (${currency})`, `Credit (${currency})`, `Balance in account direction (${currency})`],
       rows: [
@@ -194,14 +195,14 @@ function generalLedgerSection(input: AccountantPackInput): { section: Accountant
       money(account.endingBalanceCents),
     ]);
     if (rows.length > ACCOUNTANT_PACK_MAX_LEDGER_ROWS) {
-      throw new Error(`This period has more than ${ACCOUNTANT_PACK_MAX_LEDGER_ROWS.toLocaleString('en-US')} ledger lines. Narrow the period and prepare the pack again.`);
+      throw new Error(reportWords.t('accountantExportPack.periodHasMoreThanLedger', { accountantPackMaxLedgerRows: ACCOUNTANT_PACK_MAX_LEDGER_ROWS.toLocaleString('en-US') }));
     }
   }
   return {
     rows: rows.length,
     section: {
       key: 'general-ledger',
-      title: 'General ledger',
+      title: reportWords.t('accountantExportPack.generalLedger'),
       fileName: 'general-ledger.csv',
       headers: ['Account code', 'Account name', 'Date', 'Row type', 'Transaction', 'Description', 'Reference', `Debit (${currency})`, `Credit (${currency})`, `Running balance (${currency})`],
       rows,
@@ -247,7 +248,7 @@ function agingSection(
     total,
     section: {
       key,
-      title: key === 'receivables' ? 'Accounts receivable' : 'Accounts payable',
+      title: key === 'receivables' ? reportWords.t('accountantExportPack.accountsReceivable') : reportWords.t('accountantExportPack.accountsPayable'),
       fileName: key === 'receivables' ? 'accounts-receivable.csv' : 'accounts-payable.csv',
       headers: [
         side === 'customer' ? 'Customer' : 'Vendor',
@@ -316,7 +317,7 @@ function taxSection(input: AccountantPackInput): { section: AccountantPackSectio
     total: totals.net,
     section: {
       key: 'tax-by-period',
-      title: 'Tax liability by period',
+      title: reportWords.t('accountantExportPack.taxLiabilityPeriod'),
       fileName: 'tax-liability-by-period.csv',
       headers: [
         'Period', 'From', 'To', 'Documents',
@@ -336,9 +337,9 @@ function taxSection(input: AccountantPackInput): { section: AccountantPackSectio
 
 /** Builds every section. Throws with a readable message when a period is invalid or the ledger is too large. */
 export function buildAccountantPack(input: AccountantPackInput): AccountantPack {
-  if (!DAY.test(input.startDate) || !DAY.test(input.endDate)) throw new Error('Choose a start and end date for the pack.');
-  if (input.startDate > input.endDate) throw new Error('The start date must not be after the end date.');
-  if (!DAY.test(input.asOfDate)) throw new Error('The aging date is not a valid date.');
+  if (!DAY.test(input.startDate) || !DAY.test(input.endDate)) throw new Error(reportWords.t('accountantExportPack.chooseStartEndDatePack'));
+  if (input.startDate > input.endDate) throw new Error(reportWords.t('accountantExportPack.startDateMustNotBe'));
+  if (!DAY.test(input.asOfDate)) throw new Error(reportWords.t('accountantExportPack.agingDateNotValidDate'));
 
   const trial = trialBalanceSection(input);
   const ledger = generalLedgerSection(input);

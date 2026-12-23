@@ -7,6 +7,7 @@
  */
 
 import { currencyDigits } from './currencyMinorUnits';
+import { appShared } from '../locales/areas/app-shared';
 
 export type EventSource = 'stripe' | 'email';
 export type EventTone = 'ok' | 'waiting' | 'problem' | 'info';
@@ -42,11 +43,11 @@ const STRIPE_OUTCOMES: Record<string, [string, EventTone]> = {
 };
 
 const STRIPE_WHAT: Record<string, string> = {
-  'checkout.session.completed': 'Online card payment',
-  'checkout.session.async_payment_succeeded': 'Online payment cleared',
-  'customer.subscription.deleted': 'Subscription ended',
-  'checkout.session.async_payment_failed': 'Online payment failed',
-  'invoice.payment_failed': 'Plan payment',
+  get 'checkout.session.completed'() { return appShared.t('incomingEvents.onlineCardPayment'); },
+  get 'checkout.session.async_payment_succeeded'() { return appShared.t('incomingEvents.onlinePaymentCleared'); },
+  get 'customer.subscription.deleted'() { return appShared.t('incomingEvents.subscriptionEnded'); },
+  get 'checkout.session.async_payment_failed'() { return appShared.t('incomingEvents.onlinePaymentFailed'); },
+  get 'invoice.payment_failed'() { return appShared.t('incomingEvents.planPayment'); },
 };
 
 const EMAIL: Record<string, [string, string, EventTone]> = {

@@ -12,6 +12,7 @@ import { useAuthStore } from "../stores/useAuthStore";
 import { maskCardNumbers } from '../lib/cardNumberMask';
 import { countBeforeWord } from '../lib/textShape';
 import { fetchWithTimeout } from '../lib/fetchWithTimeout';
+import { appHelpWords } from '../locales/areas/app-help';
 
 const UNMASKED_PAYLOAD_KEYS = new Set([
   'workspaceId',
@@ -72,7 +73,7 @@ class AIService {
   private async callBackend<T>(task: string, payload: Record<string, unknown>): Promise<T> {
     const idToken = await getIdToken();
     const isGuest = typeof window !== 'undefined' && localStorage.getItem('isGuest') === 'true';
-    if (!idToken && !isGuest) throw new Error("Authentication required for AI operations - falling back to local heuristic");
+    if (!idToken && !isGuest) throw new Error(appHelpWords.t('aiService.authenticationRequiredAiOperationsFalling'));
 
     const selectedModel = typeof window !== 'undefined' ? (localStorage.getItem('lf_selected_ai_model') || 'Gemini 3.8 Flash (Default)') : 'Gemini 3.8 Flash (Default)';
     const workspaceId = payload?.workspaceId || useAuthStore.getState().currentWorkspaceId;
@@ -87,7 +88,7 @@ class AIService {
     }, AIService.AI_CALL_TIMEOUT_MS);
 
     if (!response.ok) {
-      let message = "AI Backend Failure";
+      let message = appHelpWords.t('aiService.aiBackendFailure');
       try {
         const err = await response.json();
         message = err.error?.message || err.message || message;
@@ -97,7 +98,7 @@ class AIService {
           if (rawText && rawText.length < 200) {
             message = rawText;
           } else {
-            message = `HTTP Error ${response.status} ${response.statusText}`;
+            message = appHelpWords.t('aiService.httpError', { status: response.status, statusText: response.statusText });
           }
         } catch {
           // Ignore text parsing fallback error
@@ -109,7 +110,7 @@ class AIService {
     try {
       return await response.json();
     } catch (e) {
-      throw new Error("Failed to parse response from AI processing engine", { cause: e });
+      throw new Error(appHelpWords.t('aiService.failedParseResponseFromAi'), { cause: e });
     }
   }
 
@@ -212,7 +213,7 @@ class AIService {
       const base64Data = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => resolve(String(reader.result ?? '').split(',')[1] ?? '');
-        reader.onerror = () => reject(reader.error ?? new Error('The file could not be read'));
+        reader.onerror = () => reject(reader.error ?? new Error(appHelpWords.t('aiService.fileCouldNotBeRead')));
         reader.readAsDataURL(file);
       });
       if (!base64Data) return null;
@@ -294,7 +295,7 @@ class AIService {
         state,
         annualIncomeCents: 12000000,
         childTaxCreditAmountCents: dependentsCount * 2000 * 100,
-        explanation: `Staged: Mapped using clientside analyzer parameters. Ensure filing status and state match your standard parameters.`
+        explanation: appHelpWords.t('aiService.stagedMappedUsingClientsideAnalyzer')
       };
     }
   }

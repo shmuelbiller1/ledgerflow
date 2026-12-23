@@ -8,7 +8,7 @@ import { useUIStore } from '../../stores/useUIStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { resolveDimensionLabel } from '../../lib/dimensionUtils';
 import {
-  COUNT_POSTING_NOTE, countInputProblem, countSheetVariance, enterCount, markReady, openCountSheet,
+  countInputProblem, countSheetVariance, enterCount, markReady, openCountSheet,
   readyProblem, type CountSheet,
 } from '../../lib/cycleCounts';
 import { findItemByBarcode, isScannerBurst, readScan } from '../../lib/barcodeScan';
@@ -136,7 +136,7 @@ export default function CycleCountReportView({ endDate = '', loadMoves = loadWor
     <div role="tabpanel" id="inventory-workflow-panel" aria-labelledby={activeWorkflow === 'cycle-count' ? 'inventory-tab-cycle-count' : 'inventory-tab-warehouse'}>
     {activeWorkflow === 'warehouse' ? <WarehouseOperationsReportView embedded={embedded} /> : <section aria-label={reportText('r.inventory-cycle-count', 'Inventory cycle count')} className="p-4 space-y-4 min-w-0">
     <h2>{reportText('r.inventory-cycle-count', 'Inventory cycle count')}</h2>
-    <p className="text-sm text-[var(--muted)]">{reportText('r.a-count-sheet-for-one-place-the-ledger-s-expecte', 'A count sheet for one place: the ledger\'s expected quantity, what was counted, and the variance in units and at each item\'s own cost.')} {COUNT_POSTING_NOTE}</p>
+    <p className="text-sm text-[var(--muted)]">{reportText('r.a-count-sheet-for-one-place-the-ledger-s-expecte', 'A count sheet for one place: the ledger\'s expected quantity, what was counted, and the variance in units and at each item\'s own cost.')} {t('cycleCountReportView.countPostingNote')}</p>
     {/* R-11 / #926: when the item list is capped in this browser a sheet could leave stock out, so say so */}
     <CappedCollectionsNote testId="cycle-count-capped" keys={['inventory']} what={reportText('r.this-count-sheet', 'this count sheet')} />
     <p className="text-sm text-[var(--muted)]">{reportText('r.a-row-left-blank-is-never-read-as-zero-it-is-lis', 'A row left blank is never read as zero — it is listed as not counted. A row whose stock history does not explain its quantity is marked, so a difference is not blamed on the count before the history is checked. Expected quantities come from the stock-moves ledger (per Location); an item with no history uses its own quantity on hand and says so.')}</p>

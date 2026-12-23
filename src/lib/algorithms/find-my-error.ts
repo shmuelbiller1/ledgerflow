@@ -1,6 +1,7 @@
 import { Transaction } from '../../types';
 import { formatCurrency } from '../../lib/moneyFormat';
 import { AlgorithmDefinition } from './types';
+import { insightWords } from '../../locales/areas/insight-words';
 
 // The "Accountant's Folklore" heuristics encoded into O(1) lookups
 export function findMyError(transactions: readonly Transaction[], discrepancyCents: number, currency?: string) {
@@ -35,8 +36,8 @@ export function findMyError(transactions: readonly Transaction[], discrepancyCen
         // This is complex to reverse perfectly without checking all digits, 
         // but we flag the pattern immediately.
         suspects.push({
-            diagnosis: 'Digit Transposition',
-            description: `The error ${formatCurrency(absDiscrepancy, currency)} is perfectly divisible by 9. This is the mathematical signature of swapped digits (e.g., typing 540 instead of 450).`,
+            diagnosis: insightWords.t('findMyError.digitTransposition'),
+            description: insightWords.t('findMyError.errorPerfectlyDivisible9Mathematical', { amount: formatCurrency(absDiscrepancy, currency) }),
             matches: [] // Would need digit permuter to populate
         });
     }
@@ -48,8 +49,8 @@ export function findMyError(transactions: readonly Transaction[], discrepancyCen
         const halfMatches = exactAmountMap.get(half) || [];
         if (halfMatches.length > 0) {
             suspects.push({
-                diagnosis: 'Sign Flip (Debit/Credit Swapped)',
-                description: `Found ${halfMatches.length} entry(s) for exactly half the error (${formatCurrency(half, currency)}). If one was posted to the wrong side, it doubles the impact.`,
+                diagnosis: insightWords.t('findMyError.signFlipDebitCreditSwapped'),
+                description: insightWords.t('findMyError.foundEntrySExactlyHalf', { count: halfMatches.length, amount: formatCurrency(half, currency) }),
                 matches: halfMatches
             });
         }
@@ -59,8 +60,8 @@ export function findMyError(transactions: readonly Transaction[], discrepancyCen
     const exactMatches = exactAmountMap.get(absDiscrepancy) || [];
     if (exactMatches.length > 0) {
          suspects.push({
-            diagnosis: 'Omitted Entry',
-            description: `Found ${exactMatches.length} entry(s) matching the exact discrepancy amount. A ledger leg may be missing or duplicated.`,
+            diagnosis: insightWords.t('findMyError.omittedEntry'),
+            description: insightWords.t('findMyError.foundEntrySMatchingExact', { count: exactMatches.length }),
             matches: exactMatches
         });
     }
@@ -73,8 +74,8 @@ export function findMyError(transactions: readonly Transaction[], discrepancyCen
          const slippedMatches = exactAmountMap.get(slippedCandidateAmt) || [];
          if (slippedMatches.length > 0) {
               suspects.push({
-                  diagnosis: 'Slipped Decimal',
-                  description: `Found ${slippedMatches.length} entry(s) for ${formatCurrency(slippedCandidateAmt, currency)}. If this was accidentally entered with a missing zero, it produces exactly this error.`,
+                  diagnosis: insightWords.t('findMyError.slippedDecimal'),
+                  description: insightWords.t('findMyError.foundEntrySIfWas', { count: slippedMatches.length, amount: formatCurrency(slippedCandidateAmt, currency) }),
                   matches: slippedMatches
               });
          }
@@ -86,10 +87,10 @@ export function findMyError(transactions: readonly Transaction[], discrepancyCen
 export const FIND_MY_ERROR_ALGO: AlgorithmDefinition = {
   id: 'find_my_error',
   domain: 'forensics',
-  name: 'Trial Balance Forensics (Find My Error)',
-  description: 'Encodes 200-year-old accounting number tricks to mathematically reverse-engineer trial balance discrepancies in microseconds.',
+  get name() { return insightWords.t('findMyError.trialBalanceForensicsFindMy'); },
+  get description() { return insightWords.t('findMyError.encodes200YearOldAccounting'); },
   inputs: [
-    { key: 'discrepancyAmount', label: 'Trial Balance Error (Cents)', min: 100, max: 100000, step: 100, defaultValue: 5400 } // $54.00
+    { key: 'discrepancyAmount', get label() { return insightWords.t('findMyError.trialBalanceErrorCents'); }, min: 100, max: 100000, step: 100, defaultValue: 5400 } // $54.00
   ],
   compute: (ctx, inputs: { "discrepancyAmount": number; [key: string]: unknown }) => {
     const { transactions } = ctx;
@@ -105,10 +106,10 @@ export const FIND_MY_ERROR_ALGO: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: 'Execution Time', value: `${ms.toFixed(2)} ms` },
-        { label: 'Discrepancy', value: `${formatCurrency(errorAmt, ctx.reportingCurrency)}`, color: 'text-red-400' },
-        { label: 'Diagnoses Found', value: suspects.length },
-        { label: 'Suspect Entries', value: totalSuspects }
+        { label: insightWords.t('autoSetup.executionTime'), value: `${ms.toFixed(2)} ms` },
+        { label: insightWords.t('findMyError.discrepancy'), value: `${formatCurrency(errorAmt, ctx.reportingCurrency)}`, color: 'text-red-400' },
+        { label: insightWords.t('findMyError.diagnosesFound'), value: suspects.length },
+        { label: insightWords.t('findMyError.suspectEntries'), value: totalSuspects }
       ],
       charts: [
          {
@@ -119,7 +120,7 @@ export const FIND_MY_ERROR_ALGO: AlgorithmDefinition = {
              config: {
                  xKey: 'name',
                  yKeys: [
-                     { key: 'count', color: '#ef4444', name: 'Matched Suspects', type: 'bar' }
+                     { key: 'count', color: '#ef4444', name: insightWords.t('findMyError.matchedSuspects'), type: 'bar' }
                  ]
              }
          }

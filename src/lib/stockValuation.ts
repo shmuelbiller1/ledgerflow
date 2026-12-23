@@ -22,6 +22,7 @@ import { inventoryAsOf, type InventoryAsOfRow } from './inventoryAsOf';
 import type { ItemDetails } from './stockMoves';
 import { byCodeUnit } from './codeUnitOrder';
 import { csvMoneyForBook } from './csvExport';
+import { stockWords } from '../locales/areas/stock-words';
 
 export const NO_LOCATION = '';
 
@@ -109,7 +110,7 @@ export function valuationByLocation(input: {
     return {
       itemId: row.itemId, itemName: name, quantity: row.quantity, valueCents: row.valueCents, rows: locRows,
       ...(negative && booked !== (row.valueCents || 0)
-        ? { note: 'negative stock is valued at 0 in the total; its location rows show the values the moves booked' }
+        ? { note: stockWords.t('stockValuation.negativeStockValued0Total') }
         : {}),
     };
   });

@@ -147,5 +147,18 @@
   "recordNotesPanel.commentPosted": "ההערה פורסמה על {entityName}",
   "recordNotesPanel.commentUpdated": "ההערה עודכנה על {entityName}",
   "stagedAttachmentsField.onlyFirstFilesWereStaged": "רק {maxFilesAtOnce} הקבצים הראשונים הוכנו בבת אחת.",
-  "relatedRecordEditButton.editDetails": "עריכת פרטים"
+  "relatedRecordEditButton.editDetails": "עריכת פרטים",
+  "categoryWhyPopover.layer.empty": "אין תיאור לבדיקה",
+  "categoryWhyPopover.layer.rule": "כלל: {name}",
+  "categoryWhyPopover.layer.exact": "התאמה מדויקת לדפוס שנלמד",
+  "categoryWhyPopover.layer.partial": "התאמה חלקית לדפוס שנלמד",
+  "categoryWhyPopover.layer.fuzzy": "דמיון בטקסט (Jaro-Winkler)",
+  "categoryWhyPopover.layer.learned": "מודל למידה אוטומטי (Bayes)",
+  "categoryWhyPopover.layer.typo": "תיקון שגיאת הקלדה: {name}",
+  "categoryWhyPopover.layer.manual": "נדרש טיפול ידני",
+  "categoryWhyPopover.layer.noEvidence": "נדרש טיפול ידני (המודל נמנע: אין ראיה שמבדילה בין החשבונות)",
+  "categoryWhyPopover.layer.closeCall": "נדרש טיפול ידני (המודל נמנע: הפער בין שתי האפשרויות המובילות הוא {margin}, פחות מ־10%)",
+  "categoryWhyPopover.layer.labels": "(תגיות מקוננות: {names})",
+  "categoryWhyPopover.layer.alias": "(כינוי שזוהה: {names})",
+  "categoryWhyPopover.layer.archived": "(החשבון בארכיון או לא פעיל, ולכן הועבר לבדיקה ידנית)"
 }

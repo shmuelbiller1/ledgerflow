@@ -35,6 +35,8 @@ import { withEquipment } from './tax/ilVatEquipment';
 import type { ChartAccount } from '../types';
 import { csvMoneyForCurrency } from './csvExport';
 import { formatMoneyCode } from './moneyFormat';
+import { taxWords } from '../locales/areas/tax-words';
+import { taxShared } from '../locales/areas/tax-shared';
 
 /** A document as the screens hold it: the VAT fields, its own number, currency and party. */
 export interface IlJourneyDocument extends IlVatDocument {
@@ -180,8 +182,8 @@ export function israelMonthOf(text: string): { month: string; startDate: string;
 
 /** What is wrong with a month or a date written by hand, or null. */
 export function israelMonthProblem(month: string, today = ''): string | null {
-  if (!israelMonthOf(month)) return 'A month is written as 2026-09.';
-  if (today && !/^\d{4}-\d{2}-\d{2}$/.test(today)) return 'Today is a YYYY-MM-DD date.';
+  if (!israelMonthOf(month)) return taxWords.t('israelMonthJourney.monthWrittenAs202609');
+  if (today && !/^\d{4}-\d{2}-\d{2}$/.test(today)) return taxWords.t('israelMonthJourney.todayYyyyMmDdDate');
   return null;
 }
 
@@ -271,7 +273,7 @@ export function ilAllocationCases(input: {
       thresholdCents: allocationThresholdCents(date) || 0,
       status: assessment.status,
       ...(recorded ? { recorded } : {}),
-      problem: recorded ? allocationNumberProblem(recorded) : (allocationOpenQuestion(assessment) || 'No allocation number is recorded. Without it the buyer cannot deduct the VAT.'),
+      problem: recorded ? allocationNumberProblem(recorded) : (allocationOpenQuestion(assessment) || taxWords.t('israelMonthJourney.noAllocationNumberRecordedWithout')),
     });
   }
   return cases.sort((a, b) => a.date.localeCompare(b.date) || a.invoiceId.localeCompare(b.invoiceId));
@@ -461,9 +463,9 @@ export function ilPcn874Preview(input: IlPcn874Input & {
   // #244 review: an unknown dealer or a period not yet ended gets no rows, no comparison and no draft — never another
   // dealer's documents or a two-month draft before the second month is over
   const refusal = dealerId.length === 9 && input.dealerUnknown
-    ? `Dealer number ${dealerId} is not one of this workspace's Israeli VAT registrations, so no draft is built: a draft holds one registration's documents.`
+    ? taxWords.t('israelMonthJourney.dealerNumberNotOneWorkspaces', { dealerId })
     : input.pendingUntil
-      ? `This dealer reports for ${input.month} to ${input.pendingUntil}; the draft is built after ${input.pendingUntil} ends.`
+      ? taxWords.t('israelMonthJourney.dealerReportsDraftBuiltAfter', { month: input.month, pendingUntil: input.pendingUntil })
       : undefined;
   if (refusal) {
     return { rows: [], unmapped: [], totals: { taxableSalesNis: 0, outputVatNis: 0, zeroRatedSalesNis: 0, inputOtherNis: 0, inputEquipmentNis: 0 }, notRepresented: 0, ...(dealerId.length === 9 ? { dealerId } : {}), problem: refusal, comparison: [], startMonth: input.month, endMonth: input.endMonth || input.month };
@@ -489,11 +491,11 @@ export function ilPcn874Preview(input: IlPcn874Input & {
     inputEquipmentNis: sum.inputEquipmentNis + Math.round(r.fixedAssetInputVatCents / 100), // currency-fixed: ILS (whole shekels)
   }), { taxableSalesNis: 0, outputVatNis: 0, zeroRatedSalesNis: 0, inputOtherNis: 0, inputEquipmentNis: 0 } as IlPcn874Totals);
   const labelled: Array<[string, keyof IlPcn874Totals]> = [
-    ['Taxable sales', 'taxableSalesNis'],
-    ['VAT on sales', 'outputVatNis'],
-    ['Zero-rated sales', 'zeroRatedSalesNis'],
-    ['Input VAT, other', 'inputOtherNis'],
-    ['Input VAT, equipment', 'inputEquipmentNis'],
+    [taxWords.t('israelMonthJourney.taxableSales'), 'taxableSalesNis'],
+    [taxWords.t('israelMonthJourney.vatSales'), 'outputVatNis'],
+    [taxShared.t('israelMonthJourney.zeroRatedSales'), 'zeroRatedSalesNis'],
+    [taxWords.t('israelMonthJourney.inputVatOther'), 'inputOtherNis'],
+    [taxWords.t('israelMonthJourney.inputVatEquipment'), 'inputEquipmentNis'],
   ];
   const comparison = (input.returns || []).length
     ? labelled.map(([label, key]) => ({
@@ -625,55 +627,55 @@ export function israelMonthJourney(given: IsraelMonthInput): IsraelMonth {
   const steps: IlMonthStep[] = [
     {
       id: 'registration',
-      title: 'Israeli VAT registration for the month',
-      what: 'Check that the entity that sold in Israel holds a VAT registration that covers the whole month, with the filing frequency the Tax Authority gave it.',
+      title: taxWords.t('israelMonthJourney.israeliVatRegistrationMonth'),
+      what: taxWords.t('israelMonthJourney.checkEntitySoldIsraelHolds'),
       screen: 'tax-profiles',
       tab: 'settings',
-      screenLabel: 'Settings → Tax profiles',
+      screenLabel: taxWords.t('israelMonthJourney.settingsTaxProfiles'),
       status: registrations.length ? 'done' : 'attention',
       detail: registrations.length
-        ? `${registrations.length} Israeli VAT registration(s) in force on ${endDate}: ${registrations.map(r => r.number + (r.filing ? ` (${r.filing})` : '')).join(', ')}. The authority assigns the frequency; the registration records what this workspace was told.`
-        : `No Israeli VAT registration is recorded for ${endDate}, so no periodic VAT report can be prepared from this data. Record the registration in Settings → Tax profiles before relying on the steps below.`,
-      figures: [{ label: 'Registrations in force', count: registrations.length }],
+        ? (taxWords.t('israelMonthJourney.israeliVatRegistrationSForce', { count: registrations.length, endDate, registrations: registrations.map(r => r.number + (r.filing ? ` (${r.filing})` : '')).join(', ') }))
+        : taxWords.t('israelMonthJourney.noIsraeliVatRegistrationRecorded', { endDate }),
+      figures: [{ label: taxWords.t('israelMonthJourney.registrationsForce'), count: registrations.length }],
       returns: [],
       allocation: [],
     },
     {
       id: 'allocation',
-      title: 'Allocation numbers on business invoices',
-      what: 'For every tax invoice to a business buyer above the threshold before VAT, record the allocation number the Tax Authority issued; without it the buyer cannot deduct the VAT.',
+      title: taxWords.t('israelMonthJourney.allocationNumbersBusinessInvoices'),
+      what: taxWords.t('israelMonthJourney.everyTaxInvoiceBusinessBuyer'),
       screen: 'sales',
       tab: 'sales',
       screenLabel: 'Sales → Invoices',
       status: !allocation.length ? 'not-applicable' : allocationMissing.length ? 'attention' : 'done',
       detail: !allocation.length
-        ? `No invoice in ${month} is above the allocation threshold in force on its date, or none is to a business buyer with a VAT number.`
-        : `${allocation.length} invoice(s) need an allocation number: ${allocationMissing.length} without a usable one${allocationMissing.length ? ` (${allocationMissing.map(c => `#${c.number || c.invoiceId}`).join(', ')})` : ''}. The threshold is ${money(allocationThresholdCents(endDate) || 0, currency)} before VAT on ${endDate}; it steps down by date.`,
+        ? taxWords.t('israelMonthJourney.noInvoiceAboveAllocationThreshold', { month })
+        : taxWords.t('israelMonthJourney.invoiceSNeedAllocationNumber', { count: allocation.length, count2: allocationMissing.length, value: allocationMissing.length ? ` (${allocationMissing.map(c => `#${c.number || c.invoiceId}`).join(', ')})` : '', amount: money(allocationThresholdCents(endDate) || 0, currency), endDate }),
       figures: [
-        { label: 'Invoices needing a number', count: allocation.length },
-        { label: 'Missing or unusable', count: allocationMissing.length },
+        { label: taxWords.t('israelMonthJourney.invoicesNeedingNumber'), count: allocation.length },
+        { label: taxWords.t('israelMonthJourney.missingUnusable'), count: allocationMissing.length },
       ],
       returns: [],
       allocation,
     },
     {
       id: 'vat-report',
-      title: 'Periodic VAT report (form 836 figures)',
-      what: 'Compare the return screen’s boxes with the figures here, then file the periodic report on the Tax Authority’s own system and record it on the return screen.',
+      title: taxWords.t('israelMonthJourney.periodicVatReportForm836'),
+      what: taxWords.t('israelMonthJourney.compareReturnScreensBoxesFigures'),
       screen: 'tax-liability',
       tab: 'reports',
-      screenLabel: 'Reports → Tax return',
+      screenLabel: taxWords.t('israelMonthJourney.reportsTaxReturn'),
       status: !registrations.length
         ? 'not-applicable'
         : !due.length ? 'not-applicable' : due.every(r => r.filed) ? 'done' : 'attention',
       detail: !registrations.length
-        ? 'No registration is recorded, so there is no VAT report to prepare from this data.'
+        ? taxWords.t('israelMonthJourney.noRegistrationRecordedSoThere')
         : returns.map(r => `${r.registration.replace(/^vat:/, '')}${r.startMonth !== r.endMonth ? ` (bimonthly report ${r.startMonth} to ${r.endMonth})` : ''}: taxable sales ${money(r.taxableSalesCents, currency)}, output VAT ${money(r.outputVatCents, currency)}, zero-rated ${money(r.zeroRatedSalesCents, currency)}, input VAT ${money(r.fixedAssetInputVatCents + r.otherInputVatCents, currency)} (equipment ${money(r.fixedAssetInputVatCents, currency)}), ${r.toPayCents >= 0 ? 'to pay' : 'to reclaim'} ${money(Math.abs(r.toPayCents), currency)}${r.filed ? ' — recorded as filed' : r.recordedForDates ? ` — a return for ${r.startDate} to ${r.endDate} is recorded for the workspace, but with ${registrations.length} registrations it cannot be told whose it is, so it is not counted as this one's` : r.pending ? ` — the two-month report is prepared after ${r.endMonth} ends (planning due date ${r.dueDate}); nothing is owed to close ${month}` : r.dueDate ? ` — planning due date ${r.dueDate}${today && r.dueDate < today ? ', already past' : ''}` : ' — the registration records no monthly or bimonthly frequency, so the month is shown and no due date'}.${r.pending || r.filed ? '' : ` On the return screen choose ${r.startDate} to ${r.endDate}.`}`).join(' '),
       figures: returns.flatMap(r => [
-        { label: `${r.registration.replace(/^vat:/, '')} taxable sales`, cents: r.taxableSalesCents, note: `${r.documentCount} document(s) counted` },
-        { label: `${r.registration.replace(/^vat:/, '')} output VAT`, cents: r.outputVatCents },
-        { label: `${r.registration.replace(/^vat:/, '')} zero-rated sales`, cents: r.zeroRatedSalesCents },
-        { label: `${r.registration.replace(/^vat:/, '')} input VAT`, cents: r.fixedAssetInputVatCents + r.otherInputVatCents },
+        { label: taxWords.t('israelMonthJourney.taxableSales2', { registration: r.registration.replace(/^vat:/, '') }), cents: r.taxableSalesCents, note: taxWords.t('israelMonthJourney.documentSCounted', { documentCount: r.documentCount }) },
+        { label: taxWords.t('israelMonthJourney.outputVat', { registration: r.registration.replace(/^vat:/, '') }), cents: r.outputVatCents },
+        { label: taxWords.t('israelMonthJourney.zeroRatedSales2', { registration: r.registration.replace(/^vat:/, '') }), cents: r.zeroRatedSalesCents },
+        { label: taxWords.t('israelMonthJourney.inputVat', { registration: r.registration.replace(/^vat:/, '') }), cents: r.fixedAssetInputVatCents + r.otherInputVatCents },
         { label: `${r.registration.replace(/^vat:/, '')} ${r.toPayCents >= 0 ? 'to pay' : 'to reclaim'}`, cents: Math.abs(r.toPayCents) },
       ]),
       returns,
@@ -681,39 +683,39 @@ export function israelMonthJourney(given: IsraelMonthInput): IsraelMonth {
     },
     {
       id: 'pcn874',
-      title: 'PCN874 draft for the month',
-      what: 'Build the historical Appendix A draft from the month’s documents and compare its whole-shekel totals with the VAT report. It is not a filing: current validation and Tax Authority acceptance are not verified here.',
+      title: taxWords.t('israelMonthJourney.pcn874DraftMonth'),
+      what: taxWords.t('israelMonthJourney.buildHistoricalAppendixDraftFrom'),
       screen: 'il-month-journey',
       tab: 'reports',
-      screenLabel: 'Reports → Israel Month Journey',
+      screenLabel: taxWords.t('israelMonthJourney.reportsIsraelMonthJourney'),
       status: !registrations.length || pcn874Pending
         ? 'not-applicable'
         : mapping.unmapped.length ? 'attention' : 'done',
       detail: !registrations.length
-        ? 'No registration is recorded, so there is no dealer number and no draft to prepare.'
+        ? taxWords.t('israelMonthJourney.noRegistrationRecordedSoThere2')
         : pcn874Pending
-          ? `The two-month draft covers ${pcn874Period.startMonth} to ${pcn874Period.endMonth}; it is prepared after ${pcn874Period.endMonth} ends, so nothing is owed for ${month}.`
+          ? taxWords.t('israelMonthJourney.twoMonthDraftCoversPrepared', { startMonth: pcn874Period.startMonth, endMonth: pcn874Period.endMonth, month })
         : !mapping.rows.length && !mapping.unmapped.length
-          ? `No document dated in ${pcn874Period.startMonth === pcn874Period.endMonth ? month : `${pcn874Period.startMonth} to ${pcn874Period.endMonth}`} can be written as a PCN874 row, so there is nothing to draft.`
-          : `${mapping.rows.length} row(s) can be written; ${mapping.unmapped.length} document(s) cannot${mapping.unmapped.length ? ` (${mapping.unmapped.slice(0, 3).map(u => u.number || u.documentId).join(', ')}${mapping.unmapped.length > 3 ? ', …' : ''})` : ''}.${mapping.notRepresented ? ` ${mapping.notRepresented} exempt or reverse-charge document(s) have no row in this historical layout.` : ''} The draft is never filing-ready: the layout dates to 2010.`,
+          ? (pcn874Period.startMonth === pcn874Period.endMonth ? taxWords.t('israelMonthJourney.noDocumentDatedCanBe', { month }) : taxWords.t('israelMonthJourney.noDocumentDatedCanBe2', { startMonth: pcn874Period.startMonth, endMonth: pcn874Period.endMonth }))
+          : mapping.notRepresented ? taxWords.t('israelMonthJourney.rowSCanBeWritten', { count: mapping.rows.length, count2: mapping.unmapped.length, value: mapping.unmapped.length ? ` (${mapping.unmapped.slice(0, 3).map(u => u.number || u.documentId).join(', ')}${mapping.unmapped.length > 3 ? ', …' : ''})` : '', notRepresented: mapping.notRepresented }) : taxWords.t('israelMonthJourney.rowSCanBeWritten2', { count: mapping.rows.length, count2: mapping.unmapped.length, value: mapping.unmapped.length ? ` (${mapping.unmapped.slice(0, 3).map(u => u.number || u.documentId).join(', ')}${mapping.unmapped.length > 3 ? ', …' : ''})` : '' }),
       figures: [
-        { label: 'Rows that can be written', count: mapping.rows.length },
-        { label: 'Documents that cannot', count: mapping.unmapped.length },
-        { label: 'Not represented by the layout', count: mapping.notRepresented },
+        { label: taxWords.t('israelMonthJourney.rowsCanBeWritten'), count: mapping.rows.length },
+        { label: taxWords.t('israelMonthJourney.documentsCannot'), count: mapping.unmapped.length },
+        { label: taxWords.t('israelMonthJourney.notRepresentedLayout'), count: mapping.notRepresented },
       ],
       returns: [],
       allocation: [],
     },
     {
       id: 'close',
-      title: 'Close the month',
-      what: 'Close the month after the VAT report is recorded, so no new entry can be posted into it.',
+      title: taxWords.t('israelMonthJourney.closeMonth'),
+      what: taxWords.t('israelMonthJourney.closeMonthAfterVatReport'),
       screen: 'month-end-close',
       tab: 'month-end-close',
-      screenLabel: 'Month-end close',
+      screenLabel: taxWords.t('israelMonthJourney.monthEndClose'),
       status: !period ? 'not-applicable' : closed && !unfiled ? 'done' : 'attention',
       detail: !period
-        ? 'The month is not readable, so its close state cannot be shown.'
+        ? taxWords.t('israelMonthJourney.monthNotReadableSoIts')
         : [
           closed ? `${month} is ${state === 'hard' ? 'closed' : 'soft-closed'}.` : `${month} is still open.`,
           unfiled
@@ -725,8 +727,8 @@ export function israelMonthJourney(given: IsraelMonthInput): IsraelMonth {
               : 'A return for the report period is recorded.',
         ].join(' '),
       figures: [
-        { label: 'Months still open', count: closed ? 0 : 1 },
-        { label: 'Returns not recorded as filed', count: unfiled },
+        { label: taxWords.t('israelMonthJourney.monthsStillOpen'), count: closed ? 0 : 1 },
+        { label: taxWords.t('israelMonthJourney.returnsNotRecordedAsFiled'), count: unfiled },
       ],
       returns: [],
       allocation: [],

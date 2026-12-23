@@ -147,5 +147,18 @@
   "recordNotesPanel.commentPosted": "Comment posted on {entityName}",
   "recordNotesPanel.commentUpdated": "Comment updated on {entityName}",
   "stagedAttachmentsField.onlyFirstFilesWereStaged": "Only the first {maxFilesAtOnce} files were staged at once.",
-  "relatedRecordEditButton.editDetails": "Edit details"
+  "relatedRecordEditButton.editDetails": "Edit details",
+  "categoryWhyPopover.layer.empty": "Empty Input",
+  "categoryWhyPopover.layer.rule": "Rule: {name}",
+  "categoryWhyPopover.layer.exact": "Exact Cache Pattern Match",
+  "categoryWhyPopover.layer.partial": "Partial Cache Pattern",
+  "categoryWhyPopover.layer.fuzzy": "Fuzzy Jaro-Winkler Metric",
+  "categoryWhyPopover.layer.learned": "Bayesian Auto-Learning Model",
+  "categoryWhyPopover.layer.typo": "Typo Correction: {name}",
+  "categoryWhyPopover.layer.manual": "Fallback Manual Intervention",
+  "categoryWhyPopover.layer.noEvidence": "Fallback Manual Intervention (Abstained: uniform prior, no discriminative evidence)",
+  "categoryWhyPopover.layer.closeCall": "Fallback Manual Intervention (Abstained: margin {margin} < 10%)",
+  "categoryWhyPopover.layer.labels": "(Deep Labels: {names})",
+  "categoryWhyPopover.layer.alias": "(Matched alias: {names})",
+  "categoryWhyPopover.layer.archived": "(Archived/Inactive Account -> Fallthrough to Manual Review)"
 }

@@ -104,3 +104,12 @@ export function openingDebitCents(account: { type?: string; openingBalanceCents?
   return isDebitNatureType(account.type) ? opening : -opening;
 }
 
+/** The sales tax payable account postings use when Settings → Defaults names none (also that page's `automatic`). */
+export const automaticTaxPayable = (accounts: ChartAccount[]): ChartAccount | undefined =>
+  accounts.find(a => a.type === 'liability' && ((a.name || '').toLowerCase().includes('tax') || a.category === 'Taxes'));
+
+/** The sales tax payable account in use: the chosen one if it still exists, else the automatic one. */
+export function taxPayableInUse(accounts: ChartAccount[], mappings: Record<string, string | undefined> | undefined): ChartAccount | undefined {
+  const usable = accounts.filter(a => !a.isArchived && a.isActive !== false);
+  return usable.find(a => a.id === mappings?.['tax payable']) || automaticTaxPayable(usable);
+}

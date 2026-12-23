@@ -14,6 +14,7 @@
 import { bankStatementDate } from './bankStatementDate';
 import { normalizeDateString } from './dateParsing';
 import { currencyDigits } from './currencyMinorUnits';
+import { importWords } from '../locales/areas/import-words';
 
 export interface BankCsvMapping {
   date: number;
@@ -42,12 +43,12 @@ const LISTED_PROBLEMS = 5;
  * (a Windows-1252 / Latin-1 "Café" loses its "é"); NUL characters mean UTF-16 ("Unicode text").
  * Either way descriptions would be stored garbled, so the file is refused.
  */
-export function assertReadableText(content: string, what = 'The file'): void {
+export function assertReadableText(content: string, what = importWords.t('bankCsvRows.file')): void {
   if (content.includes('\u0000')) {
-    throw new Error(`${what} looks like UTF-16 or binary data, not text. Save or export it as UTF-8 CSV and upload it again. Nothing was imported.`);
+    throw new Error(importWords.t('bankCsvRows.looksLikeUtf16Binary', { what }));
   }
   if (content.includes('\uFFFD')) {
-    throw new Error(`${what} is not UTF-8 text (it may be saved as Windows-1252 or Latin-1). Save or export it as UTF-8 and upload it again. Nothing was imported.`);
+    throw new Error(importWords.t('bankCsvRows.notUtf8TextMay', { what }));
   }
 }
 
@@ -141,7 +142,7 @@ export function bankCsvDate(raw: string | undefined): string {
  */
 export function mapBankCsvRows(rows: readonly (readonly string[])[], mapping: BankCsvMapping, currency: string): BankCsvRow[] {
   // CUR-2: amounts are read in the statement's currency (its decimals), never as fixed cents
-  if (!currency || !/^[A-Za-z]{3}$/.test(currency.trim())) throw new Error('The books have no currency set, so the amounts cannot be read. Set the currency in Settings, then import again. Nothing was imported.');
+  if (!currency || !/^[A-Za-z]{3}$/.test(currency.trim())) throw new Error(importWords.t('bankCsvRows.booksHaveNoCurrencySet'));
   const digits = currencyDigits(currency);
   const amountColumns = mapping.amount >= 0 ? [mapping.amount] : [mapping.debit, mapping.credit];
   const style = bankCsvDecimalStyle(rows.slice(Math.max(0, Math.trunc(mapping.skipRows ?? 1))).flatMap(row => amountColumns.map(c => row[c])));
@@ -150,10 +151,10 @@ export function mapBankCsvRows(rows: readonly (readonly string[])[], mapping: Ba
   const hasAmount = mapping.amount >= 0;
   const hasDebitCredit = mapping.debit >= 0 && mapping.credit >= 0;
   if (mapping.date < 0 || mapping.description < 0 || (!hasAmount && !hasDebitCredit)) {
-    throw new Error('Please map Date, Description, and either Amount OR Debit & Credit.');
+    throw new Error(importWords.t('bankCsvRows.pleaseMapDateDescriptionEither'));
   }
   const data = rows.slice(skip);
-  if (!data.length) throw new Error('The file has no transaction rows under the header. Nothing was imported.');
+  if (!data.length) throw new Error(importWords.t('bankCsvRows.fileHasNoTransactionRows'));
   const width = (rows[skip - 1] ?? rows[0]).length;
   const problems: string[] = [];
   const result: BankCsvRow[] = [];
@@ -193,8 +194,8 @@ export function mapBankCsvRows(rows: readonly (readonly string[])[], mapping: Ba
   });
   if (problems.length) {
     const shown = problems.slice(0, LISTED_PROBLEMS).join('; ');
-    const more = problems.length > LISTED_PROBLEMS ? `; and ${problems.length - LISTED_PROBLEMS} more` : '';
-    throw new Error(`${problems.length} row(s) cannot be read, so nothing was imported: ${shown}${more}. Fix the file or the column mapping and try again.`);
+    const more = problems.length > LISTED_PROBLEMS ? importWords.t('bankCsvRows.more', { count: problems.length - LISTED_PROBLEMS }) : '';
+    throw new Error(importWords.t('bankCsvRows.rowSCannotBeRead', { count: problems.length, shown, more }));
   }
   return result;
 }

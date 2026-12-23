@@ -8,6 +8,8 @@
 import { resolveAccountRole } from './accountUtils';
 import { convertMinorUnits } from './currencyMinorUnits';
 import type { ChartAccount } from '../types';
+import { booksWords } from '../locales/areas/books-words';
+import { booksShared } from '../locales/areas/books-shared';
 
 export const MAX_SPREAD_MONTHS = 60;
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -45,10 +47,10 @@ export interface SpreadInput {
 /** Why the spread can't be made, or null when it can. */
 export function spreadProblem(input: SpreadInput, maxCents?: number, word: 'bill' | 'invoice' = 'bill'): string | null {
   if (!DAY.test(input.date)) return `The ${word} has no valid date`;
-  if (!Number.isInteger(input.amountCents) || input.amountCents <= 0) return 'Enter the amount to spread';
+  if (!Number.isInteger(input.amountCents) || input.amountCents <= 0) return booksShared.t('prepaidSchedule.enterAmountSpread');
   if (maxCents !== undefined && input.amountCents > maxCents) return `That is more than the ${word}`;
-  if (!Number.isInteger(input.months) || input.months < 2 || input.months > MAX_SPREAD_MONTHS) return `Spread over 2 to ${MAX_SPREAD_MONTHS} months`;
-  if (!MONTH.test(input.startMonth)) return 'Choose the first month';
+  if (!Number.isInteger(input.months) || input.months < 2 || input.months > MAX_SPREAD_MONTHS) return booksShared.t('prepaidSchedule.spreadOver2Months', { maxSpreadMonths: MAX_SPREAD_MONTHS });
+  if (!MONTH.test(input.startMonth)) return booksShared.t('prepaidSchedule.chooseFirstMonth');
   if (input.startMonth < input.date.slice(0, 7)) return `The first month cannot be before the ${word}`;
   return null;
 }
@@ -110,5 +112,5 @@ export function spreadProgress(schedule: { months: number; startMonth: string },
   const [y, m] = schedule.startMonth.split('-').map(Number);
   const name = `${MONTH_NAMES[m - 1]} ${y}`;
   const taken = Array.from({ length: schedule.months }, (_, i) => monthEnd(addMonths(schedule.startMonth, i))).filter(d => d <= today).length;
-  return `Spread over ${schedule.months} months from ${name} · ${taken} of ${schedule.months} taken`;
+  return booksWords.t('prepaidSchedule.spreadOverMonthsFromTaken', { months: schedule.months, name, taken });
 }

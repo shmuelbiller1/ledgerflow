@@ -6,23 +6,20 @@ import {
   numberInput,
   roundRatio,
 } from "./previewMath";
+import { insightWords } from '../../locales/areas/insight-words';
 export const PRODUCTION_DEPRECIATION: AlgorithmDefinition = {
   id: "units-production-preview",
-  name: "Units-of-production Depreciation",
+  get name() { return insightWords.t('productionDepreciation.unitsProductionDepreciation'); },
   domain: "finance",
   requires: [],
   tags: ["Depreciation", "Preview"],
-  description:
-    "Preview depreciation from asset cost, salvage and actual production units. Enter money in integer minor units; no asset record or journal is changed.",
+  get description() { return insightWords.t('productionDepreciation.previewDepreciationFromAssetCost'); },
   help: {
-    scope:
-      "Only the typed scenario inputs; workspace currency labels the money.",
+    get scope() { return insightWords.t('productionDepreciation.onlyTypedScenarioInputsWorkspace'); },
     method:
       "Depreciable basis is cost minus salvage. Round cumulative depreciation at the start and end of the period; their difference is this period’s charge.",
-    example:
-      "Cost 1,001 minor units, salvage 1 and capacity 3 units: the three one-unit charges are 333, 334 and 333.",
-    limits:
-      "Expected lifetime units must be positive. Prior plus current units cannot exceed capacity; revise the estimate outside this preview if production exceeds it.",
+    get example() { return insightWords.t('productionDepreciation.cost1001MinorUnits'); },
+    get limits() { return insightWords.t('productionDepreciation.expectedLifetimeUnitsMustBe'); },
   },
   inputs: [
     numberInput("costCents", "Asset cost (minor units)", 100001),
@@ -38,10 +35,10 @@ export const PRODUCTION_DEPRECIATION: AlgorithmDefinition = {
       const capacity = integer(inputs, "capacity", 10000, 1, 1e9),
         before = integer(inputs, "priorUnits", 0, 0, 1e9),
         units = integer(inputs, "units", 1000, 0, 1e9);
-      if (salvage > cost) throw new Error("Salvage cannot exceed asset cost.");
+      if (salvage > cost) throw new Error(insightWords.t('depreciationConventions.salvageCannotExceedAssetCost'));
       if (before + units > capacity)
         throw new Error(
-          "Prior and current units exceed expected lifetime capacity.",
+          insightWords.t('productionDepreciation.priorCurrentUnitsExceedExpected'),
         );
       const basis = BigInt(cost - salvage),
         opening = roundRatio(basis * BigInt(before), BigInt(capacity)),
@@ -49,11 +46,11 @@ export const PRODUCTION_DEPRECIATION: AlgorithmDefinition = {
       return {
         metrics: [
           {
-            label: "Period depreciation",
+            label: insightWords.t('productionDepreciation.periodDepreciation'),
             value: formatCurrency(closing - opening, ctx.reportingCurrency),
           },
           {
-            label: "Closing book value",
+            label: insightWords.t('productionDepreciation.closingBookValue'),
             value: formatCurrency(cost - closing, ctx.reportingCurrency),
           },
         ],

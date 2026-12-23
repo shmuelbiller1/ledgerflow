@@ -16,6 +16,7 @@ import { getFiscalYearBounds } from './fiscalCalendar';
 import { formatLabelExpression, type LabelClause } from './labelExpression';
 import { descendants } from './labelTree';
 import { isExpenseAccount, isRevenueAccount } from './txFilters';
+import { appShared } from '../locales/areas/app-shared';
 
 export interface AskFilter {
   accountIds: string[];
@@ -63,40 +64,40 @@ export function readPeriod(text: string, today: string, fiscalYearStartMonth = 1
     // the fiscal year holding the day before this one starts
     const [sy, sm] = fy(today).startDate.split('-').map(Number);
     const b = fy(sm === 1 ? `${sy - 1}-12-31` : `${sy}-${pad(sm - 1)}-${pad(lastDay(sy, sm - 1))}`);
-    return { ...b, said: `last ${calendar ? '' : 'fiscal '}year (${b.startDate} to ${b.endDate})` };
+    return { ...b, said: calendar ? appShared.t('askBooks.lastYear', { startDate: b.startDate, endDate: b.endDate }) : appShared.t('askBooks.lastFiscalYear', { startDate: b.startDate, endDate: b.endDate }) };
   }
   if (/\bthis (fiscal )?year\b|\byear to date\b|\bytd\b/.test(q)) {
     const b = fy(today);
-    return { startDate: b.startDate, endDate: today, said: `this ${calendar ? '' : 'fiscal '}year so far (${b.startDate} to ${today})` };
+    return { startDate: b.startDate, endDate: today, said: calendar ? appShared.t('askBooks.yearSoFar', { startDate: b.startDate, today }) : appShared.t('askBooks.fiscalYearSoFar', { startDate: b.startDate, today }) };
   }
   if (/\blast month\b/.test(q)) {
     const r = m === 1 ? month(y - 1, 12) : month(y, m - 1);
-    return { ...r, said: `last month (${r.startDate} to ${r.endDate})` };
+    return { ...r, said: appShared.t('askBooks.lastMonth', { startDate: r.startDate, endDate: r.endDate }) };
   }
   if (/\bthis month\b/.test(q)) {
     const r = month(y, m);
-    return { startDate: r.startDate, endDate: today, said: `this month so far (${r.startDate} to ${today})` };
+    return { startDate: r.startDate, endDate: today, said: appShared.t('askBooks.monthSoFar', { startDate: r.startDate, today }) };
   }
   const quarter = q.match(/\bq([1-4]) (\d{4})\b/);
   if (quarter) {
     const [qn, qy] = [Number(quarter[1]), Number(quarter[2])];
     const r = { startDate: month(qy, qn * 3 - 2).startDate, endDate: month(qy, qn * 3).endDate };
-    return { ...r, said: `Q${qn} ${qy} (${r.startDate} to ${r.endDate})` };
+    return { ...r, said: appShared.t('askBooks.q', { qn, qy, startDate: r.startDate, endDate: r.endDate }) };
   }
   const named = q.match(new RegExp(`\\b(${[...MONTHS, ...SHORT].join('|')}) (\\d{4})\\b`));
   if (named) {
     const mi = (MONTHS.indexOf(named[1]) >= 0 ? MONTHS.indexOf(named[1]) : SHORT.indexOf(named[1])) + 1;
     const r = month(Number(named[2]), mi);
-    return { ...r, said: `${MONTHS[mi - 1][0].toUpperCase()}${MONTHS[mi - 1].slice(1)} ${named[2]} (${r.startDate} to ${r.endDate})` };
+    return { ...r, said: appShared.t('askBooks.to', { months: MONTHS[mi - 1][0].toUpperCase(), months2: MONTHS[mi - 1].slice(1), named: named[2], startDate: r.startDate, endDate: r.endDate }) };
   }
   const year = q.match(/\b(19|20)(\d{2})\b/);
   if (year) {
     const yy = Number(year[1] + year[2]);
     const r = { startDate: `${yy}-01-01`, endDate: `${yy}-12-31` };
-    return { ...r, said: `${yy} (${r.startDate} to ${r.endDate})` };
+    return { ...r, said: appShared.t('askBooks.to2', { yy, startDate: r.startDate, endDate: r.endDate }) };
   }
   const b = fy(today);
-  return { startDate: b.startDate, endDate: today, said: `this ${calendar ? '' : 'fiscal '}year so far (${b.startDate} to ${today}), as no period was named` };
+  return { startDate: b.startDate, endDate: today, said: calendar ? appShared.t('askBooks.yearSoFarAsNo', { startDate: b.startDate, today }) : appShared.t('askBooks.fiscalYearSoFarAs', { startDate: b.startDate, today }) };
 }
 
 /** Words that may join the values an exclusion lists ("excluding South and East"); anything else ends the list. */
@@ -170,13 +171,13 @@ export function readQuestion(text: string, ctx: { accounts: ChartAccount[]; dime
       && ` ${q} `.slice(includedHits[i - 1].at + includedHits[i - 1].len + 2, h.at).split(/[\s,]+/).some(w => OR_WORDS.has(w)));
     if (eitherOr > 0) {
       const [a, b] = [includedHits[eitherOr - 1].node, includedHits[eitherOr].node];
-      labelProblem = `You asked about ${say(a)} or ${say(b)}, which are different labels (${dimName(a.dimensionId)} and ${dimName(b.dimensionId)}). Do you mean only entries that are both, or everything for either one? Ask again with "and" for entries that are both, or ask about each on its own.`;
+      labelProblem = appShared.t('askBooks.youAskedAboutWhichDifferent', { say: say(a), say2: say(b), dimName: dimName(a.dimensionId), dimName2: dimName(b.dimensionId) });
     } else if (strayAfterCut && cutAt) {
       const v = say(strayAfterCut.node);
-      labelProblem = `"${v}" comes after "${cutAt.word}" and other words. Should ${v} be left out, or is the question only about ${v}? Ask again with ${v} before "${cutAt.word}", or say which.`;
+      labelProblem = appShared.t('askBooks.comesAfterOtherWordsShould', { v, word: cutAt.word });
     } else if (clash) {
       // two values of one label: "together" and "each on its own" are different totals — ask, never pick one
-      labelProblem = `You named ${clash[1].include.map(say).join(' and ')} (all ${dimName(clash[0])}). Should the answer add them together, or give each on its own?`;
+      labelProblem = appShared.t('askBooks.youNamedAllShouldAnswer', { include: clash[1].include.map(say).join(' and '), dimName: dimName(clash[0]) });
     } else {
       const beneath = (n: DimensionNode) => descendants(ctx.nodes || [], n.dimensionId, n.id).filter(c => c.status !== 'archived');
       const clauses: LabelClause[] = [];
@@ -240,16 +241,16 @@ export function readQuestion(text: string, ctx: { accounts: ChartAccount[]; dime
   const ids = new Set([...withSubs(chosen)].filter(id => !out.has(id)));
   const accounts = [
     ...(named.length > 0 ? named.map(a => a.name) : chosen.length > 0 ? [sense === 'spent' ? 'all expense accounts' : 'all income accounts'] : []),
-    ...leftOut.map(a => `not ${a.name}`),
+    ...leftOut.map(a => appShared.t('askBooks.not', { name: a.name })),
   ];
   const understood = { accounts, label: labelSaid, period: period.said };
   if (labelProblem) return { filter: null, understood, sense, problem: labelProblem };
-  if (ids.size === 0) return { filter: null, understood, sense, problem: 'Name an account (as it is called in the chart of accounts), or ask about spending or income' };
+  if (ids.size === 0) return { filter: null, understood, sense, problem: appShared.t('askBooks.nameAccountAsCalledChart') };
   const hasLabelWords = (ctx.dimensions || []).some(d => has(q, norm(d.name)));
   return {
     filter: { accountIds: [...ids], startDate: period.startDate, endDate: period.endDate, ...(label ? { label } : {}), ...(labels ? { labels } : {}) },
     understood, sense,
-    problem: !labels && !label && hasLabelWords ? 'A label was named, but none of its values: the answer is for every value' : null,
+    problem: !labels && !label && hasLabelWords ? appShared.t('askBooks.labelWasNamedButNone') : null,
   };
 }
 

@@ -1,3 +1,4 @@
+import { stockWords } from '../locales/areas/stock-words';
 /**
  * A-32 (tracker M-13, CG-02): units of measure on items — each, box, pack, kg, hour — with the
  * conversions a person needs on a line (how many singles are in a pack, what a weight means).
@@ -19,33 +20,34 @@ export interface Unit {
 }
 
 export const UNITS: Unit[] = [
-  { id: 'each', label: 'each', kind: 'count', plural: 'each' },
-  { id: 'unit', label: 'unit', kind: 'count', plural: 'units' },
-  { id: 'box', label: 'box', kind: 'count', plural: 'boxes' },
-  { id: 'pack', label: 'pack', kind: 'count', plural: 'packs' },
-  { id: 'case', label: 'case', kind: 'count', plural: 'cases' },
-  { id: 'pallet', label: 'pallet', kind: 'count', plural: 'pallets' },
-  { id: 'dozen', label: 'dozen', kind: 'count', plural: 'dozen' },
-  { id: 'pair', label: 'pair', kind: 'count', plural: 'pairs' },
-  { id: 'set', label: 'set', kind: 'count', plural: 'sets' },
-  { id: 'kg', label: 'kg', kind: 'weight', plural: 'kg' },
+  { id: 'each', get label() { return stockWords.t('units.each'); }, kind: 'count', get plural() { return stockWords.t('units.each'); } },
+  { id: 'unit', get label() { return stockWords.t('units.unit'); }, kind: 'count', get plural() { return stockWords.t('units.units'); } },
+  { id: 'box', get label() { return stockWords.t('units.box'); }, kind: 'count', get plural() { return stockWords.t('units.boxes'); } },
+  { id: 'pack', get label() { return stockWords.t('units.pack'); }, kind: 'count', get plural() { return stockWords.t('units.packs'); } },
+  { id: 'case', get label() { return stockWords.t('units.case'); }, kind: 'count', get plural() { return stockWords.t('units.cases'); } },
+  { id: 'pallet', get label() { return stockWords.t('units.pallet'); }, kind: 'count', get plural() { return stockWords.t('units.pallets'); } },
+  { id: 'dozen', get label() { return stockWords.t('units.dozen'); }, kind: 'count', get plural() { return stockWords.t('units.dozen'); } },
+  { id: 'pair', get label() { return stockWords.t('units.pair'); }, kind: 'count', get plural() { return stockWords.t('units.pairs'); } },
+  { id: 'set', get label() { return stockWords.t('units.set'); }, kind: 'count', get plural() { return stockWords.t('units.sets'); } },
+  { id: 'kg', get label() { return stockWords.t('units.kg'); }, kind: 'weight', get plural() { return stockWords.t('units.kg'); } },
   { id: 'g', label: 'g', kind: 'weight', plural: 'g' },
-  { id: 'lb', label: 'lb', kind: 'weight', plural: 'lb' },
-  { id: 'oz', label: 'oz', kind: 'weight', plural: 'oz' },
-  { id: 't', label: 'tonne', kind: 'weight', plural: 'tonnes' },
-  { id: 'l', label: 'litre', kind: 'volume', plural: 'litres' },
-  { id: 'ml', label: 'ml', kind: 'volume', plural: 'ml' },
-  { id: 'gal', label: 'gallon', kind: 'volume', plural: 'gallons' },
-  { id: 'm', label: 'metre', kind: 'length', plural: 'metres' },
-  { id: 'cm', label: 'cm', kind: 'length', plural: 'cm' },
-  { id: 'ft', label: 'foot', kind: 'length', plural: 'feet' },
-  { id: 'in', label: 'inch', kind: 'length', plural: 'inches' },
-  { id: 'hour', label: 'hour', kind: 'time', plural: 'hours' },
-  { id: 'day', label: 'day', kind: 'time', plural: 'days' },
-  { id: 'month', label: 'month', kind: 'time', plural: 'months' },
+  { id: 'lb', get label() { return stockWords.t('units.lb'); }, kind: 'weight', get plural() { return stockWords.t('units.lb'); } },
+  { id: 'oz', get label() { return stockWords.t('units.oz'); }, kind: 'weight', get plural() { return stockWords.t('units.oz'); } },
+  { id: 't', get label() { return stockWords.t('units.tonne'); }, kind: 'weight', get plural() { return stockWords.t('units.tonnes'); } },
+  { id: 'l', get label() { return stockWords.t('units.litre'); }, kind: 'volume', get plural() { return stockWords.t('units.litres'); } },
+  { id: 'ml', get label() { return stockWords.t('units.ml'); }, kind: 'volume', get plural() { return stockWords.t('units.ml'); } },
+  { id: 'gal', get label() { return stockWords.t('units.gallon'); }, kind: 'volume', get plural() { return stockWords.t('units.gallons'); } },
+  { id: 'm', get label() { return stockWords.t('units.metre'); }, kind: 'length', get plural() { return stockWords.t('units.metres'); } },
+  { id: 'cm', get label() { return stockWords.t('units.cm'); }, kind: 'length', get plural() { return stockWords.t('units.cm'); } },
+  { id: 'ft', get label() { return stockWords.t('units.foot'); }, kind: 'length', get plural() { return stockWords.t('units.feet'); } },
+  { id: 'in', get label() { return stockWords.t('units.inch'); }, kind: 'length', get plural() { return stockWords.t('units.inches'); } },
+  { id: 'hour', get label() { return stockWords.t('units.hour'); }, kind: 'time', get plural() { return stockWords.t('units.hours'); } },
+  { id: 'day', get label() { return stockWords.t('units.day'); }, kind: 'time', get plural() { return stockWords.t('units.days'); } },
+  { id: 'month', get label() { return stockWords.t('units.month'); }, kind: 'time', get plural() { return stockWords.t('units.months'); } },
 ];
 
-const BY_ID = new Map(UNITS.map(u => [u.id.toLowerCase(), u]));
+// PURE: the server reads `singles` only, and without the marks these two would keep every unit's words in its build
+const BY_ID = /* @__PURE__ */ new Map(/* @__PURE__ */ UNITS.map(u => [u.id.toLowerCase(), u]));
 
 /** The unit for an id (case-insensitive), or undefined when the item carries a word this list lacks. */
 export function unit(id: string | null | undefined): Unit | undefined {
@@ -63,7 +65,7 @@ export function unitPlural(id: string | null | undefined, quantity: number): str
   if (!id) return '';
   const known = unit(id);
   if (!known) return id;
-  return quantity === 1 ? known.plural === 'each' ? 'each' : known.label : known.plural;
+  return quantity === 1 ? known.label : known.plural;
 }
 
 /** "2 boxes", "1.5 kg", or just the number when the item has no unit. */
@@ -121,13 +123,13 @@ export function lineQuantityLabel(quantity: number, measurementUnit?: string | n
   if (!measurementUnit) return '';
   const shown = formatQuantity(quantity, measurementUnit);
   if (!unitsPerPackage || unitsPerPackage <= 0 || unitsPerPackage === 1) return shown;
-  return `${shown} (${singles(quantity, unitsPerPackage)} each)`;
+  return stockWords.t('units.each2', { shown, singles: singles(quantity, unitsPerPackage) });
 }
 
 /** Display price helpers for a per-unit price ("$12.50 per kg"); the money itself is unchanged. */
 export function priceUnitLabel(measurementUnit?: string | null): string {
   const label = unitLabel(measurementUnit);
-  return label ? `per ${label}` : '';
+  return label ? stockWords.t('units.per', { label }) : '';
 }
 
 const COMPANION_UNIT = new Map<string, string>([
@@ -163,4 +165,4 @@ export function lineUnitSummary(
   return `${base} · ${formatQuantity(converted, target)}`;
 }
 
-export const UNIT_IDS = UNITS.map(u => u.id);
+export const UNIT_IDS = /* @__PURE__ */ UNITS.map(u => u.id);

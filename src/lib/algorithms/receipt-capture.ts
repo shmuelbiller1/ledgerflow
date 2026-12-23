@@ -1,6 +1,8 @@
 import { AlgorithmDefinition } from './types';
 import { currencyDigits } from '../currencyMinorUnits';
 import { groupThousands } from '../textShape';
+import { insightWords } from '../../locales/areas/insight-words';
+import { insightShared } from '../../locales/areas/insight-shared';
 
 /**
  * AUD-14: reads the merchant, date and total from a receipt's text lines (from a scanner or OCR) with simple positional
@@ -133,15 +135,15 @@ const EXAMPLE = [
 export const RECEIPT_CAPTURE_ALGO: AlgorithmDefinition = {
   id: 'receipt_capture',
   domain: 'operations',
-  name: 'Positional Receipt Capture (No ML)',
-  description: 'Reads the merchant, date and total from the text of a receipt you paste (from a scanner or OCR), with positional rules and no vision model. What it cannot be sure of is listed as a warning.',
+  get name() { return insightWords.t('receiptCapture.positionalReceiptCaptureNoMl'); },
+  get description() { return insightWords.t('receiptCapture.readsMerchantDateTotalFrom'); },
   help: {
-    scope: 'The text of one receipt you paste (one line per row); nothing is posted or changed.',
+    get scope() { return insightWords.t('receiptCapture.textOneReceiptYouPaste'); },
     method: 'Positional rules, no vision model. Merchant: a known payee whose words appear whole in the first five lines, else the first line. Date: the first dd/mm/yyyy, mm/dd/yyyy (also with . or -, two- or four-digit year) or yyyy-mm-dd that is a real calendar date. Total: the amount on the last TOTAL, GRAND TOTAL, AMOUNT DUE, BALANCE DUE or TOTAL DUE line, skipping subtotal, tax, savings, discount, items and qty totals; else the largest amount, with a warning. Currency: $, €, £, ₪ or a code; a code (CAD, AUD…) overrides "$".',
-    example: 'Lines "SHOP", "15/09/2026", "TOTAL SAVINGS $5.00", "TOTAL CAD $1 234.56": date 15/09/2026, total 123,456 cents, CAD, with a warning that "$" alone is ambiguous.',
-    limits: 'Dot decimals only (1.234,56 is not read); English "total" labels only; the date order is kept as printed, and impossible dates are refused; currencies USD, EUR, GBP, ILS/NIS, CAD, AUD, NZD; space thousands only after a symbol; no vision model, so the text must already be read; nothing is posted — check the figures.',
+    get example() { return insightShared.t('receiptCapture.linesShop15092026'); },
+    get limits() { return insightShared.t('receiptCapture.dotDecimalsOnly1234'); },
   },
-  inputs: [{ kind: 'text', key: 'receiptText', label: 'Receipt text (one line per row)', defaultValue: '', placeholder: 'Paste the text of a receipt' }],
+  inputs: [{ kind: 'text', key: 'receiptText', get label() { return insightWords.t('receiptCapture.receiptTextOneLinePer'); }, defaultValue: '', get placeholder() { return insightWords.t('receiptCapture.pasteTextReceipt'); } }],
   compute: (ctx, inputs) => {
     const { transactions } = ctx;
     const start = performance.now();
@@ -155,14 +157,14 @@ export const RECEIPT_CAPTURE_ALGO: AlgorithmDefinition = {
     const currency = String(result.currency || '').toUpperCase();
     const money = currency
       ? `${currency} ${(result.totalCents / 10 ** currencyDigits(currency)).toFixed(currencyDigits(currency))}`
-      : result.totalText ? `${result.totalText} (currency not stated)` : 'Not found';
+      : result.totalText ? insightWords.t('receiptCapture.currencyNotStated', { totalText: result.totalText }) : insightWords.t('receiptCapture.notFound');
 
     return {
       metrics: [
-        { label: 'Merchant', value: result.merchant },
-        { label: 'Date', value: result.dateStr || 'Not found' },
-        { label: 'Total', value: money },
-        { label: 'Warnings', value: result.warnings.length },
+        { label: insightWords.t('receiptCapture.merchant'), value: result.merchant },
+        { label: insightWords.t('receiptCapture.date'), value: result.dateStr || 'Not found' },
+        { label: insightWords.t('receiptCapture.total'), value: money },
+        { label: insightWords.t('receiptCapture.warnings'), value: result.warnings.length },
       ],
       charts: [],
       insights: [

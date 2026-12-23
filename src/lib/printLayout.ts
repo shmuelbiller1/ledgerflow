@@ -10,6 +10,7 @@
  * Kept pure (string in, string out) so the rules can be checked without a browser.
  */
 import { PRINT_PAPER_STORAGE_KEY, PRINT_PAPER_SIZES, isPrintPaper, type PrintPaper, type PrintPaperSize } from './printPaper';
+import { appHelpWords } from '../locales/areas/app-help';
 
 export type { PrintPaper } from './printPaper';
 export { PRINT_PAPER_STORAGE_KEY, PRINT_PAPER_SIZES, isPrintPaper };
@@ -135,5 +136,5 @@ export function countPrintedColumns(root: ParentNode | null | undefined): number
 export function printLayoutSummary(paper: PrintPaper, orientation: PrintOrientation): string {
   const size = paperSize(paper);
   const turned = orientation === 'landscape' ? ' landscape' : ' portrait';
-  return `${size.cssName}${turned} · ${printableWidthMm(paper, orientation)} mm wide`;
+  return orientation === 'landscape' ? appHelpWords.t('printLayout.landscapeMmWide', { cssName: size.cssName, printableWidthMm: printableWidthMm(paper, orientation) }) : appHelpWords.t('printLayout.portraitMmWide', { cssName: size.cssName, printableWidthMm: printableWidthMm(paper, orientation) });
 }

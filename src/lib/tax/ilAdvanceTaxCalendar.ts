@@ -13,6 +13,7 @@
  * posts, files, assesses, or transfers funds.
  */
 import { taxWordsRows } from '../../locales/both/tax-words';
+import { taxWords } from '../../locales/areas/tax-words';
 
 export type IlAdvanceTaxFrequency = 'monthly' | 'bimonthly';
 
@@ -39,9 +40,9 @@ export const IL_ADVANCE_TAX_SCHEDULE: readonly IlAdvanceTaxScheduleRow[] = [
   {
     frequency: 'bimonthly',
     statutoryDueDay: 15,
-    statutoryBasis: 'Section 175, Income Tax Ordinance [New Version], 5721-1961',
+    get statutoryBasis() { return taxWords.t('ilAdvanceTaxCalendar.section175IncomeTaxOrdinance'); },
     hebrewBasis: 'סעיף 175 לפקודת מס הכנסה (מקדמות)',
-    dueDescription: 'By the 15th of the month following the two-month period',
+    get dueDescription() { return taxWords.t('ilAdvanceTaxCalendar.15thMonthFollowingTwoMonth'); },
     validFrom: '2000-01-01',
     source: ITA,
     checked: CHECKED,
@@ -50,9 +51,9 @@ export const IL_ADVANCE_TAX_SCHEDULE: readonly IlAdvanceTaxScheduleRow[] = [
   {
     frequency: 'monthly',
     statutoryDueDay: 15,
-    statutoryBasis: 'Section 175, Income Tax Ordinance [New Version], 5721-1961',
+    get statutoryBasis() { return taxWords.t('ilAdvanceTaxCalendar.section175IncomeTaxOrdinance'); },
     hebrewBasis: 'סעיף 175 לפקודת מס הכנסה (מקדמות)',
-    dueDescription: 'By the 15th of each month for the preceding month',
+    get dueDescription() { return taxWords.t('ilAdvanceTaxCalendar.15thEachMonthPrecedingMonth'); },
     validFrom: '2000-01-01',
     source: ITA,
     checked: CHECKED,

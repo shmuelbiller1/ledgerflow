@@ -1,3 +1,4 @@
+import { appHelpWords } from '../locales/areas/app-help';
 /**
  * The three fixes for the bug families in docs/BUG_PATTERNS.md (scripts/bug-patterns.ts), so
  * each finding is a few lines to repair:
@@ -20,7 +21,7 @@ export type ActionResult<T = void> = { ok: true; value: T } | { ok: false; error
 export const ok = <T>(value: T): ActionResult<T> => ({ ok: true, value });
 export const failed = (error: unknown): ActionResult<never> => ({
   ok: false,
-  error: error instanceof Error ? error.message : typeof error === 'string' ? error : 'The change was not saved',
+  error: error instanceof Error ? error.message : typeof error === 'string' ? error : appHelpWords.t('serverAction.changeWasNotSaved'),
 });
 
 /** Turns a throwing write into an ActionResult (never throws itself). */
@@ -66,7 +67,7 @@ export async function allSettledWrites<I, T>(items: I[], write: (item: I) => Pro
   const failures: { item: I; error: string }[] = [];
   results.forEach((r, i) => {
     if (r.status === 'fulfilled') done.push({ item: items[i], value: r.value });
-    else failures.push({ item: items[i], error: failed(r.reason).ok === false ? (failed(r.reason) as { error: string }).error : 'failed' });
+    else failures.push({ item: items[i], error: failed(r.reason).ok === false ? (failed(r.reason) as { error: string }).error : appHelpWords.t('serverAction.failed') });
   });
   return { done, failures, allOk: failures.length === 0 };
 }

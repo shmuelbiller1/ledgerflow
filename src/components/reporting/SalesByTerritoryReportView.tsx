@@ -4,7 +4,7 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { DEFAULT_WORKSPACE_DIMENSIONS } from '../../lib/dimensionUtils';
-import { salesByTerritory, salesByTerritoryCsvRows, SALES_BY_TERRITORY_CSV_HEADERS, type SalesByTerritoryReport } from '../../lib/salesByTerritory';
+import { salesByTerritory, salesByTerritoryCsvRows, SALES_BY_TERRITORY_CSV_HEADERS, NO_LOCATION_LABEL, type SalesByTerritoryReport } from '../../lib/salesByTerritory';
 import { normalizeSearchText } from '../../lib/textNormalization';
 import { validCustomReportPeriod } from '../../lib/reportCustomPeriod';
 import { formatCurrency } from '../../lib/utils';
@@ -100,7 +100,7 @@ export function SalesByTerritoryPanel({ report, from = '', to = '', locationLabe
       bodyClassName=""
       rows={rows} rowKey={row => row.key}
       columns={[
-        { header: reportText('r.territory', 'Territory'), cell: row => <bdi>{row.locationName}</bdi> },
+        { header: reportText('r.territory', 'Territory'), cell: row => <bdi>{row.locationName === NO_LOCATION_LABEL ? t('salesByTerritoryReportView.unassigned') : row.locationName}</bdi> },
         { header: reportText('r.stored-label-value', 'Stored label value'), cell: row => <bdi>{row.locationValue || '—'}</bdi> },
         { header: reportText('r.invoices-2', 'Invoices'), align: 'right', cell: row => row.invoiceCount },
         { header: reportText('r.invoice-lines', 'Invoice lines'), align: 'right', cell: row => row.lineCount },

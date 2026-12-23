@@ -6,6 +6,7 @@
 import { parseCsvCheckedWithLines } from './csv';
 import { bankStatementDate } from './bankStatementDate';
 import type { ParsedBankLine } from './mt940Parser';
+import { importWords } from '../locales/areas/import-words';
 
 export type UsBankCsvFormat =
   | 'chase-checking' | 'chase-card'
@@ -27,7 +28,7 @@ const matches = (row: string[], expected: string[], optionalMemo = false): boole
     && b.every((column, i) => a[i] === column);
 };
 const fail = (name: string, row: number, message: string): never => {
-  throw new Error(`${name} CSV row ${row}: ${message}`);
+  throw new Error(importWords.t('usBankCsv.csvRow', { name, row, message }));
 };
 function day(value: string, name: string, row: number): string {
   const m = value.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
@@ -84,12 +85,12 @@ export function parseUsBankCsv(content: string, format: UsBankCsvFormat): Parsed
 
 /** Physical line numbers correspond to returned transactions, not skipped summary rows. */
 export function parseUsBankCsvWithLines(content: string, format: UsBankCsvFormat): { lines: ParsedBankLine[]; physicalLines: number[] } {
-  if (content.length > 12_000_000) throw new Error('Bank CSV exceeds the 12 MB import limit.');
+  if (content.length > 12_000_000) throw new Error(importWords.t('usBankCsv.bankCsvExceeds12Mb'));
   if (!Object.prototype.hasOwnProperty.call({
     'chase-checking': 1, 'chase-card': 1, 'boa-checking': 1, 'boa-card': 1, 'wells-fargo-checking': 1,
-  }, format)) throw new Error('Choose a supported US bank CSV layout.');
+  }, format)) throw new Error(importWords.t('usBankCsv.chooseSupportedUsBankCsv'));
   const { rows, lines: starts } = parseCsvCheckedWithLines(content);
-  if (rows.length > 50001) throw new Error('Bank CSV exceeds the 50,000-row preview limit.');
+  if (rows.length > 50001) throw new Error(importWords.t('usBankCsv.bankCsvExceeds50000'));
   const result: ParsedBankLine[] = [];
   const physicalLines: number[] = [];
   const add = (item: ParsedBankLine, index: number) => { result.push(item); physicalLines.push(starts[index]); };

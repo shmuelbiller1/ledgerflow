@@ -5,15 +5,16 @@ import { currencyChartValue, formatCurrency, getLocalDateISO, parseLocalDate } f
 import { AlgorithmDefinition, AlgoResult } from './types';
 import { resolveAccountRole } from '../accountUtils';
 import { isPostable, lineAmount, isOpenInvoice, isOpenBill } from '../../lib/txFilters';
+import { insightWords } from '../../locales/areas/insight-words';
 
 export const WORKING_CAPITAL_AGING_ALGO: AlgorithmDefinition = {
   id: 'ops_2',
-  name: 'Working Capital & Invoice Aging',
+  get name() { return insightWords.t('workingCapitalAging.workingCapitalInvoiceAging'); },
   domain: 'operations',
   tags: ['Working Capital', 'Receivables', 'Payables', 'Aging', 'Cash Flow'],
-  description: 'Analyzes unpaid invoices and bills to identify late payments and assess short-term liquidity bottlenecks based on due dates.',
+  get description() { return insightWords.t('workingCapitalAging.analyzesUnpaidInvoicesBillsIdentify'); },
   inputs: [
-    { key: 'lateThresholdDays', label: 'Overdue Warning (Days)', min: 1, max: 120, step: 5, defaultValue: 30 }
+    { key: 'lateThresholdDays', get label() { return insightWords.t('workingCapitalAging.overdueWarningDays'); }, min: 1, max: 120, step: 5, defaultValue: 30 }
   ],
   compute: (ctx, inputs: { "lateThresholdDays": number; [key: string]: unknown }): AlgoResult => {
     const { transactions, accounts } = ctx;
@@ -28,9 +29,9 @@ export const WORKING_CAPITAL_AGING_ALGO: AlgorithmDefinition = {
     const todayIso = ctx.asOfDate || getLocalDateISO();
     const chartData = [
        { Bucket: 'Current', AR: 0, AP: 0 },
-       { Bucket: '1-30 Days Late', AR: 0, AP: 0 },
-       { Bucket: '31-60 Days Late', AR: 0, AP: 0 },
-       { Bucket: '60+ Days Late', AR: 0, AP: 0 }
+       { Bucket: insightWords.t('workingCapitalAging.130DaysLate'), AR: 0, AP: 0 },
+       { Bucket: insightWords.t('workingCapitalAging.3160DaysLate'), AR: 0, AP: 0 },
+       { Bucket: insightWords.t('workingCapitalAging.60DaysLate'), AR: 0, AP: 0 }
     ];
 
     let hasProcessedData = false;
@@ -164,7 +165,7 @@ export const WORKING_CAPITAL_AGING_ALGO: AlgorithmDefinition = {
 
     if (arPending === 0 && apPending === 0) {
       return {
-        metrics: [{ label: 'Status', value: 'No Pending Invoices' }],
+        metrics: [{ label: insightWords.t('assetAmortizer.status'), value: 'No Pending Invoices' }],
         charts: [],
         insights: ['No open customer invoices or supplier bills were found in the system.']
       };
@@ -178,18 +179,18 @@ export const WORKING_CAPITAL_AGING_ALGO: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: 'Total Pending AR', value: money(arPending) },
-        { label: 'Total Pending AP', value: money(apPending) },
-        { label: 'Severely Overdue AR', value: money(arOverdue), color: arHealth },
-        { label: 'Net Working Capital (Pending)', value: money(netPending), color: netPending >= 0 ? 'green' : 'orange' }
+        { label: insightWords.t('workingCapitalAging.totalPendingAr'), value: money(arPending) },
+        { label: insightWords.t('workingCapitalAging.totalPendingAp'), value: money(apPending) },
+        { label: insightWords.t('workingCapitalAging.severelyOverdueAr'), value: money(arOverdue), color: arHealth },
+        { label: insightWords.t('workingCapitalAging.netWorkingCapitalPending'), value: money(netPending), color: netPending >= 0 ? 'green' : 'orange' }
       ],
       charts: [
         {
           config: {
             xKey: 'Bucket',
             yKeys: [
-               { key: 'AR', name: `Accounts Receivable (${baseCurrency})`, color: '#3b82f6', type: 'bar' },
-               { key: 'AP', name: `Accounts Payable (${baseCurrency})`, color: '#f43f5e', type: 'bar' }
+               { key: 'AR', name: insightWords.t('workingCapitalAging.accountsReceivable', { baseCurrency }), color: '#3b82f6', type: 'bar' },
+               { key: 'AP', name: insightWords.t('workingCapitalAging.accountsPayable', { baseCurrency }), color: '#f43f5e', type: 'bar' }
             ]
           },
           data: chartData

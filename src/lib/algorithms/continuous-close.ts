@@ -2,6 +2,7 @@ import { AlgorithmDefinition } from './types';
 import { Transaction } from '../../types';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 import { computeLedgerCloseAnchor } from '../auditHashChain';
+import { insightWords } from '../../locales/areas/insight-words';
 
 export function runContinuousCloseCheck(transactions: readonly Transaction[], homeCurrency?: string) {
   const totalCount = transactions.length;
@@ -43,8 +44,8 @@ export function runContinuousCloseCheck(transactions: readonly Transaction[], ho
 export const CONTINUOUS_CLOSE_ALGO: AlgorithmDefinition = {
   id: 'continuous_close',
   domain: 'system',
-  name: 'Silent Micro-Close & Nightly Hash Anchor',
-  description: 'Reconciles, flags unfiled items, and computes hash-anchored snapshots every night so the books are always closed and audit-ready.',
+  get name() { return insightWords.t('continuousClose.silentMicroCloseNightlyHash'); },
+  get description() { return insightWords.t('continuousClose.reconcilesFlagsUnfiledItemsComputes'); },
   inputs: [],
   compute: (ctx, _inputs) => {
     const { transactions } = ctx;
@@ -52,20 +53,20 @@ export const CONTINUOUS_CLOSE_ALGO: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: 'Micro-Close Status', value: res.balanced ? 'Books Balanced ✓' : 'Out of Balance ⚠' },
-        { label: 'Ledger Health', value: `${res.healthPercent}% Reconciled` },
-        { label: 'Unfiled / Pending Entries', value: `${res.pendingCount}` },
-        { label: 'Hash Anchor Snapshot', value: res.hashAnchor }
+        { label: insightWords.t('continuousClose.microCloseStatus'), value: res.balanced ? 'Books Balanced ✓' : 'Out of Balance ⚠' },
+        { label: insightWords.t('continuousClose.ledgerHealth'), value: `${res.healthPercent}% Reconciled` },
+        { label: insightWords.t('continuousClose.unfiledPendingEntries'), value: `${res.pendingCount}` },
+        { label: insightWords.t('continuousClose.hashAnchorSnapshot'), value: res.hashAnchor }
       ],
       charts: [
         {
           data: [
-            { name: 'Reconciled', count: res.postedCount },
-            { name: 'Pending Review', count: res.pendingCount }
+            { name: insightWords.t('continuousClose.reconciled'), count: res.postedCount },
+            { name: insightWords.t('continuousClose.pendingReview'), count: res.pendingCount }
           ],
           config: {
             xKey: 'name',
-            yKeys: [{ key: 'count', color: '#10b981', name: 'Transaction Count', type: 'bar' }]
+            yKeys: [{ key: 'count', color: '#10b981', name: insightWords.t('continuousClose.transactionCount'), type: 'bar' }]
           }
         }
       ],

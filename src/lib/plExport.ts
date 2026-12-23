@@ -5,6 +5,7 @@
 import { minorToMajor } from './currencyMinorUnits';
 import { changePercent } from './statementChange';
 import { currentReportExportContext, exportToExcel as exportToExcelHelper } from './excelExport';
+import { appHelpWords } from '../locales/areas/app-help';
 
 interface PLAccount { name: string; code?: string; balance: number; parentId?: string }
 interface PLSection { total: number; accounts: Record<string, PLAccount> }
@@ -24,10 +25,10 @@ export async function exportPlToExcel(input: {
   const isComp = input.isComparative;
 
   const columns = [
-    { header: 'Account', key: 'account', width: 30 },
-    { header: 'Amount', key: 'amount', width: 20 },
+    { header: appHelpWords.t('plExport.account'), key: 'account', width: 30 },
+    { header: appHelpWords.t('plExport.amount'), key: 'amount', width: 20 },
     { header: isComp ? (input.compareLabel || 'Prior Amount') : '', key: 'priorAmount', width: 20 },
-    { header: isComp ? 'Variance %' : '', key: 'variance', width: 20 },
+    { header: isComp ? appHelpWords.t('plExport.variance') : '', key: 'variance', width: 20 },
   ];
 
   const reportContext = {

@@ -1,4 +1,4 @@
-import { registeredReportsRows, registeredReportsWords } from '../../locales/both/registered-reports';
+import { registeredReportScreens, registeredReportScreensRows } from '../../locales/both/registered-report-screens';
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
@@ -22,19 +22,19 @@ interface CatalogOption {
 }
 
 const DEFAULT_CANONICAL_REPORTS: readonly CatalogOption[] = [
-  { id: 'profit-and-loss', title: registeredReportsRows['registeredReportExplorer.profit-and-loss.title'].en, titleHe: registeredReportsRows['registeredReportExplorer.profit-and-loss.title'].he },
-  { id: 'balance-sheet', title: registeredReportsRows['registeredReportExplorer.balance-sheet.title'].en, titleHe: registeredReportsRows['registeredReportExplorer.balance-sheet.title'].he },
-  { id: 'trial-balance', title: registeredReportsRows['registeredReportExplorer.trial-balance.title'].en, titleHe: registeredReportsRows['registeredReportExplorer.trial-balance.title'].he },
-  { id: 'cash-flow-statement', title: registeredReportsRows['registeredReportExplorer.cash-flow-statement.title'].en, titleHe: registeredReportsRows['registeredReportExplorer.cash-flow-statement.title'].he },
-  { id: 'general-ledger', title: registeredReportsRows['registeredReportExplorer.general-ledger.title'].en, titleHe: registeredReportsRows['registeredReportExplorer.general-ledger.title'].he },
-  { id: 'ar-aging-summary', title: registeredReportsRows['registeredReportExplorer.ar-aging-summary.title'].en, titleHe: registeredReportsRows['registeredReportExplorer.ar-aging-summary.title'].he },
-  { id: 'ap-aging-summary', title: registeredReportsRows['registeredReportExplorer.ap-aging-summary.title'].en, titleHe: registeredReportsRows['registeredReportExplorer.ap-aging-summary.title'].he },
-  { id: 'sales-by-customer', title: registeredReportsRows['registeredReportExplorer.sales-by-customer.title'].en, titleHe: registeredReportsRows['registeredReportExplorer.sales-by-customer.title'].he },
-  { id: 'expenses-by-vendor', title: registeredReportsRows['registeredReportExplorer.expenses-by-vendor.title'].en, titleHe: registeredReportsRows['registeredReportExplorer.expenses-by-vendor.title'].he },
-  { id: 'budget-vs-actual', title: registeredReportsRows['registeredReportExplorer.budget-vs-actual.title'].en, titleHe: registeredReportsRows['registeredReportExplorer.budget-vs-actual.title'].he },
-  { id: 'tax-summary', title: registeredReportsRows['registeredReportExplorer.tax-summary.title'].en, titleHe: registeredReportsRows['registeredReportExplorer.tax-summary.title'].he },
-  { id: 'inventory-valuation', title: registeredReportsRows['registeredReportExplorer.inventory-valuation.title'].en, titleHe: registeredReportsRows['registeredReportExplorer.inventory-valuation.title'].he },
-  { id: 'payment-ledger', title: registeredReportsRows['registeredReportExplorer.payment-ledger.title'].en, titleHe: registeredReportsRows['registeredReportExplorer.payment-ledger.title'].he },
+  { id: 'profit-and-loss', title: registeredReportScreensRows['registeredReportExplorer.profit-and-loss.title'].en, titleHe: registeredReportScreensRows['registeredReportExplorer.profit-and-loss.title'].he },
+  { id: 'balance-sheet', title: registeredReportScreensRows['registeredReportExplorer.balance-sheet.title'].en, titleHe: registeredReportScreensRows['registeredReportExplorer.balance-sheet.title'].he },
+  { id: 'trial-balance', title: registeredReportScreensRows['registeredReportExplorer.trial-balance.title'].en, titleHe: registeredReportScreensRows['registeredReportExplorer.trial-balance.title'].he },
+  { id: 'cash-flow-statement', title: registeredReportScreensRows['registeredReportExplorer.cash-flow-statement.title'].en, titleHe: registeredReportScreensRows['registeredReportExplorer.cash-flow-statement.title'].he },
+  { id: 'general-ledger', title: registeredReportScreensRows['registeredReportExplorer.general-ledger.title'].en, titleHe: registeredReportScreensRows['registeredReportExplorer.general-ledger.title'].he },
+  { id: 'ar-aging-summary', title: registeredReportScreensRows['registeredReportExplorer.ar-aging-summary.title'].en, titleHe: registeredReportScreensRows['registeredReportExplorer.ar-aging-summary.title'].he },
+  { id: 'ap-aging-summary', title: registeredReportScreensRows['registeredReportExplorer.ap-aging-summary.title'].en, titleHe: registeredReportScreensRows['registeredReportExplorer.ap-aging-summary.title'].he },
+  { id: 'sales-by-customer', title: registeredReportScreensRows['registeredReportExplorer.sales-by-customer.title'].en, titleHe: registeredReportScreensRows['registeredReportExplorer.sales-by-customer.title'].he },
+  { id: 'expenses-by-vendor', title: registeredReportScreensRows['registeredReportExplorer.expenses-by-vendor.title'].en, titleHe: registeredReportScreensRows['registeredReportExplorer.expenses-by-vendor.title'].he },
+  { id: 'budget-vs-actual', title: registeredReportScreensRows['registeredReportExplorer.budget-vs-actual.title'].en, titleHe: registeredReportScreensRows['registeredReportExplorer.budget-vs-actual.title'].he },
+  { id: 'tax-summary', title: registeredReportScreensRows['registeredReportExplorer.tax-summary.title'].en, titleHe: registeredReportScreensRows['registeredReportExplorer.tax-summary.title'].he },
+  { id: 'inventory-valuation', title: registeredReportScreensRows['registeredReportExplorer.inventory-valuation.title'].en, titleHe: registeredReportScreensRows['registeredReportExplorer.inventory-valuation.title'].he },
+  { id: 'payment-ledger', title: registeredReportScreensRows['registeredReportExplorer.payment-ledger.title'].en, titleHe: registeredReportScreensRows['registeredReportExplorer.payment-ledger.title'].he },
 ];
 
 const TAB_TO_REGISTERED_ID: Readonly<Record<string, string>> = {
@@ -232,10 +232,10 @@ export default function RegisteredReportExplorer({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
           <h2 id={headingId} className="text-sm font-semibold text-[var(--text)]">
-            {registeredReportsWords.t('registeredReportExplorer.canonicalServerReportsCsvExcel', undefined, locale)}
+            {registeredReportScreens.t('registeredReportExplorer.canonicalServerReportsCsvExcel', undefined, locale)}
           </h2>
           <label htmlFor={selectId} className="sr-only">
-            {registeredReportsWords.t('registeredReportExplorer.selectCanonicalReport', undefined, locale)}
+            {registeredReportScreens.t('registeredReportExplorer.selectCanonicalReport', undefined, locale)}
           </label>
           <select
             id={selectId}
@@ -253,11 +253,11 @@ export default function RegisteredReportExplorer({
         <button
           type="button"
           onClick={onClose}
-          aria-label={registeredReportsWords.t('registeredReportExplorer.closeCanonicalServerReports', undefined, locale)}
+          aria-label={registeredReportScreens.t('registeredReportExplorer.closeCanonicalServerReports', undefined, locale)}
           className="inline-flex items-center gap-1 rounded-md border border-[var(--line)] px-2.5 py-1.5 text-xs text-[var(--muted)] hover:text-[var(--text)]"
         >
           <X className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>{registeredReportsWords.t('registeredReportExplorer.close', undefined, locale)}</span>
+          <span>{registeredReportScreens.t('registeredReportExplorer.close', undefined, locale)}</span>
         </button>
       </div>
 

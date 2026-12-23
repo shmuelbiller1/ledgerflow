@@ -1,17 +1,18 @@
 import { minorToMajor } from '../currencyMinorUnits';
 import { AlgorithmDefinition, AlgoResult } from './types';
 import { baseAbsoluteTotal } from '../txFilters';
+import { insightWords } from '../../locales/areas/insight-words';
 
 export const BENFORDS_LAW_ALGO: AlgorithmDefinition = {
   id: 'forensics_benford',
-  name: 'Benford\'s Law Fraud Analysis',
+  get name() { return insightWords.t('benfordsLaw.benfordsLawFraudAnalysis'); },
   domain: 'forensics',
   tags: ['Fraud', 'Audit', 'Compliance', 'Mathematical'],
-  description: 'Analyzes transaction amounts against Benford\'s Law of anomalous numbers to detect potential fraud, artificial transactions, or systemic data anomalies.',
+  get description() { return insightWords.t('benfordsLaw.analyzesTransactionAmountsAgainstBenfords'); },
   inputs: [
     {
       key: 'minAmount',
-      label: 'Minimum Amount Filter',
+      get label() { return insightWords.t('benfordsLaw.minimumAmountFilter'); },
       min: 0,
       max: 1000,
       step: 10,
@@ -46,7 +47,7 @@ export const BENFORDS_LAW_ALGO: AlgorithmDefinition = {
     if (totalCount < 30) {
       return {
         metrics: [
-          { label: 'Sample Size', value: totalCount, color: 'text-amber-500' }
+          { label: insightWords.t('benfordsLaw.sampleSize'), value: totalCount, color: 'text-amber-500' }
         ],
         charts: [],
         insights: [
@@ -90,10 +91,10 @@ export const BENFORDS_LAW_ALGO: AlgorithmDefinition = {
     // Here our MAD is in percentage points (0 to 100), so divide by 100 for standard scale
     const madScale = avgMAD / 100;
     
-    let conformity = 'Close Conformity';
+    let conformity = insightWords.t('benfordsLaw.closeConformity');
     let conformityColor = 'text-emerald-500';
     if (madScale > 0.015) {
-      conformity = 'Nonconformity (High Risk)';
+      conformity = insightWords.t('benfordsLaw.nonconformityHighRisk');
       conformityColor = 'text-rose-500';
     } else if (madScale > 0.012) {
       conformity = 'Marginal (Monitor)';
@@ -115,17 +116,17 @@ export const BENFORDS_LAW_ALGO: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: 'Conformity Level', value: conformity, color: conformityColor },
-        { label: 'Mean Abs Deviation (MAD)', value: madScale.toFixed(4) },
-        { label: 'Sample Size', value: totalCount }
+        { label: insightWords.t('benfordsLaw.conformityLevel'), value: conformity, color: conformityColor },
+        { label: insightWords.t('benfordsLaw.meanAbsDeviationMad'), value: madScale.toFixed(4) },
+        { label: insightWords.t('benfordsLaw.sampleSize'), value: totalCount }
       ],
       charts: [
         {
           config: {
             xKey: 'digit',
             yKeys: [
-              { key: 'Expected', name: 'Expected (Benford)', color: '#94a3b8', type: 'line' },
-              { key: 'Actual', name: 'Actual Distribution', color: '#6366f1', type: 'bar' }
+              { key: 'Expected', name: insightWords.t('benfordsLaw.expectedBenford'), color: '#94a3b8', type: 'line' },
+              { key: 'Actual', name: insightWords.t('benfordsLaw.actualDistribution'), color: '#6366f1', type: 'bar' }
             ]
           },
           data: chartData

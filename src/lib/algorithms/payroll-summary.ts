@@ -1,20 +1,22 @@
 import { AlgorithmDefinition, AlgoResult } from './types';
 import { currencyChartValue, formatCurrency } from '../../lib/utils';
-import { computePeriodPayroll, PAYROLL_DISCLAIMER } from '../../lib/payroll-engine';
+import { computePeriodPayroll } from '../../lib/payroll-engine';
 import { percentOf } from '../percentBar';
+import { insightWords } from '../../locales/areas/insight-words';
+import { peopleWords } from '../../locales/areas/people-words';
 
 export const PAYROLL_SUMMARY_ALGO: AlgorithmDefinition = {
   id: 'payroll-summary',
-  name: 'Payroll Liability Summary',
+  get name() { return insightWords.t('payrollSummary.payrollLiabilitySummary'); },
   domain: 'operations',
   tags: ['Reporting', 'HR', 'Payroll'],
-  description: 'Simulates a payroll run for all active employees to determine net pay and employer tax burdens per pay period.',
+  get description() { return insightWords.t('payrollSummary.simulatesPayrollRunAllActive'); },
   requires: ['transactions'],
   inputs: [
     {
       kind: 'select',
       key: 'year',
-      label: 'Tax Year',
+      get label() { return insightWords.t('compliance1099.taxYear'); },
       options: [
         { value: '2027', label: '2027' },
         { value: '2026', label: '2026' },
@@ -69,28 +71,28 @@ export const PAYROLL_SUMMARY_ALGO: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: 'Total Gross Pay', value: formatCurrency(totalGross, ctx.reportingCurrency), color: 'text-[var(--text)]' },
-        { label: 'Total Net Pay', value: formatCurrency(totalNet, ctx.reportingCurrency), color: 'text-indigo-400' },
-        { label: 'Total Employer Taxes', value: formatCurrency(totalEmployerBurden, ctx.reportingCurrency), color: 'text-amber-400' },
-        { label: 'Total Period Liability', value: formatCurrency(totalLiability, ctx.reportingCurrency), color: 'text-rose-400' }
+        { label: insightWords.t('payrollSummary.totalGrossPay'), value: formatCurrency(totalGross, ctx.reportingCurrency), color: 'text-[var(--text)]' },
+        { label: insightWords.t('payrollSummary.totalNetPay'), value: formatCurrency(totalNet, ctx.reportingCurrency), color: 'text-indigo-400' },
+        { label: insightWords.t('payrollSummary.totalEmployerTaxes'), value: formatCurrency(totalEmployerBurden, ctx.reportingCurrency), color: 'text-amber-400' },
+        { label: insightWords.t('payrollSummary.totalPeriodLiability'), value: formatCurrency(totalLiability, ctx.reportingCurrency), color: 'text-rose-400' }
       ],
       charts: [
         {
           config: {
             xKey: 'employee',
             yKeys: [
-              { key: 'net', name: 'Net Pay', color: '#818cf8', type: 'bar' },
-              { key: 'taxes', name: 'Employee Withholding', color: '#f87171', type: 'bar' },
-              { key: 'burden', name: 'Employer Burden', color: '#fbbf24', type: 'bar' }
+              { key: 'net', name: insightWords.t('payrollSummary.netPay'), color: '#818cf8', type: 'bar' },
+              { key: 'taxes', name: insightWords.t('payrollSummary.employeeWithholding'), color: '#f87171', type: 'bar' },
+              { key: 'burden', name: insightWords.t('payrollSummary.employerBurden'), color: '#fbbf24', type: 'bar' }
             ]
           },
           data: chartData
         }
       ],
       insights: [
-        `Running payroll for ${activeEmployees.length} active employees will require ${formatCurrency(totalLiability, ctx.reportingCurrency)} in cash.`,
-        `Employer tax burden represents ${(percentOf(totalEmployerBurden, totalGross)).toFixed(2)}% of gross wages.`,
-        `Notice: ${PAYROLL_DISCLAIMER}`
+        insightWords.t(activeEmployees.length === 1 ? 'payrollSummary.cashNeeded1' : 'payrollSummary.cashNeeded', { count: activeEmployees.length, amount: formatCurrency(totalLiability, ctx.reportingCurrency) }),
+        insightWords.t('payrollSummary.burdenShare', { percent: percentOf(totalEmployerBurden, totalGross).toFixed(2) }),
+        insightWords.t('payrollSummary.notice', { disclaimer: peopleWords.t('payrollEngine.disclaimer') })
       ],
       rows
     };

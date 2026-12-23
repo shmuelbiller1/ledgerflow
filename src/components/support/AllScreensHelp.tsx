@@ -2,6 +2,11 @@ import React, { useState } from "react";
 import { screenHelpIndex, searchScreenHelp } from "../../lib/screenHelpIndex";
 import { supportWords } from '../../locales/areas/support';
 import { useArea } from '../../locales/useArea';
+
+const GROUP_TEXT = {
+  Screen: 'allScreensHelp.group.screen', Report: 'allScreensHelp.group.report', Settings: 'allScreensHelp.group.settings',
+  Intelligence: 'allScreensHelp.group.intelligence', 'Analytical tool': 'allScreensHelp.group.analyticalTool',
+} as const;
 export default function AllScreensHelp() {
   const t = useArea(supportWords);
   const [query, setQuery] = useState("");
@@ -35,7 +40,7 @@ export default function AllScreensHelp() {
             className="p-4 border rounded-xl bg-[var(--panel)]"
           >
             <h3 className="font-semibold">
-              {entry.group}: {entry.label}
+              {t(GROUP_TEXT[entry.group as keyof typeof GROUP_TEXT])}: {entry.label}
             </h3>
             <p>{entry.help}</p>
             {/* A-201: Hebrew readers see the same description without switching screens */}

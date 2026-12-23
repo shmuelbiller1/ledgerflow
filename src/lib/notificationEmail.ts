@@ -1,4 +1,5 @@
 import { BRAND_NAME } from '../config/brand';
+import { tradeShared } from '../locales/areas/trade-shared';
 /**
  * Notices by email (S-18): each person chooses whether the bell's notices also reach them by email:
  * not at all (the default), each one as it happens, or one summary a day of what they have not read.
@@ -7,9 +8,9 @@ import { BRAND_NAME } from '../config/brand';
 export type NotificationEmailMode = 'off' | 'immediate' | 'daily';
 export const EMAIL_MODES: NotificationEmailMode[] = ['off', 'immediate', 'daily'];
 export const EMAIL_MODE_LABEL: Record<NotificationEmailMode, string> = {
-  off: 'No emails (the bell only)',
-  immediate: 'An email for each notice, as it happens',
-  daily: 'One email a day with what I have not read',
+  get off() { return tradeShared.t('notificationEmail.noEmailsBellOnly'); },
+  get immediate() { return tradeShared.t('notificationEmail.emailEachNoticeAsHappens'); },
+  get daily() { return tradeShared.t('notificationEmail.oneEmailDayWhatI'); },
 };
 
 export function emailMode(value: unknown): NotificationEmailMode {

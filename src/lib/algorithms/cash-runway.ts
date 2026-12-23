@@ -2,17 +2,19 @@ import { minorToMajor } from '../currencyMinorUnits';
 import { AlgorithmDefinition, AlgoResult } from './types';
 import { formatCurrency } from '../../lib/moneyFormat';
 import { isPostable, lineAmount, transactionDate } from '../../lib/txFilters';
+import { insightWords } from '../../locales/areas/insight-words';
+import { insightShared } from '../../locales/areas/insight-shared';
 
 export const CASH_RUNWAY_ALGO: AlgorithmDefinition = {
   id: 'planning_runway',
-  name: 'Runway & Burn Rate Predictor',
+  get name() { return insightWords.t('cashRunway.runwayBurnRatePredictor'); },
   domain: 'planning',
   tags: ['Forecasting', 'Cash', 'Burn', 'Survival'],
-  description: 'Calculates the current cash position against the moving average monthly burn rate to predict the "Zero Cash Date" (Runway in months).',
+  get description() { return insightShared.t('cashRunway.calculatesCurrentCashPositionAgainst'); },
   inputs: [
     {
       key: 'burnWindowMonths',
-      label: 'Trailing Burn Window (Months)',
+      get label() { return insightWords.t('cashRunway.trailingBurnWindowMonths'); },
       min: 1,
       max: 12,
       step: 1,
@@ -128,15 +130,15 @@ export const CASH_RUNWAY_ALGO: AlgorithmDefinition = {
     
     // Bug 1 - robust check for empty workspace
     if (accounts.length === 0 || transactions.length === 0 || cashAccounts.length === 0) {
-      runwayText = 'No Data';
+      runwayText = insightWords.t('cashRunway.noData');
       runwayColor = 'text-slate-400';
     } else if (runwayMonths !== -1) {
-      runwayText = `${runwayMonths.toFixed(1)} Months`;
+      runwayText = insightWords.t('cashRunway.months', { runwayMonths: runwayMonths.toFixed(1) });
       if (runwayMonths < 3) runwayColor = 'text-rose-500';
       else if (runwayMonths < 6) runwayColor = 'text-amber-500';
       else runwayColor = 'text-blue-500';
     } else if (currentCashCents <= 0) {
-      runwayText = 'Out of Cash';
+      runwayText = insightWords.t('cashRunway.outCash');
       runwayColor = 'text-rose-500';
     }
     
@@ -164,16 +166,16 @@ export const CASH_RUNWAY_ALGO: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: 'Current Cash', value: cashFormatted },
-        { label: 'Avg Monthly Burn', value: burnFormatted, color: 'text-amber-500' },
-        { label: 'Estimated Runway', value: runwayText, color: runwayColor }
+        { label: insightWords.t('cashRunway.currentCash'), value: cashFormatted },
+        { label: insightWords.t('cashRunway.avgMonthlyBurn'), value: burnFormatted, color: 'text-amber-500' },
+        { label: insightWords.t('cashRunway.estimatedRunway'), value: runwayText, color: runwayColor }
       ],
       charts: [
         {
           config: {
             xKey: 'Month',
             yKeys: [
-              { key: 'Net Flow', name: 'Net Cash Flow', color: '#6366f1', type: 'bar' }
+              { key: 'Net Flow', name: insightWords.t('cashRunway.netCashFlow'), color: '#6366f1', type: 'bar' }
             ]
           },
           data: chartData

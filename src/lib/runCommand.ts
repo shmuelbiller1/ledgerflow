@@ -16,6 +16,7 @@ import { getIdToken } from '../firebase';
 
 /** A refusal or a failure, with the status and the server's own words where it gave any. */
 import { describeRefusalCode, refusalCodeOf, refusalEntry, refusalScopeOf } from './refusalCodes';
+import { appHelpWords } from '../locales/areas/app-help';
 
 export class ServerCommandError extends Error {
   /**
@@ -158,7 +159,7 @@ async function withCommandDeadline<R>(
 export async function runCommand<T = unknown>(request: CommandRequest<T>): Promise<T> {
   const res = await withCommandDeadline(request, DEFAULT_COMMAND_TIMEOUT_MS, fetchCommandResponse);
   const { parse } = request;
-  const cutOff = 'The answer from the server was cut off. Try again.';
+  const cutOff = appHelpWords.t('runCommand.answerFromServerWasCut');
   let raw: unknown;
   // An empty body is not a cut connection. Many routes answer a write with 200 and no content, and
   // the hand-typed calls these replaced read those with `res.json().catch(() => ({}))` — so treating
@@ -253,7 +254,7 @@ function refusalMessage(raw: unknown, status: number): string {
       if (typeof value === 'string' && value.trim()) return value;
     }
   }
-  return `The server answered ${status}`;
+  return appHelpWords.t('runCommand.serverAnswered', { status });
 }
 
 /** What went wrong, in words a person can act on. Never empty, never "undefined". */

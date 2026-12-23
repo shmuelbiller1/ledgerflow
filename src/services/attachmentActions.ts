@@ -4,13 +4,14 @@ import { db } from '../firebase';
 import { getSupabase } from '../lib/db/client';
 import { runCommand } from '../lib/runCommand';
 import { type Attachment, type AttachmentCollection, type AttachmentTarget, MAX_FILES_AT_ONCE, attachmentProblem, attachmentRecord, attachmentsOf } from '../lib/attachments';
+import { appHelpWords } from '../locales/areas/app-help';
 
 /** The file as a data address ("data:application/pdf;base64,…"), the way the Vault keeps files. */
 export function readAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result || ''));
-    reader.onerror = () => reject(reader.error || new Error(`${file.name} could not be read`));
+    reader.onerror = () => reject(reader.error || new Error(appHelpWords.t('attachmentActions.couldNotBeRead', { name: file.name })));
     reader.readAsDataURL(file);
   });
 }
@@ -34,9 +35,9 @@ export async function attachFiles(
 ): Promise<AttachResult> {
   const result: AttachResult = { saved: [], refused: [] };
   for (const [i, file] of files.entries()) {
-    if (i >= MAX_FILES_AT_ONCE) { result.refused.push({ name: file.name, reason: `at most ${MAX_FILES_AT_ONCE} files at once` }); continue; }
+    if (i >= MAX_FILES_AT_ONCE) { result.refused.push({ name: file.name, reason: appHelpWords.t('attachmentActions.mostFilesOnce', { maxFilesAtOnce: MAX_FILES_AT_ONCE }) }); continue; }
     if (!canContinue()) {
-      result.refused.push({ name: file.name, reason: 'The record or workspace changed before this file was attached' });
+      result.refused.push({ name: file.name, reason: appHelpWords.t('attachmentActions.recordWorkspaceChangedBeforeFile') });
       break;
     }
     const problem = attachmentProblem(file);
@@ -45,7 +46,7 @@ export async function attachFiles(
       const fileUrl = await readAsDataUrl(file);
       // FileReader yields to the event loop. Recheck the user's selected record before writing it.
       if (!canContinue()) {
-        result.refused.push({ name: file.name, reason: 'The record or workspace changed before this file was attached' });
+        result.refused.push({ name: file.name, reason: appHelpWords.t('attachmentActions.recordWorkspaceChangedBeforeFile') });
         break;
       }
       const record = attachmentRecord(file, fileUrl, target, { uid, workspaceId });
@@ -117,7 +118,7 @@ export async function queryAttachmentLinkIndexPage(
     .in('data->>linkedCollection', [...collections])
     .order('id', { ascending: true })
     .range(from, to);
-  if (result.error) throw new Error(result.error.message || 'Attachment metadata could not be loaded');
+  if (result.error) throw new Error(result.error.message || appHelpWords.t('attachmentActions.attachmentMetadataCouldNotBe'));
   if (!Array.isArray(result.data)) return [];
 
   const wanted = new Set<string>(collections);
@@ -187,6 +188,6 @@ export async function removeAttachment(workspaceId: string, attachmentId: string
 export function attachSummary(result: AttachResult): { ok: boolean; message: string } {
   const saved = result.saved.length;
   const refused = result.refused.map(r => `${r.name}: ${r.reason}`).join('; ');
-  if (!result.refused.length) return { ok: true, message: `${saved} file${saved === 1 ? '' : 's'} attached` };
-  return { ok: false, message: saved ? `${saved} attached; not attached: ${refused}` : `Not attached: ${refused}` };
+  if (!result.refused.length) return { ok: true, message: saved === 1 ? appHelpWords.t('attachmentActions.1FileAttached') : appHelpWords.t('attachmentActions.filesAttached', { saved }) };
+  return { ok: false, message: saved ? appHelpWords.t('attachmentActions.attachedNotAttached', { saved, refused }) : appHelpWords.t('attachmentActions.notAttached', { refused }) };
 }

@@ -3,24 +3,25 @@ import type { ChartAccount } from '../../types';
 import { formatCurrency, getCurrencyDivisor } from '../../lib/moneyFormat';
 import { AlgorithmDefinition, AlgoResult } from './types';
 import { isPostable, lineAmount } from '../txFilters';
+import { insightWords } from '../../locales/areas/insight-words';
 
 export const assetAmortizer: AlgorithmDefinition = {
   id: '3',
-  name: 'Fixed Asset Amortizer (MACRS / DDB)',
+  get name() { return insightWords.t('assetAmortizer.fixedAssetAmortizerMacrsDdb'); },
   domain: 'finance',
   tags: ['Amortization', 'Depreciation', 'Capital', 'Tax Shield'],
-  description: 'Compound temporal tracking of capital degradation. Calculates and compares Straight-Line vs. Double-Declining Balance (DDB) to optimize tax shields.',
+  get description() { return insightWords.t('assetAmortizer.compoundTemporalTrackingCapitalDegradation'); },
   inputs: [
-    { key: 'life', label: 'Asset Lifespan (Years)', min: 3, max: 30, step: 1, defaultValue: 5 },
-    { key: 'salvageValuePct', label: 'Salvage Value (%)', min: 0, max: 50, step: 5, defaultValue: 10 },
-    { key: 'taxRate', label: 'Corporate Tax Rate (%)', min: 0, max: 50, step: 5, defaultValue: 25 },
+    { key: 'life', get label() { return insightWords.t('assetAmortizer.assetLifespanYears'); }, min: 3, max: 30, step: 1, defaultValue: 5 },
+    { key: 'salvageValuePct', get label() { return insightWords.t('assetAmortizer.salvageValue'); }, min: 0, max: 50, step: 5, defaultValue: 10 },
+    { key: 'taxRate', get label() { return insightWords.t('assetAmortizer.corporateTaxRate'); }, min: 0, max: 50, step: 5, defaultValue: 25 },
     { 
       kind: 'select', 
       key: 'convention', 
-      label: 'Depreciation Convention', 
+      get label() { return insightWords.t('assetAmortizer.depreciationConvention'); }, 
       options: [
-        { value: 'half-year', label: 'Half-Year Convention (MACRS Standard)' },
-        { value: 'full-year', label: 'Full-Year Convention' }
+        { value: 'half-year', get label() { return insightWords.t('assetAmortizer.halfYearConventionMacrsStandard'); } },
+        { value: 'full-year', get label() { return insightWords.t('assetAmortizer.fullYearConvention'); } }
       ], 
       defaultValue: 'half-year' 
     }
@@ -81,8 +82,8 @@ export const assetAmortizer: AlgorithmDefinition = {
     if (assetBaseCents === 0) {
       return {
         metrics: [
-          { label: 'Identified Capital Base', value: formatCurrency(0, ctx.reportingCurrency), color: 'gray' },
-          { label: 'Status', value: 'Insufficient Data', color: 'amber' }
+          { label: insightWords.t('assetAmortizer.identifiedCapitalBase'), value: formatCurrency(0, ctx.reportingCurrency), color: 'gray' },
+          { label: insightWords.t('assetAmortizer.status'), value: 'Insufficient Data', color: 'amber' }
         ],
         charts: [],
         insights: [
@@ -133,7 +134,7 @@ export const assetAmortizer: AlgorithmDefinition = {
        ddbRemaining = Math.max(salvageValue, ddbRemaining - ddbExpense);
 
        data.push({ 
-         year: `Yr ${i}${convention === 'half-year' && (isFirstYear || isFinalYear) ? ' (Half)' : ''}`, 
+         year: convention === 'half-year' && (isFirstYear || isFinalYear) ? insightWords.t('assetAmortizer.yrHalf', { i }) : insightWords.t('assetAmortizer.yr', { i }), 
          'SL Book Value': Math.max(0, slRemaining),
          'DDB Book Value': Math.max(0, ddbRemaining),
          'SL Exp': slExpense,
@@ -146,17 +147,17 @@ export const assetAmortizer: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: 'Identified Capital Base', value: `${formatCurrency(assetBase * getCurrencyDivisor(ctx.reportingCurrency), ctx.reportingCurrency)}`, color: 'blue' },
-        { label: 'Salvage Value', value: `${formatCurrency(salvageValue * getCurrencyDivisor(ctx.reportingCurrency), ctx.reportingCurrency)}` },
-        { label: 'Yr 1 Tax Shield Adv.', value: `+${formatCurrency(taxShieldAdvantage * getCurrencyDivisor(ctx.reportingCurrency), ctx.reportingCurrency)}`, color: taxShieldAdvantage > 0 ? 'green' : 'gray' }
+        { label: insightWords.t('assetAmortizer.identifiedCapitalBase'), value: `${formatCurrency(assetBase * getCurrencyDivisor(ctx.reportingCurrency), ctx.reportingCurrency)}`, color: 'blue' },
+        { label: insightWords.t('assetAmortizer.salvageValue2'), value: `${formatCurrency(salvageValue * getCurrencyDivisor(ctx.reportingCurrency), ctx.reportingCurrency)}` },
+        { label: insightWords.t('assetAmortizer.yr1TaxShieldAdv'), value: `+${formatCurrency(taxShieldAdvantage * getCurrencyDivisor(ctx.reportingCurrency), ctx.reportingCurrency)}`, color: taxShieldAdvantage > 0 ? 'green' : 'gray' }
       ],
       charts: [
         { 
           config: { 
             xKey: 'year', 
             yKeys: [
-              { key: 'SL Book Value', color: '#6366f1', name: 'Straight-Line BV', type: 'line' },
-              { key: 'DDB Book Value', color: '#10b981', name: 'Double-Declining BV', type: 'line' }
+              { key: 'SL Book Value', color: '#6366f1', name: insightWords.t('assetAmortizer.straightLineBv'), type: 'line' },
+              { key: 'DDB Book Value', color: '#10b981', name: insightWords.t('assetAmortizer.doubleDecliningBv'), type: 'line' }
             ] 
           },
           data 
@@ -165,8 +166,8 @@ export const assetAmortizer: AlgorithmDefinition = {
           config: { 
             xKey: 'year', 
             yKeys: [
-              { key: 'SL Exp', color: '#a5b4fc', name: 'SL Expense', type: 'bar' },
-              { key: 'DDB Exp', color: '#6ee7b7', name: 'DDB Expense', type: 'bar' }
+              { key: 'SL Exp', color: '#a5b4fc', name: insightWords.t('assetAmortizer.slExpense'), type: 'bar' },
+              { key: 'DDB Exp', color: '#6ee7b7', name: insightWords.t('assetAmortizer.ddbExpense'), type: 'bar' }
             ] 
           },
           data 

@@ -7,14 +7,14 @@
  * have. Nothing is matched by guess: a source line is an account here when its code or its name is the same.
  */
 import { parseCsv } from './csv';
-import { resolveAccountRole } from './accountUtils';
-import { DEFAULT_ACCOUNT_SLOTS, accountInUse } from './accountDefaults';
+import { resolveAccountRole, taxPayableInUse } from './accountUtils';
 import type { ChartAccount } from '../types';
 import { splitLeadingCode } from './textShape';
 import { currencyDigits } from './currencyMinorUnits';
 import { formatDecimal } from './moneyFormat';
 
 import { BRAND_NAME } from '../config/brand';
+import { importWords } from '../locales/areas/import-words';
 /** One line of the source trial balance: its balance as a debit (a credit balance is negative). */
 export interface SourceLine { row: number; account: string; code?: string; debitCents: number }
 
@@ -32,7 +32,7 @@ export interface AcceptanceLine {
   sourceCents: number | null;
   ledgerCents: number | null;
   differenceCents: number;
-  why?: 'balance differs' | `not in ${string}` | 'not in the source';
+  why?: string;
 }
 
 export interface Acceptance {
@@ -148,15 +148,15 @@ export function compareImport(source: SourceTrialBalance, accounts: ChartAccount
     const own = ledgerOf.get(a.id) || 0;
     if (src === null && own === 0) continue;
     const label = `${a.code ? `${a.code} ` : ''}${a.name}`;
-    if (src === null) { differences.push({ accountId: a.id, label, sourceCents: null, ledgerCents: own, differenceCents: own, why: 'not in the source' }); continue; }
+    if (src === null) { differences.push({ accountId: a.id, label, sourceCents: null, ledgerCents: own, differenceCents: own, why: importWords.t('importAcceptance.notSource') }); continue; }
     if (src === own) { agreeing++; continue; }
-    differences.push({ accountId: a.id, label, sourceCents: src, ledgerCents: own, differenceCents: own - src, why: 'balance differs' });
+    differences.push({ accountId: a.id, label, sourceCents: src, ledgerCents: own, differenceCents: own - src, why: importWords.t('importAcceptance.balanceDiffers') });
   }
   for (const l of unmatched) {
-    differences.push({ label: `${l.code ? `${l.code} ` : ''}${l.account} (row ${l.row})`, sourceCents: l.debitCents, ledgerCents: null, differenceCents: -l.debitCents, why: `not in ${BRAND_NAME}` });
+    differences.push({ label: importWords.t('importAcceptance.row', { value: l.code ? `${l.code} ` : '', account: l.account, row: l.row }), sourceCents: l.debitCents, ledgerCents: null, differenceCents: -l.debitCents, why: importWords.t('importAcceptance.not', { product: BRAND_NAME }) });
   }
 
-  const tax = accountInUse(DEFAULT_ACCOUNT_SLOTS.find(s => s.key === 'tax payable')!, accounts, mappings).account;
+  const tax = taxPayableInUse(accounts, mappings);
   const sum = (pick: (a: ChartAccount) => boolean, side: Map<string, number>) => accounts.filter(pick).reduce((s, a) => s + (side.get(a.id) || 0), 0);
   // A/P and tax payable are credit balances: shown as what is owed (positive)
   const roll = (key: CheckKey, label: string, pick: (a: ChartAccount) => boolean, sign: 1 | -1) => {
@@ -166,7 +166,7 @@ export function compareImport(source: SourceTrialBalance, accounts: ChartAccount
   };
   const ledgerDebits = ledger.reduce((s, r) => s + Math.max(0, r.debit - r.credit), 0);
   const checks: Acceptance['checks'] = [
-    { key: 'trial-balance', label: 'Trial balance (debits)', sourceCents: source.totalDebitCents, ledgerCents: ledgerDebits, differenceCents: ledgerDebits - source.totalDebitCents },
+    { key: 'trial-balance', label: importWords.t('importAcceptance.trialBalanceDebits'), sourceCents: source.totalDebitCents, ledgerCents: ledgerDebits, differenceCents: ledgerDebits - source.totalDebitCents },
     roll('ar', 'Accounts receivable', a => resolveAccountRole(a) === 'ar', 1),
     // tax payable is its own line, not a trade payable (resolveAccountRole reads "payable" in its name as A/P)
     roll('ap', 'Accounts payable', a => resolveAccountRole(a) === 'ap' && a.id !== tax?.id, -1),

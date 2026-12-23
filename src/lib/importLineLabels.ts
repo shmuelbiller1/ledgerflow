@@ -15,6 +15,7 @@ import { labelFold, labelValueKey, planLabelImport, type LabelImportPlan, type L
 import { applyLabelImport, labelWriteScope, mergeLabelValues, readSavedLabels, type LabelImportUndo, type LabelWrites } from './labelImportApply';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
+import { importWords } from '../locales/areas/import-words';
 
 /** One label a source line names: the label type's words and the value's words. */
 export interface LineLabelPick { label: string; value: string }
@@ -81,14 +82,14 @@ export async function prepareImportLabels(workspaceId: string, rows: readonly La
 
 async function prepareWithScope(workspaceId: string, rows: readonly LabelImportRow[], options: ImportLabelsOptions, isCurrent: () => boolean): Promise<PreparedImportLabels> {
   const saved = await (options.readSaved ?? readSavedLabels)(workspaceId);
-  if (!saved) throw new Error('This workspace has more than 10,000 label values, so the labels in the file cannot be matched. Nothing was imported.');
+  if (!saved) throw new Error(importWords.t('importLineLabels.workspaceHasMoreThan10'));
   const plan = planLabelImport(rows, saved.axes, saved.nodes);
   if (plan.problems.length) {
     const first = plan.problems[0];
-    throw new Error(`Row ${first.row}: ${first.message} Nothing was imported.`);
+    throw new Error(importWords.t('importLineLabels.rowNothingWasImported', { row: first.row, message: first.message }));
   }
   if (plan.addAxes.length && !options.canAddLabelType) {
-    throw new Error(`The file uses ${plan.addAxes.length === 1 ? 'a label' : 'labels'} the books do not have (${plan.addAxes.map(axis => axis.name).join(', ')}). Adding a label needs an owner or accountant. Nothing was imported.`);
+    throw new Error((plan.addAxes.length === 1 ? importWords.t('importLineLabels.fileUsesLabelBooksDo', { addAxes: plan.addAxes.map(axis => axis.name).join(', ') }) : importWords.t('importLineLabels.fileUsesLabelsBooksDo', { addAxes: plan.addAxes.map(axis => axis.name).join(', ') })));
   }
   if (!plan.addAxes.length && !plan.create.length && !plan.reactivate.length) return { plan, undo: null, summary: '' };
   const undo = await applyLabelImport(workspaceId, plan, saved.axes, options.writes);

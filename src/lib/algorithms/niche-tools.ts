@@ -13,18 +13,19 @@ const majorUnits = (minor: number, currency: string): number => {
 import type { ChartAccount } from '../../types';
 import { isOutflow, isInflow, transactionDate } from '../txFilters';
 import { percentOf } from '../percentBar';
+import { insightWords } from '../../locales/areas/insight-words';
 
 // 1. Mortgage / Loan Amortization Schedule
 export const LOAN_AMORTIZATION_ALGO: AlgorithmDefinition = {
   id: 'niche_1',
-  name: 'Mortgage & Loan Amortization Schedule',
-  description: 'Calculates interest vs. principal split for mortgages and equipment loans per property or asset.',
+  get name() { return insightWords.t('nicheTools.mortgageLoanAmortizationSchedule'); },
+  get description() { return insightWords.t('nicheTools.calculatesInterestVsPrincipalSplit'); },
   domain: 'finance',
   tags: ['niche', 'mortgage', 'loan', 'amortization', 'property'],
   inputs: [
-    { key: 'principal', label: 'Loan Principal', min: 10000, max: 2000000, step: 5000, defaultValue: 400000 },
-    { key: 'annualRate', label: 'Interest Rate (%)', min: 1, max: 15, step: 0.1, defaultValue: 6.5 },
-    { key: 'termYears', label: 'Term (Years)', min: 1, max: 30, step: 1, defaultValue: 30 },
+    { key: 'principal', get label() { return insightWords.t('nicheTools.loanPrincipal'); }, min: 10000, max: 2000000, step: 5000, defaultValue: 400000 },
+    { key: 'annualRate', get label() { return insightWords.t('nicheTools.interestRate'); }, min: 1, max: 15, step: 0.1, defaultValue: 6.5 },
+    { key: 'termYears', get label() { return insightWords.t('nicheTools.termYears'); }, min: 1, max: 30, step: 1, defaultValue: 30 },
   ],
   compute: (ctx, inputs: { principal?: number; annualRate?: number; termYears?: number; [key: string]: unknown }) => {
     const principal = inputs.principal ?? 400000;
@@ -51,7 +52,7 @@ export const LOAN_AMORTIZATION_ALGO: AlgorithmDefinition = {
         totalInterest += interestPaid;
       }
       schedule.push({
-        year: `Year ${year}`,
+        year: insightWords.t('nicheTools.year', { year }),
         Principal: Math.round(yearPrincipal),
         Interest: Math.round(yearInterest),
         Balance: Math.round(Math.max(0, balance))
@@ -63,9 +64,9 @@ export const LOAN_AMORTIZATION_ALGO: AlgorithmDefinition = {
     const scale = 10 ** currencyDigits(ctx.reportingCurrency);
     return {
       metrics: [
-        { label: 'Monthly Payment', value: `${formatCurrency(Math.round(monthlyPayment * scale), ctx.reportingCurrency)}`, color: 'emerald' },
-        { label: 'Total Interest (Full Term)', value: `${formatCurrency(Math.round(totalInterest * scale), ctx.reportingCurrency)}`, color: 'amber' },
-        { label: 'Year 1 Tax Deductible Interest', value: `${formatCurrency(Math.round((schedule[0] ? schedule[0].Interest : 0) * scale), ctx.reportingCurrency)}`, trend: 'Tax Deductible' }
+        { label: insightWords.t('nicheTools.monthlyPayment'), value: `${formatCurrency(Math.round(monthlyPayment * scale), ctx.reportingCurrency)}`, color: 'emerald' },
+        { label: insightWords.t('nicheTools.totalInterestFullTerm'), value: `${formatCurrency(Math.round(totalInterest * scale), ctx.reportingCurrency)}`, color: 'amber' },
+        { label: insightWords.t('nicheTools.year1TaxDeductibleInterest'), value: `${formatCurrency(Math.round((schedule[0] ? schedule[0].Interest : 0) * scale), ctx.reportingCurrency)}`, trend: insightWords.t('nicheTools.taxDeductible') }
       ],
       charts: [
         {
@@ -73,8 +74,8 @@ export const LOAN_AMORTIZATION_ALGO: AlgorithmDefinition = {
           config: {
             xKey: 'year',
             yKeys: [
-              { key: 'Principal', color: '#10b981', name: 'Principal Paid', type: 'bar' },
-              { key: 'Interest', color: '#ef4444', name: 'Interest Paid', type: 'bar' }
+              { key: 'Principal', color: '#10b981', name: insightWords.t('nicheTools.principalPaid'), type: 'bar' },
+              { key: 'Interest', color: '#ef4444', name: insightWords.t('nicheTools.interestPaid'), type: 'bar' }
             ]
           }
         }
@@ -90,12 +91,12 @@ export const LOAN_AMORTIZATION_ALGO: AlgorithmDefinition = {
 // 2. Subscription & Recurring Spend Audit
 export const SUBSCRIPTION_AUDIT_ALGO: AlgorithmDefinition = {
   id: 'niche_2',
-  name: 'Subscription & Recurring Spend Audit',
-  description: 'Identifies all active SaaS, utility, and vendor recurring charges across the entire ledger.',
+  get name() { return insightWords.t('nicheTools.subscriptionRecurringSpendAudit'); },
+  get description() { return insightWords.t('nicheTools.identifiesAllActiveSaasUtility'); },
   domain: 'operations',
   tags: ['niche', 'subscription', 'recurring', 'audit', 'saas'],
   inputs: [
-    { key: 'lookbackMonths', label: 'Lookback Window (Months)', min: 1, max: 12, step: 1, defaultValue: 6 }
+    { key: 'lookbackMonths', get label() { return insightWords.t('nicheTools.lookbackWindowMonths'); }, min: 1, max: 12, step: 1, defaultValue: 6 }
   ],
   compute: (ctx, _inputs: { taxRate?: number; targetCapRate?: number; minMargin?: number; [key: string]: unknown } = {}) => {
     const { transactions, accounts } = ctx;
@@ -103,7 +104,7 @@ export const SUBSCRIPTION_AUDIT_ALGO: AlgorithmDefinition = {
 
     transactions.forEach((t) => {
       if (!t || !isOutflow(t, accounts as ChartAccount[])) return; // Outflows only
-      const payee = t.payee || t.description || 'Unknown Vendor';
+      const payee = t.payee || t.description || insightWords.t('nicheTools.unknownVendor');
       const tDate = transactionDate(t);
       const existing = payeeMap.get(payee) || { count: 0, totalCents: 0, avgCents: 0, lastDate: tDate };
       existing.count += 1;
@@ -132,16 +133,16 @@ export const SUBSCRIPTION_AUDIT_ALGO: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: 'Active Subscriptions', value: recurringList.length, color: 'blue' },
-        { label: 'Annualized Recurring Spend', value: `${formatCurrency(annualRunrateCents, ctx.reportingCurrency)}`, color: 'red' },
-        { label: 'Monthly Runrate', value: `${formatCurrency(Math.round(annualRunrateCents / 12), ctx.reportingCurrency)}`, color: 'amber' }
+        { label: insightWords.t('nicheTools.activeSubscriptions'), value: recurringList.length, color: 'blue' },
+        { label: insightWords.t('nicheTools.annualizedRecurringSpend'), value: `${formatCurrency(annualRunrateCents, ctx.reportingCurrency)}`, color: 'red' },
+        { label: insightWords.t('nicheTools.monthlyRunrate'), value: `${formatCurrency(Math.round(annualRunrateCents / 12), ctx.reportingCurrency)}`, color: 'amber' }
       ],
       charts: [
         {
           data: recurringList.slice(0, 8),
           config: {
             xKey: 'payee',
-            yKeys: [{ key: 'AnnualEst', color: '#8b5cf6', name: `Annual Cost (${ctx.reportingCurrency})`, type: 'bar' }]
+            yKeys: [{ key: 'AnnualEst', color: '#8b5cf6', name: insightWords.t('nicheTools.annualCost', { reportingCurrency: ctx.reportingCurrency }), type: 'bar' }]
           }
         }
       ],
@@ -156,12 +157,12 @@ export const SUBSCRIPTION_AUDIT_ALGO: AlgorithmDefinition = {
 // 3. Tax Deduction Finder
 export const DEDUCTION_FINDER_ALGO: AlgorithmDefinition = {
   id: 'niche_3',
-  name: 'Tax Deduction & Expense Scanner',
-  description: 'Scans expense transactions for tax-deductible items (Schedule C / Form 1065 / Form 1120).',
+  get name() { return insightWords.t('nicheTools.taxDeductionExpenseScanner'); },
+  get description() { return insightWords.t('nicheTools.scansExpenseTransactionsTaxDeductible'); },
   domain: 'forensics',
   tags: ['niche', 'tax', 'deductions', 'schedule_c', 'audit'],
   inputs: [
-    { key: 'taxRate', label: 'Estimated Tax Rate (%)', min: 10, max: 50, step: 1, defaultValue: 25 }
+    { key: 'taxRate', get label() { return insightWords.t('nicheTools.estimatedTaxRate'); }, min: 10, max: 50, step: 1, defaultValue: 25 }
   ],
   compute: (ctx, inputs: { taxRate?: number; targetCapRate?: number; minMargin?: number; [key: string]: unknown } = {}) => {
     const { transactions, accounts } = ctx;
@@ -186,7 +187,7 @@ export const DEDUCTION_FINDER_ALGO: AlgorithmDefinition = {
 
         const cat = desc.includes('software') ? 'Software & Cloud' :
                     desc.includes('rent') ? 'Rent & Property' :
-                    desc.includes('utility') ? 'Utilities' : 'Operating Expenses';
+                    desc.includes('utility') ? 'Utilities' : insightWords.t('nicheTools.operatingExpenses');
         categoryBreakdown[cat] = (categoryBreakdown[cat] || 0) + amt;
       }
     });
@@ -201,16 +202,16 @@ export const DEDUCTION_FINDER_ALGO: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: 'Deductible Expenses', value: `${formatCurrency(deductibleCents, ctx.reportingCurrency)}`, color: 'emerald' },
-        { label: 'Identified Line Items', value: deductibleCount, color: 'blue' },
-        { label: 'Estimated Tax Savings', value: `${formatCurrency(estSavingsCents, ctx.reportingCurrency)}`, color: 'brass', trend: `${inputs.taxRate ?? 25}% Marginal Bracket` }
+        { label: insightWords.t('nicheTools.deductibleExpenses'), value: `${formatCurrency(deductibleCents, ctx.reportingCurrency)}`, color: 'emerald' },
+        { label: insightWords.t('nicheTools.identifiedLineItems'), value: deductibleCount, color: 'blue' },
+        { label: insightWords.t('nicheTools.estimatedTaxSavings'), value: `${formatCurrency(estSavingsCents, ctx.reportingCurrency)}`, color: 'brass', trend: insightWords.t('nicheTools.marginalBracket', { taxRate: inputs.taxRate ?? 25 }) }
       ],
       charts: [
         {
           data: chartData,
           config: {
             xKey: 'Category',
-            yKeys: [{ key: 'Amount', color: '#10b981', name: `Deductible Total (${ctx.reportingCurrency})`, type: 'bar' }]
+            yKeys: [{ key: 'Amount', color: '#10b981', name: insightWords.t('nicheTools.deductibleTotal', { reportingCurrency: ctx.reportingCurrency }), type: 'bar' }]
           }
         }
       ],
@@ -225,12 +226,12 @@ export const DEDUCTION_FINDER_ALGO: AlgorithmDefinition = {
 // 4. Property P&L Comparison
 export const PROPERTY_PNL_ALGO: AlgorithmDefinition = {
   id: 'niche_4',
-  name: 'Multi-Property & Unit P&L Comparison',
-  description: 'Side-by-side revenue, expenses, and Net Operating Income (NOI) across dimensional properties/units.',
+  get name() { return insightWords.t('nicheTools.multiPropertyUnitPL'); },
+  get description() { return insightWords.t('nicheTools.sideSideRevenueExpensesNet'); },
   domain: 'planning',
   tags: ['niche', 'property', 'real_estate', 'noi', 'units'],
   inputs: [
-    { key: 'targetCapRate', label: 'Target Cap Rate (%)', min: 3, max: 12, step: 0.5, defaultValue: 6.5 }
+    { key: 'targetCapRate', get label() { return insightWords.t('nicheTools.targetCapRate'); }, min: 3, max: 12, step: 0.5, defaultValue: 6.5 }
   ],
   compute: (ctx, inputs: { taxRate?: number; targetCapRate?: number; minMargin?: number; [key: string]: unknown } = {}) => {
     const { transactions, accounts } = ctx;
@@ -277,9 +278,9 @@ export const PROPERTY_PNL_ALGO: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: 'Total Portfolio NOI', value: `${formatCurrency(totalNOICents, ctx.reportingCurrency)}`, color: 'emerald' },
-        { label: 'Properties Tracked', value: chartData.length, color: 'blue' },
-        { label: 'Est. Portfolio Value', value: `${formatCurrency(estValuationCents, ctx.reportingCurrency)}`, color: 'amber', trend: `At ${inputs.targetCapRate ?? 6.5}% Cap Rate` }
+        { label: insightWords.t('nicheTools.totalPortfolioNoi'), value: `${formatCurrency(totalNOICents, ctx.reportingCurrency)}`, color: 'emerald' },
+        { label: insightWords.t('nicheTools.propertiesTracked'), value: chartData.length, color: 'blue' },
+        { label: insightWords.t('nicheTools.estPortfolioValue'), value: `${formatCurrency(estValuationCents, ctx.reportingCurrency)}`, color: 'amber', trend: insightWords.t('nicheTools.capRate', { targetCapRate: inputs.targetCapRate ?? 6.5 }) }
       ],
       charts: [
         {
@@ -287,9 +288,9 @@ export const PROPERTY_PNL_ALGO: AlgorithmDefinition = {
           config: {
             xKey: 'Property',
             yKeys: [
-              { key: 'Revenue', color: '#10b981', name: `Rental Revenue (${ctx.reportingCurrency})`, type: 'bar' },
-              { key: 'Expenses', color: '#ef4444', name: `Operating Expenses (${ctx.reportingCurrency})`, type: 'bar' },
-              { key: 'NOI', color: '#3b82f6', name: `Net Operating Income (${ctx.reportingCurrency})`, type: 'line' }
+              { key: 'Revenue', color: '#10b981', name: insightWords.t('nicheTools.rentalRevenue', { reportingCurrency: ctx.reportingCurrency }), type: 'bar' },
+              { key: 'Expenses', color: '#ef4444', name: insightWords.t('nicheTools.operatingExpenses2', { reportingCurrency: ctx.reportingCurrency }), type: 'bar' },
+              { key: 'NOI', color: '#3b82f6', name: insightWords.t('nicheTools.netOperatingIncome', { reportingCurrency: ctx.reportingCurrency }), type: 'line' }
             ]
           }
         }
@@ -305,12 +306,12 @@ export const PROPERTY_PNL_ALGO: AlgorithmDefinition = {
 // 5. Restricted Fund & Grant Tracker
 export const RESTRICTED_FUND_ALGO: AlgorithmDefinition = {
   id: 'niche_5',
-  name: 'Restricted Fund & Grant Spend-Down',
-  description: 'Tracks restricted grants, donor funds, and spend-down status for non-profits and projects.',
+  get name() { return insightWords.t('nicheTools.restrictedFundGrantSpendDown'); },
+  get description() { return insightWords.t('nicheTools.tracksRestrictedGrantsDonorFunds'); },
   domain: 'treasury',
   tags: ['niche', 'grant', 'restricted_fund', 'nonprofit', 'charity'],
   inputs: [
-    { key: 'warningThreshold', label: 'Warning Burn %', min: 50, max: 95, step: 5, defaultValue: 80 }
+    { key: 'warningThreshold', get label() { return insightWords.t('nicheTools.warningBurn'); }, min: 50, max: 95, step: 5, defaultValue: 80 }
   ],
   compute: (ctx, _inputs: { taxRate?: number; targetCapRate?: number; minMargin?: number; [key: string]: unknown } = {}) => {
     const { transactions, accounts } = ctx;
@@ -354,9 +355,9 @@ export const RESTRICTED_FUND_ALGO: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: 'Unspent Restricted Funds', value: `${formatCurrency(totalRemainingCents, ctx.reportingCurrency)}`, color: 'emerald' },
-        { label: 'Active Restricted Grants', value: chartData.length, color: 'blue' },
-        { label: 'Compliance Status', value: '100% Audit Ready', color: 'brass' }
+        { label: insightWords.t('nicheTools.unspentRestrictedFunds'), value: `${formatCurrency(totalRemainingCents, ctx.reportingCurrency)}`, color: 'emerald' },
+        { label: insightWords.t('nicheTools.activeRestrictedGrants'), value: chartData.length, color: 'blue' },
+        { label: insightWords.t('nicheTools.complianceStatus'), value: '100% Audit Ready', color: 'brass' }
       ],
       charts: [
         {
@@ -364,9 +365,9 @@ export const RESTRICTED_FUND_ALGO: AlgorithmDefinition = {
           config: {
             xKey: 'Fund',
             yKeys: [
-              { key: 'Granted', color: '#3b82f6', name: `Total Granted (${ctx.reportingCurrency})`, type: 'bar' },
-              { key: 'Spent', color: '#ef4444', name: `Spent to Date (${ctx.reportingCurrency})`, type: 'bar' },
-              { key: 'Remaining', color: '#10b981', name: `Remaining Balance (${ctx.reportingCurrency})`, type: 'line' }
+              { key: 'Granted', color: '#3b82f6', name: insightWords.t('nicheTools.totalGranted', { reportingCurrency: ctx.reportingCurrency }), type: 'bar' },
+              { key: 'Spent', color: '#ef4444', name: insightWords.t('nicheTools.spentDate', { reportingCurrency: ctx.reportingCurrency }), type: 'bar' },
+              { key: 'Remaining', color: '#10b981', name: insightWords.t('nicheTools.remainingBalance', { reportingCurrency: ctx.reportingCurrency }), type: 'line' }
             ]
           }
         }
@@ -382,12 +383,12 @@ export const RESTRICTED_FUND_ALGO: AlgorithmDefinition = {
 // 6. Job & Project Profitability Ranking
 export const PROJECT_PROFITABILITY_ALGO: AlgorithmDefinition = {
   id: 'niche_6',
-  name: 'Job & Project Profitability Leaderboard',
-  description: 'Ranks projects, book restoration jobs, or client engagements by net gross margin and ROI.',
+  get name() { return insightWords.t('nicheTools.jobProjectProfitabilityLeaderboard'); },
+  get description() { return insightWords.t('nicheTools.ranksProjectsBookRestorationJobs'); },
   domain: 'operations',
   tags: ['niche', 'project', 'jobs', 'profitability', 'margin'],
   inputs: [
-    { key: 'minMargin', label: 'Minimum Target Margin (%)', min: 10, max: 70, step: 5, defaultValue: 30 }
+    { key: 'minMargin', get label() { return insightWords.t('nicheTools.minimumTargetMargin'); }, min: 10, max: 70, step: 5, defaultValue: 30 }
   ],
   compute: (ctx, inputs: { taxRate?: number; targetCapRate?: number; minMargin?: number; [key: string]: unknown } = {}) => {
     const { transactions, accounts } = ctx;
@@ -431,9 +432,9 @@ export const PROJECT_PROFITABILITY_ALGO: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: 'Most Profitable Job', value: list[0] ? list[0].Project : 'None', color: 'emerald' },
-        { label: 'Average Job Margin', value: `${avgMargin}%`, color: 'blue' },
-        { label: 'Top Job Net Profit', value: `${formatCurrency(Math.round((list[0] ? list[0].NetProfit : 0) * 10 ** currencyDigits(ctx.reportingCurrency)), ctx.reportingCurrency)}`, color: 'brass' }
+        { label: insightWords.t('nicheTools.mostProfitableJob'), value: list[0] ? list[0].Project : 'None', color: 'emerald' },
+        { label: insightWords.t('nicheTools.averageJobMargin'), value: `${avgMargin}%`, color: 'blue' },
+        { label: insightWords.t('nicheTools.topJobNetProfit'), value: `${formatCurrency(Math.round((list[0] ? list[0].NetProfit : 0) * 10 ** currencyDigits(ctx.reportingCurrency)), ctx.reportingCurrency)}`, color: 'brass' }
       ],
       charts: [
         {
@@ -441,8 +442,8 @@ export const PROJECT_PROFITABILITY_ALGO: AlgorithmDefinition = {
           config: {
             xKey: 'Project',
             yKeys: [
-              { key: 'Revenue', color: '#3b82f6', name: `Revenue (${ctx.reportingCurrency})`, type: 'bar' },
-              { key: 'NetProfit', color: '#10b981', name: `Net Profit (${ctx.reportingCurrency})`, type: 'bar' }
+              { key: 'Revenue', color: '#3b82f6', name: insightWords.t('nicheTools.revenue', { reportingCurrency: ctx.reportingCurrency }), type: 'bar' },
+              { key: 'NetProfit', color: '#10b981', name: insightWords.t('nicheTools.netProfit', { reportingCurrency: ctx.reportingCurrency }), type: 'bar' }
             ]
           }
         }

@@ -12,7 +12,7 @@ import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { ChartAccount, Employee, PayRun } from '../../types';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
-import { computePeriodPayroll, PAYROLL_DISCLAIMER, REGIONAL_TAX_LOOKUPS } from '../../lib/payroll-engine';
+import { computePeriodPayroll, REGIONAL_TAX_LOOKUPS } from '../../lib/payroll-engine';
 import { formatCurrency, formatDate, getLocalDateISO, readAmountCents } from '../../lib/utils';
 import { isCashAccount } from '../../lib/txFilters';
 import { contractorsToReport, necThresholdCents, yearToDate, ytdFicaWages } from '../../lib/payRunPosting';
@@ -40,6 +40,7 @@ import { isEmailShape } from '../../lib/textShape';
 import { secureId } from '../../lib/secureId';
 import { addEmployee } from '../../lib/recordWrites';
 import { hrWords } from '../../locales/areas/hr';
+import { peopleWords } from '../../locales/areas/people-words';
 import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
@@ -58,6 +59,7 @@ const PayrollViewContent: React.FC = () => {
   const currentWorkspace = getCurrentWorkspace();
 
   const listText = useArea(listsWords);
+  const people = useArea(peopleWords);
   const [activeTab, setActiveTab] = useState<'runs' | 'employees'>('runs');
   const [isAddingEmployee, setIsAddingEmployee] = useState(false);
   const [isGeneratingRun, setIsGeneratingRun] = useState(false);
@@ -383,7 +385,7 @@ const PayrollViewContent: React.FC = () => {
         <AlertCircle aria-hidden="true" className="w-4 h-4 text-[var(--warn)] shrink-0 mt-0.5" />
         <div>
           <span className="font-bold">{t('payrollView.statutoryNote')} </span>
-          {PAYROLL_DISCLAIMER}
+          {people('payrollEngine.disclaimer')}
         </div>
       </div>
 

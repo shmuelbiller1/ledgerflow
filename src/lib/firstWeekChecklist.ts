@@ -1,5 +1,6 @@
 import { resolveAccountRole } from './accountUtils';
 import type { BankStatementLine, ChartAccount, Customer, Invoice, Payment } from '../types';
+import { appHelpWords } from '../locales/areas/app-help';
 
 export type FirstWeekStepId = 'bank' | 'bank-line' | 'customer' | 'invoice' | 'payment' | 'profit-and-loss';
 
@@ -55,49 +56,49 @@ export function evaluateFirstWeekChecklist(input: FirstWeekSignals): FirstWeekSt
   return [
     {
       id: 'bank',
-      title: 'Add a bank account',
-      description: 'Set up a bank account in your chart of accounts. This does not connect a live bank feed.',
-      action: 'Open Banking',
+      title: appHelpWords.t('firstWeekChecklist.addBankAccount'),
+      description: appHelpWords.t('firstWeekChecklist.setUpBankAccountYour'),
+      action: appHelpWords.t('firstWeekChecklist.openBanking'),
       page: { tab: 'banking' },
       done: bankAdded,
     },
     {
       id: 'bank-line',
-      title: 'Import a bank statement',
-      description: 'A line imported from a statement counts; matching it is a later step.',
-      action: 'Open bank import',
+      title: appHelpWords.t('firstWeekChecklist.importBankStatement'),
+      description: appHelpWords.t('firstWeekChecklist.lineImportedFromStatementCounts'),
+      action: appHelpWords.t('firstWeekChecklist.openBankImport'),
       page: { tab: 'banking' },
       done: bankLineImported,
     },
     {
       id: 'customer',
-      title: 'Add a customer',
-      description: 'Save a customer record in this workspace.',
-      action: 'Open Customers',
+      title: appHelpWords.t('firstWeekChecklist.addCustomer'),
+      description: appHelpWords.t('firstWeekChecklist.saveCustomerRecordWorkspace'),
+      action: appHelpWords.t('firstWeekChecklist.openCustomers'),
       page: { tab: 'sales' },
       done: customerAdded,
     },
     {
       id: 'invoice',
-      title: 'Send your first invoice',
-      description: 'A sent or posted invoice counts; a draft does not.',
-      action: 'Open Sales',
+      title: appHelpWords.t('firstWeekChecklist.sendYourFirstInvoice'),
+      description: appHelpWords.t('firstWeekChecklist.sentPostedInvoiceCountsDraft'),
+      action: appHelpWords.t('firstWeekChecklist.openSales'),
       page: { tab: 'sales' },
       done: invoiceIssued,
     },
     {
       id: 'payment',
-      title: 'Record a customer payment',
-      description: 'A posted payment received from a customer counts; a draft does not.',
-      action: 'Open Payments',
+      title: appHelpWords.t('firstWeekChecklist.recordCustomerPayment'),
+      description: appHelpWords.t('firstWeekChecklist.postedPaymentReceivedFromCustomer'),
+      action: appHelpWords.t('firstWeekChecklist.openPayments'),
       page: { tab: 'payments' },
       done: paymentRecorded,
     },
     {
       id: 'profit-and-loss',
-      title: 'See the profit and loss report',
-      description: 'Open the report to review the activity in your books.',
-      action: 'Open profit and loss',
+      title: appHelpWords.t('firstWeekChecklist.seeProfitLossReport'),
+      description: appHelpWords.t('firstWeekChecklist.openReportReviewActivityYour'),
+      action: appHelpWords.t('firstWeekChecklist.openProfitLoss'),
       page: { tab: 'reports', sub: 'pnl' },
       done: input.profitAndLossVisited,
     },

@@ -10,6 +10,9 @@ import { toast } from 'sonner';
 
 import { TransactionColumnLayoutControls } from './TransactionColumnLayoutControls';
 import { OPTIONAL_COLUMNS } from '../../lib/transactionColumns';
+import { columnLabel } from '../../lib/columnLayout';
+import { ledgerWords } from '../../locales/areas/ledger';
+import { useArea } from '../../locales/useArea';
 
 import { cn, resolveAccountName, formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { csvMoneyIn, downloadCsv } from '../../lib/csvExport';
@@ -26,6 +29,7 @@ import { useBookCurrency } from '../../hooks/useBookCurrency';
 /** a key name, the same in both languages */
 const COMMAND_CENTER_KEYS = 'Ctrl K';
 export function TransactionGridToolbar({ model }: { model: TransactionGridModel }) {
+ useArea(ledgerWords); // the column names: drawn again when their language arrives
  const { columnLayout, setColumnWidth, moveColumn, resetColumnLayout, formId, onAction, onNewEntry, isProMode, isCompactMode, setProMode, setCompactMode, searchTerm, setSearchTerm, viewMode, setViewMode, selectedIds, setSelectedIds, toggleSelectAll, accounts, activeView, transactionsWithBalance, stats, totalBalancedSum, activeFilterColumn, setActiveFilterColumn, hiddenColumns, toggleColumnVisibility, signedCents, handleExportCSV, handleBulkUpdate, handleBulkSweep, bulkBusy } = model;
 
  const [moreOpen, setMoreOpen] = useState(false);
@@ -70,10 +74,10 @@ export function TransactionGridToolbar({ model }: { model: TransactionGridModel 
             <div className="fixed inset-x-4 top-24 md:absolute md:inset-x-auto md:top-full md:mt-1 md:right-0 z-[150] md:w-[26rem] max-h-[70vh] overflow-y-auto bg-[var(--surface)] border border-[var(--line)] rounded-xl shadow-lg p-3">
               <p className="text-xs font-semibold text-[var(--muted)] mb-2">{journalText('journal.visibleColumns', 'Visible columns')}</p>
               <div className="space-y-1">
-                {OPTIONAL_COLUMNS.map(([col, label]) => (
+                {OPTIONAL_COLUMNS.map(col => (
                   <label htmlFor={`${formId}-column-${col}`} key={col} className="flex items-center gap-2 p-1.5 hover:bg-[var(--ink)] rounded-lg cursor-pointer">
                     <input id={`${formId}-column-${col}`} type="checkbox" checked={!hiddenColumns.has(col)} onChange={() => toggleColumnVisibility(col)} className="w-3.5 h-3.5" />
-                    <span className="text-xs text-[var(--text)]">{label}</span>
+                    <span className="text-xs text-[var(--text)]">{columnLabel(col)}</span>
                   </label>
                 ))}
               </div>

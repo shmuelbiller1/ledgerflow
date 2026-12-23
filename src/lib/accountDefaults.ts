@@ -4,10 +4,11 @@
  * server services); when it is not set, the posting picks an account by itself, and `automatic`
  * says which one (the same rule), so the page shows what will really happen.
  */
-import { isUndepositedFundsAccount, resolveAccountRole } from './accountUtils';
+import { automaticTaxPayable, isUndepositedFundsAccount, resolveAccountRole } from './accountUtils';
 import { advanceAccount } from './advancePayments';
 import { deferredRevenueAccount, prepaidAccount } from './prepaidSchedule';
 import type { ChartAccount } from '../types';
+import { appHelpWords } from '../locales/areas/app-help';
 
 export interface DefaultAccountSlot {
   key: string;
@@ -29,7 +30,7 @@ const role = resolveAccountRole;
  */
 export type PaymentMethod = 'cash' | 'check' | 'bank_transfer' | 'card' | 'other';
 export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
-  cash: 'Cash', check: 'Check', bank_transfer: 'Bank transfer', card: 'Card', other: 'Other',
+  get cash() { return appHelpWords.t('accountDefaults.cash'); }, get check() { return appHelpWords.t('accountDefaults.check'); }, get bank_transfer() { return appHelpWords.t('accountDefaults.bankTransfer'); }, get card() { return appHelpWords.t('accountDefaults.card'); }, get other() { return appHelpWords.t('accountDefaults.other'); },
 };
 export const paymentModeKey = (method: PaymentMethod) => `payment ${method}`;
 const isPaymentModeSlot = (slot: { key: string }) => slot.key.startsWith('payment ');
@@ -39,8 +40,8 @@ export const fitsPaymentAccount = (a: ChartAccount) => role(a) === 'cash' || isU
 function paymentModeSlots(): DefaultAccountSlot[] {
   return (Object.keys(PAYMENT_METHOD_LABELS) as PaymentMethod[]).map(method => ({
     key: paymentModeKey(method),
-    label: `Payments by ${PAYMENT_METHOD_LABELS[method].toLowerCase()}`,
-    hint: 'The account a payment received or made this way uses, unless you pick another on the payment',
+    label: appHelpWords.t('accountDefaults.payments', { paymentMethodLabels: PAYMENT_METHOD_LABELS[method].toLowerCase() }),
+    hint: appHelpWords.t('accountDefaults.accountPaymentReceivedMadeWay'),
     fits: fitsPaymentAccount,
     // not chosen: the Bank default as chosen above, else the automatic bank (what Record payment preselects)
     automatic: (accounts, mappings) => accounts.find(a => a.id === mappings?.cash && fitsPaymentAccount(a)) || accounts.find(a => role(a) === 'cash') || accounts.find(fitsPaymentAccount),
@@ -49,57 +50,57 @@ function paymentModeSlots(): DefaultAccountSlot[] {
 
 export const DEFAULT_ACCOUNT_SLOTS: DefaultAccountSlot[] = [
   {
-    key: 'ar', label: 'Accounts receivable', hint: 'What customers owe: invoices, payments received, credit notes',
+    key: 'ar', get label() { return appHelpWords.t('accountDefaults.accountsReceivable'); }, get hint() { return appHelpWords.t('accountDefaults.whatCustomersOweInvoicesPayments'); },
     fits: a => role(a) === 'ar' || a.type === 'asset',
     automatic: accounts => accounts.find(a => a.type === 'asset' && (a.category === 'Receivables' || name(a).includes('receivable') || a.code === '1100')),
   },
   {
-    key: 'ap', label: 'Accounts payable', hint: 'What you owe vendors: bills, payments made, vendor credits',
+    key: 'ap', get label() { return appHelpWords.t('accountDefaults.accountsPayable'); }, get hint() { return appHelpWords.t('accountDefaults.whatYouOweVendorsBills'); },
     fits: a => role(a) === 'ap' || a.type === 'liability',
     automatic: accounts => accounts.find(a => role(a) === 'ap'),
   },
   {
-    key: 'revenue', label: 'Sales', hint: 'Invoice lines without an account of their own',
+    key: 'revenue', get label() { return appHelpWords.t('accountDefaults.sales'); }, get hint() { return appHelpWords.t('accountDefaults.invoiceLinesWithoutAccountTheir'); },
     fits: a => role(a) === 'revenue',
     automatic: accounts => accounts.find(a => a.type === 'income' || a.category === 'Revenue' || a.category === 'Sales'),
   },
   {
-    key: 'expense', label: 'Expenses', hint: 'Bill lines without an account of their own',
+    key: 'expense', get label() { return appHelpWords.t('accountDefaults.expenses'); }, get hint() { return appHelpWords.t('accountDefaults.billLinesWithoutAccountTheir'); },
     fits: a => role(a) === 'expense' || role(a) === 'cogs',
     automatic: accounts => accounts.find(a => a.type === 'expense' || a.category === 'Expense'),
   },
   {
-    key: 'cash', label: 'Bank', hint: 'Where documents marked paid on the spot are paid from or into',
+    key: 'cash', get label() { return appHelpWords.t('accountDefaults.bank'); }, get hint() { return appHelpWords.t('accountDefaults.whereDocumentsMarkedPaidSpot'); },
     fits: a => role(a) === 'cash',
     automatic: accounts => accounts.find(a => role(a) === 'cash'),
   },
   {
-    key: 'tax payable', label: 'Sales tax payable', hint: 'Tax charged on invoices, owed to the tax office',
+    key: 'tax payable', get label() { return appHelpWords.t('accountDefaults.salesTaxPayable'); }, get hint() { return appHelpWords.t('accountDefaults.taxChargedInvoicesOwedTax'); },
     fits: a => a.type === 'liability',
-    automatic: accounts => accounts.find(a => a.type === 'liability' && (name(a).includes('tax') || a.category === 'Taxes')),
+    automatic: automaticTaxPayable,
   },
   {
-    key: 'tax paid', label: 'Tax paid on purchases', hint: 'Tax on bills you can claim back',
+    key: 'tax paid', get label() { return appHelpWords.t('accountDefaults.taxPaidPurchases'); }, get hint() { return appHelpWords.t('accountDefaults.taxBillsYouCanClaim'); },
     fits: a => a.type === 'asset' || a.type === 'expense' || a.type === 'liability',
     automatic: accounts => accounts.find(a => (a.type === 'asset' || a.type === 'expense' || a.type === 'liability') && name(a).includes('tax')),
   },
   {
-    key: 'customer deposits', label: 'Customer deposits', hint: 'Money received before the invoice (applied to it later)',
+    key: 'customer deposits', get label() { return appHelpWords.t('accountDefaults.customerDeposits'); }, get hint() { return appHelpWords.t('accountDefaults.moneyReceivedBeforeInvoiceApplied'); },
     fits: a => role(a) === 'liability' || a.type === 'liability',
     automatic: accounts => advanceAccount(accounts, 'received'),
   },
   {
-    key: 'vendor prepayments', label: 'Vendor prepayments', hint: 'Money paid before the bill (applied to it later)',
+    key: 'vendor prepayments', get label() { return appHelpWords.t('accountDefaults.vendorPrepayments'); }, get hint() { return appHelpWords.t('accountDefaults.moneyPaidBeforeBillApplied'); },
     fits: a => a.type === 'asset' && role(a) !== 'cash' && role(a) !== 'ar',
     automatic: accounts => advanceAccount(accounts, 'made'),
   },
   {
-    key: 'prepaid expenses', label: 'Prepaid expenses', hint: 'Bills spread over the months they cover',
+    key: 'prepaid expenses', get label() { return appHelpWords.t('accountDefaults.prepaidExpenses'); }, get hint() { return appHelpWords.t('accountDefaults.billsSpreadOverMonthsThey'); },
     fits: a => a.type === 'asset' && role(a) !== 'cash' && role(a) !== 'ar',
     automatic: accounts => prepaidAccount(accounts),
   },
   {
-    key: 'deferred revenue', label: 'Deferred revenue', hint: 'Invoices spread over the months they are earned in',
+    key: 'deferred revenue', get label() { return appHelpWords.t('accountDefaults.deferredRevenue'); }, get hint() { return appHelpWords.t('accountDefaults.invoicesSpreadOverMonthsThey'); },
     fits: a => a.type === 'liability' && role(a) !== 'ap',
     automatic: accounts => deferredRevenueAccount(accounts),
   },

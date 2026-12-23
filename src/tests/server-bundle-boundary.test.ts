@@ -54,6 +54,7 @@ describe('Server and serverless bundle boundary isolation', () => {
       target: 'node24',
       format: 'cjs',
       packages: 'external',
+      charset: 'utf8',
       minifySyntax: true,
       define: { __PRODUCTION_BUNDLE__: 'true' },
       write: false,
@@ -116,6 +117,8 @@ describe('Server and serverless bundle boundary isolation', () => {
     // 9 Dec (#1288, B-6): CI caught the receipt endpoint 62 B over the 4.2 MB ceiling. Keep the original
     // ceiling; the follow-up now narrows to aged-receipt bills and indexes linkage inputs rather than scanning
     // every workspace collection for every bill. The source-graph and forbidden-module checks above remain intact.
+    // charset utf8, as `npm run build`: a Hebrew letter travels as itself (2 bytes), not as a \u escape (6).
+    // Text both sides read lives in the `*-shared` areas, so the browser's word tables stay out of this build.
     // Owner-approved growth ceiling: 5.0 MB (10 Dec), 5.5 MB (22 Dec, main at 4,999,457 B, all server code).
     console.log(`Server source bundle: ${outputBytes} / 5500000 B`);
     assert.ok(outputBytes > 0 && outputBytes < 5_500_000, `Unexpected server source bundle size: ${outputBytes} B`);
@@ -166,6 +169,7 @@ describe('Server and serverless bundle boundary isolation', () => {
       target: 'node24',
       format: 'cjs',
       external: ['pdfkit', 'pg-native'],
+      charset: 'utf8',
       minifySyntax: true,
       minifyWhitespace: true,
       define: {

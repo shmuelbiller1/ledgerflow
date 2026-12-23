@@ -14,6 +14,7 @@ import {
   type ReviewContact,
   type ReviewContactKind,
 } from './contactDuplicateReview';
+import { importWords } from '../locales/areas/import-words';
 
 /** Column names match the importer's customer/vendor field labels exactly. */
 export const CONTACT_IMPORT_HEADERS = ['Name', 'Email', 'Phone', 'Tax ID', 'Address', 'Website', 'Notes'] as const;
@@ -130,8 +131,8 @@ export function vCardToContactTable(text: string): ContactFileRead {
     const note = all('NOTE')[0];
     if (note) notesParts.push(note);
     if (org && name !== org) notesParts.push(`Organisation: ${org}`);
-    if (emails.length > 1) notesParts.push(`Also: ${emails.slice(1).map(e => `email ${e}`).join(', ')}`);
-    if (phones.length > 1) notesParts.push(`Also: ${phones.slice(1).map(p => `phone ${p}`).join(', ')}`);
+    if (emails.length > 1) notesParts.push(`Also: ${emails.slice(1).map(e => importWords.t('contactFileImport.email', { e })).join(', ')}`);
+    if (phones.length > 1) notesParts.push(`Also: ${phones.slice(1).map(p => importWords.t('contactFileImport.phone', { p })).join(', ')}`);
     rows.push([name, emails[0] ?? '', phones[0] ?? '', '', address, all('URL')[0] ?? '', notesParts.join('\n')]);
   };
 
@@ -193,8 +194,8 @@ export function googleContactsToContactTable(cells: string[][]): ContactFileRead
     const note = get(row, col('Notes'));
     if (note) notesParts.push(note);
     if (org && name !== org) notesParts.push(`Organisation: ${org}`);
-    if (emails.length > 1) notesParts.push(`Also: ${emails.slice(1).map(e => `email ${e}`).join(', ')}`);
-    if (phones.length > 1) notesParts.push(`Also: ${phones.slice(1).map(p => `phone ${p}`).join(', ')}`);
+    if (emails.length > 1) notesParts.push(`Also: ${emails.slice(1).map(e => importWords.t('contactFileImport.email', { e })).join(', ')}`);
+    if (phones.length > 1) notesParts.push(`Also: ${phones.slice(1).map(p => importWords.t('contactFileImport.phone', { p })).join(', ')}`);
     rows.push([name, emails[0] ?? '', phones[0] ?? '', '', address, get(row, col('Website 1 - Value')), notesParts.join('\n')]);
   });
   return { table: [[...CONTACT_IMPORT_HEADERS], ...rows], problems };

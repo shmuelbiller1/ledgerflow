@@ -10,6 +10,8 @@
  * (PurchaseOrdersView's receive-goods dialog writes them onto the receipt's lines).
  */
 import { isIsoDate } from './warehouseRecordUtils';
+import { stockWords } from '../locales/areas/stock-words';
+import { stockShared } from '../locales/areas/stock-shared';
 
 /** The part of a document line this module reads and writes. */
 export interface SerializedLine {
@@ -41,9 +43,9 @@ export function serialAlreadyUsed(serial: string, existing: string[]): boolean {
 /** Why this serial cannot be added to this line, in plain words, or null when it can. */
 export function serialProblem(serial: string, existing: string[]): string | null {
   const clean = normalizeSerial(serial);
-  if (!clean) return 'Type the serial number.';
-  if (clean.length > 80) return 'A serial number can be up to 80 characters.';
-  if (serialAlreadyUsed(clean, existing)) return 'That serial number is already on this line.';
+  if (!clean) return stockWords.t('serialNumbers.typeSerialNumber');
+  if (clean.length > 80) return stockWords.t('serialNumbers.serialNumberCanBeUp');
+  if (serialAlreadyUsed(clean, existing)) return stockWords.t('serialNumbers.serialNumberAlreadyLine');
   return null;
 }
 
@@ -152,7 +154,7 @@ export function normalizeLot(lot: string): string {
 export function lotProblem(lot: string): string | null {
   const clean = normalizeLot(lot);
   if (!clean) return null;
-  if (clean.length > 40) return 'A lot number can be up to 40 characters.';
+  if (clean.length > 40) return stockWords.t('serialNumbers.lotNumberCanBeUp');
   return null;
 }
 
@@ -160,7 +162,7 @@ export function lotProblem(lot: string): string | null {
 export function lotExpiryProblem(expiry: string): string | null {
   const clean = String(expiry ?? '').trim();
   if (!clean) return null;
-  if (!isIsoDate(clean)) return 'Use a real date (YYYY-MM-DD) for the expiry.';
+  if (!isIsoDate(clean)) return stockWords.t('serialNumbers.useRealDateYyyyMm');
   return null;
 }
 
@@ -174,9 +176,9 @@ export function serialListProblem(text: string): string | null {
   const serials = parseSerialList(text);
   const seen = new Set<string>();
   for (const serial of serials) {
-    if (serial.length > 80) return 'A serial number can be up to 80 characters.';
+    if (serial.length > 80) return stockWords.t('serialNumbers.serialNumberCanBeUp');
     const key = serial.toLocaleLowerCase();
-    if (seen.has(key)) return `"${serial}" is typed twice.`;
+    if (seen.has(key)) return stockShared.t('serialNumbers.typedTwice', { serial });
     seen.add(key);
   }
   return null;
@@ -191,7 +193,7 @@ export function saleLineSerialProblem(text: string, quantity: number): string | 
   if (listProblem) return listProblem;
   const count = parseSerialList(text).length;
   const units = Number(quantity) || 0;
-  if (count > units) return `${count} ${count === 1 ? 'serial number' : 'serial numbers'} for ${units} ${units === 1 ? 'unit' : 'units'}: remove some or raise the quantity.`;
+  if (count > units) return count === 1 ? units === 1 ? stockWords.t('serialNumbers.1SerialNumber1Unit') : stockWords.t('serialNumbers.1SerialNumberUnitsRemove', { units }) : units === 1 ? stockWords.t('serialNumbers.serialNumbers1UnitRemove', { count }) : stockWords.t('serialNumbers.serialNumbersUnitsRemoveSome', { count, units });
   return null;
 }
 

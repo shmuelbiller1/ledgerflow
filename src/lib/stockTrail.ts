@@ -9,6 +9,7 @@
  * with each move.
  */
 import type { StockMove } from './stockMoves';
+import { stockWords } from '../locales/areas/stock-words';
 
 interface Named { id: string; name?: string }
 interface Doc { id: string; number?: string; vendorId?: string; vendorName?: string; customerId?: string; customerName?: string; billId?: string; invoiceId?: string; metadata?: Record<string, unknown> }
@@ -127,7 +128,7 @@ function step(move: StockMove, ix: TrailIndex): TrailStep {
     s.origin = 'internal';
   } else if (move.kind === 'purchase' || move.kind === 'purchase-reversal') {
     const bill = lookFor('bill', 'bills', 'Bill', 'bill');
-    if (move.documentLine !== undefined) s.sourceLine = `line ${move.documentLine + 1}`;
+    if (move.documentLine !== undefined) s.sourceLine = stockWords.t('stockTrail.line', { documentLine: move.documentLine + 1 });
     // phase 2: the vendor kept with the move names the source even when its bill is not found
     if (!bill && move.vendorId) s.party = party('vendor', move.vendorId, undefined, ix.vendors);
     if (bill) {
@@ -136,7 +137,7 @@ function step(move: StockMove, ix: TrailIndex): TrailStep {
       // #260 review: the order the bill names (metadata.poId) when the order does not name the bill
       const poId = typeof bill.metadata?.poId === 'string' ? bill.metadata.poId : undefined;
       const po = ix.purchaseOrderOfBill.get(bill.id) || (poId ? ix.purchaseOrders.get(poId) : undefined);
-      if (po) s.purchaseOrder = { id: po.id, label: `Purchase order ${po.poNumber || po.id}`, receipts: (po.receipts || []).map(r => [r.receiptNumber, r.receivedDate].filter(Boolean).join(' · ')) };
+      if (po) s.purchaseOrder = { id: po.id, label: stockWords.t('stockTrail.purchaseOrder', { poNumber: po.poNumber || po.id }), receipts: (po.receipts || []).map(r => [r.receiptNumber, r.receivedDate].filter(Boolean).join(' · ')) };
     }
   } else if (move.kind === 'purchase-return' || move.kind === 'purchase-return-reversal') {
     const credit = lookFor('vendor-credit', 'vendorCredits', 'Vendor credit', 'vendor credit');
@@ -148,7 +149,7 @@ function step(move: StockMove, ix: TrailIndex): TrailStep {
     // phase 2: the bill (and line) the units go back from
     if (move.sourceBillId) {
       const from = ix.bills.get(move.sourceBillId);
-      s.sourceLine = `from ${from ? label('Bill', from) : `bill ${move.sourceBillId}`}${move.documentLine !== undefined ? `, line ${move.documentLine + 1}` : ''}`;
+      s.sourceLine = (from ? move.documentLine !== undefined ? stockWords.t('stockTrail.fromLine', { label: label('Bill', from), documentLine: move.documentLine + 1 }) : stockWords.t('stockTrail.from', { label: label('Bill', from) }) : move.documentLine !== undefined ? stockWords.t('stockTrail.fromBillLine', { sourceBillId: move.sourceBillId, documentLine: move.documentLine + 1 }) : stockWords.t('stockTrail.fromBill', { sourceBillId: move.sourceBillId }));
     }
   } else if ((move.kind === 'sale' || move.kind === 'sale-reversal' || move.kind === 'return' || move.kind === 'return-reversal') && move.documentType === 'delivery') {
     // a delivery, or goods returned against one (#260 review): the delivery's entry names the sales order
@@ -203,7 +204,7 @@ export function stockTrail(moves: StockMove[], docs: StockTrailDocs): StockTrail
 /** One line for the top of the history: how much of what came in has a recorded source. */
 export function stockTrailSummary(trail: StockTrail): string {
   const { known, notRecorded, adjusted, missingLink, notLoaded } = trail.unitsIn;
-  const parts = [`${known} came in on a document with its vendor or customer`];
+  const parts = [stockWords.t('stockTrail.cameDocumentItsVendorCustomer', { known })];
   if (adjusted) parts.push(`${adjusted} by a stock adjustment (no bill)`);
   if (notRecorded) parts.push(`${notRecorded} with no recorded origin (opening stock, an import${trail.beforeHistory ? ', or on hand before the history began' : ''})`);
   if (missingLink) parts.push(`${missingLink} whose document is missing`);

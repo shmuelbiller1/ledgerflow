@@ -1,3 +1,4 @@
+import { reportWords } from '../locales/areas/report-words';
 /**
  * The one description of the server's "explain this figure" answer (`POST /api/v1/reports/explain`,
  * src/server/reports/explain.ts), shared by the statement drill-down and R-7's change panel.
@@ -75,7 +76,7 @@ export function buildExplainBody(
  * looks like "nothing here".
  */
 export function parseExplanation(payload: Partial<Explanation> | null | undefined): Explanation {
-  if (!payload || !Array.isArray(payload.lines)) throw new Error('The entries could not be loaded');
+  if (!payload || !Array.isArray(payload.lines)) throw new Error(reportWords.t('reportExplain.entriesCouldNotBeLoaded'));
   return {
     lines: payload.lines,
     totalCents: Number(payload.totalCents) || 0,

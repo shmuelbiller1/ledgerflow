@@ -222,7 +222,7 @@ export function MigrationTrialBalanceProof({ workspaceId }: { workspaceId: strin
                 bodyClassName=""
                 columns={[
                   { header: t('importIifTransactions.account'), className: 'py-2', headClassName: 'text-left', cell: (row) => row.label },
-                  { header: t('migrationTrialBalanceProof.reason'), headClassName: 'text-left', cell: (row) => row.why || 'difference' },
+                  { header: t('migrationTrialBalanceProof.reason'), headClassName: 'text-left', cell: (row) => row.why || t('migrationTrialBalanceProof.plainDifference') },
                   { header: t('migrationTrialBalanceProof.difference'), align: 'right', headClassName: '', cell: (row) => amount(row.differenceCents) },
                 ]}
               />

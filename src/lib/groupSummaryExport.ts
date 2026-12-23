@@ -1,5 +1,6 @@
 import { downloadCsv } from './csvExport';
 import { formatCurrency } from './utils';
+import { reportWords } from '../locales/areas/report-words';
 
 export interface GroupSummaryFigures {
   income: number;
@@ -58,14 +59,14 @@ export interface GroupSummaryExportData {
 }
 
 const SUMMARY_ROWS: ReadonlyArray<{ key: keyof GroupSummaryFigures; label: string }> = [
-  { key: 'income', label: 'Income' },
-  { key: 'cogs', label: 'Cost of goods sold' },
-  { key: 'grossProfit', label: 'Gross profit' },
-  { key: 'expense', label: 'Expenses' },
-  { key: 'netIncome', label: 'Net income' },
-  { key: 'totalAssets', label: 'Total assets' },
-  { key: 'totalLiabilities', label: 'Total liabilities' },
-  { key: 'totalEquity', label: 'Equity (with this year’s profit)' },
+  { key: 'income', get label() { return reportWords.t('dashboardOverview.income'); } },
+  { key: 'cogs', get label() { return reportWords.t('groupSummaryExport.costGoodsSold'); } },
+  { key: 'grossProfit', get label() { return reportWords.t('groupSummaryExport.grossProfit'); } },
+  { key: 'expense', get label() { return reportWords.t('groupSummaryExport.expenses'); } },
+  { key: 'netIncome', get label() { return reportWords.t('groupSummaryExport.netIncome'); } },
+  { key: 'totalAssets', get label() { return reportWords.t('groupSummaryExport.totalAssets'); } },
+  { key: 'totalLiabilities', get label() { return reportWords.t('groupSummaryExport.totalLiabilities'); } },
+  { key: 'totalEquity', get label() { return reportWords.t('groupSummaryExport.equityYearsProfit'); } },
 ];
 
 export function buildGroupSummaryCsvRows(summary: GroupSummaryExportData): {

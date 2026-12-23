@@ -1,4 +1,5 @@
 import { runCommand } from './runCommand';
+import { appShared } from '../locales/areas/app-shared';
 
 /**
  * One command by name, from a module that is not a React hook.
@@ -27,7 +28,7 @@ export async function runNamedCommand<T = unknown>(
 ): Promise<T> {
   const { COMMAND_MANIFEST } = await import('./commands.generated');
   const entry = COMMAND_MANIFEST.find(command => command.name === name);
-  if (!entry) throw new Error(`"${name}" is not a registered command.`);
+  if (!entry) throw new Error(appShared.t('commandByName.notRegisteredCommand', { name }));
   const answer = await runCommand<{ data?: T }>({
     path: entry.runPath,
     method: 'POST',

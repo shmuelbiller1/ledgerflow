@@ -12,18 +12,19 @@
 import type { AccountWorkpaper, ChartAccount, Transaction } from '../types';
 import { computeGeneralLedger } from '../server/reports/computeReports';
 import { monthEnd } from './periodLock';
+import { appHelpWords } from '../locales/areas/app-help';
 
 /** A month as the close page names it: YYYY-MM. */
 export const WORKPAPER_MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 /** Why this month can't have workpapers, or null. */
 export function workpaperMonthProblem(month: string): string | null {
-  return WORKPAPER_MONTH_RE.test(month) ? null : 'The month needs to be a YYYY-MM month';
+  return WORKPAPER_MONTH_RE.test(month) ? null : appHelpWords.t('workpapers.monthNeedsBeYyyyMm');
 }
 
 /** How one month's workpaper is named where its files are listed (the month is in the label). */
 export function workpaperLabel(month: string): string {
-  return `Workpaper ${month}`;
+  return appHelpWords.t('workpapers.workpaper', { month });
 }
 
 /** One account's workpaper for one month; never undefined. */

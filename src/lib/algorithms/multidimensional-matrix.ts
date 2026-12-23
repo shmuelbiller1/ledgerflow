@@ -3,6 +3,7 @@ import { storedLineDimension } from '../dimensionUtils';
 import { lineAmount } from '../txFilters';
 import { minorToMajor } from '../currencyMinorUnits';
 import type { Transaction, TransactionLine } from '../../types';
+import { insightWords } from '../../locales/areas/insight-words';
 
 /** The label kinds a line carries itself or takes from its entry: whatever this business named them. */
 function labelsOnLine(line: TransactionLine, tx: Transaction): string[] {
@@ -28,10 +29,10 @@ export function mostUsedLabel(transactions: readonly Transaction[]): string | nu
 export const MULTIDIMENSIONAL_MATRIX: AlgorithmDefinition = {
   id: 'dimensional_ledger',
   domain: 'finance',
-  name: 'Dimensional Ledger (OLAP Cube Engine)',
-  description: 'Groups the debit side of your entries by the label you use most (project, branch, vehicle, client job or any other) and by account, without a rigid chart of accounts.',
+  get name() { return insightWords.t('multidimensionalMatrix.dimensionalLedgerOlapCubeEngine'); },
+  get description() { return insightWords.t('multidimensionalMatrix.groupsDebitSideYourEntries'); },
   inputs: [
-    { key: 'minVolume', label: 'Minimum volume to show', min: 0, max: 10000, step: 100, defaultValue: 500 }
+    { key: 'minVolume', get label() { return insightWords.t('multidimensionalMatrix.minimumVolumeShow'); }, min: 0, max: 10000, step: 100, defaultValue: 500 }
   ],
   compute: (ctx, inputs: { "minVolume": number; [key: string]: unknown }) => {
     const { transactions, reportingCurrency } = ctx;
@@ -54,10 +55,10 @@ export const MULTIDIMENSIONAL_MATRIX: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: 'Execution Time', value: `${ms.toFixed(2)} ms` },
-        { label: 'Label analysed', value: label ?? 'None' },
-        { label: 'Values with activity', value: byValue.size },
-        { label: 'Accounts involved', value: accounts.size }
+        { label: insightWords.t('autoSetup.executionTime'), value: `${ms.toFixed(2)} ms` },
+        { label: insightWords.t('multidimensionalMatrix.labelAnalysed'), value: label ?? 'None' },
+        { label: insightWords.t('multidimensionalMatrix.valuesActivity'), value: byValue.size },
+        { label: insightWords.t('multidimensionalMatrix.accountsInvolved'), value: accounts.size }
       ],
       charts: [
          {
@@ -65,7 +66,7 @@ export const MULTIDIMENSIONAL_MATRIX: AlgorithmDefinition = {
              config: {
                  xKey: 'name',
                  yKeys: [
-                     { key: 'volume', color: '#10b981', name: `Total volume (${reportingCurrency})`, type: 'bar' }
+                     { key: 'volume', color: '#10b981', name: insightWords.t('multidimensionalMatrix.totalVolume', { reportingCurrency }), type: 'bar' }
                  ]
              }
          }

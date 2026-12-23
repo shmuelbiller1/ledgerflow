@@ -2,6 +2,7 @@ import { toast } from 'sonner';
 import { uiLanguageNow } from '../lib/i18n/uiLanguageNow';
 import { commandErrorMessage, runCommand, writeWasAccepted } from '../lib/runCommand';
 import { calculateAmountDue } from '../lib/documentMath';
+import { importWords } from '../locales/areas/import-words';
 
 /**
  * The payment half of a sale receipt (K-03): the invoice was just saved as issued; its whole amount
@@ -33,7 +34,7 @@ export async function recordReceiptPayment(
     // "Receive payment", which does not carry the `sale-receipt:` key — and the invoice would be paid twice.
     if (writeWasAccepted(error)) { toast.success(`Sale receipt ${invoice.number || ''} saved and paid`.replace('  ', ' ')); return true; }
     // the invoice is saved; only the payment failed, and the reason is the server's
-    toast.error(`Saved as an open invoice, but the payment was not recorded (${commandErrorMessage(error, uiLanguageNow())}): record it with Receive payment.`);
+    toast.error(importWords.t('receiptActions.savedAsOpenInvoiceBut', { commandErrorMessage: commandErrorMessage(error, uiLanguageNow()) }));
     return false;
   }
   toast.success(`Sale receipt ${invoice.number || ''} saved and paid`.replace('  ', ' '));

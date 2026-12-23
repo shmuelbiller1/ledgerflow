@@ -14,6 +14,7 @@
  */
 import { threshold1099Cents } from './tax/us1099Preview';
 import { maskRecordedTaxId } from './vendorTaxRecords';
+import { taxWords } from '../locales/areas/tax-words';
 
 export interface ReadinessVendor {
   id: string;
@@ -133,7 +134,7 @@ export function vendor1099Readiness(input: {
     rows.push({
       vendorId,
       vendor: vendor?.name || total.name || vendorId,
-      country: countryOf(vendor || { id: vendorId, name: '' }) || 'Not recorded',
+      country: countryOf(vendor || { id: vendorId, name: '' }) || taxWords.t('vendor1099Readiness.notRecorded'),
       paidCents: total.cents,
       thresholdCents,
       overThreshold,

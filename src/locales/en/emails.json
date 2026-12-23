@@ -38,14 +38,5 @@
   "dunningLetters.2.subject": "Second reminder: invoice {number} is overdue",
   "dunningLetters.2.body": "Dear {customer},\n\nInvoice {number} was due on {due} and is now {days} days overdue. The outstanding amount is {amount}.\n\nPlease arrange payment, or contact us today if there is a problem with the invoice.\n\nKind regards,\n{company}",
   "dunningLetters.3.subject": "Final notice: invoice {number}",
-  "dunningLetters.3.body": "Dear {customer},\n\nInvoice {number} was due on {due} and remains unpaid {days} days after its due date. The outstanding amount is {amount}.\n\nThis is our final reminder before we take further steps. Please pay the amount in full, or contact us without delay.\n\nKind regards,\n{company}",
-  "certificateReminder.notRecorded": "not recorded",
-  "certificateReminder.kindRegards": "Kind regards,\n{entity}",
-  "certificateReminder.kindRegards2": "Kind regards,",
-  "certificateReminder.requestUpdatedTaxExemptionCertificate": "Request for an updated tax exemption certificate — {customer}",
-  "certificateReminder.hello": "Hello {customer},",
-  "certificateReminder.pleaseSendUsCurrentTax": "Please send us a current tax exemption certificate so we can keep the account in order.",
-  "certificateReminder.thisLetterRequestOnlyNot": "This letter is a request only; it is not a decision about your tax status.",
-  "certificateReminder.recordsShowNoExpiry": "Our records show the following tax exemption certificate: number {number}, expiry {expires} (checked on {today}).",
-  "certificateReminder.recordsShow": "Our records show the following tax exemption certificate: number {number}, expiry {expires} (checked on {today})."
+  "dunningLetters.3.body": "Dear {customer},\n\nInvoice {number} was due on {due} and remains unpaid {days} days after its due date. The outstanding amount is {amount}.\n\nThis is our final reminder before we take further steps. Please pay the amount in full, or contact us without delay.\n\nKind regards,\n{company}"
 }

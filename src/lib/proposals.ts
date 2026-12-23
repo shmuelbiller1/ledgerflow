@@ -7,6 +7,7 @@
  * total — the customer sees what the optional parts would add. Pure.
  */
 import { formatDecimal } from './utils';
+import { tradeWords } from '../locales/areas/trade-words';
 
 export interface ProposalItem {
   description: string;
@@ -34,14 +35,14 @@ export interface Proposal {
 
 /** Why this proposal cannot be sent, in plain words, or null when it can. */
 export function proposalProblem(proposal: Pick<Proposal, 'title' | 'sections'>): string | null {
-  if (!String(proposal.title || '').trim()) return 'Give the proposal a title.';
-  if (!proposal.sections?.length) return 'A proposal needs at least one section.';
+  if (!String(proposal.title || '').trim()) return tradeWords.t('proposals.giveProposalTitle');
+  if (!proposal.sections?.length) return tradeWords.t('proposals.proposalNeedsLeastOneSection');
   for (const section of proposal.sections) {
-    if (!String(section.title || '').trim()) return 'Every section needs a title.';
-    if (!section.items?.length) return `The section “${section.title}” has no items; write “Included” or add an item.`;
+    if (!String(section.title || '').trim()) return tradeWords.t('proposals.everySectionNeedsTitle');
+    if (!section.items?.length) return tradeWords.t('proposals.sectionHasNoItemsWrite', { title: section.title });
     for (const item of section.items) {
-      if (!String(item.description || '').trim()) return 'Every item needs a description.';
-      if (!Number.isFinite(item.quantity) || item.quantity <= 0) return `The item “${item.description}” needs a quantity above zero.`;
+      if (!String(item.description || '').trim()) return tradeWords.t('proposals.everyItemNeedsDescription');
+      if (!Number.isFinite(item.quantity) || item.quantity <= 0) return tradeWords.t('proposals.itemNeedsQuantityAboveZero', { description: item.description });
     }
   }
   return null;

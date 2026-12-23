@@ -5,7 +5,7 @@ import { resolveAccountName } from '../../lib/utils';
 import { isPostable, isTransactionInDateRange, lineAmount } from '../../lib/txFilters';
 import { getLineDimension, DEFAULT_WORKSPACE_DIMENSIONS } from '../../lib/dimensionUtils';
 import { lineAllocationParts } from '../../lib/labelShares';
-import { bookCurrencyFrom, BOOK_CURRENCY_MISSING } from '../../lib/bookCurrency';
+import { bookCurrencyFrom } from '../../lib/bookCurrency';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { PivotSheetView } from './PivotSheetView';
@@ -295,8 +295,9 @@ function CurrencyPivotSheet(props: Parameters<typeof usePivotSheetModel>[0]) {
 
 
 export default function PivotSheet(props: PivotSheetProps) {
+  const words = useArea(statementsWords);
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const homeCurrency = bookCurrencyFrom(workspace);
-  if (!homeCurrency) return <div role="alert">{BOOK_CURRENCY_MISSING}</div>;
+  if (!homeCurrency) return <div role="alert">{words('pivotSheet.setWorkspaceCurrencyFirst')}</div>;
   return <CurrencyPivotSheet {...props} homeCurrency={homeCurrency} />;
 }

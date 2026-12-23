@@ -24,6 +24,7 @@ import {
   type ContactFileRead,
 } from './contactFileImport';
 import { runCommand, ServerCommandError } from './runCommand';
+import { importWords } from '../locales/areas/import-words';
 
 export type CsvSource = 'generic' | 'freshbooks' | 'quickbooks' | 'iif' | 'xero' | 'wave' | 'zoho' | 'sage' | 'odoo';
 
@@ -87,13 +88,13 @@ export async function readImportFile(file: File, kind: ImportKind, currency: str
   }
   const isContact = kind === 'customers' || kind === 'vendors';
   if (lower.endsWith('.vcf')) {
-    if (!isContact) throw new Error('Choose Customers or Vendors before importing an address book.');
+    if (!isContact) throw new Error(importWords.t('importFileReader.chooseCustomersVendorsBeforeImporting'));
     return { type: 'spreadsheet', cells: [], contacts: vCardToContactTable(await file.text()) };
   }
   const cells = lower.endsWith('.xlsx')
     ? (await parseExcelToRows(await file.arrayBuffer())).map(r => r.map(c => (c === null || c === undefined ? '' : String(c).trim())))
     : readCsvUpload(await file.text());
-  if (cells.length < 2) throw new Error('The file needs a header row and at least one row of data.');
+  if (cells.length < 2) throw new Error(importWords.t('importFileReader.fileNeedsHeaderRowLeast'));
   const contacts = isContact && isGoogleContactsHeader(cells[0]) ? googleContactsToContactTable(cells) : null;
   return { type: 'spreadsheet', cells, contacts };
 }

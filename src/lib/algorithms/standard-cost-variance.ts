@@ -1,23 +1,20 @@
 import type { AlgorithmDefinition } from "./types";
 import { formatCurrency } from "../utils";
 import { guardedPreview, integer, numberInput, safeMinor } from "./previewMath";
+import { insightWords } from '../../locales/areas/insight-words';
 export const STANDARD_COST_VARIANCE: AlgorithmDefinition = {
   id: "standard-cost-variance-preview",
-  name: "Standard Cost Variance",
+  get name() { return insightWords.t('standardCostVariance.standardCostVariance'); },
   domain: "operations",
   requires: [],
   tags: ["Costs", "Variance"],
-  description:
-    "Split actual versus allowed standard material cost into price and quantity variance. Positive amounts are unfavorable; negative amounts are favorable. No inventory value or journal is changed.",
+  get description() { return insightWords.t('standardCostVariance.splitActualVersusAllowedStandard'); },
   help: {
-    scope:
-      "Typed actual quantity, allowed standard quantity and actual/standard unit prices in minor units.",
+    get scope() { return insightWords.t('standardCostVariance.typedActualQuantityAllowedStandard'); },
     method:
       "Price variance = actual quantity × (actual price − standard price). Quantity variance = standard price × (actual quantity − allowed standard quantity). Their sum equals actual cost less allowed standard cost.",
-    example:
-      "Actual 12 units at 110 and allowed 10 at 100: price variance is +120, quantity variance +200 and total +320 minor units.",
-    limits:
-      "Whole material quantities only. Standard quantity must already reflect actual output; yield, labor, overhead and purchase-versus-consumption timing are outside this preview.",
+    get example() { return insightWords.t('standardCostVariance.actual12Units110Allowed'); },
+    get limits() { return insightWords.t('standardCostVariance.wholeMaterialQuantitiesOnlyStandard'); },
   },
   inputs: [
     numberInput("actualUnits", "Actual quantity (whole units)", 12, 1e9),
@@ -52,20 +49,20 @@ export const STANDARD_COST_VARIANCE: AlgorithmDefinition = {
             ? "Unfavorable"
             : row.varianceCents < 0
               ? "Favorable"
-              : "On standard",
+              : insightWords.t('standardCostVariance.standard'),
       }));
       return {
         metrics: [
           {
-            label: "Actual cost",
+            label: insightWords.t('standardCostVariance.actualCost'),
             value: formatCurrency(actual, ctx.reportingCurrency),
           },
           {
-            label: "Allowed standard cost",
+            label: insightWords.t('standardCostVariance.allowedStandardCost'),
             value: formatCurrency(standard, ctx.reportingCurrency),
           },
           {
-            label: "Total variance",
+            label: insightWords.t('standardCostVariance.totalVariance'),
             value: formatCurrency(total, ctx.reportingCurrency),
           },
         ],

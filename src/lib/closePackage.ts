@@ -14,9 +14,12 @@ import { openingDebitCents } from './accountUtils';
 import type { ClientQuery } from './clientQueries';
 import { STATUS_LABEL } from './clientQueries';
 import { isPostable, lineAmount } from './txFilters';
+import { booksWords } from '../locales/areas/books-words';
 
 export interface SheetSpec {
   name: string;
+  /** each row has its own `currency`, so its amounts keep that currency's decimals */
+  ownCurrency?: boolean;
   columns: Array<{ header: string; key: string; width: number; money?: boolean }>;
   rows: Array<Record<string, string | number>>;
 }
@@ -38,9 +41,9 @@ export interface ClosePackageInput {
 }
 
 function statusText(item: ChecklistRow, signed?: SignOff): string {
-  if (signed) return `Signed off by ${signed.by} on ${signed.at.slice(0, 10)}${signed.note ? `: ${signed.note}` : ''}`;
-  if (item.status === 'done') return 'Done';
-  return item.status === 'blocker' ? 'Blocks the close' : 'Needs a sign-off';
+  if (signed) return booksWords.t('closePackage.signedOff', { by: signed.by, at: signed.at.slice(0, 10), value: signed.note ? `: ${signed.note}` : '' });
+  if (item.status === 'done') return booksWords.t('closePackage.done');
+  return item.status === 'blocker' ? booksWords.t('closePackage.blocksClose') : booksWords.t('closePackage.needsSignOff');
 }
 
 export function closePackageSheets(input: ClosePackageInput): SheetSpec[] {
@@ -50,11 +53,11 @@ export function closePackageSheets(input: ClosePackageInput): SheetSpec[] {
   const inMonth = posted.filter(t => String(t.date || '').slice(0, 7) === input.month);
 
   const status: SheetSpec = {
-    name: 'Close status',
-    columns: [{ header: 'Item', key: 'item', width: 40 }, { header: 'Status', key: 'status', width: 48 }, { header: 'Details', key: 'detail', width: 70 }],
+    name: booksWords.t('closePackage.closeStatus'),
+    columns: [{ header: booksWords.t('closePackage.item'), key: 'item', width: 40 }, { header: booksWords.t('closePackage.status'), key: 'status', width: 48 }, { header: booksWords.t('closePackage.details'), key: 'detail', width: 70 }],
     rows: [
       { item: 'Month', status: input.month, detail: '' },
-      { item: 'State', status: input.state, detail: input.closedThrough ? `Closed through ${input.closedThrough}` : 'Nothing is closed' },
+      { item: 'State', status: input.state, detail: input.closedThrough ? booksWords.t('closePackage.closedThrough', { closedThrough: input.closedThrough }) : booksWords.t('closePackage.nothingClosed') },
       ...input.items.map(i => ({ item: i.title, status: statusText(i, input.signOffs[i.id]), detail: i.detail })),
     ],
   };
@@ -68,7 +71,7 @@ export function closePackageSheets(input: ClosePackageInput): SheetSpec[] {
     if (asDebit > 0) row.debit += asDebit; else row.credit -= asDebit;
   }
   for (const t of posted) for (const l of t.lines || []) {
-    const row = totals.get(l.accountId) || { code: '', name: l.accountName || l.accountId || 'Unassigned', type: '', debit: 0, credit: 0 };
+    const row = totals.get(l.accountId) || { code: '', name: l.accountName || l.accountId || booksWords.t('closePackage.unassigned'), type: '', debit: 0, credit: 0 };
     const amount = lineAmount(l, t);
     if (amount > 0) row.debit += amount; else row.credit -= amount;
     totals.set(l.accountId, row);
@@ -77,22 +80,22 @@ export function closePackageSheets(input: ClosePackageInput): SheetSpec[] {
   const sumDebit = tbRows.reduce((s, r) => s + r.debit, 0);
   const sumCredit = tbRows.reduce((s, r) => s + r.credit, 0);
   const trialBalance: SheetSpec = {
-    name: 'Trial Balance',
+    name: booksWords.t('closeJourney.trialBalance'),
     columns: [
-      { header: 'Code', key: 'code', width: 12 }, { header: 'Account', key: 'name', width: 32 }, { header: 'Type', key: 'type', width: 14 },
-      { header: 'Debits', key: 'debit', width: 16, money: true }, { header: 'Credits', key: 'credit', width: 16, money: true }, { header: 'Balance', key: 'net', width: 16, money: true },
+      { header: booksWords.t('closePackage.code'), key: 'code', width: 12 }, { header: booksWords.t('closePackage.account'), key: 'name', width: 32 }, { header: booksWords.t('closePackage.type'), key: 'type', width: 14 },
+      { header: booksWords.t('closePackage.debits'), key: 'debit', width: 16, money: true }, { header: booksWords.t('closePackage.credits'), key: 'credit', width: 16, money: true }, { header: booksWords.t('closePackage.balance'), key: 'net', width: 16, money: true },
     ],
     rows: [
       ...tbRows.map(r => ({ code: r.code, name: r.name, type: r.type, debit: units(r.debit), credit: units(r.credit), net: units(r.debit - r.credit) })),
-      { code: '', name: `Total on ${input.monthEnd}`, type: '', debit: units(sumDebit), credit: units(sumCredit), net: units(sumDebit - sumCredit) },
+      { code: '', name: booksWords.t('closePackage.total', { monthEnd: input.monthEnd }), type: '', debit: units(sumDebit), credit: units(sumCredit), net: units(sumDebit - sumCredit) },
     ],
   };
 
   const ledger: SheetSpec = {
-    name: 'General Ledger',
+    name: booksWords.t('closePackage.generalLedger'),
     columns: [
-      { header: 'Date', key: 'date', width: 12 }, { header: 'Entry', key: 'id', width: 22 }, { header: 'Reference', key: 'ref', width: 14 },
-      { header: 'Description', key: 'desc', width: 32 }, { header: 'Account', key: 'account', width: 28 }, { header: 'Amount', key: 'amount', width: 14, money: true },
+      { header: booksWords.t('closePackage.date'), key: 'date', width: 12 }, { header: booksWords.t('closePackage.entry'), key: 'id', width: 22 }, { header: booksWords.t('closePackage.reference'), key: 'ref', width: 14 },
+      { header: booksWords.t('closePackage.description'), key: 'desc', width: 32 }, { header: booksWords.t('closePackage.account'), key: 'account', width: 28 }, { header: booksWords.t('closePackage.amount'), key: 'amount', width: 14, money: true },
     ],
     rows: [...inMonth].sort((a, b) => String(a.date).localeCompare(String(b.date)) || a.id.localeCompare(b.id)).flatMap(t => (t.lines || []).map(l => ({
       date: String(t.date || '').slice(0, 10), id: t.id, ref: t.reference || '', desc: t.description || '', account: l.accountName || l.accountId, amount: units(lineAmount(l, t)),
@@ -100,11 +103,12 @@ export function closePackageSheets(input: ClosePackageInput): SheetSpec[] {
   };
 
   const questions: SheetSpec = {
-    name: 'Questions',
+    name: booksWords.t('closePackage.questions'),
+    ownCurrency: true,
     columns: [
-      { header: 'Entry date', key: 'date', width: 12 }, { header: 'Entry', key: 'entry', width: 30 }, { header: 'Amount', key: 'amount', width: 14, money: true },
-      { header: 'Currency', key: 'currency', width: 12 }, { header: 'Status', key: 'status', width: 22 },
-      { header: 'Question', key: 'question', width: 50 }, { header: 'Latest answer', key: 'answer', width: 50 },
+      { header: booksWords.t('closePackage.entryDate'), key: 'date', width: 12 }, { header: booksWords.t('closePackage.entry'), key: 'entry', width: 30 }, { header: booksWords.t('closePackage.amount'), key: 'amount', width: 14, money: true },
+      { header: booksWords.t('closePackage.currency'), key: 'currency', width: 12 }, { header: booksWords.t('closePackage.status'), key: 'status', width: 22 },
+      { header: booksWords.t('closePackage.question'), key: 'question', width: 50 }, { header: booksWords.t('closePackage.latestAnswer'), key: 'answer', width: 50 },
     ],
     rows: input.queries.filter(q => String(q.entry?.date || '').slice(0, 7) === input.month).map(q => {
       const messages = q.messages || [];

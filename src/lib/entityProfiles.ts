@@ -8,19 +8,20 @@
  * documents look; a profile is who the entity legally is. Pure — the check and the compaction run in
  * the browser and on the server, so a save can never store what the other side would refuse.
  */
-import { taxWordsRows } from '../locales/both/tax-words';
+import { taxBothRows } from '../locales/both/tax-both';
 import { z } from 'zod';
 import { LOGO_DATA_URL, MAX_LOGO_BYTES } from './brandingConstants';
+import { appShared } from '../locales/areas/app-shared';
 
 /** What a tax identification number is, beside the country that issued it. */
 export const TAX_ID_KINDS = ['vat', 'company', 'tax', 'other'] as const;
 export type TaxIdKind = (typeof TAX_ID_KINDS)[number];
 
 export const TAX_ID_KIND_LABELS: Record<TaxIdKind, { en: string; he: string }> = {
-  vat: taxWordsRows['entityProfiles.vat'],
-  company: taxWordsRows['entityProfiles.company'],
-  tax: taxWordsRows['entityProfiles.tax'],
-  other: taxWordsRows['entityProfiles.other'],
+  vat: taxBothRows['entityProfiles.vat'],
+  company: taxBothRows['entityProfiles.company'],
+  tax: taxBothRows['entityProfiles.tax'],
+  other: taxBothRows['entityProfiles.other'],
 };
 
 /** One identification number: the country that issued it (ISO 3166-1 alpha-2) and what it is. */
@@ -195,30 +196,30 @@ export function entityProfilesProblem(value: unknown, options: {
    */
   storedKeys?: Iterable<string>;
 } = {}): string | null {
-  if (value === null || typeof value !== 'object' || Array.isArray(value)) return 'Send the entity profiles as an object.';
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return appShared.t('entityProfiles.sendEntityProfilesAsObject');
   const shape = z.object({ books: formProfileSchema.optional(), labels: z.record(z.string(), formProfileSchema).optional() }).safeParse(value);
-  if (!shape.success) return shape.error.issues[0]?.message || 'Check the entity profiles.';
+  if (!shape.success) return shape.error.issues[0]?.message || appShared.t('entityProfiles.checkEntityProfiles');
   // keys are checked as sent: a profile emptied to nothing is dropped, but its key must still be well formed
   const stored = new Set(options.storedKeys || []);
   for (const key of Object.keys(shape.data.labels || {})) {
     if (stored.has(key) && key && key.length <= 200) continue;
-    if (!key || key.length > 200 || !LABEL_KEY.test(key)) return 'A label profile is keyed "dimension:node" (e.g. world:World A).';
+    if (!key || key.length > 200 || !LABEL_KEY.test(key)) return appShared.t('entityProfiles.labelProfileKeyedDimensionNode');
   }
   const parsed = profilesSchema.safeParse(compactEntityProfiles(shape.data));
-  if (!parsed.success) return parsed.error.issues[0]?.message || 'Check the entity profiles.';
+  if (!parsed.success) return parsed.error.issues[0]?.message || appShared.t('entityProfiles.checkEntityProfiles');
   const compacted = parsed.data as EntityProfiles;
   const targets = Object.keys(compacted.labels || {}).length + (compacted.books ? 1 : 0);
-  if (targets > MAX_ENTITY_PROFILES) return `A workspace may describe at most ${MAX_ENTITY_PROFILES} entities.`;
+  if (targets > MAX_ENTITY_PROFILES) return appShared.t('entityProfiles.workspaceMayDescribeMostEntities', { maxEntityProfiles: MAX_ENTITY_PROFILES });
   const logos = entityLogoBytes(compacted);
-  if (logos > MAX_TOTAL_LOGO_BYTES) return `All logos together may be at most ${MAX_TOTAL_LOGO_BYTES / 1024} KB; these are ${Math.ceil(logos / 1024)} KB. Use smaller logos or remove one.`;
+  if (logos > MAX_TOTAL_LOGO_BYTES) return appShared.t('entityProfiles.allLogosTogetherMayBe', { maxTotalLogoBytes: MAX_TOTAL_LOGO_BYTES / 1024, ceil: Math.ceil(logos / 1024) });
   const parents = new Map(Object.entries(compacted.labels || {}).map(([key, profile]) => [key, profile.parentEntityKey]));
   for (const [key, parent] of parents) {
     if (!parent) continue;
-    if (parent === key) return 'An entity cannot be its own parent.';
+    if (parent === key) return appShared.t('entityProfiles.entityCannotBeItsOwn');
     const seen = new Set([key]);
     let current: string | undefined = parent;
     while (current && parents.has(current)) {
-      if (seen.has(current)) return 'Entity parent relationships cannot contain a cycle.';
+      if (seen.has(current)) return appShared.t('entityProfiles.entityParentRelationshipsCannotContain');
       seen.add(current);
       current = parents.get(current);
     }

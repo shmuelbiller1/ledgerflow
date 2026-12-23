@@ -7,6 +7,7 @@
  * are vendors marked "bills not expected". Dates are compared as calendar days (no time zones).
  */
 import type { Bill, Vendor } from '../types';
+import { tradeWords } from '../locales/areas/trade-words';
 
 export interface ExpectedBill {
   vendorId: string;
@@ -79,12 +80,12 @@ export function expectedBills(bills: Bill[], vendors: Pick<Vendor, 'id' | 'name'
 
 /** "every month", "every 2 weeks", "every 3 months", "every 10 days". */
 export function cadenceLabel(days: number): string {
-  if (days >= 26 && days <= 35) return 'every month';
-  if (days >= 84 && days <= 98) return 'every 3 months';
-  if (days >= 55 && days <= 66) return 'every 2 months';
-  if (days >= 13 && days <= 15) return 'every 2 weeks';
-  if (days >= 6 && days <= 8) return 'every week';
-  return `every ${days} days`;
+  if (days >= 26 && days <= 35) return tradeWords.t('expectedBills.everyMonth');
+  if (days >= 84 && days <= 98) return tradeWords.t('expectedBills.every3Months');
+  if (days >= 55 && days <= 66) return tradeWords.t('expectedBills.every2Months');
+  if (days >= 13 && days <= 15) return tradeWords.t('expectedBills.every2Weeks');
+  if (days >= 6 && days <= 8) return tradeWords.t('expectedBills.everyWeek');
+  return tradeWords.t('expectedBills.everyDays', { days });
 }
 
 /** Vendors whose bills come from an active recurring bill schedule (BE-08). */

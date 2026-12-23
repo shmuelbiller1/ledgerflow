@@ -1,13 +1,14 @@
 import type { ChartAccount, InventoryItem } from '../types';
 import { resolveAccountRole } from './accountUtils';
+import { stockWords } from '../locales/areas/stock-words';
 
 /** Why stock changes (the server's /inventory/adjust `type`, plus a stock count). */
 export type StockChangeKind = 'purchase' | 'opening' | 'adjustment' | 'count';
 
 export const STOCK_CHANGE_LABELS: Record<Exclude<StockChangeKind, 'count'>, string> = {
-  adjustment: 'Correction (damaged, lost, found)',
-  purchase: 'Stock received (bought)',
-  opening: 'Opening stock',
+  get adjustment() { return stockWords.t('inventoryAccounts.correctionDamagedLostFound'); },
+  get purchase() { return stockWords.t('inventoryAccounts.stockReceivedBought'); },
+  get opening() { return stockWords.t('inventoryAccounts.openingStock'); },
 };
 
 const active = (a: ChartAccount) => !a.isArchived;

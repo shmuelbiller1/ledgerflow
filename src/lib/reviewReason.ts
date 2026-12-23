@@ -9,6 +9,7 @@
 import type { AutoRule, ChartAccount, Transaction } from '../types';
 import type { CalibratedAutoPostDecision } from './practiceAutomation';
 import { suggestFromRules } from './bankRules';
+import { appHelpWords } from '../locales/areas/app-help';
 
 export type ReviewReasonKind = 'rule' | 'history' | 'guess' | 'none';
 
@@ -47,19 +48,19 @@ export function reviewReason(input: {
   const ruleAccount = live(ruled?.accountId);
   if (ruled && ruleAccount) {
     const rule = rules.find(r => r.id === ruled.ruleIds[0]);
-    const name = rule?.name || rule?.condition.vendor || rule?.condition.descriptionContains || 'a rule';
+    const name = rule?.name || rule?.condition.vendor || rule?.condition.descriptionContains || appHelpWords.t('reviewReason.rule');
     // a rule named after its decision ("Shell → Fuel", EU-C3) already says where it goes
-    return { kind: 'rule', accountId: ruleAccount.id, accountName: ruleAccount.name, text: name.includes('→') ? `rule: ${name}` : `rule: ${name} → ${ruleAccount.name}` };
+    return { kind: 'rule', accountId: ruleAccount.id, accountName: ruleAccount.name, text: name.includes('→') ? appHelpWords.t('reviewReason.rule2', { name }) : appHelpWords.t('reviewReason.rule3', { name, name2: ruleAccount.name }) };
   }
 
   const historyAccount = live(calibration?.suggestedAccountId);
   if (calibration && historyAccount && calibration.sampleSize >= 2 && calibration.unchangedCount === calibration.sampleSize) {
-    return { kind: 'history', accountId: historyAccount.id, accountName: historyAccount.name, text: `same as the last ${calibration.sampleSize} times → ${historyAccount.name}` };
+    return { kind: 'history', accountId: historyAccount.id, accountName: historyAccount.name, text: appHelpWords.t('reviewReason.sameAsLastTimes', { sampleSize: calibration.sampleSize, name: historyAccount.name }) };
   }
 
   const onLine = lineAccount(tx, accounts);
   if (onLine && !onLine.isArchived && !onLine.archived) {
-    return { kind: 'guess', accountId: onLine.id, accountName: onLine.name, text: `guess → ${onLine.name}` };
+    return { kind: 'guess', accountId: onLine.id, accountName: onLine.name, text: appHelpWords.t('reviewReason.guess', { name: onLine.name }) };
   }
-  return { kind: 'none', text: 'no rule or history yet' };
+  return { kind: 'none', text: appHelpWords.t('reviewReason.noRuleHistoryYet') };
 }

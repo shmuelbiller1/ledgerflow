@@ -1,3 +1,5 @@
+import { recordWords } from '../locales/areas/record-words';
+import { recordShared } from '../locales/areas/record-shared';
 /** Nonfinancial metadata only. Posting, balances, prices and quantities are deliberately absent. */
 export const RECORD_DETAIL_FIELDS = {
   customers: ['name', 'email', 'phone', 'address', 'notes'],
@@ -23,32 +25,32 @@ export interface DetailAdapter {
 }
 function guard(adapter: DetailAdapter, session: DetailSession, write: boolean) {
   const current = adapter.session();
-  if (!current || current.uid !== session.uid || current.workspaceId !== session.workspaceId || current.sampleSession !== session.sampleSession) throw new Error('Workspace or signed-in user changed. Reopen this record.');
-  if (write && !current.writable) throw new Error('Your current workspace role cannot edit this record.');
+  if (!current || current.uid !== session.uid || current.workspaceId !== session.workspaceId || current.sampleSession !== session.sampleSession) throw new Error(recordWords.t('recordDetails.workspaceSignedUserChangedReopen'));
+  if (write && !current.writable) throw new Error(recordWords.t('recordDetails.yourCurrentWorkspaceRoleCannot'));
 }
 export async function loadRecordDetails(adapter: DetailAdapter, target: DetailTarget): Promise<DetailData> {
   const session = adapter.session();
-  if (!session) throw new Error('Sign in and select a workspace to edit details.');
+  if (!session) throw new Error(recordWords.t('recordDetails.signSelectWorkspaceEditDetails'));
   const record = await adapter.read(target); guard(adapter, session, false);
-  if (!record || record.workspaceId !== session.workspaceId) throw new Error('This record is unavailable in the current workspace.');
+  if (!record || record.workspaceId !== session.workspaceId) throw new Error(recordWords.t('inlineRecordFields.recordUnavailableCurrentWorkspace'));
   return record;
 }
 export async function saveRecordDetails(adapter: DetailAdapter, target: DetailTarget, baseline: DetailData, draft: Record<string, string>): Promise<DetailData> {
   const session = adapter.session();
-  if (!session) throw new Error('Sign in and select a workspace to edit details.');
+  if (!session) throw new Error(recordWords.t('recordDetails.signSelectWorkspaceEditDetails'));
   guard(adapter, session, true);
-  if (!draft.name?.trim()) throw new Error('Name is required.');
+  if (!draft.name?.trim()) throw new Error(recordShared.t('editableValues.nameRequired'));
   const changes: Record<string, string> = {};
   for (const key of RECORD_DETAIL_FIELDS[target.kind]) {
     if (!(key in draft)) continue;
-    if (draft[key].length > 10000) throw new Error(`${key} is too long.`);
+    if (draft[key].length > 10000) throw new Error(recordWords.t('recordDetails.tooLong', { key }));
     if (draft[key] !== String(baseline[key] ?? '')) changes[key] = draft[key];
   }
   const latest = await adapter.read(target); guard(adapter, session, true);
-  if (!latest || latest.workspaceId !== session.workspaceId || baseline.workspaceId !== session.workspaceId) throw new Error('This record is unavailable in the current workspace.');
-  for (const key of Object.keys(changes)) if (String(latest[key] ?? '') !== String(baseline[key] ?? '')) throw new Error('Someone changed these details. Reopen the record before saving.');
+  if (!latest || latest.workspaceId !== session.workspaceId || baseline.workspaceId !== session.workspaceId) throw new Error(recordWords.t('inlineRecordFields.recordUnavailableCurrentWorkspace'));
+  for (const key of Object.keys(changes)) if (String(latest[key] ?? '') !== String(baseline[key] ?? '')) throw new Error(recordWords.t('recordDetails.someoneChangedTheseDetailsReopen'));
   if (target.kind === 'projects' && 'name' in changes) {
-    if (!adapter.guardProjectRename) throw new Error('Project renaming needs a checked reference history.');
+    if (!adapter.guardProjectRename) throw new Error(recordWords.t('recordDetails.projectRenamingNeedsCheckedReference'));
     adapter.guardProjectRename(target, String(latest.name ?? ''));
   }
   if (Object.keys(changes).length) {

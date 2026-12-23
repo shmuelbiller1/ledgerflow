@@ -12,6 +12,7 @@
  *   retry replays it and a chunk sent with another account mapping is a new request, not a 409.
  */
 import { postingLock, WORLDS_UNKNOWN, type PeriodLockSettings } from './periodLock';
+import { importWords } from '../locales/areas/import-words';
 
 export interface MigrationRow {
   date: string;
@@ -75,7 +76,7 @@ export function contentKey(value: unknown): Promise<string> {
 
 /** The wizard's refusal when the preflight found problems (the first three rows named). */
 export function preflightMessage(problems: readonly string[]): string {
-  return `Nothing was imported. ${problems.length} row(s) cannot be posted: ${problems.slice(0, 3).join(' ')}${problems.length > 3 ? ' …' : ''}`;
+  return importWords.t('migrationImport.nothingWasImportedRowS', { count: problems.length, problems: problems.slice(0, 3).join(' '), value: problems.length > 3 ? ' …' : '' });
 }
 
 /** An account an earlier attempt of this import created (same name and type), reused instead of a second one. */

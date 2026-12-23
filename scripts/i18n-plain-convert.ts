@@ -29,6 +29,8 @@ export interface PlainOptions {
   hebrew: ReadonlyMap<string, string>;
   /** places a person has said are shown, not stored: `file:line`, or `file:line=text` for one text the scanner does not list */
   also?: ReadonlySet<string>;
+  /** English a person has said is data: every place that writes it stays as it is */
+  leave?: ReadonlySet<string>;
   dryRun?: boolean;
   program?: ts.Program;
 }
@@ -150,7 +152,7 @@ class AreaRows {
     for (const [id, text] of Object.entries(this.en)) if (!this.byEnglish.has(text)) this.byEnglish.set(text, id);
     const modulePath = path.join(rootDir, AREAS_DIR, `${name}.ts`);
     const source = fs.existsSync(modulePath) ? fs.readFileSync(modulePath, 'utf8') : '';
-    this.exportName = /export const (\w+) = defineArea/.exec(source)?.[1] ?? `${camel(name)}Words`;
+    this.exportName = /export const (\w+) = defineArea/.exec(source)?.[1] ?? `${camel(name.replace(/-words$/, ''))}Words`;
   }
   id(prefix: string, en: string, he: string): string {
     const existing = this.byEnglish.get(en);
@@ -212,7 +214,7 @@ class FileConverter {
   private readonly names: Set<string>;
   private readonly notText: NotText;
 
-  constructor(readonly sf: ts.SourceFile, readonly file: string, readonly area: AreaRows, readonly options: PlainOptions, readonly checker: ts.TypeChecker, readonly result: PlainResult) {
+  constructor(readonly sf: ts.SourceFile, readonly file: string, readonly area: AreaRows, readonly options: PlainOptions, readonly checker: ts.TypeChecker, readonly result: PlainResult, readonly refused: Set<ts.Node>) {
     this.text = sf.text;
     this.notText = readNotText(options.rootDir);
     const base = path.basename(file).replace(/\.tsx?$/, '');
@@ -224,10 +226,10 @@ class FileConverter {
     };
     collect(sf);
     const importName = new RegExp(`import \\{ ${area.exportName}(?: as (\\w+))? \\} from`).exec(this.text);
-    this.areaVar = importName ? importName[1] ?? area.exportName : this.names.has(area.exportName) ? `${camel(area.name)}Words` : area.exportName;
+    this.areaVar = importName ? importName[1] ?? area.exportName : this.names.has(area.exportName) ? `${camel(area.name)}AreaWords` : area.exportName;
     const hook = new RegExp(`const (\\w+) = useArea\\(${this.areaVar}\\)`).exec(this.text);
     this.hookVar = hook?.[1] ?? ['t', 'words', 'w', 'tx'].find(name => !this.names.has(name)) ?? 'areaText';
-    for (const spot of plainSpots(sf)) if (this.wanted(spot)) this.spots.set(spot.node, spot);
+    for (const spot of plainSpots(sf)) if (!refused.has(spot.node) && this.wanted(spot)) this.spots.set(spot.node, spot);
     const named = (node: ts.Node) => {
       if (ts.isExpression(node) && isStringish(node) && options.also?.has(`${file}:${this.line(node)}=${spotText(node)}`)) this.spots.set(node, { node, kind: 'sentence', where: 'named', sure: true });
       else ts.forEachChild(node, named);
@@ -350,7 +352,6 @@ class FileConverter {
     return this.valueParts(cur, jsx);
   }
 
-  /** The code that shows the parts: a row per form, chosen by the same conditions. */
   /**
    * A line of separate statements (`3 of 5 done · 2 blocking`, or two full sentences) with several choices in it is
    * one row per statement, not one row per mix of them. A sentence itself is never cut.
@@ -434,6 +435,7 @@ class FileConverter {
   }
 
   private row(english: string, values: { name: string; code: string }[], nodes: boolean, at: ts.Node): string {
+    if (this.options.leave?.has(english)) throw new Error('data, not words for the screen');
     const he = this.options.hebrew.get(`${this.area.name}::${english}`) ?? this.options.hebrew.get(english) ?? '';
     if (!he) this.result.missingHebrew.push({ area: this.area.name, en: english, file: `${this.file}:${this.line(at)}` });
     const id = this.area.id(this.prefix, english, he);
@@ -513,6 +515,7 @@ class FileConverter {
       const lists = this.statements(this.parts(node, false));
       code = lists.length === 1 ? this.render(lists[0], node) : `\`${lists.map(list => `\${${this.render(list, node)}}`).join('')}\``;
     } catch (error) {
+      this.refused.add(node);
       this.list(node, (error as Error).message);
       return;
     }
@@ -773,9 +776,15 @@ export function convertPlain(options: PlainOptions): PlainResult {
     const name = options.areaFor(file);
     const area = areas.get(name) ?? new AreaRows(options.rootDir, name);
     areas.set(name, area);
-    const converter = new FileConverter(sf, file, area, options, checker, result);
-    const text = converter.run();
-    result.listed.push(...converter.listed);
+    let text: string | undefined;
+    // a place that could not be moved is left out and the file is read again, so nothing round it changes either
+    const refused = new Set<ts.Node>();
+    for (let seen = -1; seen < refused.size;) {
+      seen = refused.size;
+      const converter = new FileConverter(sf, file, area, options, checker, result, refused);
+      text = converter.run();
+      result.listed.push(...converter.listed);
+    }
     if (text !== undefined && text !== sf.text) {
       result.changed.push(file);
       writes.push({ file, text });

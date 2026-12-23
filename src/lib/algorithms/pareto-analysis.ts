@@ -3,17 +3,18 @@ import { formatCurrency } from '../../lib/moneyFormat';
 import { convertMinorUnits, minorToMajor } from '../currencyMinorUnits';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 import { percentOf } from '../percentBar';
+import { insightWords } from '../../locales/areas/insight-words';
 
 export const PARETO_ANALYSIS_ALGO: AlgorithmDefinition = {
   id: 'intelligence_pareto',
-  name: 'Pareto (80/20) Concentration',
+  get name() { return insightWords.t('paretoAnalysis.pareto8020Concentration'); },
   domain: 'finance',
   tags: ['Concentration', 'Risk', 'Vendors', 'Revenue'],
-  description: 'Applies the Pareto Principle to determine if 80% of cash flow is concentrated within a small subset of vendors or customers, indicating high reliance risk.',
+  get description() { return insightWords.t('paretoAnalysis.appliesParetoPrincipleDetermineIf'); },
   inputs: [
     {
       key: 'analyzeRevenue',
-      label: 'Analyze Revenue (1) or Expenses (0)',
+      get label() { return insightWords.t('paretoAnalysis.analyzeRevenue1Expenses0'); },
       min: 0,
       max: 1,
       step: 1,
@@ -75,7 +76,7 @@ export const PARETO_ANALYSIS_ALGO: AlgorithmDefinition = {
     
     if (sortedEntities.length === 0 || totalVolume === 0) {
       return {
-        metrics: [{ label: 'Status', value: 'No Data' }],
+        metrics: [{ label: insightWords.t('assetAmortizer.status'), value: 'No Data' }],
         charts: [],
         insights: ['No relevant transactions found for the selected analysis mode.']
       };
@@ -129,17 +130,17 @@ export const PARETO_ANALYSIS_ALGO: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: 'Total Entities', value: sortedEntities.length },
-        { label: 'Entities to 80%', value: entitiesTo80, color: concentrationPct <= 20 ? 'text-rose-500' : 'text-slate-500' },
-        { label: 'Concentration', value: `${concentrationPct.toFixed(1)}%`, color: concentrationPct <= 20 ? 'text-rose-500' : 'text-slate-500' }
+        { label: insightWords.t('paretoAnalysis.totalEntities'), value: sortedEntities.length },
+        { label: insightWords.t('paretoAnalysis.entities80'), value: entitiesTo80, color: concentrationPct <= 20 ? 'text-rose-500' : 'text-slate-500' },
+        { label: insightWords.t('paretoAnalysis.concentration'), value: `${concentrationPct.toFixed(1)}%`, color: concentrationPct <= 20 ? 'text-rose-500' : 'text-slate-500' }
       ],
       charts: [
         {
           config: {
             xKey: 'Entity',
             yKeys: [
-              { key: 'Volume', name: 'Volume', color: '#94a3b8', type: 'bar' },
-              { key: 'Cumulative (%)', name: 'Cumulative (%)', color: '#6366f1', type: 'line' }
+              { key: 'Volume', name: insightWords.t('paretoAnalysis.volume'), color: '#94a3b8', type: 'bar' },
+              { key: 'Cumulative (%)', name: insightWords.t('paretoAnalysis.cumulative'), color: '#6366f1', type: 'line' }
             ]
           },
           data: chartData

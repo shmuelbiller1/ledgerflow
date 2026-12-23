@@ -1,3 +1,4 @@
+import { taxShared } from '../../locales/areas/tax-shared';
 /**
  * Tax profiles (docs/PLAN.md §6): tax follows the entity, not only the workspace. A profile belongs to
  * the books, or to a label value (an entity, a location, a branch, or another label). It says where that
@@ -165,39 +166,39 @@ const text = (v: unknown, max: number) => v === undefined || (typeof v === 'stri
 function placeProblem(place: unknown, where: string): string | null {
   if (place === undefined) return null;
   const p = place as Partial<TaxPlace> | null;
-  if (!p || typeof p !== 'object') return `${where}: the place is not readable`;
-  if (typeof p.country !== 'string' || !/^[A-Z]{2}$/.test(p.country)) return `${where}: the country is a two-letter code (US, IL)`;
-  if (p.state !== undefined && !/^[A-Z0-9]{1,3}$/.test(String(p.state))) return `${where}: the state is a short code (TX, CA)`;
-  if (p.region !== undefined && !/^[A-Z0-9]{1,3}$/.test(String(p.region))) return `${where}: the region is a short code (TX, CA)`;
-  for (const k of ['county', 'city', 'district', 'postalCode'] as const) if (!text(p[k], 80)) return `${where}: the ${k === 'postalCode' ? 'postal code' : k} is 1 to 80 characters`;
+  if (!p || typeof p !== 'object') return taxShared.t('profile.placeNotReadable', { where });
+  if (typeof p.country !== 'string' || !/^[A-Z]{2}$/.test(p.country)) return taxShared.t('profile.countryTwoLetterCodeUs', { where });
+  if (p.state !== undefined && !/^[A-Z0-9]{1,3}$/.test(String(p.state))) return taxShared.t('profile.stateShortCodeTxCa', { where });
+  if (p.region !== undefined && !/^[A-Z0-9]{1,3}$/.test(String(p.region))) return taxShared.t('profile.regionShortCodeTxCa', { where });
+  for (const k of ['county', 'city', 'district', 'postalCode'] as const) if (!text(p[k], 80)) return k === 'postalCode' ? taxShared.t('profile.postalCode180Characters', { where }) : taxShared.t('profile.180Characters', { where, k });
   return null;
 }
 
 function profileProblem(profile: unknown, where: string): string | null {
   const p = profile as TaxProfile | null;
-  if (!p || typeof p !== 'object' || Array.isArray(p)) return `${where}: not readable`;
-  if (!text(p.name, 120)) return `${where}: the name is 1 to 120 characters`;
-  if (p.basis !== undefined && p.basis !== 'accrual' && p.basis !== 'cash') return `${where}: the basis is accrual or cash`;
+  if (!p || typeof p !== 'object' || Array.isArray(p)) return taxShared.t('profile.notReadable', { where });
+  if (!text(p.name, 120)) return taxShared.t('profile.name1120Characters', { where });
+  if (p.basis !== undefined && p.basis !== 'accrual' && p.basis !== 'cash') return taxShared.t('profile.basisAccrualCash', { where });
   if (p.advanceTaxRatePercent !== undefined) {
     if (typeof p.advanceTaxRatePercent !== 'number' || !Number.isFinite(p.advanceTaxRatePercent) || p.advanceTaxRatePercent < 0 || p.advanceTaxRatePercent > 100) {
-      return `${where}: the advance tax rate is a percentage between 0 and 100`;
+      return taxShared.t('profile.advanceTaxRatePercentageBetween', { where });
     }
   }
   if (p.advanceTaxFrequency !== undefined && p.advanceTaxFrequency !== 'monthly' && p.advanceTaxFrequency !== 'bimonthly') {
-    return `${where}: the advance tax frequency is monthly or bimonthly`;
+    return taxShared.t('profile.advanceTaxFrequencyMonthlyBimonthly', { where });
   }
   const place = placeProblem(p.place, where);
   if (place) return place;
   if (p.registrations !== undefined) {
-    if (!Array.isArray(p.registrations) || p.registrations.length > 30) return `${where}: up to 30 registrations`;
+    if (!Array.isArray(p.registrations) || p.registrations.length > 30) return taxShared.t('profile.up30Registrations', { where });
     for (const r of p.registrations) {
-      if (!r || !KINDS.includes(r.kind)) return `${where}: a registration's kind is not known`;
-      if (typeof r.number !== 'string' || !/^[A-Za-z0-9 .\-/]{1,40}$/.test(r.number.trim())) return `${where}: a registration number is 1 to 40 letters, digits, spaces, dots, dashes or slashes`;
+      if (!r || !KINDS.includes(r.kind)) return taxShared.t('profile.registrationsKindNotKnown', { where });
+      if (typeof r.number !== 'string' || !/^[A-Za-z0-9 .\-/]{1,40}$/.test(r.number.trim())) return taxShared.t('profile.registrationNumber140Letters', { where });
       const rp = placeProblem(r.place, `${where}, registration ${r.number}`);
-      if (rp || !r.place) return rp || `${where}: registration ${r.number} needs its place`;
-      if (r.filing !== undefined && !FREQUENCIES.includes(r.filing)) return `${where}: registration ${r.number} has an unknown filing frequency`;
-      for (const d of [r.validFrom, r.validTo]) if (d !== undefined && !YMD.test(String(d))) return `${where}: registration ${r.number} has a date that is not YYYY-MM-DD`;
-      if (r.validFrom && r.validTo && r.validFrom > r.validTo) return `${where}: registration ${r.number} ends before it starts`;
+      if (rp || !r.place) return rp || taxShared.t('profile.registrationNeedsItsPlace', { where, number: r.number });
+      if (r.filing !== undefined && !FREQUENCIES.includes(r.filing)) return taxShared.t('profile.registrationHasUnknownFilingFrequency', { where, number: r.number });
+      for (const d of [r.validFrom, r.validTo]) if (d !== undefined && !YMD.test(String(d))) return taxShared.t('profile.registrationHasDateNotYyyy', { where, number: r.number });
+      if (r.validFrom && r.validTo && r.validFrom > r.validTo) return taxShared.t('profile.registrationEndsBeforeStarts', { where, number: r.number });
     }
   }
   return null;
@@ -206,14 +207,14 @@ function profileProblem(profile: unknown, where: string): string | null {
 /** What is wrong with profiles sent to be saved, or null. */
 export function taxProfilesProblem(value: unknown): string | null {
   const v = value as TaxProfiles | null;
-  if (!v || typeof v !== 'object' || Array.isArray(v)) return 'The tax profiles are not readable';
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return taxShared.t('profile.taxProfilesNotReadable');
   if (v.books !== undefined) { const p = profileProblem(v.books, 'The books\' profile'); if (p) return p; }
   if (v.labels !== undefined) {
-    if (!v.labels || typeof v.labels !== 'object' || Array.isArray(v.labels)) return 'The label profiles are not readable';
+    if (!v.labels || typeof v.labels !== 'object' || Array.isArray(v.labels)) return taxShared.t('profile.labelProfilesNotReadable');
     const keys = Object.keys(v.labels);
-    if (keys.length > 500) return 'Up to 500 label profiles';
+    if (keys.length > 500) return taxShared.t('profile.up500LabelProfiles');
     for (const key of keys) {
-      if (!/^[A-Za-z0-9_-]{1,40}:[^:\s][^:]{0,199}$/.test(key)) return `"${key}" is not a label (label:value)`;
+      if (!/^[A-Za-z0-9_-]{1,40}:[^:\s][^:]{0,199}$/.test(key)) return taxShared.t('profile.notLabelLabelValue', { key });
       const p = profileProblem(v.labels[key], `The profile of ${key}`);
       if (p) return p;
     }

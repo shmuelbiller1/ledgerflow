@@ -487,5 +487,9 @@
   "warrantyRegisterPanel.warrantyEndDateSaved": "תאריך סיום האחריות נשמר עבור {serial}.",
   "israeliBankCodesReportView.bank": "בנק",
   "israeliBankCodesReportView.clearing": "סליקה",
-  "israeliBankCodesReportView.retired": "בוטל"
+  "israeliBankCodesReportView.retired": "בוטל",
+  "agedReceivablesByRepReportView.noSalesRep": "ללא איש מכירות",
+  "salesByTerritoryReportView.unassigned": "לא משויך",
+  "cycleCountReportView.countPostingNote": "סימון גיליון כמוכן לא רושם אותו: התאמת ספירת המלאי נרשמת דרך ספירת המלאי במסך המלאי (השרת כותב את הרישום ואת היסטוריית תנועות המלאי).",
+  "statementView.noEntityLabel": "(ללא תגית ישות)"
 }

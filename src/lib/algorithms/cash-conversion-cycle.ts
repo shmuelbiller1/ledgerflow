@@ -1,15 +1,16 @@
 import { AlgorithmDefinition, AlgoResult } from './types';
 import { openingDebitCents } from '../accountUtils';
 import { isPostable, lineAmount } from '../../lib/txFilters';
+import { insightWords } from '../../locales/areas/insight-words';
 
 export const CASH_CONVERSION_CYCLE_ALGO: AlgorithmDefinition = {
   id: 'ops_1',
-  name: 'Cash Conversion Cycle (CCC)',
+  get name() { return insightWords.t('cashConversionCycle.cashConversionCycleCcc'); },
   domain: 'operations',
   tags: ['Working Capital', 'Efficiency', 'Inventory', 'Receivables', 'Payables'],
-  description: 'Calculates the days it takes to convert resource inputs into cash flows (DIO + DSO - DPO). Lower is better.',
+  get description() { return insightWords.t('cashConversionCycle.calculatesDaysTakesConvertResource'); },
   inputs: [
-    { key: 'annualizationDays', label: 'Annualization Factor (Days)', min: 30, max: 365, step: 1, defaultValue: 365 }
+    { key: 'annualizationDays', get label() { return insightWords.t('cashConversionCycle.annualizationFactorDays'); }, min: 30, max: 365, step: 1, defaultValue: 365 }
   ],
   compute: (ctx, inputs: { "annualizationDays": number; [key: string]: unknown }): AlgoResult => {
     const { transactions, accounts, accounting } = ctx;
@@ -70,7 +71,7 @@ export const CASH_CONVERSION_CYCLE_ALGO: AlgorithmDefinition = {
 
     if (cogs === 0 || revenue === 0) {
       return {
-        metrics: [{ label: 'Status', value: 'Missing P&L Data' }],
+        metrics: [{ label: insightWords.t('assetAmortizer.status'), value: 'Missing P&L Data' }],
         charts: [],
         insights: ['CCC calculation requires non-zero Revenue and Cost of Goods Sold to determine turnover ratios.']
       };
@@ -92,9 +93,9 @@ export const CASH_CONVERSION_CYCLE_ALGO: AlgorithmDefinition = {
     const ccc = dio + dso - dpo;
 
     const chartData = [
-       { Metric: 'Days Inventory (DIO)', Days: Number.parseFloat(dio.toFixed(1)) },
-       { Metric: 'Days Sales (DSO)', Days: Number.parseFloat(dso.toFixed(1)) },
-       { Metric: 'Days Payable (DPO)', Days: -Number.parseFloat(dpo.toFixed(1)) } // Negative as it offsets
+       { Metric: insightWords.t('cashConversionCycle.daysInventoryDio'), Days: Number.parseFloat(dio.toFixed(1)) },
+       { Metric: insightWords.t('cashConversionCycle.daysSalesDso'), Days: Number.parseFloat(dso.toFixed(1)) },
+       { Metric: insightWords.t('cashConversionCycle.daysPayableDpo'), Days: -Number.parseFloat(dpo.toFixed(1)) } // Negative as it offsets
     ];
 
     let cccColor = 'green';
@@ -104,16 +105,16 @@ export const CASH_CONVERSION_CYCLE_ALGO: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: 'Cash Conversion Cycle', value: `${Math.round(ccc)} Days`, color: cccColor, trend: cccTrend },
-        { label: 'DIO (Inventory)', value: `${Math.round(dio)} Days` },
-        { label: 'DSO (Receivables)', value: `${Math.round(dso)} Days` },
-        { label: 'DPO (Payables)', value: `${Math.round(dpo)} Days` }
+        { label: insightWords.t('cashConversionCycle.cashConversionCycle'), value: `${Math.round(ccc)} Days`, color: cccColor, trend: cccTrend },
+        { label: insightWords.t('cashConversionCycle.dioInventory'), value: `${Math.round(dio)} Days` },
+        { label: insightWords.t('cashConversionCycle.dsoReceivables'), value: `${Math.round(dso)} Days` },
+        { label: insightWords.t('cashConversionCycle.dpoPayables'), value: `${Math.round(dpo)} Days` }
       ],
       charts: [
         {
           config: {
             xKey: 'Metric',
-            yKeys: [{ key: 'Days', name: 'Days Impact', color: '#3b82f6', type: 'bar' }]
+            yKeys: [{ key: 'Days', name: insightWords.t('cashConversionCycle.daysImpact'), color: '#3b82f6', type: 'bar' }]
           },
           data: chartData
         }

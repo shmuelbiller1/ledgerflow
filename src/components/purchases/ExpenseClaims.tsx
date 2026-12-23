@@ -108,7 +108,7 @@ export default function ExpenseClaims({ bills, vendors, accounts, userRole: role
                 </span>
                 <span className="font-mono font-bold">{formatCurrency(b.amountCents || 0, b.currency || currency)}</span>
                 {problem ? (
-                  <span className="text-xs text-[var(--muted)]">{problem === 'Only owners and accountants approve expense claims' ? t('expenseClaims.waitingApproval') : problem}</span>
+                  <span className="text-xs text-[var(--muted)]">{role !== 'owner' && role !== 'accountant' ? t('expenseClaims.waitingApproval') : problem}</span>
                 ) : rejecting === b.id ? (
                   <span className="flex items-center gap-2">
                     <label htmlFor={`reject-${b.id}`} className="sr-only">{t('expenseClaims.whyRejected')}</label>

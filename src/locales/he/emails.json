@@ -38,14 +38,5 @@
   "dunningLetters.2.subject": "תזכורת שנייה: חשבונית {number} בפיגור",
   "dunningLetters.2.body": "שלום {customer},\n\nחשבונית {number} הייתה לתשלום ב-{due} ומאז עברו {days} ימים. היתרה לתשלום היא {amount}.\n\nאנא סדרו את התשלום, או צרו איתנו קשר היום אם יש בעיה בחשבונית.\n\nבברכה,\n{company}",
   "dunningLetters.3.subject": "הודעה אחרונה: חשבונית {number}",
-  "dunningLetters.3.body": "שלום {customer},\n\nחשבונית {number} הייתה לתשלום ב-{due} ועדיין לא שולמה, {days} ימים אחרי מועד הפירעון. היתרה לתשלום היא {amount}.\n\nזו התזכורת האחרונה שלנו לפני צעדים נוספים. אנא שלמו את הסכום במלואו, או צרו איתנו קשר בהקדם.\n\nבברכה,\n{company}",
-  "certificateReminder.notRecorded": "לא נרשם",
-  "certificateReminder.kindRegards": "בברכה,\n{entity}",
-  "certificateReminder.kindRegards2": "בברכה,",
-  "certificateReminder.requestUpdatedTaxExemptionCertificate": "בקשה לאישור פטור ממס מעודכן — {customer}",
-  "certificateReminder.hello": "שלום {customer},",
-  "certificateReminder.pleaseSendUsCurrentTax": "לשם המשך העבודה התקינה אנא שלחו לנו אישור פטור ממס בתוקף.",
-  "certificateReminder.thisLetterRequestOnlyNot": "מסמך זה הוא בקשה בלבד ואינו מהווה קביעה בדבר חבות המס שלכם.",
-  "certificateReminder.recordsShowNoExpiry": "ברשומותינו לא נרשם תוקף לאישור הפטור ממס שלכם: מספר {number}, תוקף {expires} (נבדק ב-{today}).",
-  "certificateReminder.recordsShow": "ברשומותינו נרשם תוקף לאישור הפטור ממס שלכם: מספר {number}, תוקף {expires} (נבדק ב-{today})."
+  "dunningLetters.3.body": "שלום {customer},\n\nחשבונית {number} הייתה לתשלום ב-{due} ועדיין לא שולמה, {days} ימים אחרי מועד הפירעון. היתרה לתשלום היא {amount}.\n\nזו התזכורת האחרונה שלנו לפני צעדים נוספים. אנא שלמו את הסכום במלואו, או צרו איתנו קשר בהקדם.\n\nבברכה,\n{company}"
 }

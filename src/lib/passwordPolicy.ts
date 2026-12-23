@@ -1,4 +1,5 @@
 import { trimEndChars } from './textShape';
+import { appHelpWords } from '../locales/areas/app-help';
 /**
  * Password rules (Y-31), checked before a password is set (sign-up, a new password after a reset
  * link): at least 10 characters, not one of the passwords people use most, not the name part of
@@ -41,11 +42,11 @@ export function passwordProblemCode(password: string, email = ''): PasswordProbl
 /** The English sentence for a refusal code (unchanged wording). */
 export function passwordProblemSentence(code: PasswordProblemCode): string {
   switch (code) {
-    case 'tooShort': return `Use at least ${MIN_PASSWORD_LENGTH} characters`;
-    case 'tooLong': return 'Use at most 128 characters';
-    case 'common': return 'That password is one of the most used; choose another';
-    case 'repeated': return 'Do not repeat one character';
-    case 'emailName': return 'Do not use your email name in the password';
+    case 'tooShort': return appHelpWords.t('passwordPolicy.useLeastCharacters', { minPasswordLength: MIN_PASSWORD_LENGTH });
+    case 'tooLong': return appHelpWords.t('passwordPolicy.useMost128Characters');
+    case 'common': return appHelpWords.t('passwordPolicy.passwordOneMostUsedChoose');
+    case 'repeated': return appHelpWords.t('passwordPolicy.doNotRepeatOneCharacter');
+    case 'emailName': return appHelpWords.t('passwordPolicy.doNotUseYourEmail');
   }
 }
 

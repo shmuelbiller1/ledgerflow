@@ -32,6 +32,7 @@ import { formatCurrency, parseAmountToCents } from './moneyFormat';
  * invoice afterwards cannot take it back.
  */
 import { toBaseCents } from '../server/reports/partyReports';
+import { tradeWords } from '../locales/areas/trade-words';
 
 export interface InvoiceApprovalSettings {
   enabled: boolean;
@@ -228,9 +229,9 @@ export function approvalDecision(
 /** The short words on the chip; '' when there is nothing to say. */
 export function approvalChip(status: ApprovalStatus): string {
   switch (status) {
-    case 'awaiting': return 'Waiting for approval';
+    case 'awaiting': return tradeWords.t('invoiceApproval.waitingApproval');
     case 'approved': return 'Approved';
-    case 'rejected': return 'Sent back';
+    case 'rejected': return tradeWords.t('invoiceApproval.sentBack');
     default: return '';
   }
 }
@@ -245,16 +246,16 @@ export function approvalDetail(
   const { thresholdCents } = normalizeInvoiceApproval(settings);
   const limit = formatCurrency(thresholdCents, currency);
   const when = (iso?: string) => (iso ? iso.slice(0, 10) : '');
-  const on = record?.decidedAt ? ` on ${when(record.decidedAt)}` : '';
+  const on = record?.decidedAt ? ` ${tradeWords.t('invoiceApproval.on', { when: when(record.decidedAt) })}` : '';
   switch (status) {
     case 'awaiting':
       return record?.note
-        ? `Waiting for an owner or an accountant to approve it (the limit is ${limit}). It was sent back once already: ${record.note}`
-        : `Waiting for an owner or an accountant to approve it: the invoice is over the ${limit} limit, so it is not emailed yet.`;
+        ? tradeWords.t('invoiceApproval.waitingOwnerAccountantApproveLimit', { limit, note: record.note })
+        : tradeWords.t('invoiceApproval.waitingOwnerAccountantApproveInvoice', { limit });
     case 'approved':
-      return `Approved${record?.decidedBy ? ` by ${record.decidedBy}` : ''}${on}. It goes out as usual, and editing it does not take the approval back — the amount and the state did not change.`;
+      return record?.decidedBy ? tradeWords.t('invoiceApproval.approvedGoesOutAsUsual', { decidedBy: record.decidedBy, on }) : tradeWords.t('invoiceApproval.approvedGoesOutAsUsual2', { on });
     case 'rejected':
-      return `Sent back${on}${record?.note ? `: ${record.note}` : ''}. It is not emailed and its reminders wait too; saving a fixed invoice asks for approval again.`;
+      return tradeWords.t('invoiceApproval.sentBackNotEmailedIts', { on, value: record?.note ? `: ${record.note}` : '' });
     default:
       return '';
   }

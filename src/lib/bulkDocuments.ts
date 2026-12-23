@@ -3,6 +3,7 @@
  * payments that settle them (one per customer or vendor, each document paid in full).
  */
 import { calculateAmountDue } from './documentMath';
+import { tradeWords } from '../locales/areas/trade-words';
 
 export type BulkSide = 'invoice' | 'bill';
 
@@ -38,8 +39,8 @@ export function documentLabel(doc: BulkDocument, side: BulkSide): string {
 }
 
 function notIssued(doc: BulkDocument, side: BulkSide): string | null {
-  if (doc.status === 'draft') return `a draft ${side} isn't in the books yet`;
-  if (NOT_ISSUED.has(String(doc.status))) return `the ${side} is ${doc.status}`;
+  if (doc.status === 'draft') return tradeWords.t('bulkDocuments.draftIsntBooksYet', { side });
+  if (NOT_ISSUED.has(String(doc.status))) return tradeWords.t('bulkDocuments.theIs', { side, status: String(doc.status) });
   return null;
 }
 
@@ -56,10 +57,10 @@ export function paymentPlan(docs: BulkDocument[], side: BulkSide, workspaceCurre
     const due = calculateAmountDue(doc);
     const partyId = side === 'invoice' ? doc.customerId : doc.vendorId;
     const reason = notIssued(doc, side)
-      ?? (due <= 0 ? 'nothing is due' : null)
-      ?? (!partyId ? `no ${side === 'invoice' ? 'customer' : 'vendor'}` : null)
-      ?? ((doc.currency && doc.currency !== workspaceCurrency) || (doc.exchangeRate ?? 1) !== 1 ? `it is in ${doc.currency || 'another currency'}: record it from the ${side}` : null);
-    if (reason || !partyId) { skipped.push({ id: doc.id, label, reason: reason || 'no contact' }); continue; }
+      ?? (due <= 0 ? tradeWords.t('bulkDocuments.nothingDue') : null)
+      ?? (!partyId ? (side === 'invoice' ? tradeWords.t('bulkDocuments.noCustomer') : tradeWords.t('bulkDocuments.noVendor')) : null)
+      ?? ((doc.currency && doc.currency !== workspaceCurrency) || (doc.exchangeRate ?? 1) !== 1 ? tradeWords.t('bulkDocuments.recordFrom', { currency: doc.currency || 'another currency', side }) : null);
+    if (reason || !partyId) { skipped.push({ id: doc.id, label, reason: reason || tradeWords.t('bulkDocuments.noContact') }); continue; }
     const payment = byParty.get(partyId) ?? { partyId, partyName: (side === 'invoice' ? doc.customerName : doc.vendorName) || 'Contact', amountCents: 0, allocations: [] };
     payment.allocations.push({ documentId: doc.id, documentType: side, amountCents: due, label });
     payment.amountCents += due;

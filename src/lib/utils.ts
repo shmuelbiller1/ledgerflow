@@ -17,6 +17,7 @@ import {
   workspaceYearMonth,
   workspaceToday,
 } from './calendarDate';
+import { appHelpWords } from '../locales/areas/app-help';
 
 export { roundCents, calculateFXCents } from './cents';
 export { THREE_DECIMAL_CURRENCIES, amountStep, minorToMajor } from './currencyMinorUnits';
@@ -166,7 +167,7 @@ export function reportError(error: unknown, operationType: OperationType, path: 
   const described = describeError(error, String(operationType || ''), uiLanguageNow());
   // a server refusal keeps its reference beside the remedy, so the person can quote it
   const reference = errorReference(error);
-  toast.error(described.title, { description: reference ? `${described.remedy} (Reference ${reference})` : described.remedy });
+  toast.error(described.title, { description: reference ? appHelpWords.t('utils.reference', { remedy: described.remedy, reference }) : described.remedy });
 
   return errInfo;
 }

@@ -152,5 +152,10 @@
   "releaseNotes.tag.Accessibility": "נגישות",
   "releaseNotes.tag.Controls": "בקרות",
   "helpGuideView.whoDidWhatAuditTrail": "מי עשה מה (audit-trail): כל שינוי, ומי עשה אותו. לכל יישום מחובר ול־Flo יש שם וצבע משלו, רואים מי האדם שאישר, ואפשר לבטל את מה שנוסף, שינוי אחד או טיוטה שלמה.",
-  "helpGuideView.technicalRecordButtonThatPage": "תיעוד טכני (כפתור באותו עמוד): תיעוד של כל כתיבה, היפוך ושינוי של משתמש. כל רשומה נושאת את הגיבוב של זו שלפניה, ולכן רשומה שנערכה או חסרה מתגלה כשבודקים את השרשרת; זו ראיה לשינוי, לא הוכחה שלא היה שינוי."
+  "helpGuideView.technicalRecordButtonThatPage": "תיעוד טכני (כפתור באותו עמוד): תיעוד של כל כתיבה, היפוך ושינוי של משתמש. כל רשומה נושאת את הגיבוב של זו שלפניה, ולכן רשומה שנערכה או חסרה מתגלה כשבודקים את השרשרת; זו ראיה לשינוי, לא הוכחה שלא היה שינוי.",
+  "allScreensHelp.group.screen": "מסך",
+  "allScreensHelp.group.report": "דוח",
+  "allScreensHelp.group.settings": "הגדרות",
+  "allScreensHelp.group.intelligence": "ניתוחים",
+  "allScreensHelp.group.analyticalTool": "כלי ניתוח"
 }

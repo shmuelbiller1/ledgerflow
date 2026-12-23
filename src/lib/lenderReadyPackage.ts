@@ -4,7 +4,6 @@ import type { EvidenceFile, EvidencePeriod, EvidenceWorkspace } from './auditEvi
 import {
   computeLedgerCloseAnchor,
   sha256Hex,
-  AUDIT_CHAIN_LIMITS,
   describeAuditChain,
   verifyAuditHashChain,
   type AuditChainSummary,
@@ -474,7 +473,7 @@ export function buildLenderReadyPackage(
   const chainVerification = verifyAuditHashChain(input.auditLogs);
   const ledgerAnchor = computeLedgerCloseAnchor(input.transactions, input.period.to);
   // #1319 line 89: the chain is tamper evidence for the records in this package, not proof the trail is complete
-  const chainSummary = describeAuditChain(chainVerification, 'all-records');
+  const chainSummary = describeAuditChain(chainVerification, 'all-records', 'en');
   const chainCertificateStatus = certificateChainStatus(chainSummary, chainVerification);
 
   const sortedAudit = [...input.auditLogs].sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0));
@@ -516,7 +515,7 @@ export function buildLenderReadyPackage(
     `  Audit Trail Hash-Chain Status:                 ${chainCertificateStatus}`,
     `  Audit Trail Head Hash:                         ${certificateHead(chainSummary)}`,
     `  Chained Audit Entries Checked:                 ${chainVerification.chainedCount} (legacy pre-chain: ${chainVerification.legacyUnchainedCount})`,
-    `  Hash-Chain Scope:                              ${AUDIT_CHAIN_LIMITS}`,
+    `  Hash-Chain Scope:                              ${chainSummary.limits}`,
     '',
     'KEY FINANCIAL FIGURES',
     `  Period Revenue:                                ${bookMoney(revenueCents)} ${currency}`,

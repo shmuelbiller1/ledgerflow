@@ -5,6 +5,8 @@ import { AlgorithmDefinition } from './types';
 import { addToDateISO, getLocalDateISO } from '../utils';
 import { firstAmountText, restAfterCommandWord } from '../textShape';
 import { currencyDigits } from '../currencyMinorUnits';
+import { insightWords } from '../../locales/areas/insight-words';
+import { insightShared } from '../../locales/areas/insight-shared';
 
 export interface ParsedCommandIntent {
   type: 'transaction' | 'project' | 'query' | 'unknown';
@@ -107,7 +109,7 @@ export function parseNaturalLanguageEntry(text: string, currency?: string): Pars
     return {
       type: 'project',
       projectName,
-      displaySummary: `Create Project: "${projectName}"`
+      displaySummary: insightShared.t('nlParser.createProject', { projectName })
     };
   }
 
@@ -117,7 +119,7 @@ export function parseNaturalLanguageEntry(text: string, currency?: string): Pars
     return {
       type: 'query',
       queryText: queryText.trim(),
-      displaySummary: `Query Ledger for: "${queryText.trim()}"`
+      displaySummary: insightShared.t('nlParser.queryLedger', { queryText: queryText.trim() })
     };
   }
 
@@ -181,7 +183,7 @@ export function parseNaturalLanguageEntry(text: string, currency?: string): Pars
     const description = words.join(' ') || (action === 'revenue' ? 'Income Event' : 'Expense Event');
 
     const formattedAmount = formatCurrency(amountCents, currency);
-    const summary = `${action === 'revenue' ? 'Record Revenue' : 'Record Expense'}: ${formattedAmount} for "${description}"${payee ? ` (${payee})` : ''} via ${method}`;
+    const summary = action === 'revenue' ? insightShared.t('nlParser.recordRevenueVia', { formattedAmount, description, value: payee ? ` (${payee})` : '', method }) : insightShared.t('nlParser.recordExpenseVia', { formattedAmount, description, value: payee ? ` (${payee})` : '', method });
 
     return {
       type: 'transaction',
@@ -201,8 +203,8 @@ export function parseNaturalLanguageEntry(text: string, currency?: string): Pars
 export const NL_PARSER_ALGO: AlgorithmDefinition = {
   id: 'nl_parser',
   domain: 'system',
-  name: 'Deterministic NL Entry Grammar',
-  description: 'Parses natural sentences like "paid $40 gas cash yesterday" or "new project: Aspen" using PEG-lite regex slots.',
+  get name() { return insightWords.t('nlParser.deterministicNlEntryGrammar'); },
+  get description() { return insightShared.t('nlParser.parsesNaturalSentencesLikePaid'); },
   inputs: [],
   compute: (ctx, _inputs) => {
     const start = performance.now();
@@ -212,11 +214,11 @@ export const NL_PARSER_ALGO: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: 'Sample Input', value: `"${sample}"` },
-        { label: 'Parsed Intent', value: result.type },
-        { label: 'Amount Parsed', value: `${formatCurrency(result.amountCents || 0, ctx.reportingCurrency)}` },
+        { label: insightWords.t('nlParser.sampleInput'), value: `"${sample}"` },
+        { label: insightWords.t('nlParser.parsedIntent'), value: result.type },
+        { label: insightWords.t('nlParser.amountParsed'), value: `${formatCurrency(result.amountCents || 0, ctx.reportingCurrency)}` },
         { label: 'Category/Desc', value: result.description || 'Unknown' },
-        { label: 'Execution Time', value: `${ms.toFixed(2)} ms` }
+        { label: insightWords.t('autoSetup.executionTime'), value: `${ms.toFixed(2)} ms` }
       ],
       charts: [],
       insights: [

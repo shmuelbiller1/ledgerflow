@@ -483,5 +483,6 @@
   "tagsSettings.vendorCredits": "זיכויי ספק",
   "workspaceDimensionName.labelName": "שם התגית {id}",
   "workspaceDimensionName.nameAlreadySaving": "השם הזה כבר נשמר כעת.",
-  "workspaceDimensionName.retryName": "ניסיון חוזר לשמירת השם"
+  "workspaceDimensionName.retryName": "ניסיון חוזר לשמירת השם",
+  "scheduleSettings.ran": "רצה"
 }

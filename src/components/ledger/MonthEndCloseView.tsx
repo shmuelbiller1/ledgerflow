@@ -314,10 +314,10 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
       const numFmt = digits ? `#,##0.${'0'.repeat(digits)}` : '#,##0';
       for (const sheet of sheets) {
         const ws = workbook.addWorksheet(sheet.name);
-        ws.columns = sheet.columns.map(c => ({ header: c.header, key: c.key, width: c.width, ...(c.money ? { style: { numFmt: sheet.name === 'Questions' ? '#,##0.###' : numFmt } } : {}) }));
+        ws.columns = sheet.columns.map(c => ({ header: c.header, key: c.key, width: c.width, ...(c.money ? { style: { numFmt: sheet.ownCurrency ? '#,##0.###' : numFmt } } : {}) }));
         for (const row of sheet.rows) {
           const added = ws.addRow(row);
-          if (sheet.name === 'Questions') {
+          if (sheet.ownCurrency) {
             const d = getCurrencyFractionDigits(String((row as { currency?: string }).currency || baseCurrency));
             added.getCell('amount').numFmt = d ? `#,##0.${'0'.repeat(d)}` : '#,##0';
           }

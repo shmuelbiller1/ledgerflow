@@ -1,5 +1,6 @@
 import type { Payment } from '../types';
 import { validCustomReportPeriod } from './reportCustomPeriod';
+import { tradeWords } from '../locales/areas/trade-words';
 
 export interface VendorWithholdingRow {
   vendorId:string; vendor:string; month:string; currency:string;
@@ -11,7 +12,7 @@ export const validWithholdingMonth=(month:string)=>/^\d{4}-(0[1-9]|1[0-2])$/.tes
 
 /** Summarizes saved posted vendor payments; never reconstructs a rate or past certificate. */
 export function vendorWithholdingReport(payments:Payment[],workspaceId:string,month:string,baseCurrency:string):VendorWithholdingResult {
-  if(!validWithholdingMonth(month))throw new Error('Choose a real calendar month.');
+  if(!validWithholdingMonth(month))throw new Error(tradeWords.t('vendorWithholdingReport.chooseRealCalendarMonth'));
   const groups=new Map<string,VendorWithholdingRow>(),names=new Map<string,Set<string>>(),problems:string[]=[];
   for(const payment of payments){
     if(payment.workspaceId!==workspaceId||payment.direction!=='made'||payment.status!=='posted')continue;

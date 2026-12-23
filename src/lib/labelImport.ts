@@ -10,8 +10,9 @@
 import type { DimensionDefinition, DimensionNode } from '../types';
 import { parseCsvCheckedWithLines, unguardCsvCell } from './csv';
 import { deriveDimensionAxisId, matchDimensionNode, norm } from './dimensionNodeCore';
-import { displayDimensionName, suggestNextDimensionNodeId } from './dimensionUtils';
+import { displayDimensionName, plainDimensionName, suggestNextDimensionNodeId } from './dimensionUtils';
 import { normalizeSearchText } from './textNormalization';
+import { importWords } from '../locales/areas/import-words';
 
 /** The file's columns; Code, Parent and Aliases may be left out or empty. Also the label values export. */
 export const LABEL_CSV_HEADERS = ['Label', 'Code', 'Name', 'Parent', 'Aliases'] as const;
@@ -69,7 +70,7 @@ export const labelValueKey = (axisId: string, value: string) => `${axisId}\u0000
 const COLUMNS: Record<'label' | 'code' | 'name' | 'parent' | 'aliases' | 'status', readonly string[]> = {
   label: ['label', 'label type', 'dimension', 'type'],
   code: ['code', 'value code', 'id'],
-  name: ['name', 'value', 'value name', 'description'],
+  get name() { return [importWords.t('labelImport.name'), 'value', 'value name', 'description']; },
   parent: ['parent', 'parent code', 'parent value'],
   aliases: ['aliases', 'alias', 'also known as'],
   status: ['status'],
@@ -85,7 +86,7 @@ export function readLabelCsv(text: string): LabelImportRow[] {
   const header = (rows[0] ?? []).map(cell => norm(cell.replace(/^\uFEFF/, '')));
   const at = (key: keyof typeof COLUMNS) => header.findIndex(cell => COLUMNS[key].includes(cell));
   const index = { label: at('label'), code: at('code'), name: at('name'), parent: at('parent'), aliases: at('aliases'), status: at('status') };
-  if (index.label < 0 || index.name < 0) throw new Error('The file needs a header row with at least the columns Label and Name.');
+  if (index.label < 0 || index.name < 0) throw new Error(importWords.t('labelImport.fileNeedsHeaderRowLeast'));
   const cell = (row: string[], i: number) => (i < 0 ? '' : unguardCsvCell(String(row[i] ?? '')).trim());
   const out: LabelImportRow[] = [];
   rows.slice(1).forEach((row, i) => {
@@ -117,7 +118,7 @@ export function planLabelImport(rows: readonly LabelImportRow[], axes: readonly 
   const axisFor = (label: string): string => {
     const key = labelFold(label);
     const known = plan.axisIds.get(key)
-      ?? [...axes, ...plan.addAxes].find(axis => labelFold(axis.id) === key || labelFold(axis.name) === key || labelFold(displayDimensionName(axis)) === key)?.id;
+      ?? [...axes, ...plan.addAxes].find(axis => labelFold(axis.id) === key || labelFold(axis.name) === key || labelFold(plainDimensionName(axis)) === key || labelFold(displayDimensionName(axis)) === key)?.id;
     if (known) { plan.axisIds.set(key, known); return known; }
     const id = deriveDimensionAxisId(label, [...axes, ...plan.addAxes]);
     plan.addAxes.push({ id, name: label.trim(), sortOrder: axes.length + plan.addAxes.length });
@@ -193,5 +194,5 @@ export function labelValuesCsvRows(axes: readonly DimensionDefinition[], nodes: 
     .filter(node => order.has(node.dimensionId))
     .slice()
     .sort((a, b) => (order.get(a.dimensionId)! - order.get(b.dimensionId)!) || a.id.localeCompare(b.id, undefined, { numeric: true }))
-    .map(node => [displayDimensionName(axes[order.get(node.dimensionId)!]), node.id, node.description, node.parentId ?? '', (node.aliases ?? []).join('; '), node.status === 'archived' ? 'archived' : '']);
+    .map(node => [plainDimensionName(axes[order.get(node.dimensionId)!]), node.id, node.description, node.parentId ?? '', (node.aliases ?? []).join('; '), node.status === 'archived' ? 'archived' : '']);
 }

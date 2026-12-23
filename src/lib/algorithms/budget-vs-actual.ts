@@ -2,24 +2,25 @@ import { AlgorithmDefinition, AlgoResult } from './types';
 import { currencyChartValue, formatCurrency } from '../../lib/utils';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 import { percentOf } from '../percentBar';
+import { insightWords } from '../../locales/areas/insight-words';
 
 export const BUDGET_VS_ACTUAL_ALGO: AlgorithmDefinition = {
   id: 'budget-vs-actual',
-  name: 'Budget vs Actual Variance',
+  get name() { return insightWords.t('budgetVsActual.budgetVsActualVariance'); },
   domain: 'planning',
   tags: ['Reporting', 'Planning', 'Variance'],
-  description: 'Compares budgeted amounts against actual posted ledger activity, computing variance and percentage completion.',
+  get description() { return insightWords.t('budgetVsActual.comparesBudgetedAmountsAgainstActual'); },
   requires: ['transactions', 'budgets', 'accounts'],
   inputs: [
     {
       kind: 'select',
       key: 'period',
-      label: 'Budget Period',
+      get label() { return insightWords.t('budgetVsActual.budgetPeriod'); },
       options: [
-        { value: '2027', label: '2027 Annual' },
-        { value: '2026', label: '2026 Annual' },
-        { value: '2025', label: '2025 Annual' },
-        { value: '2026-03', label: 'March 2026' }
+        { value: '2027', get label() { return insightWords.t('budgetVsActual.2027Annual'); } },
+        { value: '2026', get label() { return insightWords.t('budgetVsActual.2026Annual'); } },
+        { value: '2025', get label() { return insightWords.t('budgetVsActual.2025Annual'); } },
+        { value: '2026-03', get label() { return insightWords.t('budgetVsActual.march2026'); } }
       ],
       defaultValue: '2026'
     }
@@ -95,17 +96,17 @@ export const BUDGET_VS_ACTUAL_ALGO: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: 'Total Budget', value: formatCurrency(totalBudget, ctx.reportingCurrency), color: 'text-indigo-400' },
-        { label: 'Total Actuals', value: formatCurrency(totalActual, ctx.reportingCurrency), color: 'text-emerald-400' },
-        { label: 'Net Variance', value: formatCurrency(totalVariance, ctx.reportingCurrency), color: totalVariance >= 0 ? 'text-emerald-500' : 'text-rose-500' }
+        { label: insightWords.t('budgetVsActual.totalBudget'), value: formatCurrency(totalBudget, ctx.reportingCurrency), color: 'text-indigo-400' },
+        { label: insightWords.t('budgetVsActual.totalActuals'), value: formatCurrency(totalActual, ctx.reportingCurrency), color: 'text-emerald-400' },
+        { label: insightWords.t('budgetVsActual.netVariance'), value: formatCurrency(totalVariance, ctx.reportingCurrency), color: totalVariance >= 0 ? 'text-emerald-500' : 'text-rose-500' }
       ],
       charts: [
         {
           config: {
             xKey: 'account',
             yKeys: [
-              { key: 'budget', name: 'Budget', color: '#6366f1', type: 'bar' },
-              { key: 'actual', name: 'Actual', color: '#10b981', type: 'bar' }
+              { key: 'budget', name: insightWords.t('budgetVsActual.budget'), color: '#6366f1', type: 'bar' },
+              { key: 'actual', name: insightWords.t('budgetVsActual.actual'), color: '#10b981', type: 'bar' }
             ]
           },
           data: chartData

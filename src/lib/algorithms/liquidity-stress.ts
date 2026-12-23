@@ -3,16 +3,17 @@ import { resolveAccountRole } from '../accountUtils';
 import { AlgorithmDefinition, AlgoResult } from './types';
 import { parseLocalDate } from '../../lib/utils';
 import { isPostable, lineAmount } from '../../lib/txFilters';
+import { insightWords } from '../../locales/areas/insight-words';
 
 export const LIQUIDITY_STRESS_ALGO: AlgorithmDefinition = {
   id: 'planning_5',
-  name: 'Basel III Liquidity Stress Test',
+  get name() { return insightWords.t('liquidityStress.baselIiiLiquidityStressTest'); },
   domain: 'planning',
   tags: ['Liquidity', 'Stress Test', 'Treasury', 'Solvency'],
-  description: 'Simulates a 30-day severe market liquidity shock to calculate the Liquidity Coverage Ratio (LCR) and Net Stable Funding Ratio (NSFR).',
+  get description() { return insightWords.t('liquidityStress.simulates30DaySevereMarket'); },
   inputs: [
-    { key: 'haircutPct', label: 'Receivables Haircut (%)', min: 0, max: 100, step: 5, defaultValue: 30 },
-    { key: 'outflowShockPct', label: 'Unplanned Outflow Shock (%)', min: 0, max: 50, step: 5, defaultValue: 15 }
+    { key: 'haircutPct', get label() { return insightWords.t('liquidityStress.receivablesHaircut'); }, min: 0, max: 100, step: 5, defaultValue: 30 },
+    { key: 'outflowShockPct', get label() { return insightWords.t('liquidityStress.unplannedOutflowShock'); }, min: 0, max: 50, step: 5, defaultValue: 15 }
   ],
   compute: (ctx, inputs: { "haircutPct": number; "outflowShockPct": number; [key: string]: unknown }): AlgoResult => {
     const { transactions, accounts } = ctx;
@@ -78,7 +79,7 @@ export const LIQUIDITY_STRESS_ALGO: AlgorithmDefinition = {
     let lcrStatus = 'Deficient';
     let lcrColor = 'red';
     if (lcr >= 100) {
-      lcrStatus = 'Fully Funded (Survives)';
+      lcrStatus = insightWords.t('liquidityStress.fullyFundedSurvives');
       lcrColor = 'green';
     } else if (lcr >= 80) {
       lcrStatus = 'Marginal (Monitor)';
@@ -87,17 +88,17 @@ export const LIQUIDITY_STRESS_ALGO: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: 'Liquidity Coverage Ratio', value: `${lcr.toFixed(1)}%`, color: lcrColor },
-        { label: 'Stress Test Result', value: lcrStatus, color: lcrColor },
-        { label: 'Current Ratio', value: currentRatio.toFixed(2) }
+        { label: insightWords.t('liquidityStress.liquidityCoverageRatio'), value: `${lcr.toFixed(1)}%`, color: lcrColor },
+        { label: insightWords.t('liquidityStress.stressTestResult'), value: lcrStatus, color: lcrColor },
+        { label: insightWords.t('liquidityStress.currentRatio'), value: currentRatio.toFixed(2) }
       ],
       charts: [
         {
           config: {
             xKey: 'category',
             yKeys: [
-              { key: 'Nominal', name: 'Standard', color: '#94a3b8', type: 'bar' },
-              { key: 'Stressed', name: 'Stressed Environment', color: lcr >= 100 ? '#10b981' : '#ef4444', type: 'bar' }
+              { key: 'Nominal', name: insightWords.t('liquidityStress.standard'), color: '#94a3b8', type: 'bar' },
+              { key: 'Stressed', name: insightWords.t('liquidityStress.stressedEnvironment'), color: lcr >= 100 ? '#10b981' : '#ef4444', type: 'bar' }
             ]
           },
           data: chartData

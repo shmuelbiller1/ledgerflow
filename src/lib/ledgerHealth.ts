@@ -6,6 +6,7 @@
  * Shared here: what is kept, and which findings are new.
  */
 import { DATA_CHECKS, type CheckFinding, type CheckSeverity } from './dataChecks';
+import { booksShared } from '../locales/areas/books-shared';
 
 export interface LedgerHealth {
   checkedAt: string;
@@ -45,7 +46,7 @@ export function problemNotice(found: CheckFinding[]): { title: string; message: 
   for (const f of found) byCheck.set(f.checkId, (byCheck.get(f.checkId) || 0) + 1);
   const kinds = [...byCheck].map(([checkId, count]) => `${DATA_CHECKS.find(c => c.id === checkId)?.label || checkId} (${count})`);
   return {
-    title: n === 1 ? 'A new problem in the books' : `${n} new problems in the books`,
-    message: `${kinds.slice(0, 3).join('; ')}${kinds.length > 3 ? `; and ${kinds.length - 3} more kinds` : ''}. Open Data Health to see and fix ${n === 1 ? 'it' : 'them'}.`,
+    title: n === 1 ? booksShared.t('ledgerHealth.newProblemBooks') : booksShared.t('ledgerHealth.newProblemsBooks', { n }),
+    message: `${kinds.length > 3 ? `${booksShared.t('ledgerHealth.moreKinds', { kinds: kinds.slice(0, 3).join('; '), count: kinds.length - 3 })} ` : `${kinds.slice(0, 3).join('; ')}. `}${n === 1 ? booksShared.t('ledgerHealth.openDataHealthSeeFix') : booksShared.t('ledgerHealth.openDataHealthSeeFix2')}`,
   };
 }

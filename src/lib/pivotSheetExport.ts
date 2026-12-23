@@ -6,6 +6,7 @@
  */
 import { csvMoneyForBook, type CsvValue } from './csvExport';
 import { minorToMajor } from './currencyMinorUnits';
+import { reportWords } from '../locales/areas/report-words';
 
 export interface PivotGroup { total: number; lineCount: number; items: ReadonlyArray<{ id: string }> }
 export interface PivotMatrix {
@@ -55,7 +56,7 @@ export function pivotXlsxRows(table: PivotTable, currency: string): Array<Array<
   return table.rows.map(row => row.map((cell, i) => (table.money.has(i) && typeof cell === 'number' ? minorToMajor(cell, currency) : cell)));
 }
 
-const PERIOD_NAMES = { all: 'All Dates', this_year: 'This Year', last_year: 'Last Year', this_quarter: 'This Quarter', this_month: 'This Month' } as const;
+const PERIOD_NAMES = { get all() { return reportWords.t('pivotSheetExport.allDates'); }, get this_year() { return reportWords.t('pivotSheetExport.year'); }, get last_year() { return reportWords.t('pivotSheetExport.lastYear'); }, get this_quarter() { return reportWords.t('pivotSheetExport.quarter'); }, get this_month() { return reportWords.t('pivotSheetExport.month'); } } as const;
 
 /**
  * The pivot's period in words, for the file's header. An empty custom bound is no bound (the filter then includes
@@ -63,5 +64,5 @@ const PERIOD_NAMES = { all: 'All Dates', this_year: 'This Year', last_year: 'Las
  */
 export function pivotPeriodLabel(period: keyof typeof PERIOD_NAMES | 'custom', start: string, end: string): string {
   if (period !== 'custom') return PERIOD_NAMES[period];
-  return `${start || 'no start date'} to ${end || 'no end date'}`;
+  return reportWords.t('pivotSheetExport.to', { start: start || 'no start date', end: end || 'no end date' });
 }

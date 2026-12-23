@@ -1,6 +1,7 @@
 import type { ChartAccount, Transaction, TransactionLine } from '../types';
 import { resolveAccountRole } from './accountUtils';
 import { categoryChoices, type AccountChoice } from './accountChoices';
+import { booksWords } from '../locales/areas/books-words';
 
 /**
  * Money in and money out (BA-17): the two dialogs on the banking page that record cash arriving or
@@ -44,8 +45,8 @@ export interface CashMovementLabels {
 }
 
 export const CASH_MOVEMENT_LABELS: Record<CashMovementDirection, CashMovementLabels> = {
-  in: { title: 'Money In', verb: 'Money received', whatFor: 'What is it for?', who: 'from', button: 'Record money in' },
-  out: { title: 'Money Out', verb: 'Money paid', whatFor: 'What was it for?', who: 'to', button: 'Record money out' },
+  in: { get title() { return booksWords.t('cashMovement.money'); }, get verb() { return booksWords.t('cashMovement.moneyReceived'); }, get whatFor() { return booksWords.t('cashMovement.what'); }, who: 'from', get button() { return booksWords.t('cashMovement.recordMoney'); } },
+  out: { get title() { return booksWords.t('cashMovement.moneyOut'); }, get verb() { return booksWords.t('cashMovement.moneyPaid'); }, get whatFor() { return booksWords.t('cashMovement.whatWas'); }, who: 'to', get button() { return booksWords.t('cashMovement.recordMoneyOut'); } },
 };
 
 const accountName = (a: ChartAccount) => (a.code ? `${a.code} · ${a.name}` : a.name);
@@ -79,24 +80,24 @@ export function isCounterAccount(account: ChartAccount): boolean {
 export function cashMovementProblem(draft: CashMovementDraft, accounts: ChartAccount[]): string | null {
   const amountCents = draft.amountCents;
   if (!Number.isFinite(amountCents) || Math.round(amountCents) !== amountCents || amountCents <= 0) {
-    return 'Type how much it is, in whole cents — money in and money out are never zero.';
+    return booksWords.t('cashMovement.typeHowMuchWholeCents');
   }
-  if (!DAY.test(draft.date)) return 'Give it a date.';
+  if (!DAY.test(draft.date)) return booksWords.t('cashMovement.giveDate');
   const cash = accounts.find(a => a.id === draft.cashAccountId);
-  if (!cash) return 'Say which bank or cash account the money moves ' + (draft.direction === 'in' ? 'into' : 'out of') + '.';
-  if (resolveAccountRole(cash) !== 'cash') return `${cash.name} is not an account money sits in. Pick a bank or cash account.`;
+  if (!cash) return draft.direction === 'in' ? booksWords.t('cashMovement.sayWhichBankCashAccount') : booksWords.t('cashMovement.sayWhichBankCashAccount2');
+  if (resolveAccountRole(cash) !== 'cash') return booksWords.t('cashMovement.notAccountMoneySitsPick', { name: cash.name });
   const counter = accounts.find(a => a.id === draft.counterAccountId);
   if (!counter) {
     return draft.direction === 'in'
-      ? 'Say what the money is for — which account it belongs to. That is what makes it income, a loan, or money held for someone.'
-      : 'Say what you paid for — which account it belongs to.';
+      ? booksWords.t('cashMovement.sayWhatMoneyWhichAccount')
+      : booksWords.t('cashMovement.sayWhatYouPaidWhich');
   }
   const role = resolveAccountRole(counter);
   if (role === 'cash') {
-    return `${counter.name} is one of your own accounts. Use Transfer Funds for money moving between them, so it stays out of income and expense.`;
+    return booksWords.t('cashMovement.oneYourOwnAccountsUse', { name: counter.name });
   }
   if (role === 'ar' || role === 'ap') {
-    return `${counter.name} holds what people owe you or what you owe them. Money that settles an invoice or a bill goes on that document (Record payment / Pay), otherwise it keeps reading as owed.`;
+    return booksWords.t('cashMovement.holdsWhatPeopleOweYou', { name: counter.name });
   }
   return null;
 }

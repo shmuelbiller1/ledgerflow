@@ -20,6 +20,8 @@
  * honestly render, and the caller gets a single note instead of a broken field.
  */
 import { COMMAND_MANIFEST } from './commands.generated';
+import { appHelpWords } from '../locales/areas/app-help';
+import { appShared } from '../locales/areas/app-shared';
 
 export interface SchemaField {
   /** the key in the command's input object */
@@ -127,7 +129,7 @@ function fieldFrom(name: string, path: string, field: JsonSchema, required: bool
  */
 export function formForCommand(command: string): CommandForm {
   const entry = manifestEntries().find(candidate => candidate.name === command);
-  if (!entry) throw new Error(`"${command}" is not a registered command.`);
+  if (!entry) throw new Error(appShared.t('commandFormSchema.notRegisteredCommand', { command }));
   const required: SchemaField[] = [];
   const optional: SchemaField[] = [];
   const notes: string[] = [];
@@ -204,22 +206,22 @@ export function buildCommandInput(
     const raw = values[field.path];
     const empty = raw === undefined || raw === '' || raw === null;
     if (empty) {
-      if (field.required && field.kind !== 'checkbox') problems.push({ path: field.path, message: `${field.label} is needed.` });
+      if (field.required && field.kind !== 'checkbox') problems.push({ path: field.path, message: appHelpWords.t('commandFormSchema.needed', { label: field.label }) });
       continue;
     }
     let value: unknown = raw;
     if (field.kind === 'number') {
       const number = typeof raw === 'string' ? Number(raw) : Number.NaN;
       if (!Number.isFinite(number)) {
-        problems.push({ path: field.path, message: `${field.label} must be a number.` });
+        problems.push({ path: field.path, message: appHelpWords.t('commandFormSchema.mustBeNumber', { label: field.label }) });
         continue;
       }
       if (field.minimum !== undefined && number < field.minimum) {
-        problems.push({ path: field.path, message: `${field.label} must be at least ${field.minimum}.` });
+        problems.push({ path: field.path, message: appHelpWords.t('commandFormSchema.mustBeLeast', { label: field.label, minimum: field.minimum }) });
         continue;
       }
       if (field.maximum !== undefined && number > field.maximum) {
-        problems.push({ path: field.path, message: `${field.label} must be at most ${field.maximum}.` });
+        problems.push({ path: field.path, message: appHelpWords.t('commandFormSchema.mustBeMost', { label: field.label, maximum: field.maximum }) });
         continue;
       }
       value = number;

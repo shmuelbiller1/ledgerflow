@@ -15,6 +15,7 @@ import {
 import { reportVariance } from './reportColumns';
 import { addToDateISO, monthBoundsISO, parseAmountToCents } from './utils';
 import { balanceEntries, opensForPeriod, opensFromServer, periodEntries, type ServerOpening } from './serverBalances';
+import { booksWords } from '../locales/areas/books-words';
 
 /** A change is a "big move" when it is at least this percent of the month it is compared with. */
 export const CLOSE_COMPARISON_PERCENT = 20;
@@ -271,9 +272,9 @@ export function buildCloseComparison(input: {
 
   const plRows: CloseComparisonRow[] = [];
   const sections: Array<{ section: 'income' | 'cogs' | 'expense'; title: string }> = [
-    { section: 'income', title: 'Income' },
-    { section: 'cogs', title: 'Cost of goods sold' },
-    { section: 'expense', title: 'Expenses' },
+    { section: 'income', title: booksWords.t('closeComparison.income') },
+    { section: 'cogs', title: booksWords.t('closeComparison.costGoodsSold') },
+    { section: 'expense', title: booksWords.t('closeComparison.expenses') },
   ];
   for (const { section, title } of sections) {
     const members = accounts
@@ -296,14 +297,14 @@ export function buildCloseComparison(input: {
       percent,
     ));
     plRows.push(...statementRows(
-      [{ id: `total:${section}`, label: `Total ${title.toLowerCase()}`, kind: 'total', read: (values: StatementValues) => values.totals[`total:${section}`] }],
+      [{ id: `total:${section}`, label: booksWords.t('closeComparison.total', { title: title.toLowerCase() }), kind: 'total', read: (values: StatementValues) => values.totals[`total:${section}`] }],
       plPeriods,
       thresholdCents,
       percent,
     ));
     if (section === 'cogs') {
       plRows.push(...statementRows(
-        [{ id: 'total:grossProfit', label: 'Gross profit', kind: 'total', read: (values: StatementValues) => values.totals['total:grossProfit'] }],
+        [{ id: 'total:grossProfit', label: booksWords.t('closeComparison.grossProfit'), kind: 'total', read: (values: StatementValues) => values.totals['total:grossProfit'] }],
         plPeriods,
         thresholdCents,
         percent,
@@ -311,7 +312,7 @@ export function buildCloseComparison(input: {
     }
   }
   plRows.push(...statementRows(
-    [{ id: 'total:netIncome', label: 'Net income', kind: 'total', read: (values: StatementValues) => values.totals['total:netIncome'] }],
+    [{ id: 'total:netIncome', label: booksWords.t('closeComparison.netIncome'), kind: 'total', read: (values: StatementValues) => values.totals['total:netIncome'] }],
     plPeriods,
     thresholdCents,
     percent,
@@ -337,7 +338,7 @@ export function buildCloseComparison(input: {
       percent,
     ));
     bsRows.push(...statementRows(
-      [{ id: totalId, label: `Total ${title.toLowerCase()}`, kind: 'total', read: (values: StatementValues) => values.totals[totalId] }],
+      [{ id: totalId, label: booksWords.t('closeComparison.total', { title: title.toLowerCase() }), kind: 'total', read: (values: StatementValues) => values.totals[totalId] }],
       bsPeriods,
       thresholdCents,
       percent,
@@ -362,9 +363,9 @@ export function buildCloseComparison(input: {
   // Current earnings are their own row and are counted once in the equity subtotal (see the report).
   bsRows.push(...statementRows(
     [
-      { id: 'total:retainedEarnings', label: 'Current earnings', kind: 'total', read: (values: StatementValues) => values.totals['total:retainedEarnings'] },
-      { id: 'total:equity', label: 'Total equity', kind: 'total', read: (values: StatementValues) => values.totals['total:equity'] },
-      { id: 'total:claims', label: 'Total liabilities and equity', kind: 'total', read: (values: StatementValues) => values.totals['total:claims'] },
+      { id: 'total:retainedEarnings', label: booksWords.t('closeComparison.currentEarnings'), kind: 'total', read: (values: StatementValues) => values.totals['total:retainedEarnings'] },
+      { id: 'total:equity', label: booksWords.t('closeComparison.totalEquity'), kind: 'total', read: (values: StatementValues) => values.totals['total:equity'] },
+      { id: 'total:claims', label: booksWords.t('closeComparison.totalLiabilitiesEquity'), kind: 'total', read: (values: StatementValues) => values.totals['total:claims'] },
     ],
     bsPeriods,
     thresholdCents,
@@ -396,8 +397,8 @@ export function buildCloseComparison(input: {
     periods,
     thresholdCents,
     percent,
-    profitAndLoss: { id: 'pl', title: 'Profit & loss', rows: plRows, incomplete: plIncomplete },
-    balanceSheet: { id: 'bs', title: 'Balance sheet', rows: bsRows, incomplete: bsIncomplete },
+    profitAndLoss: { id: 'pl', title: booksWords.t('closeComparison.profitLoss'), rows: plRows, incomplete: plIncomplete },
+    balanceSheet: { id: 'bs', title: booksWords.t('closeComparison.balanceSheet'), rows: bsRows, incomplete: bsIncomplete },
     bigMoves,
   };
 }

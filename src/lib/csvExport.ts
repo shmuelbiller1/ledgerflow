@@ -1,6 +1,7 @@
 import { currencyDigits } from './currencyMinorUnits';
 import { formatDecimal } from './moneyFormat';
 import { sanitizeCsvCell } from './csv';
+import { importShared } from '../locales/areas/import-shared';
 
 /**
  * The one way the app writes a CSV file (F-22, shared report shell). Every cell is quoted with
@@ -25,10 +26,10 @@ export function csvMoneyIn(currency: string | undefined): (minor: number) => str
 }
 
 export function csvMoneyForCurrency(currency: string): (minor: number) => string {
-  if (!/^[A-Z]{3}$/.test(currency)) throw new RangeError('Invalid currency for CSV export.');
+  if (!/^[A-Z]{3}$/.test(currency)) throw new RangeError(importShared.t('csvExport.invalidCurrencyCsvExport'));
   const digits = currencyDigits(currency);
   return minor => {
-    if (!Number.isSafeInteger(minor)) throw new RangeError('Unsafe amount cannot be exported.');
+    if (!Number.isSafeInteger(minor)) throw new RangeError(importShared.t('csvExport.unsafeAmountCannotBeExported'));
     const s = String(Math.abs(minor)).padStart(digits + 1, '0');
     const sign = minor < 0 ? '-' : '';
     return digits ? `${sign}${s.slice(0, -digits)}.${s.slice(-digits)}` : sign + s;

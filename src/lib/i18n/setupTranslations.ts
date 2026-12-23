@@ -48,9 +48,6 @@ export function monthNames(language: UiLanguage): readonly string[] {
   return MONTHS.map(month => setupChoicesRows[month][language]);
 }
 
-/** The rows' English column: the names a workspace keeps for its months are these. */
-export const ENGLISH_MONTHS: readonly string[] = monthNames('en');
-
 /** The Hebrew name for a business preset (`BUSINESS_PRESETS`), falling back to its English name. */
 export function businessPresetName(id: string, englishName: string, language: UiLanguage): string {
   return language === 'he' ? ((setupChoicesRows as Readonly<Record<string, { he: string } | undefined>>)[`preset.${id}`]?.he ?? templateNameHe(id) ?? englishName) : englishName;

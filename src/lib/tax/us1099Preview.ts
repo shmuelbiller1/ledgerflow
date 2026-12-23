@@ -5,6 +5,7 @@
  * Thresholds come from the dated table in us1099Thresholds (IRS 1099-MISC/NEC instructions).
  */
 import { threshold1099CentsFor } from './us1099Thresholds';
+import { taxWords } from '../../locales/areas/tax-words';
 
 export type Form1099Kind = '1099-NEC' | '1099-MISC';
 export type Form1099Box = '1a' | '1' | '2' | '3' | '10';
@@ -50,12 +51,12 @@ export const US1099_THRESHOLDS = [
  * AR-05 (audit #1002): a year with no published threshold throws — it is never extrapolated.
  */
 function assertTaxYear(year: number): void {
-  if (!Number.isInteger(year) || year < 2020 || year > 2099) throw new Error('Unsupported 1099 tax year.');
+  if (!Number.isInteger(year) || year < 2020 || year > 2099) throw new Error(taxWords.t('us1099Preview.unsupported1099TaxYear'));
 }
 export function threshold1099Cents(year: number, form: Form1099Kind, box: Form1099Box): number {
   assertTaxYear(year);
   if (form === '1099-NEC') {
-    if (box !== '1a') throw new Error('1099-NEC box must be 1a.');
+    if (box !== '1a') throw new Error(taxWords.t('us1099Preview.1099NecBoxMustBe'));
     return threshold1099CentsFor('1099-NEC', year);
   }
   if (box === '2') return threshold1099CentsFor('1099-MISC-royalties', year);
@@ -70,14 +71,14 @@ export function build1099Preview(totals: readonly Form1099Total[], taxYear: numb
   const grouped = new Map<string, Form1099Total>();
   for (const total of totals) {
     if (!total.vendorId || !total.vendorName.trim() || !Number.isSafeInteger(total.paidCents) || total.paidCents < 0)
-      throw new Error('Invalid 1099 vendor or whole-cent total.');
+      throw new Error(taxWords.t('us1099Preview.invalid1099VendorWholeCent'));
     threshold1099Cents(taxYear, total.form, total.box);
     if (total.tinLastFour !== undefined && !/^\d{4}$/.test(total.tinLastFour))
-      throw new Error('Only the final four TIN digits may be displayed.');
+      throw new Error(taxWords.t('us1099Preview.onlyFinalFourTinDigits'));
     const key = JSON.stringify([total.form, total.box, total.vendorId]);
     const current = grouped.get(key);
     const paidCents = (current?.paidCents || 0) + total.paidCents;
-    if (!Number.isSafeInteger(paidCents)) throw new Error('1099 total exceeds safe cent range.');
+    if (!Number.isSafeInteger(paidCents)) throw new Error(taxWords.t('us1099Preview.1099TotalExceedsSafeCent'));
     grouped.set(key, { ...total, paidCents });
   }
   const forms: Form1099Draft[] = [];

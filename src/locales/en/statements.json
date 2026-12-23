@@ -288,5 +288,6 @@
   "pivotSheetView.pivotSheet": "Pivot sheet",
   "profitAndLossView.expenses": "Expenses",
   "profitAndLossView.income": "Income",
-  "profitAndLossView.profitLoss": "Profit & Loss"
+  "profitAndLossView.profitLoss": "Profit & Loss",
+  "pivotSheet.setWorkspaceCurrencyFirst": "Set the workspace currency before this report or document is built: its amounts are kept in it."
 }

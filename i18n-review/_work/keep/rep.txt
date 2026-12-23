@@ -1,0 +1,356 @@
+## assets/AssetInlineDetails.tsx
+-export function AssetInlineDetails({ asset, currency = 'USD' }: { asset: FixedAsset & { location?: string; category?: string }; currency?: string }) {
++export function AssetInlineDetails({ asset, currency = openBooksCurrency() }: { asset: FixedAsset & { location?: string; category?: string }; currency?: string }) {
+## assets/FixedAssetsView.tsx
+-{ id: 'asset', header: words('fixedAssetsView.asset'), accessorFn: asset => asset.name, cell: ({ row: { original: asset } }) => (<><AssetInlineDetails asset={asset} currency={workspace?.currency || 'USD'} />
++{ id: 'asset', header: words('fixedAssetsView.asset'), accessorFn: asset => asset.name, cell: ({ row: { original: asset } }) => (<><AssetInlineDetails asset={asset} currency={workspace?.currency || openBooksCurrency()} />
+## assets/FixedAssetsView.tsx
+-                        {words(p.proceedsCents > 0 ? 'fixedAssetsView.sold' : 'fixedAssetsView.scrapped', { percent: p.percent, date: formatDate(p.date) })}{p.gainLossCents ? ` · ${p.gainLossCents > 0 ? 'gain' : 'loss'} ${formatC
++                        {words(p.proceedsCents > 0 ? 'fixedAssetsView.sold' : 'fixedAssetsView.scrapped', { percent: p.percent, date: formatDate(p.date) })}{p.gainLossCents ? ` · ${p.gainLossCents > 0 ? 'gain' : 'loss'} ${formatC
+## assets/FixedAssetsView.tsx
+-{ id: 'cost', header: words('fixedAssetsView.cost'), accessorFn: asset => asset.purchasePriceCents, cell: ({ row: { original: asset } }) => (<div className="text-end tabular-nums">{formatCurrency(asset.purchasePriceCents)}</div>)
++{ id: 'cost', header: words('fixedAssetsView.cost'), accessorFn: asset => asset.purchasePriceCents, cell: ({ row: { original: asset } }) => (<div className="text-end tabular-nums">{formatCurrency(asset.purchasePriceCents, bookCur
+-{ id: 'depreciated', header: words('fixedAssetsView.depreciated'), accessorFn: asset => asset.accumulatedDepreciationCents, cell: ({ row: { original: asset } }) => (<div className="text-end tabular-nums">{formatCurrency(asset.acc
+-{ id: 'book-value', header: words('depreciationScheduleTable.bookValue'), accessorFn: asset => (asset.purchasePriceCents || 0) - (asset.accumulatedDepreciationCents || 0), enableSorting: false, cell: ({ row: { original: asset } }) => (<div className="text-end tabular-nums">{asset.status === 'disposed' ? '—' : formatCurrency((as
++{ id: 'depreciated', header: words('fixedAssetsView.depreciated'), accessorFn: asset => asset.accumulatedDepreciationCents, cell: ({ row: { original: asset } }) => (<div className="text-end tabular-nums">{formatCurrency(asset.acc
++{ id: 'book-value', header: words('depreciationScheduleTable.bookValue'), accessorFn: asset => (asset.purchasePriceCents || 0) - (asset.accumulatedDepreciationCents || 0), enableSorting: false, cell: ({ row: { original: asset } }) => (<div className="text-end tabular-nums">{asset.status === 'disposed' ? '—' : formatCurrency((as
+-                      ? <>{words((asset.disposalProceedsCents || 0) > 0 ? 'fixedAssetsView.sold2' : 'fixedAssetsView.scrapped2', { date: formatDate(asset.disposedOn) })}{asset.disposalGainLossCents ? ` · ${asset.disposalGainLossC
++                      ? <>{words((asset.disposalProceedsCents || 0) > 0 ? 'fixedAssetsView.sold2' : 'fixedAssetsView.scrapped2', { date: formatDate(asset.disposedOn) })}{asset.disposalGainLossCents ? ` · ${asset.disposalGainLossC
+## charts/AccountIcicle.tsx
+-    {active && <ChartTooltip active currency={currency} series={[{ key: 'cents', name: t('accountIcicle.balance') }, { key: 'share', name: t('accountIcicle.shareParent'), unit: 'percent' }]} payload={[{ dataKey: 'cents', value: active.data.cents, payload: { id: active.data.id, label: active.data.label } }, ...(active.parent && 
++    {active && <ChartTooltip active currency={currency} series={[{ key: 'cents', name: t('accountIcicle.balance') }, { key: 'share', name: t('accountIcicle.shareParent'), unit: 'percent' }]} payload={[{ dataKey: 'cents', value: active.data.cents, payload: { id: active.data.id, label: active.data.label } }, ...(active.parent && 
+## charts/AccountIcicle.tsx
+-        { header: t('accountIcicle.shareParent'), className: "text-right", headClassName: "", cell: (node) => node.parent && node.parent.data.cents !== 0 ? `${(node.data.cents / node.parent.data.cents * 100).toFixed(1)}%` : '—' }
++        { header: t('accountIcicle.shareParent'), className: "text-right", headClassName: "", cell: (node) => node.parent && node.parent.data.cents !== 0 ? `${(percentOf(node.data.cents, node.parent.data.cents)).toFixed(1)}%` : '
+## common/DocumentLineEditor.tsx
+-                      <option key={item.id} value={item.name}>{item.sku ? `[${item.sku}] ` : ''}{item.name} · {formatCurrency(item.unitPriceCents)} {t('documentLineEditor.stock', { quantityAtHand: item.quantityAtHand })}</option>
++                      <option key={item.id} value={item.name}>{item.sku ? `[${item.sku}] ` : ''}{item.name} · {formatCurrency(item.unitPriceCents, workspaceCurrency)} {t('documentLineEditor.stock', { quantityAtHand: item.quantity
+## dashboard/DashboardWidgets.tsx
+-    if (id === 'recent') return <ul>{recent.map(tx => <li key={tx.id}><button type="button" onClick={() => useUIStore.getState().openRecord({ type: 'transaction', id: tx.id })} className="min-h-11 w-full text-start py-2"><bdi className="break-words">{tx.description || t('dashboardWidgets.transaction')}</bdi><span className="blo
++    if (id === 'recent') return <ul>{recent.map(tx => <li key={tx.id}><button type="button" onClick={() => useUIStore.getState().openRecord({ type: 'transaction', id: tx.id })} className="min-h-11 w-full text-start py-2"><bdi className="break-words">{tx.description || t('dashboardWidgets.transaction')}</bdi><span className="blo
+## finance/Consolidation.tsx
+-                  {t(elsewhere > 0 ? 'consolidation.matchedDueFromDuePairs' : 'consolidation.matchedDueFromDuePairs2', { matchedCount: selfProvingReport.matchedCount, amount: formatCurrency(selfProvingReport.totalEliminatedCents)
++                  {t(elsewhere > 0 ? 'consolidation.matchedDueFromDuePairs' : 'consolidation.matchedDueFromDuePairs2', { matchedCount: selfProvingReport.matchedCount, amount: formatCurrency(selfProvingReport.totalEliminatedCents,
+## finance/FinancialChartsDashboard.tsx
+-          <p className="text-xs text-[var(--muted)] mt-2">{data.runwayMonths === null ? t('financialChartsDashboard.needsCashBalanceSomeSpending') : t('financialChartsDashboard.basedCashBalance', { amount: formatCurrency(data.tot
++          <p className="text-xs text-[var(--muted)] mt-2">{data.runwayMonths === null ? t('financialChartsDashboard.needsCashBalanceSomeSpending') : t('financialChartsDashboard.basedCashBalance', { amount: formatCurrency(data.tot
+## finance/IntercompanyManager.tsx
+-              { header: words('creditActionDialog.amount'), align: 'right', className: "px-6 py-4", headClassName: "px-6 py-4", cell: (t) => <span className="text-sm font-black text-[var(--text)]">{formatCurrency(t.totalAmountCen
++              { header: words('creditActionDialog.amount'), align: 'right', className: "px-6 py-4", headClassName: "px-6 py-4", cell: (t) => <span className="text-sm font-black text-[var(--text)]">{formatCurrency(baseAbsoluteTota
+## finance/TaxManager.tsx
+-        {type === 'Sales' && <p className="text-xs text-[var(--muted)]">{words('taxManager.totalAmountBeforeTax', { total: (total * 100).toFixed(3).replace(/\.?(?<!0)0+$/, ''), value: treatment !== 'standard' ? ` · ${TAX_TREATMEN
++        {type === 'Sales' && <p className="text-xs text-[var(--muted)]">{words('taxManager.totalAmountBeforeTax', { total: percentOf(total, 1).toFixed(3).replace(/\.?(?<!0)0+$/, ''), value: treatment !== 'standard' ? ` · ${TAX_TR
+## finance/TaxManager.tsx
+-             {words('taxManager.basisEffFactor', { value: ((taxMetrics.estimatedTax / Math.max(1, taxMetrics.netProfit)) * 100).toFixed(1) })}
++             {words('taxManager.basisEffFactor', { value: (percentOf(taxMetrics.estimatedTax, Math.max(1, taxMetrics.netProfit))).toFixed(1) })}
+## finance/TaxManager.tsx
+-                   { className: "px-6 py-6 text-right font-mono text-sm font-black text-[var(--text)] tabular-nums", content: formatCurrency(taxMetrics.netProfit) },
++                   { className: "px-6 py-6 text-right font-mono text-sm font-black text-[var(--text)] tabular-nums", content: formatCurrency(taxMetrics.netProfit, bookCurrency) },
+## finance/TaxManager.tsx
+-                   { className: "px-6 py-6 text-right font-mono text-sm font-black text-[var(--text)] tabular-nums", content: formatCurrency(taxMetrics.netProfit) },
++                   { className: "px-6 py-6 text-right font-mono text-sm font-black text-[var(--text)] tabular-nums", content: formatCurrency(taxMetrics.netProfit, bookCurrency) },
+## finance/TaxManager.tsx
+-                   { className: "px-6 py-6 text-right font-mono text-sm font-black text-[var(--text)] tabular-nums", content: formatCurrency(taxMetrics.salesTaxCollected) },
++                   { className: "px-6 py-6 text-right font-mono text-sm font-black text-[var(--text)] tabular-nums", content: formatCurrency(taxMetrics.salesTaxCollected, bookCurrency) },
+## finance/TaxReserveWidget.tsx
+-      text: words('taxReserveWidget.allChecksPassedYouCan', { amount: formatCurrency(autopilotSafeToSpendCents) }),
++      text: words('taxReserveWidget.allChecksPassedYouCan', { amount: formatCurrency(autopilotSafeToSpendCents, booksCurrency) }),
+## finance/TaxReserveWidget.tsx
+-              <p className="font-mono text-xl font-bold text-[var(--text)] tabular-nums">{formatCurrency(liquidCash)}</p>
++              <p className="font-mono text-xl font-bold text-[var(--text)] tabular-nums">{formatCurrency(liquidCash, booksCurrency)}</p>
+## finance/TaxReserveWidget.tsx
+-              <p className="font-mono text-xl font-bold text-[var(--text)] tabular-nums">{formatCurrency(simpleSafeToSpendCents)}</p>
++              <p className="font-mono text-xl font-bold text-[var(--text)] tabular-nums">{formatCurrency(simpleSafeToSpendCents, booksCurrency)}</p>
+## finance/TaxReserveWidget.tsx
+-                          <span className="shrink-0 font-semibold tabular-nums">{formatCurrency(convertMinorUnits(calculateAmountDue(b) || 0, b.exchangeRate && b.exchangeRate > 0 ? b.exchangeRate : 1, b.currency || booksCurrency,
++                          <span className="shrink-0 font-semibold tabular-nums">{formatCurrency(convertMinorUnits(calculateAmountDue(b) || 0, b.exchangeRate && b.exchangeRate > 0 ? b.exchangeRate : 1, b.currency || booksCurrency,
+## finance/TaxReserveWidget.tsx
+-                      <p className="text-xs text-[var(--muted)]">{words('taxReserveWidget.sweepSecondarySecureVaultEnvelope', { amount: formatCurrency(totalIrregularReservesCents + estimatedTax) })}</p>
++                      <p className="text-xs text-[var(--muted)]">{words('taxReserveWidget.sweepSecondarySecureVaultEnvelope', { amount: formatCurrency(totalIrregularReservesCents + estimatedTax, booksCurrency) })}</p>
+## finance/TaxReserveWidget.tsx
+-                      <p className="text-xs text-[var(--muted)]">{words('taxReserveWidget.lockMatchingImpendingBillsDue', { amount: formatCurrency(totalCommittedBillsCents), count: upcomingBillsList.length })}</p>
++                      <p className="text-xs text-[var(--muted)]">{words('taxReserveWidget.lockMatchingImpendingBillsDue', { amount: formatCurrency(totalCommittedBillsCents, booksCurrency), count: upcomingBillsList.length })}</p>
+## forensics/EvidenceIntakePanel.tsx
+-                    : <span className="text-[var(--muted)]">{step.status.replace('_', ' ')}</span>}
++                    : step.staged
++                      ? step.sandboxUrl
++                        ? <a href={step.sandboxUrl} className="h-10 px-1 font-bold underline">{t('Review draft')}</a>
++                        : <button type="button" disabled={materializing} onClick={() => void materialize()} className="h-10 px-1 font-bold underline disabled:opacity-50">{t('Move to review')}</button>
++                      : <span className="text-[var(--muted)]">{step.status.replace('_', ' ')}</span>}
+## forensics/LedgerInterruptOverlay.tsx
+-                    <p className="text-lg font-black font-mono text-[var(--faint)] tabular-nums">{formatCurrency(result?.totalDebits || 0)}</p>
++                    <p className="text-lg font-black font-mono text-[var(--faint)] tabular-nums">{formatCurrency(result?.totalDebits || 0, bookCurrency)}</p>
+## forensics/LedgerInterruptOverlay.tsx
+-                    <p className="text-lg font-black font-mono text-[var(--faint)] tabular-nums">{formatCurrency(result?.totalCredits || 0)}</p>
++                    <p className="text-lg font-black font-mono text-[var(--faint)] tabular-nums">{formatCurrency(result?.totalCredits || 0, bookCurrency)}</p>
+## forensics/Vault.tsx
++    if (extractedData.currency && extractedData.currency !== bookCurrency) {
++      toast.error(receiptInOtherCurrency(extractedData.currency, bookCurrency));
++      return;
++    }
++
+## forensics/Vault.tsx
+-                              <p className="text-sm font-bold font-mono text-[var(--pos)] tabular-nums">{extractedData.totalAmountCents === undefined ? words('vault.notReadable') : formatCurrency(extractedData.totalAmountCents)}<
++                              <p className="text-sm font-bold font-mono text-[var(--pos)] tabular-nums">{extractedData.totalAmountCents === undefined ? words('vault.notReadable') : formatCurrency(extractedData.totalAmountCents, e
+## hr/DeductionsCell.tsx
+-const describe = (d: EmployeeDeduction) => {
+-  const how = d.amountCents !== undefined ? hrWords.t('deductionsCell.payPeriod', { amount: formatCurrency(d.amountCents) }) : hrWords.t(d.kind === 'garnishment' ? 'deductionsCell.disposableEarnings' : 'deductionsCell.grossPay', 
++const describe = (d: EmployeeDeduction, currency: string) => {
++  const how = d.amountCents !== undefined ? hrWords.t('deductionsCell.payPeriod', { amount: formatCurrency(d.amountCents, currency) }) : hrWords.t(d.kind === 'garnishment' ? 'deductionsCell.disposableEarnings' : 'deductionsCell.g
+## hr/DeductionsCell.tsx
+-      {total > 0 && <div className="text-xs text-[var(--muted)]">{t('deductionsCell.afterDeducted', { amount: formatCurrency(total) })}</div>}
++      {total > 0 && <div className="text-xs text-[var(--muted)]">{t('deductionsCell.afterDeducted', { amount: formatCurrency(total, currency) })}</div>}
+## hr/DeductionsCell.tsx
+-              {t('deductionsCell.payPeriodGrossTaxesDeducted', { amount: formatCurrency(period.grossPayCents), amount2: formatCurrency(period.totalWithholdingCents), amount3: formatCurrency(total), amount4: formatCurrency(period.
++              {t('deductionsCell.payPeriodGrossTaxesDeducted', { amount: formatCurrency(period.grossPayCents, currency), amount2: formatCurrency(period.totalWithholdingCents, currency), amount3: formatCurrency(total, currency), a
+## hr/DeductionsCell.tsx
+-                  <li className="py-1.5">{t('deductionsCell.preTaxDeductionsPayPeriod', { amount: formatCurrency(employee.preTaxDeductionsCents) })}</li>
++                  <li className="py-1.5">{t('deductionsCell.preTaxDeductionsPayPeriod', { amount: formatCurrency(employee.preTaxDeductionsCents, currency) })}</li>
+## hr/DirectDepositDialog.tsx
+-    toast.success(t(file.entries === 1 ? 'directDepositDialog.1DepositUploadFileYour' : 'directDepositDialog.depositsUploadFileYourBank', { entries: file.entries, amount: formatCurrency(file.totalCents, workspace.currency || 'USD
++    toast.success(t(file.entries === 1 ? 'directDepositDialog.1DepositUploadFileYour' : 'directDepositDialog.depositsUploadFileYourBank', { entries: file.entries, amount: formatCurrency(file.totalCents, workspace.currency || open
+## hr/HourlyPayCell.tsx
+-        {isHourly(employee) ? t('hourlyPayCell.hourlyHour', { amount: formatCurrency(employee.hourlyRateCents || 0) }) : t('hourlyPayCell.salary')}<span className="sr-only">{t('hourlyPayCell.howPaid', { name: employee.name })}</s
++        {isHourly(employee) ? t('hourlyPayCell.hourlyHour', { amount: formatCurrency(employee.hourlyRateCents || 0, currency) }) : t('hourlyPayCell.salary')}<span className="sr-only">{t('hourlyPayCell.howPaid', { name: employee.n
+## hr/HourlyPayCell.tsx
+-            <label className="flex items-center gap-2"><input type="radio" name={`pay-${employee.id}`} checked={!hourly} onChange={() => setHourly(false)} />{t('hourlyPayCell.yearlySalary', { amount: formatCurrency(employee.salar
++            <label className="flex items-center gap-2"><input type="radio" name={`pay-${employee.id}`} checked={!hourly} onChange={() => setHourly(false)} />{t('hourlyPayCell.yearlySalary', { amount: formatCurrency(employee.salar
+## hr/PayRunHistory.tsx
+-            cell: ({ row: { original: run } }) => <div className="text-right font-mono font-bold text-[var(--text)]">{formatCurrency(run.totalAmountCents)}</div>,
++            cell: ({ row: { original: run } }) => <div className="text-right font-mono font-bold text-[var(--text)]">{formatCurrency(run.totalAmountCents, bookCurrency)}</div>,
+## hr/PayrollModals.tsx
+-            <div className="font-mono font-bold text-[var(--text)]">{formatCurrency(calculatedPayRun.totalGrossCents)}</div>
++            <div className="font-mono font-bold text-[var(--text)]">{formatCurrency(calculatedPayRun.totalGrossCents, bookCurrency)}</div>
+## hr/PayrollModals.tsx
+-            <div className="font-mono font-bold text-[var(--neg)]">{formatCurrency(calculatedPayRun.totalTaxWithheldCents)}</div>
++            <div className="font-mono font-bold text-[var(--neg)]">{formatCurrency(calculatedPayRun.totalTaxWithheldCents, bookCurrency)}</div>
+## hr/PayrollModals.tsx
+-            <div className="font-mono font-bold text-[var(--neg)]">{formatCurrency(calculatedPayRun.totalEmployerTaxesCents)}</div>
++            <div className="font-mono font-bold text-[var(--neg)]">{formatCurrency(calculatedPayRun.totalEmployerTaxesCents, bookCurrency)}</div>
+## hr/PayrollModals.tsx
+-            <div className="font-mono font-bold text-[var(--pos)]">{formatCurrency(calculatedPayRun.totalNetCents)}</div>
++            <div className="font-mono font-bold text-[var(--pos)]">{formatCurrency(calculatedPayRun.totalNetCents, bookCurrency)}</div>
+## hr/PayrollModals.tsx
+-              { header: t('payrollModals.gross'), align: 'right', className: "py-2 px-3 font-mono", headClassName: "py-2 px-3", cell: (item) => formatCurrency(item.calc.grossPayCents) },
+-              { header: t('payrollModals.incomeTaxWH'), align: 'right', className: "py-2 px-3 font-mono text-[var(--muted)]", headClassName: "py-2 px-3", cell: (item) => formatCurrency(item.calc.employeeFederalTaxCents + item.cal
+-              { header: t('payrollModals.ficaMed'), align: 'right', className: "py-2 px-3 font-mono text-[var(--muted)]", headClassName: "py-2 px-3", cell: (item) => formatCurrency(item.calc.employeeFicaSocialSecurityCents + item
+-              { header: t('payrollModals.netPay'), align: 'right', className: "py-2 px-3 font-mono font-bold text-[var(--pos)]", headClassName: "py-2 px-3", cell: (item) => formatCurrency(item.calc.netPayCents) },
++              { header: t('payrollModals.gross'), align: 'right', className: "py-2 px-3 font-mono", headClassName: "py-2 px-3", cell: (item) => formatCurrency(item.calc.grossPayCents, bookCurrency) },
++              { header: t('payrollModals.incomeTaxWH'), align: 'right', className: "py-2 px-3 font-mono text-[var(--muted)]", headClassName: "py-2 px-3", cell: (item) => formatCurrency(item.calc.employeeFederalTaxCents + item.cal
++              { header: t('payrollModals.ficaMed'), align: 'right', className: "py-2 px-3 font-mono text-[var(--muted)]", headClassName: "py-2 px-3", cell: (item) => formatCurrency(item.calc.employeeFicaSocialSecurityCents + item
++              { header: t('payrollModals.netPay'), align: 'right', className: "py-2 px-3 font-mono font-bold text-[var(--pos)]", headClassName: "py-2 px-3", cell: (item) => formatCurrency(item.calc.netPayCents, bookCurrency) },
+## hr/PayrollModals.tsx
+-);
++  );
+## hr/PayrollView.tsx
+-                          <div>{t('payrollView.gross', { amount: formatCurrency(ytd.get(emp.id)!.grossCents) })}</div>
++                          <div>{t('payrollView.gross', { amount: formatCurrency(ytd.get(emp.id)!.grossCents, bookCurrency) })}</div>
+## intelligence/FloDraftSteps.tsx
+-export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency, locked = false, onBeforeChange, onAfterChange }: { base: string; sandboxId: string; tick: number; onChanged?: () => void; currency?: string; locked?: boo
++export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency, locked = false, onBeforeChange, onAfterChange, draftId }: { /** only the work a connected app sent together (#1470 E15) */ draftId?: string; base: string
+## intelligence/IntelligenceCenter.tsx
+-                        {t('intelligenceCenter.moBurn', { amount: formatCurrency(Math.round(metrics.kpis.burnRate * 30)) })}
++                        {t('intelligenceCenter.moBurn', { amount: formatCurrency(Math.round(metrics.kpis.burnRate * 30), bookCurrency) })}
+## intelligence/IntelligenceCenter.tsx
+-                               text: t('intelligenceCenter.averageOperationalBurnSitsMo', { amount: formatCurrency((metrics.kpis.burnRate * 30)) }),
++                               text: t('intelligenceCenter.averageOperationalBurnSitsMo', { amount: formatCurrency((metrics.kpis.burnRate * 30), bookCurrency) }),
+## inventory/InventoryItemDialog.tsx
+-export default function InventoryItemDialog({ open, editingItem, categories, taxCodes = [], allItems = [], canChangeStock, stockActionsAvailable = true, currency = 'USD', onClose, onSubmit, onItemImageChange, onAdjust, onRevalue 
++export default function InventoryItemDialog({ open, editingItem, categories, taxCodes = [], allItems = [], canChangeStock, stockActionsAvailable = true, currency = openBooksCurrency(), onClose, onSubmit, onItemImageChange, onAdju
+## inventory/inventoryColumns.tsx
+-                  {inventoryWords.t('inventoryColumns.basePack', { amount: formatCurrency(item.landedCostStructure.base) })}
++                  {inventoryWords.t('inventoryColumns.basePack', { amount: formatCurrency(item.landedCostStructure.base, currency) })}
+## inventory/inventoryColumns.tsx
+-                    {formatCurrency(Math.round(trueCost / item.unitsPerPackage))} / {item.measurementUnit || inventoryWords.t('inventoryColumns.unit')}
++                    {formatCurrency(Math.round(trueCost / item.unitsPerPackage), currency)} / {item.measurementUnit || inventoryWords.t('inventoryColumns.unit')}
+## inventory/inventoryColumns.tsx
+-                  {inventoryWords.t('inventoryColumns.direct', { amount: formatCurrency(item.landedCostStructure.direct) })}
++                  {inventoryWords.t('inventoryColumns.direct', { amount: formatCurrency(item.landedCostStructure.direct, currency) })}
+## inventory/inventoryColumns.tsx
+-                  {inventoryWords.t('inventoryColumns.indirect', { amount: formatCurrency(item.landedCostStructure.indirect) })}
++                  {inventoryWords.t('inventoryColumns.indirect', { amount: formatCurrency(item.landedCostStructure.indirect, currency) })}
+## inventory/inventoryColumns.tsx
+-              display={formatCurrency(item.unitCostCents)}
++              display={formatCurrency(item.unitCostCents, currency)}
+## inventory/inventoryColumns.tsx
+-                  display={item.standardCostCents === undefined ? undefined : formatCurrency(item.standardCostCents)}
++                  display={item.standardCostCents === undefined ? undefined : formatCurrency(item.standardCostCents, currency)}
+## inventory/inventoryColumns.tsx
+-                {formatCurrency(Math.round(item.unitCostCents / item.unitsPerPackage))} / {item.measurementUnit || inventoryWords.t('inventoryColumns.unit')}
++                {formatCurrency(Math.round(item.unitCostCents / item.unitsPerPackage), currency)} / {item.measurementUnit || inventoryWords.t('inventoryColumns.unit')}
+## inventory/inventoryColumns.tsx
+-                    -{formatCurrency(item.arbitrage.saving)} {inventoryWords.t('inventoryColumns.saving')}
++                    -{formatCurrency(item.arbitrage.saving, currency)} {inventoryWords.t('inventoryColumns.saving')}
+## inventory/inventoryColumns.tsx
+-              display={formatCurrency(item.unitPriceCents)}
++              display={formatCurrency(item.unitPriceCents, currency)}
+## inventory/inventoryColumns.tsx
+-                {formatCurrency(Math.round(item.unitPriceCents / item.unitsPerPackage))} / {item.measurementUnit || inventoryWords.t('inventoryColumns.unit')}
++                {formatCurrency(Math.round(item.unitPriceCents / item.unitsPerPackage), currency)} / {item.measurementUnit || inventoryWords.t('inventoryColumns.unit')}
+## layout/CommandPalette.tsx
+-          label: `${t.description || words('commandPalette.kind.transaction')} - ${formatCurrency(absAmount, t.currency)}`,
++          label: `${t.description || words('commandPalette.kind.transaction')} - ${formatCurrency(absAmount, booksCurrency)}`,
+## layout/CommandPalette.tsx
+-              category: `${words('commandPalette.kind.transactionLine')} • ${formatCurrency(Math.abs(amount), t.currency || booksCurrency)} ${line.tags ? '• ' + line.tags.join(', ') : ''}`,
++              category: `${words('commandPalette.kind.transactionLine')} • ${formatCurrency(Math.abs(amount), booksCurrency)} ${line.tags ? '• ' + line.tags.join(', ') : ''}`,
+## layout/Sidebar.tsx
+-      items: [{ id: 'main', name: words('sidebar.mainLedger'), color: SERIES_COLORS[0], amount: formatCurrency(0) }],
++      items: [{ id: 'main', name: words('sidebar.mainLedger'), color: SERIES_COLORS[0], amount: formatCurrency(0, bookCurrency) }],
+## ledger/AskLoop.tsx
+-            const formattedAmt = formatCurrency(tx.totalAmountCents);
++            const formattedAmt = formatCurrency(baseAbsoluteTotal(tx, bookCurrency), bookCurrency);
+## ledger/BalanceSheetAccountRows.tsx
+-                    <span className="font-mono text-xs text-[var(--muted)] tabular-nums whitespace-nowrap">{fillNodes(words('balanceSheetAccountRows.prev'), { amount: <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurr
++                    <span className="font-mono text-xs text-[var(--muted)] tabular-nums whitespace-nowrap">{fillNodes(words('balanceSheetAccountRows.prev'), { amount: <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurr
+## ledger/BalanceSheetReport.tsx
+-                <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(prevData.totalAssets)}</bdi> {fillNodes(words('balanceSheetReport.assetsClaims'), { amount: <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{fo
++                <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(prevData.totalAssets, bookCurrency)}</bdi> {fillNodes(words('balanceSheetReport.assetsClaims'), { amount: <bdi dir="auto" style={{ unicodeBidi: 'i
+## ledger/BalanceSheetReport.tsx
+-                    {words('balanceSheetReport.vsPrior', { value: (((currentData.totalAssets - prevData.totalAssets) / Math.abs(prevData.totalAssets)) * 100).toFixed(1) })}
++                    {words('balanceSheetReport.vsPrior', { value: (percentOf(currentData.totalAssets - prevData.totalAssets, Math.abs(prevData.totalAssets))).toFixed(1) })}
+## ledger/BalanceSheetReport.tsx
+-                    <span className="font-mono tabular-nums whitespace-nowrap"><bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(currentData.notApplied || 0)}</bdi></span>
++                    <span className="font-mono tabular-nums whitespace-nowrap"><bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(currentData.notApplied || 0, bookCurrency)}</bdi></span>
+## ledger/BalanceSheetReport.tsx
+-                  <span className="font-mono font-semibold tabular-nums whitespace-nowrap"><bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(currentData.totalLiabilities)}</bdi></span>
++                  <span className="font-mono font-semibold tabular-nums whitespace-nowrap"><bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(currentData.totalLiabilities, bookCurrency)}</bdi></span>
+## ledger/BalanceSheetReport.tsx
+-                        <span className="font-mono text-xs text-[var(--text)] tabular-nums whitespace-nowrap">{fillNodes(words('balanceSheetAccountRows.prev'), { amount: <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatC
++                        <span className="font-mono text-xs text-[var(--text)] tabular-nums whitespace-nowrap">{fillNodes(words('balanceSheetAccountRows.prev'), { amount: <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatC
+## ledger/BalanceSheetReport.tsx
+-                  <span className="font-mono font-semibold tabular-nums whitespace-nowrap"><bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(currentData.totalEquity + currentData.netIncome)}</bdi></span>
++                  <span className="font-mono font-semibold tabular-nums whitespace-nowrap"><bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(currentData.totalEquity + currentData.netIncome, bookCurrency)}</bdi></
+## ledger/BankFeedImport.tsx
+-{ header: words('bankFeedImport.amount'), headClassName: "px-4 py-4 font-black text-[var(--muted)] uppercase tracking-widest text-xs", className: "px-4 py-4 font-mono font-black text-[var(--text)] text-sm tabular-nums", cell: ({ 
++{ header: words('bankFeedImport.amount'), headClassName: "px-4 py-4 font-black text-[var(--muted)] uppercase tracking-widest text-xs", className: "px-4 py-4 font-mono font-black text-[var(--text)] text-sm tabular-nums", cell: ({ 
+## ledger/ChartOfAccountsView.tsx
+-          ) }), cell: ({ account }) => (formatCurrency(account.balanceCents)) },
++          ) }), cell: ({ account }) => (formatCurrency(account.balanceCents, bookCurrency)) },
+## ledger/ClientQueryThread.tsx
+-              <span className="tabular-nums">{formatCurrency(query.entry?.amountCents || 0, query.entry?.currency || 'USD')}</span>
++              <span className="tabular-nums">{formatCurrency(query.entry?.amountCents || 0, query.entry?.currency || openBooksCurrency())}</span>
+## ledger/InboxView.tsx
+-              {exprResult.ok ? `= ${formatCurrency(exprResult.cents)}` : words('inboxView.invalid')}
++              {exprResult.ok ? `= ${formatCurrency(exprResult.cents, homeCurrency)}` : words('inboxView.invalid')}
+## ledger/InboxView.tsx
+-                    {words('inboxView.similarLines', { count: cluster.count, amount: formatCurrency(cluster.totalAbsAmountCents), value: cluster.suggestedCategory ? ` · ${cluster.suggestedCategory}` : '' })}
++                    {words('inboxView.similarLines', { count: cluster.count, amount: formatCurrency(cluster.totalAbsAmountCents, homeCurrency), value: cluster.suggestedCategory ? ` · ${cluster.suggestedCategory}` : '' })}
+## ledger/InboxView.tsx
+-                    <p className="font-mono font-bold text-[var(--text)] tabular-nums">{formatCurrency(t.totalAmountCents)}</p>
++                    <p className="font-mono font-bold text-[var(--text)] tabular-nums">{formatCurrency(baseAbsoluteTotal(t, homeCurrency), homeCurrency)}</p>
+## ledger/JournalView.tsx
+-          <p className="text-xs text-[var(--muted)]">{words(entries.length === 1 ? 'journalView.1EntryDebits' : 'journalView.entriesDebits', { count: entries.length, amount: formatCurrency(total) })}</p>
++          <p className="text-xs text-[var(--muted)]">{words(entries.length === 1 ? 'journalView.1EntryDebits' : 'journalView.entriesDebits', { count: entries.length, amount: formatCurrency(total, bookCurrency) })}</p>
+## ledger/Ledger.tsx
+-                    <span className="font-black text-[var(--text)] text-lg tabular-nums">{formatCurrency(totalProfitCents)}</span>
++                    <span className="font-black text-[var(--text)] text-lg tabular-nums">{formatCurrency(totalProfitCents, bookCurrency)}</span>
+## ledger/OwnerLens.tsx
+-          <p className="text-3xl sm:text-4xl font-mono font-bold text-[var(--text)] tracking-tight">{formatCurrency(stats.moneyIn)}</p>
++          <p className="text-3xl sm:text-4xl font-mono font-bold text-[var(--text)] tracking-tight">{formatCurrency(stats.moneyIn, bookCurrency)}</p>
+## ledger/OwnerLens.tsx
+-          <p className="text-3xl sm:text-4xl font-mono font-bold text-[var(--text)] tracking-tight">{formatCurrency(stats.moneyOut)}</p>
++          <p className="text-3xl sm:text-4xl font-mono font-bold text-[var(--text)] tracking-tight">{formatCurrency(stats.moneyOut, bookCurrency)}</p>
+## ledger/OwnerLens.tsx
+-          <p className="text-3xl sm:text-4xl font-mono font-bold text-[var(--text)] tracking-tight">{formatCurrency(stats.left)}</p>
++          <p className="text-3xl sm:text-4xl font-mono font-bold text-[var(--text)] tracking-tight">{formatCurrency(stats.left, bookCurrency)}</p>
+## ledger/PivotSheetView.tsx
+-  const csvMoney = csvMoneyForBook(homeCurrency);
++  const bookCurrency = useBookCurrency();
++  const cellMoney = csvMoneyForBook(homeCurrency);
+## ledger/ReconciliationView.tsx
+-                               <p className="text-xs text-[var(--muted)] font-mono mt-0.5 mt-0.5 tabular-nums">{linkedTx ? words('reconciliationView.ledgerAmount', { amount: formatCurrency(linkedCashCents ?? linkedTx.totalAmountC
++                               <p className="text-xs text-[var(--muted)] font-mono mt-0.5 mt-0.5 tabular-nums">{linkedTx ? words('reconciliationView.ledgerAmount', { amount: linkedCashCents === null ? formatCurrency(baseAbsoluteT
+## ledger/ReconciliationView.tsx
+-                            {!checkSimilarity.hasMatchingCashLeg ? words('reconciliationView.noMatchingCashLeg') : checkSimilarity.amountDiff === 0 ? words('reconciliationView.amountsMatch') : words('reconciliationView.difference
++                            {!checkSimilarity.hasMatchingCashLeg ? words('reconciliationView.noMatchingCashLeg') : checkSimilarity.amountDiff === 0 ? words('reconciliationView.amountsMatch') : words('reconciliationView.difference
+## ledger/ReconciliationView.tsx
+-                                       {words('reconciliationView.diff', { amount: formatCurrency(Math.abs(Math.abs(btx.amountCents) - Math.abs(matchedLtx.totalAmountCents))) })}
++                                       {words('reconciliationView.diff', { amount: formatCurrency(Math.abs(Math.abs(btx.amountCents) - baseAbsoluteTotal(matchedLtx, homeCurrency)), homeCurrency) })}
+## ledger/ReconciliationWizard.tsx
+-                    <p className="text-xl font-black text-[var(--text)] font-mono italic tracking-tight tabular-nums">{formatCurrency(stats.targetBalance)}</p>
++                    <p className="text-xl font-black text-[var(--text)] font-mono italic tracking-tight tabular-nums">{formatCurrency(stats.targetBalance, reconCurrency)}</p>
+## ledger/ReconciliationWizard.tsx
+-                    <p className="text-xl font-black text-[var(--text)] font-mono italic tracking-tight tabular-nums">{formatCurrency(stats.cleared)}</p>
++                    <p className="text-xl font-black text-[var(--text)] font-mono italic tracking-tight tabular-nums">{formatCurrency(stats.cleared, reconCurrency)}</p>
+## ledger/ReconciliationWizard.tsx
+-                    <p className="text-xl font-black text-[var(--text)] font-mono italic tracking-tight tabular-nums">{formatCurrency(stats.currentBalance)}</p>
++                    <p className="text-xl font-black text-[var(--text)] font-mono italic tracking-tight tabular-nums">{formatCurrency(stats.currentBalance, reconCurrency)}</p>
+## ledger/StatementImporter.tsx
+-        const currency = useAuthStore.getState().getCurrentWorkspace()?.currency || 'USD';
++        const currency = useAuthStore.getState().getCurrentWorkspace()?.currency || openBooksCurrency();
+## ledger/TransactionGrid.tsx
+-      transactionsWithBalance.map(t => [t.date, t.description, resolveAccountName(accounts, t.lines?.[0]?.accountId, t.lines?.[0]?.accountName), t.project || 'General', csvMoneyIn(t.currency || baseCurrency)(signedCents(t)), t.cu
++      transactionsWithBalance.map(t => [t.date, t.description, resolveAccountName(accounts, t.lines?.[0]?.accountId, t.lines?.[0]?.accountName), t.project || 'General', csvMoneyIn(baseCurrency)(signedCents(t)), baseCurrency || ''
+## ledger/TransactionGridShared.tsx
+-                value={minorToMajor(tx.totalAmountCents, tx.currency || 'USD')}
++                value={minorToMajor(tx.totalAmountCents, tx.currency || openBooksCurrency())}
+## ledger/TransactionGridView.tsx
+-                const copyText = selectedTransactions.map(t => `${t.date} | ${t.description} | ${formatCurrency(t.totalAmountCents)}`).join('\n');
++                const copyText = selectedTransactions.map(t => `${t.date} | ${t.description} | ${formatCurrency(baseAbsoluteTotal(t, bookCurrency), bookCurrency)}`).join('\n');
+## ledger/TransactionTotalsRow.tsx
+-      <div><dt className="text-[var(--muted)]">{t('transactionTotalsRow.totalInflow')}</dt><dd className="font-semibold">{formatCurrency(inflowCents)}</dd></div>
+-      <div><dt className="text-[var(--muted)]">{t('transactionTotalsRow.totalOutflow')}</dt><dd className="font-semibold">{formatCurrency(outflowCents)}</dd></div>
++      <div><dt className="text-[var(--muted)]">{t('transactionTotalsRow.totalInflow')}</dt><dd className="font-semibold">{formatCurrency(inflowCents, bookCurrency)}</dd></div>
++      <div><dt className="text-[var(--muted)]">{t('transactionTotalsRow.totalOutflow')}</dt><dd className="font-semibold">{formatCurrency(outflowCents, bookCurrency)}</dd></div>
+## platform/settings/WorkspaceExportDialog.tsx
+-    if(table.debitCents!==table.creditCents)setError(t('workspaceExportDialog.downloadedButDebitsCreditsDiffer', { csvMoney: csvMoney(table.debitCents), csvMoney2: csvMoney(table.creditCents), csvMoney3: csvMoney(Math.abs(table.d
++    if(table.debitCents!==table.creditCents)setError(t('workspaceExportDialog.downloadedButDebitsCreditsDiffer', { csvMoney: csvMoneyIn(exportCurrency)(table.debitCents), csvMoney2: csvMoneyIn(exportCurrency)(table.creditCents), 
+## projects/ProjectInlineDetails.tsx
+-    <span>{t('projectInlineDetails.budget')} <RecordInlineField collection="projects" record={project} field="budgetCents" kind="money" display={formatCurrency(project.budgetCents || 0)} label={t('projectInlineDetails.budget2', {
++    <span>{t('projectInlineDetails.budget')} <RecordInlineField collection="projects" record={project} field="budgetCents" kind="money" display={formatCurrency(project.budgetCents || 0, bookCurrency)} label={t('projectInlineDetai
+## projects/ProjectPipeline.tsx
+-                <span className="font-mono font-black text-[var(--text)] tracking-tighter tabular-nums">{formatCurrency(totalBudget)}</span>
++                <span className="font-mono font-black text-[var(--text)] tracking-tighter tabular-nums">{formatCurrency(totalBudget, bookCurrency)}</span>
+## projects/ProjectsView.tsx
+-                    <p className="font-semibold font-mono text-xs tabular-nums">{formatCurrency(stats.budgetCents)}</p>
++                    <p className="font-semibold font-mono text-xs tabular-nums">{formatCurrency(stats.budgetCents, projectCurrency)}</p>
+## projects/ProjectsView.tsx
+-                    <p className="font-semibold font-mono text-xs tabular-nums">{formatCurrency(stats.expenseCents)}</p>
++                    <p className="font-semibold font-mono text-xs tabular-nums">{formatCurrency(stats.expenseCents, projectCurrency)}</p>
+## projects/ProjectsView.tsx
+-                        {words('projectsView.tasks', { name: tpl.name, count: tpl.tasks.length, amount: formatCurrency(tpl.budgetCents) })}
++                        {words('projectsView.tasks', { name: tpl.name, count: tpl.tasks.length, amount: formatCurrency(tpl.budgetCents, projectCurrency) })}
+## purchases/BillModal.tsx
+-      toast.info(t('billModal.billAmountExceedsApprovalLimit', { amount: formatCurrency(billLimit, workspace?.currency || 'USD') }));
++      toast.info(t('billModal.billAmountExceedsApprovalLimit', { amount: formatCurrency(billLimit, workspace?.currency || openBooksCurrency()) }));
+## purchases/PurchaseOrdersView.tsx
+-      currency: workspace?.currency || 'USD', receipts: [],
++      currency: workspace?.currency || openBooksCurrency(), receipts: [],
+## reporting/DunningLettersReportView.tsx
+-  const home = workspace?.currency || 'USD';
++  const home = workspace?.currency || openBooksCurrency();
+## reporting/FinancialRatiosReportView.tsx
+- const display=(value:number|null|undefined,unit:string)=>value===null||value===undefined?t('financialRatiosReportView.undefined'):`${value.toFixed(2)} ${unit}`;
++ const display=(ratio:number|null|undefined,unit:string)=>ratio===null||ratio===undefined?t('financialRatiosReportView.undefined'):`${ratio.toFixed(2)} ${unit}`;
+## reporting/SalesByTerritoryReportView.tsx
+-    currency={workspace?.currency || 'USD'} loading={loading} partial={partial} validPeriod={validPeriod} />;
++    currency={workspace?.currency || openBooksCurrency()} loading={loading} partial={partial} validPeriod={validPeriod} />;
+## reporting/SalesByTerritoryReportView.tsx
+-export function SalesByTerritoryPanel({ report, from = '', to = '', locationLabel = reportingWords.t('salesByTerritoryReportView.location'), currency = 'USD', loading = false, partial = false, validPeriod = true }: {
++export function SalesByTerritoryPanel({ report, from = '', to = '', locationLabel = reportingWords.t('salesByTerritoryReportView.location'), currency = openBooksCurrency(), loading = false, partial = false, validPeriod = true }: 
+## reporting/TagBreakdownReportView.tsx
+-import { useAuthStore } from '../../stores/useAuthStore';
++import { useBookCurrency } from '../../hooks/useBookCurrency';
+## reporting/VendorScorecardReportView.tsx
+-const percent = (value: number | null | undefined) => (value === null || value === undefined ? reportingWords.t('vendorScorecardReportView.notMeasured') : `${value.toFixed(2)}%`);
++const percent = (pct: number | null | undefined) => (pct === null || pct === undefined ? reportingWords.t('vendorScorecardReportView.notMeasured') : `${pct.toFixed(2)}%`);
+## transactions/EntryLinks.tsx
+-    return t ? `${t.date} · ${t.description || words('entryLinks.entry')} · ${formatCurrency(t.totalAmountCents || 0, t.currency)}` : words('entryLinks.entryNotLoadedHere');
++    return t ? `${t.date} · ${t.description || words('entryLinks.entry')} · ${formatCurrency(baseAbsoluteTotal(t, bookCurrency), bookCurrency)}` : words('entryLinks.entryNotLoadedHere');
+## transactions/SplitEditor.tsx
+-                      step={amountStep(transaction.currency)}
+-                      value={line.unitPriceCents ? minorToMajor(line.unitPriceCents, transaction.currency) : ''}
+-                      onChange={(e) => updateLine(idx, { unitPriceCents: TruthEngine.parseAmountToCents(e.target.value || '0', transaction.currency) })}
++                      step={amountStep(currency)}
++                      value={line.unitPriceCents ? minorToMajor(line.unitPriceCents, currency) : ''}
++                      onChange={(e) => updateLine(idx, { unitPriceCents: TruthEngine.parseAmountToCents(e.target.value || '0', currency) })}
+## transactions/SplitEditor.tsx
+-                  {t('splitEditor.discrepancy', { amount: formatCurrency(diff, transaction.currency) })}
++                  {t('splitEditor.discrepancy', { amount: formatCurrency(diff, currency) })}
+## transactions/TransactionRow.tsx
+-              display={formatSignedAmount(displayTx.totalAmountCents, isInflow(tx, accounts) ? 'in' : 'out')}
++              display={formatSignedAmount(baseAbsoluteTotal(displayTx, bookCurrency), isInflow(tx, accounts) ? 'in' : 'out', bookCurrency)}
+## src/lib/refusalCodeWords.ts
++  REPORT_NOT_FOUND: { keepsServerWords: true,
++    en: { title: 'That report is not available', remedy: 'Choose one of the available reports and try again.' },
++    he: { title: '\u05d4\u05d3\u05d5\u05d7 \u05d4\u05d6\u05d4 \u05d0\u05d9\u05e0\u05d5 \u05d6\u05de\u05d9\u05df', remedy: '\u05d9\u05e9 \u05dc\u05d1\u05d7\u05d5\u05e8 \u05d0\u05d7\u05d3 \u05de\u05d4\u05d3\u05d5\u05d7\u05d5\u05ea 

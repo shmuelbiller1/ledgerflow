@@ -1,13 +1,15 @@
 import { z } from './validation';
+import { reportWords } from '../locales/areas/report-words';
+import { reportShared } from '../locales/areas/report-shared';
 
 export const PACK_REPORTS = {
-  pl: 'Profit and loss', bs: 'Balance sheet', ar: 'Receivables aging',
-  tb: 'Trial balance', cf: 'Cash flow', ap: 'Payables aging',
-  budget: 'Budget vs actual', stock: 'Stock on hand by age',
+  get pl() { return reportShared.t('reportPack.profitLoss'); }, get bs() { return reportShared.t('reportPack.balanceSheet'); }, get ar() { return reportShared.t('reportPack.receivablesAging'); },
+  get tb() { return reportWords.t('accountantExportPack.trialBalance'); }, get cf() { return reportWords.t('reportPack.cashFlow'); }, get ap() { return reportWords.t('reportPack.payablesAging'); },
+  get budget() { return reportWords.t('reportPack.budgetVsActual'); }, get stock() { return reportWords.t('reportPack.stockHandAge'); },
   // C-50: the period's tax summary (registered report tax-summary), one line per tax jurisdiction/rate.
-  tax: 'Tax summary',
+  get tax() { return reportWords.t('reportPack.taxSummary'); },
   // C-64: the Israel VAT return figures, one block per Israeli registration (computed like the VAT screen).
-  ilvat: 'Israel VAT return',
+  get ilvat() { return reportWords.t('reportPack.israelVatReturn'); },
 } as const;
 export type PackReport = keyof typeof PACK_REPORTS;
 export interface PackRow { id: string; label: string; cents: number; total?: boolean }
@@ -57,8 +59,8 @@ const ilVatReturnSchema = z.object({
   mixedBills: z.number().int().nonnegative().safe().optional(),
 });
 /** the bucket order the stock screen uses (src/lib/stockMoves.ts AGE_BUCKETS), for printing */
-const STOCK_BUCKETS: ReadonlyArray<readonly [string, string]> = [
-  ['d30', '0–30 days'], ['d90', '31–90 days'], ['d180', '91–180 days'], ['d365', '181–365 days'], ['older', 'Over a year'],
+const STOCK_BUCKETS = (): ReadonlyArray<readonly [string, string]> => [
+  ['d30', '0–30 days'], ['d90', '31–90 days'], ['d180', '91–180 days'], ['d365', '181–365 days'], ['older', reportWords.t('reportPack.overYear')],
 ];
 
 /** Presentation only: preserve the single-report server totals, never reconstruct financial history. */
@@ -134,7 +136,7 @@ export function packSection(kind: PackReport, input: unknown, names: Record<stri
       total += item.valueCents;
       if ((item.unknownAge || 0) > 0) undated += 1;
       // the age of the units on hand is the point of this section: keep it in the pack
-      for (const [key, label] of STOCK_BUCKETS) {
+      for (const [key, label] of STOCK_BUCKETS()) {
         const units = item.buckets?.[key] || 0;
         if (units) row(`${item.itemName} · ${label} · ${units} units`, 0);
       }
@@ -195,7 +197,7 @@ export function packReportUrl(kind: PackReport, workspaceId: string, startDate: 
   const query = new URLSearchParams({ workspaceId });
   // C-64: the Israel VAT return is computed in the browser from the workspace's own documents
   // (there is no server report for it); the dialog builds that section without a URL.
-  if (kind === 'ilvat') throw new Error('The Israel VAT return section has no report URL; the pack dialog computes it.');
+  if (kind === 'ilvat') throw new Error(reportWords.t('reportPack.israelVatReturnSectionHas'));
   const path = { pl: 'profit-and-loss', bs: 'balance-sheet', ar: 'aging', ap: 'aging', tb: 'trial-balance', cf: 'cash-flow', budget: 'budget-vs-actual', stock: 'stock-aging', tax: 'registry/tax-summary' }[kind];
   if (kind === 'ar' || kind === 'ap') query.set('type', kind);
   else if (kind === 'tb') query.set('asOfDate', endDate);

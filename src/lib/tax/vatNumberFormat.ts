@@ -1,3 +1,4 @@
+import { taxWords } from '../../locales/areas/tax-words';
 /**
  * E-15 — Country-specific EU and UK VAT identifier format warnings.
  *
@@ -87,11 +88,11 @@ export type VatFormatCheck =
   | { status: 'valid-format'; country: VatCountry; problem: null; masked: string };
 
 const WARNING_MESSAGE: Readonly<Record<VatFormatProblem, string>> = {
-  'unsupported-country': 'Choose a supported EU country or the UK before checking the VAT number.',
-  characters: 'Use letters, digits, and ordinary spaces, dots or hyphens only.',
-  'country-mismatch': 'The VAT number prefix does not match the selected country.',
-  format: 'The VAT number does not match the selected country’s expected format.',
-  placeholder: 'An all-zero placeholder is not a usable VAT number.',
+  get 'unsupported-country'() { return taxWords.t('vatNumberFormat.chooseSupportedEuCountryUk'); },
+  get characters() { return taxWords.t('vatNumberFormat.useLettersDigitsOrdinarySpaces'); },
+  get 'country-mismatch'() { return taxWords.t('vatNumberFormat.vatNumberPrefixDoesNot'); },
+  get format() { return taxWords.t('vatNumberFormat.vatNumberDoesNotMatch'); },
+  get placeholder() { return taxWords.t('vatNumberFormat.allZeroPlaceholderNotUsable'); },
 };
 
 /**

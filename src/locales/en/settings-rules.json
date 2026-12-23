@@ -483,5 +483,6 @@
   "tagsSettings.vendorCredits": "vendor credits",
   "workspaceDimensionName.labelName": "Label name {id}",
   "workspaceDimensionName.nameAlreadySaving": "This name is already saving.",
-  "workspaceDimensionName.retryName": "Retry name"
+  "workspaceDimensionName.retryName": "Retry name",
+  "scheduleSettings.ran": "ran"
 }

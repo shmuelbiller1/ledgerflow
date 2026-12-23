@@ -16,14 +16,15 @@
 import { auditTime } from './auditFormat';
 import { BRAND } from '../config/brand';
 import type { ApprovalDelegate } from './approvalDelegation';
+import { appHelpWords } from '../locales/areas/app-help';
 
 export type AccessRole = 'owner' | 'accountant' | 'bookkeeper' | 'viewer';
 
 export const ACCESS_ROLE_LABELS: Record<AccessRole, string> = {
-  owner: 'Owner',
-  accountant: 'Accountant',
-  bookkeeper: 'Bookkeeper',
-  viewer: 'Viewer',
+  get owner() { return appHelpWords.t('accessReview.owner'); },
+  get accountant() { return appHelpWords.t('accessReview.accountant'); },
+  get bookkeeper() { return appHelpWords.t('accessReview.bookkeeper'); },
+  get viewer() { return appHelpWords.t('accessReview.viewer'); },
 };
 
 /** Anything stored in the roles map that is not one of the four roles gets no more than read-only. */
@@ -69,14 +70,14 @@ export type TwoStepState =
   | 'not-visible';
 
 export const TWO_STEP_LABELS: Record<TwoStepState, string> = {
-  'required-on': 'On — signed in since the workspace required it',
-  'required-no-signin': 'Required by the workspace — no later sign-in shown',
-  'self-on': 'On (your account)',
-  'self-off': 'Off (your account)',
-  'self-unknown': 'Could not read your account',
-  'member-on': 'On (verified on server)',
-  'member-off': 'Off (checked on server)',
-  'not-visible': 'Only that person can see it',
+  get 'required-on'() { return appHelpWords.t('accessReview.signedSinceWorkspaceRequired'); },
+  get 'required-no-signin'() { return appHelpWords.t('accessReview.requiredWorkspaceNoLaterSign'); },
+  get 'self-on'() { return appHelpWords.t('accessReview.yourAccount'); },
+  get 'self-off'() { return appHelpWords.t('accessReview.offYourAccount'); },
+  get 'self-unknown'() { return appHelpWords.t('accessReview.couldNotReadYourAccount'); },
+  get 'member-on'() { return appHelpWords.t('accessReview.verifiedServer'); },
+  get 'member-off'() { return appHelpWords.t('accessReview.offCheckedServer'); },
+  get 'not-visible'() { return appHelpWords.t('accessReview.onlyPersonCanSee'); },
 };
 
 export interface MemberSecurityOverride {
@@ -279,11 +280,11 @@ function delegationInactiveReason(
   if (!/^\d{4}-\d{2}-\d{2}$/.test(delegate.until) || delegate.until < asOfDate) return 'expired';
   const fromRow = byUid.get(delegate.from);
   if (!fromRow || fromRow.roleOnly || (fromRow.role !== 'owner' && fromRow.role !== 'accountant')) {
-    return 'delegator not an active owner or accountant';
+    return appHelpWords.t('accessReview.delegatorNotActiveOwnerAccountant');
   }
   const toRow = byUid.get(delegate.to);
   if (!toRow || toRow.roleOnly || toRow.role === 'viewer') {
-    return 'delegate not an eligible writer';
+    return appHelpWords.t('accessReview.delegateNotEligibleWriter');
   }
   return null;
 }
@@ -323,17 +324,17 @@ export function auditorApprovalSummary(
     else inactiveCount++;
   }
   const soleApprover = countEffectiveApprovers(rows, delegates, byUid, options.asOfDate) <= 1;
-  let ruleLabel = 'Two-person rule: Off';
+  let ruleLabel = appHelpWords.t('accessReview.twoPersonRuleOff');
   if (options.twoPersonRule) {
     ruleLabel = soleApprover
-      ? 'Two-person rule: On (preparers cannot approve their own over-limit invoices or pay runs; sole-approver exception permits self-approving over-limit bills, recorded as selfApproved)'
-      : 'Two-person rule: On (preparers cannot approve their own over-limit invoices, bills, or pay runs)';
+      ? appHelpWords.t('accessReview.twoPersonRulePreparersCannot')
+      : appHelpWords.t('accessReview.twoPersonRulePreparersCannot2');
   }
   const delLabel = activeCount > 0
-    ? `${activeCount} active approval delegation${activeCount === 1 ? '' : 's'} as of ${options.asOfDate}`
-    : `No active approval delegations as of ${options.asOfDate}`;
+    ? (activeCount === 1 ? appHelpWords.t('accessReview.1ActiveApprovalDelegationAs', { asOfDate: options.asOfDate }) : appHelpWords.t('accessReview.activeApprovalDelegationsAs', { activeCount, asOfDate: options.asOfDate }))
+    : appHelpWords.t('accessReview.noActiveApprovalDelegationsAs', { asOfDate: options.asOfDate });
   const staleLabel = inactiveCount > 0
-    ? ` (${inactiveCount} expired or inactive on record)`
+    ? ` ${appHelpWords.t('accessReview.expiredInactiveRecord', { inactiveCount })}`
     : '';
   return { activeCount, inactiveCount, summary: `${ruleLabel} · ${delLabel}${staleLabel}.` };
 }
@@ -379,14 +380,14 @@ export function auditorAccessReviewCsvRows(
     if (twoPersonOn) {
       if (nativeApprover) {
         twoPersonCell = soleApprover
-          ? 'On — sole approver: may approve others; never own invoices, may self-approve own over-limit bills (selfApproved)'
-          : 'On — may approve others, never own';
+          ? appHelpWords.t('accessReview.soleApproverMayApproveOthers')
+          : appHelpWords.t('accessReview.mayApproveOthersNeverOwn');
       } else if (delegatedApprover) {
         twoPersonCell = soleApprover
-          ? 'On — sole delegated approver: may approve others; never own invoices, may self-approve own over-limit bills (selfApproved)'
-          : 'On — delegated approver for others (invoices & bills), never own';
+          ? appHelpWords.t('accessReview.soleDelegatedApproverMayApprove')
+          : appHelpWords.t('accessReview.delegatedApproverOthersInvoicesBills');
       } else {
-        twoPersonCell = 'On — cannot approve';
+        twoPersonCell = appHelpWords.t('accessReview.cannotApprove');
       }
     }
 
@@ -409,8 +410,8 @@ export const TWO_STEP_CHANGED = 'ledgerflow:two-step-changed';
 /** The one sentence the screen and the CSV share about what the two-step column can and cannot say. */
 export function twoStepLimitNote(requireTwoStep: boolean): string {
   return requireTwoStep
-    ? 'This workspace requires two-step login for everyone, so the server refuses a password-only session. A sign-in recorded after the rule was turned on is shown as proof; no later sign-in shown does not prove the person lacks an authenticator.'
-    : 'No workspace rule requires two-step login. Another person’s authenticator status belongs to their own account and cannot be read from here; only your own is shown.';
+    ? appHelpWords.t('accessReview.workspaceRequiresTwoStepLogin')
+    : appHelpWords.t('accessReview.noWorkspaceRuleRequiresTwo');
 }
 
 /** S-21: monthly (30-day) access-review cadence tracking and RFC 5545 calendar reminder export. */
@@ -444,7 +445,7 @@ export function accessReviewReminderState(
       lastReviewedAt: null,
       daysSinceReview: null,
       nextDueDate: localDay(now),
-      summary: 'No monthly access review has been recorded on this device yet. Review the list below and mark it complete.',
+      summary: appHelpWords.t('accessReview.noMonthlyAccessReviewHas'),
     };
   }
 
@@ -459,7 +460,7 @@ export function accessReviewReminderState(
       lastReviewedAt: isoLast,
       daysSinceReview: diffDays,
       nextDueDate: localDay(now),
-      summary: `Monthly access review is due (last reviewed ${diffDays} days ago on ${localDay(validLast)}).`,
+      summary: appHelpWords.t('accessReview.monthlyAccessReviewDueLast', { diffDays, localDay: localDay(validLast) }),
     };
   }
 
@@ -469,7 +470,7 @@ export function accessReviewReminderState(
     lastReviewedAt: isoLast,
     daysSinceReview: diffDays,
     nextDueDate,
-    summary: `Last reviewed on ${localDay(validLast)} (${diffDays}d ago). Next monthly review due on ${nextDueDate} (in ${daysRemaining}d).`,
+    summary: appHelpWords.t('accessReview.lastReviewedDAgoNext', { localDay: localDay(validLast), diffDays, nextDueDate, daysRemaining }),
   };
 }
 

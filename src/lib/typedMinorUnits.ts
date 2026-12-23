@@ -5,6 +5,7 @@
  * helpers so only the screens that use it load it.
  */
 import { currencyDigits } from './currencyMinorUnits';
+import { stockWords } from '../locales/areas/stock-words';
 
 export type TypedMinorUnits = { cents: number; problem?: undefined } | { cents?: undefined; problem: string };
 
@@ -12,7 +13,7 @@ export function typedMinorUnits(text: string, currency?: string | null): TypedMi
   const digits = currencyDigits(currency);
   const trimmed = String(text ?? '').trim().replace(',', '.');
   const m = /^(\d+)(?:\.(\d*))?$/.exec(trimmed);
-  if (!m) return { problem: 'Enter an amount, such as 1250' + (digits ? ` or 12.${'5'.padEnd(digits, '0')}` : '') + '.' };
+  if (!m) return { problem: digits ? stockWords.t('typedMinorUnits.enterAmountSuchAs1250', { padEnd: '5'.padEnd(digits, '0') }) : stockWords.t('typedMinorUnits.enterAmountSuchAs12502') };
   const fraction = m[2] || '';
   if (fraction.length > digits) {
     // the message names the currency it is talking about; with none given it says so instead of saying dollars
@@ -21,5 +22,5 @@ export function typedMinorUnits(text: string, currency?: string | null): TypedMi
     return { problem: digits ? `${what} amounts have at most ${digits} decimal places.` : `${what} amounts are whole numbers.` };
   }
   const cents = Number(m[1]) * 10 ** digits + (digits ? Number(fraction.padEnd(digits, '0')) : 0);
-  return Number.isSafeInteger(cents) ? { cents } : { problem: 'This amount is too large.' };
+  return Number.isSafeInteger(cents) ? { cents } : { problem: stockWords.t('typedMinorUnits.amountTooLarge') };
 }

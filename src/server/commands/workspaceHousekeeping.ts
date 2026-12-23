@@ -28,6 +28,7 @@ import { commandStageId } from '../db/pg/commandStage';
 import { writeServerAuditLog } from '../services/auditLogService';
 import { JOURNAL_TEMPLATE_KIND, MAX_TEMPLATE_LINES, templateProblem, type JournalTemplate } from '../../lib/journalTemplates';
 import { contactsLookAlike } from '../../lib/contactLikeness';
+import { formatTzDate } from '../../lib/calendarDate';
 import type { AnyCommandDefinition, CommandDefinition } from './types';
 
 const customerMissing = { code: 'NOT_FOUND', when: 'The customer is not in this workspace.', next: 'Reload the customer list.' };
@@ -409,7 +410,7 @@ export const signLinkCreateCommand: CommandDefinition<typeof signLinkCreateInput
   apiKeyScope: 'write:workspaces',
   roles: WRITERS,
   async handler(ctx, tx, input) {
-    const today = await import('../../lib/calendarDate').then(m => m.formatTzDate(new Date(), 'UTC'));
+    const today = formatTzDate(new Date(), 'UTC');
     return createSignLink(ctx.db, {
       workspaceId: ctx.workspaceId, estimateId: input.estimateId, uid: ctx.actor, email: ctx.email,
     }, today, tx) as Promise<Record<string, unknown>>;

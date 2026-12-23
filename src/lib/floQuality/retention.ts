@@ -13,7 +13,7 @@
  * D4 Training: customer content (even cleaned) is not used to train or fine-tune models. Improvement comes
  *    from tests, prompts, tools and routing; changing this needs a separate owner decision.
  */
-import { floQualityRows } from '../../locales/both/flo-quality';
+import { floQualitySharedRows } from '../../locales/both/flo-quality-shared';
 import type { FloDiagnosticsLevel } from './types';
 
 export const FLO_RETENTION = {
@@ -116,17 +116,17 @@ export const FLO_TRAINING_POLICY = {
 /** What the customer is told, in the reader's language, before a report is sent. */
 export const RETENTION_NOTICE = {
   en: {
-    metadata: floQualityRows['retention.metadata'].en,
-    cleaned: floQualityRows['retention.cleaned'].en,
-    support: floQualityRows['retention.support'].en,
-    never: floQualityRows['retention.never'].en,
-    training: floQualityRows['retention.training'].en,
+    metadata: floQualitySharedRows['retention.metadata'].en,
+    cleaned: floQualitySharedRows['retention.cleaned'].en,
+    support: floQualitySharedRows['retention.support'].en,
+    never: floQualitySharedRows['retention.never'].en,
+    training: floQualitySharedRows['retention.training'].en,
   },
   he: {
-    metadata: floQualityRows['retention.metadata'].he,
-    cleaned: floQualityRows['retention.cleaned'].he,
-    support: floQualityRows['retention.support'].he,
-    never: floQualityRows['retention.never'].he,
-    training: floQualityRows['retention.training'].he,
+    metadata: floQualitySharedRows['retention.metadata'].he,
+    cleaned: floQualitySharedRows['retention.cleaned'].he,
+    support: floQualitySharedRows['retention.support'].he,
+    never: floQualitySharedRows['retention.never'].he,
+    training: floQualitySharedRows['retention.training'].he,
   },
 } as const;

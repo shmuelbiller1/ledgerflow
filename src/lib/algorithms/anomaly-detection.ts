@@ -3,6 +3,7 @@ import { parseLocalDate, formatCurrency } from '../../lib/utils';
 import { Transaction } from '../../types';
 import { AlgorithmDefinition } from './types';
 import { isPostable, lineAmount, baseAbsoluteTotal } from '../txFilters';
+import { insightWords } from '../../locales/areas/insight-words';
 
 const BENFORD_EXPECTED: Record<number, number> = {
   1: 0.301, 2: 0.176, 3: 0.125, 4: 0.097, 5: 0.079,
@@ -67,7 +68,7 @@ function findDuplicates(transactions: readonly Transaction[], homeCurrency: stri
           date: cluster[0]!.date,
           amountCents: amt,
           description: cluster[0]!.description,
-          reason: `${cluster.length} transactions with the same amount and description within ${windowDays} day(s) of each other.`,
+          reason: insightWords.t('anomalyDetection.transactionsSameAmountDescriptionWithin', { count: cluster.length, windowDays }),
         });
       }
     };
@@ -122,13 +123,13 @@ function findAccountLineOutliers(items: readonly AccountLineItem[], threshold = 
 
 export const ANOMALY_DETECTION_ALGO: AlgorithmDefinition = {
   id: 'forensics_anomaly_detection',
-  name: 'Forensic Anomaly Detection',
+  get name() { return insightWords.t('anomalyDetection.forensicAnomalyDetection'); },
   domain: 'forensics',
   tags: ['audit', 'fraud', 'benford', 'outliers', 'duplicates'],
-  description: 'Continuous anomaly surface: duplicate postings, statistical line-level outliers per expense account, and Benford\'s Law checks across all expense line items.',
+  get description() { return insightWords.t('anomalyDetection.continuousAnomalySurfaceDuplicatePostings'); },
   inputs: [
-    { key: 'windowDays', label: 'Duplicate Window (Days)', min: 1, max: 14, step: 1, defaultValue: 3 },
-    { key: 'zScoreThreshold', label: 'Outlier Z-Score Threshold', min: 2.0, max: 5.0, step: 0.1, defaultValue: 3.5 }
+    { key: 'windowDays', get label() { return insightWords.t('anomalyDetection.duplicateWindowDays'); }, min: 1, max: 14, step: 1, defaultValue: 3 },
+    { key: 'zScoreThreshold', get label() { return insightWords.t('anomalyDetection.outlierZScoreThreshold'); }, min: 2.0, max: 5.0, step: 0.1, defaultValue: 3.5 }
   ],
   compute: (ctx, inputs: { "windowDays": number; "zScoreThreshold": number; [key: string]: unknown }) => {
     const { transactions, accounts, accounting } = ctx;
@@ -201,7 +202,7 @@ export const ANOMALY_DETECTION_ALGO: AlgorithmDefinition = {
         account: 'Multiple',
         description: d.description,
         amount: formatCurrency(d.amountCents, ctx.reportingCurrency),
-        anomalyScore: `${d.transactionIds.length}x Cluster`,
+        anomalyScore: insightWords.t('anomalyDetection.xCluster', { count: d.transactionIds.length }),
         sourceIds: d.transactionIds
       });
     });
@@ -224,13 +225,13 @@ export const ANOMALY_DETECTION_ALGO: AlgorithmDefinition = {
     }
 
     const metrics = [
-      { label: "Possible Duplicates", value: duplicates.length, color: duplicates.length > 0 ? "text-amber-500" : "text-emerald-500" },
-      { label: "Statistical Outliers", value: allOutliers.length, color: allOutliers.length > 0 ? "text-amber-500" : "text-emerald-500" },
+      { label: insightWords.t('anomalyDetection.possibleDuplicates'), value: duplicates.length, color: duplicates.length > 0 ? "text-amber-500" : "text-emerald-500" },
+      { label: insightWords.t('anomalyDetection.statisticalOutliers'), value: allOutliers.length, color: allOutliers.length > 0 ? "text-amber-500" : "text-emerald-500" },
     ];
 
     if (benford) {
        metrics.push({
-         label: "Benford Chi-Square",
+         label: insightWords.t('anomalyDetection.benfordChiSquare'),
          value: Number(benford.chiSquare.toFixed(2)),
          color: benford.suspicious ? "text-red-500" : "text-emerald-500"
        });
@@ -248,8 +249,8 @@ export const ANOMALY_DETECTION_ALGO: AlgorithmDefinition = {
           config: {
             xKey: 'digit',
             yKeys: [
-              { key: 'expected', color: '#94a3b8', name: 'Expected %', type: 'line' as const },
-              { key: 'observed', color: '#6366f1', name: 'Observed %', type: 'bar' as const }
+              { key: 'expected', color: '#94a3b8', name: insightWords.t('anomalyDetection.expected'), type: 'line' as const },
+              { key: 'observed', color: '#6366f1', name: insightWords.t('anomalyDetection.observed'), type: 'bar' as const }
             ]
           }
        });

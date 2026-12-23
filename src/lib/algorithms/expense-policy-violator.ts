@@ -3,17 +3,18 @@ import { AlgorithmDefinition, AlgoResult } from './types';
 import { formatCurrency, getCurrencyDivisor } from '../../lib/moneyFormat';
 import { parseLocalDate } from '../../lib/utils';
 import { isOutflow } from '../txFilters';
+import { insightWords } from '../../locales/areas/insight-words';
 
 export const EXPENSE_POLICY_ALGO: AlgorithmDefinition = {
   id: 'forensics_policy',
-  name: 'Policy Violator (Weekend & Round Numbers)',
+  get name() { return insightWords.t('expensePolicyViolator.policyViolatorWeekendRoundNumbers'); },
   domain: 'forensics',
   tags: ['Audit', 'Compliance', 'Risk', 'T&E'],
-  description: 'Flags suspicious expenses that occur on weekends or are perfectly round numbers, which often indicate unapproved out-of-policy spending or artificial entries.',
+  get description() { return insightWords.t('expensePolicyViolator.flagsSuspiciousExpensesOccurWeekends'); },
   inputs: [
     {
       key: 'minRoundAmount',
-      label: 'Min Round Amount',
+      get label() { return insightWords.t('expensePolicyViolator.minRoundAmount'); },
       min: 10,
       max: 1000,
       step: 10,
@@ -80,16 +81,16 @@ export const EXPENSE_POLICY_ALGO: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: 'Weekend Tx', value: weekendCount, color: weekendCount > 0 ? 'text-amber-500' : 'text-slate-500' },
-        { label: 'Round Number Tx', value: roundNumberCount, color: roundNumberCount > 0 ? 'text-amber-500' : 'text-slate-500' },
-        { label: 'At-Risk Volume', value: `${formatCurrency(totalRiskAmount, ctx.reportingCurrency)}`, color: totalRiskAmount > 0 ? 'text-rose-500' : 'text-slate-500' }
+        { label: insightWords.t('expensePolicyViolator.weekendTx'), value: weekendCount, color: weekendCount > 0 ? 'text-amber-500' : 'text-slate-500' },
+        { label: insightWords.t('expensePolicyViolator.roundNumberTx'), value: roundNumberCount, color: roundNumberCount > 0 ? 'text-amber-500' : 'text-slate-500' },
+        { label: insightWords.t('expensePolicyViolator.riskVolume'), value: `${formatCurrency(totalRiskAmount, ctx.reportingCurrency)}`, color: totalRiskAmount > 0 ? 'text-rose-500' : 'text-slate-500' }
       ],
       charts: [
         {
           config: {
             xKey: 'Day',
             yKeys: [
-              { key: 'Risk Volume', name: 'Anomalous Volume', color: '#f59e0b', type: 'bar' }
+              { key: 'Risk Volume', name: insightWords.t('expensePolicyViolator.anomalousVolume'), color: '#f59e0b', type: 'bar' }
             ]
           },
           data: chartData

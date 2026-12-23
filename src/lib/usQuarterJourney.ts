@@ -37,6 +37,7 @@ import {
   vendor1099Readiness,
   type ReadinessPayment, type ReadinessVendor, type VendorReadinessReport,
 } from './vendor1099Readiness';
+import { taxWords } from '../locales/areas/tax-words';
 
 export type UsQuarterStepId = 'permits' | 'state-returns' | 'use-tax' | 'certificates' | 'form-1099' | 'close';
 export type UsQuarterStepStatus = 'done' | 'attention' | 'not-applicable';
@@ -204,8 +205,8 @@ export function usQuarterOf(text: string): UsQuarterPeriod | undefined {
 
 /** What is wrong with a quarter or a date written by hand, or null. */
 export function usQuarterProblem(quarter: string, today = ''): string | null {
-  if (!usQuarterOf(quarter)) return 'A quarter is written as 2026-Q3.';
-  if (today && !/^\d{4}-\d{2}-\d{2}$/.test(today)) return 'Today is a YYYY-MM-DD date.';
+  if (!usQuarterOf(quarter)) return taxWords.t('usQuarterJourney.quarterWrittenAs2026Q3');
+  if (today && !/^\d{4}-\d{2}-\d{2}$/.test(today)) return taxWords.t('israelMonthJourney.todayYyyyMmDdDate');
   return null;
 }
 
@@ -387,123 +388,119 @@ export function usQuarterJourney(input: UsQuarterInput): UsQuarter {
   const steps: UsQuarterStep[] = [
     {
       id: 'permits',
-      title: 'Sales-tax permits for the quarter',
-      what: 'Check that every entity that sold into a state holds that state’s permit, and that the permit covers the whole quarter.',
+      title: taxWords.t('usQuarterJourney.salesTaxPermitsQuarter'),
+      what: taxWords.t('usQuarterJourney.checkEveryEntitySoldInto'),
       screen: 'tax-profiles',
       tab: 'settings',
-      screenLabel: 'Settings → Tax profiles',
+      screenLabel: taxWords.t('israelMonthJourney.settingsTaxProfiles'),
       status: permits.length ? 'done' : 'attention',
       detail: permits.length
-        ? `${permits.length} US sales-tax permit(s) in force on ${endDate}: ${permits.map(p => `${p.state} ${p.permitNumber}`).join(', ')}.`
-        : `No US sales-tax permit is recorded for ${endDate}, so no state return can be prepared from this data. If the books sold into a state, record the permit — or record that none is held — before relying on the steps below.`,
-      figures: [{ label: 'Permits in force', count: permits.length }],
+        ? taxWords.t('usQuarterJourney.usSalesTaxPermitS', { count: permits.length, endDate, permits: permits.map(p => `${p.state} ${p.permitNumber}`).join(', ') })
+        : taxWords.t('usQuarterJourney.noUsSalesTaxPermit', { endDate }),
+      figures: [{ label: taxWords.t('usQuarterJourney.permitsForce'), count: permits.length }],
       returns: [],
     },
     {
       id: 'state-returns',
-      title: 'Sales tax by state',
-      what: 'Open the return screen for each permit, compare its boxes with the figures here, then file or record the return on the state’s own system.',
+      title: taxWords.t('usQuarterJourney.salesTaxState'),
+      what: taxWords.t('usQuarterJourney.openReturnScreenEachPermit'),
       screen: 'tax-liability',
       tab: 'reports',
-      screenLabel: 'Reports → Tax return',
+      screenLabel: taxWords.t('israelMonthJourney.reportsTaxReturn'),
       status: !permits.length ? 'not-applicable' : returns.every(r => r.filed) ? 'done' : 'attention',
       detail: !permits.length
-        ? 'No permit is recorded, so there is no state return to prepare from this data.'
-        : returns.map(r => `${r.state} ${r.permitNumber}: gross ${money(r.grossSalesCents, currency)}, taxable ${money(r.taxableSalesCents, currency)}, tax ${money(r.taxCollectedCents, currency)}${r.filed
-          ? ' — recorded as filed'
-          : r.dueDate
-            ? ` — planning due date ${r.dueDate}${r.dueDate < input.today ? ', already past' : ''}`
-            : ' — the planning calendar has no due date for this state'}.`).join(' '),
+        ? taxWords.t('usQuarterJourney.noPermitRecordedSoThere')
+        : returns.map(r => r.filed ? taxWords.t('usQuarterJourney.grossTaxableTaxRecordedAs', { state: r.state, permitNumber: r.permitNumber, amount: money(r.grossSalesCents, currency), amount2: money(r.taxableSalesCents, currency), amount3: money(r.taxCollectedCents, currency) }) : r.dueDate ? r.dueDate < input.today ? taxWords.t('usQuarterJourney.grossTaxableTaxPlanningDue', { state: r.state, permitNumber: r.permitNumber, amount: money(r.grossSalesCents, currency), amount2: money(r.taxableSalesCents, currency), amount3: money(r.taxCollectedCents, currency), dueDate: r.dueDate }) : taxWords.t('usQuarterJourney.grossTaxableTaxPlanningDue2', { state: r.state, permitNumber: r.permitNumber, amount: money(r.grossSalesCents, currency), amount2: money(r.taxableSalesCents, currency), amount3: money(r.taxCollectedCents, currency), dueDate: r.dueDate }) : taxWords.t('usQuarterJourney.grossTaxableTaxPlanningCalendar', { state: r.state, permitNumber: r.permitNumber, amount: money(r.grossSalesCents, currency), amount2: money(r.taxableSalesCents, currency), amount3: money(r.taxCollectedCents, currency) })).join(' '),
       figures: returns.flatMap(r => [
-        { label: `${r.state} gross sales`, cents: r.grossSalesCents, note: `${r.documentCount} document(s) counted` },
-        { label: `${r.state} exempt sales`, cents: r.exemptSalesCents },
-        { label: `${r.state} taxable sales`, cents: r.taxableSalesCents },
-        { label: `${r.state} tax collected`, cents: r.taxCollectedCents },
+        { label: taxWords.t('usQuarterJourney.grossSales', { state: r.state }), cents: r.grossSalesCents, note: taxWords.t('israelMonthJourney.documentSCounted', { documentCount: r.documentCount }) },
+        { label: taxWords.t('usQuarterJourney.exemptSales', { state: r.state }), cents: r.exemptSalesCents },
+        { label: taxWords.t('usQuarterJourney.taxableSales', { state: r.state }), cents: r.taxableSalesCents },
+        { label: taxWords.t('usQuarterJourney.taxCollected', { state: r.state }), cents: r.taxCollectedCents },
       ]),
       returns,
     },
     {
       id: 'use-tax',
-      title: 'Use tax on out-of-state purchases',
-      what: 'Review the purchases the vendor did not charge tax on, decide the use tax owed, and self-assess it on the state’s return.',
+      title: taxWords.t('usQuarterJourney.useTaxOutStatePurchases'),
+      what: taxWords.t('usQuarterJourney.reviewPurchasesVendorDidNot'),
       screen: 'use-tax-review',
       tab: 'reports',
-      screenLabel: 'Reports → Use tax review',
+      screenLabel: taxWords.t('usQuarterJourney.reportsUseTaxReview'),
       status: !useTax || NO_STATE_SALES_TAX.includes(useTaxState)
         ? 'not-applicable'
         : useTax.problem || useTax.totals.estimatedUseTaxCents !== 0 || useTax.totals.unclearCents !== 0
           ? 'attention'
           : 'done',
       detail: !useTax
-        ? 'No state is known for the use-tax review (no permit and none chosen).'
+        ? taxWords.t('usQuarterJourney.noStateKnownUseTax')
         : NO_STATE_SALES_TAX.includes(useTaxState)
-          ? `${useTaxState} has no state sales tax, so the table has no state use tax for it; local rules are not concluded here.`
+          ? taxWords.t('usQuarterJourney.hasNoStateSalesTax', { useTaxState })
           : useTax.problem
             ? useTax.problem
-            : `${useTaxState}: ${useTax.rows.length} bill(s) with no tax charged in the quarter; estimated use tax ${money(useTax.totals.estimatedUseTaxCents, currency)}, with ${money(useTax.totals.unclearCents, currency)} of base left for a person to review (never estimated).`,
+            : taxWords.t('usQuarterJourney.billSNoTaxCharged', { useTaxState, count: useTax.rows.length, amount: money(useTax.totals.estimatedUseTaxCents, currency), amount2: money(useTax.totals.unclearCents, currency) }),
       figures: useTax && !useTax.problem && !NO_STATE_SALES_TAX.includes(useTaxState)
         ? [
-          { label: 'Estimated use tax', cents: useTax.totals.estimatedUseTaxCents },
-          { label: 'Base to review', cents: useTax.totals.unclearCents },
+          { label: taxWords.t('usQuarterJourney.estimatedUseTax'), cents: useTax.totals.estimatedUseTaxCents },
+          { label: taxWords.t('usQuarterJourney.baseReview'), cents: useTax.totals.unclearCents },
         ]
         : [],
       returns: [],
     },
     {
       id: 'certificates',
-      title: 'Exemption certificates',
-      what: 'For every zero-tax sale in the quarter, keep the customer’s certificate on file and renew the ones that ran out before the sale.',
+      title: taxWords.t('usQuarterJourney.exemptionCertificates'),
+      what: taxWords.t('usQuarterJourney.everyZeroTaxSaleQuarter'),
       screen: 'customer-tax-certificates',
       tab: 'reports',
-      screenLabel: 'Reports → Customer tax certificates',
+      screenLabel: taxWords.t('usQuarterJourney.reportsCustomerTaxCertificates'),
       status: !certificates.counted ? 'not-applicable' : certificates.missing || certificates.expired ? 'attention' : 'done',
       detail: !certificates.counted
-        ? 'No zero-tax sale to a US customer is recorded in the quarter, so no certificate is needed from this data.'
-        : `${certificates.counted} zero-tax sale(s) to a US customer: ${certificates.missing} without a recorded certificate, ${certificates.expired} after the certificate’s last day. An expired certificate means tax was due on that sale — check the invoice.`,
+        ? taxWords.t('usQuarterJourney.noZeroTaxSaleUs')
+        : taxWords.t('usQuarterJourney.zeroTaxSaleSUs', { counted: certificates.counted, missing: certificates.missing, expired: certificates.expired }),
       figures: certificates.counted
         ? [
-          { label: 'Zero-tax sales', count: certificates.counted },
-          { label: 'Certificate missing', count: certificates.missing },
-          { label: 'Certificate expired', count: certificates.expired },
+          { label: taxWords.t('usQuarterJourney.zeroTaxSales'), count: certificates.counted },
+          { label: taxWords.t('usQuarterJourney.certificateMissing'), count: certificates.missing },
+          { label: taxWords.t('usQuarterJourney.certificateExpired'), count: certificates.expired },
         ]
         : [],
       returns: [],
     },
     {
       id: 'form-1099',
-      title: '1099 preview for the tax year',
-      what: 'Compare the year’s posted payments with the 1099 thresholds, collect the missing tax details, and prepare the forms in the tax workflow.',
+      title: taxWords.t('usQuarterJourney.1099PreviewTaxYear'),
+      what: taxWords.t('usQuarterJourney.compareYearsPostedPayments1099'),
       screen: 'vendor-1099-readiness',
       tab: 'reports',
       screenLabel: 'Reports → Vendor 1099 readiness',
       status: missing1099Threshold ? 'attention' : !readiness ? 'not-applicable' : readiness.rows.some(r => r.overThreshold) ? 'attention' : 'done',
       detail: missing1099Threshold
-        ? `The ${taxYear} IRS 1099 threshold is not recorded yet, so threshold-based 1099 filing checks are paused. The other quarter steps still run.`
+        ? taxWords.t('usQuarterJourney.irs1099ThresholdNotRecorded', { taxYear })
         : !readiness
           ? taxYear < 2020
-            ? `The 1099 threshold table covers 2020 and later, so ${taxYear} is not read here; open the 1099 readiness report for a year the table covers.`
-            : 'Vendors and payments are not read on this screen; open the 1099 readiness report for the year’s figures.'
+            ? taxWords.t('usQuarterJourney.1099ThresholdTableCovers2020', { taxYear })
+            : taxWords.t('usQuarterJourney.vendorsPaymentsNotReadScreen')
           : readiness.rows.some(r => r.overThreshold)
-          ? `${readiness.rows.filter(r => r.overThreshold).length} vendor(s) are at or over the ${taxYear} threshold of ${money(readiness.thresholdCents, currency)}: collect the tax ID and address, then prepare the forms outside this screen. Nothing here files a form.`
-          : `No vendor reached the ${taxYear} threshold of ${money(readiness.thresholdCents, currency)} from posted payments${readiness.rows.length ? ` (${readiness.rows.length} vendor(s) paid)` : ''}.`,
+          ? taxWords.t('usQuarterJourney.vendorSOverThresholdCollect', { count: readiness.rows.filter(r => r.overThreshold).length, taxYear, amount: money(readiness.thresholdCents, currency) })
+          : readiness.rows.length ? taxWords.t('usQuarterJourney.noVendorReachedThresholdFrom', { taxYear, amount: money(readiness.thresholdCents, currency), count: readiness.rows.length }) : taxWords.t('usQuarterJourney.noVendorReachedThresholdFrom2', { taxYear, amount: money(readiness.thresholdCents, currency) }),
       figures: readiness
         ? [
-          { label: 'Threshold', cents: readiness.thresholdCents, note: String(taxYear) },
-          { label: 'Vendors over threshold', count: readiness.rows.filter(r => r.overThreshold).length },
+          { label: taxWords.t('usQuarterJourney.threshold'), cents: readiness.thresholdCents, note: String(taxYear) },
+          { label: taxWords.t('usQuarterJourney.vendorsOverThreshold'), count: readiness.rows.filter(r => r.overThreshold).length },
         ]
         : [],
       returns: [],
     },
     {
       id: 'close',
-      title: 'Close the quarter’s months',
-      what: 'Close each month of the quarter after its returns are recorded, so no new entry can be posted into it.',
+      title: taxWords.t('usQuarterJourney.closeQuartersMonths'),
+      what: taxWords.t('usQuarterJourney.closeEachMonthQuarterAfter'),
       screen: 'month-end-close',
       tab: 'month-end-close',
-      screenLabel: 'Month-end close',
+      screenLabel: taxWords.t('israelMonthJourney.monthEndClose'),
       status: !months.length ? 'not-applicable' : openMonths.length || unfiled.length ? 'attention' : 'done',
       detail: !months.length
-        ? 'The quarter is not readable, so its months cannot be listed.'
+        ? taxWords.t('usQuarterJourney.quarterNotReadableSoIts')
         : [
           openMonths.length ? `Still open: ${openMonths.join(', ')}.` : `All of ${months.join(', ')} are closed.`,
           unfiled.length
@@ -511,8 +508,8 @@ export function usQuarterJourney(input: UsQuarterInput): UsQuarter {
             : 'No state return for the quarter is waiting to be recorded.',
         ].join(' '),
       figures: [
-        { label: 'Months still open', count: openMonths.length },
-        { label: 'Returns not recorded as filed', count: unfiled.length },
+        { label: taxWords.t('israelMonthJourney.monthsStillOpen'), count: openMonths.length },
+        { label: taxWords.t('israelMonthJourney.returnsNotRecordedAsFiled'), count: unfiled.length },
       ],
       returns: [],
     },
@@ -545,12 +542,12 @@ export const US_QUARTER_JOURNEY_CSV_HEADERS = [
 /** T-08: the changes of one filed return as one CSV cell: "box 3: filed 15, now 20 (+5); ...". */
 function changesSummary(changes: FiledReturnChange[] | undefined, currency?: string): string {
   if (!changes) return '';
-  if (changes.length === 0) return 'unchanged';
+  if (changes.length === 0) return taxWords.t('usQuarterJourney.unchanged');
   // A CSV cell stays a plain decimal (a currency sign would make it text in a spreadsheet), written
   // in the book's digits: a yen book's figures have no decimal point, a dinar book's three digits.
   return changes.map(c => {
     const delta = c.nowCents - c.filedCents;
-    return `box ${c.key}: filed ${formatDecimal(c.filedCents, currency)}, now ${formatDecimal(c.nowCents, currency)} (${delta >= 0 ? '+' : ''}${formatDecimal(delta, currency)})`;
+    return taxWords.t('usQuarterJourney.boxFiledNow', { key: c.key, filed: formatDecimal(c.filedCents, currency), now: formatDecimal(c.nowCents, currency), value: delta >= 0 ? '+' : '', delta: formatDecimal(delta, currency) });
   }).join('; ');
 }
 

@@ -10,6 +10,7 @@
 import type { CreditNote, Invoice, Transaction, TransactionLine } from '../types';
 import { INVOICE_COGS_TYPE } from '../services/invoiceCogs';
 import { isPostable } from './txFilters';
+import { tradeShared } from '../locales/areas/trade-shared';
 
 export const SALES_RETURN_TYPE = 'credit-return-auto';
 
@@ -84,9 +85,9 @@ export function returnableLines(invoice: Pick<Invoice, 'id' | 'items'>, ledger: 
 export function returnProblem(goods: ReturnedGoods[], lines: ReturnableLine[]): string | null {
   for (const g of goods) {
     const line = lines.find(l => l.invoiceLineId === g.invoiceLineId);
-    if (!line || line.itemId !== g.itemId) return 'Goods can be returned only from the stock lines of the credited invoice';
-    if (!Number.isFinite(g.quantity) || g.quantity < 0 || round6(g.quantity) !== g.quantity) return `Enter how many of ${line.description || 'the item'} came back`;
-    if (g.quantity > line.returnable) return `Only ${line.returnable} of ${line.description || 'the item'} can come back (${line.sold} sold, ${line.returned} already returned)`;
+    if (!line || line.itemId !== g.itemId) return tradeShared.t('salesReturns.goodsCanBeReturnedOnly');
+    if (!Number.isFinite(g.quantity) || g.quantity < 0 || round6(g.quantity) !== g.quantity) return tradeShared.t('salesReturns.enterHowManyCameBack', { description: line.description || 'the item' });
+    if (g.quantity > line.returnable) return tradeShared.t('salesReturns.onlyCanComeBackSold', { returnable: line.returnable, description: line.description || 'the item', sold: line.sold, returned: line.returned });
   }
   return null;
 }

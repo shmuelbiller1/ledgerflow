@@ -1,12 +1,13 @@
 import { runCommand, ServerCommandError } from '../../../lib/runCommand';
 import React, { useEffect, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Clock, HelpCircle } from 'lucide-react';
-import type { ScheduledJobView, ScheduleView } from '../../../lib/jobSchedule';
+import { describeSchedule, type ScheduledJobView, type ScheduleRecord } from '../../../lib/jobSchedule';
 import { SCHEDULED_WORK } from '../../../lib/scheduledWork';
 import { scheduledWork } from '../../../locales/areas/scheduled-work';
 import { useArea } from '../../../locales/useArea';
 import RecordMatchesSetting from '../RecordMatchesSetting';
 import ScheduledWorkSetting from '../ScheduledWorkSetting';
+import { appHelpWords } from '../../../locales/areas/app-help';
 import { settingsRulesWords } from '../../../locales/areas/settings-rules';
 
 /**
@@ -17,26 +18,21 @@ import { settingsRulesWords } from '../../../locales/areas/settings-rules';
  * failed about, which is written next to its name.
  */
 const OUTCOME_ICON = { ok: CheckCircle2, failed: AlertTriangle, unknown: HelpCircle } as const;
-const OUTCOME_WORD = { ok: 'ran', get failed() { return settingsRulesWords.t('scheduleSettings.wentWrong'); }, get unknown() { return settingsRulesWords.t('scheduleSettings.notReported'); } } as const;
+const OUTCOME_WORD = { get ok() { return settingsRulesWords.t('scheduleSettings.ran'); }, get failed() { return settingsRulesWords.t('scheduleSettings.wentWrong'); }, get unknown() { return settingsRulesWords.t('scheduleSettings.notReported'); } } as const;
 
 // The response crosses an HTTP boundary: a success status alone does not make its contents safe to render.
-function isScheduleView(value: unknown): value is ScheduleView {
+const isText = (value: unknown) => value === undefined || value === null || typeof value === 'string';
+const isMoment = (value: unknown) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(value) && Number.isFinite(Date.parse(value));
+function isScheduleRecord(value: unknown): value is ScheduleRecord {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
-  const s = value as Record<string, unknown>;
-  if (!['ok', 'late', 'failed', 'never', 'not_configured'].includes(String(s.state)) ||
-      typeof s.headline !== 'string' || typeof s.detail !== 'string' ||
-      typeof s.nextRunAt !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(s.nextRunAt) ||
-      !Number.isFinite(Date.parse(s.nextRunAt)) || !Array.isArray(s.jobs)) return false;
-  const ids = new Set<string>();
-  return s.jobs.every((value: unknown) => {
-    if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
-    const job = value as Record<string, unknown>;
-    if (typeof job.id !== 'string' || !job.id || ids.has(job.id) || typeof job.name !== 'string' ||
-        typeof job.what !== 'string' || typeof job.detail !== 'string' ||
-        !['ok', 'failed', 'unknown'].includes(String(job.outcome))) return false;
-    ids.add(job.id);
-    return true;
-  });
+  const { run, cronConfigured, now } = value as Record<string, unknown>;
+  if (typeof cronConfigured !== 'boolean' || !isMoment(now)) return false;
+  if (run === null) return true;
+  if (!run || typeof run !== 'object' || Array.isArray(run)) return false;
+  const { startedAt, finishedAt, status, failedJobs, results } = run as Record<string, unknown>;
+  return isText(startedAt) && isText(status) && (!finishedAt || isMoment(finishedAt)) &&
+    (failedJobs === undefined || failedJobs === null || (Array.isArray(failedJobs) && failedJobs.every(id => typeof id === 'string'))) &&
+    (results === undefined || results === null || (typeof results === 'object' && !Array.isArray(results) && Object.values(results).every(isText)));
 }
 
 function JobRow({ job }: { job: ScheduledJobView }) {
@@ -59,7 +55,9 @@ function JobRow({ job }: { job: ScheduledJobView }) {
 export default function ScheduleSettings() {
   const words = useArea(settingsRulesWords);
   const t = useArea(scheduledWork);
-  const [schedule, setSchedule] = useState<ScheduleView | null>(null);
+  useArea(appHelpWords); // describeSchedule's sentences: drawn again when their language arrives
+  const [record, setRecord] = useState<ScheduleRecord | null>(null);
+  const schedule = record && describeSchedule({ ...record, now: new Date(record.now) });
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -69,8 +67,8 @@ export default function ScheduleSettings() {
       try {
         const data = await runCommand<{ status?: string; message?: string; schedule?: unknown }>({ path: '/api/v1/schedule' });
         if (!live) return;
-        if (!data || data.status !== 'ok' || !isScheduleView(data.schedule)) throw new Error(settingsRulesWords.t('scheduleSettings.invalidScheduleResponse'));
-        setSchedule(data.schedule);
+        if (!data || data.status !== 'ok' || !isScheduleRecord(data.schedule)) throw new Error(settingsRulesWords.t('scheduleSettings.invalidScheduleResponse'));
+        setRecord(data.schedule);
       } catch (err) {
         // the server's own sentence when it answered, our words when it did not answer at all.
         // A refusal arrives as ServerCommandError carrying that sentence; a dead connection does not.

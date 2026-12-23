@@ -408,7 +408,7 @@ export const PurchaseOrdersView: React.FC = () => {
                       {awaitingApproval(po) &&
                         (() => {
                           const problem = orderDecisionProblem(po, role, myUid);
-                          if (problem) return <span className="text-[var(--muted)]">{problem === 'Not waiting for approval' ? '' : problem}</span>;
+                          if (problem) return <span className="text-[var(--muted)]">{problem}</span>;
                           if (declining === po.id)
                             return (
                               <span className="inline-flex flex-wrap items-center gap-2">
