@@ -294,7 +294,7 @@ describe('W8 with worked figures', { skip: !url && 'LF_TEST_DATABASE_URL not set
     assert.deepEqual([r.sales.standard, r.sales.exempt, r.purchases.out_of_scope, r.documentCount], [
       { netCents: 430_000, taxCents: 26_575 }, { netCents: 40_000, taxCents: 0 }, { netCents: 580_000, taxCents: 0 }, 8,
     ]);
-    const rates = taxByRate({ invoices: await salesDocs(), bills: await all<TaxableDocument>('bills'), ...Q3 });
+    const rates = taxByRate({ invoices: await salesDocs(), bills: await all<TaxableDocument>('bills'), claimable: () => true, ...Q3 });
     assert.deepEqual(rates.map(x => [x.name, x.rate, x.salesNetCents, x.salesTaxCents, x.purchasesTaxCents, x.netTaxCents]), [
       ['California state sales tax', 7.25, 150_000, 10_875, 0, 10_875],
       ['New York state sales tax', 4, 80_000, 3_200, 0, 3_200],

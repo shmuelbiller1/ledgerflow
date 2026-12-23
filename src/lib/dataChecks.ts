@@ -6,6 +6,7 @@
  */
 import type { BankStatementLine, Bill, ChartAccount, Customer, DimensionDefinition, Invoice, Payment, RecurringTransaction, Transaction, Vendor } from '../types';
 import { isPostable, lineAmount } from './txFilters';
+import type { PurchaseTaxBooks } from './tax/purchaseTax';
 import { calculateAmountDue, cashPostedWithDocumentCents, depositAppliedCents } from './documentMath';
 import { convertMinorUnits } from './currencyMinorUnits';
 import { BILL_IS_ISSUED, INVOICE_IS_ISSUED } from '../server/reports/computeReports';
@@ -57,6 +58,8 @@ export interface CheckContext {
   today: string;
   /** Home currency, for documents without one. */
   baseCurrency: string;
+  /** The workspace: where the business is decides whether tax on its bills is claimed back. */
+  books?: PurchaseTaxBooks;
   /** Optional home country from workspace tax profiles, for filing-readiness checks (A-196). */
   workspaceCountry?: string;
   /** Customers and vendors, for filing tax-ID and address checks (A-196). */
@@ -276,7 +279,7 @@ export const DATA_CHECKS: DataCheck[] = [
     id: 'tax-posting',
     label: 'Tax in the ledger differs from the document',
     remedy: 'Repost the document (Month-end close → Postings), or have the owner run the tax recompute, which posts an adjusting entry.',
-    run: ({ invoices, bills, transactions, baseCurrency }) => findTaxDifferences({ invoices, bills, transactions }).map(d => ({
+    run: ({ invoices, bills, transactions, baseCurrency, books }) => findTaxDifferences({ invoices, bills, transactions, books }).map(d => ({
       id: `tax-${d.id}`, checkId: 'tax-posting', severity: 'medium' as const,
       title: `${d.kind === 'invoice' ? 'Invoice' : 'Bill'} ${d.number}: tax in the ledger is ${formatCurrency(d.postedTaxCents, baseCurrency)}, the document says ${formatCurrency(d.expectedTaxCents, baseCurrency)}`,
       description: `${d.party ? `${d.party}. ` : ''}Difference ${formatCurrency(d.differenceCents, baseCurrency)} (home currency).`,

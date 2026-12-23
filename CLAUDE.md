@@ -3,8 +3,9 @@
 ## Git workflow
 
 Owner's rule (27 Oct): anything that can turn CI red (code, tests, migrations, workflows, config) goes on
-a branch with a pull request into `main`. Let CI run, read CodeRabbit's comments and fix what is real, and
-merge only when the lead's review and contract evidence requirements are satisfied as well as CI. Merge other AIs' PRs only when current-head CI, review threads and independent verification required by AGENTS.md and docs/LEAD_RUNBOOK.md are satisfied. Apply a migration to the live database only after its PR is merged. Docs-only changes (docs/, *.md, and model-test
+a branch with a pull request into `main`. Let CI run, read the review comments, and handle them as `AGENTS.md`
+"Fewer test runs, and review comments" says (owner, 23 Dec): test only what you touched, push once, after green push
+only for serious findings, put small ones on the list in #1513, and do not bring in `main` without a reason. Merge only when the lead's review and contract evidence requirements are satisfied as well as CI. Merge other AIs' PRs only when current-head CI, review threads and independent verification required by AGENTS.md and docs/LEAD_RUNBOOK.md are satisfied. Apply a migration to the live database only after its PR is merged. Docs-only changes (docs/, *.md, and model-test
 results in docs/eval/) go straight to `main` with no pull request and no waiting for CI; this holds for every AI
 that can push to this repository, not only AI #1 (owner, 23 Nov). A red Vercel preview (deployment protection) does not block a merge.
 

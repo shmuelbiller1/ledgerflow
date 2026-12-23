@@ -66,7 +66,8 @@ features that wait for another agent to finish them.
    on top of it, take a different task.
 8. **Group related changes into one batch** so CI runs fewer times (one branch and one PR per session; money,
    database and security changes still in their own PR).
-9. **Fix every valid review finding yourself**, and answer the ones that are not valid with the reason.
+9. **Every valid review finding is fixed or listed by you**, as "Fewer test runs, and review comments" below says, and the
+   ones that are not valid are answered with the reason.
 
 ### Cross-system correctness: evidence before completion
 
@@ -195,8 +196,34 @@ By following this exact pattern, we avoid piling complex logic into React compon
 
 Read [Developer workflows](docs/DEVELOPER_WORKFLOWS.md) for persistence, inline editing, related-record drawers, page pins, algorithms, mixed Hebrew data and verification recipes. [Tool review](docs/TOOL_REVIEW.md) traces 70 implemented capabilities and concrete limitations to code/tests. Scoped `src/**/AGENTS.md` files provide the applicable implementation contracts. Read the current coordination reservations before changing shared or financial files.
 
-## Bot review comments
+## Fewer test runs, and review comments (owner, 23 Dec)
 
-**A red check is fixed at once (owner, 7 Dec):** when any check on your PR turns red (tests, browser shards, SonarCloud, CodeQL, ratchets), read its log and start fixing it right away; do not wait for the rest of CI to finish, since your fix will rerun it anyway. Reproduce and pass it locally before you push. Never skip or loosen a check.
+This is the rule for when to test, push and answer comments; where another page says otherwise, this one holds. Why: the 20 pull requests merged before it
+ran CI 96 times, almost five times each, and half of those runs were cut off by the next push. One run is about 30 jobs in
+a line that every pull request shares, so an extra push makes every agent wait.
 
-**Resolve every comment yourself:** after every push, read every bot and human comment on your PR (Gitar, Codex, CodeRabbit, SonarCloud, CodeQL, people): fix real findings, reply on each thread, and resolve it yourself. Ask for a merge only when CI is green, required contract evidence is complete, material fixes have independent verification where required, and nothing is open. See `docs/COORDINATION.md` "Rules for every helper AI".
+1. **Test what you touched, not everything.** Before you push, run the type check, ESLint on your files and the tests your
+   change reaches, two to four files at a time. This prints them:
+   `git diff --name-status --no-renames -z origin/main...HEAD | node scripts/ci-affected-tests.mjs 2>&1 >/dev/null`
+   (commit first). A change to a file half the program uses lists hundreds: then run the tests that name the files and
+   functions you changed, and the guard tests (quality ratchet, authz, currency). GitHub runs the full set; you never do.
+2. **Collect first, push once.** Work on a **draft** pull request (it runs the quick tier only). Finish the batch, audit
+   your own diff, read every comment and every failed check, fix them together, and push one time. Mark it ready for review
+   when it is really done.
+3. **A red check is still fixed at once.** Do not wait for the other jobs. Read what else has failed or was commented, put
+   it in the same push, and reproduce and pass it here first. "Flake" is not a cause. Never skip, disable, loosen or re-baseline a check.
+4. **After the checks are green, push only for a serious finding:** P0, P1, or one about wrong money, currency, tax,
+   security, access, privacy or lost data, **whatever grade the bot gave it**. Read the code before you decide: bots often
+   grade these too low, and some findings are not real.
+5. **A smaller finding goes on the list.** If you have to push anyway, fix the small ones in the same push. Otherwise add
+   one line to issue #1513 under "Small findings from pull requests": what is wrong, where, and the pull request. Read the
+   issue again just before you save it, so you do not undo another agent's line. Then reply on the thread with the link and
+   resolve it. A finding is never dropped without a fix, a line on the list, or the reason why it is not real.
+6. **One agent clears the list** in one pull request when it holds 15 items, or once a day; AI #1 says who. Above 25 open
+   items it is cleared before any new feature starts.
+7. **Do not bring `main` into your branch** unless GitHub reports a conflict, you need code that was just merged, or AI #1
+   asks. Before merging, AI #1 tests the pull request together with the newest `main` on its own machine; that needs no new run.
+
+**Every comment is still yours to answer:** bots (Gitar, Codex, CodeRabbit, SonarCloud, CodeQL) and people alike. Ask for a
+merge only when CI is green, the required contract evidence is complete, material fixes have independent verification where
+required, and no thread is open. See `docs/COORDINATION.md` "Rules for every helper AI".

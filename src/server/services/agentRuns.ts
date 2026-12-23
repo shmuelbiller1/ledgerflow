@@ -694,7 +694,7 @@ export async function drainBackgroundJobs(
   const limit = Math.max(1, Math.min(25, options.limit ?? 1));
   const nowFn = options.now ?? (() => new Date());
   const result: DrainResult = { claimed: 0, completed: 0, retried: 0, deadLettered: 0, stopped: 0, nextRetryAt: null };
-  await recoverExpiredBackgroundJobs(db, nowFn());
+  await recoverExpiredBackgroundJobs(db, nowFn(), options.workspaceId);
 
   while (result.claimed < maxJobs) {
     const jobs = await claimBackgroundJobs(db, {

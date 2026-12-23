@@ -12,7 +12,9 @@
  */
 import { buildTaxReturn, type TaxableDocument } from '../taxReturnDocs';
 import { COUNTED_PURCHASES, type TaxReturnBox } from '../taxCodes';
-import { registrationKey, registrationsOn, resolveSellerProfile, type TaxProfiles } from './profile';
+import { documentEntityLabels, registrationKey, registrationsOn, resolveSellerProfile, type TaxProfiles } from './profile';
+
+export { documentEntityLabels } from './profile';
 
 export interface IlVatDocument extends TaxableDocument {
   /** labels kept on the document itself (older records); the screens keep them on the first line */
@@ -34,23 +36,6 @@ export interface IlVatReturn {
   /** output − inputs; negative: a refund */
   toPayCents: number;
   documentCount: number;
-}
-
-/**
- * CON-4b review: the entity labels of a document as the invoice and bill screens save them — the first line's
- * (items[0] on invoices, splits[0] on bills); labels on the document itself only when its first line has none.
- */
-export function documentEntityLabels(doc: { dimensions?: Record<string, string>; items?: unknown; splits?: unknown; sellerLabels?: Record<string, string> }): Record<string, string> | undefined {
-  // a document narrowed to one label's lines keeps the seller of the whole document (src/lib/reportLabelScope.ts)
-  if (doc.sellerLabels && Object.keys(doc.sellerLabels).length > 0) return doc.sellerLabels;
-  const firstLine = (lines: unknown) => {
-    const line: unknown = Array.isArray(lines) ? lines[0] : undefined;
-    const labels = line && typeof line === 'object' ? (line as { dimensions?: unknown }).dimensions : undefined;
-    // an empty label set is no label: the document's own labels then apply
-    return labels && typeof labels === 'object' && Object.keys(labels).length > 0 ? labels as Record<string, string> : undefined;
-  };
-  const documentLabels = doc.dimensions && Object.keys(doc.dimensions).length > 0 ? doc.dimensions : undefined;
-  return firstLine(doc.items) || firstLine(doc.splits) || documentLabels;
 }
 
 /**
@@ -104,8 +89,9 @@ export function israelVatReturnWithBoxes(input: Parameters<typeof israelVatRetur
   const mine = (docs: IlVatDocument[] | undefined) => (docs || []).filter(d => belongsTo(d, input.profiles, input.order, input.registration));
   const period = { startDate: input.startDate, endDate: input.endDate };
   const baseCurrency = input.baseCurrency;
-  const all = buildTaxReturn({ ...period, baseCurrency, invoices: mine(input.invoices), bills: mine(input.bills), creditNotes: mine(input.creditNotes), vendorCredits: mine(input.vendorCredits) });
-  const assets = buildTaxReturn({ ...period, baseCurrency, invoices: [], bills: mine(input.bills).filter(b => b.fixedAsset), vendorCredits: mine(input.vendorCredits).filter(b => b.fixedAsset) });
+  const claimable = () => true; // a VAT registration's own documents
+  const all = buildTaxReturn({ ...period, baseCurrency, claimable, invoices: mine(input.invoices), bills: mine(input.bills), creditNotes: mine(input.creditNotes), vendorCredits: mine(input.vendorCredits) });
+  const assets = buildTaxReturn({ ...period, baseCurrency, claimable, invoices: [], bills: mine(input.bills).filter(b => b.fixedAsset), vendorCredits: mine(input.vendorCredits).filter(b => b.fixedAsset) });
   const box = (r: typeof all, key: string) => r.boxes.find(b => b.key === key)?.cents ?? 0;
   const fixedAssetInputVatCents = box(assets, '4');
   const outputVatCents = box(all, '3');

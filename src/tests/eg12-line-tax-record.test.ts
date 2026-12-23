@@ -121,7 +121,7 @@ describe('EG-12: a posted document keeps the tax breakdown it used', { skip: !ur
   const assertReturns = async () => {
     const period = { startDate: '2026-10-01', endDate: '2026-10-31' };
     const [invoices, bills] = [await docs('invoices'), await docs('bills')];
-    const r = buildTaxReturn({ ...period, invoices, bills });
+    const r = buildTaxReturn({ ...period, invoices, bills, claimable: () => true });
     const box = (k: string) => r.boxes.find(b => b.key === k)?.cents;
     assert.deepEqual(['1', '4', '5', '6', '7'].map(box), [23_211, 6_800, 16_411, 150_000, 40_000]);
     const il = israelVatReturn({ ...period, registration: 'vat:IL:514000000', profiles, order: [], invoices, bills });
