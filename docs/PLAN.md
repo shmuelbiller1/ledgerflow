@@ -471,8 +471,8 @@ the functions, not of the screens.
 
 | Place | What was found |
 |---|---|
-| Setup | The first question offers 9 kinds of business. 16 of the 25 ready-made charts of accounts come with no suggested labels (`businessPresets.ts`). |
-| Setup | The distributor preset calls its `location` label "Warehouse"; the distributor group blueprint adds a second label, `warehouse`. Choosing both gives two labels named Warehouse, and stock follows only `location`. |
+| Setup | The first question offers 9 kinds of business. 16 of the 25 ready-made charts of accounts come with no suggested labels (`businessPresets.ts`). **Fixed in #1589 (4120eeccc):** any number of kinds, and any label with any business. |
+| Setup | The distributor preset calls its `location` label "Warehouse"; the distributor group blueprint adds a second label, `warehouse`. Choosing both gives two labels named Warehouse, and stock follows only `location`. **Fixed in #1589:** setup no longer uses the blueprints, and labels with the same name become one. |
 | Tools page | "Relevant to you" looks for business kinds that do not exist (`ecommerce`, `real-estate`, `freelance`), so only software businesses get a match (`ToolsCatalog.tsx`). |
 | Tests | `property` is the label in 136 places in the tests; `department` in 2 and `vehicle` in 1. |
 | Flo's test | All 104 questions are about one small company. None covers a branch, stock or a group of companies. |
@@ -720,6 +720,24 @@ the agent and fill its memory. New actions then appear for both by themselves, w
 4. When the books changed meanwhile but nothing about this draft did, it is checked again by itself and not asked about.
 5. An agent collects its questions and asks them together, once. The answer becomes a rule where the person wants that.
 6. One notice a day at most, and only when something needs a person.
+
+**How two others do it** (owner, 23 Dec; checked on their own pages that day)
+
+| | Digits | Puzzle | LedgerFlow |
+|---|---|---|---|
+| An outside agent changes an open month | Applied at once, within the person's role ([source](https://digits.com/blog/write-mcp/)) | Reading only at first; writing is turned on for each connection, and each change is confirmed ([source](https://puzzle.io/api-mcp)) | A draft; a person says yes, or the owner's switch does within its limits |
+| It changes a closed month | Waits in a review list | Not found | Never. The work is kept as a question, see below |
+| Who did it | "What changed, who did it, and the request behind it", tied to documents and sign-off ([source](https://digits.com/blog/meet-your-digits/)) | In the audit log; under which name was not found | Each connection under its own name, with who said yes |
+
+LedgerFlow keeps its own way: a person says yes in an open month too, and an agent is never shown as the person. Three things are
+taken over:
+
+- **Kinds of work for each connection.** Beside the level, the owner can limit a connection to some kinds of work, such as bills
+  only, or sales only (E12).
+- **A change to a closed month is not lost.** The agent is told why it cannot be done, and the owner sees it as an open question
+  with the change written out. Only a person can reopen the month (E12).
+- **An unclear bank line can be answered by a short reply,** and the answer can become a rule. In the app first; by email once
+  LedgerFlow has its own address (E17).
 
 **The other direction: LedgerFlow collecting from other places.** Bank lines, a mailbox for receipts, and sales systems bring in
 facts, and the same path above turns them into drafts. Plaid and Composio stay the chosen ways in. They wait for the name and domain (owner, 23 Dec).

@@ -83,7 +83,7 @@ describe('A-33: compacted static tables preserve 100% runtime equivalence with p
       canonicalSha256(EXTENDED_BUSINESS_TEMPLATES),
       '1dfa9094dfccaf48ecc9c0370a87372e9c5475f2cef7be2913f50f89204e4e20',
     );
-    assert.equal(Object.keys(BUSINESS_TEMPLATES).length, 25);
+    assert.equal(Object.keys(BUSINESS_TEMPLATES).length, 26);
     for (const [key, tpl] of Object.entries(BUSINESS_TEMPLATES)) {
       assert.ok(tpl.accounts.length >= 6, `${key} has chart accounts`);
       assert.ok((tpl.topology.nodes?.length ?? 0) >= 1 && (tpl.topology.links?.length ?? 0) >= 1, `${key} has topology graph`);

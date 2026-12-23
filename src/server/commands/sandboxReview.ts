@@ -445,7 +445,14 @@ export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxR
   const binding = { id, workspaceId: scope.workspaceId, personId: user.uid };
   const addId = randomUUID();
   const ids = new Map<string, string>();
-  const { result, callbacks } = await db[sandboxBatch](async batch => {
+  // E10: projection steps need an active claim and original handed-off steps cannot be decided again.
+  const handoff = await import('../services/agentHandoff');
+  const handoffGuard = await handoff.prepareHandoffAction(db, scope.workspaceId, id, user, intent);
+  let result: SandboxReview;
+  let callbacks: CommandAfterCommit[];
+  let committed = false;
+  try {
+  ({ result, callbacks } = await db[sandboxBatch](async batch => {
     const started = Date.now();
     const workspace = await requireLiveAccess(batch, user, binding.workspaceId);
     rememberPlanAccounts(workspace, await planAccountsOf(db, binding.workspaceId, batch.runner));
@@ -505,7 +512,8 @@ export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxR
     } else if (intent.kind === 'accept') {
       result = await applySelection(batch, actor, all, active, intent, callbacks);
     } else {
-      result = await editDraft(batch, db, actor, all, active, intent, issuedRole !== undefined || assistantClaims(req) !== undefined);
+      const clearsCopy = intent.kind === 'reject' && handoffGuard.isCopy && active.every(step => intent.stepIds?.includes(step.id));
+      result = await editDraft(batch, db, actor, all, active, clearsCopy ? { kind: 'reject', revision: intent.revision } : intent, issuedRole !== undefined || assistantClaims(req) !== undefined);
     }
     const closed = result.outcome === 'closed';
     const bytes = closed ? 0 : await batch.draft(id, phase => draftBytes(phase.runner));
@@ -513,9 +521,18 @@ export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxR
       throw new CommandRefusal('This workspace would exceed its 50 MB sandbox storage limit', 409, 'SANDBOX_STORAGE_LIMIT');
     }
     return { result, callbacks };
-  }, { draftOnly: intent.kind !== 'accept' });
+  }, { draftOnly: intent.kind !== 'accept' }));
+  committed = true;
+  const { done, open } = handoff.settledHandoffDecisions(handoffGuard, result.steps);
+  await handoff.finishHandoffAction(db, done);
+  await handoff.restoreHandoffClaims(db, open);
   await runCommandAfterCommit(callbacks);
   return result;
+  } catch (error) {
+    // After the commit the entry is recorded: reopening the item would offer it for recording again.
+    if (!committed) await handoff.restoreHandoffClaims(db, handoffGuard).catch(() => { /* the claim expires on its own */ });
+    throw error;
+  }
 }
 
 /**

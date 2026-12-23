@@ -35,6 +35,10 @@ You said on 23 Dec: AI #1 checks each merged database update and runs it without
 
 - [x] `supabase/migrations/20261223040000_workspace_scheduled_work.sql` (from #1567) applied to the live database on 23 Dec.
 - [x] `supabase/migrations/20261223050000_dimension_nodes_default_currency.sql` (from #1570) applied to the live database on 23 Dec.
+- [ ] `supabase/migrations/20261223120000_workspace_business_types.sql` (from #1589, merged 4120eeccc) still to be applied by the AI #1
+  session with the database connection. It lets the database know the new "kinds of business" field and keeps browsers from
+  changing it. It changes no data and can run twice. Until then setup works, because it saves through the server; only a
+  direct save of the books' own row from a browser would be refused for books that have the new field, and no screen was found that does that.
 
 ## 22 Dec — #1527 (one approval for a large run): migration to apply
 
