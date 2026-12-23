@@ -24622,7 +24622,7 @@
     },
     {
       "id": "express-route:src/server/routes/plaidRoutes.ts:plaidRouter.post \"/sync\"#1",
-      "fingerprint": "a6eec4a065dd015030904fae0e76d5e9ed440df7244f9a19de86b591a25f3d4d",
+      "fingerprint": "032766f4b45bad558f8d38e9ed1cd0734cadf1703101b748959e4a241fc13763",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -24643,7 +24643,7 @@
       ],
       "assertions": "SEC-13(g): workspace/sandbox/command/Plaid/numbering/contact-merge/schedule/FX route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and role gates on live DB.",
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "a6eec4a065dd015030904fae0e76d5e9ed440df7244f9a19de86b591a25f3d4d",
+      "reviewedFingerprint": "032766f4b45bad558f8d38e9ed1cd0734cadf1703101b748959e4a241fc13763",
       "reviewedPolicy": "route-unreviewed"
     },
     {
@@ -28375,7 +28375,7 @@
     },
     {
       "id": "outbound-call-candidate:src/components/banking/Banking.tsx:fetch#1",
-      "fingerprint": "70acb38a3cb07346b76d5b6817090165b7ddd902f231964c298254ea22da6e21",
+      "fingerprint": "2b9edbb8f4194d0877c55a392e3f8b26555be92e3f6b1959203df920e3cfd694",
       "policy": "outbound-unreviewed",
       "details": {
         "targetExpression": "'/api/v1/plaid/sync'",
@@ -28386,7 +28386,7 @@
       ],
       "assertions": "SEC-13(l): browser fetch helper/call (fetch in src/components/banking/Banking.tsx) runs in the user agent against same-origin /api routes or explicit user-initiated download/preview URLs with timeout/abort handling and never embeds server secrets or service-role keys; verified in security-sec13l.",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
-      "reviewedFingerprint": "70acb38a3cb07346b76d5b6817090165b7ddd902f231964c298254ea22da6e21",
+      "reviewedFingerprint": "2b9edbb8f4194d0877c55a392e3f8b26555be92e3f6b1959203df920e3cfd694",
       "reviewedPolicy": "outbound-unreviewed"
     },
     {

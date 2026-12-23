@@ -14,7 +14,7 @@ test('all pages are read, from the saved cursor, and the last cursor is returned
   const call = async (req: { cursor?: string }) => { seen.push(req.cursor); return pages.shift()!; };
   const out = await readSyncPages(call as never, 'tok', 'c0');
   assert.deepEqual(seen, ['c0', 'c1']);
-  assert.deepEqual(out, { added: [{ id: 'a' }], modified: [{ id: 'm' }], removed: ['r'], cursor: 'c2', more: false });
+  assert.deepEqual(out, { added: [{ id: 'a' }], modified: [{ id: 'm' }], removed: ['r'], cursor: 'c2', more: false, startedOver: false });
 });
 
 test('a change during paging throws the partial pages away and starts again from the same cursor', async () => {
@@ -58,7 +58,7 @@ test('a long history is read step by step; a change part-way starts over from wh
   changed = true; seen.length = 0;
   const again = await readSyncPages(call as never, 'tok', 'c4', '', 2);
   assert.deepEqual(seen, ['c4', undefined, 'c1']);
-  assert.deepEqual([again.cursor, again.more], ['c2', true]);
+  assert.deepEqual([again.cursor, again.more, again.startedOver, first.startedOver], ['c2', true, true, false]);
 });
 
 test('a bank that says "more" without moving on is an error, not an endless read', async () => {
@@ -66,13 +66,19 @@ test('a bank that says "more" without moving on is an error, not an endless read
   await assert.rejects(readSyncPages(call as never, 'tok', 'same'), /did not move on/);
 });
 
-test('one press of Sync asks again until every step is in, and stops when nothing moves', async () => {
-  const answers = [{ success: true, synced: 1, storedLines: 2500, more: [{}] }, { success: true, synced: 1, storedLines: 2400, more: [{}] }, { success: false, synced: 1, storedLines: 0, more: [], needsReconnect: [{}] }];
+test('one press of Sync asks again until every step is in, only for the banks that have more', async () => {
+  const bank = (bankId: string) => ({ bankId, institutionName: bankId });
+  const answers = [
+    { success: true, synced: 1, storedLines: 2500, more: [bank('long'), bank('later')], needsReconnect: [bank('expired')] },
+    { success: true, synced: 2, storedLines: 2400, more: [bank('long')], failed: [] },
+    { success: false, synced: 1, storedLines: 0, more: [], busy: [bank('other')] },
+  ];
+  const asked: Array<string[] | undefined> = [];
+  const all = await syncAllSteps(async bankIds => { asked.push(bankIds); return answers[asked.length - 1]; });
+  assert.deepEqual(asked, [undefined, ['long', 'later'], ['long']]);
+  assert.deepEqual([all.storedLines, all.success, all.needsReconnect, all.busy, all.more], [4900, true, [bank('expired')], [bank('other')], []], 'what the first step said is not lost');
   let calls = 0;
-  const all = await syncAllSteps(async () => answers[calls++]);
-  assert.deepEqual([calls, all.storedLines, all.success, all.needsReconnect], [3, 4900, true, [{}]]);
-  calls = 0;
-  await syncAllSteps(async () => { calls += 1; return { synced: 0, busy: [{}], more: [{}] }; });
-  assert.equal(calls, 1, 'a busy bank is not asked in a loop');
-  assert.deepEqual(await syncAllSteps(async () => ({ error: 'no' })), { error: 'no', success: false });
+  await syncAllSteps(async () => { calls += 1; return { synced: calls === 1 ? 1 : 0, busy: [bank('long')], more: [bank('long')] }; });
+  assert.equal(calls, 2, 'a busy bank is not asked in a loop');
+  assert.deepEqual(await syncAllSteps(async () => ({ error: 'no' })), { error: 'no', more: undefined });
 });

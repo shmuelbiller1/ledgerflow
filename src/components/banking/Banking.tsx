@@ -73,7 +73,7 @@ export default function Banking() {
     setSyncingAccountId(accountId);
     try {
       let ok = false;
-      const data = await syncAllSteps(async () => {
+      const data = await syncAllSteps(async bankIds => {
         const token = await getIdToken();
         const res = await fetch('/api/v1/plaid/sync', {
           method: 'POST',
@@ -81,7 +81,7 @@ export default function Banking() {
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${token}`
           },
-          body: JSON.stringify({ workspaceId, accountId })
+          body: JSON.stringify({ workspaceId, accountId, ...(bankIds ? { bankIds } : {}) })
         });
         ok = res.ok;
         return res.json();

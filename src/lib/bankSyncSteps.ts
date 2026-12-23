@@ -18,18 +18,20 @@ export interface BankSyncAnswer {
 /** 200 steps of 2,500 rows; past that the person presses Sync again and it goes on from there. */
 const MAX_STEPS = 200;
 
-const count = (value: unknown) => (Array.isArray(value) ? value.length : 0);
+const listOf = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
 
-export async function syncAllSteps(step: () => Promise<BankSyncAnswer>): Promise<BankSyncAnswer> {
-  let answer = await step();
-  let stored = answer.storedLines ?? 0;
-  let success = Boolean(answer.success);
-  for (let steps = 1; count(answer.more) > 0 && steps < MAX_STEPS; steps++) {
-    // only banks that failed, are busy or need a login are left over: asking again would not move them on
+/** `step` syncs the given connections, or all of them when it is given none (the first step). */
+export async function syncAllSteps(step: (bankIds?: string[]) => Promise<BankSyncAnswer>): Promise<BankSyncAnswer> {
+  const total = await step();
+  let { more } = total;
+  for (let steps = 1; listOf(more).length > 0 && steps < MAX_STEPS; steps++) {
+    // only the ones that have more: a bank that is done never keeps the next one waiting
+    const answer = await step(listOf(more).map(bank => String((bank as { bankId?: unknown }).bankId)));
+    total.success = Boolean(total.success || answer.success);
+    if (total.storedLines !== undefined) total.storedLines += answer.storedLines ?? 0;
+    for (const list of ['failed', 'busy', 'needsReconnect'] as const) total[list] = [...listOf(total[list]), ...listOf(answer[list])];
+    more = answer.more;
     if (!answer.synced) break;
-    answer = await step();
-    stored += answer.storedLines ?? 0;
-    success = success || Boolean(answer.success);
   }
-  return { ...answer, success, ...(answer.storedLines === undefined ? {} : { storedLines: stored }) };
+  return { ...total, more };
 }

@@ -114,7 +114,7 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
     if (!user) return;
     setIsUploading(true);
     try {
-      const data = await syncAllSteps(() => runCommand<BankSyncAnswer>({ path: '/api/v1/plaid/sync', method: 'POST', body: { workspaceId: currentWorkspaceId } }));
+      const data = await syncAllSteps(bankIds => runCommand<BankSyncAnswer>({ path: '/api/v1/plaid/sync', method: 'POST', body: { workspaceId: currentWorkspaceId, ...(bankIds ? { bankIds } : {}) } }));
       if (Array.isArray(data.needsReconnect) && data.needsReconnect.length > 0) {
         toast.warning(`${data.needsReconnect.length} bank connection(s) need you to log in again: open Banking → Reconnect.`);
       }

@@ -211,7 +211,8 @@ const SYNC_REQUEST_BUDGET_MS = 30_000;
  * AU-1: the pages of /transactions/sync after `cursor`, up to one step (LB-09: a long history is stored step by
  * step, each with its own cursor, instead of starting over whenever one request could not hold all of it). If the
  * bank's data changes while paging (TRANSACTIONS_SYNC_MUTATION_DURING_PAGINATION), the pages are thrown away and read
- * again from `loopStart`, the cursor the whole read began at, as Plaid asks; rows already stored are skipped.
+ * again from `loopStart`, the cursor the whole read began at, as Plaid asks. `startedOver` says that rows of steps
+ * already stored are coming again, perhaps corrected.
  */
 export async function readSyncPages(call: SyncCall, accessToken: string, cursor: string | undefined, loopStart = cursor || '', maxPages = PLAID_PAGES_PER_STEP) {
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -229,7 +230,7 @@ export async function readSyncPages(call: SyncCall, accessToken: string, cursor:
         next = data.next_cursor;
         more = data.has_more;
       }
-      return { added, modified, removed, cursor: next, more };
+      return { added, modified, removed, cursor: next, more, startedOver: attempt > 0 && loopStart !== (cursor || '') };
     } catch (err) {
       if (plaidErrorCode(err) === 'TRANSACTIONS_SYNC_MUTATION_DURING_PAGINATION') continue;
       throw err;
@@ -265,6 +266,7 @@ export async function syncOneBank(
     let nextCursor: string | undefined;
     let more = false;
     let loopStart: string | undefined;
+    let again = false;
     let added: unknown[];
     let pageModified: unknown[] = [];
     let pageRemoved: string[] = [];
@@ -281,6 +283,7 @@ export async function syncOneBank(
       lineCount = page.added.length + page.modified.length;
       nextCursor = page.cursor;
       more = page.more;
+      again = page.startedOver || bank.syncStartedOver === true;
     } else {
       const today = new Date();
       const thirtyDaysAgo = new Date();
@@ -315,6 +318,7 @@ export async function syncOneBank(
     const saved = await storePlaidSync(db, {
       workspaceId: ctx.workspaceId, uid: ctx.uid, bankRef: doc.ref,
       lines: plaidRowsAsBankLines(added, connection, ctx.workspaceId, plaidAccountId),
+      resent: again ? plaidRowsAsBankLines(added, connection, ctx.workspaceId, plaidAccountId) : [],
       modified: plaidRowsAsBankLines(pageModified, connection, ctx.workspaceId, plaidAccountId),
       removed: pageRemoved,
       expectedCursor: typeof bank.syncCursor === 'string' ? bank.syncCursor : undefined,
@@ -324,6 +328,7 @@ export async function syncOneBank(
         status: 'active', lastSyncedAt: syncedAt, updatedAt: syncedAt,
         ...(nextCursor !== undefined ? { syncCursor: nextCursor } : {}),
         syncLoopStart: more ? loopStart : null,
+        syncStartedOver: more && again ? true : null,
         ...(plaidAccountId && !bank.plaidAccountId ? { plaidAccountId } : {}),
         syncLog: appendSyncLog(bank.syncLog, { at: syncedAt, result: 'ok', lines: lineCount }),
       },
@@ -361,7 +366,7 @@ export async function syncOneBank(
   }
 }
 
-const syncSchema = z.object({ workspaceId: nonempty, accountId: optionalNonempty });
+const syncSchema = z.object({ workspaceId: nonempty, accountId: optionalNonempty, /** only these connections: the ones the last answer said have more */ bankIds: z.array(nonempty).max(200).optional() });
 
 /** Last 30 days of transactions from this workspace's connections (optionally one bank account). */
 // AF-001: a sync stores bank lines, so it is a write to the books (owner, accountant, bookkeeper)
@@ -377,7 +382,8 @@ plaidRouter.post("/sync", ledgerWriters, async (req, res) => {
     await validateWorkspaceMember(db, body.workspaceId, (req as AuthedRequest).user);
     let query = db.collection("banks").where("workspaceId", "==", body.workspaceId);
     if (body.accountId) query = query.where("accountId", "==", body.accountId);
-    const banksSnap = await query.get();
+    const found = await query.get();
+    const banks = body.bankIds ? found.docs.filter(doc => body.bankIds!.includes(doc.id)) : found.docs;
     // the books' currency and timezone from trusted workspace record
     const wsData = (await db.collection("workspaces").doc(body.workspaceId).get()).data();
     const workspaceCurrency = bookCurrencyFrom(wsData);
@@ -398,7 +404,7 @@ plaidRouter.post("/sync", ledgerWriters, async (req, res) => {
     // LB-09: banks with rows still to read; the caller asks again and each goes on from where it stopped
     const more: { bankId: string; institutionName: string }[] = [];
     const startedAt = Date.now();
-    for (const doc of banksSnap.docs) {
+    for (const doc of banks) {
       if (Date.now() - startedAt > SYNC_REQUEST_BUDGET_MS) { more.push({ bankId: doc.id, institutionName: String(doc.data().institutionName || '') }); continue; }
       const r = await syncOneBank(db, doc, { workspaceId: body.workspaceId, uid: (req as AuthedRequest).user?.uid || '', workspaceCurrency, workspaceTimezone });
       const who = { bankId: doc.id, institutionName: r.institutionName };
@@ -416,7 +422,7 @@ plaidRouter.post("/sync", ledgerWriters, async (req, res) => {
     }
     // every connection failed: the sync failed (as before), with each one's reason kept in its log
     if (failed.length > 0 && answered === 0 && needsReconnect.length === 0 && busy.length === 0) return sendError(res, "Could not sync the bank feed", 502);
-    res.json({ success: transactions.length > 0 && busy.length === 0, transactions, modified, removed, storedLines, needsReconnect, failed, busy, more, synced: answered, banks: banksSnap.size });
+    res.json({ success: transactions.length > 0 && busy.length === 0, transactions, modified, removed, storedLines, needsReconnect, failed, busy, more, synced: answered, banks: banks.length });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     if (/not a member|Unauthorized|not found/i.test(message)) return sendError(res, message, 403);

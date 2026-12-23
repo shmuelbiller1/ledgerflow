@@ -21,6 +21,7 @@ describe('AF-001: Plaid sync stores its rows before the cursor moves', { skip: !
   let db: Firestore;
   let pages: Record<string, { added: unknown[]; next: string; more?: boolean }> = {};
   const cursorsAsked: Array<string | undefined> = [];
+  let changeOnce = false;
 
   const sync = async () => {
     const res = await fetch(`${base}/api/v1/plaid/sync`, {
@@ -43,6 +44,7 @@ describe('AF-001: Plaid sync stores its rows before the cursor moves', { skip: !
       transactionsGet: (async () => ({ data: { transactions: [] } })) as never,
       transactionsSync: (async ({ cursor }: { cursor?: string }) => {
         cursorsAsked.push(cursor);
+        if (changeOnce) { changeOnce = false; throw Object.assign(new Error('mutation'), { response: { data: { error_code: 'TRANSACTIONS_SYNC_MUTATION_DURING_PAGINATION' } } }); }
         const page = pages[cursor || 'start'] || { added: [], next: cursor || 'start' };
         return { data: { added: page.added, modified: [], removed: [], next_cursor: page.next, has_more: Boolean(page.more) } };
       }) as never,
@@ -112,6 +114,20 @@ describe('AF-001: Plaid sync stores its rows before the cursor moves', { skip: !
     assert.deepEqual([second.body.storedLines, second.body.more], [2, []]);
     assert.equal((await lines()).length, before + total);
     assert.deepEqual([(await bank(bankId)).syncCursor, (await bank(bankId)).syncLoopStart], [`long-${total}`, null]);
+    // the bank corrects a stored row while the next step is read: the read starts over and the correction is taken
+    await db.collection('banks').doc(bankId).update({ syncCursor: `long-${PLAID_PAGES_PER_STEP}`, syncLoopStart: 'c2' });
+    pages.c2 = { ...pages.c2, added: [{ ...row(0), amount: 7 }] };
+    const matched = (await db.collection('bankLines').where('workspaceId', '==', ws).get()).docs.find(d => d.data().importIdentity === 'plaid:tx-long-1')!;
+    await matched.ref.update({ status: 'matched', matchedTransactionId: 'entry-1' });
+    changeOnce = true;
+    const third = await sync();
+    assert.deepEqual([(third.body.more as unknown[]).length, (await bank(bankId)).syncStartedOver], [1, true]);
+    assert.equal((await sync()).status, 200);
+    const line = async (n: number) => (await lines()).find(l => l.importIdentity === `plaid:tx-long-${n}`)!;
+    assert.equal((await line(0)).amountCents, -700, 'the corrected amount');
+    assert.equal((await line(1)).bankChange, undefined, 'a row that came again unchanged is not flagged on a matched line');
+    assert.equal((await lines()).length, before + total);
+    assert.equal((await bank(bankId)).syncStartedOver, null);
     await db.collection('banks').doc(bankId).update({ syncCursor: 'c2' });
     for (let n = 0; n < total; n++) delete pages[n === 0 ? 'c2' : `long-${n}`];
     for (const doc of (await db.collection('bankLines').where('workspaceId', '==', ws).get()).docs) if (String(doc.data().importIdentity).startsWith('plaid:tx-long-')) await doc.ref.delete();
