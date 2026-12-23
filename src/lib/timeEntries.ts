@@ -94,15 +94,16 @@ export function ratesProblem(rates: unknown): string | null {
 }
 
 /**
- * The Project label of time logged on a project, when the books have that label: the label's own value of the same
- * name if there is one (as the form stores it), else the project's name.
+ * The Project label of time logged on a project, when the books have that label: the label's own value with the
+ * project's id, or else of the same name, if there is one (as the form stores it), else the project's name.
  */
 export function projectLabelOf(projects: ReadonlyArray<{ id: string; name: string }>, axes: ReadonlyArray<{ id: string }>, nodes: readonly DimensionNode[] = []) {
   return (projectId: string | undefined): Record<string, string> | undefined => {
     const name = projects.find(p => p.id === projectId)?.name.trim();
     if (!name || !axes.some(a => a.id === 'project')) return undefined;
     const same = (text: string) => text.trim().toLowerCase() === name.toLowerCase();
-    return { project: nodes.find(n => n.dimensionId === 'project' && (n.id === projectId || same(n.description)))?.id ?? name };
+    const values = nodes.filter(n => n.dimensionId === 'project');
+    return { project: (values.find(n => n.id === projectId) ?? values.find(n => same(n.description)))?.id ?? name };
   };
 }
 
