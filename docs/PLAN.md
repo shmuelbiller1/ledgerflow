@@ -626,6 +626,16 @@ Marks on every row of every screen would make the books hard to read, so there a
 - The server writes who did it, by the connection itself and not only its name. The agent cannot leave it out or change it, a new
   name also shows on older lines, and the history keeps the name used at the time.
 
+**The same page for people** (owner, 23 Dec)
+
+- An owner with workers uses this same page to see which person did what. Pressing a person's name shows only their lines, with
+  their role in these books.
+- People are told apart by name, not by colour: colours mean "an agent did this". Work an agent prepared and a person accepted
+  shows both: who prepared it and who accepted it.
+- "Undo the whole run" is for agents and imports. A person's work is undone line by line, by someone whose role allows it.
+- It shows work in the books only: no hours, no scores and no ranking of people. A person who left keeps their name on what they did.
+- Who may open it stays as it is for the audit trail today: everyone who can open the books.
+
 **What keeps this page dependable**
 
 - One record, not two. The page reads the audit trail that already exists, whose records are chained so a changed or missing one
@@ -648,3 +658,71 @@ Marks on every row of every screen would make the books hard to read, so there a
    and any wrong entry among the clear ones is a bug to fix first.
 
 Steps 1 to 3 go ahead. Step 4 is built with its switch off, and the owner confirms its limits before anyone can turn it on.
+
+## 22. One way of working for Flo and outside agents (owner, 23 Dec)
+
+The owner asked for the best way to make memory, tools, drafts and approvals work together without friction, also when a person
+accepts something on the other app's screen. This section is that answer. It adds to §20 and §21 and changes nothing in them.
+
+**The one path.** Everything an agent wants to do, Flo or an outside one, goes the same way:
+
+1. **Draft.** It is written in a separate draft area, never in the live books. Reports count it only when a person asks for that.
+2. **Check.** LedgerFlow works out the real effect and checks role, limits, closed months and duplicates.
+3. **Yes.** A person says yes, or the owner's switch does within its limits (§20, §21).
+4. **Live.** The entry goes into the books at once, marked with who prepared it and who said yes.
+
+Recording alone is this same path with the yes given beforehand. There is no second, quicker door with fewer checks.
+
+**Where a person can say yes**
+
+| Place | How it works | State |
+|---|---|---|
+| In the Flo chat | Accept, change or remove right under the answer | Works today |
+| In LedgerFlow, "Drafts" | Everything waiting, one press for all that is ready | Works today |
+| From a link the outside app shows | Opens exactly that work, already checked, with one Accept button. If signed in, that is one press | To build |
+| On the outside app's own screen | See below | To build, off until the owner of the books turns it on |
+
+**Accepting on the outside app's screen.** Claude or ChatGPT may show "Allow this?" and the person presses yes. LedgerFlow does
+not see that press. It only gets a message from the app, and the same message could come without any press, for example when the
+app is set to "always allow". So it cannot be treated as proof that a person agreed. What we do:
+
+- The owner chooses it for one connection, in plain words: "What I approve in this app goes into my books."
+- It has the same limits as §21 level 3, because in truth it is the same trust: an amount above which LedgerFlow asks, and never
+  pay, send, file, delete, change a closed month or change who has access.
+- The app must do it in two steps. First it prepares, and gets back the exact effect to show the person. Then it records that same
+  prepared work by its number. If anything changed in between, it is refused and shown again.
+- It is marked "through (name of the connection)", never "approved by" a person, since LedgerFlow did not see that person.
+- What is outside the limits is not lost. It waits as a draft, and the app gets the link.
+
+**Memory: three kinds, kept apart**
+
+| Kind | Example | Whose | At the start |
+|---|---|---|---|
+| What the books have learned | "This phone company is always Phone expense" | The set of books, so every person and agent that may see it gets the same answer | On. Seen, changed and removed in Settings |
+| Conversations with Flo | "Continue what we did yesterday" | One person in one set of books | Off. Asked once, at the moment it would help |
+| What an outside app remembers | Its own chats | That app; LedgerFlow cannot see or clear it | Not ours. The sign-in page says so |
+
+- What was learned is a suggestion, never a permission. Only a rule a person approved can record alone (§20).
+- When a person corrects something twice the same way, LedgerFlow offers to make it a rule. One press, and nobody is asked again.
+- An agent that changes loses nothing, because the knowledge is in the books and not in the agent.
+- Facts and amounts are always read again from the books, never taken from memory.
+
+**Tools: few to load, everything reachable.** Flo has about 265 actions but loads around 25 and finds the rest by searching. An
+outside agent gets the same: read, search for an action, prepare, record, and status. Not 151 separate tools, which would confuse
+the agent and fill its memory. New actions then appear for both by themselves, with the same checks.
+
+**Friction to remove, in this order**
+
+1. The link that opens exactly the prepared work with one Accept button, also on a phone.
+2. One waiting list for each person. Today a person can have three open drafts, and a steady agent would fill them. Each connection
+   gets one running draft that it adds to.
+3. Waiting work must not disappear. Drafts end after seven days; the work is kept and checked again when opened (#1470 D12).
+4. When the books changed meanwhile but nothing about this draft did, it is checked again by itself and not asked about.
+5. An agent collects its questions and asks them together, once. The answer becomes a rule where the person wants that.
+6. One notice a day at most, and only when something needs a person.
+
+**The other direction: LedgerFlow collecting from other places.** Bank lines, a mailbox for receipts, and sales systems bring in
+facts, and the same path above turns them into drafts. Plaid and Composio stay the chosen ways in. They wait for the name and domain (owner, 23 Dec).
+
+**Order of work:** the page "Who did what" and full reading first (§21), then the small set of tools with the accept link, then one running
+draft for each connection, then recording from the outside app. Checklist: #1470 E11 to E16.
