@@ -250,6 +250,33 @@ describe('Outside assistant: read the books and prepare work (PostgreSQL)', { sk
     assert.equal(partnerWorkSchema.safeParse(['payroll']).success, false);
   });
 
+  test('each app has one running draft of its own, beside the person\'s three, and it stays open while work arrives', async () => {
+    const { openSandbox } = await import('../server/commands/sandboxReview');
+    const { listOpenSandboxes } = await import('../server/db/pg/sandboxReviewStore');
+    const asPerson = { user: { uid: owner, email: `owner_${tag}@outsidebooks.test`, admin: false }, headers: {} } as never;
+    const own = [];
+    for (let n = 0; n < 3; n++) own.push((await openSandbox(asPerson, ws, db)).id);
+    await assert.rejects(openSandbox(asPerson, ws, db), { code: 'SANDBOX_LIMIT' });
+
+    const { token: steady } = await connect('steady-app', PARTNER_OPERATION_NAMES);
+    const made = await prepare([entry(4100)], 'steady-0001', steady);
+    assert.equal(made.status, 201, made.text);
+    assert.equal(own.includes(made.json.sandboxId), false, 'never in a draft of the person');
+    const link = new URL(made.json.reviewUrl);
+    assert.deepEqual([link.searchParams.get('draft'), link.searchParams.get('sandboxId'), link.searchParams.get('workspaceId'), link.hash],
+      [made.json.draftId, made.json.sandboxId, ws, '#sandbox-review']);
+    await db.pool.query(`update sandbox.sandboxes set expires_at = now() + interval '1 hour' where id = $1`, [made.json.sandboxId]);
+    const more = await prepare([entry(4200)], 'steady-0002', steady);
+    assert.equal(more.status, 201, more.text);
+    assert.equal(more.json.sandboxId, made.json.sandboxId, 'one running draft');
+    const open = await listOpenSandboxes(db.pool, ws, owner);
+    const running = open.find(row => row.id === made.json.sandboxId)!;
+    assert.equal(running.app, 'App steady-app');
+    assert.ok(Date.parse(running.expiresAt) - Date.now() > 6 * 86_400_000, 'new work has its full time');
+    assert.ok(own.every(id => open.find(row => row.id === id)?.app === undefined));
+    await db.pool.query('delete from sandbox.sandboxes where id = any($1)', [own]);
+  });
+
   test('losing the role or the connection stops reading and preparing at once', async () => {
     await db.collection('workspaces').doc(ws).update({ requireTwoStep: true });
     assert.equal((await prepare([entry(5)], 'prepare-2step')).status, 403);

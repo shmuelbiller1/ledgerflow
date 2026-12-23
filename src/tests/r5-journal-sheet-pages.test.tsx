@@ -32,7 +32,7 @@ test('R-5: 450 entries of 10.00 → 200 drawn, then 400, then all; totals 4,500.
   assert.ok(screen.getByText('Sale 430'), 'the unbalanced entry is on screen');
   assert.match(document.body.textContent || '', /1 unbalanced entry/);
   // debits 450 × 10.00 = 4,500.00 over every entry, not only the drawn ones
-  assert.ok((document.body.textContent || '').includes(`Debits: ${formatCurrency(450_000)}`));
+  assert.ok((document.body.textContent || '').includes(`Debits: ${formatCurrency(450_000, undefined)}`));
   fireEvent.click(screen.getByRole('button', { name: /Show more entries \(201 of 450\)/ }));
   assert.equal(drawn(), 401);
   fireEvent.click(screen.getByRole('button', { name: 'Show all 450' }));

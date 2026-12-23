@@ -17,7 +17,7 @@ import { useReportText, fill } from './useReportText';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const field = 'min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]';
-const percent = (value: number | null | undefined) => (value === null || value === undefined ? 'Not measured' : `${value.toFixed(2)}%`);
+const percent = (pct: number | null | undefined) => (pct === null || pct === undefined ? 'Not measured' : `${pct.toFixed(2)}%`);
 
 /**
  * A-47: vendor scorecard. Per vendor: on-time delivery against the expected date, price changes

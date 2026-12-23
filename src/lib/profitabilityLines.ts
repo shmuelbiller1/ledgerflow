@@ -34,7 +34,7 @@ export interface ProfitabilityInput {
   dimensionNodes?: DimensionNode[];
   startDate?: string;
   endDate?: string;
-  baseCurrency?: string;
+  baseCurrency: string;
 }
 
 export function profitabilityLines(by: ProfitabilityBy, input: ProfitabilityInput): ProfitabilityLine[] {

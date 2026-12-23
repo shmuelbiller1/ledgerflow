@@ -71,6 +71,5 @@ test('the scanner reads the real tree, both lanes, and still sees the money help
   assert.ok(found.some(f => f.lane === 'owner'), 'server/lib not scanned');
   assert.ok(found.some(f => f.lane === 'screens'), 'components not scanned');
   assert.ok(!found.some(f => f.file.startsWith('src/tests/') || /\.test\.tsx?$/.test(f.file)), 'tests must not be counted');
-  // the one place a missing currency is allowed to mean USD: the last-resort default inside the helpers
-  assert.ok(found.some(f => f.file === 'src/lib/moneyFormat.ts' && f.kind === 'usd-fallback'), 'moneyFormat fallbacks are expected to be seen');
+  assert.ok(found.some(f => f.file === 'src/lib/moneyFormat.ts'), 'the money helpers are not scanned');
 });

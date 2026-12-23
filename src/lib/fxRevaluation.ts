@@ -150,7 +150,7 @@ export function planFxRevaluation(
   baseCurrency: string,
   rateDate?: string,
 ): RevaluationPlan {
-  const base = upper(baseCurrency) || 'USD';
+  const base = upper(baseCurrency);
   const rateLabel = (currency: string) => rateDate ? `${rateDate} ${currency} rate` : `today's ${currency} rate`;
   const details: RevaluationDetail[] = [];
   const skipped: RevaluationSkip[] = [];

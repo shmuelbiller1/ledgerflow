@@ -1,3 +1,4 @@
+import { documentCurrency } from '../../lib/bookCurrency';
 import { WRITERS } from './types';
 import { nonempty, positiveInt, optionalNonempty, optionalText, optionalBool, positiveNumber, optionalId200, optionalText500, nonnegativeInteger, optionalText300, z } from '../../lib/validation';
 import { writerRoleRequired, writingRoleRequired } from './sharedRefusals';
@@ -225,6 +226,12 @@ const creditApplyInput = z.object({
   date: z.string().refine(isIsoDate, 'date must be a real date (YYYY-MM-DD)').optional(),
 }).strict();
 
+/** The currency a credit or payment is in, for the confirmation's title: its own, else the books'. */
+async function currencyOf(ctx: Pick<CommandContext, 'db' | 'workspace' | 'workspaceId'>, collection: 'creditNotes' | 'vendorCredits' | 'payments', id: string): Promise<string> {
+  const record = (await ctx.db.collection(collection).doc(id).get()).data();
+  return documentCurrency(record?.workspaceId === ctx.workspaceId ? record : undefined, ctx.workspace);
+}
+
 export const paymentCreditApplyCommand: CommandDefinition<typeof creditApplyInput, Record<string, unknown>> = {
   name: 'payment.creditapply', apiKeyScope: 'write:transactions',
   input: creditApplyInput,
@@ -237,7 +244,7 @@ export const paymentCreditApplyCommand: CommandDefinition<typeof creditApplyInpu
   },
   async preview(ctx, input) {
     return {
-      title: `Apply ${formatMoney(input.amountCents)} of a ${input.kind === 'vendor' ? 'vendor credit' : 'credit note'}`,
+      title: `Apply ${formatMoney(input.amountCents, await currencyOf(ctx, input.kind === 'vendor' ? 'vendorCredits' : 'creditNotes', input.creditId))} of a ${input.kind === 'vendor' ? 'vendor credit' : 'credit note'}`,
       lines: [
         `To ${input.documentId} on ${input.date || todayInWorkspace(ctx)}`,
         'Settles the document without posting cash again',
@@ -282,7 +289,7 @@ export const paymentCreditRefundCommand: CommandDefinition<typeof creditRefundIn
   },
   async preview(ctx, input) {
     return {
-      title: `Refund ${formatMoney(input.amountCents)} of a credit`,
+      title: `Refund ${formatMoney(input.amountCents, await currencyOf(ctx, input.kind === 'vendor' ? 'vendorCredits' : 'creditNotes', input.creditId))} of a credit`,
       lines: [
         `Paid out of ${input.cashAccountId} on ${input.date || todayInWorkspace(ctx)}`,
         'Posts cash out of the bank and lowers the credit',
@@ -418,7 +425,7 @@ export const paymentApplyCommand: CommandDefinition<typeof applyInput, Awaited<R
   async preview(ctx, input) {
     const total = input.allocations.reduce((sum, allocation) => sum + allocation.amountCents, 0);
     return {
-      title: `Apply ${formatMoney(total)} of a payment`,
+      title: `Apply ${formatMoney(total, await currencyOf(ctx, 'payments', input.paymentId))} of a payment`,
       lines: [
         `To ${input.allocations.length} open document(s) on ${input.date || todayInWorkspace(ctx)}`,
         'The money was already in the bank; this moves it to A/R or A/P',

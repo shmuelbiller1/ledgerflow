@@ -3,7 +3,7 @@ import express from "express";
 import type { DecodedIdToken } from "../auth/supabaseAuth";
 import type { DocumentData, Query } from "../db/firestore";
 import { id200, nonempty, optionalText, optionalText200, z } from '../../lib/validation';
-import { BOOK_CURRENCY_MISSING, BookCurrencyMissingError, bookCurrencyFrom, isBookCurrencyMissing } from '../../lib/bookCurrency';
+import { BOOK_CURRENCY_MISSING, BookCurrencyMissingError, bookCurrencyFrom, isBookCurrencyMissing, booksCurrency } from '../../lib/bookCurrency';
 import { getDb } from "../db/firestore";
 import { isOpenBill, isOpenInvoice, isPostable, lineAmount } from "../../lib/txFilters";
 import { ReportRangeSchema, WorkspaceIdSchema } from "../../schemas";
@@ -304,7 +304,7 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
       const wsTimezone = typeof wsData?.timezone === 'string' ? wsData.timezone : undefined;
       const todayIso = getDateInTimezoneISO(new Date(), wsTimezone);
       // #816: convert into the book's currency (¥ has no decimals, KWD has three), not the helper's USD default
-      const bookCurrency = String((wsData as { currency?: string } | undefined)?.currency || 'USD');
+      const bookCurrency = booksCurrency(wsData);
       items.forEach((item) => {
         const outstanding = outstandingBaseCents(item, side, bookCurrency);
         if (outstanding <= 0) return;

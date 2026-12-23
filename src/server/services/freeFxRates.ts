@@ -158,6 +158,7 @@ function daysBetween(start: string, end: string): string[] | undefined {
 /** One currency endpoint (live, historical, timeframe) answered from the free API; others are not offered. */
 export async function freeCurrencyAnswer(endpoint: string, query: Record<string, unknown>, dayRates: DayRates,
   frankfurter?: FrankfurterGet): Promise<unknown> {
+  // currency-fixed: USD (the rate service's own default source)
   const source = String(query.source ?? 'USD').toUpperCase();
   const currencies = String(query.currencies ?? '').split(',').map(c => c.trim().toUpperCase()).filter(Boolean);
   if (!CODE.test(source) || currencies.some(c => !CODE.test(c))) return failure('Currency codes must be three letters.');

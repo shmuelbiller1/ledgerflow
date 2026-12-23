@@ -1,3 +1,4 @@
+import { booksCurrency } from '../../lib/bookCurrency';
 import { requireLiveDb } from '../db/firestore';
 /**
  * The Practice view (BD-01, src/lib/practice.ts): for each workspace the person can open (owner or
@@ -118,7 +119,7 @@ export async function practiceRows(db: Firestore, uid: string, today: string): P
       health,
     });
     return {
-      workspaceId: id, name: String(ws.name || id), role: workspaceRole(ws, uid), currency: String(ws.currency || 'USD'), groups: groups.get(id) || [],
+      workspaceId: id, name: String(ws.name || id), role: workspaceRole(ws, uid), currency: booksCurrency(ws), groups: groups.get(id) || [],
       bankLines: pendingLines, bankLogins: logins, questions: openQuestions,
       drafts: draftCount,
       billsWithoutFile: missingFiles,

@@ -200,7 +200,7 @@ function minorUnitFindings(input: ExposureInput, base: string): ExposureFinding[
 
 /** Every lead, likely ones first, then by check and date. Read-only: it never changes a record. */
 export function scanHistoricExposure(input: ExposureInput): ExposureFinding[] {
-  const base = String(input.baseCurrency || 'USD').toUpperCase();
+  const base = input.baseCurrency.toUpperCase();
   const windowMs = Math.max(1, input.windowSeconds ?? DEFAULT_WINDOW_SECONDS) * 1000;
   const findings = [
     ...duplicateFindings('transactions', input.transactions || [], t => transactionFingerprint(t, base), base, windowMs, input.before),

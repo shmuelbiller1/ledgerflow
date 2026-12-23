@@ -93,7 +93,7 @@ export interface CloseJourneyInput {
   invoices?: OpenDocument[];
   bills?: OpenDocument[];
   journalEntries?: Array<{ id?: string; date?: string; deletedAt?: unknown }>;
-  currency?: string;
+  currency: string;
 }
 
 const MONTH_TEXT = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -120,7 +120,7 @@ function openDocuments(docs: OpenDocument[] | undefined, endDate: string, curren
 }
 
 export function closeJourney(input: CloseJourneyInput): CloseJourney {
-  const currency = input.currency || 'USD';
+  const currency = input.currency;
   const problems: string[] = [];
   if (!MONTH_TEXT.test(String(input.month || ''))) problems.push('A month is written as 2026-09.');
   const month = String(input.month || '');

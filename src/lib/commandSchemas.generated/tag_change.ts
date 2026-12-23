@@ -17,9 +17,6 @@ export const COMMAND_INPUT_SCHEMA = {
       ]
     }
   },
-  "required": [
-    "from",
-    "to"
-  ],
+  "required": COMMAND_SCHEMA_PARTS.part_0e6f75a18d6bf894f0d9b6d14396644f4745b2c71556c0f9b73992eac0d0c07d,
   "additionalProperties": false
 } as const;

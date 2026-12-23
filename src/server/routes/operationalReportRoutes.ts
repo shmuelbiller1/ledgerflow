@@ -1,3 +1,4 @@
+import { booksCurrency } from '../../lib/bookCurrency';
 import { isForbidden } from '../http/serverKit';
 import { budgetLabel } from '../../lib/budgetByLabel';
 import express from 'express';
@@ -67,7 +68,7 @@ export function createOperationalReportRouter({ db, authorize }: ReportReadScope
 
     try {
       const { data: workspace } = await authorize(workspaceId, requestUser(req));
-      const baseCurrency = String(workspace.currency || 'USD');
+      const baseCurrency = booksCurrency(workspace);
       const documentType = side === 'customer' ? 'invoice' : 'bill';
       const [parties, documents, settlements, voidDates] = await Promise.all([
         streamWorkspaceCollection<Customer | Vendor>(db, side === 'customer' ? 'customers' : 'vendors', workspaceId),
@@ -95,7 +96,7 @@ export function createOperationalReportRouter({ db, authorize }: ReportReadScope
 
     try {
       const { data: workspace } = await authorize(workspaceId, requestUser(req));
-      const baseCurrency = String(workspace.currency || 'USD');
+      const baseCurrency = booksCurrency(workspace);
       const [customers, vendors, invoices, bills, payments, creditNotes, vendorCredits] = await Promise.all([
         streamWorkspaceCollection<Customer>(db, 'customers', workspaceId),
         streamWorkspaceCollection<Vendor>(db, 'vendors', workspaceId),
@@ -130,7 +131,7 @@ export function createOperationalReportRouter({ db, authorize }: ReportReadScope
 
     try {
       const { data: workspace } = await authorize(workspaceId, requestUser(req));
-      const baseCurrency = String(workspace.currency || 'USD');
+      const baseCurrency = booksCurrency(workspace);
       const [customers, payments] = await Promise.all([
         streamWorkspaceCollection<Customer>(db, 'customers', workspaceId),
         streamWorkspaceCollection<Payment>(db, 'payments', workspaceId),

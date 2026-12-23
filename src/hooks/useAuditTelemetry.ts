@@ -216,7 +216,8 @@ export function useAuditTelemetry(transactions: Transaction[] = [], accounts: Ch
     metrics.kpis.quickRatio = currentLiabilities > 0 ? Number((quickAssets / currentLiabilities).toFixed(2)) : 0;
 
     // Advanced Ratios (The "2x Better" Layer)
-    metrics.kpis.cashVelocity = metrics.kpis.revenue > 0 ? Number((metrics.kpis.revenue / (metrics.kpis.totalCash || 1e-6)).toFixed(2)) : 0;
+    const turnover = metrics.kpis.revenue / (metrics.kpis.totalCash || 1e-6);
+    metrics.kpis.cashVelocity = metrics.kpis.revenue > 0 ? Number(turnover.toFixed(2)) : 0;
     
     // Anomaly Detection optimization: only process if we have significant data
     if (safeTxs.length > 0) {

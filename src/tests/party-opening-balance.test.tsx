@@ -34,7 +34,7 @@ describe('The opening balance document', () => {
   test('it is money owed from before, not a sale: Sales by Item leaves it out', () => {
     const opening = makeInvoice({ id: 'ob', ...openingBalanceDocument('customer', { id: 'c1', name: 'Acme' }, equity, 9000, '2026-01-01') });
     const sale = makeInvoice({ id: 's1', date: '2026-01-05', status: 'sent', items: [{ id: 'l1', description: 'Work', quantity: 1, rateCents: 500, amountCents: 500, accountId: 'rev' }] });
-    const report = computeSalesByItem({ invoices: [opening, sale], items: [], transactions: [], accounts: [] });
+    const report = computeSalesByItem({ baseCurrency: 'USD', invoices: [opening, sale], items: [], transactions: [], accounts: [] });
     assert.deepEqual(report.rows.map(r => r.salesCents), [500]);
   });
 

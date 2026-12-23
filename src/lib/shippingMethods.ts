@@ -37,7 +37,7 @@ export interface ShippingMethodRow {
 
 export function shippingMethodsFromInventory(
   items: InventoryItem[],
-  defaultCurrency = 'USD',
+  defaultCurrency: string,
 ): ShippingMethodRow[] {
   const out: ShippingMethodRow[] = [];
   for (const item of items || []) {
@@ -54,7 +54,7 @@ export function shippingMethodsFromInventory(
       sku: item.sku || '',
       carrier: String(m.carrier || '').trim() || 'Standard carrier',
       zone: String(m.zone || '').trim() || 'Domestic',
-      currency: String(m.currency || defaultCurrency || 'USD').trim().toUpperCase(),
+      currency: String(m.currency || defaultCurrency).trim().toUpperCase(),
       rateCents: Math.max(0, Math.round(Number(item.unitPriceCents) || 0)),
       freeAboveCents,
       ...(Number.isFinite(Number(m.minDays)) && Number(m.minDays) >= 0 ? { minDays: Math.round(Number(m.minDays)) } : {}),

@@ -35,9 +35,9 @@ export function agedReceivablesByRep(input: {
   /** today, YYYY-MM-DD: the day the aging is read at */
   asOf: string;
   /** workspace base currency for document minor-unit conversion */
-  baseCurrency?: string;
+  baseCurrency: string;
 }): RepAgingRow[] {
-  const { customers, invoices, reps, asOf, baseCurrency = 'USD' } = input;
+  const { customers, invoices, reps, asOf, baseCurrency } = input;
   const byCustomer = computePartyAging(customers, invoices, 'customer', asOf, baseCurrency);
 
   // one rep per customer; the first rep listing a customer wins

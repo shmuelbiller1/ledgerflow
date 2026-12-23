@@ -47,7 +47,7 @@ const transactions: Transaction[] = [
 ];
 
 describe('profitability by project', () => {
-  const rows = computeProjectProfitability({ invoices, transactions, accounts, items: [{ id: 'widget', unitCostCents: 2000 }], startDate: '2026-03-01', endDate: '2026-05-31' });
+  const rows = computeProjectProfitability({ baseCurrency: 'USD', invoices, transactions, accounts, items: [{ id: 'widget', unitCostCents: 2000 }], startDate: '2026-03-01', endDate: '2026-05-31' });
   const alpha = rows.find(r => r.project === 'Alpha');
   const none = rows.find(r => r.project === 'Unassigned');
 
@@ -79,7 +79,7 @@ describe('profitability by project', () => {
   });
 
   test('an estimate is used and flagged when no cost is posted yet', () => {
-    const est = computeProjectProfitability({
+    const est = computeProjectProfitability({ baseCurrency: 'USD',
       invoices: [makeInvoice({ id: 'x', status: 'sent', date: '2026-03-10', items: [{ id: 'q', itemId: 'widget', description: 'W', quantity: 2, rateCents: 1000, amountCents: 2000, accountId: 'rev', dimensions: { project: 'Beta' } }] })],
       transactions: [], accounts, items: [{ id: 'widget', unitCostCents: 300 }],
     });
@@ -90,7 +90,7 @@ describe('profitability by project', () => {
   });
 
   test('no revenue means an undefined margin percentage', () => {
-    const only = computeProjectProfitability({ invoices: [], transactions: [makeTransaction({ id: 'e', date: '2026-03-01', lines: [{ accountId: 'exp', amountCents: 500, dimensions: { project: 'Gamma' } }, { accountId: 'ap', amountCents: -500 }] })], accounts });
+    const only = computeProjectProfitability({ baseCurrency: 'USD', invoices: [], transactions: [makeTransaction({ id: 'e', date: '2026-03-01', lines: [{ accountId: 'exp', amountCents: 500, dimensions: { project: 'Gamma' } }, { accountId: 'ap', amountCents: -500 }] })], accounts });
     assert.equal(only[0].marginPct, null);
     assert.equal(only[0].marginCents, -500);
   });
@@ -109,7 +109,7 @@ describe('profitability by project', () => {
         items: [{ id: 'l-node', itemId: 'widget', description: 'W2', quantity: 1, rateCents: 10000, amountCents: 10000, accountId: 'rev', unitCostCents: 6000, dimensions: { project: 'P1' } }],
       }),
     ];
-    const lines = profitabilityLines('project', {
+    const lines = profitabilityLines('project', { baseCurrency: 'USD',
       customers: [],
       invoices: mixedInvoices,
       items: [{ id: 'widget', name: 'Widget', sku: 'W', quantityOnHand: 0, unitCostCents: 6000, unitPriceCents: 10000 } as never],

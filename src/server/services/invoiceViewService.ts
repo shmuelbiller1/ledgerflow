@@ -1,3 +1,4 @@
+import { documentCurrency } from '../../lib/bookCurrency';
 import type { DocumentData, DocumentReference, Firestore } from '../db/firestore';
 import { calculateAmountDue } from '../../lib/documentMath';
 import { formatMoney as formatCurrency } from '../../lib/moneyFormat';
@@ -25,7 +26,7 @@ export async function recordInvoiceView(db: Firestore, ref: DocumentReference, i
       const due = calculateAmountDue(invoice as never);
       await notify(db, {
         workspaceId: invoice.workspaceId, kind: 'invoice.viewed', title: `${who} opened invoice ${number}`,
-        message: due > 0 ? `${formatCurrency(due, String(invoice.currency || 'USD'))} is still due${invoice.dueDate ? ` by ${String(invoice.dueDate).slice(0, 10)}` : ''}.` : 'It is paid.',
+        message: due > 0 ? `${formatCurrency(due, documentCurrency(invoice, null))} is still due${invoice.dueDate ? ` by ${String(invoice.dueDate).slice(0, 10)}` : ''}.` : 'It is paid.',
         eventKey: `invoice-viewed:${ref.id}`, recordId: ref.id,
       });
     }

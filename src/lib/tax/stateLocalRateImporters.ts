@@ -117,12 +117,12 @@ export function parseRateFraction(raw: string, mode: 'decimal' | 'percentage' | 
     text = String(Number(mixedAscii[1]) + numerator / denominator);
   }
   if (!/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(text)) throw new Error('Rate is not numeric or has an unsupported format.');
-  const value = Number(text);
   if (mode === 'auto' && !pct) {
     // Kept for external callers; never use an inferred unit in state importers.
     throw new Error('Ambiguous rate units: provide a fraction or explicit percent mode.');
   }
-  const rate = pct || mode === 'percentage' ? value / 100 : value;
+  const asPercent = pct || mode === 'percentage';
+  const rate = Number(text) / (asPercent ? 100 : 1);
   if (!Number.isFinite(rate) || rate < 0 || rate > 0.2) {
     throw new Error('Rate exceeds the 0–20% staging validation range or has the wrong units.');
   }

@@ -27,7 +27,7 @@ interface SignOff { by: string; at: string; note?: string }
 export interface ClosePackageInput {
   month: string;
   monthEnd: string;
-  currency?: string;
+  currency: string;
   state: string;
   closedThrough: string;
   items: ChecklistRow[];
@@ -44,7 +44,7 @@ function statusText(item: ChecklistRow, signed?: SignOff): string {
 }
 
 export function closePackageSheets(input: ClosePackageInput): SheetSpec[] {
-  const divisor = getCurrencyDivisor(input.currency || 'USD');
+  const divisor = getCurrencyDivisor(input.currency);
   const units = (minor: number) => Math.round(minor) / divisor;
   const posted = input.transactions.filter(t => isPostable(t) && String(t.date || '').slice(0, 10) <= input.monthEnd);
   const inMonth = posted.filter(t => String(t.date || '').slice(0, 7) === input.month);
@@ -109,7 +109,7 @@ export function closePackageSheets(input: ClosePackageInput): SheetSpec[] {
     rows: input.queries.filter(q => String(q.entry?.date || '').slice(0, 7) === input.month).map(q => {
       const messages = q.messages || [];
       const answer = [...messages].reverse().find(m => m.uid !== q.askedBy);
-      const currency = q.entry?.currency || input.currency || 'USD';
+      const currency = q.entry?.currency || input.currency;
       return {
         date: String(q.entry?.date || ''), entry: q.entry?.description || q.transactionId, amount: Math.round(q.entry?.amountCents || 0) / getCurrencyDivisor(currency), currency,
         status: STATUS_LABEL[q.status] || q.status, question: messages[0]?.text || '', answer: answer?.text || '',

@@ -5,7 +5,9 @@
  * No tax rates, withholding, wage bases or payroll liabilities are calculated.
  * Source: https://www.irs.gov/instructions/iw2w3 (2025 and 2026 instructions).
  */
-import { csvMoney } from '../csvExport';
+import { csvMoneyForCurrency } from '../csvExport';
+
+const usd = csvMoneyForCurrency('USD'); // currency-fixed: USD (a US form)
 
 export interface W2ReviewEmployee {
   employeeId: string;
@@ -110,7 +112,7 @@ export function usW2Review(rows: readonly W2ReviewEmployee[], year: number): W2R
       .sort((a, b) => a.name.localeCompare(b.name) || a.employeeId.localeCompare(b.employeeId))
       .map(row => [
         String(year), row.employeeId, row.name,
-        ...AMOUNTS.map(k => csvMoney(row[k])),
+        ...AMOUNTS.map(k => usd(row[k] ?? 0)),
         'REVIEW ONLY — NOT SSA/IRS',
       ]),
   };

@@ -1,3 +1,4 @@
+import { booksCurrency } from '../../lib/bookCurrency';
 import { ledgerWrite } from './ledgerDoor';
 import Decimal from 'decimal.js';
 import { FieldValue } from '../db/firestore';
@@ -102,7 +103,7 @@ export async function prepareAdjustStock(db: Firestore, input: StockAdjustmentIn
       budgetWarnings = await budgetWarningsFor(db, workspaceId, input.wsData as Record<string, unknown>, [planned]);
     }
   }
-  return { inventoryAcc: { id: inventoryAcc.id, name: inventoryAcc.name }, offsetAcc: { id: offsetAcc.id, name: offsetAcc.name }, currency: String(input.wsData?.currency || 'USD'), historyKept, budgetWarnings };
+  return { inventoryAcc: { id: inventoryAcc.id, name: inventoryAcc.name }, offsetAcc: { id: offsetAcc.id, name: offsetAcc.name }, currency: booksCurrency(input.wsData), historyKept, budgetWarnings };
 }
 
 export async function adjustStock(db: Firestore, input: StockAdjustmentInput): Promise<StockAdjustmentResult> {

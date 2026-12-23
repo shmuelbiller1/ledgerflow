@@ -1,8 +1,8 @@
 {
   "note": "FLO-15 triage for every command not admitted in this branch; not a claim that candidate groups are safe to enable. Keep the list exhaustive and update it when the registry or admission boundary changes. AI #1 independently reviews every admission.",
-  "registryCount": 265,
+  "registryCount": 266,
   "admittedCount": 151,
-  "deniedCount": 114,
+  "deniedCount": 115,
   "groups": [
     {
       "classification": "protected-account-security",
@@ -35,6 +35,7 @@
         "workspace.addmember",
         "workspace.apicreate",
         "workspace.budgeteditors",
+        "workspace.correctcurrency",
         "workspace.create",
         "workspace.invite",
         "workspace.removemember",

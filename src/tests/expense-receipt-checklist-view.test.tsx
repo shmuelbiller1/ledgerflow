@@ -14,7 +14,7 @@ const flushReportTable = async () => {
 };
 
 test('A-133 screen groups missing evidence by employee and distinguishes linked files from verified receipts', async () => {
-  const report = receiptChecklist({
+  const report = receiptChecklist({ homeCurrency: 'USD',
     bills: [
       makeBill({ id: 'missing', vendorName: 'Rina', date: '2026-06-10', amountCents: 5500, currency: 'USD', metadata: { expenseClaim: { state: 'submitted', submittedBy: 'u1', submittedByName: 'Rina', submittedAt: '2026-06-10' } } }),
       makeBill({ id: 'file', vendorName: 'Omar', date: '2026-06-11', amountCents: 8000, currency: 'EUR', metadata: { expenseClaim: { state: 'approved', submittedBy: 'u2', submittedByName: 'Omar', submittedAt: '2026-06-11' } } }),
@@ -35,7 +35,7 @@ test('A-133 screen groups missing evidence by employee and distinguishes linked 
 });
 
 test('A-133 screen reports unknown status rather than missing evidence when file metadata is unavailable', async () => {
-  const report = receiptChecklist({
+  const report = receiptChecklist({ homeCurrency: 'USD',
     bills: [makeBill({ id: 'claim', vendorName: 'Ari', date: '2026-06-10', metadata: { expenseClaim: { state: 'submitted', submittedBy: 'u1', submittedAt: '2026-06-10' } } })],
     attachmentLinks: [],
     attachmentIndexComplete: false,
@@ -48,11 +48,11 @@ test('A-133 screen reports unknown status rather than missing evidence when file
 });
 
 test('partial or unavailable attachment evidence cannot export or claim the period is empty', async () => {
-  const empty = receiptChecklist({ bills: [], attachmentLinks: [], attachmentIndexComplete: false });
+  const empty = receiptChecklist({ homeCurrency: 'USD', bills: [], attachmentLinks: [], attachmentIndexComplete: false });
   const { rerender } = render(<ExpenseReceiptChecklistPanel report={empty} partial />);
   assert.ok(screen.getByText(/No expense claims are in the loaded preview/));
   assert.equal(screen.queryByText(/No expense claim is recorded in this period/), null);
-  const report = receiptChecklist({
+  const report = receiptChecklist({ homeCurrency: 'USD',
     bills: [makeBill({ id: 'claim', vendorName: 'Ari', date: '2026-06-10', metadata: { expenseClaim: { state: 'submitted', submittedBy: 'u1', submittedAt: '2026-06-10' } } })],
     attachmentLinks: [], attachmentIndexComplete: false,
   });

@@ -1,3 +1,4 @@
+import { booksCurrency } from '../../lib/bookCurrency';
 import PDFDocument from 'pdfkit';
 import { currencyDigits } from '../../lib/currencyMinorUnits';
 import { fonts } from './pdfService';
@@ -40,7 +41,7 @@ export function layoutPayslip(
   runsOfYear: Array<{ date: string; status: string; employees?: PayRunEmployeeLine[] }>,
   workspace: { name?: string; currency?: string },
 ): PayslipLayout {
-  const currency = clean(workspace.currency || 'USD', 3).toUpperCase();
+  const currency = clean(booksCurrency(workspace), 3).toUpperCase();
   const m = (cents: number) => money(cents, currency);
   const rows: PayslipLayout['rows'] = [{ label: 'Gross pay', amount: m(line.grossCents), strong: true }];
   const named = line.deductions || [];

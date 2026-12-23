@@ -1,3 +1,4 @@
+import { documentControl } from './postedControlService';
 import type { PayoutTransfer } from './payoutTransferService';
 import { rateUsedFor, rateUsedId, type RateUsed } from '../../lib/rateUsed';
 import { BILL_PAID_BEFORE_APPROVAL, billAwaitsApproval } from './billApprovalGuard';
@@ -33,6 +34,7 @@ import {
   documentClearing,
   paymentFxAccount,
   PaymentApplyError,
+  splitsByAccount,
 } from './paymentOffsetLines';
 
 /** The books' currency, or a refusal: these amounts are kept in it, so there is no dollar default. */
@@ -248,6 +250,19 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
     let seenDocumentType: 'invoice' | 'bill' | undefined;
     const retainageSplits: { tradePartDoc: number; retainagePartDoc: number; documentType: 'invoice' | 'bill' }[] = [];
 
+    // the workspace's chart, read once when needed (every read must come before the writes)
+    let chartCache: ChartAccount[] | null = null;
+    const chartAccounts = async (): Promise<ChartAccount[]> => {
+      if (!chartCache) {
+        const chart = await tx.get(db.collection('chartAccounts').where('workspaceId', '==', workspaceId));
+        chartCache = chart.docs.map((d) => ({ ...(d.data() as ChartAccount), id: d.id }));
+      }
+      return chartCache as ChartAccount[];
+    };
+    // the receivable (or payable) each document stands on; none are looked up when the request names the account
+    const controls: Array<string | undefined> = [];
+    let chosenHere = !resolvedOffsetAccountId;
+
     for (const alloc of allocations) {
       totalAllocatedCents += alloc.amountCents;
       const collName = alloc.documentType === 'invoice' ? 'invoices' : 'bills';
@@ -309,22 +324,15 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
 
       labelWeights.push(...documentLabelWeights(docData, alloc.documentType, alloc.amountCents));
 
-      if (!resolvedOffsetAccountId) {
-        resolvedOffsetAccountId = alloc.documentType === 'invoice'
-          ? docData.arAccountId || wsData.defaultAccountMappings?.ar
-          : docData.apAccountId || wsData.defaultAccountMappings?.ap;
-      }
+      // each document is cleared from the account its own entry put it on; only then from today's default
+      const invoice = alloc.documentType === 'invoice';
+      const control: string | undefined = resolvedOffsetAccountId && !chosenHere ? undefined
+        : (invoice ? docData.arAccountId : docData.apAccountId)
+          || (await documentControl(db, tx, workspaceId, alloc.documentType, alloc.documentId, docData, await chartAccounts()))?.id
+          || (invoice ? wsData.defaultAccountMappings?.ar : wsData.defaultAccountMappings?.ap);
+      controls.push(control);
+      if (!resolvedOffsetAccountId && control) { resolvedOffsetAccountId = control; chosenHere = true; }
     }
-
-    // the workspace's chart, read once when needed (every read must come before the writes)
-    let chartCache: ChartAccount[] | null = null;
-    const chartAccounts = async (): Promise<ChartAccount[]> => {
-      if (!chartCache) {
-        const chart = await tx.get(db.collection('chartAccounts').where('workspaceId', '==', workspaceId));
-        chartCache = chart.docs.map((d) => ({ ...(d.data() as ChartAccount), id: d.id }));
-      }
-      return chartCache as ChartAccount[];
-    };
 
     // No mapping: the chart's receivables (customer payment) or payables (vendor payment) account
     const receipt = allocations.some(a => a.documentType === 'invoice') || Boolean(customerId);
@@ -425,8 +433,8 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
     // the unmatched part goes to the deposits/prepayments account when there is one (BE-12)
     const advanceBaseCents = advance ? unmatchedBaseCents : 0;
     const offsetBaseCents = baseAmountCents - advanceBaseCents;
-    const retainageAccounts = retainageSplits.some(r => r.retainagePartDoc > 0)
-      ? await buildRetainageAccounts(retainageSplits, await chartAccounts(), { tradeAccountId: resolvedOffsetAccountId, mappings: wsData.defaultAccountMappings || {} })
+    const retainageAccounts = splitsByAccount(retainageSplits, controls, resolvedOffsetAccountId)
+      ? await buildRetainageAccounts(retainageSplits, await chartAccounts(), { tradeAccountId: resolvedOffsetAccountId, tradeAccountIds: controls, mappings: wsData.defaultAccountMappings || {} })
       : [];
     let fxAccount: { id: string; name?: string } | undefined;
     if (realizedFxCents !== 0) {

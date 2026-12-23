@@ -37,10 +37,10 @@ describe('L-123 step 4b: sales by item (no database)', () => {
   afterEach(() => { cleanup(); useLedgerStore.setState({ truncatedCollections: {} }); });
 
   test('every invoice gives the hand-worked report; the loaded two do not', () => {
-    const full = computeSalesByItem({ invoices: all, items, transactions: txs, accounts, startDate: from, endDate: to });
+    const full = computeSalesByItem({ baseCurrency: 'USD', invoices: all, items, transactions: txs, accounts, startDate: from, endDate: to });
     assert.deepEqual(brief(full), TRUTH);
     assert.deepEqual([full.totals.salesCents, full.totals.costCents, full.totals.marginCents], [4500, 1500, 3000]);
-    const own = computeSalesByItem({ invoices: loadedInvoices, items, transactions: loadedTxs, accounts, startDate: from, endDate: to });
+    const own = computeSalesByItem({ baseCurrency: 'USD', invoices: loadedInvoices, items, transactions: loadedTxs, accounts, startDate: from, endDate: to });
     assert.deepEqual(brief(own), ['Widget 1 1000 300 700']);
   });
 
@@ -51,12 +51,12 @@ describe('L-123 step 4b: sales by item (no database)', () => {
     const urls: string[] = [];
     globalThis.fetch = (async (input: RequestInfo | URL) => {
       urls.push(String(input));
-      const full = computeSalesByItem({ invoices: all, items, transactions: txs, accounts, startDate: from, endDate: to });
+      const full = computeSalesByItem({ baseCurrency: 'USD', invoices: all, items, transactions: txs, accounts, startDate: from, endDate: to });
       return new Response(JSON.stringify({ status: 'success', ...full }), { status: 200, headers: { 'Content-Type': 'application/json' } });
     }) as typeof fetch;
     render(<SalesByItemReportView selectedYear={Number(Y)} />);
-    assert.ok(document.body.textContent!.includes(formatCurrency(1000)));
-    assert.ok(!document.body.textContent!.includes(formatCurrency(4500)));
+    assert.ok(document.body.textContent!.includes(formatCurrency(1000, undefined)));
+    assert.ok(!document.body.textContent!.includes(formatCurrency(4500, undefined)));
     assert.equal(screen.queryByTestId('sales-by-item-source'), null);
     assert.equal(urls.length, 0, 'not capped: no request');
     cleanup();
@@ -75,7 +75,7 @@ describe('L-123 step 4b: sales by item (no database)', () => {
 
     useLedgerStore.setState({ truncatedCollections: { invoices: true } });
     render(<SalesByItemReportView selectedYear={Number(Y)} />);
-    await waitFor(() => assert.ok(document.body.textContent!.includes(formatCurrency(4500)), document.body.textContent!), { timeout: 5000 });
+    await waitFor(() => assert.ok(document.body.textContent!.includes(formatCurrency(4500, undefined)), document.body.textContent!), { timeout: 5000 });
     assert.ok(urls.includes(`/api/v1/balances/sales-by-item?workspaceId=${ws}&from=${from}&to=${to}`), urls.join('\n'));
     assert.match(screen.getByTestId('sales-by-item-source').textContent || '', /read from the server/);
     // a unit-cost edit changes the server's estimate, so it is asked again
@@ -96,9 +96,9 @@ describe('L-123 step 4b: sales by item (no database)', () => {
     stubFetch(500);
     render(<SalesByItemReportView selectedYear={Number(Y)} />);
     await waitFor(() => assert.match(screen.getByTestId('sales-by-item-source').textContent || '', /may be missing/));
-    assert.ok(document.body.textContent!.includes(formatCurrency(1000)), 'the partial report keeps the loaded sales');
-    assert.ok(document.body.textContent!.includes(formatCurrency(700)), 'and its loaded margin');
-    assert.ok(!document.body.textContent!.includes(formatCurrency(4500)));
+    assert.ok(document.body.textContent!.includes(formatCurrency(1000, undefined)), 'the partial report keeps the loaded sales');
+    assert.ok(document.body.textContent!.includes(formatCurrency(700, undefined)), 'and its loaded margin');
+    assert.ok(!document.body.textContent!.includes(formatCurrency(4500, undefined)));
   });
 });
 

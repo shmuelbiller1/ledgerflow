@@ -17,7 +17,7 @@ function trendMonths(asOfDate:string){
 }
 /** L-123 step 4l: the first day of the twelve-month trend window that ends on `asOfDate`. */
 export function trendWindowStart(asOfDate:string):string{return trendMonths(asOfDate)[0].startDate;}
-export interface SalesTrendInput {customers:Customer[];invoices:Invoice[];creditNotes?:CreditNote[];items:InventoryItem[];transactions:Transaction[];accounts:ChartAccount[];baseCurrency?:string}
+export interface SalesTrendInput {customers:Customer[];invoices:Invoice[];creditNotes?:CreditNote[];items:InventoryItem[];transactions:Transaction[];accounts:ChartAccount[];baseCurrency:string}
 export function salesTrends(input:SalesTrendInput,asOfDate:string,group:'customer'|'item'):TrendRow[]{
  const costCache={};
  return trendMonths(asOfDate).flatMap(period=>{
