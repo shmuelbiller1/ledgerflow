@@ -126,6 +126,8 @@ const PINNED_INDIRECT_HELPER_CALLER_TESTS = [
   'src/tests/security-sec2b-money-ai-read.test.ts',
   'src/tests/security-sec2c-idempotency-membership.test.ts',
   'src/tests/security-sec2d-cache-periodlocks.test.ts',
+  // SEC-2j: the same harness, two sets of books against the newer doors on real PostgreSQL
+  'src/tests/security-sec2j-newer-doors-postgres.test.ts',
   'src/tests/security-sec3-stored-records-presets-tasks.test.ts',
   'src/tests/security-sec4-sandbox-agents.test.ts',
   'src/tests/security-sec5-keys-stepup-outbound.test.ts',
