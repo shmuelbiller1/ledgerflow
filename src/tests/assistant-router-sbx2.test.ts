@@ -153,6 +153,10 @@ test('records and calculations are worded with their source', () => {
   const calc = { tool: 'calculate', args: { expression: '1250 + 212.50' }, template: 'calculation' } as const;
   // the real calculate shape: { expression, cents, amount }
   assert.equal(wordCodeAnswer(calc, { expression: '1250 + 212.50', cents: 146250, amount: 1462.5 }, 'USD'), '1250 + 212.50 = 1,462.50. Source: calculate.');
+  // books with a third digit get { expression, amount } alone: still a free answer
+  const third = { ...calc, args: { expression: '12.5 * 4' } } as const;
+  assert.equal(wordCodeAnswer(third, { expression: '12.5 * 4', amount: 50 }, 'KWD'), '12.5 * 4 = 50.000. Source: calculate.');
+  assert.equal(wordCodeAnswer(third, { expression: '12.5 * 4', amount: 50 }, 'USD'), null, 'no hundredths where they are expected: not stated');
   assert.equal(wordCodeAnswer(calc, { expression: '1250 + 212.50', cents: -5 }, 'USD'), '1250 + 212.50 = -0.05. Source: calculate.');
 });
 

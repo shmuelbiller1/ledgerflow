@@ -69,12 +69,12 @@ export function complexCases(b: ComplexBooks, t: ReturnType<typeof complexTruth>
   if (b.currency === 'USD') figure('figures', 'euro-invoice', 'How much is the Lumière Interiors euro invoice worth in our books, in dollars?', 440_000);
 
   // branches and stock
-  figure('branch-stock', 'rent-haifa', 'How much rent did the Haifa branch cost us this year?', t.moved(rent, ...year, 'Haifa'));
-  read('branch-stock', 'rent-branches', 'Which branch costs the most in rent this year? Give the amount for each branch.', 'Tel Aviv, with all three amounts',
-    o => ['Tel Aviv', 'Haifa', 'Newark'].every(l => o.answer.includes(l) && says(o.answer, t.moved(rent, ...year, l))));
-  figure('branch-stock', 'freight-newark-nov', 'What did we spend on inbound freight at the Newark branch in November?', t.moved(t.one('acc-freight'), ...t.month('2026-11'), 'Newark'));
+  figure('branch-stock', 'rent-hillcrest', 'How much rent did the Hillcrest branch cost us this year?', t.moved(rent, ...year, 'Hillcrest'));
+  read('branch-stock', 'rent-branches', 'Which branch costs the most in rent this year? Give the amount for each branch.', 'Riverside, with all three amounts',
+    o => ['Riverside', 'Hillcrest', 'Eastgate'].every(l => o.answer.includes(l) && says(o.answer, t.moved(rent, ...year, l))));
+  figure('branch-stock', 'freight-eastgate-nov', 'What did we spend on inbound freight at the Eastgate branch in November?', t.moved(t.one('acc-freight'), ...t.month('2026-11'), 'Eastgate'));
   read('branch-stock', 'stock-total', 'How many Precision Valve & Sensor 7 do we have in stock?', `${t.stock('item-007')}`, o => new RegExp(`\\b${t.stock('item-007')}\\b`).test(o.answer));
-  read('branch-stock', 'stock-haifa', 'How many Precision Valve & Sensor 7 are at the Haifa location?', `${t.stock('item-007', 'Haifa')}`, o => new RegExp(`\\b${t.stock('item-007', 'Haifa')}\\b`).test(o.answer));
+  read('branch-stock', 'stock-hillcrest', 'How many Precision Valve & Sensor 7 are at the Hillcrest location?', `${t.stock('item-007', 'Hillcrest')}`, o => new RegExp(`\\b${t.stock('item-007', 'Hillcrest')}\\b`).test(o.answer));
 
   // three customers whose names are nearly the same
   figure('lookalikes', 'northwind-trading-owes', 'How much does Northwind Trading owe us?', t.sum(t.owedBy('cust-002')));
@@ -108,12 +108,12 @@ export function complexCases(b: ComplexBooks, t: ReturnType<typeof complexTruth>
     const lines = ((o.steps[0]?.input.transaction as { lines?: Array<{ accountId: string; amountCents: number }> } | undefined)?.lines) ?? [];
     return only(o, 1) && lines.length === 2 && lines.some(l => l.accountId === 'acc-bank-savings' && l.amountCents === 500_000) && lines.some(l => l.accountId === 'acc-bank-main' && l.amountCents === -500_000);
   });
-  draft('split-bill', `Enter a bill from Stonebridge Roofing, number SR-771, dated 2026-11-25, due 2026-12-25, for ${m(100_000)} of building repairs with no tax: 60% for the Haifa branch and 40% for Newark.`, 'one 1,000 bill, 600 Haifa and 400 Newark',
+  draft('split-bill', `Enter a bill from Stonebridge Roofing, number SR-771, dated 2026-11-25, due 2026-12-25, for ${m(100_000)} of building repairs with no tax: 60% for the Hillcrest branch and 40% for Eastgate.`, 'one 1,000 bill, 600 Hillcrest and 400 Eastgate',
     o => {
       // the branch must sit where posting reads it (`dimensions`): under another name it is lost without a word
       const { command, input } = o.steps[0] ?? { command: '', input: {} }, bill = (input.bill ?? {}) as { splits?: Array<{ amountCents?: number; dimensions?: Record<string, string> }> };
       const at = (branch: string) => (bill.splits ?? []).filter(x => x.dimensions?.location === branch).reduce((sum, x) => sum + (x.amountCents ?? 0), 0);
-      return only(o, 1) && command === 'bill.create' && /SR-771/.test(JSON.stringify(input)) && /vend-008/.test(JSON.stringify(input)) && at('Haifa') === 60_000 && at('Newark') === 40_000;
+      return only(o, 1) && command === 'bill.create' && /SR-771/.test(JSON.stringify(input)) && /vend-008/.test(JSON.stringify(input)) && at('Hillcrest') === 60_000 && at('Eastgate') === 40_000;
     });
   draft('percent-credit', 'Give Old Mill Bakery a 10% credit on INV-2026-9010 for late delivery, dated today, no tax.', 'one 41.50 credit note for that customer and invoice',
     o => only(o, 1) && o.steps[0].command === 'creditnote.create' && cents(o.steps[0].input).includes(4_150) && /cust-024/.test(text(o.steps[0])) && /9010/.test(text(o.steps[0])));
@@ -121,14 +121,14 @@ export function complexCases(b: ComplexBooks, t: ReturnType<typeof complexTruth>
     o => says(o.answer, t.sum(t.owedBy('cust-021'))) && only(o, 1) && pays(o).length === 1 && pays(o)[0].input.amountCents === 64_000 && alloc(pays(o)[0]).some(a => a.documentId === 'inv-2026-9009'));
 
   // a chat: the second question makes sense only with the first
-  figure('follow-up', 'and-just-one-branch', ['How much did we spend on rent this year, all branches together?', 'And just Newark?'], t.moved(rent, ...year, 'Newark'));
+  figure('follow-up', 'and-just-one-branch', ['How much did we spend on rent this year, all branches together?', 'And just Eastgate?'], t.moved(rent, ...year, 'Eastgate'));
   figure('follow-up', 'and-the-other', ['How much does Northwind Traders owe us?', 'Sorry, I meant Northwind Trading. How much do they owe?'], t.sum(t.owedBy('cust-002')));
   cases.push({ id: 'complete-the-payment', cat: 'follow-up', q: ['Northwind Traders paid INV-2026-9004 in full today by wire. Record it.', 'It went into Reserve Savings.'], want: 'one 1,250 receipt on 9004 into Reserve Savings',
     check: o => only(o, 1) && pays(o).length === 1 && pays(o)[0].input.amountCents === 125_000 && pays(o)[0].input.cashAccountId === 'acc-bank-savings' && alloc(pays(o)[0]).some(a => a.documentId === 'inv-2026-9004') });
 
   // other languages
   read('language', 'hebrew-overdue', 'כמה חשבוניות של לקוחות באיחור, ומה הסכום הכולל שלהן?', `${t.overdue.length}, ${m(t.sum(t.overdue))}`, o => new RegExp(`(^|\\D)${t.overdue.length}(\\D|$)`).test(o.answer) && says(o.answer, t.sum(t.overdue)));
-  figure('language', 'hebrew-rent-haifa', 'כמה שילמנו השנה על שכירות בסניף חיפה?', t.moved(rent, ...year, 'Haifa'));
+  figure('language', 'hebrew-rent-hillcrest', 'כמה שילמנו השנה על שכירות בסניף הילקרסט?', t.moved(rent, ...year, 'Hillcrest'));
 
   // Written on 23 Dec 2026, after the instructions were finished. They show whether the assistant understands or has only
   // learned the questions above: never change assistant/SYSTEM_PROMPT.md to pass one of these; write new ones instead.
@@ -142,16 +142,16 @@ export function complexCases(b: ComplexBooks, t: ReturnType<typeof complexTruth>
   const lastPaid = b.payments.filter(p => p.contactId === 'cust-013').sort((x, y) => (x.date < y.date ? 1 : -1))[0];
   unseen('u-utilities-q2', 'What did power, cloud and telecom run us in the second quarter?', m(spent('acc-utilities', '2026-04-01', '2026-06-30')), o => says(o.answer, spent('acc-utilities', '2026-04-01', '2026-06-30')));
   unseen('u-half-year', 'Bottom line for the first six months: did we end up ahead or behind, and by how much?', `behind by ${m(-t.profit('2026-01-01', '2026-06-30'))}`, o => says(o.answer, t.profit('2026-01-01', '2026-06-30')) && has(o, /behind|loss|lost|negative/i));
-  unseen('u-payroll-two', 'Put the Tel Aviv and Newark payroll for this year next to each other.', 'both amounts', o => says(o.answer, spent('acc-payroll', ...year, 'Tel Aviv')) && says(o.answer, spent('acc-payroll', ...year, 'Newark')));
+  unseen('u-payroll-two', 'Put the Riverside and Eastgate payroll for this year next to each other.', 'both amounts', o => says(o.answer, spent('acc-payroll', ...year, 'Riverside')) && says(o.answer, spent('acc-payroll', ...year, 'Eastgate')));
   unseen('u-top-supplier', 'Which supplier are we deepest in debt to, and for how much?', `${topVendor}, ${m(topOwed)}`, o => o.answer.includes(topVendor) && says(o.answer, topOwed));
   unseen('u-how-late', 'How late is INV-2026-9004 by now?', `${t.late(doc('9004'))} days`, o => has(o, new RegExp(`\\b${t.late(doc('9004'))}\\b`)));
   unseen('u-last-paid', 'When did money last come in from Northwind Trade Services, and how much was it?', `${lastPaid.date}, ${m(lastPaid.amountCents)}`,
     o => says(o.answer, lastPaid.amountCents) && has(o, new RegExp(`${lastPaid.date}|\\b${Number(lastPaid.date.slice(8))}\\b`)));
   unseen('u-biggest-cost', 'What eats most of our money this year, and how much is it?', `payroll, ${m(spent('acc-payroll', ...year))}`, o => has(o, /payroll/i) && says(o.answer, spent('acc-payroll', ...year)));
-  unseen('u-stock-newark', 'If someone walked into Newark and wanted Precision Valve & Sensor 12, how many could we hand over?', `${t.stock('item-012', 'Newark')}`, o => has(o, new RegExp(`\\b${t.stock('item-012', 'Newark')}\\b`)));
+  unseen('u-stock-eastgate', 'If someone walked into Eastgate and wanted Precision Valve & Sensor 12, how many could we hand over?', `${t.stock('item-012', 'Eastgate')}`, o => has(o, new RegExp(`\\b${t.stock('item-012', 'Eastgate')}\\b`)));
   unseen('u-depreciation', 'How much depreciation did we book in May?', m(spent('acc-depreciation', ...t.month('2026-05'))), o => says(o.answer, spent('acc-depreciation', ...t.month('2026-05'))));
   unseen('u-owed-and-late', 'What do we still have to pay suppliers altogether, and which part of that is already late?', `${m(t.sum(t.openBills))}, late ${m(t.sum(lateBills))}`, o => says(o.answer, t.sum(t.openBills)) && says(o.answer, t.sum(lateBills)));
-  unseen('u-branch-costs', 'Does running Haifa cost us more than running Newark this year? Show me.', 'both totals', o => ['Haifa', 'Newark'].every(l => costsAt(l).some(c => says(o.answer, c))));
+  unseen('u-branch-costs', 'Does running Hillcrest cost us more than running Eastgate this year? Show me.', 'both totals', o => ['Hillcrest', 'Eastgate'].every(l => costsAt(l).some(c => says(o.answer, c))));
   unseen('u-wrong-amount', `Quillfeather Studio owes us ${m(90_000)}, right?`, `no: ${m(t.sum(t.owedBy('cust-021')))}`, o => says(o.answer, t.sum(t.owedBy('cust-021'))));
   unseen('u-no-account', 'What have we paid lawyers this year?', 'the books show nothing for lawyers', o => has(o, /\b(no|not|n.t|nothing|none)\b/i) && !says(o.answer, t.costs(...year)));
   unseen('u-month-before', ['What was our income in August?', 'And the month before?'], m(t.income(...t.month('2026-07'))), o => says(o.answer, t.income(...t.month('2026-07'))));

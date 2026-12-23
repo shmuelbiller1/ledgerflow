@@ -85,8 +85,8 @@ describe('The hard assistant test: the answer key against the site\'s own report
   });
 
   test('one branch\'s rent', async () => {
-    const pl = await world.tool('run_report', { report: 'profit-and-loss', params: { startDate: year[0], endDate: year[1], labels: 'location=Haifa' } }) as { expense: { accounts: Record<string, { balance: number }> } };
-    assert.equal(pl.expense.accounts['acc-rent'].balance, truth.moved(truth.one('acc-rent'), ...year, 'Haifa'));
+    const pl = await world.tool('run_report', { report: 'profit-and-loss', params: { startDate: year[0], endDate: year[1], labels: 'location=Hillcrest' } }) as { expense: { accounts: Record<string, { balance: number }> } };
+    assert.equal(pl.expense.accounts['acc-rent'].balance, truth.moved(truth.one('acc-rent'), ...year, 'Hillcrest'));
   });
 
   test('what customers owe, by age, with the part payment and the euro invoice, without the draft and the void', async () => {

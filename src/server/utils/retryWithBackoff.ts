@@ -28,6 +28,8 @@ export interface RetryOptions {
   retryAfterMs?: (error: unknown) => number | undefined;
   /** No retry when the wait would be longer than this: the caller answers now instead of keeping a person waiting. */
   longestWaitMs?: number;
+  /** Waiting time shared by several calls: each wait is taken from it, and no retry starts that needs more than is left. */
+  waitBudget?: { leftMs: number };
   /** Called before each wait, for logs and traces. */
   onRetry?: (error: unknown, attempt: number, delayMs: number) => void;
   /** Tests replace the clock and the dice. */
@@ -111,6 +113,10 @@ export async function retryWithBackoff<T>(work: (attempt: number, signal?: Abort
       const delayMs = (options.retryAfterMs?.(error) ?? 0) + backoffDelay(attempt, baseDelayMs, maxDelayMs, options.random);
       if (options.longestWaitMs !== undefined && delayMs > options.longestWaitMs) throw error;
       if (options.budgetMs !== undefined && now() - started + delayMs >= options.budgetMs) throw error;
+      if (options.waitBudget) {
+        if (delayMs > options.waitBudget.leftMs) throw error;
+        options.waitBudget.leftMs -= delayMs;
+      }
       options.onRetry?.(error, attempt, delayMs);
       await sleep(delayMs);
     } finally {

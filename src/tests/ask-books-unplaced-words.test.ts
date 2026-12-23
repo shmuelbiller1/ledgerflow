@@ -14,14 +14,14 @@ const accounts = [
   account('goods', 'Product Sales', 'revenue'), account('fees', 'Service Fees', 'revenue'), account('cash', 'Cash', 'asset'),
 ];
 const dimensions = [{ id: 'location', name: 'Location' }] as unknown as DimensionDefinition[];
-const nodes = [{ id: 'HFA', dimensionId: 'location', description: 'Haifa' }] as unknown as DimensionNode[];
+const nodes = [{ id: 'HLC', dimensionId: 'location', description: 'Hillcrest' }] as unknown as DimensionNode[];
 const read = (question: string) => readQuestion(question, { accounts, dimensions, nodes, today: '2026-11-27' });
 const spending = ['pay', 'rent', 'util'], income = ['fees', 'goods'];
 const ids = (question: string) => [...(read(question).filter?.accountIds ?? [])].sort();
 
 describe('HARD-1: ask the books never drops a word it did not understand', () => {
   test('an account that is not called that: no figure, the word is said, and the likely account is offered', () => {
-    for (const question of ['How much did rent cost us this year?', 'How much rent did the Haifa branch cost us this year?']) {
+    for (const question of ['How much did rent cost us this year?', 'How much rent did the Hillcrest branch cost us this year?']) {
       const reading = read(question);
       assert.equal(reading.filter, null, question);
       assert.match(reading.problem!, /"rent"/);
@@ -61,9 +61,9 @@ describe('HARD-1: ask the books never drops a word it did not understand', () =>
   });
 
   test('a branch, with or without the word "branch", still answers for that branch', () => {
-    for (const question of ['How much did the Haifa branch spend this year?', 'What were expenses in Haifa this year?', 'How much did location Haifa cost us in 2026?']) {
+    for (const question of ['How much did the Hillcrest branch spend this year?', 'What were expenses in Hillcrest this year?', 'How much did location Hillcrest cost us in 2026?']) {
       const reading = read(question);
-      assert.deepEqual(reading.filter?.label, { dimensionId: 'location', value: 'HFA' }, question);
+      assert.deepEqual(reading.filter?.label, { dimensionId: 'location', value: 'HLC' }, question);
       assert.equal(reading.problem, null, question);
     }
   });
@@ -78,7 +78,7 @@ describe('HARD-1: ask the books never drops a word it did not understand', () =>
     assert.equal(wordCodeAnswer(route, { reading: two, answer: { answerCents: 1 } }, 'USD'), null);
   });
 
-  test('a branch left out is understood: "excluding Haifa" still answers', () => {
-    assert.equal(read('What did we spend this year excluding Haifa?').filter?.labels, 'location!=HFA');
+  test('a branch left out is understood: "excluding Hillcrest" still answers', () => {
+    assert.equal(read('What did we spend this year excluding Hillcrest?').filter?.labels, 'location!=HLC');
   });
 });

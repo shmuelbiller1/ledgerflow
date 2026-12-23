@@ -7,6 +7,8 @@ import { randomUUID } from 'node:crypto';
 import { after, before, describe, test } from 'node:test';
 import { openAiCompatibleClient } from '../server/services/openAiCompatibleClient';
 import { runAssistantTurn, type ModelClient } from '../server/services/assistantTurn';
+import { answerTurn } from '../server/services/assistantRouter';
+import { BUSY_WAIT_MS } from '../server/services/aiGateway';
 import { cleanupHost, startAssistantFixture, type AssistantFixture } from './helpers/assistantTurnHarness';
 
 interface Part { text?: string; functionResponse?: { response: unknown } }
@@ -78,6 +80,40 @@ describe('The wait the provider asks for', () => {
     assert.deepEqual((await run([reply(503), reply(502), reply(200)])).waits, [500, 1_000]);
     const long = await run([reply(429, { 'retry-after': '45' }), reply(200)]);
     assert.deepEqual([long.calls, long.waits, long.done.metric.ok], [1, [], false]);
+  });
+});
+
+describe('One turn never waits longer than its budget', () => {
+  const modelRule = { choose: () => ({ model: 'simple', tier: 'simple', reason: 'test' }), strong: 'strong' } as unknown as NonNullable<Parameters<typeof answerTurn>[0]['modelRule']>;
+  const turn = async (answer: (model: string, call: number) => unknown) => {
+    const waits: number[] = [], models: string[] = [];
+    const client = { models: { generateContent: async (req: { model: string }) => { models.push(req.model); return answer(req.model, models.length); } } } as unknown as ModelClient;
+    const done = await answerTurn({ client, model: 'simple', modelRule, currency: 'USD', systemPrompt: '', question: 'Which invoices look strange to you?',
+      tools: [{ name: 'list_records' }] as Parameters<typeof runAssistantTurn>[0]['tools'], callTool: async () => ({ totalCents: 100 }),
+      busyRetry: { sleep: async ms => { waits.push(ms); }, random: () => 0.5 } });
+    return { done, waits, models, waited: waits.reduce((a, b) => a + b, 0) };
+  };
+  const wait5 = () => Object.assign(new Error('Model endpoint answered 429'), { status: 429, retryAfterMs: 5_000 });
+
+  test('a provider that is busy before every step: the waits of all steps come out of one budget', async () => {
+    const { waits, waited, done } = await turn((_m, n) => { if (n % 2) throw wait5(); return { functionCalls: [{ name: 'list_records', args: { n } }] }; });
+    assert.equal(done.metric.ok, false);
+    assert.equal(waits.length, 2, 'two waits of 5.5 seconds fit in the budget, a third does not');
+    assert.ok(waited <= BUSY_WAIT_MS, `waited ${waited} ms`);
+  });
+
+  test('when the simple model stopped because the provider was busy, the strong model is not asked', async () => {
+    const { models, waited, done } = await turn(() => { throw wait5(); });
+    assert.equal(done.metric.ok, false);
+    assert.deepEqual([...new Set(models)], ['simple']);
+    assert.ok(waited <= BUSY_WAIT_MS);
+  });
+
+  test('when the simple model failed for another reason the strong one is asked, with what is left of the same budget', async () => {
+    const { models, waits, waited } = await turn((m, n) => { if (m === 'strong') throw wait5(); if (n === 1) throw wait5(); throw new Error('Model endpoint answered 400'); });
+    assert.deepEqual(models, ['simple', 'simple', 'strong', 'strong']);
+    assert.equal(waits.length, 2);
+    assert.ok(waited <= BUSY_WAIT_MS);
   });
 });
 

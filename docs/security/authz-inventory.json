@@ -56778,6 +56778,7 @@
       },
       "relatedTests": [
         "src/tests/ai-gateway.test.ts",
+        "src/tests/assistant-many-people.test.ts",
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/cmd1-protocol-boundaries.test.ts",
         "src/tests/cr4-ocr-provider.test.ts",
@@ -56800,6 +56801,7 @@
       },
       "relatedTests": [
         "src/tests/ai-gateway.test.ts",
+        "src/tests/assistant-many-people.test.ts",
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/cmd1-protocol-boundaries.test.ts",
         "src/tests/cr4-ocr-provider.test.ts",
@@ -56831,7 +56833,7 @@
       "id": "outbound-call-candidate:src/server/services/assistantTurn.ts:client.models.generateContent#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/services/assistantTurn.ts",
-      "line": 326,
+      "line": 327,
       "operation": "client.models.generateContent",
       "fingerprint": "c90b09f796f4ecba33211677d8cdd5f8ed980a6d41c043ae572357d50048680c",
       "policy": "outbound-unreviewed",
@@ -56859,7 +56861,7 @@
       "id": "outbound-call-candidate:src/server/services/assistantTurn.ts:client.models.generateContent#2",
       "kind": "outbound-call-candidate",
       "source": "src/server/services/assistantTurn.ts",
-      "line": 389,
+      "line": 390,
       "operation": "client.models.generateContent",
       "fingerprint": "6aa4f83903c230acf56114c21473687eb7e4d06b367e54421d751cac3f8871ee",
       "policy": "outbound-unreviewed",

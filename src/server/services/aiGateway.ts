@@ -114,12 +114,14 @@ export function withModelRetry<T extends object>(client: T | null, options: Retr
   return new Proxy(client, { get: (target, key) => (key === 'models' ? new Proxy(inner, { get: (m, k) => (k === 'generateContent' ? generateContent : Reflect.get(m, k)) }) : Reflect.get(target, key)) });
 }
 
+/** The longest one turn may spend waiting for a busy provider, over all its model calls. */
+export const BUSY_WAIT_MS = 15_000;
 const BUSY = new Set([429, 500, 502, 503, 504]);
 /**
  * The provider could not take the call just now: too many requests (429) or a fault on its side (5xx). Anything else is
  * final: 402 is an empty balance, 400/401/403/422 a wrong request or key, and a timeout has used the turn's time.
  */
-function providerBusy(error: unknown): boolean {
+export function providerBusy(error: unknown): boolean {
   // a failure that was charged for did start: asking again could be charged again
   if ((error as { providerCostCents?: number } | null)?.providerCostCents) return false;
   const status = Number((error as { status?: unknown } | null)?.status ?? /\banswered (\d{3})\b/.exec(error instanceof Error ? error.message : '')?.[1]);
@@ -131,6 +133,8 @@ function providerBusy(error: unknown): boolean {
  * wait the provider asks for (`Retry-After`; asking sooner makes it longer), plus up to 1, 2 and 4 seconds of spread so
  * people do not all come back together. Without it one busy second ended the turn, or moved it to the strong model at
  * about ten times the price, at the same busy provider. A wait over 10 seconds is not worth holding a person for.
+ * All the waits of one turn come out of one budget (`waitBudget`, BUSY_WAIT_MS): the server stops a turn at 60 seconds,
+ * and a stopped turn gives the person no answer at all.
  * No step can be repeated by this: a tool runs only after a call has answered, and a busy call has not.
  */
 export function withBusyRetry<T extends object>(client: T | null, options: RetryOptions = {}): T | null {

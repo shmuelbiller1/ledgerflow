@@ -98,6 +98,8 @@ export default function AskBooksView() {
         <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-3 text-sm">
           <h3 className="font-semibold text-[var(--text)]">{reportText('r.read-as', 'Read as')}</h3>
           {reading.problem && <p role="status" className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">{reading.problem}{/[.?!]$/.test(reading.problem) ? '' : '.'}</p>}
+          {/* HARD-1: words the reading did not use may change the figure, so the answer never hides them */}
+          {!reading.problem && reading.unread?.length ? <p role="status" className="text-xs text-[var(--warn)]">{fill(reportText('r.words-not-used', 'These words were not used: {words}. Check the accounts below.'), { words: reading.unread.map(w => `"${w}"`).join(', ') })}</p> : null}
           <dl className="grid gap-2 sm:grid-cols-[8rem_1fr]">
             <dt className="text-[var(--muted)]">{reportText('r.accounts', 'Accounts')}</dt>
             <dd>

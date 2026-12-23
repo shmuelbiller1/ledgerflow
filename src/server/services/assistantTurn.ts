@@ -14,7 +14,7 @@
  */
 import type { Content, FunctionCall, FunctionDeclaration } from '@google/genai';
 import type { Firestore } from '../db/firestore';
-import { tracedClient, withBusyRetry, type AiCallTrace } from './aiGateway';
+import { BUSY_WAIT_MS, providerBusy, tracedClient, withBusyRetry, type AiCallTrace } from './aiGateway';
 import type { ToolCache } from './assistantReadCache';
 import { creditsForCostCents } from '../../lib/aiCredits';
 import { createHash } from 'node:crypto';
@@ -257,7 +257,7 @@ export interface AssistantTurnInput {
   /** Sees every tool result the turn uses, fresh or from the cache (FLO-11: record links). */
   onToolResult?: (name: string, value: unknown) => void;
   maxSteps?: number;
-  /** Tests replace the waits between two tries at a busy provider. */
+  /** The waits between two tries at a busy provider: the router shares one `waitBudget` over both models; tests replace the waits. */
   busyRetry?: Parameters<typeof withBusyRetry>[1];
   now?: () => number;
   /** FLO-Q: recorded with the turn so its metric, quality record, proposals and feedback share one id. */
@@ -295,11 +295,11 @@ export interface AssistantTurnInteraction {
   stepLimitReached: boolean;
 }
 
-export async function runAssistantTurn(input: AssistantTurnInput): Promise<{ answer: string; metric: AssistantTurnMetric; toolResults: unknown[]; traces: AiCallTrace[]; interaction: AssistantTurnInteraction }> {
+export async function runAssistantTurn(input: AssistantTurnInput): Promise<{ answer: string; metric: AssistantTurnMetric; toolResults: unknown[]; traces: AiCallTrace[]; interaction: AssistantTurnInteraction; busy: boolean }> {
   const now = input.now ?? (() => performance.now());
   const started = now();
   const traces: AiCallTrace[] = [];
-  const client = withBusyRetry(tracedClient(input.client, traces, now), input.busyRetry)!;
+  const client = withBusyRetry(tracedClient(input.client, traces, now), { waitBudget: { leftMs: BUSY_WAIT_MS }, ...input.busyRetry })!;
   const toolsCalled: string[] = [];
   let toolCacheHits = 0;
   const toolResults: unknown[] = [];
@@ -311,6 +311,7 @@ export async function runAssistantTurn(input: AssistantTurnInput): Promise<{ ans
   let calculationInvalidInput = false;
   let findCommandEmpty = false;
   let modelError = false;
+  let busy = false;
   let stepLimitReached = false;
   // Only the offered tools run; any other name the model returns is refused and recorded as 'unknown',
   // so a made-up or injected name never reaches callTool or the stored metric.
@@ -395,6 +396,7 @@ export async function runAssistantTurn(input: AssistantTurnInput): Promise<{ ans
   } catch (err) {
     ok = false;
     modelError = true;
+    busy = providerBusy(err);
     // the provider's reason (status code or SDK message; never the key) so a failed turn can be diagnosed
     const { status, limit, traceId } = (err ?? {}) as { status?: number; limit?: string; traceId?: string };
     console.error('[assistant model call failed]', { model: input.model, reason: redactProviderError(err),
@@ -403,6 +405,8 @@ export async function runAssistantTurn(input: AssistantTurnInput): Promise<{ ans
   const ended = now();
   return {
     answer,
+    /** The turn ended because the provider was too busy, not because the model failed. */
+    busy,
     toolResults,
     traces: [...traces],
     interaction: { toolStats, repeatedCalls, emptyToolResults, calculationFailed, calculationInvalidInput, findCommandEmpty, modelError, stepLimitReached },

@@ -195,3 +195,18 @@ test('a derived negative difference and a range keep tracing (Codex #1077)', () 
   assert.deepEqual(checkFigures('Net cash flow is -$50.', [{ inflowCents: 10000, outflowCents: 15000 }], 'net?', 'USD').untraced, []);
   assert.deepEqual(checkFigures('Payments range from $100-$500.', [{ minimumCents: 10000, maximumCents: 50000 }], 'range?', 'USD').untraced, []);
 });
+
+test('a sum of raw report amounts is read with the digits of its own currency: dollars, yen and dinars', () => {
+  const months = [1543210, 1622340, 1498770]; // together 4664320
+  for (const [currency, right, wrong] of [['USD', '$46,643.20', '$4,664,320'], ['JPY', '¥4,664,320', '¥46,643'], ['KWD', '4,664.320 KWD', '46,643.200 KWD']] as const) {
+    const expression = months.join(' + ');
+    // the calculator's two shapes: hundredths, and books with a third digit
+    const sum = currency === 'KWD' ? { expression, amount: 4664320 } : { expression, cents: 466432000, amount: 4664320 };
+    const books = [...months.map(total => ({ income: { total } })), sum];
+    assert.deepEqual(checkFigures(`Together ${right}.`, books, 'total?', currency).untraced, [], right);
+    assert.equal(checkFigures(`Together ${wrong}.`, books, 'total?', currency).untraced.length, 1, wrong);
+    // the same amounts in records that name their currency, in dollar books
+    const named = [...months.map(amountCents => ({ amountCents, currency })), sum];
+    assert.deepEqual(checkFigures(`Together ${right}.`, named, 'total?', 'USD').untraced, [], `${right} in dollar books`);
+  }
+});

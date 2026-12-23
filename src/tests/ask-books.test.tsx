@@ -260,4 +260,22 @@ describe('Reports → Ask the books', () => {
     await act(async () => { fireEvent.change(screen.getByLabelText('To'), { target: { value: '2026-06-30' } }); });
     await waitFor(() => assert.ok(calls.some(c => c.url.includes('endDate=2026-06-30'))));
   });
+
+  test('a word the reading did not use is shown with the answer, never dropped silently', async () => {
+    setComponentWorkspace('owner');
+    useLedgerStore.setState({ dimensionNodes: [], accounts: [
+      makeChartAccount({ id: 'pay', name: 'Payroll', type: 'expense' }),
+      makeChartAccount({ id: 'office', name: 'Warehouse & Office Rent', type: 'expense' }),
+    ] });
+    stubFetchWithBodies(200, { lines: [], totalCents: 0, entries: 0 });
+    render(<AskBooksView />);
+    const ask = async (value: string) => {
+      fireEvent.change(screen.getByLabelText('Your question'), { target: { value } });
+      await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Ask' })); });
+    };
+    await ask('How much did we spend on payroll and rent this year?');
+    assert.ok(screen.getByText('These words were not used: "rent". Check the accounts below.'));
+    await ask('How much did we spend on payroll this year?');
+    assert.equal(screen.queryByText(/These words were not used/), null);
+  });
 });
