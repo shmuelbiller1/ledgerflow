@@ -1,3 +1,4 @@
+import { apiOrigin } from './apiOrigin';
 import { useApiHubModel } from './useApiHubModel';
 
 export function ApiHubDocShiftingMetrics({ model }: { model: ReturnType<typeof useApiHubModel> }) {
@@ -10,16 +11,16 @@ export function ApiHubDocShiftingMetrics({ model }: { model: ReturnType<typeof u
                  </div>
                  <div className="bg-[var(--code-bg)] text-[var(--code-fg)] rounded-xl p-5 overflow-x-auto border border-[var(--code-bg-hover)]">
 <pre className="font-mono text-[0.8125rem] leading-relaxed">
-{docLang === 'curl' ? `curl -X GET "https://api.ledgerflow.io/api/v1/metrics?workspaceId=${currentWorkspace?.id || 'ws_123'}" \\
+{docLang === 'curl' ? `curl -X GET "${apiOrigin()}/api/v1/metrics?workspaceId=${currentWorkspace?.id || 'ws_123'}" \\
   -H "Authorization: Bearer <YOUR_API_KEY>"` :
  docLang === 'python' ? `import requests
 
-url = "https://api.ledgerflow.io/api/v1/metrics?workspaceId=${currentWorkspace?.id || 'ws_123'}"
+url = "${apiOrigin()}/api/v1/metrics?workspaceId=${currentWorkspace?.id || 'ws_123'}"
 response = requests.get(url, headers={"Authorization": "Bearer <YOUR_API_KEY>"})
 print(response.json())` :
 `const fetch = require('node-fetch');
 
-fetch("https://api.ledgerflow.io/api/v1/metrics?workspaceId=${currentWorkspace?.id || 'ws_123'}", {
+fetch("${apiOrigin()}/api/v1/metrics?workspaceId=${currentWorkspace?.id || 'ws_123'}", {
   headers: { 'Authorization': 'Bearer <YOUR_API_KEY>' }
 }).then(res => res.json()).then(data => console.info(data));`}
 </pre>
@@ -65,7 +66,7 @@ export function ApiHubDocDeepAudit({ model }: { model: ReturnType<typeof useApiH
                  </div>
                  <div className="bg-[var(--code-bg)] text-[var(--code-fg)] rounded-xl p-5 overflow-x-auto border border-[var(--code-bg-hover)]">
 <pre className="font-mono text-[0.8125rem] leading-relaxed">
-{docLang === 'curl' ? `curl -X POST "https://api.ledgerflow.io/api/v1/audit/deep" \\
+{docLang === 'curl' ? `curl -X POST "${apiOrigin()}/api/v1/audit/deep" \\
   -H "Authorization: Bearer <YOUR_API_KEY>" \\
   -H "Content-Type: application/json" \\
   -d '{
@@ -73,7 +74,7 @@ export function ApiHubDocDeepAudit({ model }: { model: ReturnType<typeof useApiH
   }'` :
  docLang === 'python' ? `import requests
 
-url = "https://api.ledgerflow.io/api/v1/audit/deep"
+url = "${apiOrigin()}/api/v1/audit/deep"
 headers = {
     "Authorization": "Bearer <YOUR_API_KEY>",
     "Content-Type": "application/json"
@@ -85,7 +86,7 @@ response = requests.post(url, headers=headers, json=payload)
 print(response.json())` :
 `const fetch = require('node-fetch');
 
-fetch("https://api.ledgerflow.io/api/v1/audit/deep", {
+fetch("${apiOrigin()}/api/v1/audit/deep", {
   method: "POST",
   headers: {
     "Authorization": "Bearer <YOUR_API_KEY>",
@@ -117,16 +118,16 @@ export function ApiHubDocPollAudit({ model }: { model: ReturnType<typeof useApiH
                  </div>
                  <div className="bg-[var(--code-bg)] text-[var(--code-fg)] rounded-xl p-5 overflow-x-auto border border-[var(--code-bg-hover)]">
 <pre className="font-mono text-[0.8125rem] leading-relaxed">
-{docLang === 'curl' ? `curl -X GET "https://api.ledgerflow.io/api/v1/audit/jobs/job_1701234567_abcd?workspaceId=${currentWorkspace?.id || 'ws_123'}" \\
+{docLang === 'curl' ? `curl -X GET "${apiOrigin()}/api/v1/audit/jobs/job_1701234567_abcd?workspaceId=${currentWorkspace?.id || 'ws_123'}" \\
   -H "Authorization: Bearer <YOUR_API_KEY>"` :
  docLang === 'python' ? `import requests
 
-url = "https://api.ledgerflow.io/api/v1/audit/jobs/job_1701234567_abcd?workspaceId=${currentWorkspace?.id || 'ws_123'}"
+url = "${apiOrigin()}/api/v1/audit/jobs/job_1701234567_abcd?workspaceId=${currentWorkspace?.id || 'ws_123'}"
 response = requests.get(url, headers={"Authorization": "Bearer <YOUR_API_KEY>"})
 print(response.json())` :
 `const fetch = require('node-fetch');
 
-fetch("https://api.ledgerflow.io/api/v1/audit/jobs/job_1701234567_abcd?workspaceId=${currentWorkspace?.id || 'ws_123'}", {
+fetch("${apiOrigin()}/api/v1/audit/jobs/job_1701234567_abcd?workspaceId=${currentWorkspace?.id || 'ws_123'}", {
   headers: { 'Authorization': 'Bearer <YOUR_API_KEY>' }
 }).then(res => res.json()).then(data => console.info(data));`}
 </pre>
@@ -181,7 +182,7 @@ export function ApiHubDocPutTransaction({ model }: { model: ReturnType<typeof us
 
                  <div className="bg-[var(--code-bg)] text-[var(--code-fg)] rounded-xl p-5 overflow-x-auto border border-[var(--code-bg-hover)]">
 <pre className="font-mono text-[0.8125rem] leading-relaxed">
-{docLang === 'curl' ? `curl -X PUT "https://api.ledgerflow.io/api/v1/transactions/<TRANSACTION_ID>" \\
+{docLang === 'curl' ? `curl -X PUT "${apiOrigin()}/api/v1/transactions/<TRANSACTION_ID>" \\
   -H "Authorization: Bearer <YOUR_API_KEY>" \\
   -H "Content-Type: application/json" \\
   -d '{
@@ -191,7 +192,7 @@ export function ApiHubDocPutTransaction({ model }: { model: ReturnType<typeof us
   }'` :
  docLang === 'python' ? `import requests
 
-url = "https://api.ledgerflow.io/api/v1/transactions/<TRANSACTION_ID>"
+url = "${apiOrigin()}/api/v1/transactions/<TRANSACTION_ID>"
 headers = {
     "Authorization": "Bearer <YOUR_API_KEY>",
     "Content-Type": "application/json"
@@ -206,7 +207,7 @@ response = requests.put(url, headers=headers, json=payload)
 print(response.json())` :
 `const fetch = require('node-fetch');
 
-const url = "https://api.ledgerflow.io/api/v1/transactions/<TRANSACTION_ID>";
+const url = "${apiOrigin()}/api/v1/transactions/<TRANSACTION_ID>";
 const payload = {
   workspaceId: "${currentWorkspace?.id || 'ws_123'}",
   description: "AWS Hosting Tier Upgrade",
@@ -238,7 +239,7 @@ export function ApiHubDocMathDepreciation({ model }: { model: ReturnType<typeof 
                  </div>
                  <div className="bg-[var(--code-bg)] text-[var(--code-fg)] rounded-xl p-5 overflow-x-auto border border-[var(--code-bg-hover)]">
 <pre className="font-mono text-[0.8125rem] leading-relaxed">
-{docLang === 'curl' ? `curl -X POST "https://api.ledgerflow.io/api/v1/math/depreciation" \\
+{docLang === 'curl' ? `curl -X POST "${apiOrigin()}/api/v1/math/depreciation" \\
   -H "Authorization: Bearer <token>" \\
   -H "Content-Type: application/json" \\
   -d '{
@@ -248,7 +249,7 @@ export function ApiHubDocMathDepreciation({ model }: { model: ReturnType<typeof 
     "usefulLifePeriods": 60,
     "multiplier": 2
   }'` :
-`const response = await fetch("https://api.ledgerflow.io/api/v1/math/depreciation", {
+`const response = await fetch("${apiOrigin()}/api/v1/math/depreciation", {
   method: "POST",
   headers: {
     "Authorization": "Bearer <token>",
@@ -281,7 +282,7 @@ export function ApiHubDocMathInventory({ model }: { model: ReturnType<typeof use
                  </div>
                  <div className="bg-[var(--code-bg)] text-[var(--code-fg)] rounded-xl p-5 overflow-x-auto border border-[var(--code-bg-hover)]">
 <pre className="font-mono text-[0.8125rem] leading-relaxed">
-{docLang === 'curl' ? `curl -X POST "https://api.ledgerflow.io/api/v1/math/inventory/wac" \\
+{docLang === 'curl' ? `curl -X POST "${apiOrigin()}/api/v1/math/inventory/wac" \\
   -H "Authorization: Bearer <token>" \\
   -H "Content-Type: application/json" \\
   -d '{
@@ -290,7 +291,7 @@ export function ApiHubDocMathInventory({ model }: { model: ReturnType<typeof use
     "incomingQty": 50,
     "incomingValueCents": 300000
   }'` :
-`const response = await fetch("https://api.ledgerflow.io/api/v1/math/inventory/wac", {
+`const response = await fetch("${apiOrigin()}/api/v1/math/inventory/wac", {
   method: "POST",
   headers: {
     "Authorization": "Bearer <token>",
@@ -322,7 +323,7 @@ export function ApiHubDocMathAmortization({ model }: { model: ReturnType<typeof 
                  </div>
                  <div className="bg-[var(--code-bg)] text-[var(--code-fg)] rounded-xl p-5 overflow-x-auto border border-[var(--code-bg-hover)]">
 <pre className="font-mono text-[0.8125rem] leading-relaxed">
-{docLang === 'curl' ? `curl -X POST "https://api.ledgerflow.io/api/v1/math/amortization" \\
+{docLang === 'curl' ? `curl -X POST "${apiOrigin()}/api/v1/math/amortization" \\
   -H "Authorization: Bearer <token>" \\
   -H "Content-Type: application/json" \\
   -d '{
@@ -331,7 +332,7 @@ export function ApiHubDocMathAmortization({ model }: { model: ReturnType<typeof 
     "totalPeriods": 360,
     "paymentsPerYear": 12
   }'` :
-`const response = await fetch("https://api.ledgerflow.io/api/v1/math/amortization", {
+`const response = await fetch("${apiOrigin()}/api/v1/math/amortization", {
   method: "POST",
   headers: {
     "Authorization": "Bearer <token>",

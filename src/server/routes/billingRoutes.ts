@@ -4,7 +4,7 @@ import { resolveEffectiveEntitlement } from '../../lib/entitlements';
 import { workspaceGrantState, workspaceOwnerUids } from '../services/platformGrantService';
 import express from "express";
 import { getDb, validateWorkspaceMember, FieldValue } from "../db/firestore.ts";
-import { checkoutIdempotencyKey, checkoutSessionClaimId, checkoutParamsFingerprint, getStripe, isIdempotencyInFlight, stripeId } from "../services/stripeService.ts";
+import { checkoutIdempotencyKey, checkoutSessionClaimId, checkoutParamsFingerprint, getStripe, isIdempotencyInFlight, paymentsReady, stripeId } from "../services/stripeService.ts";
 import { refundSecondSubscription, stillCharging } from "../services/secondSubscription.ts";
 import { getTrustedAppUrl } from "../utils/urlHelper.ts";
 import { roleInWorkspace } from "../middleware/requireLedgerWriter.ts";
@@ -45,6 +45,7 @@ billingRouter.post("/checkout", async (req: express.Request, res: express.Respon
 
     const workspace = await authorizeWorkspace(requestUser(req), workspaceId, ['owner']);
 
+    if (!paymentsReady()) return res.status(503).json({ status: "error", code: "PAYMENTS_NOT_SET_UP", message: "Paid plans are not open yet. Nothing was charged and your books keep working as they are." });
     const stripe = getStripe();
     const { plan } = req.body;
     // the price shown on both pricing pages (src/lib/plans.ts); the free plan has nothing to buy
@@ -259,6 +260,8 @@ billingRouter.get("/status", async (req: express.Request, res: express.Response)
       // AUP-14: what the billing screen needs for "Manage subscription" and the past-due notice, without
       // handing every member the Stripe subscription id itself
       hasSubscription: Boolean(wsData.stripeSubscriptionId),
+      // false until the card-payment key is added: the screen then says so instead of offering a checkout
+      checkoutReady: paymentsReady(),
       paymentStatus: typeof wsData.paymentStatus === 'string' ? wsData.paymentStatus : null,
       // a cancel booked for the end of the paid month: the plan stays until this date
       planEndsAt: typeof wsData.planEndsAt === 'string' ? wsData.planEndsAt : null,

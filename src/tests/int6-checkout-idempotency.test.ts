@@ -171,6 +171,25 @@ describe('Checkout sessions with a mocked Stripe', { skip: !url && 'LF_TEST_DATA
     }
   });
 
+  test('before the card-payment key is added: the billing status says so and a checkout is refused in plain words', async () => {
+    const { getStripe, setStripeForTest } = await import('../server/services/stripeService');
+    const client = getStripe(), key = process.env.STRIPE_SECRET_KEY;
+    const ready = async () => (await fetch(`${base}/api/v1/billing/status?workspaceId=${ws}`).then(r => r.json()) as { checkoutReady?: boolean }).checkoutReady;
+    assert.equal(await ready(), true);
+    setStripeForTest(null);
+    delete process.env.STRIPE_SECRET_KEY;
+    try {
+      assert.equal(await ready(), false);
+      const res = await post('/api/v1/billing/checkout', { workspaceId: ws, plan: 'pro' });
+      assert.equal(res.status, 503, JSON.stringify(res.body));
+      assert.equal(res.body.code, 'PAYMENTS_NOT_SET_UP');
+      assert.doesNotMatch(res.body.message, /STRIPE|KEY/, 'no setting name reaches the person');
+    } finally {
+      process.env.STRIPE_SECRET_KEY = key;
+      setStripeForTest(client);
+    }
+  });
+
   test('the subscription checkout: Pro twice is one key and one session; Enterprise or a new subscription is another', async () => {
     calls.length = 0;
     const a = await post('/api/v1/billing/checkout', { workspaceId: ws, plan: 'pro' });

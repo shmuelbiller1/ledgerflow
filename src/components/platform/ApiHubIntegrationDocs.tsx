@@ -1,3 +1,4 @@
+import { apiOrigin } from './apiOrigin';
 import { useApiHubModel } from './useApiHubModel';
 
 export function ApiHubDocMathKpi({ model }: { model: ReturnType<typeof useApiHubModel> }) {
@@ -12,7 +13,7 @@ export function ApiHubDocMathKpi({ model }: { model: ReturnType<typeof useApiHub
                  </div>
                  <div className="bg-[var(--code-bg)] text-[var(--code-fg)] rounded-xl p-5 overflow-x-auto border border-[var(--code-bg-hover)]">
 <pre className="font-mono text-[0.8125rem] leading-relaxed">
-{docLang === 'curl' ? `curl -X POST "https://api.ledgerflow.io/api/v1/math/kpi" \\
+{docLang === 'curl' ? `curl -X POST "${apiOrigin()}/api/v1/math/kpi" \\
   -H "Authorization: Bearer <token>" \\
   -H "Content-Type: application/json" \\
   -d '{
@@ -21,7 +22,7 @@ export function ApiHubDocMathKpi({ model }: { model: ReturnType<typeof useApiHub
     "currentAssetsCents": 5000000,
     "currentLiabilitiesCents": 2000000
   }'` :
-`const response = await fetch("https://api.ledgerflow.io/api/v1/math/kpi", {
+`const response = await fetch("${apiOrigin()}/api/v1/math/kpi", {
   method: "POST",
   headers: {
     "Authorization": "Bearer <token>",
@@ -56,7 +57,7 @@ export function ApiHubDocMathTemporal({ model }: { model: ReturnType<typeof useA
                  </div>
                  <div className="bg-[var(--code-bg)] text-[var(--code-fg)] rounded-xl p-5 overflow-x-auto border border-[var(--code-bg-hover)]">
 <pre className="font-mono text-[0.8125rem] leading-relaxed tabular-nums">
-{docLang === 'curl' ? `curl -X POST "https://api.ledgerflow.io/api/v1/math/temporal" \\
+{docLang === 'curl' ? `curl -X POST "${apiOrigin()}/api/v1/math/temporal" \\
   -H "Authorization: Bearer <token>" \\
   -H "Content-Type: application/json" \\
   -d '{
@@ -68,7 +69,7 @@ export function ApiHubDocMathTemporal({ model }: { model: ReturnType<typeof useA
       { "validFrom": "2024-01-01", "validTo": "9999-12-31", "value": 0.095 }
     ]
   }'` :
-`const response = await fetch("https://api.ledgerflow.io/api/v1/math/temporal", {
+`const response = await fetch("${apiOrigin()}/api/v1/math/temporal", {
   method: "POST",
   headers: {
     "Authorization": "Bearer <token>",
@@ -108,7 +109,7 @@ export function ApiHubDocPostProject({ model }: { model: ReturnType<typeof useAp
 
                  <div className="bg-[var(--code-bg)] text-[var(--code-fg)] rounded-xl p-5 overflow-x-auto border border-[var(--code-bg-hover)]">
 <pre className="font-mono text-[0.8125rem] leading-relaxed">
-{docLang === 'curl' ? `curl -X POST "https://api.ledgerflow.io/api/v1/projects" \\
+{docLang === 'curl' ? `curl -X POST "${apiOrigin()}/api/v1/projects" \\
   -H "Authorization: Bearer <YOUR_API_KEY>" \\
   -H "Content-Type: application/json" \\
   -d '{
@@ -119,7 +120,7 @@ export function ApiHubDocPostProject({ model }: { model: ReturnType<typeof useAp
   }'` :
  docLang === 'python' ? `import requests
 
-url = "https://api.ledgerflow.io/api/v1/projects"
+url = "${apiOrigin()}/api/v1/projects"
 headers = {
     "Authorization": "Bearer <YOUR_API_KEY>",
     "Content-Type": "application/json"
@@ -134,7 +135,7 @@ response = requests.post(url, headers=headers, json=payload)
 print(response.json())` :
 `const fetch = require('node-fetch');
 
-const url = "https://api.ledgerflow.io/api/v1/projects";
+const url = "${apiOrigin()}/api/v1/projects";
 const payload = {
   workspaceId: "${currentWorkspace?.id || 'ws_123'}",
   name: "Integration Project",

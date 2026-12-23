@@ -21646,7 +21646,7 @@
     },
     {
       "id": "express-route:src/server/routes/billingRoutes.ts:billingRouter.get \"/status\"#1",
-      "fingerprint": "227b6a036dcb3917085372fbf90eb06e49f69d3749a81ac88cad1e76d5d4fa02",
+      "fingerprint": "6293d00de20eb55baf7ab0ae439c68bbcbb7fa68a4ab35b341f83f67d7a387e3",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -21665,12 +21665,12 @@
       ],
       "assertions": "SEC-13(f): authenticated account/auth/API-key/billing/support/AI route refuses signed-out and forged-JWT callers with 401 (or 503 fail-closed when SharedRateLimiter DB is absent) and enforces person/workspace ownership and role gates on live DB.",
       "reviewedAtRevision": "cdeef170213ece6f05c8efcd4c9645a9022a9656",
-      "reviewedFingerprint": "227b6a036dcb3917085372fbf90eb06e49f69d3749a81ac88cad1e76d5d4fa02",
+      "reviewedFingerprint": "6293d00de20eb55baf7ab0ae439c68bbcbb7fa68a4ab35b341f83f67d7a387e3",
       "reviewedPolicy": "route-unreviewed"
     },
     {
       "id": "express-route:src/server/routes/billingRoutes.ts:billingRouter.post \"/checkout\"#1",
-      "fingerprint": "f7c648dae67c39039e48324b8d14a0970acf6039f004d6458946298cc6a0380b",
+      "fingerprint": "b2363c3651fcab5863c534f8e377fbe2516d868295b4a8f91450e51c1826fb06",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -21689,7 +21689,7 @@
       ],
       "assertions": "SEC-13(f): authenticated account/auth/API-key/billing/support/AI route refuses signed-out and forged-JWT callers with 401 (or 503 fail-closed when SharedRateLimiter DB is absent) and enforces person/workspace ownership and role gates on live DB.",
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "f7c648dae67c39039e48324b8d14a0970acf6039f004d6458946298cc6a0380b",
+      "reviewedFingerprint": "b2363c3651fcab5863c534f8e377fbe2516d868295b4a8f91450e51c1826fb06",
       "reviewedPolicy": "route-unreviewed"
     },
     {

@@ -1,3 +1,4 @@
+import { apiOrigin } from './apiOrigin';
 import { ApiHubNavigation } from './ApiHubNavigation';
 import { ApiHubArchitecture } from './ApiHubArchitecture';
 import { ApiHubKeys } from './ApiHubKeys';
@@ -143,16 +144,16 @@ export function ApiHubView(model: ReturnType<typeof useApiHubModel>) {
                  </div>
                  <div className="bg-[var(--code-bg)] text-[var(--code-fg)] rounded-xl p-5 overflow-x-auto border border-[var(--code-bg-hover)]">
 <pre className="font-mono text-[0.8125rem] leading-relaxed">
-{docLang === 'curl' ? `curl -X GET "https://api.ledgerflow.io/api/v1/ledger?workspaceId=${currentWorkspace?.id || 'ws_123'}" \\
+{docLang === 'curl' ? `curl -X GET "${apiOrigin()}/api/v1/ledger?workspaceId=${currentWorkspace?.id || 'ws_123'}" \\
   -H "Authorization: Bearer <YOUR_API_KEY>"` :
  docLang === 'python' ? `import requests
 
-url = "https://api.ledgerflow.io/api/v1/ledger?workspaceId=${currentWorkspace?.id || 'ws_123'}"
+url = "${apiOrigin()}/api/v1/ledger?workspaceId=${currentWorkspace?.id || 'ws_123'}"
 response = requests.get(url, headers={"Authorization": "Bearer <YOUR_API_KEY>"})
 print(response.json())` :
 `const fetch = require('node-fetch');
 
-fetch("https://api.ledgerflow.io/api/v1/ledger?workspaceId=${currentWorkspace?.id || 'ws_123'}", {
+fetch("${apiOrigin()}/api/v1/ledger?workspaceId=${currentWorkspace?.id || 'ws_123'}", {
   headers: { 'Authorization': 'Bearer <YOUR_API_KEY>' }
 }).then(res => res.json()).then(data => console.info(data));`}
 </pre>
@@ -172,16 +173,16 @@ fetch("https://api.ledgerflow.io/api/v1/ledger?workspaceId=${currentWorkspace?.i
                  </div>
                  <div className="bg-[var(--code-bg)] text-[var(--code-fg)] rounded-xl p-5 overflow-x-auto border border-[var(--code-bg-hover)]">
 <pre className="font-mono text-[0.8125rem] leading-relaxed">
-{docLang === 'curl' ? `curl -X GET "https://api.ledgerflow.io/api/v1/transactions?workspaceId=${currentWorkspace?.id || 'ws_123'}" \\
+{docLang === 'curl' ? `curl -X GET "${apiOrigin()}/api/v1/transactions?workspaceId=${currentWorkspace?.id || 'ws_123'}" \\
   -H "Authorization: Bearer <YOUR_API_KEY>"` :
  docLang === 'python' ? `import requests
 
-url = "https://api.ledgerflow.io/api/v1/transactions?workspaceId=${currentWorkspace?.id || 'ws_123'}"
+url = "${apiOrigin()}/api/v1/transactions?workspaceId=${currentWorkspace?.id || 'ws_123'}"
 response = requests.get(url, headers={"Authorization": "Bearer <YOUR_API_KEY>"})
 print(response.json())` :
 `const fetch = require('node-fetch');
 
-fetch("https://api.ledgerflow.io/api/v1/transactions?workspaceId=${currentWorkspace?.id || 'ws_123'}", {
+fetch("${apiOrigin()}/api/v1/transactions?workspaceId=${currentWorkspace?.id || 'ws_123'}", {
   headers: { 'Authorization': 'Bearer <YOUR_API_KEY>' }
 }).then(res => res.json()).then(data => console.info(data));`}
 </pre>
@@ -200,16 +201,16 @@ fetch("https://api.ledgerflow.io/api/v1/transactions?workspaceId=${currentWorksp
                  </div>
                  <div className="bg-[var(--code-bg)] text-[var(--code-fg)] rounded-xl p-5 overflow-x-auto border border-[var(--code-bg-hover)]">
 <pre className="font-mono text-[0.8125rem] leading-relaxed">
-{docLang === 'curl' ? `curl -X DELETE "https://api.ledgerflow.io/api/v1/transactions/api-1701234567-abcd?workspaceId=${currentWorkspace?.id || 'ws_123'}" \\
+{docLang === 'curl' ? `curl -X DELETE "${apiOrigin()}/api/v1/transactions/api-1701234567-abcd?workspaceId=${currentWorkspace?.id || 'ws_123'}" \\
   -H "Authorization: Bearer <YOUR_API_KEY>"` :
  docLang === 'python' ? `import requests
 
-url = "https://api.ledgerflow.io/api/v1/transactions/api-1701234567-abcd?workspaceId=${currentWorkspace?.id || 'ws_123'}"
+url = "${apiOrigin()}/api/v1/transactions/api-1701234567-abcd?workspaceId=${currentWorkspace?.id || 'ws_123'}"
 response = requests.delete(url, headers={"Authorization": "Bearer <YOUR_API_KEY>"})
 print(response.json())` :
 `const fetch = require('node-fetch');
 
-fetch("https://api.ledgerflow.io/api/v1/transactions/api-1701234567-abcd?workspaceId=${currentWorkspace?.id || 'ws_123'}", {
+fetch("${apiOrigin()}/api/v1/transactions/api-1701234567-abcd?workspaceId=${currentWorkspace?.id || 'ws_123'}", {
   method: 'DELETE',
   headers: { 'Authorization': 'Bearer <YOUR_API_KEY>' }
 }).then(res => res.json()).then(data => console.info(data));`}
@@ -226,16 +227,16 @@ fetch("https://api.ledgerflow.io/api/v1/transactions/api-1701234567-abcd?workspa
                  </div>
                  <div className="bg-[var(--code-bg)] text-[var(--code-fg)] rounded-xl p-5 overflow-x-auto border border-[var(--code-bg-hover)]">
 <pre className="font-mono text-[0.8125rem] leading-relaxed">
-{docLang === 'curl' ? `curl -X GET "https://api.ledgerflow.io/api/v1/logs?workspaceId=${currentWorkspace?.id || 'ws_123'}" \\
+{docLang === 'curl' ? `curl -X GET "${apiOrigin()}/api/v1/logs?workspaceId=${currentWorkspace?.id || 'ws_123'}" \\
   -H "Authorization: Bearer <YOUR_API_KEY>"` :
  docLang === 'python' ? `import requests
 
-url = "https://api.ledgerflow.io/api/v1/logs?workspaceId=${currentWorkspace?.id || 'ws_123'}"
+url = "${apiOrigin()}/api/v1/logs?workspaceId=${currentWorkspace?.id || 'ws_123'}"
 response = requests.get(url, headers={"Authorization": "Bearer <YOUR_API_KEY>"})
 print(response.json())` :
 `const fetch = require('node-fetch');
 
-fetch("https://api.ledgerflow.io/api/v1/logs?workspaceId=${currentWorkspace?.id || 'ws_123'}", {
+fetch("${apiOrigin()}/api/v1/logs?workspaceId=${currentWorkspace?.id || 'ws_123'}", {
   headers: { 'Authorization': 'Bearer <YOUR_API_KEY>' }
 }).then(res => res.json()).then(data => console.info(data));`}
 </pre>
@@ -286,7 +287,7 @@ fetch("https://api.ledgerflow.io/api/v1/logs?workspaceId=${currentWorkspace?.id 
                  </div>
                  <div className="bg-[var(--code-bg)] text-[var(--code-fg)] rounded-xl p-5 overflow-x-auto border border-[var(--code-bg-hover)]">
 <pre className="font-mono text-[0.8125rem] leading-relaxed">
-{docLang === 'curl' ? `curl -X POST "https://api.ledgerflow.io/api/v1/math/inventory/eoq" \\
+{docLang === 'curl' ? `curl -X POST "${apiOrigin()}/api/v1/math/inventory/eoq" \\
   -H "Authorization: Bearer <token>" \\
   -H "Content-Type: application/json" \\
   -d '{
@@ -294,7 +295,7 @@ fetch("https://api.ledgerflow.io/api/v1/logs?workspaceId=${currentWorkspace?.id 
     "costPerOrderCents": 50000,
     "holdingCostPerUnitCents": 200
   }'` :
-`const response = await fetch("https://api.ledgerflow.io/api/v1/math/inventory/eoq", {
+`const response = await fetch("${apiOrigin()}/api/v1/math/inventory/eoq", {
   method: "POST",
   headers: {
     "Authorization": "Bearer <token>",
@@ -335,18 +336,18 @@ const { eoq } = await response.json();`}
 
                  <div className="bg-[var(--code-bg)] text-[var(--code-fg)] rounded-xl p-5 overflow-x-auto border border-[var(--code-bg-hover)]">
 <pre className="font-mono text-[0.8125rem] leading-relaxed">
-{docLang === 'curl' ? `curl -X GET "https://api.ledgerflow.io/api/v1/workspaces" \\
+{docLang === 'curl' ? `curl -X GET "${apiOrigin()}/api/v1/workspaces" \\
   -H "Authorization: Bearer <YOUR_API_KEY>"` :
  docLang === 'python' ? `import requests
 
-url = "https://api.ledgerflow.io/api/v1/workspaces"
+url = "${apiOrigin()}/api/v1/workspaces"
 headers = {"Authorization": "Bearer <YOUR_API_KEY>"}
 
 response = requests.get(url, headers=headers)
 print(response.json())` :
 `const fetch = require('node-fetch');
 
-fetch("https://api.ledgerflow.io/api/v1/workspaces", {
+fetch("${apiOrigin()}/api/v1/workspaces", {
   headers: { 'Authorization': 'Bearer <YOUR_API_KEY>' }
 }).then(res => res.json()).then(data => console.info(data));`}
 </pre>
@@ -368,18 +369,18 @@ fetch("https://api.ledgerflow.io/api/v1/workspaces", {
 
                  <div className="bg-[var(--code-bg)] text-[var(--code-fg)] rounded-xl p-5 overflow-x-auto border border-[var(--code-bg-hover)]">
 <pre className="font-mono text-[0.8125rem] leading-relaxed">
-{docLang === 'curl' ? `curl -X GET "https://api.ledgerflow.io/api/v1/projects?workspaceId=${currentWorkspace?.id || 'ws_123'}" \\
+{docLang === 'curl' ? `curl -X GET "${apiOrigin()}/api/v1/projects?workspaceId=${currentWorkspace?.id || 'ws_123'}" \\
   -H "Authorization: Bearer <YOUR_API_KEY>"` :
  docLang === 'python' ? `import requests
 
-url = "https://api.ledgerflow.io/api/v1/projects?workspaceId=${currentWorkspace?.id || 'ws_123'}"
+url = "${apiOrigin()}/api/v1/projects?workspaceId=${currentWorkspace?.id || 'ws_123'}"
 headers = {"Authorization": "Bearer <YOUR_API_KEY>"}
 
 response = requests.get(url, headers=headers)
 print(response.json())` :
 `const fetch = require('node-fetch');
 
-fetch("https://api.ledgerflow.io/api/v1/projects?workspaceId=${currentWorkspace?.id || 'ws_123'}", {
+fetch("${apiOrigin()}/api/v1/projects?workspaceId=${currentWorkspace?.id || 'ws_123'}", {
   headers: { 'Authorization': 'Bearer <YOUR_API_KEY>' }
 }).then(res => res.json()).then(data => console.info(data));`}
 </pre>

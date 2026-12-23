@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { BRAND_NAME } from '../../config/brand';
+import { BRAND, BRAND_NAME } from '../../config/brand';
 import { calculateAmountDue } from '../../lib/documentMath';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 import type { ChartAccount, InventoryItem, Invoice, Transaction as LedgerTransaction } from '../../types';
@@ -196,7 +196,7 @@ ${inventoryMismatches.slice(0, 4).map(m => `  - **${m.name}** (${m.sku}): Margin
       id: `trace-${traceId}`,
       workspaceId,
       uid,
-      userEmail: "api-client@ledgerflow.io",
+      userEmail: `api-client@${BRAND.domain}`,
       algorithmName: "STRATEGIC_DEEP_AUDIT_JOB",
       complexityFormat: "O(V * E)",
       weightScore: 1200,

@@ -1,3 +1,4 @@
+import { apiOrigin } from './apiOrigin';
 import { cn } from '../../lib/utils';
 import { useApiHubModel } from './useApiHubModel';
 
@@ -76,18 +77,18 @@ export function ApiHubDocGetStatus({ model }: { model: ReturnType<typeof useApiH
 
                  <div className="bg-[var(--code-bg)] text-[var(--code-fg)] rounded-xl p-5 overflow-x-auto border border-[var(--code-bg-hover)]">
 <pre className="font-mono text-[0.8125rem] leading-relaxed">
-{docLang === 'curl' ? `curl -X GET "https://api.ledgerflow.io/api/v1/status?workspaceId=${currentWorkspace?.id || 'ws_123'}" \\
+{docLang === 'curl' ? `curl -X GET "${apiOrigin()}/api/v1/status?workspaceId=${currentWorkspace?.id || 'ws_123'}" \\
   -H "Authorization: Bearer <YOUR_API_KEY>"` :
  docLang === 'python' ? `import requests
 
-url = "https://api.ledgerflow.io/api/v1/status?workspaceId=${currentWorkspace?.id || 'ws_123'}"
+url = "${apiOrigin()}/api/v1/status?workspaceId=${currentWorkspace?.id || 'ws_123'}"
 headers = {"Authorization": "Bearer <YOUR_API_KEY>"}
 
 response = requests.get(url, headers=headers)
 print(response.json())` :
 `const fetch = require('node-fetch');
 
-const url = "https://api.ledgerflow.io/api/v1/status?workspaceId=${currentWorkspace?.id || 'ws_123'}";
+const url = "${apiOrigin()}/api/v1/status?workspaceId=${currentWorkspace?.id || 'ws_123'}";
 const options = {
   method: 'GET',
   headers: { 'Authorization': 'Bearer <YOUR_API_KEY>' }
@@ -142,7 +143,7 @@ export function ApiHubDocPostBrain({ model }: { model: ReturnType<typeof useApiH
 
                  <div className="bg-[var(--code-bg)] text-[var(--code-fg)] rounded-xl p-5 overflow-x-auto border border-[var(--code-bg-hover)]">
 <pre className="font-mono text-[0.8125rem] leading-relaxed">
-{docLang === 'curl' ? `curl -X POST "https://api.ledgerflow.io/api/v1/brain/analyze" \\
+{docLang === 'curl' ? `curl -X POST "${apiOrigin()}/api/v1/brain/analyze" \\
   -H "Authorization: Bearer <YOUR_API_KEY>" \\
   -H "Content-Type: application/json" \\
   -d '{
@@ -151,7 +152,7 @@ export function ApiHubDocPostBrain({ model }: { model: ReturnType<typeof useApiH
   }'` :
  docLang === 'python' ? `import requests
 
-url = "https://api.ledgerflow.io/api/v1/brain/analyze"
+url = "${apiOrigin()}/api/v1/brain/analyze"
 headers = {"Authorization": "Bearer <YOUR_API_KEY>"}
 payload = {
     "workspaceId": "${currentWorkspace?.id || 'ws_123'}",
@@ -162,7 +163,7 @@ res = requests.post(url, headers=headers, json=payload)
 print(res.json().get('analysis'))` :
 `const fetch = require('node-fetch');
 
-fetch("https://api.ledgerflow.io/api/v1/brain/analyze", {
+fetch("${apiOrigin()}/api/v1/brain/analyze", {
   method: 'POST',
   headers: {
     'Authorization': 'Bearer <YOUR_API_KEY>',
@@ -193,7 +194,7 @@ export function ApiHubDocPostClassify({ model }: { model: ReturnType<typeof useA
 
                   <div className="bg-[var(--code-bg)] text-[var(--code-fg)] rounded-xl p-5 overflow-x-auto border border-[var(--code-bg-hover)]">
 <pre className="font-mono text-[0.8125rem] leading-relaxed">
-{docLang === 'curl' ? `curl -X POST "https://api.ledgerflow.io/api/v1/brain/classify" \\
+{docLang === 'curl' ? `curl -X POST "${apiOrigin()}/api/v1/brain/classify" \\
   -H "Authorization: Bearer <YOUR_API_KEY>" \\
   -H "Content-Type: application/json" \\
   -d '{
@@ -206,7 +207,7 @@ export function ApiHubDocPostClassify({ model }: { model: ReturnType<typeof useA
   }'` :
  docLang === 'python' ? `import requests
  
-url = "https://api.ledgerflow.io/api/v1/brain/classify"
+url = "${apiOrigin()}/api/v1/brain/classify"
 headers = {
     "Authorization": "Bearer <YOUR_API_KEY>",
     "Content-Type": "application/json"
@@ -221,7 +222,7 @@ res = requests.post(url, headers=headers, json=payload)
 print(res.json())` :
 `const fetch = require("node-fetch");
  
-fetch("https://api.ledgerflow.io/api/v1/brain/classify", {
+fetch("${apiOrigin()}/api/v1/brain/classify", {
   method: "POST",
   headers: {
     "Authorization": "Bearer <YOUR_API_KEY>",
@@ -261,7 +262,7 @@ export function ApiHubDocPostLedger({ model }: { model: ReturnType<typeof useApi
                  </div>
                  <div className="bg-[var(--code-bg)] text-[var(--code-fg)] rounded-xl p-5 overflow-x-auto border border-[var(--code-bg-hover)]">
 <pre className="font-mono text-[0.8125rem] leading-relaxed">
-{docLang === 'curl' ? `curl -X POST "https://api.ledgerflow.io/api/v1/ledger" \\
+{docLang === 'curl' ? `curl -X POST "${apiOrigin()}/api/v1/ledger" \\
   -H "Authorization: Bearer <YOUR_API_KEY>" \\
   -H "Content-Type: application/json" \\
   -d '{
@@ -272,7 +273,7 @@ export function ApiHubDocPostLedger({ model }: { model: ReturnType<typeof useApi
   }'` :
  docLang === 'python' ? `import requests
 
-url = "https://api.ledgerflow.io/api/v1/ledger"
+url = "${apiOrigin()}/api/v1/ledger"
 payload = {
     "workspaceId": "${currentWorkspace?.id || 'ws_123'}",
     "name": "Fleet Vehicles",
@@ -283,7 +284,7 @@ response = requests.post(url, headers={"Authorization": "Bearer <YOUR_API_KEY>"}
 print(response.json())` :
 `const fetch = require('node-fetch');
 
-fetch("https://api.ledgerflow.io/api/v1/ledger", {
+fetch("${apiOrigin()}/api/v1/ledger", {
   method: 'POST',
   headers: {
     'Authorization': 'Bearer <YOUR_API_KEY>',
@@ -311,16 +312,16 @@ export function ApiHubDocGetMetrics({ model }: { model: ReturnType<typeof useApi
                  </div>
                  <div className="bg-[var(--code-bg)] text-[var(--code-fg)] rounded-xl p-5 overflow-x-auto border border-[var(--code-bg-hover)]">
 <pre className="font-mono text-[0.8125rem] leading-relaxed">
-{docLang === 'curl' ? `curl -X GET "https://api.ledgerflow.io/api/v1/metrics/summary?workspaceId=${currentWorkspace?.id || 'ws_123'}" \\
+{docLang === 'curl' ? `curl -X GET "${apiOrigin()}/api/v1/metrics/summary?workspaceId=${currentWorkspace?.id || 'ws_123'}" \\
   -H "Authorization: Bearer <YOUR_API_KEY>"` :
  docLang === 'python' ? `import requests
 
-url = "https://api.ledgerflow.io/api/v1/metrics/summary?workspaceId=${currentWorkspace?.id || 'ws_123'}"
+url = "${apiOrigin()}/api/v1/metrics/summary?workspaceId=${currentWorkspace?.id || 'ws_123'}"
 response = requests.get(url, headers={"Authorization": "Bearer <YOUR_API_KEY>"})
 print(response.json())` :
 `const fetch = require('node-fetch');
 
-fetch("https://api.ledgerflow.io/api/v1/metrics/summary?workspaceId=${currentWorkspace?.id || 'ws_123'}", {
+fetch("${apiOrigin()}/api/v1/metrics/summary?workspaceId=${currentWorkspace?.id || 'ws_123'}", {
   headers: { 'Authorization': 'Bearer <YOUR_API_KEY>' }
 }).then(res => res.json()).then(data => console.info(data));`}
 </pre>
