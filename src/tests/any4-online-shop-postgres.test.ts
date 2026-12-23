@@ -143,4 +143,21 @@ describe('an online shop with two warehouses', { skip: !process.env.LF_TEST_DATA
     assert.deepEqual(kites, [['purchase', 'Canal Yard', 60], ['sale', 'Canal Yard', -25], ['purchase-return', 'Canal Yard', -10]]);
     assert.deepEqual(await c.healthProblems('2026-11-01'), []);
   });
+
+  test('November: a bill corrected to name the other warehouse takes its goods there, and undoing it takes them from there', { timeout: 60_000 }, async () => {
+    const at = async () => {
+      const moves = (await c.rows('stockMoves')).filter(m => m.itemId === lantern);
+      return WAREHOUSES.map(w => moves.filter(m => m.locationId === w).reduce((sum, m) => sum + m.quantity, 0));
+    };
+    assert.deepEqual(await at(), [43, 10]);
+    const docId = await c.bill('B-3', 'Foldwell Papers', '2026-11-02', '2026-11-30', [['1300', 60_00, D, { itemId: lantern, quantity: 5 }]]);
+    assert.deepEqual(await at(), [48, 10]);
+    const saved = (await c.rows('bills')).find(b => b.id === docId)!;
+    const save = (change: Row) => c.run('document.post', { action: 'update', collection: 'bills', docId, data: { ...saved, ...change } });
+    await save({ splits: saved.splits.map((split: Row) => ({ ...split, dimensions: C })) });
+    assert.deepEqual(await at(), [43, 15]);
+    assert.deepEqual([await stock(), (await c.rows('inventory')).find(i => i.id === lantern)!.unitCostCents], [{ Lantern: 58, Kite: 25 }, 12_00]);
+    await save({ splits: saved.splits.map((split: Row) => ({ ...split, dimensions: C })), status: 'void' });
+    assert.deepEqual(await at(), [43, 10]);
+  });
 });

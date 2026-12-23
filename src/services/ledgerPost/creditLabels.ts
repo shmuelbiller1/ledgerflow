@@ -30,7 +30,9 @@ export function sharesOver(lines: DocumentLine[] | undefined, cents: number): La
 }
 
 /** `cents` shared over the labels the way `shares` are (another line of the entry, so not their accounts). */
-export function sharesLike(shares: LabelShare[], cents: number): LabelShare[] {
+export function sharesLike(shares: LabelShare[], cents: number, undoing: 1 | -1 = 1): LabelShare[] {
+  // a cent that cannot be shared falls differently for a debit than for a credit: what undoes a credit is shared as one
+  if (undoing === -1) return sharesLike(shares, -cents).map(s => ({ ...s, cents: 0 - s.cents }));
   return sharesOver(shares.map(s => ({ amountCents: s.cents, dimensions: s.dimensions })), cents);
 }
 
