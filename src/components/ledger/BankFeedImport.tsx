@@ -1,4 +1,5 @@
 import { RowTable } from '../ui/RowTable';
+import { syncAllSteps, type BankSyncAnswer } from '../../lib/bankSyncSteps';
 import { runCommand, ServerCommandError } from '../../lib/runCommand';
 import { refusalCodeOf } from '../../lib/refusalCodes';
 import { useDialog } from '../../hooks/useDialog';
@@ -113,7 +114,7 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
     if (!user) return;
     setIsUploading(true);
     try {
-      const data = await runCommand<PlaidSyncAnswer>({ path: '/api/v1/plaid/sync', method: 'POST', body: { workspaceId: currentWorkspaceId } });
+      const data = await syncAllSteps(() => runCommand<BankSyncAnswer>({ path: '/api/v1/plaid/sync', method: 'POST', body: { workspaceId: currentWorkspaceId } }));
       if (Array.isArray(data.needsReconnect) && data.needsReconnect.length > 0) {
         toast.warning(`${data.needsReconnect.length} bank connection(s) need you to log in again: open Banking → Reconnect.`);
       }
@@ -530,14 +531,5 @@ columns={[
     </div>
   );
 };
-
-/** What a Plaid sync answers: the rows, plus the connections that need attention. */
-interface PlaidSyncAnswer {
-  synced?: number;
-  failed?: unknown[];
-  needsReconnect?: unknown[];
-  busy?: unknown[];
-  [key: string]: unknown;
-}
 
 export default BankFeedImport;

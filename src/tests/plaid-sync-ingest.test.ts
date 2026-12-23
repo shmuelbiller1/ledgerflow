@@ -19,7 +19,7 @@ describe('AF-001: Plaid sync stores its rows before the cursor moves', { skip: !
   let server: Server;
   let base = '';
   let db: Firestore;
-  let pages: Record<string, { added: unknown[]; next: string }> = {};
+  let pages: Record<string, { added: unknown[]; next: string; more?: boolean }> = {};
   const cursorsAsked: Array<string | undefined> = [];
 
   const sync = async () => {
@@ -44,7 +44,7 @@ describe('AF-001: Plaid sync stores its rows before the cursor moves', { skip: !
       transactionsSync: (async ({ cursor }: { cursor?: string }) => {
         cursorsAsked.push(cursor);
         const page = pages[cursor || 'start'] || { added: [], next: cursor || 'start' };
-        return { data: { added: page.added, modified: [], removed: [], next_cursor: page.next, has_more: false } };
+        return { data: { added: page.added, modified: [], removed: [], next_cursor: page.next, has_more: Boolean(page.more) } };
       }) as never,
     });
     await db.collection('workspaces').doc(ws).set({ currency: 'USD', uid: 'owner-1', name: 'AF-001', members: ['owner-1'] });
@@ -97,6 +97,24 @@ describe('AF-001: Plaid sync stores its rows before the cursor moves', { skip: !
     assert.equal(stored.length, 3);
     assert.equal(stored.filter(l => l.importIdentity === 'plaid:tx-coffee').length, 1);
     assert.equal((await bank(bankId)).syncCursor, 'c2');
+  });
+
+  test('LB-09: a history longer than one step keeps its place, and the next sync goes on from there', async () => {
+    const { PLAID_PAGES_PER_STEP } = await import('../server/routes/plaidRoutes');
+    const row = (n: number) => ({ account_id: 'plaid-chk', transaction_id: `tx-long-${n}`, date: '2026-10-24', name: `Long ${n}`, amount: 1 });
+    const before = (await lines()).length;
+    const total = PLAID_PAGES_PER_STEP + 2;
+    for (let n = 0; n < total; n++) pages[n === 0 ? 'c2' : `long-${n}`] = { next: `long-${n + 1}`, added: [row(n)], more: n + 1 < total };
+    const first = await sync();
+    assert.deepEqual([first.status, first.body.storedLines, (first.body.more as unknown[]).length], [200, PLAID_PAGES_PER_STEP, 1]);
+    assert.deepEqual([(await bank(bankId)).syncCursor, (await bank(bankId)).syncLoopStart], [`long-${PLAID_PAGES_PER_STEP}`, 'c2']);
+    const second = await sync();
+    assert.deepEqual([second.body.storedLines, second.body.more], [2, []]);
+    assert.equal((await lines()).length, before + total);
+    assert.deepEqual([(await bank(bankId)).syncCursor, (await bank(bankId)).syncLoopStart], [`long-${total}`, null]);
+    await db.collection('banks').doc(bankId).update({ syncCursor: 'c2' });
+    for (let n = 0; n < total; n++) delete pages[n === 0 ? 'c2' : `long-${n}`];
+    for (const doc of (await db.collection('bankLines').where('workspaceId', '==', ws).get()).docs) if (String(doc.data().importIdentity).startsWith('plaid:tx-long-')) await doc.ref.delete();
   });
 
   test('when the rows cannot be stored, neither they nor the cursor are kept, and the next sync brings them again', async () => {

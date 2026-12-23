@@ -101,7 +101,11 @@ export async function handlePlaidWebhook(req: express.Request, res: express.Resp
       workspaceCurrency,
       workspaceTimezone: typeof ws?.timezone === 'string' ? ws.timezone : undefined,
     });
-    if (r.kind === 'ok') synced += 1;
+    if (r.kind === 'ok') {
+      synced += 1;
+      // LB-09: a long history has rows left; Plaid's retry reads the next step
+      if (r.more) retry = true;
+    }
     // Codex on #458: a failed or busy sync may not have read these changes; answer non-2xx so Plaid retries
     else if (r.kind === 'failed' || r.kind === 'busy') retry = true;
   }
