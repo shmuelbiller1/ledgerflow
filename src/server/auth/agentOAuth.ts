@@ -9,6 +9,7 @@
  */
 import crypto from 'node:crypto';
 import { z } from 'zod';
+import { BRAND } from '../../config/brand';
 import type { Firestore } from '../db/firestore';
 import {
   AGENT_CLIENTS_COLLECTION, AgentGrantRefused, agentClientIdFor, consentAgentGrant,
@@ -201,7 +202,7 @@ export function oauthProtectedResourceMetadata(origin: string) {
   const base = origin.replace(/\/$/, '');
   return {
     resource: `${base}${PARTNER_API_BASE}/mcp`,
-    resource_name: 'LedgerFlow',
+    resource_name: BRAND.name,
     authorization_servers: [base],
     bearer_methods_supported: ['header'],
     scopes_supported: [...PARTNER_OPERATION_NAMES],

@@ -65,9 +65,9 @@ export default function OAuthAuthorizePage() {
     });
   };
 
-  const approve = async (event: React.FormEvent) => {
+  const approve = async (event: React.FormEvent): Promise<{ ok: boolean }> => {
     event.preventDefault();
-    if (busy || missing || !client) return;
+    if (busy || missing || !client) return { ok: false };
     setBusy(true);
     setError('');
     try {
@@ -81,8 +81,10 @@ export default function OAuthAuthorizePage() {
       });
       setRedirectUrl(body.redirectUrl);
       window.location.assign(body.redirectUrl);
+      return { ok: true };
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Consent could not be saved');
+      return { ok: false };
     } finally {
       setBusy(false);
     }

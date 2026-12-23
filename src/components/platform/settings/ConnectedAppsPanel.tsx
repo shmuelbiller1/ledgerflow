@@ -129,15 +129,17 @@ export default function ConnectedAppsPanel() {
     } finally { setBusy(false); }
   };
 
-  const removeSchedule = async (grantId: string, scheduleId: string) => {
-    if (!workspaceId || !userId) return;
+  const removeSchedule = async (grantId: string, scheduleId: string): Promise<{ ok: boolean }> => {
+    if (!workspaceId || !userId) return { ok: false };
     setBusy(true);
     try {
       await runCommand({ path: `/api/v1/workspaces/${workspaceId}/connected-apps/${grantId}/schedules/${scheduleId}`, method: 'DELETE' });
       toast.success('Schedule deleted.');
       await load();
+      return { ok: true };
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Schedule could not be deleted');
+      return { ok: false };
     } finally { setBusy(false); }
   };
 
