@@ -3502,5 +3502,6 @@
   "docs/FOR_YOU.md:23 Dec — Who may connect the Stripe account? (#1575)": "OPEN-3501",
   "docs/FOR_YOU.md:23 Dec — #1567 (work Flo does each day): migration to apply": "OPEN-3502",
   "docs/FOR_YOU.md:23 Dec — database updates: AI #1 runs them itself (your decision)": "OPEN-3503",
-  "tracker:docs/TRACKER.md:H-32": "OPEN-3504"
+  "tracker:docs/TRACKER.md:H-32": "OPEN-3504",
+  "GitHub #1579:Nightly full CI failed on main": "OPEN-3505"
 }
