@@ -277,6 +277,7 @@ export async function handlePayoutRun(
         for (const snap of billSnaps) {
           if (snap.exists) billById.set(snap.id, (snap.data() || {}) as Record<string, unknown>);
         }
+        // currency-fixed: USD (plan limits are USD; a legacy workspace without a currency uses the plan currency)
         const baseCurrency = bookCurrencyFrom(wsData) ?? 'USD';
         const reservationItems: Array<{ key: string; amountCents: number; currency: string; exchangeRate: number }> = [];
         for (const item of newPayouts) {
