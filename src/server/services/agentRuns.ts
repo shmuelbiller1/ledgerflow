@@ -67,10 +67,7 @@ export type AgentRunStatus = 'queued' | 'running' | 'waiting_retry' | 'succeeded
 export type AgentRunPhase = 'queued' | 'collect' | 'analyze' | 'prepare' | 'done';
 export type AgentRunStepStatus = 'pending' | 'analyzed' | 'needs_reading' | 'prepared' | 'staged' | 'skipped_duplicate' | 'failed';
 
-export interface StagedBillInput {
-  bill: Record<string, unknown> & { id: string };
-  postingDay?: string;
-}
+export type StagedBillInput = { bill: Record<string, unknown> & { id: string }; postingDay?: string };
 
 export interface AgentRunStep {
   documentId: string;
