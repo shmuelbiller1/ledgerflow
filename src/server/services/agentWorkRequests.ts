@@ -19,7 +19,7 @@ import {
   type PartnerGrantPublic, type PartnerSchedule, type PartnerStatusView, type PartnerWorkRequestView,
 } from '../../lib/agentPartnerContract';
 import {
-  canonicalJson, decodeAgentCursor, encodeAgentCursor, parseIdempotencyKey, proposalStatusWithHandoff, proposePartnerBill,
+  canonicalJson, decodeAgentCursor, encodeAgentCursor, parseIdempotencyKey, proposalStatusWithHandoff, proposePartnerBill, runPartnerOperation,
   requirePartnerWriter, sha256, statusViewOf, type AgentEvidenceRecord,
 } from './agentPartner';
 
@@ -334,7 +334,11 @@ export async function runDuePartnerWorkRequests(db: Firestore, now = Date.now())
           results.push({ grantId: grant.id, scheduleId: schedule.id, workRequestId: record.id, outcome: 'reminded' });
         } else {
           const key = `sched-${schedule.id}-${run.slot.replace(/[^0-9]/g, '').slice(0, 24)}`;
-          const proposal = await proposePartnerBill(db, context, { evidenceId: record.evidenceId, accountId: record.accountId! }, key, now);
+          // A new draft counts against the app's daily allowance, as when it asks itself. Reading an existing one does not.
+          const evidence = (await db.collection(AGENT_EVIDENCE_COLLECTION).doc(record.evidenceId).get()).data() as AgentEvidenceRecord | undefined;
+          const proposal = await runPartnerOperation(db, context, 'work.request',
+            () => proposePartnerBill(db, context, { evidenceId: record.evidenceId, accountId: record.accountId! }, key, now),
+            { budgetKind: evidence?.proposal ? 'request' : 'proposal', now, recordErrors: false });
           await updateWorkRequest(db, grant.id, record.id, {
             status: proposal.proposalStatus as PartnerWorkRequestView['status'], proposalId: proposal.proposalId,
             sandboxId: proposal.sandboxId, reviewUrl: proposal.reviewUrl,

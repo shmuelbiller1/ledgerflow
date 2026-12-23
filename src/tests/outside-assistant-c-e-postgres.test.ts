@@ -339,8 +339,23 @@ describe('Outside assistant C01/C02/E03/E07/E09/E10 (PostgreSQL)', { skip: !hasD
     const again = await runDuePartnerWorkRequests(db, Date.parse(resumedNext) + 120_000);
     assert.equal(again.some(row => row.scheduleId === schedule.id), false, 'one run per due slot');
 
-    // Work it may no longer ask for does not run, even when the schedule is still on.
     const grantRef = db.collection('agentGrants').doc(grantId);
+    // A draft made by the schedule counts against the daily allowance, as when the app asks itself.
+    const grantNow = async () => (await grantRef.get()).data() as { budget: Record<string, number>; usage: { proposals: number }; schedules: Array<{ nextRunAt: string }> };
+    const runNext = async () => (await runDuePartnerWorkRequests(db, Date.parse((await grantNow()).schedules[0].nextRunAt) + 60_000)).find(row => row.scheduleId === schedule.id)!.outcome;
+    const { budget } = await grantNow();
+    const drafted = (await evidenceRef.get()).data() as Record<string, unknown>;
+    await evidenceRef.set({ ...drafted, proposal: null, status: 'submitted' }, { merge: false });
+    await grantRef.update({ budget: { ...budget, proposalsPerDay: 0 } });
+    assert.match(await runNext(), /^failed:.*daily proposal budget/);
+    assert.equal(((await evidenceRef.get()).data() as { proposal?: unknown }).proposal ?? null, null);
+    await grantRef.update({ budget });
+    assert.doesNotMatch(await runNext(), /^failed/);
+    assert.equal((await grantNow()).usage.proposals, 1);
+    await runNext();
+    assert.equal((await grantNow()).usage.proposals, 0, 'the next day the draft is there already: nothing new is counted');
+
+    // Work it may no longer ask for does not run, even when the schedule is still on.
     const allowed = (await grantRef.get()).data() as { operations: string[]; schedules: Array<{ nextRunAt: string }> };
     await grantRef.update({ operations: allowed.operations.filter(name => name !== 'work.request') });
     const refused = await runDuePartnerWorkRequests(db, Date.parse(allowed.schedules[0].nextRunAt) + 60_000);
@@ -499,7 +514,7 @@ describe('Outside assistant C01/C02/E03/E07/E09/E10 (PostgreSQL)', { skip: !hasD
     assert.equal(accepted.steps.find(step => step.id === back.step)?.state, 'accepted', JSON.stringify(accepted));
     assert.equal((await api(base, 'GET', `/api/v1/agent/v1/status/${secondEvidenceId}`, partnerToken)).json.status, 'accepted');
   });
-  test('E10: two hand-overs at once leave one review copy, and it cannot be cleared without a claim', async () => {
+  test('E10: two hand-overs at once leave one review copy, and the accountant decides it without a step before', async () => {
     const submitted = await api(base, 'POST', '/api/v1/agent/v1/evidence', partnerToken, {
       ...evidenceBody, sourceRef: { externalId: `inv-two-${tag}` }, invoiceNumber: `3003-${tag}`,
     }, { 'Idempotency-Key': `ev-${tag}-two` });
@@ -517,7 +532,33 @@ describe('Outside assistant C01/C02/E03/E07/E09/E10 (PostgreSQL)', { skip: !hasD
     const accountantPerson = { user: { uid: accountant, email: `accountant_${tag}@outsideassistant.test`, admin: false }, headers: {} } as unknown as Parameters<typeof reviewSandbox>[0];
     const scope = { workspaceId: ws, sandboxId: handoff.items[0].projectionSandboxId };
     const { revision } = await reviewSandbox(accountantPerson, scope, { kind: 'review' }, db);
+    const saved = async () => (await db.collection('agentEvidence').doc(id).get()).data() as { retainUntil: string; decisionClaim?: unknown; handoff: Record<string, unknown> & { decision?: { byUid: string; outcome: string } } };
+    // Another tab is saving an answer at this moment: only that one counts.
+    const ref = db.collection('agentEvidence').doc(id);
+    const waiting = await saved();
+    await ref.set({ ...waiting, decisionClaim: { id: 'claim_other_tab', handoffId: waiting.handoff.id, evidenceId: id, claimantId: accountant, at: '', state: 'applying', expiresAt: new Date(Date.now() + 60_000).toISOString() } }, { merge: false });
     await assert.rejects(reviewSandbox(accountantPerson, scope, { kind: 'reject', revision }, db), (error: unknown) => (error as { code?: string }).code === 'HANDOFF_CLAIM_REQUIRED');
+    await ref.set({ ...waiting, decisionClaim: null }, { merge: false });
+    // The review page sends only this: pressing Reject is the claim, and it is saved as the accountant's decision.
+    await reviewSandbox(accountantPerson, scope, { kind: 'reject', revision }, db);
+    const after = await saved();
+    assert.deepEqual([after.handoff.decision?.byUid, after.handoff.decision?.outcome, after.decisionClaim], [accountant, 'rejected', null]);
+    assert.equal((await openDrafts(accountant, id)).length, 0);
+  });
+
+  test('E10: evidence near the end of its keeping time is kept while it is handed over', async () => {
+    const id = await proposedBill('old', '3503');
+    const ref = db.collection('agentEvidence').doc(id);
+    await ref.update({ retainUntil: new Date(Date.now() + 3_600_000).toISOString() });
+    const created = await api(base, 'POST', `/api/v1/workspaces/${ws}/accountant-handoffs`, ownerToken, { accountantId: accountant, evidenceIds: [id] });
+    assert.equal(created.status, 201, created.text);
+    const kept = (await ref.get()).data() as { retainUntil: string };
+    assert.ok(Date.parse(kept.retainUntil) > Date.now() + 13 * 86_400_000, 'longer than the copy can stay open');
+    const { items: [item] } = created.json.handoff as { items: Array<{ projectionSandboxId: string; stepId: string }> };
+    const scope = { workspaceId: ws, sandboxId: item.projectionSandboxId };
+    const { revision } = await reviewSandbox(as(accountant), scope, { kind: 'review' }, db);
+    await reviewSandbox(as(accountant), scope, { kind: 'accept', stepIds: [item.stepId], revision }, db);
+    assert.equal((await api(base, 'GET', `/api/v1/agent/v1/status/${id}`, partnerToken)).json.status, 'accepted');
   });
 
   const proposedBill = async (name: string, number: string): Promise<string> => {

@@ -24,6 +24,8 @@ import { PARTNER_HANDOFF_CLAIM_TTL_SECONDS } from '../../lib/agentPartnerContrac
 import type { AgentEvidenceRecord } from './agentPartner';
 import { answerClaim, awaitsReturn, beingDecided, returnEndedHandoffItem, settleLostAnswer } from './agentHandoffReturn';
 
+const HANDED_OVER_KEPT_DAYS = 14;
+
 export interface HandoffState {
   id: string;
   workspaceId: string;
@@ -198,6 +200,8 @@ export async function createAccountantHandoff(
   const at = new Date(now).toISOString();
   const handoffId = `ho_${crypto.createHash('sha256').update(`${workspaceId}\u001f${input.accountantId}\u001f${prepared.map(row => row.evidence.id).sort((a, b) => a.localeCompare(b)).join(',')}\u001f${now}`).digest('hex').slice(0, 32)}`;
   const expiresAt = new Date(now + (input.expiresInHours ?? 24) * 60 * 60 * 1000).toISOString();
+  // This record says who may decide the copy: it must outlive the copy (seven days) and the return of the bill.
+  const keepUntil = new Date(now + HANDED_OVER_KEPT_DAYS * 86_400_000).toISOString();
   const handoff: HandoffState = {
     id: handoffId, workspaceId, fromUid: actor.uid, toUid: input.accountantId, grantedBy: actor.uid,
     grantedAt: at, expiresAt, status: 'active', updatedAt: at,
@@ -259,7 +263,7 @@ export async function createAccountantHandoff(
       }
       const earlier = fresh.handoff?.projection;
       tx.set(ref, {
-        ...fresh,
+        ...fresh, ...(fresh.retainUntil < keepUntil ? { retainUntil: keepUntil } : {}),
         handoff: { ...handoff, projection: item.projection }, decisionClaim: null, returnClaim: null, updatedAt: at,
         ...(earlier ? { retiredCopies: [...(fresh.retiredCopies ?? []), earlier] } : {}),
       }, { merge: false });
@@ -457,9 +461,9 @@ export interface HandoffActionGuard {
 }
 
 /**
- * Called by reviewSandbox before a decision or edit. Projection steps are immutable and need the
- * caller's active claim; consuming the claim is one transaction so another reviewer cannot claim
- * the item between check and apply. Original owner steps with an active handoff are refused.
+ * Called by reviewSandbox before a decision or edit. Projection steps are immutable. The named
+ * accountant's accept or reject takes the item's one claim (or uses the one they already hold) in one
+ * transaction, so the same item is never decided twice at once. Original owner steps with an active handoff are refused.
  */
 export async function prepareHandoffAction(
   db: Firestore,
@@ -499,6 +503,10 @@ export async function prepareHandoffAction(
   if (intent.kind !== 'reject' && retired.some(copy => selected.has(copy.stepId))) {
     throw new CommandRefusal('This hand-over ended; the bill is reviewed elsewhere', 409, 'HANDOFF_NOT_FOUND');
   }
+  // An answer that was recorded, but whose note was lost, is final: note it before a second one is taken.
+  if (isDecision) for (const row of rows) {
+    if (row.decisionClaim && row.handoff!.projection?.sandboxId === sandboxId && selected.has(row.handoff!.projection.stepId)) await settleLostAnswer(db, row.id, now);
+  }
   const decisions: HandoffActionGuard['decisions'] = [];
   const at = new Date(now).toISOString();
   const consumedAt = at;
@@ -536,10 +544,13 @@ export async function prepareHandoffAction(
       if (effectiveHandoffStatus(fresh.handoff, now) !== 'active') throw new CommandRefusal('This handoff has expired', 409, 'HANDOFF_EXPIRED');
       if (fresh.handoff.decision) throw new CommandRefusal('This item was already decided', 409, 'HANDOFF_ALREADY_DECIDED');
       if (actor.uid !== fresh.handoff.toUid) throw new CommandRefusal('This handoff belongs to another accountant', 403, 'FORBIDDEN');
-      const claim = fresh.decisionClaim;
-      if (!claim || claim.claimantId !== actor.uid || claim.state !== 'active' || Date.parse(claim.expiresAt) <= now) {
-        throw new CommandRefusal('Claim this handed-off item before deciding it', 409, 'HANDOFF_CLAIM_REQUIRED');
+      if (fresh.preparingIn?.includes(sandboxId)) throw new CommandRefusal('This draft is still being handed over. Try again in a moment.', 409, 'HANDOFF_ACTIVE');
+      const held = fresh.decisionClaim && Date.parse(fresh.decisionClaim.expiresAt) > now ? fresh.decisionClaim : null;
+      if (held && (held.claimantId !== actor.uid || held.state !== 'active')) {
+        throw new CommandRefusal('This item is being decided right now. Try again in a moment.', 409, 'HANDOFF_CLAIM_REQUIRED');
       }
+      // Pressing Accept or Reject is the claim: the review page needs no step before it.
+      const claim: HandoffDecisionClaim = held ?? { id: `claim_${crypto.randomUUID()}`, handoffId: fresh.handoff.id, evidenceId: row.id, claimantId: actor.uid, at, expiresAt: at, state: 'active' };
       try {
         await requireSourceGrantActive(db, fresh, now);
       } catch (error) {

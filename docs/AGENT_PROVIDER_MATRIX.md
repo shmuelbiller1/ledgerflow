@@ -51,12 +51,12 @@ date when a client version or flow is re-verified).
   prepare a draft bill (`work.request`), optionally daily/weekly/monthly in UTC. Saved work
   requests are idempotent and visible in owner settings; owners can pause, resume or delete a
   schedule. A due schedule runs once per slot and only creates a reminder or a draft proposal; it
-  never accepts, posts or pays.
+  never accepts, posts or pays, and a new draft counts against the app's daily allowance.
 - Accountant handoff: an owner can hand unresolved proposed partner evidence to one named
   workspace accountant (`POST/GET/DELETE /api/v1/workspaces/:workspaceId/accountant-handoffs`).
   The handoff creates a separate projection sandbox owned by the accountant. The original owner
-  step is refused while the handoff is active; the accountant claims the item once, decides the
-  projection, and the decision is reflected in partner status. Revoking the handoff, handoff expiry
+  step is refused while the handoff is active; the accountant opens the
+  copy and presses Accept or Reject (that takes the item's single claim), and the decision is reflected in partner status. Revoking the handoff, handoff expiry
   or revoking the source grant blocks access.
 
 ## Matrix

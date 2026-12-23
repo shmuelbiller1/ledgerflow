@@ -47,3 +47,8 @@ CI follow-up: `run_report` now converts tool parameters to text before the repor
 contract check, so an unsupported label parameter still gets the contract's 400 refusal instead of
 being dropped. Only that read-path line changed in `agentOperations.ts`; the same 271 reviewed
 associations were re-pinned with unchanged policy, roles, scope, risk and API-key metadata.
+
+Later on 23 December (`agentHandoff.ts`, `agentWorkRequests.ts`): the named accountant's accept or reject now takes the item's
+claim itself; who may decide is unchanged (only the named accountant, only while the hand-over is active and the app's
+connection is live). A draft made by a schedule is charged to the app's daily allowance. Handed-over evidence is kept at least 14
+days. Covered in `outside-assistant-c-e-postgres.test.ts`. This is the author's re-check, not an independent security review.
