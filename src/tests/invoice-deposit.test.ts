@@ -110,7 +110,7 @@ describe('Deposit in the ledger', () => {
     const receivable = sent[0].reduce((s, tx) => s + (byAccount(tx).ar || 0), 0);
     assert.equal(receivable, calculateAmountDue(doc));
     // the repost check still sees one matching accrual (the deposit entry is separate)
-    const issues = findPostingMismatches({ invoices: [makeInvoice({ id: 'inv7', ...doc })], bills: [], transactions: sent[0].map((t, i) => ({ ...t, id: `t${i}` })) });
+    const issues = findPostingMismatches({ baseCurrency: 'USD', invoices: [makeInvoice({ id: 'inv7', ...doc })], bills: [], transactions: sent[0].map((t, i) => ({ ...t, id: `t${i}` })) });
     assert.deepEqual(issues, []);
   });
 

@@ -1,3 +1,5 @@
+import { UNNAMED_BOOKS_CURRENCY } from './currencyMinorUnits';
+
 /**
  * The books' currency (CUR-1b), as the workspace stores it, or `undefined` for a workspace that
  * never set one. A money report or a document cannot be built without knowing what its amounts are
@@ -6,6 +8,16 @@
 export function bookCurrencyFrom(workspace: { currency?: unknown } | undefined | null): string | undefined {
   const code = workspace?.currency;
   return typeof code === 'string' && code.trim() ? code.trim().toUpperCase() : undefined;
+}
+
+/** The books' currency where nothing may be refused: books from before a currency was asked for are in the one default. */
+export function booksCurrency(workspace: { currency?: unknown } | undefined | null): string {
+  return bookCurrencyFrom(workspace) ?? UNNAMED_BOOKS_CURRENCY;
+}
+
+/** The currency a document's amounts are in: its own, or its books' when it names none. */
+export function documentCurrency(document: { currency?: unknown } | undefined | null, workspace: { currency?: unknown } | undefined | null): string {
+  return bookCurrencyFrom(document) ?? booksCurrency(workspace);
 }
 
 /** The same, for the places that must refuse: the message names what the person has to set. */

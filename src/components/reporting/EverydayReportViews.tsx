@@ -1,3 +1,4 @@
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 import ReportTableScroll from './ReportTableScroll';
 import React, { useMemo } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -24,7 +25,7 @@ export function AccountBalancesAsOfView({asOfDate='',endDate='',compareEndDate='
     revenue: reportText('r.account-type.revenue', 'revenue'),
   }), [reportText]);
   const accounts=useLedgerStore(state=>state.accounts),transactions=useLedgerStore(state=>state.transactions);
-  const workspace=useAuthStore(state=>state.currentWorkspaceId),currency=useAuthStore(state=>state.getCurrentWorkspace()?.currency);
+  const workspace=useAuthStore(state=>state.currentWorkspaceId),currency=useBookCurrency();
   const truncated=useLedgerStore(state=>state.truncatedCollections),failed=useDataNeedsStore(state=>state.failed);
   const {loading}=useLedgerCollections('accounts','transactions');
   const date=asOfDate||endDate;
@@ -57,13 +58,13 @@ export function AccountBalancesAsOfView({asOfDate='',endDate='',compareEndDate='
 export function PaymentPeriodByInvoiceDateView({startDate='',endDate='',compareStartDate='',compareEndDate=''}:Props) {
   const reportText = useReportText();
   const invoices=useLedgerStore(state=>state.invoices),truncated=useLedgerStore(state=>state.truncatedCollections);
-  const workspace=useAuthStore(state=>state.currentWorkspaceId),currency=useAuthStore(state=>state.getCurrentWorkspace()?.currency);
+  const workspace=useAuthStore(state=>state.currentWorkspaceId),currency=useBookCurrency();
   const failed=useDataNeedsStore(state=>state.failed);
   const {loading}=useLedgerCollections('invoices');
   const valid=validCustomReportPeriod({startDate,endDate});
-  const rows=useMemo(()=>valid&&!loading?paymentPeriodByInvoiceDate(invoices.filter(row=>!workspace||row.workspaceId===workspace),{startDate,endDate}):[],[invoices,workspace,startDate,endDate,valid,loading]);
+  const rows=useMemo(()=>valid&&!loading?paymentPeriodByInvoiceDate(invoices.filter(row=>!workspace||row.workspaceId===workspace),{startDate,endDate},currency):[],[invoices,workspace,startDate,endDate,valid,loading,currency]);
   const compared=validCustomReportPeriod({startDate:compareStartDate,endDate:compareEndDate});
-  const priorRows=useMemo(()=>compared&&!loading?paymentPeriodByInvoiceDate(invoices.filter(row=>!workspace||row.workspaceId===workspace),{startDate:compareStartDate,endDate:compareEndDate}):[],[invoices,workspace,compareStartDate,compareEndDate,compared,loading]);
+  const priorRows=useMemo(()=>compared&&!loading?paymentPeriodByInvoiceDate(invoices.filter(row=>!workspace||row.workspaceId===workspace),{startDate:compareStartDate,endDate:compareEndDate},currency):[],[invoices,workspace,compareStartDate,compareEndDate,compared,loading,currency]);
   const displayRows=[...rows.map(row=>({...row,period:'Current'})),...priorRows.map(row=>({...row,period:'Previous'}))];
   return <section aria-label={reportText('r.payment-period-by-invoice-date', 'Payment period by invoice date')} className="space-y-4 p-4 min-w-0"><h2>{reportText('r.payment-period-by-invoice-date', 'Payment period by invoice date')}</h2><p>{reportText('r.invoices-issued-from', 'Invoices issued from')} {startDate} {reportText('r.through-2', 'through')} {endDate}{reportText('r.days-run-from-issue-to-the-recorded-final-paymen', '. Days run from issue to the recorded final payment date. Only fully paid invoices with valid dates are shown; partial payments and missing dates are excluded. A final payment may be after the selected issue period. This is not a payment-weighted average.')}</p>{(truncated.invoices||failed.invoices)&&<p role="alert">{reportText('r.loaded-invoice-history-is-incomplete-or-failed-t', 'Loaded invoice history is incomplete or failed. These results are provisional.')}</p>}{loading&&<p role="status">{reportText('r.loading-invoices', 'Loading invoices…')}</p>}{!valid&&<p role="alert">{reportText('r.choose-a-valid-report-period', 'Choose a valid report period.')}</p>}<ReportTableScroll><RowTable
     caption={reportText('r.settlement-days-for-invoices-issued-in-the-selec', 'Settlement days for invoices issued in the selected period')}

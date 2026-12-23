@@ -1,3 +1,4 @@
+import { booksCurrency } from '../../lib/bookCurrency';
 import type { Firestore } from '../db/firestore';
 import { resolveReadableGroup } from '../services/workspaceGroupService';
 import { explainFigure } from './explain';
@@ -153,7 +154,7 @@ const otherCompany = (tx: Transaction) => String(tx.metadata?.targetWorkspaceId 
 
 async function memberFigures(db: Firestore, workspaceId: string, startDate: string, endDate: string, group: Set<string>, boughtOn?: string, joinedOn: Record<string, string> = {}): Promise<ReadMember> {
   const ws = (await db.collection('workspaces').doc(workspaceId).get()).data() || {};
-  const home = String(ws.currency || 'USD');
+  const home = booksCurrency(ws);
   const accounts = (await db.collection('chartAccounts').where('workspaceId', '==', workspaceId).get()).docs.map(d => ({ ...d.data(), id: d.id }) as ChartAccount);
   const transactions = (await db.collection('transactions').where('workspaceId', '==', workspaceId).where('date', '<=', endDate).get()).docs
     .map(d => ({ ...d.data(), id: d.id }) as Transaction);

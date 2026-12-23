@@ -1,3 +1,5 @@
+import { chargeableFee, toStripeAmount } from '../../lib/stripeAmount';
+import { documentCurrency, bookCurrencyFrom } from '../../lib/bookCurrency';
 import express from 'express';
 import { z } from '../../lib/validation';
 import { getDb } from '../db/firestore';
@@ -15,12 +17,9 @@ export const publicInvoiceRouter = express.Router();
 
 async function workspaceOf(db: ReturnType<typeof getDb>, workspaceId: unknown): Promise<Record<string, unknown> | undefined> {
   if (typeof workspaceId !== 'string' || !workspaceId) return undefined;
-  try {
-    const snap = await db.collection('workspaces').doc(workspaceId).get();
-    return snap?.exists ? snap.data() : undefined;
-  } catch {
-    return undefined;
-  }
+  // a failed read is an error, not "no workspace": the currency and the fee plan come from it, and neither is guessed
+  const snap = await db.collection('workspaces').doc(workspaceId).get();
+  return snap?.exists ? snap.data() : undefined;
 }
 // the customer portal (K-27) shares this public route and its rate limit: /api/v1/invoices/public/portal/<token>
 publicInvoiceRouter.use('/portal', publicPortalRouter);
@@ -80,10 +79,12 @@ publicInvoiceRouter.get('/:token', async (req, res) => {
     const amountPaid = typeof invoice.amountPaidCents === 'number' 
       ? invoice.amountPaidCents 
       : 0;
+    // an old invoice that names no currency is in its books'
+    const currency = documentCurrency(invoice, invoice.currency ? undefined : await workspaceOf(db, invoice.workspaceId));
     // What is still due, by the one money rule (discounts, retainage, credits, payments)
     const remainingBalance = calculateAmountDue(invoice);
     // S-02: the customer opened it (recorded before answering: work after the answer may not run on the host)
-    if (!['draft', 'void', 'voided'].includes(String(invoice.status || '').toLowerCase())) await recordInvoiceView(db, doc.ref, invoice);
+    if (!['draft', 'void', 'voided'].includes(String(invoice.status || '').toLowerCase())) await recordInvoiceView(db, doc.ref, { ...invoice, currency });
     const payOnline = Boolean(await connectedPaymentAccount(db, invoice.workspaceId));
 
     res.json({
@@ -97,7 +98,7 @@ publicInvoiceRouter.get('/:token', async (req, res) => {
         amountPaidCents: amountPaid,
         depositCents: depositAppliedCents(invoice),
         remainingBalanceCents: remainingBalance,
-        currency: invoice.currency || 'USD',
+        currency,
         customerName: invoice.customerName,
         paymentToken: token,
         // the business connected its own Stripe account: only then can this invoice be paid online
@@ -162,14 +163,24 @@ publicInvoiceRouter.post('/:token/pay', async (req, res) => {
     // A Checkout session must offer exactly the rail used for its application-fee quote.
     // Existing callers without a choice retain card, rather than silently offering ACH at card rates.
     const feeRail = parsedBody.data.paymentMethod ?? 'card';
-    // Retain the existing legacy USD default consistently for both rail eligibility and Stripe.
-    const checkoutCurrency = String(invoice.currency || 'usd').toLowerCase();
+    // An invoice that names no currency is charged in its books'. Books that name none cannot take a payment: booking it
+    // is refused (paymentService), and by then the customer would have paid.
+    if (!bookCurrencyFrom(wsData)) {
+      return res.status(409).json({ error: 'This business has not finished setting up its books, so it cannot be paid online yet. Contact them to pay this invoice.', code: 'BOOKS_CURRENCY_MISSING' });
+    }
+    const invoiceCurrency = documentCurrency(invoice, wsData);
+    const checkoutCurrency = invoiceCurrency.toLowerCase();
+    const stripeAmount = toStripeAmount(remainingBalance, invoiceCurrency);
+    if (stripeAmount === null) {
+      return res.status(409).json({ error: `This amount cannot be paid online in ${invoiceCurrency}. Contact the business to pay this invoice.`, code: 'AMOUNT_NOT_PAYABLE_ONLINE' });
+    }
     // Stripe's US bank-account rail settles USD only; do not open an invalid non-USD session.
     if (feeRail === 'us_bank_account' && checkoutCurrency !== 'usd') {
       return res.status(400).json({ error: 'US bank transfer is only available for USD invoices.' });
     }
     const paymentMethodTypes = [feeRail];
-    const feeQuote = computePlatformFeeQuote(remainingBalance, String(wsData?.plan || 'free'), feeRail);
+    const quoted = computePlatformFeeQuote(remainingBalance, String(wsData?.plan || 'free'), feeRail);
+    const feeQuote = { ...quoted, platformFeeCents: chargeableFee(quoted.platformFeeCents, invoiceCurrency) };
 
     // INT-6: one key per invoice and amount still due — a double click gets the same session, not a second one
     const params = {
@@ -182,7 +193,7 @@ publicInvoiceRouter.post('/:token/pay', async (req, res) => {
               name: `Invoice ${invoice.number || 'Payment'}`,
               description: `Payment for ${invoice.customerName || 'Services'}`
             },
-            unit_amount: remainingBalance,
+            unit_amount: stripeAmount,
           },
           quantity: 1,
         },
@@ -202,7 +213,7 @@ publicInvoiceRouter.post('/:token/pay', async (req, res) => {
       },
       // the money goes to the business's own Stripe account; the platform keeps only its fee
       payment_intent_data: {
-        ...(feeQuote.platformFeeCents > 0 ? { application_fee_amount: feeQuote.platformFeeCents } : {}),
+        ...(feeQuote.platformFeeCents > 0 ? { application_fee_amount: toStripeAmount(feeQuote.platformFeeCents, invoiceCurrency) ?? 0 } : {}),
         transfer_data: { destination: connectDestination },
       },
     } satisfies Parameters<typeof stripe.checkout.sessions.create>[0];

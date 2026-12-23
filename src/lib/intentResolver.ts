@@ -44,11 +44,12 @@ export interface ResolvedIntent {
   isAuditQuery?: boolean;
 }
 
-/** "1,250.50" → 125050; "2k" → 200000; "1.5m" → 150000000. Whole cents, no floating-point round trip (L-176). */
-function amountWithSuffixToCents(text: string): number {
+/** "1,250.50" → 125050; "2k" → 200000; "1.5m" → 150000000. Whole minor units, no floating-point round trip (L-176). */
+function amountWithSuffixToCents(text: string, currency: string | undefined): number {
   const suffix = /[km]$/i.exec(text)?.[0]?.toLowerCase();
-  const cents = TruthEngine.parseAmountToCents(text.replace(/[km]$/i, ''));
-  return suffix === 'k' ? cents * 1000 : suffix === 'm' ? cents * 1000000 : cents;
+  const number = text.replace(/[km]$/i, '');
+  // multiplied before it is rounded to the currency's units: 2.5k yen is 2,500, not 3 thousands
+  return TruthEngine.parseAmountToCents(suffix ? `${number}*${suffix === 'k' ? 1000 : 1_000_000}` : number, currency);
 }
 
 export class IntentResolver {
@@ -150,7 +151,7 @@ export class IntentResolver {
     return result;
   }
 
-  static resolveEntry(input: string, options?: { rules?: AutoRule[], accounts?: (string | Pick<ChartAccount, 'name'>)[], ruleCache?: Record<string, AnalyticalPattern> }): ResolvedEntry[] | null {
+  static resolveEntry(input: string, options?: { rules?: AutoRule[], accounts?: (string | Pick<ChartAccount, 'name'>)[], ruleCache?: Record<string, AnalyticalPattern>, currency?: string }): ResolvedEntry[] | null {
     const lines = input.split(/\n+/).filter(line => line.trim().length > 0);
     // a typed entry is one short phrase and the patterns below backtrack badly on very long lines; leave such input
     // whole to the caller's fallback parser rather than return a partial result that hides the long entry
@@ -200,14 +201,14 @@ export class IntentResolver {
             const totalAmtStr = splitMatch[2];
             const itemsStr = splitMatch[3];
             
-            const totalAmt = amountWithSuffixToCents(totalAmtStr);
+            const totalAmt = amountWithSuffixToCents(totalAmtStr, options?.currency);
 
             const splitLines = itemsStr.split(',').map(item => {
                 const itemMatch = item.trim().match(/\$?([\d,]+(?:\.\d+)?[km]?)\s*([\p{L}\p{M}\p{N}\s]+)/iu); // NOSONAR: S8786 — bounded user-input amount item parser
                 if (itemMatch) {
                     return {
                         accountName: itemMatch[2].trim().charAt(0).toUpperCase() + itemMatch[2].trim().slice(1),
-                        amountCents: amountWithSuffixToCents(itemMatch[1])
+                        amountCents: amountWithSuffixToCents(itemMatch[1], options?.currency)
                     };
                 }
                 return null;
@@ -256,7 +257,7 @@ export class IntentResolver {
         }
 
         if (amtStr && desc) {
-            const amt = amountWithSuffixToCents(amtStr);
+            const amt = amountWithSuffixToCents(amtStr, options?.currency);
 
             // Deterministic Category Mapping (Hardware logic)
             let category = learnedCategory || "Uncategorized";

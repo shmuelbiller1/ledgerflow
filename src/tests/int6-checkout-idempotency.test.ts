@@ -151,6 +151,55 @@ describe('Checkout sessions with a mocked Stripe', { skip: !url && 'LF_TEST_DATA
     assert.equal(intent?.transfer_data?.destination, 'acct_test_business');
   });
 
+  test('LB-14: an invoice that names no currency is charged in its books\', not in dollars', async () => {
+    calls.length = 0;
+    await db.collection('workspaces').doc(ws).update({ currency: 'ILS' });
+    await db.collection('invoices').doc(invoiceId).update({ currency: null });
+    try {
+      const card = await post(`/api/v1/invoices/public/${token}/pay`, { paymentMethod: 'card' });
+      assert.equal(card.status, 200, JSON.stringify(card.body));
+      assert.equal(calls[0].params.line_items[0].price_data.currency, 'ils');
+      const page = await (await fetch(`${base}/api/v1/invoices/public/${token}`)).json() as { invoice: { currency: string } };
+      assert.equal(page.invoice.currency, 'ILS', 'the page shows what is charged');
+    } finally {
+      await db.collection('workspaces').doc(ws).update({ currency: 'USD' });
+      await db.collection('invoices').doc(invoiceId).update({ currency: 'USD' });
+    }
+  });
+
+  test('LB-14: forints are sent to Stripe in hundredths, and books with no currency take no payment', async () => {
+    calls.length = 0;
+    await db.collection('invoices').doc(invoiceId).update({ currency: 'HUF' });
+    try {
+      assert.equal((await post(`/api/v1/invoices/public/${token}/pay`)).status, 200);
+      assert.equal(calls[0].params.line_items[0].price_data.unit_amount, 6_000_000, '60,000 forints still due');
+      await db.collection('workspaces').doc(ws).update({ currency: null });
+      await db.collection('invoices').doc(invoiceId).update({ currency: null });
+      const refused = await post(`/api/v1/invoices/public/${token}/pay`);
+      assert.equal(refused.status, 409);
+      assert.equal(refused.body.code, 'BOOKS_CURRENCY_MISSING');
+      assert.equal(calls.length, 1);
+    } finally {
+      await db.collection('workspaces').doc(ws).update({ currency: 'USD' });
+      await db.collection('invoices').doc(invoiceId).update({ currency: 'USD' });
+    }
+  });
+
+  test('LB-14: when the books cannot be read nothing is charged or shown in a guessed currency', async () => {
+    calls.length = 0;
+    await db.collection('invoices').doc(invoiceId).update({ currency: null });
+    const collection = db.collection;
+    db.collection = ((name: string) => { if (name === 'workspaces') throw new Error('read failed'); return collection.call(db, name); }) as typeof db.collection;
+    try {
+      assert.equal((await post(`/api/v1/invoices/public/${token}/pay`)).status, 500);
+      assert.equal((await fetch(`${base}/api/v1/invoices/public/${token}`)).status, 500);
+      assert.equal(calls.length, 0);
+    } finally {
+      db.collection = collection;
+      await db.collection('invoices').doc(invoiceId).update({ currency: 'USD' });
+    }
+  });
+
   test('a business with no connected Stripe account: refused before any Stripe call (the money would land with the platform)', async () => {
     const before = calls.length;
     const otherWs = `${ws}_noconnect`, otherToken = `${token}nc`;

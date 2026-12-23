@@ -12,6 +12,9 @@ interface FinancialCalculatorViewProps {
   type: 'breakeven' | 'compound' | 'rule72' | 'ltv' | 'npv' | 'cac' | 'wacc' | 'roas' | 'caprate' | 'ratios' | 'ebitda';
 }
 
+/** How many times `whole` goes into `part`, as "2.50". */
+const ratioText = (part: number, whole: number) => (part / whole).toFixed(2);
+
 export default function FinancialCalculatorView({ type }: FinancialCalculatorViewProps) {
   const transactions = useLedgerStore(state => state.transactions || []);
   const rawAccounts = useLedgerStore(state => state.accounts || []);
@@ -242,7 +245,7 @@ export default function FinancialCalculatorView({ type }: FinancialCalculatorVie
       }
 
       case 'roas': {
-        const roasVal = adSpend > 0 ? (adRevenue / adSpend).toFixed(2) : '0';
+        const roasVal = adSpend > 0 ? ratioText(adRevenue, adSpend) : '0';
         const roasPct = adSpend > 0 ? Math.round(percentOf(adRevenue, adSpend)) : 0;
         return (
           <div className="space-y-6">
@@ -305,7 +308,9 @@ export default function FinancialCalculatorView({ type }: FinancialCalculatorVie
         const totalV = equityVal + debtVal;
         const eWeight = totalV > 0 ? equityVal / totalV : 0;
         const dWeight = totalV > 0 ? debtVal / totalV : 0;
+        // currency-fixed: a yearly rate in percent
         const afterTaxDebtCost = (costDebt / 100) * (1 - taxRate / 100);
+        // currency-fixed: rates in percent
         const waccVal = totalV > 0 ? ((eWeight * (costEquity / 100) + dWeight * afterTaxDebtCost) * 100).toFixed(2) : '0';
 
         return (
@@ -367,7 +372,7 @@ export default function FinancialCalculatorView({ type }: FinancialCalculatorVie
       case 'ratios':
       case 'ebitda':
       default: {
-        const currentRatio = totalLiabilities > 0 ? (totalAssets / totalLiabilities).toFixed(2) : 'N/A';
+        const currentRatio = totalLiabilities > 0 ? ratioText(totalAssets, totalLiabilities) : 'N/A';
         const grossMargin = totalIncome > 0 ? (percentOf(totalIncome - totalExpense * 0.3, totalIncome)).toFixed(1) : '0';
         const netMargin = totalIncome > 0 ? (percentOf(totalIncome - totalExpense, totalIncome)).toFixed(1) : '0';
         const ebitdaVal = Math.round(totalIncome - totalExpense * 0.85);

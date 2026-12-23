@@ -1,8 +1,8 @@
 import { Transaction, ChartAccount } from '../../types';
 import { formatCurrency } from '../../lib/moneyFormat';
-import { convertMinorUnits, currencyDigits } from '../../lib/currencyMinorUnits';
+import { currencyDigits } from '../../lib/currencyMinorUnits';
 import { AlgorithmDefinition } from './types';
-import { isPostable, lineAmount } from '../../lib/txFilters';
+import { isCashAccount, isPostable, lineAmount } from '../../lib/txFilters';
 import { percentOf } from '../percentBar';
 
 // Calculates running safe-to-spend balance based on virtual envelopes
@@ -15,18 +15,8 @@ export function calculateSafeToSpend(transactions: readonly Transaction[], accou
 
     transactions.forEach(t => {
         if (!isPostable(t)) return;
-        
-        // Raw cash is the sum of positive vs negative transaction totals
-        const rate = t.exchangeRate || 1;
-        const convertedCents = options.homeCurrency
-            ? convertMinorUnits(t.totalAmountCents, rate, t.currency || options.homeCurrency, options.homeCurrency)
-            : Math.round(t.totalAmountCents * rate);
-        if (convertedCents > 0) {
-            rawCash += convertedCents;
-        } else {
-            rawCash -= Math.abs(convertedCents);
-        }
-
+        // Raw cash is what moved through the cash and bank accounts. An entry's total has no sign, so adding totals up
+        // counted every expense as more cash.
         // Revenue and expenses filtered by account type. PR-050/PR-054: accumulate the SIGNED amount, so
     // credit notes, returns and reversal entries reduce revenue/COGS instead of adding to profit.
         if (t.lines) {
@@ -34,6 +24,7 @@ export function calculateSafeToSpend(transactions: readonly Transaction[], accou
                 const account = accountMap.get(line.accountId);
                 if (account) {
                     const amt = lineAmount(line, t, options.homeCurrency);
+                    if (String(account.type).toLowerCase() === 'asset' && isCashAccount(account)) rawCash += amt;
                     const catLower = (account.category || '').toLowerCase();
                     if (account.type === 'income' || account.type === 'revenue' || catLower === 'revenue' || catLower === 'income') {
                         // Ledger convention: revenue/income lines are credits (negative). Negate so a sale

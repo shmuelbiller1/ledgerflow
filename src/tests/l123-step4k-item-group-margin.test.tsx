@@ -27,7 +27,7 @@ const brief = (rows: GroupMarginRow[]) => rows.map(r => `${r.group} ${r.salesCen
 const TRUTH = ['Gizmos 1500/500/1000', 'Hardware 3000/1000/2000'];
 const grouped = (ws: string) => stock(ws).map(item => ({ ...item, category: item.name === 'Widget' ? 'Hardware' : 'Gizmos' }));
 const input = (ws: string, loadedOnly = false) => ({
-  invoices: loadedOnly ? invoices(ws).slice(2) : invoices(ws), items: grouped(ws),
+  baseCurrency: 'USD', invoices: loadedOnly ? invoices(ws).slice(2) : invoices(ws), items: grouped(ws),
   transactions: loadedOnly ? entries(ws).slice(1) : entries(ws), accounts: chart(ws), months: monthsBetween(`${Y}-01`, `${Y}-12`),
 });
 

@@ -100,8 +100,6 @@ describe('AF13-001: the repost check converts minor units exactly as the posting
       transactions: [accrual],
     };
     assert.deepEqual(findPostingMismatches({ ...input, baseCurrency: 'USD' }), [], 'a correct JPY entry is not reported as wrong');
-    // without a base currency the check falls back to USD, the same default the posting path uses
-    assert.deepEqual(findPostingMismatches(input), [], 'the USD default gives the same answer for a USD book');
   });
 
   test('KWD (three decimals) converts by 10, in both directions, and a real difference is still found', async () => {

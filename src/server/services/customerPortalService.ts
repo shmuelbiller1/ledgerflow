@@ -1,3 +1,4 @@
+import { booksCurrency, documentCurrency } from '../../lib/bookCurrency';
 import type { Firestore } from '../db/firestore';
 import { workspaceRole } from '../../lib/periodLock';
 import { calculateAmountDue } from '../../lib/documentMath';
@@ -133,7 +134,7 @@ export async function portalView(db: Firestore, token: string, today: string): P
     const inv = d.data();
     if (HIDDEN.has(String(inv.status || '').toLowerCase())) continue;
     // an invoice still waiting for (or sent back by) an approver has not gone to the customer yet
-    if (holdsSending(inv as never, ws.invoiceApproval, String(ws.currency || 'USD'))) continue;
+    if (holdsSending(inv as never, ws.invoiceApproval, booksCurrency(ws))) continue;
     // A link can be restricted to one Path B world. Check the invoice header and every item/split
     // dimension coordinate; do not show a document that has no explicit matching world value.
     if (!invoiceMatchesPortalWorld(inv, worldId)) continue;
@@ -144,13 +145,13 @@ export async function portalView(db: Firestore, token: string, today: string): P
     const dueDate = String(inv.dueDate || inv.date || '').slice(0, 10);
     rows.push({
       number: String(inv.number || ''), date: String(inv.date || '').slice(0, 10), dueDate,
-      totalCents: Number(inv.amountCents) || 0, dueCents, currency: String(inv.currency || ws.currency || 'USD'),
+      totalCents: Number(inv.amountCents) || 0, dueCents, currency: documentCurrency(inv, ws),
       status: dueCents <= 0 ? 'paid' : dueDate && dueDate < today ? 'overdue' : 'open',
       payPath: payToken ? `/i/${payToken}` : '',
     });
   }
   rows.sort((a, b) => (a.status === 'paid' ? 1 : 0) - (b.status === 'paid' ? 1 : 0) || a.dueDate.localeCompare(b.dueDate) || a.number.localeCompare(b.number));
-  const currency = String(ws.currency || 'USD');
+  const currency = booksCurrency(ws);
   return {
     business: String(ws.name || ''), customer: String(customer.name || ''), currency,
     poweredBy: (ws.branding as { hidePoweredBy?: boolean } | undefined)?.hidePoweredBy !== true,

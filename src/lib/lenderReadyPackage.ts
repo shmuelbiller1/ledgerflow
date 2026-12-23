@@ -1,3 +1,4 @@
+import { booksCurrency } from './bookCurrency';
 import type { Bill, ChartAccount, Invoice, Payment, ReconciliationSession, Transaction } from '../types';
 import type { EvidenceFile, EvidencePeriod, EvidenceWorkspace } from './auditEvidencePack';
 import {
@@ -232,7 +233,7 @@ function certificateHead(summary: AuditChainSummary): string {
 export function buildLenderReadyPackage(
   input: LenderReadyPackageInput,
 ): { files: EvidenceFile[]; summary: LenderPackageSummary } {
-  const currency = input.workspace.currency || 'USD';
+  const currency = booksCurrency(input.workspace);
   // Every book-currency figure is written in the workspace currency's own minor units.
   const bookMoney = csvMoneyForBook(currency);
   const accountById = new Map<string, ChartAccount>();

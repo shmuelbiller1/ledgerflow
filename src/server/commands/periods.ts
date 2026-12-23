@@ -1,3 +1,4 @@
+import { booksCurrency } from '../../lib/bookCurrency';
 import { WRITERS, ACCOUNTANTS, OWNERS } from './types';
 import { optionalBool, positiveNumber, optionalText, nonempty, optionalIsoDayShape, optionalText500, z } from '../../lib/validation';
 import { workspaceMissing } from './sharedRefusals';
@@ -104,7 +105,7 @@ export const periodYearCloseCommand: CommandDefinition<typeof periodYearCloseInp
     const yearStart = fiscalYearStart(input.closingDate);
     const { accounts, entries } = await readSnapshotInputs(ctx.db, tx, ctx.workspaceId, input.closingDate);
     const transactions = entries as Transaction[];
-    const currency = typeof ctx.workspace.currency === 'string' && ctx.workspace.currency ? ctx.workspace.currency : 'USD';
+    const currency = booksCurrency(ctx.workspace);
     // CUR-1b: entries without a stored home amount convert into the books' currency, not USD
     const year = calculateNetIncome(transactions, accounts, yearStart, input.closingDate, currency);
     const lockPeriod = Boolean(input.lockPeriod);
@@ -141,7 +142,7 @@ export const periodYearCloseCommand: CommandDefinition<typeof periodYearCloseInp
     assertYearCloseable(input.closingDate, ctx.workspace);
     const yearStart = fiscalYearStart(input.closingDate);
     const { accounts, entries } = await ctx.db.runTransaction(tx => readSnapshotInputs(ctx.db, tx, ctx.workspaceId, input.closingDate));
-    const currency = typeof ctx.workspace.currency === 'string' && ctx.workspace.currency ? ctx.workspace.currency : 'USD';
+    const currency = booksCurrency(ctx.workspace);
     const year = calculateNetIncome(entries as Transaction[], accounts, yearStart, input.closingDate, currency);
     const fmt = (cents: number) => minorToMajor(cents, currency).toFixed(currencyDigits(currency));
     const trapped = input.lockPeriod ? trappedDrafts(entries, ctx.workspace, input.closingDate) : 0;

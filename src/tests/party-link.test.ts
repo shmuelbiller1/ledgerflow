@@ -41,7 +41,7 @@ describe('Party link (CA-29)', () => {
       { id: 'b2', vendorId: 'v1', status: 'void', amountCents: 50_000 },
     ] as unknown as Bill[];
     // 7,500 still owed on i1 + 1,100 (EUR 10.00 at 1.1) on i4; 3,000 owed on b1
-    assert.deepEqual(partyNetPosition({ customerId: 'c1', vendorId: 'v1' }, invoices, bills), { receivableCents: 8_600, payableCents: 3_000, netCents: 5_600 });
+    assert.deepEqual(partyNetPosition({ customerId: 'c1', vendorId: 'v1' }, invoices, bills, 'USD'), { receivableCents: 8_600, payableCents: 3_000, netCents: 5_600 });
   });
 });
 

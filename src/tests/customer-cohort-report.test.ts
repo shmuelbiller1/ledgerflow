@@ -15,7 +15,7 @@ test('cohort matrix: earliest issued month, distinct buyers, repeated invoice to
     issued('b2', 'b', '2026-03-01', 500),
     issued('c1', 'c', '2026-02-04', 9000),
   ];
-  const result = customerCohortReport(invoices, '2026-03-15', 12, 5);
+  const result = customerCohortReport(invoices, '2026-03-15', 12, 5, 'USD');
   assert.equal(result.observedCustomers, 3);
   assert.deepEqual(result.rows.map(row => [row.cohort, row.customers]), [['2026-01', 2], ['2026-02', 1]]);
   const [jan, feb] = result.rows;
@@ -41,7 +41,7 @@ test('excludes drafts, reversals, opening balances, invalid dates, missing custo
     issued('invalid', 'y', '2026-02-30', 100),
     issued('unknown', '', '2026-02-05', 100),
   ];
-  const result = customerCohortReport(invoices, '2026-02-20', 12, 3);
+  const result = customerCohortReport(invoices, '2026-02-20', 12, 3, 'USD');
   assert.equal(result.excluded, 2);
   assert.deepEqual(result.rows.map(row => row.cohort), ['2026-02']);
   assert.equal(result.rows[0].months[0].invoicedCents, 900);
@@ -54,11 +54,11 @@ test('rolling cohort window works across years and does not reclassify old buyer
     issued('return', 'old', '2026-01-03', 500),
     issued('recent', 'new', '2025-12-30', 4000),
   ];
-  const oneYear = customerCohortReport(invoices, '2026-01-31', 12, 2);
+  const oneYear = customerCohortReport(invoices, '2026-01-31', 12, 2, 'USD');
   assert.deepEqual(oneYear.rows.map(row => row.cohort), ['2025-12']);
   assert.deepEqual(oneYear.rows[0].months.map(cell => cell.activeCustomers), [1, 0]);
-  const twoYears = customerCohortReport(invoices, '2026-01-31', 24, 2);
+  const twoYears = customerCohortReport(invoices, '2026-01-31', 24, 2, 'USD');
   assert.deepEqual(twoYears.rows.map(row => row.cohort), ['2024-12', '2025-12']);
-  assert.throws(() => customerCohortReport(invoices, '2026-02-30'), /valid report end date/);
-  assert.throws(() => customerCohortReport(invoices, '2026-01-31', 0), /number of months/);
+  assert.throws(() => customerCohortReport(invoices, '2026-02-30', undefined, undefined, 'USD'), /valid report end date/);
+  assert.throws(() => customerCohortReport(invoices, '2026-01-31', 0, undefined, 'USD'), /number of months/);
 });

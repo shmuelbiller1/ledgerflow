@@ -96,6 +96,7 @@ export function parseBAI2Statement(content: string, expectedCurrency?: string, p
         const dateISO = bankStatementDate(year, month, day);
         if (!dateISO) fail(line, 'Invalid group calendar date.');
         date = dateISO!;
+        // currency-fixed: USD (the BAI2 format's own rule for an empty currency field)
         groupCurrency = fields[6] || 'USD';
         groupRecords = count;
         groupAccounts = 0;

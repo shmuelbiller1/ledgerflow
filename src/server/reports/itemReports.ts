@@ -41,7 +41,7 @@ export interface SalesByItemInput {
   startDate?: string;
   endDate?: string;
   /** workspace currency for converting each document's own minor units */
-  baseCurrency?: string;
+  baseCurrency: string;
   /**
    * For a caller that asks about many slices of the same books (one customer, one month after another): the posted costs
    * are read from the entries once and kept here. Share it only between calls with the same entries, accounts and currency.
@@ -106,7 +106,7 @@ export function postedCogsByInvoiceLine(transactions: Transaction[], accounts: C
  * estimated as quantity × unit cost and the row is marked `costIsEstimate`.
  */
 export function computeSalesByItem(input: SalesByItemInput): SalesByItemReport {
-  const { invoices, creditNotes = [], items, transactions, accounts, startDate, endDate, baseCurrency = 'USD' } = input;
+  const { invoices, creditNotes = [], items, transactions, accounts, startDate, endDate, baseCurrency } = input;
   const itemById = new Map(items.map(i => [i.id, i]));
   const posted = input.costCache?.posted ?? postedCogsByInvoiceLine(transactions, accounts, baseCurrency);
   if (input.costCache) input.costCache.posted = posted;

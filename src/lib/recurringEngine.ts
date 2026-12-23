@@ -58,7 +58,6 @@ export function findDueRecurring(recurringList: RecurringTransaction[], asOfDate
 
       const template = (item.template || {}) as Partial<Transaction>;
       const amount = item.amountCents || 0;
-      const currency = template.currency || 'USD';
       
       let lines = template.lines;
       if (!lines || lines.length === 0) {
@@ -91,7 +90,8 @@ export function findDueRecurring(recurringList: RecurringTransaction[], asOfDate
         const newTx: Partial<Transaction> = {
           description: item.description,
           totalAmountCents: amount,
-          currency,
+          // the one the schedule names; without one the entry is posted in its books' currency (recurringService)
+          ...(template.currency ? { currency: template.currency } : {}),
           date: latestNextOccStr,
           recurrenceOccurrenceKey: `${item.id}:${latestNextOccStr}`,
           status: 'completed',

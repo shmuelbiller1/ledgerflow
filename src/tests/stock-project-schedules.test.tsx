@@ -93,7 +93,7 @@ test('project filters apply to matching line amounts; top 10 is a chart limit, n
 
 test('a full-year CSV needs every month in order, safe amounts and the selected book, including for an empty result', () => {
   const months = monthsBetween('2026-01', '2026-12');
-  const empty = grossMarginByItemGroup({ invoices: [], transactions: [], accounts: [], items: [], months });
+  const empty = grossMarginByItemGroup({ baseCurrency: 'USD', invoices: [], transactions: [], accounts: [], items: [], months });
   assert.deepEqual(itemGroupMarginResponse(empty, 'w', months), empty);
   const row = { group: 'Parts', months: empty.totals, salesCents: 0, costCents: 0, marginCents: 0, marginPct: null, costIsEstimate: false };
   const full = { ...empty, rows: [row] };

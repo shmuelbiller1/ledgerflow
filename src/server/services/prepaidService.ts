@@ -11,7 +11,7 @@ import type { ChartAccount, Transaction as LedgerEntry } from '../../types';
 import { lineAmount } from '../../lib/txFilters';
 import { writeServerAuditLog } from './auditLogService';
 import { budgetWarningsFor, enforceBudgetControl } from './budgetGuard';
-import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
+import { BOOK_CURRENCY_MISSING, bookCurrencyFrom, booksCurrency } from '../../lib/bookCurrency';
 
 /**
  * Spreading a document over the months it covers, in one database transaction each:
@@ -186,7 +186,7 @@ export async function spreadDocument(db: Firestore, kind: SpreadKind, input: Doc
     t.update(ref, { [side.field]: schedule, updatedAt: new Date().toISOString() });
     await writeServerAuditLog({
       workspaceId: input.workspaceId, uid: input.uid, email: input.email, action: side.action, entityType: kind, entityId: input.documentId,
-      details: { description: `Spread ${formatCurrency(input.amountCents, workspace.currency || 'USD')} of ${label} over ${input.months} months from ${spread.startMonth}`, scheduleId },
+      details: { description: `Spread ${formatCurrency(input.amountCents, booksCurrency(workspace))} of ${label} over ${input.months} months from ${spread.startMonth}`, scheduleId },
     }, { db, tx: t });
     return { [`${kind}Id`]: input.documentId, schedule, entries: plan };
   });

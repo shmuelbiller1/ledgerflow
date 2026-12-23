@@ -384,6 +384,7 @@ function calculateOne(expression: string) {
   let cents: number;
   try { cents = evaluateAmountExpression(expression); }
   catch (err) { refuse(err instanceof Error ? err.message : 'That expression could not be calculated', 400, 'INVALID_EXPRESSION'); }
+  // currency-fixed: a plain calculation, in hundredths; it has no currency
   return { expression, cents, amount: cents / 100 };
 }
 

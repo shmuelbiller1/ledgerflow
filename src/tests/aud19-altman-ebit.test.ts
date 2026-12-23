@@ -41,7 +41,7 @@ const ledger: Transaction[] = [
   tx('interest', 'interest', 'cash', 3_000),
   tx('tax', 'tax', 'cash', 4_000),
 ];
-const run = (txs: Transaction[]) => ALTMAN_Z_SCORE_ALGO.compute(buildAlgorithmContext(txs, accounts, '2026-10-21', { start: '2026-01-01', end: '2026-12-31' }), {});
+const run = (txs: Transaction[]) => ALTMAN_Z_SCORE_ALGO.compute(buildAlgorithmContext(txs, accounts, '2026-10-21', { start: '2026-01-01', end: '2026-12-31' }, 'USD'), {});
 const metric = (r: ReturnType<typeof run>, label: string) => r.metrics.find(m => m.label === label)?.value;
 
 test('EBIT keeps each line\'s sign: a reversal takes away its sale, a refund gives back its cost; interest and tax left out', () => {

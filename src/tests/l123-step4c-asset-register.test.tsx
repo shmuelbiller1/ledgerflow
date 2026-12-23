@@ -90,8 +90,8 @@ describe('L-123 step 4c: asset register (no database)', () => {
       return new Response(JSON.stringify({ status: 'success', ...assetRegisterReport(assets(ws), accounts, all, asOf) }), { status: 200, headers: { 'Content-Type': 'application/json' } });
     }) as typeof fetch;
     render(<AssetRegisterReportView endDate={asOf} />);
-    await waitFor(() => assert.ok(document.body.textContent!.includes(formatCurrency(43500)), document.body.textContent!));
-    assert.ok(!document.body.textContent!.includes(formatCurrency(42800)));
+    await waitFor(() => assert.ok(document.body.textContent!.includes(formatCurrency(43500, undefined)), document.body.textContent!));
+    assert.ok(!document.body.textContent!.includes(formatCurrency(42800, undefined)));
     assert.equal(screen.queryByTestId('asset-register-source'), null);
     assert.equal(screen.queryByTestId('asset-register-partial'), null);
     assert.equal(urls.filter(u => u.includes('asset-register')).length, 0, 'not capped: no request');
@@ -106,7 +106,7 @@ describe('L-123 step 4c: asset register (no database)', () => {
 
     useLedgerStore.setState({ truncatedCollections: { transactions: true } });
     render(<AssetRegisterReportView endDate={asOf} />);
-    await waitFor(() => assert.ok(document.body.textContent!.includes(formatCurrency(42800)), document.body.textContent!), { timeout: 5000 });
+    await waitFor(() => assert.ok(document.body.textContent!.includes(formatCurrency(42800, undefined)), document.body.textContent!), { timeout: 5000 });
     assert.ok(urls.includes(`/api/v1/balances/asset-register?workspaceId=${ws}&asOf=${asOf}`), urls.join('\n'));
     assert.ok(screen.getByTestId('asset-register-source'));
     assert.equal(screen.queryByTestId('asset-register-partial'), null);
@@ -119,7 +119,7 @@ describe('L-123 step 4c: asset register (no database)', () => {
     stubFetch(500);
     render(<AssetRegisterReportView endDate={asOf} />);
     await waitFor(() => assert.ok(screen.getByTestId('asset-register-partial')));
-    assert.ok(!document.body.textContent!.includes(formatCurrency(42800)));
+    assert.ok(!document.body.textContent!.includes(formatCurrency(42800, undefined)));
   });
 });
 

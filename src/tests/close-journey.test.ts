@@ -74,7 +74,7 @@ test('A-151 each bank is reconciled apart: 4 lines in the month, 2 unmatched, 1 
 
 test('R-1 reviewed duplicates do not count against reconciliation in either close view', () => {
   const lines = [bankLines[0], { date: '2026-09-27', accountId: 'bank-1000', status: 'ignored' as const }];
-  const checklist = buildCloseChecklist({ month: '2026-09', transactions: [], invoices: [], bills: [], bankLines: lines });
+  const checklist = buildCloseChecklist({ baseCurrency: 'USD', month: '2026-09', transactions: [], invoices: [], bills: [], bankLines: lines });
   const banks = journey({ bankLines: lines, items: checklist }).steps.find(s => s.id === 'banks')!;
   assert.equal(checklist.find(s => s.id === 'reconcile')!.status, 'done');
   assert.equal(banks.status, 'done');
