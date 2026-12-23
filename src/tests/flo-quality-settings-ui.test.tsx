@@ -93,6 +93,52 @@ test('the quality panel draws the empty window, its tables and every tab', async
   assert.ok(screen.getByRole('button', { name: /Open emergency access/ }));
 });
 
+test('the execution trace tab opens the existing admin route and shows masked metadata', async () => {
+  const from = '2026-12-13T00:00:00.000Z';
+  const to = '2026-12-20T00:00:00.000Z';
+  const overview = floOverview([], [], { from, to, days: 7 });
+  const accounting = accountingQuality([]);
+  const promptModel = promptModelComparison([], []);
+  const execution = {
+    executionId: 'flo-exec-ui-1', workspaceId: 'org_masked', uid: 'user_masked', scope: 'sandbox',
+    createdAt: '2026-12-19T10:00:00.000Z', route: { path: 'model', modelTier: 'simple', modelReason: 'simple' },
+    models: { requested: 'gpt-6-luna', resolved: 'gpt-6-luna' }, latency: { totalMs: 840 },
+    cost: { cents: 1.2 }, tokens: { input: 1200, output: 80 }, retries: { count: 0, reasons: [] },
+    fallbacks: { count: 0, reasons: [] }, tools: [{ name: 'search_records', ms: 42, status: 'ok' }],
+    verification: { amount: 'fail' }, proposal: { drafted: 1, rejected: 0 },
+    signals: [{ code: 'AMOUNT_MISMATCH', severity: 'high', detectedAt: '2026-12-19T10:00:01.000Z' }],
+    consent: { level: 'cleaned' }, diagnostics: { level: 'cleaned', placeholders: 2, expiresAt: '2027-01-18T10:00:00.000Z' },
+  };
+  const paths: string[] = [];
+  globalThis.fetch = (async (input) => {
+    const path = String(input);
+    paths.push(path);
+    if (path.includes('/admin/flo/overview')) return Response.json({ overview, accounting, promptModel, opportunities: [], executions: [execution] });
+    if (path.includes('/admin/flo/executions/flo-exec-ui-1')) return Response.json({ status: 'success', execution, proposals: [{ stepId: 'step-1', command: 'bill.create', risk: 'normal', state: 'accepted_unchanged' }], diagnosticsAvailable: true });
+    if (path.includes('/admin/flo/feedback')) return Response.json({ feedback: [] });
+    if (path.includes('/admin/flo/access-log')) return Response.json({ entries: [], chain: { valid: true } });
+    if (path.includes('/admin/flo/emergency')) return Response.json({ grants: [] });
+    return Response.json({ message: 'missing' }, { status: 404 });
+  }) as typeof fetch;
+
+  render(<FloQualityPanel />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Execution trace' }));
+  assert.ok(await screen.findByRole('table', { name: /Recent executions/i }));
+  assert.ok(screen.getByText('flo-exec-ui-1'));
+  assert.equal(paths.some(p => p.includes('/admin/flo/executions/')), false, 'the trace is fetched only when opened');
+
+  fireEvent.click(screen.getByRole('button', { name: 'Open trace' }));
+  assert.ok(await screen.findByTestId('execution-trace'));
+  assert.ok(paths.some(p => p.endsWith('/api/v1/admin/flo/executions/flo-exec-ui-1')));
+  assert.ok(screen.getByText('org_masked'));
+  assert.ok(screen.getByText('user_masked'));
+  assert.ok(screen.getByRole('table', { name: /Tools called in this execution/i }));
+  assert.ok(screen.getAllByText('search_records').length > 0);
+  assert.ok(screen.getAllByText('AMOUNT_MISMATCH').length > 0);
+  assert.ok(screen.getByRole('table', { name: /Proposal outcomes/i }));
+  assert.ok(screen.getAllByText('accepted_unchanged').length > 0);
+});
+
 test('a refused load shows one alert instead of a half-drawn page', async () => {
   globalThis.fetch = (async () => Response.json({ message: 'Something went wrong. Try again.' }, { status: 500 })) as typeof fetch;
   render(<FloQualityPanel />);
