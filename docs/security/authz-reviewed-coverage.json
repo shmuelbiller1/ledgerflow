@@ -24781,7 +24781,9 @@
         "src/tests/customer-portal.test.ts"
       ],
       "assertions": "SEC-2d: the valid payment-token share link answers 200 with its own invoice and a cache-control that never says public/immutable; a malformed token is 400 and a well-formed unknown token 404, neither surfacing invoice data. LB-28: the code is looked up in the server-only publicLinkCodes (else the record's old field while no row exists), only for a record of the row's own workspace. Re-reviewed for the multi-currency payment-volume follow-up: capacity admission converts at recorded rates, refuses missing rates, and preserves unknown-outcome recovery; caller roles and guards are unchanged.",
-      "reviewedAtRevision": "8baa554d34f2793cf87406fd09d1460c5c74b75b"
+      "reviewedAtRevision": "8baa554d34f2793cf87406fd09d1460c5c74b75b",
+      "reviewedFingerprint": "b104986ef524c95a2444e304abc026a5295bc154096bbf953686183da5c8a891",
+      "reviewedPolicy": "route-unreviewed"
     },
     {
       "id": "express-route:src/server/routes/publicInvoiceRoutes.ts:publicInvoiceRouter.post '/:token/pay'#1",
