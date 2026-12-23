@@ -2,10 +2,8 @@ import crypto from 'node:crypto';
 import type { Firestore } from '../db/firestore';
 import type { RequestUser } from '../auth/requestUser';
 import { workspaceRole } from '../../lib/periodLock';
+import type { ScheduledWorkSwitch } from '../../lib/scheduledWork';
 import { startEvidenceIntakeRun } from './agentRuns';
-
-/** `scheduledWorkflows.prepareBills`: the runs are started as `byUid`, the person who turned it on, for files added since `at`. */
-interface PrepareBillsSetting { enabled?: boolean; byUid?: string; at?: string }
 
 const MAX_FILES = 50;
 const WRITERS = ['owner', 'accountant', 'bookkeeper'];
@@ -22,7 +20,7 @@ export async function startScheduledBillPreparation(db: Firestore, now = new Dat
     `select id, data from ${db.tableSource('workspaces')} where data->'scheduledWorkflows'->'prepareBills'->>'enabled' = 'true' order by id`, []);
   for (const { id: workspaceId, data } of found) {
     result.workspaces++;
-    const { byUid, at } = (data.scheduledWorkflows as { prepareBills: PrepareBillsSetting }).prepareBills;
+    const { byUid, at } = (data.scheduledWorkflows as { prepareBills: ScheduledWorkSwitch }).prepareBills;
     if (data.deletedAt || !byUid || !at || !WRITERS.includes(String(workspaceRole(data as never, byUid)))) { result.skipped++; continue; }
     try {
       const files = await db.readRows<{ id: string }>(

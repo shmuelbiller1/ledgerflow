@@ -259,6 +259,7 @@ export const REGISTERED_COMMAND_NAMES = [
   "workspace.revokeinvite",
   "workspace.savetemplate",
   "workspace.scheduledeletion",
+  "workspace.scheduledwork",
   "workspace.settings",
   "workspace.setupcomplete",
   "workspace.standardcosting",

@@ -59,7 +59,8 @@ test('only scanned files can be picked, linked ones come last, and a file from a
   const file = (id: string, extra: Record<string, unknown> = {}) => ({ id, uid: 'u', workspaceId: 'w', name: `${id}.pdf`, fileUrl: 'data:application/pdf;base64,QQ==', mimeType: 'application/pdf', sizeBytes: 1, createdAt: '', source: 'vault', metadata: { ocrText: 'Total: $1.00' }, ...extra });
   const scanned = Array.from({ length: 11 }, (_, i) => file(`scan${i}`));
   render(<EvidenceIntakePanel documents={[file('linked', { linkedTransactionId: 't1' }), ...scanned, file('supplier', { source: 'vendor_portal' }), file('unread', { metadata: {} })] as never} />);
-  const names = () => screen.getAllByRole('checkbox').map(box => box.closest('label')!.textContent);
+  // the file boxes, without the daily switch below them
+  const names = () => screen.getAllByRole('checkbox', { name: /\.pdf/ }).map(box => box.closest('label')!.textContent);
   assert.equal(names().length, 10);
   fireEvent.click(screen.getByRole('button', { name: 'Show all 12 files' }));
   assert.deepEqual([names().length, names()[0], names()[11]], [12, 'scan0.pdf', 'linked.pdfLinked already']);

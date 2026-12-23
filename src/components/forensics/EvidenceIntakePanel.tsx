@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { percentWidthStyle } from '../../lib/percentBar';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useUIStore } from '../../stores/useUIStore';
+import ScheduledWorkSetting from '../platform/ScheduledWorkSetting';
 import type { CloudDocument } from '../../types';
 import {
   changeEvidenceIntakeRun,
@@ -142,6 +143,8 @@ export default function EvidenceIntakePanel({ documents }: { documents: CloudDoc
           {unread === 1 ? '1 file has' : `${unread} files have`} not been scanned yet. Open a file below and press Deep OCR Scan to use it here.
         </p>
       )}
+
+      <ScheduledWorkSetting works={['prepareBills']} />
 
       {run && (
         <div className="rounded-xl border border-[var(--line)] bg-[var(--panel)] p-3 space-y-2" aria-live="polite">

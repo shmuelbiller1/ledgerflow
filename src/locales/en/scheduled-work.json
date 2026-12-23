@@ -1,0 +1,17 @@
+{
+  "title": "Work you can turn on",
+  "intro": "Once a day, LedgerFlow prepares this for you to check. Nothing is posted, paid, filed or emailed.",
+  "prepareBills.name": "Prepare draft bills from new files",
+  "prepareBills.what": "Scanned files added after you turn this on become draft bills, in your name.",
+  "utilityBills.name": "Utility bills",
+  "utilityBills.what": "A notice when a utility bill is overdue or due within 7 days.",
+  "bankMatching.name": "Bank matches",
+  "bankMatching.what": "A notice when a bank line has the same amount as an open invoice or bill.",
+  "receiptProcessing.name": "Files without a record",
+  "receiptProcessing.what": "A notice about files that are not linked to a bill or entry yet.",
+  "monthEndChecklist.name": "Month-end checklist",
+  "monthEndChecklist.what": "A notice with the steps left while last month is still open.",
+  "on": "Turned on. It starts with the next daily run.",
+  "off": "Turned off",
+  "ownersChange": "Only owners change this."
+}

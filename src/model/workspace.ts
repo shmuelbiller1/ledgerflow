@@ -14,6 +14,7 @@ import type { ApprovalDelegate } from '../lib/approvalDelegation';
 import type { LedgerHealth } from '../lib/ledgerHealth';
 import type { AlertSettings, AlertsSent } from '../lib/bookAlerts';
 import type { NotificationType } from '../lib/notifications';
+import type { ScheduledWorkflows } from '../lib/scheduledWork';
 import type { CustomFieldDef } from '../lib/customFields';
 import type { EntityMetadata, DimensionDefinition, Transaction } from './ledger';
 
@@ -84,6 +85,8 @@ export interface Workspace {
   budgetControl?: 'off' | 'warn' | 'block';
   /** Who may edit budgets: 'owners' (default), or 'bookkeepers' for owners, accountants and bookkeepers. Owners change it (server only). */
   budgetEditors?: 'owners' | 'bookkeepers';
+  /** The daily work an owner turned on, who did and when (server only). */
+  scheduledWorkflows?: ScheduledWorkflows;
   /** What the alerts already told (written by the server only). */
   alertsSent?: AlertsSent;
   /** U-10: pay runs prepared by others wait for an owner's approval (set by owners, through the server). */
