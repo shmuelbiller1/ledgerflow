@@ -3,7 +3,7 @@ import { withCommandOrigin } from './entryOriginContext';
 import { errorMessage, HttpError, requestUser } from '../auth/requestUser';
 import { Request, Response } from 'express';
 import type { Firestore, Transaction as CommandTransaction } from '../db/firestore';
-import { isWorkspaceMemberData } from '../db/firestore';
+import { getDb, isWorkspaceMemberData } from '../db/firestore';
 import { commandStageId } from '../db/pg/commandStage';
 import { roleInWorkspace } from '../middleware/requireLedgerWriter';
 import { requirePlanCapacity } from '../middleware/planCapacity';
@@ -16,7 +16,6 @@ import { extensionRegistry } from '../../extensions/loader';
 import { ensureExtensionPostingBridge } from '../extensions/postingBridge';
 import type { AnyCommandDefinition, CommandAuditResult, CommandContext as RegisteredContext, CommandDefinition, CommandExecutionOutcome, CommandInvocation, CommandPreviewOutcome, CommandRole } from '../commands/types';
 import type { Transaction as FirestoreTransaction } from '../db/firestore';
-import { getDb } from '../db/firestore';
 import {
   requestPayloadHash,
   executeIdempotent,

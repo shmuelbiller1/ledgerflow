@@ -30,7 +30,7 @@ export function TransactionGridToolbar({ model }: { model: TransactionGridModel 
 
  const [moreOpen, setMoreOpen] = useState(false);
  const journalText = useScreenText(JOURNAL_TOOLBAR_TEXT);
- const { originText } = useEntryOriginText();
+ const { originText, label: enteredLabel } = useEntryOriginText();
  const bookCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
  // the More menu gets the shared overlay lifecycle: focus moves in, Tab stays inside, Escape closes, focus returns
  const { dialogProps: { ref: moreRef } } = useDialog<HTMLDivElement>(() => setMoreOpen(false), moreOpen);
@@ -40,7 +40,7 @@ export function TransactionGridToolbar({ model }: { model: TransactionGridModel 
    // EU-E9: one column per label, after the fixed ones
    const labelCols = currentLabelColumns();
    downloadCsv(`${BRAND.fileSlug}_transactions_${getLocalDateISO()}.csv`,
-     ['Date', 'Description', 'Amount', 'Currency', 'Account', 'Project', 'Notes', journalText('journal.entered', 'How it was entered'), ...labelCols.headers],
+     ['Date', 'Description', 'Amount', 'Currency', 'Account', 'Project', 'Notes', enteredLabel, ...labelCols.headers],
      transactionsWithBalance.map(t => [t.date, t.description, csvMoneyIn(t.currency || bookCurrency)(signedCents(t)), t.currency || bookCurrency || '', resolveAccountName(accounts, t.lines?.[0]?.accountId, t.lines?.[0]?.accountName), t.project || '', t.notes || '', originText(t), ...labelCols.cells(t)]));
    toast.success(journalText('journal.exported', 'Transactions exported to CSV.'));
  };

@@ -76,8 +76,8 @@ test('the history page filters by it, and "not recorded" lists entries only', as
   assert.equal(shown().length, 4);
 });
 
-test('Hebrew readers get Hebrew words', () => {
+test('Hebrew readers get Hebrew words', async () => {
   useUIStore.setState({ language: 'he' });
   render(<EntryOriginSelect value="bank_line" onChange={() => {}} />);
-  assert.ok(screen.getByRole('option', { name: 'משורת בנק' }));
+  assert.ok(await screen.findByRole('option', { name: 'משורת בנק' }));
 });

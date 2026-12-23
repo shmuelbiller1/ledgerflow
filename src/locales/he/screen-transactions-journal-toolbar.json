@@ -30,17 +30,5 @@
   "journal.flag": "סימון לבדיקה",
   "journal.void": "ביטול",
   "journal.clearSelection": "ניקוי בחירת התנועות",
-  "journal.exported": "התנועות יוצאו לקובץ CSV.",
-  "journal.entered": "איך זה נרשם",
-  "journal.enteredAll": "נרשם בכל דרך",
-  "journal.entered.person": "על ידי אדם",
-  "journal.entered.bank_line": "משורת בנק",
-  "journal.entered.import": "מקובץ מיובא",
-  "journal.entered.recurring": "על ידי תנועה חוזרת",
-  "journal.entered.flo_draft": "מטיוטה של פלו שאושרה",
-  "journal.entered.app_draft": "מטיוטה שאושרה של אפליקציה מחוברת",
-  "journal.entered.api": "על ידי מפתח API",
-  "journal.entered.system": "על ידי המערכת",
-  "journal.entered.not_recorded": "לא נרשם",
-  "journal.enteredWith": "{way}: {name}"
+  "journal.exported": "התנועות יוצאו לקובץ CSV."
 }

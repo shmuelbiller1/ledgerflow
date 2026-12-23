@@ -27885,6 +27885,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/cmd1-support.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
