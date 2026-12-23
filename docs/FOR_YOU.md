@@ -100,7 +100,7 @@ secrets) fell back to `SYSTEM_SALT`. On 21 Dec Claude added a temporary `FIELD_E
 (normal, not Sensitive; production + preview) and redeployed, with your OK. Its value is in that chat's
 history, so it is temporary. Nothing was encrypted at the time (0 bank/app connections).
 
-- [ ] **You, when your PC can reach Vercel:** replace it with a value only you have seen (32+ random
+- [x] **Done by you, 23 Dec** (you said so in chat; the value itself can't be checked from here): replace it with a value only you have seen (32+ random
   characters, e.g. from Proton Pass). Do this **before** any bank or app connection is saved: then you
   can just edit the value and redeploy. If something has been saved by then, follow
   `docs/runbooks/key-rotation.md` (add `FIELD_ENCRYPTION_KEY_V3`, re-encrypt, keep the old one until done).
