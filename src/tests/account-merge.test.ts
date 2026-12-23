@@ -89,6 +89,7 @@ describe('Account merge (database)', { skip: !url && 'LF_TEST_DATABASE_URL not s
     await acc('pens', { code: '6102', name: 'Pens', type: 'expense', parentId: id('office2') });
     await acc('bank', { code: '1000', name: 'Bank', type: 'asset' });
     await acc('ar', { code: '1100', name: 'Receivable', type: 'expense', isSystem: true });
+    await db.collection('integrationConnections').doc(id('stripe')).set({ id: id('stripe'), workspaceId: ws, provider: 'stripe', status: 'connected', externalAccountId: 'acct_1', metadata: { feeAccountId: id('office2'), payoutBankAccountId: id('bank'), chargesEnabled: true } });
     await db.collection('transactions').doc(id('t1')).set({ workspaceId: ws, uid: 'owner-1', date: '2026-09-02', description: 'Paper', status: 'posted', currency: 'USD', totalAmountCents: 500,
       lines: [{ accountId: id('bank'), accountName: 'Bank', amountCents: -500 }, { accountId: id('office2'), accountName: 'Office 2', amountCents: 500 }] });
     await db.collection('transactions').doc(id('t2')).set({ workspaceId: ws, uid: 'owner-1', date: '2026-09-03', description: 'Toner', status: 'posted', currency: 'USD', totalAmountCents: 100,
@@ -110,7 +111,7 @@ describe('Account merge (database)', { skip: !url && 'LF_TEST_DATABASE_URL not s
 
   after(async () => {
     server?.close();
-    for (const table of ['transactions', 'bills', 'autoRules', 'budgets', 'inventory', 'chartAccounts', 'auditLogs', 'workspaces']) await db.pool.query(`delete from public."${table}" where workspace_id = $1 or id = $1`, [ws]);
+    for (const table of ['integrationConnections', 'transactions', 'bills', 'autoRules', 'budgets', 'inventory', 'chartAccounts', 'auditLogs', 'workspaces']) await db.pool.query(`delete from public."${table}" where workspace_id = $1 or id = $1`, [ws]);
     await db.terminate();
   });
 
@@ -154,6 +155,7 @@ describe('Account merge (database)', { skip: !url && 'LF_TEST_DATABASE_URL not s
     assert.equal(kept?.openingBalanceCents, 1500);
     assert.equal(kept?.asOfDate, '2026-01-01');
     assert.equal(await get('chartAccounts', 'office2'), undefined);
+    assert.deepEqual((await get('integrationConnections', 'stripe'))!.metadata, { feeAccountId: id('office'), payoutBankAccountId: id('bank'), chargesEnabled: true }, 'Stripe fees go to the kept account');
     assert.equal((await get('auditLogs', 'log'))?.entityId, id('office2'), 'history is kept as it was');
     const line = (await db.pool.query(`select data->'details'->>'description' as d from public."auditLogs" where workspace_id = $1 and data->>'action' = 'ACCOUNT_MERGED'`, [ws])).rows[0]?.d;
     assert.equal(line, 'Merged "6101 Office 2" into "6100 Office": 7 records moved');

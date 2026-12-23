@@ -252,6 +252,7 @@ test.describe('View Registry & Navigation Coverage Suite', () => {
     { label: 'Modules', componentName: 'ModulesSettingsView' },
     { label: 'Split rules', componentName: 'AllocationRulesSettingsView' },
     { label: 'Import price lists', componentName: 'PriceListImportView' },
+    { label: 'Get paid online', componentName: 'OnlinePaymentsSettingsView' },
     { label: 'Price lists', componentName: 'PriceListsSettingsView' },
     { label: 'Sales reps', componentName: 'SalesRepsSettingsView' },
     { label: 'Stages', componentName: 'StagesSettingsView' },

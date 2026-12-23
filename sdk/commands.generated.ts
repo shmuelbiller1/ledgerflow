@@ -82,6 +82,7 @@ export const REGISTERED_COMMAND_NAMES = [
   "integration.gmailconnectstart",
   "integration.gmaildisconnect",
   "integration.retryexception",
+  "integration.stripeaccounts",
   "integration.stripeconnectrefresh",
   "integration.stripeconnectstart",
   "integration.sync",

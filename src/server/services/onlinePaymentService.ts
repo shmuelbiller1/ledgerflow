@@ -13,6 +13,7 @@ import { randomUUID } from 'node:crypto';
 import type { DocumentData, Firestore } from '../db/firestore';
 import { createPaymentInTransaction } from './paymentService';
 import { notify } from './notificationService';
+import { stripeConnectionOf } from './onlinePaymentAccount';
 import { advanceAccount } from '../../lib/advancePayments';
 import type { ChartAccount } from '../../types';
 import type { DomainEventEnvelope } from '../events/domainEvents';
@@ -45,9 +46,14 @@ export type OnlinePaymentResult =
   | { status: 'recorded'; paymentId: string; overpaidCents?: number }
   | { status: 'already_processed' | 'pending' | 'not_found' | 'currency_mismatch' | 'nothing_due' };
 
-/** The workspace's Stripe clearing account, created on first use. */
-async function clearingAccountId(db: Firestore, workspaceId: string): Promise<string> {
+/**
+ * The workspace's Stripe clearing account, created on first use: the one on the Stripe connection when it is set there,
+ * so payments, fees and payouts all meet in one account.
+ */
+export async function clearingAccountId(db: Firestore, workspaceId: string): Promise<string> {
   const accounts = await db.collection('chartAccounts').where('workspaceId', '==', workspaceId).get();
+  const chosen = (await stripeConnectionOf(db, workspaceId))?.metadata?.cashAccountId;
+  if (typeof chosen === 'string' && accounts.docs.some(d => d.id === chosen)) return chosen;
   const existing = accounts.docs.find(d => {
     const a = d.data();
     return String(a.type).toLowerCase() === 'asset' && (a.subtype === 'payment_clearing' || /stripe/i.test(String(a.name || '')));
