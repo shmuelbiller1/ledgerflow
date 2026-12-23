@@ -239,6 +239,12 @@ export async function readSyncPages(call: SyncCall, accessToken: string, cursor:
   throw new Error('The bank kept changing while it was read; try again');
 }
 
+/** The bank login's one account; undefined when it has several, so nothing is recorded to the wrong ledger account. */
+async function onlyPlaidAccount(client: PlaidClientLike, accessToken: string): Promise<string | undefined> {
+  const accounts = client.accountsGet ? (await client.accountsGet({ access_token: accessToken })).data.accounts : [];
+  return accounts.length === 1 ? accounts[0].account_id : undefined;
+}
+
 export type BankSyncResult =
   /** `more`: this step is stored, and the bank still has rows to read */
   | { kind: 'ok'; institutionName: string; stored: number; added: unknown[]; modified: unknown[]; removed: string[]; more: boolean }
@@ -314,12 +320,16 @@ export async function syncOneBank(
     // (CodeRabbit on #439) corrections and deletions travel with the cursor too, and each row keeps
     // its Plaid account, so a second account of the same bank login is never booked to this one
     const connection = { id: doc.id, accountId: bank.accountId, plaidAccountId: bank.plaidAccountId, workspaceCurrency: ctx.workspaceCurrency };
-    const plaidAccountId = plaidAccountFor(connection, [...added, ...pageModified]);
+    // which account the connection stands for is read from the rows when all of them are here. One step of a long
+    // history says nothing about the accounts in the rest, so there the bank is asked for its list
+    const oneStep = more || typeof bank.syncLoopStart === 'string';
+    // ('' below: not known, so the rows are not asked again)
+    const plaidAccountId = oneStep && !bank.plaidAccountId ? await onlyPlaidAccount(plaidClient, accessToken) : plaidAccountFor(connection, [...added, ...pageModified]);
     const saved = await storePlaidSync(db, {
       workspaceId: ctx.workspaceId, uid: ctx.uid, bankRef: doc.ref,
-      lines: plaidRowsAsBankLines(added, connection, ctx.workspaceId, plaidAccountId),
-      resent: again ? plaidRowsAsBankLines(added, connection, ctx.workspaceId, plaidAccountId) : [],
-      modified: plaidRowsAsBankLines(pageModified, connection, ctx.workspaceId, plaidAccountId),
+      lines: plaidRowsAsBankLines(added, connection, ctx.workspaceId, plaidAccountId ?? ''),
+      resent: again ? plaidRowsAsBankLines(added, connection, ctx.workspaceId, plaidAccountId ?? '') : [],
+      modified: plaidRowsAsBankLines(pageModified, connection, ctx.workspaceId, plaidAccountId ?? ''),
       removed: pageRemoved,
       expectedCursor: typeof bank.syncCursor === 'string' ? bank.syncCursor : undefined,
       leaseId,

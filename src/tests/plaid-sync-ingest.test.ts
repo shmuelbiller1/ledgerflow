@@ -22,6 +22,7 @@ describe('AF-001: Plaid sync stores its rows before the cursor moves', { skip: !
   let pages: Record<string, { added: unknown[]; next: string; more?: boolean }> = {};
   const cursorsAsked: Array<string | undefined> = [];
   let changeOnce = false;
+  let bankAccounts = ['plaid-chk'];
 
   const sync = async () => {
     const res = await fetch(`${base}/api/v1/plaid/sync`, {
@@ -42,6 +43,7 @@ describe('AF-001: Plaid sync stores its rows before the cursor moves', { skip: !
       linkTokenCreate: (async () => ({ data: { link_token: 'l' } })) as never,
       itemPublicTokenExchange: (async () => ({ data: { access_token: 'access-af001', item_id: 'item-af001' } })) as never,
       transactionsGet: (async () => ({ data: { transactions: [] } })) as never,
+      accountsGet: (async () => ({ data: { accounts: bankAccounts.map(account_id => ({ account_id })) } })) as never,
       transactionsSync: (async ({ cursor }: { cursor?: string }) => {
         cursorsAsked.push(cursor);
         if (changeOnce) { changeOnce = false; throw Object.assign(new Error('mutation'), { response: { data: { error_code: 'TRANSACTIONS_SYNC_MUTATION_DURING_PAGINATION' } } }); }
@@ -128,6 +130,15 @@ describe('AF-001: Plaid sync stores its rows before the cursor moves', { skip: !
     assert.equal((await line(1)).bankChange, undefined, 'a row that came again unchanged is not flagged on a matched line');
     assert.equal((await lines()).length, before + total);
     assert.equal((await bank(bankId)).syncStartedOver, null);
+    // a new login with two accounts, whose first step shows only one of them: not taken for the only one
+    for (const [accounts, expected] of [[['plaid-chk', 'plaid-sav'], undefined], [['plaid-chk'], 'plaid-chk']] as const) {
+      bankAccounts = [...accounts];
+      await db.collection('banks').doc(bankId).update({ syncCursor: 'c2', syncLoopStart: null, plaidAccountId: null });
+      assert.equal((await sync()).status, 200);
+      assert.equal((await bank(bankId)).plaidAccountId ?? undefined, expected);
+      assert.equal((await sync()).status, 200);
+      assert.equal((await bank(bankId)).plaidAccountId ?? undefined, expected, 'nor from the last step alone');
+    }
     await db.collection('banks').doc(bankId).update({ syncCursor: 'c2' });
     for (let n = 0; n < total; n++) delete pages[n === 0 ? 'c2' : `long-${n}`];
     for (const doc of (await db.collection('bankLines').where('workspaceId', '==', ws).get()).docs) if (String(doc.data().importIdentity).startsWith('plaid:tx-long-')) await doc.ref.delete();
