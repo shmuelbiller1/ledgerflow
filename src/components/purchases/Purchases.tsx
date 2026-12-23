@@ -616,6 +616,7 @@ export default function Purchases() {
             data={visibleBills}
             columns={billColumns}
             totalCount={bills.length}
+            matchingCount={filteredBills.length}
             loading={loading}
             loadingWhat="bills"
             loadingState={<LoadingState what={purchasesText('what.bills', 'bills')} />}

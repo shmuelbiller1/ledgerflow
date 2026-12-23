@@ -123,7 +123,7 @@ export async function migrateDimensionsInTransaction(
       ...fresh,
       lines: tx.lines,
       updatedAt: FieldValue.serverTimestamp(),
-    });
+    }, { existing: true });
     updatedTransactionCount += 1;
   }
 

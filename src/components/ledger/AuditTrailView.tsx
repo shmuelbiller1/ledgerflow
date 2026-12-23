@@ -1,4 +1,7 @@
 import React, { useMemo, useState } from 'react';
+import { entryOriginFilterOf } from '../../lib/entryOrigin';
+import { useEntryOriginText } from '../../hooks/useEntryOriginText';
+import { EntryOriginSelect } from './EntryOriginSelect';
 import { AuditLog } from '../../types';
 import { ShieldCheck, History, User, Activity, Search, Filter, Download } from 'lucide-react';
 import { format } from 'date-fns';
@@ -49,10 +52,10 @@ const Row = ({ index, style, data }: { index: number, style: React.CSSProperties
         <div className="text-right hidden md:block shrink-0">
           <div className="px-2.5 py-1 bg-[var(--surface)] rounded border border-[var(--line)] mb-0.5">
             <p className="text-xs font-mono font-bold text-[var(--brass-text)]">
-              0x{(log.id || 'xxxxxxxxx').substring(0, 10).toUpperCase()}
+              {(log.id || '').substring(0, 10)}
             </p>
           </div>
-          <p className="text-xs text-[var(--muted)] uppercase tracking-[0.2em] font-bold">Integrity Hash</p>
+          <p className="text-xs text-[var(--muted)] uppercase tracking-[0.2em] font-bold">Record ID</p>
         </div>
       </div>
     </div>
@@ -64,6 +67,8 @@ const AuditTrailView = React.memo(({ auditLogs = [] }: AuditTrailViewProps) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [userFilter, setUserFilter] = useState('ALL');
   const [actionFilter, setActionFilter] = useState('ALL');
+  const [enteredVia, setEnteredVia] = useState<string | undefined>(undefined);
+  const { originText, label: enteredLabel } = useEntryOriginText();
   const auditTruncated = useLedgerStore(s => Boolean(s.truncatedCollections?.auditLogs));
 
   // Extract unique users and actions for filter dropdowns
@@ -97,18 +102,18 @@ const AuditTrailView = React.memo(({ auditLogs = [] }: AuditTrailViewProps) => {
         log.email?.toLowerCase().includes(search) ||
         auditDescription(log).toLowerCase().includes(search);
 
-      return userMatch && actionMatch && textMatch;
+      return userMatch && actionMatch && textMatch && (!enteredVia || entryOriginFilterOf(log.details || {}) === enteredVia);
     }).sort((a, b) => {
       const timeA = auditTime(a)?.getTime() || 0;
       const timeB = auditTime(b)?.getTime() || 0;
       return timeB - timeA;
     });
-  }, [auditLogs, userFilter, actionFilter, searchTerm]);
+  }, [auditLogs, userFilter, actionFilter, searchTerm, enteredVia]);
 
   const handleExportCSV = () => {
     downloadCsv(`audit_trail_export_${getLocalDateISO()}.csv`,
-      ['Timestamp', 'Action', 'User/Email', 'Entity Type', 'Entity ID', 'Description'],
-      filteredLogs.map(l => [auditTime(l)?.toISOString() || '', l.action || '', l.email || l.userEmail || l.uid || '', l.entityType || '', l.entityId || '', auditDescription(l)]));
+      ['Timestamp', 'Action', 'User/Email', 'Entity Type', 'Entity ID', 'Description', enteredLabel],
+      filteredLogs.map(l => [auditTime(l)?.toISOString() || '', l.action || '', l.email || l.userEmail || l.uid || '', l.entityType || '', l.entityId || '', auditDescription(l), originText(l.details || {})]));
   };
 
   return (
@@ -130,16 +135,12 @@ const AuditTrailView = React.memo(({ auditLogs = [] }: AuditTrailViewProps) => {
           >
             <Download aria-hidden="true" size={14} /> Export CSV
           </button>
-          <div className="flex items-center gap-2 px-3 py-1.5 bg-[var(--brass-soft)] text-[var(--brass-text)] rounded-xl border border-[var(--brass-line)] shadow-sm">
-            <ShieldCheck aria-hidden="true" size={16} />
-            <span className="text-xs font-bold uppercase tracking-wider">Authenticity Verified</span>
-          </div>
         </div>
       </div>
 
       {/* Filter Controls Bar */}
       <div className="p-4 border-b border-[var(--line)] bg-[var(--ink)]/10 grid grid-cols-1 sm:grid-cols-12 gap-3 shrink-0">
-        <div className="relative sm:col-span-5">
+        <div className="relative sm:col-span-12 lg:col-span-4">
           <Search aria-hidden="true" size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)]" />
           <input aria-label="Search audit trail by description, entity, or ID"
             type="text"
@@ -150,7 +151,7 @@ const AuditTrailView = React.memo(({ auditLogs = [] }: AuditTrailViewProps) => {
           />
         </div>
 
-        <div className="sm:col-span-4 flex items-center gap-2">
+        <div className="sm:col-span-4 lg:col-span-3 flex items-center gap-2">
           <Filter aria-hidden="true" size={14} className="text-[var(--muted)] shrink-0" />
           <select aria-label="Filter audit trail by user"
             value={userFilter}
@@ -164,7 +165,7 @@ const AuditTrailView = React.memo(({ auditLogs = [] }: AuditTrailViewProps) => {
           </select>
         </div>
 
-        <div className="sm:col-span-3">
+        <div className="sm:col-span-4 lg:col-span-2">
           <select aria-label="Filter audit trail by action"
             value={actionFilter}
             onChange={(e) => setActionFilter(e.target.value)}
@@ -175,6 +176,10 @@ const AuditTrailView = React.memo(({ auditLogs = [] }: AuditTrailViewProps) => {
               <option key={a} value={a}>{a}</option>
             ))}
           </select>
+        </div>
+
+        <div className="sm:col-span-4 lg:col-span-3">
+          <EntryOriginSelect value={enteredVia} onChange={setEnteredVia} className="w-full" />
         </div>
       </div>
 

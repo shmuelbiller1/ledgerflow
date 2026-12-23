@@ -1,4 +1,5 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { withCommandOrigin } from './entryOriginContext';
 import { errorMessage, HttpError, requestUser } from '../auth/requestUser';
 import { Request, Response } from 'express';
 import type { Firestore, Transaction as CommandTransaction } from '../db/firestore';
@@ -458,7 +459,7 @@ export async function handlePreparedCommand(command: AnyCommandDefinition, ctx: 
   input: unknown, auditWriter: typeof writeServerAuditLog | false = writeServerAuditLog,
   outboxWriter: typeof publishCommandOutbox | false = publishCommandOutbox,
   allocateEventId?: (index: number) => string) {
-  const result = await command.handler(ctx, tx, input);
+  const result = await withCommandOrigin(ctx.user, command.name, () => command.handler(ctx, tx, input));
   const audit = command.audit(input, result);
   const summaries = Array.isArray(audit) ? audit : audit ? [audit] : [];
   if (auditWriter) {

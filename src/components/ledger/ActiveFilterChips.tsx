@@ -1,12 +1,15 @@
+import type { EntryOriginFilter as EntryOriginFilterValue } from '../../lib/entryOrigin';
+import { useEntryOriginText } from '../../hooks/useEntryOriginText';
 import type { FilterCriteria } from '../../types';
 
-const LABELS: Record<keyof FilterCriteria, string> = { searchTerm: 'Search', startDate: 'From', endDate: 'To', minAmount: 'Minimum amount', maxAmount: 'Maximum amount', category: 'Category', account: 'Account', project: 'Project', status: 'Status', type: 'Type', selectedCategories: 'Account', selectedProjects: 'Project', selectedStatuses: 'Status', selectedTypes: 'Type', selectedClasses: 'Class', selectedLocations: 'Location', includeSimulations: 'Include simulations' };
+const LABELS: Record<keyof FilterCriteria, string> = { searchTerm: 'Search', startDate: 'From', endDate: 'To', minAmount: 'Minimum amount', maxAmount: 'Maximum amount', category: 'Category', account: 'Account', project: 'Project', status: 'Status', type: 'Type', selectedCategories: 'Account', selectedProjects: 'Project', selectedStatuses: 'Status', selectedTypes: 'Type', selectedClasses: 'Class', selectedLocations: 'Location', enteredVia: 'How it was entered', includeSimulations: 'Include simulations' };
 export function ActiveFilterChips({ filters, search, onFilters, onSearch }: { filters: FilterCriteria | null; search: string; onFilters: (filters: FilterCriteria) => void; onSearch: (search: string) => void }) {
+  const { wayText } = useEntryOriginText();
   const chips = (Object.keys(filters || {}) as (keyof FilterCriteria)[]).flatMap(key => {
     const value = filters?.[key];
     if (value === undefined || value === null || value === '' || value === false) return [];
     const values = Array.isArray(value) ? [...new Set(value)] : [value];
-    return values.map(item => ({ id: JSON.stringify([key, item]), label: `${LABELS[key]}: ${item === true ? 'On' : String(item)}`, remove: () => {
+    return values.map(item => ({ id: JSON.stringify([key, item]), label: `${LABELS[key]}: ${item === true ? 'On' : key === 'enteredVia' ? wayText(item as EntryOriginFilterValue) : String(item)}`, remove: () => {
       const next = { ...filters };
       if (Array.isArray(value)) {
         const remaining = value.filter(entry => entry !== item);

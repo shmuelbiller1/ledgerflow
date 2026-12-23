@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import { withPersonOrigin } from '../utils/entryOriginContext';
 import type { Firestore } from '../db/firestore';
 import type { RequestUser } from '../auth/requestUser';
 import { isOpeningBalanceEquity } from '../../lib/openingBalances';
@@ -116,7 +117,7 @@ export async function importOpenItems(db: Firestore, user: RequestUser, input: O
     const docId = openItemDocId(workspaceId, side, party.id, row.number);
     const data = { ...base, metadata: { ...base.metadata, openItemImport: true, originalAmountCents: row.amountCents, cutOverDate } } as Record<string, unknown>;
     try {
-      await postDocument(db, user, { collection: docCollection, docId, workspaceId, action: 'create', data, idempotencyKey: `open-item-${docId}` });
+      await withPersonOrigin({ via: 'import' }, () => postDocument(db, user, { collection: docCollection, docId, workspaceId, action: 'create', data, idempotencyKey: `open-item-${docId}` }));
       await claimExternalEntityLink(db, {
         workspaceId,
         provider: 'csv_import',

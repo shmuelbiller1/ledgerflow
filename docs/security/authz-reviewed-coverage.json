@@ -13881,7 +13881,7 @@
     },
     {
       "id": "command:src/server/commands/payroll.ts:payroll.approval#1",
-      "fingerprint": "408dcdfb220c5254a95aeff31cc59fe0ba070fcd2578b77eeffabdcb334d02c9",
+      "fingerprint": "c0cc45a18bcb2c61edf17d3a0b23c64d5834a015b190cc0a65352e397aae89cf",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13904,13 +13904,13 @@
         "src/tests/commands.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper, accountant] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence.",
-      "reviewedAtRevision": "4dfd3c495fe02b66a6075eec94f597f0aeb069ca",
+      "reviewedAtRevision": "b97cc2f75101a9bf4f8b040d9b0fd03858144ef1",
       "reviewedFingerprint": "408dcdfb220c5254a95aeff31cc59fe0ba070fcd2578b77eeffabdcb334d02c9",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/payroll.ts:payroll.approve#1",
-      "fingerprint": "408dcdfb220c5254a95aeff31cc59fe0ba070fcd2578b77eeffabdcb334d02c9",
+      "fingerprint": "c0cc45a18bcb2c61edf17d3a0b23c64d5834a015b190cc0a65352e397aae89cf",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13934,13 +13934,13 @@
         "src/tests/evt1-commands-and-int1-foundation.test.tsx"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence.",
-      "reviewedAtRevision": "4dfd3c495fe02b66a6075eec94f597f0aeb069ca",
+      "reviewedAtRevision": "b97cc2f75101a9bf4f8b040d9b0fd03858144ef1",
       "reviewedFingerprint": "408dcdfb220c5254a95aeff31cc59fe0ba070fcd2578b77eeffabdcb334d02c9",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/payroll.ts:payroll.import#1",
-      "fingerprint": "408dcdfb220c5254a95aeff31cc59fe0ba070fcd2578b77eeffabdcb334d02c9",
+      "fingerprint": "c0cc45a18bcb2c61edf17d3a0b23c64d5834a015b190cc0a65352e397aae89cf",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13964,13 +13964,13 @@
         "src/tests/audit-idempotency-body-limits.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview; workspace API-key refusal (403 on run+preview), with full MemoryDb snapshot and transaction count unchanged. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence.",
-      "reviewedAtRevision": "4dfd3c495fe02b66a6075eec94f597f0aeb069ca",
+      "reviewedAtRevision": "b97cc2f75101a9bf4f8b040d9b0fd03858144ef1",
       "reviewedFingerprint": "408dcdfb220c5254a95aeff31cc59fe0ba070fcd2578b77eeffabdcb334d02c9",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/payroll.ts:payroll.posting#1",
-      "fingerprint": "408dcdfb220c5254a95aeff31cc59fe0ba070fcd2578b77eeffabdcb334d02c9",
+      "fingerprint": "c0cc45a18bcb2c61edf17d3a0b23c64d5834a015b190cc0a65352e397aae89cf",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13993,13 +13993,13 @@
         "src/tests/evt1-commands-and-int1-foundation.test.tsx"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper, accountant] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence.",
-      "reviewedAtRevision": "4dfd3c495fe02b66a6075eec94f597f0aeb069ca",
+      "reviewedAtRevision": "b97cc2f75101a9bf4f8b040d9b0fd03858144ef1",
       "reviewedFingerprint": "408dcdfb220c5254a95aeff31cc59fe0ba070fcd2578b77eeffabdcb334d02c9",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/payroll.ts:payroll.reject#1",
-      "fingerprint": "408dcdfb220c5254a95aeff31cc59fe0ba070fcd2578b77eeffabdcb334d02c9",
+      "fingerprint": "c0cc45a18bcb2c61edf17d3a0b23c64d5834a015b190cc0a65352e397aae89cf",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14023,13 +14023,13 @@
         "src/tests/evt1-int1-audit-regressions.test.tsx"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence.",
-      "reviewedAtRevision": "4dfd3c495fe02b66a6075eec94f597f0aeb069ca",
+      "reviewedAtRevision": "b97cc2f75101a9bf4f8b040d9b0fd03858144ef1",
       "reviewedFingerprint": "408dcdfb220c5254a95aeff31cc59fe0ba070fcd2578b77eeffabdcb334d02c9",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/payroll.ts:payroll.run#1",
-      "fingerprint": "408dcdfb220c5254a95aeff31cc59fe0ba070fcd2578b77eeffabdcb334d02c9",
+      "fingerprint": "c0cc45a18bcb2c61edf17d3a0b23c64d5834a015b190cc0a65352e397aae89cf",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14053,13 +14053,13 @@
         "src/tests/audit-idempotency-body-limits.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence.",
-      "reviewedAtRevision": "4dfd3c495fe02b66a6075eec94f597f0aeb069ca",
+      "reviewedAtRevision": "b97cc2f75101a9bf4f8b040d9b0fd03858144ef1",
       "reviewedFingerprint": "408dcdfb220c5254a95aeff31cc59fe0ba070fcd2578b77eeffabdcb334d02c9",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/payroll.ts:payroll.undo#1",
-      "fingerprint": "408dcdfb220c5254a95aeff31cc59fe0ba070fcd2578b77eeffabdcb334d02c9",
+      "fingerprint": "c0cc45a18bcb2c61edf17d3a0b23c64d5834a015b190cc0a65352e397aae89cf",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14083,7 +14083,7 @@
         "src/tests/evt1-int1-audit-regressions.test.tsx"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence.",
-      "reviewedAtRevision": "4dfd3c495fe02b66a6075eec94f597f0aeb069ca",
+      "reviewedAtRevision": "b97cc2f75101a9bf4f8b040d9b0fd03858144ef1",
       "reviewedFingerprint": "408dcdfb220c5254a95aeff31cc59fe0ba070fcd2578b77eeffabdcb334d02c9",
       "reviewedPolicy": "command-workspace"
     },

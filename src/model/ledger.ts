@@ -198,6 +198,8 @@ export interface Transaction {
   lockedAt?: string;
   paymentToken?: string;
   posted?: boolean;
+  /** How the entry came into the books; written once by the server (src/lib/entryOrigin.ts). */
+  entryOrigin?: import('../lib/entryOrigin').EntryOrigin;
 }
 
 export type ChartAccountType = 'asset' | 'liability' | 'equity' | 'income' | 'expense' | 'cost_of_goods' | 'revenue';
@@ -503,6 +505,8 @@ export interface FilterCriteria {
   selectedTypes?: string[];
   selectedClasses?: string[];
   selectedLocations?: string[];
+  /** how the entry came in (docs/PLAN.md §20): an entry channel, or `not_recorded` */
+  enteredVia?: string;
   includeSimulations?: boolean;
 }
 

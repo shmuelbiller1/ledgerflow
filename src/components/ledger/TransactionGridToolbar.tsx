@@ -1,3 +1,5 @@
+import { useEntryOriginText } from '../../hooks/useEntryOriginText';
+import { EntryOriginSelect } from './EntryOriginSelect';
 import { currentLabelColumns } from '../../lib/currentLabelColumns';
 import { useDialog } from '../../hooks/useDialog';
 
@@ -28,6 +30,7 @@ export function TransactionGridToolbar({ model }: { model: TransactionGridModel 
 
  const [moreOpen, setMoreOpen] = useState(false);
  const journalText = useScreenText(JOURNAL_TOOLBAR_TEXT);
+ const { originText } = useEntryOriginText();
  const bookCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
  // the More menu gets the shared overlay lifecycle: focus moves in, Tab stays inside, Escape closes, focus returns
  const { dialogProps: { ref: moreRef } } = useDialog<HTMLDivElement>(() => setMoreOpen(false), moreOpen);
@@ -37,8 +40,8 @@ export function TransactionGridToolbar({ model }: { model: TransactionGridModel 
    // EU-E9: one column per label, after the fixed ones
    const labelCols = currentLabelColumns();
    downloadCsv(`${BRAND.fileSlug}_transactions_${getLocalDateISO()}.csv`,
-     ['Date', 'Description', 'Amount', 'Currency', 'Account', 'Project', 'Notes', ...labelCols.headers],
-     transactionsWithBalance.map(t => [t.date, t.description, csvMoneyIn(t.currency || bookCurrency)(signedCents(t)), t.currency || bookCurrency || '', resolveAccountName(accounts, t.lines?.[0]?.accountId, t.lines?.[0]?.accountName), t.project || '', t.notes || '', ...labelCols.cells(t)]));
+     ['Date', 'Description', 'Amount', 'Currency', 'Account', 'Project', 'Notes', journalText('journal.entered', 'How it was entered'), ...labelCols.headers],
+     transactionsWithBalance.map(t => [t.date, t.description, csvMoneyIn(t.currency || bookCurrency)(signedCents(t)), t.currency || bookCurrency || '', resolveAccountName(accounts, t.lines?.[0]?.accountId, t.lines?.[0]?.accountName), t.project || '', t.notes || '', originText(t), ...labelCols.cells(t)]));
    toast.success(journalText('journal.exported', 'Transactions exported to CSV.'));
  };
  return (<div className="px-4 py-2.5 border-b border-[var(--line)] bg-[var(--surface)] space-y-2">
@@ -103,7 +106,10 @@ export function TransactionGridToolbar({ model }: { model: TransactionGridModel 
       </div>
 
       {/* saved views (second, thin line) */}
-      <SavedViewsBar currentSearchTerm={searchTerm} compact />
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="min-w-0 flex-1"><SavedViewsBar currentSearchTerm={searchTerm} compact /></div>
+        <EntryOriginSelect value={model.filterCriteria?.enteredVia} onChange={enteredVia => model.onFilterApplied({ ...model.filterCriteria, enteredVia })} />
+      </div>
 
       {/* only while rows are ticked */}
       {selectedIds.size > 0 && (

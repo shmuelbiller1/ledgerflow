@@ -30,5 +30,17 @@
   "journal.flag": "Flag",
   "journal.void": "Void",
   "journal.clearSelection": "Clear transaction selection",
-  "journal.exported": "Transactions exported to CSV."
+  "journal.exported": "Transactions exported to CSV.",
+  "journal.entered": "How it was entered",
+  "journal.enteredAll": "Entered any way",
+  "journal.entered.person": "By a person",
+  "journal.entered.bank_line": "From a bank line",
+  "journal.entered.import": "From an imported file",
+  "journal.entered.recurring": "By a repeating entry",
+  "journal.entered.flo_draft": "From an accepted Flo draft",
+  "journal.entered.app_draft": "From an accepted draft of a connected app",
+  "journal.entered.api": "By an API key",
+  "journal.entered.system": "By the system",
+  "journal.entered.not_recorded": "Not recorded",
+  "journal.enteredWith": "{way}: {name}"
 }
