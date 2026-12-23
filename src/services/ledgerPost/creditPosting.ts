@@ -137,7 +137,7 @@ export async function postCreditNoteLedger(
     },
     lines: creditEntryLines([
       { account: salesReturnAccount, description: 'Sales Return / Discount', shares: netShares },
-      ...(cnTax > 0 && cnTaxAccount ? [{ account: cnTaxAccount, description: 'Sales tax reversed by the credit', shares: netShares.length ? sharesLike(netShares, cnTax) : [{ cents: cnTax }] }] : []),
+      ...(cnTax > 0 && cnTaxAccount ? [{ account: cnTaxAccount, description: 'Sales tax reversed by the credit', shares: netShares.length ? sharesLike(netShares, cnTax, -1) : [{ cents: cnTax }] }] : []),
     ], { account: arAccount, description: 'Accounts Receivable Credit' })
   };
   txsToPost.push(inBaseCurrency(cnTx, workspaceId, context, creditNoteData.metadata?.rateUsed as never));

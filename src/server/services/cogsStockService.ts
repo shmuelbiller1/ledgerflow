@@ -406,7 +406,15 @@ export async function prepareStockMoves(
       throw new LedgerPostingError(409, `Entry ${u.original.id} corrects the cost of ${String(u.original.metadata?.itemName || 'an item')} after a backdated change; it is undone only with the entry it corrects (edit or void that document).`);
     }
   }
-  const itemIds = Array.from(deltas.keys()).filter(id => deltas.get(id) !== 0);
+  // the same number of units, but at another place than before (a bill corrected to name the right warehouse): what is on
+  // hand and its cost stay, the history of each place does not
+  const placeOf = new Map<string, number>();
+  for (const p of pending) {
+    const key = `${p.itemId}\u0000${p.location || ''}`;
+    placeOf.set(key, round6((placeOf.get(key) || 0) + p.quantity));
+  }
+  const elsewhere = new Set([...placeOf].filter(([, quantity]) => quantity !== 0).map(([key]) => key.split('\u0000')[0]));
+  const itemIds = Array.from(deltas.keys()).filter(id => deltas.get(id) !== 0 || elsewhere.has(id));
   const warnings: string[] = [];
   const writes: { id: string; quantityAtHand: number; unitCostCents?: number; unitCostMicroCents?: number }[] = [];
   const moves: NewStockMove[] = [];
@@ -463,7 +471,7 @@ export async function prepareStockMoves(
         const after = round6(before + p.quantity);
         // what is bought or sent back (or either undone) moves the average cost by its own value; under
         // standard-cost posting the receipt carries its actual cost, and the average keeps the actual basis
-        if (['purchase', 'purchase-reversal', 'purchase-return', 'purchase-return-reversal'].includes(p.kind) && after > 0) {
+        if (['purchase', 'purchase-reversal', 'purchase-return', 'purchase-return-reversal'].includes(p.kind) && after > 0 && delta !== 0) {
           // INV-02: the average runs in micro-cents, so the value comes in at the same scale
           cost = movingAverageCents(before, cost, (p.actualValueCents ?? p.valueCents) * 1_000_000, after);
           costChanged = true;

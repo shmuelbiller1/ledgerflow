@@ -8,7 +8,9 @@ import { calculateAmountDue, depositAppliedCents } from '../../lib/documentMath'
 import { resolveAccountRole } from '../../lib/accountUtils';
 import type { DocumentData, Firestore, Transaction } from '../db/firestore';
 import { liveStoredRowsOf } from './allocationLedger';
-import { allocateCents, spreadLabels, type LineAccountWeight } from '../../kernel/templates/TransactionTemplates';
+import { allocateCents, labelKey, spreadLabels, type LineAccountWeight } from '../../kernel/templates/TransactionTemplates';
+
+export type LabelShare = { cents: number; dimensions?: Record<string, string> };
 
 interface RetainageSplit { tradePartDoc: number; retainagePartDoc: number; documentType: 'invoice' | 'bill' }
 interface RetainageAccount { trade?: { accountId: string; name: string }; retainage?: { accountId: string; name: string } }
@@ -16,6 +18,26 @@ interface RetainageAccount { trade?: { accountId: string; name: string }; retain
 /** Whether what a payment settles stands on more than one account: a part kept back, or documents posted to different ones. */
 export const splitsByAccount = (splits: RetainageSplit[], controls: Array<string | undefined>, offsetAccountId: string) =>
   splits.some(r => r.retainagePartDoc > 0) || controls.some(id => id !== undefined && id !== offsetAccountId);
+
+interface ClearedPart { accountId: string; amountCents: number; dimensions?: Record<string, string> }
+
+export const hasLabels = (weightsByAlloc: LabelShare[][]) => weightsByAlloc.some(weights => weights.some(w => w.dimensions));
+
+/** One document's cleared amount on an account, shared over that document's own labels. */
+export function underLabels(part: { accountId: string; amountCents: number }, weights: LabelShare[] = []): ClearedPart[] {
+  if (!weights.length) return [part];
+  return allocateCents(part.amountCents, weights.map(w => w.cents)).map((amountCents, i) => ({ ...part, amountCents, ...(weights[i].dimensions ? { dimensions: weights[i].dimensions } : {}) }));
+}
+
+/** The parts of several documents on the same account with the same labels, as one line. */
+export function addedUp(parts: ClearedPart[]): ClearedPart[] {
+  const lines = new Map<string, ClearedPart>();
+  for (const part of parts) {
+    const key = `${part.accountId}|${labelKey(part.dimensions)}`;
+    lines.set(key, { ...part, amountCents: (lines.get(key)?.amountCents || 0) + part.amountCents });
+  }
+  return [...lines.values()].filter(l => l.amountCents !== 0);
+}
 
 export function buildOffsetLines(opts: {
   isReceipt: boolean;
@@ -28,17 +50,20 @@ export function buildOffsetLines(opts: {
   /** each allocation's cleared amount in the books' cents (documentClearing: rate, currency exponent and
    * the final-settlement rounding already applied), in the same order as `retainageSplits` */
   clearedBaseByAlloc?: number[];
+  /** each allocation's labels, in the same order: a document is cleared under its own labels, on its own account */
+  weightsByAlloc?: LabelShare[][];
   rateOn: (r: RateUsed | null) => { rateUsedId?: string };
   bookedRate: RateUsed | null;
-}): Array<{ accountId: string; amountCents: number; description?: string; rateUsedId?: string }> {
-  const { isReceipt, paymentId, offsetAccountId, offsetBaseCents, hasAdvance, retainageSplits, retainageAccounts, clearedBaseByAlloc, rateOn, bookedRate } = opts;
+}): Array<{ accountId: string; amountCents: number; description?: string; rateUsedId?: string; dimensions?: Record<string, string> }> {
+  const { isReceipt, paymentId, offsetAccountId, offsetBaseCents, hasAdvance, retainageSplits, retainageAccounts, clearedBaseByAlloc, weightsByAlloc = [], rateOn, bookedRate } = opts;
+  const labelled = hasLabels(weightsByAlloc);
   const desc = `Offset ${isReceipt ? 'Credit' : 'Debit'} for Payment ${paymentId}`;
-  const signed = (l: { accountId: string; amountCents: number }) => ({ accountId: l.accountId, amountCents: isReceipt ? -l.amountCents : l.amountCents, description: desc, ...rateOn(bookedRate) });
-  if (splitsByAccount(retainageSplits, retainageAccounts.map(a => a.trade?.accountId), offsetAccountId)) {
+  const signed = (l: ClearedPart) => ({ accountId: l.accountId, amountCents: isReceipt ? -l.amountCents : l.amountCents, description: desc, ...rateOn(bookedRate), ...(l.dimensions ? { dimensions: l.dimensions } : {}) });
+  if (labelled || splitsByAccount(retainageSplits, retainageAccounts.map(a => a.trade?.accountId), offsetAccountId)) {
     // each document's cleared base amount is divided between its trade and retainage control accounts
     // in the proportion of the document-currency parts, so the lines add up to exactly what clears
     // (never document minor units × a major-unit rate)
-    const lines: Array<{ accountId: string; amountCents: number }> = [];
+    const lines: ClearedPart[] = [];
     let allocated = 0;
     retainageSplits.forEach((split, i) => {
       const accs = retainageAccounts[i] || {};
@@ -46,16 +71,17 @@ export function buildOffsetLines(opts: {
       const docTotal = split.tradePartDoc + split.retainagePartDoc;
       const tradePart = docTotal > 0 ? Math.round(cleared * split.tradePartDoc / docTotal) : cleared;
       allocated += cleared;
-      lines.push(
+      const parts = [
         { accountId: accs.trade?.accountId ?? offsetAccountId, amountCents: tradePart },
         { accountId: accs.retainage?.accountId ?? accs.trade?.accountId ?? offsetAccountId, amountCents: cleared - tradePart },
-      );
+      ];
+      lines.push(...(labelled ? parts.flatMap(part => underLabels(part, weightsByAlloc[i])) : parts));
     });
     // what the allocations do not cover (an unmatched part with no advance account) still offsets on
     // the resolved control account, as it does without retainage
     const rest = offsetBaseCents - allocated;
     if (rest !== 0) lines.push({ accountId: offsetAccountId, amountCents: rest });
-    return lines.filter(l => l.amountCents).map(signed);
+    return (labelled ? addedUp(lines) : lines).filter(l => l.amountCents).map(signed);
   }
   return offsetBaseCents !== 0 || !hasAdvance ? [signed({ accountId: offsetAccountId, amountCents: offsetBaseCents })] : [];
 }
@@ -124,15 +150,16 @@ export function documentLabelWeights(doc: Record<string, unknown>, type: string,
 /**
  * DIM-1: spreads a separately recorded payment's lines (bank, offset, deposit, withholding, FX) over the paid
  * documents' labels in proportion, so each label's part of the entry balances; the part not applied to a
- * document stays unlabelled. Amounts are in the payment's currency; only the proportions matter.
+ * document stays unlabelled. `labelledAlready`: the lines among them that keep their labels as they are (what clears
+ * each document, see `buildOffsetLines`). Amounts are in the payment's currency; only the proportions matter.
  */
-export function payeeLabels<T extends { accountId: string; amountCents: number }>(weights: Array<{ cents: number; dimensions?: Record<string, string> }>, paymentCents: number, lines: T[]): T[] {
+export function payeeLabels<T extends { accountId: string; amountCents: number }>(weights: Array<{ cents: number; dimensions?: Record<string, string> }>, paymentCents: number, lines: T[], labelledAlready: readonly T[] = []): T[] {
   const applied = weights.reduce((s, w) => s + w.cents, 0);
   const all: LineAccountWeight[] = [
     ...weights.map(w => ({ account: { id: '', name: '' }, weightCents: w.cents, ...(w.dimensions ? { dimensions: w.dimensions } : {}) })),
     ...(paymentCents > applied ? [{ account: { id: '', name: '' }, weightCents: paymentCents - applied }] : []),
   ];
-  return spreadLabels(lines as never, all) as unknown as T[];
+  return spreadLabels(lines as never, all, labelledAlready as never) as unknown as T[];
 }
 
 /**
