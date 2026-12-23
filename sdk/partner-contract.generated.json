@@ -1,9 +1,10 @@
 {
   "name": "ledgerflow-partner-agent",
-  "contractVersion": "1.1",
+  "contractVersion": "1.2",
   "supportedContractVersions": [
     "1.0",
-    "1.1"
+    "1.1",
+    "1.2"
   ],
   "policyVersion": "partner-policy-v1",
   "apiBase": "/api/v1/agent/v1",
@@ -56,6 +57,14 @@
       "description": "Read one permitted scoped financial report for a period or date."
     },
     {
+      "name": "books.read",
+      "version": 1,
+      "method": "POST",
+      "path": "/books/{read}",
+      "write": false,
+      "description": "Read entries, invoices, bills, customers, vendors, bank lines, other records and reports with detail. Tax numbers and full bank numbers stay hidden."
+    },
+    {
       "name": "evidence.submit",
       "version": 1,
       "method": "POST",
@@ -70,6 +79,14 @@
       "path": "/proposals/bill",
       "write": true,
       "description": "Draft one draft bill proposal in the person’s review sandbox. Never accepts or posts it."
+    },
+    {
+      "name": "drafts.prepare",
+      "version": 1,
+      "method": "POST",
+      "path": "/drafts",
+      "write": true,
+      "description": "Find an action and prepare up to 50 of them as drafts for the person to accept, change or drop. Never records them."
     },
     {
       "name": "work.request",
@@ -94,8 +111,10 @@
     "status.read"
   ],
   "explicitOperations": [
+    "books.read",
     "evidence.submit",
     "bills.propose",
+    "drafts.prepare",
     "work.request"
   ],
   "prohibitedOperations": [
@@ -302,8 +321,14 @@
       "ledgerflow_report_balance_sheet",
       "ledgerflow_report_trial_balance",
       "ledgerflow_report_cash_flow",
+      "ledgerflow_list_records",
+      "ledgerflow_get_record",
+      "ledgerflow_search_records",
+      "ledgerflow_read_report",
       "ledgerflow_submit_evidence",
       "ledgerflow_propose_bill",
+      "ledgerflow_find_action",
+      "ledgerflow_prepare",
       "ledgerflow_request_work",
       "ledgerflow_list_status",
       "ledgerflow_get_status"

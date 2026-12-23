@@ -137,6 +137,18 @@ export const READ_ONLY_ROUTE_EXCEPTIONS: readonly PostRouteException[] = [
       + 'counts, eligibility, exclusions and amounts without writing, auditing or accepting anything.',
   },
   {
+    file: 'src/server/routes/agentRoutes.ts',
+    route: '/books/:read',
+    why: 'An outside assistant reads the books its owner opened to it (#1470 E11). It is posted because a filter list '
+      + 'does not fit in a link. It answers records with the private numbers hidden; no book record is written.',
+  },
+  {
+    file: 'src/server/routes/agentRoutes.ts',
+    route: '/actions/find',
+    why: 'An outside assistant looks up which actions it may prepare and their input (#1470 E12). It searches the '
+      + 'list of commands in memory; no book record is read or written.',
+  },
+  {
     file: 'src/server/routes/transactions/reconcileRoutes.ts',
     route: '/reconciliation/match',
     why: 'Suggests which uncleared entry an outside bank line matches, by amount, date and text. It '

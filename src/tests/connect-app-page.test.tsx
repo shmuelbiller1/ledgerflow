@@ -47,6 +47,19 @@ describe('connecting an outside assistant', () => {
     assert.equal(box(/Hand in details/).checked, false);
   });
 
+  test('an app that prepares work can be kept to some kinds of it', async () => {
+    render(<OAuthAuthorizePage />);
+    await screen.findByText(/Helpful Robot/);
+    assert.equal(screen.queryByRole('checkbox', { name: /^Stock$/ }), null);
+    fireEvent.click(box(/Prepare invoices, entries, payments/));
+    assert.equal(box(/^Stock$/).checked, true);
+    for (const kind of [/^Purchases/, /^Payments/, /^Bank lines/, /^Entries/, /^Stock$/, /^Projects/, /^Files/]) fireEvent.click(box(kind));
+    assert.equal(box(/^Sales/).disabled, true, 'one kind always stays');
+    fireEvent.click(screen.getByRole('button', { name: 'Allow' }));
+    await waitFor(() => assert.ok(sent));
+    assert.deepEqual(sent!.work, ['sales']);
+  });
+
   test('only books you own are offered; drafting brings handing in; the length is sent', async () => {
     render(<OAuthAuthorizePage />);
     await screen.findByText(/Helpful Robot/);

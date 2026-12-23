@@ -5,8 +5,8 @@
  * and sample client from here. This file is browser-safe: no Node imports and no server state.
  */
 
-export const PARTNER_CONTRACT_VERSION = '1.1';
-export const PARTNER_SUPPORTED_CONTRACT_VERSIONS = ['1.0', '1.1'] as const;
+export const PARTNER_CONTRACT_VERSION = '1.2';
+export const PARTNER_SUPPORTED_CONTRACT_VERSIONS = ['1.0', '1.1', '1.2'] as const;
 export const PARTNER_TOKEN_PREFIX = 'lfp_';
 export const PARTNER_API_BASE = '/api/v1/agent/v1';
 export const PARTNER_MCP_ENDPOINT = `${PARTNER_API_BASE}/mcp`;
@@ -30,8 +30,10 @@ export const PARTNER_ISSUER = 'ledgerflow';
 export const PARTNER_OPERATIONS = [
   { name: 'capabilities.read', version: 1, method: 'GET', path: '/capabilities', write: false, description: 'Read the allowed operations, fields, limits and permitted reports.' },
   { name: 'reports.read', version: 1, method: 'GET', path: '/reports/{report}', write: false, description: 'Read one permitted scoped financial report for a period or date.' },
+  { name: 'books.read', version: 1, method: 'POST', path: '/books/{read}', write: false, description: 'Read entries, invoices, bills, customers, vendors, bank lines, other records and reports with detail. Tax numbers and full bank numbers stay hidden.' },
   { name: 'evidence.submit', version: 1, method: 'POST', path: '/evidence', write: true, description: 'Submit one structured piece of evidence under the grant’s allowed source.' },
   { name: 'bills.propose', version: 1, method: 'POST', path: '/proposals/bill', write: true, description: 'Draft one draft bill proposal in the person’s review sandbox. Never accepts or posts it.' },
+  { name: 'drafts.prepare', version: 1, method: 'POST', path: '/drafts', write: true, description: 'Find an action and prepare up to 50 of them as drafts for the person to accept, change or drop. Never records them.' },
   { name: 'work.request', version: 1, method: 'POST', path: '/work-requests', write: true, description: 'Ask the consenting person to review evidence or prepare a draft bill; never decides it.' },
   { name: 'status.read', version: 1, method: 'GET', path: '/status', write: false, description: 'Read the status of the grant’s own evidence, work requests and proposal links.' },
 ] as const;
@@ -48,12 +50,17 @@ export function withNeededOperations(operations: readonly PartnerOperation[]): P
   if (all.has('bills.propose')) all.add('evidence.submit');
   return PARTNER_OPERATION_NAMES.filter(name => all.has(name));
 }
-export const PARTNER_EXPLICIT_OPERATIONS: readonly PartnerOperation[] = ['evidence.submit', 'bills.propose', 'work.request'];
+export const PARTNER_EXPLICIT_OPERATIONS: readonly PartnerOperation[] = ['books.read', 'evidence.submit', 'bills.propose', 'drafts.prepare', 'work.request'];
+
+/** `drafts.prepare` can be kept to some kinds of work. A connection without a choice may prepare all of them. */
+export const PARTNER_WORK_KINDS = ['sales', 'purchases', 'payments', 'bank', 'entries', 'stock', 'projects', 'details'] as const;
+export type PartnerWorkKind = typeof PARTNER_WORK_KINDS[number];
 
 export const PARTNER_MCP_TOOL_NAMES = [
   'ledgerflow_capabilities', 'ledgerflow_report_profit_and_loss', 'ledgerflow_report_balance_sheet',
-  'ledgerflow_report_trial_balance', 'ledgerflow_report_cash_flow', 'ledgerflow_submit_evidence',
-  'ledgerflow_propose_bill', 'ledgerflow_request_work', 'ledgerflow_list_status', 'ledgerflow_get_status',
+  'ledgerflow_report_trial_balance', 'ledgerflow_report_cash_flow',
+  'ledgerflow_list_records', 'ledgerflow_get_record', 'ledgerflow_search_records', 'ledgerflow_read_report',
+  'ledgerflow_submit_evidence', 'ledgerflow_propose_bill', 'ledgerflow_find_action', 'ledgerflow_prepare', 'ledgerflow_request_work', 'ledgerflow_list_status', 'ledgerflow_get_status',
 ] as const;
 
 export const PARTNER_PROHIBITED_OPERATIONS = [
@@ -87,6 +94,23 @@ export const PARTNER_REPORT_FIELDS = [
 ] as const;
 export type PartnerReportField = typeof PARTNER_REPORT_FIELDS[number];
 export const PARTNER_DEFAULT_FIELDS: readonly PartnerReportField[] = ['totals'];
+
+/** What `books.read` can read (docs/PLAN.md §21). People on the payroll are not here: their records are personal. */
+export const PARTNER_COLLECTIONS = [
+  'bankLines', 'bills', 'budgets', 'chartAccounts', 'creditNotes', 'customers', 'dimensionNodes', 'documents', 'estimates',
+  'fixedAssets', 'inventory', 'invoices', 'journalEntries', 'loans', 'paymentAllocations', 'payments', 'periods', 'projects',
+  'purchaseOrders', 'reconciliations', 'recurring', 'stockMoves', 'taxRates', 'transactions', 'vendorCredits', 'vendors',
+] as const;
+export type PartnerCollection = typeof PARTNER_COLLECTIONS[number];
+/** The registered reports `books.read` can run, with every row. */
+export const PARTNER_BOOK_REPORTS = [
+  'profit-and-loss', 'balance-sheet', 'trial-balance', 'cash-flow-statement', 'general-ledger', 'ar-aging-summary', 'ap-aging-summary',
+  'sales-by-customer', 'expenses-by-vendor', 'payment-ledger', 'budget-vs-actual', 'inventory-valuation', 'tax-summary',
+] as const;
+export const PARTNER_BOOK_READS = ['list', 'get', 'search', 'report'] as const;
+export type PartnerBookRead = typeof PARTNER_BOOK_READS[number];
+/** One answer holds at most this many report rows; the rest is asked for with a shorter period. */
+export const PARTNER_REPORT_ROWS_MAX = 1000;
 
 /** Allowed evidence source labels. A source is a label only; the server never fetches a partner URL. */
 export const PARTNER_SOURCES_DEFAULT: readonly string[] = ['partner-upload'];
@@ -170,6 +194,8 @@ export interface PartnerGrantPublic {
   personId: string;
   workspaceId: string;
   operations: PartnerOperation[];
+  /** the kinds of work it may prepare; missing = all */
+  work?: PartnerWorkKind[];
   fields: PartnerReportField[];
   sources: string[];
   purpose: string;
@@ -214,15 +240,35 @@ export interface PartnerBillProposalInput {
   accountId: string;
 }
 
+export interface PartnerDraftStep {
+  stepId: string;
+  action: string;
+  title: string;
+  lines: string[];
+  status: string;
+  reason?: string;
+}
+
+/** The answer to `drafts.prepare`: what was prepared and where the person looks at it. `recorded` is always false. */
+export interface PartnerDraftView {
+  draftId: string;
+  sandboxId: string;
+  reviewUrl: string;
+  created: boolean;
+  recorded: false;
+  steps: PartnerDraftStep[];
+}
+
 export interface PartnerStatusView {
   id: string;
-  kind: 'evidence' | 'proposal' | 'work_request';
+  kind: 'evidence' | 'proposal' | 'work_request' | 'draft';
   status: string;
   evidenceId?: string;
   proposalId?: string;
   sandboxId?: string;
   reviewUrl?: string;
   workRequestId?: string;
+  steps?: PartnerDraftStep[];
   createdAt: string;
   updatedAt: string;
 }
@@ -234,7 +280,7 @@ export interface PartnerCapabilities {
   client: { id: string; name: string; version?: string };
   workspace: { id: string; currency: string | null };
   grant: {
-    id: string; operations: PartnerOperation[]; fields: PartnerReportField[]; sources: string[];
+    id: string; operations: PartnerOperation[]; work?: PartnerWorkKind[]; fields: PartnerReportField[]; sources: string[];
     purpose: string; budget: PartnerBudget; usage: PartnerGrantPublic['usage']; expiresAt: string;
     plan: string; schedules: PartnerSchedule[];
   };
