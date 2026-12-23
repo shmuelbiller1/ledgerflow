@@ -7,8 +7,9 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { postCreditNoteLedger, postVendorCreditLedger } from '../services/ledgerPost/creditPosting';
 import { postInvoiceLedger } from '../services/ledgerPost/invoicePosting';
+import { refundShares } from '../server/services/creditService';
 import type { LedgerPostContext } from '../services/ledgerPost/postingCore';
-import type { Bill, ChartAccount, CreditNote, Invoice, VendorCredit, Workspace } from '../types';
+import type { Bill, ChartAccount, CreditNote, InventoryItem, Invoice, Transaction, VendorCredit, Workspace } from '../types';
 
 const ws = 'w1';
 const account = (id: string, name: string, type: string, category: string) => ({ id, name, type, category, workspaceId: ws }) as ChartAccount;
@@ -64,5 +65,35 @@ describe('money kept back until a job is finished has its own receivable', () =>
       assert.deepEqual(await lines(async c => { await postInvoiceLedger('i9', billed, ws, 'u1', undefined, c); }, { accounts: chart }), [['ar', '', 450_00], ['kept', '', 50_00], ['sales', '', -500_00]]);
       assert.deepEqual(await lines(c => postCreditNoteLedger('c9', { ...note, invoiceId: undefined }, ws, 'u1', undefined, c), { accounts: chart }, { revenue: 'sales' }), [['ar', '', -120_00], ['sales', '', 100_00], ['tax', '', 20_00]]);
     }
+  });
+});
+
+describe('each branch gets its own part of a credit back, to the cent', () => {
+  test('goods sent back at 80 and 120, both kept at a standard of 100: the differences cancel out, but not within a branch', async () => {
+    const chart = [...accounts, account('stock', 'Inventory', 'asset', 'Inventory'), account('ppv', 'Purchase price variance', 'expense', 'Expense')];
+    const bill = { id: 'b2', workspaceId: ws, currency: 'EUR', splits: [{ itemId: 'x', accountId: 'stock', amountCents: 80, dimensions: north }, { itemId: 'y', accountId: 'stock', amountCents: 120, dimensions: south }] } as unknown as Bill;
+    const data = { billId: 'b2', date: '2026-09-20', status: 'open', currency: 'EUR', amountCents: 200, returnedGoods: [{ itemId: 'x', quantity: 1, valueCents: 80, billLine: 0 }, { itemId: 'y', quantity: 1, valueCents: 120, billLine: 1 }] } as unknown as Partial<VendorCredit>;
+    const inventory = ['x', 'y'].map(id => ({ id, workspaceId: ws, name: id, standardCostCents: 100 }) as unknown as InventoryItem);
+    const workspaces = [{ id: ws, currency: 'EUR', standardCosting: { enabled: true, varianceAccountId: 'ppv' } } as unknown as Workspace];
+    assert.deepEqual(await lines(c => postVendorCreditLedger('v2', data, ws, 'u1', undefined, c), { accounts: chart, bills: [bill], inventory, workspaces }), [
+      ['ap', 'North', 80], ['ap', 'South', 120], ['ppv', 'North', 20], ['ppv', 'South', -20], ['stock', 'North', -100], ['stock', 'South', -100]]);
+  });
+
+  test('a credit paid back in parts leaves nothing open under either branch', () => {
+    const entry = (parts: Array<[typeof north, number]>) => ({ lines: parts.map(([dimensions, amountCents]) => ({ accountId: 'ar', amountCents, dimensions })) }) as unknown as Transaction;
+    const paidBack = (credit: Transaction, amountCents: number, appliedCents: number, parts: number[]) => {
+      const refunds: Transaction[] = [];
+      const total: Record<string, number> = {};
+      for (const part of parts) {
+        const shares = refundShares([credit], refunds, 'ar', { amountCents, appliedCents }, part);
+        assert.equal(shares.reduce((s, x) => s + x.cents, 0), part);
+        for (const x of shares) total[x.dimensions!.location] = (total[x.dimensions!.location] || 0) + x.cents;
+        refunds.push(entry(shares.map(x => [x.dimensions as typeof north, x.cents])));
+      }
+      return total;
+    };
+    assert.deepEqual(paidBack(entry([[north, -1], [south, -1]]), 2, 0, [1, 1]), { North: 1, South: 1 });
+    // 100 and 50, of which 30 was used on an invoice (20 and 10): 80 and 40 are left to pay back
+    assert.deepEqual(paidBack(entry([[north, -100], [south, -50]]), 150, 30, [7, 50, 63]), { North: 80, South: 40 });
   });
 });

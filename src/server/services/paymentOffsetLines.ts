@@ -13,6 +13,10 @@ import { allocateCents, spreadLabels, type LineAccountWeight } from '../../kerne
 interface RetainageSplit { tradePartDoc: number; retainagePartDoc: number; documentType: 'invoice' | 'bill' }
 interface RetainageAccount { trade?: { accountId: string; name: string }; retainage?: { accountId: string; name: string } }
 
+/** Whether what a payment settles stands on more than one account: a part kept back, or documents posted to different ones. */
+export const splitsByAccount = (splits: RetainageSplit[], controls: Array<string | undefined>, offsetAccountId: string) =>
+  splits.some(r => r.retainagePartDoc > 0) || controls.some(id => id !== undefined && id !== offsetAccountId);
+
 export function buildOffsetLines(opts: {
   isReceipt: boolean;
   paymentId: string;
@@ -30,7 +34,7 @@ export function buildOffsetLines(opts: {
   const { isReceipt, paymentId, offsetAccountId, offsetBaseCents, hasAdvance, retainageSplits, retainageAccounts, clearedBaseByAlloc, rateOn, bookedRate } = opts;
   const desc = `Offset ${isReceipt ? 'Credit' : 'Debit'} for Payment ${paymentId}`;
   const signed = (l: { accountId: string; amountCents: number }) => ({ accountId: l.accountId, amountCents: isReceipt ? -l.amountCents : l.amountCents, description: desc, ...rateOn(bookedRate) });
-  if (retainageSplits.some(r => r.retainagePartDoc > 0)) {
+  if (splitsByAccount(retainageSplits, retainageAccounts.map(a => a.trade?.accountId), offsetAccountId)) {
     // each document's cleared base amount is divided between its trade and retainage control accounts
     // in the proportion of the document-currency parts, so the lines add up to exactly what clears
     // (never document minor units × a major-unit rate)
@@ -66,14 +70,16 @@ export function buildOffsetLines(opts: {
 export async function buildRetainageAccounts(
   splits: Array<{ retainagePartDoc: number; documentType: 'invoice' | 'bill' }>,
   chart: ChartAccount[],
-  opts: { tradeAccountId?: string; mappings?: Record<string, string> } = {},
+  opts: { tradeAccountId?: string; tradeAccountIds?: Array<string | undefined>; mappings?: Record<string, string> } = {},
 ): Promise<Array<{ trade?: { accountId: string; name: string }; retainage?: { accountId: string; name: string } }>> {
-  const tradeAcc = opts.tradeAccountId ? chart.find(a => a.id === opts.tradeAccountId) : undefined;
-  const trade = tradeAcc ? { accountId: tradeAcc.id, name: tradeAcc.name } : undefined;
+  const tradeOf = (i: number) => {
+    const found = chart.find(a => a.id === opts.tradeAccountIds?.[i]) || chart.find(a => a.id === opts.tradeAccountId);
+    return found ? { accountId: found.id, name: found.name } : undefined;
+  };
   const retAcc = findRetainageReceivable(chart, opts.mappings);
   const retainage = retAcc ? { accountId: retAcc.id, name: retAcc.name } : undefined;
   // only invoices post a retained part (bill posting credits the whole bill to A/P)
-  return splits.map(split => (split.retainagePartDoc > 0 && split.documentType === 'invoice' ? { trade, retainage } : {}));
+  return splits.map((split, i) => (split.retainagePartDoc > 0 && split.documentType === 'invoice' ? { trade: tradeOf(i), retainage } : { trade: tradeOf(i) }));
 }
 
 /** PM-04: split an allocation between the trade and retainage control accounts. */

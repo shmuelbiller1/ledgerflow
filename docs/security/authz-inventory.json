@@ -22206,6 +22206,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/any4-settled-account-postgres.test.ts",
         "src/tests/evt1-commands-and-int1-foundation.test.tsx",
         "src/tests/lifecycle-commands.test.ts",
         "src/tests/security-sec13c-money-routes.test.ts"
@@ -22271,6 +22272,7 @@
       },
       "relatedTests": [
         "src/tests/any4-online-shop-postgres.test.ts",
+        "src/tests/any4-settled-account-postgres.test.ts",
         "src/tests/commands.test.ts",
         "src/tests/evt1-internal-subscribers.test.ts",
         "src/tests/l94-step2-document-post.test.ts",
@@ -25801,6 +25803,7 @@
       },
       "relatedTests": [
         "src/tests/advance-payments.test.ts",
+        "src/tests/any4-settled-account-postgres.test.ts",
         "src/tests/aud09-outside-routers.test.ts",
         "src/tests/audit-il01-il02-form856.test.ts",
         "src/tests/audit-pm01-04-payment-allocations.test.ts",
@@ -25884,6 +25887,7 @@
       },
       "relatedTests": [
         "src/tests/advance-payments.test.ts",
+        "src/tests/any4-settled-account-postgres.test.ts",
         "src/tests/aud09-outside-routers.test.ts",
         "src/tests/audit-il01-il02-form856.test.ts",
         "src/tests/audit-pm01-04-payment-allocations.test.ts",
@@ -25962,6 +25966,7 @@
       "relatedTests": [
         "src/tests/advance-payments.test.ts",
         "src/tests/any4-online-shop-postgres.test.ts",
+        "src/tests/any4-settled-account-postgres.test.ts",
         "src/tests/aud09-outside-routers.test.ts",
         "src/tests/audit-il01-il02-form856.test.ts",
         "src/tests/audit-pm01-04-payment-allocations.test.ts",
@@ -26194,6 +26199,7 @@
       "relatedTests": [
         "src/tests/advance-payments.test.ts",
         "src/tests/any4-clinic-group-postgres.test.ts",
+        "src/tests/any4-settled-account-postgres.test.ts",
         "src/tests/aud09-outside-routers.test.ts",
         "src/tests/audit-il01-il02-form856.test.ts",
         "src/tests/audit-pm01-04-payment-allocations.test.ts",

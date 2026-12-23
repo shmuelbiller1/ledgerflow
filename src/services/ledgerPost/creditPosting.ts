@@ -1,4 +1,5 @@
 import { tradeFirst } from '../../lib/retainageAccount';
+import { postedControl } from '../../lib/postedControl';
 import { roundCents } from '../../lib/cents';
 import { planReturnEntries, returnableLines, returnProblem } from '../../lib/salesReturns';
 import { isIncomeAccount, resolveAccountRole } from '../../lib/accountUtils';
@@ -41,7 +42,9 @@ export async function postCreditNoteLedger(
   const currentWs = workspaces.find(w => w.id === workspaceId);
   const mappings = currentWs?.defaultAccountMappings || {};
 
-  const arAccount = resolveAccount(
+  // the credited invoice's own account first, so the credit and what it settles meet on one account
+  const ofInvoice = liveDocumentPostings(getTransactions(context), t => Boolean(creditNoteData.invoiceId) && t.metadata?.invoiceId === creditNoteData.invoiceId);
+  const arAccount = postedControl(ofInvoice, accounts) || resolveAccount(
     tradeFirst(accounts),
     mappings,
     ['ar', 'accounts receivable', 'receivables', 'receivable'],
@@ -218,7 +221,8 @@ export async function postVendorCreditLedger(
   const currentWs = workspaces.find(w => w.id === workspaceId);
   const mappings = currentWs?.defaultAccountMappings || {};
 
-  const apAccount = resolveAccount(
+  const ofBill = liveDocumentPostings(getTransactions(context), t => Boolean(vendorCreditData.billId) && t.metadata?.billId === vendorCreditData.billId);
+  const apAccount = postedControl(ofBill, accounts) || resolveAccount(
     tradeFirst(accounts),
     mappings,
     ['ap', 'accounts payable', 'payables', 'payable'],
@@ -291,12 +295,10 @@ export async function postVendorCreditLedger(
   });
   const carriedTotal = carriedValues.reduce((s, c) => s + c, 0);
   let varianceAccount: { id: string; name: string } | null = null;
-  let varianceCents = 0;
   if (standardizing && goods.length) {
     const found = accounts.find(a => a.id === currentWs?.standardCosting?.varianceAccountId);
     if (!found) throw new Error('The purchase-price variance account set in Workspace Settings is not in the chart of accounts.');
     varianceAccount = found;
-    varianceCents = carriedTotal - goodsTotal; // the receipt's variance (actual − standard) goes back
   }
   const rebate = amount - vcTax - goodsTotal;
   // the credit carries the labels of the bill it credits: goods go back from their own bill line, the rest is shared
@@ -334,7 +336,8 @@ export async function postVendorCreditLedger(
     },
     lines: creditEntryLines([
       ...(carriedTotal > 0 && inventoryAccount ? [{ account: inventoryAccount, description: 'Stock sent back to the vendor', shares: goods.map((g, i) => ({ cents: -carriedValues[i], dimensions: labelsOf(g) })) }] : []),
-      ...(varianceAccount && varianceCents !== 0 ? [{ account: varianceAccount, description: 'Purchase price variance reversed on stock sent back to the vendor', shares: goods.map((g, i) => ({ cents: carriedValues[i] - goodsBase[i], dimensions: labelsOf(g) })), more: { exchangeRate: rate } }] : []),
+      // the receipt's variance (actual − standard) goes back, line by line: two that cancel out still belong to two labels
+      ...(varianceAccount ? [{ account: varianceAccount, description: 'Purchase price variance reversed on stock sent back to the vendor', shares: goods.map((g, i) => ({ cents: carriedValues[i] - goodsBase[i], dimensions: labelsOf(g) })), more: { exchangeRate: rate } }] : []),
       ...(rebate !== 0 ? [{ account: expenseAccount, description: 'Purchase Rebate / Expense Discount', shares: minus(rebateShares) }] : []),
       ...(vcTax > 0 && vcTaxAccount ? [{ account: vcTaxAccount, description: 'Input tax reversed by the credit', shares: minus(sharesLike([...goods.map((g, i) => ({ cents: goodsBase[i], dimensions: labelsOf(g) })), ...rebateShares], vcTax)) }] : []),
     ], { account: apAccount, description: 'Accounts Payable Reduction', first: true })
