@@ -1,3 +1,4 @@
+import { postedControl } from '../../lib/postedControl';
 import { isIncomeAccount, resolveAccountRole } from '../../lib/accountUtils';
 import { RETAINAGE_RECEIVABLE_KEYS, isRetainageReceivableAccount, tradeFirst } from '../../lib/retainageAccount';
 import { BookCurrencyMissingError, bookCurrencyFrom } from '../../lib/bookCurrency';
@@ -54,7 +55,10 @@ export async function postInvoiceLedger(
   const currentWs = workspaces.find(w => w.id === workspaceId);
   const mappings = currentWs?.defaultAccountMappings || {};
 
-  const arAccount = resolveAccount(
+  // saved again after payments or credits settled part of it: they stand on the account it was posted to, so it stays there
+  const settledAt = Number(invoiceData.settledByRecordsCents) > 0
+    ? postedControl(liveDocumentPostings(getTransactions(context), t => t.metadata?.invoiceId === invoiceId), accounts, invoiceData) : undefined;
+  const arAccount = settledAt || resolveAccount(
     tradeFirst(accounts),
     mappings,
     ['ar', 'accounts receivable', 'receivables', 'receivable'],

@@ -144,7 +144,7 @@ describe('an online shop with two warehouses', { skip: !process.env.LF_TEST_DATA
     assert.deepEqual(await c.healthProblems('2026-11-01'), []);
   });
 
-  test('November: a bill corrected to name the other warehouse takes its goods there, and undoing it takes them from there', { timeout: 60_000 }, async () => {
+  test('November: a bill corrected to name the other warehouse takes its goods there, and a return takes them from there', { timeout: 60_000 }, async () => {
     const at = async () => {
       const moves = (await c.rows('stockMoves')).filter(m => m.itemId === lantern);
       return WAREHOUSES.map(w => moves.filter(m => m.locationId === w).reduce((sum, m) => sum + m.quantity, 0));
@@ -157,7 +157,9 @@ describe('an online shop with two warehouses', { skip: !process.env.LF_TEST_DATA
     await save({ splits: saved.splits.map((split: Row) => ({ ...split, dimensions: C })) });
     assert.deepEqual(await at(), [43, 15]);
     assert.deepEqual([await stock(), (await c.rows('inventory')).find(i => i.id === lantern)!.unitCostCents], [{ Lantern: 58, Kite: 25 }, 12_00]);
-    await save({ splits: saved.splits.map((split: Row) => ({ ...split, dimensions: C })), status: 'void' });
-    assert.deepEqual(await at(), [43, 10]);
+    // one is sent back to the maker: from where they are now, not from where the bill first put them
+    await c.run('document.post', { action: 'create', collection: 'vendorCredits', docId: `${c.id}_VC-2`, data: { number: 'VC-2', vendorId: await c.idOf('vendors', 'Foldwell Papers'), vendorName: 'Foldwell Papers', billId: docId, date: '2026-11-03', status: 'open', currency: 'GBP',
+      amountCents: 12_00, remainingCents: 12_00, returnedGoods: [{ billLine: 0, itemId: lantern, quantity: 1, valueCents: 12_00 }] } });
+    assert.deepEqual(await at(), [43, 14]);
   });
 });

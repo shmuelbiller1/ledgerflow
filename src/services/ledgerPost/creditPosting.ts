@@ -306,8 +306,8 @@ export async function postVendorCreditLedger(
   // over the bill's lines and their expense accounts (a stock or asset line's share uses the default expense account); the units leave the location the bill brought them to
   const bill = (context?.bills || []).find(b => b.id === vendorCreditData.billId);
   const labelsOf = (g: { billLine?: number }) => lineLabels(bill?.splits?.[g.billLine ?? -1]);
-  const received = liveDocumentPostings(getTransactions(context), t => Boolean(bill) && t.metadata?.billId === bill!.id && t.metadata?.type === BILL_ACCRUAL_TYPE)
-    .flatMap(t => (t.metadata?.stockIn as BillStockLine[] | undefined) || []);
+  const received = liveDocumentPostings(getTransactions(context), t => Boolean(bill) && t.metadata?.billId === bill!.id)
+    .filter(t => t.metadata?.type === BILL_ACCRUAL_TYPE).flatMap(t => (t.metadata?.stockIn as BillStockLine[] | undefined) || []);
   const placeOf = (g: { billLine?: number }) => received.find(r => r.line === g.billLine)?.locationId;
   const rebatesTo = findAccount(accounts, mappings, ['purchase rebates'], () => false);
   const rebateShares = rebate !== 0 ? sharesOver(bill?.splits?.map(s => ({ amountCents: s.amountCents, dimensions: s.dimensions, account: rebatesTo ?? (s.itemId || s.landedCost ? undefined : accountOf(s, accounts, a => a.type === 'expense')) })), rebate) : [];

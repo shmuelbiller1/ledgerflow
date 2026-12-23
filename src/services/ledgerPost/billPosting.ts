@@ -1,3 +1,4 @@
+import { postedControl } from '../../lib/postedControl';
 import { resolveAccountRole } from '../../lib/accountUtils';
 import { BookCurrencyMissingError, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { tradeFirst } from '../../lib/retainageAccount';
@@ -56,7 +57,10 @@ export async function postBillLedger(
   const currentWs = workspaces.find(w => w.id === workspaceId);
   const mappings = currentWs?.defaultAccountMappings || {};
 
-  const apAccount = resolveAccount(
+  // saved again after payments or credits settled part of it: they stand on the account it was posted to, so it stays there
+  const settledAt = Number(billData.settledByRecordsCents) > 0
+    ? postedControl(liveDocumentPostings(getTransactions(context), t => t.metadata?.billId === billId), accounts, billData) : undefined;
+  const apAccount = settledAt || resolveAccount(
     tradeFirst(accounts),
     mappings,
     ['ap', 'accounts payable', 'payables', 'payable'],

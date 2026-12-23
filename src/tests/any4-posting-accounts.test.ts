@@ -115,6 +115,18 @@ describe('each branch gets its own part of a credit back, to the cent', () => {
       ['ap', 'North', 80], ['ap', 'South', 120], ['ppv', 'North', 20], ['ppv', 'South', -20], ['stock', 'North', -100], ['stock', 'South', -100]]);
   });
 
+  test('goods go back from where the corrected bill put them, not from where it first did', async () => {
+    const chart = [...accounts, account('stock', 'Inventory', 'asset', 'Inventory')];
+    const bill = { id: 'b3', workspaceId: ws, currency: 'EUR', splits: [{ itemId: 'x', accountId: 'stock', amountCents: 80, dimensions: south }] } as unknown as Bill;
+    const receipt = (id: string, locationId: string) => ({ id, workspaceId: ws, status: 'completed', lines: [], metadata: { billId: 'b3', type: 'bill-accrual', stockIn: [{ itemId: 'x', quantity: 2, valueCents: 80, line: 0, locationId }] } });
+    const undone = { id: 't2', workspaceId: ws, status: 'completed', lines: [], metadata: { billId: 'b3', type: 'bill-reversal', isReversal: true, reversesTxId: 't1' } };
+    const data = { billId: 'b3', date: '2026-09-20', status: 'open', currency: 'EUR', amountCents: 40, returnedGoods: [{ itemId: 'x', quantity: 1, valueCents: 40, billLine: 0 }] } as unknown as Partial<VendorCredit>;
+    const capture: NonNullable<LedgerPostContext['capture']> = [];
+    await postVendorCreditLedger('v3', data, ws, 'u1', undefined, { accounts: chart, bills: [bill], transactions: [receipt('t1', 'North'), undone, receipt('t3', 'South')] as unknown as Transaction[], workspaces: [{ id: ws, currency: 'EUR' } as unknown as Workspace], today: '2026-09-30', capture });
+    const [out] = capture[0].txs[0].metadata!.stockOut as Array<{ locationId?: string }>;
+    assert.equal(out.locationId, 'South');
+  });
+
   test('a credit paid back in parts leaves nothing open under either branch', () => {
     const entry = (parts: Array<[typeof north, number]>) => ({ lines: parts.map(([dimensions, amountCents]) => ({ accountId: 'ar', amountCents, dimensions })) }) as unknown as Transaction;
     const paidBack = (credit: Transaction, amountCents: number, appliedCents: number, parts: number[]) => {
