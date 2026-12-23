@@ -626,6 +626,16 @@ Marks on every row of every screen would make the books hard to read, so there a
 - The server writes who did it, by the connection itself and not only its name. The agent cannot leave it out or change it, a new
   name also shows on older lines, and the history keeps the name used at the time.
 
+**The same page for people** (owner, 23 Dec)
+
+- An owner with workers uses this same page to see which person did what. Pressing a person's name shows only their lines, with
+  their role in these books.
+- People are told apart by name, not by colour: colours mean "an agent did this". Work an agent prepared and a person accepted
+  shows both: who prepared it and who accepted it.
+- "Undo the whole run" is for agents and imports. A person's work is undone line by line, by someone whose role allows it.
+- It shows work in the books only: no hours, no scores and no ranking of people. A person who left keeps their name on what they did.
+- Who may open it stays as it is for the audit trail today: everyone who can open the books.
+
 **What keeps this page dependable**
 
 - One record, not two. The page reads the audit trail that already exists, whose records are chained so a changed or missing one
