@@ -6,7 +6,7 @@
   "utilityBills.name": "Utility bills",
   "utilityBills.what": "A notice when a utility bill is overdue or due within 7 days.",
   "bankMatching.name": "Bank matches",
-  "bankMatching.what": "A notice when a bank line has the same amount as an open invoice or bill.",
+  "bankMatching.what": "A notice when a bank line can be the payment of an open invoice or bill. The Bank page shows them.",
   "receiptProcessing.name": "Files without a record",
   "receiptProcessing.what": "A notice about files that are not linked to a bill or entry yet.",
   "monthEndChecklist.name": "Month-end checklist",

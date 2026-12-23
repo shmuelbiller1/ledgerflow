@@ -1270,6 +1270,10 @@
       "path": "/api/v1/transactions/bank-lines/apply-rules"
     },
     {
+      "method": "GET",
+      "path": "/api/v1/transactions/bank-lines/matches"
+    },
+    {
       "method": "POST",
       "path": "/api/v1/transactions/batch"
     },
@@ -50255,10 +50259,33 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "express-route:src/server/routes/transactions/reconcileRoutes.ts:transactionRouter.get '/bank-lines/matches'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/transactions/reconcileRoutes.ts",
+      "line": 163,
+      "operation": "transactionRouter.get '/bank-lines/matches'",
+      "fingerprint": "1db30d89f7e3120b2734ec7b12f7a8f7b43b63c354b3c67740abe8b8bdf230bf",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/bank-lines/matches'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "isWorkspaceMemberData"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/security-sec13c-money-routes.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "express-route:src/server/routes/transactions/reconcileRoutes.ts:transactionRouter.get '/reconciliation/status'#1",
       "kind": "express-route",
       "source": "src/server/routes/transactions/reconcileRoutes.ts",
-      "line": 161,
+      "line": 178,
       "operation": "transactionRouter.get '/reconciliation/status'",
       "fingerprint": "6f0489d3ad278a38b8a0f975d1f1fd8035e335d45bb7939a14d44918404611c3",
       "policy": "route-unreviewed",
@@ -50281,7 +50308,7 @@
       "id": "express-route:src/server/routes/transactions/reconcileRoutes.ts:transactionRouter.patch '/bank-lines/:id'#1",
       "kind": "express-route",
       "source": "src/server/routes/transactions/reconcileRoutes.ts",
-      "line": 133,
+      "line": 134,
       "operation": "transactionRouter.patch '/bank-lines/:id'",
       "fingerprint": "2a7eddea01c18717edc72c760dd46cc08b03f0245aeaacbca48a353b1394416d",
       "policy": "route-unreviewed",
@@ -50304,7 +50331,7 @@
       "id": "express-route:src/server/routes/transactions/reconcileRoutes.ts:transactionRouter.post '/bank-lines/:id/pay'#1",
       "kind": "express-route",
       "source": "src/server/routes/transactions/reconcileRoutes.ts",
-      "line": 98,
+      "line": 99,
       "operation": "transactionRouter.post '/bank-lines/:id/pay'",
       "fingerprint": "861290ead26b1bd60a6e33853c65b2f9b3d0e8c724d67a0179056488dd2b5648",
       "policy": "route-unreviewed",
@@ -50327,7 +50354,7 @@
       "id": "express-route:src/server/routes/transactions/reconcileRoutes.ts:transactionRouter.post '/bank-lines/:id/split'#1",
       "kind": "express-route",
       "source": "src/server/routes/transactions/reconcileRoutes.ts",
-      "line": 104,
+      "line": 105,
       "operation": "transactionRouter.post '/bank-lines/:id/split'",
       "fingerprint": "7fe5d7f47048d765f50eaab32231ee368448565465a1c01896aa515bd7d2bff7",
       "policy": "route-unreviewed",
@@ -50350,7 +50377,7 @@
       "id": "express-route:src/server/routes/transactions/reconcileRoutes.ts:transactionRouter.post '/bank-lines/apply-rules'#1",
       "kind": "express-route",
       "source": "src/server/routes/transactions/reconcileRoutes.ts",
-      "line": 112,
+      "line": 113,
       "operation": "transactionRouter.post '/bank-lines/apply-rules'",
       "fingerprint": "5b0444b63c347a2ea52867c5bbf987565133d462fe139fa655ee7d5853afbba2",
       "policy": "route-unreviewed",
@@ -50373,7 +50400,7 @@
       "id": "express-route:src/server/routes/transactions/reconcileRoutes.ts:transactionRouter.post '/reconcile'#1",
       "kind": "express-route",
       "source": "src/server/routes/transactions/reconcileRoutes.ts",
-      "line": 90,
+      "line": 91,
       "operation": "transactionRouter.post '/reconcile'",
       "fingerprint": "75b6e7d4f1e645cc3bc8aeb2c95716b276394509376e81f6a5affd7dc73f821b",
       "policy": "route-unreviewed",
@@ -50396,7 +50423,7 @@
       "id": "express-route:src/server/routes/transactions/reconcileRoutes.ts:transactionRouter.post '/reconciliation/clear'#1",
       "kind": "express-route",
       "source": "src/server/routes/transactions/reconcileRoutes.ts",
-      "line": 292,
+      "line": 309,
       "operation": "transactionRouter.post '/reconciliation/clear'",
       "fingerprint": "54ec0d1b3d0d3fca51e2c2a776308af7c87624ec96b20cc2d13ac81a0e94fb19",
       "policy": "route-unreviewed",
@@ -50419,7 +50446,7 @@
       "id": "express-route:src/server/routes/transactions/reconcileRoutes.ts:transactionRouter.post '/reconciliation/complete'#1",
       "kind": "express-route",
       "source": "src/server/routes/transactions/reconcileRoutes.ts",
-      "line": 319,
+      "line": 336,
       "operation": "transactionRouter.post '/reconciliation/complete'",
       "fingerprint": "5eb76e3cd8e1da29cc5740e21130ea1fbbe1f483fc332356e90d2463c0217911",
       "policy": "route-unreviewed",
@@ -50442,7 +50469,7 @@
       "id": "express-route:src/server/routes/transactions/reconcileRoutes.ts:transactionRouter.post '/reconciliation/match'#1",
       "kind": "express-route",
       "source": "src/server/routes/transactions/reconcileRoutes.ts",
-      "line": 197,
+      "line": 214,
       "operation": "transactionRouter.post '/reconciliation/match'",
       "fingerprint": "b0d7d96e98d7c729f38ef4ea5c6978bbcf1fba0732e6a809871529dc7d85fca7",
       "policy": "route-unreviewed",

@@ -3,7 +3,7 @@
  * hand, ignoring a line, undoing a match, automatic matching, and the account and search filters.
  * Every action goes to the server's /transactions/reconcile in one request.
  */
-import { stubFetchWithBodies } from './helpers/dom';
+import { stubBankPageFetch as stubFetchWithBodies } from './helpers/dom';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';

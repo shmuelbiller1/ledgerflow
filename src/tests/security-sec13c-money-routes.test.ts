@@ -1,5 +1,5 @@
 /**
- * SEC-13 slice (c): Route authorization tests for all 37 previously-untested
+ * SEC-13 slice (c): Route authorization tests for all 38 previously-untested
  * money, ledger, reconciliation, fixed-asset, payroll, and stock/landed-cost
  * Express routes across 12 route modules:
  *   - badDebtRoutes.ts (2)
@@ -322,6 +322,12 @@ const SLICE_C_ROUTES: readonly Sec13RouteSpec[] = [
     refusedRole: 'viewer',
   },
   {
+    label: 'reconcileRoutes GET /bank-lines/matches',
+    method: 'GET',
+    path: (ws) => `/api/v1/transactions/bank-lines/matches?workspaceId=${encodeURIComponent(ws)}`,
+    refusedRole: null,
+  },
+  {
     label: 'reconcileRoutes GET /reconciliation/status',
     method: 'GET',
     path: (ws) => `/api/v1/transactions/reconciliation/status?workspaceId=${encodeURIComponent(ws)}`,
@@ -412,8 +418,8 @@ describe('SEC-13(c) Money routes — signed-out HTTP gate & command role contrac
     await new Promise<void>((resolve) => server.close(() => resolve()));
   });
 
-  test('all 37 money routes refuse signed-out and bad-token callers with 401 before reaching handlers', async () => {
-    assert.equal(SLICE_C_ROUTES.length, 37);
+  test('all 38 money routes refuse signed-out and bad-token callers with 401 before reaching handlers', async () => {
+    assert.equal(SLICE_C_ROUTES.length, 38);
     await verifyUnauthenticatedGate(baseUrl, SLICE_C_ROUTES);
   });
 
@@ -506,7 +512,7 @@ describe(
       if (ctx) await ctx.close(['payRuns', 'assets', 'invoices', 'bankLines']);
     });
 
-    test('all 37 money routes refuse cross-workspace and under-privileged callers with 403', async () => {
+    test('all 38 money routes refuse cross-workspace and under-privileged callers with 403', async () => {
       await verifyCrossWorkspaceAndRoleGates(ctx, SLICE_C_ROUTES);
 
       // Cross-workspace transaction reversal by ID (even without body.workspaceId) must be refused and leave wsB untouched
@@ -529,6 +535,8 @@ describe(
         ctx.tokens.viewerA,
       );
       assert.equal(recStatus.status, 200);
+      const matches = await ctx.call('GET', `/api/v1/transactions/bank-lines/matches?workspaceId=${encodeURIComponent(ctx.wsA)}`, ctx.tokens.viewerA);
+      assert.equal(matches.status, 200);
 
       const stockCheck = await ctx.call(
         'GET',

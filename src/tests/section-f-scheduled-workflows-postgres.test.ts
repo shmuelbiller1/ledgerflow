@@ -9,9 +9,10 @@ import { randomUUID } from 'node:crypto';
 import { Firestore } from '../server/db/firestore';
 import { quoteIdent } from '../server/db/pg/sql';
 import { runDailyBankMatchingWorkflow } from '../server/services/scheduledWorkflows';
+import { findBankLineMatches } from '../server/services/bankLineMatchService';
 
 const url = process.env.LF_TEST_DATABASE_URL;
-const tables = ['bankLines', 'invoices', 'bills', 'chartAccounts', 'notifications'];
+const tables = ['bankLines', 'transactions', 'invoices', 'bills', 'customers', 'chartAccounts', 'notifications'];
 
 describe('Section F scheduled bank matching on PostgreSQL', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, () => {
   let live: Firestore;
@@ -81,8 +82,31 @@ describe('Section F scheduled bank matching on PostgreSQL', { skip: !url && 'LF_
     assert.equal(notices.rows[0].data.title, 'Bank lines to match: 2 to review');
     assert.match(notices.rows[0].data.message, /Customer payment/);
     assert.match(notices.rows[0].data.message, /Supplier payment/);
-    assert.equal(notices.rows[0].data.linkTab, 'sandbox-review');
+    assert.equal(notices.rows[0].data.linkTab, 'reconciliation');
     const posted = await live.pool.query(`select count(*)::int as count from public.transactions where workspace_id = $1`, [workspaceId]);
     assert.equal(posted.rows[0].count, 0, 'bank matching never posts a transaction');
+  });
+
+  test('PLAN §20: one certain match; money entered by hand, and only of this workspace, turns it into a question', { timeout: 60_000 }, async t => {
+    const id = `match-${randomUUID()}`; const other = `${id}-other`;
+    t.after(async () => { for (const table of tables) await live.pool.query(`delete from public.${quoteIdent(table)} where workspace_id = any($1)`, [[id, other]]); });
+    const put = (table: string, name: string, row: Record<string, unknown>, workspaceId = id) => live.doc(`${table}/${workspaceId}-${name}`).create({ id: `${workspaceId}-${name}`, workspaceId, ...row });
+    const pay = (name: string, cents: number, workspaceId = id, over = {}) => put('transactions', name, { date: '2026-12-11', description: 'By hand', status: 'completed', totalAmountCents: cents,
+      lines: [{ id: '1', accountId: `${id}-cash`, amountCents: cents }, { id: '2', accountId: `${id}-income`, amountCents: -cents }], ...over }, workspaceId);
+    await put('chartAccounts', 'cash', { name: 'Operating bank', type: 'asset', category: 'Cash' });
+    await put('chartAccounts', 'income', { name: 'Sales', type: 'revenue', category: 'Income' });
+    await put('customers', 'heron', { name: 'Blue Heron Catering LLC' });
+    await put('invoices', 'one', { status: 'sent', number: 'INV-1042', customerId: `${id}-heron`, currency: 'KWD', amountCents: 45125, issueDate: '2026-12-01' });
+    await put('invoices', 'two', { status: 'sent', number: 'INV-1043', customerId: `${id}-heron`, currency: 'KWD', amountCents: 8000, issueDate: '2026-12-01' });
+    await put('bankLines', 'one', { date: '2026-12-10', description: 'ACH BLUE HERON CATERING', status: 'pending', amountCents: 45125, accountId: `${id}-cash` });
+    await put('bankLines', 'two', { date: '2026-12-10', description: 'ACH BLUE HERON CATERING', status: 'pending', amountCents: 8000, accountId: `${id}-cash` });
+    // not the same money: another workspace, thrown away, going out, a different amount, matched to its own bank line
+    await pay('foreign', 45125, other); await pay('void', 45125, id, { status: 'void' }); await pay('out', -45125); await pay('less', 45000);
+    await pay('matched', 45125);
+    await put('bankLines', 'done', { date: '2026-12-11', description: 'Earlier', status: 'matched', amountCents: 45125, accountId: `${id}-cash`, matchedTransactionId: `${id}-matched` });
+    const verdicts = async () => { const found = await findBankLineMatches(live, id, { currency: 'KWD' }); return { waiting: found.waiting, of: Object.fromEntries(found.matches.map(m => [m.line.id.slice(id.length + 1), [m.verdict, ...m.reasons]])) }; };
+    assert.deepEqual(await verdicts(), { waiting: 2, of: { one: ['clear'], two: ['clear'] } });
+    await pay('hand', 45125);
+    assert.deepEqual(await verdicts(), { waiting: 2, of: { one: ['ask', 'alreadyRecorded'], two: ['clear'] } });
   });
 });
