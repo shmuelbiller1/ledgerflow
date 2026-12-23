@@ -15,6 +15,10 @@ removed from this list.
 Last updated: 2026-12-23 (Launch day added; every section was compared with the code on 22 Dec).
 
 
+## 23 Dec — Who may connect the Stripe account? (#1575)
+
+The new page "Get paid online" lets the owner **or an accountant** connect the Stripe account. Whoever connects it decides where your customers' money goes. Example: an accountant connects a Stripe account by mistake that is not yours, and a customer's payment lands there. Should only the owner connect it? The accountant would still choose which accounts the money is recorded in. **Default until you answer:** as it was before (owner or accountant). AI #1 suggests owner only. Nothing can go wrong before the Stripe key is added.
+
 ## 23 Dec — #1567 (work Flo does each day): migration to apply
 
 - [ ] `supabase/migrations/20261223040000_workspace_scheduled_work.sql` merged with #1567 (998991eb7). AI #1 had no database
@@ -139,7 +143,7 @@ Flo will be able to prepare draft bills from files while you are away. The first
 
 ## 21 Dec — Payment-volume limit (#1473): warn or block?
 
-**Answered by the owner (23 Dec): only a warning.** When a business passes its plan's monthly online payment volume, LedgerFlow says so to its owner. No customer payment and no payout is ever refused or held back because of it. AI #1 builds the warning; the refusal in #1549 is not used. The other limits (books, clients, storage, emails) are in since #1473 and still refuse.
+**Answered by the owner (23 Dec): only a warning.** When a business passes its plan's monthly online payment volume, LedgerFlow says so to its owner. No customer payment and no payout is ever refused or held back because of it. Built in #1569 (b27e8f140): Settings, Usage shows the amount, and the owner gets one notice a month. The refusal in #1549 is not used. The other limits (books, clients, storage, emails) are in since #1473 and still refuse.
 
 ## 19 Dec — One GitHub secret (needs you)
 
