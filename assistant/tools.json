@@ -13445,6 +13445,33 @@
       }
     },
     {
+      "name": "propose_workspace_scheduledwork",
+      "description": "Propose workspace.scheduledwork for review; never apply it to the live books. Turn one kind of daily work on or off: draft bills from new files, or a daily list of utility bills, bank matches, receipts or month-end steps; do not use it to run the work now.\nExample input: {\"work\":\"bankMatching\",\"on\":true}\nINVALID_INPUT: The work is not one of the five kinds. Choose one of the listed kinds.\nROLE_REQUIRED: The caller is not the workspace owner. Ask the owner to change this setting.\nPERSON_ONLY: The call came from an API key. Sign in and change it in Settings → Schedule.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "work": {
+            "type": "string",
+            "enum": [
+              "prepareBills",
+              "utilityBills",
+              "bankMatching",
+              "receiptProcessing",
+              "monthEndChecklist"
+            ]
+          },
+          "on": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "work",
+          "on"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "propose_workspace_settings",
       "description": "Propose workspace.settings for review; never apply it to the live books. Change the settings a person manages in Settings — time zone, fiscal year, money display, payment-term day list, templates, reminders, schedules, report notes, custom fields, default accounts, AI matching, and (while the books are empty) the home currency; do not use it to change the label axes, which have their own command.\nExample input: {\"timezone\":\"America/New_York\",\"fiscalYearStartMonth\":1,\"paymentTermDays\":[45,90]}\nINVALID_INPUT: A field is not one of the settings above, or a value is out of range (a fiscal month must be 1–12, a matching threshold 0–1, and paymentTermDays is a list of day counts from 1–365). Send only the settings named in the command definition, with values in range.\nROLE_REQUIRED: The caller is not an owner or an accountant. Ask a workspace owner or accountant to change these settings.\nCONFLICT: The home currency is being changed in a workspace that already holds transactions, invoices, bills or journal entries. Choose the currency while the books are empty; changing it later is a migration of every stored amount.\nNOT_FOUND: The workspace no longer exists. Choose an existing workspace.",
       "parametersJsonSchema": {

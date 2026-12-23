@@ -258,6 +258,7 @@ export const COMMAND_INPUT_SCHEMA_NAMES = {
   "workspace.revokeinvite": "CommandInput_workspace_revokeinvite",
   "workspace.savetemplate": "CommandInput_workspace_savetemplate",
   "workspace.scheduledeletion": "CommandInput_workspace_scheduledeletion",
+  "workspace.scheduledwork": "CommandInput_workspace_scheduledwork",
   "workspace.settings": "CommandInput_workspace_settings",
   "workspace.setupcomplete": "CommandInput_workspace_setupcomplete",
   "workspace.standardcosting": "CommandInput_workspace_standardcosting",
