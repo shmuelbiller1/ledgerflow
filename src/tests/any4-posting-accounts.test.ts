@@ -61,6 +61,19 @@ describe('a credit goes back to the accounts and labels of what it credits', () 
   });
 });
 
+describe('a full credit leaves nothing under any branch, to the cent', () => {
+  test('North 1, South 1 and tax 1: whoever got the odd cent of tax gives it back', async () => {
+    const small = { id: 'i3', number: 'I-3', date: '2026-09-10', status: 'pending', currency: 'EUR', amountCents: 3, taxVersion: 2, taxAmountCents: 1, items: [
+      { id: 'a', description: 'Goods', quantity: 1, amountCents: 1, accountId: 'sales', dimensions: north }, { id: 'b', description: 'Goods', quantity: 1, amountCents: 1, accountId: 'sales', dimensions: south }] } as unknown as Invoice;
+    const invoiced = await lines(async c => { await postInvoiceLedger('i3', small, ws, 'u1', undefined, c); }, {});
+    const credited = await credit({ ...note, invoiceId: 'i3', amountCents: 3, taxAmountCents: 1 }, [small]);
+    const left = new Map<string, number>();
+    for (const [id, place, cents] of [...invoiced, ...credited]) left.set(`${id} ${place}`, (left.get(`${id} ${place}`) || 0) + Number(cents));
+    assert.ok(invoiced.some(([id]) => id === 'tax'));
+    assert.deepEqual([...left.values()].filter(cents => cents !== 0), []);
+  });
+});
+
 describe('money kept back until a job is finished has its own receivable', () => {
   test('what is due now never lands on it, whichever account the chart lists first', async () => {
     const kept = account('kept', 'Retainage Withheld Receivable', 'asset', 'Receivables');

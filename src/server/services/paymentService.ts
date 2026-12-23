@@ -30,7 +30,9 @@ import {
   computeRetainageSplit,
   assertPaymentAllocation,
   openLabelWeights,
+  hasLabels,
   payeeLabels,
+  type LabelShare,
   documentClearing,
   paymentFxAccount,
   PaymentApplyError,
@@ -242,7 +244,7 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
     let paymentRate = 1;
     let documentRate: { recorded?: Partial<RateUsed>; date: string } | undefined;
     // DIM-1: each paid document's lines' labels, weighted by what this payment puts on that document
-    const labelWeights: Array<{ cents: number; dimensions?: Record<string, string> }> = [];
+    const labelWeights: LabelShare[][] = [];
     // EG-2: what each payment-ledger row needs from its document
     const allocDocs: Array<{ partyId: string | null; dueCents: number }> = [];
     const ledgerReady = allocations.length > 0 && await allocationLedgerReady(db, tx);
@@ -322,7 +324,7 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
         }
       });
 
-      labelWeights.push(...await openLabelWeights(db, tx, workspaceId, docData, alloc, ledgerReady));
+      labelWeights.push(await openLabelWeights(db, tx, workspaceId, docData, alloc, ledgerReady));
 
       // each document is cleared from the account its own entry put it on; only then from today's default
       const invoice = alloc.documentType === 'invoice';
@@ -464,6 +466,14 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
       : bookedRate;
     const rateOn = (r: RateUsed | null) => (r ? { rateUsedId: rateUsedId(r) } : {});
 
+    // each document is cleared under its own labels; the part held as an advance belongs to none yet
+    const offsetLines = buildOffsetLines({ isReceipt, paymentId, offsetAccountId: resolvedOffsetAccountId, offsetBaseCents, hasAdvance: !!advance, retainageSplits, retainageAccounts, clearedBaseByAlloc: clearedByAlloc, weightsByAlloc: labelWeights, rateOn, bookedRate });
+    const advanceLines = advance && advanceBaseCents > 0 ? [{
+      accountId: advance.id,
+      amountCents: isReceipt ? -advanceBaseCents : advanceBaseCents,
+      description: `${isReceipt ? 'Customer deposit' : 'Vendor prepayment'} held for Payment ${paymentId}`
+    }] : [];
+
     const ledgerTxData = {
       id: ledgerTxRef.id,
       uid,
@@ -483,7 +493,7 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
         ...(realizedFxCents !== 0 ? { paymentExchangeRate: settlementRate, realizedFxCents, ...(settlementRate === paymentRate ? { roundingDifferenceCents: realizedFxCents } : {}) } : {}),
         ...(bookedRate ? { ratesUsed: cashRate && cashRate !== bookedRate ? [bookedRate, cashRate] : [bookedRate] } : {}),
       },
-      lines: payeeLabels(labelWeights, amountCents, [
+      lines: payeeLabels(labelWeights.flat(), amountCents, [
         {
           accountId: cashAccountId,
           amountCents: isReceipt ? cashBaseCents : -(cashBaseCents - withheld),
@@ -495,19 +505,15 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
           amountCents: -withheld,
           description: `Tax withheld at source for Payment ${paymentId}`
         }] : []),
-        ...buildOffsetLines({ isReceipt, paymentId, offsetAccountId: resolvedOffsetAccountId, offsetBaseCents, hasAdvance: !!advance, retainageSplits, retainageAccounts, clearedBaseByAlloc: clearedByAlloc, rateOn, bookedRate }),
-        ...(advance && advanceBaseCents > 0 ? [{
-          accountId: advance.id,
-          amountCents: isReceipt ? -advanceBaseCents : advanceBaseCents,
-          description: `${isReceipt ? 'Customer deposit' : 'Vendor prepayment'} held for Payment ${paymentId}`
-        }] : []),
+        ...offsetLines,
+        ...advanceLines,
         // more home currency received than booked is a gain (credit); more paid out is a loss (debit)
         ...(fxAccount ? [{
           accountId: fxAccount.id,
           amountCents: isReceipt ? -realizedFxCents : realizedFxCents,
           description: `${settlementRate === paymentRate ? 'Currency rounding difference' : 'Realized exchange ' + ((isReceipt ? realizedFxCents > 0 : realizedFxCents < 0) ? 'gain' : 'loss')} for Payment ${paymentId}`
         }] : [])
-      ])
+      ], hasLabels(labelWeights) ? [...offsetLines, ...advanceLines] : [])
     };
     // A payment may carry a world through the documents it pays (their labels are copied to its lines).
     assertPostingOpen(paymentDate, wsData, uid, worldValuesOfEntry(ledgerTxData as never, wsData as never));

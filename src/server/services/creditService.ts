@@ -12,7 +12,7 @@ import { isPostable } from '../../lib/txFilters';
 import { convertMinorUnits } from '../../lib/currencyMinorUnits';
 import { lockMessage, postingLock, worldValuesOfEntry } from '../../lib/periodLock';
 import { formatTzDate } from '../../lib/calendarDate';
-import { payeeLabels } from './paymentOffsetLines';
+import { payeeLabels, type LabelShare } from './paymentOffsetLines';
 import { documentControl } from './postedControlService';
 import { postedControl } from '../../lib/postedControl';
 import { allocateCents, labelKey } from '../../kernel/templates/TransactionTemplates';
@@ -34,6 +34,8 @@ import { ALLOCATION_OPERATIONS, AllocationError, allocationId, allocationLedgerR
  * `credit-application-fx` entry in the same transaction moves it between the control account (A/R or A/P) and the
  * exchange gain/loss account, so the control account clears to the document's booked base; the row's
  * `transactionId` / `fxLineIndex` point at it. Its id derives from the row id, so a retry cannot post it twice.
+ * #1319 ANY-4: a credit linked to an old invoice stands on that invoice's receivable; used on an invoice that stands on
+ * another one, a `credit-application-transfer` entry moves the amount across (with the FX in it), so both end at zero.
  * An applied credit can't be voided (creditPosting.ts), so there is no undo path to reverse it yet.
  */
 
@@ -109,8 +111,10 @@ const todayIn = (workspace: DocumentData) => formatTzDate(new Date(), typeof wor
 type CreditRowArgs = {
   workspaceId: string; workspace: DocumentData; creditId: string; credit: DocumentData; documentId: string; document: DocumentData;
   amountCents: number; dueCents: number; date: string; operationId: string; uid: string;
-  /** the account the document's own entry put it on, looked up when an exchange entry is due */
+  /** the account the document's own entry put it on */
   controlId?: string;
+  /** the account the credit's own entry put it on, when that is another one: applying the credit moves it across */
+  creditControl?: { id: string; name: string; shares: LabelShare[] };
 };
 
 /** The `credit` row of one application (EG-2), before it is staged. */
@@ -149,28 +153,35 @@ async function chartOf(db: Firestore, t: Reads, workspaceId: string): Promise<Ac
 function creditFxEntry(db: Firestore, kind: CreditKind, row: NewAllocation, a: CreditRowArgs, accounts: Accounts) {
   const side = SIDES[kind];
   const fx = row.realizedFxCents;
-  const documentControl = a.document[kind === 'customer' ? 'arAccountId' : 'apAccountId'];
+  const ownControl = a.document[kind === 'customer' ? 'arAccountId' : 'apAccountId'];
   const mappedId = a.workspace.defaultAccountMappings?.[side.control];
-  const control = accounts.find(x => x.id === documentControl && !x.isArchived) || accounts.find(x => x.id === a.controlId) || accounts.find(x => x.id === mappedId) || tradeFirst(accounts).find(x => !x.isArchived && resolveAccountRole(x) === side.control);
+  const control = (a.creditControl ? undefined : accounts.find(x => x.id === ownControl && !x.isArchived)) || accounts.find(x => x.id === a.controlId) || accounts.find(x => x.id === mappedId) || tradeFirst(accounts).find(x => !x.isArchived && resolveAccountRole(x) === side.control);
   if (!control) throw new CreditError(400, `Add an ${side.control === 'ar' ? 'Accounts Receivable' : 'Accounts Payable'} account first`);
-  const fxAccount = accounts.find(x => !x.isArchived && (resolveAccountRole(x) === 'fx_rounding' || /exchange|fx/i.test(String(x.name || ''))) && ['income', 'expense', 'revenue'].includes(String(x.type).toLowerCase()));
-  if (!fxAccount) throw new CreditError(400, 'Add an exchange gain/loss account (category "Rounding Differences") before applying a credit at a different rate');
+  const fxAccount = fx === 0 ? undefined : accounts.find(x => !x.isArchived && (resolveAccountRole(x) === 'fx_rounding' || /exchange|fx/i.test(String(x.name || ''))) && ['income', 'expense', 'revenue'].includes(String(x.type).toLowerCase()));
+  if (fx !== 0 && !fxAccount) throw new CreditError(400, 'Add an exchange gain/loss account (category "Rounding Differences") before applying a credit at a different rate');
   const allocation = allocationId(row.kind, row.operationId, row.sourceId, row.documentId);
   const label = `${side.label} ${a.credit.number || a.creditId} applied to ${side.documentLabel} ${a.document.number || a.documentId}`;
   const gain = fx > 0;
-  const lines = [
-    { accountId: control.id, accountName: control.name, amountCents: fx, description: label },
-    { accountId: fxAccount.id, accountName: fxAccount.name, amountCents: -fx, description: `Realized exchange ${gain ? 'gain' : 'loss'}: ${label}` },
-  ];
+  const from = a.creditControl;
+  const sign = kind === 'customer' ? 1 : -1;
+  // a credit that stands on another account than the document leaves that one and clears the document's own; both sides
+  // keep the labels the credit was issued with
+  const lines = payeeLabels(from?.shares || [], 0, [
+    ...(from ? [
+      { accountId: from.id, accountName: from.name, amountCents: sign * row.baseSettledCents, description: label },
+      { accountId: control.id, accountName: control.name, amountCents: -sign * row.baseClearedCents, description: label },
+    ] : [{ accountId: control.id, accountName: control.name, amountCents: fx, description: label }]),
+    ...(fxAccount ? [{ accountId: fxAccount.id, accountName: fxAccount.name, amountCents: -fx, description: `Realized exchange ${gain ? 'gain' : 'loss'}: ${label}` }] : []),
+  ]);
   const ref = db.collection('transactions').doc(`cafx-${allocation}`);
   return {
-    ref, fxLineIndex: 1,
+    ref, fxLineIndex: fxAccount ? lines.findIndex(l => l.accountId === fxAccount.id) : null,
     entry: {
-      id: ref.id, uid: a.uid, workspaceId: a.workspaceId, date: a.date, description: `Exchange difference: ${label}`,
-      totalAmountCents: Math.abs(fx), currency: bookCurrencyOf(a.workspace), exchangeRate: 1, status: 'completed', type: 'actual',
+      id: ref.id, uid: a.uid, workspaceId: a.workspaceId, date: a.date, description: from ? label : `Exchange difference: ${label}`,
+      totalAmountCents: from ? Math.max(row.baseSettledCents, row.baseClearedCents) : Math.abs(fx), currency: bookCurrencyOf(a.workspace), exchangeRate: 1, status: 'completed', type: 'actual',
       createdAt: new Date().toISOString(),
       metadata: {
-        type: 'credit-application-fx', allocationId: allocation, creditId: a.creditId, creditKind: kind, documentId: a.documentId,
+        type: from ? 'credit-application-transfer' : 'credit-application-fx', allocationId: allocation, creditId: a.creditId, creditKind: kind, documentId: a.documentId,
         documentType: side.documentType, [side.party]: a.document[side.party] || null, realizedFxCents: fx,
         documentCurrency: row.currency, documentAmountCents: row.amountCents, documentExchangeRate: row.documentRate, creditExchangeRate: row.settlementRate,
       },
@@ -179,11 +190,27 @@ function creditFxEntry(db: Firestore, kind: CreditKind, row: NewAllocation, a: C
   };
 }
 
-/** Stages the `credit` row and, when its FX is not zero, its `credit-application-fx` entry (EG-2). */
+/** Looks up the accounts the credit's and the document's own entries stand on (read before any write). */
+async function findControls(db: Firestore, t: DbTransaction, kind: CreditKind, a: CreditRowArgs, accounts: Accounts): Promise<void> {
+  const side = SIDES[kind];
+  const document = await documentControl(db, t, a.workspaceId, side.documentType, a.documentId, a.document, accounts);
+  a.controlId = document?.id;
+  const issuance = await liveIssuance(db, t as never, kind, a.workspaceId, a.creditId) as Transaction[];
+  const credit = postedControl(issuance, accounts);
+  if (!document || !credit || credit.id === document.id) return;
+  const shares = issuance.flatMap(e => e.lines || []).filter(l => l.accountId === credit.id)
+    .map(l => ({ cents: Math.abs(l.amountCents), ...(l.dimensions ? { dimensions: l.dimensions } : {}) }));
+  a.creditControl = { id: credit.id, name: credit.name, shares };
+}
+
+/**
+ * Stages the `credit` row and, when its FX is not zero or the credit stands on another control account than the
+ * document, its entry (EG-2).
+ */
 function stageCreditRow(db: Firestore, t: Parameters<typeof recordAllocation>[1] & Parameters<typeof ledgerCreate>[0], kind: CreditKind, a: CreditRowArgs, accounts: Accounts | null): string | null {
   const row = creditRowOf(kind, a);
   let transactionId: string | null = null;
-  if (row.realizedFxCents !== 0) {
+  if (row.realizedFxCents !== 0 || a.creditControl) {
     if (!accounts) throw new Error('credit-application-fx: the chart was not read');
     const fx = creditFxEntry(db, kind, row, a, accounts);
     ledgerCreate(t, fx.ref, fx.entry);
@@ -275,9 +302,9 @@ export async function applyCredit(db: Firestore, input: ApplyCreditInput, outerT
       workspaceId: input.workspaceId, workspace, creditId: input.creditId, credit, documentId: input.documentId, document,
       amountCents, dueCents: due, date, operationId, uid: input.uid || 'system',
     };
-    // the chart is read only when an FX entry is due, and before any write
-    const accounts = ledgerReady && creditRowOf(input.kind, rowArgs).realizedFxCents !== 0 ? await chartOf(db, t, input.workspaceId) : null;
-    if (accounts) rowArgs.controlId = (await documentControl(db, t, input.workspaceId, side.documentType, input.documentId, document, accounts))?.id;
+    // the accounts both stand on, before any write
+    const accounts = ledgerReady ? await chartOf(db, t, input.workspaceId) : null;
+    if (accounts) await findControls(db, t, input.kind, rowArgs, accounts);
 
     const newRemaining = remaining - amountCents;
     const newPaid = (document.amountPaidCents || 0) + amountCents;
@@ -379,7 +406,7 @@ export async function autoApplyCredits(db: Firestore, input: { workspaceId: stri
     // G-19 (#893): bills still waiting for approval over the limit are left out
     const settleable = input.kind === 'vendor' ? documents.filter(d => !billAwaitsApproval(d, workspace)) : documents;
     const applications = planCreditApplications(input.kind, ledgerReady ? credits.filter(c => datable(c)) : credits, ledgerReady ? settleable.filter(d => datable(d)) : settleable, bookCurrencyOf(workspace));
-    // EG-2: the rows and their FX entries, worked out before any write (the chart is read only when one is due)
+    // EG-2: the rows and their FX entries, worked out before any write
     const operationId = db.collection(ALLOCATION_OPERATIONS).doc().id;
     const rowArgs: CreditRowArgs[] = [];
     if (ledgerReady) {
@@ -394,8 +421,8 @@ export async function autoApplyCredits(db: Firestore, input: { workspaceId: stri
         dueLeft.set(a.documentId, due - a.amountCents);
       }
     }
-    const accounts = rowArgs.some(r => creditRowOf(input.kind, r).realizedFxCents !== 0) ? await chartOf(db, t, input.workspaceId) : null;
-    if (accounts) for (const r of rowArgs) r.controlId = (await documentControl(db, t, input.workspaceId, side.documentType, r.documentId, r.document, accounts))?.id;
+    const accounts = rowArgs.length ? await chartOf(db, t, input.workspaceId) : null;
+    if (accounts) for (const r of rowArgs) await findControls(db, t, input.kind, r, accounts);
     const now = new Date().toISOString();
     const creditUsed = new Map<string, number>();
     const documentPaid = new Map<string, number>();

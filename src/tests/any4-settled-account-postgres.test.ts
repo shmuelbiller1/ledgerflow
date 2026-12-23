@@ -3,7 +3,9 @@
  * put right, must still be settled there. Worked by hand, whole euros:
  *   old invoice 500 on 1225 (kept back), new invoice 300 on 1210 (receivable); one payment of 800 clears both;
  *   old invoice 200 on 1225: 50 credited, 30 of the credit paid back and 20 used, 90 paid, 90 written off: 200 - 20 - 90 - 90 = 0;
- *   an advance of 100 used on an old invoice of 100. Every receivable ends at 0.
+ *   an advance of 100 used on an old invoice of 100;
+ *   an old invoice of 70, paid, is credited 70 and the credit used on a new invoice of 70: it moves from 1225 to 1210;
+ *   old invoice 60 North, new invoice 40 South, one payment of 130 (30 stays as a deposit): each branch ends at 0. Every receivable ends at 0.
  */
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
@@ -21,7 +23,7 @@ describe('what settles a document goes where its own entry put it', { skip: !pro
     await receivable('');
     return id;
   };
-  const owed = async () => { const tb = await c.trialBalance('2026-09-30'); return [tb['1210'] || 0, tb['1225'] || 0]; };
+  const owed = async () => { const tb = await c.trialBalance('2026-12-31'); return [tb['1210'] || 0, tb['1225'] || 0]; };
   const pay = (amountCents: number, allocations: Array<[string, number]>) => c.run('payment.receive', {
     customerId, amountCents, paymentDate: '2026-09-10', paymentMethod: 'bank_transfer', cashAccountId: c.account('1010'), allocations: allocations.map(([documentId, cents]) => ({ documentId, documentType: 'invoice', amountCents: cents })),
   });
@@ -54,11 +56,36 @@ describe('what settles a document goes where its own entry put it', { skip: !pro
     assert.deepEqual(await owed(), [0, 0]);
   });
 
+  for (const auto of [false, true]) test(`a credit of an old, paid invoice used on a new one moves between the two accounts${auto ? ' (applied automatically)' : ''}`, { timeout: 60_000 }, async () => {
+    const n = auto ? 'A' : 'M';
+    const old = await invoiced('1225', `I-5${n}`, 70_00);
+    await pay(70_00, [[old, 70_00]]);
+    const creditId = `${c.id}_CN-2${n}`;
+    await c.run('document.post', { action: 'create', collection: 'creditNotes', docId: creditId, data: { number: `CN-2${n}`, customerId, customerName: 'Acme', invoiceId: old, date: '2026-09-11', status: 'open', currency: 'EUR', amountCents: 70_00, remainingCents: 70_00 } });
+    const now = await invoiced('', `I-6${n}`, 70_00);
+    assert.deepEqual(await owed(), [70_00, -70_00]);
+    if (auto) await c.run('payment.creditsautoapply', { kind: 'customer' });
+    else await c.run('payment.creditapply', { kind: 'customer', creditId, documentId: now, amountCents: 70_00, date: '2026-09-12' });
+    const tb = await c.trialBalance('2026-12-31');
+    assert.deepEqual([tb['1210'] || 0, tb['1225'] || 0], [0, 0]);
+  });
+
   test('an advance used on an old invoice clears it there', { timeout: 60_000 }, async () => {
     const old = await invoiced('1225', 'I-4', 100_00);
     const paid = await pay(100_00, []);
     const paymentId = String(paid.paymentId ?? paid.id);
     await c.run('payment.apply', { paymentId, date: '2026-09-15', allocations: [{ documentId: old, documentType: 'invoice', amountCents: 100_00 }] });
     assert.deepEqual(await owed(), [0, 0]);
+  });
+
+  test('one payment for two branches on two accounts, part of it kept as a deposit: each branch ends at zero', { timeout: 60_000 }, async () => {
+    await receivable('1225');
+    const north = await c.invoice('I-7', 'Acme', '2026-09-01', '2026-09-30', [['4000', 60_00, { location: 'North' }]]);
+    await receivable('');
+    const south = await c.invoice('I-8', 'Acme', '2026-09-01', '2026-09-30', [['4000', 40_00, { location: 'South' }]]);
+    await pay(130_00, [[north, 60_00], [south, 40_00]]);
+    const lines = (await c.rows('transactions')).flatMap(t => t.lines);
+    const at = (code: string, location: string) => lines.filter(l => l.accountId === c.account(code) && l.dimensions?.location === location).reduce((sum, l) => sum + l.amountCents, 0);
+    assert.deepEqual(['1225', '1210', '1010'].map(code => [at(code, 'North'), at(code, 'South')]), [[0, 0], [0, 0], [60_00, 40_00]]);
   });
 });
