@@ -13,7 +13,8 @@ import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useEntityOperations } from '../../hooks/useEntityOperations';
 import { formatCurrency, formatDate, getLocalDateISO } from '../../lib/utils';
 import { calculateDueDate } from '../../lib/paymentTerms';
-import { entryValueCents, formatDuration, invoiceLinesFromTime, MAX_DESCRIPTION, parseDuration, STATUS_LABEL, timeProblem, type TimeEntry, type TimeRates } from '../../lib/timeEntries';
+import { DEFAULT_WORKSPACE_DIMENSIONS } from '../../lib/dimensionUtils';
+import { entryValueCents, formatDuration, invoiceLinesFromTime, MAX_DESCRIPTION, parseDuration, projectLabelOf, STATUS_LABEL, timeProblem, type TimeEntry, type TimeRates } from '../../lib/timeEntries';
 import { useHandOvers } from './useHandOvers';
 import TimeRatesPanel from './TimeRatesPanel';
 import { EmptyState } from '../ui/EmptyState';
@@ -80,6 +81,7 @@ export default function TimeView() {
   const customers = useLedgerStore(s => s.customers);
   const projects = useLedgerStore(s => s.projects);
   const invoices = useLedgerStore(s => s.invoices);
+  const dimensionNodes = useLedgerStore(s => s.dimensionNodes);
   const { addEntity } = useEntityOperations();
   const { people } = useHandOvers();
   const [entries, setEntries] = useState<TimeEntry[] | null>(null);
@@ -158,7 +160,7 @@ export default function TimeView() {
   const waiting = all.filter(e => e.status === 'submitted');
   const billable = all.filter(e => e.billable && e.status === 'approved' && !e.invoiceId && (!billFor || e.customerId === billFor));
   const billCustomers = [...new Set(all.filter(e => e.billable && e.status === 'approved' && !e.invoiceId).map(e => e.customerId || ''))].filter(Boolean);
-  const lines = invoiceLinesFromTime(billable, rates);
+  const lines = invoiceLinesFromTime(billable, rates, projectLabelOf(projects || [], workspace?.dimensions || DEFAULT_WORKSPACE_DIMENSIONS, dimensionNodes || []));
   const billTotal = lines.reduce((s, l) => s + l.amountCents, 0);
 
   // #97: an invoice made for these hours whose "mark invoiced" step failed; a retry links that one

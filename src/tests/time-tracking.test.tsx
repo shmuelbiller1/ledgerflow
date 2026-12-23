@@ -12,7 +12,7 @@ import React from 'react';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { entryValueCents, invoiceLinesFromTime, parseDuration, rateFor, timeProblem, timerMinutes, type TimeEntry } from '../lib/timeEntries';
+import { entryValueCents, invoiceLinesFromTime, parseDuration, projectLabelOf, rateFor, timeProblem, timerMinutes, type TimeEntry } from '../lib/timeEntries';
 import TimeTimer from '../components/collaboration/TimeTimer';
 import TimeView from '../components/collaboration/TimeView';
 import { setComponentWorkspace } from './helpers/componentFixtures';
@@ -20,6 +20,7 @@ import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { getSupabase } from '../lib/db/client';
 import { makeCustomer } from './fixtures';
+import type { DimensionNode } from '../types';
 
 const entry = (fields: Partial<TimeEntry>): TimeEntry => ({ id: 'e', kind: 'timeEntry', workspaceId: 'w', person: 'p1', date: '2026-10-05', minutes: 90, description: 'Design', billable: true, customerId: 'c1', status: 'approved', createdAt: '2026-10-05T10:00:00Z', ...fields });
 
@@ -52,6 +53,17 @@ describe('The rules', () => {
     ], { customers: { c1: 10000 } });
     assert.deepEqual(lines.map(l => [l.id, l.quantity, l.rateCents, l.amountCents]), [['time-a', 1.5, 10000, 15000], ['time-b', 0.75, 10000, 7500]]);
     assert.equal(lines[0].description, '2026-10-05 · Design (1:30 h)');
+  });
+
+  test('hours on a project are billed under its Project label, as the form stores it, when the books have that label', () => {
+    const projects = [{ id: 'pr1', name: 'Website ' }, { id: 'pr2', name: 'Unlisted' }];
+    const nodes = [{ id: 'WEB', dimensionId: 'project', description: 'website' }, { id: 'pr2', dimensionId: 'location', description: 'Unlisted' }] as DimensionNode[];
+    const label = (axes: string[], projectId?: string) => invoiceLinesFromTime([entry({ projectId })], {}, projectLabelOf(projects, axes.map(id => ({ id })), nodes))[0].dimensions;
+    assert.deepEqual(label(['client', 'project'], 'pr1'), { project: 'WEB' }, 'the value of the same name');
+    assert.deepEqual(label(['project'], 'pr2'), { project: 'Unlisted' }, 'no such value: the name');
+    assert.equal(label(['location'], 'pr1'), undefined, 'the books have no Project label');
+    assert.equal(label(['project']), undefined, 'time on no project');
+    assert.equal(label(['project'], 'gone'), undefined);
   });
 });
 

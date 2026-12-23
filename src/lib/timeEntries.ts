@@ -6,6 +6,8 @@
  * Kept with the workspace's documents (kind "timeEntry", and one "timeRates"), written by the server
  * only (src/server/services/timeService.ts).
  */
+import type { DimensionNode } from '../types';
+
 export const TIME_KIND = 'timeEntry';
 export const RATES_KIND = 'timeRates';
 export const MAX_DESCRIPTION = 300;
@@ -91,12 +93,29 @@ export function ratesProblem(rates: unknown): string | null {
   return null;
 }
 
-/** V-06: approved billable time not yet invoiced, as invoice lines (hours to two decimals, the rate, the amount). */
-export function invoiceLinesFromTime(entries: TimeEntry[], rates: TimeRates | undefined) {
+/**
+ * The Project label of time logged on a project, when the books have that label: the label's own value of the same
+ * name if there is one (as the form stores it), else the project's name.
+ */
+export function projectLabelOf(projects: ReadonlyArray<{ id: string; name: string }>, axes: ReadonlyArray<{ id: string }>, nodes: readonly DimensionNode[] = []) {
+  return (projectId: string | undefined): Record<string, string> | undefined => {
+    const name = projects.find(p => p.id === projectId)?.name.trim();
+    if (!name || !axes.some(a => a.id === 'project')) return undefined;
+    const same = (text: string) => text.trim().toLowerCase() === name.toLowerCase();
+    return { project: nodes.find(n => n.dimensionId === 'project' && (n.id === projectId || same(n.description)))?.id ?? name };
+  };
+}
+
+/**
+ * V-06: approved billable time not yet invoiced, as invoice lines (hours to two decimals, the rate, the amount). A line
+ * for work on a project carries its label, so the income shows under the project (#1319 ANY-4).
+ */
+export function invoiceLinesFromTime(entries: TimeEntry[], rates: TimeRates | undefined, labelsOf: (projectId: string | undefined) => Record<string, string> | undefined = () => undefined) {
   return entries
     .filter(e => e.billable && e.status === 'approved' && !e.invoiceId)
     .sort((a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt))
-    .map(e => ({
+    .map(e => ({ e, dimensions: labelsOf(e.projectId) }))
+    .map(({ e, dimensions }) => ({
       id: `time-${e.id}`,
       description: `${e.date} · ${e.description} (${formatDuration(e.minutes)} h)`,
       quantity: Math.round(e.minutes / 60 * 100) / 100,
@@ -104,6 +123,7 @@ export function invoiceLinesFromTime(entries: TimeEntry[], rates: TimeRates | un
       amountCents: entryValueCents(e, rates),
       // no account picked: posting uses the workspace's income account
       accountId: '',
+      ...(dimensions ? { dimensions } : {}),
       metadata: { timeEntryId: e.id },
     }));
 }
