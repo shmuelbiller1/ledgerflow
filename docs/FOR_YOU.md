@@ -28,9 +28,11 @@ Until then, freezing and approving a large run does not work. Everything else is
 - [x] **Two checkout tabs (LB-05).** The second subscription is cancelled and refunded. Done in #1548.
 - [x] **View-only members and shared AI credits (LB-07).** They cannot spend them. Done in #1548.
 - [x] **Older Stripe notice addresses (LB-04).** Removed in #1548.
-- [ ] **Link codes (LB-28).** Kept where only the server reads them; sent links keep working. In two steps: #1551
+- [x] **Link codes (LB-28).** Kept where only the server reads them; sent links keep working. In two steps: #1551
   (merged, ceab268f3), then the move. Each needs a database change applied after its merge.
 - [x] `supabase/migrations/20261222230000_public_link_codes.sql` (from #1551) applied to the live database on 22 Dec.
+- [x] `supabase/migrations/20261222233000_move_public_link_codes.sql` (from #1560) applied to the live database on 23 Dec.
+  No codes were on the live rows, so nothing had to move.
 
 **Two settings only you can change (after #1548):**
 - [ ] In Vercel, add `STRIPE_CONNECT_WEBHOOK_SECRET` (the signing secret of the Stripe **Connect** endpoint). Until
