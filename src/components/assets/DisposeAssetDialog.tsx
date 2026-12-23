@@ -159,10 +159,15 @@ export default function DisposeAssetDialog({ asset, accounts, workspaceId, today
             </div>
           )}
           <p role="status" className="text-[var(--text)] bg-[var(--ink)] border border-[var(--line)] rounded-lg p-3">
-            {share ? `Book value of ${percent}% on that date` : 'Book value on that date'}: {formatCurrency(book, currency)} (cost {formatCurrency(shareCost, currency)}, depreciation {formatCurrency(shareDepreciation, currency)}
-            {depreciation > posted ? (share ? `; ${formatCurrency(depreciation - posted, currency)} of depreciation still due on the whole asset is posted now` : `, of which ${formatCurrency(depreciation - posted, currency)} is posted now`) : ''}).{' '}
-            {gainLoss === 0 ? 'No gain or loss.' : `${gainLoss > 0 ? 'Gain' : 'Loss'} on disposal: ${formatCurrency(Math.abs(gainLoss), currency)}.`}
-            {share ? ` ${formatCurrency(share.remainingCostCents, currency)} of cost stays on the register.` : ''}
+            {share
+              ? (depreciation > posted
+                ? `Book value of ${percent}% on that date: ${formatCurrency(book, currency)} (cost ${formatCurrency(shareCost, currency)}, depreciation ${formatCurrency(shareDepreciation, currency)}; ${formatCurrency(depreciation - posted, currency)} of depreciation still due on the whole asset is posted now).`
+                : `Book value of ${percent}% on that date: ${formatCurrency(book, currency)} (cost ${formatCurrency(shareCost, currency)}, depreciation ${formatCurrency(shareDepreciation, currency)}).`)
+              : (depreciation > posted
+                ? `Book value on that date: ${formatCurrency(book, currency)} (cost ${formatCurrency(shareCost, currency)}, depreciation ${formatCurrency(shareDepreciation, currency)}, of which ${formatCurrency(depreciation - posted, currency)} is posted now).`
+                : `Book value on that date: ${formatCurrency(book, currency)} (cost ${formatCurrency(shareCost, currency)}, depreciation ${formatCurrency(shareDepreciation, currency)}).`)}{' '}
+            <>{gainLoss === 0 ? 'No gain or loss.' : `${gainLoss > 0 ? 'Gain' : 'Loss'} on disposal: ${formatCurrency(Math.abs(gainLoss), currency)}.`}</>
+            {share && <> {formatCurrency(share.remainingCostCents, currency)} of cost stays on the register.</>}
           </p>
           <div className="flex justify-end gap-3 pt-1">
             <button type="button" onClick={requestClose} className="px-4 py-2 text-sm rounded-lg text-[var(--text)] hover:bg-[var(--ink)]">Cancel</button>

@@ -23,18 +23,21 @@ import { FINANCIAL_ALGORITHMS } from '../../lib/financial-algorithms';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { AlgorithmDefinition } from '../../lib/algorithms/types';
 
-const CATEGORIES = [
-  'All', 
-  'Speed Dial', 
-  "Something's wrong", 
-  "It's month-end", 
-  "Where's the money going", 
-  "Can I afford it", 
-  "Tax time", 
-  "Set me up"
-];
+type ToolGroup = 'all' | 'speed-dial' | 'wrong' | 'month-end' | 'money' | 'afford' | 'tax' | 'setup';
 
-const getMomentGroup = (algo: AlgorithmDefinition): string => {
+const GROUP_LABELS: Record<ToolGroup, string> = {
+  all: 'All',
+  'speed-dial': 'Speed Dial',
+  wrong: "Something's wrong",
+  'month-end': "It's month-end",
+  money: "Where's the money going",
+  afford: 'Can I afford it',
+  tax: 'Tax time',
+  setup: 'Set me up',
+};
+const CATEGORIES = Object.keys(GROUP_LABELS) as ToolGroup[];
+
+const getMomentGroup = (algo: AlgorithmDefinition): Exclude<ToolGroup, 'all' | 'speed-dial'> => {
   const id = algo.id;
   const tags = (algo.tags || []).map(t => t.toLowerCase());
   const domain = (algo.domain || '').toLowerCase();
@@ -46,7 +49,7 @@ const getMomentGroup = (algo: AlgorithmDefinition): string => {
     tags.some(t => t.includes('tax') || t.includes('1099')) ||
     name.includes('1099') || name.includes('sales tax')
   ) {
-    return "Tax time";
+    return 'tax';
   }
 
   // 2. Something's wrong (Forensics, Audit, Anomalies, Duplicates, Policy Violations)
@@ -55,7 +58,7 @@ const getMomentGroup = (algo: AlgorithmDefinition): string => {
     domain === 'forensics' ||
     tags.some(t => t.includes('fraud') || t.includes('outlier') || t.includes('anomaly'))
   ) {
-    return "Something's wrong";
+    return 'wrong';
   }
   
   // 3. It's month-end (Reconciliation, General Ledger, Payroll, Close, Working Capital / Aging)
@@ -63,7 +66,7 @@ const getMomentGroup = (algo: AlgorithmDefinition): string => {
     ['gl-detail', 'payroll-summary', 'working_capital_aging', 'working-capital-aging', 'ops_2', 'ops_6', 'subset_sum_recon', 'recon_1', 'silent_micro_close', 'bank-rec-summary', 'continuous-close', 'continuous_close', 'moat_2'].includes(id) ||
     name.includes('general ledger') || name.includes('payroll') || name.includes('close') || name.includes('reconciliation')
   ) {
-    return "It's month-end";
+    return 'month-end';
   }
 
   // 4. Can I afford it (Runway, Burn, Budget vs Actual, Monte Carlo, Solvency, Liquidity, CCC, Capital Budgeting)
@@ -71,7 +74,7 @@ const getMomentGroup = (algo: AlgorithmDefinition): string => {
     ['budget-vs-actual', 'runway_burn', 'cash-runway', 'planning_runway', 'planning_3', 'monte_carlo', 'monte-carlo', 'planning_4', 'wacc_capital', 'capital-budgeting', 'valuation_1', 'liquidity_stress', 'liquidity-stress', 'planning_5', 'altman-z-score', 'valuation_2', 'cash-conversion-cycle', 'ops_1', 'interest-rate-sensitivity', 'treasury_2', 'currency-exposure', 'treasury_1', 'valuation_3', 'niche_1'].includes(id) ||
     name.includes('budget') || name.includes('runway') || name.includes('solvency') || name.includes('liquidity') || name.includes('wacc')
   ) {
-    return "Can I afford it";
+    return 'afford';
   }
 
   // 5. Set me up (Auto setup, Rule induction, NL entry grammar, Inference, Token weighting, Setup)
@@ -80,21 +83,21 @@ const getMomentGroup = (algo: AlgorithmDefinition): string => {
     domain === 'system' ||
     name.includes('setup') || name.includes('induction')
   ) {
-    return "Set me up";
+    return 'setup';
   }
 
   // 6. Where's the money going (Concentration, Profitability, Expense velocity, Churn, Subscriptions)
-  return "Where's the money going"; // Default fallback
+  return 'money'; // Default fallback
 };
 
 const getIconForGroup = (group: string) => {
   switch (group) {
-    case "Something's wrong": return AlertTriangle;
-    case "It's month-end": return CalendarCheck;
-    case "Where's the money going": return TrendingDown;
-    case "Can I afford it": return PiggyBank;
-    case "Tax time": return Landmark;
-    case "Set me up": return Wrench;
+    case 'wrong': return AlertTriangle;
+    case 'month-end': return CalendarCheck;
+    case 'money': return TrendingDown;
+    case 'afford': return PiggyBank;
+    case 'tax': return Landmark;
+    case 'setup': return Wrench;
     default: return Activity;
   }
 };
@@ -115,7 +118,7 @@ const TOOLS = Object.values(FINANCIAL_ALGORITHMS).map((algo) => {
 const DEFAULT_SPEED_DIAL = ['duplicate-detection', 'anomaly-detection', 'benfords-law', 'working-capital-aging'];
 
 export default function ToolsCatalog({ isEmbedded }: { isEmbedded?: boolean } = {}) {
-  const [activeCat, setActiveCat] = useState('All');
+  const [activeCat, setActiveCat] = useState<ToolGroup>('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [activeSandbox, setActiveSandbox] = useState<{ id: string, name: string } | null>(null);
 
@@ -160,9 +163,9 @@ export default function ToolsCatalog({ isEmbedded }: { isEmbedded?: boolean } = 
   };
 
   const filteredTools = TOOLS.filter(t => {
-    const matchesCat = activeCat === 'All' 
+    const matchesCat = activeCat === 'all' 
       ? true 
-      : activeCat === 'Speed Dial' 
+      : activeCat === 'speed-dial' 
         ? speedDialIds.includes(t.id) 
         : t.cat === activeCat;
     
@@ -251,8 +254,8 @@ export default function ToolsCatalog({ isEmbedded }: { isEmbedded?: boolean } = 
                 activeCat === cat ? "bg-[var(--brass)] text-[var(--ink)] shadow-md font-bold" : "bg-[var(--surface)] border border-[var(--line)] text-[var(--muted)] hover:border-[var(--brass-line)] hover:text-[var(--text)]"
               )}
             >
-              {cat === 'Speed Dial' && <Star aria-hidden="true" size={12} className={activeCat === cat ? "fill-[var(--text)]" : "border-[var(--warn-line)] text-[var(--warn)]"} />}
-              {cat}
+              {cat === 'speed-dial' && <Star aria-hidden="true" size={12} className={activeCat === cat ? "fill-[var(--text)]" : "border-[var(--warn-line)] text-[var(--warn)]"} />}
+              {GROUP_LABELS[cat]}
             </button>
           ))}
        </div>
@@ -299,7 +302,7 @@ export default function ToolsCatalog({ isEmbedded }: { isEmbedded?: boolean } = 
                       <div>
                          <h3 className="text-lg font-black text-[var(--text)] tracking-tight uppercase mb-2 leading-tight pr-12">{tool.name}</h3>
                          <div className="flex flex-wrap items-center gap-1.5 mb-3">
-                            <span className="text-xs font-black text-[var(--muted)] uppercase tracking-widest">{tool.cat}</span>
+                            <span className="text-xs font-black text-[var(--muted)] uppercase tracking-widest">{GROUP_LABELS[tool.cat]}</span>
                             {tool.requires && tool.requires.length > 0 && (
                               <>
                                 <span className="text-[var(--muted)] opacity-40 text-xs">•</span>

@@ -22,8 +22,7 @@ export function SaveRetryBanner({ failure, onRetry, onDismiss, busy = false }: S
   const [running, setRunning] = useState(false);
   if (!failure || !failure.retryable) return null;
   const locked = busy || running;
-  const noun =
-    failure.operation === 'create' ? 'save' : failure.operation === 'update' ? 'update' : 'save';
+  const noun = failure.operation === 'update' ? 'update' : 'save';
   return (
     <div
       role="status"

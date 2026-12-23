@@ -19,7 +19,8 @@ export interface ImportDuplicateChoicesProps {
 
 const ON_WORDS: Record<ImportMatch['on'][number], string> = { name: 'name', email: 'email', taxId: 'tax number' };
 
-export default function ImportDuplicateChoices({ noun, matches, choices, onChange, disabled }: ImportDuplicateChoicesProps) {
+export default function ImportDuplicateChoices({ noun: side, matches, choices, onChange, disabled }: ImportDuplicateChoicesProps) {
+  const noun = side === 'customer' ? 'customer' : 'vendor';
   if (matches.length === 0) return null;
   const chosen = matches.map(m => choices[m.row] || 'skip');
   const updates = chosen.filter(c => c === 'update').length;

@@ -262,7 +262,7 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
                             <li>{`Registered: ${userDetail.user.createdAt || 'Unknown'} · last updated: ${userDetail.user.updatedAt || 'Unknown'}`}</li>
                             <li>{`Email verified: ${userDetail.user.auth.emailVerified === null ? 'Unavailable' : userDetail.user.auth.emailVerified ? 'yes' : 'no'} · provider: ${userDetail.user.auth.provider || 'Unavailable'} · MFA: ${userDetail.user.auth.mfaEnrolled === null ? 'Unavailable' : userDetail.user.auth.mfaEnrolled ? 'enrolled' : 'not enrolled'}`}</li>
                             <li>{`Last sign-in: ${userDetail.user.auth.lastSignInAt || 'Unavailable'}`}</li>
-                            <li>{`Claims vs directory: ${userDetail.identity.claimAdmin === null ? 'no claim' : userDetail.identity.claimAdmin ? 'admin claim' : 'no admin claim'} / directory ${userDetail.identity.directoryAdmin ? 'admin' : 'client'}${userDetail.identity.claimSyncNeeded ? ' · projection needs repair' : ''}${userDetail.identity.needsReview ? ' · needs review' : ''}`}</li>
+                            <li>{`Claims vs directory: ${userDetail.identity.claimAdmin === null ? 'no claim' : userDetail.identity.claimAdmin ? 'admin claim' : 'no admin claim'} / directory ${userDetail.identity.directoryAdmin ? 'admin' : 'client'}`}{userDetail.identity.claimSyncNeeded && <> · projection needs repair</>}{userDetail.identity.needsReview && <> · needs review</>}</li>
                             {userDetail.identity.notes.map(note => <li key={note} className="text-[var(--warn)]">{note}</li>)}
                           </ul>
                         </section>

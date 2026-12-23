@@ -553,7 +553,7 @@ function Vault() {
               {documents.length > 0 && filtersActive ? (
                 <>
                   <h2 className="text-3xl font-black text-[var(--text)] tracking-tight mb-3">No file matches these filters</h2>
-                  <p className="text-[var(--muted)] max-w-sm mx-auto text-xs font-black uppercase tracking-[0.2em] opacity-50">There {documents.length === 1 ? 'is' : 'are'} {documents.length} file{documents.length === 1 ? '' : 's'} here; none of them is a {fileType === 'all' ? 'match' : FILE_TYPE_LABELS[fileType].toLowerCase()}{month !== 'all' ? ` from ${month}` : ''}{linkedTo !== 'all' ? ` attached to ${linkedTo}` : ''}.</p>
+                  <p className="text-[var(--muted)] max-w-sm mx-auto text-xs font-black uppercase tracking-[0.2em] opacity-50"><>There {documents.length === 1 ? 'is' : 'are'} {documents.length} file{documents.length === 1 ? '' : 's'} here;</>{' '}<>none of them is a {fileType === 'all' ? 'match' : FILE_TYPE_LABELS[fileType].toLowerCase()}{month !== 'all' ? ` from ${month}` : ''}{linkedTo !== 'all' ? ` attached to ${linkedTo}` : ''}.</></p>
                   <button type="button" onClick={clearFilters} className="mt-6 h-11 px-5 rounded-lg bg-[var(--brass)] text-[var(--on-brass)] font-bold text-sm">Clear the filters</button>
                 </>
               ) : (

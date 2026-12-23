@@ -613,11 +613,11 @@ export function GrantManagementPanel() {
                   {activePreview.workspaces.map(w => (
                     <li key={w.id}>
                       <span className="font-bold">{w.name}</span>:{' '}
-                      {w.before.effectivePlan} ({w.before.planSource}){w.before.billingBypassed ? ', billing bypassed' : ''} →{' '}
-                      {w.after.effectivePlan} ({w.after.planSource}){w.after.billingBypassed ? ', billing bypassed' : ''}
-                      {w.after.tester && !w.before.tester ? ', tester label' : ''}
-                      {typeof w.before.aiCreditsGranted === 'number' || typeof w.after.aiCreditsGranted === 'number'
-                        ? `, AI credits ${w.before.aiCreditsGranted ?? 0} → ${w.after.aiCreditsGranted ?? 0}` : ''}
+                      {w.before.effectivePlan} ({w.before.planSource}){w.before.billingBypassed && <>, billing bypassed</>} →{' '}
+                      {w.after.effectivePlan} ({w.after.planSource}){w.after.billingBypassed && <>, billing bypassed</>}
+                      {w.after.tester && !w.before.tester && <>, tester label</>}
+                      {(typeof w.before.aiCreditsGranted === 'number' || typeof w.after.aiCreditsGranted === 'number')
+                        && <>, AI credits {w.before.aiCreditsGranted ?? 0} → {w.after.aiCreditsGranted ?? 0}</>}
                     </li>
                   ))}
                 </ul>

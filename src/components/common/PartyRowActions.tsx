@@ -89,7 +89,8 @@ export default function PartyRowActions({ side, party }: { side: PartySide; part
 }
 
 /** "Show archived (3)" above a contact list; nothing when none are archived. */
-export function ShowArchivedToggle({ count, on, onChange, noun }: { count: number; on: boolean; onChange: (on: boolean) => void; noun: string }) {
+export function ShowArchivedToggle({ count, on, onChange, noun: side }: { count: number; on: boolean; onChange: (on: boolean) => void; noun: 'customer' | 'vendor' }) {
+  const noun = side === 'customer' ? 'customer' : 'vendor';
   if (count === 0) return null;
   return (
     <button type="button" aria-pressed={on} onClick={() => onChange(!on)}

@@ -10,8 +10,8 @@ import type { PdfDocumentKind } from './PdfPreviewModal';
 
 interface DocumentBulkBarProps {
   type: Exclude<PdfDocumentKind, 'statement'>;
-  /** e.g. "invoice" */
-  noun: string;
+  /** which documents the list holds */
+  noun: 'invoice' | 'bill';
   ids: string[];
   workspaceId: string;
   onClear: () => void;
@@ -23,7 +23,8 @@ interface DocumentBulkBarProps {
  * Acting on the documents ticked in a list (K-06): download them all as PDFs in one zip (Y-18);
  * invoices and bills can also be paid in full at once, and invoices emailed (not for viewers).
  */
-export default function DocumentBulkBar({ type, noun, ids, workspaceId, onClear, documents }: DocumentBulkBarProps) {
+export default function DocumentBulkBar({ type, noun: documentKind, ids, workspaceId, onClear, documents }: DocumentBulkBarProps) {
+  const noun = documentKind === 'invoice' ? 'invoice' : 'bill';
   const [busy, setBusy] = useState(false);
   const [sending, setSending] = useState(false);
   const [paying, setPaying] = useState(false);

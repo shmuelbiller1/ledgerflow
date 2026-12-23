@@ -99,7 +99,7 @@ function BigMoveSummary({ bigMoves, currency }: { bigMoves: CloseComparisonRow[]
             <span className="font-medium text-[var(--text)]">{row.label}</span>
             {' — '}
             {row.bigMove ? `vs previous month: ${changeText(row.changePreviousMonth, row.percentPreviousMonth, currency)}` : ''}
-            {row.bigMove && row.bigMoveYear ? ' · ' : ''}
+            {row.bigMove && row.bigMoveYear && <>{' · '}</>}
             {row.bigMoveYear ? `vs the same month last year: ${changeText(row.changePreviousYear, row.percentPreviousYear, currency)}` : ''}
           </li>
         ))}

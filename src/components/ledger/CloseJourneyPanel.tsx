@@ -56,11 +56,11 @@ export default function CloseJourneyPanel({
 
     <p className="text-sm text-[var(--text)]">
       {journey.done} of {journey.steps.length} steps done{partial && ' in the loaded data only'}
-      {journey.blockers ? ` · ${journey.blockers} blocking` : ''}
-      {journey.attention ? ` · ${journey.attention} needing attention` : ''}
+      {!!journey.blockers && <> · {journey.blockers} blocking</>}
+      {!!journey.attention && <> · {journey.attention} needing attention</>}
       {!partial && journey.readyToClose
-        ? ' · nothing in the recorded data blocks the close.'
-        : journey.nextStep ? ` · next: ${journey.steps.find(s => s.id === journey.nextStep)?.title}.` : ''}
+        ? <> · nothing in the recorded data blocks the close.</>
+        : journey.nextStep ? <> · next: {journey.steps.find(s => s.id === journey.nextStep)?.title}.</> : null}
     </p>
 
     <div className="flex flex-wrap items-center gap-x-4 text-sm">

@@ -1,5 +1,5 @@
 import { BASE_LANGUAGE, type Language } from './config';
-import { areaText, registerAreaText, type TextTable } from './table';
+import { areaText, chosenLanguage, definedAreas, onAreaDefined, registerAreaText, type TextTable } from './table';
 
 /**
  * Downloads one area's text for one language (I18N-1: "only the chosen language is downloaded").
@@ -43,3 +43,15 @@ export async function loadAreaText(language: Language, area: string): Promise<vo
   pending.set(key, task);
   return task;
 }
+
+/**
+ * Fetches the chosen language's column for every area whose module is in the page, and for each one that arrives
+ * later. A screen's own area is asked for by `useArea`; this is for the text nothing draws with a hook — a message a
+ * handler shows, a label a helper returns — which would otherwise stay English for a Hebrew reader.
+ */
+export function loadDefinedAreas(language: Language): void {
+  if (language === BASE_LANGUAGE) return;
+  for (const area of definedAreas()) void loadAreaText(language, area);
+}
+
+onAreaDefined(area => { void loadAreaText(chosenLanguage(), area); });

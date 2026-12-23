@@ -6,12 +6,13 @@ interface DocumentTotalsFootProps {
   homeCurrency: string;
   /** Number of columns in the table. */
   colSpan: number;
-  /** e.g. "invoice" */
-  noun: string;
+  /** which documents the list holds */
+  noun: 'invoice' | 'bill';
 }
 
 /** The totals row under an invoice or bill list (I-14); stays visible at the bottom while scrolling. */
-export default function DocumentTotalsFoot({ docs, homeCurrency, colSpan, noun }: DocumentTotalsFootProps) {
+export default function DocumentTotalsFoot({ docs, homeCurrency, colSpan, noun: documentKind }: DocumentTotalsFootProps) {
+  const noun = documentKind === 'invoice' ? 'invoice' : 'bill';
   const totals = documentTotals(docs, homeCurrency);
   if (totals.length === 0) return null;
   return (

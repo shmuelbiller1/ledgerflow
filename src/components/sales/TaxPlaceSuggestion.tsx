@@ -155,11 +155,13 @@ function UsSalesTaxSuggestion({ answer, who, currentRate, onUseRate, customer, d
   if (answer.kind === 'confirm') {
     return (
       <p role="status" className="text-xs text-[var(--muted)]">
-        {who}{answer.unclear.length ? `whether ${categoriesInWords(answer.unclear)} ${answer.unclear.length === 1 ? 'is' : 'are'} taxed in ${answer.state} is not settled in ${BRAND_NAME}'s table` : ''}
-        {answer.unclear.length && answer.unknown.length ? '; ' : ''}
-        {answer.unknown.length ? `an item has a tax category ${BRAND_NAME} does not know (${answer.unknown.join(', ')})` : ''}
-        {(answer.unclear.length || answer.unknown.length) && answer.unloaded ? '; ' : ''}
-        {answer.unloaded ? `${answer.unloaded} line(s) have an item that is not loaded yet, so its tax category is not known` : ''}: confirm with the state and choose the tax yourself.{verified}{noItem}
+        <>{who}</>
+        <>{answer.unclear.length ? `whether ${categoriesInWords(answer.unclear)} ${answer.unclear.length === 1 ? 'is' : 'are'} taxed in ${answer.state} is not settled in ${BRAND_NAME}'s table` : ''}</>
+        <>{answer.unclear.length && answer.unknown.length ? '; ' : ''}</>
+        <>{answer.unknown.length ? `an item has a tax category ${BRAND_NAME} does not know (${answer.unknown.join(', ')})` : ''}</>
+        <>{(answer.unclear.length || answer.unknown.length) && answer.unloaded ? '; ' : ''}</>
+        <>{answer.unloaded ? `${answer.unloaded} line(s) have an item that is not loaded yet, so its tax category is not known` : ''}</>
+        <>: confirm with the state and choose the tax yourself.</>{verified}{noItem}
       </p>
     );
   }
