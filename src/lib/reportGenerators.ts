@@ -1,6 +1,7 @@
 import { Transaction, ChartAccount } from '../types';
 import { isPostable, isExpenseAccount, isRevenueAccount, lineAmount, isTransactionInDateRange, isTransferTransaction } from './txFilters';
 import { calculateDocumentTax, calculateDocumentNet, calculateAmountDue } from './documentMath';
+import { percentOf } from './percentBar';
 
 export { calculateDocumentTax, calculateDocumentNet, calculateAmountDue };
 
@@ -108,7 +109,7 @@ export function computeExpenseByCategory(
       totalAmountCents: data.total,
       transactionCount: data.count,
       // #923: a net below zero (refunds over charges) still gives each row its share of the size of the net, sign kept
-      percentage: grandTotal !== 0 ? (data.total / Math.abs(grandTotal)) * 100 : 0
+      percentage: grandTotal !== 0 ? percentOf(data.total, Math.abs(grandTotal)) : 0
     }))
     .sort((a, b) => b.totalAmountCents - a.totalAmountCents);
 }
@@ -154,7 +155,7 @@ export function computeIncomeBySource(
       totalAmountCents: data.total,
       transactionCount: data.count,
       // #923: a net below zero (refunds over charges) still gives each row its share of the size of the net, sign kept
-      percentage: grandTotal !== 0 ? (data.total / Math.abs(grandTotal)) * 100 : 0
+      percentage: grandTotal !== 0 ? percentOf(data.total, Math.abs(grandTotal)) : 0
     }))
     .sort((a, b) => b.totalAmountCents - a.totalAmountCents);
 }

@@ -9,6 +9,7 @@ import { formatCurrency, formatDate, getLocalDateISO } from '../../lib/utils';
 import { calculateAmountDue } from '../../lib/documentMath';
 import { labelValueView } from '../../lib/labelValuePage';
 import { useReportText, fill } from './useReportText';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const field = 'px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]';
 
@@ -40,7 +41,7 @@ export default function LabelValuePageView() {
   const [value, setValue] = useState(asked.value);
   const valueId = values.some(v => v.id === value) ? value : values[0]?.id || '';
   const node = values.find(v => v.id === valueId);
-  const currency = workspace?.currency || 'USD';
+  const currency = workspace?.currency || openBooksCurrency();
   const money = (c: number) => formatCurrency(c, currency);
   const view = labelValueView({ label: labelId, value: valueId, transactions: transactions || [], invoices: invoices || [], bills: bills || [] });
 

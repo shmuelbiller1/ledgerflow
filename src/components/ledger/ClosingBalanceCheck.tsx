@@ -7,6 +7,7 @@ import { EmptyState } from '../ui/EmptyState';
 import { csvMoneyIn } from '../../lib/csvExport';
 import type { ColumnDef } from '@tanstack/react-table';
 import { runCommand } from '../../lib/runCommand';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 /**
  * Closing balance check (CA-06): a closed month's balances on its last day, worked out again by
@@ -22,7 +23,7 @@ interface CheckResult {
 export default function ClosingBalanceCheck({ workspaceId, month, currency }: { workspaceId: string; month: string; currency?: string }) {
   const [result, setResult] = useState<CheckResult | null>(null);
   const [error, setError] = useState('');
-  const money = (cents: number) => formatCurrency(cents, currency || 'USD');
+  const money = (cents: number) => formatCurrency(cents, currency || openBooksCurrency());
 
   useEffect(() => {
     if (!workspaceId) return;

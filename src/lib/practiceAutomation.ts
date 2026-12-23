@@ -12,7 +12,7 @@ import { runContinuousCloseCheck } from './algorithms/continuous-close';
 import { evaluateAmountExpression } from './amountExpression';
 import { calculateLateFee } from './paymentTerms';
 import { calculateAmountDue } from './documentMath';
-import { isPostable } from './txFilters';
+import { baseAbsoluteTotal, isPostable } from './txFilters';
 
 export interface BankLineForNoTouch {
   id: string;
@@ -322,7 +322,9 @@ export interface SimilarLineCluster {
  */
 export function groupSimilarUnreviewedLines(
   unreviewed: readonly Transaction[],
-  corpus: readonly Transaction[] = unreviewed,
+  corpus: readonly Transaction[],
+  /** the books' currency: entries in other currencies are added up in it */
+  homeCurrency: string,
   similarityThreshold = 0.62,
 ): SimilarLineCluster[] {
   if (unreviewed.length === 0) return [];
@@ -336,7 +338,7 @@ export function groupSimilarUnreviewedLines(
     visited.add(lead.id);
 
     const memberIds = [lead.id];
-    let totalAbsAmountCents = Math.abs(lead.totalAmountCents || 0);
+    let totalAbsAmountCents = baseAbsoluteTotal(lead, homeCurrency);
 
     for (let j = i + 1; j < unreviewed.length; j++) {
       const other = unreviewed[j];
@@ -345,7 +347,7 @@ export function groupSimilarUnreviewedLines(
       if (sim >= similarityThreshold) {
         visited.add(other.id);
         memberIds.push(other.id);
-        totalAbsAmountCents += Math.abs(other.totalAmountCents || 0);
+        totalAbsAmountCents += baseAbsoluteTotal(other, homeCurrency);
       }
     }
 
@@ -533,9 +535,9 @@ export function buildConnectedAlgorithmSignals(params: {
 }
 
 /** Safe wrapper around `evaluateAmountExpression` for inline quick-split / review calculators. */
-export function tryEvaluateAmountInput(rawInput: string): { ok: true; cents: number } | { ok: false; error: string } {
+export function tryEvaluateAmountInput(rawInput: string, currency: string): { ok: true; cents: number } | { ok: false; error: string } {
   try {
-    return { ok: true, cents: evaluateAmountExpression(rawInput) };
+    return { ok: true, cents: evaluateAmountExpression(rawInput, currency) };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : 'Invalid expression' };
   }

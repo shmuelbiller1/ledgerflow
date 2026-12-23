@@ -3,6 +3,7 @@ import { AlgorithmDefinition, AlgoResult } from './types';
 import { formatCurrency } from '../../lib/moneyFormat';
 import { Transaction } from '../../types';
 import { parseLocalDate } from '../calendarDate';
+import { baseAbsoluteTotal } from '../txFilters';
 
 export const DUPLICATE_DETECTION_ALGO: AlgorithmDefinition = {
   id: 'forensics_duplicates',
@@ -25,14 +26,18 @@ export const DUPLICATE_DETECTION_ALGO: AlgorithmDefinition = {
     const timeWindowDays = inputs['timeWindowDays'] ?? 3;
     const windowMs = timeWindowDays * 24 * 60 * 60 * 1000;
     
+    // each entry's size in the books' currency, worked out once
+    const totals = new Map<Transaction, number>(transactions.map(t => [t, baseAbsoluteTotal(t, ctx.reportingCurrency)]));
+    const totalOf = (t: Transaction) => totals.get(t) ?? 0;
+
     // 1. Group by exact amount to limit search space
     const amountGroups: Record<number, Transaction[]> = {};
     
     transactions.forEach(tx => {
       // Ignore very small transactions which are prone to false positives (e.g., $1.00 fees)
-      if (Math.abs(tx.totalAmountCents) < 500) return; 
+      if (totalOf(tx) < 500) return; 
       
-      const amt = tx.totalAmountCents;
+      const amt = totalOf(tx);
       if (!amountGroups[amt]) amountGroups[amt] = [];
       amountGroups[amt].push(tx);
     });
@@ -67,7 +72,7 @@ export const DUPLICATE_DETECTION_ALGO: AlgorithmDefinition = {
           
           if (desc1 === desc2) {
             exactDuplicates.push([t1, t2]);
-            totalRiskAmount += Math.abs(t1.totalAmountCents);
+            totalRiskAmount += totalOf(t1);
           } else {
             // Very basic fuzzy check: One contains the other, or high word overlap
             const words1 = new Set(desc1.split(/[\s-]+/));
@@ -76,7 +81,7 @@ export const DUPLICATE_DETECTION_ALGO: AlgorithmDefinition = {
             const intersection = new Set([...words1].filter(x => words2.has(x)));
             if (intersection.size >= Math.min(words1.size, words2.size) * 0.5) {
               suspectedDuplicates.push([t1, t2]);
-              totalRiskAmount += Math.abs(t1.totalAmountCents);
+              totalRiskAmount += totalOf(t1);
             }
           }
         }
@@ -106,7 +111,7 @@ export const DUPLICATE_DETECTION_ALGO: AlgorithmDefinition = {
     };
     
     [...exactDuplicates, ...suspectedDuplicates].forEach(([t1]) => {
-      const amt = Math.abs(minorToMajor(t1.totalAmountCents, t1.currency || ctx.reportingCurrency));
+      const amt = minorToMajor(totalOf(t1), ctx.reportingCurrency);
       if (amt < 50) riskRanges['Micro (<$50)']++;
       else if (amt < 500) riskRanges['Small ($50-$500)']++;
       else if (amt < 5000) riskRanges['Medium ($500-$5k)']++;
@@ -124,7 +129,7 @@ export const DUPLICATE_DETECTION_ALGO: AlgorithmDefinition = {
         type: 'Exact',
         date1: t1.date,
         date2: t2.date,
-        amount: `${formatCurrency(Math.abs(t1.totalAmountCents), ctx.reportingCurrency)}`,
+        amount: `${formatCurrency(totalOf(t1), ctx.reportingCurrency)}`,
         description1: t1.description,
         description2: t2.description,
         sourceIds: [t1.id, t2.id]
@@ -134,7 +139,7 @@ export const DUPLICATE_DETECTION_ALGO: AlgorithmDefinition = {
         type: 'Suspected',
         date1: t1.date,
         date2: t2.date,
-        amount: `${formatCurrency(Math.abs(t1.totalAmountCents), ctx.reportingCurrency)}`,
+        amount: `${formatCurrency(totalOf(t1), ctx.reportingCurrency)}`,
         description1: t1.description,
         description2: t2.description,
         sourceIds: [t1.id, t2.id]

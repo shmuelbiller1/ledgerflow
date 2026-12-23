@@ -26,6 +26,7 @@ import { usePageSyncedState } from '../../hooks/usePageSyncedState';
 import WithholdingField, { type Withholding } from '../purchases/WithholdingField';
 import { runCommand, ServerCommandError, writeWasAccepted } from '../../lib/runCommand';
 import { UNDO_MS } from '../../lib/undoableChange';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 const cn = (...classes: (string | false | null | undefined)[]) => classes.filter(Boolean).join(' ');
 const freshPaymentDraft = () => ({
@@ -87,7 +88,7 @@ export default function ReceivePaymentModal({
   // CC-09: one of the workspace's payment types, if chosen; its method is `method`
   const paymentTypes = normalizePaymentTypes(useAuthStore(s => s.getCurrentWorkspace()?.paymentTypes));
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const homeCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const homeCurrency = useBookCurrency();
   const currencyText = useArea(currencyDefaultText);
 
   const resetDraft = () => {

@@ -1,6 +1,7 @@
 import type { Budget, ChartAccount, Transaction } from '../types';
 import { computeGeneralLedger } from '../server/reports/computeReports';
 import { splitReportPeriods, type ReportPeriod } from './reportColumns';
+import { percentOf } from './percentBar';
 
 export type SavedBudget = Budget & { name?: string; startDate?: string };
 /** Saved objectives are flat monthly/quarterly/yearly caps, not daily accrual schedules.
@@ -41,6 +42,6 @@ export function computeBudgetActual(budget: SavedBudget, accounts: ChartAccount[
         byId.set(entry.transactionId, { ...original, lines: [{ accountId: account.id, accountName: account.name, amountCents: impact }], totalAmountCents: Math.abs(impact) });
       }
     }
-    return { period, budgetCents, actualCents, differenceCents: budgetCents - actualCents, percentUsed: budgetCents ? actualCents / budgetCents * 100 : null, drillTransactions: [...byId.values()] };
+    return { period, budgetCents, actualCents, differenceCents: budgetCents - actualCents, percentUsed: budgetCents ? percentOf(actualCents, budgetCents) : null, drillTransactions: [...byId.values()] };
   }) };
 }

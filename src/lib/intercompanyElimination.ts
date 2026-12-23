@@ -49,7 +49,8 @@ export class IntercompanyEliminationEngine {
   static generateConsolidatedSummary(
     transactions: Transaction[],
     isIncomeLine: (l: TransactionLine) => boolean,
-    isExpenseLine: (l: TransactionLine) => boolean
+    isExpenseLine: (l: TransactionLine) => boolean,
+    homeCurrency: string
   ): ConsolidatedLedgerSummary {
     const worldMap = new Map<string, { revenue: number; expense: number; txIds: Set<string> }>();
     // PR-058: only posted entries count; drafts, voids and forecasts are excluded.
@@ -79,7 +80,7 @@ export class IntercompanyEliminationEngine {
         // PR-058: signed home-currency amount by account role. Revenue/income lines are credits
         // (negative) -> negate; expenses/COGS are debits (positive). A credit note or reversal
         // reduces the right side instead of adding to it.
-        const amt = lineAmount(line, tx);
+        const amt = lineAmount(line, tx, homeCurrency);
         if (isIncomeLine(line)) {
           record.revenue += -amt;
           // Eliminate only matched intercompany P&L: a sale booked as revenue in one world is an

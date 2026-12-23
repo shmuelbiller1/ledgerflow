@@ -16,6 +16,7 @@ import {
 } from '../../../lib/priceListImport';
 import type { PriceList } from '../../../lib/priceLists';
 import { RowTable } from '../../ui/RowTable';
+import { openBooksCurrency } from '../../../lib/currencyMinorUnits';
 
 const PROBLEM_CSV_HEADERS = ['Record', 'Problem'];
 
@@ -42,7 +43,7 @@ export default function PriceListImportView() {
   const [busy, setBusy] = useState(false);
 
   const lists = useMemo(() => workspace?.priceLists || [], [workspace?.priceLists]);
-  const home = workspace?.currency || 'USD';
+  const home = workspace?.currency || openBooksCurrency();
   const itemName = (id: string) => items.find(i => i.id === id)?.name || id;
 
   const plan = useMemo(() => {

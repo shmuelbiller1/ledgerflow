@@ -13,8 +13,8 @@ import { Transaction } from '../../types';
 import { Labelled } from '../ui/Labelled';
 import { csvMoneyIn, downloadCsv } from '../../lib/csvExport';
 import { ENTRY_QUERY_TEXT_MAX, typedAmountCents } from '../../lib/entryQuery';
-import { useAuthStore } from '../../stores/useAuthStore';
 import { useReportText } from '../reporting/useReportText';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 // Credit note for Fava (MIT License) inspiration:
 // Inspired by Fava (beancount/fava - MIT License) ad-hoc ledger query engine architecture.
@@ -37,7 +37,7 @@ export default function QueryView() {
   // stays in force rather than the query running without one (CodeRabbit on #516)
   const [minText, setMinText] = useState('');
   // MU-01: the bound is compared with an entry's size in the books' currency, so it is read in its minor units
-  const bookCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const bookCurrency = useBookCurrency();
   const minRefused = minText.trim() !== '' && typedAmountCents(minText, bookCurrency) === undefined;
   // MU-01 (review on #1070): when the books' currency changes, the stored minimum is read again from the text in the
   // new currency's minor units (dropped when the new currency cannot hold it), never kept at the old scale

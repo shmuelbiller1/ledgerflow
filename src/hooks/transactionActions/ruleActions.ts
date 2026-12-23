@@ -1,3 +1,4 @@
+import { entryCurrencyTotal } from '../../lib/txFilters';
 import { currencyDigits, minorToMajor, openBooksCurrency } from '../../lib/currencyMinorUnits';
 import { runCommand as sendCommand } from '../../lib/runCommand';
 import { collection, getDocs, query, where } from '../../lib/db/firestore';
@@ -158,10 +159,12 @@ export function createRuleActions(ctx: ActionContext, runCommand: RunRegisteredC
 
           // Numeric logic
           // a rule's limits are typed in whole units of the entry's currency
-          const currency = tx.currency || openBooksCurrency();
-          const amt = Math.abs(minorToMajor(tx.totalAmountCents, currency));
+          const books = openBooksCurrency();
+          const currency = tx.currency || books;
+          const total = Math.abs(entryCurrencyTotal(tx, books));
+          const amt = minorToMajor(total, currency);
           if (rule.condition.amountThreshold && amt < rule.condition.amountThreshold) isMatch = false;
-          if (rule.condition.exactAmount && Math.abs(tx.totalAmountCents) !== Math.round(rule.condition.exactAmount * 10 ** currencyDigits(currency))) isMatch = false;
+          if (rule.condition.exactAmount && total !== Math.round(rule.condition.exactAmount * 10 ** currencyDigits(currency))) isMatch = false;
           
           // Date logic
           if (rule.condition.dateRange) {

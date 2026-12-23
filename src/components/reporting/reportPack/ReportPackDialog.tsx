@@ -17,6 +17,7 @@ import { useLedgerCollections } from '../../../hooks/useLedgerCollections';
 import { useDataNeedsStore } from '../../../stores/useDataNeedsStore';
 import { isCollectionCapped } from '../../../lib/ledgerCollections';
 import { ilVatPackReturns } from './ilVatPackReturns';
+import { openBooksCurrency } from '../../../lib/currencyMinorUnits';
 
 export default function ReportPackDialog({ startDate, endDate, onClose }: { startDate: string; endDate: string; onClose: () => void }) {
   const user = useAuthStore(s => s.user);
@@ -164,7 +165,7 @@ export default function ReportPackDialog({ startDate, endDate, onClose }: { star
       <section className="report-pack-cover"><h1 className="text-3xl font-bold">{reportText('r.pack.title', 'Report pack')}</h1><h2 className="text-xl"><bdi dir="auto">{workspace?.name || workspaceId}</bdi></h2>
         {/* H-8 (AI #10): the cover writes the period the way the reader's date format does, so the
             pack and the screen reports it repeats agree on the same day. */}
-        <p>{fill(reportText('r.pack.cover-period', 'Reporting period: {period}'), { period: reportDates.periodText(startDate, endDate) })}</p><p>{fill(reportText('r.pack.cover-basis', 'P&L / balance sheet basis: accrual · Currency: {currency}'), { currency: workspace?.currency || 'USD' })}</p>
+        <p>{fill(reportText('r.pack.cover-period', 'Reporting period: {period}'), { period: reportDates.periodText(startDate, endDate) })}</p><p>{fill(reportText('r.pack.cover-basis', 'P&L / balance sheet basis: accrual · Currency: {currency}'), { currency: workspace?.currency || openBooksCurrency() })}</p>
         <p>{fill(reportText('r.pack.cover-made', 'Made: {made}'), { made: snapshot.made })}</p><ol>{snapshot.sections.map(section => <li key={section.kind}>{kindName(section.kind)}</li>)}</ol>
         {snapshot.sections.some(s => s.kind === 'ar' || s.kind === 'ap') && <p>{fill(reportText('r.pack.cover-aging', 'Aging shows current outstanding balances retrieved at {made}. It is not a historical balance at {date}.'), { made: snapshot.made, date: reportDates.dateText(endDate) })}</p>}
         {snapshot.sections.some(s => s.kind === 'budget') && <p>{fill(reportText('r.pack.cover-budget', 'Budget vs actual covers one month only: {month} (the month the reporting period ends in). It compares the budgets saved in the workspace with that month’s posted entries.'), { month: endDate.slice(0, 7) })}</p>}
@@ -218,11 +219,11 @@ export default function ReportPackDialog({ startDate, endDate, onClose }: { star
               cell: (row) => <bdi dir="auto">{row.label}</bdi>,
             },
             {
-              header: fill(reportText('r.pack.col.amount', 'Amount ({currency})'), { currency: workspace?.currency || 'USD' }),
+              header: fill(reportText('r.pack.col.amount', 'Amount ({currency})'), { currency: workspace?.currency || openBooksCurrency() }),
               headClassName: 'text-right', className: 'text-right whitespace-nowrap',
               cell: (row) => (
                 <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>
-                  {formatCurrency(row.cents, workspace?.currency || 'USD')}
+                  {formatCurrency(row.cents, workspace?.currency || openBooksCurrency())}
                 </bdi>
               ),
             },

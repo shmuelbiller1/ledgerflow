@@ -147,7 +147,7 @@ describe('CON-2 review on the screen', () => {
     const { useLedgerStore } = await import('../stores/useLedgerStore');
     const { useAuthStore } = await import('../stores/useAuthStore');
     const { useDataNeedsStore } = await import('../stores/useDataNeedsStore');
-    useAuthStore.setState({ currentWorkspaceId: 'w' } as never);
+    useAuthStore.setState({ currentWorkspaceId: 'w', workspaces: [{ id: 'w', currency: 'USD' }] } as never);
     useLedgerStore.setState({ invoices: [], creditNotes: [], customers: [], truncatedCollections: { customers: true } } as never);
     useDataNeedsStore.setState({ loaded: { invoices: true, creditNotes: true, customers: true }, loadedWorkspaceId: 'w', failed: {} } as never);
     const { default: UsNexusWatchReportView } = await import('../components/reporting/UsNexusWatchReportView');

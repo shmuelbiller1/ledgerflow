@@ -18,6 +18,7 @@ import { useReportDates } from './useReportDates';
 import { RowTable } from '../ui/RowTable';
 import ReportEmptyState from './ReportEmptyState';
 import { useUIStore } from '../../stores/useUIStore';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 interface Props { endDate?: string; compareEndDate?: string }
 interface History { bills: Bill[]; items: InventoryItem[]; loadedAt: string }
@@ -29,7 +30,7 @@ function ScopedPurchaseItemTrendsView({ endDate = '', compareEndDate = '', ident
   const setActiveTab = useUIStore(state => state.setActiveTab);
   const workspaceId = useAuthStore(state => state.currentWorkspaceId);
   const guest = useAuthStore(state => state.isGuest);
-  const currency = useAuthStore(state => state.getCurrentWorkspace()?.currency) || 'USD';
+  const currency = useBookCurrency();
   const cachedBills = useLedgerStore(state => state.bills);
   const cachedItems = useLedgerStore(state => state.inventory);
   const truncatedCollections = useLedgerStore(state => state.truncatedCollections);

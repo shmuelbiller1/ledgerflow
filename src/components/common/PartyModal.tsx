@@ -19,6 +19,7 @@ import { DELIVERY_METHODS, preferredDelivery } from '../../lib/delivery';
 import { RMAS_METADATA_FIELD, WARRANTIES_METADATA_FIELD } from '../../lib/warehouseRecords';
 import type { DeliveryMethod } from '../../lib/delivery';
 import type { ContactPerson } from '../../lib/contacts';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 /**
  * Add or edit a customer or vendor (one form for both sides): name, email, phone, address, status,
@@ -100,7 +101,7 @@ export default function PartyModal({ side, isOpen, initial, onClose, onSave, sav
   const noun = side === 'customer' ? 'Customer' : 'Vendor';
   const editing = Boolean(initial?.id);
   const [saving, setSaving] = useState(false);
-  const workspaceCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const workspaceCurrency = useBookCurrency();
   const currencyText = useArea(currencyDefaultText);
   const customerGroups = normalizeCustomerGroups(useAuthStore(s => s.getCurrentWorkspace()?.customerGroups)); // CC-11
   const blank = () => ({

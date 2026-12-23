@@ -21,6 +21,7 @@ import { LoadingState } from '../ui/LoadingState';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import TimeTimer from './TimeTimer';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const field = 'px-2 py-1.5 text-sm border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]';
 
@@ -89,7 +90,7 @@ export default function TimeView() {
   const [billFor, setBillFor] = useState('');
   const [busy, setBusy] = useState(false);
   const workspaceId = workspace?.id || '';
-  const currency = workspace?.currency || 'USD';
+  const currency = workspace?.currency || openBooksCurrency();
   const canBill = ['owner', 'accountant', 'bookkeeper'].includes(role);
   const [loadCount, setLoadCount] = useState(0);
   // AUP-08: a draft kept after a refusal about the time itself. Once the reload arrives, if these hours are no

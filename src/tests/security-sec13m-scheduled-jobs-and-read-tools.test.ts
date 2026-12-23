@@ -2,7 +2,7 @@
  * SEC-13 Slice (m) — Per-Job `scheduled-job` / `cron-endpoint` Execution & Per-Tool `assistant-read-tool` Isolation
  *
  * Deepens behavioral verification across:
- *   1. `cron-endpoint` (`GET /api/cron/daily`) + all 26 `scheduled-job` handlers in `BACKGROUND_JOBS`:
+ *   1. `cron-endpoint` (`GET /api/cron/daily`) + all 27 `scheduled-job` handlers in `BACKGROUND_JOBS`:
  *      - Constant-time `CRON_SECRET` Bearer gate (refuses missing header, query-string secret, wrong-length
  *        token, same-length wrong token, and unset `CRON_SECRET` fail-closed).
  *      - Exact 1-to-1 parity across `authz-inventory.json`, `BACKGROUND_JOBS`, and `DAILY_JOBS` (`jobSchedule.ts`).
@@ -68,7 +68,7 @@ import { bootSec13LiveContext, type Sec13LiveContext } from './helpers/sec13Rout
 
 const ALL_SURFACES = collectAuthzInventory();
 
-describe('SEC-13(m) Part 1 — cron-endpoint & all 26 scheduled-job handlers', () => {
+describe('SEC-13(m) Part 1 — cron-endpoint & all 27 scheduled-job handlers', () => {
   let server: Server | undefined;
   let baseUrl = '';
   const prevSecret = process.env.CRON_SECRET;
@@ -94,16 +94,16 @@ describe('SEC-13(m) Part 1 — cron-endpoint & all 26 scheduled-job handlers', (
     if (server) await new Promise<void>((resolve) => server!.close(() => resolve()));
   });
 
-  test('all 26 scheduled-job surfaces and 1 cron-endpoint match BACKGROUND_JOBS and DAILY_JOBS in exact order', () => {
+  test('all 27 scheduled-job surfaces and 1 cron-endpoint match BACKGROUND_JOBS and DAILY_JOBS in exact order', () => {
     const cronSurfaces = ALL_SURFACES.filter((e) => e.kind === 'cron-endpoint');
     const jobSurfaces = ALL_SURFACES.filter((e) => e.kind === 'scheduled-job');
     assert.equal(cronSurfaces.length, 1);
     assert.equal(CRON_SCHEDULES.length, 1);
     assert.equal(CRON_SCHEDULES[0].path, '/api/cron/daily');
 
-    assert.equal(jobSurfaces.length, 26);
-    assert.equal(BACKGROUND_JOBS.length, 26);
-    assert.equal(DAILY_JOBS.length, 26);
+    assert.equal(jobSurfaces.length, 27);
+    assert.equal(BACKGROUND_JOBS.length, 27);
+    assert.equal(DAILY_JOBS.length, 27);
 
     const regIds = BACKGROUND_JOBS.map((j) => j.id);
     const uiIds = DAILY_JOBS.map((j) => j.id);
@@ -146,7 +146,7 @@ describe('SEC-13(m) Part 1 — cron-endpoint & all 26 scheduled-job handlers', (
     }
   });
 
-  test('runCron("daily") executes all 26 job slots in order, isolates a throwing job, and records jobRuns/daily_latest', async () => {
+  test('runCron("daily") executes all 27 job slots in order, isolates a throwing job, and records jobRuns/daily_latest', async () => {
     const memDb = new MemoryDb() as unknown as Firestore;
     const executedOrder: string[] = [];
 

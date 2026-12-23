@@ -466,6 +466,8 @@ export interface BankStatementLine {
   /** the bank corrected ('modified') or withdrew ('removed') this line after it was matched: review it */
   bankChange?: 'modified' | 'removed';
   bankCorrection?: { date: string; description: string; amountCents: number; currency?: string };
+  /** PLAN §20 (server only): recorded without asking. It stays when a person takes that back, so it is not done twice. */
+  recordedAlone?: { at: string; paymentId: string; transactionId: string; switchedOnBy: string };
   /** EG-9: the statement line's source fingerprint; one bank line per fingerprint */
   importIdentity?: string;
   /** EG-9: what the bank rules suggest (server-written; nothing is posted until accepted) */

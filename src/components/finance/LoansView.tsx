@@ -49,6 +49,7 @@ import type { ChartAccount, Transaction } from '../../types';
 
 import { BRAND_NAME } from '../../config/brand';
 import { useReportText } from '../reporting/useReportText';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 const inputClass = 'w-full p-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm text-[var(--text)]';
 
 const accountLabel = (a: ChartAccount) => (a.code ? `${a.code} · ${a.name}` : a.name);
@@ -141,7 +142,7 @@ function LoansView() {
   const { addEntity } = useEntityOperations();
   const getCurrentWorkspace = useAuthStore(s => s.getCurrentWorkspace);
   const workspace = getCurrentWorkspace();
-  const currency = workspace?.currency || 'USD';
+  const currency = workspace?.currency || openBooksCurrency();
   const money = (cents: number) => formatCurrency(cents, currency);
   const canWrite = role !== 'viewer';
 

@@ -10,6 +10,7 @@ import { isOpenBill, isOpenInvoice } from '../../../lib/txFilters';
 import { formatDate } from '../../../lib/utils';
 import FxRevaluationPanel from '../../finance/FxRevaluationPanel';
 import { RowTable } from '../../ui/RowTable';
+import { openBooksCurrency } from '../../../lib/currencyMinorUnits';
 
 /**
  * Settings → Currencies (BB-02): the workspace's own currency, every other currency its invoices and
@@ -24,7 +25,7 @@ export default function CurrenciesSettings() {
   const bills = useLedgerStore(s => s.bills);
   const goToPage = useUIStore(s => s.goToPage);
   useLedgerCollections('bills', 'invoices');
-  const home = workspace?.currency || 'USD';
+  const home = workspace?.currency || openBooksCurrency();
   const [currencySearch, setCurrencySearch] = useState('');
   const referenceRows = useMemo(() => searchIsoCurrencyReference(currencySearch), [currencySearch]);
   const rows = useMemo(() => currenciesInUse(home, [

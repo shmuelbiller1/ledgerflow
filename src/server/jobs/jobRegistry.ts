@@ -21,6 +21,7 @@ import { runDailyAgentRuns } from '../services/agentRuns';
 import { runDailyPartnerWorkRequests } from '../services/agentWorkRequests';
 import { runDailyPayoutSettlement } from '../services/payoutTransferService';
 import { runDailyBankMatchingWorkflow, runDailyMonthEndWorkflow, runDailyReceiptWorkflow, runDailyUtilityBillsWorkflow } from '../services/scheduledWorkflows';
+import { runDailyMatchRecording } from '../services/matchRecordingService';
 import { getDb, type Firestore } from '../db/firestore';
 import { withEntryOrigin } from '../utils/entryOriginContext';
 
@@ -70,6 +71,8 @@ export const BACKGROUND_JOBS: readonly BackgroundJob[] = [
   { id: 'floQualityRetention', cron: 'daily', run: runDailyFloRetention },
   { id: 'sellerMetering', cron: 'daily', run: runDailySellerMetering },
   { id: 'utilityBills', cron: 'daily', run: runDailyUtilityBillsWorkflow },
+  // after new bank lines arrived and before the list of what is left to match
+  { id: 'recordMatches', cron: 'daily', run: runDailyMatchRecording },
   { id: 'bankMatching', cron: 'daily', run: runDailyBankMatchingWorkflow },
   { id: 'receiptProcessing', cron: 'daily', run: runDailyReceiptWorkflow },
   { id: 'monthEndChecklist', cron: 'daily', run: runDailyMonthEndWorkflow },

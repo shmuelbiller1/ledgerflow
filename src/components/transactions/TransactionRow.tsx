@@ -20,7 +20,7 @@ import {
   Paperclip
 } from 'lucide-react';
 import { resolveAccountName, cn, formatDate, formatSignedAmount } from '../../lib/utils';
-import { isCashAccount, isInflow } from '../../lib/txFilters';
+import { baseAbsoluteTotal, isCashAccount, isInflow } from '../../lib/txFilters';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import AsyncButton from '../ui/AsyncButton';
 import CategoryWhyPopover from '../common/CategoryWhyPopover';
@@ -28,6 +28,7 @@ import { isLockedDate } from '../../lib/periodLock';
 import { formatRate } from '../../lib/rateFormat';
 import { lineLabel } from '../../lib/canonicalLineDimensions';
 import { lineLabelText, withLineLabel } from '../../lib/dimensionUtils';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 function withOccurrenceKeys<T>(items: readonly T[], identity: (item: T) => string) {
   const occurrences = new Map<string, number>();
@@ -75,7 +76,7 @@ interface TransactionRowProps {
   onToggleFlag?: (id: string) => void;
   onEditDetails?: (tx: Transaction) => void;
   onReverseAndCorrect?: (tx: Transaction) => void;
-  formatCurrency: (cents: number) => string;
+  formatCurrency: (cents: number, currency: string) => string;
   isProMode?: boolean;
   isCompactMode?: boolean;
   isMobileGrid?: boolean;
@@ -121,6 +122,7 @@ const TransactionRow = React.memo(({
   internalConflict,
   searchTerm
 }: TransactionRowProps) => {
+  const bookCurrency = useBookCurrency();
   const show = (column: string) => !hiddenColumns?.has(column);
   const layout = { mobile: isMobileGrid, tablet: isTabletGrid, compact: Boolean(isProMode || isCompactMode) };
   const naturalOrder = gridTracks(layout, hiddenColumns || new Set()).map(([id]) => id);
@@ -361,7 +363,7 @@ const TransactionRow = React.memo(({
           <span data-testid="tx-amount" className={cn("relative z-10 tabular-nums tracking-tight whitespace-nowrap", isPrivacyMode && "blur-[6px] select-none pointer-events-none opacity-20 transition-all")}>
             {/* sign as well as colour (E-26): money in +, money out − */}
             <InlineEdit kind="money" currency={displayTx.currency} value={displayTx.totalAmountCents} label={`Amount of ${displayTx.description || 'this entry'}`} canEdit={canEditAmount}
-              display={formatSignedAmount(displayTx.totalAmountCents, isInflow(tx, accounts) ? 'in' : 'out')}
+              display={formatSignedAmount(baseAbsoluteTotal(displayTx, bookCurrency), isInflow(tx, accounts) ? 'in' : 'out', bookCurrency)}
               validate={v => (Number(v) > 0 ? null : 'Enter an amount above 0')} onSave={setAmount} inputClassName="text-right w-28" />
           </span>
           {tx.originalCurrency && tx.exchangeRate && (
@@ -375,7 +377,7 @@ const TransactionRow = React.memo(({
             "px-4 text-right font-bold font-mono text-[var(--muted)] text-xs h-full flex items-center justify-end border-r border-[var(--line)]/50 transition-colors group-hover/active:text-[var(--ink)]/60 whitespace-nowrap tabular-nums",
             isProMode && "px-2 text-xs"
           )}>
-            {formatCurrency(tx.balanceCents || 0)}
+            {formatCurrency(tx.balanceCents || 0, bookCurrency)}
           </div>
         )}
         {!isMobileGrid && show('status') && (

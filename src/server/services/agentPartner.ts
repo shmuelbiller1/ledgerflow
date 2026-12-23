@@ -9,6 +9,8 @@
 import crypto from 'node:crypto';
 import { z } from 'zod';
 import type { DocumentReference, Firestore } from '../db/firestore';
+import { evidenceBillId, evidenceCanonicalDocumentId } from '../integrations/evidenceIntake';
+import { evidenceSourceVersion } from '../integrations/evidenceIdentity';
 import { isUnresolved } from '../commands/sandboxReviewPlan';
 import { listOpenSandboxes, stepsOf, type StoredStep } from '../db/pg/sandboxReviewStore';
 import { openSandbox, reviewSandbox } from '../commands/sandboxReview';
@@ -18,53 +20,22 @@ import {
   assertAgentGrantUsable, consumeAgentGrantBudget, recordAgentGrantError, requireAgentOperation,
   type AgentGrantContext, type AgentGrantRecord,
 } from '../auth/agentGrant';
-import { LEDGER_WRITER_ROLES } from '../middleware/requireLedgerWriter';
+import { parseIdempotencyKey, requirePartnerWriter, type AgentEvidenceRecord } from './agentPartnerEvidence';
 import { executeAgentRead } from './agentOperations';
 import { notify } from './notificationService';
 import { figureScopeOf } from '../../lib/figureScope';
 import { CommandRefusal } from '../utils/commandExecutor';
 import {
-  PARTNER_API_BASE, PARTNER_BUDGET, PARTNER_CONTRACT_VERSION, PARTNER_EVIDENCE_RETENTION_DAYS,
-  PARTNER_MCP_ENDPOINT,
+  PARTNER_BUDGET, PARTNER_CONTRACT_VERSION, PARTNER_MCP_ENDPOINT,
   PARTNER_OPERATIONS, PARTNER_PAGE_SIZE_DEFAULT, PARTNER_PAGE_SIZE_MAX, PARTNER_POLICY_VERSION,
   PARTNER_PROHIBITED_OPERATIONS, PARTNER_RATE_LIMIT_DEFAULT_PER_MINUTE, PARTNER_REPORTS, PARTNER_REPORT_NAMES,
-  PARTNER_SOURCE_PATTERN, PARTNER_SUPPORTED_CONTRACT_VERSIONS,
-  type PartnerCapabilities, type PartnerEvidenceInput, type PartnerReportField, type PartnerReportName,
-  type PartnerStatusView,
+  PARTNER_SUPPORTED_CONTRACT_VERSIONS,
+  type PartnerCapabilities, type PartnerReportField, type PartnerReportName, type PartnerStatusView,
 } from '../../lib/agentPartnerContract';
+export { canonicalJson, parseIdempotencyKey, requirePartnerWriter, submitPartnerEvidence } from './agentPartnerEvidence';
+export type { AgentEvidenceRecord };
 
 
-export interface AgentEvidenceRecord {
-  id: string;
-  workspaceId: string;
-  grantId: string;
-  clientId: string;
-  source: string;
-  sourceRef: { externalId: string; version?: string; contentHash?: string };
-  vendorName: string;
-  invoiceNumber?: string;
-  date: string;
-  dueDate?: string;
-  amountCents: number;
-  currency: string;
-  memo?: string;
-  idempotencyKey: string;
-  requestHash: string;
-  contentHash: string;
-  canonicalSourceId: string;
-  duplicateStatus: 'new' | 'duplicate';
-  duplicateOfId?: string | null;
-  accountId?: string;
-  status: 'submitted' | 'proposed' | 'needs_review';
-  createdBy: string;
-  createdAt: string;
-  updatedAt: string;
-  retainUntil: string;
-  proposal?: {
-    proposalId: string; sandboxId: string; stepId: string; reviewUrl: string; createdAt: string;
-  } | null;
-  proposalClaim?: { id: string; at: string } | null;
-}
 
 // ── Validation ───────────────────────────────────────────────────────────────────────────────
 
@@ -72,25 +43,6 @@ const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD').refine
   const date = new Date(`${value}T00:00:00Z`);
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }, 'Use a real calendar date');
-
-const idempotencyKeySchema = z.string().trim().min(8).max(120).regex(/^[A-Za-z0-9._:-]+$/, 'Use letters, digits and . _ : -');
-
-export const partnerEvidenceSchema = z.object({
-  source: z.string().regex(PARTNER_SOURCE_PATTERN),
-  sourceRef: z.object({
-    externalId: z.string().trim().min(1).max(200),
-    version: z.string().trim().min(1).max(80).optional(),
-    contentHash: z.string().regex(/^[a-f0-9]{64}$/, 'Use a lowercase SHA-256 hex digest').optional(),
-  }).strict(),
-  vendorName: z.string().trim().min(1).max(120),
-  invoiceNumber: z.string().trim().min(1).max(80).optional(),
-  date: isoDate,
-  dueDate: isoDate.optional(),
-  amountCents: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
-  currency: z.string().regex(/^[A-Z]{3}$/, 'Use a three-letter ISO currency code'),
-  memo: z.string().trim().max(500).optional(),
-  accountId: z.string().trim().min(1).max(200).optional(),
-}).strict();
 
 export const partnerBillProposalSchema = z.object({
   evidenceId: z.string().trim().min(1).max(240),
@@ -135,23 +87,6 @@ export function partnerReportParamsFor(reportName: string, query: PartnerReportQ
     throw new AgentGrantRefused('asOfDate and endDate name different dates; give one', 400, 'INVALID_INPUT');
   }
   return params;
-}
-
-export function parseIdempotencyKey(value: unknown): string {
-  const parsed = idempotencyKeySchema.safeParse(value);
-  if (!parsed.success) {
-    throw new AgentGrantRefused('Send Idempotency-Key with 8 to 120 letters, digits or . _ : -', 400, 'INVALID_INPUT', parsed.error.issues);
-  }
-  return parsed.data;
-}
-
-export function canonicalJson(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
-  if (value && typeof value === 'object') {
-    const input = value as Record<string, unknown>;
-    return `{${Object.keys(input).sort((a, b) => a.localeCompare(b)).filter(key => input[key] !== undefined).map(key => `${JSON.stringify(key)}:${canonicalJson(input[key])}`).join(',')}}`;
-  }
-  return JSON.stringify(value) ?? 'null';
 }
 
 export const sha256 = (value: string) => crypto.createHash('sha256').update(value).digest('hex');
@@ -323,83 +258,6 @@ export async function partnerReadReport(
   };
 }
 
-// ── Evidence submission ──────────────────────────────────────────────────────────────────────
-
-export async function submitPartnerEvidence(
-  db: Firestore,
-  context: AgentGrantContext,
-  rawInput: unknown,
-  idempotencyKeyHeader: unknown,
-  now = Date.now(),
-): Promise<{ evidence: AgentEvidenceRecord; created: boolean; duplicateStatus: 'new' | 'duplicate'; statusUrl: string }> {
-  requireAgentOperation(context, 'evidence.submit');
-  requirePartnerWriter(context, 'This person’s role cannot submit evidence for this grant');
-  const parsed = partnerEvidenceSchema.safeParse(rawInput);
-  if (!parsed.success) throw new AgentGrantRefused('Invalid evidence input', 400, 'INVALID_INPUT', parsed.error.issues);
-  const input: PartnerEvidenceInput = parsed.data;
-  if (!context.sources.includes(input.source)) {
-    throw new AgentGrantRefused('This source is not allowed by the grant', 403, 'FORBIDDEN', { allowedSources: context.sources });
-  }
-  const idempotencyKey = parseIdempotencyKey(idempotencyKeyHeader);
-  const requestHash = sha256(canonicalJson(input));
-  const contentHash = sha256(canonicalJson({
-    source: input.source, externalId: input.sourceRef.externalId, version: input.sourceRef.version ?? null,
-    sourceContentHash: input.sourceRef.contentHash ?? null, vendorName: input.vendorName, invoiceNumber: input.invoiceNumber ?? null,
-    date: input.date, dueDate: input.dueDate ?? null, amountCents: input.amountCents, currency: input.currency,
-  }));
-  const canonicalSourceId = `${context.grant.clientId}:${input.source}:${input.sourceRef.externalId}:${input.sourceRef.version ?? 'v1'}`;
-  const recordId = `ev_${sha256(`${context.workspaceId}\u001f${context.grant.id}\u001f${idempotencyKey}`).slice(0, 40)}`;
-  const at = new Date(now).toISOString();
-  const retainUntil = new Date(now + PARTNER_EVIDENCE_RETENTION_DAYS * 24 * 60 * 60 * 1000).toISOString();
-  const collection = db.collection(AGENT_EVIDENCE_COLLECTION);
-
-  // Claim the idempotency key and run duplicate detection in one serializable transaction, so two
-  // concurrent deliveries cannot both create evidence or bypass the canonical-source scan.
-  const result = await db.runTransaction(async tx => {
-    const existingByKey = (await tx.get(collection.doc(recordId))).data() as AgentEvidenceRecord | undefined;
-    if (existingByKey) {
-      if (existingByKey.requestHash !== requestHash) {
-        throw new AgentGrantRefused('That Idempotency-Key was already used with different evidence', 409, 'IDEMPOTENCY_CONFLICT');
-      }
-      return { evidence: existingByKey, created: false, duplicateStatus: existingByKey.duplicateStatus };
-    }
-
-    // Duplicate detection across deliveries and grants in this workspace: one canonical evidence record
-    // for the same partner source+version or the same content digest. Never a second bill.
-    const all = await tx.get(collection.where('workspaceId', '==', context.workspaceId));
-    const records = all.docs.map(doc => doc.data() as AgentEvidenceRecord);
-    const duplicate = records.find(record => record.id !== recordId
-      && (record.canonicalSourceId === canonicalSourceId
-        || (input.sourceRef.contentHash !== undefined && record.contentHash === contentHash)));
-    if (duplicate) {
-      if (duplicate.contentHash !== contentHash) {
-        throw new AgentGrantRefused('This source id was already submitted with different content', 409, 'EVIDENCE_CONFLICT', {
-          existingEvidenceId: duplicate.id, statusUrl: `${PARTNER_API_BASE}/status/${duplicate.id}`,
-        });
-      }
-      const evidence: AgentEvidenceRecord = {
-        ...duplicate, duplicateStatus: 'duplicate', duplicateOfId: duplicate.id,
-      };
-      return { evidence, created: false, duplicateStatus: 'duplicate' as const };
-    }
-
-    const evidence: AgentEvidenceRecord = {
-      id: recordId, workspaceId: context.workspaceId, grantId: context.grant.id, clientId: context.grant.clientId,
-      source: input.source, sourceRef: input.sourceRef, vendorName: input.vendorName,
-      ...(input.invoiceNumber ? { invoiceNumber: input.invoiceNumber } : {}),
-      date: input.date, ...(input.dueDate ? { dueDate: input.dueDate } : {}),
-      amountCents: input.amountCents, currency: input.currency, ...(input.memo ? { memo: input.memo } : {}),
-      idempotencyKey, requestHash, contentHash, canonicalSourceId, duplicateStatus: 'new', duplicateOfId: null,
-      status: 'submitted', createdBy: context.personId, createdAt: at, updatedAt: at, retainUntil, proposal: null,
-      ...(input.accountId ? { accountId: input.accountId } : {}),
-    };
-    tx.set(collection.doc(recordId), evidence);
-    return { evidence, created: true, duplicateStatus: 'new' as const };
-  });
-  await assertAgentGrantUsable(db, { grantId: context.grant.id, workspaceId: context.workspaceId, personId: context.personId, tokenVersion: context.grant.tokenVersion, now });
-  return { ...result, statusUrl: `${PARTNER_API_BASE}/status/${result.evidence.id}` };
-}
-
 // ── One bill proposal into the person's review sandbox ───────────────────────────────────────
 
 export interface PartnerProposalResult {
@@ -412,14 +270,6 @@ export interface PartnerProposalResult {
   created: boolean;
 }
 
-export function requirePartnerWriter(context: AgentGrantContext, roleMessage: string): void {
-  if (!LEDGER_WRITER_ROLES.includes(context.role)) {
-    throw new AgentGrantRefused(roleMessage, 403, 'ROLE_REQUIRED');
-  }
-  if (context.workspace.requireTwoStep === true) {
-    throw new AgentGrantRefused('This workspace requires fresh two-step sign-in for drafts; a partner cannot provide it', 403, 'TWO_STEP_REQUIRED');
-  }
-}
 
 function findOpenSandboxId(grant: { openSandboxId?: string | null }): string | null {
   return typeof grant.openSandboxId === 'string' && grant.openSandboxId ? grant.openSandboxId : null;
@@ -630,6 +480,13 @@ export async function proposePartnerBill(
     }
 
     const at = new Date(now).toISOString();
+    const subdocument = evidence.sourceRef.subdocumentId;
+    const documentContentHash = evidence.documentContentHash ?? evidence.contentHash;
+    const sourceVersion = evidence.sourceVersion ?? evidenceSourceVersion(documentContentHash);
+    const canonicalDocumentId = evidence.canonicalDocumentId ?? evidenceCanonicalDocumentId(context.workspaceId, documentContentHash);
+    // Same deterministic bill id as the in-app worker for the first bill of a document, with one
+    // distinct id per subdocument so one file can hold more than one bill.
+    const billId = evidenceBillId(context.workspaceId, documentContentHash, subdocument);
     const openIds = (await listOpenSandboxes(db.pool, context.workspaceId, context.personId)).map(row => row.id);
     const preferred = findOpenSandboxId(liveGrant);
     const candidateIds = preferred && openIds.includes(preferred)
@@ -644,16 +501,29 @@ export async function proposePartnerBill(
       return proposalAnswer(db, found);
     }
 
+    // Never target an existing bill: bill.create would update it in place. Report it instead of overwriting it.
+    const existingBillSnap = await db.collection('bills').doc(billId).get();
+    if (existingBillSnap.exists) {
+      const existingBill = existingBillSnap.data() as Record<string, unknown> | undefined;
+      if (!existingBill || existingBill.workspaceId !== context.workspaceId) {
+        throw new AgentGrantRefused('The existing bill is not in this workspace', 409, 'EVIDENCE_ALREADY_PROPOSED', { existingBillId: billId });
+      }
+      throw new AgentGrantRefused('A bill for this evidence already exists; it was not changed', 409, 'EVIDENCE_ALREADY_PROPOSED', {
+        existingBillId: billId, status: existingBill.status ?? null,
+      });
+    }
+
     const personReq = {
       user: { uid: context.personId, ...(context.grant.personEmail ? { email: context.grant.personEmail } : {}), admin: false },
       headers: {},
     } as unknown as express.Request;
     const sandboxId = await chooseProposalSandbox(db, context, liveGrant, personReq, at);
     const partnerReq = { user: agentRequestUser(context), headers: {} } as unknown as express.Request;
-    const sourceRef = `${context.grant.clientId}:${evidence.source}:${evidence.sourceRef.externalId}:${evidence.sourceRef.version ?? 'v1'}`;
+    const sourceRef = `${evidence.canonicalSourceId ?? `${context.grant.clientId}:${evidence.source}:${evidence.sourceRef.externalId}:${evidence.sourceRef.version ?? 'v1'}`}`;
     const billInput = {
       bill: {
-        vendorId: `unverified:${context.grant.clientId}:${evidence.sourceRef.externalId}`.slice(0, 200),
+        id: billId,
+        vendorId: `unverified:${context.grant.clientId}:${evidence.sourceRef.externalId}${subdocument ? `:${subdocument}` : ''}`.slice(0, 200),
         vendorName: evidence.vendorName,
         ...(evidence.invoiceNumber ? { number: evidence.invoiceNumber } : {}),
         date: evidence.date, dueDate: evidence.dueDate, status: 'draft', currency: evidence.currency,
@@ -661,6 +531,8 @@ export async function proposePartnerBill(
         splits: [{ accountId: account.id, amountCents: evidence.amountCents, description: evidence.memo || `Partner evidence ${evidence.id}` }],
         metadata: {
           sourceRef, evidenceRef: evidence.id, evidenceId: evidence.id,
+          evidenceDocumentId: canonicalDocumentId, evidenceContentHash: documentContentHash,
+          evidenceSourceVersion: sourceVersion, ...(subdocument ? { evidenceSubdocumentId: subdocument } : {}),
           partnerGrantId: context.grant.id, partnerClientId: context.grant.clientId, partnerSourceVersion: evidence.sourceRef.version ?? null,
         },
       },

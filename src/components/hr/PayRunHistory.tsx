@@ -17,6 +17,7 @@ import { formatCurrency, formatDate } from '../../lib/utils';
 import type { PayRun } from '../../types';
 import { DirectDepositDialog } from './DirectDepositDialog';
 import { LocalTaxNotCalculatedNote } from './LocalTaxNotCalculatedNote';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 const RUN_STATUS: Partial<Record<PayRun['status'], string>> = {
   processed: 'Posted to the ledger', undone: 'Undone', awaiting_approval: 'Waiting for approval', rejected: 'Sent back', withdrawn: 'Withdrawn',
@@ -28,6 +29,7 @@ export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
   onDone: (message: string) => void;
   onError: (message: string) => void;
 }) {
+  const bookCurrency = useBookCurrency();
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const setPayRuns = useLedgerStore(s => s.setPayRuns);
   const [undoingRun, setUndoingRun] = useState('');
@@ -122,7 +124,7 @@ export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
           },
           {
             id: 'total', header: listText('Total Employer Cost'), accessorFn: (run) => run.totalAmountCents,
-            cell: ({ row: { original: run } }) => <div className="text-right font-mono font-bold text-[var(--text)]">{formatCurrency(run.totalAmountCents)}</div>,
+            cell: ({ row: { original: run } }) => <div className="text-right font-mono font-bold text-[var(--text)]">{formatCurrency(run.totalAmountCents, bookCurrency)}</div>,
           },
           {
             id: 'status', header: listText('Status'), accessorFn: (run) => run.status,

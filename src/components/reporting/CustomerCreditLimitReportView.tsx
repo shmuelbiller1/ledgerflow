@@ -14,6 +14,7 @@ import {
   type CreditLimitRow,
 } from '../../lib/customerCreditLimits';
 import { useReportText, fill } from './useReportText';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const stateLabelsFor = (reportText: ReturnType<typeof useReportText>): Record<CreditLimitRow['state'], string> => ({
   over: reportText('r.over-limit', 'Over limit'),
@@ -38,7 +39,7 @@ export default function CustomerCreditLimitReportView() {
   const canEdit = useCurrentRole() !== 'viewer';
   const [state, setState] = useState<CreditLimitRow['state'] | 'all'>('all');
 
-  const home = workspace?.currency || 'USD';
+  const home = workspace?.currency || openBooksCurrency();
   const report = useMemo(() => {
     const rows = customerCreditLimits({
       customers: customers.filter(customer => !workspaceId || customer.workspaceId === workspaceId),

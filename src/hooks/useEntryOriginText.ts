@@ -8,6 +8,7 @@ export function useEntryOriginText() {
   const ways: Record<EntryOriginFilter, string> = {
     person: text('way.person'),
     bank_line: text('way.bank_line'),
+    auto_match: text('way.auto_match'),
     import: text('way.import'),
     recurring: text('way.recurring'),
     flo_draft: text('way.flo_draft'),

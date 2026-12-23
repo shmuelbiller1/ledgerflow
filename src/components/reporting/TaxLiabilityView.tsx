@@ -25,6 +25,7 @@ import TaxChart from './TaxChart';
 import { vatToPayByMonth } from '../../lib/taxCharts';
 import { useReportLabelFilter } from './ReportLabelFilter';
 import { scopeTaxReturnDocuments } from '../../lib/reportLabelScope';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 const TAX_RETURN_COLLECTIONS = ['bills', 'creditNotes', 'invoices', 'vendorCredits'] as const;
 
@@ -59,7 +60,7 @@ export default function TaxLiabilityView({ startDate: pageStartDate, endDate: pa
   const dataHealth = useScreenDataHealth(TAX_RETURN_COLLECTIONS);
   const setActiveTab = useUIStore(s => s.setActiveTab);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId) || '';
-  const currency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const currency = useBookCurrency();
   const role = useCurrentRole();
   const canFile = role === 'owner' || role === 'accountant';
 

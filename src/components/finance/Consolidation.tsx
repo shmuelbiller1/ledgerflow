@@ -9,8 +9,10 @@ import { isIncomeAccount } from '../../lib/accountUtils';
 import { buildSelfProvingEliminations } from '../../lib/selfBalancingDimensions';
 import { labelRoleFindings } from '../../lib/labelRoles';
 import { computeSharedTransactionIdentity } from '../../lib/algorithms/shared-transaction-identity';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 export default function Consolidation() {
+  const bookCurrency = useBookCurrency();
   const transactions = useLedgerStore(s => s.transactions);
   const accounts = useLedgerStore(s => s.accounts);
   const currentWorkspace = useAuthStore(s => s.getCurrentWorkspace());
@@ -23,8 +25,8 @@ export default function Consolidation() {
     const isIncomeLine = (l: TransactionLine) => incomeAccountIds.has(l.accountId) || l.category?.toLowerCase().includes('income') || l.category?.toLowerCase().includes('revenue');
     const isExpenseLine = (l: TransactionLine) => expenseAccountIds.has(l.accountId) || l.category?.toLowerCase().includes('expense') || l.category?.toLowerCase().includes('cogs');
 
-    return IntercompanyEliminationEngine.generateConsolidatedSummary(transactions, isIncomeLine as (line: TransactionLine) => boolean, isExpenseLine as (line: TransactionLine) => boolean);
-  }, [transactions, accounts]);
+    return IntercompanyEliminationEngine.generateConsolidatedSummary(transactions, isIncomeLine as (line: TransactionLine) => boolean, isExpenseLine as (line: TransactionLine) => boolean, bookCurrency);
+  }, [transactions, accounts, bookCurrency]);
 
   const selfProvingReport = useMemo(
     () => buildSelfProvingEliminations([{ workspaceId, transactions }]),
@@ -95,7 +97,7 @@ export default function Consolidation() {
           <div className="bg-[var(--surface)] border border-[var(--line)] rounded-2xl overflow-hidden shadow-sm">
             <div className="p-4 bg-[var(--ink)] border-b border-[var(--line)] text-xs font-bold text-[var(--text)] uppercase tracking-wider flex flex-wrap justify-between items-center gap-2">
               <span>Company sub-ledgers</span>
-              <span className="text-[var(--neg)] font-mono text-xs tabular-nums">Intercompany Eliminations: {formatCurrency(summary.eliminatedTransferCents)}</span>
+              <span className="text-[var(--neg)] font-mono text-xs tabular-nums">Intercompany Eliminations: {formatCurrency(summary.eliminatedTransferCents, bookCurrency)}</span>
             </div>
             
             <div className="overflow-x-auto">
@@ -115,10 +117,10 @@ export default function Consolidation() {
                     {stmt.world}
                   </div>
                   <div className="col-span-2 text-right text-[var(--muted)]">{stmt.transactionCount}</div>
-                  <div className="col-span-2 text-right text-[var(--pos)] tabular-nums">{formatCurrency(stmt.totalRevenueCents)}</div>
-                  <div className="col-span-2 text-right text-[var(--text)] tabular-nums">{formatCurrency(stmt.totalExpenseCents)}</div>
+                  <div className="col-span-2 text-right text-[var(--pos)] tabular-nums">{formatCurrency(stmt.totalRevenueCents, bookCurrency)}</div>
+                  <div className="col-span-2 text-right text-[var(--text)] tabular-nums">{formatCurrency(stmt.totalExpenseCents, bookCurrency)}</div>
                   <div className={cn("col-span-2 text-right font-bold", stmt.netIncomeCents >= 0 ? "text-[var(--brass-text)] dark:text-[var(--brass-text)]" : "text-[var(--neg)]", "tabular-nums")}>
-                    {formatCurrency(stmt.netIncomeCents)}
+                    {formatCurrency(stmt.netIncomeCents, bookCurrency)}
                   </div>
                 </div>
               ))}
@@ -126,10 +128,10 @@ export default function Consolidation() {
               <div className="grid grid-cols-12 p-4 items-center bg-[var(--contrast-bg)] text-[var(--contrast-fg)] font-mono text-sm font-bold">
                 <div className="col-span-4 font-sans uppercase tracking-wider text-xs">Consolidated Group Total</div>
                 <div className="col-span-2 text-right text-[var(--muted)]">{transactions.length}</div>
-                <div className="col-span-2 text-right text-[var(--pos)] tabular-nums">{formatCurrency(summary.consolidatedRevenueCents)}</div>
-                <div className="col-span-2 text-right text-[var(--faint)] tabular-nums">{formatCurrency(summary.consolidatedExpenseCents)}</div>
+                <div className="col-span-2 text-right text-[var(--pos)] tabular-nums">{formatCurrency(summary.consolidatedRevenueCents, bookCurrency)}</div>
+                <div className="col-span-2 text-right text-[var(--faint)] tabular-nums">{formatCurrency(summary.consolidatedExpenseCents, bookCurrency)}</div>
                 <div className={cn("col-span-2 text-right font-bold text-base", summary.consolidatedNetIncomeCents >= 0 ? "text-[var(--brass-text)]" : "text-[var(--neg)]", "tabular-nums")}>
-                  {formatCurrency(summary.consolidatedNetIncomeCents)}
+                  {formatCurrency(summary.consolidatedNetIncomeCents, bookCurrency)}
                 </div>
               </div>
             </div>
@@ -150,7 +152,7 @@ export default function Consolidation() {
                     : elsewhere > 0 ? 'Not checked here' : 'Balanced (0 discrepancy)'}
                 </p>
                 <p className="text-xs text-[var(--muted)] mt-1">
-                  {selfProvingReport.matchedCount} matched Due From / Due To pairs · {formatCurrency(selfProvingReport.totalEliminatedCents)} eliminated
+                  {selfProvingReport.matchedCount} matched Due From / Due To pairs · {formatCurrency(selfProvingReport.totalEliminatedCents, bookCurrency)} eliminated
                   {elsewhere > 0 && ` · ${elsewhere} with the other side in another company, not checked on this screen`}
                 </p>
               </div>
@@ -192,7 +194,7 @@ export default function Consolidation() {
                     <div key={pair.txId} className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-[var(--ink)] border border-[var(--line)]">
                       <span className="font-sans font-semibold text-[var(--text)]">{pair.sourceEntity} → {pair.targetEntity}</span>
                       <span className="text-[var(--muted)]">{pair.hashSignature}</span>
-                      <span className="font-bold text-[var(--pos)]">{formatCurrency(pair.amountCents)}</span>
+                      <span className="font-bold text-[var(--pos)]">{formatCurrency(pair.amountCents, bookCurrency)}</span>
                     </div>
                   ))}
                 </div>

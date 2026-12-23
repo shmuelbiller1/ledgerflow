@@ -57,6 +57,7 @@ const HAND_WORKED = [
   'floQualityRetention', // FLO-Q D1/D3: the Flo quality and support-content retention sweep
   'sellerMetering', // #1319: daily seller metering snapshots (no invoice, no charge)
   'utilityBills', // Section F: read-only utility bill review proposals
+  'recordMatches', // PLAN §20: records certain bank matches where an owner turned it on
   'bankMatching', // Section F: read-only bank line match proposals
   'receiptProcessing', // Section F: read-only unlinked receipt proposals
   'monthEndChecklist', // Section F: read-only month-end checklist proposals

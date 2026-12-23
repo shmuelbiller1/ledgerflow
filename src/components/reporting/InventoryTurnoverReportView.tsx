@@ -8,6 +8,7 @@ import { inventoryTurnover, turnoverCsvRows, TURNOVER_CSV_HEADERS } from '../../
 import ReportSchedule from './ReportSchedule';
 import { useReportDates } from './useReportDates';
 import { useReportText } from './useReportText';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const qty = (n: number) => String(Math.round(n * 100) / 100);
 const ratio = (n: number | null) => (n === null ? '—' : n.toFixed(2));
@@ -22,7 +23,7 @@ export default function InventoryTurnoverReportView() {
   const dates = useReportDates();
   const workspace = useAuthStore(state => state.getCurrentWorkspace());
   const workspaceId = workspace?.id || '';
-  const home = workspace?.currency || 'USD';
+  const home = workspace?.currency || openBooksCurrency();
   const today = getLocalDateISO();
   const [from, setFrom] = useState(`${today.slice(0, 4)}-01-01`);
   const [to, setTo] = useState(today);

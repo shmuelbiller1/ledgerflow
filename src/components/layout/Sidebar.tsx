@@ -19,6 +19,7 @@ import { useButtonOrder } from '../../hooks/useButtonOrder';
 import { useDragReorder } from '../../hooks/useDragReorder';
 
 import { BRAND_NAME } from '../../config/brand';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { businessKinds } from '../../lib/businessKinds';
 interface SidebarProps {
   activeTab: AppTab;
@@ -60,6 +61,7 @@ const Sidebar = React.memo(({
   onNewWorkspace,
   onAction 
 }: SidebarProps) => {
+  const bookCurrency = useBookCurrency();
   const uiStore = useUIStore();
   const { isInstallable, promptInstall } = usePWAInstall();
   const user = useAuthStore(s => s.user);
@@ -103,7 +105,7 @@ const Sidebar = React.memo(({
           id: project.id,
           name: project.name,
           color: (project as typeof project & { color?: string }).color || SERIES_COLORS[index % SERIES_COLORS.length],
-          amount: formatCurrency(project.budgetCents || (project as typeof project & { spentCents?: number }).spentCents || 0),
+          amount: formatCurrency(project.budgetCents || (project as typeof project & { spentCents?: number }).spentCents || 0, bookCurrency),
         })),
       };
     }
@@ -123,7 +125,7 @@ const Sidebar = React.memo(({
           id: type,
           name: accountTypeName(type),
           color: SERIES_COLORS[index % SERIES_COLORS.length],
-          amount: formatCurrency(total),
+          amount: formatCurrency(total, bookCurrency),
         })),
       };
     }
@@ -132,9 +134,9 @@ const Sidebar = React.memo(({
       kind: 'accountTypes' as const,
       title: 'Balances by account type',
       hint: 'The total of every account in each type, as recorded in your books. The balance sheet shows the detail.',
-      items: [{ id: 'main', name: 'Main ledger', color: SERIES_COLORS[0], amount: formatCurrency(0) }],
+      items: [{ id: 'main', name: 'Main ledger', color: SERIES_COLORS[0], amount: formatCurrency(0, bookCurrency) }],
     };
-  }, [realProjects, accounts]);
+  }, [realProjects, accounts, bookCurrency]);
 
   React.useEffect(() => {
     if (!uiStore.isSidebarOpen) return;

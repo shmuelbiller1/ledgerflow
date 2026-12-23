@@ -13,6 +13,7 @@ import { isOpeningBalanceDocument, openingBalanceDocument } from '../../lib/part
 import { parseInlineValue } from '../../lib/inlineEdit';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import type { PartySide } from './PartyModal';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 /**
  * A customer's or vendor's opening balance (BA-02), right on their page: type what they owed on
@@ -39,7 +40,7 @@ export default function PartyOpeningBalance({ side, party }: { side: PartySide; 
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState(() => workspace?.openingBalanceDate || getLocalDateISO());
   const [busy, setBusy] = useState(false);
-  const currency = workspace?.currency || 'USD';
+  const currency = workspace?.currency || openBooksCurrency();
   const existing = docs.find(d => d.workspaceId === workspace?.id && (side === 'customer' ? d.customerId : d.vendorId) === party.id && isOpeningBalanceDocument(d) && d.status !== 'void');
 
   if (existing) {
