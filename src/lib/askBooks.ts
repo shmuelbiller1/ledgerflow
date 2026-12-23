@@ -39,6 +39,8 @@ export interface AskReading {
   sense: 'spent' | 'earned' | 'net';
   /** what could not be placed (the filter is null when it stops the answer) */
   problem: string | null;
+  /** HARD-1: words next to a named account that were not used ("Payroll and marketing": marketing). Absent when every word was read. */
+  unread?: string[];
 }
 
 const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
@@ -98,6 +100,24 @@ export function readPeriod(text: string, today: string, fiscalYearStartMonth = 1
   const b = fy(today);
   return { startDate: b.startDate, endDate: today, said: `this ${calendar ? '' : 'fiscal '}year so far (${b.startDate} to ${today}), as no period was named` };
 }
+
+/** The words `readPeriod` read, in the order it looks for them. Only one period is read, so only its words are placed. */
+const PERIOD_WORDS = [
+  /\blast (fiscal )?year\b/, /\bthis (fiscal )?year\b|\byear to date\b|\bytd\b/, /\blast month\b/, /\bthis month\b/, /\bq[1-4] \d{4}\b/,
+  new RegExp(`\\b(${[...MONTHS, ...SHORT].join('|')}) \\d{4}\\b`), /\b(19|20)\d{2}\b/,
+];
+/**
+ * HARD-1: words that carry no meaning of their own in a question about a figure. Every other word must be placed (an
+ * account, a label, a period, spending or income) or the reading says it was not. A word that changes the figure
+ * ("average", "highest", "today", "net") is left off this list on purpose.
+ */
+const FILLER = new Set((
+  'how much many what what\'s whats which is are was were did do does have has had been be i we us me my our the a an and of on in at for to '
+  + 'from with during through it that they total totals totally altogether all overall so far please tell show give you your business company shop firm books '
+  + 'amount money account accounts balance balances bank everything together up out come came go went get got '
+  + 'כמה מה היה היו היתה הייתה של שלי שלנו לנו לי על את סך הכל הכול השנה אני אנחנו העסק החברה בסך הסכום סניף').split(' '));
+/** What a label is called in passing ("the Haifa branch"): placed only next to a value that was found. */
+const LABEL_NOUNS = new Set('branch branches location site property building project job department class region store office'.split(' '));
 
 /** Words that may join the values an exclusion lists ("excluding South and East"); anything else ends the list. */
 /** "or" between two labels' values (English and Hebrew): either one, which a label filter cannot say. */
@@ -244,12 +264,32 @@ export function readQuestion(text: string, ctx: { accounts: ChartAccount[]; dime
   ];
   const understood = { accounts, label: labelSaid, period: period.said };
   if (labelProblem) return { filter: null, understood, sense, problem: labelProblem };
-  if (ids.size === 0) return { filter: null, understood, sense, problem: 'Name an account (as it is called in the chart of accounts), or ask about spending or income' };
+  // HARD-1: what is left once everything that was read is taken out. "Rent" when no account is called exactly that used
+  // to vanish here, and the answer was every expense account.
+  let unread = ` ${rest} `;
+  for (const a of [...named, ...leftOut].sort((x, y) => norm(y.name).length - norm(x.name).length)) unread = unread.replace(` ${norm(a.name)} `, ' ');
+  const periodWords = PERIOD_WORDS.find(p => p.test(unread));
+  if (periodWords) unread = unread.replace(periodWords, ' ');
+  for (const words of [new RegExp(SPEND, 'g'), new RegExp(EARN, 'g')]) unread = unread.replace(words, ' ');
+  // the period and the words left out are placed; a label's own name is answered for below ("rent per property")
+  const placed = new Set([...HE_SPEND, ...HE_EARN, ...(leftOut.length && cut ? cut[0].trim().split(' ') : []), ...(cutAt && hits.some(h => h.exclude) ? cutAt.word.split(' ') : []), ...(ctx.dimensions || []).flatMap(d => norm(d.name).split(' '))]);
+  const strange = [...new Set(unread.split(' '))].filter(w => w && !FILLER.has(w) && !placed.has(w) && !(hits.length && LABEL_NOUNS.has(w)));
+  const said = strange.map(w => `"${w}"`).join(', ');
+  const near = live.filter(a => (sense === 'spent' ? isExpenseAccount(a) : sense === 'earned' ? isRevenueAccount(a) : true)
+    && norm(a.name).split(' ').some(w => strange.includes(w))).slice(0, 5).map(a => a.name);
+  if (ids.size === 0 || (named.length === 0 && strange.length)) {
+    const ask = 'Name an account (as it is called in the chart of accounts), or ask about spending or income';
+    return {
+      filter: null, understood: ids.size === 0 ? understood : { ...understood, accounts: [] }, sense,
+      problem: strange.length ? `No account is called ${said}. ${near.length ? `Did you mean ${near.join(' or ')}? ` : ''}${ask}` : ask,
+    };
+  }
   const hasLabelWords = (ctx.dimensions || []).some(d => has(q, norm(d.name)));
   return {
     filter: { accountIds: [...ids], startDate: period.startDate, endDate: period.endDate, ...(label ? { label } : {}), ...(labels ? { labels } : {}) },
     understood, sense,
     problem: !labels && !label && hasLabelWords ? 'A label was named, but none of its values: the answer is for every value' : null,
+    ...(strange.length ? { unread: strange } : {}),
   };
 }
 

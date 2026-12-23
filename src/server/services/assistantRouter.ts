@@ -175,8 +175,9 @@ function wordSavedAnswer(route: CodeRoute, result: unknown, currency: string | n
   switch (route.template) {
     case 'figure': {
       const answer = r.answer as { answerCents?: number } | null | undefined;
-      const reading = r.reading as { problem?: string | null; understood?: { accounts?: string[]; period?: string; label?: string | null } } | undefined;
-      if (!answer || typeof answer.answerCents !== 'number' || reading?.problem) return null;
+      const reading = r.reading as { problem?: string | null; unread?: string[]; understood?: { accounts?: string[]; period?: string; label?: string | null } } | undefined;
+      // a word the reader did not use may change the figure (HARD-1): the model answers
+      if (!answer || typeof answer.answerCents !== 'number' || reading?.problem || reading?.unread?.length) return null;
       const amount = money(answer.answerCents, currency);
       if (!amount) return null;
       const accounts = reading?.understood?.accounts?.join(', ') || 'the matching accounts';
@@ -187,8 +188,8 @@ function wordSavedAnswer(route: CodeRoute, result: unknown, currency: string | n
     }
     case 'balance': {
       // the result here is the explain report's (no start date), with the reading attached by answerTurn
-      const reading = r.reading as { problem?: string | null; sense?: 'spent' | 'earned' | 'net'; understood?: { accounts?: string[]; label?: string | null }; filter?: { endDate?: string; label?: unknown; labels?: string } | null } | undefined;
-      if (typeof r.totalCents !== 'number' || !reading || reading.problem) return null;
+      const reading = r.reading as { problem?: string | null; unread?: string[]; sense?: 'spent' | 'earned' | 'net'; understood?: { accounts?: string[]; label?: string | null }; filter?: { endDate?: string; label?: unknown; labels?: string } | null } | undefined;
+      if (typeof r.totalCents !== 'number' || !reading || reading.problem || reading.unread?.length) return null;
       const labelled = Boolean(reading.filter?.labels || reading.filter?.label);
       // RCC-1: the explanation says what kind of balance it is; a labelled one must say it leaves the opening balances out
       const completeness = r.completeness as string | undefined;

@@ -24,6 +24,10 @@ export interface RetryOptions {
   budgetMs?: number;
   /** Hard per-attempt deadline. A shorter remaining overall budget takes precedence. */
   attemptTimeoutMs?: number;
+  /** The wait the other side asked for (a `Retry-After`), in ms: waited in full, with the usual spread added on top. */
+  retryAfterMs?: (error: unknown) => number | undefined;
+  /** No retry when the wait would be longer than this: the caller answers now instead of keeping a person waiting. */
+  longestWaitMs?: number;
   /** Called before each wait, for logs and traces. */
   onRetry?: (error: unknown, attempt: number, delayMs: number) => void;
   /** Tests replace the clock and the dice. */
@@ -104,7 +108,8 @@ export async function retryWithBackoff<T>(work: (attempt: number, signal?: Abort
       return await call;
     } catch (error) {
       if (attempt >= attempts || !retryable(error)) throw error;
-      const delayMs = backoffDelay(attempt, baseDelayMs, maxDelayMs, options.random);
+      const delayMs = (options.retryAfterMs?.(error) ?? 0) + backoffDelay(attempt, baseDelayMs, maxDelayMs, options.random);
+      if (options.longestWaitMs !== undefined && delayMs > options.longestWaitMs) throw error;
       if (options.budgetMs !== undefined && now() - started + delayMs >= options.budgetMs) throw error;
       options.onRetry?.(error, attempt, delayMs);
       await sleep(delayMs);

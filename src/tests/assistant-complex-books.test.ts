@@ -4,7 +4,7 @@
  */
 import assert from 'node:assert/strict';
 import test, { after, before, describe } from 'node:test';
-import { complexCases, says, type ComplexOutcome } from '../../scripts/eval/complexCases';
+import { complexCases, saysAmount as says, type ComplexOutcome } from '../../scripts/eval/complexCases';
 import { buildComplexBooks, COMPLEX_TODAY, complexTruth } from '../../scripts/eval/complexBooks';
 import { openComplexBooks } from '../../scripts/assistant-complex-eval';
 
@@ -41,6 +41,15 @@ describe('The hard assistant test: graders', () => {
     assert.equal(says('The total is 114,691.97', 1_469_197), false);
     assert.equal(says('The total is 14,691.79', 1_469_197), false);
     assert.equal(says('1,250.50', 125_000), false);
+  });
+
+  test('the same books in dinars (three digits) and yen (none) expect amounts in those digits', () => {
+    for (const [currency, rent] of [['KWD', '3,982.500'], ['JPY', '3,982,500']] as const) {
+      const other = buildComplexBooks(currency), own = complexCases(other, complexTruth(other));
+      const c = own.find(x => x.id === 'rent-year')!;
+      assert.ok(c.check({ answer: `Rent was ${rent} ${currency}.`, steps: [], tools: [] }), currency);
+      assert.equal(c.check({ answer: `Rent was 39,825.00 ${currency}.`, steps: [], tools: [] }), false, `${currency}: two digits are wrong here`);
+    }
   });
 
   test('a read-only question fails as soon as anything is drafted', () => {

@@ -75,6 +75,27 @@ const REPORT_MINOR_FIELD = /\.(total|subtotal|balance|grossProfit|netIncome|netP
 const RESULT_LIST = /\.(rows|items|results|records|lines|entries|invoices|bills|payments|transactions|documents|matches|data)(\[\])*$/i;
 const MINOR_FIELD = /(cents|minor)(\[\])*$/i;
 
+/** Every whole number the tool results hold in minor units, by the name of its field. */
+function minorNumbers(results: readonly unknown[]): Set<number> {
+  const found = new Set<number>();
+  const walk = (value: unknown, key: string, depth: number) => {
+    if (depth > 8) return;
+    if (typeof value === 'number') { if (Number.isInteger(value) && (MINOR_FIELD.test(key) || REPORT_MINOR_FIELD.test(key))) found.add(Math.abs(value)); }
+    else if (value && typeof value === 'object' && !('expression' in value)) for (const [k, v] of Object.entries(value)) walk(v, `${key}.${k}`, depth + 1);
+  };
+  results.forEach(r => walk(r, '', 0));
+  return found;
+}
+/**
+ * HARD-3: a sum made only of amounts still in minor units ("5435941 - 4868811") is in minor units too, though the
+ * calculator calls it `amount`: "$567,130" for 5,671.30 used to pass as a figure of the books.
+ */
+function sumOfMinor(expression: unknown, minor: ReadonlySet<number>): boolean {
+  if (typeof expression !== 'string' || !/^[\d\s+\-()]+$/.test(expression)) return false;
+  const operands = expression.match(/\d+/g) ?? [];
+  return operands.length > 0 && operands.every(n => minor.has(Number(n)));
+}
+
 /** Every number in the tool results, plus the totals and averages of each numeric list field. */
 const digitsOf = (code: unknown): number | undefined => {
   if (typeof code !== 'string' || !getIsoCurrency(code.toUpperCase())) return undefined;
@@ -86,6 +107,7 @@ const digitsOf = (code: unknown): number | undefined => {
 /** The candidate numbers by declared currency ('' for records that declare none). */
 function sourceNumbers(results: readonly unknown[], digits: number): Map<string, number[]> {
   type Leaf = { n: number; d: number; minor: boolean; major: boolean; cur: string };
+  const minorSeen = minorNumbers(results);
   const leaves: Leaf[] = [];
   const lists = new Map<string, Leaf[]>();
   // `cur` is the record's declared currency ('' when none): totals, averages, sums and differences never mix currencies
@@ -109,7 +131,9 @@ function sourceNumbers(results: readonly unknown[], digits: number): Map<string,
       const record = value as Record<string, unknown>;
       const declared = record.currency;
       // the calculate tool always answers in hundredths ({ cents, amount: cents / 100 }), whatever the workspace currency
-      const calculator = typeof record.cents === 'number' && typeof record.amount === 'number' && Math.abs(record.amount * 100 - record.cents) < 1e-6;
+      // (books with three digits get { expression, amount } alone: hundredths would lose the last one)
+      const calculator = typeof record.amount === 'number' && (typeof record.cents === 'number' ? Math.abs(record.amount * 100 - record.cents) < 1e-6
+        : typeof record.expression === 'string' && !('currency' in record));
       const ownDigits = calculator ? 2 : digitsOf(declared);
       // a calculation has no currency of its own: it backs an amount in any currency ('*')
       const ownCur = calculator ? '*' : digitsOf(declared) === undefined ? cur : String(declared).toUpperCase();
@@ -117,7 +141,7 @@ function sourceNumbers(results: readonly unknown[], digits: number): Map<string,
       const aging = AGING_SHAPES.some(keys => keys.every(k => typeof record[k] === 'number'));
       // the calculator's `amount` is already major units: it is not divided again ($1.20 is not 120)
       // and its `cents` is the same figure again, so only `amount` is read (one operand, not two)
-      const unit = aging ? 'Cents' : calculator ? 'Major' : '';
+      const unit = aging || (calculator && sumOfMinor(record.expression, minorSeen)) ? 'Cents' : calculator ? 'Major' : '';
       for (const [k, v] of Object.entries(value)) {
         if (calculator && k === 'cents') continue;
         // C04: the label on a read (how many drafted changes it counts) is not a figure of the books

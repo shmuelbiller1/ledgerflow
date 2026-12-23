@@ -14,7 +14,7 @@
  */
 import type { Content, FunctionCall, FunctionDeclaration } from '@google/genai';
 import type { Firestore } from '../db/firestore';
-import { tracedClient, type AiCallTrace } from './aiGateway';
+import { tracedClient, withBusyRetry, type AiCallTrace } from './aiGateway';
 import type { ToolCache } from './assistantReadCache';
 import { creditsForCostCents } from '../../lib/aiCredits';
 import { createHash } from 'node:crypto';
@@ -257,6 +257,8 @@ export interface AssistantTurnInput {
   /** Sees every tool result the turn uses, fresh or from the cache (FLO-11: record links). */
   onToolResult?: (name: string, value: unknown) => void;
   maxSteps?: number;
+  /** Tests replace the waits between two tries at a busy provider. */
+  busyRetry?: Parameters<typeof withBusyRetry>[1];
   now?: () => number;
   /** FLO-Q: recorded with the turn so its metric, quality record, proposals and feedback share one id. */
   executionId?: string;
@@ -297,7 +299,7 @@ export async function runAssistantTurn(input: AssistantTurnInput): Promise<{ ans
   const now = input.now ?? (() => performance.now());
   const started = now();
   const traces: AiCallTrace[] = [];
-  const client = tracedClient(input.client, traces, now)!;
+  const client = withBusyRetry(tracedClient(input.client, traces, now), input.busyRetry)!;
   const toolsCalled: string[] = [];
   let toolCacheHits = 0;
   const toolResults: unknown[] = [];
@@ -394,7 +396,9 @@ export async function runAssistantTurn(input: AssistantTurnInput): Promise<{ ans
     ok = false;
     modelError = true;
     // the provider's reason (status code or SDK message; never the key) so a failed turn can be diagnosed
-    console.error('[assistant model call failed]', { model: input.model, reason: redactProviderError(err) });
+    const { status, limit, traceId } = (err ?? {}) as { status?: number; limit?: string; traceId?: string };
+    console.error('[assistant model call failed]', { model: input.model, reason: redactProviderError(err),
+      ...(status === 402 ? { action: 'The AI provider account has no balance left: add funds' } : {}), ...(limit ? { limit } : {}), ...(traceId ? { traceId } : {}) });
   }
   const ended = now();
   return {

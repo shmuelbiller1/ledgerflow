@@ -18,11 +18,20 @@ Last updated: 2026-12-23 (Launch day added; every section was compared with the 
 ## 23 Dec — May Flo read your profit and loss, balance sheet, budgets and stock counts?
 
 Today Flo's chat may open one report, who owes whom. Every other report is refused, and so are the paid amount on an invoice and the
-number of items in stock. On a new, harder test it answered 17 of 43 questions right. The same model with the reading tools the site
-already has got 28 and 33 (`docs/eval/hard-test-2026-12-23.md`). The limit was put there for safety, so it is yours to change.
+number of items in stock. On a new, harder test it now answers about 38 of 63 questions right. The same model with the reading tools the site
+already has gets about 54 (`docs/eval/hard-test-2026-12-23.md`). The limit was put there for safety, so it is yours to change.
 
 - [ ] Default until you answer: nothing changes. If you say yes, Flo may read these for a person who may already open them on
   screen. Pay, bank details and tax numbers stay hidden.
+
+## 23 Dec — Look up the AI provider's limit before many people use Flo
+
+All your customers share one limit at the AI provider: how much text it reads a minute. One question sends about 55,000 "input tokens".
+Example: a limit of 1,000,000 a minute is about 18 questions a minute for everyone together. Over that, Flo now waits a few
+seconds and asks again instead of failing.
+
+- [ ] Look at your limit at https://platform.arena.ai/dashboard?view=usage (the "input tokens per minute" one), and ask them for a higher
+  one before a launch. Keep money on the account: with an empty balance Flo stops for everyone.
 
 ## 23 Dec — May an outside agent record in the books without asking you each time? (PLAN §21)
 
