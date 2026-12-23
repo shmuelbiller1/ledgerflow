@@ -372,5 +372,15 @@
   "Remove this step": "הסרת הצעד הזה",
   "Loading…": "טוען…",
   "{names} and {count} more": "{names} ועוד {count}",
-  "Keep an amount on at least one document: the payment takes its currency from it. To leave it out, remove this step.": "השאירו סכום לפחות במסמך אחד: המטבע של התשלום נקבע לפיו. כדי להשמיט את התשלום, הסירו את השלב הזה."
+  "Keep an amount on at least one document: the payment takes its currency from it. To leave it out, remove this step.": "השאירו סכום לפחות במסמך אחד: המטבע של התשלום נקבע לפיו. כדי להשמיט את התשלום, הסירו את השלב הזה.",
+  "Earlier messages (cleaned before it is sent)": "הודעות קודמות (מנוקות לפני השליחה)",
+  "Selected accounting details (cleaned before it is sent)": "פרטי הנהלת חשבונות שנבחרו (מנוקים לפני השליחה)",
+  "Report preview": "תצוגה מקדימה של הדוח",
+  "This is what will be sent. Nothing has been sent yet.": "זה מה שיישלח. דבר עדיין לא נשלח.",
+  "Included": "נכלל",
+  "Not sent": "לא נשלח",
+  "Preparing preview…": "מכין תצוגה מקדימה…",
+  "The preview could not be prepared.": "לא ניתן להכין את התצוגה המקדימה.",
+  "Only the most recent {count} earlier messages can be shared.": "רק {count} ההודעות האחרונות ביותר ניתן לשתף.",
+  "Messages longer than {count} characters are shortened before sharing.": "הודעות ארוכות מ-{count} תווים מקצרות לפני השיתוף."
 }

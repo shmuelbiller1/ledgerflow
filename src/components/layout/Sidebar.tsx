@@ -21,6 +21,7 @@ import { useButtonOrder } from '../../hooks/useButtonOrder';
 import { useDragReorder } from '../../hooks/useDragReorder';
 
 import { BRAND_NAME } from '../../config/brand';
+import { businessKinds } from '../../lib/businessKinds';
 interface SidebarProps {
   activeTab: AppTab;
   setActiveTab: (tab: AppTab) => void;
@@ -73,7 +74,7 @@ const Sidebar = React.memo(({
   const computedAccounts = useLedgerStore(s => s.computedAccounts);
   const accounts = computedAccounts && computedAccounts.length > 0 ? computedAccounts : rawAccounts;
 
-  const businessType = useAuthStore(s => s.getCurrentWorkspace()?.businessType);
+  const businessType = businessKinds(useAuthStore(s => s.getCurrentWorkspace()));
   const modules = useAuthStore(s => s.getCurrentWorkspace()?.modules);
   const uid = useAuthStore(s => s.user?.uid || 'guest');
   const visibility = { isOwner: isAdmin, isProMode: uiStore.isProMode, developerMode: uiStore.developerMode, modules, businessType };

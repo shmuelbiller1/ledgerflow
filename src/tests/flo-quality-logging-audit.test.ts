@@ -130,7 +130,7 @@ test('a real turn’s metric carries only names, counts, times and cost — no q
       repeatedCalls: 0, contextInputTokens: 500, latencyMs: 900, figures: { checked: 1, untraced: 0 }, verification: { amount: 'pass' },
       askedClarification: false, toolsBeforeClarification: 0, calculationFailed: false, calculationInvalidInput: false,
       emptyToolResults: 0, missingCapability: false, policyRefusalCodes: [],
-      proposal: { drafted: 0, highRiskAttempts: 0, blockedAttempts: 0, unsafeAttempts: 0, duplicatePrevented: 0, heavilyEdited: 0, rejected: 0, duplicateDrafts: 0 },
+      proposal: { drafted: 0, highRiskAttempts: 0, blockedAttempts: 0, unsafeAttempts: 0, duplicateDrafts: 0 },
     },
     consent: { level: 'metadata', source: 'default', policyVersion: 'pol' },
     metric: { model: 'gpt-6-luna', requestedModel: 'gpt-6-luna', modelCalls: 2, inputTokens: 500, outputTokens: 50, cachedInputTokens: 0, answerMs: 800, totalMs: 900, costCents: 1, toolsCalled: ['get_record'] },

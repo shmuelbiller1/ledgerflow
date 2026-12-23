@@ -58,13 +58,24 @@ export function AnswerBadge({ source }: { source: AnswerSource }) {
 }
 
 /** One message: the person's on the right, the assistant's on the left with its source badge and a copy button. */
-export function AssistantMessage({ message, question, workspaceId }: { message: ChatMessage; question?: string; workspaceId?: string }) {
+export function AssistantMessage({ message, question, previousMessages, workspaceId }: {
+  message: ChatMessage; question?: string; previousMessages?: Array<{ role: 'person' | 'flo'; text: string }>; workspaceId?: string;
+}) {
   const [copied, setCopied] = useState(false);
   const [rating, setRating] = useState<'up' | 'down' | null>(null);
   const [feedback, setFeedback] = useState<'up' | 'down' | null>(null);
   const t = useAssistantText();
   const language = useUiLanguage();
   const scope = message.figures?.length ? figureScopeText(message.figures, t, language) : null;
+  const accountingDetails = message.figures?.length ? {
+    books: [...new Set(message.figures.map(figure => figure.books))].join(', '),
+    ...(message.figures.some(figure => figure.basis) ? { basis: [...new Set(message.figures.map(figure => figure.basis).filter(Boolean))].join(', ') } : {}),
+    ...(message.figures.some(figure => figure.period) ? {
+      period: [...new Set(message.figures.filter(figure => figure.period).map(figure => `${figure.period!.startDate ?? '…'}..${figure.period!.endDate ?? '…'}`))].join(', '),
+    } : {}),
+    ...(message.figures.some(figure => (figure.draftChanges ?? 0) > 0) ? { draftChanges: Math.max(...message.figures.map(figure => figure.draftChanges ?? 0)) } : {}),
+    ...(message.figures.some(figure => figure.labelled) ? { labelled: true } : {}),
+  } : undefined;
   // C04: this answer's links belong to this chat's books
   const openHere = () => { if (workspaceId) openNewTabsIn(workspaceId); };
   if (message.role === 'user') {
@@ -111,7 +122,8 @@ export function AssistantMessage({ message, question, workspaceId }: { message: 
       </div>
       {feedback && message.executionId && workspaceId && <FloFeedbackDialog
         workspaceId={workspaceId} executionId={message.executionId} rating={feedback}
-        {...(question ? { question } : {})} answer={message.text}
+        {...(question ? { question } : {})} {...(previousMessages?.length ? { previousMessages } : {})}
+        {...(accountingDetails ? { accountingDetails } : {})} answer={message.text}
         onClose={() => setFeedback(null)} onSubmitted={value => setRating(value)} />}
     </div>
   </div>;

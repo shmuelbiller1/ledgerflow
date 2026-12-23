@@ -79,6 +79,21 @@ describe('Applying a template', { skip: !url && 'LF_TEST_DATABASE_URL not set' }
     assert.deepEqual(workspace?.analyticalTopology, BUSINESS_TEMPLATES.retail.topology);
   });
 
+  test('several templates become one chart in one write; none of their accounts is lost to a number another one uses', async () => {
+    assert.equal((await apply('owner-1', { templateIds: ['hospitality', 'nope'] })).status, 404);
+    assert.equal((await apply('owner-1', { templateIds: [] })).status, 400);
+    assert.equal((await apply('owner-1', { templateIds: ['retail'], templateId: 'retail' })).status, 400);
+    const res = await apply('owner-1', { templateIds: ['hospitality', 'logistics'] });
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+    const names = (await accounts()).map(a => a.name);
+    for (const name of ['Food Sales', 'Freight Logistics Revenue', 'Food Cost', 'Diesel & Fuel Costs']) assert.ok(names.includes(name), name);
+    const codes = (await accounts()).map(a => a.code);
+    assert.equal(new Set(codes).size, codes.length);
+    const workspace = (await db.collection('workspaces').doc(ws).get()).data();
+    assert.equal(workspace?.businessType, 'hospitality');
+    assert.equal((await apply('owner-1', { templateId: 'retail' })).status, 200, 'before the first entry another list still replaces it');
+  });
+
   test('with transactions, only missing accounts are added; AI charts never set the dashboard', async () => {
     await db.collection('transactions').doc(`${ws}_t`).set({ workspaceId: ws, date: '2026-01-01', status: 'draft', lines: [] });
     const before = (await accounts()).length;

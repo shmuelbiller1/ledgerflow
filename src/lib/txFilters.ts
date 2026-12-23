@@ -160,8 +160,10 @@ export function settleHomeCurrency(t: Pick<Transaction, 'lines' | 'exchangeRate'
   const base = lines.map(l => Math.round((l.amountCents || 0) * factorOf(l)));
   const residual = base.reduce((a, b) => a + b, 0);
   if (residual === 0) {
-    // reports convert a line without a home amount at its bare rate, which is wrong across decimals
-    if (shifted) lines.forEach((l, i) => { l.baseAmountCents = base[i]; });
+    // A line without a home amount is converted when it is read, by helpers that are not always told the books'
+    // currency and then assume its decimals (DOCUMENT_HOME_CURRENCY). Where that would be wrong (yen or dinar
+    // books, or an entry in a currency with other decimals) the home amount is written down here (LB-13).
+    if (shifted || currencyDigits(home) !== currencyDigits(DOCUMENT_HOME_CURRENCY)) lines.forEach((l, i) => { l.baseAmountCents = base[i]; });
     return;
   }
   // INT-5, the rule: only rounding at ONE rate is settled here (at most a cent per line). Foreign lines

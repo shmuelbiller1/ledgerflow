@@ -15,22 +15,30 @@ removed from this list.
 Last updated: 2026-12-23 (Launch day added; every section was compared with the code on 22 Dec).
 
 
+## 23 Dec — May an outside agent record in the books without asking you each time? (PLAN §21)
+
+You said your goal is an agent that does the whole bookkeeping, marked so you can check and change it. The plan has three levels
+for each connected app: look, prepare, record alone. Looking and preparing are being built now. The question is only about the third.
+Example: the agent sees a phone bill you get every month. At level 2 it waits for your OK. At level 3 it records it, and you see it
+on the agent's page, marked, with an undo button.
+
+- [ ] Default until you answer: it is built with the switch off. If you say yes, each owner of a set of books can turn it on, with an
+  "always ask me above this" amount they pick. It never pays, sends, files, deletes, or changes a closed month.
+
 ## 23 Dec — Who may connect the Stripe account? (#1575)
 
 The new page "Get paid online" lets the owner **or an accountant** connect the Stripe account. Whoever connects it decides where your customers' money goes. Example: an accountant connects a Stripe account by mistake that is not yours, and a customer's payment lands there. Should only the owner connect it? The accountant would still choose which accounts the money is recorded in. **Default until you answer:** as it was before (owner or accountant). AI #1 suggests owner only. Nothing can go wrong before the Stripe key is added.
-
-## 23 Dec — #1567 (work Flo does each day): migration to apply
-
-- [ ] `supabase/migrations/20261223040000_workspace_scheduled_work.sql` merged with #1567 (998991eb7). AI #1 had no database
-connection in that session; the session that has one applies it. It only tells the row guard about one new field and is
-safe to run twice. Until then, leave the new daily work switched off: the row guard does not know the field yet, so other settings of a
-workspace that has it could be refused. Everything else works as before.
 
 ## 23 Dec — database updates: AI #1 runs them itself (your decision)
 
 You said on 23 Dec: AI #1 checks each merged database update and runs it without asking you, also when you are away.
 
 - [x] `supabase/migrations/20261223040000_workspace_scheduled_work.sql` (from #1567) applied to the live database on 23 Dec.
+- [x] `supabase/migrations/20261223050000_dimension_nodes_default_currency.sql` (from #1570) applied to the live database on 23 Dec.
+- [ ] `supabase/migrations/20261223120000_workspace_business_types.sql` (from #1589, merged 4120eeccc) still to be applied by the AI #1
+  session with the database connection. It lets the database know the new "kinds of business" field and keeps browsers from
+  changing it. It changes no data and can run twice. Until then setup works, because it saves through the server; only a
+  direct save of the books' own row from a browser would be refused for books that have the new field, and no screen was found that does that.
 
 ## 22 Dec — #1527 (one approval for a large run): migration to apply
 
@@ -177,8 +185,10 @@ people import a bank file and upload their receipts.
 4. **Customers paying invoices online** (can come later). Turn on Stripe Connect. Add a second webhook, for events on
    connected accounts, to `https://<your domain>/api/webhooks/stripe` with `account.updated`,
    `account.application.deauthorized`, `payout.paid` and `payout.failed`. Put its signing secret in Vercel as
-   `STRIPE_CONNECT_WEBHOOK_SECRET`. The screen where a business connects its Stripe account and chooses its bank account
-   is not built yet (LB-04 in #1513); Claude builds it before launch. You also still decide who pays the card fee (#1423 CR-D1).
+   `STRIPE_CONNECT_WEBHOOK_SECRET`. A business connects its own Stripe account and chooses its bank account in
+   Settings → Get paid online (built in #1575). Try it once in Stripe's sandbox before the first real payment. For now it is offered
+   to businesses in the US, Canada, the UK, Switzerland and the European Economic Area only. You also still decide who
+   pays the card fee (#1423 CR-D1).
 5. **Hosting.** Supabase Pro, and a paid Vercel plan (Vercel's free plan is not for business use).
 6. **Redeploy, then check.** `/status` must show Email and Card payments as "Working". Buy the cheapest plan once with a real
    card, see the plan change, then cancel and refund it.

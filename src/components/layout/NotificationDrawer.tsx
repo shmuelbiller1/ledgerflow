@@ -165,6 +165,8 @@ export default function NotificationDrawer() {
       setDrawerOpen(false);
     } else if (n.linkTab) {
       if (n.kind === 'draft.ready' && n.recordId) requestDraft(n.workspaceId, n.uid, n.recordId);
+      // An app asked to look at a document it handed in: its request is listed with the app, not among the drafts
+      if (n.kind === 'draft.ready' && n.linkTab === 'settings') useUIStore.getState().setActiveSettingsTab('developer');
       setActiveTab(n.linkTab);
       setDrawerOpen(false);
     }

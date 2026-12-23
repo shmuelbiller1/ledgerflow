@@ -267,7 +267,10 @@ export const useUIStore = create<UIState>((set, get) => ({
       return 'radar';
     }
   })(),
-  activeSettingsTab: initialHash.tab === 'settings' && initialHashSub ? initialHashSub : 'billing',
+  // Stripe sends the person back to the page they left from (Settings → Get paid online).
+  // A report/settings link with a subpage in the hash wins over that default.
+  activeSettingsTab: initialHash.tab === 'settings' && initialHashSub ? initialHashSub
+    : (typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('stripe') ? 'online-payments' : 'billing'),
   activeReportTab: initialHash.tab === 'reports' && initialHashSub ? initialHashSub : 'pnl',
   groupSummaryRequest: null,
   lexiconOverrides: (() => {

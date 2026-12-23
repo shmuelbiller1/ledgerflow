@@ -75,6 +75,15 @@ export const NEW_WORKSPACE_MODULES: Modules = {
 
 const BUSINESS_MODULE_EXTRAS: Record<string, string[]> = {
   retail: ['inventory', 'purchase-orders'],
+  multi_brand_ecommerce: ['inventory', 'purchase-orders'],
+  regional_distributor: ['inventory', 'purchase-orders'],
+  manufacturing: ['inventory', 'purchase-orders'],
+  hospitality: ['inventory', 'petty-cash'],
+  logistics: ['fixed-assets'],
+  import_export: ['inventory', 'purchase-orders'],
+  subscription_box: ['inventory', 'purchase-orders'],
+  automotive: ['inventory'],
+  holding_company: ['intercompany', 'budgets'],
   construction: ['projects', 'purchase-orders', 'budgets'],
   service: ['projects'],
   creative: ['projects'],
@@ -83,13 +92,13 @@ const BUSINESS_MODULE_EXTRAS: Record<string, string[]> = {
   nonprofit: ['projects', 'budgets'],
 };
 
-/** Starter modules tailored to the chosen business type, keeping advanced modules off unless relevant. */
-export function modulesForBusiness(businessType: string | undefined): Modules {
+/** Starter modules for the chosen kinds of business together, keeping advanced modules off unless one of them needs it. */
+export function modulesForBusiness(business: string | readonly string[] | undefined): Modules {
   const next: Modules = { ...NEW_WORKSPACE_MODULES };
-  for (const id of BUSINESS_MODULE_EXTRAS[businessType || ''] || []) {
-    if (id in next) next[id] = true;
-  }
-  if (businessType) {
+  for (const businessType of typeof business === 'string' ? [business] : business || []) {
+    for (const id of BUSINESS_MODULE_EXTRAS[businessType] || []) {
+      if (id in next) next[id] = true;
+    }
     for (const spec of EXTENSION_MODULE_SPECS) {
       if (spec.businessTypes?.includes(businessType as never) && spec.id in next) {
         next[spec.id] = true;

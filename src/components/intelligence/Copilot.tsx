@@ -248,8 +248,15 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
     </div>)}
     <div aria-live="polite" aria-relevant="additions" className="space-y-3">
       {messages.length === 0 && !busy && <AssistantWelcome canDraft={canOpenDraft} onPick={example => { setQuestion(example); document.getElementById(`${id}-question`)?.focus(); }} />}
-      {messages.map((message, index) => <AssistantMessage key={message.id} message={message}
-        question={[...messages.slice(0, index)].reverse().find(previous => previous.role === 'user')?.text} workspaceId={workspaceId} />)}
+      {messages.map((message, index) => {
+        const earlier = messages.slice(0, index);
+        const questionIndex = earlier.findLastIndex(previous => previous.role === 'user');
+        const previousMessages = earlier.slice(0, questionIndex < 0 ? earlier.length : questionIndex)
+          .map(previous => ({ role: previous.role === 'user' ? 'person' as const : 'flo' as const, text: previous.text }));
+        return <AssistantMessage key={message.id} message={message}
+          question={questionIndex >= 0 ? earlier[questionIndex].text : undefined}
+          {...(previousMessages.length ? { previousMessages } : {})} workspaceId={workspaceId} />;
+      })}
       {busy && <AssistantThinking />}
     </div>
     {canOpenDraft && sandboxId && <FloDraftSteps base={base} sandboxId={sandboxId} tick={draftTick} currency={currency}

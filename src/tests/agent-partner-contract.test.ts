@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import { describe, test } from 'node:test';
 import { renderCommandArtifacts, renderPartnerArtifacts } from '../../scripts/generate-commands';
 import {
-  PARTNER_CONTRACT_VERSION, PARTNER_MCP_TOOL_NAMES, PARTNER_OPERATION_NAMES, PARTNER_PROHIBITED_OPERATIONS,
+  PARTNER_CONTRACT_VERSION, PARTNER_MCP_TOOL_NAMES, PARTNER_OPERATION_NAMES, PARTNER_PROHIBITED_OPERATIONS, PARTNER_REPORT_NAMES,
   PARTNER_SUPPORTED_CONTRACT_VERSIONS, type PartnerCapabilities,
 } from '../lib/agentPartnerContract';
 import { createPartnerClient, exchangePartnerCode, PartnerApiError } from '../../sdk/partner-client.generated';
@@ -41,9 +41,12 @@ describe('partner contract artifacts', () => {
     for (const forbidden of PARTNER_PROHIBITED_OPERATIONS) {
       assert.equal(PARTNER_OPERATION_NAMES.includes(forbidden as never), false, `prohibited operation leaked: ${forbidden}`);
     }
-    assert.deepEqual(contract.reports.map(report => report.name), ['profit-and-loss']);
+    assert.deepEqual(contract.reports.map(report => report.name), PARTNER_REPORT_NAMES);
     assert.deepEqual(contract.reports[0].parameters, ['startDate', 'endDate', 'basis']);
     assert.deepEqual(contract.reports[0].fields, ['totals', 'income', 'expense', 'cogs', 'netIncome']);
+    assert.deepEqual(contract.reports.find(report => report.name === 'balance-sheet')?.parameters, ['endDate', 'asOfDate', 'basis']);
+    assert.deepEqual(contract.reports.find(report => report.name === 'trial-balance')?.parameters, ['asOfDate', 'endDate']);
+    assert.deepEqual(contract.reports.find(report => report.name === 'cash-flow')?.parameters, ['startDate', 'endDate']);
     assert.equal(contract.authentication.tokenPrefix, 'lfp_');
     assert.equal(contract.authentication.oauth.tokenEndpoint, '/api/v1/agent/v1/oauth/token');
     assert.ok(contract.authentication.oauth.flows.includes('authorization_code_pkce'));
@@ -66,11 +69,11 @@ describe('partner contract artifacts', () => {
     };
     assert.equal(fixtures.contractVersion, PARTNER_CONTRACT_VERSION);
     const names = fixtures.fixtures.map(fixture => fixture.name);
-    for (const expected of ['capabilities', 'report-permitted-number', 'evidence-submitted', 'bill-proposal-draft', 'status-page', 'version-unsupported', 'grant-revoked', 'operation-not-granted']) {
+    for (const expected of ['capabilities', 'report-permitted-number', 'report-balance-sheet', 'oauth-discovery', 'oauth-client-registration', 'work-request-created', 'evidence-submitted', 'bill-proposal-draft', 'status-page', 'version-unsupported', 'grant-revoked', 'operation-not-granted']) {
       assert.ok(names.includes(expected), `missing compatibility fixture: ${expected}`);
     }
     for (const fixture of fixtures.fixtures) {
-      assert.ok(fixture.request.path.startsWith('/api/v1/agent/v1'), fixture.name);
+      if (fixture.name !== 'oauth-discovery') assert.ok(fixture.request.path.startsWith('/api/v1/agent/v1'), fixture.name);
       assert.equal(typeof fixture.response.body.correlationId, 'string', fixture.name);
       assert.ok(fixture.response.body.correlationId, fixture.name);
       if (fixture.response.status >= 400) {
@@ -131,7 +134,7 @@ describe('partner contract artifacts', () => {
       calls.push({ url: String(url), init: init ?? {} });
       return new Response(JSON.stringify({
         token_type: 'Bearer', access_token: 'lfp_new', expires_in: 900, refresh_token: 'r'.repeat(40),
-        scope: ['capabilities.read'], grant_id: 'grant_1', workspace_id: 'ws_1', contract_version: PARTNER_CONTRACT_VERSION,
+        scope: 'capabilities.read', grant_id: 'grant_1', workspace_id: 'ws_1', contract_version: PARTNER_CONTRACT_VERSION,
       }), { status: 200, headers: { 'content-type': 'application/json' } });
     };
     const tokens = await exchangePartnerCode({ grantId: 'grant_1', clientId: 'partner-sample', code: 'code_12345678', codeVerifier: 'v'.repeat(43), fetchImpl: exchangeFetch as typeof fetch });
@@ -154,6 +157,9 @@ describe('partner contract artifacts', () => {
     assert.equal(body.grant.budget.requestsPerDay > 0, true);
     assert.equal(body.prohibited.includes('accept'), true);
     assert.equal(body.mcp.endpoint, '/api/v1/agent/v1/mcp');
-    assert.equal((body.reports as Array<{ name: string }>).every(report => report.name === 'profit-and-loss'), true);
+    assert.deepEqual((body.reports as Array<{ name: string }>).map(report => report.name), PARTNER_REPORT_NAMES);
+    assert.equal(body.grant.plan, 'free');
+    assert.deepEqual(body.grant.schedules, []);
+    assert.equal(body.operations.some(operation => operation.name === 'work.request'), true);
   });
 });
