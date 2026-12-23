@@ -10,7 +10,7 @@ import { pageLabel } from '../../config/pageLabels';
 import { useArea } from '../../locales/useArea';
 import { featureSearch } from '../../locales/areas/featureSearch';
 import { featureCatalog, featureAreaLabel } from '../../lib/featureCatalog';
-import { searchFeatures, confidentResults, type FeatureSearchResult, type FeatureEntry } from '../../lib/featureSearch';
+import { searchFeatures, confidentResults, contentTokens, type FeatureSearchResult, type FeatureEntry } from '../../lib/featureSearch';
 import { canUseFeature, guidanceFor, runFeatureAction } from '../../lib/featureActions';
 import { moduleOfTab, isModuleOn } from '../../lib/modules';
 import { pageKey } from '../../lib/pinnedPages';
@@ -84,7 +84,16 @@ function FeedbackForm({ workspaceId, uid }: { workspaceId: string | null; uid?: 
       if (!mounted.current) return;
       if (!searchable) { setSuggestions([]); return; }
       const catalog = featureCatalog({ language, developerMode, modules, isOwner, role });
-      setSuggestions(confidentResults(searchFeatures(typed, catalog, { language })).slice(0, 4));
+      // A whole sentence can contain a misspelled feature word and a common exact word ("send estimtes to a customer").
+      // Keep the best match for each word, then fill with the confident matches for the whole sentence.
+      const perWord = contentTokens(typed).slice(0, 4).flatMap(token => searchFeatures(token, catalog, { language, limit: 1 }));
+      const whole = confidentResults(searchFeatures(typed, catalog, { language }));
+      const seen = new Set<string>();
+      setSuggestions([...perWord, ...whole].filter(result => {
+        if (seen.has(result.entry.id)) return false;
+        seen.add(result.entry.id);
+        return true;
+      }).slice(0, 4));
     }, searchable ? 250 : 0);
     return () => window.clearTimeout(timer);
   }, [body, kind, language, developerMode, modules, isOwner, role, ft]);

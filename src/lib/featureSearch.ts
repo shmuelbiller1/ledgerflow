@@ -98,13 +98,37 @@ function typoBudget(word: string): number {
   return 2;
 }
 
+/** Singular/plural forms of one word, so "bill" and "bills" and "currency" and "currencies" match as exact. */
+function wordForms(word: string): string[] {
+  const forms = new Set<string>([word]);
+  if (word.length > 3 && word.endsWith('ies')) forms.add(`${word.slice(0, -3)}y`);
+  if (word.length > 3 && word.endsWith('es')) forms.add(word.slice(0, -2));
+  if (word.length > 2 && word.endsWith('s') && !word.endsWith('ss')) forms.add(word.slice(0, -1));
+  return [...forms];
+}
+
+function sameWord(a: string, b: string): boolean {
+  if (a === b) return true;
+  const other = new Set(wordForms(b));
+  return wordForms(a).some(form => other.has(form));
+}
+
+/** True when two folded phrases name the same thing, allowing singular/plural word forms. */
+export function sameFeaturePhrase(a: string, b: string): boolean {
+  const left = foldFeatureText(a).split(' ').filter(Boolean);
+  const right = foldFeatureText(b).split(' ').filter(Boolean);
+  if (!left.length || left.length !== right.length) return false;
+  return left.every((word, index) => sameWord(word, right[index]));
+}
+
 function wordMatches(queryWord: string, words: string[]): 'exact' | 'prefix' | 'typo' | null {
   for (const word of words) {
-    if (word === queryWord) return 'exact';
+    if (sameWord(word, queryWord)) return 'exact';
   }
   if (queryWord.length >= 3) {
     for (const word of words) {
-      if (word.startsWith(queryWord) || (word.length >= 4 && queryWord.startsWith(word))) return 'prefix';
+      if (wordForms(word).some(form => form.startsWith(queryWord) || (form.length >= 4 && queryWord.startsWith(form))
+        || wordForms(queryWord).some(query => form.startsWith(query) || (form.length >= 4 && query.startsWith(form))))) return 'prefix';
     }
   } else {
     for (const word of words) {
@@ -114,7 +138,7 @@ function wordMatches(queryWord: string, words: string[]): 'exact' | 'prefix' | '
   const budget = typoBudget(queryWord);
   if (budget > 0) {
     for (const word of words) {
-      if (levenshtein(queryWord, word, budget) <= budget) return 'typo';
+      if (wordForms(word).some(form => wordForms(queryWord).some(query => levenshtein(query, form, budget) <= budget))) return 'typo';
     }
   }
   return null;
@@ -157,16 +181,20 @@ export function scoreFeature(entry: FeatureEntry, query: string, language = 'en'
   if (!folded || tokens.length === 0) return null;
   const fields = fieldsFor(entry, language);
   const labelPreferred = foldFeatureText(entry.labels[language] || entry.labels.en || '');
+  const synonymPhrases = Object.entries(entry.synonyms).flatMap(([, values]) => values)
+    .map(value => foldFeatureText(value))
+    .filter(Boolean);
   let score = 0;
   const matched: string[] = [];
 
-  if (labelPreferred === folded) score += 120;
-  else if (labelPreferred && folded.length >= 3 && labelPreferred.includes(folded)) score += 70;
-  else if (fields.labelText.includes(` ${folded} `) || fields.labelText === folded) score += 55;
+  if (sameFeaturePhrase(labelPreferred, folded)) score += 120;
+  else if (synonymPhrases.some(value => sameFeaturePhrase(value, folded))) score += 90;
+  else if (labelPreferred && folded.length >= 3 && labelPreferred.includes(folded)) score += 35;
+  else if (fields.labelText.includes(` ${folded} `) || fields.labelText === folded) score += 45;
 
-  // A word people type as a whole sentence ("how do I send an invoice") still matches the stored phrase.
+  // A request typed as a whole sentence ("how do I send an invoice") still matches the stored phrase.
   const phrase = tokens.join(' ');
-  if (phrase.length >= 4) {
+  if (tokens.length > 1 && phrase.length >= 4) {
     for (const word of fields.synonymText) {
       if (word === phrase) { score += 25; break; }
     }
@@ -188,7 +216,7 @@ export function scoreFeature(entry: FeatureEntry, query: string, language = 'en'
     const labelHit = wordMatches(token, fields.label);
     if (labelHit === 'exact') best = 14;
     else if (labelHit === 'prefix') best = 8;
-    else if (labelHit === 'typo') best = 22;
+    else if (labelHit === 'typo') best = 5;
     if (best) {
       score += best;
       matched.push(token);
@@ -198,15 +226,15 @@ export function scoreFeature(entry: FeatureEntry, query: string, language = 'en'
     const synHit = wordMatches(token, fields.synonymText);
     if (synHit === 'exact') { score += 10; matched.push(token); strongMatch = true; continue; }
     if (synHit === 'prefix') { score += 6; matched.push(token); strongMatch = true; continue; }
-    if (synHit === 'typo') { score += 14; matched.push(token); strongMatch = true; continue; }
+    if (synHit === 'typo') { score += 4; matched.push(token); strongMatch = true; continue; }
     const descHit = wordMatches(token, fields.descriptionText);
     if (descHit === 'exact') { score += 8; matched.push(token); continue; }
     if (descHit === 'prefix') { score += 5; matched.push(token); continue; }
-    if (descHit === 'typo') { score += 4; matched.push(token); continue; }
+    if (descHit === 'typo') { score += 3; matched.push(token); continue; }
     const keyHit = wordMatches(token, fields.keywordText);
     if (keyHit === 'exact') { score += 6; matched.push(token); continue; }
     if (keyHit === 'prefix') { score += 4; matched.push(token); continue; }
-    if (keyHit === 'typo') { score += 4; matched.push(token); continue; }
+    if (keyHit === 'typo') { score += 2; matched.push(token); continue; }
     unmatched++;
   }
 
@@ -235,9 +263,11 @@ export function searchFeatures(
     return [{ entry, score: result.score, confidence, matched: result.matched }];
   });
   const kindOrder = { action: 0, page: 1 };
+  const labelLength = (entry: FeatureEntry) => (entry.labels[language] || entry.labels.en || '').length;
   return scored.sort((a, b) =>
     b.score - a.score
     || kindOrder[a.entry.kind] - kindOrder[b.entry.kind]
+    || labelLength(a.entry) - labelLength(b.entry)
     || a.entry.id.localeCompare(b.entry.id, 'en')
   ).slice(0, limit);
 }

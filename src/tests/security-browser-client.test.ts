@@ -69,6 +69,7 @@ const ALLOWED_STORAGE_FILES = new Set([
   'src/lib/productTour.ts', // tour-shown marker per person
   'src/lib/reportPeriodLayout.ts', // comparison period layout helper
   'src/lib/setupReopen.ts', // clears the setup-checklist dismissal flags before reopening it (UI preference only)
+  'src/lib/startHereDismissal.ts', // remembers that the person closed the first-day "what do you want to do?" panel (UI preference only)
   'src/lib/sinceLastVisit.ts', // last-visit timestamp
   'src/lib/transactionColumns.ts', // hidden-columns helper over the caller-pinned keys
   'src/lib/utils.ts', // date-format preference

@@ -1,9 +1,13 @@
+import { useEffect, useState } from 'react';
+import { X } from 'lucide-react';
 import { useUIStore } from '../../stores/useUIStore';
 import { useAuthStore } from '../../stores/useAuthStore';
+import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { featureCatalog } from '../../lib/featureCatalog';
 import { runFeatureAction } from '../../lib/featureActions';
 import type { FeatureActionId } from '../../lib/featureSearch';
+import { isStartHereDismissed, dismissStartHere } from '../../lib/startHereDismissal';
 import { featureSearch } from '../../locales/areas/featureSearch';
 import { useArea } from '../../locales/useArea';
 
@@ -22,13 +26,31 @@ export default function StartHerePanel() {
   const developerMode = useUIStore(s => s.developerMode);
   const modules = useAuthStore(s => s.getCurrentWorkspace()?.modules);
   const isOwner = useAuthStore(s => s.isAdmin);
+  const uid = useAuthStore(s => s.user?.uid || 'guest');
+  const workspaceId = useAuthStore(s => s.currentWorkspaceId || 'none');
+  const hasEntries = useLedgerStore(s => s.transactions.length > 0);
   const role = useCurrentRole();
+  const [closed, setClosed] = useState(() => isStartHereDismissed(uid, workspaceId));
+  useEffect(() => { setClosed(isStartHereDismissed(uid, workspaceId)); }, [uid, workspaceId]);
+  // A business with years of books does not need the first-day question.
+  if (hasEntries || closed) return null;
   const catalog = featureCatalog({ language, developerMode, modules, isOwner, role });
   return (
     <section aria-labelledby="start-here-title" className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-3">
-      <div>
-        <h2 id="start-here-title" className="text-sm font-semibold text-[var(--text)]">{t('startHere.title')}</h2>
-        <p className="mt-1 text-xs text-[var(--muted)]">{t('startHere.description')}</p>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h2 id="start-here-title" className="text-sm font-semibold text-[var(--text)]">{t('startHere.title')}</h2>
+          <p className="mt-1 text-xs text-[var(--muted)]">{t('startHere.description')}</p>
+        </div>
+        <button
+          type="button"
+          aria-label={t('startHere.close')}
+          title={t('startHere.close')}
+          onClick={() => { dismissStartHere(uid, workspaceId); setClosed(true); }}
+          className="btn-quiet btn-icon min-h-11 min-w-11 shrink-0"
+        >
+          <X aria-hidden="true" size={16} />
+        </button>
       </div>
       <div className="flex flex-wrap gap-2">
         {JOBS.map(job => {

@@ -1,5 +1,6 @@
 import PinnedPagesBar from '../../components/layout/PinnedPagesBar';
 import Breadcrumbs from '../../components/layout/Breadcrumbs';
+import ScreenHelpHeader from '../../components/support/ScreenHelpHeader';
 import { useMostUsedTracker } from '../../hooks/useMostUsedTracker';
 import type { AppTab, FilterCriteria } from '../../types';
 import React, { Suspense } from 'react';
@@ -174,7 +175,14 @@ export function RootLayout() {
         <PendingDeletionBanner />
         <DataStatusBar />
         {!isFocusMode && <Header onLogout={handleLogout} onLoginPrompt={handleLoginPrompt} />}
-        {!isFocusMode && <Breadcrumbs />}
+        {!isFocusMode && (
+          <div className="flex min-h-11 shrink-0 items-center gap-2 border-b border-[var(--line)] bg-[var(--surface)] px-2 lg:px-4">
+            <Breadcrumbs />
+            <div className="ms-auto shrink-0">
+              <ScreenHelpHeader activeTab={activeTab as string} />
+            </div>
+          </div>
+        )}
         {!isFocusMode && <PinnedPagesBar />}
         {!isFocusMode && <ModuleSubNav activeTab={activeTab as unknown as string} onTabChange={setActiveTab as unknown as (tabId: string) => void} />}
         

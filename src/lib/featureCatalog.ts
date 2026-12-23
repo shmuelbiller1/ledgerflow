@@ -46,19 +46,25 @@ export function featureIdForPage(page: PinnedPage): string {
 
 const PAGE_SYNONYM_ID: Record<string, string> = {
   sales: 'page.sales.synonyms', estimates: 'page.estimates.synonyms', purchases: 'page.purchases.synonyms',
+  inventory: 'page.inventory.synonyms', payroll: 'page.payroll.synonyms', assets: 'page.assets.synonyms',
+  payments: 'page.payments.synonyms', 'month-end-close': 'page.month-end-close.synonyms',
   'purchase-orders': 'page.purchase-orders.synonyms', banking: 'page.banking.synonyms', reconciliation: 'page.reconciliation.synonyms',
+  tasks: 'page.tasks.synonyms', time: 'page.time.synonyms', help: 'page.help.synonyms', support: 'page.support.synonyms',
   transactions: 'page.transactions.synonyms', reports: 'page.reports.synonyms', settings: 'page.settings.synonyms',
   customers: 'page.customers.synonyms', 'credit-notes': 'page.credit-notes.synonyms',
+  dashboard: 'page.dashboard.synonyms', forecaster: 'page.forecaster.synonyms', ledger: 'page.ledger.synonyms',
+  'audit-trail': 'page.audit-trail.synonyms', taxes: 'page.taxes.synonyms',
+  currencies: 'page.currencies.synonyms', modules: 'page.modules.synonyms', team: 'page.team.synonyms',
+  security: 'page.security.synonyms', billing: 'page.billing.synonyms', branding: 'page.branding.synonyms',
+  numbering: 'page.numbering.synonyms', import: 'page.import.synonyms', export: 'page.export.synonyms',
+  templates: 'page.templates.synonyms', alerts: 'page.alerts.synonyms',
 };
 
-function pageSynonyms(page: PinnedPage, enLabel: string, heLabel: string): Record<string, string[]> {
+function pageSynonyms(page: PinnedPage, _enLabel: string, _heLabel: string): Record<string, string[]> {
   const key = page.sub ? page.sub : page.tab;
   const id = PAGE_SYNONYM_ID[key];
   const base = id ? { en: commaList(id, 'en'), he: commaList(id, 'he') } : { en: [], he: [] };
-  return {
-    en: [...new Set([...base.en, enLabel])],
-    he: [...new Set([...base.he, heLabel])],
-  };
+  return { en: [...new Set(base.en)], he: [...new Set(base.he)] };
 }
 
 function pageAvailability(entry: PageEntry, opts: FeatureCatalogOptions): FeatureAvailability {

@@ -18,8 +18,10 @@ export default function Breadcrumbs() {
   const page = currentPage({ activeTab, activeReportTab, activeSettingsTab });
   const area = featureAreaLabel(areaForPage(page), language);
   const label = pageLabel(page, language);
+  // Main screens keep the page heading itself; the breadcrumb path is for report and settings subpages.
+  if (!page.sub) return null;
   return (
-    <nav aria-label={t('breadcrumb.label')} className="flex min-w-0 items-center gap-1 overflow-x-auto border-b border-[var(--line)] bg-[var(--surface)] px-2 py-0.5 text-xs text-[var(--muted)] lg:px-4">
+    <nav aria-label={t('breadcrumb.label')} className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto text-xs text-[var(--muted)]">
       <button
         type="button"
         onClick={() => { if (typeof window !== 'undefined') window.history.back(); }}

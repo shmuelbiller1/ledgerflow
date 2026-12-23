@@ -2,7 +2,7 @@ import './helpers/dom';
 import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { featureCatalog, featureAreaLabel, areaForPage, featureIdForPage } from '../lib/featureCatalog';
-import { searchFeatures, confidentResults } from '../lib/featureSearch';
+import { searchFeatures, confidentResults, scoreFeature, type FeatureEntry } from '../lib/featureSearch';
 import { canUseFeature, guidanceFor } from '../lib/featureActions';
 import { moduleOfTab, isModuleOn } from '../lib/modules';
 import { registerAreaText } from '../locales/table';
@@ -48,6 +48,48 @@ describe('shared feature matcher (P2.7)', () => {
     assert.equal(topId('חשבונית חדשה', { language: 'he' }, 'he'), 'action:newInvoice');
     assert.ok(ids('מי חייב לי כסף', { language: 'he' }, 'he').includes('action:whoOwesMe'));
     assert.ok(ids('הצעות מחיר', { language: 'he' }, 'he').includes('page:estimates'));
+  });
+
+  test('an exact word beats a prefix and a prefix beats a typo', () => {
+    const entry = (label: string, synonyms: string[] = []): FeatureEntry => ({
+      id: `test:${label}`, kind: 'page', area: 'other', labels: { en: label }, descriptions: { en: '' },
+      synonyms: { en: synonyms }, availability: 'available',
+    });
+    const exact = scoreFeature(entry('Bill'), 'bill', 'en')!.score;
+    const prefix = scoreFeature(entry('Billing'), 'bill', 'en')!.score;
+    const typo = scoreFeature(entry('Bell'), 'bill', 'en')!.score;
+    assert.ok(exact > prefix && prefix > typo, `label scores exact=${exact} prefix=${prefix} typo=${typo}`);
+    const synExact = scoreFeature(entry('Unrelated', ['bills']), 'bills', 'en')!.score;
+    const synPrefix = scoreFeature(entry('Unrelated', ['billing']), 'bills', 'en')!.score;
+    const synTypo = scoreFeature(entry('Unrelated', ['bells']), 'bills', 'en')!.score;
+    assert.ok(synExact > synPrefix && synPrefix > synTypo, `synonym scores exact=${synExact} prefix=${synPrefix} typo=${synTypo}`);
+  });
+
+  test('everyday words find their everyday page first, with main screens before reports', () => {
+    const expected: Record<string, string> = {
+      invoices: 'page:sales', customers: 'page:sales', sales: 'page:sales',
+      bills: 'page:purchases', vendors: 'page:purchases', purchases: 'page:purchases',
+      transactions: 'page:transactions', banking: 'page:banking', bank: 'page:banking',
+      reconcile: 'page:reconciliation', reconciliation: 'page:reconciliation',
+      reports: 'page:reports', report: 'page:reports', profit: 'page:reports:pnl', balance: 'page:reports:balance-sheet',
+      settings: 'page:settings', currencies: 'page:settings:currencies', currency: 'page:settings:currencies',
+      stock: 'page:inventory', items: 'page:inventory', inventory: 'page:inventory',
+      employees: 'page:payroll', payroll: 'page:payroll', salary: 'page:payroll',
+      taxes: 'page:taxes', assets: 'page:assets', projects: 'page:projects', budgets: 'page:budgets',
+      forecast: 'page:forecaster', tasks: 'page:tasks', time: 'page:time',
+      help: 'page:help', support: 'page:support',
+      security: 'page:settings:security', team: 'page:settings:team', import: 'page:settings:import',
+      export: 'page:settings:export', modules: 'page:settings:modules', templates: 'page:settings:templates',
+      numbering: 'page:settings:numbering', branding: 'page:settings:branding', alerts: 'page:settings:alerts',
+      billing: 'page:settings:billing', documents: 'page:vault', payments: 'page:payments',
+      estimates: 'page:estimates', quotes: 'page:estimates', ledger: 'page:ledger',
+      close: 'page:month-end-close', audit: 'page:audit-trail', dashboard: 'page:dashboard',
+      overview: 'page:dashboard', refunds: 'page:credit-notes',
+    };
+    assert.ok(Object.keys(expected).length >= 40);
+    for (const [word, page] of Object.entries(expected)) {
+      assert.equal(topId(word, { role: 'owner', isOwner: true }), page, `"${word}" should open ${page} first`);
+    }
   });
 
   test('ranking is deterministic and low-confidence or unrelated words are not confident suggestions', () => {

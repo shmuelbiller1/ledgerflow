@@ -10,6 +10,7 @@ import { Download } from 'lucide-react';
 import { APP_TABS, isTabVisible } from '../../config/registry';
 import { DAILY_TOOL_IDS, DAILY_TOOL_LABELS } from '../../config/businessNavigation';
 import AllToolsMenu from './AllToolsMenu';
+import { loadDrafts, UNFINISHED_EVENT } from '../../lib/unfinishedWork';
 import BookmarksGroup from './BookmarksGroup';
 import MostUsedGroup from './MostUsedGroup';
 import UnfinishedWorkPanel from './UnfinishedWorkPanel';
@@ -91,6 +92,14 @@ const Sidebar = React.memo(({
   const recommendedIds = recommendations.map(tab => tab.id);
   const dailyReorder = useDragReorder({ ids: dailyIds, labelFor: dailyLabel, onMove: dailyOrder.move, onStep: (id, delta) => dailyOrder.step(id, delta, dailyIds) });
   const recommendedReorder = useDragReorder({ ids: recommendedIds, labelFor: toolLabel, onMove: recommendedOrder.move, onStep: (id, delta) => recommendedOrder.step(id, delta, recommendedIds) });
+  const [hasUnfinished, setHasUnfinished] = React.useState(() => loadDrafts(uid, currentWorkspaceId || 'none').length > 0);
+  React.useEffect(() => {
+    const reload = () => setHasUnfinished(loadDrafts(uid, currentWorkspaceId || 'none').length > 0);
+    reload();
+    window.addEventListener(UNFINISHED_EVENT, reload);
+    window.addEventListener('storage', reload);
+    return () => { window.removeEventListener(UNFINISHED_EVENT, reload); window.removeEventListener('storage', reload); };
+  }, [uid, currentWorkspaceId]);
 
   // D-92: the old "Worlds" box mixed two different things. It now says what it shows —
   // your projects when there are any, otherwise the balance of each account type — and it
@@ -173,7 +182,7 @@ const Sidebar = React.memo(({
       </span>
 
       {/* Brand & Workspace Switcher */}
-      <div className="h-14 lg:h-16 flex items-center px-4 shrink-0 border-b border-[var(--line)]">
+      <div className="min-h-14 lg:min-h-16 flex items-center px-4 py-2 shrink-0 border-b border-[var(--line)]">
         {uiStore.isSidebarOpen ? (
           // K-34: type to find a workspace, arrows and Enter, the most recent first
           <WorkspaceSwitcher onSelect={onSelectWorkspace} onNewWorkspace={onNewWorkspace} />
@@ -220,7 +229,7 @@ const Sidebar = React.memo(({
            </nav>}
            {recommendations.length > 0 && <ButtonOrderNote listName="recommended tools" isCustom={recommendedOrder.isCustom} onReset={recommendedOrder.reset} status={recommendedReorder.status} storageError={recommendedOrder.storageError} />}
            <AllToolsMenu key={`all:${uid}:${currentWorkspaceId}`} onSelect={setActiveTab} activeTab={activeTab} />
-           <UnfinishedWorkPanel key={`unfinished:${uid}:${currentWorkspaceId}`} />
+           {hasUnfinished && <UnfinishedWorkPanel key={`unfinished:${uid}:${currentWorkspaceId}`} />}
          </>}
          {!uiStore.isSidebarOpen && <button type="button" aria-label="Show all tools" title="Show all tools" className="min-h-11 w-full rounded-lg" onClick={() => uiStore.setSidebarOpen(true)}><LayoutGrid aria-hidden="true" size={16} /></button>}
 

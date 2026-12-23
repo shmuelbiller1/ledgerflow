@@ -2,9 +2,8 @@ import { useEffect } from 'react';
 import { useUIStore } from '../stores/useUIStore';
 import { useAuthStore } from '../stores/useAuthStore';
 import { currentPage, pageKey } from '../lib/pinnedPages';
-import { loadScroll, saveScroll, saveDraft, removeDraft, draftData } from '../lib/unfinishedWork';
+import { loadScroll, saveScroll, saveDraft, removeDraft } from '../lib/unfinishedWork';
 import { recordMostUsedPage } from '../lib/mostUsedPages';
-import type { FilterCriteria } from '../types';
 
 /**
  * Keeps Most used counts and unfinished work for the current person and workspace:
@@ -14,9 +13,8 @@ export function useMostUsedTracker() {
   const uid = useAuthStore(s => s.user?.uid);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   useEffect(() => {
-    // Restore the unfinished filter draft of this workspace (never another person's or workspace's).
-    const savedFilters = draftData<FilterCriteria>(uid, workspaceId, 'filters');
-    if (savedFilters && typeof savedFilters === 'object') useUIStore.getState().setFilterCriteria(savedFilters);
+    // Saved transaction filters stay listed under Unfinished work. They are not applied on open,
+    // so a list never hides entries before the person chooses to continue that filter.
     const container = typeof document !== 'undefined' ? document.getElementById('main-content') : null;
     const initialPage = currentPage(useUIStore.getState());
     const initialTop = loadScroll(uid, workspaceId, initialPage);

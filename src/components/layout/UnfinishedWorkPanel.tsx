@@ -7,6 +7,7 @@ import { requestSetupReopen } from '../../lib/setupReopen';
 import { featureSearch } from '../../locales/areas/featureSearch';
 import { useArea } from '../../locales/useArea';
 import ExpandableSection from '../ui/ExpandableSection';
+import type { FilterCriteria } from '../../types';
 
 /** One list of unfinished forms and filters for this person and workspace (EASY-6). */
 export default function UnfinishedWorkPanel() {
@@ -26,6 +27,9 @@ export default function UnfinishedWorkPanel() {
 
   const labelOf = (draft: WorkspaceDraft) => `${t(draft.kind === 'feedback' ? 'unfinished.feedback' : draft.kind === 'form' ? 'unfinished.form' : 'unfinished.filters')} · ${pageLabel(draft.page, language)}`;
   const resume = (draft: WorkspaceDraft) => {
+    if (draft.kind === 'filters' && draft.data && typeof draft.data === 'object') {
+      useUIStore.getState().setFilterCriteria(draft.data as FilterCriteria);
+    }
     useUIStore.getState().goToPage(draft.page);
     if (draft.kind === 'feedback') window.dispatchEvent(new window.Event('ledgerflow:feedback'));
     if (window.innerWidth < 1024 && useUIStore.getState().isSidebarOpen) useUIStore.getState().toggleSidebar();

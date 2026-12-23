@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import MostUsedGroup from '../components/layout/MostUsedGroup';
+import MostUsedSetting from '../components/platform/settings/MostUsedSetting';
 import UnfinishedWorkPanel from '../components/layout/UnfinishedWorkPanel';
 import StartHerePanel from '../components/dashboard/StartHerePanel';
 import BookmarksGroup from '../components/layout/BookmarksGroup';
@@ -19,7 +20,9 @@ import { draftData, loadDrafts, removeDraft, saveDraft, unfinishedStorageKey } f
 import { bookmarkStorageKey } from '../lib/bookmarks';
 import { shouldShowChoice } from '../lib/singleChoice';
 import { useAuthStore } from '../stores/useAuthStore';
+import { useLedgerStore } from '../stores/useLedgerStore';
 import { useUIStore } from '../stores/useUIStore';
+import { startHereDismissedKey } from '../lib/startHereDismissal';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { registerAreaText } from '../locales/table';
 import heFeature from '../locales/he/feature-search.json';
@@ -59,19 +62,24 @@ describe('Most used and side-panel order (EASY-1, EASY-2)', () => {
     assert.equal(localStorage.getItem('ledgerflow:button-order:v1:["u1","w1"]'), orderBefore);
   });
 
-  test('Most used section is closed until turned on, and shows a permitted visited page', () => {
-    const { rerender } = render(<MostUsedGroup expanded />);
-    const toggle = screen.getByRole('button', { name: 'Turn on Most used' });
-    assert.equal(toggle.getAttribute('aria-pressed'), 'false');
-    assert.equal(screen.queryByText('Open pages to see them here.'), null, 'closed by default');
-    fireEvent.click(toggle);
+  test('Most used is switched in Settings and appears in the sidebar only when on and visited', () => {
+    const setting = render(<MostUsedSetting />);
+    const sw = screen.getByRole('switch', { name: 'Most used' });
+    assert.equal(sw.getAttribute('aria-checked'), 'false');
+    fireEvent.click(sw);
     assert.equal(loadMostUsed('test-user', 'component-workspace').enabled, true);
+    setting.unmount();
     const uid = useAuthStore.getState().user!.uid;
+    const hidden = render(<MostUsedGroup expanded />);
+    assert.equal(hidden.container.innerHTML, '', 'on but no visits: no sidebar section');
+    hidden.unmount();
     act(() => { recordMostUsedPage(uid, 'component-workspace', { tab: 'sales' }); });
-    rerender(<MostUsedGroup expanded />);
+    render(<MostUsedGroup expanded />);
     assert.ok(screen.getByRole('button', { name: /Sales/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Turn off Most used' }));
-    assert.equal(loadMostUsed(uid, 'component-workspace').enabled, false);
+    cleanup();
+    setMostUsedEnabled(uid, 'component-workspace', false);
+    render(<MostUsedGroup expanded />);
+    assert.equal(document.body.textContent?.includes('Most used'), false, 'off: no sidebar section or switch');
   });
 });
 
@@ -85,6 +93,7 @@ describe('Start here and unfinished work (EASY-3, EASY-4, EASY-6)', () => {
   afterEach(cleanup);
 
   test('Start here asks a job and opens the exact action; a viewer sees it disabled', () => {
+    useLedgerStore.setState({ transactions: [] });
     const { rerender } = render(<StartHerePanel />);
     fireEvent.click(screen.getByRole('button', { name: 'Send an invoice' }));
     assert.equal(useUIStore.getState().newRecord, 'invoice');
@@ -95,6 +104,24 @@ describe('Start here and unfinished work (EASY-3, EASY-4, EASY-6)', () => {
     act(() => setComponentWorkspace('viewer'));
     rerender(<StartHerePanel />);
     assert.equal((screen.getByRole('button', { name: 'Send an invoice' }) as HTMLButtonElement).disabled, true, 'viewer cannot create');
+  });
+
+  test('Start here closes and stays closed, and hides when the books have entries', () => {
+    useLedgerStore.setState({ transactions: [] });
+    const uid = useAuthStore.getState().user!.uid;
+    const first = render(<StartHerePanel />);
+    fireEvent.click(screen.getByRole('button', { name: 'Close the start here panel' }));
+    assert.equal(first.container.innerHTML, '');
+    assert.equal(localStorage.getItem(startHereDismissedKey(uid, 'component-workspace')), 'true');
+    first.unmount();
+    const second = render(<StartHerePanel />);
+    assert.equal(second.container.innerHTML, '', 'stays closed after reopening');
+    second.unmount();
+    localStorage.removeItem(startHereDismissedKey(uid, 'component-workspace'));
+    useLedgerStore.setState({ transactions: [{ id: 'tx1' } as never] });
+    const third = render(<StartHerePanel />);
+    assert.equal(third.container.innerHTML, '', 'hidden when books are in use');
+    useLedgerStore.setState({ transactions: [] });
   });
 
   test('setup checklist can be reopened from another page and its dismissal flags are cleared before mounting', () => {
@@ -123,6 +150,20 @@ describe('Start here and unfinished work (EASY-3, EASY-4, EASY-6)', () => {
     assert.ok(draftData(uid, 'component-workspace', 'filters'), 'draft saved while filters exist');
     act(() => useUIStore.getState().setFilterCriteria(null));
     assert.equal(draftData(uid, 'component-workspace', 'filters'), undefined, 'clearing filters removes the draft');
+  });
+
+  test('saved transaction filters stay under Unfinished work and are not applied on open', () => {
+    const uid = useAuthStore.getState().user!.uid;
+    saveDraft(uid, 'component-workspace', { id: 'filters', kind: 'filters', page: { tab: 'transactions' }, data: { q: 'acme' } });
+    useUIStore.setState({ filterCriteria: { dateFrom: '2024-02-01' } as never });
+    function Tracker() { useMostUsedTracker(); return null; }
+    render(<Tracker />);
+    assert.equal((useUIStore.getState().filterCriteria as { q?: string } | null)?.q, undefined, 'mount does not replace the filter');
+    cleanup();
+    render(<UnfinishedWorkPanel />);
+    fireEvent.click(screen.getByRole('button', { name: /Continue Transaction filters/ }));
+    assert.equal((useUIStore.getState().filterCriteria as { q?: string } | null)?.q, 'acme', 'Continuing applies the saved filter');
+    assert.equal(useUIStore.getState().activeTab, 'transactions');
   });
 
   test('unfinished drafts stay per person and workspace; the list continues or discards them', () => {
@@ -190,6 +231,11 @@ describe('One choice only, bookmarks and breadcrumbs (EASY-5, EASY-7)', () => {
     assert.ok(navigation && 'page' in navigation && navigation.page);
     assert.deepEqual(navigation.page, { tab: 'reports', sub: 'ar-aging' });
     assert.equal(featureNavigation('Find customer Acme', catalog, { language: 'en', role: 'owner', isOwner: true }), null, 'a data question goes to Flo, not page navigation');
+    for (const question of ['show me the biggest invoices', 'open invoices for Acme', 'show profit this month', 'show expenses for March']) {
+      assert.equal(featureNavigation(question, catalog, { language: 'en', role: 'owner', isOwner: true }), null, `"${question}" is a question for Flo, not a page name`);
+    }
+    assert.deepEqual((featureNavigation('open settings', catalog, { language: 'en', role: 'owner', isOwner: true }) as { page: unknown }).page, { tab: 'settings' });
+    assert.deepEqual((featureNavigation('open currencies', catalog, { language: 'en', role: 'owner', isOwner: true }) as { page: unknown }).page, { tab: 'settings', sub: 'currencies' });
     render(<AssistantMessage message={{ id: 1, role: 'assistant', text: 'Open who owes me', source: { kind: 'shortcut' }, page: 'reports', pageSub: 'ar-aging' }} />);
     const link = screen.getByRole('link', { name: /Open reports in a new tab/i });
     assert.match(link.getAttribute('href') || '', /#reports\/ar-aging$/);
@@ -213,6 +259,12 @@ describe('One choice only, bookmarks and breadcrumbs (EASY-5, EASY-7)', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Go back' }));
       assert.equal(wentBack, 1);
     } finally { window.history.back = original; }
+  });
+
+  test('the breadcrumb is left out on main pages', () => {
+    useUIStore.setState({ activeTab: 'dashboard' as never });
+    const { container } = render(<Breadcrumbs />);
+    assert.equal(container.innerHTML, '');
   });
 
   test('bookmarks can be dragged into a new order', () => {
