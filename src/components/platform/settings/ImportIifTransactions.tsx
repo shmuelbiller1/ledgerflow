@@ -130,17 +130,21 @@ export default function ImportIifTransactions({ workspaceId, userId, iif }: Impo
             method: 'POST',
             headers: { 'Idempotency-Key': `iif_${chunkKey}` },
             body: { transactions: chunk, workspaceId },
+            signal: controller.signal,
           });
           posted += chunk.length;
         } catch (err) {
           if (!alreadyThere(err)) throw err;
           for (const entry of chunk) {
+            // leaving the screen or switching workspaces aborts the controller; do not keep writing
+            if (controller.signal.aborted) return failed('Import cancelled');
             try {
               await runCommand({
                 path: '/api/v1/transactions/bulk',
                 method: 'POST',
                 headers: { 'Idempotency-Key': `iif_${await contentKey([workspaceId, [entry]])}` },
                 body: { transactions: [entry], workspaceId },
+                signal: controller.signal,
               });
               posted += 1;
             } catch (one) {
@@ -229,6 +233,10 @@ export default function ImportIifTransactions({ workspaceId, userId, iif }: Impo
           <p className="text-xs text-[var(--muted)]">
             Nothing is posted until you choose to import. A transaction whose source id is already in the books is detected by its source id and skipped, never posted twice.
             {alreadySavedCount > 0 && <> <strong className="text-[var(--neg)]">{alreadySavedCount}</strong> of these transactions are already in the books and will be skipped.</>}
+          </p>
+
+          <p className="text-xs text-[var(--muted)]">
+            Invoices and bills post as plain entries: a customer or vendor&rsquo;s balance moves, but there is no invoice or bill to send or mark as paid — that happens in their own form, not here.
           </p>
 
           <button

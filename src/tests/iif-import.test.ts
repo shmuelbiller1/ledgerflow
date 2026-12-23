@@ -39,7 +39,7 @@ test('E-29 transaction groups are structured for review, never imported into a l
   const group = result.transactions.find(g => g.line === 20);
   assert.ok(group, 'the fixture journal is parsed as a structured group');
   assert.equal(group.issues.length, 1);
-  assert.match(group.issues[0], /does not balance.*add up to -200.00/);
+  assert.match(group.issues[0], /does not balance.*add up to -\$200.00/);
   // the lists tables carry list rows only: the journal's money never reaches them
   const everyCell = Object.values(result.tables).flat(2).join('|');
   assert.equal(everyCell.includes('Paper'), true, 'the item description legitimately contains "Paper box"');

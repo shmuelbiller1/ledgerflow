@@ -130,3 +130,60 @@ test('Q7: a group whose account is missing from the workspace is refused and nev
   });
   assert.equal(server.calls.filter(c => c.url.includes('/transactions/bulk')).length, 0, 'no bulk request fires');
 });
+
+test('Q7: leaving the screen during the one-by-one retry stops the writes', async () => {
+  // two balanced groups, one chunk; the chunk is refused "already exists", the per-entry fallback
+  // starts — then the screen is left and no further write may be attempted.
+  const DOUBLE_FIXTURE = [
+    '!HDR\tPROD\tVER\tREL\tIIFVER\tDATE\tTIME',
+    'HDR\tLedgerFlow\tVersion 1.0\tRelease 1\t1\t12/22/2026\t10:00:00',
+    '!TRNS\tTRNSTYPE\tDATE\tACCNT\tNAME\tAMOUNT',
+    '!SPL\tTRNSTYPE\tDATE\tACCNT\tNAME\tAMOUNT\tMEMO',
+    'TRNS\tJOURNAL\t12/20/2026\tChecking\tPayroll A\t-100.00',
+    'SPL\tJOURNAL\t12/20/2026\tOffice Costs\t\t100.00\tPaper',
+    'ENDTRNS',
+    'TRNS\tJOURNAL\t12/20/2026\tChecking\tPayroll B\t-50.00',
+    'SPL\tJOURNAL\t12/20/2026\tOffice Costs\t\t50.00\tInk',
+    'ENDTRNS',
+    '',
+  ].join('\n');
+  const bulkCalls: Array<Record<string, unknown>> = [];
+  globalThis.fetch = async (input, init) => {
+    const url = String(input);
+    if (url.includes('/transactions/bulk')) {
+      const body = JSON.parse(String(init?.body));
+      const txs = (body.transactions as Array<Record<string, unknown>>).length;
+      bulkCalls.push({ url, body });
+      if (txs === 2) {
+        // the chunk call is refused as "already exists" → the per-entry fallback starts
+        return Response.json({ status: 'error', message: 'Transaction already exists' }, { status: 409 });
+      }
+      // the per-entry call hangs until the screen is left; honour the abort signal
+      const signal = init?.signal as AbortSignal | undefined;
+      await new Promise<void>((_resolve, reject) => {
+        const onAbort = () => reject(new DOMException('The operation was aborted.', 'AbortError'));
+        if (signal?.aborted) return onAbort();
+        signal?.addEventListener('abort', onAbort);
+        setTimeout(() => reject(new Error('per-entry write should never reach the network after the screen is left')), 5000);
+      });
+      return Response.json({ status: 'ok', count: 1 });
+    }
+    return Response.json({});
+  };
+  const { unmount } = render(<ImportSettings />);
+  fireEvent.change(screen.getByLabelText('CSV source'), { target: { value: 'iif' } });
+  const accountsButton = screen.getAllByRole('button').find(b => b.textContent?.startsWith('Accounts'));
+  fireEvent.click(accountsButton!);
+  await uploadIif(DOUBLE_FIXTURE);
+  const button = await screen.findByRole('button', { name: /Import 2 transactions/i });
+  fireEvent.click(button);
+  await act(async () => { await new Promise(r => setTimeout(r, 400)); });
+  assert.equal(bulkCalls.length, 2, 'the chunk call and the first per-entry call are in flight');
+  // leave the screen: the abort controller stops the one-by-one retry
+  unmount();
+  await act(async () => { await new Promise(r => setTimeout(r, 200)); });
+  const observed = bulkCalls.length;
+  await act(async () => { await new Promise(r => setTimeout(r, 300)); });
+  assert.equal(bulkCalls.length, observed, 'no further write may be attempted after the screen is left');
+});
+

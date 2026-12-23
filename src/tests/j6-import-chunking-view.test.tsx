@@ -112,3 +112,52 @@ test('Q6: a refused chunk is reported per file row, and the rest of the file sti
   assert.match(text, /Row 2002/);
   assert.match(text, /Name is missing/);
 });
+
+test('Q7: chunk 2 refused — the retry sends only chunk 2, never the rows chunk 1 already saved', async () => {
+  const bodies: Array<Record<string, unknown>> = [];
+  let importCall = 0;
+  globalThis.fetch = async (input, init) => {
+    const url = String(input);
+    if (url.endsWith('/import-records')) {
+      const body = JSON.parse(String(init?.body));
+      bodies.push(body);
+      if (body.dryRun) {
+        // the check lists the file's matching customer in chunk 1 so the user can choose "Add anyway"
+        const rows = (body.rows as unknown[]).length;
+        const matches = rows === 2000 ? [{ row: 2, label: 'Customer 1', existing: [{ id: 'old-1', name: 'Customer 1' }], on: ['name'], choice: 'skip' }] : [];
+        return new Response(JSON.stringify({ created: 2, batchId: 'imp_check', skipped: [], openingStockCents: 0, dryRun: true, matches }), { status: 200 });
+      }
+      importCall += 1;
+      if (importCall === 1) return new Response(JSON.stringify({ created: 2000, batchId: 'imp_chunk1', skipped: [], openingStockCents: 0, dryRun: false }), { status: 200 });
+      if (importCall === 2) return new Response(JSON.stringify({ message: 'Row 2002 has problems', details: [{ row: 2, message: 'Name is missing' }] }), { status: 400 });
+      return new Response(JSON.stringify({ created: 10, batchId: 'imp_chunk2', skipped: [], openingStockCents: 0, dryRun: false }), { status: 200 });
+    }
+    return new Response('{}', { status: 200 });
+  };
+  render(<ImportSettings />);
+  await upload(customersTable());
+  await screen.findByText(/2 batches/);
+  // check first: the duplicate review appears and offers "Add anyway" for the matching row
+  fireEvent.click(screen.getByRole('button', { name: /Check against existing customers/i }));
+  await screen.findByTestId('import-duplicate-choices');
+  fireEvent.click(screen.getByRole('radio', { name: /Add anyway/i }));
+  // the import: chunk 1 commits, chunk 2 is refused
+  fireEvent.click(screen.getByRole('button', { name: /Import \d+ customers/i }));
+  await act(async () => { await new Promise(r => setTimeout(r, 100)); });
+  await screen.findByRole('alert', { name: /Batches refused/i });
+  const importsBefore = bodies.filter(b => b.dryRun === false).length;
+  const sendsBefore = bodies.filter(b => b.dryRun === false).reduce((sum, b) => sum + (b.rows as unknown[]).length, 0);
+  assert.equal(importsBefore, 2, 'chunk 1 and chunk 2 sent once each');
+  assert.equal(sendsBefore, 2010);
+  // retry: only chunk 2 goes out, with the same choice — never chunk 1's rows again
+  fireEvent.click(screen.getByRole('button', { name: /Import \d+ customers/i }));
+  const deadline = Date.now() + 10_000;
+  while (bodies.filter(b => b.dryRun === false).length < 3 && Date.now() < deadline) {
+    await act(async () => { await new Promise(r => setTimeout(r, 50)); });
+  }
+  const importBodies = bodies.filter(b => b.dryRun === false);
+  assert.equal(importBodies.length, 3, 'the retry sends only the chunk that was refused');
+  const rowsSent = importBodies.map(b => (b.rows as unknown[]).length);
+  assert.deepEqual(rowsSent, [2000, 10, 10], 'chunk 1 sent once; chunk 2 sent twice; chunk 2 always the file’s tail');
+  assert.equal(importBodies[2].duplicates, undefined, 'chunk 2’s retry carries no duplicate choice — the matching row is in committed chunk 1');
+});

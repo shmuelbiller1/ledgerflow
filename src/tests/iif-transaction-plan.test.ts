@@ -118,6 +118,86 @@ test('Q7: the posting entries are double-entry, workspace-scoped and carry the i
   assert.equal((entry.metadata as { importedFrom?: string }).importedFrom, 'quickbooks');
 });
 
+test('Q7: two different bills with the same REFNUM are two transactions, never one', async () => {
+  // two balanced bills numbered 42 — a different vendor, date and amount — are different
+  // transactions; the number alone is not an identity
+  const bills = parseIifTransactions([
+    '!TRNS\tTRNSTYPE\tDATE\tACCNT\tNAME\tAMOUNT\tREFNUM',
+    '!SPL\tTRNSTYPE\tDATE\tACCNT\tNAME\tAMOUNT',
+    'TRNS\tBILL\t12/20/2026\tChecking\tAmazon\t-520.00\t42',
+    'SPL\tBILL\t12/20/2026\tOffice Costs\t\t520.00',
+    'ENDTRNS',
+    'TRNS\tBILL\t12/21/2026\tChecking\tStaples\t-1,180.50\t42',
+    'SPL\tBILL\t12/21/2026\tOffice Costs\t\t1,180.50',
+    'ENDTRNS',
+    '',
+  ].join('\n'), 'USD');
+  const ready = planIifTransactions(bills, ACCOUNTS).ready;
+  assert.equal(ready.length, 2, 'both balanced bills are ready');
+  const [first, second] = await iifTransactionIds('ws', ready);
+  assert.notEqual(first, second, 'the same number in two different bills must not collide');
+  assert.match(first, /^tx-iif-/);
+  assert.match(second, /^tx-iif-/);
+});
+
+test('Q7: re-importing the same file replays the same ids, so nothing is posted twice', async () => {
+  const groups = parseIifTransactions(FILE, 'USD');
+  const ready = planIifTransactions(groups, ACCOUNTS).ready;
+  const [first] = await iifTransactionIds('ws', ready);
+  const [again] = await iifTransactionIds('ws', ready);
+  assert.equal(first, again, 'a second import of the same file replays the same ids');
+  assert.equal(planIifTransactions(groups, ACCOUNTS).ready.length, 1);
+});
+
+test('Q7: two accounts with one name refuse the group and name the line', () => {
+  const ambiguous = [
+    { id: 'a', uid: 'u', workspaceId: 'ws', code: '1010', name: 'Checking', type: 'asset', balanceCents: 0 },
+    { id: 'b', uid: 'u', workspaceId: 'ws', code: '1010', name: 'Checking', type: 'asset', balanceCents: 0 },
+  ];
+  const groups = parseIifTransactions([
+    '!TRNS\tTRNSTYPE\tDATE\tACCNT\tNAME\tAMOUNT',
+    '!SPL\tTRNSTYPE\tDATE\tACCNT\tNAME\tAMOUNT',
+    'TRNS\tJOURNAL\t12/20/2026\tChecking\tPayroll\t-100.00',
+    'SPL\tJOURNAL\t12/20/2026\tOffice Costs\t\t100.00',
+    'ENDTRNS',
+    '',
+  ].join('\n'), 'USD');
+  const { ready, refused } = planIifTransactions(groups, [...ambiguous, ...ACCOUNTS.filter(a => a.id !== 'checking')]);
+  assert.equal(ready.length, 0, 'an ambiguous account never posts');
+  assert.equal(refused.length, 1);
+  assert.match(refused[0].reasons.join(' '), /ambiguous/);
+  assert.match(refused[0].reasons.join(' '), /line 3/);
+});
+
+test('Q7: a yen and a dinar refusal reads in the books\u2019 currency, never as cents', () => {
+  // JPY: whole yen, the TRNS row (5000) and its split (5000) add up to 10000, not zero
+  const yen = parseIifTransactions([
+    '!TRNS\tTRNSTYPE\tDATE\tACCNT\tNAME\tAMOUNT',
+    '!SPL\tTRNSTYPE\tDATE\tACCNT\tNAME\tAMOUNT',
+    'TRNS\tJOURNAL\t12/20/2026\tChecking\tPayroll\t5,000',
+    'SPL\tJOURNAL\t12/20/2026\tOffice Costs\t\t5,000',
+    'ENDTRNS',
+    '',
+  ].join('\n'), 'JPY');
+  const yenRefused = planIifTransactions(yen, ACCOUNTS).refused;
+  assert.match(yenRefused[0].reasons.join(' '), /¥5,000/);
+  assert.match(yenRefused[0].reasons.join(' '), /¥10,000/);
+  assert.doesNotMatch(yenRefused[0].reasons.join(' '), /50\.00/);
+
+  // KWD: three-decimal fils — the refusal must read 1.234, never 1.23 cents
+  const dinar = parseIifTransactions([
+    '!TRNS\tTRNSTYPE\tDATE\tACCNT\tNAME\tAMOUNT',
+    '!SPL\tTRNSTYPE\tDATE\tACCNT\tNAME\tAMOUNT',
+    'TRNS\tJOURNAL\t12/20/2026\tChecking\tPayroll\t1.234',
+    'SPL\tJOURNAL\t12/20/2026\tOffice Costs\t\t1.234',
+    'ENDTRNS',
+    '',
+  ].join('\n'), 'KWD');
+  const dinarRefused = planIifTransactions(dinar, ACCOUNTS).refused;
+  assert.match(dinarRefused[0].reasons.join(' '), /KWD\s1\.234/);
+  assert.match(dinarRefused[0].reasons.join(' '), /KWD\s2\.468/);
+});
+
 test('Q7: accounts match by exact (trimmed, lower-case) name, never anything else', () => {
   const match = findIifAccount(ACCOUNTS, '  CHECKING ');
   assert.equal(match?.id, 'checking');

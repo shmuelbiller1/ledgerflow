@@ -19,6 +19,7 @@ import { useDataNeedsStore } from '../../../stores/useDataNeedsStore';
 import { isCollectionCapped } from '../../../lib/ledgerCollections';
 import { reconcileImportCounts } from '../../../lib/importCountReconciliation';
 import { importChunks, chunkIssues, type ImportChunk } from '../../../lib/importChunks';
+import { contentKey } from '../../../lib/migrationImport';
 import ImportDuplicateChoices from './ImportDuplicateChoices';
 import { duplicatesToSend, importDoneMessage, undoDoneMessage, type DuplicateChoice, type DuplicateOutcome, type ImportMatch } from '../../../lib/importDuplicateChoices';
 import ImportCountsSummary from './ImportCountsSummary';
@@ -106,6 +107,8 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
   const [serverIssues, setServerIssues] = useState<ImportIssue[]>([]);
   const [recent, setRecent] = useState<RecentImport[]>([]);
   const [recentVersion, setRecentVersion] = useState(0);
+  // Q6: chunk indexes the server has already saved for THIS file — a retry sends only the others.
+  const committedChunks = useRef<Set<number> | null>(null);
   const active = useRef(true);
   const readVersion = useRef(0);
   const pendingAction = useRef<AbortController | null>(null);
@@ -194,6 +197,7 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
     setResult(null);
     setImportCountSnapshot(null);
     setServerIssues([]); clearDuplicates();
+    committedChunks.current = null;
   };
 
   const resetContactCleanupAcceptance = () => {
@@ -290,8 +294,10 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
   const deliverChunk = async (chunk: ImportChunk<unknown>, dryRun: boolean, signal: AbortSignal) => {
     const duplicates = duplicatesForChunk(chunk);
     const body = { kind, rows: chunk.rows, dryRun, ...(stockCents > 0 ? { openingDate } : {}), ...(duplicates ? { duplicates } : {}) };
+    // A stable idempotency key per chunk (retry replays, never re-creates) — the same idiom as the IIF/QBO paths.
+    const idempotencyKey = `import_${await contentKey([workspaceId, kind, chunk.index, chunk.rows, duplicates, stockCents > 0 ? openingDate : null])}`;
     try {
-      const res = await post<ImportResult>(`/api/v1/workspaces/${encodeURIComponent(workspaceId)}/import-records`, body, signal);
+      const res = await post<ImportResult>(`/api/v1/workspaces/${encodeURIComponent(workspaceId)}/import-records`, body, signal, { 'Idempotency-Key': idempotencyKey });
       return { chunk, res, issues: [] as ImportIssue[], message: '' };
     } catch (err) {
       const issuesFromServer = (err as { issues?: ImportIssue[] }).issues;
@@ -303,12 +309,20 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
     setCheck(null);
     setServerIssues([]);
     try {
-      // One request per chunk, in file order. A refused chunk is reported with its rows' problems;
-      // the rest of the file still imports, and the pooled result names every refused batch.
+      // One request per chunk, in file order; a refused chunk is reported per row and the rest still imports.
+      // A chunk already saved for this file is not sent again — a half-finished import never re-creates its rows.
+      const committed = committedChunks.current;
+      const toSend = chunks.map((chunk, index) => ({ chunk, index })).filter(({ index }) => dryRun || !(committed?.has(index)));
       const chunkOutcomes: Array<{ chunk: ImportChunk<unknown>; res: ImportResult | null; issues: ImportIssue[]; message: string }> = [];
-      for (const chunk of chunks) {
+      for (const { chunk, index } of toSend) {
         if (!isCurrent()) return;
-        chunkOutcomes.push(await deliverChunk(chunk, dryRun, signal));
+        const outcome = await deliverChunk(chunk, dryRun, signal);
+        chunkOutcomes.push(outcome);
+        if (!dryRun && outcome.res) {
+          const next = committed ?? new Set<number>();
+          next.add(index);
+          committedChunks.current = next;
+        }
       }
       if (!isCurrent()) return;
 
@@ -329,6 +343,13 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
       if (dryRun) {
         setCheck(result);
         setMatches(matchesValue.length > 0 ? matchesValue : null);
+        // A refused check must say so — a dry run that is refused reads as "0 new" otherwise.
+        const refusedCount = chunkOutcomes.filter(outcome => !outcome.res).length;
+        if (refusedCount > 0) {
+          setServerIssues(issues);
+          const firstMessage = chunkOutcomes.find(o => !o.res)?.message;
+          toast.error(refusedCount === chunkOutcomes.length ? (firstMessage || `The check was refused — ${issues.length} row(s) must be fixed first`) : `${refusedCount} of ${chunkOutcomes.length} batch(es) refused — the ${issues.length} row(s) they refused are listed below.`);
+        }
         return;
       }
       // The duplicate review (and its choices) stays on screen after a refusal, so the rows can
@@ -652,8 +673,7 @@ return (shown); } },
 
             {check && (
               <p className="text-sm text-[var(--text)]">
-                Check: {check.created} new {definition.label.toLowerCase()} will be added
-                {check.skipped.length > 0 && <> and {check.skipped.length} skipped because they already exist ({check.skipped.slice(0, 3).map(s => s.message.replace(/ already exists$/, '')).join(', ')}{check.skipped.length > 3 ? '…' : ''})</>}.
+                {check.errors && check.errors.length > 0 ? <>Check refused: <strong>{check.errors.length}</strong> row{check.errors.length === 1 ? '' : 's'} refused — no records will be created until the file is fixed.</> : <>Check: {check.created} new {definition.label.toLowerCase()} will be added{check.skipped.length > 0 && <> and {check.skipped.length} skipped because they already exist ({check.skipped.slice(0, 3).map(s => s.message.replace(/ already exists$/, '')).join(', ')}{check.skipped.length > 3 ? '…' : ''})</>}.</>}
               </p>
             )}
 

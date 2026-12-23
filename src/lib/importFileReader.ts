@@ -47,9 +47,9 @@ export interface RecentImport {
   timestamp: string;
 }
 
-export async function post<T>(path: string, body: unknown, signal: AbortSignal): Promise<T> {
+export async function post<T>(path: string, body: unknown, signal: AbortSignal, headers?: Record<string, string>): Promise<T> {
   try {
-    return await runCommand<T>({ path, method: 'POST', body, signal });
+    return await runCommand<T>({ path, method: 'POST', body, signal, ...(headers ? { headers } : {}) });
   } catch (err) {
     // an import that fails per row still lists the rows, so the refusal's details are kept
     const data = ((err as ServerCommandError).body || {}) as { message?: string; details?: unknown };

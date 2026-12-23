@@ -43,11 +43,17 @@ export interface IifTransactionPlan {
   refused: RefusedGroup[];
 }
 
-/** Account by exact (trimmed, lower-case) name match. Never guessed. */
-export function findIifAccount(accounts: readonly AccountLike[], name: string): AccountLike | undefined {
+/** Every account whose name matches exactly (trimmed, lower-case). Never guessed. */
+export function matchIifAccounts(accounts: readonly AccountLike[], name: string): AccountLike[] {
   const needle = String(name || '').trim().toLowerCase();
-  if (!needle) return undefined;
-  return accounts.find(a => String(a.name || '').trim().toLowerCase() === needle);
+  if (!needle) return [];
+  return accounts.filter(a => String(a.name || '').trim().toLowerCase() === needle);
+}
+
+/** Account by exact (trimmed, lower-case) name match — the single match only. Never guessed. */
+export function findIifAccount(accounts: readonly AccountLike[], name: string): AccountLike | undefined {
+  const matches = matchIifAccounts(accounts, name);
+  return matches.length === 1 ? matches[0] : undefined;
 }
 
 const descriptionOf = (group: IifTransactionGroup): string => group.memo || group.name || (group.type ? `${group.type} transaction` : 'IIF transaction');
@@ -65,13 +71,18 @@ export function planIifTransactions(groups: readonly IifTransactionGroup[], acco
 
     // Account existence is checked here, once per group, before anything is posted.
     // A missing account stops the group: QuickBooks must never be given a guessed type for it.
-    const trnAccount = group.account ? findIifAccount(accounts, group.account) : undefined;
-    if (group.account && !trnAccount) reasons.push(`line ${group.line}: account "${group.account}" is not in this workspace`);
+    // An ambiguous name refuses the group too: two accounts with one name is not a match.
+    const trnMatches = group.account ? matchIifAccounts(accounts, group.account) : [];
+    if (group.account && trnMatches.length === 0) reasons.push(`line ${group.line}: account "${group.account}" is not in this workspace`);
+    else if (trnMatches.length > 1) reasons.push(`line ${group.line}: account "${group.account}" is ambiguous — ${trnMatches.length} accounts in this workspace share this name; refusing`);
+    const trnAccount = trnMatches.length === 1 ? trnMatches[0] : undefined;
     if (trnAccount) lines.push({ accountId: trnAccount.id, accountName: trnAccount.name ?? group.account, amountCents: group.amountCents });
 
     for (const split of group.splits) {
-      const account = split.account ? findIifAccount(accounts, split.account) : undefined;
-      if (split.account && !account) reasons.push(`line ${split.line}: account "${split.account}" is not in this workspace`);
+      const matches = split.account ? matchIifAccounts(accounts, split.account) : [];
+      if (split.account && matches.length === 0) reasons.push(`line ${split.line}: account "${split.account}" is not in this workspace`);
+      else if (matches.length > 1) reasons.push(`line ${split.line}: account "${split.account}" is ambiguous — ${matches.length} accounts in this workspace share this name; refusing`);
+      const account = matches.length === 1 ? matches[0] : undefined;
       if (account) lines.push({ accountId: account.id, accountName: account.name ?? split.account, amountCents: split.amountCents });
     }
 

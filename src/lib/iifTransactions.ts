@@ -14,6 +14,7 @@
  * posted here — the posting happens through the caller's review and the existing bulk-posting route.
  */
 import { parseMoneyCents } from './recordImport';
+import { formatMoney } from './moneyFormat';
 
 export interface IifSplitLine {
   /** 1-based line number of the SPL row in the file. */
@@ -130,26 +131,28 @@ async function sha256Hex(text: string): Promise<string> {
 }
 
 /**
- * The stable source id of a group: its REFNUM when the file carries one, else a hash of what it says.
+ * The stable source id of a group: a hash of everything the group says — the reference number rides
+ * INSIDE the hash, never alone. A bare REFNUM is not an identity: vendors' bill numbers repeat across
+ * files, and a check and an invoice can share one, so two different bills numbered 42 would be
+ * reported as one and the second would never post. The number is still kept in the entry's
+ * `reference` and `originalRef` for the user to read.
+ *
  * Duplicate re-import is detected by this id (the caller keys its ledger ids on it), never by content alone.
+ * Position is deliberately excluded: two identical groups in one file are told apart by their occurrence
+ * below (and identical groups in different files of one workspace are the same source).
  */
 export async function transactionSourceId(group: IifTransactionGroup): Promise<string> {
-  if (group.refnum) return group.refnum.trim().toUpperCase();
-  // Position deliberately excluded: two identical groups in one file are still told apart by their
-  // occurrence below (and identical groups in different files of one workspace are the same source).
   const content = [
-    group.type, group.date, group.account, group.name, group.memo,
+    group.refnum.trim().toUpperCase(), group.type, group.date, group.account, group.name, group.memo,
     String(group.amountCents),
     ...group.splits.map(s => [s.account, s.name, String(s.amountCents), s.memo].join('|')),
   ].join('\n');
   return `iif-${(await sha256Hex(content)).slice(0, 24)}`;
 }
 
-/** Format minor units without the currency symbol for a refusal message. */
-function formatAmount(cents: number): string {
-  const sign = cents < 0 ? '-' : '';
-  const absolute = Math.abs(cents);
-  return `${sign}${Math.floor(absolute / 100)}.${String(absolute % 100).padStart(2, '0')}`;
+/** Format minor units with the books' currency's own minor-unit exponent (JPY whole, KWD three-decimal). */
+function formatAmount(cents: number, currency: string): string {
+  return formatMoney(cents, currency);
 }
 
 /**
@@ -177,7 +180,7 @@ export function parseIifTransactions(content: string, currency: string): IifTran
     if (!group.date) issues.push(`line ${group.line}: the DATE cell is missing or not a date`);
     if (!group.account) issues.push(`line ${group.line}: the TRNS row has no ACCNT to post`);
     if (group.amountCents !== 0 && group.splits.length === 0) issues.push(`line ${group.line}: a transaction with no splits must post nothing`);
-    if (total !== 0) issues.push(`line ${group.line}: this transaction does not balance — the TRNS row (${formatAmount(group.amountCents)}) and its ${group.splits.length} split${group.splits.length === 1 ? '' : 's'} (${formatAmount(splitSum)}) add up to ${formatAmount(total)}, not zero`);
+    if (total !== 0) issues.push(`line ${group.line}: this transaction does not balance — the TRNS row (${formatAmount(group.amountCents, currency)}) and its ${group.splits.length} split${group.splits.length === 1 ? '' : 's'} (${formatAmount(splitSum, currency)}) add up to ${formatAmount(total, currency)}, not zero`);
     groups.push({
       line: group.line,
       type: group.type,
