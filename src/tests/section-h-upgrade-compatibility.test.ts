@@ -278,11 +278,16 @@ describe('Section H upgrade compatibility and D02 outside evidence identity', { 
     const a = await api(base, 'POST', '/api/v1/agent/v1/evidence', first.token, body('shared-a'), { 'Idempotency-Key': 'shared-a-key' });
     assert.equal(a.status, 201, a.text);
     const aId = String((a.json as { evidenceId: string }).evidenceId);
-    const b = await api(base, 'POST', '/api/v1/agent/v1/evidence', second.token, body('shared-b'), { 'Idempotency-Key': 'shared-b-key' });
+    const b = await api(base, 'POST', '/api/v1/agent/v1/evidence', second.token, { ...body('shared-b'), memo: 'A note of its own' }, { 'Idempotency-Key': 'shared-b-key' });
     assert.equal(b.status, 200, b.text);
     const bId = String((b.json as { evidenceId: string }).evidenceId);
     assert.notEqual(bId, aId, 'the second grant gets its own usable evidence id');
     assert.equal((b.json as { duplicateStatus: string }).duplicateStatus, 'duplicate');
+    // other figures are refused, without telling this app about the other app's record
+    const other = await api(base, 'POST', '/api/v1/agent/v1/evidence', third.token, { ...body('shared-c'), amountCents: 4000 }, { 'Idempotency-Key': 'shared-c-other-figures' });
+    assert.equal(other.status, 409, other.text);
+    assert.equal(errorCode(other), 'EVIDENCE_CONFLICT');
+    assert.ok(!other.text.includes(aId), other.text);
     const bRecord = (await db.collection('agentEvidence').doc(bId).get()).data() as { grantId: string; duplicateOfId: string; canonicalDocumentId: string };
     assert.equal(bRecord.grantId, second.grantId);
     assert.equal(bRecord.duplicateOfId, aId);
