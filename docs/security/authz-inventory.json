@@ -2066,7 +2066,7 @@
       "path": "/api/workspaces/:workspaceId/export"
     }
   ],
-  "sourceRevision": "784cd22f7958952d101493967aa402eedce15a98",
+  "sourceRevision": "5dd2920f5ea1c7c41a4b9597f752c6caa761d8d4",
   "entries": [
     {
       "id": "api-key-scope:src/lib/apiScopes.ts:brain:analyze#1",
@@ -20084,6 +20084,7 @@
         "src/tests/e51-attachment-ocr-search.test.tsx",
         "src/tests/eu-c4-snap-receipt-dialog.test.tsx",
         "src/tests/g17-vendor-upload-decisions.test.ts",
+        "src/tests/section-d-evidence-staging.test.ts",
         "src/tests/security-sec13d-workspace-and-report-routes.test.ts",
         "src/tests/security-sec2e-postgres.test.ts",
         "src/tests/security-sec2e-sec10-completion.test.ts"

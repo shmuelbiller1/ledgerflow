@@ -117,13 +117,17 @@ export default function EvidenceIntakePanel({ documents }: { documents: CloudDoc
 
   const materialize = async () => {
     if (!workspaceId || !run || materializing) return;
+    const requestWorkspace = workspaceId;
     setMaterializing(true);
     try {
-      setRun(await materializeStagedEvidenceRun(workspaceId, run.id));
+      const next = await materializeStagedEvidenceRun(requestWorkspace, run.id);
+      if (useAuthStore.getState().currentWorkspaceId !== requestWorkspace) return;
+      setRun(next);
     } catch (err) {
+      if (useAuthStore.getState().currentWorkspaceId !== requestWorkspace) return;
       toast.error(err instanceof Error && err.message ? err.message : 'The staged bills could not be moved to review.');
     } finally {
-      setMaterializing(false);
+      if (useAuthStore.getState().currentWorkspaceId === requestWorkspace) setMaterializing(false);
     }
   };
 
@@ -146,13 +150,6 @@ export default function EvidenceIntakePanel({ documents }: { documents: CloudDoc
       </div>
 
       {files.length > 0 && (
-        <label className="flex items-center gap-2 text-xs text-[var(--muted)] cursor-pointer">
-          <input type="checkbox" checked={holdForReview} onChange={event => setHoldForReview(event.target.checked)} disabled={active} />
-          Hold prepared bills for review in a sandbox; no live draft bill is created until you accept
-        </label>
-      )}
-
-      {files.length > 0 && (
         <ul className="grid gap-2 sm:grid-cols-2">
           {(showAll ? files : files.slice(0, SHOWN)).map(doc => (
             <li key={doc.id} className="min-w-0">
@@ -170,6 +167,12 @@ export default function EvidenceIntakePanel({ documents }: { documents: CloudDoc
         <button type="button" onClick={() => setShowAll(value => !value)} aria-expanded={showAll} className="h-10 px-1 text-xs font-bold underline">
           {showAll ? 'Show fewer files' : `Show all ${files.length} files`}
         </button>
+      )}
+      {files.length > 0 && (
+        <label className="flex items-center gap-2 text-xs text-[var(--muted)] cursor-pointer">
+          <input type="checkbox" checked={holdForReview} onChange={event => setHoldForReview(event.target.checked)} disabled={active} />
+          Hold prepared bills for review in a sandbox; no live draft bill is created until you accept
+        </label>
       )}
 
       {unread > 0 && (
@@ -213,11 +216,14 @@ export default function EvidenceIntakePanel({ documents }: { documents: CloudDoc
                   <span className="truncate">{step.name}</span>
                   {step.billId
                     ? <button type="button" onClick={() => useUIStore.getState().openRecord({ type: 'bill', id: step.billId! })} aria-label={`Open the draft bill for ${step.name}`} className="h-10 px-1 font-bold underline">Open draft</button>
-                    : step.sandboxUrl
-                      ? <a href={step.sandboxUrl} className="h-10 px-1 font-bold underline">Review draft</a>
-                      : step.staged
-                        ? <button type="button" disabled={materializing} onClick={() => void materialize()} className="h-10 px-1 font-bold underline disabled:opacity-50">Move to review</button>
-                        : <span className="text-[var(--muted)]">{step.status.replace('_', ' ')}</span>}
+                    : step.staged
+                      ? <span className="flex items-center gap-2">
+                        {step.sandboxUrl && <a href={step.sandboxUrl} className="h-10 px-1 font-bold underline">Review draft</a>}
+                        <button type="button" disabled={materializing} onClick={() => void materialize()} className="h-10 px-1 font-bold underline disabled:opacity-50">
+                          {step.sandboxUrl ? 'New review draft' : 'Move to review'}
+                        </button>
+                      </span>
+                      : <span className="text-[var(--muted)]">{step.status.replace('_', ' ')}</span>}
                   {(step.error || step.note) && <span className={`w-full ${step.error ? 'text-[var(--warn)]' : 'text-[var(--muted)]'}`}>{step.error || step.note}</span>}
                 </li>
               ))}

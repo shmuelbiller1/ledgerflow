@@ -33,14 +33,14 @@ function planGate(selected: readonly StoredStep[], intent: AcceptanceIntent, ris
 
 type Revision = { revision: string };
 export type SandboxReviewIntent =
-  | { kind: 'add'; command: string; input: unknown }
+  | { kind: 'add'; command: string; input: unknown; stepId?: string }
   /**
    * FLO-12: one turn's whole batch ("match these 12 bank lines", "send all the overdue reminders") becomes
    * separate reviewable steps, so the person accepts, edits or drops each one on its own. Each entry is
    * drafted exactly as a single add would be — same admission, same role and effect checks, same overlay
    * transaction — and an entry that cannot be drafted refuses the whole call and leaves nothing behind.
    */
-  | { kind: 'add-batch'; steps: readonly { command: string; input: unknown }[] }
+  | { kind: 'add-batch'; steps: readonly { command: string; input: unknown; stepId?: string }[] }
   | { kind: 'review' }
   | ({ kind: 'edit'; stepId: string; input: unknown } & Revision)
   | ({ kind: 'edit-many'; stepIds: readonly string[]; patch: ReviewBulkPatch } & Revision)
@@ -443,7 +443,7 @@ export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxR
   assertAssistantMayDo(user, id, intent);
   const submittedApp = await assertPartnerMayDo(user, intent, db, scope.workspaceId);
   const binding = { id, workspaceId: scope.workspaceId, personId: user.uid };
-  const addId = randomUUID();
+  const addId = intent.kind === 'add' && intent.stepId ? intent.stepId : randomUUID();
   const ids = new Map<string, string>();
   const { result, callbacks } = await db[sandboxBatch](async batch => {
     const started = Date.now();
@@ -491,7 +491,8 @@ export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxR
       // nothing behind, exactly like a single add
       await batch.draft(id, async phase => {
         for (const [index, entry] of intent.steps.entries()) {
-          const step = { id: randomUUID(), position: (all.at(-1)?.position ?? 0) + index + 1, command: entry.command, input: entry.input, attemptId: execution?.attemptId ?? null };
+          if (entry.stepId && all.some(existing => existing.id === entry.stepId)) continue;
+          const step = { id: entry.stepId ?? randomUUID(), position: (all.at(-1)?.position ?? 0) + index + 1, command: entry.command, input: entry.input, attemptId: execution?.attemptId ?? null };
           // each entry allocates its own new record ids: the slot map is per step, so two entries of the
           // same command never propose the same new document id
           try { await saveStep(phase.runner, id, await saveDraftStep(phase, actor, step, new Map())); }

@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import type express from 'express';
 import type { Firestore } from '../db/firestore';
 import type { RequestUser } from '../auth/requestUser';
@@ -53,6 +54,34 @@ function stepForBill(steps: Awaited<ReturnType<typeof stepsOf>>, billId: string)
     && (step.input as { bill?: { id?: string } } | undefined)?.bill?.id === billId);
 }
 
+/** Deterministic UUID for a staged review step, so a concurrent or retried materialize cannot add a second one. */
+function stagedStepId(sandboxId: string, billId: string, kind: 'bill' | 'link'): string {
+  const hash = crypto.createHash('sha256').update(`${sandboxId}\u001f${billId}\u001f${kind}`).digest('hex');
+  const uuid = `${hash.slice(0, 12)}4${hash.slice(13, 16)}8${hash.slice(17, 32)}`;
+  return `${uuid.slice(0, 8)}-${uuid.slice(8, 12)}-${uuid.slice(12, 16)}-${uuid.slice(16, 20)}-${uuid.slice(20, 32)}`;
+}
+
+async function linkStepFor(docId: string, billId: string, billInput: StagedBillInput, workspaceId: string, db: Firestore) {
+  if (!docId) return undefined;
+  const snapshot = await db.collection('documents').doc(docId).get();
+  const doc = snapshot.data();
+  if (!snapshot.exists || !doc || doc.workspaceId !== workspaceId) return undefined;
+  const linkedCollection = typeof doc.linkedCollection === 'string' ? doc.linkedCollection : '';
+  const linkedId = typeof doc.linkedId === 'string' ? doc.linkedId : '';
+  // Preserve any attachment a person already made; only link an unlinked file or the same bill.
+  if ((linkedCollection || linkedId) && !(linkedCollection === 'bills' && linkedId === billId)) return undefined;
+  if (linkedCollection === 'bills' && linkedId === billId) return undefined;
+  return {
+    command: 'document.save',
+    input: {
+      id: docId,
+      linkedCollection: 'bills',
+      linkedId: billId,
+      linkedLabel: `Bill ${String(billInput.bill.number ?? '')}`.slice(0, 120),
+    },
+  };
+}
+
 async function materializeOne(
   db: Firestore,
   input: { workspaceId: string; actorUser: RequestUser; step: AgentRunStep },
@@ -67,23 +96,33 @@ async function materializeOne(
 
   const req = personRequest(input.actorUser);
   const open = await listOpenSandboxes(db.pool, input.workspaceId, input.actorUser.uid);
-  if (input.step.sandboxId && open.some(sandbox => sandbox.id === input.step.sandboxId)) {
-    const existingStep = stepForBill(await stepsOf(db.pool, input.step.sandboxId), billId);
-    if (existingStep) {
-      return { materialized: true, sandboxId: input.step.sandboxId, sandboxStepId: existingStep.id };
-    }
+  const ordered = input.step.sandboxId
+    ? [...open.filter(sandbox => sandbox.id === input.step.sandboxId), ...open.filter(sandbox => sandbox.id !== input.step.sandboxId)]
+    : open;
+  // Recover a step whose draft committed before the run checkpoint (or after a lost response): one
+  // stable bill identity means one review step, in whichever open sandbox already holds it.
+  for (const sandbox of ordered) {
+    const existingStep = stepForBill(await stepsOf(db.pool, sandbox.id), billId);
+    if (existingStep) return { materialized: true, sandboxId: sandbox.id, sandboxStepId: existingStep.id };
   }
 
+  const metadata = billInput.bill.metadata && typeof billInput.bill.metadata === 'object'
+    ? billInput.bill.metadata as Record<string, unknown> : {};
+  const docId = typeof metadata.evidenceDocumentId === 'string' ? metadata.evidenceDocumentId : '';
+  const linkStep = await linkStepFor(docId, billId, billInput, input.workspaceId, db);
+
   const draftIn = async (sandboxId: string): Promise<StagedMaterializeOutcome> => {
-    const review = await reviewSandbox(req, { workspaceId: input.workspaceId, sandboxId }, {
-      kind: 'add', command: 'bill.create', input: billInput,
-    }, db);
+    const steps = [
+      { command: 'bill.create', input: billInput, stepId: stagedStepId(sandboxId, billId, 'bill') },
+      ...(linkStep ? [{ ...linkStep, stepId: stagedStepId(sandboxId, billId, 'link') }] : []),
+    ];
+    const review = await reviewSandbox(req, { workspaceId: input.workspaceId, sandboxId }, { kind: 'add-batch', steps }, db);
     const step = stepForBill(review.steps, billId);
     if (!step) throw Object.assign(new Error('The staged bill step was not drafted in the sandbox.'), { status: 500, code: 'STAGED_BILL_MISSING' });
     return { materialized: true, sandboxId, sandboxStepId: step.id };
   };
 
-  for (const sandbox of open) {
+  for (const sandbox of ordered) {
     if (sandbox.pendingSteps >= MAX_PENDING_STEPS) continue;
     try {
       return await draftIn(sandbox.id);

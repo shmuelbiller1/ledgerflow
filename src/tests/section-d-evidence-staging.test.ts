@@ -131,6 +131,20 @@ describe('Section D evidence staging and sandbox materialization', { skip: !hasD
     const sqlBills = await db.pool.query(`select count(*)::int as n from public."bills" where workspace_id = $1`, [ws]);
     assert.equal(sqlBills.rows[0].n, 0);
 
+    // A lost run checkpoint still finds the committed step in the open sandbox, and concurrent retries add no duplicate.
+    const rawRun = (await db.collection('agentRuns').doc(read.runId).get()).data() as { steps: Array<Record<string, unknown>> };
+    await db.collection('agentRuns').doc(read.runId).update({
+      steps: rawRun.steps.map(row => ({ ...row, sandboxId: undefined, sandboxStepId: undefined })),
+    });
+    const retriedConcurrent = await Promise.all([
+      request(base, 'POST', `/api/v1/workspaces/${ws}/agent-runs/${read.runId}/materialize`, ownerToken, {}),
+      request(base, 'POST', `/api/v1/workspaces/${ws}/agent-runs/${read.runId}/materialize`, ownerToken, {}),
+    ]);
+    assert.deepEqual(retriedConcurrent.map(result => result.status), [200, 200], retriedConcurrent.map(result => result.text).join(' | '));
+    const recoveredSteps = await db.pool.query<{ n: number }>(
+      `select count(*)::int as n from sandbox."sandboxSteps" where sandbox_id = $1 and command_name = 'bill.create'`, [step.sandboxId]);
+    assert.equal(recoveredSteps.rows[0].n, 1, 'recovery and concurrent retries never add a second staged bill step');
+
     // The sandbox step is pending for a person to accept; acceptance creates the only live draft.
     const review = await request(base, 'GET', `/api/v1/workspaces/${ws}/sandboxes/${step.sandboxId}`, ownerToken);
     assert.equal(review.status, 200, review.text);
@@ -145,10 +159,15 @@ describe('Section D evidence staging and sandbox materialization', { skip: !hasD
     assert.equal(sandboxStep.input.bill.id, evidenceBillId(ws, hash));
     assert.equal(sandboxStep.input.bill.status, 'draft');
     assert.equal(sandboxStep.input.bill.metadata.evidenceDocumentId, docId);
+    const linkStep = reviewBody.steps.find(row => row.command === 'document.save')!;
+    assert.ok(linkStep, 'the reviewed workflow includes the evidence attachment link');
     const accepted = await request(base, 'POST', `/api/v1/workspaces/${ws}/sandboxes/${step.sandboxId}/accept`, ownerToken, {
-      revision: reviewBody.revision, stepIds: [step.sandboxStepId],
+      revision: reviewBody.revision, stepIds: [step.sandboxStepId, linkStep.id],
     });
     assert.equal(accepted.status, 200, accepted.text);
+    const linkedDoc = (await db.collection('documents').doc(docId).get()).data() as Record<string, unknown>;
+    assert.equal(linkedDoc.linkedCollection, 'bills');
+    assert.equal(linkedDoc.linkedId, evidenceBillId(ws, hash), 'accepting the staged draft links the source file to the bill');
     const liveBills = await db.collection('bills').where('workspaceId', '==', ws).get();
     assert.equal(liveBills.docs.length, 1);
     assert.equal(liveBills.docs[0].data()!.status, 'draft');
