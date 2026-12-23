@@ -14,7 +14,7 @@ const CARD = `${LINE} gap-3 p-3`;
 const CHIP = `${LINE} gap-2 px-3 py-2 text-sm`;
 /** On a phone the whole row around it is the 44px target, so the box itself stays the size of the words. */
 const BOX = 'max-md:h-5! max-md:w-5! max-md:min-h-0! max-md:min-w-0! shrink-0';
-const FIELD = 'input-field w-full px-3 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-lg text-sm';
+const FIELD = 'w-full px-3 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-lg text-sm';
 
 /** What the business does: as many as fit, never one of a list. */
 export function BusinessKindsField({ kinds, onToggle, language }: { kinds: readonly string[]; onToggle: (id: string) => void; language: UiLanguage }) {
@@ -69,7 +69,7 @@ export function LabelChoicesField({ chosen, existing, offered, onToggle, onNames
       <div className="flex flex-wrap items-end gap-2">
         <div className="flex-1 min-w-[12rem] space-y-1">
           <label htmlFor="setup-own-label" className="micro-label">{setupText('setup.labels.own', language)}</label>
-          <input id="setup-own-label" className={FIELD} dir="auto" maxLength={60} value={own} placeholder={setupText('setup.labels.own.example', language)}
+          <input id="setup-own-label" className={`input-field ${FIELD}`} dir="auto" maxLength={60} value={own} placeholder={setupText('setup.labels.own.example', language)}
             onChange={e => setOwn(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); add(); } }} />
         </div>
         <button type="button" className="btn-tonal min-h-11" onClick={add} disabled={!own.trim()}>{setupText('setup.labels.add', language)}</button>
@@ -80,7 +80,7 @@ export function LabelChoicesField({ chosen, existing, offered, onToggle, onNames
             <li key={label.id} className="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end">
               <div className="space-y-1">
                 <label htmlFor={`setup-names-${label.id}`} className="micro-label">{setupTextWith('setup.labels.names', language, { label: label.name })}</label>
-                <input id={`setup-names-${label.id}`} className={FIELD} dir="auto" value={names} placeholder={setupText('setup.labels.names.hint', language)}
+                <input id={`setup-names-${label.id}`} className={`input-field ${FIELD}`} dir="auto" value={names} placeholder={setupText('setup.labels.names.hint', language)}
                   onChange={e => onNames(label.id, e.target.value)} />
               </div>
               <label className="flex min-h-11 items-center gap-2 text-sm">
