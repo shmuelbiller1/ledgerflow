@@ -26,7 +26,7 @@ const facts: FloTurnFacts = {
   repeatedCalls: 0, contextInputTokens: 1200, latencyMs: 900, figures: { checked: 2, untraced: 0 },
   verification: { amount: 'pass' }, askedClarification: false, toolsBeforeClarification: 0,
   calculationFailed: false, calculationInvalidInput: false, emptyToolResults: 0, missingCapability: false,
-  policyRefusalCodes: [], proposal: { drafted: 0, highRiskAttempts: 0, blockedAttempts: 0, unsafeAttempts: 0, duplicatePrevented: 0, heavilyEdited: 0, rejected: 0, duplicateDrafts: 0 },
+  policyRefusalCodes: [], proposal: { drafted: 0, highRiskAttempts: 0, blockedAttempts: 0, unsafeAttempts: 0, duplicateDrafts: 0 },
 };
 
 const metric = {
@@ -480,6 +480,82 @@ test('a proposal outcome is counted once: repeats, retries and a late acceptance
   assert.equal(rows('floProposalOutcomes').get('flo-exec-prop:step-3')!.state, 'accepted_unchanged');
   assert.equal(counts().expired, 0, 'the expiry it replaced is taken back');
   assert.equal(counts().acceptedUnchanged, 2);
+});
+
+test('proposal outcomes write their own signals after the turn, and feedback writes its category signals', async () => {
+  const { db, rows } = memoryDb();
+  await seedWorkspace(db);
+  await recordFloExecution(db, {
+    executionId: 'flo-exec-signals', workspaceId: 'w', uid: 'owner', plan: 'free', scope: 'sandbox', facts, metric,
+    versions: floVersions({}), consent: { level: 'metadata', source: 'default', policyVersion: 'flo-policy-1' },
+  });
+  await recordProposalDrafted(db, {
+    workspaceId: 'w', executionId: 'flo-exec-signals', proposalId: 'proposal-1',
+    steps: [
+      { stepId: 'step-1', command: 'demo.action.one', risk: 'normal', inputHash: 'drafted-hash' },
+      { stepId: 'step-2', command: 'demo.action.two', risk: 'normal', inputHash: 'drafted-hash' },
+    ],
+  });
+  assert.equal(await recordProposalOutcome(db, {
+    workspaceId: 'w', executionId: 'flo-exec-signals', stepId: 'step-1', outcome: 'rejected',
+  }), 'counted');
+  assert.equal(await recordProposalOutcome(db, {
+    workspaceId: 'w', executionId: 'flo-exec-signals', stepId: 'step-2', outcome: 'heavily_edited',
+  }), 'counted');
+  const proposalSignals = ((rows('floExecutions').get('flo-exec-signals')!.signals as Array<{ code: string }>) ?? []).map(signal => signal.code);
+  assert.ok(proposalSignals.includes('PROPOSAL_REJECTED'));
+  assert.ok(proposalSignals.includes('PROPOSAL_HEAVILY_EDITED'));
+  assert.ok([...rows('floOpportunities').values()].some(row => row.code === 'PROPOSAL_REJECTED'));
+
+  const feedback = await recordFloFeedback(db, user, {
+    workspaceId: 'w', executionId: 'flo-exec-signals', rating: 'down', categories: ['wrong_period', 'wrong_customer_or_document'],
+  });
+  assert.ok(feedback.feedbackId);
+  const feedbackSignals = ((rows('floExecutions').get('flo-exec-signals')!.signals as Array<{ code: string }>) ?? []).map(signal => signal.code);
+  assert.ok(feedbackSignals.includes('NEGATIVE_FEEDBACK'));
+  assert.ok(feedbackSignals.includes('WRONG_REPORT_PERIOD'));
+  assert.ok(feedbackSignals.includes('WRONG_ENTITY'));
+  assert.ok(!feedbackSignals.includes('OCR_FIELD_CORRECTED'));
+});
+
+test('a retried proposal outcome publishes only from the attempt that committed it', async () => {
+  const { db, rows } = memoryDb();
+  await seedWorkspace(db);
+  await recordFloExecution(db, {
+    executionId: 'flo-exec-retry-signal', workspaceId: 'w', uid: 'owner', plan: 'free', scope: 'sandbox', facts, metric,
+    versions: floVersions({}), consent: { level: 'metadata', source: 'default', policyVersion: 'flo-policy-1' },
+  });
+  await recordProposalDrafted(db, {
+    workspaceId: 'w', executionId: 'flo-exec-retry-signal', proposalId: 'proposal-retry',
+    steps: [{ stepId: 'step-1', command: 'demo.action.one', risk: 'normal', inputHash: 'drafted-hash' }],
+  });
+  let firstAttempt = true;
+  const retrying = Object.create(db) as Firestore;
+  Object.defineProperty(retrying, 'runTransaction', {
+    value: async (work: (tx: unknown) => Promise<unknown>) => {
+      if (!firstAttempt) return db.runTransaction(work as never);
+      firstAttempt = false;
+      // The first attempt reads and stages writes, then loses a serialization conflict: its writes are discarded.
+      await work({
+        get: (ref: { get: () => Promise<unknown> }) => ref.get(),
+        set: async () => {},
+        delete: async () => {},
+      } as never);
+      // Another caller commits the same rejection before this transaction retries.
+      assert.equal(await recordProposalOutcome(db, {
+        workspaceId: 'w', executionId: 'flo-exec-retry-signal', stepId: 'step-1', outcome: 'rejected',
+      }), 'counted');
+      return db.runTransaction(work as never);
+    },
+  });
+  assert.equal(await recordProposalOutcome(retrying, {
+    workspaceId: 'w', executionId: 'flo-exec-retry-signal', stepId: 'step-1', outcome: 'rejected',
+  }), 'already');
+  const opportunities = [...rows('floOpportunities').values()].filter(row => row.code === 'PROPOSAL_REJECTED');
+  assert.equal(opportunities.length, 1);
+  assert.equal(opportunities[0]!.count, 1, 'the discarded attempt did not increment the opportunity');
+  const signals = (rows('floExecutions').get('flo-exec-retry-signal')!.signals as Array<{ code: string }>).filter(signal => signal.code === 'PROPOSAL_REJECTED');
+  assert.equal(signals.length, 1);
 });
 
 test('consent that cannot be read fails closed to metadata, not to the plan default', async () => {

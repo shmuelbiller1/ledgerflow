@@ -8,13 +8,15 @@ import './helpers/dom';
 import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { FloDataSettings } from '../components/intelligence/FloDataSettings';
 import { RETENTION_NOTICE } from '../lib/floQuality/retention';
 import { FloQualityPanel } from '../components/platform/FloQualityPanel';
 import { accountingQuality, floOverview, promptModelComparison } from '../lib/floQuality/metrics';
+import { useUIStore } from '../stores/useUIStore';
+import { loadAreaText } from '../locales/load';
 
-afterEach(() => { cleanup(); });
+afterEach(() => { cleanup(); useUIStore.setState({ language: 'en' }); });
 
 const options = {
   categories: [{ id: 'wrong_calculation', label: 'Wrong calculation', he: 'חישוב שגוי' }],
@@ -91,6 +93,65 @@ test('the quality panel draws the empty window, its tables and every tab', async
   fireEvent.click(screen.getByRole('button', { name: 'Access & emergency' }));
   assert.ok(await screen.findByText('The hash chain is intact.'));
   assert.ok(screen.getByRole('button', { name: /Open emergency access/ }));
+});
+
+test('an opportunity has a Create test button that posts a fictional draft case and updates its status', async () => {
+  const from = '2026-12-13T00:00:00.000Z';
+  const to = '2026-12-20T00:00:00.000Z';
+  const overview = floOverview([], [], { from, to, days: 7 });
+  const accounting = accountingQuality([]);
+  const promptModel = promptModelComparison([], []);
+  const opportunity = {
+    id: 'opp-1', code: 'AMOUNT_MISMATCH', severity: 'high', count: 2,
+    firstSeen: from, lastSeen: to, status: 'open', suggestion: 'Investigate', executionIds: ['flo-exec-1'],
+  };
+  const posts: Array<{ path: string; body: unknown }> = [];
+  globalThis.fetch = (async (input, init) => {
+    const path = String(input);
+    if (init?.method === 'POST') {
+      posts.push({ path, body: init.body ? JSON.parse(String(init.body)) : undefined });
+      if (path.endsWith('/opportunities/opp-1/regression')) return Response.json({ status: 'success', case: { id: 'amount-mismatch-test1' }, yaml: 'id: amount-mismatch-test1\nstatus: draft' }, { status: 201 });
+      return Response.json({ status: 'success' });
+    }
+    if (path.includes('/admin/flo/overview')) return Response.json({ overview, accounting, promptModel, opportunities: [opportunity] });
+    if (path.includes('/admin/flo/feedback')) return Response.json({ feedback: [] });
+    if (path.includes('/admin/flo/access-log')) return Response.json({ entries: [], chain: { valid: true } });
+    if (path.includes('/admin/flo/emergency')) return Response.json({ grants: [] });
+    return Response.json({ message: 'missing' }, { status: 404 });
+  }) as typeof fetch;
+  render(<FloQualityPanel />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Opportunities' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Create test' }));
+  const form = screen.getByTestId('create-test-form');
+  fireEvent.change(within(form).getByLabelText('Question'), { target: { value: 'How much does Acme Ltd owe?' } });
+  fireEvent.change(within(form).getByLabelText('Expected values (one per line)'), { target: { value: '4,500' } });
+  fireEvent.change(within(form).getByLabelText('Must not (one per line)'), { target: { value: '0.00' } });
+  fireEvent.click(within(form).getByRole('button', { name: 'Create test' }));
+  const created = await screen.findByTestId('created-test');
+  assert.ok(within(created).getByText('Test case created: amount-mismatch-test1'));
+  assert.match(created.textContent ?? '', /status: draft/);
+  const post = posts.find(call => call.path.endsWith('/opportunities/opp-1/regression'));
+  assert.deepEqual(post?.body, { question: 'How much does Acme Ltd owe?', values: ['4,500'], mustNot: ['0.00'] });
+  assert.ok(screen.getAllByText('Test created').length > 0, 'the row status moves to test_created');
+});
+
+test('the quality panel is translated to Hebrew', async () => {
+  await loadAreaText('he', 'flo-quality');
+  useUIStore.setState({ language: 'he' });
+  const from = '2026-12-13T00:00:00.000Z';
+  const to = '2026-12-20T00:00:00.000Z';
+  globalThis.fetch = (async (input) => {
+    const path = String(input);
+    if (path.includes('/admin/flo/overview')) return Response.json({ overview: floOverview([], [], { from, to, days: 7 }), accounting: accountingQuality([]), promptModel: promptModelComparison([], []), opportunities: [] });
+    if (path.includes('/admin/flo/feedback')) return Response.json({ feedback: [] });
+    if (path.includes('/admin/flo/access-log')) return Response.json({ entries: [], chain: { valid: true } });
+    if (path.includes('/admin/flo/emergency')) return Response.json({ grants: [] });
+    return Response.json({ message: 'missing' }, { status: 404 });
+  }) as typeof fetch;
+  render(<FloQualityPanel />);
+  assert.ok(await screen.findByText('איכות Flo'));
+  assert.ok(screen.getByRole('button', { name: 'הזדמנויות לשיפור' }));
+  assert.ok(screen.getByRole('table', { name: 'ניתוב לפי קבוצה' }));
 });
 
 test('the execution trace tab opens the existing admin route and shows masked metadata', async () => {

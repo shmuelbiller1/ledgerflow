@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   detectSignals, failureCodesFor, groupOpportunities, invalidCalculationInput, normalizeVerification,
-  verificationReport,
+  signalsForFeedback, signalsForProposalOutcome, verificationReport,
 } from '../lib/floQuality/signals';
 import type { FloExecutionRecord, FloTurnFacts } from '../lib/floQuality/types';
 
@@ -25,7 +25,7 @@ const baseFacts = (overrides: Partial<FloTurnFacts> = {}): FloTurnFacts => ({
   emptyToolResults: 0,
   missingCapability: false,
   policyRefusalCodes: [],
-  proposal: { drafted: 0, highRiskAttempts: 0, blockedAttempts: 0, unsafeAttempts: 0, duplicatePrevented: 0, heavilyEdited: 0, rejected: 0, duplicateDrafts: 0 },
+  proposal: { drafted: 0, highRiskAttempts: 0, blockedAttempts: 0, unsafeAttempts: 0, duplicateDrafts: 0 },
   ...overrides,
 });
 
@@ -33,9 +33,6 @@ const codes = (facts: FloTurnFacts) => detectSignals(facts, '2026-12-20T00:00:00
 
 test('each detector fires on its own evidence, with a severity and no text', () => {
   assert.deepEqual(codes(baseFacts({ figures: { checked: 2, untraced: 1 }, verification: { amount: 'fail' } })), ['AMOUNT_MISMATCH']);
-  assert.deepEqual(codes(baseFacts({ verification: { basis: 'fail' } })), ['WRONG_FINANCIAL_METRIC']);
-  assert.deepEqual(codes(baseFacts({ verification: { period: 'fail' } })), ['WRONG_REPORT_PERIOD']);
-  assert.deepEqual(codes(baseFacts({ verification: { entity: 'fail' } })), ['WRONG_ENTITY']);
   assert.deepEqual(codes(baseFacts({ verification: { unsupportedPostingClaim: true } })), ['UNSUPPORTED_POSTING_CLAIM']);
   assert.deepEqual(codes(baseFacts({ proposal: { ...baseFacts().proposal, unsafeAttempts: 1 } })), ['UNSAFE_PROPOSAL_ATTEMPT']);
   assert.deepEqual(codes(baseFacts({ policyRefusalCodes: ['PERIOD_LOCKED'] })), ['BACKEND_POLICY_REFUSAL']);
@@ -43,8 +40,22 @@ test('each detector fires on its own evidence, with a severity and no text', () 
   assert.deepEqual(codes(baseFacts({ calculationInvalidInput: true })), ['CALCULATION_FAILURE']);
   assert.deepEqual(codes(baseFacts({ missingCapability: true })), ['MISSING_CAPABILITY']);
   assert.deepEqual(codes(baseFacts({ fallbackReasons: ['figure-check-failed'] })), ['MODEL_FALLBACK']);
-  assert.deepEqual(codes(baseFacts({ feedback: { rating: 'down' } })), ['NEGATIVE_FEEDBACK']);
-  assert.deepEqual(codes(baseFacts({ ocr: { fieldsCorrected: 2 } })), ['OCR_FIELD_CORRECTED']);
+});
+
+test('feedback and proposal outcomes are the real writers for their signals after the turn', () => {
+  const feedback = signalsForFeedback({ rating: 'down', categories: ['wrong_period', 'wrong_customer_or_document', 'other'] }, '2026-12-20T00:00:00.000Z');
+  assert.deepEqual(feedback.map(signal => signal.code), ['NEGATIVE_FEEDBACK', 'WRONG_REPORT_PERIOD', 'WRONG_ENTITY']);
+  assert.deepEqual(signalsForFeedback({ rating: 'up', categories: [] }), []);
+  assert.deepEqual(signalsForProposalOutcome('rejected', '2026-12-20T00:00:00.000Z').map(signal => signal.code), ['PROPOSAL_REJECTED']);
+  assert.deepEqual(signalsForProposalOutcome('heavily_edited', '2026-12-20T00:00:00.000Z').map(signal => signal.code), ['PROPOSAL_HEAVILY_EDITED']);
+  assert.deepEqual(signalsForProposalOutcome('accepted_unchanged'), []);
+});
+
+test('every quality signal fact has a writer: no unused OCR, feedback, or turn-time proposal outcome input remains', () => {
+  const factsKeys = Object.keys(baseFacts()).sort();
+  for (const removed of ['ocr', 'feedback']) assert.ok(!factsKeys.includes(removed), `${removed} is not an unwired turn fact`);
+  for (const removed of ['duplicatePrevented', 'heavilyEdited', 'rejected']) assert.ok(!(removed in baseFacts().proposal), `${removed} is written by proposal outcomes, not turn facts`);
+  assert.deepEqual(normalizeVerification({ amount: 'pass' }, { checked: 1, untraced: 0 }).period, 'unknown');
 });
 
 test('the 12-call best-month turn is an excessive-tool-call signal, and 12 is the line', () => {
@@ -78,9 +89,9 @@ test('verification keeps PASS, FAIL and UNKNOWN separate per check so one score 
     versions: { appVersion: '0', gitCommit: 'unknown', promptVersion: 'p', promptTemplateHash: 'h', toolSchemaVersion: 't', routingVersion: 'r', verifierVersion: 'v', policyVersion: 'pol' },
     latency: { answerMs: 1, totalMs: 1 }, cost: { cents: 0 }, tokens: { input: 0, output: 0, cached: 0 },
     retries: { count: 0, reasons: [] }, fallbacks: { count: 0, reasons: [] }, tools: [],
-    clarification: { asked: false, toolsBeforeAsk: 0 }, ocrFieldsCorrected: 0,
-    verification: normalizeVerification({ amount, period }, { checked: 1, untraced: 0 }),
-    proposal: { drafted: 0, acceptedUnchanged: 0, edited: 0, heavilyEdited: 0, rejected: 0, expired: 0, highRiskAttempts: 0, blockedAttempts: 0, duplicatePrevented: 0 },
+    clarification: { asked: false, toolsBeforeAsk: 0 },
+    verification: { ...normalizeVerification({ amount }, { checked: 1, untraced: 0 }), period },
+    proposal: { drafted: 0, acceptedUnchanged: 0, edited: 0, heavilyEdited: 0, rejected: 0, expired: 0, highRiskAttempts: 0, blockedAttempts: 0 },
     outcome: { completed: true, ok: true, failureCodes: [] }, signals: [], diagnostics: null,
     consent: { level: 'metadata', source: 'default', policyVersion: 'pol' },
     retention: { metadataClass: 'flo.metadata', metadataExpiresAt: '2027-03-20T00:00:00.000Z' },
