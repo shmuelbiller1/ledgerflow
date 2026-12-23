@@ -13,7 +13,7 @@
   "auth.form.register": "Sign up with Email",
   "auth.form.signin": "Sign in with Email",
   "auth.limit.title": "⚠️ Platform limit reached",
-  "auth.limit.body": "New sign-ups are temporarily capped at {limit} users. Currently, {total} users are registered. Please contact support@ledgerflow.app for a custom account creation.",
+  "auth.limit.body": "New sign-ups are temporarily capped at {limit} users. Currently, {total} users are registered. Please contact {support} for a custom account creation.",
   "auth.label.email": "Email",
   "auth.aria.emailAddress": "Email address",
   "auth.label.signInField": "Password",

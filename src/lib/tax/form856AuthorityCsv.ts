@@ -205,7 +205,7 @@ export function form856AuthorityCsv(
   const ctx: Ctx = { blockers: [], problems: [] };
   const notices = [
     'Columns follow the Tax Authority record-60 field order for the 2017–2025 Form 856 interface; amounts are whole agorot, zero-padded to each field width.',
-    'This CSV is not the fixed-width 218-byte transmission file, and nothing is filed from Ledgerflow.',
+    'This CSV is not the fixed-width 218-byte transmission file, and nothing is filed from this app.',
     'Fields the books do not record (worker flag, payee file type, supplier account, street, city, VAT transferred, year-end balance, approving office, occupation, withholding type) are written as zeros or blank and must be completed before any real use.',
     'Contains taxpayer identifiers: store and share the downloaded file securely.',
   ];

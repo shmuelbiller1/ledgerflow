@@ -9,6 +9,7 @@
  * Read-only: nothing is filed, posted or paid, and no acceptance is claimed until the file has
  * passed the Tax Authority simulator.
  */
+import { BRAND } from '../../config/brand';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 import { useEffect, useMemo, useState } from 'react';
 import { FileText } from 'lucide-react';
@@ -187,9 +188,9 @@ export default function UniformStructureReportView({
       primaryIdentifier: `${taxId}${year.slice(2)}1231`,
       baseCurrency,
       software: {
-        name: 'Ledgerflow',
+        name: BRAND.name,
         version: APP_VERSION,
-        vendorName: 'Ledgerflow',
+        vendorName: BRAND.name,
       },
     };
     return writeUniformFiles(built.input, options);

@@ -13,7 +13,7 @@
   "auth.form.register": "הרשמה בדוא״ל",
   "auth.form.signin": "התחברות בדוא״ל",
   "auth.limit.title": "⚠️ הגעתם למגבלת המערכת",
-  "auth.limit.body": "ההרשמות החדשות מוגבלות כרגע ל־{limit} משתמשים. נכון לעכשיו רשומים {total} משתמשים. לפנייה לפתיחת חשבון מותאם: support@ledgerflow.app.",
+  "auth.limit.body": "ההרשמות החדשות מוגבלות כרגע ל־{limit} משתמשים. נכון לעכשיו רשומים {total} משתמשים. לפנייה לפתיחת חשבון מותאם: {support}.",
   "auth.label.email": "דוא״ל",
   "auth.aria.emailAddress": "כתובת דוא״ל",
   "auth.label.signInField": "סיסמה",

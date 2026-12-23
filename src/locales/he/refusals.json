@@ -5,6 +5,8 @@
   "firmClientCapacityExceeded.remedy": "בעל העסק יכול לבחור מנוי גדול יותר בהגדרות ← חיוב, או להסיר ספר לקוח.",
   "storageCapacityExceeded.title": "הגעתם למגבלת האחסון במנוי",
   "storageCapacityExceeded.remedy": "יש להסיר קבצים ישנים, או שבעל העסק יבחר מנוי גדול יותר בהגדרות ← חיוב.",
+  "paymentsNotSetUp.title": "התוכניות בתשלום עדיין לא נפתחו",
+  "paymentsNotSetUp.remedy": "לא בוצע חיוב, והספרים ממשיכים לעבוד כרגיל.",
   "paymentVolumeCapacityExceeded.title": "הגעתם למגבלת התשלומים החודשית במנוי",
   "paymentVolumeCapacityExceeded.remedy": "בעל העסק יכול לבחור מנוי גדול יותר בהגדרות ← חיוב. אם התשלום הזה נכנס למגבלה החודשית, אפשר לנסות שוב בחודש הבא."
 }

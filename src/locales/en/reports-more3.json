@@ -241,7 +241,7 @@
   "r.rows-are-read-from-the-state-s-own-page-a-commer": "rows are read from the state's own page. A commercial calendar listing Virginia's 2026 window as August 1-3 is wrong — the Department says August 7-9 and gives the rule that fixes it.",
   "r.registration-threshold-watch": "Registration threshold watch",
   "r.read-only-comparisons-of-posted-revenue-account": "Read-only comparisons of posted revenue-account lines against dated Israel, UK and Canada thresholds and the EU-wide OSS-related place-of-supply threshold. Choose an entity dimension and an activity dimension; country is read from the entity’s Tax profile (or the Books profile for unassigned lines). Only the exact supported activity labels are counted, and threshold currencies are never converted or guessed.",
-  "r.this-is-a-sales-history-indicator-not-a-registra": "This is a sales-history indicator, not a registration decision or tax filing. Statutory scopes include facts Ledgerflow does not infer: for example Israel’s eligibility and turnover basis, HMRC’s next-30-day expectation test, CRA’s worldwide/associated-person scope, and EU OSS establishment and supply-type conditions.",
+  "r.this-is-a-sales-history-indicator-not-a-registra": "This is a sales-history indicator, not a registration decision or tax filing. Statutory scopes include facts these books do not hold: for example Israel’s eligibility and turnover basis, HMRC’s next-30-day expectation test, CRA’s worldwide/associated-person scope, and EU OSS establishment and supply-type conditions.",
   "r.threshold-watch-as-of-date": "Threshold watch as of date",
   "r.entity-dimension": "Entity dimension",
   "r.threshold-watch-entity-dimension": "Threshold watch entity dimension",

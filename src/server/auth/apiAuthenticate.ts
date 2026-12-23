@@ -1,3 +1,4 @@
+import { BRAND } from "../../config/brand";
 import express from "express";
 import crypto from "crypto";
 import { getDb, FieldValue } from "../db/firestore";
@@ -208,7 +209,7 @@ export const apiAuthenticate = async (req: express.Request, res: express.Respons
       // Set request user details for request pipeline context
       (req as AuthenticatedRequest).user = {
         uid: docData?.uid || "unknown_developer_uid",
-        email: "developer@ledgerflow.io",
+        email: `developer@${BRAND.domain}`,
         email_verified: true,
         displayName: "Developer Key Client",
         developerWorkspaceId: workspaceIdPattern,

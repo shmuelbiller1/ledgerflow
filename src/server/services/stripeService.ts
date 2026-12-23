@@ -9,6 +9,9 @@ export function setStripeForTest(mock: Stripe | null): void {
   stripeClient = mock;
 }
 
+/** Whether card payments can be taken here. Until the key is added, screens say so instead of offering a checkout that fails. */
+export const paymentsReady = (): boolean => Boolean(stripeClient || process.env.STRIPE_SECRET_KEY);
+
 export function getStripe(): Stripe {
   if (!stripeClient) {
     const key = process.env.STRIPE_SECRET_KEY;
