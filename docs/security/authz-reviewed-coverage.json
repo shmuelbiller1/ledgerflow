@@ -16409,7 +16409,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceAdmin.ts:workspace.applytemplate#1",
-      "fingerprint": "907cc1af31e88bdb62025597c8c6f129f2eb31a46c6905604b7962689a714c35",
+      "fingerprint": "a100eaf26ab35b207689295ff6b1dc7712e5ff55bc4caec149f23959a3b28015",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16439,7 +16439,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceAdmin.ts:workspace.importrecords#1",
-      "fingerprint": "907cc1af31e88bdb62025597c8c6f129f2eb31a46c6905604b7962689a714c35",
+      "fingerprint": "a100eaf26ab35b207689295ff6b1dc7712e5ff55bc4caec149f23959a3b28015",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16470,7 +16470,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceAdmin.ts:workspace.invite#1",
-      "fingerprint": "907cc1af31e88bdb62025597c8c6f129f2eb31a46c6905604b7962689a714c35",
+      "fingerprint": "a100eaf26ab35b207689295ff6b1dc7712e5ff55bc4caec149f23959a3b28015",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16499,7 +16499,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceAdmin.ts:workspace.savetemplate#1",
-      "fingerprint": "907cc1af31e88bdb62025597c8c6f129f2eb31a46c6905604b7962689a714c35",
+      "fingerprint": "a100eaf26ab35b207689295ff6b1dc7712e5ff55bc4caec149f23959a3b28015",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16529,7 +16529,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceAdmin.ts:workspace.scheduledeletion#1",
-      "fingerprint": "907cc1af31e88bdb62025597c8c6f129f2eb31a46c6905604b7962689a714c35",
+      "fingerprint": "a100eaf26ab35b207689295ff6b1dc7712e5ff55bc4caec149f23959a3b28015",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16587,7 +16587,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceAdmin.ts:workspace.undoimport#1",
-      "fingerprint": "907cc1af31e88bdb62025597c8c6f129f2eb31a46c6905604b7962689a714c35",
+      "fingerprint": "a100eaf26ab35b207689295ff6b1dc7712e5ff55bc4caec149f23959a3b28015",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16618,7 +16618,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceAdmin.ts:workspace.updaterole#1",
-      "fingerprint": "907cc1af31e88bdb62025597c8c6f129f2eb31a46c6905604b7962689a714c35",
+      "fingerprint": "a100eaf26ab35b207689295ff6b1dc7712e5ff55bc4caec149f23959a3b28015",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17477,7 +17477,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceSettingsPanel.ts:workspace.settings#1",
-      "fingerprint": "d27833bcbac3c6abe066db0c927db865062a041d11b03f680ba571ac953dc420",
+      "fingerprint": "30848f1682dbfb4c9bb79b2a9680ca8792ef3df404d7d2f1ad554e569b55e3b0",
       "policy": "command-workspace",
       "details": {
         "roles": [
