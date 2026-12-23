@@ -412,7 +412,11 @@ export async function partnerGetStatus(db: Firestore, context: AgentGrantContext
     };
   }
   const questions = id === PARTNER_QUESTIONS_ID ? await questionsStatus(db, context) : null;
-  if (questions) return questions;
+  if (questions) {
+    // the answers are private: a connection that ended while they were read gets none
+    await assertAgentGrantUsable(db, { grantId: context.grant.id, workspaceId: context.workspaceId, personId: context.personId, tokenVersion: context.grant.tokenVersion, now });
+    return questions;
+  }
   const draft = (context.grant.drafts ?? []).find(row => row.id === id);
   if (draft) {
     const view = await draftStatus(db, context, draft);

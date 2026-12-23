@@ -9,6 +9,7 @@ import type { Server } from 'node:http';
 import { insertUser, makeAccount, makeWorkspace, restoreEnv, saveEnv, setTestEnv, startServer, type CreateApp, type Db } from './helpers/secHarness';
 import { consentAgentGrant, exchangeAgentGrantCode, resolveAgentGrantContext, revokeAgentGrant, type AgentGrantRecord } from '../server/auth/agentGrant';
 import { answerQuestions, partnerAskQuestions, waitingQuestions } from '../server/services/agentQuestions';
+import { partnerGetStatus } from '../server/services/agentWorkRequests';
 import { partnerPrepareDrafts } from '../server/services/agentPrepare';
 import { tellUntoldWork } from '../server/services/agentWaiting';
 import type { PartnerQuestion } from '../lib/agentPartnerContract';
@@ -197,7 +198,9 @@ describe('Questions of a connected app (PostgreSQL)', { skip: !hasDb && 'needs L
   test('a disconnected app has no questions any more', async () => {
     await call('POST', '/questions', { questions: [{ question: 'One last question?' }] });
     assert.equal((await waiting()).length, 1);
+    const before = await context(Date.now());
     await revokeAgentGrant(db, ws, grantId, { uid: owner });
+    await assert.rejects(partnerGetStatus(db, before, 'questions'), { status: 401 }, 'also when the call had begun before');
     assert.equal((await waiting()).length, 0);
     await assert.rejects(answer(owner, [{ grantId, id: 'q_x', answer: 'Yes' }]), { status: 404 });
   });
