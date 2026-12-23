@@ -141,7 +141,9 @@ describe('Emailing an invoice', { skip: !url && 'LF_TEST_DATABASE_URL not set' }
     assert.ok(Buffer.isBuffer(mail.attachments?.[0]?.content) && (mail.attachments?.[0]?.content as Buffer).subarray(0, 4).toString() === '%PDF');
     const inv = (await db.collection('invoices').doc(id('inv')).get()).data();
     assert.equal(inv?.status, 'sent');
-    assert.match(String(inv?.paymentToken), /^pay_[0-9a-f]{64}$/);
+    const kept = (await db.collection('publicLinkCodes').doc(`pay_${id('inv')}`).get()).data();
+    assert.match(String(kept?.code), /^pay_[0-9a-f]{64}$/);
+    assert.equal(inv?.paymentToken, undefined, 'the pay code is not on the row members read');
     const log = await fetch(`${base}/api/v1/workspaces/${ws}/emails/log/${id('inv')}`, { headers: { 'x-test-uid': 'view-1' } }).then(r => r.json()) as { events: Array<{ event: string; recipient: string }> };
     assert.deepEqual(log.events.map(e => [e.event, e.recipient]), [['sent', 'billing@acme.test']]);
   });

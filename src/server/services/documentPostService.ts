@@ -112,6 +112,8 @@ const SERVER_MANAGED_DOCUMENT_FIELDS = [
   'revenueSchedule',
   'prepaidSchedule',
   'appliedTo',
+  // the pay link's code is made and kept by the server (publicLinkCodes.ts)
+  'paymentToken',
 ] as const;
 
 const PAYMENT_MANAGED_STATUSES = new Set(['paid', 'partially_paid']);

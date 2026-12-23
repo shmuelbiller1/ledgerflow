@@ -31,6 +31,7 @@ import { approvalDecision, approvalStatus, holdsSending, isApproverRole } from '
 import { mayApprove, TWO_PERSON_REFUSAL, twoPersonOn } from '../../lib/twoPersonRule';
 import { approvesInPlace, workspaceToday } from '../../lib/approvalDelegation';
 import { isEmailShape, trimEndChar } from '../../lib/textShape';
+import { ensurePayCode } from './publicLinkCodes';
 import { assertEmailAllowance, PlanLimitError } from './planLimitEnforcement';
 
 /**
@@ -156,8 +157,8 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
     }
   }
 
-  let token = typeof invoice.paymentToken === 'string' ? invoice.paymentToken : '';
-  if (!token) token = `pay_${crypto.randomBytes(32).toString('hex')}`;
+  // kept before the email is written, so the link in it works whoever else asks for this invoice's code meanwhile
+  const token = await ensurePayCode(db, input.invoiceId, input.workspaceId);
 
   const currency = emailCurrency(invoice.currency, workspace);
   const today = formatTzDate(new Date(), typeof workspace.timezone === 'string' ? workspace.timezone : 'UTC');
@@ -303,7 +304,6 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
     metadata.lastDunningStep = dunningStep;
   }
   await invoiceRef.update({
-    paymentToken: token,
     // pending/approved → sent (all are issued, already in the books); other statuses stay
     ...(invoice.status === 'pending' || invoice.status === 'approved' ? { status: 'sent' } : {}),
     // an approver (or a delegate approving in place) sending a held invoice signs it off on the spot (BE-04),

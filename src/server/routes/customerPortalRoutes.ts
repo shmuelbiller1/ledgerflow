@@ -1,18 +1,34 @@
 import express from 'express';
 import { getDb } from '../db/firestore';
-import { PortalError, portalView } from '../services/customerPortalService';
+import { PortalError, portalView, readPortalLink } from '../services/customerPortalService';
 import { portalLinkCreateCommand, portalLinkRevokeCommand } from '../commands/workspaceHousekeeping';
 import { executeCommand } from '../utils/commandExecutor';
 import { legacyAnswer, workspaceInvocation } from '../utils/legacyCommandRoute';
 import { formatTzDate } from '../../lib/calendarDate';
 
 /**
- * Customer portal (K-27). `portalLinkRouter`: create or turn off a customer's link, mounted at
+ * Customer portal (K-27). `portalLinkRouter`: read, create or turn off a customer's link, mounted at
  * /api/v1/workspaces/:workspaceId/customers/:customerId/portal-link (writers; checked in the service).
  * `publicPortalRouter`: what the customer sees, at /api/v1/invoices/public/portal (publicInvoiceRoutes.ts:
  * no sign-in, the invoice pages' rate limit).
  */
 export const portalLinkRouter = express.Router({ mergeParams: true });
+
+portalLinkRouter.get('/', async (req, res) => {
+  const { workspaceId, customerId } = req.params as Record<string, string>;
+  const user = (req as unknown as { user?: { uid: string; developerWorkspaceId?: string } }).user;
+  // the link opens a customer's invoices with no sign-in: people signed in only, never an API key reading records
+  if (!user || user.developerWorkspaceId) return res.status(403).json({ status: 'error', message: 'Sign in to see a portal link' });
+  try {
+    const link = await readPortalLink(getDb(), { workspaceId, customerId, uid: user.uid });
+    res.set('Cache-Control', 'no-store');
+    res.json({ status: 'success', ...link });
+  } catch (err) {
+    if (err instanceof PortalError) return res.status(err.status).json({ status: 'error', message: err.message });
+    console.error('[Customer portal]', err);
+    res.status(500).json({ status: 'error', message: 'The portal link could not be read' });
+  }
+});
 
 portalLinkRouter.post('/', async (req, res) => {
   const params = req.params as Record<string, string>;
