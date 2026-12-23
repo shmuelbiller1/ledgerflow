@@ -214,6 +214,24 @@ test('Settings: my usual currency, and a label value\'s default', async () => {
   assert.equal(useLedgerStore.getState().dimensionNodes.find(n => n.id === 'E4')?.defaultCurrency, 'EUR');
 });
 
+test('a label\'s currency is saved one choice at a time', async () => {
+  const answers: Array<() => void> = [];
+  const real = globalThis.fetch;
+  globalThis.fetch = (() => new Promise(done => { answers.push(() => done(Response.json({}))); })) as typeof fetch;
+  try {
+    render(<LabelCurrencySelect dimensionId="entity" node={nodes[3]} home="USD" canWrite onChanged={() => {}} />);
+    const label = screen.getByLabelText('Default currency of Plain') as HTMLSelectElement;
+    fireEvent.focus(label);
+    await act(async () => { fireEvent.change(label, { target: { value: 'EUR' } }); });
+    await waitFor(() => assert.equal(answers.length, 1));
+    assert.deepEqual([label.disabled, label.value], [true, 'EUR']);
+    await act(async () => { fireEvent.change(label, { target: { value: 'GBP' } }); });
+    assert.equal(answers.length, 1, 'the second choice waits for the first');
+    await act(async () => { answers[0](); });
+    await waitFor(() => assert.equal(label.disabled, false));
+  } finally { globalThis.fetch = real; }
+});
+
 test('the personal default follows the person to another device, belongs to them alone, and survives a layout reset', () => {
   savePersonalCurrency(UID, WS, 'EUR');
   savePersonalCurrency('someone-else', WS, 'GBP');

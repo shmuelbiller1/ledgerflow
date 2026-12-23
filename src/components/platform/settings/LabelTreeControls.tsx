@@ -57,18 +57,23 @@ export function LabelCurrencySelect({ dimensionId, node, home, canWrite, onChang
   const t = useArea(currencyDefaultText);
   // the full currency list is built only for the picker being used, as for the parent above
   const [open, setOpen] = useState(false);
-  const current = node.defaultCurrency || '';
+  // one save at a time: two could reach the server in the other order and leave the older choice
+  const [saving, setSaving] = useState<string | null>(null);
+  const current = saving ?? (node.defaultCurrency || '');
   if (!canWrite) return <span>{current || '—'}</span>;
   const choose = async (currency: string) => {
+    if (saving !== null) return;
     const scope = sessionScope();
+    setSaving(currency);
     const res = await attempt(() => setLabelCurrencyInline(dimensionId, node.id, currency || null));
+    setSaving(null);
     if (!scope.isCurrent()) return;
     if (!res.ok) { toast.error(res.error); return; }
     onChanged();
     toast.success(t(currency ? 'savedFor' : 'removedFor', { name: node.description, currency }));
   };
   return (
-    <select aria-label={t('labelOf', { name: node.description })} value={current} onFocus={() => setOpen(true)} onPointerDown={() => setOpen(true)}
+    <select aria-label={t('labelOf', { name: node.description })} value={current} disabled={saving !== null} aria-busy={saving !== null} onFocus={() => setOpen(true)} onPointerDown={() => setOpen(true)}
       onChange={e => { void choose(e.target.value); }}
       className="input-field min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 text-xs">
       <option value="">{t('labelNone')}</option>
