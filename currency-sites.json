@@ -40,7 +40,6 @@
  "usd-fallback|src/lib/chartExploration.ts|invoicePaymentPoints": 1,
  "usd-fallback|src/lib/closeJourney.ts|closeJourney": 1,
  "usd-fallback|src/lib/closePackage.ts|closePackageSheets": 2,
- "usd-fallback|src/lib/currencyMinorUnits.ts|openBooksCurrency": 1,
  "usd-fallback|src/lib/customerCohortReport.ts|customerCohortReport": 1,
  "usd-fallback|src/lib/customerLifetimeValue.ts|customerLifetimeValue": 1,
  "usd-fallback|src/lib/excelExport.ts|currentReportExportContext": 1,

@@ -38,7 +38,7 @@ describe('A-124 shipping methods and rates table', () => {
     assert.deepEqual(quoteShippingCharge(methods[0], 10_000, 'USD'), { chargeCents: 0, freeApplied: true });
     assert.equal(quoteShippingCharge(methods[0], 10_000, 'ILS').chargeCents, null);
 
-    useAuthStore.setState({ isGuest: true, user: null, currentWorkspaceId: null } as never);
+    useAuthStore.setState({ isGuest: true, user: null, currentWorkspaceId: 'ws1', workspaces: [{ id: 'ws1', currency: 'USD' }] } as never);
     useLedgerStore.setState({ inventory: items });
     render(<ShippingMethodsView />);
     assert.ok(screen.getByText('Shipping Methods & Rates'));
