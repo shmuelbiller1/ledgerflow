@@ -3,6 +3,7 @@ import { cn } from '../../lib/utils';
 import { APP_TABS, isTabVisible } from '../../config/registry';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useUIStore } from '../../stores/useUIStore';
+import { businessKinds } from '../../lib/businessKinds';
 
 interface ModuleSubNavProps {
   activeTab: string;
@@ -18,7 +19,7 @@ export default function ModuleSubNav({ activeTab, onTabChange }: ModuleSubNavPro
   const isProMode = useUIStore(s => s.isProMode);
   const developerMode = useUIStore(s => s.developerMode);
   // BB-07: a module turned off leaves the menu
-  const businessType = useAuthStore(s => s.getCurrentWorkspace()?.businessType);
+  const businessType = businessKinds(useAuthStore(s => s.getCurrentWorkspace()));
   const modules = useAuthStore(s => s.getCurrentWorkspace()?.modules);
   
   useEffect(() => {

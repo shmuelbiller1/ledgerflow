@@ -28,7 +28,9 @@ for (const preset of BUSINESS_PRESETS) test(`${preset.name}: daily tools, Pro re
     assert.ok(index.some(p => p.page.tab === tab.id), `${tab.id} available through search`);
   }
   const inventory = APP_TABS.find(t => t.id === 'inventory')!;
-  assert.equal(isTabVisible(inventory, { ...base, businessType: preset.id, isProMode: true }), inventory.businessTypes.includes(preset.id));
+  assert.equal(isTabVisible(inventory, { ...base, businessType: preset.id, isProMode: true }), preset.id === 'general' || inventory.businessTypes.includes(preset.id));
+  // a second kind only adds to what the first one shows
+  assert.equal(isTabVisible(inventory, { ...base, businessType: [preset.id, 'retail'], isProMode: true }), true);
 });
 
 test('all tools never overrides owner, developer or disabled-module boundaries', () => {
