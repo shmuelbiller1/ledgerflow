@@ -12968,7 +12968,7 @@
     },
     {
       "id": "command:src/server/commands/integrations.ts:integration.dismissexception#1",
-      "fingerprint": "48a56ad72a9c585bca87ef594c55a28b758f9ae9e6ab10b9d34d8e6cae43ac00",
+      "fingerprint": "5b38a0c7a7f9cbf9e37287d119316e75b8fb50b535226f852a456c1492a6de5e",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12998,7 +12998,7 @@
     },
     {
       "id": "command:src/server/commands/integrations.ts:integration.gmailconnectrefresh#1",
-      "fingerprint": "48a56ad72a9c585bca87ef594c55a28b758f9ae9e6ab10b9d34d8e6cae43ac00",
+      "fingerprint": "5b38a0c7a7f9cbf9e37287d119316e75b8fb50b535226f852a456c1492a6de5e",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13028,7 +13028,7 @@
     },
     {
       "id": "command:src/server/commands/integrations.ts:integration.gmailconnectstart#1",
-      "fingerprint": "48a56ad72a9c585bca87ef594c55a28b758f9ae9e6ab10b9d34d8e6cae43ac00",
+      "fingerprint": "5b38a0c7a7f9cbf9e37287d119316e75b8fb50b535226f852a456c1492a6de5e",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13058,7 +13058,7 @@
     },
     {
       "id": "command:src/server/commands/integrations.ts:integration.gmaildisconnect#1",
-      "fingerprint": "48a56ad72a9c585bca87ef594c55a28b758f9ae9e6ab10b9d34d8e6cae43ac00",
+      "fingerprint": "5b38a0c7a7f9cbf9e37287d119316e75b8fb50b535226f852a456c1492a6de5e",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13088,7 +13088,7 @@
     },
     {
       "id": "command:src/server/commands/integrations.ts:integration.retryexception#1",
-      "fingerprint": "48a56ad72a9c585bca87ef594c55a28b758f9ae9e6ab10b9d34d8e6cae43ac00",
+      "fingerprint": "5b38a0c7a7f9cbf9e37287d119316e75b8fb50b535226f852a456c1492a6de5e",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13118,7 +13118,7 @@
     },
     {
       "id": "command:src/server/commands/integrations.ts:integration.stripeconnectrefresh#1",
-      "fingerprint": "48a56ad72a9c585bca87ef594c55a28b758f9ae9e6ab10b9d34d8e6cae43ac00",
+      "fingerprint": "5b38a0c7a7f9cbf9e37287d119316e75b8fb50b535226f852a456c1492a6de5e",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13148,7 +13148,7 @@
     },
     {
       "id": "command:src/server/commands/integrations.ts:integration.stripeconnectstart#1",
-      "fingerprint": "48a56ad72a9c585bca87ef594c55a28b758f9ae9e6ab10b9d34d8e6cae43ac00",
+      "fingerprint": "5b38a0c7a7f9cbf9e37287d119316e75b8fb50b535226f852a456c1492a6de5e",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13177,7 +13177,7 @@
     },
     {
       "id": "command:src/server/commands/integrations.ts:integration.sync#1",
-      "fingerprint": "48a56ad72a9c585bca87ef594c55a28b758f9ae9e6ab10b9d34d8e6cae43ac00",
+      "fingerprint": "5b38a0c7a7f9cbf9e37287d119316e75b8fb50b535226f852a456c1492a6de5e",
       "policy": "command-workspace",
       "details": {
         "roles": [

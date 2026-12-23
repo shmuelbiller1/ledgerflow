@@ -61,7 +61,7 @@ function canonicalJson(v: unknown): unknown {
   return v;
 }
 
-function fingerprint(input: Record<string, unknown>): string {
+export function fingerprintIngestInput(input: Record<string, unknown>): string {
   return crypto.createHash('sha256').update(JSON.stringify(canonicalJson(input)), 'utf8').digest('hex');
 }
 
@@ -290,7 +290,7 @@ export async function ingestExternalRecordViaCommand(params: IngestExternalRecor
 
   return serializeEntity(params.db, entityKey, nowFn, async () => {
     const existingLink = await resolveInternalIdForExternalEntity(params.db, entityKey);
-    const contentHash = params.contentHash ?? fingerprint(params.input);
+    const contentHash = params.contentHash ?? fingerprintIngestInput(params.input);
 
     if (existingLink) {
       const sameVer = params.externalVersion !== undefined && params.externalVersion !== null && existingLink.externalVersion === params.externalVersion;
