@@ -334,7 +334,7 @@ async function claimEvidenceProposal(
     }
     if (evidence.proposal) { existing = evidence; return; }
     const current = evidence.proposalClaim;
-    const started = current ? Date.parse(current.at) : NaN;
+    const started = current ? Date.parse(current.at) : Number.NaN;
     if (current && Number.isFinite(started) && now - started < PROPOSAL_CLAIM_TTL_MS) {
       throw new AgentGrantRefused('Another proposal for this evidence is in progress. Retry shortly.', 409, 'PROPOSAL_IN_PROGRESS', { evidenceId }, { retryable: true });
     }
@@ -375,7 +375,7 @@ export async function chooseProposalSandbox(
       const saved = findOpenSandboxId(grant);
       if (saved) { decision.chosen = saved; decision.outcome = 'use'; return; }
       const current = grant.openSandboxClaim;
-      const started = current ? Date.parse(current.at) : NaN;
+      const started = current ? Date.parse(current.at) : Number.NaN;
       if (current && Number.isFinite(started) && Date.now() - started < PROPOSAL_CLAIM_TTL_MS) {
         decision.outcome = 'wait';
         return;

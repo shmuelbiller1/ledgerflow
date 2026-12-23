@@ -265,6 +265,15 @@ function evidenceFor(item) {
   return parts.join(' · ');
 }
 
+/** The first `path.ext:line` (or `:line-line`) reference in the text, or null. */
+function firstFileRef(text) {
+  // Whole path-like runs first, then the extension at the end of each: no start position is retried.
+  for (const [ref, path, line] of text.matchAll(/([\w/.-]+)(:\d+(?:-\d+)?)?/g)) {
+    if (line && /.\.(?:ts|tsx|js|mjs|sql|py)$/.test(path)) return ref;
+  }
+  return null;
+}
+
 function parseCheckboxes(file, text, kind, owner) {
   const items = [];
   const lines = text.split('\n');
@@ -412,7 +421,7 @@ export function parseAuditTables(file, text, kind, owner) {
     }
     if (!title) continue;
     const all = body.join(' ');
-    const fm = all.match(/[\w/.-]+\.(?:ts|tsx|js|mjs|sql|py):\d+(?:-\d+)?/);
+    const filePath = firstFileRef(all);
     items.push({
       file, line: i + 1, kind, owner, section,
       check: st.check,
@@ -421,7 +430,7 @@ export function parseAuditTables(file, text, kind, owner) {
       raw: all.replace(/\s+/g, ' ').slice(0, 600),
       sourceId: extractSourceId(c0) || issueId,
       prRefs: [...all.matchAll(/#(\d{3,4})\b/g)].map(x => x[1]),
-      filePath: fm ? fm[0] : null,
+      filePath,
     });
   }
   return items;

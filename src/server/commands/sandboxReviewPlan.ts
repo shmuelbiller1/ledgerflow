@@ -238,7 +238,7 @@ function previewLedgerLines(step: StoredStep): Array<{ accountId: string; amount
   const lines = step.preview.accounts.flatMap(raw => {
     const line = asObject(raw);
     const accountId = asText(line?.accountId);
-    const amountCents = typeof line?.amountCents === 'number' && Number.isFinite(line.amountCents) ? Math.round(line.amountCents) : NaN;
+    const amountCents = typeof line?.amountCents === 'number' && Number.isFinite(line.amountCents) ? Math.round(line.amountCents) : Number.NaN;
     return accountId && Number.isFinite(amountCents) ? [{ accountId, amountCents }] : [];
   });
   return lines.length > 0 ? lines : null;

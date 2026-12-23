@@ -326,9 +326,10 @@ export function parseCaseYaml(source: string): RegressionCase {
     while (cursor < lines.length && lines[cursor].indent === indent) {
       const { text, line } = lines[cursor];
       if (text.startsWith('-')) throw new Error(`Unexpected list item at line ${line}`);
-      const match = /^([A-Za-z0-9_]+):[ \t]*(.*)$/.exec(text);
+      const match = /^([A-Za-z0-9_]+):(.*)$/.exec(text);
       if (!match) throw new Error(`Cannot read YAML at line ${line}: ${text.slice(0, 40)}`);
-      const [, key, rest] = match;
+      const [, key, value] = match;
+      const rest = value.replace(/^[ \t]+/, '');
       cursor += 1;
       if (rest === '[]') out[key] = [];
       else if (rest === '{}') out[key] = {};
