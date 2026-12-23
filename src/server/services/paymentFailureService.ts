@@ -1,3 +1,4 @@
+import { fromStripeAmount } from '../../lib/stripeAmount';
 import type { Firestore } from '../db/firestore';
 import { FieldValue } from '../db/firestore';
 import { formatMoney as formatCurrency } from '../../lib/moneyFormat';
@@ -24,14 +25,16 @@ interface SessionLike { metadata?: Record<string, string> | null; amount_total?:
 export async function recordInvoicePaymentFailed(db: Firestore, eventId: string, eventType: string, session: SessionLike): Promise<Result> {
   const invoiceId = session.metadata?.invoiceId;
   const eventRef = db.collection('stripeProcessedEvents').doc(eventId);
+  const currency = stripeCurrency(session.currency);
+  const amountCents = currency && typeof session.amount_total === 'number' ? fromStripeAmount(session.amount_total, currency) : null;
   const found = await db.runTransaction(async t => {
     if ((await t.get(eventRef)).exists) return null;
     const invoice = invoiceId ? (await t.get(db.collection('invoices').doc(invoiceId))).data() : undefined;
     t.set(eventRef, {
       id: eventId, type: eventType, outcome: invoice ? 'payment_failed' : 'invoice_not_found',
       ...(invoice ? { workspaceId: invoice.workspaceId, invoiceId } : {}),
-      ...(typeof session.amount_total === 'number' ? { amountCents: session.amount_total } : {}),
-      ...(stripeCurrency(session.currency) ? { currency: stripeCurrency(session.currency) } : {}),
+      ...(amountCents !== null ? { amountCents } : {}),
+      ...(currency ? { currency } : {}),
       processedAt: FieldValue.serverTimestamp(),
     });
     return { invoice };
@@ -40,8 +43,7 @@ export async function recordInvoicePaymentFailed(db: Firestore, eventId: string,
   const invoice = found.invoice;
   if (!invoice || typeof invoice.workspaceId !== 'string') return 'not_found';
   const number = String(invoice.number || invoiceId);
-  const currency = stripeCurrency(session.currency);
-  const amount = currency && Number.isSafeInteger(session.amount_total) ? ` of ${formatCurrency(session.amount_total, currency)}` : '';
+  const amount = currency && amountCents !== null ? ` of ${formatCurrency(amountCents, currency)}` : '';
   await notify(db, {
     workspaceId: invoice.workspaceId, kind: 'payment.failed', title: `A payment for invoice ${number} failed`,
     message: `${String(invoice.customerName || 'The customer')}'s bank payment${amount} did not go through. The invoice is still open; they can pay again from its link.`,

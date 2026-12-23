@@ -1,3 +1,4 @@
+import { percentOf } from '../percentBar';
 import { minorToMajor } from '../currencyMinorUnits';
 import type { AlgoResultRow } from './types';
 import { formatCurrency, getCurrencyDivisor } from '../../lib/moneyFormat';
@@ -126,7 +127,7 @@ export const CAPITAL_BUDGETING_ALGO: AlgorithmDefinition = {
 
     const chartData = [
       { Parameter: 'Cost of Equity', 'Rate (%)': Number.parseFloat((ke * 100).toFixed(2)) },
-      { Parameter: 'Cost of Debt (After-Tax)', 'Rate (%)': Number.parseFloat((kd * (1 - tax) * 100).toFixed(2)) },
+      { Parameter: 'Cost of Debt (After-Tax)', 'Rate (%)': Number.parseFloat((percentOf(kd * (1 - tax), 1)).toFixed(2)) },
       { Parameter: 'Blended WACC', 'Rate (%)': Number.parseFloat(waccPct) }
     ];
 

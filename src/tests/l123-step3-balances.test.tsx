@@ -98,9 +98,9 @@ describe('L-123 step 3: browser balances from the server (screen, fetch stubbed)
     const urls: string[] = [];
     answer({ status: 'success', asOf: '2020-12-15', accounts: { [`${ws}_cash`]: 500_700, [`${ws}_sales`]: -750_900, [`${ws}_rent`]: 250_200 } }, u => urls.push(u));
     render(<Ledger />);
-    await waitFor(() => assert.match(shownIn('1000'), new RegExp(escapeRegExpLiteral(formatCurrency(2_505_000)))), { timeout: 5000 });
-    assert.ok(shownIn('4000').includes(formatCurrency(3_750_000)), shownIn('4000'));
-    assert.ok(shownIn('6000').includes(formatCurrency(1_250_000)), shownIn('6000'));
+    await waitFor(() => assert.match(shownIn('1000'), new RegExp(escapeRegExpLiteral(formatCurrency(2_505_000, undefined)))), { timeout: 5000 });
+    assert.ok(shownIn('4000').includes(formatCurrency(3_750_000, undefined)), shownIn('4000'));
+    assert.ok(shownIn('6000').includes(formatCurrency(1_250_000, undefined)), shownIn('6000'));
     assert.ok(urls.some(u => u === `/api/v1/balances?workspaceId=${ws}&asOf=2020-12-15`), urls.join('\n'));
     assert.match(screen.getByTestId('balances-source').textContent || '', /through 2020-12-15 as summed by the server, plus the 19995 loaded entries/);
     cleanup();
@@ -109,7 +109,7 @@ describe('L-123 step 3: browser balances from the server (screen, fetch stubbed)
     useLedgerStore.setState({ computedAccounts: [] });
     useLedgerStore.getState().recomputeBalances();
     render(<Ledger />);
-    await waitFor(() => assert.ok(shownIn('1000').includes(formatCurrency(2_005_000)), shownIn('1000')), { timeout: 5000 });
+    await waitFor(() => assert.ok(shownIn('1000').includes(formatCurrency(2_005_000, undefined)), shownIn('1000')), { timeout: 5000 });
     assert.match(screen.getByTestId('balances-source').textContent || '', /loaded entries only/);
   });
 
@@ -150,11 +150,11 @@ describe('L-123 step 3: browser balances from the server (screen, fetch stubbed)
     stubFetch(404);
     render(<AccountRegisterView />);
     await waitFor(() => assert.match(screen.getByTestId('register-balances-source').textContent || '', /the loaded entries/));
-    assert.ok(card().includes(formatCurrency(8_000)), card());
+    assert.ok(card().includes(formatCurrency(8_000, undefined)), card());
     cleanup();
     answer({ status: 'success', asOf: '2019-01-01', accounts: { [`${ws}_cash`]: 900 } });
     render(<AccountRegisterView />);
-    await waitFor(() => assert.ok(card().includes(formatCurrency(8_700)), card()), { timeout: 5000 });
+    await waitFor(() => assert.ok(card().includes(formatCurrency(8_700, undefined)), card()), { timeout: 5000 });
     assert.match(screen.getByTestId('register-balances-source').textContent || '', /through 2019-01-01/);
   });
 });
@@ -244,7 +244,7 @@ describe('L-123 step 3: GET /api/v1/balances on a 25,000-entry ledger', { skip: 
       for (const a of accounts) {
         const debit = a.type === 'asset' || a.type === 'expense';
         const expected = (debit ? 1 : -1) * ((server[a.id] || 0) + (debit ? 1 : -1) * (a.openingBalanceCents || 0));
-        await waitFor(() => assert.ok(shownIn(String(a.code)).includes(formatCurrency(expected)), `${a.name}: ${shownIn(String(a.code))} ≠ ${formatCurrency(expected)}`), { timeout: 10_000 });
+        await waitFor(() => assert.ok(shownIn(String(a.code)).includes(formatCurrency(expected, undefined)), `${a.name}: ${shownIn(String(a.code))} ≠ ${formatCurrency(expected, undefined)}`), { timeout: 10_000 });
       }
       // step 3b: computedAccounts (the Sidebar and the other readers) from the same real route
       const Sync = () => { useServerOpeningSync(); return null; };

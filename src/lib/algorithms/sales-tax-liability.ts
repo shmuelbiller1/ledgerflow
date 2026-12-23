@@ -74,7 +74,7 @@ export const SALES_TAX_LIABILITY_ALGO: AlgorithmDefinition = {
     const sourcingRule = inputs['sourcingRule'] || 'destination';
     const period = inputs['period'];
     const selectedJurisdiction = inputs['jurisdiction'];
-    const baseCurrency = ctx.reportingCurrency || 'USD';
+    const baseCurrency = ctx.reportingCurrency;
 
     let startDate: Date | null = null;
     let endDate: Date | null = null;

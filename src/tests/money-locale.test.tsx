@@ -36,6 +36,6 @@ test('Hebrew money retains native RTL marks; accounting negatives and isolated M
  const american={...workspace,moneyDisplay:{locale:'en-US'}};
  act(()=>useAuthStore.setState({workspaces:[american]}));
  assert.ok(screen.getByText('-€1,234.56'));
- window.__ledgerBaseCurrency='JPY'; assert.equal(currencyChartValue(1234),1234);
- window.__ledgerBaseCurrency='KWD'; assert.equal(currencyChartValue(123456),123.456);
+ window.__ledgerBaseCurrency='JPY'; assert.equal(currencyChartValue(1234, undefined),1234);
+ window.__ledgerBaseCurrency='KWD'; assert.equal(currencyChartValue(123456, undefined),123.456);
 });

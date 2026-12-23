@@ -61,7 +61,7 @@ describe('A-123 commission plans by item group', () => {
       [
         { id: 'it-hw', category: 'Hardware' },
         { id: 'it-sw', category: 'Software' },
-      ],
+      ], 'USD',
     );
 
     assert.equal(lines.length, 1);

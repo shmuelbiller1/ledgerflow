@@ -366,7 +366,6 @@ export async function chooseProposalSandbox(
   const claimId = crypto.randomUUID();
   const deadline = Date.now() + PROPOSAL_SANDBOX_WAIT_MS;
   while (true) {
-    const openIds = (await listOpenSandboxes(db.pool, context.workspaceId, context.personId)).map(row => row.id);
     const decision: { outcome: 'use' | 'claim' | 'wait'; chosen: string | null } = { outcome: 'wait', chosen: null };
     await db.runTransaction(async tx => {
       const grant = (await tx.get(grantRef)).data() as AgentGrantRecord | undefined;
@@ -390,7 +389,7 @@ export async function chooseProposalSandbox(
       await clearClosedSandboxId(db, grantRef, decision.chosen);
     } else if (decision.outcome === 'claim') {
       try {
-        const opened = await openSandbox(personReq, context.workspaceId, db);
+        const opened = await openSandbox(personReq, context.workspaceId, db, true);
         await db.runTransaction(async tx => {
           const grant = (await tx.get(grantRef)).data() as AgentGrantRecord | undefined;
           if (!grant) return;
@@ -407,7 +406,6 @@ export async function chooseProposalSandbox(
       }
     }
     if (Date.now() >= deadline) {
-      if (openIds.length) return openIds[0];
       throw new AgentGrantRefused('The review sandbox is still being opened. Retry shortly.', 409, 'PROPOSAL_IN_PROGRESS', { sandbox: true }, { retryable: true });
     }
     await sleep(PROPOSAL_SANDBOX_RETRY_MS);

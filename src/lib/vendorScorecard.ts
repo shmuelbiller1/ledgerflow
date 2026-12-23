@@ -44,7 +44,7 @@ export interface VendorScorecardInput {
   /** inclusive window on the document dates (YYYY-MM-DD); omitted sides are open */
   from?: string;
   to?: string;
-  homeCurrency?: string;
+  homeCurrency: string;
 }
 
 /** Days since 1970-01-01 for a YYYY-MM-DD date, by integer arithmetic (no clock, no time zone). */
@@ -106,7 +106,7 @@ function priceChangesFor(bills: VendorScorecardInput['bills'], homeCurrency: str
 
 /** The scorecard for every vendor (vendors with no activity in the window are included, empty). */
 export function vendorScorecard(input: VendorScorecardInput): VendorScorecardRow[] {
-  const home = input.homeCurrency || 'USD';
+  const home = input.homeCurrency;
   return input.vendors.map(vendor => {
     const orders = input.orders.filter(po => po.vendorId === vendor.id && po.status !== 'cancelled' && po.status !== 'draft');
     let withDates = 0;

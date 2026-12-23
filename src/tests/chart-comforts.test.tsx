@@ -19,7 +19,7 @@ test('shared chart table, legend and date brush retain exact values and Hebrew l
  fireEvent.click(screen.getByRole('button',{name:'הוצאות Expenses'})); fireEvent.click(screen.getByRole('button',{name:'Reset zoom'})); assert.match(screen.getByRole('table').textContent || '', /2024-01/);
 });
 test('payment scatter uses recorded paid dates, FX and civil-day differences, excluding incomplete payments', () => {
- const points=invoicePaymentPoints([makeInvoice({id:'yes',date:'2024-02-28',paymentDate:'2024-03-01',status:'paid',amountCents:500,exchangeRate:2}),makeInvoice({id:'partial',date:'2024-02-28',paymentDate:'2024-03-01',status:'partially_paid'}),makeInvoice({id:'missing',date:'2024-02-28',status:'paid'}),makeInvoice({id:'bad',date:'2024-03-01',paymentDate:'2024-02-28',status:'paid'})]);
+ const points=invoicePaymentPoints([makeInvoice({id:'yes',date:'2024-02-28',paymentDate:'2024-03-01',status:'paid',amountCents:500,exchangeRate:2}),makeInvoice({id:'partial',date:'2024-02-28',paymentDate:'2024-03-01',status:'partially_paid'}),makeInvoice({id:'missing',date:'2024-02-28',status:'paid'}),makeInvoice({id:'bad',date:'2024-03-01',paymentDate:'2024-02-28',status:'paid'})], 'USD');
  assert.equal(points.length,1); assert.equal(points[0].days,2); assert.equal(points[0].cents,1000);
 });
 test('expense hierarchy preserves signed posted amounts, account IDs and finite cycle paths', () => {

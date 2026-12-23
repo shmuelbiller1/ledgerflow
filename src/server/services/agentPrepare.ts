@@ -143,9 +143,9 @@ const stepView = (step: StoredStep): PartnerDraftStep => ({
   ...(step.failureReason ? { reason: cutLongNumbers(step.failureReason) } : {}),
 });
 
-/** A link that works outside the app: the person may read it in their assistant. */
-function reviewLink(workspaceId: string, sandboxId: string): string {
-  const path = `/?sandboxId=${encodeURIComponent(sandboxId)}&workspaceId=${encodeURIComponent(workspaceId)}#sandbox-review`;
+/** A link that works outside the app and opens exactly this work: the person may read it in their assistant. */
+function reviewLink(workspaceId: string, draft: Pick<AgentPreparedDraft, 'id' | 'sandboxId'>): string {
+  const path = `/?${new URLSearchParams({ sandboxId: draft.sandboxId, workspaceId, draft: draft.id })}#sandbox-review`;
   try { return `${getTrustedAppUrl()}${path}`; } catch { return path; }
 }
 
@@ -153,7 +153,7 @@ const stepsOfDraft = async (db: Firestore, draft: Pick<AgentPreparedDraft, 'id' 
   (await stepsOf(db.pool, draft.sandboxId)).filter(step => step.preview.submittedDraft === draft.id);
 
 function draftView(context: AgentGrantContext, draft: AgentPreparedDraft, steps: StoredStep[], created: boolean): PartnerDraftView {
-  return { draftId: draft.id, sandboxId: draft.sandboxId, reviewUrl: reviewLink(context.workspaceId, draft.sandboxId), created, recorded: false, steps: steps.map(stepView) };
+  return { draftId: draft.id, sandboxId: draft.sandboxId, reviewUrl: reviewLink(context.workspaceId, draft), created, recorded: false, steps: steps.map(stepView) };
 }
 
 /**
@@ -231,7 +231,7 @@ export async function draftStatus(db: Firestore, context: AgentGrantContext, dra
   const states = new Set(steps.map(step => stepView(step).status));
   const status = steps.length === 0 ? 'not_prepared' : steps.some(isUnresolved) ? 'awaiting_person_review' : states.size === 1 ? [...states][0] : 'decided';
   return {
-    id: draft.id, kind: 'draft', status, sandboxId: draft.sandboxId, reviewUrl: reviewLink(context.workspaceId, draft.sandboxId),
+    id: draft.id, kind: 'draft', status, sandboxId: draft.sandboxId, reviewUrl: reviewLink(context.workspaceId, draft),
     steps: steps.map(stepView), createdAt: draft.createdAt, updatedAt: draft.createdAt,
   };
 }

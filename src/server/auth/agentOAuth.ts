@@ -162,6 +162,8 @@ const authorizeSchema = z.object({
   codeChallengeMethod: z.literal('S256').optional(),
   scope: z.string().trim().max(500).optional(),
   purpose: z.string().trim().min(3).max(200).optional(),
+  /** what the owner calls this connection; the history shows it, never the app's own claim alone */
+  name: z.string().trim().min(1).max(80).optional(),
   operations: z.array(z.enum(PARTNER_OPERATION_NAMES as [PartnerOperation, ...PartnerOperation[]])).max(10).optional(),
   work: partnerWorkSchema.optional(),
   expiresInDays: z.number().int().min(1).max(90).optional(),
@@ -190,7 +192,7 @@ export async function authorizeOAuthClient(
   }
   // consentAgentGrant enforces workspace ownership and creates the independently revocable grant.
   const consent = await consentAgentGrant(db, input.workspaceId, actor, {
-    clientId: client.clientId, clientName: client.name, ...(client.version ? { clientVersion: client.version } : {}),
+    clientId: client.clientId, clientName: input.name ?? client.name, ...(client.version ? { clientVersion: client.version } : {}),
     redirectUri: input.redirectUri, purpose: input.purpose ?? `Connected app ${client.name}`,
     operations, fields: [...PARTNER_DEFAULT_FIELDS], sources: [...PARTNER_SOURCES_DEFAULT],
     ...(input.work ? { work: input.work } : {}),

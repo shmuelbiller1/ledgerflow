@@ -88,10 +88,12 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
     runCommand<{ sandboxes: FloSandbox[] }>({ path: base }).then(data => {
       if (!session.currentListVersion(version) || session.getSnapshot().busy || session.getSnapshot().draftBusy) return;
       if (!Array.isArray(data?.sandboxes)) throw new Error(assistantTextIn(uiLanguageNow())('Could not read the available drafts.'));
-      session.set('sandboxes', data.sandboxes);
+      // a connected app keeps its own running draft: Flo never adds to it
+      const own = data.sandboxes.filter(s => !s.app);
+      session.set('sandboxes', own);
       shareOpenDrafts(workspaceId, uid, data.sandboxes);
       const id = session.getSnapshot().sandboxId;
-      const next = data.sandboxes.some(s => s.id === id) ? id : data.sandboxes[0]?.id || '';
+      const next = own.some(s => s.id === id) ? id : own[0]?.id || '';
       if (id && id !== next) session.set('messages', []);
       session.set('sandboxId', next);
     }).catch(err => { if (session.currentListVersion(version) && !session.getSnapshot().busy && !session.getSnapshot().draftBusy) session.set('error', assistantErrorText(err, assistantTextIn(uiLanguageNow()), uiLanguageNow(), 'Could not load the assistant.')); });

@@ -14,7 +14,7 @@ export interface PurchasePriceVarianceInput {
   /** Inclusive bill-date window; an omitted side is open. */
   from?: string;
   to?: string;
-  homeCurrency?: string;
+  homeCurrency: string;
 }
 
 export interface PurchasePriceVarianceRow {

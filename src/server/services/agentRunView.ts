@@ -1,4 +1,6 @@
 import { SecurityService } from '../../services/securityService';
+import type { Firestore } from '../db/firestore';
+import { openSandboxStepKeys } from '../db/pg/sandboxReviewStore';
 import type {
   AgentRunPhase,
   AgentRunProgress,
@@ -9,7 +11,7 @@ import type {
 /** Person-safe run progress and redaction helpers shared with the run service. */
 export function progressOf(run: Pick<AgentRunRecord, 'documentIds' | 'steps'>, phase: AgentRunPhase): AgentRunProgress {
   const totalCount = run.documentIds.length;
-  const prepared = run.steps.filter(step => step.status === 'prepared').length;
+  const prepared = run.steps.filter(step => step.status === 'prepared' || step.status === 'staged').length;
   const skippedDuplicates = run.steps.filter(step => step.status === 'skipped_duplicate').length;
   const failed = run.steps.filter(step => step.status === 'failed').length;
   const needsReading = run.steps.filter(step => step.status === 'needs_reading').length;
@@ -32,7 +34,7 @@ export function scrub(value: unknown, max = 300): string {
     .slice(0, max);
 }
 
-export function toPublicAgentRun(run: AgentRunRecord): PublicAgentRun {
+export function toPublicAgentRun(run: AgentRunRecord, linkableStepKeys: ReadonlySet<string>): PublicAgentRun {
   return {
     id: run.id,
     status: run.status,
@@ -48,6 +50,11 @@ export function toPublicAgentRun(run: AgentRunRecord): PublicAgentRun {
       ...(step.proposal ? { proposal: step.proposal } : {}),
       ...(step.billId ? { billId: step.billId } : {}),
       ...(step.linked !== undefined ? { linked: step.linked } : {}),
+      ...(step.staged ? { staged: true } : {}),
+      ...(step.sandboxId ? { sandboxId: step.sandboxId } : {}),
+      ...(step.sandboxStepId ? { sandboxStepId: step.sandboxStepId } : {}),
+      ...(step.sandboxId && step.sandboxStepId && linkableStepKeys.has(`${step.sandboxId}\u001f${step.sandboxStepId}`)
+        ? { sandboxUrl: `/?sandboxId=${encodeURIComponent(step.sandboxId)}&workspaceId=${encodeURIComponent(run.workspaceId)}#sandbox-review` } : {}),
       ...(step.note ? { note: step.note } : {}),
       ...(step.error ? { error: step.error } : {}),
     })),
@@ -64,4 +71,9 @@ export function toPublicAgentRun(run: AgentRunRecord): PublicAgentRun {
 const STALLED_AFTER_MS = 15_000;
 export function isStalledRun(run: Pick<PublicAgentRun, 'status' | 'updatedAt'> & { pausedAt?: string | null }, now = Date.now()): boolean {
   return !run.pausedAt && !['succeeded', 'failed', 'cancelled'].includes(run.status) && now - Date.parse(run.updatedAt) > STALLED_AFTER_MS;
+}
+
+/** A run view that links a draft only while its step waits in the viewer's open sandbox. */
+export async function publicAgentRunView(db: Firestore, run: AgentRunRecord, personId?: string): Promise<PublicAgentRun> {
+  return toPublicAgentRun(run, personId ? await openSandboxStepKeys(db.pool, run.workspaceId, personId) : new Set());
 }

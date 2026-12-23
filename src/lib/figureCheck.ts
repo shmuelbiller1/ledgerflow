@@ -108,7 +108,7 @@ function sourceNumbers(results: readonly unknown[], digits: number): Map<string,
     else if (value && typeof value === 'object') {
       const record = value as Record<string, unknown>;
       const declared = record.currency;
-      // the calculate tool always answers in hundredths ({ cents, amount: cents / 100 }), whatever the workspace currency
+      // currency-fixed: the calculate tool answers in hundredths ({ cents, amount: cents / 100 }) whatever the books' currency
       const calculator = typeof record.cents === 'number' && typeof record.amount === 'number' && Math.abs(record.amount * 100 - record.cents) < 1e-6;
       const ownDigits = calculator ? 2 : digitsOf(declared);
       // a calculation has no currency of its own: it backs an amount in any currency ('*')

@@ -1,3 +1,4 @@
+import { booksCurrency } from './bookCurrency';
 import type { DimensionDefinition, Transaction, TransactionLine, Workspace } from '../types';
 import { canonicalJson, sha256Hex } from './auditHashChain';
 import { getLineDimension } from './dimensionUtils';
@@ -486,7 +487,7 @@ export function computeMultiEntityCloseStatus(
     return {
       workspaceId: workspace.id,
       name: workspace.name || workspace.id,
-      currency: workspace.currency || 'USD',
+      currency: booksCurrency(workspace),
       lockDate,
       periodClosed,
       unreviewedCount,

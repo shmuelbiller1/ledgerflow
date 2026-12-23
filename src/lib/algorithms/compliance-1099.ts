@@ -51,7 +51,7 @@ export const COMPLIANCE_1099_ALGO: AlgorithmDefinition = {
     
     const year = inputs['year'] || '2026';
     const yearNum = Number(year);
-    const baseCurrency = ctx.reportingCurrency || 'USD';
+    const baseCurrency = ctx.reportingCurrency;
     // The threshold comes from the product's own dated 1099 table for the year, never a hard-coded
     // $600. A year the IRS has not yet published (after 2026) falls back to the figure entered.
     let thresholdCents: number;

@@ -1,3 +1,4 @@
+import { booksCurrency } from '../../lib/bookCurrency';
 import type { DocumentData } from '../db/firestore';
 import { approvalForSave, isApproverRole, isIssuedForApproval, normalizeInvoiceApproval, type InvoiceApprovalRecord } from '../../lib/invoiceApproval';
 import { workspaceRole } from '../../lib/periodLock';
@@ -44,6 +45,6 @@ export function serverApproval(existing: DocumentData | undefined, incoming: Doc
   const settings = normalizeInvoiceApproval(workspace.invoiceApproval);
   if (!settings.enabled || before) return {};
   if (existing && isIssuedForApproval(existing.status)) return {}; // it was already out before: never reached back
-  const stamp = approvalForSave({ ...(existing || {}), ...incoming }, settings, { role, uid, now, twoPerson }, String(workspace.currency || 'USD'));
+  const stamp = approvalForSave({ ...(existing || {}), ...incoming }, settings, { role, uid, now, twoPerson }, booksCurrency(workspace));
   return stamp ? { approval: stamp } : {};
 }

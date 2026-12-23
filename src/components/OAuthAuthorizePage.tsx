@@ -65,6 +65,8 @@ export default function OAuthAuthorizePage() {
   const [work, setWork] = useState<PartnerWorkKind[]>([...PARTNER_WORK_KINDS]);
   const [days, setDays] = useState<number>(PARTNER_GRANT_DEFAULT_DAYS);
   const [purpose, setPurpose] = useState('');
+  const [typedName, setTypedName] = useState<string | null>(null);
+  const name = typedName ?? client?.client_name ?? '';
   const [error, setError] = useState('');
   const [unknownApp, setUnknownApp] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -115,7 +117,7 @@ export default function OAuthAuthorizePage() {
         body: {
           workspaceId, clientId, redirectUri, responseType: 'code', codeChallenge, codeChallengeMethod: 'S256', expiresInDays: days,
           scope: operations.filter(operation => offered.includes(operation)).join(' '),
-          ...(prepares && work.length < PARTNER_WORK_KINDS.length ? { work } : {}), ...(state ? { state } : {}), ...(purpose.trim().length >= 3 ? { purpose: purpose.trim() } : {}),
+          ...(prepares && work.length < PARTNER_WORK_KINDS.length ? { work } : {}), ...(state ? { state } : {}), ...(name.trim() ? { name: name.trim() } : {}), ...(purpose.trim().length >= 3 ? { purpose: purpose.trim() } : {}),
         },
       });
       setRedirectUrl(body.redirectUrl);
@@ -176,6 +178,10 @@ export default function OAuthAuthorizePage() {
                 {DAY_CHOICES.map(n => <option key={n} value={n}>{t('days', { n })}</option>)}
               </select>
               <span className="block text-xs font-normal text-[var(--muted)]">{t('endsNote')}</span>
+            </label>
+            <label className={fieldLabel}><span>{t('name')}</span>
+              <input className="input-field w-full text-sm" value={name} onChange={e => setTypedName(e.target.value)} maxLength={80} />
+              <span className="block text-xs font-normal text-[var(--muted)]">{t('nameNote')}</span>
             </label>
             <label className={fieldLabel}><span>{t('purpose')}</span>
               <input className="input-field w-full text-sm" value={purpose} onChange={e => setPurpose(e.target.value)} maxLength={200} />

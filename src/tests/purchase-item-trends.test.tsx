@@ -49,7 +49,7 @@ afterEach(async () => {
 
 test('item trends use twelve calendar months, sum recorded lines, preserve Hebrew identity and keep currencies apart', () => {
   assert.equal(purchaseTrendStart('2026-03-31'), '2025-04-01');
-  const rows = purchaseItemTrends(items, bills, '2026-03-31');
+  const rows = purchaseItemTrends(items, bills, '2026-03-31', 'USD');
   assert.deepEqual(rows.map(row => [row.month, row.itemId, row.currency, row.quantity, row.cents, row.lines]), [
     ['2025-04', 'chair', 'USD', 2, 2000, 1],
     ['2026-03', 'chair', 'EUR', 1, 3000, 1],
@@ -71,11 +71,11 @@ test('partial final months, issue-date fallback, missing item names and six-deci
   const rows = purchaseItemTrends([], docs, '2024-02-29', 'ILS');
   assert.equal(rows.length, 1); assert.equal(rows[0].quantity, 0.123457); assert.equal(rows[0].cents, 3);
   assert.equal(rows[0].name, 'ספר / book'); assert.equal(rows[0].currency, 'ILS');
-  for (const end of ['', '2026-02-30', '2026-13-01', 'broken']) assert.throws(() => purchaseItemTrends(items, bills, end), /valid report end/);
+  for (const end of ['', '2026-02-30', '2026-13-01', 'broken']) assert.throws(() => purchaseItemTrends(items, bills, end, 'USD'), /valid report end/);
 });
 
 test('CSV has explicit currency and minor units, preserves Hebrew and escapes spreadsheet directives', () => {
-  const rows = purchaseItemTrends([item('chair', '=SUM(1,2) שלום')], [bill('b', '2026-03-01')], '2026-03-31').map(row => ({ ...row, period: 'Current' }));
+  const rows = purchaseItemTrends([item('chair', '=SUM(1,2) שלום')], [bill('b', '2026-03-01')], '2026-03-31', 'USD').map(row => ({ ...row, period: 'Current' }));
   assert.deepEqual(purchaseItemCsvRows(rows), [['Current', '2026-03', 'chair', '=SUM(1,2) שלום', 'USD', 2, 2000, 1]]);
   const csv = toCsv(PURCHASE_ITEM_CSV_HEADERS, purchaseItemCsvRows(rows));
   assert.match(csv, /Line amount \(minor units\)/); assert.match(csv, /שלום/); assert.match(csv, /'=SUM\(1,2\)/);

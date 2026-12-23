@@ -9,6 +9,8 @@
  * twice: it is the customer's credit, kept in Customer Deposits (created on first use, so A/R never goes below
  * zero), and the payment is flagged for refund review with a notice to the books' people.
  */
+import { fromStripeAmount } from '../../lib/stripeAmount';
+import { documentCurrency } from '../../lib/bookCurrency';
 import { randomUUID } from 'node:crypto';
 import type { DocumentData, Firestore } from '../db/firestore';
 import { createPaymentInTransaction } from './paymentService';
@@ -124,14 +126,14 @@ export async function recordStripeInvoicePayment(db: Firestore, eventId: string,
     return { status: pending };
   }
 
-  const invoiceCurrency = String(invoice.currency || workspace.currency || 'USD').toLowerCase();
+  const invoiceCurrency = documentCurrency(invoice, workspace).toLowerCase();
   if (String(session.currency || '').toLowerCase() !== invoiceCurrency) {
     logger.warn('online payment currency differs from the invoice; not booked', { workspaceId, invoiceId, sessionId: session.id });
     await markEvent('currency_mismatch', workspaceId);
     return { status: 'currency_mismatch' };
   }
 
-  const paidCents = Math.max(0, Math.round(Number(session.amount_total) || 0));
+  const paidCents = Math.max(0, fromStripeAmount(Number(session.amount_total) || 0, invoiceCurrency) ?? 0);
   if (paidCents <= 0) {
     await markEvent('nothing_paid', workspaceId);
     return { status: 'nothing_due' };
@@ -232,7 +234,7 @@ export async function recordStripeInvoicePayment(db: Firestore, eventId: string,
     preClaimedLeases: result.preClaimedLeases,
   });
   if (result.overpaidCents > 0) {
-    const cur = String(invoice.currency || workspace.currency || 'USD').toUpperCase();
+    const cur = documentCurrency(invoice, workspace).toUpperCase();
     const money = (cents: number) => `${minorToMajor(cents, cur).toFixed(currencyDigits(cur))} ${cur}`;
     await notify(db, {
       workspaceId, kind: 'payment.received', workspace, recordId: result.paymentId, eventKey: `refund-review:${result.paymentId}`,

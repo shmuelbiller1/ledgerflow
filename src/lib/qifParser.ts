@@ -47,6 +47,7 @@ export function parseQIFStatementWithLines(content: string, dateOrder: QIFDateOr
         if (!/^[+-]?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(field.value)) fail(field.line, 'Amount must be a number with at most two decimal places.');
         const normalized = field.value.replace(/,/g, '');
         const [whole, fraction = ''] = normalized.replace(/^[+-]/, '').split('.');
+        // currency-fixed: QIF writes two decimals; the file names no currency
         const cents = Number(whole) * 100 + Number(fraction.padEnd(2, '0'));
         if (!Number.isSafeInteger(cents)) fail(field.line, 'Amount exceeds the supported whole-cent range.');
         return normalized.startsWith('-') ? -cents : cents;

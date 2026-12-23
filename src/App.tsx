@@ -6,7 +6,7 @@ import { auth } from './firebase';
 import { onAuthStateChanged, onSecondFactorRequired, onPasswordRecovery, setNewPassword, verifySecondFactor, signOut, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, signInWithPasskey, passkeysOff, createUserWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification, recordPolicyAcceptance } from './lib/db/auth';
 import { hasAcceptedCurrentPolicy } from './lib/legal/policy';
 import { PolicyAcceptanceScreen } from './components/legal/PolicyAcceptanceScreen';
-import { CONNECT_PATH, forgetConnectLink, rememberConnectLink, takeConnectLink } from './lib/pendingConnect';
+import { CONNECT_PATH, forgetConnectLink, onKeptLink, rememberConnectLink, takeConnectLink } from './lib/pendingConnect';
 import { Toaster, toast } from 'sonner';
 import { motion } from 'motion/react';
 
@@ -402,11 +402,11 @@ const shortcutMap = useMemo(() => {
       void loadRootLayout().catch((err) => { console.warn('[App] RootLayout preload deferred:', err); });
     }
   }, [user, isGuest]);
-  // Google and Microsoft sign-in come back to the front page: go on to the app the person was connecting
+  // Google and Microsoft sign-in come back to the front page: go on to the link the person had opened
   useEffect(() => {
     if (isInitializing) return;
     if (!user) { rememberConnectLink(); return; }
-    if (window.location.pathname === CONNECT_PATH) { forgetConnectLink(); return; }
+    if (onKeptLink()) { forgetConnectLink(); return; }
     const link = window.location.pathname === '/' ? takeConnectLink() : null;
     if (link) window.location.replace(link);
   }, [user, isInitializing]);

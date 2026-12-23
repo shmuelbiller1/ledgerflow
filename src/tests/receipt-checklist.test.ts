@@ -15,7 +15,7 @@ const claimBill = (id: string, employee: string, overrides: Record<string, unkno
 });
 
 test('A-133 reports missing receipt evidence per employee without confusing attachment links with verified receipts', () => {
-  const report = receiptChecklist({
+  const report = receiptChecklist({ homeCurrency: 'USD',
     bills: [
       claimBill('b1', 'Alex'),
       claimBill('b2', 'Alex', { date: '2026-06-30', receiptUrl: 'https://example.test/receipt' }),
@@ -58,7 +58,7 @@ test('a failed or capped attachment index makes absence unknown, while known rec
 });
 
 test('claim date bounds are inclusive and invalid periods do not silently widen the query', () => {
-  const report = receiptChecklist({
+  const report = receiptChecklist({ homeCurrency: 'USD',
     bills: [claimBill('before', 'A', { date: '2026-05-31' }), claimBill('on', 'A'), claimBill('after', 'A', { date: '2026-07-01' })],
     attachmentLinks: [],
     attachmentIndexComplete: true,
@@ -66,12 +66,12 @@ test('claim date bounds are inclusive and invalid periods do not silently widen 
     to: '2026-06-10',
   });
   assert.deepEqual(report.rows.map(row => row.billId), ['on']);
-  const invalid = receiptChecklist({ bills: [claimBill('on', 'A')], attachmentLinks: [], attachmentIndexComplete: true, from: '2026-06-31', to: '2026-07-01' });
+  const invalid = receiptChecklist({ homeCurrency: 'USD', bills: [claimBill('on', 'A')], attachmentLinks: [], attachmentIndexComplete: true, from: '2026-06-31', to: '2026-07-01' });
   assert.deepEqual(invalid.rows, []);
 });
 
 test('CSV preserves the claim currency and labels absence as a review status', () => {
-  const report = receiptChecklist({ bills: [claimBill('b1', 'Alex', { currency: 'EUR' })], attachmentLinks: [], attachmentIndexComplete: true });
+  const report = receiptChecklist({ homeCurrency: 'USD', bills: [claimBill('b1', 'Alex', { currency: 'EUR' })], attachmentLinks: [], attachmentIndexComplete: true });
   const [row] = receiptChecklistCsvRows(report.rows);
   assert.equal(row.length, RECEIPT_CHECKLIST_CSV_HEADERS.length);
   assert.equal(row[5], 'EUR');

@@ -1,3 +1,4 @@
+import { UNNAMED_BOOKS_CURRENCY } from '../../lib/currencyMinorUnits';
 import { RowTable } from '../ui/RowTable';
 import React, { useMemo, useState } from 'react';
 import { Printer, Download, Receipt } from 'lucide-react';
@@ -29,7 +30,7 @@ const IL_VAT_COLLECTIONS = ['invoices', 'bills', 'creditNotes', 'vendorCredits',
 const field = 'min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]';
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 /** The ledger's home currency when a workspace has none saved (AGENTS.md §5). */
-const WORKSPACE_CURRENCY_FALLBACK = 'USD';
+const WORKSPACE_CURRENCY_FALLBACK = UNNAMED_BOOKS_CURRENCY;
 /** A standalone panel render has no workspace to read; its contract is an ILS return. */
 const PANEL_CURRENCY_FALLBACK = 'ILS';
 
