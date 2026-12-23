@@ -28,6 +28,7 @@ import { isLockedDate } from '../../lib/periodLock';
 import { formatRate } from '../../lib/rateFormat';
 import { lineLabel } from '../../lib/canonicalLineDimensions';
 import { lineLabelText, withLineLabel } from '../../lib/dimensionUtils';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 function withOccurrenceKeys<T>(items: readonly T[], identity: (item: T) => string) {
   const occurrences = new Map<string, number>();
@@ -75,7 +76,7 @@ interface TransactionRowProps {
   onToggleFlag?: (id: string) => void;
   onEditDetails?: (tx: Transaction) => void;
   onReverseAndCorrect?: (tx: Transaction) => void;
-  formatCurrency: (cents: number) => string;
+  formatCurrency: (cents: number, currency: string) => string;
   isProMode?: boolean;
   isCompactMode?: boolean;
   isMobileGrid?: boolean;
@@ -121,6 +122,7 @@ const TransactionRow = React.memo(({
   internalConflict,
   searchTerm
 }: TransactionRowProps) => {
+  const bookCurrency = useBookCurrency();
   const show = (column: string) => !hiddenColumns?.has(column);
   const layout = { mobile: isMobileGrid, tablet: isTabletGrid, compact: Boolean(isProMode || isCompactMode) };
   const naturalOrder = gridTracks(layout, hiddenColumns || new Set()).map(([id]) => id);
@@ -375,7 +377,7 @@ const TransactionRow = React.memo(({
             "px-4 text-right font-bold font-mono text-[var(--muted)] text-xs h-full flex items-center justify-end border-r border-[var(--line)]/50 transition-colors group-hover/active:text-[var(--ink)]/60 whitespace-nowrap tabular-nums",
             isProMode && "px-2 text-xs"
           )}>
-            {formatCurrency(tx.balanceCents || 0)}
+            {formatCurrency(tx.balanceCents || 0, bookCurrency)}
           </div>
         )}
         {!isMobileGrid && show('status') && (

@@ -14,8 +14,10 @@ import { calculateAccountRegisterBalances, visibleAccountRegisterEntries } from 
 import { useServerOpening } from '../../hooks/useServerOpening';
 import { BookOpen, Search, CheckCircle2, Circle, Filter, Building2 } from 'lucide-react';
 import { useReportText } from '../reporting/useReportText';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 export const AccountRegisterView: React.FC = () => {
+  const bookCurrency = useBookCurrency();
   const reportText = useReportText();
   const accounts = useLedgerStore(s => s.accounts);
   const transactions = useLedgerStore(s => s.transactions);
@@ -243,7 +245,7 @@ export const AccountRegisterView: React.FC = () => {
         <div className="bg-[var(--surface-sunken)] p-3 rounded-lg border border-[var(--border)]">
           <span className="text-xs text-[var(--text-muted)] font-medium">Opening Balance</span>
           <p className="text-base font-semibold mt-0.5 tabular-nums">
-            {formatCurrency(selectedAccount?.openingBalanceCents || 0)}
+            {formatCurrency(selectedAccount?.openingBalanceCents || 0, bookCurrency)}
           </p>
         </div>
         <div className="bg-[var(--surface-sunken)] p-3 rounded-lg border border-[var(--border)]">
@@ -252,13 +254,13 @@ export const AccountRegisterView: React.FC = () => {
             "text-base font-semibold mt-0.5",
             (registerCalculation.endingBalanceMinor - (selectedAccount?.openingBalanceCents || 0)) >= 0 ? "text-[var(--pos)]" : "text-[var(--neg)]"
           )}>
-            {formatCurrency(registerCalculation.endingBalanceMinor - (selectedAccount?.openingBalanceCents || 0))}
+            {formatCurrency(registerCalculation.endingBalanceMinor - (selectedAccount?.openingBalanceCents || 0), bookCurrency)}
           </p>
         </div>
         <div className="bg-[var(--surface-sunken)] p-3 rounded-lg border border-[var(--border)]">
           <span className="text-xs text-[var(--text-muted)] font-medium">Current Register Balance</span>
           <p className="text-base font-bold text-[var(--accent)] mt-0.5 tabular-nums">
-            {formatCurrency(registerCalculation.endingBalanceMinor)}
+            {formatCurrency(registerCalculation.endingBalanceMinor, bookCurrency)}
           </p>
         </div>
         <div className="bg-[var(--surface-sunken)] p-3 rounded-lg border border-[var(--border)]">

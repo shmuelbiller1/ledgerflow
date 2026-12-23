@@ -8,14 +8,16 @@ import ReportSchedule from '../reporting/ReportSchedule';
 import { fill, useReportText } from '../reporting/useReportText';
 import { chartColor, chartColors, chartTick } from '../../lib/chartPalette';
 import { lineLabel } from '../../lib/canonicalLineDimensions';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
-interface Props { transactions: Transaction[]; formatCurrency: (val: number) => string }
+interface Props { transactions: Transaction[]; formatCurrency: (val: number, currency: string) => string }
 type Mode = 'all' | 'high-yield' | 'loss';
 const margin = (net: number, income: number) => income > 0 ? `${(net / income * 100).toFixed(1)}%` : '0%';
 
 /** Transaction-line analysis, not the separate invoice profitability report. All money stays
  * in home minor units, including in the chart; the count is matching lines, not journal entries. */
 export default function ProjectProfitabilityView({ transactions, formatCurrency }: Props) {
+  const bookCurrency = useBookCurrency();
   const reportText = useReportText();
   const currency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
   const [mode, setMode] = useState<Mode>('all');
@@ -55,7 +57,7 @@ export default function ProjectProfitabilityView({ transactions, formatCurrency 
     <p className="text-sm text-[var(--muted)]">{reportText('r.project-ledger-scope', 'Income, expenses and profit from loaded journal lines. The figures below follow the selected filter.')}</p>
     <div className="flex flex-wrap gap-2" data-print-hide>{(Object.keys(modes) as Mode[]).map(key => <button type="button" key={key} aria-pressed={key === mode}
       className="option-state min-h-11 rounded-lg border px-3" onClick={() => setMode(key)}>{modes[key]}</button>)}</div>
-    <dl className="grid grid-cols-2 gap-2 md:grid-cols-4">{[[incomeLabel, formatCurrency(income)], [expenseLabel, formatCurrency(expense)], [netLabel, formatCurrency(income - expense)], [marginLabel, margin(income - expense, income)]].map(([label, value]) => (
+    <dl className="grid grid-cols-2 gap-2 md:grid-cols-4">{[[incomeLabel, formatCurrency(income, bookCurrency)], [expenseLabel, formatCurrency(expense, bookCurrency)], [netLabel, formatCurrency(income - expense, bookCurrency)], [marginLabel, margin(income - expense, income)]].map(([label, value]) => (
       <div key={label} className="rounded-lg border border-[var(--line)] bg-[var(--panel)] p-3"><dt className="text-sm text-[var(--muted)]">{label}</dt><dd className="font-semibold tabular-nums"><bdi dir="ltr">{value}</bdi></dd></div>
     ))}</dl>
     {rows.length > 0 ? <>
@@ -63,9 +65,9 @@ export default function ProjectProfitabilityView({ transactions, formatCurrency 
         columns={[
           { header: reportText('r.project', 'Project'), cell: r => <bdi>{name(r.project)}</bdi> },
           { header: reportText('r.matching-lines', 'Matching lines'), align: 'right', cell: r => r.lines },
-          { header: incomeLabel, align: 'right', cell: r => formatCurrency(r.income) },
-          { header: expenseLabel, align: 'right', cell: r => formatCurrency(r.expense) },
-          { header: netLabel, align: 'right', cell: r => formatCurrency(r.net) },
+          { header: incomeLabel, align: 'right', cell: r => formatCurrency(r.income, bookCurrency) },
+          { header: expenseLabel, align: 'right', cell: r => formatCurrency(r.expense, bookCurrency) },
+          { header: netLabel, align: 'right', cell: r => formatCurrency(r.net, bookCurrency) },
           { header: marginLabel, align: 'right', cell: r => margin(r.net, r.income) },
         ]} />
       {rows.length > 10 && <button type="button" className="option-state min-h-11 rounded-lg border border-[var(--line)] px-3" aria-pressed={showAll} onClick={() => setShowAll(!showAll)}>
@@ -75,7 +77,7 @@ export default function ProjectProfitabilityView({ transactions, formatCurrency 
           <ComposedChart data={visible} margin={{ top: 12, right: 0, left: 0, bottom: 8 }}>
             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chartColors.grid} />
             <XAxis dataKey="label" tick={{ ...chartTick, fontSize: 11 }} />
-            <YAxis yAxisId="money" tick={{ ...chartTick, fontSize: 11 }} tickFormatter={value => formatCurrency(Number(value))} />
+            <YAxis yAxisId="money" tick={{ ...chartTick, fontSize: 11 }} tickFormatter={value => formatCurrency(Number(value), bookCurrency)} />
             <YAxis yAxisId="margin" orientation="right" width={42} tick={{ ...chartTick, fontSize: 11 }} tickFormatter={n => `${n}%`} />
             <Tooltip content={<ChartTooltip currency={currency} series={series} />} />
             <Bar isAnimationActive={false} yAxisId="money" dataKey="income" name={incomeLabel} hide={hidden.has('income')} fill={chartColors.revenue} maxBarSize={40} />

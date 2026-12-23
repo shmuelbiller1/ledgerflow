@@ -9,6 +9,7 @@ import { defaultOffsetAccount, inventoryAccountsOf, offsetAccountChoices, revalu
 import { revalueStockRequest } from '../../services/stockRequests';
 import { StockAccountFields } from './StockAccountFields';
 import { stockFieldClass, stockLabelClass } from './stockStyles';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 interface StockRevalueDialogProps {
   item: InventoryItem;
@@ -30,7 +31,7 @@ const newRequestId = () => `reval-${Date.now().toString(36)}-${Math.random().toS
 export default function StockRevalueDialog({ item, workspaceId, accounts, currency, onClose }: StockRevalueDialogProps) {
   const inventoryChoices = useMemo(() => inventoryAccountsOf(accounts), [accounts]);
   const offsetChoices = useMemo(() => offsetAccountChoices(accounts), [accounts]);
-  const initialCost = formatDecimal(item.unitCostCents || 0, currency || 'USD');
+  const initialCost = formatDecimal(item.unitCostCents || 0, currency || openBooksCurrency());
   const initialInvId = inventoryChoices[0]?.id || '';
   const initialOffsetId = defaultOffsetAccount(accounts, 'adjustment')?.id || '';
   const [initialDate] = useState(getLocalDateISO);
@@ -50,7 +51,7 @@ export default function StockRevalueDialog({ item, workspaceId, accounts, curren
   const { dialogProps, titleId } = useDialog(guardedClose, true);
 
   const quantity = item.quantityAtHand || 0;
-  const newCostCents = cost.trim() === '' ? Number.NaN : TruthEngine.parseAmountToCents(cost, currency || 'USD');
+  const newCostCents = cost.trim() === '' ? Number.NaN : TruthEngine.parseAmountToCents(cost, currency || openBooksCurrency());
   const valueCents = Number.isFinite(newCostCents) ? revaluationValueCents(quantity, item.unitCostCents || 0, newCostCents) : 0;
   const problem = !inventoryAccountId ? 'Add an Inventory account to the chart of accounts first.'
     : !offsetAccountId ? 'Choose the account the difference goes to.'

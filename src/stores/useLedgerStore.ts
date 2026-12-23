@@ -633,6 +633,6 @@ if (typeof window !== 'undefined') {
   window.__ledgerStore = useLedgerStore;
   // __ledgerBaseCurrency is left as the page set it (unset reads as USD) until the books' currency changes
   useLedgerStore.subscribe((state) => {
-    window.__ledgerBaseCurrency = state.baseCurrency || 'USD';
+    window.__ledgerBaseCurrency = state.baseCurrency || openBooksCurrency();
   });
 }

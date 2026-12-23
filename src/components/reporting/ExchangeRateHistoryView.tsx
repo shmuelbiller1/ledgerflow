@@ -9,6 +9,7 @@ import ReportTableScroll from './ReportTableScroll';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
 import { RowTable } from '../ui/RowTable';
 import { useReportText, fill } from './useReportText';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 interface RatedDoc { currency?: string; exchangeRate?: number; date?: string }
 
@@ -25,7 +26,7 @@ export default function ExchangeRateHistoryView({ startDate = '', endDate = '' }
   const transactions = useLedgerStore(s => s.transactions);
   const truncated = useLedgerStore(s => s.truncatedCollections);
   const failed = useDataNeedsStore(s => s.failed);
-  const home = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const home = useBookCurrency();
   const { loading } = useLedgerCollections('invoices', 'bills', 'payments', 'transactions');
   const valid = validCustomReportPeriod({ startDate, endDate });
 

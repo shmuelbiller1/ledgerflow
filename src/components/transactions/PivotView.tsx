@@ -2,13 +2,15 @@ import React from 'react';
 import { ChevronRight } from 'lucide-react';
 import { cn, formatCurrency } from '../../lib/utils';
 import { percentWidthStyle } from '../../lib/percentBar';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 interface PivotViewProps {
   pivotData: Array<{ name: string, value: number, count: number }>;
-  formatCurrency: (cents: number) => string;
+  formatCurrency: (cents: number, currency: string) => string;
 }
 
 export default function PivotView({ pivotData }: PivotViewProps) {
+  const bookCurrency = useBookCurrency();
   return (
     <div className="p-4 md:p-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
       {pivotData.map((item) => (
@@ -30,7 +32,7 @@ export default function PivotView({ pivotData }: PivotViewProps) {
                 "font-mono font-bold tabular-nums",
                 item.value >= 0 ? "text-[var(--pos)]" : "text-[var(--neg)]"
               )}>
-                {formatCurrency(item.value)}
+                {formatCurrency(item.value, bookCurrency)}
               </span>
             </div>
             <div className="w-full bg-[var(--surface)] h-1.5 rounded-full overflow-hidden">

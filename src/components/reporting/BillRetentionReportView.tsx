@@ -20,6 +20,7 @@ import {
   retentionInputProblem,
 } from '../../lib/billRetention';
 import { useReportText, fill } from './useReportText';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 /** Code names, form numbers, paths and identifiers shown as-is: they are not words to translate (EU-G1). */
 const CODE_NAMES = { c0: 'Tower Phase 2' } as const;
@@ -33,7 +34,7 @@ export default function BillRetentionReportView() {
   const projects = useLedgerStore(s => s.projects);
   const dimensionNodes = useLedgerStore(s => s.dimensionNodes);
   const { loading } = useLedgerCollections('bills', 'projects');
-  const workspaceCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const workspaceCurrency = useBookCurrency();
   const canWrite = useCurrentRole() !== 'viewer';
   const { updateEntity } = useEntityOperations();
 

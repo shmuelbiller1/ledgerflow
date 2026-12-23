@@ -16,6 +16,7 @@ import ReportTableScroll from './ReportTableScroll';
 import type { Payment } from '../../types';
 import { RowTable } from '../ui/RowTable';
 import { useReportText, fill } from './useReportText';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 /** Code names, form numbers, paths and identifiers shown as-is: they are not words to translate (EU-G1). */
 const CODE_NAMES = { c0: 'W-9' } as const;
@@ -36,7 +37,7 @@ export default function Vendor1099ReadinessReportView() {
   const workspace = useAuthStore(state => state.getCurrentWorkspace());
   const { loading } = useLedgerCollections('vendors', 'payments');
   const [taxYearText, setTaxYearText] = useState(String(new Date().getFullYear()));
-  const homeCurrency = workspace?.currency || 'USD';
+  const homeCurrency = workspace?.currency || openBooksCurrency();
   const validYear = YEAR.test(taxYearText) && Number(taxYearText) >= 2020 && Number(taxYearText) <= 2099;
 
   // A-295: a year past the threshold table's last row says the tables need updating (the lookup would throw)

@@ -13,6 +13,7 @@ import { LoadingState } from '../ui/LoadingState';
 import ReportEmptyState from './ReportEmptyState';
 import { isCollectionCapped } from '../../lib/ledgerCollections';
 import { CappedCollectionsNote } from '../common/LoadedEntriesOnlyNote';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 const field = 'px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]';
 const qty = (n: number) => String(Math.round(n * 1e6) / 1e6);
@@ -25,7 +26,7 @@ const qty = (n: number) => String(Math.round(n * 1e6) / 1e6);
 export default function ItemRegisterReportView() {
   const reportText = useReportText();
   const { loading } = useLedgerCollections('inventory', 'invoices', 'bills');
-  const home = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const home = useBookCurrency();
   const items = useLedgerStore(s => s.inventory);
   const truncated = useLedgerStore(s => s.truncatedCollections);
   const invoices = useLedgerStore(s => s.invoices);

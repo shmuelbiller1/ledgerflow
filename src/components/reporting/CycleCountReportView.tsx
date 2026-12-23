@@ -21,6 +21,7 @@ import InventoryWorkflowTabs from './InventoryWorkflowTabs';
 import ReportEmptyState from './ReportEmptyState';
 import { CappedCollectionsNote } from '../common/LoadedEntriesOnlyNote';
 import { fill, useReportText } from './useReportText';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const field = 'min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]';
 const CSV_HEADERS = ['Item', 'SKU', 'Expected', 'Counted', 'Difference', 'Unit cost', 'Value', 'Expected figure explained'];
@@ -56,7 +57,7 @@ export default function CycleCountReportView({ endDate = '', loadMoves = loadWor
   const goToPage = useUIStore(s => s.goToPage);
   const keystrokeTimes = useRef<number[]>([]);
 
-  const currency = workspace?.currency || 'USD';
+  const currency = workspace?.currency || openBooksCurrency();
   const locations = useMemo(() => (nodes || []).filter(n => n.dimensionId === 'location' && n.status !== 'archived'), [nodes]);
   const locationName = (id: string) => (id === NO_LOCATION ? 'No location' : resolveDimensionLabel(nodes, 'location', id) || id);
 

@@ -9,6 +9,7 @@ import { useAuthStore } from '../../../stores/useAuthStore';
 import { useCurrentRole } from '../../../hooks/useCurrentRole';
 import { alertSettingsProblem, DEFAULT_CLOSE_REMINDER_DAY, type AlertSettings } from '../../../lib/bookAlerts';
 import { formatCurrency, minorToMajor, readAmountCents } from '../../../lib/utils';
+import { openBooksCurrency } from '../../../lib/currencyMinorUnits';
 
 /**
  * Settings → Alerts (S-08, S-10, S-11): what the nightly check tells owners and accountants about
@@ -24,7 +25,7 @@ export default function AlertsSettings() {
   const role = useCurrentRole();
   const canChange = role === 'owner' || role === 'accountant';
   const saved = workspace?.alerts || {};
-  const currency = workspace?.currency || 'USD';
+  const currency = workspace?.currency || openBooksCurrency();
   const savedDay = saved.closeReminderDay === null ? null : (saved.closeReminderDay ?? DEFAULT_CLOSE_REMINDER_DAY);
   const [remind, setRemind] = useState(savedDay !== null);
   const [day, setDay] = useState(String(savedDay ?? DEFAULT_CLOSE_REMINDER_DAY));

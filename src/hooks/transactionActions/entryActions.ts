@@ -22,6 +22,7 @@ import { countMonthJournals } from '../../lib/monthJournals';
 import { db } from '../../firebase';
 import { doc, getDoc } from '../../lib/db/firestore';
 import { resolveAccountRole } from '../../lib/accountUtils';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 /** One entry or a selection: add, change, void, reverse, duplicate, flag, bulk changes. (F-05, moved from useTransactionActions.) */
 /**
@@ -104,7 +105,7 @@ export function createEntryActions(ctx: ActionContext, posting: PostingHelpers, 
 
     // Create optimistic ID
     const tempId = operationId || `temp-${crypto.randomUUID().split('-')[0]}`;
-    const resolvedCurrency = balancedData.currency || currentWorkspace?.currency || 'USD';
+    const resolvedCurrency = balancedData.currency || currentWorkspace?.currency || openBooksCurrency();
     const optimisticTx: Transaction = {
       uid: user.uid,
       workspaceId: currentWorkspaceId,

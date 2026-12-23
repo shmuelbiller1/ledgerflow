@@ -41,6 +41,7 @@ import StatementFormatControls from './StatementFormatControls';
 
 import { BRAND_NAME } from '../../config/brand';
 import { runCommand } from '../../lib/runCommand';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 function withOccurrenceKeys<T>(items: readonly T[], identity: (item: T) => string) {
   const occurrences = new Map<string, number>();
   return items.map(item => {
@@ -179,7 +180,7 @@ function StatementImporterContent({
         const isOfx = fileName.endsWith('.ofx') || fileName.endsWith('.qfx');
         const isCamt = fileName.endsWith('.xml') || fileName.endsWith('.camt053');
         if (fileName.endsWith('.qif') && !qifDateOrder) throw new Error('Choose the QIF date order before uploading the statement.');
-        const currency = useAuthStore.getState().getCurrentWorkspace()?.currency || 'USD';
+        const currency = useAuthStore.getState().getCurrentWorkspace()?.currency || openBooksCurrency();
         if (fileName.endsWith('.qif') && getCurrencyDivisor(currency) !== 100) throw new Error('QIF import supports two-decimal workspace currencies only. No amount was imported.');
         if ((isOfx || isCamt) && getCurrencyDivisor(currency) !== 100) throw new Error('OFX/QFX/CAMT.053 import supports two-decimal workspace currencies only. No amount was imported.');
         // B-5: each reader also reports the physical line on which every transaction starts.
@@ -193,7 +194,7 @@ function StatementImporterContent({
         if (!israeliDateOrder) throw new Error('Choose the statement date order before uploading an Israeli bank file.');
         const content = await file.text();
         if (!sameSession()) return;
-        const currency = useAuthStore.getState().getCurrentWorkspace()?.currency || 'USD';
+        const currency = useAuthStore.getState().getCurrentWorkspace()?.currency || openBooksCurrency();
         if (getCurrencyDivisor(currency) !== 100)
           throw new Error('Israeli bank CSV import requires a two-decimal workspace currency. No amount was imported.');
         const read = readIsraeliBankCsvWithLines(content, israeliDateOrder);
@@ -205,7 +206,7 @@ function StatementImporterContent({
         // E-27: deliberate bank selection; particularly important for Wells Fargo's headerless export.
         const content = await file.text();
         if (!sameSession()) return;
-        const currency = useAuthStore.getState().getCurrentWorkspace()?.currency || 'USD';
+        const currency = useAuthStore.getState().getCurrentWorkspace()?.currency || openBooksCurrency();
         if (getCurrencyDivisor(currency) !== 100)
           throw new Error('Selected US bank CSV import requires a two-decimal workspace currency. No amount was imported.');
         assertReadableText(content, file.name);

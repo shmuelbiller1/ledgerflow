@@ -4,6 +4,7 @@ import { CheckCircle2, ExternalLink, MessageCircleQuestion, Send } from 'lucide-
 import { cn, formatCurrency } from '../../lib/utils';
 import { MAX_REPLY, STATUS_LABEL, replyProblem, type ClientQuery } from '../../lib/clientQueries';
 import { closeQuery, replyToQuery } from '../../services/clientQueryActions';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 /**
  * One question about an entry (BD-07) as a short conversation: who asked, the answers and
@@ -74,7 +75,7 @@ export default function ClientQueryThread({ query, workspaceId, uid, role, onOpe
               <MessageCircleQuestion className="w-4 h-4 text-[var(--muted)] shrink-0" aria-hidden="true" />
               <span className="tabular-nums">{query.entry?.date}</span>
               <bdi className="truncate">{query.entry?.description || 'Entry'}</bdi>
-              <span className="tabular-nums">{formatCurrency(query.entry?.amountCents || 0, query.entry?.currency || 'USD')}</span>
+              <span className="tabular-nums">{formatCurrency(query.entry?.amountCents || 0, query.entry?.currency || openBooksCurrency())}</span>
             </p>
           )}
           <p className="text-xs text-[var(--muted)]">Asked by {who({ uid: query.askedBy, email: query.askedByEmail })} · {when(query.askedAt)}</p>

@@ -20,6 +20,7 @@ import { runCommand, type CommandBody } from '../../lib/runCommand';
 import { RowTable } from '../ui/RowTable';
 import { useReportText, fill } from './useReportText';
 import { FilledChangesCell } from './filedChangesCell';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 /** Code names, form numbers, paths and identifiers shown as-is: they are not words to translate (EU-G1). */
 const CODE_NAMES = { c0: '2026-Q3' } as const;
@@ -61,7 +62,7 @@ export default function UsQuarterJourneyReportView() {
   const [quarterText, setQuarterText] = useState(() => quarterOfDate(getLocalDateISO()));
   // the returns the server has recorded for this workspace, matched by registration and kind (F-08)
   const [filedPeriods, setFiledPeriods] = useState<Array<{ startDate: string; endDate: string; registration?: string; kind?: 'vat' | 'sales_tax'; boxes?: Array<{ key: string; label: string; cents: number }> }> | null>(null);
-  const currency = workspace?.currency || 'USD';
+  const currency = workspace?.currency || openBooksCurrency();
   useEffect(() => {
     let cancelled = false;
     const load = async () => {

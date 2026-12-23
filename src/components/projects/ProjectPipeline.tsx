@@ -11,6 +11,7 @@ import { Project } from '../../types';
 import { cn, formatCurrency } from '../../lib/utils';
 import { GripVertical, CheckCircle, Target, Users, PlayCircle, Clock, Archive } from 'lucide-react';
 import { percentWidthStyle } from '../../lib/percentBar';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 interface ProjectPipelineProps {
   projects: Project[];
@@ -29,6 +30,7 @@ const STAGES: { id: PipelineStage; label: string; icon: React.ElementType; color
 ];
 
 export default function ProjectPipeline({ projects, onUpdateProject }: ProjectPipelineProps) {
+  const bookCurrency = useBookCurrency();
   const transactions = useLedgerStore(state => state.transactions || []);
   const homeCurrency = useAuthStore(state => state.getCurrentWorkspace()?.currency);
   const dimensionNodes = useLedgerStore(state => state.dimensionNodes);
@@ -154,7 +156,7 @@ export default function ProjectPipeline({ projects, onUpdateProject }: ProjectPi
             <div className="px-2 mb-4 space-y-1">
               <div className="flex justify-between items-end">
                 <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest">Total Budget</span>
-                <span className="font-mono font-black text-[var(--text)] tracking-tighter tabular-nums">{formatCurrency(totalBudget)}</span>
+                <span className="font-mono font-black text-[var(--text)] tracking-tighter tabular-nums">{formatCurrency(totalBudget, bookCurrency)}</span>
               </div>
             </div>
 
@@ -194,13 +196,13 @@ export default function ProjectPipeline({ projects, onUpdateProject }: ProjectPi
                         <div className="space-y-1">
                           <p className="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Budget</p>
                           <p className="text-xs font-bold text-[var(--text)] font-mono tabular-nums">
-                            {formatCurrency(stats.budgetCents)}
+                            {formatCurrency(stats.budgetCents, bookCurrency)}
                           </p>
                         </div>
                         <div className="text-right">
                            <p className="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Spent</p>
                           <span className="text-xs font-black font-mono tracking-tighter text-[var(--muted)] tabular-nums">
-                            {formatCurrency(stats.expenseCents)}
+                            {formatCurrency(stats.expenseCents, bookCurrency)}
                           </span>
                         </div>
                       </div>

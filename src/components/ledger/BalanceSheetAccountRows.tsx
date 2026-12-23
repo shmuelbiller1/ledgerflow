@@ -5,6 +5,7 @@ import { isPostable, isTransactionInDateRange } from '../../lib/txFilters';
 import type { AccountGroupLayoutRow } from '../../lib/accountGroups';
 import { AccountGroupRow, AccountGroupSubtotal } from './AccountGroupControls';
 import type { ExplainRequest } from '../layout/DrillDownModal';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 export interface BalanceSheetDrillTarget {
   accountName: string;
@@ -26,7 +27,7 @@ interface BalanceSheetAccountRowsProps {
   greenWhen: 'up' | 'down';
   /** Shown under an account that has no category of its own. */
   fallbackCategory: string;
-  formatCurrency: (cents: number) => string;
+  formatCurrency: (cents: number, currency: string) => string;
   collapsedGroups: Set<string>;
   onToggleGroup: (accountId: string) => void;
   onDrillDown: (target: BalanceSheetDrillTarget) => void;
@@ -43,6 +44,7 @@ export function BalanceSheetAccountRows({
   rows, subtotals, balances, priorBalances, isComparative, greenWhen, fallbackCategory,
   formatCurrency, collapsedGroups, onToggleGroup, onDrillDown, transactions, asOfDate,
 }: BalanceSheetAccountRowsProps) {
+  const bookCurrency = useBookCurrency();
   return (
     <>
       {rows.map(row => {
@@ -81,10 +83,10 @@ export function BalanceSheetAccountRows({
                 </div>
               </div>
               <div className="flex flex-col items-end shrink-0 ms-2">
-                <span className="font-mono font-bold text-[var(--text)] text-xs tabular-nums whitespace-nowrap"><bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(curVal)}</bdi></span>
+                <span className="font-mono font-bold text-[var(--text)] text-xs tabular-nums whitespace-nowrap"><bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(curVal, bookCurrency)}</bdi></span>
                 {isComparative && (
                   <div className="flex items-center gap-1.5 mt-0.5">
-                    <span className="font-mono text-xs text-[var(--muted)] tabular-nums whitespace-nowrap">prev: <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(prVal)}</bdi></span>
+                    <span className="font-mono text-xs text-[var(--muted)] tabular-nums whitespace-nowrap">prev: <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(prVal, bookCurrency)}</bdi></span>
                     {pct !== null && prVal !== 0 && (
                       <span className={cn('text-xs font-bold', green ? 'text-[var(--pos)]' : 'text-[var(--neg)]')}>
                         {pct >= 0 ? '+' : ''}{pct.toFixed(1)}%

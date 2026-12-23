@@ -12,6 +12,7 @@ import { failed, identityScope, ok } from '../../lib/serverAction';
 import { BRAND_NAME } from '../../config/brand';
 import { runCommand } from '../../lib/runCommand';
 import { RowTable } from '../ui/RowTable';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 /** Existing opening-entry preview/API, moved out of first-run setup; no posting rules change. */
 export default function OpeningBalancesSetup({ onClose }: { onClose: () => void }) {
@@ -27,7 +28,7 @@ export default function OpeningBalancesSetup({ onClose }: { onClose: () => void 
   const [posted, setPosted] = useState<number | null>(null);
   const eligible = useMemo(() => openingBalanceAccounts(accounts), [accounts]);
   const equity = accounts.find(a => isOpeningBalanceEquity(a) && !a.isArchived);
-  const currency = workspace?.currency || 'USD';
+  const currency = workspace?.currency || openBooksCurrency();
   const balances = eligible.map(a => ({ accountId: a.id, amountCents: TruthEngine.parseAmountToCentsOrZero(amounts[a.id] || '0', currency) }));
   const preview = (() => { try { return equity ? openingEntry(accounts, balances, equity) : null; } catch { return null; } })();
   const money = (cents: number) => formatCurrency(cents, currency);

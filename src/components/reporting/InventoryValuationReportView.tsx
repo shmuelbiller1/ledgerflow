@@ -19,6 +19,7 @@ import { inventoryAsOf, type InventoryAsOf } from '../../lib/inventoryAsOf';
 import type { ItemDetails } from '../../lib/stockMoves';
 import { StockClosingPanel } from './StockClosingPanel';
 import { useReportText, fill } from './useReportText';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 type Row = InventoryValuationRow & { unknownReason?: string };
 /** the start of any stock history: `itemDetails` from here has nothing before it */
@@ -75,7 +76,7 @@ function ValuationFigures({ asOfDate: pageAsOfDate }: { asOfDate?: string }) {
   const report = useMemo(() => computeInventoryValuation(inventory || [], accounts || [], transactions || [], valuationDate, standardCosting),
     [inventory, accounts, transactions, valuationDate, standardCosting]);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
-  const currency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const currency = useBookCurrency();
   const unknownCap = useLedgerStore(s => s.isDataTruncated && !Object.values(s.truncatedCollections).some(Boolean));
   const chartCapped = useLedgerStore(s => isCollectionCapped(s.truncatedCollections, 'accounts'));
   const ledgerPartial = useLedgerStore(s => isCollectionCapped(s.truncatedCollections, 'transactions')) || chartCapped || unknownCap;

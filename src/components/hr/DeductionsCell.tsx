@@ -15,6 +15,7 @@ import { formatCurrency, readAmountCents } from '../../lib/utils';
 import { useAuthStore } from '../../stores/useAuthStore';
 import type { Employee } from '../../types';
 import { saveEmployee } from '../../lib/recordWrites';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 async function save(employee: Employee, deductions: EmployeeDeduction[]) {
   await saveEmployee(employee.workspaceId, employee.id, { deductions });
@@ -28,6 +29,7 @@ const describe = (d: EmployeeDeduction) => {
 };
 
 export function DeductionsCell({ employee, canWrite }: { employee: Employee; canWrite: boolean }) {
+  const bookCurrency = useBookCurrency();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
   const [kind, setKind] = useState<DeductionKind>('pre_tax');
@@ -98,7 +100,7 @@ export function DeductionsCell({ employee, canWrite }: { employee: Employee; can
 
   return (
     <>
-      {total > 0 && <div className="text-xs text-[var(--muted)]">after {formatCurrency(total)} deducted</div>}
+      {total > 0 && <div className="text-xs text-[var(--muted)]">after {formatCurrency(total, bookCurrency)} deducted</div>}
       <button type="button" onClick={start} className="mt-1 text-xs font-semibold text-[var(--text)] hover:underline">
         Deductions<span className="sr-only"> of {employee.name}</span>
       </button>
@@ -110,14 +112,14 @@ export function DeductionsCell({ employee, canWrite }: { employee: Employee; can
               <button type="button" onClick={closeDialog} className="text-[var(--muted)] hover:text-[var(--text)]">Close</button>
             </div>
             <p role="status" className="text-sm text-[var(--text)]">
-              This pay period: {formatCurrency(period.grossPayCents)} gross, {formatCurrency(period.totalWithholdingCents)} taxes, {formatCurrency(total)} deducted, {formatCurrency(period.netPayCents)} net pay.
+              This pay period: {formatCurrency(period.grossPayCents, bookCurrency)} gross, {formatCurrency(period.totalWithholdingCents, bookCurrency)} taxes, {formatCurrency(total, bookCurrency)} deducted, {formatCurrency(period.netPayCents, bookCurrency)} net pay.
             </p>
             {error && <p role="alert" className="text-sm text-[var(--neg)]">{error}</p>}
 
             {list.length === 0 && !employee.preTaxDeductionsCents ? <p className="text-[var(--muted)]">No deductions.</p> : (
               <ul aria-label={`Deductions of ${employee.name}`} className="divide-y divide-[var(--line)] border-y border-[var(--line)]">
                 {employee.preTaxDeductionsCents ? (
-                  <li className="py-1.5">Pre-tax deductions: {formatCurrency(employee.preTaxDeductionsCents)} a pay period</li>
+                  <li className="py-1.5">Pre-tax deductions: {formatCurrency(employee.preTaxDeductionsCents, bookCurrency)} a pay period</li>
                 ) : null}
                 {list.map(d => {
                   const line = taken.get(d.id);
@@ -126,7 +128,7 @@ export function DeductionsCell({ employee, canWrite }: { employee: Employee; can
                       <span>
                         <span className="font-semibold">{d.name}</span> · {KIND_LABEL[d.kind]} · {describe(d)}
                         {line && line.cents < line.requestedCents && (
-                          <span className="block text-[var(--warn)]">This period takes {formatCurrency(line.cents)} of {formatCurrency(line.requestedCents)}: {d.kind === 'garnishment' ? 'the limit or the pay left allows no more' : 'not enough pay is left'}</span>
+                          <span className="block text-[var(--warn)]">This period takes {formatCurrency(line.cents, bookCurrency)} of {formatCurrency(line.requestedCents, bookCurrency)}: {d.kind === 'garnishment' ? 'the limit or the pay left allows no more' : 'not enough pay is left'}</span>
                         )}
                       </span>
                       {canWrite && (

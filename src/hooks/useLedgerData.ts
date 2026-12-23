@@ -30,6 +30,7 @@ import { LedgerEngine } from '../kernel/ledger/LedgerEngine';
 import { runCommand, type CommandBody } from '../lib/runCommand';
 import { runNamedCommand } from '../lib/commandByName';
 import { isViewOnlyMember } from '../lib/guestActor';
+import { openBooksCurrency } from '../lib/currencyMinorUnits';
 
 type LedgerState = ReturnType<typeof useLedgerStore.getState>;
 type AnalyticalPattern = LedgerState['analyticalPatternCache'][string];
@@ -153,7 +154,7 @@ export function useLedgerData() {
   useEffect(() => {
     const currentWorkspace = workspaces.find(w => w.id === currentWorkspaceId);
     if (currentWorkspace) {
-      const targetCurrency = currentWorkspace.currency || 'USD';
+      const targetCurrency = currentWorkspace.currency || openBooksCurrency();
       // Closed through this date for this user (soft close applies to bookkeepers only)
       const targetLockDate = effectiveLockDate(currentWorkspace, user?.uid || '');
       setLockException(currentWorkspace.lockException || null);

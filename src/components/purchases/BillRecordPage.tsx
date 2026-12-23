@@ -30,6 +30,7 @@ import { billHeldForApproval, mayDecideHeldBills, type BillApprovalRecord } from
 import BillApprovalDecision from './BillApprovalDecision';
 import { useArea } from '../../locales/useArea';
 import { purchases } from '../../locales/areas/purchases';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 export interface BillRecordPageProps {
   billId: string;
@@ -57,7 +58,7 @@ export default function BillRecordPage({
   const payments = useLedgerStore(s => s.payments);
   const auditLogs = useLedgerStore(s => s.auditLogs);
   const language = useUIStore(s => s.language);
-  const homeCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const homeCurrency = useBookCurrency();
   const actor = useAuthStore(s => s.user?.uid || '');
   const actorEmail = useAuthStore(s => s.user?.email || '');
   const workspace = useAuthStore(s => s.getCurrentWorkspace());

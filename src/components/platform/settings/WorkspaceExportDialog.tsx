@@ -15,10 +15,11 @@ import {computeGeneralLedger} from '../../../server/reports/computeReports';
 import type {ChartAccount,Customer,Vendor,Transaction} from '../../../types';
 import { BRAND } from '../../../config/brand';
 import { readVerifiedBackup } from '../../../hooks/useServerExport';
+import { useBookCurrency } from '../../../hooks/useBookCurrency';
 interface Source {accounts:ChartAccount[];customers:Customer[];vendors:Vendor[];transactions:Transaction[]}
 export default function WorkspaceExportDialog({onClose}:{onClose:()=>void}){
  const {dialogProps,titleId}=useDialog(onClose);
- const workspace=useAuthStore(state=>state.currentWorkspaceId),uid=useAuthStore(state=>state.user?.uid),currency=useAuthStore(state=>state.getCurrentWorkspace()?.currency)||'USD';
+ const workspace=useAuthStore(state=>state.currentWorkspaceId),uid=useAuthStore(state=>state.user?.uid),currency=useBookCurrency();
  const scope=`${uid}:${workspace}`,initialScope=useRef(scope);
  const abort=useRef<AbortController|null>(null),pending=useRef(false);
  const [kind,setKind]=useState<ExportKind>('ledger'),[format,setFormat]=useState<'csv'|'ofx'|'qif'>('csv');

@@ -11,6 +11,7 @@ import { toast } from 'sonner';
 import AsyncButton from '../ui/AsyncButton';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { Labelled } from '../ui/Labelled';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 export default function TimeMachine() {
   const transactions = useLedgerStore(s => s.transactions);
@@ -33,7 +34,7 @@ export default function TimeMachine() {
   const [showNewGhostModal, setShowNewGhostModal] = useState<string | null>(null); // scenario id
   const [ghostForm, setGhostForm] = useState({ description: '', amount: '', type: 'expense' as const });
   // MU-01: a scenario amount is in the books' currency's minor units (whole yen, three-decimal dinars)
-  const bookCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const bookCurrency = useBookCurrency();
   const [expandedCommitHash, setExpandedCommitHash] = useState<string | null>(null);
 
   const [diffPeriodA, setDiffPeriodA] = useState('Tax Filing (March 15)');

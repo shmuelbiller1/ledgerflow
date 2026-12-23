@@ -9,6 +9,7 @@ import { TASK_RECORD_TYPES } from '../../lib/tasks';
 import type { Watch } from '../../lib/watches';
 import type { RecordType } from '../../lib/recordLinks';
 import { useRecordChoices } from './recordChoices';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const field = 'px-2 py-1.5 text-sm border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]';
 
@@ -39,7 +40,7 @@ export default function WatchingPanel() {
   const [version, setVersion] = useState(0);
   const [type, setType] = useState<RecordType | ''>('');
   const [id, setId] = useState('');
-  const choices = useRecordChoices(type, workspace?.currency || 'USD');
+  const choices = useRecordChoices(type, workspace?.currency || openBooksCurrency());
   const listKey = JSON.stringify([workspaceId, uid, version]);
   const watches = list?.key === listKey ? list.watches : undefined;
   const loadError = list?.key === listKey ? list.error : undefined;

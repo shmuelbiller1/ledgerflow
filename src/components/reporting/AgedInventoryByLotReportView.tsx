@@ -24,6 +24,7 @@ import { LoadingState } from '../ui/LoadingState';
 import { EmptyState } from '../ui/EmptyState';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useReportText, fill } from './useReportText';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 const field = 'w-full px-3 py-2 text-sm bg-[var(--panel)] border border-[var(--line)] rounded-lg text-[var(--text)]';
 
@@ -40,7 +41,7 @@ export default function AgedInventoryByLotReportView({
     limit: 500,
   });
   const purchaseOrders = purchaseOrdersProp ?? loadedOrders;
-  const workspaceCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const workspaceCurrency = useBookCurrency();
 
   const [asOfDate, setAsOfDate] = useState(() => getLocalDateISO());
   const [bucketFilter, setBucketFilter] = useState<'ALL' | LotAgeBucketKey>('ALL');

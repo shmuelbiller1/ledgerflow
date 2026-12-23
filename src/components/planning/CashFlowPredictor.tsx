@@ -24,6 +24,7 @@ import {
 import { planFor } from '../../lib/plans';
 import { useScreenText } from '../../lib/i18n/screenText';
 import { FORECAST_TEXT } from '../../lib/i18n/screens/forecastText';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 /** The first and last day of the month `date` falls in. */
 const monthRange = (date: string): [string, string] => {
@@ -32,6 +33,7 @@ const monthRange = (date: string): [string, string] => {
 };
 
 export default function CashFlowPredictor() {
+  const bookCurrency = useBookCurrency();
   const { loading: collectionsLoading } = useLedgerCollections('bills', 'invoices', 'payments');
   const forecastText = useScreenText(FORECAST_TEXT);
   const riskTitle = (level: string) => ({
@@ -271,13 +273,13 @@ export default function CashFlowPredictor() {
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div className="p-5 rounded-2xl bg-[var(--surface)] border border-[var(--line)]">
                     <p className="text-xs font-bold uppercase text-[var(--muted)]">{forecastText('forecast.startCash', 'Starting Bank Cash')}</p>
-                    <p className="text-2xl font-black mt-1 text-[var(--text)] tabular-nums">{formatCurrency(thirteenWeek.startingGrossCashCents)}</p>
+                    <p className="text-2xl font-black mt-1 text-[var(--text)] tabular-nums">{formatCurrency(thirteenWeek.startingGrossCashCents, bookCurrency)}</p>
                     <p className="text-xs text-[var(--muted)] mt-1">{forecastText('forecast.startCashHelp', 'Computed ledger cash balance before tax set-aside')}</p>
                   </div>
                   <div className="p-5 rounded-2xl bg-[var(--surface)] border border-[var(--line)]">
                     <p className="text-xs font-bold uppercase text-[var(--muted)]">{forecastText('forecast.lowest', '13-Wk Lowest Spendable Cash')}</p>
                     <p className={cn("text-2xl font-black mt-1 tabular-nums", thirteenWeek.lowestSpendableCashCents >= 0 ? "text-[var(--pos)]" : "text-[var(--neg)]")}>
-                      {formatCurrency(thirteenWeek.lowestSpendableCashCents)}
+                      {formatCurrency(thirteenWeek.lowestSpendableCashCents, bookCurrency)}
                     </p>
                     <p className="text-xs text-[var(--muted)] mt-1">{forecastText('forecast.lowestWeek', 'Week {week} ({start}) after 20% tax reserve', { week: thirteenWeek.lowestWeekNumber, start: thirteenWeek.lowestWeekStart })}</p>
                   </div>
@@ -319,7 +321,7 @@ export default function CashFlowPredictor() {
                   </div>
                   <div className="p-4 rounded-xl bg-[var(--ink)] border border-[var(--line)] space-y-1 text-sm">
                     <p className="font-bold text-[var(--text)]">
-                      {forecastText('forecast.loadedCost', 'Fully-loaded employer cost (+18% payroll taxes & benefits): {amount}/mo', { amount: formatCurrency(hireWhatIf.fullyLoadedMonthlyCostCents) })}
+                      {forecastText('forecast.loadedCost', 'Fully-loaded employer cost (+18% payroll taxes & benefits): {amount}/mo', { amount: formatCurrency(hireWhatIf.fullyLoadedMonthlyCostCents, bookCurrency) })}
                     </p>
                     <p className="text-xs text-[var(--muted)]">{hireWhatIf.explanation}</p>
                   </div>

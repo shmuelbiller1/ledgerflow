@@ -36,6 +36,7 @@ import { useServerActivity } from '../../hooks/useServerActivity';
 import { sumActivity, type ActivityByMonth } from '../../lib/periodActivity';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 /**
  * L-123 step 3e: the year's gross income, expenses and sales tax from activity per account per month: a line's
@@ -181,6 +182,7 @@ function TaxManager({
   onUpdateTaxRate: onUpdateProp,
   onDeleteTaxRate: onDeleteProp
 }: TaxManagerProps = {}) {
+  const bookCurrency = useBookCurrency();
   const transactions = useLedgerStore(state => state.transactions || []);
   const homeCurrency = useAuthStore(state => state.getCurrentWorkspace()?.currency);
   // A-235: the tax figures read the entries and the tax codes
@@ -350,7 +352,7 @@ function TaxManager({
             </label>
           </div>
           <p className="text-3xl md:text-4xl font-black text-[var(--text)] font-mono tracking-tighter relative z-10 tabular-nums">
-            {formatCurrency(taxMetrics.estimatedTax)}
+            {formatCurrency(taxMetrics.estimatedTax, bookCurrency)}
           </p>
           <div className="mt-4 flex items-center gap-2 text-xs font-black text-[var(--brass-text)] uppercase tracking-widest bg-[var(--brass-soft)] p-2 rounded-lg border border-[var(--brass-line)] w-fit">
              <Calculator size={12} />
@@ -369,7 +371,7 @@ function TaxManager({
           <div className="absolute technical-grid inset-0 opacity-[0.02] pointer-events-none" />
           <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest mb-4 relative z-10">Indirect Provisioning</p>
           <p className="text-3xl md:text-4xl font-black text-[var(--text)] font-mono tracking-tighter relative z-10 tabular-nums">
-            {formatCurrency(taxMetrics.salesTaxCollected)}
+            {formatCurrency(taxMetrics.salesTaxCollected, bookCurrency)}
           </p>
           <div className="mt-4 flex items-center gap-2 text-xs font-black text-[var(--pos)] uppercase tracking-widest bg-[var(--pos)]/10 p-2 rounded-lg border border-[var(--pos)]/20 w-fit">
              <ShieldCheck size={12} />
@@ -381,7 +383,7 @@ function TaxManager({
           <div className="absolute technical-grid inset-0 opacity-[0.02] pointer-events-none" />
           <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest mb-4 relative z-10">Fiscal Period Yield</p>
           <p className="text-3xl md:text-4xl font-black text-[var(--text)] font-mono tracking-tighter relative z-10 tabular-nums">
-            {formatCurrency(taxMetrics.netProfit)}
+            {formatCurrency(taxMetrics.netProfit, bookCurrency)}
           </p>
           <div className="mt-4 flex items-center gap-2 text-xs font-black text-[var(--muted)] uppercase tracking-widest bg-[var(--ink)] p-2 rounded-lg border border-[var(--line)] w-fit">
              <Activity size={12} />
@@ -485,21 +487,21 @@ function TaxManager({
                groups={[{ className: "divide-y divide-[var(--line)]", rows: [
                  { key: 'federal', className: "hover:bg-[var(--ink)]/50 transition-all group/row", cells: [
                    { className: "px-6 py-6", content: <><p className="text-sm font-black text-[var(--text)] tracking-tight uppercase">Federal Corporate Levy</p><p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mt-1 font-mono">IRC SEC 11 COMPLIANT</p></> },
-                   { className: "px-6 py-6 text-right font-mono text-sm font-black text-[var(--text)] tabular-nums", content: formatCurrency(taxMetrics.netProfit) },
+                   { className: "px-6 py-6 text-right font-mono text-sm font-black text-[var(--text)] tabular-nums", content: formatCurrency(taxMetrics.netProfit, bookCurrency) },
                    { className: "px-6 py-6 text-center", content: <div className="inline-flex h-7 items-center px-3 bg-[var(--ink)] rounded-lg text-xs font-black text-[var(--muted)] uppercase tracking-widest border border-[var(--line)]">NET_YIELD</div> },
-                   { className: "px-6 py-6 text-right font-mono text-base font-black text-[var(--text)] bg-[var(--ink)]/50 group-hover/row:bg-[var(--ink)] tabular-nums", content: formatCurrency(taxMetrics.netProfit > 0 ? taxMetrics.netProfit * (taxRates.find(r => r.type === 'Income')?.rate ?? 0.21) : 0) },
+                   { className: "px-6 py-6 text-right font-mono text-base font-black text-[var(--text)] bg-[var(--ink)]/50 group-hover/row:bg-[var(--ink)] tabular-nums", content: formatCurrency(taxMetrics.netProfit > 0 ? taxMetrics.netProfit * (taxRates.find(r => r.type === 'Income')?.rate ?? 0.21) : 0, bookCurrency) },
                  ] },
                  includeSE && { key: 'self-employment', className: "hover:bg-[var(--ink)]/50 transition-all group/row", cells: [
                    { className: "px-6 py-6", content: <><p className="text-sm font-black text-[var(--text)] tracking-tight uppercase">Self-Employment Tax</p><p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mt-1 font-mono">SECA PROVISION (15.3%)</p></> },
-                   { className: "px-6 py-6 text-right font-mono text-sm font-black text-[var(--text)] tabular-nums", content: formatCurrency(taxMetrics.netProfit) },
+                   { className: "px-6 py-6 text-right font-mono text-sm font-black text-[var(--text)] tabular-nums", content: formatCurrency(taxMetrics.netProfit, bookCurrency) },
                    { className: "px-6 py-6 text-center", content: <div className="inline-flex h-7 items-center px-3 bg-[var(--ink)] rounded-lg text-xs font-black text-[var(--muted)] uppercase tracking-widest border border-[var(--line)]">NET_YIELD</div> },
-                   { className: "px-6 py-6 text-right font-mono text-base font-black text-[var(--text)] bg-[var(--ink)]/50 group-hover/row:bg-[var(--ink)] tabular-nums", content: formatCurrency(taxMetrics.netProfit > 0 ? taxMetrics.netProfit * 0.153 : 0) },
+                   { className: "px-6 py-6 text-right font-mono text-base font-black text-[var(--text)] bg-[var(--ink)]/50 group-hover/row:bg-[var(--ink)] tabular-nums", content: formatCurrency(taxMetrics.netProfit > 0 ? taxMetrics.netProfit * 0.153 : 0, bookCurrency) },
                  ] },
                  { key: 'consumption', className: "hover:bg-[var(--ink)]/50 transition-all group/row", cells: [
                    { className: "px-6 py-6", content: <><p className="text-sm font-black text-[var(--text)] tracking-tight uppercase">Indirect Consumption Flow</p><p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mt-1 font-mono">SALES & USE PASS-THROUGH</p></> },
-                   { className: "px-6 py-6 text-right font-mono text-sm font-black text-[var(--text)] tabular-nums", content: formatCurrency(taxMetrics.salesTaxCollected) },
+                   { className: "px-6 py-6 text-right font-mono text-sm font-black text-[var(--text)] tabular-nums", content: formatCurrency(taxMetrics.salesTaxCollected, bookCurrency) },
                    { className: "px-6 py-6 text-center", content: <div className="inline-flex h-7 items-center px-3 bg-[var(--ink)] rounded-lg text-xs font-black text-[var(--muted)] uppercase tracking-widest border border-[var(--line)]">GROSS_FLOW</div> },
-                   { className: "px-6 py-6 text-right font-mono text-base font-black text-[var(--pos)] dark:text-[var(--pos)] bg-[var(--pos)]/10 group-hover/row:bg-[var(--pos)]/10 dark:group-hover/row:bg-[var(--pos)]/50 tabular-nums", content: formatCurrency(taxMetrics.salesTaxCollected) },
+                   { className: "px-6 py-6 text-right font-mono text-base font-black text-[var(--pos)] dark:text-[var(--pos)] bg-[var(--pos)]/10 group-hover/row:bg-[var(--pos)]/10 dark:group-hover/row:bg-[var(--pos)]/50 tabular-nums", content: formatCurrency(taxMetrics.salesTaxCollected, bookCurrency) },
                  ] },
                ] }]}
              />

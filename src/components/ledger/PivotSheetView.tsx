@@ -9,9 +9,11 @@ import { PivotExportButtons } from './PivotExportButtons';
 import { pivotPeriodLabel } from '../../lib/pivotSheetExport';
 
 import type { PivotSheetModel, PeriodFilter } from './PivotSheet';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 /** the period choices as the screen names them, for the workbook's header */
 export function PivotSheetView({ homeCurrency, layouts, saveCurrentLayout, applyLayout, removeLayout, transactions, isEmbedded, accounts, activeDimensions, pivotMode, setPivotMode, rowDim, setRowDim, colDim, setColDim, groupBy, setGroupBy, searchTerm, setSearchTerm, period, setPeriod, customStartDate, setCustomStartDate, customEndDate, setCustomEndDate, expandedGroups, drillDownTarget, setDrillDownTarget, toggleGroup, scopedTransactions, formatDimensionDisplay, groupedData, matrixData }: PivotSheetModel) {
+  const bookCurrency = useBookCurrency();
   const csvMoney = csvMoneyForBook(homeCurrency);
   return (
     <div className={cn(
@@ -264,7 +266,7 @@ export function PivotSheetView({ homeCurrency, layouts, saveCurrentLayout, apply
                         </td>
                         <td className="px-6 py-3.5 text-right font-mono text-xs font-bold">
                            <span className={data.total >= 0 ? "text-[var(--pos)]" : "text-[var(--neg)]"}>
-                              {formatCurrency(data.total)}
+                              {formatCurrency(data.total, bookCurrency)}
                            </span>
                         </td>
                      </tr>
@@ -358,7 +360,7 @@ export function PivotSheetView({ homeCurrency, layouts, saveCurrentLayout, apply
                                 "flex items-center justify-end gap-1",
                                 cellVal >= 0 ? "text-[var(--pos)]" : "text-[var(--neg)]"
                               , "tabular-nums")}>
-                                 {formatCurrency(cellVal)}
+                                 {formatCurrency(cellVal, bookCurrency)}
                                  <ExternalLink aria-hidden="true" size={10} className="opacity-0 group-hover/cell:opacity-100 text-[var(--brass-text)] transition-opacity" />
                               </span>
                             ) : (
@@ -383,7 +385,7 @@ export function PivotSheetView({ homeCurrency, layouts, saveCurrentLayout, apply
                         className="px-6 py-3 text-right font-mono text-xs font-bold bg-[var(--ink)]/30 hover:bg-[var(--brass-soft)] dark:hover:bg-[var(--brass)]/40 cursor-pointer transition-colors group/rowtot"
                       >
                         <span className={cn("flex items-center justify-end gap-1.5", rowTotalVal >= 0 ? "text-[var(--pos)]" : "text-[var(--neg)]", "tabular-nums")}>
-                           {formatCurrency(rowTotalVal)}
+                           {formatCurrency(rowTotalVal, bookCurrency)}
                            <ExternalLink aria-hidden="true" size={11} className="opacity-0 group-hover/rowtot:opacity-100 text-[var(--brass-text)] transition-opacity" />
                         </span>
                       </td>
@@ -414,7 +416,7 @@ export function PivotSheetView({ homeCurrency, layouts, saveCurrentLayout, apply
                         className="px-4 py-4 text-right font-mono text-xs font-bold border-r border-[var(--line)] hover:bg-[var(--brass-soft)] dark:hover:bg-[var(--brass)]/40 cursor-pointer transition-colors group/coltot"
                       >
                         <span className={cn("flex items-center justify-end gap-1", colTotalVal >= 0 ? "text-[var(--pos)]" : "text-[var(--neg)]", "tabular-nums")}>
-                           {formatCurrency(colTotalVal)}
+                           {formatCurrency(colTotalVal, bookCurrency)}
                            <ExternalLink aria-hidden="true" size={10} className="opacity-0 group-hover/coltot:opacity-100 text-[var(--brass-text)] transition-opacity" />
                         </span>
                       </td>
@@ -435,7 +437,7 @@ export function PivotSheetView({ homeCurrency, layouts, saveCurrentLayout, apply
                     className="px-6 py-4 text-right font-mono text-xs font-black bg-[var(--elevated)]/40 hover:bg-[var(--brass-soft)] dark:hover:bg-[var(--brass)]/40 cursor-pointer transition-colors group/gtot"
                   >
                     <span className={cn("flex items-center justify-end gap-1.5", matrixData.grandTotal >= 0 ? "text-[var(--pos)]" : "text-[var(--neg)]", "tabular-nums")}>
-                       {formatCurrency(matrixData.grandTotal)}
+                       {formatCurrency(matrixData.grandTotal, bookCurrency)}
                        <ExternalLink aria-hidden="true" size={11} className="opacity-0 group-hover/gtot:opacity-100 text-[var(--brass-text)] transition-opacity" />
                     </span>
                   </td>

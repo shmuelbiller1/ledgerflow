@@ -14,6 +14,7 @@ import ReportTableScroll from './ReportTableScroll';
 import type { Bill, Invoice } from '../../types';
 import { RowTable } from '../ui/RowTable';
 import { useReportText, fill } from './useReportText';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const field = 'min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]';
 const MAX_LINE_ROWS = 200;
@@ -40,7 +41,7 @@ export default function CashForecast13WeekView() {
   const { loading } = useLedgerCollections('invoices', 'bills', 'recurring');
   const [asOf, setAsOf] = useState(getLocalDateISO());
   const [openingCashText, setOpeningCashText] = useState('0');
-  const homeCurrency = workspace?.currency || 'USD';
+  const homeCurrency = workspace?.currency || openBooksCurrency();
 
   const openingCashCents = centsFromText(openingCashText, homeCurrency);
   const validDay = /^\d{4}-\d{2}-\d{2}$/.test(asOf);

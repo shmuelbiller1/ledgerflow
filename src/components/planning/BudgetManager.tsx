@@ -44,6 +44,7 @@ import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { percentWidthStyle } from '../../lib/percentBar';
 import { useScreenText } from '../../lib/i18n/screenText';
 import { BUDGETS_TEXT } from '../../lib/i18n/screens/budgetsText';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 
 
@@ -58,7 +59,7 @@ function BudgetManager() {
   const user = useAuthStore(workspaceActor);
   // the open workspace lives in the auth store (reading it from the ledger store always gave nothing)
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
-  const budgetCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const budgetCurrency = useBookCurrency();
   const budgets = useLedgerStore((s) => s.budgets);
   const transactions = useLedgerStore((s) => s.transactions);
   const accounts = useLedgerStore((s) => s.accounts);
@@ -303,11 +304,11 @@ function BudgetManager() {
                 <div className="flex justify-between items-end">
                   <div className="flex flex-col">
                     <span className="text-xs font-black text-[var(--muted)] uppercase tracking-widest mb-1">{budgetText('budgets.consumption', 'Consumption Flow')}</span>
-                    <span className="text-2xl font-black text-[var(--text)] font-mono tracking-tighter tabular-nums">{formatCurrency(b.actualCents)}</span>
+                    <span className="text-2xl font-black text-[var(--text)] font-mono tracking-tighter tabular-nums">{formatCurrency(b.actualCents, budgetCurrency)}</span>
                   </div>
                   <div className="flex flex-col items-end">
                     <span className="text-xs font-black text-[var(--muted)] uppercase tracking-widest mb-1">{budgetText('budgets.cap', 'Cap Magnitude')}</span>
-                    <span className="text-sm font-bold text-[var(--muted)] font-mono tabular-nums"><RecordInlineField collection="budgets" record={b} canEdit={canWriteBudget} field="amountCents" kind="money" display={formatCurrency(b.amountCents)} label={budgetText('budgets.amountOf', 'Amount of budget {name}', { name: b.targetId })} /></span>
+                    <span className="text-sm font-bold text-[var(--muted)] font-mono tabular-nums"><RecordInlineField collection="budgets" record={b} canEdit={canWriteBudget} field="amountCents" kind="money" display={formatCurrency(b.amountCents, budgetCurrency)} label={budgetText('budgets.amountOf', 'Amount of budget {name}', { name: b.targetId })} /></span>
                   </div>
                 </div>
 
@@ -332,7 +333,7 @@ function BudgetManager() {
                     {budgetText('budgets.utilization', '{percent}% Capacity Utilization', { percent: b.percentUsed.toFixed(1) })}
                   </span>
                   <span className="text-[var(--muted)] tabular-nums">
-                    {b.variance > 0 ? budgetText('budgets.buffer', 'Forensic Buffer: {amount}', { amount: formatCurrency(b.variance) }) : budgetText('budgets.breached', 'Cap Threshold Breached')}
+                    {b.variance > 0 ? budgetText('budgets.buffer', 'Forensic Buffer: {amount}', { amount: formatCurrency(b.variance, budgetCurrency) }) : budgetText('budgets.breached', 'Cap Threshold Breached')}
                   </span>
                 </div>
               </div>

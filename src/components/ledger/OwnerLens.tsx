@@ -4,8 +4,10 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 import { ArrowUpRight, ArrowDownRight, Wallet, ArrowRight, Compass, Sparkles } from 'lucide-react';
 import { explainNetProfit } from '../../lib/algorithms/number-explainer';
 import { isPostable, isIncomeTransaction, isExpenseTransaction } from '../../lib/txFilters';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 export default function OwnerLens() {
+  const bookCurrency = useBookCurrency();
   const transactions = useLedgerStore(s => s.transactions);
   const accounts = useLedgerStore(s => s.accounts);
   const [showAllActivity, setShowAllActivity] = React.useState(false);
@@ -67,7 +69,7 @@ export default function OwnerLens() {
             </h2>
             <span className="w-2 h-2 rounded-full bg-[var(--pos)] animate-pulse" />
           </div>
-          <p className="text-3xl sm:text-4xl font-mono font-bold text-[var(--text)] tracking-tight">{formatCurrency(stats.moneyIn)}</p>
+          <p className="text-3xl sm:text-4xl font-mono font-bold text-[var(--text)] tracking-tight">{formatCurrency(stats.moneyIn, bookCurrency)}</p>
           <p className="text-xs font-mono text-[var(--muted)] mt-2">Verified Revenue Collected</p>
         </div>
 
@@ -79,7 +81,7 @@ export default function OwnerLens() {
             </h2>
             <span className="w-2 h-2 rounded-full bg-[var(--neg)]" />
           </div>
-          <p className="text-3xl sm:text-4xl font-mono font-bold text-[var(--text)] tracking-tight">{formatCurrency(stats.moneyOut)}</p>
+          <p className="text-3xl sm:text-4xl font-mono font-bold text-[var(--text)] tracking-tight">{formatCurrency(stats.moneyOut, bookCurrency)}</p>
           <p className="text-xs font-mono text-[var(--muted)] mt-2">Operating Expenditures</p>
         </div>
 
@@ -91,7 +93,7 @@ export default function OwnerLens() {
             </h2>
             <span className="w-2 h-2 rounded-full bg-[var(--brass)] shadow-[0_0_8px_var(--brass)]" />
           </div>
-          <p className="text-3xl sm:text-4xl font-mono font-bold text-[var(--text)] tracking-tight">{formatCurrency(stats.left)}</p>
+          <p className="text-3xl sm:text-4xl font-mono font-bold text-[var(--text)] tracking-tight">{formatCurrency(stats.left, bookCurrency)}</p>
           <p className="text-xs font-mono text-[var(--muted)] mt-2">Unencumbered Liquidity</p>
         </div>
       </div>

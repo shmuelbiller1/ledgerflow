@@ -11,6 +11,7 @@ import ReportTableScroll from './ReportTableScroll';
 import { RowTable } from '../ui/RowTable';
 import { useReportText } from './useReportText';
 import { importedPayrollDates } from '../../lib/payrollImportYears';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 /** Code names, form numbers, paths and identifiers shown as-is: they are not words to translate (EU-G1). */
 const CODE_NAMES = { c0: 'filingReady false', c1: 'IRS 1099 filing guide', c2: 'i1099mec', c3: 'src/lib/tax/us1099Preview.ts', c4: '1099-NEC', c5: '1099-MISC', c6: '1a', c7: 'USD', c8: '1096' } as const;
@@ -42,7 +43,7 @@ export default function Us1099PreviewReportView() {
   // Build totals from payments: group by vendor, sum posted made payments for the year that are in home currency
   // AR-04 (audit #1002): the IRS thresholds are US-dollar amounts; a book kept in another currency has no
   // documented conversion here, so its payments are not compared with them at all
-  const home = (workspace?.currency || 'USD').toUpperCase();
+  const home = (workspace?.currency || openBooksCurrency()).toUpperCase();
   const usdBook = home === 'USD';
   const derivedTotals: TotalsInput[] = useMemo(() => {
     if (!payments.length || !usdBook) return [];
@@ -149,9 +150,9 @@ export default function Us1099PreviewReportView() {
 
     {preview && <>
       <div className="rounded border border-[var(--line)] p-3 bg-[var(--panel)] text-sm space-y-1">
-        <p><b>{preview.forms.length} {reportText('r.form-s-at-or-above', 'form(s) at or above')}</b> {threshold !== null ? formatCurrency(threshold, workspace?.currency || 'USD') : reportText('r.threshold-2', 'threshold')} · <b>{preview.excluded} {reportText('r.excluded', 'excluded')}</b> {reportText('r.below-threshold', 'below threshold ·')} <b>{reportText('r.filingready', 'filingReady:')}</b> {String(preview.filingReady)} {reportText('r.not-for-filing', '— NOT for filing')}</p>
+        <p><b>{preview.forms.length} {reportText('r.form-s-at-or-above', 'form(s) at or above')}</b> {threshold !== null ? formatCurrency(threshold, workspace?.currency || openBooksCurrency()) : reportText('r.threshold-2', 'threshold')} · <b>{preview.excluded} {reportText('r.excluded', 'excluded')}</b> {reportText('r.below-threshold', 'below threshold ·')} <b>{reportText('r.filingready', 'filingReady:')}</b> {String(preview.filingReady)} {reportText('r.not-for-filing', '— NOT for filing')}</p>
         <p className="text-xs text-[var(--muted)]">{reportText('r.each-vendor-form-box-has-its-total-summed-before', 'Each vendor+form+box has its total summed before the threshold is applied; vendor+box pairs below threshold are counted in excluded, not shown as forms. Totals are whole cents; unsafe totals throw.')}</p>
-        {preview.form1096.map(f => <p key={f.form} className="text-xs">{CODE_NAMES.c8} {f.form}: {f.forms} {reportText('r.form-s-total', 'form(s), total')} {formatCurrency(f.totalCents, workspace?.currency || 'USD')} {reportText('r.in', 'in')} {f.taxYear}</p>)}
+        {preview.form1096.map(f => <p key={f.form} className="text-xs">{CODE_NAMES.c8} {f.form}: {f.forms} {reportText('r.form-s-total', 'form(s), total')} {formatCurrency(f.totalCents, workspace?.currency || openBooksCurrency())} {reportText('r.in', 'in')} {f.taxYear}</p>)}
       </div>
 
       <ReportTableScroll>
@@ -167,8 +168,8 @@ export default function Us1099PreviewReportView() {
           columns={[
             { header: reportText('r.vendor', 'Vendor'), className: "text-left font-normal py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => (<><bdi>{row.vendorName}</bdi><div className="text-xs text-[var(--muted)]"><code>{row.vendorId}</code></div></>) },
             { header: reportText('r.form-box', 'Form/Box'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => (<>{row.form} · {row.box}</>) },
-            { header: reportText('r.amount', 'Amount'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (row) => formatCurrency(row.amountCents, workspace?.currency || 'USD') },
-            { header: reportText('r.threshold', 'Threshold'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (row) => formatCurrency(row.thresholdCents, workspace?.currency || 'USD') },
+            { header: reportText('r.amount', 'Amount'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (row) => formatCurrency(row.amountCents, workspace?.currency || openBooksCurrency()) },
+            { header: reportText('r.threshold', 'Threshold'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (row) => formatCurrency(row.thresholdCents, workspace?.currency || openBooksCurrency()) },
             { header: reportText('r.tin-last-4', 'TIN (last 4)'), className: "py-1 px-2 font-mono", headClassName: "text-left py-1 px-2", cell: (row) => row.tinLastFour ? `****${row.tinLastFour}` : 'MISSING' },
             { header: reportText('r.needs-details', 'Needs details'), className: "py-1 px-2 text-xs", headClassName: "text-left py-1 px-2", cell: (row) => row.needsTaxDetails ? 'Yes — needs payer/recipient details, state, corrections before filing' : 'No' },
           ]}

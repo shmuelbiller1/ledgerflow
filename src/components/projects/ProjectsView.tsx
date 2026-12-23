@@ -21,6 +21,7 @@ import { splitRuleProblems, splitRulesSaveProblem, formatSplitPercentage } from 
 import type { ProjectsModel } from './Projects';
 import { inBackground } from '../../lib/inBackground';
 import { percentWidthStyle } from '../../lib/percentBar';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 const ProjectProfitability = lazy(() => import('../ledger/ProjectProfitabilityView'));
 function ProfitabilityTab({ transactions }: Pick<ProjectsModel, 'transactions'>) {
@@ -41,7 +42,7 @@ function ProfitabilityTab({ transactions }: Pick<ProjectsModel, 'transactions'>)
 
 export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects, transactions, loading, onUpdate, searchTerm, setSearchTerm, activeSubTab, setActiveSubTab, isNewProjectModalOpen, setIsNewProjectModalOpen, closeNewProjectModal, overlay1DialogProps, overlay1TitleId, editingProject, setEditingProject, closeEditProjectModal, overlay2DialogProps, overlay2TitleId, selectedProjectId, setSelectedProjectId, newProject, setNewProject, selectedTemplateId, projectTemplates, handleApplyTemplate, handleToggleProjectTask, handleSaveProjectTemplate, handleAddProject, handleUpdateProject, handleDeleteProject, filteredProjects, projectStats, selectedProject, projectVendors }: ProjectsModel) {
   const reportText = useReportText();
-  const projectCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const projectCurrency = useBookCurrency();
   return (
     <div className="w-full space-y-6 max-w-[1600px] mx-auto pb-12">
       {/* Header with brand gold backdrop */}
@@ -196,7 +197,7 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                       <div className="text-right">
                         <p className={cn("text-xs font-bold uppercase tracking-wider mb-0.5", selectedProjectId === project.id ? "text-[var(--contrast-fg)]/75" : "text-[var(--muted)]")}>Net Impact</p>
                         <p className={cn("text-base font-bold font-mono tracking-tight", stats.actualCents < 0 ? (selectedProjectId === project.id ? "text-[var(--neg)]" : "font-semibold text-[var(--neg)] dark:text-[var(--neg)]") : (selectedProjectId === project.id ? "text-[var(--pos)]" : "font-semibold text-[var(--pos)] dark:text-[var(--pos)]"))}>
-                          {formatCurrency(stats.actualCents)}
+                          {formatCurrency(stats.actualCents, projectCurrency)}
                         </p>
                       </div>
                     </div>
@@ -205,11 +206,11 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                 <div className="grid grid-cols-3 gap-4 mb-4 relative z-10 pt-2 border-t border-[var(--line)]/10">
                   <div className="space-y-0.5">
                     <p className={cn("text-xs font-bold uppercase tracking-wider", selectedProjectId === project.id ? "text-[var(--contrast-fg)]/75" : "text-[var(--muted)]")}>Allocated</p>
-                    <p className="font-semibold font-mono text-xs tabular-nums">{formatCurrency(stats.budgetCents)}</p>
+                    <p className="font-semibold font-mono text-xs tabular-nums">{formatCurrency(stats.budgetCents, projectCurrency)}</p>
                   </div>
                   <div className="space-y-0.5">
                     <p className={cn("text-xs font-bold uppercase tracking-wider", selectedProjectId === project.id ? "text-[var(--contrast-fg)]/75" : "text-[var(--muted)]")}>Cost Burn</p>
-                    <p className="font-semibold font-mono text-xs tabular-nums">{formatCurrency(stats.expenseCents)}</p>
+                    <p className="font-semibold font-mono text-xs tabular-nums">{formatCurrency(stats.expenseCents, projectCurrency)}</p>
                   </div>
                   <div className="space-y-0.5">
                     <p className={cn("text-xs font-bold uppercase tracking-wider", selectedProjectId === project.id ? "text-[var(--contrast-fg)]/75" : "text-[var(--muted)]")}>Usage</p>
@@ -276,7 +277,7 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                               transactions.filter(t =>
                                 isPostable(t) && selectedProject && isProjectTx(t, selectedProject) &&
                                 (t.metadata?.vendorId === vendor.id || t.payee?.toLowerCase() === vendor.name.toLowerCase())
-                              ).reduce((sum, t) => sum + Math.abs(t.totalAmountCents), 0)
+                              ).reduce((sum, t) => sum + Math.abs(t.totalAmountCents), 0), projectCurrency
                             )}
                           </p>
                           <p className="text-xs text-[var(--muted)] uppercase tracking-wider">Settled</p>
@@ -356,7 +357,7 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                               </span>
                             </label>
                             <span className="tabular-nums font-mono text-xs text-[var(--muted)]">
-                              {formatCurrency(task.budgetCents)}
+                              {formatCurrency(task.budgetCents, projectCurrency)}
                             </span>
                           </li>
                         ))}
@@ -422,7 +423,7 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                     <option value="">Blank project (no template)</option>
                     {projectTemplates.map(tpl => (
                       <option key={tpl.id} value={tpl.id}>
-                        {tpl.name} ({tpl.tasks.length} tasks · {formatCurrency(tpl.budgetCents)})
+                        {tpl.name} ({tpl.tasks.length} tasks · {formatCurrency(tpl.budgetCents, projectCurrency)})
                       </option>
                     ))}
                   </select>

@@ -56,7 +56,7 @@ const byCode = (a: ChartAccount, b: ChartAccount) => (a.code || '').localeCompar
 interface ChartOfAccountsViewProps {
   accounts: ChartAccount[];
   searchTerm: string;
-  formatCurrency: (val: number) => string;
+  formatCurrency: (val: number, currency: string) => string;
   onDrillDown: (accountName: string) => void;
   onDeleteAccount: (id: string) => void;
   /** opens the add-account form — the empty chart's "Add your first account" action (A-262) */

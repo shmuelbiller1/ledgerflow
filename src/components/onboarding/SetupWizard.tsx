@@ -21,6 +21,7 @@ import { directionOf, useUiLanguage } from '../../lib/i18n/useUiLanguage';
 
 import { BUSINESS_PRESETS, presetForBusiness, presetDimensions } from '../../lib/businessPresets';
 import { labelRole } from '../../lib/labelRoles';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 /** Business type selects optional starter accounts and labels; opening figures live on Overview. */
 const STEP_KEYS = ['setup.step.business', 'setup.step.chart', 'setup.step.done'] as const;
 const CURRENCIES = ['USD', 'EUR', 'GBP', 'ILS', 'CAD', 'AUD', 'CHF', 'JPY', 'INR'];
@@ -58,7 +59,7 @@ export default function SetupWizard({ onStarted, onDone }: Props) {
     try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch { return 'UTC'; }
   }, []);
   const [name, setName] = useState(workspace?.name || '');
-  const [currency, setCurrency] = useState(workspace?.currency || 'USD');
+  const [currency, setCurrency] = useState(workspace?.currency || openBooksCurrency());
   const [timezone, setTimezone] = useState(workspace?.timezone || deviceZone);
   const [fiscalStart, setFiscalStart] = useState(workspace?.fiscalYearStartMonth || 1);
   const [businessType, setBusinessType] = useState(() => presetForBusiness(workspace?.businessType)?.id || '');

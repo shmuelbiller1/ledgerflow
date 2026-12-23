@@ -13,7 +13,7 @@ import {
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
-import { amountStep } from '../../lib/currencyMinorUnits';
+import { amountStep, openBooksCurrency } from '../../lib/currencyMinorUnits';
 import { typedMinorUnits } from '../../lib/typedMinorUnits';
 import { toast } from 'sonner';
 import AsyncButton from '../ui/AsyncButton';
@@ -71,8 +71,8 @@ export default function IntercompanyManager() {
   const activeWorkspace = workspaces.find(w => w.id === currentWorkspaceId);
   const otherWorkspaces = workspaces.filter(w => w.id !== currentWorkspaceId);
   // Z-19: between companies in different currencies, say what arrives (never a guessed rate)
-  const targetCurrency = workspaces.find(w => w.id === formData.targetWorkspaceId)?.currency || 'USD';
-  const sourceCurrency = activeWorkspace?.currency || 'USD';
+  const targetCurrency = workspaces.find(w => w.id === formData.targetWorkspaceId)?.currency || openBooksCurrency();
+  const sourceCurrency = activeWorkspace?.currency || openBooksCurrency();
   const crossCurrency = Boolean(formData.targetWorkspaceId) && targetCurrency !== sourceCurrency;
 
   const intercompanyTransactions = useMemo(() => {

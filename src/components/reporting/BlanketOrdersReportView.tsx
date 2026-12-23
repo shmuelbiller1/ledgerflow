@@ -17,6 +17,7 @@ import InlineEdit from '../ui/InlineEdit';
 import ReportTableScroll from './ReportTableScroll';
 import type { Bill, PurchaseOrder } from '../../types';
 import { fill, useReportText } from './useReportText';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 /** Code names, paths and URL shapes shown as-is: they are not words to translate (EU-G1). */
 const CODE_NAMES = { field: 'blanket', migration: 'supabase/migrations/20261015000000_purchase_order_blanket.sql' } as const;
@@ -55,7 +56,7 @@ export function BlanketOrdersPanel({
   const [problemFor, setProblemFor] = useState<{ id: string; problem: string } | null>(null);
 
   const asOf = today || getLocalDateISO();
-  const homeCurrency = (workspace?.currency || 'USD').toUpperCase();
+  const homeCurrency = (workspace?.currency || openBooksCurrency()).toUpperCase();
   const canEdit = role !== 'viewer' && !isGuest && !!user;
 
   const scopedOrders = useMemo(() => (

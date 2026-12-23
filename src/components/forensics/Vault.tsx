@@ -41,6 +41,7 @@ import { inBackground } from '../../lib/inBackground';
 import { runWrite } from '../../lib/runCommand';
 import { removeAttachment } from '../../services/attachmentActions';
 import EvidenceIntakePanel from './EvidenceIntakePanel';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 
 function Vault() {
@@ -280,7 +281,7 @@ function Vault() {
 
       const balancedTx = buildBalancedReceiptTransaction(receiptPayload, accounts);
       const finalLines = balancedTx.lines;
-      const homeCurrency = useAuthStore.getState().getCurrentWorkspace()?.currency || 'USD';
+      const homeCurrency = useAuthStore.getState().getCurrentWorkspace()?.currency || openBooksCurrency();
       const receiptOpId = `vault-receipt-${selectedDoc.id}`.slice(0, 128);
 
       const newTx: Partial<Transaction> = {

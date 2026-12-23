@@ -39,6 +39,7 @@ import { buildStatementChange } from '../../lib/statementChange';
 import StatementChangePanel from '../reporting/StatementChangePanel';
 import ProfitAndLossTrend from './ProfitAndLossTrend';
 import { plExtraLabelKinds, plLabelFilterFromParams, withPlLabelParams } from '../../lib/labelBreakdown';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 /** A P&L line as the report holds it; `parentId` is only for account groups (K-14). */
 interface PLAccount { name: string; code?: string; balance: number; parentId?: string }
@@ -78,6 +79,7 @@ function replacePlLabelParams(filter: { dimensionId: string; value: string } | n
 }
 
 const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDate, compareStartDate, compareEndDate }) => {
+  const bookCurrency = useBookCurrency();
   const reportText = useReportText();
   // A-235: the P&L reads the entries and the chart of accounts
   const dataHealth = useScreenDataHealth(['transactions', 'accounts']);
@@ -501,7 +503,7 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
            </div>
           <div>
             <p className="text-xs font-bold text-[var(--muted)] mb-2 uppercase tracking-wider">{labels.inflowLabel}</p>
-            <p className="text-xl font-black text-[var(--text)] leading-none mb-3 tabular-nums font-mono"><bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(data.income?.total || 0)}</bdi></p>
+            <p className="text-xl font-black text-[var(--text)] leading-none mb-3 tabular-nums font-mono"><bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(data.income?.total || 0, bookCurrency)}</bdi></p>
           </div>
           <div className="flex items-center gap-2">
             <div className="inline-flex items-center gap-1 text-[var(--pos)] bg-[var(--pos)]/10 px-2.5 py-0.5 rounded-lg text-xs font-bold uppercase tracking-wider w-fit">
@@ -536,7 +538,7 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
            </div>
           <div>
             <p className="text-xs font-bold text-[var(--muted)] mb-2 uppercase tracking-wider">{labels.outflowLabel}</p>
-            <p className="text-xl font-black text-[var(--text)] leading-none mb-3 tabular-nums font-mono"><bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(data.expense?.total || 0)}</bdi></p>
+            <p className="text-xl font-black text-[var(--text)] leading-none mb-3 tabular-nums font-mono"><bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(data.expense?.total || 0, bookCurrency)}</bdi></p>
           </div>
           <div className="flex items-center gap-2">
             <div className="inline-flex items-center gap-1 text-[var(--neg)] bg-[var(--neg)]/10 px-2.5 py-0.5 rounded-lg text-xs font-bold uppercase tracking-wider w-fit">
@@ -575,7 +577,7 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
           <div>
             <p className={cn("text-xs font-bold mb-2 uppercase tracking-wider", (data.netIncome || 0) >= 0 ? "text-[var(--muted)]" : "text-[var(--neg)]")}>{labels.netLabel}</p>
             <p className="text-xl font-black italic tracking-tight font-mono leading-none mb-3 tabular-nums">
-              <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(data.netIncome || 0)}</bdi>
+              <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(data.netIncome || 0, bookCurrency)}</bdi>
             </p>
           </div>
           <div className="flex items-center gap-2 mt-auto">
@@ -606,9 +608,9 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
           summary={fill(
             reportText('r.net-profit-summary-with-change', 'Net profit is {now} for this period and {before} for the period before ({change}): the accounts that made the difference, biggest share first.'),
             {
-              now: formatCurrency(netProfitChange.currentTotalCents),
-              before: formatCurrency(netProfitChange.priorTotalCents),
-              change: formatCurrency(netProfitChange.changeCents),
+              now: formatCurrency(netProfitChange.currentTotalCents, bookCurrency),
+              before: formatCurrency(netProfitChange.priorTotalCents, bookCurrency),
+              change: formatCurrency(netProfitChange.changeCents, bookCurrency),
             },
           )}
           change={netProfitChange}
@@ -686,10 +688,10 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
                  <h3 className="font-bold text-[var(--text)] uppercase tracking-wider text-xs">{labels.revenueStreams}</h3>
               </div>
               <div className="flex flex-col items-end">
-                <span className="font-mono text-base font-black text-[var(--pos)] dark:text-[var(--muted)] tabular-nums"><bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(data.income?.total || 0)}</bdi></span>
+                <span className="font-mono text-base font-black text-[var(--pos)] dark:text-[var(--muted)] tabular-nums"><bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(data.income?.total || 0, bookCurrency)}</bdi></span>
                 {isComparative && prevData.income?.total !== 0 && (
                   <div className="flex items-center gap-1.5 mt-0.5">
-                     <span className="font-mono text-xs text-[var(--muted)] font-medium tabular-nums">{reportText('r.prev', 'prev: ')}<bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(prevData.income?.total)}</bdi></span>
+                     <span className="font-mono text-xs text-[var(--muted)] font-medium tabular-nums">{reportText('r.prev', 'prev: ')}<bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(prevData.income?.total, bookCurrency)}</bdi></span>
                      <span className={cn(
                        "text-xs font-bold", 
                        (data.income?.total || 0) >= prevData.income?.total ? "text-[var(--pos)]" : "text-[var(--neg)]"
@@ -719,10 +721,10 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
                   <h3 className="font-bold text-[var(--text)] uppercase tracking-wider text-xs">{labels.expenseClusters}</h3>
                </div>
                <div className="flex flex-col items-end">
-                 <span className="font-mono text-base font-black text-[var(--neg)] tabular-nums"><bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(data.expense?.total || 0)}</bdi></span>
+                 <span className="font-mono text-base font-black text-[var(--neg)] tabular-nums"><bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(data.expense?.total || 0, bookCurrency)}</bdi></span>
                  {isComparative && prevData.expense?.total !== 0 && (
                    <div className="flex items-center gap-1.5 mt-0.5">
-                      <span className="font-mono text-xs text-[var(--muted)] font-medium tabular-nums">{reportText('r.prev', 'prev: ')}<bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(prevData.expense?.total)}</bdi></span>
+                      <span className="font-mono text-xs text-[var(--muted)] font-medium tabular-nums">{reportText('r.prev', 'prev: ')}<bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(prevData.expense?.total, bookCurrency)}</bdi></span>
                       <span className={cn(
                         "text-xs font-bold", 
                         (data.expense?.total || 0) <= prevData.expense?.total ? "text-[var(--pos)]" : "text-[var(--neg)]"
@@ -755,7 +757,7 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
                 <div className="flex flex-col sm:items-end items-end me-4">
                   <span className="text-xs font-bold text-[var(--muted)] font-medium tracking-wider mb-1">{reportText('r.prior-period', 'PRIOR PERIOD')}</span>
                   <span className="font-mono text-sm text-[var(--faint)] line-through opacity-70">
-                    <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(prevData.netIncome)}</bdi>
+                    <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(prevData.netIncome, bookCurrency)}</bdi>
                   </span>
                   <span className={cn(
                     "text-xs font-bold mt-0.5 px-1.5 py-0.5 rounded", 
@@ -769,7 +771,7 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
                 "text-lg font-mono font-bold tracking-tight",
                 (data.netIncome || 0) >= 0 ? "text-[var(--contrast-fg)]" : "text-[var(--neg)]"
               )}>
-                <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(data.netIncome || 0)}</bdi>
+                <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(data.netIncome || 0, bookCurrency)}</bdi>
               </span>
             </div>
           </div>

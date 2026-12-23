@@ -27,6 +27,7 @@ import { CappedCollectionsNote } from '../common/LoadedEntriesOnlyNote';
 import ReportEmptyState from './ReportEmptyState';
 import { fill, useReportText } from './useReportText';
 import { isCollectionCapped } from '../../lib/ledgerCollections';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 export default function YearEndPackView({ selectedYear }: { selectedYear?: number }) {
   const reportText = useReportText();
@@ -80,7 +81,7 @@ export default function YearEndPackView({ selectedYear }: { selectedYear?: numbe
     'asset-register': reportText('r.ye-open-asset-register', 'Open the asset register'),
     'month-end-close': reportText('r.ye-open-close', 'Open month-end close'),
   };
-  const workspaceCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const workspaceCurrency = useBookCurrency();
 
   const accounts = useLedgerStore(s => s.accounts);
   const transactions = useLedgerStore(s => s.transactions);

@@ -13,12 +13,14 @@ import { RowTable } from '../ui/RowTable';
 import { useScreenText } from '../../lib/i18n/screenText';
 import { DRILL_DOWN_TEXT } from '../../lib/i18n/screens/drillDownText';
 import { buildExplainBody, parseExplanation, type ExplainRequest, type Explanation } from '../../lib/reportExplain';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 /** N-12: the request and the answer's shape live in src/lib/reportExplain.ts, shared with R-7's panel. */
 export type { ExplainRequest } from '../../lib/reportExplain';
 
 /** The lines behind a figure, from the full history on the server (src/server/reports/explain.ts). */
-function Explained({ request, formatCurrency, onOpen, onFail }: { request: ExplainRequest; formatCurrency: (val: number) => string; onOpen: () => void; onFail: () => void }) {
+function Explained({ request, formatCurrency, onOpen, onFail }: { request: ExplainRequest; formatCurrency: (val: number, currency: string) => string; onOpen: () => void; onFail: () => void }) {
+  const bookCurrency = useBookCurrency();
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const openRecord = useUIStore(s => s.openRecord);
   const drillText = useScreenText(DRILL_DOWN_TEXT);
@@ -51,7 +53,7 @@ function Explained({ request, formatCurrency, onOpen, onFail }: { request: Expla
             : drillText('drill.summaryMany', '{range} · posted entries only · {count} entries, from the full history', { range, count: data.entries });
         })()}
       </p>
-      {differs && <p role="alert" className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">{drillText('drill.differs', 'These lines add up to {total}, not the {shown} shown: the report on screen may be from a partial list. Refresh the report.', { total: formatCurrency(total), shown: formatCurrency(request.expectedCents!) })}</p>}
+      {differs && <p role="alert" className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">{drillText('drill.differs', 'These lines add up to {total}, not the {shown} shown: the report on screen may be from a partial list. Refresh the report.', { total: formatCurrency(total, bookCurrency), shown: formatCurrency(request.expectedCents!, bookCurrency) })}</p>}
       <RowTable
         rowHeaderColumn={false}
         rowClassName="border-b border-[var(--line)]/50"
@@ -63,7 +65,7 @@ function Explained({ request, formatCurrency, onOpen, onFail }: { request: Expla
         bodyClassName=""
         footer={<tr className="font-semibold">
             <th scope="row" colSpan={3} className="text-left py-2">{drillText('drill.total', 'Total')}</th>
-            <td className="py-2 text-right font-mono">{formatCurrency(total)}</td>
+            <td className="py-2 text-right font-mono">{formatCurrency(total, bookCurrency)}</td>
           </tr>}
         columns={[
           { header: drillText('drill.col.date', 'Date'), className: "py-1 font-mono text-xs", headClassName: "text-left font-semibold py-1", cell: (l) => l.date ? formatDate(l.date) : '' },
@@ -76,7 +78,7 @@ function Explained({ request, formatCurrency, onOpen, onFail }: { request: Expla
                 ) : <span><bdi>{l.description}</bdi></span>}
                 <span className="block text-xs text-[var(--muted)]"><bdi>{l.accountName}</bdi>{l.attachments > 0 ? (l.attachments === 1 ? drillText('drill.filesOne', ' · {count} file', { count: l.attachments }) : drillText('drill.filesMany', ' · {count} files', { count: l.attachments })) : ''}</span></>) },
           { header: drillText('drill.col.bank', 'Bank'), className: "py-1 text-xs", headClassName: "text-left font-semibold py-1", cell: (l) => l.bankMatched ? drillText('drill.matched', 'Matched') : '' },
-          { header: drillText('drill.col.amount', 'Amount'), align: 'right', className: "py-1 font-mono", headClassName: "font-semibold py-1", cell: (l) => formatCurrency(sign * l.amountCents) },
+          { header: drillText('drill.col.amount', 'Amount'), align: 'right', className: "py-1 font-mono", headClassName: "font-semibold py-1", cell: (l) => formatCurrency(sign * l.amountCents, bookCurrency) },
         ]}
       />
     </div>
@@ -88,7 +90,7 @@ interface DrillDownModalProps {
   onClose: () => void;
   accountName: string;
   transactions: Transaction[];
-  formatCurrency: (val: number) => string;
+  formatCurrency: (val: number, currency: string) => string;
   /** where the drill-down came from, shown as a breadcrumb: e.g. 'Profit & Loss' (I-16) */
   from?: string;
   /** N-12: the figure's filter; the lines then come from the server and add up to the figure */
@@ -96,6 +98,7 @@ interface DrillDownModalProps {
 }
 
 export default function DrillDownModal({ isOpen, onClose, accountName, transactions, formatCurrency, from, explain }: DrillDownModalProps) {
+  const bookCurrency = useBookCurrency();
   const homeCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
   const [displayLimit, setDisplayLimit] = React.useState(50);
   // the server could not explain it (offline, a guest workspace): the list this screen loaded, said to be partial
@@ -195,7 +198,7 @@ columns={[
 { header: drillText('drill.col.impact', 'Impact'), headClassName: "pb-4 text-right pr-4 font-black", cellProps: ({ amount }) => ({ "className": cn(
                           "py-4 text-right pr-4 font-black font-mono border-y border-r border-[var(--line)] group-hover:border-[var(--line)] rounded-r-2xl tabular-nums",
                           amount >= 0 ? "text-[var(--pos)]" : "text-[var(--neg)]"
-                        ) }), cell: ({ amount }) => (<>{amount >= 0 ? '+' : ''}{formatCurrency(amount)}</>) }
+                        ) }), cell: ({ amount }) => (<>{amount >= 0 ? '+' : ''}{formatCurrency(amount, bookCurrency)}</>) }
 ]}
 /></>
 
