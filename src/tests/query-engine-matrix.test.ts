@@ -43,7 +43,7 @@ describe('Master Repair Board Verification Suite (#90, #78, #94, #95, #100, #99,
     }) as unknown as Transaction;
 
     assert.throws(() => {
-      LedgerEngine.computeDimensionalBalances(accounts as unknown as ChartAccount[], [tx]);
+      LedgerEngine.computeDimensionalBalances(accounts as unknown as ChartAccount[], [tx], undefined, 'USD');
     }, /Monetary overflow/);
   });
 

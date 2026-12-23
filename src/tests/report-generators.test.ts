@@ -10,7 +10,7 @@ import { accounts, ledger } from './helpers/reportLedger';
 
 describe('report generators (L-157)', () => {
   test('expense by category nets reversals and refunds', () => {
-    const rows = computeExpenseByCategory(accounts, ledger);
+    const rows = computeExpenseByCategory(accounts, ledger, undefined, undefined, 'USD');
     assert.deepEqual(rows.map(r => [r.category, r.totalAmountCents, r.transactionCount]), [
       ['Occupancy', 200000, 2],
       ['Software', 40000, 2],            // 500 - 100 refund; the reversed 400 is gone
@@ -19,18 +19,18 @@ describe('report generators (L-157)', () => {
   });
 
   test('income by source nets credits back to the customer', () => {
-    const rows = computeIncomeBySource(accounts, ledger);
+    const rows = computeIncomeBySource(accounts, ledger, undefined, undefined, 'USD');
     assert.deepEqual(rows.map(r => [r.source, r.totalAmountCents]), [['Acme', 450000], ['Bob', 100000]]);
   });
 
   test('top items leave out a reversed entry and its reversal', () => {
-    const { topExpenses, topIncome } = computeTopExpensesAndIncome(accounts, ledger);
+    const { topExpenses, topIncome } = computeTopExpensesAndIncome(accounts, ledger, undefined, undefined, undefined, 'USD');
     assert.deepEqual(topExpenses.map(e => [e.id, e.amountCents]), [['rent-jan-rent', 100000], ['rent-feb-rent', 100000], ['soft-feb-soft', 50000]]);
     assert.deepEqual(topIncome.map(e => e.amountCents), [300000, 200000, 100000]);
   });
 
   test('monthly averages are net per month', () => {
-    const s = computeMonthlyAverages(accounts, ledger, 2026);
+    const s = computeMonthlyAverages(accounts, ledger, 2026, 'USD');
     assert.equal(s.monthlyData[0].expenseCents, 100000);
     assert.equal(s.monthlyData[1].expenseCents, 100000 + 50000 - 10000);   // Feb: rent, software, refund
     assert.equal(s.monthlyData[1].incomeCents, 200000 + 100000 - 50000);
@@ -39,7 +39,7 @@ describe('report generators (L-157)', () => {
   });
 
   test('tags are net, and the reversed pair adds nothing', () => {
-    const office = computeTagReport(accounts, ledger).find(t => t.tag === 'office')!;
+    const office = computeTagReport(accounts, ledger, undefined, undefined, 'USD').find(t => t.tag === 'office')!;
     assert.equal(office.expenseCents, 200000);
     assert.equal(office.incomeCents, 200000);
     assert.equal(office.netCents, 0);

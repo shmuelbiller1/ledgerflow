@@ -71,7 +71,7 @@ export function verifySampleBusinessYear(fixture: SampleBusinessYearFixture): Sa
   let totalLines = 0;
   for (const tx of fixture.transactions) {
     if (!isPostable(tx)) continue;
-    const sum = (tx.lines || []).reduce((acc, line) => acc + lineAmount(line, tx), 0);
+    const sum = (tx.lines || []).reduce((acc, line) => acc + lineAmount(line, tx, fixture.workspace.currency), 0);
     totalLines += (tx.lines || []).length;
     if (sum !== 0) failures.push(`Unbalanced transaction ${tx.id}: sum=${sum}`);
     else balancedTransactions += 1;

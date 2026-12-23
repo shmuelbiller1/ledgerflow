@@ -13,7 +13,7 @@ import { documentEntityLabels } from './tax/ilVatReturn';
 
 export interface ReportLabelFilterValue { dimensionId: string; value: string }
 
-export function scopeTransactionsToLabel<T extends Transaction>(transactions: readonly T[], filter: ReportLabelFilterValue | null, nodes: readonly DimensionNode[] = [], homeCurrency?: string): T[] {
+export function scopeTransactionsToLabel<T extends Transaction>(transactions: readonly T[], filter: ReportLabelFilterValue | null, nodes: readonly DimensionNode[] = [], homeCurrency: string | undefined): T[] {
   if (!filter) return [...transactions];
   const scoped: T[] = [];
   const key = (v: string) => stableLabelValue(v, filter.dimensionId, nodes).normalize('NFC').toLowerCase();
@@ -55,7 +55,7 @@ export function sharedLabelRefusal(transactions: readonly Transaction[], filter:
   }
 }
 
-export function scopeEntriesContainingLabel<T extends Transaction>(transactions: readonly T[], filter: ReportLabelFilterValue | null, nodes: readonly DimensionNode[] = [], homeCurrency?: string): T[] {
+export function scopeEntriesContainingLabel<T extends Transaction>(transactions: readonly T[], filter: ReportLabelFilterValue | null, nodes: readonly DimensionNode[] = [], homeCurrency: string | undefined): T[] {
   if (!filter) return [...transactions];
   const scoped: T[] = [];
   for (const t of transactions) {

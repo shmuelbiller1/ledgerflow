@@ -20,31 +20,31 @@ const entry = (lines: unknown[], extra: Record<string, unknown> = {}) =>
 
 describe('audit F6/F7: the ledger door', () => {
   test('F6: a completed entry with no lines is refused; a draft or void header passes', () => {
-    assert.throws(() => checkLedgerEntry(entry([])), LedgerDoorError);
-    assert.throws(() => checkLedgerEntry(entry([], { lines: undefined })), LedgerDoorError);
-    assert.doesNotThrow(() => checkLedgerEntry(entry([], { status: 'draft' })));
-    assert.doesNotThrow(() => checkLedgerEntry(entry([], { status: 'void' })));
+    assert.throws(() => checkLedgerEntry(entry([]), 'USD'), LedgerDoorError);
+    assert.throws(() => checkLedgerEntry(entry([], { lines: undefined }), 'USD'), LedgerDoorError);
+    assert.doesNotThrow(() => checkLedgerEntry(entry([], { status: 'draft' }), 'USD'));
+    assert.doesNotThrow(() => checkLedgerEntry(entry([], { status: 'void' }), 'USD'));
   });
 
   test('F7: home-currency amounts that do not balance are refused (99,899 cents over)', () => {
     assert.throws(() => checkLedgerEntry(entry([
       { accountId: 'cash', amountCents: 100, baseAmountCents: 99999 },
       { accountId: 'ar', amountCents: -100, baseAmountCents: -100 },
-    ])), /99899 cents over/);
+    ]), 'USD'), /99899 cents over/);
   });
 
   test('F7: a base amount that is not whole cents is refused', () => {
     assert.throws(() => checkLedgerEntry(entry([
       { accountId: 'cash', amountCents: 100, baseAmountCents: 110.5 },
       { accountId: 'ar', amountCents: -100, baseAmountCents: -110.5 },
-    ])), /whole cents/);
+    ]), 'USD'), /whole cents/);
   });
 
   test('F7: a valid foreign entry (€100 at 1.1, base ±11,000) passes', () => {
     assert.doesNotThrow(() => checkLedgerEntry(entry([
       { accountId: 'cash', amountCents: 10000, baseAmountCents: 11000 },
       { accountId: 'ar', amountCents: -10000, baseAmountCents: -11000 },
-    ], { totalAmountCents: 10000, currency: 'EUR', exchangeRate: 1.1 })));
+    ], { totalAmountCents: 10000, currency: 'EUR', exchangeRate: 1.1 }), 'USD'));
   });
 });
 

@@ -29,7 +29,7 @@ function shares(total: number, weights: number[]): number[] | null {
  * line with no stored home amount has its converted amount shared out too (as lineAllocationParts), so the values'
  * columns add back to the whole line rather than each part being converted, and rounded, on its own.
  */
-export function lineLabelShares(line: TransactionLine, tx: Transaction | undefined, dimensionId: string, homeCurrency?: string): LabelShare[] {
+export function lineLabelShares(line: TransactionLine, tx: Transaction | undefined, dimensionId: string, homeCurrency: string | undefined): LabelShare[] {
   const own = getLineDimension(line, tx, dimensionId) || UNLABELLED;
   const allocs = Array.isArray(line.splitAllocations) ? line.splitAllocations : [];
   if (!allocs.some(a => a?.dimensions?.[dimensionId])) return [{ value: own, line }];
@@ -51,7 +51,7 @@ export function lineLabelShares(line: TransactionLine, tx: Transaction | undefin
 }
 
 /** Each entry split into one copy per value of the label, holding only that value's lines (or line parts). */
-export function entriesByLabelValue(transactions: readonly Transaction[], dimensionId: string, homeCurrency?: string): Map<string, Transaction[]> {
+export function entriesByLabelValue(transactions: readonly Transaction[], dimensionId: string, homeCurrency: string | undefined): Map<string, Transaction[]> {
   const byValue = new Map<string, Transaction[]>();
   for (const tx of transactions) {
     const parts = new Map<string, TransactionLine[]>();

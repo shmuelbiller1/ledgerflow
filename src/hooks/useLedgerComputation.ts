@@ -241,8 +241,8 @@ export function useLedgerComputation(
     // signed like the amount column: money in adds, money out subtracts (it used to add every
     // entry's total, which is always positive)
     const accountById = new Map(accounts.map(a => [a.id, a]));
-    return runningBalances(chronologicalTxs, accountById);
-  }, [transactions, accounts]);
+    return runningBalances(chronologicalTxs, accountById, bookCurrency);
+  }, [transactions, accounts, bookCurrency]);
 
   const transactionsWithBalance = useMemo(() => {
     return smartFilteredTransactions.map(t => {

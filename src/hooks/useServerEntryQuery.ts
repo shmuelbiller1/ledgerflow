@@ -1,3 +1,4 @@
+import { useBookCurrency } from './useBookCurrency';
 import { useMemo } from 'react';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useLedgerCollections } from './useLedgerCollections';
@@ -16,6 +17,7 @@ const parseMatches = (body: Record<string, unknown>): Matches | null =>
  * incomplete when capped.
  */
 export function useServerEntryQuery(input: EntryQuery): { results: Transaction[]; total: number; source: RangeReportSource } {
+  const bookCurrency = useBookCurrency();
   useLedgerCollections('transactions');
   // whole cents for the server and the loaded matches alike: a part cent never widens the range, so a minimum rounds
   // up and a maximum down (19.994 → at least 2000 cents). QueryView converts the typed text exactly
@@ -27,9 +29,9 @@ export function useServerEntryQuery(input: EntryQuery): { results: Transaction[]
     [input]);
   const transactions = useLedgerStore(s => s.transactions);
   const loaded = useMemo(() => {
-    const entries = (transactions || []).filter(tx => entryMatches(tx, filter));
+    const entries = (transactions || []).filter(tx => entryMatches(tx, filter, bookCurrency));
     return { entries, total: entries.length };
-  }, [transactions, filter]);
+  }, [transactions, filter, bookCurrency]);
   const query = useMemo(() => {
     const q: Record<string, string> = {};
     if (filter.searchTerm) q.q = filter.searchTerm;

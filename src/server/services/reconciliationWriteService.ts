@@ -336,7 +336,7 @@ export async function reconcileInTransaction(
         const unposted = (ownStored ? unpostedEntryRefusal(ownStored) : null)
           ?? unpostedEntryRefusal({ ...(ownStored || {}), ...(entryOps[0]?.data || {}) });
         if (unposted) throw new ReconcileError(409, unposted);
-        const refusal = cashMovementRefusal(lineSnap.data() || {}, entryLines, accMap, entryData);
+        const refusal = cashMovementRefusal(lineSnap.data() || {}, entryLines, accMap, entryData, homeCurrency);
         if (refusal) throw new ReconcileError(400, refusal);
         // BR-05: the entry may clear only this one line — not another line in this batch, and not one
         // that is already matched to it. The in-memory check covers conflicts within this request;

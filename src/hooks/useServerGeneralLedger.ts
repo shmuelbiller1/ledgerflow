@@ -1,3 +1,4 @@
+import { useBookCurrency } from './useBookCurrency';
 import { useMemo } from 'react';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useLedgerCollections } from './useLedgerCollections';
@@ -21,10 +22,11 @@ const parseLedger = (body: Record<string, unknown>) => {
 export function useServerGeneralLedger(from: string, to: string): { ledger: GeneralLedger; source: RangeReportSource } {
   useLedgerCollections('transactions', 'accounts');
   const accounts = useLedgerStore(s => s.accounts);
+  const bookCurrency = useBookCurrency();
   const transactions = useLedgerStore(s => s.transactions);
   // every opening line sums all the entries before `from`, so capped entries need the server whatever the period
   const capped = useLedgerStore(s => Boolean(s.truncatedCollections?.transactions));
-  const loaded = useMemo(() => computeGeneralLedger(accounts, transactions, from, to), [accounts, transactions, from, to]);
+  const loaded = useMemo(() => computeGeneralLedger(accounts, transactions, from, to, undefined, undefined, bookCurrency), [accounts, transactions, from, to, bookCurrency]);
   // an entry dated before `from` changes the opening lines, so every loaded entry is in the key (CodeRabbit on #511);
   // the opening balances and the account fields the ledger shows come from the chart too
   const extraKey = useMemo(() => JSON.stringify([rangeRevision(transactions || [], ''), accounts.map(a => [a.id, a.code, a.name, a.type, a.category, a.openingBalanceCents])]), [accounts, transactions]);

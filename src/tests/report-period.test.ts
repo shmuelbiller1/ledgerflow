@@ -89,8 +89,8 @@ describe('P&L compared with the same period last year', () => {
   test('previous-year numbers come from the compare period only', () => {
     const period = getReportPeriod('month', 2026, 0, 2);
     const compare = getComparePeriod(period.startDate, period.endDate, 'lastYear')!;
-    const now = computeProfitAndLoss(accounts, transactions, period.startDate, period.endDate);
-    const before = computeProfitAndLoss(accounts, transactions, compare.startDate, compare.endDate);
+    const now = computeProfitAndLoss(accounts, transactions, period.startDate, period.endDate, 'USD');
+    const before = computeProfitAndLoss(accounts, transactions, compare.startDate, compare.endDate, 'USD');
     assert.equal(now.income.total, 55000);
     assert.equal(before.income.total, 40000);
     assert.equal(now.netIncome - before.netIncome, 43000 - 30000);

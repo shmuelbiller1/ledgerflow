@@ -296,7 +296,7 @@ async function generateEntry(db: Firestore, rule: RecurringTransaction, generate
     } as Transaction;
     settleHomeCurrency(entryToPost, bookCurrencyOf(wsNow));
     // #654: the total is the settled home-currency debits, as every validated entry's is
-    entryToPost.totalAmountCents = getAbsoluteTotal(entryToPost);
+    entryToPost.totalAmountCents = getAbsoluteTotal(entryToPost, bookCurrencyOf(wsNow));
     assertPostingOpen(date, wsNow, rule.uid, worldValuesOfEntry(entryToPost, wsNow));
     // Generated postings use the same strict dimension gate as hand-entered entries: a recurring
     // template without its required labels must not keep posting after enforceOnPost is enabled.

@@ -21,13 +21,13 @@ export function budgetMonthAmount(budget: SavedBudget, month: string): number {
   return base + (index % months === months - 1 ? budget.amountCents - base * months : 0);
 }
 
-export function computeBudgetActual(budget: SavedBudget, accounts: ChartAccount[], transactions: Transaction[], periods: ReportPeriod[]) {
+export function computeBudgetActual(budget: SavedBudget, accounts: ChartAccount[], transactions: Transaction[], periods: ReportPeriod[], homeCurrency: string | undefined) {
   if (budget.targetType !== 'account' || typeof budget.targetId !== 'string') return null;
   const matches = accounts.filter(a => a.id === budget.targetId || a.name.toLocaleLowerCase() === budget.targetId.toLocaleLowerCase() || a.code?.toLocaleLowerCase() === budget.targetId.toLocaleLowerCase());
   const account = matches.find(a => a.id === budget.targetId) || (matches.length === 1 ? matches[0] : undefined);
   if (!account) return null;
   return { account, columns: periods.map(period => {
-    const ledger = computeGeneralLedger([account], transactions, period.startDate, period.endDate, account.id).accounts[0];
+    const ledger = computeGeneralLedger([account], transactions, period.startDate, period.endDate, account.id, undefined, homeCurrency).accounts[0];
     const actualCents = ledger.endingBalanceCents - ledger.openingBalanceCents;
     const budgetCents = splitReportPeriods(period.startDate, period.endDate, 'months').reduce((sum, month) => sum + budgetMonthAmount(budget, month.startDate.slice(0, 7)), 0);
     // Adapt account impacts for the existing modal without passing unrelated journal totals.

@@ -64,7 +64,7 @@ describe('ARCH-2: the dimensions map is authoritative', () => {
       entry([{ accountId: 'exp', amountCents: 700, dimensions: { project: 'House 1', department: 'Ops' } }, { accountId: 'exp', amountCents: 300, dimensions: { project: 'House 2' } }, { accountId: 'cash', amountCents: -1000 }], 'new'),
     ];
     const total = (rows: Transaction[], dimensionId: string, value: string) =>
-      scopeTransactionsToLabel(rows, { dimensionId, value }).flatMap(t => t.lines || []).reduce((s, l) => s + l.amountCents, 0);
+      scopeTransactionsToLabel(rows, { dimensionId, value }, undefined, 'USD').flatMap(t => t.lines || []).reduce((s, l) => s + l.amountCents, 0);
     for (const [dim, value] of [['project', 'House 1'], ['project', 'House 2'], ['department', 'Ops']] as const) {
       assert.equal(total(oldRows, dim, value), total(newRows, dim, value), `${dim}=${value}`);
       assert.equal(total(oldRows.map(canonicalEntryDimensions), dim, value), total(newRows, dim, value), `${dim}=${value} after canonicalising`);

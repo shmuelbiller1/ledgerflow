@@ -1,3 +1,4 @@
+import { booksCurrency } from '../../lib/bookCurrency';
 import { WRITERS } from './types';
 import { writerRoleRequired } from './sharedRefusals';
 import { optionalText, z } from '../../lib/validation';
@@ -36,7 +37,7 @@ async function prepareJournal(ctx: Omit<CommandContext, 'prepared' | 'afterCommi
   if (raw.workspaceId !== ctx.workspaceId) throw new HttpError('Input workspaceId must match the command workspace', 400);
   // RV2: reversalEventId / parentEventId are the server's to set (a sent one would make the entry unreversible)
   const draft = { ...stripServerOwnedEntryFields(raw), uid: ctx.actor } as Record<string, unknown>;
-  if (!draft.totalAmountCents) draft.totalAmountCents = getAbsoluteTotal(draft as unknown as Transaction);
+  if (!draft.totalAmountCents) draft.totalAmountCents = getAbsoluteTotal(draft as unknown as Transaction, booksCurrency(ctx.workspace));
   const parsed = TransactionSchema.safeParse(draft);
   if (!parsed.success) throw Object.assign(new HttpError('Schema validation failed', 400), { details: parsed.error.issues });
   const docKey = documentPostedByServer({ transactions: [parsed.data] });

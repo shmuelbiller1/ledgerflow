@@ -33,8 +33,8 @@ export function BudgetLeft({ accountId, date, addingCents = 0, excludeDocumentId
   // L-123 step 3e: when the loaded entries are capped, the months they may miss are the server's
   const [from, to] = budgetWindow(date);
   const { activity, serverMonths } = useServerActivity(from, to, excludeDocumentId);
-  const left = useMemo(() => availableBudget({ budgets: budgets || [], accounts: accounts || [], transactions: transactions || [], accountId, date, addingCents, excludeDocumentId, lock: { lockDate, lockException, today }, ...(serverMonths ? { activity } : {}) }),
-    [budgets, accounts, transactions, accountId, date, addingCents, excludeDocumentId, serverMonths, activity, lockDate, lockException, today]);
+  const left = useMemo(() => availableBudget({ budgets: budgets || [], accounts: accounts || [], transactions: transactions || [], accountId, date, addingCents, excludeDocumentId, lock: { lockDate, lockException, today }, homeCurrency: currency, ...(serverMonths ? { activity } : {}) }),
+    [budgets, accounts, transactions, accountId, date, addingCents, excludeDocumentId, serverMonths, activity, lockDate, lockException, today, currency]);
   if (!left) return null;
   const money = (cents: number) => formatCurrency(cents, currency);
   const over = left.leftCents < 0;

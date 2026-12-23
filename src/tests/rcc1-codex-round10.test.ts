@@ -30,8 +30,8 @@ describe('Codex on #1349 at b898c1a8d', () => {
       const voided = lineAllocationParts(split(5), ['project']).map(p => p.amountCents);
       assert.deepEqual(voided, paid.map(v => 0 - v), 'the reversal is the exact negation, part by part');
       assert.deepEqual(paid, [-3, -2]);
-      assert.deepEqual(lineLabelShares(split(5), undefined, 'project').map(s => s.line.amountCents), [3, 2]);
-      assert.deepEqual(lineLabelShares(split(-5), undefined, 'project').map(s => s.line.amountCents), [-3, -2]);
+      assert.deepEqual(lineLabelShares(split(5), undefined, 'project', 'USD').map(s => s.line.amountCents), [3, 2]);
+      assert.deepEqual(lineLabelShares(split(-5), undefined, 'project', 'USD').map(s => s.line.amountCents), [-3, -2]);
       const books = { dimensions: [{ id: 'project', name: 'Project' }], nodes: [] as DimensionNode[] };
       const entry = (id: string, cents: number) => ({ id, workspaceId: 'w', date: '2026-03-02', status: 'completed', type: 'actual', currency,
         lines: [{ accountId: 'bank', amountCents: -cents, baseAmountCents: -cents }, split(cents)] }) as unknown as Transaction;

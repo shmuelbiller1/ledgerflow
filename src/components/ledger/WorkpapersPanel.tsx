@@ -57,8 +57,8 @@ export default function WorkpapersPanel({ month, currency }: { month: string; cu
   const canWrite = role === 'owner' || role === 'accountant';
   const problem = workpaperMonthProblem(month);
   const result = useMemo(
-    () => (problem ? null : buildWorkpapers({ accounts: accounts || [], transactions: transactions || [], month })),
-    [accounts, transactions, month, problem],
+    () => (problem ? null : buildWorkpapers({ accounts: accounts || [], transactions: transactions || [], month, homeCurrency: currency })),
+    [accounts, transactions, month, problem, currency],
   );
 
   if (problem || !result) {

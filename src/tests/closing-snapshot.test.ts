@@ -26,18 +26,18 @@ const sale = (id: string, date: string, cents: number, status = 'completed') => 
 describe('The snapshot rule', () => {
   test('opening balance plus every counted line up to the date; drafts, later dates and zeros left out', () => {
     const ledger = [sale('a', '2026-03-05', 5000), sale('b', '2026-03-31T18:00:00Z', 2500), sale('c', '2026-04-01', 999), sale('d', '2026-03-10', 700, 'draft')];
-    const { balances, entries } = balancesAsOf(accounts, ledger, '2026-03-31');
+    const { balances, entries } = balancesAsOf(accounts, ledger, '2026-03-31', { homeCurrency: 'USD' });
     assert.deepEqual(balances, { cash: 17500, sales: -7500 }, 'rent is zero and left out; a time on the last day still counts');
     assert.equal(entries, 2);
-    const snapshot = takeClosingSnapshot(accounts, ledger, '2026-03-31', '2026-04-02T09:00:00Z');
+    const snapshot = takeClosingSnapshot(accounts, ledger, '2026-03-31', '2026-04-02T09:00:00Z', 'USD');
     assert.deepEqual(snapshot, { asOfDate: '2026-03-31', takenAt: '2026-04-02T09:00:00Z', entries: 2, openingRule: 'own-direction', accounts: [{ accountId: 'cash', cents: 17500 }, { accountId: 'sales', cents: -7500 }] });
   });
 
   test('changes: only the accounts that moved, with then, now and the difference; a removed account is named as such', () => {
-    const snapshot = takeClosingSnapshot(accounts, [sale('a', '2026-03-05', 5000)], '2026-03-31');
-    assert.deepEqual(snapshotChanges(snapshot, balancesAsOf(accounts, [sale('a', '2026-03-05', 5000)], '2026-03-31'), accounts), []);
+    const snapshot = takeClosingSnapshot(accounts, [sale('a', '2026-03-05', 5000)], '2026-03-31', '2026-04-02T09:00:00Z', 'USD');
+    assert.deepEqual(snapshotChanges(snapshot, balancesAsOf(accounts, [sale('a', '2026-03-05', 5000)], '2026-03-31', { homeCurrency: 'USD' }), accounts), []);
     const later = [sale('a', '2026-03-05', 5000), makeTransaction({ id: 'r', date: '2026-03-20', lines: [{ accountId: 'rent', amountCents: 1200 }, { accountId: 'gone', amountCents: -1200 }] })];
-    const changes = snapshotChanges(snapshot, balancesAsOf(accounts, later, '2026-03-31'), accounts);
+    const changes = snapshotChanges(snapshot, balancesAsOf(accounts, later, '2026-03-31', { homeCurrency: 'USD' }), accounts);
     assert.deepEqual(changes.map(c => [c.code, c.name, c.atCloseCents, c.nowCents, c.differenceCents]), [
       ['', 'Removed account (gone)', 0, -1200, -1200],
       ['6000', 'Rent', 0, 1200, 1200],

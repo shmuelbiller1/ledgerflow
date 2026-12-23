@@ -262,7 +262,8 @@ export class LedgerEngine {
   static computeDimensionalBalances(
     accounts: ChartAccount[],
     transactions: Transaction[],
-    journalEntries: JournalEntry[] = []
+    journalEntries: JournalEntry[] | undefined,
+    homeCurrency: string | undefined,
   ): Map<string, { total: number, projects: Map<string, number> }> {
     const balances = new Map<string, { total: number, projects: Map<string, number> }>();
     
@@ -295,7 +296,7 @@ export class LedgerEngine {
             // digits) minor-unit shift for JPY/KWD-style currencies. The old
             // `rawAmount × rate` ignored both and disagreed with the server by 100×
             // on ¥1M @ 0.0067 ($67 vs $6,700).
-            const settled = lineAmount(line, tx);
+            const settled = lineAmount(line, tx, homeCurrency);
             if (!Number.isSafeInteger(settled)) {
               throw new Error(`Monetary overflow: Converted FX amount ${settled} exceeds safe integer bounds for transaction ${tx.id || 'unknown'}.`);
             }
@@ -391,9 +392,10 @@ export class LedgerEngine {
   static recomputeAccountBalances(
     accounts: ChartAccount[],
     transactions: Transaction[],
-    journalEntries: JournalEntry[] = []
+    journalEntries: JournalEntry[] | undefined,
+    homeCurrency: string | undefined,
   ): ChartAccount[] {
-    const map = this.computeDimensionalBalances(accounts, transactions, journalEntries);
+    const map = this.computeDimensionalBalances(accounts, transactions, journalEntries, homeCurrency);
     return accounts.map(acc => {
       const data = map.get(acc.id);
       const isDebit = acc.type === 'asset' || acc.type === 'expense' || acc.type === 'cost_of_goods';

@@ -1,5 +1,5 @@
 import { Transaction, ChartAccount, TransactionLine } from '../types';
-import { isPostable, isCashAccount, lineAmount } from './txFilters';
+import { isPostable, isCashAccount, lineAmount, baseAbsoluteTotal } from './txFilters';
 
 export interface TransferParams {
   workspaceId: string;
@@ -90,6 +90,7 @@ export interface TransferMatchCandidate {
 export function detectPotentialTransfers(
   transactions: Transaction[],
   accounts: ChartAccount[],
+  homeCurrency: string | undefined,
   windowDays = 3
 ): TransferMatchCandidate[] {
   const cashAccounts = new Map<string, ChartAccount>();
@@ -117,8 +118,8 @@ export function detectPotentialTransfers(
       if (daysDiff > windowDays) continue;
 
       // Check amounts
-      const amountA = txA.totalAmountCents || 0;
-      const amountB = txB.totalAmountCents || 0;
+      const amountA = baseAbsoluteTotal(txA, homeCurrency);
+      const amountB = baseAbsoluteTotal(txB, homeCurrency);
 
       if (Math.abs(amountA - amountB) < 5) {
         // Find cash accounts on both sides
@@ -129,8 +130,8 @@ export function detectPotentialTransfers(
         const cashLineB = linesB.find(l => cashAccounts.has(l.accountId));
 
         if (cashLineA && cashLineB && cashLineA.accountId !== cashLineB.accountId) {
-          const valA = lineAmount(cashLineA, txA);
-          const valB = lineAmount(cashLineB, txB);
+          const valA = lineAmount(cashLineA, txA, homeCurrency);
+          const valB = lineAmount(cashLineB, txB, homeCurrency);
 
           // One should be negative (credit), one positive (debit)
           if ((valA < 0 && valB > 0) || (valA > 0 && valB < 0)) {

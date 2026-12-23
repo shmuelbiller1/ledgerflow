@@ -227,7 +227,7 @@ function useBalanceSheetModel({ accounts = [], formatCurrency, asOfDate: pageAsO
     const totalAssets = Object.values(assets).reduce((sum, v) => sum + v, 0);
     const totalLiabilities = Object.values(liabilities).reduce((sum, v) => sum + v, 0);
     const totalEquity = Object.values(equity).reduce((sum, v) => sum + v, 0);
-    const { netIncome } = calculateNetIncome(entries, accounts, "1970-01-01", dateCutoff);
+    const { netIncome } = calculateNetIncome(entries, accounts, "1970-01-01", dateCutoff, baseCurrency);
 
     const totalClaims = totalLiabilities + totalEquity + netIncome;
 

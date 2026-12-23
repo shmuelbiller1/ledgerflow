@@ -89,7 +89,7 @@ test('CSV round trip preserves Hebrew labels, punctuation, deep paths and docume
 
 test('dimensional balances keep distinct deep Hebrew projects in their original buckets', () => {
   const transactions = ['מחלקה/פיתוח/צוות א', 'מחלקה/פיתוח/צוות ב'].map((project, index) => makeTransaction({ id: `deep-${index}`, project, totalAmountCents: 10000, lines: [{ accountId: 'acc-1', amountCents: 10000, project }, { accountId: 'offset', amountCents: -10000, project }] }));
-  const balances = LedgerEngine.computeDimensionalBalances([makeChartAccount(), makeChartAccount({ id: 'offset' })], transactions);
+  const balances = LedgerEngine.computeDimensionalBalances([makeChartAccount(), makeChartAccount({ id: 'offset' })], transactions, undefined, 'USD');
   assert.equal(balances.get('acc-1')!.projects.get('מחלקה/פיתוח/צוות א'), 10000);
   assert.equal(balances.get('acc-1')!.projects.get('מחלקה/פיתוח/צוות ב'), 10000);
   assert.equal(balances.get('acc-1')!.total, 20000);

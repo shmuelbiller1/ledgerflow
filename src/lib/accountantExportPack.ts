@@ -141,7 +141,7 @@ function moneyHeader(currency: string): string {
 function trialBalanceSection(input: AccountantPackInput): { section: AccountantPackSection; totalDebit: number; totalCredit: number; isBalanced: boolean } {
   const money = csvMoneyForBook(input.currency);
   const currency = moneyHeader(input.currency);
-  const balance = computeTrialBalance(input.accounts, input.transactions, input.endDate);
+  const balance = computeTrialBalance(input.accounts, input.transactions, input.endDate, undefined, input.currency);
   const keep = (row: { debit: number; credit: number; netSigned: number }) =>
     input.includeEmptyAccounts || row.debit !== 0 || row.credit !== 0 || row.netSigned !== 0;
   const rows = balance.accounts
@@ -174,7 +174,7 @@ function trialBalanceSection(input: AccountantPackInput): { section: AccountantP
 function generalLedgerSection(input: AccountantPackInput): { section: AccountantPackSection; rows: number } {
   const money = csvMoneyForBook(input.currency);
   const currency = moneyHeader(input.currency);
-  const ledger = computeGeneralLedger(input.accounts, input.transactions, input.startDate, input.endDate);
+  const ledger = computeGeneralLedger(input.accounts, input.transactions, input.startDate, input.endDate, undefined, undefined, input.currency);
   const rows: CsvValue[][] = [];
   for (const account of ledger.accounts) {
     const code = account.accountCode || '';

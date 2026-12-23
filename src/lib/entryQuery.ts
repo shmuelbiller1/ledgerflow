@@ -15,14 +15,14 @@ export interface EntryQuery {
 }
 
 /** Whether a posted entry matches the query (date range, any of the accounts, total between the bounds, text). */
-export function entryMatches(tx: Transaction, q: EntryQuery): boolean {
+export function entryMatches(tx: Transaction, q: EntryQuery, homeCurrency: string | undefined): boolean {
   if (!isPostable(tx)) return false;
   if ((q.startDate || q.endDate) && !isTransactionInDateRange(tx, q.startDate, q.endDate)) return false;
   if (q.accountIds && q.accountIds.length > 0) {
     const ids = (tx.lines || []).map(l => l.accountId);
     if (!q.accountIds.some(id => ids.includes(id))) return false;
   }
-  const total = getAbsoluteTotal(tx);
+  const total = getAbsoluteTotal(tx, homeCurrency);
   if (q.minAmountCents !== undefined && total < q.minAmountCents) return false;
   if (q.maxAmountCents !== undefined && total > q.maxAmountCents) return false;
   if (q.searchTerm) {

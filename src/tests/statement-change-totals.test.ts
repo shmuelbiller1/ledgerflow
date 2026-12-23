@@ -17,7 +17,7 @@ const totals: Record<string, [number, number]> = {
   'total:assets': [198000, 87500], 'total:liabilities': [100000, 0], 'total:retainedEarnings': [18000, 7500], 'total:equity': [98000, 87500], 'total:claims': [198000, 87500],
 };
 for (const asOf of [false, true]) test(`reconcile all ${asOf ? 'balance sheet' : 'P&L'} headline totals in both directions, excluding common entries and openings`, () => {
-  const chart = asOf ? computeBalanceSheet(accounts, []) : computeProfitAndLoss(accounts, []);
+  const chart = asOf ? computeBalanceSheet(accounts, [], undefined, undefined, 'USD') : computeProfitAndLoss(accounts, [], undefined, undefined, 'USD');
   for (const [id, group] of Object.entries(statementChangeGroups(chart, accounts))) {
     const [current, prior] = totals[id];
     const lines = explainFigure(accounts, ledger, changeFilter(group, asOf, b, a)).lines;

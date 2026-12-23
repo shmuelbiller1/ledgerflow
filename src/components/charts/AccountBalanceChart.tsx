@@ -1,3 +1,4 @@
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -14,6 +15,7 @@ export default function AccountBalanceChart({ endDate, currency }: { endDate: st
 }
 function ScopedBalanceChart({ endDate, currency }: { endDate: string; currency?: string }) {
   const workspace = useAuthStore(state => state.currentWorkspaceId);
+  const bookCurrency = useBookCurrency();
   const guest = useAuthStore(state => state.isGuest && !state.user);
   const accounts = useLedgerStore(state => state.accounts), transactions = useLedgerStore(state => state.transactions);
   const { fetchTrialBalance } = useFinancialReporting();
@@ -22,8 +24,8 @@ function ScopedBalanceChart({ endDate, currency }: { endDate: string; currency?:
   const cached = useMemo(() => {
     const cacheWorkspace = guest ? 'guest' : workspace || undefined;
     const scoped = accounts.filter(account => !!cacheWorkspace && account.workspaceId === cacheWorkspace);
-    return { accounts: scoped, report: computeTrialBalance(scoped, transactions.filter(tx => !!cacheWorkspace && tx.workspaceId === cacheWorkspace), endDate) };
-  }, [accounts, transactions, workspace, guest, endDate]);
+    return { accounts: scoped, report: computeTrialBalance(scoped, transactions.filter(tx => !!cacheWorkspace && tx.workspaceId === cacheWorkspace), endDate, undefined, bookCurrency) };
+  }, [accounts, transactions, workspace, guest, endDate, bookCurrency]);
   useEffect(() => {
     if (guest || !workspace || !endDate) return;
     let active = true;

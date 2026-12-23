@@ -236,7 +236,7 @@ export async function batchWrites(db: Firestore, actor: BatchActor, updates: rea
         const settled = { ...entry, ...updateData, lines: lines.map(line => ({ ...line })) } as Transaction;
         settleHomeCurrency(settled, (workspace as { currency?: string } | undefined)?.currency);
         updateData.lines = settled.lines;
-        checkLedgerEntry(settled as unknown as Record<string, unknown>);
+        checkLedgerEntry(settled as unknown as Record<string, unknown>, (workspace as { currency?: string } | undefined)?.currency);
         if (!actor.admin && isPostedEntry(entry as Partial<Transaction>) && Array.isArray(entry?.lines)
           // settling a reallocation at the same rate may move a rounding cent per line, never more
           && Math.abs(homeDebits(entry as Transaction) - homeDebits(settled)) > lines.length) {

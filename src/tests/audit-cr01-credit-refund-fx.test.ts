@@ -74,9 +74,9 @@ describe('audit CR-01: foreign credit refund settles at the header rate', { skip
       const refundTx = (await db.collection('transactions').doc(refund.transactionId).get()).data() as Record<string, unknown>;
 
       assert.equal(arOf(refundTx, `${ws}_ar`).amountCents, 10000, 'the refund journal stays in the credit currency (EUR 100)');
-      assert.equal(lineAmount(arOf(refundTx, `${ws}_ar`) as never, refundTx as never), 12000,
+      assert.equal(lineAmount(arOf(refundTx, `${ws}_ar`) as never, refundTx as never, 'USD'), 12000,
         'A/R debited $120 at the header rate, not $100 at a defaulted 1:1 line rate');
-      assert.equal(lineAmount(arOf(refundTx, `${ws}_cash`) as never, refundTx as never), -12000,
+      assert.equal(lineAmount(arOf(refundTx, `${ws}_cash`) as never, refundTx as never, 'USD'), -12000,
         'cash credited $120, not $100');
       assert.equal(refundTx.totalAmountCents, 12000, 'the entry total follows the settled home amounts');
       assert.equal((refundTx.lines as Array<Record<string, unknown>>).every(l => l.exchangeRate === undefined), true,
@@ -85,7 +85,7 @@ describe('audit CR-01: foreign credit refund settles at the header rate', { skip
       const all = await entriesOf(db, ws);
       const homeOn = (tx: Record<string, unknown>, account: string) =>
         (tx.lines as Array<Record<string, unknown>>).filter(l => l.accountId === account)
-          .reduce((s, l) => s + lineAmount(l as never, tx as never), 0);
+          .reduce((s, l) => s + lineAmount(l as never, tx as never, 'USD'), 0);
       assert.equal(all.reduce((s, t) => s + homeOn(t, `${ws}_ar`), 0), 0,
         'issuance and refund net to zero on A/R — the $20 residue is gone');
       assert.equal((await db.collection('creditNotes').doc(cn).get()).data()?.remainingCents, 0, 'credit fully consumed');

@@ -22,7 +22,7 @@ test('entries grouped by reference, with document numbers for invoice and bill p
     entry('plain', '2026-04-07', 100),
     entry('draft', '2026-04-08', 999, { reference: 'CHQ 3', status: 'draft' }),
     entry('march', '2026-03-31', 999, { reference: 'CHQ 4' }),
-  ], { invoices: [{ id: 'i7', number: 'INV-0007' }], bills: [{ id: 'b1', number: 'V-881' }] }, '2026-04-01', '2026-04-30');
+  ], { invoices: [{ id: 'i7', number: 'INV-0007' }], bills: [{ id: 'b1', number: 'V-881' }] }, '2026-04-01', '2026-04-30', 'USD');
 
   assert.deepEqual(report.rows.map(r => [r.reference, r.transactionId, r.source, r.amountCents]), [
     ['CHQ 2', 'chq2', 'Entry', 2500],          // natural order: 2 before 10, spaces trimmed

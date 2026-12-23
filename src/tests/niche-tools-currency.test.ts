@@ -8,6 +8,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildAlgorithmContext } from '../lib/algorithms/types';
 import { LOAN_AMORTIZATION_ALGO, SUBSCRIPTION_AUDIT_ALGO, DEDUCTION_FINDER_ALGO, PROPERTY_PNL_ALGO } from '../lib/algorithms/niche-tools';
+import { FENWICK_TIME_TRAVEL_ALGO } from '../lib/algorithms/fenwick';
+import { detectRecurrences } from '../lib/algorithms/recurrence';
 import type { ChartAccount, Transaction } from '../types';
 
 const ctxFor = (currency: string, transactions: Transaction[] = [], accounts: ChartAccount[] = []) =>
@@ -67,4 +69,30 @@ test('the property valuation divides NOI by the cap rate without assuming cents'
   const value = String(result.metrics.find(m => m.label === 'Est. Portfolio Value')?.value);
   // NOI ¥3,300,000 at a 10% cap rate is ¥33,000,000
   assert.match(value.replace(/[,\s]/g, ''), /33000000/);
+});
+
+const cashAndExpense = [
+  { id: 'bank', type: 'asset', category: 'Cash', role: 'cash', name: 'Operating Bank' },
+  { id: 'inc', type: 'income', category: 'Revenue', name: 'Revenue' },
+  { id: 'exp', type: 'expense', category: 'Expense', name: 'Expense' },
+] as unknown as ChartAccount[];
+
+test('the cash timeline takes expenses away and charts the book\'s own units', () => {
+  const entries = [
+    { id: '1', date: '2026-03-01', status: 'completed', totalAmountCents: 50_000, lines: [{ accountId: 'bank', amountCents: 50_000 }, { accountId: 'inc', amountCents: -50_000 }] },
+    { id: '2', date: '2026-03-02', status: 'completed', totalAmountCents: 20_000, lines: [{ accountId: 'exp', amountCents: 20_000 }, { accountId: 'bank', amountCents: -20_000 }] },
+  ] as unknown as Transaction[];
+  const result = FENWICK_TIME_TRAVEL_ALGO.compute(ctxFor('JPY', entries, cashAndExpense), { targetDayIndex: 2 });
+  assert.match(String(result.metrics.find(m => m.label === 'Change in cash by day 2')?.value), /30,000/, 'adding totals up gave 70,000');
+  assert.deepEqual((result.charts?.[0]?.data as Array<{ balance: number }>).map(d => d.balance), [50_000, 30_000], 'not divided by 100');
+});
+
+test('an old euro entry with no stored home amount counts in yen in the tools', () => {
+  // 100.00 euros at 160 is 16,000 yen; the oldest entries stored a total of 10,000, the euro cents
+  const euro = (id: string, date: string) => ({ id, date, status: 'completed', type: 'expense', payee: 'Acme SaaS', description: 'Acme SaaS', currency: 'EUR', exchangeRate: 160, totalAmountCents: 10_000,
+    lines: [{ accountId: 'exp', amountCents: 10_000 }, { accountId: 'bank', amountCents: -10_000 }] }) as unknown as Transaction;
+  const entries = [euro('1', '2026-03-01'), euro('2', '2026-04-01')];
+  const audit = SUBSCRIPTION_AUDIT_ALGO.compute(ctxFor('JPY', entries, cashAndExpense), {});
+  assert.equal((audit.charts?.[0]?.data as Array<{ AnnualEst: number }>)[0].AnnualEst, 192_000);
+  assert.equal(detectRecurrences(entries, 'JPY')[0]?.medianAmount, 16_000);
 });

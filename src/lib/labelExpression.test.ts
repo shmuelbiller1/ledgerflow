@@ -182,10 +182,10 @@ test('the P&L screen’s one-label scoping (reportLabelScope.ts) keeps exactly t
   for (const value of ['P1', 'House 1', '1 Ocean Ave', 'P2', 'P3', 'NORTH', LABEL_UNASSIGNED]) {
     const filter = { dimensionId: 'property', value };
     const server = scopeTransactionsToExpression(books, resolveLabelExpression(singleLabelExpression(filter)!, { dimensions, nodes }));
-    assert.deepEqual(shape(scopeTransactionsToLabel(books, filter, nodes)), shape(server), value);
+    assert.deepEqual(shape(scopeTransactionsToLabel(books, filter, nodes, 'USD')), shape(server), value);
   }
   // and the figures differ per value, so an equality of empty lists proves nothing
-  assert.deepEqual(shape(scopeTransactionsToLabel(books, { dimensionId: 'property', value: 'P1' }, nodes)), ['line:sales-10000', 'entry:sales-2000,cash2000', 'override:cash300', 'split:repairs601', 'alias:sales-50']);
+  assert.deepEqual(shape(scopeTransactionsToLabel(books, { dimensionId: 'property', value: 'P1' }, nodes, 'USD')), ['line:sales-10000', 'entry:sales-2000,cash2000', 'override:cash300', 'split:repairs601', 'alias:sales-50']);
 });
 
 test('owner review on #1349: a name or value ending in a backslash keeps its operator, its exclusion and its * (round trip)', () => {
