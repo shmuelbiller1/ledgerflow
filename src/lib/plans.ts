@@ -20,6 +20,8 @@ export interface PlanLimits {
   firmClients: number;
   /** Included monthly online invoice & vendor payout volume in cents. */
   paymentVolumeCents: number;
+  /** Included outbound document/reminder emails per workspace per UTC month. */
+  emailsPerMonth: number;
   /** Platform fee in basis points on card payments (ACH capped separately). */
   platformFeeBps: number;
   /** Whether the Owner Advisor (learned days-to-pay, hiring what-if, safe-cash runway) is included. */
@@ -68,6 +70,7 @@ export const PLANS: Plan[] = [
       entities: 2,
       firmClients: 1,
       paymentVolumeCents: 1_000_000,
+      emailsPerMonth: 50,
       platformFeeBps: 50,
       ownerAdvisorIncluded: false,
       seats: 1,
@@ -90,6 +93,7 @@ export const PLANS: Plan[] = [
       entities: 10,
       firmClients: 5,
       paymentVolumeCents: 5_000_000,
+      emailsPerMonth: 500,
       platformFeeBps: 35,
       ownerAdvisorIncluded: false,
       seats: 5,
@@ -112,6 +116,7 @@ export const PLANS: Plan[] = [
       entities: 50,
       firmClients: 25,
       paymentVolumeCents: 25_000_000,
+      emailsPerMonth: 2_500,
       platformFeeBps: 20,
       ownerAdvisorIncluded: true,
       seats: 25,
@@ -134,6 +139,7 @@ export const PLANS: Plan[] = [
       entities: 250,
       firmClients: 250,
       paymentVolumeCents: 250_000_000,
+      emailsPerMonth: 10_000,
       platformFeeBps: 10,
       ownerAdvisorIncluded: true,
       seats: 100,

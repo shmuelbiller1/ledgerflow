@@ -48,6 +48,16 @@ describe('D1: admin grant/effective-entitlement API matrix', { skip: !hasDb && '
   let db: Awaited<ReturnType<(typeof import('../server/db/firestore'))['getDb']>>;
   const api = (method: string, path: string, token = adminToken, body?: unknown) =>
     callApi(base, method, path, { token, body });
+  // E15: the server requires the previewId issued for the same input before it creates a grant.
+  const previewGrant = async (body: Record<string, unknown>, token = adminToken) => {
+    const preview = await api('POST', '/api/v1/admin/platform-grants/preview', token, body);
+    assert.equal(preview.status, 200, JSON.stringify(preview.json));
+    return (preview.json as { data: { previewId: string; ok: boolean } }).data;
+  };
+  const createGrant = async (body: Record<string, unknown>, token = adminToken) => {
+    const preview = await previewGrant(body, token);
+    return api('POST', '/api/v1/admin/platform-grants', token, { ...body, previewId: preview.previewId });
+  };
 
   before(async () => {
     prevEnv = useLiveApiEnv('d1-grant-matrix');
@@ -97,8 +107,9 @@ describe('D1: admin grant/effective-entitlement API matrix', { skip: !hasDb && '
       uid: targetUid, kind: 'complimentary', level: 'full', scope: 'all_owned_workspaces',
     });
     assert.equal(preview.status, 200, JSON.stringify(preview.json));
-    const p = (preview.json as { data: { ok: boolean; coversFutureWorkspaces: boolean; stillBilled: string[]; workspaces: Array<{ id: string; before: { effectivePlan: string; billingBypassed: boolean }; after: { effectivePlan: string; billingBypassed: boolean; planSource: string } }> } }).data;
+    const p = (preview.json as { data: { ok: boolean; previewId: string; coversFutureWorkspaces: boolean; stillBilled: string[]; workspaces: Array<{ id: string; before: { effectivePlan: string; billingBypassed: boolean }; after: { effectivePlan: string; billingBypassed: boolean; planSource: string } }> } }).data;
     assert.equal(p.ok, true);
+    assert.match(p.previewId, /^[0-9a-f]{64}$/);
     assert.equal(p.coversFutureWorkspaces, true);
     assert.deepEqual(p.stillBilled, ['D1 Paid']);
     assert.deepEqual(p.workspaces.map(w => w.id).sort(), [wsOwned, wsPaid].sort(), 'member-only workspace is not covered');
@@ -113,7 +124,7 @@ describe('D1: admin grant/effective-entitlement API matrix', { skip: !hasDb && '
 
     const created = await api('POST', '/api/v1/admin/platform-grants', adminToken, {
       uid: targetUid, kind: 'complimentary', level: 'full', scope: 'all_owned_workspaces',
-      reason: 'D1 matrix all-owned scope fixture',
+      reason: 'D1 matrix all-owned scope fixture', previewId: p.previewId,
     });
     assert.equal(created.status, 200, JSON.stringify(created.json));
     const data = (created.json as { data: { grant: { id: string }; workspaces: Array<{ id: string }>; coversFutureWorkspaces: boolean; stillBilled: string[] } }).data;
@@ -154,13 +165,13 @@ describe('D1: admin grant/effective-entitlement API matrix', { skip: !hasDb && '
   });
 
   it('D1/A4: selected-scope grant covers only named owned workspaces and not later workspaces; tester leaves the plan meter unchanged', async () => {
-    const rejected = await api('POST', '/api/v1/admin/platform-grants', adminToken, {
+    const rejected = await createGrant({
       uid: selectedUid, kind: 'tester', scope: 'selected_workspaces', workspaceIds: [wsMember],
       reason: 'D1 matrix selected non-owned fixture',
     });
     assert.equal(rejected.status, 400, JSON.stringify(rejected.json));
 
-    const created = await api('POST', '/api/v1/admin/platform-grants', adminToken, {
+    const created = await createGrant({
       uid: selectedUid, kind: 'tester', scope: 'selected_workspaces', workspaceIds: [wsSelectedA],
       reason: 'D1 matrix selected scope fixture',
     });
@@ -230,7 +241,8 @@ describe('D1: admin grant/effective-entitlement API matrix', { skip: !hasDb && '
       assert.notEqual((await db.collection('users').doc(targetUid).get()).data()?.role, 'admin', 'refused role change wrote nothing');
       const allowed = await api('POST', '/api/v1/admin/platform-grants/preview', fresh, { uid: targetUid, kind: 'tester', scope: 'all_owned_workspaces' });
       assert.equal(allowed.status, 200, 'a fresh AAL2 session reaches the read-only preview');
-      const freshWrite = await api('POST', '/api/v1/admin/platform-grants', fresh, body);
+      const previewId = (allowed.json as { data: { previewId: string } }).data.previewId;
+      const freshWrite = await api('POST', '/api/v1/admin/platform-grants', fresh, { ...body, previewId });
       assert.equal(freshWrite.status, 200, JSON.stringify(freshWrite.json));
       const grantId = (freshWrite.json as { data: { grant: { id: string } } }).data.grant.id;
       await api('POST', `/api/v1/admin/platform-grants/${grantId}/revoke`, fresh, { reason: 'D1 step-up fixture cleanup' });
@@ -246,7 +258,7 @@ describe('D1: admin grant/effective-entitlement API matrix', { skip: !hasDb && '
       uid: targetUid, kind: 'complimentary', level: 'growth', scope: 'all_owned_workspaces', aiCredits: 2500,
     });
     assert.equal(preview.status, 200, JSON.stringify(preview.json));
-    const p = (preview.json as { data: { ok: boolean; aiCredits: { grant: number; month: string }; workspaces: Array<{ id: string; before: { aiCreditsGranted: number }; after: { aiCreditsGranted: number } }> } }).data;
+    const p = (preview.json as { data: { ok: boolean; previewId: string; aiCredits: { grant: number; month: string }; workspaces: Array<{ id: string; before: { aiCreditsGranted: number }; after: { aiCreditsGranted: number } }> } }).data;
     assert.equal(p.ok, true);
     assert.equal(p.aiCredits.grant, 2500);
     assert.equal(p.aiCredits.month, new Date().toISOString().slice(0, 7));
@@ -255,9 +267,12 @@ describe('D1: admin grant/effective-entitlement API matrix', { skip: !hasDb && '
     assert.equal(ownedPreview.after.aiCreditsGranted, 2500);
     assert.equal((await db.collection('platformGrants').where('uid', '==', targetUid).get()).docs.filter(d => d.data().status === 'active').length, 0, 'preview writes no grant');
 
+    const selectedPreview = await previewGrant({
+      uid: targetUid, kind: 'complimentary', level: 'growth', scope: 'selected_workspaces', workspaceIds: [wsOwned], aiCredits: 2500,
+    });
     const created = await api('POST', '/api/v1/admin/platform-grants', adminToken, {
       uid: targetUid, kind: 'complimentary', level: 'growth', scope: 'selected_workspaces', workspaceIds: [wsOwned],
-      reason: 'D1 explicit AI-credit grant fixture', aiCredits: 2500,
+      reason: 'D1 explicit AI-credit grant fixture', aiCredits: 2500, previewId: selectedPreview.previewId,
     });
     assert.equal(created.status, 200, JSON.stringify(created.json));
     const data = (created.json as { data: { grant: { id: string; aiCredits?: number } } }).data;

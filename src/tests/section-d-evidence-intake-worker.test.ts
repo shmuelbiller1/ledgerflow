@@ -137,7 +137,7 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
 
     // Browser closes: no status polling is needed for the durable worker to make progress.
     const beforeDrain = await db.pool.query(`select count(*)::int as n from public."transactions" where workspace_id = $1`, [ws]);
-    const first = await drainBackgroundJobs(db, { workerId: 'worker-closed-browser', now: () => new Date(Date.now() + 1000) });
+    const first = await drainBackgroundJobs(db, { workspaceId: ws, workerId: 'worker-closed-browser', now: () => new Date(Date.now() + 1000) });
     assert.equal(first.completed, 1, JSON.stringify(first));
 
     const status = await request(base, 'GET', `/api/v1/workspaces/${ws}/agent-runs/${runId}`, ownerToken);
@@ -218,7 +218,7 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
     const started = await startRun(base, [`docD1_${tag}`, `docD2_${tag}`], `same-doc-${tag}`);
     assert.ok(started.status === 202 || started.status === 200, started.text);
     const runId = (started.json as { run: { id: string } }).run.id;
-    await drainBackgroundJobs(db, { workerId: 'worker-dedupe', now: () => new Date(Date.now() + 2000) });
+    await drainBackgroundJobs(db, { workspaceId: ws, workerId: 'worker-dedupe', now: () => new Date(Date.now() + 2000) });
 
     const status = await request(base, 'GET', `/api/v1/workspaces/${ws}/agent-runs/${runId}`, ownerToken);
     const run = (status.json as { run: { status: string; steps: Array<{ documentId: string; canonicalDocumentId: string; status: string; billId?: string }>; progress: { prepared: number; skippedDuplicates: number } } }).run;
@@ -264,7 +264,7 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
 
     // Worker 1 checkpoints one file and stops (lease left running, as if the process went away).
     const t0 = Date.now();
-    const partial = await drainBackgroundJobs(db, {
+    const partial = await drainBackgroundJobs(db, { workspaceId: ws,
       workerId: 'worker-stopped', limit: 1, maxJobs: 1, maxDocumentsPerJob: 1,
       now: () => new Date(t0),
     });
@@ -284,7 +284,7 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
 
     // After the lease expires, a new worker claims the same job and finishes only what is left.
     const t1 = t0 + 10 * 60_000;
-    const second = await drainBackgroundJobs(db, { workerId: 'worker-replacement', now: () => new Date(t1) });
+    const second = await drainBackgroundJobs(db, { workspaceId: ws, workerId: 'worker-replacement', now: () => new Date(t1) });
     assert.equal(second.completed, 1, JSON.stringify(second));
     const done = await request(base, 'GET', `/api/v1/workspaces/${ws}/agent-runs/${runId}`, ownerToken);
     const finalRun = (done.json as { run: { status: string; progress: { prepared: number; total: number }; steps: Array<{ documentId: string; status: string; billId?: string; sourceVersion: string; note?: string }> } }).run;
@@ -320,7 +320,7 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
     assert.equal(job?.status, 'cancelled');
     assert.equal(job?.payload.reservationId, undefined);
     assert.equal((await claimBackgroundJobs(db, { workerId: 'worker-after-cancel', now: new Date(Date.now() + 20 * 60_000) })).some(entry => entry.id === job?.id), false);
-    const drained = await drainBackgroundJobs(db, { workerId: 'worker-after-cancel-2', now: () => new Date(Date.now() + 30 * 60_000) });
+    const drained = await drainBackgroundJobs(db, { workspaceId: ws, workerId: 'worker-after-cancel-2', now: () => new Date(Date.now() + 30 * 60_000) });
     assert.equal(drained.claimed, 0);
     assert.equal(await assistantTraceCount(), tracesBefore, 'the cancelled run wrote no model turn');
   });
@@ -370,7 +370,7 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
       payload: { runId: `missing_${tag}`, documentIds: [`docH_${tag}`] }, actorUid: owner,
     });
     assert.equal(enqueued.created, true);
-    const result = await drainBackgroundJobs(db, { workerId: 'worker-direct', now: () => new Date(Date.now() + 40 * 60_000) });
+    const result = await drainBackgroundJobs(db, { workspaceId: ws, workerId: 'worker-direct', now: () => new Date(Date.now() + 40 * 60_000) });
     assert.ok(result.deadLettered >= 1);
     const failedJob = await findBackgroundJobByKey(db, { workspaceId: ws, kind: EVIDENCE_INTAKE_JOB_KIND, idempotencyKey: jobKey });
     assert.equal(failedJob?.status, 'dead_letter');
@@ -392,7 +392,7 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
     const started = await startRun(base, [docId], `repeat-${tag}`);
     assert.ok(started.status === 202 || started.status === 200, started.text);
     const firstRunId = (started.json as { run: { id: string } }).run.id;
-    await drainBackgroundJobs(db, { workerId: 'worker-repeat-1', now: () => new Date(Date.now() + 70_000) });
+    await drainBackgroundJobs(db, { workspaceId: ws, workerId: 'worker-repeat-1', now: () => new Date(Date.now() + 70_000) });
     const first = await readRun(base, firstRunId);
     const billId = first.run.steps[0].billId!;
     assert.ok(billId);
@@ -409,7 +409,7 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
     const secondStart = await startRun(base, [docId], `repeat-${tag}-2`);
     assert.ok(secondStart.status === 202 || secondStart.status === 200, secondStart.text);
     const secondRunId = (secondStart.json as { run: { id: string } }).run.id;
-    await drainBackgroundJobs(db, { workerId: 'worker-repeat-2', now: () => new Date(Date.now() + 80_000) });
+    await drainBackgroundJobs(db, { workspaceId: ws, workerId: 'worker-repeat-2', now: () => new Date(Date.now() + 80_000) });
     const second = await readRun(base, secondRunId);
     assert.equal(second.run.steps[0].status, 'skipped_duplicate');
     assert.equal(second.run.steps[0].billId, billId);
@@ -437,7 +437,7 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
     const thirdStart = await startRun(base, [docId], `repeat-${tag}-3`);
     assert.ok(thirdStart.status === 202 || thirdStart.status === 200, thirdStart.text);
     const thirdRunId = (thirdStart.json as { run: { id: string } }).run.id;
-    await drainBackgroundJobs(db, { workerId: 'worker-repeat-3', now: () => new Date(Date.now() + 90_000) });
+    await drainBackgroundJobs(db, { workspaceId: ws, workerId: 'worker-repeat-3', now: () => new Date(Date.now() + 90_000) });
     const third = await readRun(base, thirdRunId);
     assert.equal(third.run.steps[0].status, 'skipped_duplicate');
     assert.equal(third.run.steps[0].billId, billId);
@@ -465,7 +465,7 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
     const started = await startRun(base, [docId], `linked-${tag}`);
     assert.ok(started.status === 202 || started.status === 200, started.text);
     const runId = (started.json as { run: { id: string } }).run.id;
-    await drainBackgroundJobs(db, { workerId: 'worker-linked', now: () => new Date(Date.now() + 100_000) });
+    await drainBackgroundJobs(db, { workspaceId: ws, workerId: 'worker-linked', now: () => new Date(Date.now() + 100_000) });
     const result = await readRun(base, runId);
     assert.equal(result.run.steps[0].status, 'skipped_duplicate');
     assert.equal(result.run.steps[0].billId, oldBillId);
@@ -485,7 +485,7 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
     const started = await startRun(base, [docId], `no-ocr-${tag}`);
     assert.ok(started.status === 202 || started.status === 200, started.text);
     const runId = (started.json as { run: { id: string } }).run.id;
-    await drainBackgroundJobs(db, { workerId: 'worker-no-ocr', now: () => new Date(Date.now() + 110_000) });
+    await drainBackgroundJobs(db, { workspaceId: ws, workerId: 'worker-no-ocr', now: () => new Date(Date.now() + 110_000) });
     const result = await readRun(base, runId);
     assert.equal(result.run.status, 'succeeded');
     assert.equal(result.run.steps[0].status, 'needs_reading');
@@ -507,7 +507,7 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
     const started = await startRun(base, [docId], `ambiguous-${tag}`);
     assert.ok(started.status === 202 || started.status === 200, started.text);
     const runId = (started.json as { run: { id: string } }).run.id;
-    await drainBackgroundJobs(db, { workerId: 'worker-ambiguous', now: () => new Date(Date.now() + 115_000) });
+    await drainBackgroundJobs(db, { workspaceId: ws, workerId: 'worker-ambiguous', now: () => new Date(Date.now() + 115_000) });
     const result = await readRun(base, runId);
     assert.equal(result.run.status, 'succeeded');
     assert.equal(result.run.steps[0].status, 'needs_reading');
@@ -535,7 +535,7 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
     assert.ok(started.status === 202 || started.status === 200, started.text);
     const runId = (started.json as { run: { id: string } }).run.id;
     await db.collection('documents').doc(badId).delete();
-    await drainBackgroundJobs(db, { workerId: 'worker-bad-file', now: () => new Date(Date.now() + 120_000) });
+    await drainBackgroundJobs(db, { workspaceId: ws, workerId: 'worker-bad-file', now: () => new Date(Date.now() + 120_000) });
     const result = await readRun(base, runId);
     assert.equal(result.run.status, 'succeeded');
     const badStep = result.run.steps.find(step => step.documentId === badId)!;
@@ -584,7 +584,7 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
       workspaceId: ws, kind: EVIDENCE_INTAKE_JOB_KIND, idempotencyKey: missingKey,
       payload: { runId: `missing_run_${tag}`, documentIds: [], reservationId: traceId }, actorUid: owner,
     });
-    await drainBackgroundJobs(db, { workerId: 'worker-missing-reservation', now: () => new Date(Date.now() + 130_000) });
+    await drainBackgroundJobs(db, { workspaceId: ws, workerId: 'worker-missing-reservation', now: () => new Date(Date.now() + 130_000) });
     const trace = (await db.collection('billingLedgerTraces').doc(traceId).get()).data() as Record<string, unknown>;
     assert.notEqual((trace.assistantTurn as { reserved?: boolean }).reserved, true);
     assert.equal(trace.aiCredits, undefined, 'the dead-lettered job released its hold');
@@ -607,7 +607,7 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
     assert.ok(started.status === 202 || started.status === 200, started.text);
     const runId = (started.json as { run: { id: string } }).run.id;
     const t0 = Date.now();
-    const partial = await drainBackgroundJobs(db, {
+    const partial = await drainBackgroundJobs(db, { workspaceId: ws,
       workerId: 'worker-before-cancel', maxDocumentsPerJob: 1, now: () => new Date(t0),
     });
     assert.equal(partial.stopped, 1, JSON.stringify(partial));
@@ -617,7 +617,7 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
     assert.equal(cancel.status, 200, cancel.text);
     assert.equal((cancel.json as { run: { status: string } }).run.status, 'cancelled');
     assert.equal(await assistantTraceCount(), tracesBefore, 'cancel wrote no model turn');
-    const drained = await drainBackgroundJobs(db, { workerId: 'worker-after-cancel-heartbeat', now: () => new Date(t0 + 20 * 60_000) });
+    const drained = await drainBackgroundJobs(db, { workspaceId: ws, workerId: 'worker-after-cancel-heartbeat', now: () => new Date(t0 + 20 * 60_000) });
     assert.equal(drained.claimed, 0);
     const result = await readRun(base, runId);
     assert.equal(result.run.status, 'cancelled');
@@ -719,10 +719,10 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
     const bills = async () => (await db.collection('bills').where('workspaceId', '==', ws).where('number', '==', 'LK-1').get()).docs;
     const restore = await failLinks(docId, 1);
     try {
-      const first = await drainBackgroundJobs(db, { workerId: 'worker-link-1', maxJobs: 1, now: () => new Date(Date.now() + 150_000) });
+      const first = await drainBackgroundJobs(db, { workspaceId: ws, workerId: 'worker-link-1', maxJobs: 1, now: () => new Date(Date.now() + 150_000) });
       assert.equal(first.retried, 1, JSON.stringify(first));
       assert.equal((await bills()).length, 0, 'no unlinked draft is left behind');
-      await drainBackgroundJobs(db, { workerId: 'worker-link-2', now: () => new Date(Date.now() + 400_000) });
+      await drainBackgroundJobs(db, { workspaceId: ws, workerId: 'worker-link-2', now: () => new Date(Date.now() + 400_000) });
     } finally { await restore(); }
     const done = await readRun(base, runId);
     assert.equal(done.run.steps[0].status, 'prepared', JSON.stringify(done.run));
@@ -780,7 +780,7 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
     assert.ok(started.status === 202 || started.status === 200, started.text);
     const runId = (started.json as { run: { id: string } }).run.id;
     await db.collection('documents').doc(docId).delete();
-    await drainBackgroundJobs(db, { workerId: 'worker-all-failed', now: () => new Date(Date.now() + 140_000) });
+    await drainBackgroundJobs(db, { workspaceId: ws, workerId: 'worker-all-failed', now: () => new Date(Date.now() + 140_000) });
     const result = await readRun(base, runId);
     assert.equal(result.run.status, 'failed');
     assert.equal(result.run.steps[0].status, 'failed');
@@ -838,7 +838,7 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
     const firstStart = await startRun(base, [docId], `delete-retry-${tag}-1`);
     assert.ok(firstStart.status === 202 || firstStart.status === 200, firstStart.text);
     const firstRunId = (firstStart.json as { run: { id: string } }).run.id;
-    await drainBackgroundJobs(db, { workerId: 'worker-delete-1', now: () => new Date(Date.now() + 150_000) });
+    await drainBackgroundJobs(db, { workspaceId: ws, workerId: 'worker-delete-1', now: () => new Date(Date.now() + 150_000) });
     const first = await readRun(base, firstRunId);
     assert.equal(first.run.steps[0].status, 'prepared');
     const billId = first.run.steps[0].billId!;
@@ -850,7 +850,7 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
     const secondStart = await startRun(base, [docId], `delete-retry-${tag}-2`);
     assert.ok(secondStart.status === 202 || secondStart.status === 200, secondStart.text);
     const secondRunId = (secondStart.json as { run: { id: string } }).run.id;
-    await drainBackgroundJobs(db, { workerId: 'worker-delete-2', now: () => new Date(Date.now() + 160_000) });
+    await drainBackgroundJobs(db, { workspaceId: ws, workerId: 'worker-delete-2', now: () => new Date(Date.now() + 160_000) });
     const second = await readRun(base, secondRunId);
     assert.equal(second.run.status, 'succeeded');
     assert.equal(second.run.steps[0].status, 'prepared');
@@ -879,7 +879,7 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
     assert.equal(await assistantTraceCount(), tracesBefore + 1, 'the evidence run writes no assistant turn');
     const runRecord = (await db.collection('agentRuns').doc(runId).get()).data() as Record<string, unknown>;
     assert.equal(runRecord.reservationId, null);
-    await drainBackgroundJobs(db, { workerId: 'worker-no-model', now: () => new Date(Date.now() + 170_000) });
+    await drainBackgroundJobs(db, { workspaceId: ws, workerId: 'worker-no-model', now: () => new Date(Date.now() + 170_000) });
     assert.equal((await readRun(base, runId)).run.status, 'succeeded');
     assert.equal(await reservedCount(), 1, 'the evidence run still holds no turn after it finishes');
     assert.equal(await assistantTraceCount(), tracesBefore + 1);

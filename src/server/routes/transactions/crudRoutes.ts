@@ -25,6 +25,7 @@ import { refusedLabels, refusedLabelsMessage } from '../../../lib/requiredLabels
 import { documentPostedByServer } from '../../services/serverPostedDocuments';
 import { stripServerOwnedEntryFields } from '../../services/ledgerEditGuards';
 import { asManualJournal } from '../../journalEntryClass';
+import { refuseEntryFromBilledFile } from '../../services/billSourceGuard';
 import { settlesUnpostedRefusal } from '../../services/reconciliationAudit';
 
 function journalEditError(outcome: Exclude<CommandExecutionOutcome, { ok: true }>): { status: number; body: unknown } {
@@ -199,6 +200,7 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
       if (doc.exists) {
         throw new HttpError('Duplicate request processing: Transaction ID already exists', 409);
       }
+      await refuseEntryFromBilledFile(db, t, { ...validatedTx });
 
       // QT1: a gated journal create stamps the entry, so the API quota counts what it saved
       ledgerCreate(t, txRef, asManualJournal({

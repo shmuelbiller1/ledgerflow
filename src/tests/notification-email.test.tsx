@@ -90,6 +90,55 @@ describe('Who gets which email (database)', { skip: !url && 'LF_TEST_DATABASE_UR
     assert.equal(await svc.runNotificationDigest(db, new Date(Date.now() + 2000)), 0, 'nothing new since the last summary');
   });
 
+  test('one workspace at its email limit is left out of a daily digest; the other workspace is still sent', async () => {
+    const digestOnly = `${ws}_digest_partial`;
+    const healthyWs = `${ws}_healthy`;
+    const cappedWs = `${ws}_capped`;
+    const now = new Date(Date.now() + 5000);
+    const createdAt = new Date(now.getTime() - 1000).toISOString();
+    const month = new Date().toISOString().slice(0, 7);
+    try {
+      await db.collection('users').doc(digestOnly).set({
+        uid: digestOnly, email: `${digestOnly}@example.com`, notificationEmail: 'daily', lastDigestAt: '2020-01-01T00:00:00.000Z',
+      });
+      await db.collection('workspaces').doc(healthyWs).set({ id: healthyWs, name: 'Healthy Co', currency: 'USD', plan: 'free' });
+      await db.collection('workspaces').doc(cappedWs).set({ id: cappedWs, name: 'Capped Co', currency: 'USD', plan: 'free' });
+      await db.collection('notifications').doc(`${healthyWs}_n1`).set({
+        id: `${healthyWs}_n1`, workspaceId: healthyWs, uid: digestOnly, title: 'Healthy notice', message: 'Still delivered', read: false, createdAt,
+      });
+      await db.collection('notifications').doc(`${cappedWs}_n1`).set({
+        id: `${cappedWs}_n1`, workspaceId: cappedWs, uid: digestOnly, title: 'Capped notice', message: 'Left out today', read: false, createdAt,
+      });
+      for (let i = 0; i < 50; i++) {
+        await db.collection('emailEvents').doc(`${cappedWs}_cap_${i}`).set({
+          workspaceId: cappedWs, event: 'sent', timestamp: `${month}-01T00:00:00.000Z`,
+        });
+      }
+      outbox.length = 0;
+      await svc.runNotificationDigest(db, now);
+      const toMe = outbox.filter(m => m.to === `${digestOnly}@example.com`);
+      assert.equal(toMe.length, 1, 'the digest is still sent for the healthy workspace');
+      assert.match(toMe[0].text, /Healthy Co/);
+      assert.doesNotMatch(toMe[0].text, /Capped Co/);
+      assert.equal((await db.collection('users').doc(digestOnly).get()).data()?.lastDigestAt, now.toISOString());
+      const logged = await db.pool.query<{ n: number }>(
+        'select count(*)::int as n from public."emailEvents" where data->>\'workspaceId\' = $1 and data->>\'event\' = $2 and data->>\'kind\' = $3',
+        [healthyWs, 'sent', 'digest'],
+      );
+      assert.equal(Number(logged.rows[0]?.n || 0), 1, 'the healthy workspace digest email is logged');
+      const capped = await db.pool.query<{ n: number }>(
+        'select count(*)::int as n from public."emailEvents" where data->>\'workspaceId\' = $1 and data->>\'event\' = $2',
+        [cappedWs, 'sent'],
+      );
+      assert.equal(Number(capped.rows[0]?.n || 0), 50, 'no digest email is counted for the capped workspace');
+    } finally {
+      await db.pool.query('delete from public."notifications" where workspace_id = any($1::text[])', [[healthyWs, cappedWs]]);
+      await db.pool.query('delete from public."emailEvents" where workspace_id = $1', [cappedWs]);
+      await db.pool.query('delete from public."workspaces" where id = any($1::text[])', [[healthyWs, cappedWs]]);
+      await db.pool.query('delete from public.users where id = $1', [digestOnly]);
+    }
+  });
+
   test('the choice is read and saved by the server; an unknown one is refused', async () => {
     assert.equal(((await (await fetch(`${base}/api/v1/account/notification-email`)).json()) as { mode: string }).mode, 'off');
     const put = (mode: string) => fetch(`${base}/api/v1/account/notification-email`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ mode }) });

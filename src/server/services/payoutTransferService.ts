@@ -165,6 +165,9 @@ export async function sendPayoutTransfer(db: Firestore, stripe: Stripe, send: Se
       // This "no" answers this try (a wrong key, say), not an earlier one that never answered.
       const found = await earlierTransfer(stripe, send.workspaceId, transfer).catch(() => { throw unconfirmed(); });
       if (found) return markSent(db, send.paymentId, transfer, found);
+      // An empty lookup does not prove the earlier try sent nothing: it may still be running.
+      // Keep the payment and its unknown outcome until the daily settlement reconciles it.
+      throw unconfirmed();
     }
     return undo(db, send, transfer, messageOf(err));
   }
