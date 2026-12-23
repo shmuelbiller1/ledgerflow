@@ -41,9 +41,10 @@ so it is clear who to ask.
 - A comment you write on GitHub starts with `AI #N:`.
 
 **Big batches, few PRs (owner, 4 Dec):**
-- **One session = one branch = one PR.** Open the PR after your first task, then keep pushing to the same branch.
-- **Push every 3 to 5 tasks**, not after each one. CI cancels the older run when you push again
-  (`cancel-in-progress`), so only your newest push is tested; there is no queue to wait for.
+- **One session = one branch = one PR.** Open one draft PR and keep to the same branch.
+- **Push when the batch is done, not task by task** (owner, 23 Dec). Commit after each task. Every push starts a new run in
+  a line all pull requests share. If the session may end first, push what you have to the draft so nothing is lost.
+  The full rule: [`AGENTS.md`](AGENTS.md) "Fewer test runs, and review comments".
 - **Do not stop to ask.** Work the whole session (up to 3 hours). A question for the owner goes in the PR description
   under "Questions for the owner". For ordinary reversible choices state the default used. For material financial, security, billing, access, quota or retention policy do not invent a default: block the affected part and continue independent work.
 - **Before you start a task, check it is not already done on `main`** (many were finished on 2–4 Dec). If it is, tick it
@@ -75,7 +76,7 @@ so it is clear who to ask.
 2. **Keep your queue true.** Tick `[x]` only what has verified acceptance evidence, with the PR or commit; `[~]` for candidate or incomplete work with remaining gaps; strike out
    duplicates and say where they live.
 3. **Work through your queue, top to bottom, on one branch and one PR for the session** (owner, 18 Nov): one commit
-   per task, keep pushing to the same PR until the batch is done. Split only when two parts touch unrelated areas
+   per task, all in the same PR, pushed together when the batch is done. Split only when two parts touch unrelated areas
    and one might be held back. Money, database and security changes go in their own PR.
 4. **Let GitHub CI do the heavy testing** (owner, 18 Nov; this replaces ADR 0007's "run everything locally"). Before
    you push, run only the fast checks: the type check, ESLint on the files you changed, and the tests for the code
@@ -96,7 +97,7 @@ Rules that never change:
   money, posting, tax, stock, authorization or the database lists what to check under **"Needs independent audit"**
   and is merged only after an independent audit (AI #1 or another agent that did not write it).
   Never weaken a test, an authorization check or a financial safeguard to finish. Details: [`AGENTS.md`](AGENTS.md).
-- Only AI #1 merges, once CI is green and the review comments are dealt with. Never merge your own PR.
+- Only AI #1 merges, once CI is green and every review comment is fixed, listed in #1513 or answered. Never merge your own PR.
 - Docs-only changes may go straight to `main` (owner, 23 Nov) — **but first run the tests that read the docs**:
   `npx tsx --test src/tests/release-gate-table.test.ts src/tests/capabilities-guard.test.ts src/tests/help-pages-coverage.test.ts`
   and `node scripts/ci-doc-tests.mjs` (29 Nov: a docs push without them turned `main` red).
