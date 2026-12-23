@@ -459,6 +459,15 @@ test('a balanced journal entry stays balanced in a currency without decimals, an
   const yen = balancedInCurrency(entry, { from: 'USD', to: 'JPY', keep });
   assert.equal(yen.reduce((sum, l) => sum + l.debit - l.credit, 0), 0);
   assert.deepEqual(balancedInCurrency(yen, { from: 'JPY', to: 'USD', kept: keep }), entry);
+  // many small lines that round the same way: no line goes below zero or changes side
+  const many = [...Array.from({ length: 5 }, (_, i) => row(`d${i}`, 50, 0)), row('c1', 0, 125), row('c2', 0, 125)];
+  for (const list of [many, many.map(l => row(l.id, l.credit, l.debit)), Array.from({ length: 6 }, (_, i) => (i < 5 ? row(`s${i}`, 20, 0) : row('t', 0, 100)))]) {
+    const kept = {};
+    const there = balancedInCurrency(list, { from: 'USD', to: 'JPY', keep: kept });
+    assert.equal(there.reduce((sum, l) => sum + l.debit - l.credit, 0), 0);
+    assert.ok(there.every(l => l.debit >= 0 && l.credit >= 0 && l.amountCents === (l.debit || -l.credit)));
+    assert.deepEqual(balancedInCurrency(there, { from: 'JPY', to: 'USD', kept }), list);
+  }
   // an entry still being typed is not "balanced" for the person
   assert.deepEqual(balancedInCurrency([row('a', 50, 0)], { from: 'USD', to: 'JPY' }).map(l => l.debit), [1]);
 });

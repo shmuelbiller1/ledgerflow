@@ -96,21 +96,27 @@ export function journalLinesInCurrency<L extends { id?: string; debit: number; c
   });
 }
 
-/** Journal lines in another currency that balance if they did: what rounding leaves over goes on the largest line. */
+/**
+ * Journal lines in another currency that balance if they did. What rounding leaves over is added to the lighter side,
+ * one unit a line and the largest lines first, so no line turns negative or changes side.
+ */
 export function balancedInCurrency<L extends { id?: string; debit: number; credit: number; amountCents: number }>(lines: L[], change: CurrencyChange): L[] {
   const net = (list: L[]) => list.reduce((sum, line) => sum + (line.debit || 0) - (line.credit || 0), 0);
   const next = journalLinesInCurrency(lines, change);
   const over = net(next);
   if (over === 0 || net(lines) !== 0) return next;
-  const largest = next.reduce((best, line, i) => (Math.abs(line.amountCents) > Math.abs(next[best].amountCents) ? i : best), 0);
-  return next.map((line, i) => {
-    if (i !== largest) return line;
-    const debit = line.debit > 0 ? line.debit - over : 0, credit = line.debit > 0 ? 0 : line.credit + over;
+  const side = over > 0 ? 'credit' : 'debit';
+  // by what was typed: a small amount can round to 0 and still belongs to its side
+  const lighter = next.map((_, i) => i).filter(i => lines[i][side] > 0).sort((i, j) => lines[j][side] - lines[i][side]);
+  for (let left = Math.abs(over), k = 0; left > 0; left--, k++) {
+    const i = lighter[k % lighter.length];
+    const line = { ...next[i], [side]: next[i][side] + 1 };
+    next[i] = { ...line, amountCents: line.debit > 0 ? line.debit : -line.credit };
     // the amount as typed is still remembered: only what is shown for it changed
-    const id = line.id || `#${i}`;
-    for (const [key, shown] of [[`${id}.debit`, debit], [`${id}.credit`, credit]] as const) if (change.keep?.[key]) change.keep[key] = { ...change.keep[key], shown };
-    return { ...line, debit, credit, amountCents: debit > 0 ? debit : -credit };
-  });
+    const key = `${line.id || `#${i}`}.${side}`;
+    if (change.keep?.[key]) change.keep[key] = { ...change.keep[key], shown: line[side] };
+  }
+  return next;
 }
 
 /** A document in one of these has no ledger entry (invoicePosting.ts, billPosting.ts): saving it otherwise books it now. */
