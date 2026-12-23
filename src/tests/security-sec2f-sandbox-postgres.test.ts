@@ -241,6 +241,9 @@ describePostgresEs256('SEC-2f: sandbox accept authority and replay (HTTP/Postgre
     const journal = await f.reader.query('SELECT data FROM public.transactions WHERE workspace_id = $1 AND data->\'metadata\'->>\'paymentId\' = $2', [f.wsA, paymentId]);
     assert.equal(journal.rows.length, 1);
     assert.equal(journal.rows[0].data.currency, TEST_CURRENCY);
+    // the entry says it came from an accepted draft, and which one (src/lib/entryOrigin.ts)
+    assert.equal(journal.rows[0].data.entryOrigin?.via, 'flo_draft');
+    assert.equal(journal.rows[0].data.entryOrigin?.from?.kind, 'draft');
     const lines = journal.rows[0].data.lines as Array<{ accountId: string; amountCents: number }>;
     // 3000 minor received: Dr Cash 3000 / Cr AR 3000; no duplicate posting.
     assert.deepEqual(lines.map(line => [line.accountId, line.amountCents]).sort(), [[id('ar'), -3000], [id('cash'), 3000]].sort());

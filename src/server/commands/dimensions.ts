@@ -28,9 +28,11 @@ const consigneeMarkSchema = z.object({
   customerId: idSchema,
 }).strict();
 
+const currencySchema = trimmedText.regex(/^[A-Za-z]{3}$/, 'Currency must be a 3-letter ISO code.').transform(s => s.toUpperCase());
+
 const consignorUnitCostSchema = z.object({
   cents: nonnegativeInteger,
-  currency: trimmedText.regex(/^[A-Za-z]{3}$/, 'Currency must be a 3-letter ISO code.').transform(s => s.toUpperCase()),
+  currency: currencySchema,
 }).strict();
 
 const consignorMarkSchema = z.object({
@@ -50,6 +52,8 @@ const nodeSchema = z.object({
   status: z.enum(['active', 'archived']).optional(),
   parentId: idSchema.optional(),
   consignment: consignmentMarkSchema.nullable().optional(),
+  /** the currency a new document with this value starts in; it changes no saved document */
+  defaultCurrency: currencySchema.nullable().optional(),
   createdAt: z.string().max(40).optional(),
   // accepted and ignored: the server stamps the time, so a screen's clock cannot date a row
   updatedAt: z.string().max(40).optional(),
@@ -83,6 +87,7 @@ export const dimensionNodeInput = z.object({
     status: z.enum(['active', 'archived']).optional(),
     parentId: idSchema.nullable().optional(),
     consignment: consignmentMarkSchema.nullable().optional(),
+    defaultCurrency: currencySchema.nullable().optional(),
     // the screens send the moment they changed the row; the server's own clock is what is kept
     updatedAt: z.string().max(40).optional(),
   }).strict().optional(),

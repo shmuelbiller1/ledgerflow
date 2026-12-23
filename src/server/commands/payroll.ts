@@ -11,6 +11,7 @@ import { id200, optionalBool, nonempty, optionalId200, optionalText500, optional
  * the runner's transaction and audit writer, and checks every date in the file before posting.
  */
 
+import { withPersonOrigin } from '../utils/entryOriginContext';
 import { approvePayRun, payRunApprovalBudgetPreview, payRunBudgetPreview, postPayRun, rejectPayRun, setPayrollApproval, setPayrollPosting, undoPayRun } from '../services/payRunService';
 import { preparePayrollImport, preparePayrollJournals, type PayrollImportResult, type PreparedPayrollImport } from '../services/payrollImportService';
 import { FieldValue } from '../db/firestore';
@@ -313,7 +314,7 @@ export const payrollImportCommand: CommandDefinition<typeof payrollImportInput, 
     enforceBudgetControl(wsNow, warnings);
     const entries: PayrollImportResult['entries'] = [];
     for (const { payDate, ref, tx: entry } of journals) {
-      await ledgerWrite(tx, ref, { ...entry, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
+      await withPersonOrigin({ via: 'import' }, () => ledgerWrite(tx, ref, { ...entry, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() }));
       entries.push({ transactionId: ref.id, payDate: payDate.payDate, totals: payDate.totals });
     }
     return { currency, entries };

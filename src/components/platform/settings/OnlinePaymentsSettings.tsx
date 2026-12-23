@@ -68,7 +68,7 @@ function CompanyPayments({ workspaceId }: { workspaceId: string | null }) {
           answer = await read();
         } catch (err) {
           // what is saved is still shown, with "Check again" beside it
-          console.warn('[OnlinePayments] Stripe was not asked:', err);
+          if (live()) toast.error(commandErrorMessage(err, uiLanguageNow()) || t('loadFailed'));
         }
       }
       if (live()) { setStatus({ connection: connectionOf(answer), paymentsReady: answer.paymentsReady === true, canBePaidOnline: answer.canBePaidOnline === true }); setFailed(false); }
@@ -76,7 +76,7 @@ function CompanyPayments({ workspaceId }: { workspaceId: string | null }) {
       console.warn('[OnlinePayments] status not loaded:', err);
       if (live()) setFailed(true);
     }
-  }, [workspaceId]);
+  }, [workspaceId, t]);
 
   useEffect(() => {
     if (sample || !canChange) return;

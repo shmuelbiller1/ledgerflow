@@ -60,6 +60,8 @@ export interface DimensionNode {
   createdAt?: string;
   /** BF-05: marks a Location label value as ours held at a customer (`at-customer`) or supplier-owned held here (`from-supplier`). */
   consignment?: ConsignmentLocationMark | null;
+  /** ANY-7: the currency a new document carrying this value starts in (lib/currencyDefaults.ts); values under it follow it */
+  defaultCurrency?: string | null;
 }
 
 export interface SplitAllocation {
@@ -198,6 +200,8 @@ export interface Transaction {
   lockedAt?: string;
   paymentToken?: string;
   posted?: boolean;
+  /** How the entry came into the books; written once by the server (src/lib/entryOrigin.ts). */
+  entryOrigin?: import('../lib/entryOrigin').EntryOrigin;
 }
 
 export type ChartAccountType = 'asset' | 'liability' | 'equity' | 'income' | 'expense' | 'cost_of_goods' | 'revenue';
@@ -503,6 +507,8 @@ export interface FilterCriteria {
   selectedTypes?: string[];
   selectedClasses?: string[];
   selectedLocations?: string[];
+  /** how the entry came in (docs/PLAN.md §20): an entry channel, or `not_recorded` */
+  enteredVia?: string;
   includeSimulations?: boolean;
 }
 

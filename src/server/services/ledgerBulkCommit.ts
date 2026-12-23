@@ -1,4 +1,6 @@
 import { csvMoneyIn } from '../../lib/csvExport';
+import { withPersonOrigin } from '../utils/entryOriginContext';
+import { withOrigin } from './ledgerDoor';
 import { isDeepStrictEqual } from 'node:util';
 import { randomBytes } from 'node:crypto';
 import { ApprovalRefused, serverApproval } from './invoiceApprovalGuard';
@@ -513,7 +515,13 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
     for (const acc of missingEnsureAccounts) {
       t.set(db.collection('chartAccounts').doc(acc.id), { ...acc, workspaceId: wsId });
     }
-    validatedTransactions.forEach((tx, j) => t.create(refs[j], { ...tx, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() }));
+    // an entry made from a line of the statement in this same request names that line
+    const lineOf = new Map(bankLines.flatMap(b => (b.matchedTransactionId ? [[b.matchedTransactionId, b.id] as const] : [])));
+    validatedTransactions.forEach((tx, j) => {
+      const entry = { ...tx, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() };
+      const line = lineOf.get(tx.id);
+      t.create(refs[j], line ? withPersonOrigin({ via: 'bank_line', from: { kind: 'bankLine', id: line } }, () => withOrigin(entry)) : withOrigin(entry));
+    });
     stock.apply();
     // B-5 (docs/design/B-5-bank-line-provenance.md): the server records where the line came from and the
     // import it arrived in; the file name and row stay as the browser reported them

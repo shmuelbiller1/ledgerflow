@@ -1,5 +1,7 @@
+import { entryOriginFilterOf } from './entryOrigin';
 import { normalizeSearchText, unquoteSearchValue } from './textNormalization';
 import { FilterCriteria, ChartAccount, Transaction, TransactionLine, DimensionNode } from '../types';
+import { resolveAccountRole } from './accountUtils';
 import { lineLabelIsOneOf, lineLabelText } from './dimensionUtils';
 import type { SavedView } from '../stores/useSavedViewsStore';
 import { LedgerEngine } from '../kernel/ledger/LedgerEngine';
@@ -346,6 +348,8 @@ export class TransactionQueryEngine {
     const queryEndsWith = endsWithMatch ? normalizeSearchText(unquoteSearchValue(endsWithMatch[1]).trim()) : '';
     const queryContains = containsMatch ? normalizeSearchText(unquoteSearchValue(containsMatch[1]).trim()) : '';
 
+    const cashAccounts = new Set(activeView?.filter?.cashOnly ? accounts.filter(a => resolveAccountRole(a) === 'cash').map(a => a.id) : []);
+
     return normalized.filter(t => {
       // Identity Consistency Guard
       if (!t.id || !t._normalized) return false;
@@ -365,6 +369,8 @@ export class TransactionQueryEngine {
           if (!vFilter.accountTypes.includes(mainLineAccount.type)) return false;
         }
         
+        if (vFilter.cashOnly && !t.lines?.some(l => l.accountId && cashAccounts.has(l.accountId))) return false;
+
         if (vFilter.accountIds && vFilter.accountIds.length > 0) {
           if (!vFilter.accountIds.includes(t.lines?.[0]?.accountId || '')) return false;
         }
@@ -408,6 +414,7 @@ export class TransactionQueryEngine {
         if ((filterCriteria.selectedStatuses?.length ?? 0) > 0) {
           if (!filterCriteria.selectedStatuses?.includes(t.status || '')) return false;
         }
+        if (filterCriteria.enteredVia && entryOriginFilterOf(t) !== filterCriteria.enteredVia) return false;
         if ((filterCriteria.selectedTypes?.length ?? 0) > 0) {
           if (!filterCriteria.selectedTypes?.includes(t.type || '')) return false;
         }

@@ -109,7 +109,7 @@ describe('Support thread compatibility on PostgreSQL', { skip: !url && 'LF_TEST_
       assert.deepEqual([saved?.lastMessageBy, saved?.unreadForUser, saved?.unreadForAdmin], [admin, true, false]);
       const log = (await audits('SUPPORT_ADMIN_REPLY')).docs[0]?.data();
       assert.equal(log?.entityType, 'supportTicket');
-      assert.deepEqual(log?.details, { description: `Admin replied to support ticket ${ticketId}`, body: 'Please retry tomorrow.' });
+      assert.deepEqual(log?.details, { description: `Admin replied to support ticket ${ticketId}`, body: 'Please retry tomorrow.', entryOrigin: { via: 'person', command: 'support.reply' } });
       assert.deepEqual(await move(admin, { status: 'resolved' }), { status: 200, body: { status: 'ok' } });
       assert.deepEqual(await move(admin, { status: 'resolved' }), { status: 200, body: { status: 'ok' } });
       assert.equal((await audits('SUPPORT_TICKET_STATUS_CHANGE')).size, 2);

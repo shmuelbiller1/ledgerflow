@@ -19,6 +19,7 @@ import { useCurrentRole } from '../../../hooks/useCurrentRole';
 import { useUIStore } from '../../../stores/useUIStore';
 import { useAuthStore } from '../../../stores/useAuthStore';
 import MoneyDisplayPanel from './MoneyDisplayPanel';
+import PersonalCurrencyPanel from './PersonalCurrencyPanel';
 import InstallAppPanel from './InstallAppPanel';
 import { PaymentTermsSettings } from './PaymentTermsSettings';
 import { PaymentTypesSettings } from './PaymentTypesSettings';
@@ -353,6 +354,8 @@ export default function AppearanceSettings() {
               ))}
             </div>
           </div>
+
+          <PersonalCurrencyPanel />
 
           <MoneyDisplayPanel />
 

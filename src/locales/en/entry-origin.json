@@ -1,0 +1,14 @@
+{
+  "label": "How it was entered",
+  "all": "Entered any way",
+  "way.person": "By a person",
+  "way.bank_line": "From a bank line",
+  "way.import": "From an imported file",
+  "way.recurring": "By a repeating entry",
+  "way.flo_draft": "From an accepted Flo draft",
+  "way.app_draft": "From an accepted draft of a connected app",
+  "way.api": "By an API key",
+  "way.system": "By the system",
+  "way.not_recorded": "Not recorded",
+  "with": "{way}: {name}"
+}

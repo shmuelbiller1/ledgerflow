@@ -1,10 +1,16 @@
 import { useDocumentDefaults } from '../../hooks/useDocumentDefaults';
+import { useStartingCurrency } from '../../hooks/useStartingCurrency';
+import CurrencyDefaultNote from '../common/CurrencyDefaultNote';
+import { currencyDefaultText } from '../../locales/areas/currency-default';
+import { useArea } from '../../locales/useArea';
 import { matchPartyByName } from '../../lib/contacts';
 import { documentDefaultsOf } from '../../lib/documentDefaults';
 import { InvoiceModalFooter, InvoiceMoreOptionsSection } from './InvoiceModalOptionsAndFooter';
 import { useDialog } from '../../hooks/useDialog';
 import { useSuggestedRate } from '../../hooks/useSuggestedRate';
 import { documentCurrencies } from '../../lib/exchangeRates';
+import { useCataloguePrices } from '../../hooks/useCataloguePrices';
+import { documentInCurrency, linesInCurrency, mustAskForRate, NO_CURRENCY, rateMissing, rateWasTyped, takenAway } from '../../lib/documentCurrencyChange';
 import { latestDocumentFor } from '../../lib/repeatDocument';
 import { calculateDueDate, isFixedTerm, termsForCustomer } from '../../lib/paymentTerms';
 import { isArchivedParty } from '../../lib/contacts';
@@ -20,7 +26,7 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { nextDocumentNumber } from '../../services/documentNumbers';
 import PdfPreviewModal from '../ui/PdfPreviewModal';
-import { formatCurrency, safeConfirm } from '../../lib/utils';
+import { formatCurrency, getLocalDateISO, safeConfirm } from '../../lib/utils';
 import TaxExemptionNotice from './TaxExemptionNotice'; import { taxChoiceFor, type TaxJurisdictionPart } from '../../lib/tax/resolveLineTax'; import { lineTaxCategory, saleDestinationSnapshot } from '../../lib/tax/usInvoiceTax'; import CreditLimitRefusalPanel from './CreditLimitRefusalPanel'; import { reportCreditLimitRefusal } from '../../lib/creditLimitPrompt'; import { TaxCodeSuggestionPanel } from '../transactions/TaxCodeSuggestionPanel';
 import { customRateCode, documentTotals, effectiveRate, taxCodeFromRate, taxPercentShown as percentShown, taxPercentStored as percentStored, TAX_TREATMENTS } from '../../lib/taxCodes';
 import { depositAppliedCents } from '../../lib/documentMath';
@@ -121,6 +127,8 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
   const [termsInherited, setTermsInherited] = useState(false);
   // a due date typed by hand is kept when the customer changes to one with no usual terms
   const [dueDateEdited, setDueDateEdited] = useState(false);
+  // the rate fills itself in for another currency until the person types one (BA-06, I-23)
+  const [rateTyped, setRateTyped] = useState(false);
   if (isOpen && initialInvoice && initialInvoice !== filledFrom) {
     // Copy a changed pre-filled invoice once per opening (adjusting state during render).
     setFilledFrom(initialInvoice);
@@ -142,8 +150,9 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
     const defaultTax = !taxGiven && salesCodes.some(c => c.id === hints.taxCodeId) ? { taxCodeId: hints.taxCodeId } : {};
     setTermsInherited(Boolean(preset));
     setDueDateEdited(false);
+    setRateTyped(false);
     setInvoice(prev => (initialInvoice.id ? createInvoiceFormState(initialInvoice) : {
-      ...prev, ...defaultTax, ...initialInvoice,
+      ...prev, ...NO_CURRENCY, ...defaultTax, ...initialInvoice,
       ...(preset ? { paymentTerms: preset, dueDate: calculateDueDate(initialInvoice.date || prev.date || '', preset) } : {}),
     }));
     if (initialInvoice.items && initialInvoice.items.length > 0) {
@@ -210,11 +219,30 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
   const totals = documentTotals(total, invoice.discountCents || 0, taxCode, pricesIncludeTax, taxRounding);
   const depositCents = depositAppliedCents({ amountCents: totals.amountCents, depositCents: invoice.depositCents });
   const currency = invoice.currency || workspaceCurrency;
-  // the rate fills itself in for another currency until the person types one (BA-06, I-23)
-  const [rateTyped, setRateTyped] = useState(false);
+  const currencyText = useArea(currencyDefaultText);
+  const currencyParty = safeCustomers.find(c => c.id === invoice.customerId);
+  const savedCurrency = initialInvoice?.currency || workspaceCurrency;
+  // a line picked from the catalogue keeps the catalogue's price as the currency or the rate changes
+  const pricing = { currency, rate: rateMissing(invoice, currency, workspaceCurrency) ? 0 : invoice.exchangeRate ?? 1 };
+  const catalogue = useCataloguePrices<InvoiceEditorLine>({ items: inventoryItems, customerId: invoice.customerId, home: workspaceCurrency, pricing, document: initialInvoice, isOpen, setLines: setItems });
+  const setRate = (rate: number | undefined, used: Record<string, unknown> | undefined) =>
+    setInvoice(prev => ({ ...prev, exchangeRate: rate ?? 1, metadata: { ...prev.metadata, rateUsed: used } }));
+  const starting = useStartingCurrency({
+    isOpen, isNew: !editingExisting && !initialInvoice?.currency, party: currencyParty, lines: items, home: workspaceCurrency, current: currency,
+    untouched: [...items, ...(initialInvoice?.items || [])].every(i => !i.amountCents && !i.rateCents) && !invoice.discountCents && !invoice.depositCents && !invoice.retainageCents,
+    saved: editingExisting ? { currency: savedCurrency, rate: initialInvoice?.exchangeRate ?? 1, used: initialInvoice?.metadata?.rateUsed as Record<string, unknown> | undefined } : undefined,
+    onChange: (code, known, kept) => {
+      const change = { from: currency, to: code, kept }, keep = {};
+      setInvoice(prev => documentInCurrency(prev, change, known));
+      setItems(prev => linesInCurrency(prev, change));
+      setRateTyped(Boolean(known));
+      documentInCurrency(invoice, { ...change, keep }); linesInCurrency(items, { ...change, keep });
+      return keep;
+    },
+  });
   const rateNote = useSuggestedRate({
-    currency, homeCurrency: workspaceCurrency, enabled: !editingExisting && !rateTyped, docs: pastInvoices, date: invoice.date,
-    onRate: (rate, from) => setInvoice(prev => ({ ...prev, exchangeRate: rate, metadata: { ...prev.metadata, rateUsed: { rate, ...from } } })), // BM-06: where it came from
+    currency, homeCurrency: workspaceCurrency, enabled: (!editingExisting || currency !== savedCurrency) && !rateTyped, docs: pastInvoices, date: invoice.date,
+    onRate: (rate, from) => setRate(rate, { rate, ...from }), // BM-06: where it came from
   });
   // I-23: a new invoice for a customer can copy the lines of their latest invoice
   const lastForCustomer = !editingExisting && invoice.customerId
@@ -222,6 +250,8 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
   const linesEmpty = items.every(i => !i.description.trim() && !i.amountCents && !i.itemId);
   const repeatLast = () => {
     if (!lastForCustomer?.items) return;
+    // the copied amounts are in that invoice's currency
+    starting.follow(lastForCustomer.currency || workspaceCurrency);
     setItems(lastForCustomer.items.map(i => ({ ...i, id: crypto.randomUUID() })));
     setInvoice(prev => ({
       ...prev,
@@ -243,6 +273,10 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
     if (customProblem) { toast.error(customProblem); return; }
     if (!invoice.customerId) {
       showFieldError('inv-customer', 'Please select a customer');
+      return;
+    }
+    if (mustAskForRate({ document: invoice, currency, home: workspaceCurrency, savingAs: actionStatus, saved: initialInvoice })) {
+      showFieldError('inv-exchange-rate', currencyText('rateNeeded', { currency, home: workspaceCurrency }));
       return;
     }
     if ((invoice.depositCents || 0) > totals.amountCents) {
@@ -281,6 +315,9 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
         }),
         metadata: {
           ...(invoice.metadata || {}),
+          // a draft's catalogue lines still follow the catalogue when it is opened again (useCataloguePrices.ts)
+          catalogueLines: actionStatus === 'draft' ? catalogue.forDraft : undefined,
+          ...takenAway(initialInvoice?.metadata, { rateUsed: invoice.metadata?.rateUsed, catalogueLines: actionStatus === 'draft' && catalogue.forDraft }),
           customFields: invoiceCustomValues,
           ...(receipt ? { saleReceipt: true } : {}),
           memo,
@@ -314,12 +351,17 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
   // F-9/P2-63: refresh, back and closing the tab ask here; armed only for an open form with edits (Gitar #1033)
   useUnsavedChangesGuard(dirty, 'You have unsaved changes to this invoice. Leave anyway?', isOpen);
   // EU-B3: the open form is kept in this browser until it is saved or discarded (files are not kept)
-  const draftValue = { invoice, items, memo, terms };
+  const draftValue = { invoice, items, memo, terms, currencyPicked: starting.picked, catalogueLines: catalogue.followed };
   const restoreDraft = (kept: typeof draftValue) => {
     // a new invoice keeps the number it was just given; the kept one may have been used since
     setInvoice(prev => ({ ...kept.invoice, ...(prev.id ? {} : { number: prev.number }) }));
     setCustomTax(!kept.invoice.taxCodeId && Number(kept.invoice.taxRate) > 0);
     setItems(kept.items); setMemo(kept.memo); setTerms(kept.terms); setDirty(true);
+    // the rate typed and the currency chosen before stay the person's own (a draft from before this was kept: chosen)
+    const typed = rateWasTyped(kept.invoice);
+    setRateTyped(typed); catalogue.restored(kept.catalogueLines);
+    starting.restored(kept.invoice.currency || workspaceCurrency, kept.currencyPicked ?? true,
+      typed ? { rate: kept.invoice.exchangeRate ?? 1, used: kept.invoice.metadata?.rateUsed as Record<string, unknown> } : undefined);
   };
   const draft = useFormDraft({
     form: receipt ? 'sale-receipt' : 'invoice', label: receipt ? 'sale receipt' : 'invoice', workspaceId: currentWorkspaceId,
@@ -384,9 +426,6 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
                   onChange={(e) => {
                     // the existing customer the typed name means (exact first; a capitals/spaces match only when it is the only one)
                     const cust = matchPartyByName(safeCustomers, e.target.value, [initialInvoice?.customerId]).party;
-                    // a new invoice starts in the customer's currency (Y-22); an existing one keeps its own
-                    const custCurrency = cust && !editingExisting ? (cust.currency || workspaceCurrency) : null;
-                    const currencyChange = custCurrency && custCurrency !== currency ? { currency: custCurrency, exchangeRate: 1 } : {};
                     // a new invoice takes the customer's usual terms, and the due date follows (I-23)
                     const terms = !editingExisting ? termsForCustomer(cust as { id: string; paymentTerms?: string; groupId?: string } | undefined, pastInvoices, customerGroups) : null;
                     const termsChange = terms
@@ -398,7 +437,9 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
                     const hints = documentDefaultsOf(cust);
                     if (!editingExisting && cust) setItems(prev => prev.map(line => defaults.fill(line, hints)));
                     const defaultTax = defaults.taxAvailable() && !invoice.taxCodeId && !invoice.taxRate && salesCodes.some(c => c.id === hints.taxCodeId) ? { taxCodeId: hints.taxCodeId } : {};
-                    setInvoice({ ...invoice, ...defaultTax, customerId: cust ? cust.id : `new-${crypto.randomUUID()}`, customerName: e.target.value, ...currencyChange, ...termsChange });
+                    setInvoice({ ...invoice, ...defaultTax, customerId: cust ? cust.id : `new-${crypto.randomUUID()}`, customerName: e.target.value, ...termsChange });
+                    // a new invoice starts in the customer's currency (Y-22); an existing one keeps its own
+                    starting.partyChanged(cust);
                   }}
                   placeholder="Type or select customer"
                   className="input-field w-full px-5 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none font-bold"
@@ -438,11 +479,14 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
           <div className="space-y-4">
             <DocumentLineEditor
               side="invoice"
+              workspaceCurrency={workspaceCurrency}
+              exchangeRate={pricing.rate}
+              onItemsPriced={catalogue.picked}
               lines={items}
               onChange={setItems}
               createLine={() => defaults.fill({ id: crypto.randomUUID(), description: '', quantity: 1, rateCents: 0, amountCents: 0, accountId: '' }, !editingExisting ? documentDefaultsOf(safeCustomers.find(c => c.id === invoice.customerId)) : {})}
               fillDefaults={defaults.fill}
-              onFieldEdit={defaults.mark}
+              onFieldEdit={(lineId, field) => { if (field === 'price') catalogue.typed(lineId); else defaults.mark(lineId, field); }}
               accounts={safeAccounts}
               currency={currency}
               date={invoice.date || ''}
@@ -504,11 +548,19 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
             workspaceCurrency={workspaceCurrency}
             currency={currency}
             currencyChoices={currencyChoices}
+            onCurrencyPicked={starting.pick}
+            rateShown={rateMissing(invoice, currency, workspaceCurrency) ? undefined : invoice.exchangeRate ?? 1}
+            onRate={rate => {
+              const used = rate ? { rate, date: invoice.date || getLocalDateISO(), source: 'typed' } : undefined;
+              setRateTyped(true); starting.rememberRate(rate ? { rate, used } : undefined);
+              setRate(rate, used);
+            }}
+            currencyNote={!editingExisting && <CurrencyDefaultNote current={currency} home={workspaceCurrency} start={starting.start} labels={starting.labels}
+              party={currencyParty ? { id: currencyParty.id, name: currencyParty.name, collection: 'customers' } : null} />}
             paymentTermDays={paymentTermDays}
             setTermsInherited={setTermsInherited}
             setDueDateEdited={setDueDateEdited}
-            setRateTyped={setRateTyped}
-            rateNote={rateNote}
+            rateNote={currency === workspaceCurrency ? null : `${rateNote ? `${rateNote}. ` : ''}${currencyText('rateIsEstimate')}`}
             memo={memo}
             setMemo={setMemo}
             terms={terms}
