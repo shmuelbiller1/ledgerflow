@@ -1,20 +1,21 @@
 /**
  * E-29: QuickBooks Desktop **IIF** (Intuit Interchange Format) → the existing validated record-import
- * tables (Settings → Import data). Lists only: accounts, customers, vendors, items.
+ * tables (Settings → Import data). Lists: accounts, customers, vendors, items.
  *
  * IIF is tab-separated. A line beginning with `!` is a section: `!ACCNT` followed by the column names
  * of that section, then one row per record starting with the same word. QuickBooks also writes
  * transaction sections (`!TRNS` / `!SPL` / `!ENDTRNS`) — journals, invoices, bills, payments.
  *
- * **Those are refused, not imported.** Importing them would post money through a list importer, which
- * is not what this path may do (posting belongs to the document paths, with their own validation). The
- * reader counts them and reports it, so the user is told rather than silently short-changed.
+ * Transactions are read too — as structured groups, so the screen can review them before posting
+ * (E-54, `parseIifTransactions` in src/lib/iifTransactions.ts). An unbalanced group or one whose cells
+ * cannot be read is refused with its line numbers; nothing is posted by a list reader.
  *
  * Nothing here guesses: an account with an unrecognised QuickBooks type is reported with its line
  * number instead of being given a type, a row without a name is reported, and a section whose header
  * never appeared is reported.
  */
 import type { ImportKind } from './recordImport';
+import { parseIifTransactions, type IifTransactionGroup } from './iifTransactions';
 
 export type IifKind = ImportKind;
 
@@ -22,7 +23,12 @@ export interface IifReadResult {
   /** Ready-to-import tables, one per kind: a header row plus records, in the app's own column names. */
   tables: Record<IifKind, string[][]>;
   counts: Record<IifKind, number>;
-  /** Transaction records found and deliberately not imported (journals, invoices, bills, payments). */
+  /**
+   * The transaction groups the file carries: every TRNS/SPL/ENDTRNS block, read with its line
+   * numbers. `transactionsRefused` is the number of those that are refused (unbalanced or unreadable).
+   */
+  transactions: IifTransactionGroup[];
+  /** How many transaction groups are refused (they are refused with their line numbers inside `transactions`). */
   transactionsRefused: number;
   /** Rows and sections that could not be read, with the file line number and the reason. */
   skipped: Array<{ line: number; type: string; reason: string }>;
@@ -90,9 +96,11 @@ export function decodeIifBytes(bytes: ArrayBuffer | Uint8Array): string {
 
 /**
  * Reads an IIF file into import tables.
+ * `currency` is the currency the file's amounts are in (the books' own currency in the app); there is
+ * no default because the IIF format does not declare one — the caller must say.
  * Throws only when the file is not IIF at all; everything else is reported in `skipped`.
  */
-export function readIif(content: string): IifReadResult {
+export function readIif(content: string, currency: string): IifReadResult {
   if (!content.trim()) throw new Error('The file is empty.');
   const lines = content.split(/\r?\n/);
   const tables: Record<IifKind, string[][]> = {
@@ -104,9 +112,11 @@ export function readIif(content: string): IifReadResult {
   const headers = new Map<string, string[]>();
   const skipped: IifReadResult['skipped'] = [];
   const unknownSections: string[] = [];
-  let transactionsRefused = 0;
   let sawHeader = false;
   let sawTransactionSection = false;
+
+  const transactions = parseIifTransactions(content, currency);
+  const transactionsRefused = transactions.filter(group => group.issues.length > 0).length;
 
   for (let index = 0; index < lines.length; index++) {
     const line = lines[index];
@@ -115,11 +125,12 @@ export function readIif(content: string): IifReadResult {
     const type = clean(parts[0]).toUpperCase();
     const lineNumber = index + 1;
 
-    if (type === '!HDR') { sawHeader = true; continue; }
+    if (type === '!HDR' || type === 'HDR') { sawHeader = true; continue; }
 
     // QuickBooks writes one record per transaction line: `TRNS` for the header, `SPL` for each split.
-    // The `!TRNS`/`!SPL`/`!ENDTRNS` lines are only markers, so only real records are counted.
-    if (type === 'TRNS' || type === 'SPL') { transactionsRefused++; continue; }
+    // Transaction blocks are read by parseIifTransactions (see the file header), not by this loop,
+    // which is the lists reader.
+    // Transaction blocks — headers and records — are read by parseIifTransactions, not this loop.
     if (TRANSACTION_SECTIONS.has(type.replace(/^!/, ''))) { sawTransactionSection = true; continue; }
 
     if (type.startsWith('!')) {
@@ -191,7 +202,7 @@ export function readIif(content: string): IifReadResult {
     ]);
   }
 
-  if (!sawHeader && !sawTransactionSection && !transactionsRefused && ![...headers.keys()].length) {
+  if (!sawHeader && !sawTransactionSection && transactions.length === 0 && ![...headers.keys()].length) {
     throw new Error('This does not look like a QuickBooks IIF file: no !HDR and no list sections were found.');
   }
 
@@ -201,5 +212,5 @@ export function readIif(content: string): IifReadResult {
     vendors: tables.vendors.length - 1,
     items: tables.items.length - 1,
   };
-  return { tables, counts, transactionsRefused, skipped, unknownSections };
+  return { tables, counts, transactions, transactionsRefused, skipped, unknownSections };
 }
