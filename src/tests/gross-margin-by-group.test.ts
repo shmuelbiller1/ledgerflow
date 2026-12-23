@@ -30,7 +30,7 @@ const invoices = [
   invoice({ id: 'i3', date: '2026-02-20', status: 'draft', items: [{ id: 'l5', itemId: 'a', quantity: 99, amountCents: 99_000 }] }),
 ];
 
-const report = grossMarginByItemGroup({
+const report = grossMarginByItemGroup({ baseCurrency: 'USD',
   invoices: invoices as never, items: items as never, transactions: [], accounts: [],
   months: ['2026-01', '2026-02'],
 });

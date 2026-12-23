@@ -1,5 +1,5 @@
 import Decimal from 'decimal.js';
-import { currencyDigits, openBooksCurrency } from './currencyMinorUnits';
+import { currencyDigits, openBooksCurrency, UNNAMED_BOOKS_CURRENCY } from './currencyMinorUnits';
 import { readBrowserWorkspacePrefs } from './workspacePrefs';
 import { isPlainDecimal } from './textShape';
 
@@ -73,24 +73,24 @@ export const getCurrencyDivisor = (currency?: string): number => 10 ** currencyD
  */
 export function formatMoney(
   cents: number | undefined | null,
-  currency?: string,
+  currency: string | null | undefined,
   moneyDisplay?: MoneyDisplaySettings,
 ): string {
-  const targetCurrency = currency || 'USD';
+  const targetCurrency = currency || UNNAMED_BOOKS_CURRENCY;
   return moneyText(cents, targetCurrency, getCurrencyFractionDigits(targetCurrency), moneyDisplay);
 }
 
 const readWindowBaseCurrency = openBooksCurrency;
 
 /** Numeric chart value in the same major units as formatCurrency; never parse display text. */
-export function currencyChartValue(cents: number, currency?: string): number {
+export function currencyChartValue(cents: number, currency: string | null | undefined): number {
   const target = currency || readWindowBaseCurrency();
   return cents / getCurrencyDivisor(target);
 }
 
 export function formatCurrency(
   cents: number | undefined | null,
-  currency?: string,
+  currency: string | null | undefined,
   moneyDisplay?: MoneyDisplaySettings,
 ): string {
   const targetCurrency = currency || readWindowBaseCurrency();
@@ -103,7 +103,7 @@ export function formatCurrency(
  */
 export function formatDollars(
   dollars: number | undefined | null,
-  currency?: string,
+  currency: string | null | undefined,
   moneyDisplay?: MoneyDisplaySettings,
 ): string {
   const safeDollars = (dollars === undefined || dollars === null || Number.isNaN(dollars)) ? 0 : dollars;
@@ -119,7 +119,7 @@ export function formatDollars(
 export function formatSignedAmount(
   cents: number,
   direction: 'in' | 'out' | 'none',
-  currency?: string,
+  currency: string | null | undefined,
   moneyDisplay?: MoneyDisplaySettings,
 ): string {
   const sign = direction === 'in' ? '+' : direction === 'out' ? '\u2212' : '';
@@ -231,6 +231,7 @@ export function readAmountCents(val: string | null | undefined, opts: { locale?:
   const letters = plainAmountText(text).replace(/[A-Za-z]{1,3}(?=\s*\p{Sc})/gu, '').match(/[A-Za-z]+/g) || [];
   if (letters.some(w => w.length !== 3)) return null;
   try {
+    // currency-fixed: the caller's, in opts
     return parseAmountToCents(text, opts);
   } catch {
     return null;

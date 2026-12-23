@@ -348,7 +348,7 @@ describe('the shared statement table (P&L and balance sheet columns)', () => {
   test('the columns CSV carries the subtotal it shows', () => {
     const pl = computeProfitAndLoss(chart, ledger, period.startDate, period.endDate);
     const rows = statementRows(chart, pl);
-    const csv = statementColumnCsv(rows, [{ period, data: pl }], false, false, chart);
+    const csv = statementColumnCsv(rows, [{ period, data: pl }], false, false, chart, undefined, 'USD');
     assert.deepEqual(csv.rows.find(row => row[0] === 'Total Sales'), ['Total Sales', '', '500.00']);
     assert.deepEqual(csv.rows.find(row => row[0] === 'Product sales'), ['Product sales', '4100', '300.00']);
     assert.deepEqual(csv.rows.find(row => row[0] === 'Total Income'), ['Total Income', '', '500.00']);

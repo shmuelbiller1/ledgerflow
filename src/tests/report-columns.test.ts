@@ -257,7 +257,7 @@ test("CSV includes the displayed cents, percentages, comparison amounts and zero
     previous,
   );
   const rows = statementRows(accounts, columns[0].data);
-  const csv = statementColumnCsv(rows, columns, true, true);
+  const csv = statementColumnCsv(rows, columns, true, true, undefined, undefined, 'USD');
   assert.equal(csv.headers.length, 7);
   assert.deepEqual(
     csv.rows.find((row) => row[0] === "מכירות Sales"),
@@ -273,7 +273,7 @@ test("CSV includes the displayed cents, percentages, comparison amounts and zero
     rows,
     computeReportColumns("pl", accounts, [], periods),
     false,
-    true,
+    true, undefined, undefined, 'USD',
   );
   assert.deepEqual(
     missing.rows.find((row) => row[0] === "Net income")?.slice(3),

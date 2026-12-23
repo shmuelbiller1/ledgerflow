@@ -42,7 +42,7 @@ interface DatedDoc { date?: string; status?: string; deletedAt?: unknown }
 export interface CloseChecklistInput {
   month: string;
   /** Workspace home currency, used to compare foreign-currency documents with their postings. */
-  baseCurrency?: string;
+  baseCurrency: string;
   transactions: Transaction[];
   bankLines: Array<{ date?: string; status?: string; matchedTransactionId?: string | null }>;
   invoices: Invoice[];

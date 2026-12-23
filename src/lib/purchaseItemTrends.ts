@@ -27,7 +27,7 @@ export function purchaseTrendStart(endDate: string): string {
   return addToDateISO(`${endDate.slice(0, 7)}-01`, { months: -11 });
 }
 
-export function purchaseItemTrends(items: InventoryItem[], bills: Bill[], endDate: string, homeCurrency = 'USD'): PurchaseItemTrend[] {
+export function purchaseItemTrends(items: InventoryItem[], bills: Bill[], endDate: string, homeCurrency: string): PurchaseItemTrend[] {
   const from = purchaseTrendStart(endDate);
   const names = new Map(items.map(item => [item.id, item.name]));
   const register = purchaseRegister(bills.filter(bill => !isOpeningBalanceDocument(bill)), id => names.get(id) || '', from, endDate);

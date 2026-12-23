@@ -64,7 +64,7 @@ export interface ProjectProfitabilityInput {
   dimensionNodes?: DimensionNode[];
   startDate?: string;
   endDate?: string;
-  baseCurrency?: string;
+  baseCurrency: string;
 }
 
 function inRange(date: string | undefined, start?: string, end?: string): boolean {
@@ -78,7 +78,7 @@ function inRange(date: string | undefined, start?: string, end?: string): boolea
 const pct = (denom: number, num: number): number | null => (denom === 0 ? null : Math.round((num / denom) * 10000) / 100);
 
 export function computeProjectProfitability(input: ProjectProfitabilityInput): ProjectProfitabilityRow[] {
-  const { invoices, transactions, accounts, items = [], projects, dimensionNodes, startDate, endDate, baseCurrency = 'USD' } = input;
+  const { invoices, transactions, accounts, items = [], projects, dimensionNodes, startDate, endDate, baseCurrency } = input;
   const itemCost = new Map(items.map(i => [i.id, i.unitCostCents]));
   const posted = postedCogsByInvoiceLine(transactions, accounts);
   type Accum = { project: string; revenueCents: number; invoiceCostCents: number; expenseCents: number; costIsEstimate: boolean };

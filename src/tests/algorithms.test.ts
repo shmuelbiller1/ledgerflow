@@ -13,7 +13,7 @@ import { isPostable, isSimulationTransaction } from '../lib/txFilters.js';
 describe('Financial Algorithms & Platform Semantics Test Suite', () => {
   test('Altman Z-Score computes correctly and avoids division by zero', () => {
     const computeFn = ALTMAN_Z_SCORE_ALGO.compute;
-    const ctxEmpty = buildAlgorithmContext([], [], '2026-09-06', { start: '2026-01-01', end: '2026-12-31' });
+    const ctxEmpty = buildAlgorithmContext([], [], '2026-09-06', { start: '2026-01-01', end: '2026-12-31' }, 'USD');
     const resEmpty = computeFn(ctxEmpty, { publicCompany: 0 });
     assert.equal(resEmpty.metrics[0].value, 'N/A');
 
@@ -32,7 +32,7 @@ describe('Financial Algorithms & Platform Semantics Test Suite', () => {
       ]}
     ];
 
-    const ctx = buildAlgorithmContext(transactions as unknown as Transaction[], accounts as unknown as ChartAccount[], '2026-09-06', { start: '2026-01-01', end: '2026-12-31' });
+    const ctx = buildAlgorithmContext(transactions as unknown as Transaction[], accounts as unknown as ChartAccount[], '2026-09-06', { start: '2026-01-01', end: '2026-12-31' }, 'USD');
     const res = computeFn(ctx, { publicCompany: 0 });
     assert.ok(res.metrics.length > 0);
   });
@@ -84,7 +84,7 @@ describe('Financial Algorithms & Platform Semantics Test Suite', () => {
       ]
     }) as unknown as Transaction);
 
-    const ctx = buildAlgorithmContext(txs, accounts as unknown as ChartAccount[], '2026-06-11', { start: '2026-06-01', end: '2026-06-11' });
+    const ctx = buildAlgorithmContext(txs, accounts as unknown as ChartAccount[], '2026-06-11', { start: '2026-06-01', end: '2026-06-11' }, 'USD');
     const res = EXPENSE_VELOCITY_ALGO.compute(ctx, { spikeThresholdPct: 50, movingAverageDays: 7 });
 
     assert.ok(res.metrics.length >= 3);
@@ -131,7 +131,7 @@ describe('Financial Algorithms & Platform Semantics Test Suite', () => {
       ]
     }) as unknown as Transaction);
 
-    const ctx = buildAlgorithmContext(txs, accounts as unknown as ChartAccount[], '2026-05-12', { start: '2026-05-01', end: '2026-05-12' });
+    const ctx = buildAlgorithmContext(txs, accounts as unknown as ChartAccount[], '2026-05-12', { start: '2026-05-01', end: '2026-05-12' }, 'USD');
     const res = MONTE_CARLO_ALGO.compute(ctx, { simulationDays: 90, iterations: 10 });
 
     assert.ok(res.metrics.length > 0);
@@ -147,7 +147,7 @@ describe('Financial Algorithms & Platform Semantics Test Suite', () => {
       { id: 'fa1', name: 'CNC Milling Machine', type: 'asset', category: 'Fixed Assets', balanceCents: 10000000 }
     ];
 
-    const ctx = buildAlgorithmContext([], accounts as unknown as ChartAccount[], '2026-01-01', { start: '2026-01-01', end: '2026-12-31' });
+    const ctx = buildAlgorithmContext([], accounts as unknown as ChartAccount[], '2026-01-01', { start: '2026-01-01', end: '2026-12-31' }, 'USD');
     const res = assetAmortizer.compute(ctx, { life: 5, salvageValuePct: 10, taxRate: 25, convention: 'half-year' });
 
     assert.ok(res.metrics.length > 0);

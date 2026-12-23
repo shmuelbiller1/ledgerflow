@@ -38,7 +38,7 @@ export function customerCohortReport(
   asOfDate: string,
   cohortWindowMonths = 12,
   ageMonths = 12,
-  baseCurrency = 'USD',
+  baseCurrency: string,
 ): CustomerCohortReport {
   if (!validCustomReportPeriod({ startDate: asOfDate, endDate: asOfDate }))
     throw new Error('Choose a valid report end date.');

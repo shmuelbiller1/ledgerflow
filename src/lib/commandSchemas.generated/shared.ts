@@ -19,6 +19,7 @@ const schemaPart13 = ["groupId"] as const;
 const schemaPart_322c033e9ae2ad8c7d2e9e321971a6136cc7463f697cd2a11006c4870112ed1e = ["currency"] as const;
 const schemaPart14 = ["payRunId"] as const;
 const schemaPart15 = ["required"] as const;
+const schemaPart_0e6f75a18d6bf894f0d9b6d14396644f4745b2c71556c0f9b73992eac0d0c07d = ["from", "to"] as const;
 const schemaPart16 = ["id", "data"] as const;
 const schemaPart17 = ["invoiceId"] as const;
 const schemaPart18 = ["customerId"] as const;
@@ -1141,6 +1142,7 @@ export const COMMAND_SCHEMA_PARTS = {
   part_322c033e9ae2ad8c7d2e9e321971a6136cc7463f697cd2a11006c4870112ed1e: schemaPart_322c033e9ae2ad8c7d2e9e321971a6136cc7463f697cd2a11006c4870112ed1e,
   part14: schemaPart14,
   part15: schemaPart15,
+  part_0e6f75a18d6bf894f0d9b6d14396644f4745b2c71556c0f9b73992eac0d0c07d: schemaPart_0e6f75a18d6bf894f0d9b6d14396644f4745b2c71556c0f9b73992eac0d0c07d,
   part16: schemaPart16,
   part17: schemaPart17,
   part18: schemaPart18,

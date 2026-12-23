@@ -1,3 +1,4 @@
+import { documentCurrency } from './bookCurrency';
 import { currencyDigits, minorToMajor, openBooksCurrency } from './currencyMinorUnits';
 import { AutoRule, ChartAccount, DimensionNode, Transaction, TransactionLine } from '../types';
 import { lineLabel } from './canonicalLineDimensions';
@@ -168,7 +169,7 @@ function previewFinancialAction(rule: AutoRule, tx: Transaction, context?: RuleA
   const targetRole = resolveAccountRole(target);
   if (kind === 'expense' && (transfer || !['expense', 'cogs'].includes(targetRole) || tx.type === 'income')) return refuse('An expense needs an existing expense/COGS account and an expense or journal entry.');
   const currentCounter = accounts.get(counter.accountId);
-  const unit = (account: ChartAccount) => account.currency || context.currency || 'USD';
+  const unit = (account: ChartAccount) => documentCurrency(account, context);
   if (!currentCounter || unit(currentCounter) !== unit(target) || (transfer && unit(bank) !== unit(target))) return refuse('Choose an account in the same currency; a rule does not convert money.');
   const lines = tx.lines.map(line => {
     if (line.accountId === bank.id) return line;

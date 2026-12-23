@@ -1,3 +1,4 @@
+import { booksCurrency } from '../../lib/bookCurrency';
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import type { DocumentData, Firestore, Transaction } from '../db/firestore';
 import { transactionRunner } from '../db/pg/commandStage';
@@ -499,8 +500,7 @@ export async function verifyAndRebuildWorkspaceTransactionLines(
   const txSnap = await db.collection('transactions').where('workspaceId', '==', workspaceId).get();
   // CUR-4: the books' currency, read once (USD for an old workspace with none set, as the SQL projection does)
   const workspaceSnap = await db.collection('workspaces').doc(workspaceId).get();
-  const workspaceCurrency = workspaceSnap.exists ? workspaceSnap.data()?.currency : undefined;
-  const booksCurrency = typeof workspaceCurrency === 'string' && workspaceCurrency.trim() ? workspaceCurrency.trim() : 'USD';
+  const homeCurrency = booksCurrency(workspaceSnap.exists ? workspaceSnap.data() : undefined);
   let projectedLines = 0;
   let postableNetBaseCents = 0;
   for (const doc of txSnap.docs) {
@@ -525,7 +525,7 @@ export async function verifyAndRebuildWorkspaceTransactionLines(
       // CUR-4: the same rule as lf_extract_transaction_lines_in and settleHomeCurrency — a foreign rate converts
       // across minor-unit exponents (EUR cents at 150 into yen is × 1.5, not × 150); rate-1 lines are already home
       const rate = Number(rawLine.exchangeRate ?? data.exchangeRate ?? 1);
-      const factor = rate !== 1 && rate > 0 && Number.isFinite(rate) && entryCurrency ? minorUnitRate(rate, entryCurrency, booksCurrency) : rate;
+      const factor = rate !== 1 && rate > 0 && Number.isFinite(rate) && entryCurrency ? minorUnitRate(rate, entryCurrency, homeCurrency) : rate;
       const base = typeof rawLine.baseAmountCents === 'number'
         ? rawLine.baseAmountCents
         : Math.round(Number(rawLine.amountCents || 0) * factor);
@@ -580,7 +580,7 @@ export async function exportWorkspaceBackup(db: Firestore, workspaceId: string, 
   payload.metadata = {
     counts,
     transactionCount: counts.transactions || 0,
-    currency: (wsData.currency as string) || 'USD',
+    currency: booksCurrency(wsData),
     exportedBy,
     serverAuthoritative: true,
   };

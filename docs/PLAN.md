@@ -500,7 +500,7 @@ moves to a new country. What each of them needs:
 | A label value or company (an LLC, a branch) that brings its own currency | Works for new invoices, bills and entries, and a branch follows its company (#1570). It is optional and can be changed on every form. |
 | Companies with separate books in different currencies, added up in one | Works: Group Summary. |
 | A report of one set of books, or of one label value, in another currency | Not built: ANY-9 in #1319. |
-| The wrong home currency was picked at the start | Not built, refused today: ANY-8 (a). First to build. |
+| The wrong home currency was picked at the start | Built (#1599): the owner corrects it in Settings and the numbers stay the same. Refused, with the reason, once the old currency was really used (another currency in the books, a bank feed, online payments, a closed month). |
 | The business moves to another home currency | Not built, refused today: ANY-8 (b): new books from a chosen day, the balances carried over, the old years kept and one click away. |
 
 **How we know it stays general: six test companies**, taken through the same steps (set up, import, invoice, bill, bank

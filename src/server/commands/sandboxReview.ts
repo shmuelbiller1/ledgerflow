@@ -33,7 +33,7 @@ function planGate(selected: readonly StoredStep[], intent: AcceptanceIntent, ris
 
 type Revision = { revision: string };
 export type SandboxReviewIntent =
-  | { kind: 'add'; command: string; input: unknown }
+  | { kind: 'add'; command: string; input: unknown; stepId?: string }
   /**
    * FLO-12: one turn's whole batch ("match these 12 bank lines", "send all the overdue reminders") becomes
    * separate reviewable steps, so the person accepts, edits or drops each one on its own. Each entry is
@@ -41,7 +41,7 @@ export type SandboxReviewIntent =
    * transaction — and an entry that cannot be drafted refuses the whole call and leaves nothing behind.
    */
   /** `draftId`: an outside assistant's own call; its steps are added once however often it is sent. Read only for a partner grant. */
-  | { kind: 'add-batch'; steps: readonly { command: string; input: unknown }[]; draftId?: string }
+  | { kind: 'add-batch'; steps: readonly { command: string; input: unknown; stepId?: string }[]; draftId?: string }
   | { kind: 'review' }
   | ({ kind: 'edit'; stepId: string; input: unknown } & Revision)
   | ({ kind: 'edit-many'; stepIds: readonly string[]; patch: ReviewBulkPatch } & Revision)
@@ -471,7 +471,7 @@ export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxR
   assertAssistantMayDo(user, id, intent);
   const submittedApp = await assertPartnerMayDo(user, intent, db, scope.workspaceId);
   const binding = { id, workspaceId: scope.workspaceId, personId: user.uid };
-  const addId = randomUUID();
+  const addId = intent.kind === 'add' && intent.stepId ? intent.stepId : randomUUID();
   const ids = new Map<string, string>();
   // E10: projection steps need an active claim and original handed-off steps cannot be decided again.
   const handoff = await import('../services/agentHandoff');
@@ -529,7 +529,8 @@ export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxR
       // nothing behind, exactly like a single add
       await batch.draft(id, async phase => {
         for (const [index, entry] of intent.steps.entries()) {
-          const step = { id: randomUUID(), position: (all.at(-1)?.position ?? 0) + index + 1, command: entry.command, input: entry.input, attemptId: execution?.attemptId ?? null };
+          if (entry.stepId && all.some(existing => existing.id === entry.stepId)) continue;
+          const step = { id: entry.stepId ?? randomUUID(), position: (all.at(-1)?.position ?? 0) + index + 1, command: entry.command, input: entry.input, attemptId: execution?.attemptId ?? null };
           // each entry allocates its own new record ids: the slot map is per step, so two entries of the
           // same command never propose the same new document id
           try {

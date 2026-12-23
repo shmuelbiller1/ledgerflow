@@ -58,7 +58,7 @@ test('every sample invoice, bill and credit posts the same amounts through the e
   }
   assert.ok(cases.length > 500, `${cases.length} documents`);
   // every document has its one entry, linked as the app links it: saving one again replaces it, and none reads as missing
-  assert.deepEqual(findPostingMismatches({ invoices: sample.invoices, bills: sample.bills, creditNotes: sample.creditNotes, vendorCredits: sample.vendorCredits, transactions: sample.transactions, baseCurrency: sample.workspace.currency }).map(m => `${m.kind} ${m.number} ${m.issue}`).slice(0, 5), []);
+  assert.deepEqual(findPostingMismatches({ invoices: sample.invoices, bills: sample.bills, creditNotes: sample.creditNotes, vendorCredits: sample.vendorCredits, transactions: sample.transactions, baseCurrency: sample.workspace.currency! }).map(m => `${m.kind} ${m.number} ${m.issue}`).slice(0, 5), []);
   assert.deepEqual(findTaxDifferences({ invoices: sample.invoices, bills: sample.bills, transactions: sample.transactions, baseCurrency: sample.workspace.currency }).map(d => d.number).slice(0, 5), []);
   // the bill editor works the tax out from the bill's tax code: saving unchanged keeps the same tax
   const codes = sample.taxRates.map(taxCodeFromRate);

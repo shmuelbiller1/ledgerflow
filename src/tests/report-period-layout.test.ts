@@ -22,10 +22,10 @@ test('reordered and hidden statement periods keep their exact totals, CSV decima
   const selected = visiblePeriods(columns, { order: [ids[1], ids[0]], hidden: [] });
   assert.equal(selected[0], columns[1], 'the complete current/prior period object is retained');
   const rows = statementRows(accounts, columns[0].data);
-  const csv = statementColumnCsv(rows, selected, false, false);
+  const csv = statementColumnCsv(rows, selected, false, false, undefined, undefined, 'USD');
   assert.deepEqual(csv.rows.find(row => row[0] === 'Net income')?.slice(2), ['23.00', '10.00']);
   assert.deepEqual(csv.rows.find(row => row[0] === 'מכירות Sales')?.slice(2), ['23.00', '10.00']);
-  const hidden = statementColumnCsv(rows, visiblePeriods(columns, { order: ids, hidden: [ids[0]] }), false, false);
+  const hidden = statementColumnCsv(rows, visiblePeriods(columns, { order: ids, hidden: [ids[0]] }), false, false, undefined, undefined, 'USD');
   assert.deepEqual(hidden.rows.find(row => row[0] === 'Net income')?.slice(2), ['23.00']);
   assert.equal(columns[0].data === selected[1].data, true);
 });

@@ -11,7 +11,7 @@ const items = [{ id: 'paper', name: 'Paper', sku: 'P-1', unitCostCents: 400 }];
 const line = (id: string, amountCents: number, quantity: number) => ({ id, itemId: 'paper', description: 'Paper', quantity, rateCents: amountCents / quantity, amountCents, accountId: 'rev' });
 
 const input = (overrides: Record<string, unknown> = {}) => ({
-  customers: [{ id: 'c1', name: 'Alpha Ltd' }],
+  baseCurrency: 'USD', customers: [{ id: 'c1', name: 'Alpha Ltd' }],
   invoices: [
     makeInvoice({ id: 'i1', customerId: 'c1', date: '2026-01-10', status: 'sent', amountCents: 10000, items: [line('l1', 10000, 10)] }),
     makeInvoice({ id: 'i2', customerId: 'c1', date: '2026-03-20', status: 'paid', amountCents: 20000, items: [line('l2', 20000, 20)] }),

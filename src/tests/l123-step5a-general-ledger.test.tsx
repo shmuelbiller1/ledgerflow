@@ -50,7 +50,7 @@ describe('L-123 step 5a: general ledger (no database)', () => {
     useLedgerStore.setState({ truncatedCollections: { transactions: true } });
     render(<GeneralLedgerView startDate={from} endDate={to} />);
     await waitFor(() => assert.match(screen.getByTestId('general-ledger-source').textContent || '', /read from every entry on the server/), { timeout: 5000 });
-    assert.ok(document.body.textContent!.includes(formatCurrency(1600)), 'Rent ending 1,600 (opening from E1)');
+    assert.ok(document.body.textContent!.includes(formatCurrency(1600, undefined)), 'Rent ending 1,600 (opening from E1)');
     assert.ok(asked.some(u => u.includes(`/api/v1/balances/general-ledger?workspaceId=${ws}&from=${from}&to=${to}`)), asked.join('\n'));
   });
 
@@ -84,7 +84,7 @@ describe('L-123 step 5a: general ledger (no database)', () => {
     globalThis.fetch = (async () => new Response('{}', { status: 500 })) as typeof fetch;
     render(<GeneralLedgerView startDate={from} endDate={to} />);
     await waitFor(() => assert.match(screen.getByTestId('general-ledger-source').textContent || '', /server could not be asked: .* may be incomplete/), { timeout: 5000 });
-    assert.ok(!document.body.textContent!.includes(formatCurrency(1600)));
+    assert.ok(!document.body.textContent!.includes(formatCurrency(1600, undefined)));
   });
 });
 

@@ -133,7 +133,7 @@ describe('L-123 step 3d: period and trend screens read the server opening', () =
   test('charts screen shows the server cash total', async () => {
     render(<FinancialChartsDashboard />);
     await waitFor(() => assert.ok(screen.getByTestId('charts-balances-source')));
-    assert.ok(text().includes(formatCurrency(105_000)) || text().includes(formatCurrency(105_000, 'USD')), 'cash 105,000');
+    assert.ok(text().includes(formatCurrency(105_000, undefined)) || text().includes(formatCurrency(105_000, 'USD')), 'cash 105,000');
   });
 
   test('close comparison 2026-03: balance sheets and March P&L equal the whole history; February stays loaded', () => {

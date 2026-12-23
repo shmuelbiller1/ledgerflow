@@ -349,7 +349,7 @@ function StatementImporterContent({
     setIsParsing(true);
     try {
       const labels = accounts.map(a => a.name);
-      const results = IntentResolver.resolveEntry(rawText, { accounts: accounts.map(a => ({ id: a.id, name: a.name })), ruleCache: patternCache });
+      const results = IntentResolver.resolveEntry(rawText, { accounts: accounts.map(a => ({ id: a.id, name: a.name })), ruleCache: patternCache, currency: bookCurrency });
       if (results && results.length > 0) {
         processResults(results as unknown as StatementResult[]);
       } else {

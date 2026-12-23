@@ -50,7 +50,7 @@ test('CON-2 browser: the nexus watch flags Texas at 80%, labels Illinois not ver
     useLedgerStore.setState({ invoices, creditNotes: [], customers, truncatedCollections: {} } as never);
     useDataNeedsStore.setState({ loaded: { invoices: true, creditNotes: true, customers: true }, loadedWorkspaceId: workspaceId, failed: {} } as never);
     // the panel with the as-of date pinned, so the figures do not depend on today's date
-    const watch = usNexusWatch({ asOf: '2026-10-20', invoices, creditNotes: [], customers, profiles: workspace.taxProfiles });
+    const watch = usNexusWatch({ asOf: '2026-10-20', invoices, creditNotes: [], customers, profiles: workspace.taxProfiles, currency: workspace.currency });
     createRoot(document.getElementById('root')!).render(React.createElement(UsNexusWatchPanel, { watch, currency: 'USD', asOf: '2026-10-20', onAsOfChange: () => {} }));
   }, { workspaceId: WORKSPACE, user: USER });
 

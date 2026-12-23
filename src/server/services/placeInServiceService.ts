@@ -1,3 +1,4 @@
+import { booksCurrency } from '../../lib/bookCurrency';
 import type { Firestore, Transaction as DbTransaction } from '../db/firestore';
 import { ledgerCreate, ledgerMark } from './ledgerDoor';
 import { FieldValue } from '../db/firestore';
@@ -61,7 +62,7 @@ export async function placeInService(db: Firestore, input: PlaceInServiceInput, 
     if (!target || target.isArchived || String(target.type).toLowerCase() !== 'asset') throw new InServiceError(400, 'Choose the asset account it belongs in from the asset accounts');
     if (target.id === cip.id) throw new InServiceError(400, 'Choose an account other than the construction-in-progress account');
 
-    const currency = String(workspace.currency || 'USD');
+    const currency = booksCurrency(workspace);
     const description = `${asset.name} placed in service (${formatCurrency(cost, currency)} from ${cip.name} to ${target.name})`;
     let ledgerTx;
     try {

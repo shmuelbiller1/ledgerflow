@@ -94,7 +94,7 @@ const BOOKS = [
   'recurring', 'budgets',
 ] as const;
 
-const HAS_BOOKS = 'This workspace already has entries in its books, so its home currency cannot be changed here.';
+const HAS_BOOKS = 'This workspace already has entries in its books, so its home currency cannot be changed here. If it was picked wrong, an owner can correct it in Settings → Currencies.';
 
 type Reader = Pick<CommandContext['db'], 'collection'>;
 

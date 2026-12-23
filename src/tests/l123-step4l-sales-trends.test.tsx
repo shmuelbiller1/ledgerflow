@@ -30,7 +30,7 @@ const TRUTH = {
 };
 const prevTo = `${Y - 1}-12-31`;
 const input = (ws: string, loadedOnly = false) => ({
-  customers: clients(ws), invoices: loadedOnly ? invoices(ws).slice(2) : invoices(ws), items: stock(ws),
+  baseCurrency: 'USD', customers: clients(ws), invoices: loadedOnly ? invoices(ws).slice(2) : invoices(ws), items: stock(ws),
   transactions: loadedOnly ? entries(ws).slice(1) : entries(ws), accounts: chart(ws),
 });
 

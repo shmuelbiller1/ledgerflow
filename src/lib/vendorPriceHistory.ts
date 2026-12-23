@@ -61,7 +61,7 @@ export interface VendorPriceHistoryInput {
   /** inclusive window on the bill dates (YYYY-MM-DD); an omitted side is open */
   from?: string;
   to?: string;
-  homeCurrency?: string;
+  homeCurrency: string;
 }
 
 /** How the last price compares with the first: never invented when there is only one point. */
@@ -73,7 +73,7 @@ export function priceTrend(row: VendorPriceRow): 'up' | 'down' | 'flat' | 'singl
 }
 
 export function vendorPriceHistory(input: VendorPriceHistoryInput): VendorPriceRow[] {
-  const home = input.homeCurrency || 'USD';
+  const home = input.homeCurrency;
   const vendorNames = new Map(input.vendors.map(vendor => [vendor.id, vendor.name]));
   const itemNames = new Map((input.items || []).map(item => [item.id, item]));
   const series = new Map<string, VendorPriceRow>();
