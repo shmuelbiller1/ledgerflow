@@ -2918,5 +2918,12 @@
   "ruleRecording.ruleMayRecord": "Rule \"{rule}\" may record the bank lines it covers without asking",
   "ruleRecording.ruleAsksAgain": "Rule \"{rule}\" asks again",
   "matchRecordingService.somethingElseMayFit": "Something else may fit this bank line now",
-  "matchRecordingService.recordedByRule": "Recorded without asking: bank line {id} to {accountId}, by the approved rule \"{name}\""
+  "matchRecordingService.recordedByRule": "Recorded without asking: bank line {id} to {accountId}, by the approved rule \"{name}\"",
+  "floRecording.recordingAloneOff": "Recording alone by Flo is off",
+  "floRecording.alreadyRecorded": "already recorded",
+  "floRecording.preparedWorkChangedShowAgain": "The prepared work changed since it was shown. Show it again before recording",
+  "floRecording.recordingOff": "Flo recording is off",
+  "floRecording.outsideOwnersLimits": "outside the owner’s limits",
+  "floRecording.booksNoLongerExist": "These books no longer exist",
+  "floRecording.aboveDailyLimitWaitsDraft": "This work is above the owner’s daily limit. It waits as a draft for a person"
 }
