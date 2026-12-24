@@ -11,6 +11,7 @@
  */
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, test } from 'node:test';
+import { DATA_CHECKS, runDataChecks } from '../lib/dataChecks';
 import { lineAmount } from '../lib/txFilters';
 import { minorUnitRate } from '../lib/currencyMinorUnits';
 import { startCompanies, type Companies, type Company, type Row } from './helpers/companyJourney';
@@ -148,7 +149,13 @@ describe('settlements in a random order leave nothing open', { skip: !process.en
       },
       undoRefund: async () => {
         const entry = pick((await c.rows('transactions')).filter(t => t.metadata?.type === 'credit-refund' && !t.reversalEventId));
-        if (entry) await step(`undo refund of ${String(entry.metadata.refundOfCreditId).slice(-5)}`, 'journal.reverse', { id: entry.id, reversalDate: today() });
+        if (!entry) return;
+        const credit = async () => (await c.rows(side.credits)).find(n => n.id === entry.metadata.refundOfCreditId)!;
+        const before = await credit();
+        await step(`undo refund of ${String(entry.metadata.refundOfCreditId).slice(-5)}`, 'journal.reverse', { id: entry.id, reversalDate: today() });
+        const after = await credit();
+        const paid = Math.abs(entry.metadata.documentAmountCents || (entry.lines as Row[]).filter(l => l.accountId === cash).reduce((sum, l) => sum + l.amountCents, 0));
+        assert.deepEqual([after.remainingCents - before.remainingCents, before.refundedCents - after.refundedCents], [paid, paid], `the credit holds again what was paid out\n${story()}`);
       },
       voidPayment: async () => {
         const payment = pick((await c.rows('payments')).filter(p => p.status !== 'void'));
@@ -178,6 +185,8 @@ describe('settlements in a random order leave nothing open', { skip: !process.en
     const worthSomething = (d: Row, cents: number) => Math.round(cents * minorUnitRate(d.exchangeRate || 1, d.currency, books)) > 0;
     assert.deepEqual([(await documents()).filter(d => worthSomething(d, due(d))).length, (await credits()).filter(n => worthSomething(n, n.remainingCents)).length], [0, 0], `everything could be settled\n${story()}`);
     await entriesBalance();
+    const alarms = runDataChecks({ transactions: await c.rows('transactions'), payments: await c.rows('payments'), baseCurrency: books } as never, DATA_CHECKS.filter(check => check.id === 'payment-ledger'));
+    assert.deepEqual(alarms.map(a => a.title), [], `Data Health finds each payment's entry right\n${story()}`);
     const entries = (await c.rows('transactions')).filter(t => t.status !== 'void');
     const held = (accountId: string, branch?: string, of = entries) => of.flatMap(t => (t.lines as Row[]).filter(l => l.accountId === accountId && (branch === undefined || l.dimensions?.location === branch)).map(l => lineAmount(l as never, t as never, books))).reduce((sum, cents) => sum + cents, 0);
     assert.deepEqual([control, keptBack].flatMap(account => [undefined, ...(between ? BRANCHES : [])].map(branch => held(account, branch))).filter(cents => cents !== 0), [], `what is owed and what is kept back, as a whole and for each branch\n${story()}`);

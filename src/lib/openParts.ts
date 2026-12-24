@@ -33,6 +33,24 @@ export const baseOf = (parts: readonly { base: number }[]) => sum(parts, p => p.
 /** The entry with its total read from its own lines: a label below zero (a discount) makes the debits more than the amount paid. */
 export const withTotal = <T extends { lines: readonly { amountCents: number }[] }>(entry: T) => ({ ...entry, totalAmountCents: sum(entry.lines, l => Math.max(0, l.amountCents)) });
 
+type AmountLines = readonly { accountId: string; amountCents: number }[];
+/** Entries that settle something: what a person calls their amount is what was paid, not the debits of the lines. */
+const SETTLES = new Set(['payment-posting', 'payment-application', 'credit-refund', 'invoice-bad-debt-writeoff']);
+export const settles = (entry: { metadata?: object | null }) => SETTLES.has(String((entry.metadata as { type?: unknown } | null | undefined)?.type));
+
+/**
+ * What an entry moved between accounts, each account counted once whatever its labels: the amount paid, for a payment or
+ * a refund. The entry's total is the debits of its lines, which is more when a branch stands below zero (its lines on the
+ * bank and the receivables are then the other way round). Read an amount paid here, never from the total.
+ */
+export function amountMoved(entry: { totalAmountCents?: number; lines?: AmountLines | null }, total?: number): number {
+  const lines = entry.lines || [];
+  const accounts = new Map<string, number>();
+  for (const l of lines) accounts.set(l.accountId, (accounts.get(l.accountId) ?? 0) + l.amountCents);
+  const debits = sum(lines, l => Math.max(0, l.amountCents)), once = sum([...accounts.values()], cents => Math.max(0, cents));
+  return (total ?? (Math.abs(Number(entry.totalAmountCents) || 0) || debits)) - (debits - once);
+}
+
 const sameLabels = (a: LabelShare, b: LabelShare) => labelKey(a.dimensions) === labelKey(b.dimensions);
 const keyOf = (p: OpenPart) => `${p.kept ? 'kept' : ''}|${p.accountId || ''}|${labelKey(p.dimensions)}`;
 

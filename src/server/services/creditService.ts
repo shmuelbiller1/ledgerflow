@@ -13,7 +13,7 @@ import { lockMessage, postingLock, worldValuesOfEntry } from '../../lib/periodLo
 import { formatTzDate } from '../../lib/calendarDate';
 import { accountToClear, addedUp, linesOfParts, payeeLabels, paymentFxAccount, type ClearedPart } from './paymentOffsetLines';
 import { creditOpen, documentOpen, liveIssuance, remainingOf, takeFrom, type CreditKind, type OpenAmounts } from './openAmounts';
-import { baseOf, mergedParts, partsToKeep, takeParts, withBase, withTotal, type OpenPart } from '../../lib/openParts';
+import { amountMoved, baseOf, mergedParts, partsToKeep, takeParts, withBase, withTotal, type OpenPart } from '../../lib/openParts';
 import { labelKey, shareOverLines } from '../../kernel/templates/TransactionTemplates';
 import { createHash } from 'crypto';
 import { deriveScopedOperationKey } from '../utils/idempotency';
@@ -78,7 +78,7 @@ async function postedCreditProblem(
   const live = await liveIssuance(db, t, kind, workspaceId, creditId);
   const label = SIDES[kind].label;
   if (!live.length) return `${label} ${credit.number || creditId} has no entry in the books, so it can't be used. Issue it first.`;
-  const posted = live.reduce((sum, e) => sum + Math.abs(Number(e.totalAmountCents) || 0), 0);
+  const posted = live.reduce((sum, e) => sum + amountMoved(e as Parameters<typeof amountMoved>[0]), 0);
   // the credit's amount in the books' currency, converted as issuance converts it (ISO minor units: ¥ has none)
   const owed = convertMinorUnits(Number(credit.amountCents) || 0, rateOf(credit, baseCurrency), String(credit.currency || baseCurrency), baseCurrency);
   if (posted + 1 < owed || remainingOf(credit) > (Number(credit.amountCents) || 0)) {
@@ -610,7 +610,7 @@ export async function refundToUndo(db: Firestore, t: DbTransaction, workspaceId:
   const ref = db.collection(side.credits).doc(String(metadata.refundOfCreditId || ''));
   const credit = (await t.get(ref)).data();
   if (!credit || credit.workspaceId !== workspaceId) throw new CreditError(409, `The ${side.label.toLowerCase()} this refund paid back was not found, so the refund cannot be reversed`);
-  const cents = Number(metadata.documentAmountCents) || (entry.lines || []).reduce((sum, l) => sum + Math.max(0, l.amountCents), 0);
+  const cents = Number(metadata.documentAmountCents) || amountMoved(entry);
   const refunded = Number(credit.refundedCents) || 0;
   const remaining = remainingOf(credit) + cents;
   const inCreditsCurrency = Boolean(metadata.documentAmountCents) || String(entry.currency || books) === String(credit.currency || books);

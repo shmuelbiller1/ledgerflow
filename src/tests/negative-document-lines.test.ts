@@ -9,7 +9,7 @@ import { LedgerPostService } from '../services/LedgerPostService';
 import { documentLabelWeights } from '../server/services/openAmounts';
 import { linesOfParts, payeeLabels } from '../server/services/paymentOffsetLines';
 import { sharesOver, wholeInvoice } from '../services/ledgerPost/creditLabels';
-import { takeParts } from '../lib/openParts';
+import { amountMoved, takeParts, withTotal } from '../lib/openParts';
 import { cashBasisEntries } from '../server/reports/cashBasis';
 import { findPostingMismatches } from '../lib/postingCheck';
 import { makeChartAccount } from './fixtures';
@@ -82,6 +82,21 @@ describe('bills and invoices with a line below zero', () => {
       assert.ok(Object.values(by(lines, branch)).every(sum => sum === 0), JSON.stringify(by(lines, branch)));
       assert.deepEqual(by(lines, account), { paper: 150_000, got: -10_000, ap: -140_000 });
     }
+  });
+});
+
+describe('the amount an entry moved', () => {
+  const line = (accountId: string, amountCents: number) => ({ accountId, amountCents });
+  test('is what was paid, also when a branch stands below zero', () => {
+    const paid = withTotal({ lines: [line('cash', 10_000), line('cash', -2_000), line('ar', -10_000), line('ar', 2_000)] });
+    assert.deepEqual([paid.totalAmountCents, amountMoved(paid)], [12_000, 8_000]);
+    // 801 tax withheld at source: the bank pays 7,199 of the 8,000 owed
+    assert.equal(amountMoved(withTotal({ lines: [line('ap', 10_000), line('ap', -2_000), line('cash', -9_199), line('cash', 2_000), line('withheld', -801)] })), 8_000);
+  });
+  test("is the entry's total for every other entry, also one that keeps a total and no lines", () => {
+    assert.equal(amountMoved(withTotal({ lines: [line('cash', 8_000), line('ar', -7_990), line('fx', -10)] })), 8_000);
+    assert.equal(amountMoved({ totalAmountCents: 500 }), 500);
+    assert.equal(amountMoved({ totalAmountCents: 680, lines: [line('cash', 1_000), line('ar', -1_000)] }), 680, 'an older entry whose lines are in the money of its document');
   });
 });
 

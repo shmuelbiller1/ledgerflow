@@ -31,6 +31,7 @@ import { lineLabelText, withLineLabel } from '../../lib/dimensionUtils';
 import { transactionsWords } from '../../locales/areas/transactions';
 import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { amountMoved, settles } from '../../lib/openParts';
 import { stateWord } from '../../lib/stateWord';
 
 function withOccurrenceKeys<T>(items: readonly T[], identity: (item: T) => string) {
@@ -367,7 +368,7 @@ const TransactionRow = React.memo(({
           <span data-testid="tx-amount" className={cn("relative z-10 tabular-nums tracking-tight whitespace-nowrap", isPrivacyMode && "blur-[6px] select-none pointer-events-none opacity-20 transition-all")}>
             {/* sign as well as colour (E-26): money in +, money out − */}
             <InlineEdit kind="money" currency={displayTx.currency} value={displayTx.totalAmountCents} label={t('transactionRow.amount', { description: displayTx.description || t('transactionRow.entry') })} canEdit={canEditAmount}
-              display={formatSignedAmount(baseAbsoluteTotal(displayTx, bookCurrency), isInflow(tx, accounts) ? 'in' : 'out', bookCurrency)}
+              display={formatSignedAmount(settles(displayTx) ? amountMoved(displayTx, baseAbsoluteTotal(displayTx, bookCurrency)) : baseAbsoluteTotal(displayTx, bookCurrency), isInflow(tx, accounts) ? 'in' : 'out', bookCurrency)}
               validate={v => (Number(v) > 0 ? null : t('inlineEntryRow.enterAmountAbove0'))} onSave={setAmount} inputClassName="text-right w-28" />
           </span>
           {tx.originalCurrency && tx.exchangeRate && (
