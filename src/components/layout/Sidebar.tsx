@@ -15,6 +15,7 @@ import { listFormDrafts } from '../../lib/formDrafts';
 import BookmarksGroup from './BookmarksGroup';
 import DraftsToReview from './DraftsToReview';
 import { createRetryableLazy } from '../../lib/lazyWithRetry';
+import { LazyOverlayBoundary } from '../ui/LazyOverlayBoundary';
 
 const MostUsedGroup = createRetryableLazy(() => import('./MostUsedGroup'));
 const UnfinishedWorkPanel = createRetryableLazy(() => import('./UnfinishedWorkPanel'));
@@ -206,7 +207,7 @@ const Sidebar = React.memo(({
       {/* Navigation Groups */}
       <div className="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-4 mt-1">
          <BookmarksGroup expanded={uiStore.isSidebarOpen} />
-         <MostUsedGroup expanded={uiStore.isSidebarOpen} />
+         <LazyOverlayBoundary quiet label="Most used"><MostUsedGroup expanded={uiStore.isSidebarOpen} /></LazyOverlayBoundary>
          <nav aria-label={words('sidebar.dailyTools')} className="space-y-1">
            {dailyTabs.map(tab => {
              const Icon = tab.icon;
@@ -237,7 +238,7 @@ const Sidebar = React.memo(({
            </nav>}
            {recommendations.length > 0 && <ButtonOrderNote listName={words('sidebar.recommendedTools2')} isCustom={recommendedOrder.isCustom} onReset={recommendedOrder.reset} status={recommendedReorder.status} storageError={recommendedOrder.storageError} />}
            <AllToolsMenu key={`all:${uid}:${currentWorkspaceId}`} onSelect={setActiveTab} activeTab={activeTab} />
-           {hasUnfinished && <UnfinishedWorkPanel key={`unfinished:${uid}:${currentWorkspaceId}`} />}
+           {hasUnfinished && <LazyOverlayBoundary quiet key={`unfinished:${uid}:${currentWorkspaceId}`} label="Unfinished work"><UnfinishedWorkPanel /></LazyOverlayBoundary>}
          </>}
          {!uiStore.isSidebarOpen && <button type="button" aria-label={words('allToolsMenu.showAllTools')} title={words('allToolsMenu.showAllTools')} className="min-h-11 w-full rounded-lg" onClick={() => uiStore.setSidebarOpen(true)}><LayoutGrid aria-hidden="true" size={16} /></button>}
 

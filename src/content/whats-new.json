@@ -2,6 +2,77 @@
   "about": "Q-4: the in-app What's new panel reads this list (src/lib/whatsNew.ts). It lives under src/ because the app bundles it, and CI keeps docs/ out of the build (scripts/ci-build-inputs.test.mjs). Newest first. Each release has a unique id, a real ISO date, and the same number of items in English and Hebrew, with one Help topic per item in tags (src/lib/changelogTags.ts). Help → What's new lists these releases too (src/lib/changelogEntries.ts), so there is one history: add new releases here, not there. Describe only what has shipped (docs/CAPABILITIES.md). A new id is shown once to each person, who can dismiss it.",
   "releases": [
     {
+      "id": "2026-12-24-hebrew-record-alone-2027",
+      "date": "2026-12-24",
+      "tags": ["Accessibility", "Banking", "Banking", "Reports", "Controls", "Tax preview"],
+      "en": {
+        "title": "Hebrew on every screen, bank lines that record themselves, and 2027",
+        "items": [
+          "Screens, messages and reports now speak Hebrew, and the first Hebrew screen opens much faster.",
+          "Settings → Rules: an owner can let one bank rule record its lines without asking, up to an amount you choose. It is off until you turn it on, and every such entry is marked and can be undone.",
+          "The bank page shows which open invoice or bill a line may pay, and why. A bank line in another currency can pay an invoice in that currency, at that day's rate.",
+          "Show a report in another currency with “Show in currency”. Your books do not change.",
+          "“Who did what” lists what each person, rule and connected app did. “How it was entered” filters the entries the same way.",
+          "2027 is ready: the federal payroll tables, and screens that open on the new year."
+        ]
+      },
+      "he": {
+        "title": "עברית בכל המסכים, שורות בנק שנרשמות לבד, ו־2027",
+        "items": [
+          "המסכים, ההודעות והדוחות מוצגים עכשיו בעברית, והמסך הראשון בעברית נפתח הרבה יותר מהר.",
+          "הגדרות ← כללים: בעלים יכולים לאפשר לכלל בנק אחד לרשום את השורות שלו בלי לשאול, עד סכום שבוחרים. זה כבוי עד שמפעילים, וכל רישום כזה מסומן ואפשר לבטל אותו.",
+          "מסך הבנק מראה איזו חשבונית פתוחה כל שורה עשויה לשלם, ולמה. שורת בנק במטבע אחר יכולה לשלם חשבונית באותו מטבע, לפי השער של אותו יום.",
+          "אפשר להציג דוח במטבע אחר עם „הצגה במטבע”. הספרים עצמם לא משתנים.",
+          "„מי עשה מה” מציג מה עשו כל אדם, כל כלל וכל אפליקציה מחוברת. „איך זה נרשם” מסנן את הרישומים באותה דרך.",
+          "2027 מוכנה: טבלאות השכר הפדרליות, ומסכים שנפתחים על השנה החדשה."
+        ]
+      }
+    },
+    {
+      "id": "2026-12-21-two-step-company-close-budgets",
+      "date": "2026-12-21",
+      "tags": ["Controls", "Controls", "Controls", "Onboarding"],
+      "en": {
+        "title": "Safer sign-in, and closing the month for one company",
+        "items": [
+          "Two-step sign-in works with any authenticator app, and asks you to save recovery codes so you are never locked out.",
+          "Close a month for one company while the others stay open.",
+          "The owner chooses who can edit budgets.",
+          "Setup asks what kind of business you have and which parts need numbers of their own, and prepares the accounts to fit."
+        ]
+      },
+      "he": {
+        "title": "כניסה בטוחה יותר, וסגירת חודש לחברה אחת",
+        "items": [
+          "הכניסה בשני שלבים עובדת עם כל אפליקציית אימות, ומבקשת לשמור קודי שחזור כדי שלא תינעלו בחוץ.",
+          "אפשר לסגור חודש לחברה אחת בזמן שהאחרות נשארות פתוחות.",
+          "הבעלים בוחרים מי יכול לערוך תקציבים.",
+          "ההקמה שואלת איזה סוג עסק יש לכם ואילו חלקים צריכים מספרים משלהם, ומכינה חשבונות מתאימים."
+        ]
+      }
+    },
+    {
+      "id": "2026-12-17-one-look-yen-dinar",
+      "date": "2026-12-17",
+      "tags": ["Accessibility", "Reports", "Controls"],
+      "en": {
+        "title": "One look on every screen, and exact amounts in every currency",
+        "items": [
+          "Buttons, tables and forms look and work the same on every screen, and selected buttons stay readable in dark mode.",
+          "Currencies without cents, such as the yen, and with three decimals, such as the Kuwaiti dinar, are shown and counted exactly.",
+          "Tax rules show, for each invoice line, which rule applied, why, and its official source."
+        ]
+      },
+      "he": {
+        "title": "מראה אחיד בכל המסכים, וסכומים מדויקים בכל מטבע",
+        "items": [
+          "כפתורים, טבלאות וטפסים נראים ופועלים אותו דבר בכל מסך, וכפתורים שנבחרו נשארים קריאים במצב כהה.",
+          "מטבעות בלי אגורות, כמו הין, ועם שלוש ספרות, כמו הדינר הכוויתי, מוצגים ומחושבים במדויק.",
+          "כללי המס מראים לכל שורה בחשבונית איזה כלל חל, למה, ומה המקור הרשמי שלו."
+        ]
+      }
+    },
+    {
       "id": "2026-12-10-saved-filters-facts-entity-profile",
       "date": "2026-12-10",
       "tags": ["Controls", "Accessibility", "Controls", "Tax preview"],
