@@ -43,7 +43,6 @@ import { buildServerMigrationControls } from '../services/migrationVerificationS
 import { reportReadScope } from '../reports/readScope';
 import { enforceRouteContract } from '../reports/reportContracts';
 import { stableLabelValue } from '../../lib/dimensionUtils';
-import { entriesByValueCode } from '../../lib/labelShares';
 import { chartWithoutOpenings, historyNote, activityNote, LabelFilterRefusal, labelExpressionFromParams, loadLabelValues, resolveRequestLabels, scopeCashFlowEntries, type LabelScopeNote } from '../reports/labelledReports';
 import { FULL_LABEL_SUPPORT, LabelExpressionError, scopeTransactionsToExpression, type LabelExpression, type ResolvedLabelExpression } from '../../lib/labelExpression';
 
@@ -662,15 +661,11 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
       const loaded = await loadBudgetMonth(authReq, workspaceId, month);
       // `entity` is a friendly name for the workspace's Company / World / Entity axis.
       const resolvedDimensionId = dimensionId === 'entity' ? statementEntityDimension(loaded.workspaceData) : dimensionId;
-      const values = resolvedDimensionId ? await loadLabelValues(db, workspaceId) : [];
       const explanation = explainBudgetActual({
         budgets: loaded.budgets, accounts: loaded.accounts, transactions: loaded.transactions,
         month: loaded.targetMonth, bookCurrency: loaded.bookCurrency,
-        ...(resolvedDimensionId ? {
-          transactions: entriesByValueCode(loaded.transactions, resolvedDimensionId, values),
-          dimension: { dimensionId: resolvedDimensionId, ...(value ? { value: stableLabelValue(value, resolvedDimensionId, values) } : {}) },
-        } : {}),
-      });
+        ...(resolvedDimensionId ? { dimension: { dimensionId: resolvedDimensionId, ...(value ? { value } : {}) } } : {}),
+      }, resolvedDimensionId ? await loadLabelValues(db, workspaceId) : []);
       // Paged evidence covers every reported activity line: budgeted account rows and accounts
       // with activity but no saved budget (their lines are kept out of budgeted rows/variance).
       const allLines = [

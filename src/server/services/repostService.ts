@@ -22,6 +22,7 @@
  * Open-question defaults of the design are used: run on request only; the entry's day; leave below-zero sales;
  * move to today unless strictLock; adjustment entries; owners and accountants.
  */
+import { workspaceIn } from '../db/oneSaving';
 import type { Firestore, Transaction as DbTransaction } from '../db/firestore';
 import { FieldValue } from '../db/firestore';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
@@ -214,7 +215,7 @@ export function replay(moves: Move[], entries: Map<string, Entry>, fromDate: str
 async function repostStockCost(db: Firestore, t: DbTransaction, input: RepostRunInput, row: RepostQueueRow, queueId: string): Promise<RepostKeyResult> {
   const { workspaceId, user } = input;
   const itemId = row.key;
-  const ws = (await t.get(db.collection('workspaces').doc(workspaceId))).data() || {};
+  const ws = await workspaceIn(db, t, workspaceId) || {};
   const itemSnap = await t.get(db.collection('inventory').doc(itemId));
   const item = itemSnap.exists ? itemSnap.data() || {} : null;
   const lockDate = typeof ws.lockDate === 'string' && ws.lockDate ? ws.lockDate : null;

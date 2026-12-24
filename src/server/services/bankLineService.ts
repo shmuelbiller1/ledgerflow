@@ -1,3 +1,4 @@
+import { workspaceIn } from '../db/oneSaving';
 import { withPersonOrigin } from '../utils/entryOriginContext';
 import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { FieldValue } from '../db/firestore';
@@ -51,7 +52,7 @@ async function readPendingLine(db: Firestore, t: FirebaseTx, workspaceId: string
   // it here would book them as the books' own money, so it waits for a conversion
   const lineCurrency = String(line.currency || '').toUpperCase();
   if (lineCurrency) {
-    const home = bookCurrency((await t.get(db.collection('workspaces').doc(workspaceId))).data());
+    const home = bookCurrency(await workspaceIn(db, t, workspaceId));
     if (lineCurrency !== home) throw new BankLineError(409, `This bank line is in ${lineCurrency}, not ${home}; it can't be booked until it is converted`);
   }
   return { ref, line, amountCents };
@@ -111,7 +112,7 @@ export async function payFromBankLineInTransaction(
     }
     // the line is the books' money (readPendingLine), and a payment takes its currency from what it pays:
     // a foreign document here would book the line's figure as that currency's amount
-    const home = bookCurrency((await t.get(db.collection('workspaces').doc(input.workspaceId))).data());
+    const home = bookCurrency(await workspaceIn(db, t, input.workspaceId));
     // another workspace's id is left for the payment to refuse as not found
     const foreign = docs.find(d => d.workspaceId === input.workspaceId && d.currency && String(d.currency).toUpperCase() !== home);
     if (foreign) {
@@ -199,7 +200,7 @@ export async function splitBankLineInTransaction(
       throw new BankLineError(400, `The lines add up to ${total} cents; the bank line is ${Math.abs(amountCents)} cents`);
     }
     if (input.splits.some(s => s.accountId === bank.id)) throw new BankLineError(400, 'A split line cannot use the bank account itself');
-    const workspace = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data() || {};
+    const workspace = await workspaceIn(db, t, input.workspaceId) || {};
     const sign = amountCents > 0 ? 1 : -1; // money in: DR bank, CR each split; money out: the reverse
     const description = String(line.description || 'Bank line');
     const ledgerTx = await TransactionValidator.validateAndPrepare({

@@ -1,3 +1,4 @@
+import { inOneSaving } from '../db/oneSaving';
 import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
 /**
  * EG-2 step 4: voiding a payment on the server (POST /api/v1/payments/:id/void). Split out of paymentService.
@@ -68,8 +69,7 @@ function payoutUnanswered(payment: Record<string, unknown>): boolean {
 
 export async function voidPayment(db: Firestore, input: { workspaceId: string; uid: string; paymentId: string; date?: string; reason?: string }, outerTx?: DbTransaction) {
   const ledgerReady = await allocationLedgerReady(db, outerTx);
-  const run = <R>(work: (tx: DbTransaction) => Promise<R>) => outerTx ? work(outerTx) : db.runTransaction(work);
-  return run(async (tx) => {
+  return inOneSaving(db, outerTx, async (tx) => {
     const { workspaceId, uid, paymentId } = input;
     const wsSnap = await tx.get(db.collection('workspaces').doc(workspaceId));
     if (!wsSnap.exists) throw new PaymentApplyError(404, 'Workspace not found');

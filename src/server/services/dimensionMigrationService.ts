@@ -8,6 +8,7 @@
  * entries on the caller's transaction — re-checking the role and the period lock at commit, because the
  * prepare read only answers quickly and the workspace may have changed in between.
  */
+import { workspaceIn } from '../db/oneSaving';
 import { FieldValue } from '../db/firestore';
 import type { Firestore, Transaction as FirestoreTransaction } from '../db/firestore';
 import type { DimensionDefinition, DimensionNode, Transaction } from '../../types';
@@ -84,7 +85,7 @@ export async function migrateDimensionsInTransaction(
   // importantly — reading the entries here is what makes a concurrent edit a conflict instead of a
   // silent overwrite. The prepare read them outside the transaction; the write below must not trust
   // that snapshot.
-  const wsNow = (await t.get(db.collection('workspaces').doc(workspaceId))).data();
+  const wsNow = await workspaceIn(db, t, workspaceId);
   assertMayMigrateDimensions(wsNow, caller);
 
   const toRewrite = prepared.updatedTransactions.filter(tx => {

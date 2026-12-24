@@ -25,6 +25,7 @@
  *   since. The generic edit, void, delete and reverse paths refuse both entries (revaluationEntryLock).
  * - Home currency only: the charge (a bill in another currency is refused) and the stock values are in it.
  */
+import { workspaceIn } from '../db/oneSaving';
 import crypto from 'crypto';
 import type { DocumentData, Firestore, Transaction as DbTransaction } from '../db/firestore';
 import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
@@ -255,7 +256,7 @@ async function readCharge(db: Firestore, t: DbTransaction, input: LandedCostInpu
 /** Works out (and unless a dry run, writes) one allocation in the transaction `t`. Every read is made again per attempt. */
 export async function landInTransaction(db: Firestore, t: DbTransaction, input: LandedCostInput): Promise<LandedCostResult> {
   const { workspaceId, user } = input;
-  const ws = (await t.get(db.collection('workspaces').doc(workspaceId))).data() || {};
+  const ws = await workspaceIn(db, t, workspaceId) || {};
   // landed cost posts an entry into these books: the amounts are in the book's currency, never a guessed one
   const currency = landedCostCurrency(ws);
   const today = formatTzDate(new Date(), text(ws.timezone) || 'UTC');
@@ -496,7 +497,7 @@ export async function undoLandedCostInTransaction(db: Firestore, t: DbTransactio
     const [snap, undoSnap] = await t.getAll(ref, undoRef);
     const entry = snap.exists ? snap.data() || {} : null;
     if (!entry || entry.workspaceId !== workspaceId || entry.metadata?.type !== LANDED_COST_TYPE) throw new LandedCostError(404, 'Landed cost entry not found');
-    const ws = (await t.get(db.collection('workspaces').doc(workspaceId))).data() || {};
+    const ws = await workspaceIn(db, t, workspaceId) || {};
     const today = formatTzDate(new Date(), text(ws.timezone) || 'UTC');
     if (undoSnap.exists) return { entryId, undoEntryId: undoRef.id, date: String(undoSnap.data()?.date), movedToOpenDay: Boolean(undoSnap.data()?.metadata?.movedToOpenDay), replayed: true };
     const meta = entry.metadata as Doc;

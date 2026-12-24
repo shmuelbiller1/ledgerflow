@@ -9,3 +9,9 @@ AI #7: ARCH-2 step 3, a ledger line's labels have one home.
   `one-label-truth-postgres.test.ts` compares the two for every place a label can stand. If you change how a label is
   found, change `storedLineDimension` and `lf_extract_transaction_lines_in` together: that test fails when they differ.
 - Migration `20261224040000_transaction_lines_one_label_truth.sql`, to apply after merge. It rebuilds the copy only.
+- **A report with a column for each value uses `entriesByValueCode` or `labelValueReader`** (`labelShares.ts`): a line may name
+  a value by its code, its name or another name, and they are one column. Comparing the stored text splits a branch in two.
+- **An entry that undoes another is made of `linesWithOwnLabels(original)`** (`dimensionUtils.ts`), never of `original.lines`:
+  old books have their labels on the entry's heading.
+- A new label field on an entry, a line or a share must be in `src/schemas.ts`, or the server drops it on every save.
+- `all-labels-all-reports-postgres.test.ts` is the hand-worked answer key. A new report by label gets its line there.

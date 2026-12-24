@@ -1,3 +1,4 @@
+import { workspaceIn } from '../db/oneSaving';
 import { booksCurrency } from '../../lib/bookCurrency';
 import type { DocumentReference, Firestore, Transaction } from '../db/firestore';
 import { ledgerCreate } from './ledgerDoor';
@@ -50,7 +51,7 @@ export async function runDepreciation(db: Firestore, input: { workspaceId: strin
   const date = monthEnd(input.month);
 
   const run = async (t: Transaction) => {
-    const workspace = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data();
+    const workspace = await workspaceIn(db, t, input.workspaceId);
     if (!workspace) throw new DepreciationError(404, 'Workspace not found');
     if (!WRITER_ROLES.includes(workspaceRole(workspace, input.uid))) throw new DepreciationError(403, 'Viewers cannot post depreciation');
     const today = formatTzDate(new Date(), typeof workspace.timezone === 'string' ? workspace.timezone : 'UTC');

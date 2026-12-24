@@ -10,6 +10,7 @@
  * recovery codes and the notice-email choice, src/server/commands/groups.ts for groups of books);
  * the handlers below only adapt the established request and response shapes to the command runner.
  */
+import { commandRunner } from '../utils/commandRunner';
 import express from 'express';
 import { alertLargeExport } from '../services/securityAlertService';
 import { recordTwoStepCheck } from '../services/authAuditService';
@@ -105,13 +106,6 @@ const emptyBody = () => ({ status: 'success' });
 /** The share route's pre-runner refusals keep their exact pre-command wording. */
 const badEmail = (res: express.Response) => res.status(400).json({ status: 'error', message: 'Enter the email they sign in with' });
 
-// Import lazily to avoid the executor's existing workspaceRoutes role-helper cycle during router setup.
-// Each write handler calls the returned executeCommand itself so the commands-baseline ratchet sees
-// the route as command-run (scripts/commands-baseline.ts).
-function personExecutor() {
-  return import('../utils/commandExecutor');
-}
-
 /** Factory allows the registered routes to be tested with an isolated command runner database. */
 export function createAccountRouter(dependencies: CommandRunnerDependencies = {}): express.Router {
   const router = express.Router();
@@ -168,7 +162,7 @@ export function createAccountRouter(dependencies: CommandRunnerDependencies = {}
   router.post('/recovery-codes', async (req, res) => {
     // The codes are shown once; never let a cache keep the answer (set on errors too — a refusal caches nothing).
     res.setHeader('Cache-Control', 'no-store');
-    const { executeCommand, withLegacyInputIdempotencyHash } = await personExecutor();
+    const { executeCommand, withLegacyInputIdempotencyHash } = await commandRunner();
     await executeCommand(req, res, {
       definition: withLegacyInputIdempotencyHash(accountMakeRecoveryCodesCommand),
       workspaceId: '',
@@ -180,7 +174,7 @@ export function createAccountRouter(dependencies: CommandRunnerDependencies = {}
   router.post('/recovery-codes/use', async (req, res) => {
     const code = typeof req.body?.code === 'string' ? req.body.code.slice(0, 40) : '';
     if (!code) return res.status(400).json({ status: 'error', message: 'Enter a recovery code' });
-    const { executeCommand, withLegacyInputIdempotencyHash } = await personExecutor();
+    const { executeCommand, withLegacyInputIdempotencyHash } = await commandRunner();
     await executeCommand(req, res, {
       definition: withLegacyInputIdempotencyHash(accountUseRecoveryCodeCommand),
       workspaceId: '',
@@ -217,7 +211,7 @@ export function createAccountRouter(dependencies: CommandRunnerDependencies = {}
   router.put('/notification-email', async (req, res) => {
     const mode = req.body?.mode as NotificationEmailMode;
     if (!EMAIL_MODES.includes(mode)) return res.status(400).json({ status: 'error', message: 'Choose off, immediate or daily' });
-    const { executeCommand, withLegacyInputIdempotencyHash } = await personExecutor();
+    const { executeCommand, withLegacyInputIdempotencyHash } = await commandRunner();
     await executeCommand(req, res, {
       definition: withLegacyInputIdempotencyHash(accountSetNotificationEmailCommand),
       workspaceId: '',
@@ -267,7 +261,7 @@ export function createAccountRouter(dependencies: CommandRunnerDependencies = {}
       workspaceIds,
       ...structure(req.body),
     };
-    const { executeCommand, withLegacyInputIdempotencyHash } = await personExecutor();
+    const { executeCommand, withLegacyInputIdempotencyHash } = await commandRunner();
     await executeCommand(req, res, {
       definition: withLegacyInputIdempotencyHash(groupCreateCommand),
       workspaceId: '',
@@ -287,7 +281,7 @@ export function createAccountRouter(dependencies: CommandRunnerDependencies = {}
       workspaceIds,
       ...structure(req.body),
     };
-    const { executeCommand, withLegacyInputIdempotencyHash } = await personExecutor();
+    const { executeCommand, withLegacyInputIdempotencyHash } = await commandRunner();
     await executeCommand(req, res, {
       definition: withLegacyInputIdempotencyHash(groupUpdateCommand),
       workspaceId: '',
@@ -299,7 +293,7 @@ export function createAccountRouter(dependencies: CommandRunnerDependencies = {}
   // Z-20: the group's own chart mapping (lines combined in the account-by-account view)
   router.put('/groups/:id/lines', async (req, res) => {
     const input = { groupId: String(req.params.id), merges: req.body?.merges };
-    const { executeCommand, withLegacyInputIdempotencyHash } = await personExecutor();
+    const { executeCommand, withLegacyInputIdempotencyHash } = await commandRunner();
     await executeCommand(req, res, {
       definition: withLegacyInputIdempotencyHash(groupSetLineMergesCommand),
       workspaceId: '',
@@ -312,7 +306,7 @@ export function createAccountRouter(dependencies: CommandRunnerDependencies = {}
   router.put('/groups/:id/rates', async (req, res) => {
     const b = req.body || {};
     const input = { groupId: String(req.params.id), reportCurrency: b.reportCurrency, startDate: b.startDate, endDate: b.endDate, rates: b.rates };
-    const { executeCommand, withLegacyInputIdempotencyHash } = await personExecutor();
+    const { executeCommand, withLegacyInputIdempotencyHash } = await commandRunner();
     await executeCommand(req, res, {
       definition: withLegacyInputIdempotencyHash(groupKeepRatesCommand),
       workspaceId: '',
@@ -336,7 +330,7 @@ export function createAccountRouter(dependencies: CommandRunnerDependencies = {}
   router.post('/groups/:id/share', async (req, res) => {
     const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
     if (!isEmailShape(email) || email.length > 254) return badEmail(res);
-    const { executeCommand, withLegacyInputIdempotencyHash } = await personExecutor();
+    const { executeCommand, withLegacyInputIdempotencyHash } = await commandRunner();
     await executeCommand(req, res, {
       definition: withLegacyInputIdempotencyHash(groupShareCommand),
       workspaceId: '',
@@ -346,7 +340,7 @@ export function createAccountRouter(dependencies: CommandRunnerDependencies = {}
   });
 
   router.delete('/groups/:id/share/:uid', async (req, res) => {
-    const { executeCommand, withLegacyInputIdempotencyHash } = await personExecutor();
+    const { executeCommand, withLegacyInputIdempotencyHash } = await commandRunner();
     await executeCommand(req, res, {
       definition: withLegacyInputIdempotencyHash(groupUnshareCommand),
       workspaceId: '',
@@ -356,7 +350,7 @@ export function createAccountRouter(dependencies: CommandRunnerDependencies = {}
   });
 
   router.delete('/groups/:id', async (req, res) => {
-    const { executeCommand, withLegacyInputIdempotencyHash } = await personExecutor();
+    const { executeCommand, withLegacyInputIdempotencyHash } = await commandRunner();
     await executeCommand(req, res, {
       definition: withLegacyInputIdempotencyHash(groupDeleteCommand),
       workspaceId: '',
