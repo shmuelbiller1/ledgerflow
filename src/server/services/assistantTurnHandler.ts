@@ -425,11 +425,11 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       }
       if (name === 'propose_batch' && !helpers.readOnly) {
         const parsed = proposeBatchInput.safeParse(args);
-        if (!parsed.success) return { error: 'Invalid batch. Give 1 to 50 steps with a command and its input.' };
+        if (!parsed.success) return { error: 'Nothing was drafted: invalid batch. Give 1 to 50 steps with a command and its input.' };
         // A generic batch must not bypass the role, two-step, workspace state, or payroll/privacy
         // filters used to choose individual model tools. Review rechecks each step under the lock.
         if (parsed.data.steps.some(step => !commands.some(command => command.name === step.command))) {
-          return { error: 'A command in this batch is not available to the assistant; nothing was drafted.' };
+          return { error: 'Nothing was drafted: a command in this batch is not available to the assistant.' };
         }
         const proposed = parsed.data.steps.map(step => ({ ...step, input: withWorkspaceId(commands.find(c => c.name === step.command)?.describe.example, step.input, workspaceId) }));
         const which = await cashQuestion(proposed.map(step => step.input));
@@ -454,6 +454,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
           return { drafted: true, proposalId: review.id, steps };
         } catch (error) {
           noteProposalRefusal(error);
+          if (error instanceof ZodError) return draftProblem(error, undefined);
           return { error: 'The batch could not be confirmed. Check the draft workspace before trying again.' };
         }
       }
@@ -462,7 +463,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
         const command = commands.find(c => c.name === `${proposal[1]}.${proposal[2]}`);
         const which = command ? await cashQuestion([args]) : null;
         if (which) return which;
-        if (!command) return { error: 'This command is not available to the assistant.' };
+        if (!command) return { error: 'Nothing was drafted: this command is not available to the assistant.' };
         // the same drafting intent the assistant token has: the step lands in the sandbox, never the books
         try {
           const review = await helpers.draftStep(req, { workspaceId, sandboxId: sandbox.sandboxId }, command.name, withWorkspaceId(command.describe.example, args, workspaceId), execution);

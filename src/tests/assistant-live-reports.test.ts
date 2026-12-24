@@ -27,7 +27,7 @@ describe('What the model sees of a report', () => {
       report: { ...extra, account: { id: 'a', name: 'Rent', type: 'expense', ...extra }, columns: [{ period: { startDate: '2026-10-01', endDate: '2026-10-31' }, budgetCents: 1000, actualCents: 1200, differenceCents: -200, percentUsed: 120, ...extra }] } },
     'party-aging': { ...extra, rows: [{ partyId: 'c', partyName: 'Acme', buckets: { current: 100, d1_30: 50 }, total: 150, ...extra }],
       documents: [{ id: 'i', number: 'INV-1', partyId: 'c', partyName: 'Acme', dueDate: '2026-10-01', daysOverdue: 9, currency: 'EUR', amountCents: 40, openBaseCents: 50, ...extra }, { id: 'j', number: 'INV-2', daysOverdue: 0, openBaseCents: 100 }] },
-    'inventory-details': { ...extra, items: [{ itemId: 'i', itemName: 'Valve', opening: { quantity: 0, valueCents: 0 }, received: 9, issued: 2, closing: { quantity: 7, valueCents: 700 }, ...extra,
+    'inventory-details': { ...extra, items: [{ itemId: 'i', itemName: 'Valve', opening: { quantity: 0, valueCents: 0 }, received: 9, issued: 2, closing: { quantity: 7, valueCents: 700 }, ...extra, atLocations: [{ location: 'Hillcrest', quantity: 7, ...extra }],
       moves: [{ quantity: 9, locationId: 'Hillcrest', customerId: SECRET, purpose: SECRET }, { quantity: -2, locationId: 'Hillcrest' }] }] },
   };
 
@@ -49,9 +49,9 @@ describe('What the model sees of a report', () => {
       [{ startDate: '2026-10-01', endDate: '2026-10-31', budgetCents: 1000, actualCents: 1200, budgetMinusActualCents: -200, percentUsed: 120 }]);
   });
 
-  test('nothing recorded, and a label nothing carries, are said and not left to look like a zero', () => {
+  test('all zero, and a label nothing carries, are said and not left to look like a result', () => {
     const part = (balance: number) => ({ total: balance, accounts: { a: { name: 'A', balance } } });
-    const quiet = (income: number, expense: number) => 'nothingPostedInThisPeriod' in shape('profit-and-loss', { income: part(income), cogs: part(0), expense: part(expense), netIncome: income - expense });
+    const quiet = (income: number, expense: number) => 'allZero' in shape('profit-and-loss', { income: part(income), cogs: part(0), expense: part(expense), netIncome: income - expense });
     assert.deepEqual([quiet(0, 0), quiet(5, 5), quiet(0, 5), quiet(5, 0)], [true, false, false, false]);
     assert.ok('noEntryHasThisLabel' in shape('by-label', { dimensionId: 'wrong', columns: [{ value: 'Unassigned', accounts: [] }], rows: [], total: {} }));
     assert.ok(!('noEntryHasThisLabel' in shape('by-label', { dimensionId: 'location', columns: [{ value: 'Hillcrest', accounts: [] }, { value: 'Unassigned', accounts: [] }], rows: [], total: {} })));
@@ -109,12 +109,15 @@ describe('What the model sees of a report', () => {
     assert.deepEqual([due.onlyDocumentsDue, due.parties, due.openTotalCents], [{ from: '2026-10-01', to: '2026-10-31' }, undefined, 150]);
   });
 
-  test('stock by place is given only when it adds up to what is there', () => {
+  test('stock by place is the server\'s count of the whole history, and only when it adds up', () => {
     const item = (bodies['inventory-details'].items as Array<Record<string, unknown>>)[0];
     const seen = (change: Record<string, unknown>) => (shape('inventory-details', { items: [{ ...item, ...change }] }).items as Array<{ byLocation?: unknown }>)[0].byLocation;
-    assert.deepEqual(seen({}), [{ location: 'Hillcrest', quantity: 7 }]);
-    assert.equal(seen({ opening: { quantity: 3, valueCents: 0 } }), undefined, 'a later start: the movements are not the whole stock');
-    assert.equal(seen({ closing: { quantity: 8, valueCents: 0 } }), undefined);
+    // places that began at 5 and -5, then 10 received: the total started at zero, the places did not
+    const atLocations = [{ location: 'Hillcrest', quantity: 15 }, { location: 'Dockside', quantity: -5 }];
+    assert.deepEqual(seen({ atLocations, closing: { quantity: 10, valueCents: 0 } }), atLocations);
+    assert.equal(seen({ atLocations, closing: { quantity: 11, valueCents: 0 } }), undefined, 'does not add up');
+    assert.equal(seen({ atLocations: [{ location: '', quantity: 7 }] }), undefined, 'no places are used');
+    assert.equal(seen({ atLocations: undefined }), undefined, 'the period\'s own moves are not a count');
   });
 
   test('a long list is cut and says how much was left out', () => {

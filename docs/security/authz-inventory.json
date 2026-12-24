@@ -26722,7 +26722,7 @@
       "kind": "express-route",
       "source": "src/server/routes/reportRoutes.ts",
       "operation": "reportRouter.get \"/inventory-details\"",
-      "fingerprint": "4c5208769dbcc3e17c4843d2e806059dc7d76efa2f961a9035316b13eb03f91a",
+      "fingerprint": "7cc65cb30e927bdb85dd55b90569a73f1fea80465f8a5947936bc39799e09ec1",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",

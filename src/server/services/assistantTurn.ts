@@ -275,6 +275,13 @@ export interface AssistantTurnInput {
   fallbackReasons?: readonly string[];
 }
 
+/** What a drafting tool did. Anything it does not say for certain is `unsure`: the draft may be saved, so it is never made again. */
+function draftOutcome(result: unknown): 'saved' | 'refused' | 'unsure' {
+  const { drafted, askThePerson, error } = (result ?? {}) as { drafted?: unknown; askThePerson?: unknown; error?: unknown };
+  if (drafted === true) return 'saved';
+  return askThePerson || (typeof error === 'string' && error.startsWith('Nothing was drafted')) ? 'refused' : 'unsure';
+}
+
 /**
  * Why an answer deserves a second look before the person sees it. These are facts of the turn, not a reading of the
  * answer's words, so they hold for any question in any language.
@@ -339,9 +346,9 @@ const DRAFT_UNSURE = 'I tried to draft this again and cannot tell whether it was
 /** What may still be said if the second look breaks off after it tried a draft: the first answer, only when nothing was drafted. */
 function standingAnswer(first: string, tool: string, result: unknown): string {
   if (!first || !tool.startsWith('propose_')) return first;
-  const { drafted, askThePerson, error } = (result ?? {}) as { drafted?: unknown; askThePerson?: unknown; error?: unknown };
-  if (drafted === true || first === DRAFT_SAVED) return DRAFT_SAVED;
-  return askThePerson || (typeof error === 'string' && error.startsWith('Nothing was drafted')) ? first : DRAFT_UNSURE;
+  const outcome = draftOutcome(result);
+  if (outcome === 'saved' || first === DRAFT_SAVED) return DRAFT_SAVED;
+  return outcome === 'refused' ? first : DRAFT_UNSURE;
 }
 
 export async function runAssistantTurn(input: AssistantTurnInput): Promise<{ answer: string; metric: AssistantTurnMetric; toolResults: unknown[]; traces: AiCallTrace[]; interaction: AssistantTurnInteraction; busy: boolean }> {
@@ -373,6 +380,7 @@ export async function runAssistantTurn(input: AssistantTurnInput): Promise<{ ans
   let ok = false;
   const callsMade: Array<{ name: string; result: unknown }> = [];
   let firstAnswer = '';
+  let draftBroke = false;
   try {
     for (let step = 0; step < (input.maxSteps ?? 10); step++) {
       if (step > 0 && now() - started > (input.stepsWithinMs ?? STEPS_WITHIN_MS)) break;
@@ -380,8 +388,8 @@ export async function runAssistantTurn(input: AssistantTurnInput): Promise<{ ans
       const calls = res.functionCalls ?? [];
       if (!calls.length) {
         answer = res.text ?? '';
-        // once, and never after a draft was made: a second round could draft it again
-        const again = input.secondLook && !firstAnswer && answer.trim() && !callsMade.some(c => (c.result as { drafted?: unknown } | null)?.drafted === true)
+        // once, and never after a draft was made or may have been: a second round could draft it again
+        const again = input.secondLook && !firstAnswer && answer.trim() && !callsMade.some(c => c.name.startsWith('propose_') && draftOutcome(c.result) !== 'refused') && !draftBroke
           ? reasonsToLookAgain(callsMade, checkFigures(tidyFigures(answer, input.currency), toolResults, input.question, input.currency).untraced) : [];
         if (again.length) {
           firstAnswer = answer;
@@ -432,6 +440,7 @@ export async function runAssistantTurn(input: AssistantTurnInput): Promise<{ ans
             }
           } catch (err) {
             firstAnswer = standingAnswer(firstAnswer, name, null);
+            if (name.startsWith('propose_')) draftBroke = true;
             response = { error: err instanceof Error ? err.message : 'tool failed' };
             status = 'error';
             if (name === 'calculate') calculationFailed = true;

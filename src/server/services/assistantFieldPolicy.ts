@@ -172,14 +172,11 @@ function profitSection(value: unknown): Row {
     ({ accountId, name: str(row(a).name), code: str(row(a).code), balanceCents: num(row(a).balance) }))) };
 }
 
-/** Stock by place, only when the period starts before the first movement: then what moved is what is there. */
+/** Stock by place as the server counted it from the whole history, given only when it adds up to what is there. */
 function stockByLocation(item: Row): Row {
-  const moves = rows(item.moves), on = new Map<string, number>();
-  if (num(row(item.opening).quantity) !== 0) return {};
-  for (const m of moves) on.set(str(m.locationId) ?? '', (on.get(str(m.locationId) ?? '') ?? 0) + (num(m.quantity) ?? 0));
-  const total = [...on.values()].reduce((sum, q) => sum + q, 0);
-  if (Math.abs(total - (num(row(item.closing).quantity) ?? Number.NaN)) > 1e-6 || [...on.keys()].every(k => !k)) return {};
-  return { byLocation: [...on].map(([location, quantity]) => ({ location: location || null, quantity: Math.round(quantity * 1e6) / 1e6 })) };
+  const places = rows(item.atLocations).map(p => ({ location: str(p.location) || null, quantity: num(p.quantity) ?? 0 }));
+  const total = places.reduce((sum, p) => sum + p.quantity, 0);
+  return places.some(p => p.location) && Math.abs(total - (num(row(item.closing).quantity) ?? Number.NaN)) <= 1e-6 ? { byLocation: places } : {};
 }
 /** A balance by label is not the accounts' whole balance. Said in fixed words: the report's own note holds label names. */
 function labelledBalance(value: unknown): Row {
@@ -196,8 +193,8 @@ const stock = (value: unknown) => ({ quantity: num(row(value).quantity), valueCe
 const LIVE_REPORT_SHAPES: Readonly<Record<string, (data: Row) => Row>> = {
   'profit-and-loss': d => ({ income: profitSection(d.income), costOfGoods: profitSection(d.cogs), expense: profitSection(d.expense),
     grossProfitCents: num(d.grossProfit), netIncomeCents: num(d.netIncome), ...(num(d.leftOut) ? { entriesLeftOut: d.leftOut } : {}),
-    // zero because nothing was recorded reads like a year that broke even unless it is said
-    ...([d.income, d.cogs, d.expense].every(part => !num(row(part).total) && Object.values(row(row(part).accounts)).every(x => !num(row(x).balance))) ? { nothingPostedInThisPeriod: true } : {}) }),
+    // all zero reads like a year that broke even unless it is said
+    ...([d.income, d.cogs, d.expense].every(part => !num(row(part).total) && Object.values(row(row(part).accounts)).every(x => !num(row(x).balance))) ? { allZero: 'Every income and expense account is zero here: nothing was recorded in them, or the entries cancel out. This report does not say which.' } : {}) }),
   'balance-sheet': d => ({ ...capped('assets', balances(d.assets)), ...capped('liabilities', balances(d.liabilities)), ...capped('equity', balances(d.equity)),
     totalAssetsCents: num(d.totalAssets), totalLiabilitiesCents: num(d.totalLiabilities), totalEquityCents: num(d.totalEquity),
     netIncomeCents: num(d.netIncome), isBalanced: d.isBalanced === true, ...labelledBalance(d.labelScope) }),

@@ -31,7 +31,7 @@ import { explainBudgetActual } from '../reports/budgetActualExplain';
 import { recordHash } from '../../lib/recordLinks';
 import { statementEntityDimension } from '../../lib/statementByEntity';
 import { stockMovesReady } from '../services/stockMoveService';
-import { itemDetails, stockAging, type StockMove } from '../../lib/stockMoves';
+import { itemDetailsWithPlaces, stockAging, type StockMove } from '../../lib/stockMoves';
 import { openingDebitCents } from '../../lib/accountUtils';
 export { balanceRouter } from './balanceRoutes';
 import { grossOf, labelOpeningOf, openingBefore, openingKey } from '../reports/reportOpening';
@@ -328,7 +328,7 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
       await authorizeWorkspace(authReq, q.workspaceId);
       if (!(await stockMovesReady(db))) return sendError(res, "Stock history is not set up in this database yet", 503);
       const moves = (await db.collection('stockMoves').where('workspaceId', '==', q.workspaceId).where('date', '<=', q.endDate).get()).docs.map(d => ({ ...d.data(), id: d.id }) as StockMove);
-      res.json({ startDate: q.startDate, endDate: q.endDate, items: itemDetails(moves, q.startDate, q.endDate) });
+      res.json({ startDate: q.startDate, endDate: q.endDate, items: itemDetailsWithPlaces(moves, q.startDate, q.endDate) });
     } catch (error) {
       if (/not a member|Unauthorized|FORBIDDEN/i.test(errorMessage(error))) return sendError(res, "Forbidden", 403);
       if (isWorkspaceNotFoundError(errorMessage(error))) return sendError(res, "Workspace not found", 404);

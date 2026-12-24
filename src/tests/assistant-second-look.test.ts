@@ -68,6 +68,15 @@ describe('the second look', () => {
     }
   });
 
+  test('a draft that may have been saved is never made again', async () => {
+    const unsure = { error: 'The batch could not be confirmed. Check the draft workspace before trying again.' };
+    const { answer, made, requests } = await turn([call('propose_journal_create'), { text: 'Please look in the drafts.' }, call('propose_journal_create')], [unsure, { drafted: true }]);
+    assert.deepEqual([answer, made, requests.length], ['Please look in the drafts.', 1, 2]);
+    // nor when something else in the turn asks for a second look
+    const other = await turn([call('propose_journal_create'), call('run_report'), { text: 'Look in the drafts.' }, call('propose_journal_create')], [unsure, { error: 'x' }, { drafted: true }]);
+    assert.equal(other.made, 2);
+  });
+
   test('told to ask the person, asking is the answer', () => {
     assert.deepEqual(reasonsToLookAgain([{ name: 'propose_payment_receive', result: { error: 'x', askThePerson: true } }], []), []);
   });
