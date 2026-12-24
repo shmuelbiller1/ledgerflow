@@ -5,7 +5,7 @@ import { roundCents } from '../../lib/cents';
 import { Invoice } from '../../types';
 import { calculateDocumentTax, cashPostedWithDocumentCents, depositAppliedCents } from '../../lib/documentMath';
 import { spreadLabels, TransactionTemplates } from '../../kernel/templates/TransactionTemplates';
-import { INVOICE_COGS_TYPE, planInvoiceCogs, salesComingBack } from '../invoiceCogs';
+import { INVOICE_COGS_TYPE, costsAsPosted, planInvoiceCogs, salesComingBack, sameCostEntry } from '../invoiceCogs';
 import {
   CONSIGNMENT_COGS_TYPE,
   ensureConsignmentAccruedAccount,
@@ -249,12 +249,22 @@ export async function postInvoiceLedger(
     cogsAccount,
     items: loadedInventory,
     comingBack: salesComingBack(existingTxs),
+    originalCosts: costsAsPosted(existingTxs),
     dimensionNodes,
     // M-21 step 2: a workspace posting at standard relieves the stock at the item's standard
     postAtStandard: Boolean(currentWs?.standardCosting?.enabled),
     originalStandards,
   });
-  txsToPost.push(...cogs.entries);
+  // when every cost entry would come out the same, the invoice keeps the ones it has: their stock moves and a later cost run
+  // (EG-1) know the sale by them. One that changed, or whose cost was corrected since, and all are posted anew together
+  const posted = existingTxs.filter(t => t.metadata?.type === INVOICE_COGS_TYPE);
+  const free = new Set(posted.filter(t => !existingTxs.some(x => x.metadata?.correctsTxId === t.id)));
+  const same = posted.length === cogs.entries.length && cogs.entries.every(entry => {
+    const found = [...free].find(t => sameCostEntry(t, entry));
+    return found !== undefined && free.delete(found);
+  });
+  const standing = new Set(same ? posted.map(t => t.id) : []);
+  txsToPost.splice(0, txsToPost.length, ...txsToPost.filter(t => !standing.has(t.metadata?.reversesTxId as string)), ...(same ? [] : cogs.entries));
   if (shipsGoods && dimensionNodes.length > 0) {
     const { account: accruedAccount, created: accruedCreated } = ensureConsignmentAccruedAccount(accounts, workspaceId, uid);
     const consignmentAccruals = planInvoiceConsignmentAccruals({

@@ -25662,7 +25662,7 @@
     },
     {
       "id": "express-route:src/server/routes/repostRoutes.ts:repostRouter.post '/'#1",
-      "fingerprint": "0c1bf857ce049771d60284d6cd9eb3c472db3d82ece0fd76b936a0c785c4a3cd",
+      "fingerprint": "c64c1aa6e5aaf30fb56ea617c18ddf14b269d7f13acb7a03085dc4cc4eeac3a4",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -25684,7 +25684,7 @@
       ],
       "assertions": "SEC-13(h): accounting/period/ledger-CRUD/inventory/prepaid/lease/payment/consolidation/document/open-item/repost/revenue route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and writer/accountant/owner role gates on live DB.",
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "0c1bf857ce049771d60284d6cd9eb3c472db3d82ece0fd76b936a0c785c4a3cd",
+      "reviewedFingerprint": "c64c1aa6e5aaf30fb56ea617c18ddf14b269d7f13acb7a03085dc4cc4eeac3a4",
       "reviewedPolicy": "route-unreviewed"
     },
     {
