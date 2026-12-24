@@ -10,7 +10,7 @@ import type { PoolClient } from 'pg';
 import { commandRegistry } from '../server/commands/defaultRegistry';
 import { Firestore } from '../server/db/firestore';
 import { auditChainHeadSql } from '../server/db/pg/auditChain';
-import { joinHistoryWriters, waitForOwnTurn } from '../server/db/pg/ownTurn';
+import { beginBesideOthers, beginOwnTurn } from '../server/db/pg/ownTurn';
 import { runRegisteredCommand } from '../server/utils/commandExecutor';
 
 const url = process.env.LF_TEST_DATABASE_URL;
@@ -71,7 +71,7 @@ describe('Saves of different companies side by side (PostgreSQL)', { skip: !url 
     try { await work(seen); } finally { spy.mock.restore(); }
     return seen;
   }
-  const isTurn = (sql: string) => sql.startsWith('lock table') && sql.includes('share row exclusive');
+  const isTurn = (sql: string) => sql.startsWith('lock table') && sql.includes('in exclusive mode');
 
   test('a save that others keep overtaking takes its turn, and then nobody can overtake it', { timeout: 60_000 }, async t => {
     const { ws } = await books();
@@ -79,13 +79,12 @@ describe('Saves of different companies side by side (PostgreSQL)', { skip: !url 
     const others = new Firestore({ connectionString: url, max: 1 });
     let tries = 0;
     let last = '';
-    // another save that changes what this one read, and writes the history as every save does
+    // another save that changes what this one read
     const overtake = async (inTurn: boolean) => {
       const other = await others.pool.connect();
       try {
-        await other.query('begin');
-        if (inTurn) await other.query("set local lock_timeout = '200ms'");
-        await other.query(`insert into public."auditLogs" (id, data) values ($1, $2)`, [randomUUID(), { workspaceId: ws, action: 'NOTE' }]);
+        // a save without a history line, as background work makes them
+        await other.query(`begin isolation level serializable; ${inTurn ? "set local lock_timeout = '200ms';" : ''} lock table public."auditLogs" in row share mode`);
         await other.query(`update public."chartAccounts" set data = data || jsonb_build_object('name', $2::text) where id = $1`, [`${ws}-bank`, `Checking ${tries}`]);
         await other.query('commit');
         assert.equal(inTurn, false, 'nobody saves during a turn');
@@ -125,8 +124,7 @@ describe('Saves of different companies side by side (PostgreSQL)', { skip: !url 
     await midway;
     const client = await db.pool.connect();
     try {
-      await client.query('begin isolation level serializable');
-      await waitForOwnTurn(client, 10_000);
+      await beginOwnTurn(client, 10_000);
       await client.query('select pg_advisory_xact_lock(hashtext($1))', [`lf_audit_chain:${ws}`]);
       const { rows } = await client.query<{ hash: string }>(auditChainHeadSql('public."auditLogs"'), [ws]);
       assert.equal(rows[0]?.hash, 'a', 'the turn began after the other save, and sees it');
@@ -154,11 +152,10 @@ describe('Saves of different companies side by side (PostgreSQL)', { skip: !url 
   test('a turn that does not come in time is given up, and the save goes on beside the others', { timeout: 30_000 }, async () => {
     const [busy, waiting] = [await db.pool.connect(), await db.pool.connect()];
     try {
-      await busy.query('begin');
-      await joinHistoryWriters(busy);
-      await waiting.query('begin isolation level serializable');
-      await waitForOwnTurn(waiting, 100);
-      assert.equal((await waiting.query<{ ok: number }>('select 1 as ok')).rows[0].ok, 1, 'the transaction can still be used');
+      await beginBesideOthers(busy);
+      await beginOwnTurn(waiting, 100);
+      const { rows } = await waiting.query<{ level: string; wait: string }>("select current_setting('transaction_isolation') as level, current_setting('lock_timeout') as wait");
+      assert.deepEqual(rows[0], { level: 'serializable', wait: (await busy.query<{ lock_timeout: string }>('show lock_timeout')).rows[0].lock_timeout });
     } finally {
       for (const client of [waiting, busy]) { await client.query('rollback'); client.release(); }
     }

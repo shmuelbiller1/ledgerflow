@@ -42,7 +42,7 @@ import {
 import type { Cursor, DocRow, QuerySpec, Runner } from './pg/sql';
 import { buildCreate, buildDelete, buildSet, buildUpdate, liveWriteSql, sandboxWriteSql, type WriteOp } from './pg/writes';
 import { auditChainHeadSql } from './pg/auditChain';
-import { joinHistoryWriters, waitForOwnTurn } from './pg/ownTurn';
+import { beginBesideOthers, beginOwnTurn } from './pg/ownTurn';
 import { enterSandbox, indexReads, tableSource, validateSandboxId } from './pg/sandbox';
 import { assertOutsideCommandStage, commandStageId, commandStageReader, recordCommandReads, stageWrites, transactionRunner } from './pg/commandStage';
 import { createSandboxBatch, sandboxBatch, type SandboxBatch, type SandboxBatchOptions } from './pg/sandboxBatch';
@@ -293,10 +293,6 @@ export class Transaction {
     if (this.state.failure) throw this.state.failure;
     if (this.firestore.sandboxId) throw invalid('A sandbox cannot reserve the live audit chain');
     try {
-      const reg = await this.runner.query<{ ok: boolean }>(`select to_regclass('public."auditLogs"') is not null as ok`, []);
-      // The table before the company's own lock, as a save in its own turn takes them; the other way round they could
-      // wait for each other.
-      if (reg.rows[0]?.ok) await joinHistoryWriters(this.runner);
       await this.runner.query('select pg_advisory_xact_lock(hashtext($1))', [`lf_audit_chain:${workspaceId}`]);
       for (let i = this.ops.length - 1; i >= 0; i--) {
         const op = this.ops[i];
@@ -307,6 +303,7 @@ export class Transaction {
           }
         }
       }
+      const reg = await this.runner.query<{ ok: boolean }>(`select to_regclass('public."auditLogs"') is not null as ok`, []);
       if (!reg.rows[0]?.ok) return { seq: 1, prevHash: genesisHash };
       const res = await this.runner.query<{ seq?: string; hash?: string }>(
         auditChainHeadSql('public."auditLogs"'),
@@ -337,9 +334,10 @@ const SANDBOX_BATCH_RETRIES: TransactionOptions = { maxAttempts: 16 };
 /**
  * PostgreSQL notes what a serializable save read by index page, and in a small table one page holds many companies, so
  * unrelated saves can stop each other (40001). A save that was stopped this often, or has two tries left, waits for its
- * own turn (`waitForOwnTurn`), so that it is certain to finish (ANY-19).
+ * own turn (`beginOwnTurn`), so that it is certain to finish (ANY-19).
  */
 const TRIES_BESIDE_OTHERS = 6;
+const SAVE = 'begin isolation level serializable';
 /** Everybody else waits during a turn, so a save gets two at most, and one that takes long gets none. */
 const MOST_TURNS = 2;
 const LONGEST_TURN_MS = 5_000;
@@ -516,7 +514,7 @@ export class Firestore {
 
   private async serializable<R>(work: (runner: Runner) => Promise<R>, options: AttemptOptions = {}): Promise<R> {
     const maxAttempts = Math.max(1, options.maxAttempts ?? 8);
-    const begin = options.snapshot ? 'begin isolation level repeatable read' : options.readOnly ? 'begin isolation level serializable read only' : 'begin isolation level serializable';
+    const begin = options.snapshot ? 'begin isolation level repeatable read' : options.readOnly ? 'begin isolation level serializable read only' : SAVE;
     const besideOthers = Math.max(1, Math.min(TRIES_BESIDE_OTHERS, maxAttempts - 2));
     let tookMs = 0;
     for (let attempt = 1, turns = 0; ; attempt++) {
@@ -540,8 +538,9 @@ export class Firestore {
     const onLost = (err: Error) => { broken = err; };
     client.on?.('error', onLost);
     try {
-      await client.query(begin);
-      if (ownTurn) await waitForOwnTurn(client);
+      if (ownTurn) await beginOwnTurn(client);
+      else if (begin === SAVE) await beginBesideOthers(client);
+      else await client.query(begin);
       if (this.sandbox) {
         await enterSandbox(client, this.sandbox.id);
         this.scopedRunners.add(client);

@@ -1,27 +1,43 @@
 import type { Runner } from './sql';
 
-/** What a save that writes the history holds from before it reads the last line: it lets others save, but not take a turn. */
-export const joinHistoryWriters = (runner: Runner) => runner.query('lock table public."auditLogs" in row exclusive mode');
-
 /**
- * Lets this save finish before any other save commits. A save writes the history (`auditLogs`) as one of its last steps, so
- * holding that table lets others read and prepare but not commit first, and only a save that commits first can stop this
- * one. It is held for this one save only. LOCK TABLE must be the first statement: the transaction's view of the data is
- * then taken after the wait, so it includes what the others saved. Waiting is bounded, because new saves queue behind it;
- * a wait that runs out just goes on beside the others.
+ * Saves run beside each other, and PostgreSQL stops one of two that read and wrote the same index page, even when they
+ * belong to different companies (40001). A save that keeps being stopped takes a turn: it waits until the saves under way
+ * have ended and lets no other begin until it has ended itself, so nothing can stop it (ANY-19).
+ *
+ * Every save therefore holds a light lock on one table (`auditLogs`, which every database has) from its first statement;
+ * a turn takes the lock that excludes it. The light lock never makes two ordinary saves wait. LOCK TABLE is used because
+ * it does not fix the transaction's view of the data: after a wait, the save sees what the others saved.
  */
-export async function waitForOwnTurn(runner: Runner, waitMs = 2_000): Promise<void> {
+const TABLE = 'public."auditLogs"';
+const BEGIN = 'begin isolation level serializable';
+const codeOf = (err: unknown) => (err as { code?: string }).code;
+const NO_SUCH_TABLE = '42P01';
+const WAITED_TOO_LONG = '55P03';
+
+export async function beginBesideOthers(runner: Runner): Promise<void> {
+  try {
+    // one message to the database, as a plain "begin" is
+    await runner.query(`${BEGIN}; lock table ${TABLE} in row share mode`);
+  } catch (err) {
+    if (codeOf(err) !== NO_SUCH_TABLE) throw err;
+    await runner.query('rollback');
+    await runner.query(BEGIN);
+  }
+}
+
+/** Waiting is bounded, because new saves queue behind it; when the time is up the save goes on beside the others. */
+export async function beginOwnTurn(runner: Runner, waitMs = 2_000): Promise<void> {
+  await runner.query(BEGIN);
+  await runner.query(`set local lock_timeout = '${Math.trunc(waitMs)}ms'`);
   // Should the server stop in the middle of its turn, the database gives the turn up by itself.
   await runner.query("set local idle_in_transaction_session_timeout = '10s'");
-  await runner.query(`set local lock_timeout = '${Math.trunc(waitMs)}ms'`);
-  await runner.query('savepoint own_turn');
   try {
-    await runner.query('lock table public."auditLogs" in share row exclusive mode');
+    await runner.query(`lock table ${TABLE} in exclusive mode`);
+    await runner.query('set local lock_timeout to default');
   } catch (err) {
-    const code = (err as { code?: string }).code;
-    // 55P03: someone is writing for longer than that. 42P01: a database without the history table.
-    if (code !== '55P03' && code !== '42P01') throw err;
-    await runner.query('rollback to savepoint own_turn');
+    if (codeOf(err) !== WAITED_TOO_LONG && codeOf(err) !== NO_SUCH_TABLE) throw err;
+    await runner.query('rollback');
+    await beginBesideOthers(runner);
   }
-  await runner.query('set local lock_timeout to default');
 }
