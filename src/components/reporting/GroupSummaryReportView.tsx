@@ -10,6 +10,7 @@ import { formatCurrency, formatDate, getLocalDateISO } from '../../lib/utils';
 import { exportGroupSummaryCsv } from '../../lib/groupSummaryExport';
 import { ratesKey, type WorkspaceGroup } from '../../lib/workspaceGroups';
 import { averageFromTimeframe, parseRates, rateFromQuote, type TranslationRates } from '../../lib/translationRates';
+import { documentCurrencies } from '../../lib/exchangeRates';
 import { useReportText, fill as fillText } from './useReportText';
 import ReportEmptyState from './ReportEmptyState';
 
@@ -225,7 +226,7 @@ export default function GroupSummaryReportView() {
             <label className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.in-one-currency', 'In one currency')}
               <select value={reportCurrency} onChange={e => setReportCurrency(e.target.value)} className="input-field px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]">
                 <option value="">{reportText('r.each-in-its-own', 'Each in its own')}</option>
-                {memberCurrencies.map(c => <option key={c} value={c}>{c}</option>)}
+                {[...new Set([...memberCurrencies, ...documentCurrencies(memberCurrencies[0], undefined, [])])].map(c => <option key={c} value={c}>{c}</option>)}
               </select>
             </label>
           )}

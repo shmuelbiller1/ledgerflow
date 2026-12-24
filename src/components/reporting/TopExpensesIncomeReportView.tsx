@@ -1,6 +1,7 @@
 import { ReportInputBoundary } from './ReportInputBoundary';
 import React, { useState } from 'react';
-import { formatCurrency, formatDate } from '../../lib/utils';
+import { formatDate } from '../../lib/utils';
+import { useReportMoney } from '../../hooks/useReportMoney';
 import { useServerTopLines } from '../../hooks/useServerTopLines';
 import { AccountReportResult } from './AccountReportResult';
 import { BarChart3, TrendingDown, TrendingUp } from 'lucide-react';
@@ -28,6 +29,7 @@ const LoadedReport: React.FC<Props> = ({
 
   const start = startDate || (selectedYear ? `${selectedYear}-01-01` : undefined);
   const end = endDate || (selectedYear ? `${selectedYear}-12-31` : undefined);
+  const formatCurrency = useReportMoney({ asOf: end });
 
   // L-123 step 4a: with the loaded list capped, the list comes from the server (every entry of the range)
   const { topExpenses, topIncome, ...read } = useServerTopLines(start, end, 25);

@@ -4,6 +4,7 @@ import type { ExplainRequest } from '../layout/DrillDownModal';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useId, useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { ChartAccount, Transaction } from '../../types';
+import { useReportMoney } from '../../hooks/useReportMoney';
 import { getLocalDateISO, addToDateISO } from '../../lib/utils';
 import { currentReportExportContext, exportToExcel, reportTitleRows } from '../../lib/excelExport';
 import { isPostable, isTransactionInDateRange, lineAmount, calculateNetIncome } from '../../lib/txFilters';
@@ -55,6 +56,7 @@ function useBalanceSheetModel({ accounts = [], formatCurrency, asOfDate: pageAsO
   const baseCurrency = useLedgerStore(state => state.baseCurrency);
   
   const [asOfDate, setAsOfDate] = usePageSyncedState(pageAsOfDate || '', pageAsOfDate || undefined, getLocalDateISO);
+  useReportMoney({ asOf: asOfDate });
   const [isComparative, setIsComparative] = usePageSyncedState(JSON.stringify([pageAsOfDate, compareEndDate]), pageAsOfDate ? Boolean(compareEndDate) : undefined, false);
   const [priorDate, setPriorDate] = usePageSyncedState(
     JSON.stringify([pageAsOfDate, compareEndDate]), pageAsOfDate && compareEndDate ? compareEndDate : undefined,
