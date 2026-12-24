@@ -54,7 +54,7 @@ test('an estimate left for another page is listed, and Continue opens it filled 
   const view = render(<><EstimatesView /><UnfinishedWorkPanel /></>);
   fireEvent.click(screen.getByRole('button', { name: 'New Estimate' }));
   await act(async () => { fireEvent.change(screen.getByLabelText('Customer *'), { target: { value: 'c1' } }); });
-  await act(async () => { fireEvent.change(screen.getByLabelText('Amount ($) *'), { target: { value: '120.50' } }); });
+  await act(async () => { fireEvent.change(screen.getByLabelText(/^Amount \(/), { target: { value: '120' } }); });
   view.unmount(); // going to another page
 
   render(<UnfinishedWorkPanel />);
@@ -62,7 +62,7 @@ test('an estimate left for another page is listed, and Continue opens it filled 
   assert.equal(useUIStore.getState().activeTab, 'estimates');
   cleanup();
   render(<EstimatesView />);
-  await waitFor(() => assert.equal((screen.getByLabelText('Amount ($) *') as HTMLInputElement).value, '120.50'));
+  await waitFor(() => assert.equal((screen.getByLabelText(/^Amount \(/) as HTMLInputElement).value, '120'));
   assert.equal((screen.getByLabelText('Customer *') as HTMLSelectElement).value, 'c1');
   assert.equal(screen.queryByText(/Continue your unsaved/), null, 'it was already answered in the list');
 });
@@ -72,9 +72,9 @@ test('a form still open after changing company is not kept in the other one', as
   useAuthStore.setState({ workspaces: [first, { ...first, id: 'second-books', name: 'Second' }] });
   render(<EstimatesView />);
   fireEvent.click(screen.getByRole('button', { name: 'New Estimate' }));
-  await act(async () => { fireEvent.change(screen.getByLabelText('Amount ($) *'), { target: { value: '75' } }); });
+  await act(async () => { fireEvent.change(screen.getByLabelText(/^Amount \(/), { target: { value: '75' } }); });
   await act(async () => { useAuthStore.setState({ currentWorkspaceId: 'second-books' }); });
-  await act(async () => { fireEvent.change(screen.getByLabelText('Amount ($) *'), { target: { value: '76' } }); });
+  await act(async () => { fireEvent.change(screen.getByLabelText(/^Amount \(/), { target: { value: '76' } }); });
   assert.equal(listFormDrafts(uid, 'second-books').length, 0);
   assert.equal(listFormDrafts(uid, WS).length, 1);
 });
