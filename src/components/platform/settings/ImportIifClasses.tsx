@@ -69,8 +69,8 @@ function ClassesInner({ workspaceId, classes, labelsIo }: ImportIifClassesProps)
   const total = classes.length;
   const shown = classes.slice(0, 20);
 
-  const addClasses = async () => {
-    if (busy || !preview || preview.problems.length > 0) return;
+  const addClasses = async (): Promise<boolean> => {
+    if (busy || !preview || preview.problems.length > 0) return false;
     setBusy(true);
     setDone(null);
     try {
@@ -81,10 +81,12 @@ function ClassesInner({ workspaceId, classes, labelsIo }: ImportIifClassesProps)
       setDone(message);
       toast.success(message);
       setRefreshKey(k => k + 1);
+      return true;
     } catch (err) {
       const message = (err as Error).message || 'Could not import the classes.';
       toast.error(message);
       setDone(message);
+      return false;
     } finally {
       setBusy(false);
     }
