@@ -3,6 +3,8 @@ import { useButtonOrder } from '../../hooks/useButtonOrder';
 import { useDragReorder } from '../../hooks/useDragReorder';
 import ButtonOrderNote from '../ui/ButtonOrderNote';
 import type { ChannelItem } from './intelligenceChannels';
+import { intelligenceWords } from '../../locales/areas/intelligence';
+import { useArea } from '../../locales/useArea';
 
 interface IntelligenceChannelGroupProps {
   /** The group's heading, by language. */
@@ -27,6 +29,7 @@ const nameOf = (item: ChannelItem, language: string) => item.label?.[language] |
  * The order only sorts: which channels exist and what each one opens is unchanged.
  */
 export default function IntelligenceChannelGroup({ group, allItems, items, activeChannel, language, onSelect, variant }: IntelligenceChannelGroupProps) {
+  const t = useArea(intelligenceWords);
   const heading = group[language] || group.en;
   const order = useButtonOrder(`insights.${group.en}`, allItems.map(item => item.id));
   const shown = order.orderedIds.flatMap(id => { const item = items.find(candidate => candidate.id === id); return item ? [item] : []; });
@@ -79,7 +82,7 @@ export default function IntelligenceChannelGroup({ group, allItems, items, activ
         <span className="text-xs font-mono font-bold uppercase tracking-widest text-[var(--muted)] block">
           {heading}
         </span>
-        <span className="text-xs font-mono text-[var(--faint)] font-semibold">{shown.length} LENSES</span>
+        <span className="text-xs font-mono text-[var(--faint)] font-semibold">{t('intelligenceChannelGroup.lenses', { count: shown.length })}</span>
       </div>
 
       <div className="space-y-0.5">

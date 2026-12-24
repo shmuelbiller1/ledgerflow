@@ -2,6 +2,7 @@
  * Canonical party, aging, and general-ledger report definitions for `ReportRegistry`
  * (`#1073 §6 RPT-1` Phase 2).
  */
+import { registeredReportsRows } from '../../locales/both/registered-reports';
 import { z, trimmedNonempty } from '../../lib/validation';
 import { allocations } from '../../accounting';
 import { outstandingAsOfCents } from '../../lib/aging';
@@ -49,8 +50,8 @@ function buildAgingReportDefinition(side: 'ar' | 'ap') {
   const docType: 'invoice' | 'bill' = isAr ? 'invoice' : 'bill';
   return defineReport({
     id: isAr ? 'ar-aging-summary' : 'ap-aging-summary',
-    title: isAr ? 'Accounts Receivable Aging Summary' : 'Accounts Payable Aging Summary',
-    titleHe: isAr ? 'גיול חובות לקוחות' : 'גיול חובות ספקים',
+    title: isAr ? registeredReportsRows['registeredOperationalReports.title'].en : registeredReportsRows['registeredOperationalReports.title2'].en,
+    titleHe: isAr ? registeredReportsRows['registeredOperationalReports.title'].he : registeredReportsRows['registeredOperationalReports.title2'].he,
     category: isAr ? 'receivables' : 'payables',
     description: isAr
       ? 'Open customer invoice balances grouped into Current, 1–30, 31–60, 61–90, and 90+ days overdue.'
@@ -61,13 +62,13 @@ function buildAgingReportDefinition(side: 'ar' | 'ap') {
       notes: 'Open documents as of the date, by days overdue. Label filters are refused here; the aging screens filter documents by label in the browser.',
     },
     columns: [
-      reportCol('party', isAr ? 'Customer' : 'Vendor', isAr ? 'לקוח' : 'ספק', 'text'),
-      reportCol('currentCents', 'Current', 'שוטף', 'money_cents'),
-      reportCol('d1_30Cents', '1–30 Days', '1–30 יום', 'money_cents'),
-      reportCol('d31_60Cents', '31–60 Days', '31–60 יום', 'money_cents'),
-      reportCol('d61_90Cents', '61–90 Days', '61–90 יום', 'money_cents'),
-      reportCol('d90PlusCents', '90+ Days', '90+ יום', 'money_cents'),
-      reportCol('totalCents', 'Total', 'סה״כ', 'money_cents'),
+      reportCol('party', isAr ? registeredReportsRows['registeredOperationalReports.customer'].en : registeredReportsRows['registeredOperationalReports.vendor'].en, isAr ? registeredReportsRows['registeredOperationalReports.customer'].he : registeredReportsRows['registeredOperationalReports.vendor'].he, 'text'),
+      reportCol('currentCents', registeredReportsRows['registeredOperationalReports.current'].en, registeredReportsRows['registeredOperationalReports.current'].he, 'money_cents'),
+      reportCol('d1_30Cents', registeredReportsRows['registeredOperationalReports.130Days'].en, registeredReportsRows['registeredOperationalReports.130Days'].he, 'money_cents'),
+      reportCol('d31_60Cents', registeredReportsRows['registeredOperationalReports.3160Days'].en, registeredReportsRows['registeredOperationalReports.3160Days'].he, 'money_cents'),
+      reportCol('d61_90Cents', registeredReportsRows['registeredOperationalReports.6190Days'].en, registeredReportsRows['registeredOperationalReports.6190Days'].he, 'money_cents'),
+      reportCol('d90PlusCents', registeredReportsRows['registeredOperationalReports.90Days'].en, registeredReportsRows['registeredOperationalReports.90Days'].he, 'money_cents'),
+      reportCol('totalCents', registeredReportsRows['registeredOperationalReports.total'].en, registeredReportsRows['registeredOperationalReports.total'].he, 'money_cents'),
     ],
     emptyMessage: isAr ? 'No open customer receivables.' : 'No open vendor payables.',
     async compute(ctx, params) {
@@ -131,8 +132,8 @@ export const apAgingSummaryReport = buildAgingReportDefinition('ap');
 
 export const generalLedgerReport = defineReport({
   id: 'general-ledger',
-  title: 'General Ledger',
-  titleHe: 'כרטסת חשבונות (ספר ראשי)',
+  title: registeredReportsRows['registeredOperationalReports.general-ledger.title'].en,
+  titleHe: registeredReportsRows['registeredOperationalReports.general-ledger.title'].he,
   category: 'ledger',
   description: 'Posted journal activity by account with opening balances, debits, credits, and running balances.',
   paramsSchema: z
@@ -153,13 +154,13 @@ export const generalLedgerReport = defineReport({
     notes: 'Opening and running balances: with a label filter they are built from labelled entries since the beginning, without the accounts\' own opening balances (they carry no label).',
   },
   columns: [
-    reportCol('date', 'Date', 'תאריך', 'date'),
-    reportCol('account', 'Account', 'חשבון', 'text'),
-    reportCol('description', 'Description', 'תיאור', 'text'),
-    reportCol('reference', 'Reference', 'אסמכתא', 'text'),
-    reportCol('debitCents', 'Debit', 'חובה', 'money_cents'),
-    reportCol('creditCents', 'Credit', 'זכות', 'money_cents'),
-    reportCol('runningBalanceCents', 'Running Balance', 'יתרה מצטברת', 'money_cents'),
+    reportCol('date', registeredReportsRows['registeredOperationalReports.date'].en, registeredReportsRows['registeredOperationalReports.date'].he, 'date'),
+    reportCol('account', registeredReportsRows['registeredOperationalReports.account'].en, registeredReportsRows['registeredOperationalReports.account'].he, 'text'),
+    reportCol('description', registeredReportsRows['registeredOperationalReports.description'].en, registeredReportsRows['registeredOperationalReports.description'].he, 'text'),
+    reportCol('reference', registeredReportsRows['registeredOperationalReports.reference'].en, registeredReportsRows['registeredOperationalReports.reference'].he, 'text'),
+    reportCol('debitCents', registeredReportsRows['registeredOperationalReports.debit'].en, registeredReportsRows['registeredOperationalReports.debit'].he, 'money_cents'),
+    reportCol('creditCents', registeredReportsRows['registeredOperationalReports.credit'].en, registeredReportsRows['registeredOperationalReports.credit'].he, 'money_cents'),
+    reportCol('runningBalanceCents', registeredReportsRows['registeredOperationalReports.runningBalance'].en, registeredReportsRows['registeredOperationalReports.runningBalance'].he, 'money_cents'),
   ],
   emptyMessage: 'No posted general ledger entries in the selected period.',
   async compute(ctx, { startDate, endDate, accountId, labels: labelText }) {
@@ -257,8 +258,8 @@ function buildPartyVolumeReport(side: 'customer' | 'vendor') {
 
   return defineReport({
     id: isCust ? 'sales-by-customer' : 'expenses-by-vendor',
-    title: isCust ? 'Sales by Customer' : 'Expenses by Vendor',
-    titleHe: isCust ? 'מכירות לפי לקוח' : 'הוצאות לפי ספק',
+    title: isCust ? registeredReportsRows['registeredOperationalReports.title3'].en : registeredReportsRows['registeredOperationalReports.title4'].en,
+    titleHe: isCust ? registeredReportsRows['registeredOperationalReports.title3'].he : registeredReportsRows['registeredOperationalReports.title4'].he,
     category: isCust ? 'receivables' : 'payables',
     description: isCust
       ? 'Issued invoice volume, credit notes, net sales in workspace base currency, and revenue share by customer.'
@@ -269,12 +270,12 @@ function buildPartyVolumeReport(side: 'customer' | 'vendor') {
       notes: 'Issued documents dated in the period, converted per document. Label filters are refused.',
     },
     columns: [
-      reportCol(partyCol, isCust ? 'Customer' : 'Vendor', isCust ? 'לקוח' : 'ספק', 'text'),
-      reportCol(countCol, isCust ? 'Invoices' : 'Bills', isCust ? 'חשבוניות' : 'חשבוניות ספק', 'integer'),
-      reportCol(grossCol, isCust ? 'Gross Invoiced' : 'Gross Billed', 'חיובים ברוטו', 'money_cents'),
-      reportCol(creditCol, isCust ? 'Credit Notes' : 'Vendor Credits', isCust ? 'זיכויים' : 'זיכויי ספק', 'money_cents'),
-      reportCol(netCol, isCust ? 'Net Sales' : 'Net Spend', isCust ? 'מכירות נטו' : 'הוצאות נטו', 'money_cents'),
-      reportCol('shareBps', 'Share', 'נתח', 'percent_bps'),
+      reportCol(partyCol, isCust ? registeredReportsRows['registeredOperationalReports.customer'].en : registeredReportsRows['registeredOperationalReports.vendor'].en, isCust ? registeredReportsRows['registeredOperationalReports.customer'].he : registeredReportsRows['registeredOperationalReports.vendor'].he, 'text'),
+      reportCol(countCol, isCust ? registeredReportsRows['registeredOperationalReports.invoices'].en : registeredReportsRows['registeredOperationalReports.bills'].en, isCust ? registeredReportsRows['registeredOperationalReports.invoices'].he : registeredReportsRows['registeredOperationalReports.bills'].he, 'integer'),
+      reportCol(grossCol, isCust ? registeredReportsRows['registeredOperationalReports.grossInvoiced'].en : registeredReportsRows['registeredOperationalReports.grossBilled'].en, registeredReportsRows['registeredOperationalReports.grossInvoiced'].he, 'money_cents'),
+      reportCol(creditCol, isCust ? registeredReportsRows['registeredOperationalReports.creditNotes'].en : registeredReportsRows['registeredOperationalReports.vendorCredits'].en, isCust ? registeredReportsRows['registeredOperationalReports.creditNotes'].he : registeredReportsRows['registeredOperationalReports.vendorCredits'].he, 'money_cents'),
+      reportCol(netCol, isCust ? registeredReportsRows['registeredOperationalReports.netSales'].en : registeredReportsRows['registeredOperationalReports.netSpend'].en, isCust ? registeredReportsRows['registeredOperationalReports.netSales'].he : registeredReportsRows['registeredOperationalReports.netSpend'].he, 'money_cents'),
+      reportCol('shareBps', registeredReportsRows['registeredOperationalReports.share'].en, registeredReportsRows['registeredOperationalReports.share'].he, 'percent_bps'),
     ],
     emptyMessage: isCust
       ? 'No issued customer invoices or credit notes in the selected period.'

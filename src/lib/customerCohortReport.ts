@@ -8,6 +8,8 @@ import { INVOICE_IS_ISSUED } from '../server/reports/computeReports';
 import { toBaseCents } from '../server/reports/partyReports';
 import { isOpeningBalanceDocument } from './partyOpeningBalance';
 import { validCustomReportPeriod } from './reportCustomPeriod';
+import { tradeWords } from '../locales/areas/trade-words';
+import { tradeShared } from '../locales/areas/trade-shared';
 
 const monthIndex = (date: string) => Number(date.slice(0, 4)) * 12 + Number(date.slice(5, 7)) - 1;
 const monthName = (index: number) =>
@@ -41,10 +43,10 @@ export function customerCohortReport(
   baseCurrency: string,
 ): CustomerCohortReport {
   if (!validCustomReportPeriod({ startDate: asOfDate, endDate: asOfDate }))
-    throw new Error('Choose a valid report end date.');
+    throw new Error(tradeShared.t('customerCohortReport.chooseValidReportEndDate'));
   if (!Number.isInteger(cohortWindowMonths) || cohortWindowMonths < 1 || cohortWindowMonths > 36 ||
       !Number.isInteger(ageMonths) || ageMonths < 1 || ageMonths > 36)
-    throw new Error('Choose a valid number of months.');
+    throw new Error(tradeWords.t('customerCohortReport.chooseValidNumberMonths'));
 
   const customers = new Map<string, { first: number; activity: Map<number, number> }>();
   let excluded = 0;

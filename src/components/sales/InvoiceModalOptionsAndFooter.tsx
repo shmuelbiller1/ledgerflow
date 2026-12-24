@@ -13,6 +13,8 @@ import { amountStep, minorToMajor } from '../../lib/utils';
 import { TAX_TREATMENTS, type TaxCode } from '../../lib/taxCodes';
 import { downloadDocumentPdf } from '../../services/documentDownloads';
 import type { ChartAccount, Invoice } from '../../types';
+import { salesWords } from '../../locales/areas/sales';
+import { useArea } from '../../locales/useArea';
 
 interface InvoiceMoreOptionsSectionProps {
   initialId?: string;
@@ -74,11 +76,12 @@ export function InvoiceMoreOptionsSection({
   fieldErrors,
   fieldError,
 }: InvoiceMoreOptionsSectionProps) {
+  const words = useArea(salesWords);
   return (
     <DocumentMoreOptions kind="invoice" documentKey={initialId || 'new'} hasValues={hasInvoiceOptions(invoice, workspaceCurrency, { memo, terms, emailSubject, attachments: attachments.length }) || Boolean(fieldErrors['inv-number'])}>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="space-y-2">
-          <label htmlFor="inv-number" className="micro-label">Invoice Number</label>
+          <label htmlFor="inv-number" className="micro-label">{words('invoiceModalOptionsAndFooter.invoiceNumber')}</label>
           <input id="inv-number" aria-invalid={Boolean(fieldErrors['inv-number'])} aria-describedby={fieldErrors['inv-number'] ? 'inv-number-error' : undefined}
             type="text"
             required
@@ -88,38 +91,38 @@ export function InvoiceMoreOptionsSection({
           />{fieldError('inv-number')}
         </div>
         <div className="space-y-2">
-          <label htmlFor="inv-status" className="micro-label">Status</label>
+          <label htmlFor="inv-status" className="micro-label">{words('invoiceModalOptionsAndFooter.status')}</label>
           <select id="inv-status" aria-invalid={Boolean(fieldErrors['inv-status'])} aria-describedby={fieldErrors['inv-status'] ? 'inv-status-error' : undefined}
             value={invoice.status}
             disabled={invoice.status === 'paid'}
             onChange={(e) => setInvoice({ ...invoice, status: e.target.value as Invoice['status'] })}
             className="input-field w-full px-5 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none font-bold"
           >
-            <option value="pending">Pending</option>
-            <option value="sent">Sent</option>
-            {invoice.status === 'paid' && <option value="paid" disabled>Paid (recorded payment)</option>}
-            <option value="overdue">Overdue</option>
+            <option value="pending">{words('invoiceModalOptionsAndFooter.pending')}</option>
+            <option value="sent">{words('invoiceEmailDialog.sent')}</option>
+            {invoice.status === 'paid' && <option value="paid" disabled>{words('invoiceModalOptionsAndFooter.paidRecordedPayment')}</option>}
+            <option value="overdue">{words('invoiceModalOptionsAndFooter.overdue')}</option>
           </select>{fieldError('inv-status')}
-          {invoice.status !== 'paid' && <p className="text-xs text-[var(--muted)]">Record a payment to mark this invoice paid.</p>}
+          {invoice.status !== 'paid' && <p className="text-xs text-[var(--muted)]">{words('invoiceModalOptionsAndFooter.recordPaymentMarkInvoicePaid')}</p>}
         </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
         <div className="space-y-2">
-          <label htmlFor="inv-type" className="micro-label">Invoice Type</label>
+          <label htmlFor="inv-type" className="micro-label">{words('invoiceModalOptionsAndFooter.invoiceType')}</label>
           <select id="inv-type" aria-invalid={Boolean(fieldErrors['inv-type'])} aria-describedby={fieldErrors['inv-type'] ? 'inv-type-error' : undefined}
             value={invoice.type || 'standard'}
             onChange={(e) => setInvoice({ ...invoice, type: e.target.value as NonNullable<Invoice['type']> })}
             className="input-field w-full px-5 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none font-bold"
           >
-            <option value="standard">Standard</option>
-            <option value="recurring">Recurring</option>
-            <option value="progress">Progress</option>
+            <option value="standard">{words('invoiceModalOptionsAndFooter.standard')}</option>
+            <option value="recurring">{words('invoiceModalOptionsAndFooter.recurring')}</option>
+            <option value="progress">{words('invoiceModalOptionsAndFooter.progress')}</option>
           </select>{fieldError('inv-type')}
         </div>
 
         <div className="space-y-2">
-          <label htmlFor="inv-payment-terms" className="micro-label">Payment Terms</label>
+          <label htmlFor="inv-payment-terms" className="micro-label">{words('invoiceModalOptionsAndFooter.paymentTerms')}</label>
           <select id="inv-payment-terms" aria-invalid={Boolean(fieldErrors['inv-payment-terms'])} aria-describedby={fieldErrors['inv-payment-terms'] ? 'inv-payment-terms-error' : undefined}
             value={invoice.paymentTerms || 'due_on_receipt'}
             onChange={(e) => { setTermsInherited(false); if (isFixedTerm(e.target.value)) setDueDateEdited(false); setInvoice({ ...invoice, paymentTerms: e.target.value, ...(isFixedTerm(e.target.value) ? { dueDate: calculateDueDate(invoice.date || '', e.target.value) } : {}) }); }}
@@ -131,22 +134,22 @@ export function InvoiceMoreOptionsSection({
 
         {invoice.type === 'recurring' && (
           <div className="space-y-2">
-            <label htmlFor="inv-recurring-interval" className="micro-label">Recurring Interval</label>
+            <label htmlFor="inv-recurring-interval" className="micro-label">{words('invoiceModalOptionsAndFooter.recurringInterval')}</label>
             <select id="inv-recurring-interval" aria-invalid={Boolean(fieldErrors['inv-recurring-interval'])} aria-describedby={fieldErrors['inv-recurring-interval'] ? 'inv-recurring-interval-error' : undefined}
               value={invoice.recurringInterval || 'monthly'}
               onChange={(e) => setInvoice({ ...invoice, recurringInterval: e.target.value as NonNullable<Invoice['recurringInterval']> })}
               className="input-field w-full px-5 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none font-bold"
             >
-              <option value="weekly">Weekly</option>
-              <option value="monthly">Monthly</option>
-              <option value="yearly">Yearly</option>
+              <option value="weekly">{words('invoiceModalOptionsAndFooter.weekly')}</option>
+              <option value="monthly">{words('invoiceModalOptionsAndFooter.monthly')}</option>
+              <option value="yearly">{words('invoiceModalOptionsAndFooter.yearly')}</option>
             </select>{fieldError('inv-recurring-interval')}
           </div>
         )}
 
         {invoice.type === 'progress' && (
           <div className="space-y-2">
-            <label htmlFor="inv-progress-pct" className="micro-label">Progress Percentage (%)</label>
+            <label htmlFor="inv-progress-pct" className="micro-label">{words('invoiceModalOptionsAndFooter.progressPercentage')}</label>
             <input id="inv-progress-pct" aria-invalid={Boolean(fieldErrors['inv-progress-pct'])} aria-describedby={fieldErrors['inv-progress-pct'] ? 'inv-progress-pct-error' : undefined}
               type="number"
               min="0"
@@ -161,7 +164,7 @@ export function InvoiceMoreOptionsSection({
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="space-y-2">
-          <label htmlFor="inv-discount" className="micro-label">Discount ({currency})</label>
+          <label htmlFor="inv-discount" className="micro-label">{words('invoiceModalOptionsAndFooter.discount', { currency })}</label>
           <input id="inv-discount" aria-invalid={Boolean(fieldErrors['inv-discount'])} aria-describedby={fieldErrors['inv-discount'] ? 'inv-discount-error' : undefined}
             type="number" step={amountStep(currency)} min="0" value={minorToMajor(invoice.discountCents || 0, currency)}
             onChange={(e) => setInvoice({ ...invoice, discountCents: TruthEngine.parseAmountToCents(e.target.value || '0', currency) })}
@@ -169,16 +172,16 @@ export function InvoiceMoreOptionsSection({
           />{fieldError('inv-discount')}
         </div>
         <div className="space-y-2">
-          <label htmlFor="inv-deposit" className="micro-label">Deposit ({currency})</label>
+          <label htmlFor="inv-deposit" className="micro-label">{words('invoiceModalOptionsAndFooter.deposit', { currency })}</label>
           <input id="inv-deposit" aria-invalid={Boolean(fieldErrors['inv-deposit'])} aria-describedby={fieldErrors['inv-deposit'] ? 'inv-deposit-help inv-deposit-error' : 'inv-deposit-help'}
             type="number" step={amountStep(currency)} min="0" value={minorToMajor(invoice.depositCents || 0, currency)}
             onChange={(e) => setInvoice({ ...invoice, depositCents: TruthEngine.parseAmountToCents(e.target.value || '0', currency) })}
             className="input-field w-full px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none font-mono"
           />{fieldError('inv-deposit')}
-          <p id="inv-deposit-help" className="text-xs text-[var(--muted)]">Paid in advance (booked to Customer Deposits). Tax stays on the full total; the deposit lowers the amount due.</p>
+          <p id="inv-deposit-help" className="text-xs text-[var(--muted)]">{words('invoiceModalOptionsAndFooter.paidAdvanceBookedCustomerDeposits')}</p>
         </div>
         <div className="space-y-2">
-          <label htmlFor="inv-retainage" className="micro-label">Retainage ({currency})</label>
+          <label htmlFor="inv-retainage" className="micro-label">{words('invoiceModalOptionsAndFooter.retainage', { currency })}</label>
           <input id="inv-retainage" aria-invalid={Boolean(fieldErrors['inv-retainage'])} aria-describedby={fieldErrors['inv-retainage'] ? 'inv-retainage-error' : undefined}
             type="number" step={amountStep(currency)} min="0" value={minorToMajor(invoice.retainageCents || 0, currency)}
             onChange={(e) => setInvoice({ ...invoice, retainageCents: TruthEngine.parseAmountToCents(e.target.value || '0', currency) })}
@@ -186,7 +189,7 @@ export function InvoiceMoreOptionsSection({
           />{fieldError('inv-retainage')}
         </div>
         <div className="space-y-2">
-          <label htmlFor="inv-milestone" className="micro-label">Milestone / Proj.</label>
+          <label htmlFor="inv-milestone" className="micro-label">{words('invoiceModalOptionsAndFooter.milestoneProj')}</label>
           <input id="inv-milestone" aria-invalid={Boolean(fieldErrors['inv-milestone'])} aria-describedby={fieldErrors['inv-milestone'] ? 'inv-milestone-error' : undefined}
             type="text" value={invoice.milestone || ''}
             onChange={(e) => setInvoice({ ...invoice, milestone: e.target.value })}
@@ -197,7 +200,7 @@ export function InvoiceMoreOptionsSection({
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="space-y-2">
-          <label htmlFor="inv-currency" className="micro-label">Currency</label>
+          <label htmlFor="inv-currency" className="micro-label">{words('invoiceModalOptionsAndFooter.currency')}</label>
           <select id="inv-currency" aria-invalid={Boolean(fieldErrors['inv-currency'])} aria-describedby={fieldErrors['inv-currency'] ? 'inv-currency-error' : undefined}
             value={currency}
             onChange={(e) => onCurrencyPicked(e.target.value)}
@@ -208,7 +211,7 @@ export function InvoiceMoreOptionsSection({
           {currencyNote}
         </div>
         <div className="space-y-2">
-          <label htmlFor="inv-exchange-rate" className="micro-label">Exchange Rate</label>
+          <label htmlFor="inv-exchange-rate" className="micro-label">{words('invoiceModalOptionsAndFooter.exchangeRate')}</label>
           <ExchangeRateInput key={currency} id="inv-exchange-rate" rate={rateShown} onRate={onRate} errorId={fieldErrors['inv-exchange-rate'] ? 'inv-exchange-rate-error' : undefined}
             size="px-4 py-3 font-mono" />{fieldError('inv-exchange-rate')}
           {rateNote && <p role="status" className="text-xs text-[var(--muted)] px-2">{rateNote}</p>}
@@ -218,44 +221,44 @@ export function InvoiceMoreOptionsSection({
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8 border-t border-[var(--line)] pt-8 mt-8">
         <div className="space-y-4">
           <div className="space-y-2">
-            <label htmlFor="inv-memo" className="micro-label">Customer Memo</label>
+            <label htmlFor="inv-memo" className="micro-label">{words('invoiceModalOptionsAndFooter.customerMemo')}</label>
             <textarea
               id="inv-memo"
               value={memo}
               onChange={(e) => setMemo(e.target.value)}
-              placeholder="Message to customer..."
+              placeholder={words('invoiceModalOptionsAndFooter.messageCustomer')}
               className="input-field w-full px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none resize-none h-24"
             />
           </div>
           <div className="space-y-2">
-            <label htmlFor="inv-terms" className="micro-label">Terms & Conditions</label>
+            <label htmlFor="inv-terms" className="micro-label">{words('invoiceModalOptionsAndFooter.termsConditions')}</label>
             <textarea
               id="inv-terms"
               value={terms}
               onChange={(e) => setTerms(e.target.value)}
-              placeholder="Standard terms..."
+              placeholder={words('invoiceModalOptionsAndFooter.standardTerms')}
               className="input-field w-full px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none resize-none h-24 text-xs"
             />
           </div>
         </div>
         <div className="space-y-4">
           <div className="space-y-2">
-            <label htmlFor="inv-email-subject" className="micro-label">Email Subject</label>
+            <label htmlFor="inv-email-subject" className="micro-label">{words('invoiceModalOptionsAndFooter.emailSubject')}</label>
             <input id="inv-email-subject" aria-invalid={Boolean(fieldErrors['inv-email-subject'])} aria-describedby={fieldErrors['inv-email-subject'] ? 'inv-email-subject-error' : undefined}
               type="text"
               value={emailSubject}
               onChange={(e) => setEmailSubject(e.target.value)}
-              placeholder="Invoice from us"
+              placeholder={words('invoiceModalOptionsAndFooter.invoiceFromUs')}
               className="input-field w-full px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none"
             />{fieldError('inv-email-subject')}
           </div>
-          {isGuest ? <p className="text-sm text-[var(--muted)]">Files are not saved in the sample company. Sign in to attach files.</p> : invoice.id ? (
+          {isGuest ? <p className="text-sm text-[var(--muted)]">{words('invoiceModalOptionsAndFooter.filesNotSavedSampleCompany')}</p> : invoice.id ? (
             <AttachmentsPanel target={{ collection: 'invoices', id: invoice.id, label: `Invoice ${invoice.number || ''}`.trim() }} />
           ) : (
             <StagedAttachmentsField
               inputId="inv-attachments"
-              label="Files"
-              recordNoun="invoice"
+              label={words('invoiceModalOptionsAndFooter.files')}
+              recordNoun={words('invoiceModal.invoice')}
               files={attachments}
               setFiles={setAttachments}
               invalid={Boolean(fieldErrors['inv-attachments'])}
@@ -317,19 +320,20 @@ export function InvoiceModalFooter({
   fieldErrors,
   fieldError,
 }: InvoiceModalFooterProps) {
+  const words = useArea(salesWords);
   return (
     <div data-print-hide className="shrink-0 p-3 md:p-6 border-t border-[var(--line)] bg-[var(--ink)]/50 flex flex-col sm:flex-row items-center justify-between gap-2">
       <div className="flex flex-col w-full sm:w-auto">
-        <dl className="text-xs text-[var(--muted)] grid grid-cols-[auto_auto] gap-x-4 mb-1 tabular-nums" aria-label="Invoice totals">
-          <dt>Subtotal</dt><dd className="text-right font-mono">{money(totals.subtotalCents)}</dd>
-          {totals.discountCents > 0 && <><dt>Discount</dt><dd className="text-right font-mono">−{money(totals.discountCents)}</dd></>}
-          {totals.components.map(c => <React.Fragment key={c.name}><dt>{c.name} {c.rate}%{pricesIncludeTax ? ' (included)' : ''}</dt><dd className="text-right font-mono">{money(c.taxCents)}</dd></React.Fragment>)}
-          {taxCode && taxCode.treatment !== 'standard' && <><dt>Tax</dt><dd className="text-right">{TAX_TREATMENTS[taxCode.treatment]}</dd></>}
-          {depositCents > 0 && <><dt>Total</dt><dd className="text-right font-mono">{money(totals.amountCents)}</dd><dt>Deposit received</dt><dd className="text-right font-mono">−{money(depositCents)}</dd></>}
+        <dl className="text-xs text-[var(--muted)] grid grid-cols-[auto_auto] gap-x-4 mb-1 tabular-nums" aria-label={words('invoiceModalOptionsAndFooter.invoiceTotals')}>
+          <dt>{words('invoiceModalOptionsAndFooter.subtotal')}</dt><dd className="text-right font-mono">{money(totals.subtotalCents)}</dd>
+          {totals.discountCents > 0 && <><dt>{words('invoiceModalOptionsAndFooter.discount2')}</dt><dd className="text-right font-mono">−{money(totals.discountCents)}</dd></>}
+          {totals.components.map(c => <React.Fragment key={c.name}><dt>{pricesIncludeTax ? words('invoiceModalOptionsAndFooter.included', { name: c.name, rate: c.rate }) : `${c.name} ${c.rate}%`}</dt><dd className="text-right font-mono">{money(c.taxCents)}</dd></React.Fragment>)}
+          {taxCode && taxCode.treatment !== 'standard' && <><dt>{words('invoiceModal.tax')}</dt><dd className="text-right">{TAX_TREATMENTS[taxCode.treatment]}</dd></>}
+          {depositCents > 0 && <><dt>{words('invoiceModalOptionsAndFooter.total')}</dt><dd className="text-right font-mono">{money(totals.amountCents)}</dd><dt>{words('invoiceModalOptionsAndFooter.depositReceived')}</dt><dd className="text-right font-mono">−{money(depositCents)}</dd></>}
         </dl>
         {/* D-71: one line on a phone (label and amount side by side), stacked from sm up */}
         <div className="flex items-baseline justify-between gap-2 sm:flex-col sm:items-start sm:gap-0">
-          <span className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">{depositCents > 0 ? 'Amount due' : 'Total'}</span>
+          <span className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">{depositCents > 0 ? words('invoiceModalOptionsAndFooter.amountDue') : words('invoiceModalOptionsAndFooter.total')}</span>
           <span className="text-xl sm:text-2xl font-bold tabular-nums text-[var(--text)] font-mono">
             {money(totals.amountCents - depositCents)}
           </span>
@@ -344,7 +348,7 @@ export function InvoiceModalFooter({
               className="px-4 py-3 bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] dark:text-[var(--faint)] rounded-xl font-medium text-xs hover:bg-[var(--surface)] dark:hover:bg-[var(--surface)] transition-all flex items-center gap-1.5"
             >
               <Eye size={14} />
-              Preview PDF
+              {words('invoiceModalOptionsAndFooter.previewPdf')}
             </button>
             <button
               type="button"
@@ -352,7 +356,7 @@ export function InvoiceModalFooter({
               className="px-4 py-3 bg-[var(--surface)] border border-[var(--line)] text-[var(--brass-text)] dark:text-[var(--brass-text)] rounded-xl font-medium text-xs hover:bg-[var(--brass-soft)] dark:hover:bg-[var(--brass)]/40 transition-all flex items-center gap-1.5"
             >
               <Download size={14} />
-              Download PDF
+              {words('invoiceModalOptionsAndFooter.downloadPdf')}
             </button>
           </>
         )}
@@ -360,37 +364,37 @@ export function InvoiceModalFooter({
           type="button"
           onClick={requestClose}
           className="px-6 py-3 bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] rounded-xl font-medium text-xs hover:bg-[var(--ink)] transition-all"
-          aria-label="Cancel"
+          aria-label={words('invoiceModalOptionsAndFooter.cancel')}
         >
-          Cancel
+          {words('invoiceModalOptionsAndFooter.cancel')}
         </button>
         {receipt ? (
           <>
             <label htmlFor="inv-paid-into" className="flex flex-col items-start gap-2 text-xs font-bold uppercase tracking-wider text-[var(--muted)]">
-              Paid into
-              <AccountChoice id="inv-paid-into" aria-invalid={Boolean(fieldErrors['inv-paid-into'])} aria-describedby={fieldErrors['inv-paid-into'] ? 'inv-paid-into-error' : undefined} aria-label="Paid into" accounts={paidIntoChoices} value={paidIntoId} onPick={setReceiptAccountId} none="No bank account in the chart"
+              {words('invoiceModalOptionsAndFooter.paidInto')}
+              <AccountChoice id="inv-paid-into" aria-invalid={Boolean(fieldErrors['inv-paid-into'])} aria-describedby={fieldErrors['inv-paid-into'] ? 'inv-paid-into-error' : undefined} aria-label={words('invoiceModalOptionsAndFooter.paidInto')} accounts={paidIntoChoices} value={paidIntoId} onPick={setReceiptAccountId} none={words('invoiceModalOptionsAndFooter.noBankAccountChart')}
                 className="px-3 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-xs font-medium normal-case text-[var(--text)]" />
             </label>
             {fieldError('inv-paid-into')}
             <label className="flex flex-col items-start gap-2 text-xs font-bold uppercase tracking-wider text-[var(--muted)]">
-              Method
-              <select aria-label="Payment method" value={receiptMethod} onChange={e => setReceiptMethod(e.target.value)}
+              {words('invoiceModalOptionsAndFooter.method')}
+              <select aria-label={words('invoiceModalOptionsAndFooter.paymentMethod')} value={receiptMethod} onChange={e => setReceiptMethod(e.target.value)}
                 className="input-field px-3 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-xs font-medium normal-case text-[var(--text)]">
-                <option value="card">Card</option>
-                <option value="cash">Cash</option>
-                <option value="bank_transfer">Bank transfer</option>
-                <option value="check">Check</option>
-                <option value="other">Other</option>
+                <option value="card">{words('invoiceModalOptionsAndFooter.card')}</option>
+                <option value="cash">{words('invoiceModalOptionsAndFooter.cash')}</option>
+                <option value="bank_transfer">{words('invoiceModalOptionsAndFooter.bankTransfer')}</option>
+                <option value="check">{words('invoiceModalOptionsAndFooter.check')}</option>
+                <option value="other">{words('invoiceModalOptionsAndFooter.other')}</option>
               </select>
             </label>
             <AsyncButton disabled={isSubmitting}
               type="button"
               onClick={(e) => handleAction(e, 'sent')}
-              loadingText="Saving..."
+              loadingText={words('invoiceModalOptionsAndFooter.saving')}
               icon={<Save size={16} />}
               className="px-6 py-3 bg-[var(--pos)] text-[var(--on-pos)] rounded-xl font-medium text-xs hover:bg-[var(--pos)] transition-all shadow-lg flex items-center gap-2"
             >
-              Save receipt
+              {words('invoiceModalOptionsAndFooter.saveReceipt')}
             </AsyncButton>
           </>
         ) : (
@@ -398,27 +402,27 @@ export function InvoiceModalFooter({
             <AsyncButton disabled={isSubmitting}
               type="button"
               onClick={(e) => handleAction(e, 'draft')}
-              loadingText="Saving..."
+              loadingText={words('invoiceModalOptionsAndFooter.saving')}
               className="px-6 py-3 bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] rounded-xl font-medium text-xs hover:bg-[var(--elevated)] transition-all flex items-center gap-2"
             >
-              Save Draft
+              {words('invoiceModalOptionsAndFooter.saveDraft')}
             </AsyncButton>
             <AsyncButton disabled={isSubmitting}
               type="submit"
               onClick={(e) => handleAction(e, 'pending')}
-              loadingText="Saving..."
+              loadingText={words('invoiceModalOptionsAndFooter.saving')}
               icon={<Save size={16} />}
               className="px-6 py-3 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl font-medium text-xs hover:brightness-95 transition-all shadow-lg flex items-center gap-2"
             >
-              Save & Close
+              {words('invoiceModalOptionsAndFooter.saveClose')}
             </AsyncButton>
             <AsyncButton disabled={isSubmitting}
               type="button"
               onClick={(e) => handleAction(e, 'sent')}
-              loadingText="Sending..."
+              loadingText={words('invoiceModalOptionsAndFooter.sending')}
               className="px-6 py-3 bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] rounded-xl font-medium text-xs hover:bg-[var(--brass)] transition-all flex items-center gap-2"
             >
-              Send Invoice
+              {words('invoiceModalOptionsAndFooter.sendInvoice')}
             </AsyncButton>
           </>
         )}

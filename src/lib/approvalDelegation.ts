@@ -7,6 +7,7 @@
 import { workspaceRole } from './periodLock';
 import { addDaysYMD } from './fiscalCalendar';
 import { formatTzDate } from './calendarDate';
+import { tradeShared } from '../locales/areas/trade-shared';
 
 export interface ApprovalDelegate { from: string; to: string; until: string }
 
@@ -50,13 +51,13 @@ export function approvesInPlace(
 /** What a delegation needs; null when it is fine. */
 export function delegationProblem(workspace: { uid?: string; members?: unknown; roles?: unknown }, from: string, input: { to?: unknown; until?: unknown }, today: string): string | null {
   const role = workspaceRole(workspace, from);
-  if (role !== 'owner' && role !== 'accountant') return 'Only owners and accountants approve, so only they hand it over';
-  if (typeof input.to !== 'string' || !input.to) return 'Choose who approves in your place';
-  if (input.to === from) return 'Choose someone else';
+  if (role !== 'owner' && role !== 'accountant') return tradeShared.t('approvalDelegation.onlyOwnersAccountantsApproveSo');
+  if (typeof input.to !== 'string' || !input.to) return tradeShared.t('approvalDelegation.chooseWhoApprovesYourPlace');
+  if (input.to === from) return tradeShared.t('approvalDelegation.chooseSomeoneElse');
   const people = [...(Array.isArray(workspace.members) ? workspace.members.map(String) : []), ...(workspace.uid ? [workspace.uid] : [])];
-  if (!people.includes(input.to)) return 'That person is not in this workspace';
-  if (workspaceRole(workspace, input.to) === 'viewer') return 'A viewer cannot approve; choose a bookkeeper, accountant or owner';
-  if (typeof input.until !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(input.until) || input.until < today) return 'Choose the last day, today or later';
-  if (input.until > addDaysYMD(today, MAX_DELEGATION_DAYS)) return `${MAX_DELEGATION_DAYS} days at most`;
+  if (!people.includes(input.to)) return tradeShared.t('approvalDelegation.personNotWorkspace');
+  if (workspaceRole(workspace, input.to) === 'viewer') return tradeShared.t('approvalDelegation.viewerCannotApproveChooseBookkeeper');
+  if (typeof input.until !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(input.until) || input.until < today) return tradeShared.t('approvalDelegation.chooseLastDayTodayLater');
+  if (input.until > addDaysYMD(today, MAX_DELEGATION_DAYS)) return tradeShared.t('approvalDelegation.daysMost', { maxDelegationDays: MAX_DELEGATION_DAYS });
   return null;
 }

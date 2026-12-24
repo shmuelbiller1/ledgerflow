@@ -17,6 +17,8 @@ import { TransactionEditModalView } from './TransactionEditModalView';
 import { accountUses, fieldUses, rankBest, rankStrings, todayKey, fieldValues } from '../../lib/suggestionRanking';
 import { suggestCategory } from '../../lib/entrySuggestions';
 import { previewExchangeDifference, includeExchangeDifference, exchangeDifferenceAccount, sharedExchangeLabels, type ExchangeDifferenceLabels } from '../../lib/exchangeDifferenceDraft';
+import { transactionsWords } from '../../locales/areas/transactions';
+import { useArea } from '../../locales/useArea';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 /** Assigns deterministic React keys to repeated transaction lines even when lines lack explicit IDs. */
@@ -56,6 +58,7 @@ function useTransactionEditModalModel({
   isReverseAndCorrectMode: initialReverseMode = false,
   onReverseAndCorrect
 }: TransactionEditModalProps) {
+  const words = useArea(transactionsWords);
   const [originalTransaction] = useState(transaction);
   const formId = useId();
   const canEdit = useCurrentRole() !== 'viewer';
@@ -66,7 +69,7 @@ function useTransactionEditModalModel({
   const todayISO = getLocalDateISO();
   const [isReverseMode, setIsReverseMode] = useState(initialReverseMode);
   const [reversalDate, setReversalDate] = useState(() => todayISO);
-  const [correctionReason, setCorrectionReason] = useState(() => `Correction for ${transaction?.description || 'transaction'}`);
+  const [correctionReason, setCorrectionReason] = useState(() => words('transactionEditModal.correction', { description: transaction?.description || 'transaction' }));
 
   // In reverse mode on a locked transaction, suggest an open date (today) for the replacement
   const initialTxDate = transaction?.date || '';
@@ -183,7 +186,7 @@ function useTransactionEditModalModel({
 
   const handleRemoveLine = (index: number) => {
     if (lines.length <= 1) {
-      toast.error('At least one double-entry split ledger line is required for absolute integrity.');
+      toast.error(words('transactionEditModal.leastOneDoubleEntrySplit'));
       return;
     }
     const nextKeys = lineKeysRef.current.filter((_, i) => i !== index);
@@ -218,34 +221,34 @@ function useTransactionEditModalModel({
   /** Validates double-entry balance, normalizes dimension nodes, preserves workspace project IDs, and commits changes. */
   const saveDraft = async (): Promise<boolean> => {
     if (currentWorkspace?.id !== openedWorkspaceId.current || (transaction.workspaceId && transaction.workspaceId !== currentWorkspace?.id)) {
-      toast.error('Workspace changed. Close this entry and reopen it in its own books.');
+      toast.error(words('transactionEditModal.workspaceChangedCloseEntryReopen'));
       return false;
     }
     if (!isReverseMode && isDocBacked) {
-      toast.error('This entry belongs to a document. Void or credit the source invoice, bill, or payment instead.');
+      toast.error(words('transactionEditModal.entryBelongsDocumentVoidCredit'));
       return false;
     }
     if (isLocked) {
-      toast.error('Period is sealed. Changes are prohibited to protect general ledger integrity.');
+      toast.error(words('transactionEditModal.periodSealedChangesProhibitedProtect'));
       return false;
     }
 
     if (!description.trim()) {
-      toast.error('Description must be specified.');
+      toast.error(words('transactionEditModal.descriptionMustBeSpecified'));
       return false;
     }
 
     // Check if any line has unassigned account
     const hasUnassigned = lines.some(l => !l.accountId || l.accountId === '' || l.accountId === 'uncategorized' || l.accountId === 'unassigned');
     if (hasUnassigned) {
-      toast.error('All transaction ledger lines must be linked to a valid chart of account.');
+      toast.error(words('transactionEditModal.allTransactionLedgerLinesMust'));
       return false;
     }
 
     // Perform rigid double-entry offset check to protect ledger consistency
     const balancedSum = lines.reduce((acc, l) => acc + (l.amountCents || 0), 0);
     if (balancedSum !== 0) {
-      toast.error('Double-entry violation: Debits (positive) and Credits (negative) must sum to exactly zero.');
+      toast.error(words('transactionEditModal.doubleEntryViolationDebitsPositive'));
       return false;
     }
 
@@ -273,7 +276,7 @@ function useTransactionEditModalModel({
       originalLines.every(line => Number.isSafeInteger(line.baseAmountCents) &&
         line.amountCents === line.baseAmountCents);
     if (homeNativeFx && (headerRateChanged || currencyChanged)) {
-      toast.error('This journal is already posted in the books currency. To change its foreign exchange basis, reverse and repost the journal.');
+      toast.error(words('transactionEditModal.journalAlreadyPostedBooksCurrency'));
       return false;
     }
     const recalculateBaseAmounts = currencyChanged || amountsChanged || headerRateChanged;
@@ -320,7 +323,7 @@ function useTransactionEditModalModel({
       const account = fxAccounts.find(candidate => candidate.id === fxAccountId);
       const reviewed = previewExchangeDifference(finalLines, originalCurrency, baseCurrency, exchangeRate);
       if (!fxApproved || !account || !reviewed || reviewed.differenceCents !== fxPreview.differenceCents) {
-        toast.error('Review the exchange difference and choose its gain/loss account before recording.');
+        toast.error(words('transactionEditModal.reviewExchangeDifferenceChooseIts'));
         return false;
       }
       // a chosen project is saved as the workspace project's id, as on the source lines
@@ -336,15 +339,15 @@ function useTransactionEditModalModel({
 
     if (isReverseMode) {
       if (closed(reversalDate)) {
-        toast.error(`Reversal date (${reversalDate}) must be in an open period (after ${lockDate}).`);
+        toast.error(words('transactionEditModal.reversalDateMustBeOpen', { reversalDate, lockDate: String(lockDate) }));
         return false;
       }
       if (closed(date)) {
-        toast.error(`Replacement date (${date}) must be in an open period (after ${lockDate}).`);
+        toast.error(words('transactionEditModal.replacementDateMustBeOpen', { date, lockDate: String(lockDate) }));
         return false;
       }
       if (!onReverseAndCorrect) {
-        toast.error('Reverse and correct operation is not available.');
+        toast.error(words('transactionEditModal.reverseCorrectOperationNotAvailable'));
         return false;
       }
 
@@ -389,7 +392,7 @@ function useTransactionEditModalModel({
     }, originalTransaction);
     if (saveResult === false) return false;
 
-    toast.success('Ledger state synchronized with extreme precision');
+    toast.success(words('transactionEditModal.ledgerStateSynchronizedExtremePrecision'));
     onClose();
     return true;
   };
@@ -400,7 +403,7 @@ function useTransactionEditModalModel({
     try {
       return await saveDraft();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not record the entry. Your draft is still open.');
+      toast.error(error instanceof Error ? error.message : words('transactionEditModal.couldNotRecordEntryYour'));
       return false;
     } finally {
       savingRef.current = false;
@@ -419,7 +422,7 @@ function useTransactionEditModalModel({
   const [txInit, setTxInit] = useState({ key: txInitKey, snap: txSnapshot });
   if (txInit.key !== txInitKey) setTxInit({ key: txInitKey, snap: txSnapshot });
   const txDirty = txSnapshot !== txInit.snap;
-  const requestClose = useGuardedClose(txDirty, 'transaction', onClose, isOpen);
+  const requestClose = useGuardedClose(txDirty, words('transactionEditModal.transaction'), onClose, isOpen);
 
   useEffect(() => {
     if (!isOpen) return;

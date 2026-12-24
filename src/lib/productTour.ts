@@ -5,16 +5,18 @@
  * this browser, and can be taken again from Help.
  */
 import type { PinnedPage } from './pinnedPages';
+import { shellWords } from '../locales/areas/shell-words';
+import { appShared } from '../locales/areas/app-shared';
 
 export interface TourStep { id: string; title: string; text: string; page?: PinnedPage }
 
 export const TOUR_STEPS: TourStep[] = [
-  { id: 'overview', title: 'The overview', text: 'Start here each day: "Needs attention" lists what is waiting (bank lines, approvals, questions, last month\'s close), and each row opens the right place.', page: { tab: 'dashboard' } },
-  { id: 'sales', title: 'Money in', text: 'Sales holds your invoices and the payments received against them. An invoice posts to the books when it is saved, not before.', page: { tab: 'sales' } },
-  { id: 'purchases', title: 'Money out', text: 'Purchases holds your bills and what you paid. A bill can carry labels (a property, a project) and the stock it bought.', page: { tab: 'purchases' } },
-  { id: 'bank', title: 'The bank', text: 'Reconcile matches each line from the bank to an entry. Import a statement, or connect the bank under Bank Connections.', page: { tab: 'reconciliation' } },
-  { id: 'reports', title: 'Reports', text: 'Profit and loss, balance sheet, trial balance and more. Click any figure to see the entries behind it; they add up to it.', page: { tab: 'reports' } },
-  { id: 'search', title: 'Find anything', text: 'Press Ctrl+K (⌘K on a Mac) to open any screen, record or setting by typing part of its name. Settings → Modules turns on more screens when you need them.' },
+  { id: 'overview', get title() { return shellWords.t('productTour.overview'); }, get text() { return appShared.t('productTour.startHereEachDayNeeds'); }, page: { tab: 'dashboard' } },
+  { id: 'sales', get title() { return shellWords.t('productTour.money'); }, get text() { return shellWords.t('productTour.salesHoldsYourInvoicesPayments'); }, page: { tab: 'sales' } },
+  { id: 'purchases', get title() { return shellWords.t('productTour.moneyOut'); }, get text() { return shellWords.t('productTour.purchasesHoldsYourBillsWhat'); }, page: { tab: 'purchases' } },
+  { id: 'bank', get title() { return shellWords.t('productTour.bank'); }, get text() { return shellWords.t('productTour.reconcileMatchesEachLineFrom'); }, page: { tab: 'reconciliation' } },
+  { id: 'reports', get title() { return shellWords.t('productTour.reports'); }, get text() { return shellWords.t('productTour.profitLossBalanceSheetTrial'); }, page: { tab: 'reports' } },
+  { id: 'search', get title() { return shellWords.t('productTour.findAnything'); }, get text() { return shellWords.t('productTour.pressCtrlKKMac'); } },
 ];
 
 export const TOUR_EVENT = 'lf:start-tour';

@@ -9,6 +9,7 @@ import { runCommand, type CommandBody } from '../lib/runCommand';
 import { runNamedCommand } from '../lib/commandByName';
 import { localAdd } from '../lib/db/localStore';
 import { guestSession } from '../lib/db/guestDatabase';
+import { actionsWords } from '../locales/areas/actions';
 
 /** Provides workspace-level system actions including sign-out, template application, and workspace creation. */
 export function useSystemActions() {
@@ -46,7 +47,7 @@ export function useSystemActions() {
     }
     
     if (!wasGuest) signOut(auth).catch((err) => { console.warn('[useSystemActions] Sign-out warning:', err); });
-    toast.success('Returned to login screen');
+    toast.success(actionsWords.t('useSystemActions.returnedLoginScreen'));
   }, []);
 
   // Templates are applied by the server (POST /api/v1/workspaces/:id/apply-template): it writes the
@@ -58,15 +59,15 @@ export function useSystemActions() {
 
   const handleApplyAITemplate = useCallback(async (customBlueprint: { chartOfAccounts?: unknown[]; accounts?: unknown[] } | null) => {
     if (!user || !currentWorkspaceId || !customBlueprint) return;
-    const loader = toast.loading(`Applying the generated chart of accounts...`);
+    const loader = toast.loading(actionsWords.t('useSystemActions.applyingGeneratedChartAccounts'));
     try {
       const result = await applyTemplate({ accounts: customBlueprint.chartOfAccounts || customBlueprint.accounts || [] });
-      toast.success(`Chart of accounts applied (${result.created} accounts added).`, { id: loader });
+      toast.success(actionsWords.t('useSystemActions.chartAccountsAppliedAccountsAdded', { created: result.created }), { id: loader });
       useUIStore.getState().setAIBlueprintOpen(false);
       useUIStore.getState().setTemplateSelectorOpen(false);
       useUIStore.getState().setActiveTab('intelligence');
     } catch (error) {
-      toast.error(`Could not apply the chart of accounts: ${error instanceof Error ? error.message : String(error)}`, { id: loader });
+      toast.error(actionsWords.t('useSystemActions.couldNotApplyChartAccounts', { reason: error instanceof Error ? error.message : String(error) }), { id: loader });
     }
   }, [user, currentWorkspaceId, applyTemplate]);
 
@@ -78,39 +79,39 @@ export function useSystemActions() {
       template = BUSINESS_TEMPLATES[templateId];
     } catch (e) {
       console.error("Template catalog failed to load:", e);
-      toast.error('Templates could not load. Check your connection and try again.');
+      toast.error(actionsWords.t('useSystemActions.templatesCouldNotLoadCheck'));
       return;
     }
     if (!template) return;
-    const loader = toast.loading(`Setting up the ${template.name} chart of accounts...`);
+    const loader = toast.loading(actionsWords.t('useSystemActions.settingUpChartAccounts', { name: String(template.name) }));
     try {
       await applyTemplate({ templateId });
       useUIStore.getState().setTemplateSelectorOpen(false);
       useUIStore.getState().setActiveTab('ledger');
-      toast.success(`Chart of accounts set to ${template.name || 'the template'}`, { id: loader });
+      toast.success(actionsWords.t('useSystemActions.chartAccountsSet', { name: template.name || actionsWords.t('useSystemActions.template') }), { id: loader });
     } catch (e) {
       console.error("Template setup failed:", e);
-      toast.error(`Setup failed: ${e instanceof Error ? e.message : String(e)}`, { id: loader });
+      toast.error(actionsWords.t('useSystemActions.setupFailed', { reason: e instanceof Error ? e.message : String(e) }), { id: loader });
     }
   }, [user, currentWorkspaceId, applyTemplate]);
 
   const handleSaveCurrentTemplate = useCallback(async () => {
     if (!user || !currentWorkspaceId || !currentWorkspace) return;
-    const name = window.prompt("Enter template name:", `${currentWorkspace.name} Clone`);
+    const name = window.prompt(actionsWords.t('useSystemActions.enterTemplateName'), `${currentWorkspace.name} Clone`);
     if (!name) return;
     try {
       // the accounts are read on the server at the moment of the save, so a tab that has not seen the newest
       // account (or has not seen one archived) cannot capture the wrong chart
       await runNamedCommand('workspace.savetemplate', { name }, { workspaceId: currentWorkspaceId });
-      toast.success('TEMPLATE SAVED');
+      toast.success(actionsWords.t('useSystemActions.templateSaved'));
     } catch {
-      toast.error('SNAPSHOT FAILED');
+      toast.error(actionsWords.t('useSystemActions.snapshotFailed'));
     }
   }, [user, currentWorkspaceId, currentWorkspace]);
 
   const handleCreateWorkspace = useCallback(async () => {
     if (!user) return;
-    const name = window.prompt("Enter new workspace name:", "New Workspace");
+    const name = window.prompt(actionsWords.t('useSystemActions.enterNewWorkspaceName'), "New Workspace");
     if (!name) return;
     try {
       // `workspace.create` mints the row and owns what it may contain; the tab used to build the row itself
@@ -128,10 +129,10 @@ export function useSystemActions() {
         : (await runNamedCommand<{ workspace: { id: string } }>('workspace.create', { name, businessType: 'generic', currency: 'USD' })).workspace;
       useAuthStore.getState().setCurrentWorkspaceId(created.id);
       useUIStore.getState().setTemplateSelectorOpen(true);
-      toast.success(`Workspace '${name}' created! Please choose an architectural template.`);
+      toast.success(actionsWords.t('useSystemActions.workspaceCreatedPleaseChooseArchitectural', { name }));
     } catch (e) {
       console.error(e);
-      toast.error(e instanceof Error ? `Failed to create workspace: ${e.message}` : 'Failed to create workspace');
+      toast.error(e instanceof Error ? actionsWords.t('useSystemActions.failedCreateWorkspace', { reason: e.message }) : actionsWords.t('useSystemActions.failedCreateWorkspace2'));
     }
   }, [user]);
 

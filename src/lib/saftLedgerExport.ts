@@ -8,6 +8,7 @@ import type { ChartAccount, Customer, Transaction, TransactionLine, Vendor } fro
 import { openingDebitCents } from './accountUtils';
 import { currencyDigits } from './currencyMinorUnits';
 import { isPostable, lineAmount } from './txFilters';
+import { appHelpWords } from '../locales/areas/app-help';
 
 /** Exact integer string formatting of minor units using `currencyDigits(currency)` (0 for JPY, 2 for USD, 3 for KWD). */
 export function formatMinorFixed(minorUnits: number, currency: string): string {
@@ -139,7 +140,7 @@ function netToDebitCredit(netDebitMinusCreditMinor: number): { debit: number; cr
 export function buildSaftLedgerExport(input: SaftLedgerInput): SaftLedgerExportResult {
   const rawCurrency = (input.workspace.currency || '').trim().toUpperCase();
   if (!CURRENCY_CODE.test(rawCurrency)) {
-    throw new Error('Workspace currency is required (3-letter ISO 4217 code) to build a SAF-T general ledger export.');
+    throw new Error(appHelpWords.t('saftLedgerExport.workspaceCurrencyRequired3Letter'));
   }
   const rawCountry = (
     input.workspace.taxProfiles?.books?.place?.country ||
@@ -147,12 +148,12 @@ export function buildSaftLedgerExport(input: SaftLedgerInput): SaftLedgerExportR
     ''
   ).trim().toUpperCase();
   if (!/^[A-Z]{2}$/.test(rawCountry)) {
-    throw new Error('Workspace country is required (2-letter ISO code in Tax Profiles or export selection) to build a SAF-T general ledger export.');
+    throw new Error(appHelpWords.t('saftLedgerExport.workspaceCountryRequired2Letter'));
   }
   // Verify Intl knows the currency minor-unit digits up front
   const digits = currencyDigits(rawCurrency);
   if (!Number.isInteger(digits) || digits < 0) {
-    throw new Error(`Unsupported workspace currency "${rawCurrency}".`);
+    throw new Error(appHelpWords.t('saftLedgerExport.unsupportedWorkspaceCurrency', { rawCurrency }));
   }
 
   const skipped: SaftSkippedItem[] = [];
@@ -160,12 +161,12 @@ export function buildSaftLedgerExport(input: SaftLedgerInput): SaftLedgerExportR
   for (const tx of input.transactions || []) {
     if (!tx || !tx.id) continue;
     if (!isPostable(tx)) {
-      skipped.push({ section: 'transaction', id: tx.id, reason: `status "${tx.status || 'draft'}" is not postable` });
+      skipped.push({ section: 'transaction', id: tx.id, reason: appHelpWords.t('saftLedgerExport.statusNotPostable', { status: tx.status || 'draft' }) });
       continue;
     }
     const txDate = String(tx.date || '').slice(0, 10);
     if (!ISO_DATE.test(txDate)) {
-      skipped.push({ section: 'transaction', id: tx.id, reason: 'missing or invalid YYYY-MM-DD date' });
+      skipped.push({ section: 'transaction', id: tx.id, reason: appHelpWords.t('saftLedgerExport.missingInvalidYyyyMmDd') });
       continue;
     }
     allPostable.push(tx);
@@ -182,7 +183,7 @@ export function buildSaftLedgerExport(input: SaftLedgerInput): SaftLedgerExportR
     ? input.toDate
     : sortedDates[sortedDates.length - 1] || createdDate;
   if (startDate > endDate) {
-    throw new Error(`SAF-T selection start date (${startDate}) cannot be after end date (${endDate}).`);
+    throw new Error(appHelpWords.t('saftLedgerExport.safTSelectionStartDate', { startDate, endDate }));
   }
 
   const accountById = new Map<string, { id: string; code: string; name: string; type: string }>();
@@ -190,7 +191,7 @@ export function buildSaftLedgerExport(input: SaftLedgerInput): SaftLedgerExportR
     if (!acc?.id) continue;
     const name = (acc.name || '').trim();
     if (!name) {
-      skipped.push({ section: 'account', id: acc.id, reason: 'missing account name' });
+      skipped.push({ section: 'account', id: acc.id, reason: appHelpWords.t('saftLedgerExport.missingAccountName') });
       continue;
     }
     accountById.set(acc.id, {
@@ -207,7 +208,7 @@ export function buildSaftLedgerExport(input: SaftLedgerInput): SaftLedgerExportR
     if (!c?.id) continue;
     const name = (c.name || '').trim();
     if (!name) {
-      skipped.push({ section: 'customer', id: c.id, reason: 'missing customer name' });
+      skipped.push({ section: 'customer', id: c.id, reason: appHelpWords.t('saftLedgerExport.missingCustomerName') });
       continue;
     }
     customerIds.add(c.id);
@@ -222,7 +223,7 @@ export function buildSaftLedgerExport(input: SaftLedgerInput): SaftLedgerExportR
     if (!v?.id) continue;
     const name = (v.name || '').trim();
     if (!name) {
-      skipped.push({ section: 'vendor', id: v.id, reason: 'missing vendor name' });
+      skipped.push({ section: 'vendor', id: v.id, reason: appHelpWords.t('saftLedgerExport.missingVendorName') });
       continue;
     }
     supplierIds.add(v.id);
@@ -276,7 +277,7 @@ export function buildSaftLedgerExport(input: SaftLedgerInput): SaftLedgerExportR
 
     const rawLines = tx.lines || [];
     if (rawLines.length === 0) {
-      skipped.push({ section: 'transaction', id: tx.id, reason: 'entry has no ledger lines' });
+      skipped.push({ section: 'transaction', id: tx.id, reason: appHelpWords.t('saftLedgerExport.entryHasNoLedgerLines') });
       continue;
     }
 
@@ -288,7 +289,7 @@ export function buildSaftLedgerExport(input: SaftLedgerInput): SaftLedgerExportR
       const { debitMinor, creditMinor } = lineDebitCreditMinor(line, tx, rawCurrency);
       if (debitMinor === 0 && creditMinor === 0) continue;
       if (!line.accountId) {
-        throw new Error(`Transaction "${tx.id}" line ${idx + 1} has no accountId.`);
+        throw new Error(appHelpWords.t('saftLedgerExport.transactionLineHasNoAccountid', { id: tx.id, idx: idx + 1 }));
       }
       if (!accountById.has(line.accountId)) {
         // Synthesize fallback account record if an entry references an uncatalogued account id so referential integrity holds
@@ -320,7 +321,7 @@ export function buildSaftLedgerExport(input: SaftLedgerInput): SaftLedgerExportR
     if (preparedLines.length === 0) continue;
     if (entryDebit !== entryCredit) {
       throw new Error(
-        `Transaction "${tx.id}" is out of balance: debit ${formatMinorFixed(entryDebit, rawCurrency)} != credit ${formatMinorFixed(entryCredit, rawCurrency)} ${rawCurrency}.`,
+        appHelpWords.t('saftLedgerExport.transactionOutBalanceDebitCredit', { id: tx.id, minorFixed: formatMinorFixed(entryDebit, rawCurrency), minorFixed2: formatMinorFixed(entryCredit, rawCurrency), rawCurrency }),
       );
     }
 
@@ -464,7 +465,7 @@ export function buildSaftLedgerExport(input: SaftLedgerInput): SaftLedgerExportR
   const xml = xmlParts.join('\n') + '\n';
   const validation = validateSaftLedgerXml(xml);
   if (!validation.valid) {
-    throw new Error(`SAF-T schema validation failed: ${validation.errors.join('; ')}`);
+    throw new Error(appHelpWords.t('saftLedgerExport.safTSchemaValidationFailed', { errors: validation.errors.join('; ') }));
   }
 
   return {

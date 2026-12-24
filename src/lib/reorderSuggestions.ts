@@ -19,6 +19,7 @@
 import type { Bill, InventoryItem, PurchaseOrder, Vendor } from '../types';
 import { nextPoNumber } from './purchaseOrders';
 import { unitCostCents } from './vendorScorecard';
+import { stockWords } from '../locales/areas/stock-words';
 
 export interface ReorderLine {
   itemId: string;
@@ -145,7 +146,7 @@ export function groupReorderLines(
   const groups = new Map<string, ReorderGroup>();
   for (const { line, vendorId } of rows) {
     const key = vendorId || '';
-    const group = groups.get(key) || { vendorId, vendorName: vendorId ? (vendorName.get(vendorId) || vendorId) : 'No preferred vendor yet', lines: [], totalCents: 0 };
+    const group = groups.get(key) || { vendorId, vendorName: vendorId ? (vendorName.get(vendorId) || vendorId) : stockWords.t('reorderSuggestions.noPreferredVendorYet'), lines: [], totalCents: 0 };
     group.lines.push(line);
     group.totalCents += Math.round(line.unitCostCents * line.suggestedQuantity);
     groups.set(key, group);

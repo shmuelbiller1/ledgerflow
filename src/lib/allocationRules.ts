@@ -1,3 +1,4 @@
+import { stockShared } from '../locales/areas/stock-shared';
 /**
  * Cost allocation rules (Q-05, one rule family with the bank rules K-39 and CA-13): a saved rule
  * says how a cost is split, e.g. "Shared bill": one supplier invoice, 60% to the North branch and 40% to
@@ -35,32 +36,32 @@ const hundredths = (n: number) => Math.round(n * 100);
 
 /** Why these rules can't be saved, or null. Ids may be missing (new rules). */
 export function allocationRulesProblem(rules: unknown): string | null {
-  if (!Array.isArray(rules)) return 'The rules must be a list';
-  if (rules.length > MAX_ALLOCATION_RULES) return `${MAX_ALLOCATION_RULES} rules at most`;
+  if (!Array.isArray(rules)) return stockShared.t('allocationRules.rulesMustBeList');
+  if (rules.length > MAX_ALLOCATION_RULES) return stockShared.t('allocationRules.rulesMost', { maxAllocationRules: MAX_ALLOCATION_RULES });
   const names = new Set<string>();
   for (const raw of rules) {
     const rule = (raw || {}) as Partial<AllocationRule>;
     const name = typeof rule.name === 'string' ? rule.name.trim() : '';
-    if (name.length < 2 || name.length > 80) return 'Each rule needs a name of 2 to 80 characters';
-    if (names.has(norm(name))) return `"${name}" is in the list twice`;
+    if (name.length < 2 || name.length > 80) return stockShared.t('allocationRules.eachRuleNeedsName2');
+    if (names.has(norm(name))) return stockShared.t('allocationRules.listTwice', { name });
     names.add(norm(name));
-    if (rule.id !== undefined && (typeof rule.id !== 'string' || !ALLOCATION_RULE_ID.test(rule.id))) return `"${name}": its id is not one of this workspace's rules`;
+    if (rule.id !== undefined && (typeof rule.id !== 'string' || !ALLOCATION_RULE_ID.test(rule.id))) return stockShared.t('allocationRules.itsIdNotOneWorkspaces', { name });
     const match = typeof rule.match === 'string' ? rule.match.trim() : '';
-    if (match.length < 2 || match.length > 80) return `"${name}": say what the vendor or description contains (2 to 80 characters)`;
-    if (!Array.isArray(rule.shares) || rule.shares.length < 2 || rule.shares.length > MAX_SHARES) return `"${name}": split into 2 to ${MAX_SHARES} shares`;
+    if (match.length < 2 || match.length > 80) return stockShared.t('allocationRules.sayWhatVendorDescriptionContains', { name });
+    if (!Array.isArray(rule.shares) || rule.shares.length < 2 || rule.shares.length > MAX_SHARES) return stockShared.t('allocationRules.splitInto2Shares', { name, maxShares: MAX_SHARES });
     let sum = 0;
     for (const share of rule.shares as Array<Partial<AllocationShare>>) {
       const p = share?.percent;
-      if (typeof p !== 'number' || !Number.isFinite(p) || p <= 0 || p > 100) return `"${name}": each share is a percentage above 0`;
-      if (Math.abs(p * 100 - hundredths(p)) > 1e-6) return `"${name}": a percentage has two decimals at most`;
+      if (typeof p !== 'number' || !Number.isFinite(p) || p <= 0 || p > 100) return stockShared.t('allocationRules.eachSharePercentageAbove0', { name });
+      if (Math.abs(p * 100 - hundredths(p)) > 1e-6) return stockShared.t('allocationRules.percentageHasTwoDecimalsMost', { name });
       sum += hundredths(p);
-      if (share.accountId !== undefined && (typeof share.accountId !== 'string' || !share.accountId || share.accountId.length > 200)) return `"${name}": choose each share's account, or leave it as the line's`;
+      if (share.accountId !== undefined && (typeof share.accountId !== 'string' || !share.accountId || share.accountId.length > 200)) return stockShared.t('allocationRules.chooseEachSharesAccountLeave', { name });
       if (share.labels !== undefined) {
-        if (!share.labels || typeof share.labels !== 'object' || Array.isArray(share.labels)) return `"${name}": a share's labels are pairs of label and value`;
-        if (Object.entries(share.labels).some(([k, v]) => !k || typeof v !== 'string' || !v || v.length > 200)) return `"${name}": a share's labels are pairs of label and value`;
+        if (!share.labels || typeof share.labels !== 'object' || Array.isArray(share.labels)) return stockShared.t('allocationRules.sharesLabelsPairsLabelValue', { name });
+        if (Object.entries(share.labels).some(([k, v]) => !k || typeof v !== 'string' || !v || v.length > 200)) return stockShared.t('allocationRules.sharesLabelsPairsLabelValue', { name });
       }
     }
-    if (sum !== 10000) return `"${name}": the shares add up to ${sum / 100}%, not 100%`;
+    if (sum !== 10000) return stockShared.t('allocationRules.sharesAddUpNot100', { name, sum: sum / 100 });
   }
   return null;
 }
@@ -69,8 +70,8 @@ export function allocationRulesProblem(rules: unknown): string | null {
 export function ruleMatch(rule: Pick<AllocationRule, 'name' | 'match'>, doc: { vendorName?: string; description?: string }): string | null {
   const text = norm(rule.match);
   if (!text) return null;
-  if (doc.vendorName && norm(doc.vendorName).includes(text)) return `rule '${rule.name}' matched: vendor contains '${rule.match.trim()}'`;
-  if (doc.description && norm(doc.description).includes(text)) return `rule '${rule.name}' matched: description contains '${rule.match.trim()}'`;
+  if (doc.vendorName && norm(doc.vendorName).includes(text)) return stockShared.t('allocationRules.ruleMatchedVendorContains', { name: rule.name, match: rule.match.trim() });
+  if (doc.description && norm(doc.description).includes(text)) return stockShared.t('allocationRules.ruleMatchedDescriptionContains', { name: rule.name, match: rule.match.trim() });
   return null;
 }
 

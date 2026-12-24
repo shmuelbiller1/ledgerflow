@@ -2,7 +2,7 @@ import type { CommandRisk } from './types';
 import type { StoredStep } from '../db/pg/sandboxReviewStore';
 import type { DimensionDefinition } from '../../types';
 import { resolveAccountRole } from '../../lib/accountUtils';
-import { displayDimensionName } from '../../lib/dimensionUtils';
+import { plainDimensionName } from '../../lib/dimensionUtils';
 import { parentsOf } from './sandboxRebuild';
 import type { MoneyField, MoneySummary, ReviewPlan, ReviewSelectionPlan, SkippedStep, SkipReason, StepCategory } from '../../lib/sandboxReviewContract';
 
@@ -77,7 +77,7 @@ function requiredDimensionRules(dimensions: readonly DimensionDefinition[] | und
     if (!axis || !axis.id || axis.id === 'category') return [];
     const everyLine = axis.onlyWhereUsed !== true && (axis.enforceOnPost === true || axis.role === 'attributed' || axis.role === 'self-balancing');
     const rule = axis.requiredOn;
-    const name = displayDimensionName({ id: axis.id, name: axis.name || axis.id });
+    const name = plainDimensionName({ id: axis.id, name: axis.name || axis.id });
     if (rule && Array.isArray(rule.accountIds) && rule.accountIds.length > 0) {
       return [{ dimensionId: axis.id, name, accountIds: everyLine ? null : new Set(rule.accountIds), since: rule.since || '' }];
     }

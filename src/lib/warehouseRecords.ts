@@ -11,6 +11,7 @@ import {
   isWorkspaceWriter,
   type WorkflowActor,
 } from './warehouseRecordUtils';
+import { stockShared } from '../locales/areas/stock-shared';
 
 export const RMAS_METADATA_FIELD = 'returnAuthorizationsById';
 export const WARRANTIES_METADATA_FIELD = 'warrantiesById';
@@ -146,9 +147,9 @@ export function returnAuthorizationId(token: string): string {
 }
 
 export function returnAuthorizationNumber(date: string, token: string): string {
-  if (!isIsoDate(date)) throw new Error('A valid date is required to make an RMA number.');
+  if (!isIsoDate(date)) throw new Error(stockShared.t('warehouseRecords.validDateRequiredMakeRma'));
   const clean = String(token ?? '').toUpperCase();
-  if (!/^[A-HJ-NP-Z2-9]{12}$/.test(clean)) throw new Error('The RMA number token must be twelve secure characters.');
+  if (!/^[A-HJ-NP-Z2-9]{12}$/.test(clean)) throw new Error(stockShared.t('warehouseRecords.rmaNumberTokenMustBe'));
   return `RMA-${date.slice(0, 4)}-${clean}`;
 }
 
@@ -182,24 +183,24 @@ export function returnAuthorizationRequestProblem(input: {
   actor: WorkflowActor;
   at: string;
 }): string | null {
-  if (!input.id.trim() || input.id.length > 100 || hasControlCharacters(input.id) || !/^rma_[a-z0-9_-]+$/i.test(input.id)) return 'A safe RMA identifier is required.';
-  if (!input.number.trim() || input.number.length > 40 || hasControlCharacters(input.number)) return 'An RMA number is required.';
-  if (!input.workspaceId.trim() || !input.customerId.trim() || !input.invoiceId.trim()) return 'Choose an invoice and its customer first.';
-  if ([input.workspaceId, input.customerId, input.invoiceId].some(value => value.length > 200 || hasControlCharacters(value))) return 'The selected record identifiers cannot be used for an RMA.';
-  if (!isWorkspaceWriter(input.actor)) return 'A workspace editor is required to request an RMA.';
-  if (!isIsoTime(input.at)) return 'A valid request time is required.';
+  if (!input.id.trim() || input.id.length > 100 || hasControlCharacters(input.id) || !/^rma_[a-z0-9_-]+$/i.test(input.id)) return stockShared.t('warehouseRecords.safeRmaIdentifierRequired');
+  if (!input.number.trim() || input.number.length > 40 || hasControlCharacters(input.number)) return stockShared.t('warehouseRecords.rmaNumberRequired');
+  if (!input.workspaceId.trim() || !input.customerId.trim() || !input.invoiceId.trim()) return stockShared.t('warehouseRecords.chooseInvoiceItsCustomerFirst');
+  if ([input.workspaceId, input.customerId, input.invoiceId].some(value => value.length > 200 || hasControlCharacters(value))) return stockShared.t('warehouseRecords.selectedRecordIdentifiersCannotBe');
+  if (!isWorkspaceWriter(input.actor)) return stockShared.t('warehouseRecords.workspaceEditorRequiredRequestRma');
+  if (!isIsoTime(input.at)) return stockShared.t('warehouseRecords.validRequestTimeRequired');
   const reason = String(input.reason ?? '').trim();
-  if (!reason) return 'Enter a reason for the return.';
-  if (reason.length > 1000 || hasControlCharacters(reason)) return 'The return reason must be 1,000 characters or fewer and contain no control characters.';
-  if (!Array.isArray(input.lines) || input.lines.length === 0) return 'Choose at least one invoiced stock item.';
+  if (!reason) return stockShared.t('warehouseRecords.enterReasonReturn');
+  if (reason.length > 1000 || hasControlCharacters(reason)) return stockShared.t('warehouseRecords.returnReasonMustBe1');
+  if (!Array.isArray(input.lines) || input.lines.length === 0) return stockShared.t('warehouseRecords.chooseLeastOneInvoicedStock');
   const seen = new Set<string>();
   for (const line of input.lines) {
-    if (!validRmaLine(line)) return 'Each selected line needs an invoiced stock item and a quantity above zero.';
-    if (seen.has(line.invoiceLineId)) return 'An invoice line can appear only once on an RMA.';
+    if (!validRmaLine(line)) return stockShared.t('warehouseRecords.eachSelectedLineNeedsInvoiced');
+    if (seen.has(line.invoiceLineId)) return stockShared.t('warehouseRecords.invoiceLineCanAppearOnly');
     seen.add(line.invoiceLineId);
-    if (!Number.isFinite(line.soldQuantity) || line.soldQuantity <= 0) return `${line.description}: the sold quantity is not valid.`;
-    if (Math.round(line.quantity * 100) / 100 !== line.quantity) return `${line.description}: use no more than two decimal places.`;
-    if (line.quantity > line.soldQuantity) return `${line.description}: cannot request more than the ${line.soldQuantity} sold.`;
+    if (!Number.isFinite(line.soldQuantity) || line.soldQuantity <= 0) return stockShared.t('warehouseRecords.soldQuantityNotValid', { description: line.description });
+    if (Math.round(line.quantity * 100) / 100 !== line.quantity) return stockShared.t('warehouseRecords.useNoMoreThanTwo', { description: line.description });
+    if (line.quantity > line.soldQuantity) return stockShared.t('warehouseRecords.cannotRequestMoreThanSold', { description: line.description, soldQuantity: line.soldQuantity });
   }
   return null;
 }
@@ -228,10 +229,10 @@ export function returnAuthorizationCapacityProblem(
     for (const line of rma.lines) {
       const units = Math.round(line.quantity * 100);
       if (!Number.isSafeInteger(units) || units <= 0 || units / 100 !== line.quantity)
-        return 'Earlier RMA quantities cannot be verified. Review the return history before requesting more.';
+        return stockShared.t('warehouseRecords.earlierRmaQuantitiesCannotBe');
       const total = (reserved.get(line.invoiceLineId) || 0) + units;
       if (!Number.isSafeInteger(total))
-        return 'Earlier RMA quantities exceed the supported range. Review the return history.';
+        return stockShared.t('warehouseRecords.earlierRmaQuantitiesExceedSupported');
       reserved.set(line.invoiceLineId, total);
     }
   }
@@ -242,10 +243,10 @@ export function returnAuthorizationCapacityProblem(
     const requested = Math.round(line.quantity * 100);
     if (!Number.isSafeInteger(sold) || sold <= 0 || sold / 100 !== line.soldQuantity ||
         !Number.isSafeInteger(requested) || requested <= 0 || requested / 100 !== line.quantity)
-      return `${line.description}: invoice or return quantity cannot be verified to two decimal places.`;
+      return stockShared.t('warehouseRecords.invoiceReturnQuantityCannotBe', { description: line.description });
     const used = reserved.get(line.invoiceLineId) || 0;
     if (used > sold || requested > sold - used)
-      return `${line.description}: ${units(used)} already requested or returned; only ${units(Math.max(0, sold - used))} of ${line.soldQuantity} sold remain available for a new RMA.`;
+      return stockShared.t('warehouseRecords.alreadyRequestedReturnedOnlySold', { description: line.description, units: units(used), units2: units(Math.max(0, sold - used)), soldQuantity: line.soldQuantity });
   }
   return null;
 }
@@ -266,10 +267,10 @@ export function createReturnAuthorization(input: {
   const problem = returnAuthorizationRequestProblem(input);
   if (problem) throw new Error(problem);
   if (!input.customerName.trim() || input.customerName.length > 200 || hasControlCharacters(input.customerName)) {
-    throw new Error('A valid customer name is required for the RMA.');
+    throw new Error(stockShared.t('warehouseRecords.validCustomerNameRequiredRma'));
   }
   if (!input.invoiceNumber.trim() || input.invoiceNumber.length > 200 || hasControlCharacters(input.invoiceNumber)) {
-    throw new Error('A valid source invoice number is required for the RMA.');
+    throw new Error(stockShared.t('warehouseRecords.validSourceInvoiceNumberRequired'));
   }
   const event: ReturnAuthorizationEvent = {
     status: 'requested', at: input.at, byUid: input.actor.uid, byName: displayName(input.actor.name),
@@ -308,18 +309,18 @@ export function transitionReturnAuthorization(
   actor: WorkflowActor,
   at: string,
 ): ReturnAuthorizationTransition {
-  if (!isWorkspaceWriter(actor)) return { ok: false, reason: 'A workspace editor is required for this RMA action.' };
-  if (!isIsoTime(at)) return { ok: false, reason: 'A valid action time is required.' };
+  if (!isWorkspaceWriter(actor)) return { ok: false, reason: stockShared.t('warehouseRecords.workspaceEditorRequiredRmaAction') };
+  if (!isIsoTime(at)) return { ok: false, reason: stockShared.t('warehouseRecords.validActionTimeRequired') };
   const note = String('note' in action ? action.note || '' : '').trim();
-  if (note.length > 1000 || hasControlCharacters(note)) return { ok: false, reason: 'The note must be 1,000 characters or fewer and contain no control characters.' };
+  if (note.length > 1000 || hasControlCharacters(note)) return { ok: false, reason: stockShared.t('warehouseRecords.noteMustBe1000') };
 
   let nextStatus: ReturnAuthorizationStatus;
   let extra: Partial<ReturnAuthorizationRecord>;
   if (action.type === 'approve' || action.type === 'decline') {
-    if (record.status !== 'requested') return { ok: false, reason: 'Only a requested RMA can be approved or declined.' };
-    if (!APPROVER_ROLES.has(actor.role)) return { ok: false, reason: 'Only an owner or accountant can decide an RMA.' };
-    if (actor.uid === record.requestedByUid) return { ok: false, reason: 'The person who requested an RMA cannot approve or decline it.' };
-    if (action.type === 'decline' && !note) return { ok: false, reason: 'Add a short reason before declining this RMA.' };
+    if (record.status !== 'requested') return { ok: false, reason: stockShared.t('warehouseRecords.onlyRequestedRmaCanBe') };
+    if (!APPROVER_ROLES.has(actor.role)) return { ok: false, reason: stockShared.t('warehouseRecords.onlyOwnerAccountantCanDecide') };
+    if (actor.uid === record.requestedByUid) return { ok: false, reason: stockShared.t('warehouseRecords.personWhoRequestedRmaCannot') };
+    if (action.type === 'decline' && !note) return { ok: false, reason: stockShared.t('warehouseRecords.addShortReasonBeforeDeclining') };
     nextStatus = action.type === 'approve' ? 'approved' : 'declined';
     extra = {
       decidedAt: at,
@@ -328,16 +329,16 @@ export function transitionReturnAuthorization(
       ...(note ? { approvalNote: note } : {}),
     };
   } else if (action.type === 'receive') {
-    if (record.status !== 'approved') return { ok: false, reason: 'Only an approved RMA can be marked received.' };
+    if (record.status !== 'approved') return { ok: false, reason: stockShared.t('warehouseRecords.onlyApprovedRmaCanBe') };
     nextStatus = 'received';
     extra = { receivedAt: at, receivedByUid: actor.uid, receivedByName: displayName(actor.name) };
   } else {
-    if (record.status !== 'received') return { ok: false, reason: 'Mark the goods received before linking a credit note.' };
+    if (record.status !== 'received') return { ok: false, reason: stockShared.t('warehouseRecords.markGoodsReceivedBeforeLinking') };
     const credit = action.creditNote;
     if (!credit?.id || credit.customerId !== record.customerId || credit.invoiceId !== record.invoiceId || credit.workspaceId !== record.workspaceId) {
-      return { ok: false, reason: 'Choose a credit note for the same customer, invoice and workspace.' };
+      return { ok: false, reason: stockShared.t('warehouseRecords.chooseCreditNoteSameCustomer') };
     }
-    if (credit.status === 'draft' || credit.status === 'void') return { ok: false, reason: 'A draft or void credit note cannot close an RMA.' };
+    if (credit.status === 'draft' || credit.status === 'void') return { ok: false, reason: stockShared.t('warehouseRecords.draftVoidCreditNoteCannot') };
     nextStatus = 'closed';
     extra = {
       linkedCreditNoteId: credit.id,
@@ -483,7 +484,7 @@ export function warrantyCandidates(
 }
 
 export function warrantyEndDateProblem(endDate: string): string | null {
-  if (!isIsoDate(String(endDate ?? '').trim())) return 'Enter a valid warranty end date.';
+  if (!isIsoDate(String(endDate ?? '').trim())) return stockShared.t('warehouseRecords.enterValidWarrantyEndDate');
   return null;
 }
 
@@ -503,18 +504,18 @@ export function createWarrantyRecord(input: {
   const dateProblem = warrantyEndDateProblem(endDate);
   if (dateProblem) throw new Error(dateProblem);
   const candidate = input.candidate;
-  if (!candidate.customerLoaded) throw new Error('Load the customer record before changing a warranty date.');
+  if (!candidate.customerLoaded) throw new Error(stockShared.t('warehouseRecords.loadCustomerRecordBeforeChanging'));
   if (!candidate.workspaceId.trim() || !candidate.customerId.trim() || !candidate.invoiceId.trim() ||
     !candidate.invoiceLineId.trim() || !candidate.itemId.trim() ||
     candidate.serial !== normalizeSerial(candidate.serial) || !candidate.serial || candidate.serial.length > 80 || hasControlCharacters(candidate.serial)) {
-    throw new Error('Choose a valid serial record from an issued invoice.');
+    throw new Error(stockShared.t('warehouseRecords.chooseValidSerialRecordFrom'));
   }
-  if (!isWorkspaceWriter(input.actor)) throw new Error('A workspace editor is required to change a warranty date.');
-  if (!isIsoTime(input.at)) throw new Error('A valid update time is required.');
+  if (!isWorkspaceWriter(input.actor)) throw new Error(stockShared.t('warehouseRecords.workspaceEditorRequiredChangeWarranty'));
+  if (!isIsoTime(input.at)) throw new Error(stockShared.t('warehouseRecords.validUpdateTimeRequired'));
   const id = warrantyRecordKey(candidate);
-  if (candidate.id !== id) throw new Error('The selected warranty candidate is invalid.');
+  if (candidate.id !== id) throw new Error(stockShared.t('warehouseRecords.selectedWarrantyCandidateInvalid'));
   if (input.existing && (input.existing.id !== id || input.existing.workspaceId !== candidate.workspaceId || input.existing.customerId !== candidate.customerId)) {
-    throw new Error('The saved warranty record does not match this invoice line.');
+    throw new Error(stockShared.t('warehouseRecords.savedWarrantyRecordDoesNot'));
   }
   if (input.existing?.endDate === endDate) return input.existing;
   const previousEndDate = input.existing?.endDate || null;

@@ -5,6 +5,8 @@ import { formatCurrency } from '../../lib/utils';
 import { billsInExpenseCategory, expenseAccountCategories, UNMAPPED_BILL_CATEGORY } from '../../lib/expenseAccountCategories';
 import { RowTable } from '../ui/RowTable';
 import { useReportText } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 interface Props {
   accounts: readonly ChartAccount[];
@@ -24,6 +26,7 @@ interface Props {
 export default function ExpenseBillCategories({
   accounts, bills, workspaceId, startDate, endDate, loading, incomplete, currency,
 }: Props) {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const [selected, setSelected] = useState('');
   const [showList, setShowList] = useState(false);
@@ -120,7 +123,7 @@ export default function ExpenseBillCategories({
             columns={[
               { header: reportText('r.vendor', 'Vendor'), className: "p-2", headClassName: "p-2", cell: (bill) => bill.vendorName || bill.vendorId },
               { header: reportText('r.bill-2', 'Bill'), className: "p-2", headClassName: "p-2", cell: (bill) => bill.number || bill.id },
-              { header: reportText('r.date-2', 'Date'), className: "p-2", headClassName: "p-2", cell: (bill) => bill.date || bill.issueDate || 'Unknown' },
+              { header: reportText('r.date-2', 'Date'), className: "p-2", headClassName: "p-2", cell: (bill) => bill.date || bill.issueDate || t('expenseBillCategories.unknown') },
               { header: reportText('r.status', 'Status'), className: "p-2", headClassName: "p-2", cell: (bill) => bill.status },
               { header: reportText('r.document-amount', 'Document amount'), align: 'right', className: "p-2", headClassName: "p-2", cell: (bill) => formatCurrency(bill.amountCents, bill.currency || currency) },
             ]}

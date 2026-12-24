@@ -7,6 +7,9 @@ import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { formatDate } from '../../lib/utils';
 import { describeError } from '../../lib/errorRemedies';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
+import { layoutWords } from '../../locales/areas/layout';
+import { useArea } from '../../locales/useArea';
+import { fillNodes } from '../../locales/fillNodes';
 
 /**
  * A deleted workspace waits its recovery window (30 days by default; Settings → Security → Data
@@ -14,6 +17,7 @@ import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
  * says when, and an owner can keep it (POST /api/v1/workspaces/:id/cancel-deletion).
  */
 export default function PendingDeletionBanner() {
+  const t = useArea(layoutWords);
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const user = useAuthStore(s => s.user);
   const role = useCurrentRole();
@@ -27,7 +31,7 @@ export default function PendingDeletionBanner() {
     try {
       await runCommand({ path: `/api/v1/workspaces/${encodeURIComponent(workspace.id)}/cancel-deletion`, method: 'POST' });
       useAuthStore.getState().setWorkspaces(useAuthStore.getState().workspaces.map(w => w.id === workspace.id ? { ...w, status: 'active', scheduledPurgeAt: undefined, deletedAt: undefined } : w));
-      toast.success(`"${workspace.name}" is kept`);
+      toast.success(t('pendingDeletionBanner.kept', { name: workspace.name }));
     } catch (err) {
       const described = describeError(err, 'update', uiLanguageNow());
       toast.error(described.title, { description: described.remedy });
@@ -39,13 +43,13 @@ export default function PendingDeletionBanner() {
   return (
     <div role="alert" className="border-b border-[var(--neg)] bg-[var(--neg)]/10 text-[var(--text)] px-4 py-2 text-xs flex flex-wrap items-center gap-3">
       <AlertTriangle size={14} className="text-[var(--neg)]" aria-hidden="true" />
-      <span>This workspace was deleted. Everything in it will be removed on <strong>{when}</strong>.</span>
+      <span>{fillNodes(t('pendingDeletionBanner.workspaceWasDeletedEverythingWill'), { when: <strong>{when}</strong> })}</span>
       {role === 'owner' ? (
         <button type="button" disabled={busy} onClick={keep} className="underline font-semibold disabled:opacity-50">
-          {busy ? 'Keeping…' : 'Keep this workspace'}
+          {busy ? t('pendingDeletionBanner.keeping') : t('pendingDeletionBanner.keepWorkspace')}
         </button>
       ) : (
-        <span className="text-[var(--muted)]">Only an owner can keep it.</span>
+        <span className="text-[var(--muted)]">{t('pendingDeletionBanner.onlyOwnerCanKeep')}</span>
       )}
     </div>
   );

@@ -23,6 +23,7 @@ import type { StateLocalRateRow } from '../../tax/stateLocalRateImporters';
 import type { Rule } from '../rules';
 import { usSalesTaxPack } from './usSalesTaxPack';
 import { percentInWords, rateRule, slug, type RateEffect, type TaxRulePack, type UnmappedRow } from './shared';
+import { taxWords } from '../../../locales/areas/tax-words';
 
 /** The fact attributes a local rate row can be keyed by. */
 export type LocalKeyAttribute = 'county' | 'city' | 'district';
@@ -71,10 +72,10 @@ export function localRateKey(row: StateLocalRateRow): LocalRateKeyResult {
       if (/\bcity\b/.test(type)) return { key: { attribute: 'city', value: slug(label) } };
       if (/\bcount/.test(type)) return { key: { attribute: 'county', value: placeValue(label) } };
       if (/\bdistrict\b|\bcounty\b.*\bdistrict\b/.test(type)) return { key: { attribute: 'district', value: slug(label) } };
-      return { reason: `the California row "${label}" does not say whether it is a city, county or district (Type: ${code || 'blank'})` };
+      return { reason: taxWords.t('usLocalRatePack.californiaRowDoesNotSay', { label, code: code || 'blank' }) };
     }
     case 'WA': {
-      if (!code) return { reason: `the Washington row for ZIP ${row.zip ?? '?'} has no location code to key the district by` };
+      if (!code) return { reason: taxWords.t('usLocalRatePack.washingtonRowZipHasNo', { zip: row.zip ?? '?' }) };
       return { key: { attribute: 'district', value: slug(code) } };
     }
     case 'NY':
@@ -88,7 +89,7 @@ export function localRateKey(row: StateLocalRateRow): LocalRateKeyResult {
       if (DISTRICT_WORDS.test(words)) return { key: { attribute: 'district', value: slug(label) } };
       if (COUNTY_WORDS.test(words)) return { key: { attribute: 'county', value: placeValue(label) } };
       if (CITY_WORDS.test(words) || words) return { key: { attribute: 'city', value: slug(label) } };
-      return { reason: 'the row has no jurisdiction name to key by' };
+      return { reason: taxWords.t('usLocalRatePack.rowHasNoJurisdictionName') };
     }
   }
 }
@@ -142,7 +143,7 @@ export function usLocalRatePack(rows: readonly StateLocalRateRow[]): TaxRulePack
     ).map(other => other.id);
     rules.push(rateRule<LocalRateEffect>({
       id,
-      name: `${row.jurisdiction} ${combined ? 'combined' : 'component'} local sales tax ${percentInWords(row.rate)}`,
+      name: combined ? taxWords.t('usLocalRatePack.combinedLocalSalesTax', { jurisdiction: row.jurisdiction, percentInWords: percentInWords(row.rate) }) : taxWords.t('usLocalRatePack.componentLocalSalesTax', { jurisdiction: row.jurisdiction, percentInWords: percentInWords(row.rate) }),
       when: [
         { attribute: 'country', op: 'in', values: ['US'] },
         { attribute: 'state', op: 'in', values: [row.state] },
@@ -171,7 +172,7 @@ export function usLocalRatePack(rows: readonly StateLocalRateRow[]): TaxRulePack
   }
   return {
     id: 'us-local-rates',
-    name: 'US county, city and district rates (reviewed import rows)',
+    name: taxWords.t('usLocalRatePack.usCountyCityDistrictRates'),
     rules,
     unmapped,
   };

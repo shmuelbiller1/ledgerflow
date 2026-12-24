@@ -7,6 +7,7 @@
  * (src/server/services/cogsStockService.ts).
  */
 import type { Bill, VendorCredit, VendorReturnLine } from '../types';
+import { tradeWords } from '../locales/areas/trade-words';
 
 export interface ReturnableBillLine {
   billLine: number;
@@ -55,11 +56,11 @@ export function vendorReturnLines(lines: ReturnableBillLine[], units: Record<num
 export function vendorReturnProblem(lines: ReturnableBillLine[], returns: VendorReturnLine[], creditCents: number, taxCents = 0): string | null {
   for (const r of returns) {
     const line = lines.find(l => l.billLine === r.billLine);
-    if (!line || line.itemId !== r.itemId) return 'Only the bill\'s stock lines can be sent back';
-    if (!(r.quantity > 0) || round6(r.quantity) !== r.quantity) return `${line.description || 'A line'}: enter the units sent back`;
-    if (round6(line.returned + r.quantity) > line.quantity) return `${line.description || 'A line'}: only ${round6(line.quantity - line.returned)} of ${line.quantity} can still go back`;
+    if (!line || line.itemId !== r.itemId) return tradeWords.t('vendorReturns.onlyBillsStockLinesCan');
+    if (!(r.quantity > 0) || round6(r.quantity) !== r.quantity) return tradeWords.t('vendorReturns.enterUnitsSentBack', { description: line.description || 'A line' });
+    if (round6(line.returned + r.quantity) > line.quantity) return tradeWords.t('vendorReturns.onlyCanStillGoBack', { description: line.description || 'A line', round6: round6(line.quantity - line.returned), quantity: line.quantity });
   }
   const goods = returns.reduce((s, r) => s + r.valueCents, 0);
-  if (goods > creditCents - taxCents) return 'The goods sent back are worth more than the credit (before tax): raise the credit, or send back fewer';
+  if (goods > creditCents - taxCents) return tradeWords.t('vendorReturns.goodsSentBackWorthMore');
   return null;
 }

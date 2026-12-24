@@ -11,7 +11,7 @@
  * vocabulary is dropped rather than guessed at. The type is information for the reader of the
  * certificate: which types a state accepts is the state's own rule, as that table says.
  */
-import { exemptionCertificateType } from './tax/usExemptionCertificates';
+import { isCertificateType } from './tax/usExemptionCertificates';
 
 export interface TaxExemption {
   number: string;
@@ -32,7 +32,7 @@ export function taxExemptionOf(contact?: { metadata?: unknown } | null): TaxExem
   return {
     number: own.number.trim().slice(0, 80),
     ...(typeof own.expires === 'string' && YMD.test(own.expires) ? { expires: own.expires } : {}),
-    ...(type && exemptionCertificateType(type) ? { type } : {}),
+    ...(type && isCertificateType(type) ? { type } : {}),
   };
 }
 

@@ -5,6 +5,9 @@
 import React, { useMemo, useState } from 'react';
 import { evaluateIlForeignResidentService } from '../../lib/tax/ilForeignResidentServices';
 import ExpandableSection from '../ui/ExpandableSection';
+import { salesWords } from '../../locales/areas/sales';
+import { useArea } from '../../locales/useArea';
+import { fillNodes } from '../../locales/fillNodes';
 
 const pct = (rate: number) => `${Math.round(rate * 100000) / 1000}%`;
 
@@ -21,6 +24,7 @@ export function IlForeignResidentServiceCheck({
   salesTreatments,
   onUseRate,
 }: IlForeignResidentServiceCheckProps) {
+  const t = useArea(salesWords);
   const [hasIsraeliBeneficiary, setHasIsraeliBeneficiary] = useState(false);
   const [tiesToAssetInIsrael, setTiesToAssetInIsrael] = useState(false);
   const [isTourismSection30a8, setIsTourismSection30a8] = useState(false);
@@ -57,7 +61,7 @@ export function IlForeignResidentServiceCheck({
   const hasZeroCode = !salesTreatments || salesTreatments.includes('zero_rated');
 
   return (
-    <ExpandableSection title="Check §30(a)(5) / Reg. §12A zero-rating for services to a foreign resident" className="mt-1.5 bg-[var(--panel)] text-xs text-[var(--muted)]">
+    <ExpandableSection title={t('ilForeignResidentServiceCheck.check305Reg12a')} className="mt-1.5 bg-[var(--panel)] text-xs text-[var(--muted)]">
       <div className="space-y-1.5">
         <label className="flex items-start gap-2">
           <input
@@ -65,7 +69,7 @@ export function IlForeignResidentServiceCheck({
             checked={hasIsraeliBeneficiary}
             onChange={e => setHasIsraeliBeneficiary(e.target.checked)}
           />
-          <span>An Israeli resident in Israel also benefits from the service (§30(a)(5) proviso)</span>
+          <span>{t('ilForeignResidentServiceCheck.israeliResidentIsraelAlsoBenefits')}</span>
         </label>
         <label className="flex items-start gap-2">
           <input
@@ -73,7 +77,7 @@ export function IlForeignResidentServiceCheck({
             checked={tiesToAssetInIsrael}
             onChange={e => setTiesToAssetInIsrael(e.target.checked)}
           />
-          <span>Service relates to an asset situated in Israel (§30(a)(5))</span>
+          <span>{t('ilForeignResidentServiceCheck.serviceRelatesAssetSituatedIsrael')}</span>
         </label>
         <label className="flex items-start gap-2">
           <input
@@ -81,7 +85,7 @@ export function IlForeignResidentServiceCheck({
             checked={managedInIsrael}
             onChange={e => setManagedInIsrael(e.target.checked)}
           />
-          <span>Recipient’s business or activity is managed in Israel (§30(c))</span>
+          <span>{t('ilForeignResidentServiceCheck.recipientsBusinessActivityManagedIsrael')}</span>
         </label>
         <label className="flex items-start gap-2">
           <input
@@ -89,7 +93,7 @@ export function IlForeignResidentServiceCheck({
             checked={isTourismSection30a8}
             onChange={e => setIsTourismSection30a8(e.target.checked)}
           />
-          <span>Inbound tourism / hospitality service governed by §30(a)(8)</span>
+          <span>{t('ilForeignResidentServiceCheck.inboundTourismHospitalityServiceGoverned')}</span>
         </label>
         <label className="flex items-start gap-2">
           <input
@@ -97,7 +101,7 @@ export function IlForeignResidentServiceCheck({
             checked={hasWrittenAgreement}
             onChange={e => setHasWrittenAgreement(e.target.checked)}
           />
-          <span>Written agreement naming foreign resident &amp; foreign address kept (Reg. §12A(a))</span>
+          <span>{t('ilForeignResidentServiceCheck.writtenAgreementNamingForeignResident')}</span>
         </label>
         <label className="flex items-start gap-2">
           <input
@@ -105,28 +109,27 @@ export function IlForeignResidentServiceCheck({
             checked={hasForeignPaymentDocs}
             onChange={e => setHasForeignPaymentDocs(e.target.checked)}
           />
-          <span>Foreign-resident declaration &amp; payment documentation kept (Reg. §12A(a)-(b))</span>
+          <span>{t('ilForeignResidentServiceCheck.foreignResidentDeclarationPaymentDocumentation')}</span>
         </label>
 
         <div className="pt-1 text-[var(--text)]">
           {result.eligibleForZeroRate ? (
             <p>
-              Calculation (unreviewed): qualifies for <strong>0% zero-rated</strong> under VAT Law §30(a)(5).{' '}
+              {fillNodes(t('ilForeignResidentServiceCheck.calculationUnreviewedQualifiesUnderVat'), { zeroRated: <strong>{t('ilForeignResidentServiceCheck.zeroRated')}</strong> })}{' '}
               {hasZeroCode && (
                 <button
                   type="button"
                   onClick={() => onUseRate(0, 'zero_rated')}
                   className="underline font-semibold"
                 >
-                  Apply 0% zero-rated
+                  {t('ilForeignResidentServiceCheck.applyzeroRated')}
                 </button>
               )}
             </p>
           ) : (
             <div className="space-y-1">
               <p className="text-[var(--warn)] font-medium">
-                Calculation: §30(a)(5) zero-rating blocked — standard VAT{' '}
-                {result.ordinaryRate !== undefined ? pct(result.ordinaryRate) : ''} applies:
+                {t('ilForeignResidentServiceCheck.calculation305ZeroRating', { pct: result.ordinaryRate !== undefined ? pct(result.ordinaryRate) : '' })}
               </p>
               <ul className="list-disc ps-4 text-[var(--muted)]">
                 {[...result.disqualifyingReasons, ...result.missingReg12ADocs].map(reason => (
@@ -139,7 +142,7 @@ export function IlForeignResidentServiceCheck({
                   onClick={() => onUseRate(result.ordinaryRate!)}
                   className="underline font-semibold text-[var(--text)]"
                 >
-                  Apply standard {pct(result.ordinaryRate)}
+                  {t('ilForeignResidentServiceCheck.applyStandard', { pct: pct(result.ordinaryRate) })}
                 </button>
               )}
             </div>

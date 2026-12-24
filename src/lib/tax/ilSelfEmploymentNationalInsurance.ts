@@ -1,3 +1,4 @@
+import { taxWords } from '../../locales/areas/tax-words';
 /**
  * A-102: Israel — National Insurance (Bituach Leumi) contributions of a self-employed person,
  * as a dated rate table by income band, with the Authority's own worked example.
@@ -84,10 +85,10 @@ export const IL_SELF_EMPLOYMENT_NI_ROWS: IlSelfEmploymentNiRow[] = [
       retrieved: CHECKED,
     },
     corroboratedBy: [
-      { url: BTL_HEALTH, note: 'the health-insurance rates, each with its own date on the Authority\'s page' },
-      { url: 'https://www.btl.gov.il/Publications/takziv/takzivtifuli/Documents/tzkziv2025.pdf', note: 'the Authority\'s 2025 budget document: self-employed, reduced band 4.47% up to ₪7,522 — read as an excerpt, the PDF was not opened in full here' },
+      { url: BTL_HEALTH, get note() { return taxWords.t('ilSelfEmploymentNationalInsurance.healthInsuranceRatesEachIts'); } },
+      { url: 'https://www.btl.gov.il/Publications/takziv/takzivtifuli/Documents/tzkziv2025.pdf', get note() { return taxWords.t('ilSelfEmploymentNationalInsurance.authoritys2025BudgetDocumentSelf'); } },
     ],
-    note: "The three shekel amounts are the Authority's own table of minimum, reduced-grade and maximum monthly income for a self-employed person, which lists 01.01.2025 and 01.02.2025 with 3,134 / 7,522 / 50,695. The row begins on 1 February 2025, not 1 January, on purpose: the health rates carry their own dates on the Authority's page — 3.23% from 01.01.2025 and 5.17% from 01.02.2025 — so no page read here gives the upper-band health rate for January 2025, and one day-range gets no row rather than a guessed figure. The national-insurance percentages (4.47% / 12.83%) are the ones the Authority publishes on its current rates page and the reduced band is also in its 2025 budget document; re-read the 2025 circular before filing on 12.83% for 2025. No monthly advance floor or ceiling is recorded for this year because the 2025 circular was not read.",
+    get note() { return taxWords.t('ilSelfEmploymentNationalInsurance.threeShekelAmountsAuthoritysOwn'); },
   },
   {
     validFrom: '2026-01-01',
@@ -101,9 +102,9 @@ export const IL_SELF_EMPLOYMENT_NI_ROWS: IlSelfEmploymentNiRow[] = [
       retrieved: CHECKED,
     },
     corroboratedBy: [
-      { url: BTL_CIRCULAR_2026, note: 'the Authority\'s 2026 circular on advances for self-employed: the same three amounts, the yearly sums (41,304 / 622,920) and the published advance floor and ceiling (₪265 / ₪8,550)' },
-      { url: BTL_HEALTH, note: 'the health rates: 3.23% up to ₪7,703 and 5.17% above it, both with 01.01.2026 on the grade' },
-      { url: 'https://www.kolzchut.org.il/he/%D7%93%D7%9E%D7%99_%D7%91%D7%99%D7%98%D7%95%D7%97_%D7%9C%D7%90%D7%95%D7%9E%D7%99_%D7%9C%D7%A2%D7%A6%D7%9E%D7%90%D7%99_%D7%A2%D7%9D_%D7%9E%D7%A7%D7%95%D7%A8%D7%95%D7%AA_%D7%94%D7%9B%D7%A0%D7%A1%D7%94_%D7%A0%D7%95%D7%A1%D7%A4%D7%99%D7%9D', note: 'Knowledge Center (Kol Zchut), February 2026: the same grade and ceiling, and the maximum self-employed rate of 18%' },
+      { url: BTL_CIRCULAR_2026, get note() { return taxWords.t('ilSelfEmploymentNationalInsurance.authoritys2026CircularAdvancesSelf'); } },
+      { url: BTL_HEALTH, get note() { return taxWords.t('ilSelfEmploymentNationalInsurance.healthRates323Up'); } },
+      { url: 'https://www.kolzchut.org.il/he/%D7%93%D7%9E%D7%99_%D7%91%D7%99%D7%98%D7%95%D7%97_%D7%9C%D7%90%D7%95%D7%9E%D7%99_%D7%9C%D7%A2%D7%A6%D7%9E%D7%90%D7%99_%D7%A2%D7%9D_%D7%9E%D7%A7%D7%95%D7%A8%D7%95%D7%AA_%D7%94%D7%9B%D7%A0%D7%A1%D7%94_%D7%A0%D7%95%D7%A1%D7%A4%D7%99%D7%9D', get note() { return taxWords.t('ilSelfEmploymentNationalInsurance.knowledgeCenterKolZchutFebruary'); } },
     ],
     note: "Read on the Authority's own pages today: the reduced grade ₪7,703, the maximum ₪51,910, the minimum ₪3,442, and 4.47% / 12.83% national insurance plus 3.23% / 5.17% health (7.70% and 18.00% together). Two warnings are written into the figures themselves. (a) They do not follow from one average wage: ₪3,442 is a quarter of the ₪13,769 the Authority names in its January 2026 example, rounded down, while ₪7,703 is not 60% of that wage (that would be ₪8,261) — both are therefore recorded exactly as published, and deriving one from the other is wrong. (b) The Authority publishes advances in whole shekels: ₪265 and ₪8,550 are what this table returns for the minimum and the maximum income once rounded to the shekel, which is why `ilSelfEmploymentNiProblems` re-checks them on every run. Someone who is also an employee, a minor, of retirement age or a recipient of קצבת אזרח ותיק is charged differently and is not this row."
   },

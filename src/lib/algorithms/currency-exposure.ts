@@ -2,15 +2,16 @@ import { minorToMajor } from '../currencyMinorUnits';
 import { AlgorithmDefinition, AlgoResult } from './types';
 import { formatCurrency } from '../../lib/moneyFormat';
 import { isPostable, lineAmount } from '../../lib/txFilters';
+import { insightWords } from '../../locales/areas/insight-words';
 
 export const CURRENCY_EXPOSURE_ALGO: AlgorithmDefinition = {
   id: 'treasury_1',
-  name: 'Foreign Exchange (FX) Exposure',
+  get name() { return insightWords.t('currencyExposure.foreignExchangeFxExposure'); },
   domain: 'treasury',
   tags: ['FX', 'Currency', 'Risk', 'Treasury'],
-  description: 'Calculates net exposure to foreign currencies by identifying transactions or accounts holding non-base currency balances, highlighting FX risk.',
+  get description() { return insightWords.t('currencyExposure.calculatesNetExposureForeignCurrencies'); },
   inputs: [
-    { key: 'shockPct', label: 'Simulated FX Shock (%)', min: 1, max: 25, step: 1, defaultValue: 10 }
+    { key: 'shockPct', get label() { return insightWords.t('currencyExposure.simulatedFxShock'); }, min: 1, max: 25, step: 1, defaultValue: 10 }
   ],
   compute: (ctx, inputs: { "shockPct": number; [key: string]: unknown }): AlgoResult => {
     const { transactions, accounting } = ctx;
@@ -58,9 +59,9 @@ export const CURRENCY_EXPOSURE_ALGO: AlgorithmDefinition = {
 
     if (totalBaseExposure === 0) {
       return {
-        metrics: [{ label: 'FX Exposure', value: formatCurrency(0, ctx.reportingCurrency) }],
+        metrics: [{ label: insightWords.t('currencyExposure.fxExposure'), value: formatCurrency(0, ctx.reportingCurrency) }],
         charts: [],
-        insights: ['No foreign currency transactions detected. Entity operates purely in base currency with 0% FX risk.']
+        insights: [insightWords.t('currencyExposure.noForeignCurrencyTransactionsDetected')]
       };
     }
 
@@ -68,22 +69,22 @@ export const CURRENCY_EXPOSURE_ALGO: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: 'Total FX Exposure', value: `${formatCurrency(totalBaseExposure, ctx.reportingCurrency)}`, color: 'orange' },
-        { label: 'Potential Shock Loss', value: `-${formatCurrency(shockImpact, ctx.reportingCurrency)}`, color: 'red' }
+        { label: insightWords.t('currencyExposure.totalFxExposure'), value: `${formatCurrency(totalBaseExposure, ctx.reportingCurrency)}`, color: 'orange' },
+        { label: insightWords.t('currencyExposure.potentialShockLoss'), value: `-${formatCurrency(shockImpact, ctx.reportingCurrency)}`, color: 'red' }
       ],
       charts: [
         {
           config: {
              xKey: 'currency',
-             yKeys: [{ key: 'exposure', name: 'Exposure (Base)', color: '#f59e0b', type: 'bar' }]
+             yKeys: [{ key: 'exposure', name: insightWords.t('currencyExposure.exposureBase'), color: '#f59e0b', type: 'bar' }]
           },
           data: currencyExposureData
         }
       ],
       insights: [
-        `Entity has ${formatCurrency(totalBaseExposure, ctx.reportingCurrency)} net exposed to non-base currencies across ${currencyExposureData.length} foreign currencies.`,
-        `A ${inputs.shockPct}% adverse move in FX rates would result in a ${formatCurrency(shockImpact, ctx.reportingCurrency)} realized shock loss.`,
-        `Consider implementing forward contracts or natural hedging to mitigate currency concentration.`
+        insightWords.t('currencyExposure.entityHasNetExposedNon', { amount: formatCurrency(totalBaseExposure, ctx.reportingCurrency), count: currencyExposureData.length }),
+        insightWords.t('currencyExposure.adverseMoveFxRatesWould', { shockPct: inputs.shockPct, amount: formatCurrency(shockImpact, ctx.reportingCurrency) }),
+        insightWords.t('currencyExposure.considerImplementingForwardContractsNatural')
       ],
       sourceTransactionIds: Array.from(sourceTransactionIds)
     };

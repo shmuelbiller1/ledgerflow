@@ -1,12 +1,14 @@
 import { assertGuestSession, guestRows, guestSession, SAMPLE_WORKSPACE_ID, writeGuestBatch } from './db/guestDatabase';
 import { alertSettingsProblem, type AlertSettings } from './bookAlerts';
 import { stagesProblem, type StageKind, type StageSets } from './stages';
+import { appHelpWords } from '../locales/areas/app-help';
+import { startupWords } from '../locales/areas/startup';
 
 /** Explicit sample-only metadata, never a fallback for a failed server request. */
 function scope(workspaceId: string) {
   const session = guestSession();
   assertGuestSession(session);
-  if (workspaceId !== SAMPLE_WORKSPACE_ID) throw new Error('Only the sample company can be changed in the demo.');
+  if (workspaceId !== SAMPLE_WORKSPACE_ID) throw new Error(startupWords.t('guestSettings.onlySampleCompanyCanBe'));
   return session!;
 }
 export function saveGuestAlerts(workspaceId: string, alerts: AlertSettings): AlertSettings {
@@ -37,8 +39,8 @@ export function saveGuestStages(workspaceId: string, sets: StageSets) {
 export function moveGuestStage(workspaceId: string, kind: StageKind, id: string, stage: string) {
   const session = scope(workspaceId);
   const record = guestRows(kind === 'invoice' ? 'invoices' : 'bills').find(row => row.id === id);
-  if (!record || record.data.workspaceId !== workspaceId) throw new Error('That record is not in the sample company.');
-  if (stage && !readGuestStages(workspaceId, kind).stages.includes(stage)) throw new Error('Choose one of the stages');
+  if (!record || record.data.workspaceId !== workspaceId) throw new Error(appHelpWords.t('guestSettings.recordNotSampleCompany'));
+  if (stage && !readGuestStages(workspaceId, kind).stages.includes(stage)) throw new Error(appHelpWords.t('guestSettings.chooseOneStages'));
   const key = `${workspaceId}_stage_${kind}_${id}`;
   writeGuestBatch([stage ? { op: 'set', table: 'documents', id: key, data: { kind: 'recordStage', workspaceId, record: { type: kind, id }, stage } } : { op: 'delete', table: 'documents', id: key }], session);
 }

@@ -14,6 +14,8 @@ import { suggestFromRules } from './bankRules';
 import { evaluateCalibratedAutoPost } from './practiceAutomation';
 import { isIncomeAccount, resolveAccountRole } from './accountUtils';
 import { isPostable } from './txFilters';
+import { shellWords } from '../locales/areas/shell-words';
+import { appShared } from '../locales/areas/app-shared';
 
 export interface TypedEntryPlan {
   /** what to ask before anything can post; empty when ready */
@@ -84,7 +86,7 @@ export function planTypedEntry(input: {
 }): TypedEntryPlan {
   const { text, amountCents, isExpense, accounts, rules, nodes, labelNames, format, chosenAccountId, chosenMoneyAccountId } = input;
   const history = input.historyIncomplete ? [] : input.history;
-  const partly = input.historyIncomplete ? ' Not every earlier entry is loaded, so their accounts are not used.' : '';
+  const partly = input.historyIncomplete ? ` ${shellWords.t('typedEntryPlan.notEveryEarlierEntryLoaded')}` : '';
   const split = splitTyped(text);
   const payee = split.payee || input.parsedPayee;
   const description = input.description.replace(/(?:^|\s)[#@]\S+/g, ' ').replace(/\s+/g, ' ').trim() || payee || 'Typed entry';
@@ -104,14 +106,15 @@ export function planTypedEntry(input: {
   let because: string | undefined;
   // a choice made for the other direction (an expense account, then the entry switched to income) is not used
   const chosen = live(accounts.find(a => a.id === chosenAccountId));
-  if (chosen && fits(chosen)) { account = chosen; because = 'chosen by you'; }
+  if (chosen && fits(chosen)) { account = chosen; because = shellWords.t('typedEntryPlan.chosenYou'); }
   if (!account && rules.length) {
     const ruled = suggestFromRules([...rules], { description, payee, amountCents, date: input.date || '' }, { accounts: [...accounts], nodes });
     const ruleAccount = live(accounts.find(a => a.id === ruled?.accountId));
     if (ruled && fits(ruleAccount)) {
       account = ruleAccount;
       const rule = rules.find(r => r.id === ruled.ruleIds[0]);
-      because = `rule: ${rule?.name || rule?.condition.descriptionContains || 'a rule'}`;
+      const ruleName = rule?.name || rule?.condition.descriptionContains;
+      because = ruleName ? shellWords.t('reviewReason.rule2', { name: ruleName }) : shellWords.t('typedEntryPlan.savedRule');
       for (const [k, v] of Object.entries(ruled.dimensions)) if (!(k in labels)) labels[k] = v;
     }
   }
@@ -121,20 +124,21 @@ export function planTypedEntry(input: {
     const histAccount = live(accounts.find(a => a.id === cal.suggestedAccountId));
     if (cal.sampleSize >= 2 && cal.unchangedCount === cal.sampleSize && fits(histAccount)) {
       account = histAccount;
-      because = `same as the last ${cal.sampleSize} times`;
+      because = shellWords.t('typedEntryPlan.sameAsLastTimes', { sampleSize: cal.sampleSize });
     }
   }
   const money = chooseMoneyAccount({ text, isExpense, accounts, history, payee, description, chosenMoneyAccountId, live });
   const cash = money.account;
   const labelText = Object.entries(labels).map(([k, v]) => `${labelNames[k] || k}: ${nodes.find(n => n.dimensionId === k && n.id === v)?.description || v}`);
-  const question = !amountCents ? 'How much? Type an amount, e.g. $40.'
-    : !money.candidates.length ? 'Add a bank or cash account first: the money has to come from somewhere.'
-      : !account ? `Which account is "${description}"? No rule or history says yet.${partly}`
+  const question = !amountCents ? shellWords.t('typedEntryPlan.howMuchTypeAmountE')
+    : !money.candidates.length ? shellWords.t('typedEntryPlan.addBankCashAccountFirst')
+      : !account ? appShared.t('typedEntryPlan.whichAccountNoRuleHistory', { description, partly })
         : !cash ? `${money.question}${money.question && partly}`
           : '';
+  const shown = { amount: format(amountCents), account: cash?.name || shellWords.t('typedEntryPlan.chooseAccount2') };
   const preview = account
-    ? [account.name, ...labelText, `${format(amountCents)} ${isExpense ? 'from' : 'into'} ${cash?.name || '(choose the account)'}`].join(' · ')
-    : `${format(amountCents)} — choose the account`;
+    ? [account.name, ...labelText, isExpense ? shellWords.t('typedEntryPlan.from', shown) : shellWords.t('typedEntryPlan.into', shown)].join(' · ')
+    : shellWords.t('typedEntryPlan.chooseAccount', { date: format(amountCents) });
   return {
     question, accountId: account?.id, accountName: account?.name, because, cashAccountId: cash?.id, cashAccountName: cash?.name,
     ...(money.because ? { cashBecause: money.because } : {}),
@@ -168,6 +172,25 @@ function moneyHint(text: string): MoneyHint | undefined {
   return undefined;
 }
 
+/** The questions about the money's account, each a whole sentence for its kind and direction. */
+function textNamesOther(name: string, hint: MoneyHint, isExpense: boolean): string {
+  if (hint === 'card') return isExpense ? shellWords.t('typedEntryPlan.textNamesButSaysCard', { name }) : shellWords.t('typedEntryPlan.textNamesButSaysCard2', { name });
+  if (hint === 'cash') return isExpense ? shellWords.t('typedEntryPlan.textNamesButSaysCash', { name }) : shellWords.t('typedEntryPlan.textNamesButSaysCash2', { name });
+  return isExpense ? shellWords.t('typedEntryPlan.textNamesButSaysBank', { name }) : shellWords.t('typedEntryPlan.textNamesButSaysBank2', { name });
+}
+
+function whichOfKind(hint: MoneyHint, isExpense: boolean): string {
+  if (hint === 'card') return isExpense ? shellWords.t('typedEntryPlan.whichCardAccountDidMoney') : shellWords.t('typedEntryPlan.whichCardAccountDidMoney2');
+  if (hint === 'cash') return isExpense ? shellWords.t('typedEntryPlan.whichCashAccountDidMoney') : shellWords.t('typedEntryPlan.whichCashAccountDidMoney2');
+  return isExpense ? shellWords.t('typedEntryPlan.whichBankAccountDidMoney') : shellWords.t('typedEntryPlan.whichBankAccountDidMoney2');
+}
+
+function noneOfKind(hint: MoneyHint, isExpense: boolean): string {
+  if (hint === 'card') return isExpense ? shellWords.t('typedEntryPlan.textSaysCardButThere') : shellWords.t('typedEntryPlan.textSaysCardButThere2');
+  if (hint === 'cash') return isExpense ? shellWords.t('typedEntryPlan.textSaysCashButThere') : shellWords.t('typedEntryPlan.textSaysCashButThere2');
+  return isExpense ? shellWords.t('typedEntryPlan.textSaysBankButThere') : shellWords.t('typedEntryPlan.textSaysBankButThere2');
+}
+
 function chooseMoneyAccount(input: {
   text: string; isExpense: boolean; accounts: readonly ChartAccount[]; history: readonly Transaction[];
   payee?: string; description: string; chosenMoneyAccountId?: string; live: (a?: ChartAccount) => ChartAccount | undefined;
@@ -176,12 +199,11 @@ function chooseMoneyAccount(input: {
   const cashAccounts = accounts.filter(a => live(a) && resolveAccountRole(a) === 'cash');
   // money is paid out of a bank, cash box or card; it comes in to a bank or cash box (a card refund is a rare case: ask)
   const candidates = [...cashAccounts, ...(isExpense ? accounts.filter(a => live(a) && isCardAccount(a)) : [])];
-  const from = isExpense ? 'come from' : 'go into';
   const ask = (question: string) => ({ question, candidates });
   if (!candidates.length) return ask('');
 
   const chosen = candidates.find(a => a.id === chosenMoneyAccountId);
-  if (chosen) return { account: chosen, because: 'chosen by you', question: '', candidates };
+  if (chosen) return { account: chosen, because: shellWords.t('typedEntryPlan.chosenYou'), question: '', candidates };
 
   // an account named in the text by a word only it has ("chase" → Chase Checking). A word of the payee
   // (@Amazon) is the merchant, not the account, so it never names one (Codex on #1122).
@@ -192,22 +214,19 @@ function chooseMoneyAccount(input: {
   if (named.length === 1) {
     // the name and the kind the text says disagree ("paid Amazon 40 cash" with an Amazon card): ask, never pick one
     if (hint && kindOf(named[0]) !== hint) {
-      return ask(`The text names ${named[0].name} but says ${hint}: which account did the money ${from}?`);
+      return ask(textNamesOther(named[0].name, hint, isExpense));
     }
-    return { account: named[0], because: 'named in the text', question: '', candidates };
+    return { account: named[0], because: shellWords.t('typedEntryPlan.namedText'), question: '', candidates };
   }
 
   if (hint) {
     const ofKind = candidates.filter(a => kindOf(a) === hint);
-    if (ofKind.length === 1) return { account: ofKind[0], because: `the ${hint} account`, question: '', candidates };
-    const kind = hint === 'card' ? 'card' : hint === 'cash' ? 'cash' : 'bank';
-    return ask(ofKind.length
-      ? `Which ${kind} account did the money ${from}?`
-      : `The text says ${kind}, but there is no ${kind} account: which account did the money ${from}?`);
+    if (ofKind.length === 1) return { account: ofKind[0], because: hint === 'card' ? shellWords.t('typedEntryPlan.cardAccount') : hint === 'cash' ? shellWords.t('typedEntryPlan.cashAccount') : shellWords.t('typedEntryPlan.bankAccount'), question: '', candidates };
+    return ask(ofKind.length ? whichOfKind(hint, isExpense) : noneOfKind(hint, isExpense));
   }
 
   if (candidates.length === 1) {
-    return { account: candidates[0], because: `the only ${isCardAccount(candidates[0]) ? 'card' : 'bank or cash'} account`, question: '', candidates };
+    return { account: candidates[0], because: isCardAccount(candidates[0]) ? shellWords.t('typedEntryPlan.onlyCardAccount') : shellWords.t('typedEntryPlan.onlyBankCashAccount'), question: '', candidates };
   }
 
   // the payee's earlier entries, when every one of them used the same money account
@@ -224,8 +243,10 @@ function chooseMoneyAccount(input: {
     }
     if (used.length >= 2 && used.every(id => id === used[0])) {
       const account = candidates.find(a => a.id === used[0])!;
-      return { account, because: `same account as the last ${used.length} times`, question: '', candidates };
+      return { account, because: shellWords.t('typedEntryPlan.sameAccountAsLastTimes', { count: used.length }), question: '', candidates };
     }
   }
-  return ask(`Which account did the money ${from}? There is more than one bank, cash or card account.`);
+  return ask(isExpense
+    ? shellWords.t('typedEntryPlan.whichAccountDidMoneyCome')
+    : shellWords.t('typedEntryPlan.whichAccountDidMoneyGo'));
 }

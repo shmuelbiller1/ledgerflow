@@ -19,6 +19,8 @@ import { labelBreakdownRows, plLabelLink } from '../../lib/labelBreakdown';
 import { chartColors } from '../../lib/chartPalette';
 import ChartFrame, { type ChartSeries } from '../charts/ChartFrame';
 import FinancialSeriesPlot from '../charts/FinancialSeriesPlot';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 type Section = 'income' | 'cogs' | 'expense';
@@ -34,6 +36,7 @@ const field = 'px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)]
  * (src/server/reports/byLabel.ts); each figure opens the entries behind it.
  */
 export default function LabelProfitReportView() {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const reportDates = useReportDates();
   const SECTION_NAMES: Record<Section, string> = { income: reportText('r.section-income', 'Income'), cogs: reportText('r.section-cogs', 'Cost of goods sold'), expense: reportText('r.section-expense', 'Expenses') };
@@ -137,7 +140,7 @@ export default function LabelProfitReportView() {
               ],
             }))}
             foot={[
-              ...([['grossProfit', 'Gross profit'], ['netIncome', 'Net income']] as const).map(([k, label]) => ({ key: k, className: "font-semibold", cells: [
+              ...([['grossProfit', t('labelProfitReportView.grossProfit')], ['netIncome', t('labelProfitReportView.netIncome')]] as const).map(([k, label]) => ({ key: k, className: "font-semibold", cells: [
                 { scope: 'row', className: "text-left py-1", content: label },
                 ...report.columns.map(c => ({ key: c.value, className: "text-right font-mono py-1 px-2", content: formatCurrency(c[k], currency) })),
                 { className: "text-right font-mono py-1 px-2", content: formatCurrency(report.total[k], currency) },
@@ -242,7 +245,7 @@ export default function LabelProfitReportView() {
           </section>
         );
       })()}
-      <DrillDownModal key={drill ? drill.name + JSON.stringify(drill.explain) : 'closed'} isOpen={Boolean(drill)} onClose={() => setDrill(null)} accountName={drill?.name || ''} transactions={[]} explain={drill?.explain} formatCurrency={(v: number) => booksMoney(v, currency)} from="Profit by label" />
+      <DrillDownModal key={drill ? drill.name + JSON.stringify(drill.explain) : 'closed'} isOpen={Boolean(drill)} onClose={() => setDrill(null)} accountName={drill?.name || ''} transactions={[]} explain={drill?.explain} formatCurrency={(v: number) => booksMoney(v, currency)} from={t('labelProfitReportView.profitLabel')} />
     </section>
   );
 }

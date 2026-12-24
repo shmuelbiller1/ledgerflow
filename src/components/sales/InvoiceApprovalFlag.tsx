@@ -6,6 +6,8 @@ import {
 import { mayApprove } from '../../lib/twoPersonRule';
 import { approvesInPlace, workspaceToday } from '../../lib/approvalDelegation';
 import { useAuthStore } from '../../stores/useAuthStore';
+import { salesWords } from '../../locales/areas/sales';
+import { useArea } from '../../locales/useArea';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 /**
@@ -27,6 +29,7 @@ export interface InvoiceApprovalFlagProps {
 }
 
 export function InvoiceApprovalFlag({ invoice, settings, currency, canDecide, onDecide }: InvoiceApprovalFlagProps) {
+  const t = useArea(salesWords);
   const uid = useAuthStore(s => s.user?.uid);
   const twoPerson = useAuthStore(s => s.getCurrentWorkspace()?.twoPersonRule === true);
   // BG-07: approving in someone's place counts as an approver — until the last day in the workspace's own
@@ -46,12 +49,12 @@ export function InvoiceApprovalFlag({ invoice, settings, currency, canDecide, on
         <span className="flex gap-2">
           {mayApproveIt ? (
             <button type="button" onClick={() => onDecide('approved')}
-              title={`Sign off invoice ${invoice.number || ''} for ${detail}`}
-              className="underline decoration-dotted underline-offset-2 hover:text-[var(--text)]">Approve</button>
-          ) : <span className="font-normal text-[var(--muted)]">Someone else approves it (two-person rule)</span>}
+              title={t('invoiceApprovalFlag.signOffInvoice', { number: invoice.number || '', detail })}
+              className="underline decoration-dotted underline-offset-2 hover:text-[var(--text)]">{t('invoiceApprovalFlag.approve')}</button>
+          ) : <span className="font-normal text-[var(--muted)]">{t('invoiceApprovalFlag.someoneElseApprovesTwoPerson')}</span>}
           <button type="button" onClick={() => onDecide('rejected')}
-            title={`Send invoice ${invoice.number || ''} back for changes`}
-            className="underline decoration-dotted underline-offset-2 hover:text-[var(--text)]">Send back</button>
+            title={t('invoiceApprovalFlag.sendInvoiceBackChanges', { number: invoice.number || '' })}
+            className="underline decoration-dotted underline-offset-2 hover:text-[var(--text)]">{t('invoiceApprovalFlag.sendBack')}</button>
         </span>
       )}
     </div>

@@ -3,12 +3,15 @@ import QRCode from 'qrcode';
 import { useDialog } from '../../hooks/useDialog';
 import type { FixedAsset } from '../../types';
 import AssetBarcode from './AssetBarcode';
+import { assetsWords } from '../../locales/areas/assets';
+import { useArea } from '../../locales/useArea';
 
 /**
  * Printable asset labels (X-07): each tagged asset's name, purchase date and tag with Code 128 and a QR code of the tag (read
  * back by a phone camera into the register's search). Print from here; only the labels print.
  */
 export default function AssetLabels({ assets, company, onClose }: { assets: Array<FixedAsset & { assetTag?: string }>; company: string; onClose: () => void }) {
+  const t = useArea(assetsWords);
   const { dialogProps, titleId } = useDialog(onClose, true);
   // Print-hidden controls lose focus in Chromium. Bring the keyboard back into this dialog,
   // including when the user prints with the browser's shortcut rather than our button.
@@ -40,23 +43,23 @@ export default function AssetLabels({ assets, company, onClose }: { assets: Arra
     <div {...dialogProps} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 print:static print:bg-white print:p-0">
       <div data-print-root className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-xl bg-[var(--surface)] p-4 print:max-h-none print:overflow-visible print:shadow-none">
         <div className="flex items-center justify-between gap-2 mb-3 print:hidden">
-          <h2 id={titleId} className="text-sm font-bold text-[var(--text)]">Asset labels ({tagged.length})</h2>
+          <h2 id={titleId} className="text-sm font-bold text-[var(--text)]">{t('assetLabels.assetLabels', { count: tagged.length })}</h2>
           <div className="flex gap-2">
-            <button type="button" onClick={() => window.print()} disabled={tagged.length === 0} className="min-h-11 rounded-lg bg-[var(--brass)] px-3 py-1.5 text-sm font-semibold text-[var(--ink)] disabled:opacity-50">Print</button>
-            <button type="button" onClick={onClose} className="min-h-11 rounded-lg border border-[var(--line)] px-3 py-1.5 text-sm">Close</button>
+            <button type="button" onClick={() => window.print()} disabled={tagged.length === 0} className="min-h-11 rounded-lg bg-[var(--brass)] px-3 py-1.5 text-sm font-semibold text-[var(--ink)] disabled:opacity-50">{t('assetLabels.print')}</button>
+            <button type="button" onClick={onClose} className="min-h-11 rounded-lg border border-[var(--line)] px-3 py-1.5 text-sm">{t('assetLabels.close')}</button>
           </div>
         </div>
-        {tagged.length === 0 && <p className="text-sm text-[var(--muted)]">No asset has a tag yet: use "Give tags" first.</p>}
+        {tagged.length === 0 && <p className="text-sm text-[var(--muted)]">{t('assetLabels.noAssetHasTagYet')}</p>}
         <ul className="grid grid-cols-1 sm:grid-cols-2 print:grid-cols-2 gap-2">
           {tagged.map(a => (
             <li key={a.id} className="flex flex-col gap-2 rounded border border-[var(--line)] p-2 break-inside-avoid">
               <div className="flex items-center gap-2">
-              {codes[a.id] ? <img src={codes[a.id]} alt={`QR code of ${a.assetTag}`} className="w-16 h-16" /> : <span className="w-16 h-16" aria-hidden="true" />}
+              {codes[a.id] ? <img src={codes[a.id]} alt={t('assetLabels.qrCode', { assetTag: String(a.assetTag) })} className="w-16 h-16" /> : <span className="w-16 h-16" aria-hidden="true" />}
               <span className="min-w-0 text-xs">
                 <span className="block font-mono font-bold text-[var(--text)] [overflow-wrap:anywhere]">{a.assetTag}</span>
                 <bdi className="block truncate text-[var(--text)]">{a.name}</bdi>
                 <bdi className="block truncate text-[var(--muted)]">{company}</bdi>
-                <span className="block text-[var(--muted)]">Bought {a.purchaseDate}</span>
+                <span className="block text-[var(--muted)]">{t('assetLabels.bought', { purchaseDate: a.purchaseDate })}</span>
               </span>
               </div>
               <AssetBarcode tag={a.assetTag || ''} />

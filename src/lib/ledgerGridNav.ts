@@ -1,3 +1,4 @@
+import { ledgerWords } from '../locales/areas/ledger';
 /**
  * Keyboard navigation of the transaction grid (#104), kept away from React and react-window so the
  * rules can be tested on their own: which cell holds the highlight, what an arrow moves it to, and
@@ -34,17 +35,17 @@ export function gridFields(navigationKey: string): string[] {
  * What a field is called in the live region ("amountCents" is stored that way, but nobody says it).
  * A field with no label of its own is announced as it is stored.
  */
-const FIELD_LABELS: Record<string, string> = {
-  date: 'Date',
-  description: 'Description',
-  category: 'Category',
-  project: 'Project',
-  amountCents: 'Amount',
-  status: 'Status',
+const FIELD_LABELS: Record<string, () => string> = {
+  date: () => ledgerWords.t('transactionColumn.date'),
+  description: () => ledgerWords.t('transactionColumn.description'),
+  category: () => ledgerWords.t('ledgerGridNav.category'),
+  project: () => ledgerWords.t('transactionColumn.project'),
+  amountCents: () => ledgerWords.t('transactionColumn.amount'),
+  status: () => ledgerWords.t('transactionColumn.status'),
 };
 
 export function gridFieldLabel(field: string): string {
-  return FIELD_LABELS[field] ?? field;
+  return FIELD_LABELS[field]?.() ?? field;
 }
 
 /**

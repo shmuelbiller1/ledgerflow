@@ -1,4 +1,4 @@
-import { PAYMENT_METHOD_LABELS, type PaymentMethod } from './accountDefaults';
+import type { PaymentMethod } from './accountDefaults';
 
 /**
  * CC-09: the workspace's own payment types (for example "PayPal" or "Bit"). Each belongs to one of
@@ -15,11 +15,14 @@ export const MAX_PAYMENT_TYPES = 50;
 export const MAX_PAYMENT_TYPE_NAME = 60;
 const ID = /^[a-z0-9][a-z0-9_-]{0,39}$/;
 
+/** The methods without their words: the server checks one, and only a screen names it. */
+const METHODS: Record<PaymentMethod, true> = { cash: true, check: true, bank_transfer: true, card: true, other: true };
+
 /** How two names are compared (case and runs of spaces ignored); the name itself is kept as typed. */
 export const paymentTypeNameKey = (name: string): string => name.trim().replace(/\s+/g, ' ').toLocaleLowerCase();
 
 export const isPaymentMethod = (value: unknown): value is PaymentMethod =>
-  typeof value === 'string' && Object.prototype.hasOwnProperty.call(PAYMENT_METHOD_LABELS, value);
+  typeof value === 'string' && Object.prototype.hasOwnProperty.call(METHODS, value);
 
 /** Keeps well-formed types only: a valid id, a name (1–60 characters) and a known method; ids and names once each. */
 export function normalizePaymentTypes(input: unknown): PaymentType[] {

@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
+import { signInWords } from '../../locales/areas/sign-in';
+import { useArea } from '../../locales/useArea';
 
 interface SecondFactorScreenProps {
   onVerify: (code: string) => Promise<void>;
@@ -10,6 +12,7 @@ interface SecondFactorScreenProps {
 
 /** The code step of two-step login, shown after the password when the account has an authenticator app. */
 export function SecondFactorScreen({ onVerify, onCancel, onRecover }: SecondFactorScreenProps) {
+  const t = useArea(signInWords);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -28,25 +31,25 @@ export function SecondFactorScreen({ onVerify, onCancel, onRecover }: SecondFact
 
   if (recovering) {
     return (
-      <main className="min-h-screen flex items-center justify-center bg-[var(--surface)] p-6" aria-label="Use a recovery code">
+      <main className="min-h-screen flex items-center justify-center bg-[var(--surface)] p-6" aria-label={t('secondFactorScreen.useRecoveryCode')}>
         <form onSubmit={recover} className="w-full max-w-sm bg-[var(--panel)] border border-[var(--line)] rounded-2xl shadow-sm p-8 space-y-5">
           <div className="flex items-center gap-3">
             <ShieldCheck className="w-6 h-6 text-[var(--pos)]" aria-hidden="true" />
-            <h1 className="text-lg font-semibold text-[var(--text)]">Use a recovery code</h1>
+            <h1 className="text-lg font-semibold text-[var(--text)]">{t('secondFactorScreen.useRecoveryCode')}</h1>
           </div>
-          <p className="text-sm text-[var(--muted)]">Enter one of the recovery codes you saved. It works once: it turns off two-step login so you can sign in, then set it up again with your new phone.</p>
+          <p className="text-sm text-[var(--muted)]">{t('secondFactorScreen.enterOneRecoveryCodesYou')}</p>
           <div className="space-y-1.5">
-            <label htmlFor="recovery-code" className="block text-xs font-medium text-[var(--text)]">Recovery code</label>
+            <label htmlFor="recovery-code" className="block text-xs font-medium text-[var(--text)]">{t('secondFactorScreen.recoveryCode')}</label>
             <input id="recovery-code" type="text" autoComplete="off" spellCheck={false} maxLength={20} value={recoveryCode}
               onChange={e => setRecoveryCode(e.target.value)} aria-invalid={error ? true : undefined} aria-describedby={error ? 'recovery-error' : undefined}
               className="input-field w-full rounded-lg border border-[var(--line)] px-3 py-2.5 text-center font-mono text-lg text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--pos)]/30" />
             {error && <p id="recovery-error" role="alert" className="text-xs text-[var(--neg)]">{error}</p>}
           </div>
           <button type="submit" disabled={busy || recoveryCode.trim().length < 10} className="w-full rounded-lg bg-[var(--contrast-bg)] px-4 py-2.5 text-sm font-medium text-[var(--contrast-fg)] disabled:opacity-50">
-            {busy ? 'Checking…' : 'Use this code'}
+            {busy ? t('secondFactorScreen.checking') : t('secondFactorScreen.useCode')}
           </button>
           <button type="button" onClick={() => { setRecovering(false); setError(null); }} className="w-full text-sm text-[var(--muted)] underline underline-offset-2">
-            Back to the authenticator code
+            {t('secondFactorScreen.backAuthenticatorCode')}
           </button>
         </form>
       </main>
@@ -61,7 +64,7 @@ export function SecondFactorScreen({ onVerify, onCancel, onRecover }: SecondFact
     try {
       await onVerify(code);
     } catch {
-      setError('That code did not work. Enter the newest code from your authenticator app.');
+      setError(t('secondFactorScreen.codeDidNotWorkEnter'));
       setCode('');
     } finally {
       setBusy(false);
@@ -69,15 +72,15 @@ export function SecondFactorScreen({ onVerify, onCancel, onRecover }: SecondFact
   };
 
   return (
-    <main className="min-h-screen flex items-center justify-center bg-[var(--surface)] p-6" aria-label="Two-step verification">
+    <main className="min-h-screen flex items-center justify-center bg-[var(--surface)] p-6" aria-label={t('secondFactorScreen.twoStepVerification')}>
       <form onSubmit={submit} className="w-full max-w-sm bg-[var(--panel)] border border-[var(--line)] rounded-2xl shadow-sm p-8 space-y-5">
         <div className="flex items-center gap-3">
           <ShieldCheck className="w-6 h-6 text-[var(--pos)]" aria-hidden="true" />
-          <h1 className="text-lg font-semibold text-[var(--text)]">Two-step verification</h1>
+          <h1 className="text-lg font-semibold text-[var(--text)]">{t('secondFactorScreen.twoStepVerification')}</h1>
         </div>
-        <p className="text-sm text-[var(--muted)]">Enter the 6-digit code from your authenticator app.</p>
+        <p className="text-sm text-[var(--muted)]">{t('secondFactorScreen.enter6DigitCodeFrom')}</p>
         <div className="space-y-1.5">
-          <label htmlFor="second-factor-code" className="block text-xs font-medium text-[var(--text)]">Code</label>
+          <label htmlFor="second-factor-code" className="block text-xs font-medium text-[var(--text)]">{t('secondFactorScreen.code')}</label>
           <input
             id="second-factor-code"
             name="code"
@@ -99,15 +102,15 @@ export function SecondFactorScreen({ onVerify, onCancel, onRecover }: SecondFact
           disabled={busy || code.length !== 6}
           className="w-full rounded-lg bg-[var(--contrast-bg)] px-4 py-2.5 text-sm font-medium text-[var(--contrast-fg)] disabled:opacity-50"
         >
-          {busy ? 'Checking…' : 'Verify'}
+          {busy ? t('secondFactorScreen.checking') : t('secondFactorScreen.verify')}
         </button>
         {onRecover && (
           <button type="button" onClick={() => { setRecovering(true); setError(null); }} className="w-full text-sm text-[var(--muted)] underline underline-offset-2">
-            Lost your phone? Use a recovery code
+            {t('secondFactorScreen.lostYourPhoneUseRecovery')}
           </button>
         )}
         <button type="button" onClick={onCancel} className="w-full text-sm text-[var(--muted)] underline underline-offset-2">
-          Use a different account
+          {t('secondFactorScreen.useDifferentAccount')}
         </button>
       </form>
     </main>

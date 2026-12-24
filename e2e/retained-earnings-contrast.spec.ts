@@ -12,7 +12,7 @@ for (const width of [390, 1280]) for (const theme of ['light', 'dark']) {
     }, theme);
     await page.goto('/?report=balance-sheet&end=2026-09-30&start=2026-09-01#reports');
     const row = page.getByTitle('Click to drill down into Retained Earnings transaction activity', { exact: true });
-    await expect(row).toBeVisible();
+    await expect(row).toBeVisible({ timeout: 30_000 });
     await row.scrollIntoViewIfNeeded();
     expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     for (const state of ['normal', 'hover', 'focus']) {

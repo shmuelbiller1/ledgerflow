@@ -1,0 +1,23 @@
+import { chosenLanguage } from '../locales/table';
+
+/**
+ * The place whose dates and numbers match the language on the screen: Hebrew ones in Hebrew, and in English the
+ * browser's own English (a UK browser keeps day/month) or US English when the browser speaks another language.
+ */
+export function screenLocale(): string {
+  if (chosenLanguage() === 'he') return 'he-IL';
+  const own = typeof navigator === 'undefined' ? '' : navigator.language || '';
+  return /^en(-|$)/i.test(own) ? own : 'en-US';
+}
+
+/** `2026-09` → "September 2026", in the language the screens are showing. */
+export function monthTitle(month: string): string {
+  const [year, index] = month.split('-').map(Number);
+  return new Date(year, (index || 1) - 1, 1).toLocaleDateString(screenLocale(), { month: 'long', year: 'numeric' });
+}
+
+/** "Sep 05" on a chart, or "Sep 05, 14:03:22" beside a log line, in the language the screens are showing. */
+export const shortDay = (day: Date): string => day.toLocaleDateString(screenLocale(), { month: 'short', day: '2-digit' });
+export const shortMoment = (moment: Date, seconds = false): string => moment.toLocaleString(screenLocale(), {
+  month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', ...(seconds ? { second: '2-digit' as const } : {}),
+});

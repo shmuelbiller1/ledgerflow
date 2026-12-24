@@ -11,6 +11,8 @@ import { Project } from '../../types';
 import { cn, formatCurrency } from '../../lib/utils';
 import { GripVertical, CheckCircle, Target, Users, PlayCircle, Clock, Archive } from 'lucide-react';
 import { percentWidthStyle, percentOf } from '../../lib/percentBar';
+import { projectsWords } from '../../locales/areas/projects';
+import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 interface ProjectPipelineProps {
@@ -22,14 +24,15 @@ interface ProjectPipelineProps {
 type PipelineStage = 'planning' | 'in_progress' | 'review' | 'completed' | 'archived';
 
 const STAGES: { id: PipelineStage; label: string; icon: React.ElementType; color: string; borderColor: string }[] = [
-  { id: 'planning', label: 'Planning', icon: Target, color: 'bg-[var(--surface)] text-[var(--text)]', borderColor: 'border-[var(--line)]' },
-  { id: 'in_progress', label: 'In Progress', icon: PlayCircle, color: 'bg-[var(--brass-soft)] text-[var(--brass-text)]', borderColor: 'border-[var(--brass-line)]' },
-  { id: 'review', label: 'Review', icon: Clock, color: 'bg-[var(--warn-soft)] text-[var(--warn)]', borderColor: 'border-[var(--warn-line)]' },
-  { id: 'completed', label: 'Completed', icon: CheckCircle, color: 'bg-[var(--pos)]/10 text-[var(--pos)]', borderColor: 'border-[var(--pos)]/30' },
-  { id: 'archived', label: 'Archived', icon: Archive, color: 'bg-stone-100 text-stone-700', borderColor: 'border-stone-200' }
+  { id: 'planning', get label() { return projectsWords.t('projectPipeline.planning'); }, icon: Target, color: 'bg-[var(--surface)] text-[var(--text)]', borderColor: 'border-[var(--line)]' },
+  { id: 'in_progress', get label() { return projectsWords.t('projectPipeline.progress'); }, icon: PlayCircle, color: 'bg-[var(--brass-soft)] text-[var(--brass-text)]', borderColor: 'border-[var(--brass-line)]' },
+  { id: 'review', get label() { return projectsWords.t('projectPipeline.review'); }, icon: Clock, color: 'bg-[var(--warn-soft)] text-[var(--warn)]', borderColor: 'border-[var(--warn-line)]' },
+  { id: 'completed', get label() { return projectsWords.t('projectPipeline.completed'); }, icon: CheckCircle, color: 'bg-[var(--pos)]/10 text-[var(--pos)]', borderColor: 'border-[var(--pos)]/30' },
+  { id: 'archived', get label() { return projectsWords.t('projectPipeline.archived'); }, icon: Archive, color: 'bg-stone-100 text-stone-700', borderColor: 'border-stone-200' }
 ];
 
 export default function ProjectPipeline({ projects, onUpdateProject }: ProjectPipelineProps) {
+  const words = useArea(projectsWords);
   const bookCurrency = useBookCurrency();
   const transactions = useLedgerStore(state => state.transactions || []);
   const homeCurrency = useAuthStore(state => state.getCurrentWorkspace()?.currency);
@@ -124,7 +127,7 @@ export default function ProjectPipeline({ projects, onUpdateProject }: ProjectPi
   }, [projects, transactions, dimensionNodes, homeCurrency]);
 
   return (
-    <div className="flex gap-4 overflow-x-auto min-h-[700px] pb-8 custom-scrollbar pt-6" role="region" aria-label="Project pipeline stages" tabIndex={0}>{/* NOSONAR: S6845 — tabIndex on scrollable region is the intentional axe scrollable-region-focusable pattern */}
+    <div className="flex gap-4 overflow-x-auto min-h-[700px] pb-8 custom-scrollbar pt-6" role="region" aria-label={words('projectPipeline.projectPipelineStages')} tabIndex={0}>{/* NOSONAR: S6845 — tabIndex on scrollable region is the intentional axe scrollable-region-focusable pattern */}
       {STAGES.map((stage) => {
         const stageProjects = grouped[stage.id];
         const totalBudget = stageProjects.reduce((sum, p) => sum + (p.budgetCents || 0), 0);
@@ -148,14 +151,14 @@ export default function ProjectPipeline({ projects, onUpdateProject }: ProjectPi
                 </div>
                 <div>
                   <h2 className="font-bold text-[var(--text)] tracking-tight">{stage.label}</h2>
-                  <p className="text-xs font-medium uppercase tracking-wider text-[var(--muted)] mt-0.5">{stageProjects.length} Projects</p>
+                  <p className="text-xs font-medium uppercase tracking-wider text-[var(--muted)] mt-0.5">{words('projectPipeline.projects', { count: stageProjects.length })}</p>
                 </div>
               </div>
             </div>
 
             <div className="px-2 mb-4 space-y-1">
               <div className="flex justify-between items-end">
-                <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest">Total Budget</span>
+                <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest">{words('projectPipeline.totalBudget')}</span>
                 <span className="font-mono font-black text-[var(--text)] tracking-tighter tabular-nums">{formatCurrency(totalBudget, bookCurrency)}</span>
               </div>
             </div>
@@ -185,7 +188,7 @@ export default function ProjectPipeline({ projects, onUpdateProject }: ProjectPi
                     <div className="flex items-start justify-between mb-4">
                       <div>
                         <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mb-1">{project.type}</p>
-                        <h3 className="font-black text-[var(--text)] leading-tight"><RecordInlineField collection="projects" record={project} field="name" label={`Name of ${project.name}`} /></h3>
+                        <h3 className="font-black text-[var(--text)] leading-tight"><RecordInlineField collection="projects" record={project} field="name" label={words('projectPipeline.name', { name: project.name })} /></h3>
                         <ProjectInlineDetails project={project} />
                       </div>
                       <GripVertical size={14} className="text-[var(--faint)] opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity" />
@@ -194,13 +197,13 @@ export default function ProjectPipeline({ projects, onUpdateProject }: ProjectPi
                     <div className="pt-4 border-t border-[var(--line)] space-y-3">
                       <div className="flex items-end justify-between">
                         <div className="space-y-1">
-                          <p className="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Budget</p>
+                          <p className="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">{words('projectPipeline.budget')}</p>
                           <p className="text-xs font-bold text-[var(--text)] font-mono tabular-nums">
                             {formatCurrency(stats.budgetCents, bookCurrency)}
                           </p>
                         </div>
                         <div className="text-right">
-                           <p className="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Spent</p>
+                           <p className="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">{words('projectPipeline.spent')}</p>
                           <span className="text-xs font-black font-mono tracking-tighter text-[var(--muted)] tabular-nums">
                             {formatCurrency(stats.expenseCents, bookCurrency)}
                           </span>
@@ -218,8 +221,8 @@ export default function ProjectPipeline({ projects, onUpdateProject }: ProjectPi
                         />
                       </div>
                       <div className="flex justify-between items-center text-xs font-medium uppercase tracking-wider text-[var(--muted)]">
-                         <span>{progress.toFixed(0)}% Used</span>
-                         <div className="flex items-center gap-1"><Users size={10} /> {(project.splitRules || []).length || 1} Mbrs</div>
+                         <span>{words('projectPipeline.used', { progress: progress.toFixed(0) })}</span>
+                         <div className="flex items-center gap-1"><Users size={10} /> {words('projectPipeline.mbrs', { count: (project.splitRules || []).length || 1 })}</div>
                       </div>
                     </div>
                   </motion.div>
@@ -232,7 +235,7 @@ export default function ProjectPipeline({ projects, onUpdateProject }: ProjectPi
                    <div className="w-12 h-12 bg-[var(--surface)] rounded-xl border-2 border-[var(--line)] border-dashed flex items-center justify-center mb-3">
                      <stage.icon size={20} className="text-[var(--muted)]" />
                    </div>
-                   <p className="text-xs font-medium uppercase tracking-wider text-[var(--muted)]">Drop Here</p>
+                   <p className="text-xs font-medium uppercase tracking-wider text-[var(--muted)]">{words('projectPipeline.dropHere')}</p>
                 </div>
               )}
             </div>

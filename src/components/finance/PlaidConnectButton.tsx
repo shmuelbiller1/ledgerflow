@@ -5,6 +5,8 @@ import { Link2 } from 'lucide-react';
 import { getIdToken } from '../../firebase';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { runCommand, type CommandBody } from '../../lib/runCommand';
+import { financeWords } from '../../locales/areas/finance';
+import { useArea } from '../../locales/useArea';
 
 async function plaidPost<T = CommandBody>(path: string, body: Record<string, unknown>, signal?: AbortSignal, isCurrent?: () => boolean): Promise<T> {
   // Asked twice: once before anything happens, and once more after the token is in hand. The second one is what
@@ -27,6 +29,7 @@ async function plaidPost<T = CommandBody>(path: string, body: Record<string, unk
  * first-hour guide browser test on CI).
  */
 export default function PlaidConnectButton(props: { onSuccessSync?: () => void; bankId?: string; label?: string }) {
+  const t = useArea(financeWords);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const uid = useAuthStore(s => s.user?.uid);
   // A press belongs to the person and books it was made in: switching workspace (or user) mid-connect
@@ -34,7 +37,7 @@ export default function PlaidConnectButton(props: { onSuccessSync?: () => void; 
   const scope = JSON.stringify([uid, workspaceId, props.bankId]);
   const [startedFor, setStartedFor] = useState<string | null>(null);
   const closed = useCallback(() => setStartedFor(null), []);
-  const label = props.label || (props.bankId ? 'Reconnect bank' : 'Connect Bank');
+  const label = props.label || (props.bankId ? t('plaidConnectButton.reconnectBank') : t('plaidConnectButton.connectBank'));
   if (startedFor !== scope || !workspaceId || !uid) return <ConnectButton label={label} onClick={() => setStartedFor(scope)} busy={!workspaceId || !uid} />;
   // A Link handler belongs to the identity and workspace for which its token was requested.
   return <PlaidLauncher key={scope} {...props} workspaceId={workspaceId} uid={uid} label={label} onClosed={closed} />;
@@ -73,13 +76,13 @@ function PlaidLauncher({ onSuccessSync, bankId, label, onClosed, workspaceId, ui
     plaidPost<{ link_token?: unknown }>('create_link_token', { workspaceId, ...(bankId ? { bankId } : {}) }, controller.signal, isCurrent)
       .then(data => {
         if (!isCurrent() || controller.signal.aborted) return;
-        if (typeof data.link_token !== 'string' || !data.link_token.trim()) throw new Error('The bank connection could not be started. Please try again.');
+        if (typeof data.link_token !== 'string' || !data.link_token.trim()) throw new Error(financeWords.t('plaidConnectButton.bankConnectionCouldNotBe'));
         setToken(data.link_token);
       })
       .catch(err => {
         if (controller.signal.aborted || !isCurrent()) return;
         console.error('Error generating link token:', err);
-        toast.error(err instanceof Error ? err.message : 'Bank connection failed');
+        toast.error(err instanceof Error ? err.message : financeWords.t('plaidConnectButton.bankConnectionFailed'));
         onClosed();
       });
     return () => { controller.abort(); };
@@ -96,16 +99,16 @@ function PlaidLauncher({ onSuccessSync, bankId, label, onClosed, workspaceId, ui
           ? await plaidPost('reconnected', { workspaceId, bankId }, controller.signal, isCurrent)
           : await plaidPost('exchange_public_token', { workspaceId, public_token, institutionName: metadata?.institution?.name || undefined }, controller.signal, isCurrent);
         if (!isCurrent() || controller.signal.aborted) return;
-        if (r?.success !== true) throw new Error('The bank connection response was incomplete');
-        toast.success(bankId ? 'Bank reconnected' : 'Bank connected via Plaid');
-        if (bankId && r.webhookRegistered === false) toast.warning('Automatic bank updates could not be turned on. Use Sync to fetch new transactions.');
-        if (!bankId && r.firstSync === 'login_required') toast.warning('The bank asks you to log in again. Use Reconnect on this bank.');
-        else if (!bankId && r.firstSync === 'more') toast.info('Part of the bank history is here. Press Sync to download the rest.');
-        else if (!bankId && r.firstSync && r.firstSync !== 'ok') toast.warning('Press Sync once to start automatic bank updates.');
+        if (r?.success !== true) throw new Error(financeWords.t('plaidConnectButton.bankConnectionResponseWasIncomplete'));
+        toast.success(bankId ? financeWords.t('plaidConnectButton.bankReconnected') : financeWords.t('plaidConnectButton.bankConnectedViaPlaid'));
+        if (bankId && r.webhookRegistered === false) toast.warning(financeWords.t('plaidConnectButton.automaticBankUpdatesCouldNot'));
+        if (!bankId && r.firstSync === 'login_required') toast.warning(financeWords.t('plaidConnectButton.bankAsksYouLogAgain'));
+        else if (!bankId && r.firstSync === 'more') toast.info(financeWords.t('plaidConnectButton.partBankHistoryHerePress'));
+        else if (!bankId && r.firstSync && r.firstSync !== 'ok') toast.warning(financeWords.t('plaidConnectButton.pressSyncOnceStartAutomatic'));
         onSuccessSync?.();
       } catch (err) {
         if (isCurrent() && !controller.signal.aborted) {
-          toast.error(`${err instanceof Error ? err.message : 'Failed to connect bank'}. Check your bank connections before trying again.`);
+          toast.error(err instanceof Error ? financeWords.t('plaidConnectButton.checkYourBankConnectionsBefore', { reason: err.message }) : financeWords.t('plaidConnectButton.failedConnectBankCheckYour'));
         }
       } finally {
         writing.current = false;
@@ -119,7 +122,7 @@ function PlaidLauncher({ onSuccessSync, bankId, label, onClosed, workspaceId, ui
   const { open, ready, error: linkError } = usePlaidLink({ token, onSuccess, onExit: () => { if (isCurrent()) onClosed(); } });
   useEffect(() => {
     if (linkError && isCurrent()) {
-      toast.error('The bank connection could not be loaded. Please try again.');
+      toast.error(financeWords.t('plaidConnectButton.bankConnectionCouldNotBe2'));
       onClosed();
     }
   }, [linkError, isCurrent, onClosed]);

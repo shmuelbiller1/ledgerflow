@@ -2,6 +2,7 @@ import { workspaceActionScope } from './workspaceActionScope';
 import { runNamedCommand } from './commandByName';
 import { guestRows, guestSession, writeGuestBatch } from './db/guestDatabase';
 import type { Bill } from '../types';
+import { importWords } from '../locales/areas/import-words';
 
 export interface EmailReceiptFile {
   name: string;
@@ -21,7 +22,7 @@ export async function stageEmailReceiptDraft(workspaceId: string, bill: Partial<
     const hash = await crypto.subtle.digest('SHA-256', bytes);
     const digest = Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('');
     const id = `email-${digest}`;
-    if (!scope.isCurrent()) throw new Error('The account, workspace or sample changed. Reopen the receipt inbox.');
+    if (!scope.isCurrent()) throw new Error(importWords.t('emailReceiptStaging.accountWorkspaceSampleChangedReopen'));
     if (session) {
       // The offline sample has a single atomic batch too, not three independently fallible writes.
       if (guestRows('bills').some(row => row.id === id)) return id;
@@ -38,7 +39,7 @@ export async function stageEmailReceiptDraft(workspaceId: string, bill: Partial<
     const result = await runNamedCommand<{ documentId: string }>('bill.create', {
       bill, emailReceipt: receipt,
     }, { workspaceId, operationId: `email-receipt-${digest}`, signal: scope.signal });
-    if (!result.documentId) throw new Error('The receipt draft save did not return its identity.');
+    if (!result.documentId) throw new Error(importWords.t('emailReceiptStaging.receiptDraftSaveDidNot'));
     return result.documentId;
   } finally { scope.dispose(); }
 }

@@ -9,6 +9,7 @@ import { currencyDigits, WORLD_CURRENCIES } from './currencyMinorUnits';
 import { lineAmountCents } from './invoiceLines';
 import { documentTotals, percentRateCode, taxPercentStored, type TaxRounding } from './taxCodes';
 import { isEmailShape } from './textShape';
+import { tradeShared } from '../locales/areas/trade-shared';
 
 export interface FreeInvoiceLine { description: string; quantity: number; rateCents: number }
 export interface FreeInvoice {
@@ -83,22 +84,22 @@ export function parseQuantity(text: string): number | null {
 
 /** Why the invoice is not ready to save or print, or null. */
 export function freeInvoiceProblem(inv: FreeInvoice): string | null {
-  if (!inv.to.trim()) return 'Add who the invoice is for.';
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(inv.date) || !civilDateParts(inv.date)) return 'Choose the invoice date.';
-  if (inv.dueDate && (!/^\d{4}-\d{2}-\d{2}$/.test(inv.dueDate) || !civilDateParts(inv.dueDate))) return 'Choose a real due date.';
-  if (!Number.isFinite(inv.taxRate) || inv.taxRate < 0 || inv.taxRate > 100) return 'Enter a tax % between 0 and 100.';
+  if (!inv.to.trim()) return tradeShared.t('freeInvoice.addWhoInvoice');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(inv.date) || !civilDateParts(inv.date)) return tradeShared.t('freeInvoice.chooseInvoiceDate');
+  if (inv.dueDate && (!/^\d{4}-\d{2}-\d{2}$/.test(inv.dueDate) || !civilDateParts(inv.dueDate))) return tradeShared.t('freeInvoice.chooseRealDueDate');
+  if (!Number.isFinite(inv.taxRate) || inv.taxRate < 0 || inv.taxRate > 100) return tradeShared.t('freeInvoice.enterTaxBetween0100');
   // the invoice form takes the tax % to 3 decimals: refuse more rather than hand over a rate it can't save
-  if (Math.abs(inv.taxRate * 1000 - Math.round(inv.taxRate * 1000)) > 1e-6) return 'The tax % can have at most 3 decimals.';
-  if (inv.dueDate && inv.dueDate < inv.date) return 'The due date is before the invoice date.';
+  if (Math.abs(inv.taxRate * 1000 - Math.round(inv.taxRate * 1000)) > 1e-6) return tradeShared.t('freeInvoice.taxCanHaveMost3');
+  if (inv.dueDate && inv.dueDate < inv.date) return tradeShared.t('freeInvoice.dueDateBeforeInvoiceDate');
   const used = inv.lines.filter(l => l.description.trim() || l.rateCents);
-  if (!used.length) return 'Add at least one line.';
-  if (used.some(l => !l.description.trim())) return 'Every line needs a description.';
-  if (used.some(l => !(l.quantity > 0))) return 'Every line needs a quantity above zero.';
+  if (!used.length) return tradeShared.t('freeInvoice.addLeastOneLine');
+  if (used.some(l => !l.description.trim())) return tradeShared.t('freeInvoice.everyLineNeedsDescription');
+  if (used.some(l => !(l.quantity > 0))) return tradeShared.t('freeInvoice.everyLineNeedsQuantityAbove');
   // the invoice form takes quantities to 2 decimals: refuse more here rather than round a printed one
-  if (used.some(l => Math.abs(l.quantity * 100 - Math.round(l.quantity * 100)) > 1e-6)) return 'Quantities can have at most 2 decimals.';
-  if (used.some(l => !Number.isSafeInteger(lineAmount(l)))) return 'Line amount is too large.';
+  if (used.some(l => Math.abs(l.quantity * 100 - Math.round(l.quantity * 100)) > 1e-6)) return tradeShared.t('freeInvoice.quantitiesCanHaveMost2');
+  if (used.some(l => !Number.isSafeInteger(lineAmount(l)))) return tradeShared.t('freeInvoice.lineAmountTooLarge');
   const email = (inv.customerEmail || '').trim();
-  if (email && (email.length > 254 || !isEmailShape(email))) return 'Enter the customer\'s email address as name@example.com.';
+  if (email && (email.length > 254 || !isEmailShape(email))) return tradeShared.t('freeInvoice.enterCustomersEmailAddressAs');
   return null;
 }
 

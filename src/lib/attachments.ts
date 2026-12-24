@@ -1,3 +1,4 @@
+import { shellWords } from '../locales/areas/shell-words';
 /**
  * Attachments (K-07): files kept with an invoice, a bill, a customer or a vendor — the signed
  * contract, the supplier's PDF, a receipt photo. They are stored like the Vault's files (the
@@ -59,8 +60,8 @@ export function attachmentPreviewKind(file: Pick<Attachment, 'mimeType' | 'fileU
 
 /** Why this file can't be kept, or null. */
 export function attachmentProblem(file: { name: string; size: number }): string | null {
-  if (!file.size) return `${file.name} is empty`;
-  if (file.size > MAX_ATTACHMENT_BYTES) return `${file.name} is ${formatBytes(file.size)}; the most is ${formatBytes(MAX_ATTACHMENT_BYTES)} (a smaller scan or a PDF usually fits)`;
+  if (!file.size) return shellWords.t('attachments.empty', { name: file.name });
+  if (file.size > MAX_ATTACHMENT_BYTES) return shellWords.t('attachments.mostSmallerScanPdfUsually', { name: file.name, bytes: formatBytes(file.size), bytes2: formatBytes(MAX_ATTACHMENT_BYTES) });
   return null;
 }
 
@@ -97,8 +98,8 @@ export function attachmentsOf(docs: Attachment[], target: Pick<AttachmentTarget,
 
 export function formatBytes(bytes: number): string {
   if (bytes < 1000) return `${bytes} B`;
-  if (bytes < 1_000_000) return `${Math.round(bytes / 1000)} KB`;
-  return `${(bytes / 1_000_000).toFixed(1)} MB`;
+  if (bytes < 1_000_000) return shellWords.t('attachments.kb', { bytes: Math.round(bytes / 1000) });
+  return shellWords.t('attachments.mb', { bytes: (bytes / 1_000_000).toFixed(1) });
 }
 
 /** Who may remove a file: owners, accountants and bookkeepers, or the person who added it. */

@@ -12,6 +12,7 @@
  */
 import type { RateTable, TaxComponent } from './resolveLineTax';
 import { placeState, type TaxPlace } from './profile';
+import { taxWords } from '../../locales/areas/tax-words';
 
 export type CaTaxKind = 'GST' | 'HST' | 'PST' | 'RST' | 'QST';
 
@@ -54,22 +55,22 @@ export const CA_SALES_TAX: CaSalesTaxRow[] = [
   GST_5('YT', 'Yukon'),
 
   // HST provinces: one combined tax, the federal part included
-  { province: 'ON', provinceName: 'Ontario', kind: 'HST', rate: 0.13, validFrom: '2010-07-01', source: CRA, checked: CHECKED, note: '8% provincial part on top of the 5% federal part' },
+  { province: 'ON', provinceName: 'Ontario', kind: 'HST', rate: 0.13, validFrom: '2010-07-01', source: CRA, checked: CHECKED, get note() { return taxWords.t('caSalesTax.8ProvincialPartTop5'); } },
   // CA-01 (audit #1002): the 13% era, from the CRA rate history (which starts at 1 Apr 2013; earlier is unknown here)
-  { province: 'NB', provinceName: 'New Brunswick', kind: 'HST', rate: 0.13, validFrom: '2013-04-01', validTo: '2016-06-30', source: CRA_RATES, checked: CHECKED_CA01, note: '13% until 30 Jun 2016' },
-  { province: 'NB', provinceName: 'New Brunswick', kind: 'HST', rate: 0.15, validFrom: '2016-07-01', source: CRA, checked: CHECKED, note: '15% from 1 Jul 2016' },
-  { province: 'NL', provinceName: 'Newfoundland and Labrador', kind: 'HST', rate: 0.13, validFrom: '2013-04-01', validTo: '2016-06-30', source: CRA_RATES, checked: CHECKED_CA01, note: '13% until 30 Jun 2016' },
-  { province: 'NL', provinceName: 'Newfoundland and Labrador', kind: 'HST', rate: 0.15, validFrom: '2016-07-01', source: CRA, checked: CHECKED, note: '15% from 1 Jul 2016' },
-  { province: 'PE', provinceName: 'Prince Edward Island', kind: 'HST', rate: 0.14, validFrom: '2013-04-01', validTo: '2016-09-30', source: CRA, checked: CHECKED, note: '14% from 1 Apr 2013' },
-  { province: 'PE', provinceName: 'Prince Edward Island', kind: 'HST', rate: 0.15, validFrom: '2016-10-01', source: CRA, checked: CHECKED, note: '15% from 1 Oct 2016' },
+  { province: 'NB', provinceName: 'New Brunswick', kind: 'HST', rate: 0.13, validFrom: '2013-04-01', validTo: '2016-06-30', source: CRA_RATES, checked: CHECKED_CA01, get note() { return taxWords.t('caSalesTax.13Until30Jun2016'); } },
+  { province: 'NB', provinceName: 'New Brunswick', kind: 'HST', rate: 0.15, validFrom: '2016-07-01', source: CRA, checked: CHECKED, get note() { return taxWords.t('caSalesTax.15From1Jul2016'); } },
+  { province: 'NL', provinceName: 'Newfoundland and Labrador', kind: 'HST', rate: 0.13, validFrom: '2013-04-01', validTo: '2016-06-30', source: CRA_RATES, checked: CHECKED_CA01, get note() { return taxWords.t('caSalesTax.13Until30Jun2016'); } },
+  { province: 'NL', provinceName: 'Newfoundland and Labrador', kind: 'HST', rate: 0.15, validFrom: '2016-07-01', source: CRA, checked: CHECKED, get note() { return taxWords.t('caSalesTax.15From1Jul2016'); } },
+  { province: 'PE', provinceName: 'Prince Edward Island', kind: 'HST', rate: 0.14, validFrom: '2013-04-01', validTo: '2016-09-30', source: CRA, checked: CHECKED, get note() { return taxWords.t('caSalesTax.14From1Apr2013'); } },
+  { province: 'PE', provinceName: 'Prince Edward Island', kind: 'HST', rate: 0.15, validFrom: '2016-10-01', source: CRA, checked: CHECKED, get note() { return taxWords.t('caSalesTax.15From1Oct2016'); } },
   { province: 'NS', provinceName: 'Nova Scotia', kind: 'HST', rate: 0.15, validFrom: '2010-07-01', validTo: '2025-03-31', source: CRA, checked: CHECKED },
-  { province: 'NS', provinceName: 'Nova Scotia', kind: 'HST', rate: 0.14, validFrom: '2025-04-01', source: 'https://novascotia.ca/finance/en/home/taxation/tax101/hst.html', checked: CHECKED, note: 'provincial part cut from 10% to 9% on 1 Apr 2025' },
+  { province: 'NS', provinceName: 'Nova Scotia', kind: 'HST', rate: 0.14, validFrom: '2025-04-01', source: 'https://novascotia.ca/finance/en/home/taxation/tax101/hst.html', checked: CHECKED, get note() { return taxWords.t('caSalesTax.provincialPartCutFrom10'); } },
 
   // provinces with a separate provincial tax on top of the GST
-  { province: 'BC', provinceName: 'British Columbia', kind: 'PST', rate: 0.07, validFrom: '2013-04-01', source: 'https://www2.gov.bc.ca/gov/content/taxes/sales-taxes/pst', checked: CHECKED, note: 'PST returned 1 Apr 2013 after the HST years' },
-  { province: 'MB', provinceName: 'Manitoba', kind: 'RST', rate: 0.07, validFrom: '2022-01-01', source: 'https://www.gov.mb.ca/finance/taxation/taxes/retail.html', checked: CHECKED, note: '7% from 1 Jan 2022 (8% from Jul 2019); earlier history not fully reviewed' },
-  { province: 'SK', provinceName: 'Saskatchewan', kind: 'PST', rate: 0.06, validFrom: '2017-04-01', source: 'https://www.saskatchewan.ca/business/taxes-licensing-and-reporting/provincial-taxes-policies-and-programs/provincial-sales-tax', checked: CHECKED, note: '6% from 1 Apr 2017 (5% before)' },
-  { province: 'QC', provinceName: 'Quebec', kind: 'QST', rate: 0.09975, validFrom: '2013-01-01', source: 'https://www.revenuquebec.ca/en/businesses/consumption-taxes/gsthst-and-qst/', checked: CHECKED, note: '9.975% from 1 Jan 2013; Quebec also collects the federal GST for the CRA' },
+  { province: 'BC', provinceName: 'British Columbia', kind: 'PST', rate: 0.07, validFrom: '2013-04-01', source: 'https://www2.gov.bc.ca/gov/content/taxes/sales-taxes/pst', checked: CHECKED, get note() { return taxWords.t('caSalesTax.pstReturned1Apr2013'); } },
+  { province: 'MB', provinceName: 'Manitoba', kind: 'RST', rate: 0.07, validFrom: '2022-01-01', source: 'https://www.gov.mb.ca/finance/taxation/taxes/retail.html', checked: CHECKED, get note() { return taxWords.t('caSalesTax.7From1Jan2022'); } },
+  { province: 'SK', provinceName: 'Saskatchewan', kind: 'PST', rate: 0.06, validFrom: '2017-04-01', source: 'https://www.saskatchewan.ca/business/taxes-licensing-and-reporting/provincial-taxes-policies-and-programs/provincial-sales-tax', checked: CHECKED, get note() { return taxWords.t('caSalesTax.6From1Apr2017'); } },
+  { province: 'QC', provinceName: 'Quebec', kind: 'QST', rate: 0.09975, validFrom: '2013-01-01', source: 'https://www.revenuquebec.ca/en/businesses/consumption-taxes/gsthst-and-qst/', checked: CHECKED, get note() { return taxWords.t('caSalesTax.9975From1Jan'); } },
 ];
 
 export const CA_PROVINCES: string[] = [...new Set(CA_SALES_TAX.map(r => r.province))];

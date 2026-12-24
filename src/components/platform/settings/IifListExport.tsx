@@ -18,6 +18,9 @@ import { buildIifExport } from '../../../lib/iifExport';
 import type { ChartAccount, Customer, InventoryItem, Vendor } from '../../../types';
 import { BRAND } from '../../../config/brand';
 import { readVerifiedBackup, saveBlob, useServerExport } from '../../../hooks/useServerExport';
+import { settingsImportWords } from '../../../locales/areas/settings-import';
+import { useArea } from '../../../locales/useArea';
+import { fillNodes } from '../../../locales/fillNodes';
 
 export default function IifListExport() {
   const scope = useAuthStore(s => String(s.user?.uid || 'guest') + ':' + String(s.currentWorkspaceId || 'none'));
@@ -25,6 +28,7 @@ export default function IifListExport() {
 }
 
 function IifListExportBody() {
+  const t = useArea(settingsImportWords);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const uid = useAuthStore(s => s.user?.uid);
   const isGuest = useAuthStore(s => s.isGuest && !s.user);
@@ -33,7 +37,7 @@ function IifListExportBody() {
   const [error, setError] = useState('');
   const [lastSkipped, setLastSkipped] = useState<Array<{ section: string; name: string; reason: string }>>([]);
   const allowed = !isGuest && role === 'owner' && Boolean(uid && workspaceId);
-  const failure = 'The server export failed. No incomplete IIF was downloaded.';
+  const failure = t('iifListExport.serverExportFailedNoIncomplete');
 
   const { start } = useServerExport({
     allowed, setBusy, setError, failure,
@@ -57,9 +61,7 @@ function IifListExportBody() {
       );
       setLastSkipped(file.skipped);
       toast.success(
-        `IIF written: ${file.counts.accounts} accounts, ${file.counts.customers} customers, `
-        + `${file.counts.vendors} vendors, ${file.counts.items} items`
-        + (file.skipped.length ? ` (${file.skipped.length} records left out — see the list below)` : '') + '.',
+        file.skipped.length ? t('iifListExport.iifWrittenAccountsCustomersVendors', { accounts: file.counts.accounts, customers: file.counts.customers, vendors: file.counts.vendors, items: file.counts.items, count: file.skipped.length }) : t('iifListExport.iifWrittenAccountsCustomersVendors2', { accounts: file.counts.accounts, customers: file.counts.customers, vendors: file.counts.vendors, items: file.counts.items }),
       );
     },
   });
@@ -67,35 +69,27 @@ function IifListExportBody() {
     <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-6">
       <div className="mb-4 flex items-center gap-3">
         <FileDown aria-hidden="true" className="text-[var(--pos)]" size={24} />
-        <h3 className="font-bold text-[var(--text)]">QuickBooks Desktop lists (IIF)</h3>
+        <h3 className="font-bold text-[var(--text)]">{t('iifListExport.quickbooksDesktopListsIif')}</h3>
       </div>
       <p className="mb-3 text-sm text-[var(--muted)]">
-        One <strong>.iif</strong> file with the chart of accounts, customers, vendors and items, for an
-        accountant who still works in QuickBooks Desktop (File &rarr; Utilities &rarr; Import &rarr; IIF Files).
+        {fillNodes(t('iifListExport.oneFileChartAccountsCustomers'), { iif: <strong>{t('iifListExport.iif')}</strong> })}
       </p>
       <p className="mb-5 text-xs text-[var(--muted)]">
-        Lists only: no journal entries, invoices, bills or payments are ever written to it — an IIF
-        with transaction rows posts money in QuickBooks the moment it is imported, and this hand-off
-        never posts. Balances and stock quantities are not carried over; item sale price and cost are
-        copied as catalogue figures. Archived accounts, nameless records and duplicate names are left
-        out and listed below after the download. The file is built from the verified, checksum-protected
-        server backup — never from the possibly-incomplete browser cache — and only a signed-in workspace
-        owner can start this download. UTF-8; QuickBooks Desktop reads it on the matching language edition
-        for non-English names.
+        {t('iifListExport.listsOnlyNoJournalEntries')}
       </p>
       {error && <p role="alert" className="mb-3 text-xs text-[var(--neg)]">{error}</p>}
       <button type="button" onClick={() => void start()} disabled={!allowed || busy}
         className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[var(--pos)] px-4 py-2 text-sm font-semibold text-[var(--on-pos)] hover:bg-[var(--pos)] disabled:opacity-40">
         <Download size={16} aria-hidden="true" />
-        {busy ? 'Preparing verified lists…' : 'Download QuickBooks lists (.iif)'}
+        {busy ? t('iifListExport.preparingVerifiedLists') : t('iifListExport.downloadQuickbooksListsIif')}
       </button>
-      {!allowed && <p className="mt-2 text-xs text-[var(--muted)]">Workspace owner sign-in required.</p>}
+      {!allowed && <p className="mt-2 text-xs text-[var(--muted)]">{t('iifListExport.workspaceOwnerSignRequired')}</p>}
       {lastSkipped.length > 0 && (
         <div className="mt-4 rounded-lg border border-[var(--line)] bg-[var(--panel)] p-3">
           <p className="mb-1 text-xs font-semibold text-[var(--text)]">
-            Left out of the last file ({lastSkipped.length}) — on purpose:
+            {t('iifListExport.leftOutLastFilePurpose', { count: lastSkipped.length })}
           </p>
-          <ul className="space-y-0.5 text-xs text-[var(--muted)]" aria-label="Records left out of the IIF file">
+          <ul className="space-y-0.5 text-xs text-[var(--muted)]" aria-label={t('iifListExport.recordsLeftOutIifFile')}>
             {lastSkipped
               // identical skip entries (three records sharing one name) collapse to one visible row
               .filter((entry, index, all) => all.findIndex(other => other.section === entry.section && other.name === entry.name && other.reason === entry.reason) === index)

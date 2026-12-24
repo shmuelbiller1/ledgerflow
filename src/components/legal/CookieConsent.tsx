@@ -4,12 +4,15 @@ import { motion, AnimatePresence } from 'motion/react';
 
 import { BRAND_NAME } from '../../config/brand';
 import { getCookieConsent, setCookieConsent, subscribeCookieConsent, type CookieConsentChoice } from '../../lib/cookieConsent';
+import { startupWords } from '../../locales/areas/startup';
+import { useArea } from '../../locales/useArea';
 
 interface CookieConsentProps {
   onOpenPrivacyPolicy?: () => void;
 }
 
 export default function CookieConsent({ onOpenPrivacyPolicy }: CookieConsentProps) {
+  const t = useArea(startupWords);
   const choice = useSyncExternalStore(subscribeCookieConsent, getCookieConsent, () => null);
   const [showStorageNotice, setShowStorageNotice] = useState(false);
 
@@ -34,48 +37,46 @@ export default function CookieConsent({ onOpenPrivacyPolicy }: CookieConsentProp
             <div className="p-2 bg-[var(--brass-soft)] text-[var(--brass-text)] rounded-lg">
               <Cookie size={18} />
             </div>
-            <h2 id="cookie-notice-title" className="text-sm font-bold text-[var(--text)]">Cookie & Privacy Notice</h2>
+            <h2 id="cookie-notice-title" className="text-sm font-bold text-[var(--text)]">{t('cookieConsent.cookiePrivacyNotice')}</h2>
           </div>
           <button
             type="button"
             onClick={() => handleAccept('essential')}
             className="min-w-11 min-h-11 inline-flex items-center justify-center text-[var(--muted)] hover:text-[var(--text)] rounded-md transition-colors"
-            aria-label="Dismiss cookie banner"
+            aria-label={t('cookieConsent.dismissCookieBanner')}
           >
             <X size={16} />
           </button>
         </div>
 
         <p className="text-xs text-[var(--muted)] leading-relaxed mb-4">
-          {BRAND_NAME} uses essential storage to keep you signed in and remember your settings.
-          Accept All also lets {BRAND_NAME} send automatic crash reports to help fix errors. Essential Only keeps them off.
-          You can change this in Settings → Security.{' '}
+          {t('cookieConsent.usesEssentialStorageKeepYou', { product: BRAND_NAME })}{' '}
           {onOpenPrivacyPolicy && (
             <button
               type="button"
               onClick={onOpenPrivacyPolicy}
               className="min-h-11 text-[var(--brass-text)] hover:underline font-semibold"
             >
-              Read Privacy Policy
+              {t('cookieConsent.readPrivacyPolicy')}
             </button>
           )}
         </p>
 
-        {showStorageNotice && <p role="alert" className="mb-3 text-xs">Your browser couldn't save the choice. Automatic crash reports are off in this tab.</p>}
+        {showStorageNotice && <p role="alert" className="mb-3 text-xs">{t('cookieConsent.yourBrowserCouldntSaveChoice')}</p>}
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => handleAccept('all')}
             className="min-h-11 flex-1 py-2 px-3 bg-[var(--brass)] hover:bg-[var(--brass)] text-[var(--on-brass)] text-xs font-bold rounded-lg transition-colors cursor-pointer"
           >
-            Accept All
+            {t('cookieConsent.acceptAll')}
           </button>
           <button
             type="button"
             onClick={() => handleAccept('essential')}
             className="min-h-11 flex-1 py-2 px-3 bg-[var(--surface)] hover:bg-[var(--elevated)] border border-[var(--line)] text-[var(--text)] text-xs font-semibold rounded-lg transition-colors cursor-pointer"
           >
-            Essential Only
+            {t('cookieConsent.essentialOnly')}
           </button>
         </div>
       </motion.div>

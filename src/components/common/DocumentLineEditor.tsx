@@ -26,6 +26,8 @@ import { LineLabels } from './LineLabels';
 import { LineSerialFields } from './LineSerialFields';
 import { LineUnitNote } from './LineUnitNote';
 import { useAccountRanking } from '../../hooks/useBestFirst';
+import { commonWords } from '../../locales/areas/common';
+import { useArea } from '../../locales/useArea';
 
 interface LineBase {
   id: string;
@@ -140,6 +142,7 @@ export default function DocumentLineEditor<T extends DocumentEditorLine>({
   dimensionsShown = false,
   activeDimensions = [],
 }: DocumentLineEditorProps<T>) {
+  const t = useArea(commonWords);
   const invoice = side === 'invoice';
   const dimensionNodes = useLedgerStore(s => s.dimensionNodes || []);
   const accountRanking = useAccountRanking(accounts);
@@ -172,7 +175,7 @@ export default function DocumentLineEditor<T extends DocumentEditorLine>({
     return (
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-bold text-[var(--text)] uppercase tracking-widest">Entry Lines</h3>
+          <h3 className="text-sm font-bold text-[var(--text)] uppercase tracking-widest">{t('documentLineEditor.entryLines')}</h3>
           <div className="flex flex-wrap items-center gap-4">
             <label htmlFor="je-show-dim" className="flex items-center gap-2 cursor-pointer">
               <input
@@ -182,23 +185,23 @@ export default function DocumentLineEditor<T extends DocumentEditorLine>({
                 onChange={e => onShowDimensionsChange?.(e.target.checked)}
                 className="rounded border-[var(--line)] text-[var(--brass-text)] focus:ring-[var(--focus)]"
               />
-              <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest">Show labels</span>
+              <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest">{t('documentLineEditor.showLabels')}</span>
             </label>
             <InlineAddDimensionAxis onAdded={() => onShowDimensionsChange?.(true)} />
             <button
               type="button"
               onClick={() => onChange(prev => [...prev, createLine()])}
               className="min-h-11 px-2 flex items-center gap-2 text-xs font-bold text-[var(--muted)] hover:text-[var(--text)] transition-colors cursor-pointer"
-              aria-label="Add Line"
+              aria-label={t('documentLineEditor.addLine')}
             >
-              <Plus size={14} /> Add Line
+              <Plus size={14} /> {t('documentLineEditor.addLine')}
             </button>
           </div>
         </div>
 
         <div className="border border-[var(--line)] rounded-xl overflow-hidden overflow-x-auto custom-scrollbar">
           <RowTable
-caption={"Journal Entry Lines"}
+caption={t('documentLineEditor.journalEntryLines')}
 captionClassName={"sr-only"}
 tableClassName={"w-full border-collapse text-sm min-w-[600px]"}
 headRowClassName={''}
@@ -211,17 +214,17 @@ rowKey={({ line }) => line.id}
 rowHeaderClassName={'font-normal text-start'}
 rowClassName={"group hover:bg-[var(--ink)]/50 transition-colors"}
 footer={<><tr className="bg-[var(--ink)]/50 font-bold">
-                <td className="p-4 text-right uppercase tracking-widest text-xs text-[var(--muted)]" colSpan={dimensionsShown ? 1 + activeDimensions.length : 1}>Totals</td>
+                <td className="p-4 text-right uppercase tracking-widest text-xs text-[var(--muted)]" colSpan={dimensionsShown ? 1 + activeDimensions.length : 1}>{t('documentLineEditor.totals')}</td>
                 <td className="p-4 text-right font-mono text-[var(--text)] tabular-nums">{money(totalDebit)}</td>
                 <td className="p-4 text-right font-mono text-[var(--text)] tabular-nums">{money(totalCredit)}</td>
                 <td></td>
               </tr></>}
 columns={[
-{ header: "Account", headClassName: "p-3.5 font-bold text-[var(--muted)] uppercase tracking-widest text-xs", className: "p-2.5", cell: ({ line, idx, matchedAcc }) => (<div className="relative">
+{ header: t('documentLineEditor.account'), headClassName: "p-3.5 font-bold text-[var(--muted)] uppercase tracking-widest text-xs", className: "p-2.5", cell: ({ line, idx, matchedAcc }) => (<div className="relative">
                         <input
                           required
                           id={`je-line-acc-${idx}`}
-                          aria-label={`Account for line ${idx + 1}`}
+                          aria-label={t('documentLineEditor.accountLine', { idx: idx + 1 })}
                           list={`je-account-${idx}`}
                           value={matchedAcc ? `${matchedAcc.code} - ${matchedAcc.name}` : line.accountId || ''}
                           onChange={e => {
@@ -232,7 +235,7 @@ columns={[
                               accountName: acc?.name || '',
                             }) as T);
                           }}
-                          placeholder="Select Account..."
+                          placeholder={t('documentLineEditor.selectAccount')}
                           className="input-field w-full min-h-11 px-3 py-2 bg-transparent border-none focus:ring-0 font-bold text-[var(--text)] min-w-[150px]"
                         />
                         <datalist id={`je-account-${idx}`}>
@@ -278,10 +281,10 @@ return (<div className="relative">
                             <input
                               id={`je-dim-${dim.id}-${idx}`}
                               list={listId}
-                              aria-label={`${displayDimensionName(dim)} for line ${idx + 1}`}
+                              aria-label={t('documentLineEditor.line', { displayDimensionName: displayDimensionName(dim), idx: idx + 1 })}
                               value={dimValue}
                               onChange={e => setJournalDim(e.target.value)}
-                              placeholder={`Select ${displayDimensionName(dim)}...`}
+                              placeholder={t('documentLineEditor.select', { displayDimensionName: displayDimensionName(dim) })}
                               className="input-field w-full min-h-11 px-3 py-2 bg-[var(--ink)]/50 border border-transparent rounded-lg focus:bg-[var(--surface)] focus:border-[var(--line)] font-bold min-w-[120px] text-[var(--text)]"
                             />
                             <datalist id={listId}>
@@ -298,15 +301,14 @@ return (<div className="relative">
                               onRenamed={node => { if (dimValue) setJournalDim(node.id, true); }}
                             />
                           </div>); } })) : []),
-...((['debit', 'credit'] as const).map((side) => ({key: side, header: side === 'debit' ? 'Debit' : 'Credit', headClassName: "p-3.5 font-bold text-[var(--muted)] uppercase tracking-widest text-xs text-right w-32", className: "p-2.5", cell: ({ line, idx }: { line: T; idx: number }) => { if (!isJournalLine(line)) return null; const isDebit = side === 'debit';
+...((['debit', 'credit'] as const).map((side) => ({key: side, header: side === 'debit' ? t('documentLineEditor.debit') : t('documentLineEditor.credit'), headClassName: "p-3.5 font-bold text-[var(--muted)] uppercase tracking-widest text-xs text-right w-32", className: "p-2.5", cell: ({ line, idx }: { line: T; idx: number }) => { if (!isJournalLine(line)) return null; const isDebit = side === 'debit';
                       const sideValue = isDebit ? line.debit : line.credit;
-                      const labelPrefix = isDebit ? 'Debit' : 'Credit';
 return (<MoneyInput
                             id={`je-line-${side}-${idx}`}
                             currency={currency}
                             value={sideValue}
                             emptyWhenZero
-                            ariaLabel={`${labelPrefix} amount for line ${idx + 1}`}
+                            ariaLabel={isDebit ? t('documentLineEditor.debitAmountLine', { idx: idx + 1 }) : t('documentLineEditor.creditAmountLine', { idx: idx + 1 })}
                             placeholder="0.00"
                             className="w-full min-h-11 px-3 py-2 bg-[var(--ink)]/50 border border-transparent rounded-lg focus:bg-[var(--surface)] focus:border-[var(--line)] text-right font-mono font-bold text-[var(--text)]"
                             onChange={cents => {
@@ -323,9 +325,9 @@ return (<MoneyInput
                               });
                             }}
                           />); } }))),
-{ header: <span className="sr-only">Actions</span>, headClassName: "p-3.5 w-12", className: "p-2.5 text-center", cell: ({ line: _line, idx }) => (<button
+{ header: <span className="sr-only">{t('documentLineEditor.actions')}</span>, headClassName: "p-3.5 w-12", className: "p-2.5 text-center", cell: ({ line: _line, idx }) => (<button
                         type="button"
-                        aria-label={`Remove line ${idx + 1}`}
+                        aria-label={t('documentLineEditor.removeLine', { idx: idx + 1 })}
                         onClick={() => {
                           onChange(prev => (prev.length <= 2 ? prev : prev.filter((_, i) => i !== idx)));
                         }}
@@ -343,16 +345,16 @@ return (<MoneyInput
   return (
     <div className="space-y-4">
       <div className={invoice ? 'flex flex-wrap gap-2 items-center justify-between' : 'flex items-center justify-between'}>
-        <h3 className="micro-label">{invoice ? 'Line Items' : 'Expense Allocation'}</h3>
+        <h3 className="micro-label">{invoice ? t('documentLineEditor.lineItems') : t('documentLineEditor.expenseAllocation')}</h3>
         {repeatAction}
         <button
           type="button"
-          aria-label={invoice ? undefined : 'Add Split Expense'}
+          aria-label={invoice ? undefined : t('documentLineEditor.addSplitExpense')}
           onClick={() => onChange(prev => [...prev, createLine()])}
           className={`flex items-center gap-2 min-h-11 px-4 py-2 bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] rounded-xl text-xs font-medium uppercase tracking-wider transition-all hover:bg-[var(--elevated)]`}
         >
           <Plus size={14} />
-          {invoice ? 'Add Item' : 'Add Split'}
+          {invoice ? t('documentLineEditor.addItem') : t('documentLineEditor.addSplit')}
         </button>
       </div>
 
@@ -366,7 +368,7 @@ return (<MoneyInput
           >
             <div className={`${invoice ? 'col-span-12 md:col-span-4' : 'col-span-12 md:col-span-5'} min-w-0 space-y-1`}>
               <label htmlFor={`${invoice ? 'inv-item' : 'bill-split'}-desc-${idx}`} className={`text-xs font-bold ${invoice ? 'text-[var(--faint)]' : 'text-[var(--muted)]'} uppercase`}>
-                {invoice ? 'Item / Description' : 'Description'}
+                {invoice ? t('documentLineEditor.itemDescription') : t('documentLineEditor.description')}
               </label>
               {invoice ? (
                 <div className="relative">
@@ -392,11 +394,11 @@ return (<MoneyInput
                         const listComplete = !useLedgerStore.getState().truncatedCollections?.inventory
                           && ((auth.isGuest && !auth.user) || Boolean(useDataNeedsStore.getState().loaded.inventory));
                         if (!Number.isInteger(count) || count < 1) {
-                          toast.error(`${item.name} is a bundle: set the quantity to a whole number of bundles (1 or more), then choose it again.`);
+                          toast.error(t('documentLineEditor.bundleSetQuantityWholeNumber', { name: item.name }));
                           return;
                         }
                         if (!listComplete) {
-                          toast.error(`${item.name} is a bundle, and the item list is not complete yet: choose it again once every item has loaded.`);
+                          toast.error(t('documentLineEditor.bundleItemListNotComplete', { name: item.name }));
                           return;
                         }
                         // each part keeps the account this line was given, as choosing a single item does
@@ -423,13 +425,13 @@ return (<MoneyInput
                       if (item) onItemsPriced?.({ [line.id]: item.id });
                       if (fillCode) onTaxCodeFill?.(fillCode);
                     }}
-                    placeholder="Service or Product"
+                    placeholder={t('documentLineEditor.serviceProduct')}
                     className="input-field w-full min-h-11 px-3 py-2 bg-[var(--surface)] border border-[var(--line)] rounded-xl outline-none focus:ring-2 focus:ring-[var(--line)]"
                   />
                   <EditorFieldError id={`inv-item-desc-${idx}`} errors={fieldErrors} />
                   <datalist id={`invoice-inventory-list-${idx}`}>
                     {inventoryItems.map(item => (
-                      <option key={item.id} value={item.name}>{item.sku ? `[${item.sku}] ` : ''}{item.name} · {formatCurrency(item.unitPriceCents, workspaceCurrency)} · stock {item.quantityAtHand}</option>
+                      <option key={item.id} value={item.name}>{item.sku ? `[${item.sku}] ` : ''}{item.name} · {formatCurrency(item.unitPriceCents, workspaceCurrency)} {t('documentLineEditor.stock', { quantityAtHand: item.quantityAtHand })}</option>
                     ))}
                   </datalist>
                 </div>
@@ -441,20 +443,20 @@ return (<MoneyInput
                   aria-describedby={fieldErrors[`bill-split-desc-${idx}`] ? `bill-split-desc-${idx}-error` : undefined}
                   value={line.description}
                   onChange={event => updateAt(idx, current => ({ ...current, description: event.target.value }) as T)}
-                  placeholder="What was this for?"
+                  placeholder={t('documentLineEditor.whatWas')}
                   className="input-field w-full min-h-11 px-4 py-2 bg-[var(--surface)] border border-[var(--line)] rounded-xl outline-none focus:ring-2 focus:ring-[var(--line)]"
                 />
               )}
               {!invoice && <EditorFieldError id={`bill-split-desc-${idx}`} errors={fieldErrors} />}
               {invoice && idx === 0 && inventoryItems.length === 0 && (
-                <p className="text-xs text-[var(--muted)]">No items yet — add products in Inventory to pick them here.</p>
+                <p className="text-xs text-[var(--muted)]">{t('documentLineEditor.noItemsYetAddProducts')}</p>
               )}
             </div>
 
             {invoice && isInvoiceLine(line) && (
               <>
                 <div className="col-span-6 md:col-span-2 min-w-0 space-y-1">
-                  <label htmlFor={`inv-item-qty-${idx}`} className="text-xs font-bold text-[var(--faint)] uppercase">Qty</label>
+                  <label htmlFor={`inv-item-qty-${idx}`} className="text-xs font-bold text-[var(--faint)] uppercase">{t('documentLineEditor.qty')}</label>
                   <input
                     id={`inv-item-qty-${idx}`}
                     aria-invalid={Boolean(fieldErrors[`inv-item-qty-${idx}`])}
@@ -473,7 +475,7 @@ return (<MoneyInput
                   <LineUnitNote quantity={line.quantity} itemId={line.itemId} description={line.description} items={inventoryItems} />
                 </div>
                 <div className="col-span-6 md:col-span-2 min-w-0 space-y-1">
-                  <label htmlFor={`inv-item-rate-${idx}`} className="text-xs font-bold text-[var(--faint)] uppercase">Rate ({currency})</label>
+                  <label htmlFor={`inv-item-rate-${idx}`} className="text-xs font-bold text-[var(--faint)] uppercase">{t('documentLineEditor.rate', { currency })}</label>
                   <MoneyInput
                     id={`inv-item-rate-${idx}`}
                     currency={currency}
@@ -491,7 +493,7 @@ return (<MoneyInput
 
             <div className={`${invoice ? 'col-span-12 md:col-span-2' : 'col-span-12 md:col-span-3'} min-w-0 space-y-1`}>
               <label htmlFor={`${invoice ? 'inv-item' : 'bill-split'}-acc-${idx}`} className={`text-xs font-bold ${invoice ? 'text-[var(--faint)]' : 'text-[var(--muted)]'} uppercase`}>
-                {invoice ? 'Income Account' : 'Expense Account'}
+                {invoice ? t('documentLineEditor.incomeAccount') : t('documentLineEditor.expenseAccount')}
               </label>
               {invoice ? (
                 <div className="relative">
@@ -506,7 +508,7 @@ return (<MoneyInput
                       onFieldEdit?.(line.id, 'account');
                       updateAt(idx, current => ({ ...current, accountId: account ? account.id : event.target.value }) as T);
                     }}
-                    placeholder="Type or select account"
+                    placeholder={t('documentLineEditor.typeSelectAccount')}
                     className="input-field w-full min-h-11 px-3 py-2 bg-[var(--surface)] border border-[var(--line)] rounded-xl outline-none focus:ring-2 focus:ring-[var(--line)]"
                   />
                   <EditorFieldError id={`inv-item-acc-${idx}`} errors={fieldErrors} />
@@ -524,7 +526,7 @@ return (<MoneyInput
                     onChange={event => { onFieldEdit?.(line.id, 'account'); updateAt(idx, current => ({ ...current, accountId: event.target.value }) as T); }}
                     className="input-field w-full min-h-11 px-4 py-2 bg-[var(--surface)] border border-[var(--line)] rounded-xl outline-none focus:ring-2 focus:ring-[var(--line)]"
                   >
-                    <option value="">Select Account</option>
+                    <option value="">{t('documentLineEditor.selectAccount2')}</option>
                     {accounts.map(account => <option key={account.id} value={account.id}>{account.name}</option>)}
                   </select>
                   <EditorFieldError id={`bill-split-acc-${idx}`} errors={fieldErrors} />
@@ -547,7 +549,7 @@ return (<MoneyInput
               </div>
             ) : !invoice ? (
               <div className="col-span-8 md:col-span-3 min-w-0 space-y-1">
-                <label htmlFor={`bill-split-amount-${idx}`} className="text-xs font-bold text-[var(--muted)] uppercase">Amount ({currency})</label>
+                <label htmlFor={`bill-split-amount-${idx}`} className="text-xs font-bold text-[var(--muted)] uppercase">{t('documentLineEditor.amount', { currency })}</label>
                 <MoneyInput
                   id={`bill-split-amount-${idx}`}
                   currency={currency}
@@ -564,8 +566,8 @@ return (<MoneyInput
             <div className={invoice ? 'col-span-2 md:col-span-1 pb-1' : 'col-span-4 md:col-span-1 pb-1 flex justify-end'}>
               <button
                 type="button"
-                aria-label={invoice ? `Remove line ${idx + 1}` : `Remove split line ${idx + 1}`}
-                title={invoice ? `Remove line ${idx + 1}` : `Remove split line ${idx + 1}`}
+                aria-label={invoice ? t('documentLineEditor.removeLine', { idx: idx + 1 }) : t('documentLineEditor.removeSplitLine', { idx: idx + 1 })}
+                title={invoice ? t('documentLineEditor.removeLine', { idx: idx + 1 }) : t('documentLineEditor.removeSplitLine', { idx: idx + 1 })}
                 onClick={() => onChange(prev => prev.filter((_, i) => i !== idx))}
                 className="min-h-11 min-w-11 flex items-center justify-center p-2 text-[var(--muted)] hover:text-[var(--neg)] transition-colors"
               >
@@ -585,9 +587,9 @@ return (<MoneyInput
 
             {!invoice && inventoryItems.length > 0 && (
               <div className="col-span-12 flex flex-wrap items-end gap-3 text-xs">
-                <label className="flex flex-col gap-1 w-full sm:w-auto text-[var(--muted)]">Stock item (optional)
+                <label className="flex flex-col gap-1 w-full sm:w-auto text-[var(--muted)]">{t('documentLineEditor.stockItemOptional')}
                   <select
-                    aria-label={`Stock item on line ${idx + 1}`}
+                    aria-label={t('documentLineEditor.stockItemLine', { idx: idx + 1 })}
                     value={line.itemId || ''}
                     onChange={event => {
                       const itemId = event.target.value;
@@ -598,16 +600,16 @@ return (<MoneyInput
                     }}
                     className="input-field w-full sm:w-auto min-h-11 px-3 py-1.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl"
                   >
-                    <option value="">None</option>
+                    <option value="">{t('documentLineEditor.none')}</option>
                     {inventoryItems.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
                   </select>
                 </label>
                 {line.itemId && (
                   <div className="flex flex-col gap-1 w-full sm:w-auto text-[var(--muted)]">
-                    <label htmlFor={`bill-split-units-${idx}`}>Units</label>
+                    <label htmlFor={`bill-split-units-${idx}`}>{t('documentLineEditor.units')}</label>
                     <input
                       id={`bill-split-units-${idx}`}
-                      aria-label={`Units on line ${idx + 1}`}
+                      aria-label={t('documentLineEditor.unitsLine', { idx: idx + 1 })}
                       type="number"
                       min="0"
                       step="any"
@@ -624,16 +626,16 @@ return (<MoneyInput
                     <LineUnitNote quantity={line.quantity} itemId={line.itemId} items={inventoryItems} />
                   </div>
                 )}
-                {line.itemId && <span className="pb-2 w-full sm:w-auto text-[var(--muted)]">{billItemProblem(line) || 'Posts to Inventory; the units come in with the bill.'}</span>}
+                {line.itemId && <span className="pb-2 w-full sm:w-auto text-[var(--muted)]">{billItemProblem(line) || t('documentLineEditor.postsInventoryUnitsComeBill')}</span>}
                 {!line.itemId && lines.some(candidate => candidate.itemId) && (
                   <label className="flex items-center gap-2 pb-2 min-h-11 text-[var(--muted)]">
                     <input
                       type="checkbox"
                       checked={Boolean('landedCost' in line && line.landedCost)}
-                      aria-label={`Spread line ${idx + 1} over the items`}
+                      aria-label={t('documentLineEditor.spreadLineOverItems', { idx: idx + 1 })}
                       onChange={event => updateAt(idx, current => ({ ...current, landedCost: event.target.checked || undefined }) as T)}
                     />
-                    Spread over the items (freight, duty): adds to what they cost
+                    {t('documentLineEditor.spreadOverItemsFreightDuty')}
                   </label>
                 )}
               </div>
@@ -663,11 +665,11 @@ return (<MoneyInput
               />
             </div>
 
-            <div className="col-span-12 flex justify-end gap-1" aria-label={`Line ${idx + 1} order`}>
+            <div className="col-span-12 flex justify-end gap-1" aria-label={t('documentLineEditor.lineOrder', { idx: idx + 1 })}>
               <button
                 type="button"
-                aria-label={`Move line ${idx + 1} up`}
-                title={`Move line ${idx + 1} up`}
+                aria-label={t('documentLineEditor.moveLineUp', { idx: idx + 1 })}
+                title={t('documentLineEditor.moveLineUp', { idx: idx + 1 })}
                 disabled={idx === 0}
                 onClick={() => moveLine(idx, -1)}
                 className="min-h-11 min-w-11 flex items-center justify-center p-2 text-[var(--muted)] hover:text-[var(--text)] disabled:opacity-30"
@@ -676,8 +678,8 @@ return (<MoneyInput
               </button>
               <button
                 type="button"
-                aria-label={`Move line ${idx + 1} down`}
-                title={`Move line ${idx + 1} down`}
+                aria-label={t('documentLineEditor.moveLineDown', { idx: idx + 1 })}
+                title={t('documentLineEditor.moveLineDown', { idx: idx + 1 })}
                 disabled={idx === lines.length - 1}
                 onClick={() => moveLine(idx, 1)}
                 className="min-h-11 min-w-11 flex items-center justify-center p-2 text-[var(--muted)] hover:text-[var(--text)] disabled:opacity-30"

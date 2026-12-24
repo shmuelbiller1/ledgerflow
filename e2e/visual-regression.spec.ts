@@ -179,7 +179,7 @@ const hebrewScreens = [
   { id: 'banking', url: '/#banking', ready: headline(hebrewSample.bankName) },
   { id: 'reconcile', url: '/#reconciliation', ready: (main: Locator) => main.getByText(hebrewSample.bankLine, { exact: true }) },
   { id: 'pnl', url: reportUrl('pnl'), ready: headline('דוח רווח והפסד') },
-  { id: 'balance-sheet', url: reportUrl('balance-sheet'), ready: headline('Assets') },
+  { id: 'balance-sheet', url: reportUrl('balance-sheet'), ready: headline('נכסים') },
   { id: 'trial-balance', url: '/#ledger', ready: (main: Locator) => main.getByRole('region', { name: 'טבלת מאזן בוחן' }) },
   { id: 'vat-report', url: reportUrl('israel-vat-report'), ready: (main: Locator) => (
     main.getByRole('region', { name: 'דוח מע״מ ישראל', exact: true }).getByText(hebrewSample.vatNumber, { exact: true })

@@ -6,12 +6,15 @@ import { saveWorkspaceSettings } from '../../lib/workspaceSettingsSave';
 import { workspaceScope } from '../../lib/serverAction';
 import { REPORT_NOTE_MAX, reportNoteKey, withReportNote } from '../../lib/reportNotes';
 import { useReportText } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 /**
  * R-4: the note for this report and period, above the report and in its print / PDF. Owners and accountants write it
  * (it is a workspace setting); everyone who can see the report reads it.
  */
 export default function ReportNote({ report, startDate, endDate }: { report: string; startDate: string; endDate: string }) {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const role = useCurrentRole();
@@ -44,9 +47,9 @@ export default function ReportNote({ report, startDate, endDate }: { report: str
         return { ...w, reportNotes: notes };
       }));
       setEditing(false);
-      toast.success(text.trim() ? 'Note saved' : 'Note removed');
+      toast.success(text.trim() ? t('reportNote.noteSaved') : t('reportNote.noteRemoved'));
     } catch {
-      if (scope.isCurrent()) toast.error('Could not save the note');
+      if (scope.isCurrent()) toast.error(t('reportNote.couldNotSaveNote'));
     } finally {
       if (scope.isCurrent()) setBusy(false);
     }

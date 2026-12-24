@@ -13,6 +13,7 @@ import { percentOf } from '../percentBar';
 import type { Rule } from './rules';
 import type { TaxEffect } from './packs/shared';
 import { byCodeUnit } from '../codeUnitOrder';
+import { taxWords } from '../../locales/areas/tax-words';
 
 /** The stable, reviewable shape of one rule. Anything not here (ids of targets excluded) is not compared. */
 export interface RuleSnapshot {
@@ -112,9 +113,8 @@ export function packDiffMarkdown(diff: RulePackDiff): string {
     `# Rule pack changes — ${diff.beforeDate ? `${diff.beforeDate} → ` : ''}${diff.afterDate}`,
     '',
     diffIsEmpty(diff)
-      ? 'No rule was added, ended or changed. Nothing to review.'
-      : `${diff.added.length} added, ${diff.ended.length} ended, ${diff.changed.length} changed (${diff.unchanged} unchanged).`
-        + ' Check each row below against the source it names before a filing position: a change here is what the packs now say, not a reviewed tax answer.',
+      ? taxWords.t('packDiff.noRuleWasAddedEnded')
+      : taxWords.t('packDiff.addedEndedChangedUnchangedCheck', { count: diff.added.length, count2: diff.ended.length, count3: diff.changed.length, unchanged: diff.unchanged }),
     '',
   ];
   if (diff.added.length) {

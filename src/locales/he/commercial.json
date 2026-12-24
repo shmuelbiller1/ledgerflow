@@ -1,0 +1,15 @@
+{
+  "pricingPage.aiCredits": "נקודות AI",
+  "pricingPage.commercialPlans": "מסלולים מסחריים",
+  "pricingPage.featuresStillChangingKeepYour": "התכונות עדיין משתנות. שמרו את הרשומות המקוריות שלכם ובדקו נתונים חשובים.",
+  "pricingPage.freePlan": "המסלול החינמי:",
+  "pricingPage.helpImproveFloCleanedDiagnostics": "כדי לעזור לשפר את Flo, אבחון מנוקה מפרטים מופעל כברירת מחדל ברגע שהתכונה הזו תושק. שמות, סכומים ומספרי חשבון מוסרים קודם, העותקים נשמרים ל־30 יום, ואפשר לכבות זאת בהגדרות. במסלולים בתשלום משתפים אבחון רק כשמדווחים על בעיה.",
+  "pricingPage.mostPopular": "הפופולרי ביותר",
+  "pricingPage.onePricePerWorkspaceBilled": "מחיר אחד לכל סביבת עבודה, בחיוב חודשי בדולר אמריקאי. התחילו בחינם ושנו מסלול בכל עת בהגדרות ← חיוב ומסלול.",
+  "pricingPage.perWorkspacePerMonthUs": "{prices} הם לכל סביבת עבודה, לחודש, בדולר אמריקאי. אין עדיין מסלול שנתי. התשלומים מתבצעים דרך Stripe.",
+  "pricingPage.prices": "המחירים",
+  "pricingPage.pricing": "מחירים",
+  "pricingPage.privateBeta": "גרסת בטא פרטית:",
+  "pricingPage.reviewPlansBilling": "בדיקת המסלולים בחיוב",
+  "pricingPage.usedWhenFloAnswersQuestions": "{aiCredits} משמשות כש־Flo עונה על שאלות או קורא קבלות. היתרה שלכם מופיעה בחיוב."
+}

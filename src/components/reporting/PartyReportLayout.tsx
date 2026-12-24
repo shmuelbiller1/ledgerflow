@@ -8,6 +8,8 @@ import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { CappedCollectionsNote } from '../common/LoadedEntriesOnlyNote';
 import type { LedgerKey } from '../../lib/ledgerCollections';
 import { useReportText, fill } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 export interface ColumnDef<T> {
   key: string;
@@ -72,7 +74,7 @@ export function PartyReportLayout<T>({
   exportDisabled = false,
   searchTerm,
   onSearchChange,
-  searchPlaceholder = 'Search...',
+  searchPlaceholder = reportingWords.t('partyReportLayout.search'),
   asOfDate,
   onAsOfDateChange,
   startDate,
@@ -81,13 +83,14 @@ export function PartyReportLayout<T>({
   onEndDateChange,
   columns,
   data,
-  emptyMessage = 'No records found matching criteria.',
+  emptyMessage = reportingWords.t('partyReportLayout.noRecordsFoundMatchingCriteria'),
   getRowId = (_, i) => String(i),
   sumKeys = [],
   cappedCollections,
-  cappedWhat = 'this report',
+  cappedWhat = reportingWords.t('partyReportLayout.report'),
   cappedTestId = 'party-report-capped',
 }: PartyReportLayoutProps<T>) {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   // the header cards and the footer must read in the same currency as the cells. A caller that passes
   // `currency` is followed; one that does not (Journal Sheet, Depreciation Ledger, Budget vs Actual) falls
@@ -238,7 +241,7 @@ columns={[
                           } ${col.className || ''}`, cell: ({ item }: { item: T }) => (col.render ? col.render(item) : String((item as Record<string, unknown>)[col.key] ?? '')) })))
 ]}
 />
-          <ShowMoreRows shown={paged.visible.length} total={paged.total} noun="rows" onMore={paged.more} onAll={paged.all} />
+          <ShowMoreRows shown={paged.visible.length} total={paged.total} noun={t('partyReportLayout.rows')} onMore={paged.more} onAll={paged.all} />
         </div>
       </div>
     </div>

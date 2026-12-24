@@ -16,6 +16,7 @@
 import { US_SALES_TAX_HOLIDAYS, type SalesTaxHolidayRow } from '../../tax/usSalesTaxHolidays';
 import { rateRule, where, slug, type SalesTaxHolidayEffect, type TaxRulePack, type UnmappedRow } from './shared';
 import { stateSalesRuleIds } from './productTaxabilityPack';
+import { taxWords } from '../../../locales/areas/tax-words';
 
 function holidayRule(row: SalesTaxHolidayRow) {
   return rateRule<SalesTaxHolidayEffect>({
@@ -31,7 +32,7 @@ function holidayRule(row: SalesTaxHolidayRow) {
         capCents: band.capCents,
         capInclusive: band.capInclusive,
       })),
-      note: 'Exempt only for a line inside one band and at (or under, per the band’s wording) its per-item sales-price cap; over the cap or outside the bands the named rate rules stand. Delivery, shipping and handling charges count in the sales price. The source’s qualifying-item list governs which items a band covers.',
+      note: taxWords.t('usSalesTaxHolidayPack.exemptOnlyLineInsideOne'),
     },
     // the holiday replaces the state's own rate for a qualifying line, during the window only
     combine: 'override',
@@ -46,25 +47,25 @@ function holidayRule(row: SalesTaxHolidayRow) {
 export function usSalesTaxHolidayPack(): TaxRulePack {
   const unmapped: UnmappedRow[] = [
     {
-      row: 'TX water-efficient products / ENERGY STAR holiday (annual, Memorial Day weekend)',
-      reason: 'the 2026 dates (May 23–25) are stated in the A-109 calendar, so a planner can see the window; this lane has not stated its qualifying product list and any dollar limit as a dated row, so no rule exists — add it from publications 98-1018 and 96-1331 before relying on it',
+      row: taxWords.t('usSalesTaxHolidayPack.txWaterEfficientProductsEnergy'),
+      reason: taxWords.t('usSalesTaxHolidayPack.2026DatesMay2325'),
     },
     {
-      row: 'FL disaster preparedness holidays (two 14-day windows a year)',
-      reason: 'the Legislature sets both windows each year and this lane has not stated their dates or item caps as a dated row; add them from the Department’s TIP before relying on them',
+      row: taxWords.t('usSalesTaxHolidayPack.flDisasterPreparednessHolidaysTwo'),
+      reason: taxWords.t('usSalesTaxHolidayPack.legislatureSetsBothWindowsEach'),
     },
     {
-      row: 'FL hunting, fishing and camping sales tax holiday',
-      reason: 'a newer Florida window (2025: September 8 – December 31) whose 2026 dates and caps this lane has not stated from a Department TIP; add it before relying on it',
+      row: taxWords.t('usSalesTaxHolidayPack.flHuntingFishingCampingSales'),
+      reason: taxWords.t('usSalesTaxHolidayPack.newerFloridaWindow2025September'),
     },
     {
-      row: 'every other state’s sales tax holidays',
-      reason: 'A-109 (src/lib/tax/usSalesTaxHolidayCalendar.ts) now states WHEN 21 states and Puerto Rico run their 2026 windows, with each state’s own page beside them; a window becomes a rule only when this table carries its item bands and caps from the state’s publication, which today is Texas (two windows) and Florida (one)',
+      row: taxWords.t('usSalesTaxHolidayPack.everyOtherStatesSalesTax'),
+      reason: taxWords.t('usSalesTaxHolidayPack.109SrcLibTaxUssalestaxholidaycalendar'),
     },
   ];
   return {
     id: 'us-sales-tax-holidays',
-    name: 'US state sales tax holidays',
+    name: taxWords.t('usSalesTaxHolidayPack.usStateSalesTaxHolidays'),
     rules: US_SALES_TAX_HOLIDAYS.map(holidayRule),
     unmapped,
   };

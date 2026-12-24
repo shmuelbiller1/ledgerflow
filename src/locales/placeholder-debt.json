@@ -17,6 +17,18 @@
     ],
     "why": "Same shape: English `{n} change`, Hebrew `שינוי אחד`. Wording fix, listed."
   },
+  "help-articles/helpCenterArticles.taxWorksheets": {
+    "missing": [
+      "product"
+    ],
+    "why": "Hebrew says `המערכת` (the system) where English names the product. The sentence moved from helpCenterArticles.ts as it was."
+  },
+  "support-copy/glossaryView.plainExplanations": {
+    "missing": [
+      "product"
+    ],
+    "why": "Hebrew says `המערכת` (the system) where English names the product. The sentence moved from GlossaryView.tsx as it was."
+  },
   "reports-more3/r.0-item-1-could-not-be-valued-the-reason-is-on-it": {
     "missing": [
       "1"

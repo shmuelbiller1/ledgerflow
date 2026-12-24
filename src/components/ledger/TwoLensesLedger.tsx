@@ -4,8 +4,11 @@ import React, { useEffect, useState } from 'react';
 import Ledger from './Ledger';
 import OwnerLens from './OwnerLens';
 import { Briefcase, Calculator } from 'lucide-react';
+import { ledgerWords } from '../../locales/areas/ledger';
+import { useArea } from '../../locales/useArea';
 
 function TwoLensesLedger() {
+  const t = useArea(ledgerWords);
   const [lens, setLens] = useState<'owner' | 'accountant'>(() =>
     (useUIStore.getState().newRecord === 'journalEntry' || useUIStore.getState().focusRecord?.type === 'account') ? 'accountant' : 'owner',
   );
@@ -24,7 +27,7 @@ function TwoLensesLedger() {
               lens === 'owner' ? 'bg-gradient-to-r from-[var(--brass)] via-[var(--brass-hover)] to-[var(--brass)] text-[var(--on-brass)] font-bold shadow-sm' : 'text-[var(--muted)] hover:text-[var(--text)]'
             }`}
           >
-            <Briefcase className="w-4 h-4 mr-1.5" /> Owner Lens
+            <Briefcase className="w-4 h-4 mr-1.5" /> {t('twoLensesLedger.ownerLens')}
           </button>
           <button
             onClick={() => setLens('accountant')}
@@ -32,7 +35,7 @@ function TwoLensesLedger() {
               lens === 'accountant' ? 'bg-gradient-to-r from-[var(--brass)] via-[var(--brass-hover)] to-[var(--brass)] text-[var(--on-brass)] font-bold shadow-sm' : 'text-[var(--muted)] hover:text-[var(--text)]'
             }`}
           >
-            <Calculator className="w-4 h-4 mr-1.5" /> Accountant Lens
+            <Calculator className="w-4 h-4 mr-1.5" /> {t('twoLensesLedger.accountantLens')}
           </button>
         </div>
       </div>

@@ -10,6 +10,7 @@ import ReportSchedule from './ReportSchedule';
 
 import { BRAND_NAME } from '../../config/brand';
 import { useReportText, fill } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 const field = 'min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]';
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -104,7 +105,7 @@ export function UsNexusWatchPanel({ watch, currency = openBooksCurrency(), asOf,
 function yearText(year: NexusYear | undefined, currency: string) {
   if (!year) return '—';
   const share = year.ratio === null ? '' : ` (${Math.round(year.ratio * 100)}%)`;
-  return `${formatCurrency(year.salesCents, currency)}, ${year.orders} sale(s)${share}`;
+  return reportingWords.t('usNexusWatchReportView.saleS', { amount: formatCurrency(year.salesCents, currency), orders: year.orders, share });
 }
 
 function thresholdText(year: NexusYear | undefined, currency: string) {
@@ -113,6 +114,6 @@ function thresholdText(year: NexusYear | undefined, currency: string) {
     year.salesThresholdCents !== null ? formatCurrency(year.salesThresholdCents, currency) : '',
     year.transactions !== null ? `${year.transactions} sales` : '',
   ].filter(Boolean);
-  if (!parts.length) return 'No economic-nexus test';
+  if (!parts.length) return reportingWords.t('usNexusWatchReportView.noEconomicNexusTest');
   return parts.join(year.test === 'both' ? ' and ' : ' or ');
 }
