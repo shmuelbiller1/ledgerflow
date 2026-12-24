@@ -1,48 +1,59 @@
 /**
  * #1470 D11 (budget expiry), D14 (AI allowance rule) and D15 (exhausted-quota recovery).
- * The allowance charges only real API cost plus markup for successful calls. Failed calls are free to
- * the customer and the markup covers them; our provider cost stays in the trace. A background bill
- * preparation that makes no model call uses no allowance and still finishes when it is used up.
+ * The allowance charges only real API cost plus markup for the successful calls of a turn that answers.
+ * Failed turns cost nothing and the 20% markup covers them; a failed call inside a turn that answers is
+ * free, and our provider cost stays in the trace. A background bill preparation that makes no model call
+ * uses no allowance and still finishes when it is used up.
  */
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { after, before, describe, it } from 'node:test';
 import { Firestore } from '../server/db/firestore';
 import { drainBackgroundJobs, getAgentRun, startEvidenceIntakeRun } from '../server/services/agentRuns';
-import { AI_BUDGET_EXPIRED } from '../server/services/agentRuns';
+import { AI_BUDGET_EXPIRED, expireAgentRunBudget } from '../server/services/agentRunWorkerSupport';
 import { assistantUsage, reserveAssistantModelTurn } from '../server/middleware/planCapacity';
 import { recordAssistantTurn } from '../server/services/assistantTurn';
+import { createAiCreditWorkspace, deleteAiCreditWorkspaces } from './helpers/aiCreditsDb';
 
 const url = process.env.LF_TEST_DATABASE_URL;
 const nextMonth = (now: Date) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 2, 0, 0, 0));
+const heldTrace = { reserved: true, path: 'model', modelCalls: 1, inputTokens: 0, outputTokens: 0, costCents: 0, ok: false };
 
 describe('#1470 D11/D14/D15: AI allowance, budget expiry and exhausted-quota recovery (PostgreSQL)', { skip: !url && 'needs LF_TEST_DATABASE_URL' }, () => {
   const tag = crypto.randomBytes(4).toString('hex');
-  const ws = `ws_d1115_${tag}`;
+  let ws: string;
   const owner = `owner_${tag}`;
   let db: Firestore;
 
-  const addNoTextFile = async (workspaceId: string, id: string) => {
-    const now = new Date().toISOString();
-    const bytes = Buffer.from(`%PDF-1.4\n${id}\n%%EOF\n`);
-    await db.collection('documents').doc(id).set({
-      id, workspaceId, uid: owner, name: `${id}.pdf`,
-      fileUrl: `data:application/pdf;base64,${bytes.toString('base64')}`, mimeType: 'application/pdf',
-      sizeBytes: bytes.length, createdAt: now, updatedAt: now,
+  const writeTrace = (workspaceId: string, uid: string, id: string, at: string, turn: Record<string, unknown>, aiCredits: number) =>
+    db.collection('billingLedgerTraces').doc(id).set({
+      id, workspaceId, uid, algorithmName: 'ASSISTANT_TURN', timestamp: at, calls: [], assistantTurn: turn, aiCredits,
     });
+
+  const startRun = async (workspaceId: string, actor: string, documentId: string, key: string, now: Date) => {
+    const bytes = Buffer.from(`%PDF-1.4\n${documentId}\n%%EOF\n`);
+    await db.collection('documents').doc(documentId).set({
+      id: documentId, workspaceId, uid: owner, name: `${documentId}.pdf`,
+      fileUrl: `data:application/pdf;base64,${bytes.toString('base64')}`, mimeType: 'application/pdf',
+      sizeBytes: bytes.length, createdAt: now.toISOString(), updatedAt: now.toISOString(),
+    });
+    const started = await startEvidenceIntakeRun(db, {
+      workspaceId, actorUser: { uid: actor, email: `${actor}@example.test` } as never,
+      documentIds: [documentId], idempotencyKey: key, now,
+    });
+    return started.run.id;
   };
+
+  const drainRun = (workspaceId: string, worker: string, now: Date) =>
+    drainBackgroundJobs(db, { workspaceId, workerId: worker, now: () => new Date(now.getTime() + 150_000) });
 
   before(async () => {
     db = new Firestore({ connectionString: url, max: 2 });
-    await db.collection('workspaces').doc(ws).set({ id: ws, uid: owner, name: 'Allowance books', plan: 'free', currency: 'USD', timezone: 'UTC' });
+    ({ workspaceId: ws } = await createAiCreditWorkspace(db, `ws_d1115_${tag}`, { uid: owner, name: 'Allowance books', timezone: 'UTC' }));
   });
 
   after(async () => {
-    await db.pool.query(`delete from ${db.tableSource('billingLedgerTraces')} where workspace_id = $1`, [ws]).catch(() => undefined);
-    await db.pool.query(`delete from ${db.tableSource('backgroundJobs')} where workspace_id = $1`, [ws]).catch(() => undefined);
-    await db.pool.query(`delete from ${db.tableSource('agentRuns')} where workspace_id = $1`, [ws]).catch(() => undefined);
-    await db.pool.query(`delete from ${db.tableSource('documents')} where workspace_id = $1`, [ws]).catch(() => undefined);
-    await db.collection('workspaces').doc(ws).delete().catch(() => undefined);
+    await deleteAiCreditWorkspaces(db, [ws]);
     await db.pool.end();
   });
 
@@ -91,14 +102,9 @@ describe('#1470 D11/D14/D15: AI allowance, budget expiry and exhausted-quota rec
     const workspace = (await db.collection('workspaces').doc(ws).get()).data()!;
     const before = await assistantUsage(db, ws, workspace, now);
     assert.equal(before?.credits?.left, 0);
-    const documentId = `d1115_doc_${tag}`;
-    await addNoTextFile(ws, documentId);
-    const started = await startEvidenceIntakeRun(db, {
-      workspaceId: ws, actorUser: { uid: owner, email: `${owner}@example.test` } as never,
-      documentIds: [documentId], idempotencyKey: `d1115-${tag}`, now,
-    });
-    await drainBackgroundJobs(db, { workspaceId: ws, workerId: `worker-d1115-${tag}`, now: () => new Date(now.getTime() + 150_000) });
-    const run = await getAgentRun(db, ws, started.run.id);
+    const runId = await startRun(ws, owner, `d1115_doc_${tag}`, `d1115-${tag}`, now);
+    await drainRun(ws, `worker-d1115-${tag}`, now);
+    const run = await getAgentRun(db, ws, runId);
     assert.equal(run?.status, 'succeeded');
     assert.equal(run?.steps[0].status, 'needs_reading');
     const after = await assistantUsage(db, ws, workspace, now);
@@ -109,21 +115,12 @@ describe('#1470 D11/D14/D15: AI allowance, budget expiry and exhausted-quota rec
 
   it('a model-budget run expires cleanly when the allowance is used up, and releases its hold', async () => {
     const now = new Date();
-    const documentId = `d1115_expire_${tag}`;
-    await addNoTextFile(ws, documentId);
-    const started = await startEvidenceIntakeRun(db, {
-      workspaceId: ws, actorUser: { uid: owner, email: `${owner}@example.test` } as never,
-      documentIds: [documentId], idempotencyKey: `d1115-expire-${tag}`, now,
-    });
+    const runId = await startRun(ws, owner, `d1115_expire_${tag}`, `d1115-expire-${tag}`, now);
     const traceId = `trace-d1115-${tag}`;
-    await db.collection('billingLedgerTraces').doc(traceId).set({
-      id: traceId, workspaceId: ws, uid: owner, algorithmName: 'ASSISTANT_TURN', timestamp: now.toISOString(), calls: [],
-      assistantTurn: { reserved: true, path: 'model', modelCalls: 1, inputTokens: 0, outputTokens: 0, costCents: 0, ok: false },
-      aiCredits: 15,
-    });
-    const runRef = db.collection('agentRuns').doc(started.run.id);
+    await writeTrace(ws, owner, traceId, now.toISOString(), heldTrace, 15);
+    const runRef = db.collection('agentRuns').doc(runId);
     await runRef.update({ reservationId: traceId, usageSettled: false });
-    await drainBackgroundJobs(db, { workspaceId: ws, workerId: `worker-d1115-expire-${tag}`, now: () => new Date(now.getTime() + 150_000) });
+    await drainRun(ws, `worker-d1115-expire-${tag}`, now);
     const raw = (await runRef.get()).data() as Record<string, unknown>;
     assert.equal(raw.status, 'failed');
     assert.equal(raw.lastErrorCode, AI_BUDGET_EXPIRED);
@@ -138,77 +135,82 @@ describe('#1470 D11/D14/D15: AI allowance, budget expiry and exhausted-quota rec
 
   it('expires a run whose own reservation hold has already lapsed instead of subtracting it from usage', async () => {
     const now = new Date();
-    const staleWs = `${ws}_stale`;
     const staleOwner = `owner_${tag}_stale`;
+    const { workspaceId: staleWs } = await createAiCreditWorkspace(db, `ws_d1115_stale_${tag}`, { uid: staleOwner, name: 'Stale hold books', timezone: 'UTC' });
     try {
-      await db.collection('workspaces').doc(staleWs).set({ id: staleWs, uid: staleOwner, name: 'Stale hold books', plan: 'free', currency: 'USD', timezone: 'UTC' });
-      const settledId = `trace-d1115-settled-${tag}`;
-      await db.collection('billingLedgerTraces').doc(settledId).set({
-        id: settledId, workspaceId: staleWs, uid: staleOwner, algorithmName: 'ASSISTANT_TURN', timestamp: now.toISOString(), calls: [],
-        assistantTurn: { path: 'model', modelCalls: 1, inputTokens: 10, outputTokens: 0, costCents: 21, ok: true }, aiCredits: 250,
-      });
+      await writeTrace(staleWs, staleOwner, `trace-d1115-settled-${tag}`, now.toISOString(),
+        { path: 'model', modelCalls: 1, inputTokens: 10, outputTokens: 0, costCents: 21, ok: true }, 250);
       const staleTraceId = `trace-d1115-stale-${tag}`;
-      await db.collection('billingLedgerTraces').doc(staleTraceId).set({
-        id: staleTraceId, workspaceId: staleWs, uid: staleOwner, algorithmName: 'ASSISTANT_TURN',
-        timestamp: new Date(now.getTime() - 11 * 60 * 1000).toISOString(), calls: [],
-        assistantTurn: { reserved: true, path: 'model', modelCalls: 1, inputTokens: 0, outputTokens: 0, costCents: 0, ok: false },
-        aiCredits: 15,
-      });
-      const documentId = `d1115_stale_${tag}`;
-      await addNoTextFile(staleWs, documentId);
-      const started = await startEvidenceIntakeRun(db, {
-        workspaceId: staleWs, actorUser: { uid: staleOwner, email: `${staleOwner}@example.test` } as never,
-        documentIds: [documentId], idempotencyKey: `d1115-stale-${tag}`, now,
-      });
-      const runRef = db.collection('agentRuns').doc(started.run.id);
+      await writeTrace(staleWs, staleOwner, staleTraceId, new Date(now.getTime() - 11 * 60 * 1000).toISOString(), heldTrace, 15);
+      const runId = await startRun(staleWs, staleOwner, `d1115_stale_${tag}`, `d1115-stale-${tag}`, now);
+      const runRef = db.collection('agentRuns').doc(runId);
       await runRef.update({ reservationId: staleTraceId, usageSettled: false });
-      await drainBackgroundJobs(db, { workspaceId: staleWs, workerId: `worker-d1115-stale-${tag}`, now: () => new Date(now.getTime() + 150_000) });
+      await drainRun(staleWs, `worker-d1115-stale-${tag}`, now);
       const raw = (await runRef.get()).data() as Record<string, unknown>;
       assert.equal(raw.status, 'failed', 'the used-up allowance refuses the run; the lapsed hold is not subtracted again');
       assert.equal(raw.lastErrorCode, AI_BUDGET_EXPIRED);
     } finally {
-      await db.pool.query(`delete from ${db.tableSource('billingLedgerTraces')} where workspace_id = $1`, [staleWs]).catch(() => undefined);
-      await db.pool.query(`delete from ${db.tableSource('backgroundJobs')} where workspace_id = $1`, [staleWs]).catch(() => undefined);
-      await db.pool.query(`delete from ${db.tableSource('agentRuns')} where workspace_id = $1`, [staleWs]).catch(() => undefined);
-      await db.pool.query(`delete from ${db.tableSource('documents')} where workspace_id = $1`, [staleWs]).catch(() => undefined);
-      await db.collection('workspaces').doc(staleWs).delete().catch(() => undefined);
+      await deleteAiCreditWorkspaces(db, [staleWs]);
     }
   });
 
   it('a lapsed own reservation does not count against the model-turn limit of its own run', async () => {
     const now = new Date();
-    const turnWs = `${ws}_turn`;
     const turnOwner = `owner_${tag}_turn`;
+    const { workspaceId: turnWs } = await createAiCreditWorkspace(db, `ws_d1115_turn_${tag}`, {
+      uid: turnOwner, name: 'Lapsed turn books', timezone: 'UTC', maxAssistantModelTurns: 1,
+    });
     try {
-      await db.collection('workspaces').doc(turnWs).set({
-        id: turnWs, uid: turnOwner, name: 'Lapsed turn books', plan: 'free', currency: 'USD', timezone: 'UTC', maxAssistantModelTurns: 1,
-      });
       const staleTraceId = `trace-d1115-turn-${tag}`;
-      await db.collection('billingLedgerTraces').doc(staleTraceId).set({
-        id: staleTraceId, workspaceId: turnWs, uid: turnOwner, algorithmName: 'ASSISTANT_TURN',
-        timestamp: new Date(now.getTime() - 11 * 60 * 1000).toISOString(), calls: [],
-        assistantTurn: { reserved: true, path: 'model', modelCalls: 1, inputTokens: 0, outputTokens: 0, costCents: 0, ok: false },
-        aiCredits: 15,
-      });
-      const documentId = `d1115_turn_${tag}`;
-      await addNoTextFile(turnWs, documentId);
-      const started = await startEvidenceIntakeRun(db, {
-        workspaceId: turnWs, actorUser: { uid: turnOwner, email: `${turnOwner}@example.test` } as never,
-        documentIds: [documentId], idempotencyKey: `d1115-turn-${tag}`, now,
-      });
-      const runRef = db.collection('agentRuns').doc(started.run.id);
+      await writeTrace(turnWs, turnOwner, staleTraceId, new Date(now.getTime() - 11 * 60 * 1000).toISOString(), heldTrace, 15);
+      const runId = await startRun(turnWs, turnOwner, `d1115_turn_${tag}`, `d1115-turn-${tag}`, now);
+      const runRef = db.collection('agentRuns').doc(runId);
       await runRef.update({ reservationId: staleTraceId, usageSettled: false });
-      await drainBackgroundJobs(db, { workspaceId: turnWs, workerId: `worker-d1115-turn-${tag}`, now: () => new Date(now.getTime() + 150_000) });
+      await drainRun(turnWs, `worker-d1115-turn-${tag}`, now);
       const raw = (await runRef.get()).data() as Record<string, unknown>;
       assert.notEqual(raw.status, 'failed', 'the lapsed own reservation does not use up the model-turn limit');
       assert.notEqual(raw.lastErrorCode, AI_BUDGET_EXPIRED);
       assert.equal(raw.status, 'succeeded');
     } finally {
-      await db.pool.query(`delete from ${db.tableSource('billingLedgerTraces')} where workspace_id = $1`, [turnWs]).catch(() => undefined);
-      await db.pool.query(`delete from ${db.tableSource('backgroundJobs')} where workspace_id = $1`, [turnWs]).catch(() => undefined);
-      await db.pool.query(`delete from ${db.tableSource('agentRuns')} where workspace_id = $1`, [turnWs]).catch(() => undefined);
-      await db.pool.query(`delete from ${db.tableSource('documents')} where workspace_id = $1`, [turnWs]).catch(() => undefined);
-      await db.collection('workspaces').doc(turnWs).delete().catch(() => undefined);
+      await deleteAiCreditWorkspaces(db, [turnWs]);
+    }
+  });
+
+  it('budget expiry ignores the run own hold and model turn only while they are counted', async () => {
+    const now = new Date();
+    const { workspaceId: budgetWs } = await createAiCreditWorkspace(db, `ws_d1115_budget_${tag}`);
+    const prevMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 15)).toISOString();
+    try {
+      const run = (workspaceId: string, reservationId?: string, usageSettled = false) => ({ workspaceId, reservationId, usageSettled }) as never;
+      assert.equal(await expireAgentRunBudget(db, run(budgetWs), now), null, 'a no-model run has no reservation');
+      assert.equal(await expireAgentRunBudget(db, run(budgetWs, 'settled', true), now), null, 'a settled run is not checked');
+      assert.equal(await expireAgentRunBudget(db, run(`missing-${tag}`, 'trace'), now), null, 'a missing workspace cannot refuse');
+      assert.equal(await expireAgentRunBudget(db, run(budgetWs, 'missing-trace'), now), null, 'a missing own trace is not subtracted');
+      const trace = (id: string, timestamp: string, assistantTurn: Record<string, unknown>, aiCredits?: number) =>
+        db.collection('billingLedgerTraces').doc(id).set({ id, workspaceId: budgetWs, algorithmName: 'ASSISTANT_TURN', timestamp, assistantTurn, ...(aiCredits === undefined ? {} : { aiCredits }) });
+      await trace(`settled-${tag}`, now.toISOString(), { path: 'model', modelCalls: 1, inputTokens: 10, outputTokens: 0, costCents: 0, ok: true }, 240);
+      await trace(`own-${tag}`, now.toISOString(), heldTrace, 15);
+      // 240 settled + own 15-credit hold = 255 over the 250 plan; leaving out the own hold gives 240, so the run may continue.
+      assert.equal(await expireAgentRunBudget(db, run(budgetWs, `own-${tag}`), now), null, 'the own active hold is left out');
+      await db.collection('billingLedgerTraces').doc(`settled-${tag}`).update({ aiCredits: 250 });
+      assert.match(String(await expireAgentRunBudget(db, run(budgetWs, `own-${tag}`), now)), /AI credits/, 'a genuinely used-up allowance refuses the run');
+      await trace(`own-${tag}`, now.toISOString(), heldTrace);
+      assert.match(String(await expireAgentRunBudget(db, run(budgetWs, `own-${tag}`), now)), /AI credits/, 'a held row without credits subtracts no hold');
+      await trace(`own-${tag}`, now.toISOString(), { ...heldTrace, reserved: false }, 15);
+      assert.match(String(await expireAgentRunBudget(db, run(budgetWs, `own-${tag}`), now)), /AI credits/, 'an own trace that is not a reservation is not left out');
+      const { workspaceId: oldWs } = await createAiCreditWorkspace(db, `ws_d1115_old_${tag}`);
+      await writeTrace(oldWs, owner, `old-${tag}`, prevMonth, heldTrace, 15);
+      assert.equal(await expireAgentRunBudget(db, run(oldWs, `old-${tag}`), now), null, 'an own reservation from last month is not this month usage');
+      await deleteAiCreditWorkspaces(db, [oldWs]);
+      const { workspaceId: turnWs } = await createAiCreditWorkspace(db, `ws_d1115_turnlimit_${tag}`, { maxAssistantModelTurns: 1 });
+      try {
+        await writeTrace(turnWs, owner, `stale-${tag}`, new Date(now.getTime() - 11 * 60 * 1000).toISOString(), heldTrace, 15);
+        assert.equal(await expireAgentRunBudget(db, run(turnWs, `stale-${tag}`), now), null, 'the own lapsed reservation turn is left out');
+      } finally {
+        await deleteAiCreditWorkspaces(db, [turnWs]);
+      }
+    } finally {
+      await deleteAiCreditWorkspaces(db, [budgetWs]);
     }
   });
 });

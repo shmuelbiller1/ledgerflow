@@ -65,8 +65,8 @@ export interface AssistantTurnMetric {
   costCents: number | null;
   /** Known priced-call rate-table subtotal on an unpriced turn; not the complete cost. */
   knownCostCents?: number;
-  /** Customer-billable API cost in US cents: each successful call contributes the higher of its price-table and
-   * provider-reported cost; failed calls contribute 0. Used for credit settlement. */
+  /** Customer-billable API cost in US cents: 0 when the turn failed; otherwise each successful call contributes
+   * the higher of its price-table and provider-reported cost, and failed calls contribute 0. Used for credit settlement. */
   billableCostCents?: number;
   /** Sum of reported costs, and number of calls reporting it. This includes failed calls and may be a partial total. */
   providerCostCents?: number;
@@ -125,7 +125,7 @@ export function turnMetric(input: {
     totalMs: Math.round(input.totalMs),
     costCents: unpriced ? null : cost,
     ...(unpriced ? { knownCostCents: traces.reduce((sum, t) => sum + (t.costCents ?? 0), 0) } : {}),
-    billableCostCents: traces.reduce((sum, t) => sum + callCents(t), 0),
+    billableCostCents: input.ok ? traces.reduce((sum, t) => sum + callCents(t), 0) : 0,
     ...(traces.length ? { providerCostByModel: mergeModelCostCoverage(traces.map(t => ({ model: t.model, calls: 1, reportedCalls: t.providerCostCents === undefined ? 0 : 1, ...(t.providerCostCents === undefined ? {} : { reportedCostCents: t.providerCostCents }) }))) } : {}),
     ...(reported.length ? { providerCostCents: reported.reduce((sum, t) => sum + t.providerCostCents!, 0), providerCostCalls: reported.length } : {}),
     ok: input.ok,
@@ -148,13 +148,13 @@ function callCents(trace: AiCallTrace): number {
   return trace.ok ? Math.max(pos(trace.costCents), pos(trace.providerCostCents)) : 0;
 }
 
-/** Billable API cost in US cents: per-call resolved in turnMetric; fallback uses only the rate-table estimate of
- * a successful metric (providerCostCents may include failed calls, so it is not used here). Failed turns or calls
- * cost nothing. */
+/** Billable API cost in US cents: a failed turn costs 0; otherwise per-call resolved in turnMetric, or for a
+ * direct metric the rate-table estimate (providerCostCents may include failed calls, so it is not used here). */
 function billable(metric: AssistantTurnMetric, traces?: readonly AiCallTrace[]): number {
+  if (!metric.ok) return 0;
   if (typeof metric.billableCostCents === 'number' && Number.isFinite(metric.billableCostCents) && metric.billableCostCents >= 0) return metric.billableCostCents;
   if (traces?.length) return traces.reduce((sum, t) => sum + callCents(t), 0);
-  return metric.ok ? pos(metric.costCents) || pos(metric.knownCostCents) : 0;
+  return pos(metric.costCents) || pos(metric.knownCostCents);
 }
 
 /** Stores one turn's metric with the other AI traces. Only the metric: no question or answer text. */

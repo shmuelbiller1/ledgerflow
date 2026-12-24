@@ -340,7 +340,7 @@ async function modelTurnRaw(turnInput: AssistantTurnInput & { currency?: string 
     ...((a.unreportedTokenCalls || b.unreportedTokenCalls) ? { unreportedTokenCalls: (a.unreportedTokenCalls ?? 0) + (b.unreportedTokenCalls ?? 0) } : {}),
     toolCacheHits: a.toolCacheHits + b.toolCacheHits, answerMs: a.totalMs + b.answerMs, totalMs: a.totalMs + b.totalMs,
     costCents: a.costCents === null || b.costCents === null ? null : a.costCents + b.costCents,
-    billableCostCents: (a.billableCostCents ?? 0) + (b.billableCostCents ?? 0),
+    billableCostCents: a.billableCostCents! + b.billableCostCents!,
     ...((a.costCents === null || b.costCents === null) ? { knownCostCents: (a.ok ? (a.costCents ?? a.knownCostCents ?? 0) : 0) + (b.ok ? (b.costCents ?? b.knownCostCents ?? 0) : 0) } : {}),
     ...((a.providerCostByModel || b.providerCostByModel) ? { providerCostByModel: mergeModelCostCoverage([...(a.providerCostByModel ?? []), ...(b.providerCostByModel ?? [])]) } : {}),
     ...((a.providerCostCalls || b.providerCostCalls) ? { providerCostCents: (a.providerCostCents ?? 0) + (b.providerCostCents ?? 0), providerCostCalls: (a.providerCostCalls ?? 0) + (b.providerCostCalls ?? 0) } : {}) } };
