@@ -10,6 +10,7 @@ import { isOpenBill, isOpenInvoice } from '../../../lib/txFilters';
 import { formatDate } from '../../../lib/utils';
 import FxRevaluationPanel from '../../finance/FxRevaluationPanel';
 import CorrectHomeCurrency from './CorrectHomeCurrency';
+import MoveHomeCurrency from './MoveHomeCurrency';
 import { RowTable } from '../../ui/RowTable';
 import { openBooksCurrency } from '../../../lib/currencyMinorUnits';
 
@@ -99,7 +100,8 @@ export default function CurrenciesSettings() {
         )}
       </section>
       {rows.some(r => r.open > 0) && <FxRevaluationPanel />}
-      <CorrectHomeCurrency key={workspace.id} />
+      {!workspace.movedTo && <CorrectHomeCurrency key={workspace.id} />}
+      <MoveHomeCurrency key={`move-${workspace.id}`} />
     </section>
   );
 }

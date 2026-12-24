@@ -7,7 +7,8 @@ import { getDb, isWorkspaceMemberData } from '../db/firestore';
 import { commandStageId } from '../db/pg/commandStage';
 import { roleInWorkspace } from '../middleware/requireLedgerWriter';
 import { requirePlanCapacity } from '../middleware/planCapacity';
-import { lockMessage, postingLock, WORLDS_UNKNOWN, worldValuesOfPayload, type PostingWorlds } from '../../lib/periodLock';
+import { PENDING_DELETION_ALLOWED, worksInMovedBooks } from './movedBooks';
+import { lockMessage, MOVED_BOOKS, postingLock, WORLDS_UNKNOWN, worldValuesOfPayload, type PostingWorlds } from '../../lib/periodLock';
 import { writeServerAuditLog } from '../services/auditLogService';
 import { deriveCommandDomainEvents } from '../events/domainEvents';
 import { recordDomainEventEffectIntents } from '../events/internalSubscribers';
@@ -312,8 +313,6 @@ function previewErrorOutcome(error: unknown, command: string): Exclude<CommandPr
  * Commands a workspace scheduled for deletion still accepts: cancelling the deletion, and retention
  * (a legal hold or a longer grace period), which must stay possible until the purge runs.
  */
-const PENDING_DELETION_ALLOWED = new Set(['workspace.canceldeletion', 'workspace.retention']);
-
 export function assertWorkspaceActiveForCommand(workspace: Record<string, unknown>, commandName: string): void {
   ensureExtensionPostingBridge();
   // Finishing usage accounting is not a write to the books. The legacy meter also accepts a
@@ -325,6 +324,7 @@ export function assertWorkspaceActiveForCommand(workspace: Record<string, unknow
   if (workspace.status === 'pending_deletion' && !PENDING_DELETION_ALLOWED.has(commandName)) {
     throw new CommandRefusal('This workspace is scheduled for deletion and cannot accept changes. Restore it first.', 409, 'WORKSPACE_PENDING_DELETION');
   }
+  if (workspace.movedTo && !worksInMovedBooks(commandName)) throw new CommandRefusal(MOVED_BOOKS, 409, 'BOOKS_MOVED');
   const owningExtension = extensionRegistry.ownerOfCommand(commandName);
   if (owningExtension && !extensionRegistry.isEnabledForWorkspace(workspace, owningExtension.id)) {
     throw new CommandRefusal(

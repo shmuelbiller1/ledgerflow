@@ -51,7 +51,7 @@ test('books that show the old currency was right say why, and offer no button to
   await press('Check what would change');
   await waitFor(() => assert.ok(screen.getByText('Something is recorded in another currency: CAD, GBP.')));
   assert.ok(screen.getByText(/A month is closed/));
-  assert.ok(screen.getByText(/open new books in the new currency/));
+  assert.ok(screen.getByText(/Did the business move to another currency/));
   assert.equal(screen.queryByRole('button', { name: /Correct it to/, hidden: true }), null);
   assert.equal(home(), 'USD');
 });
