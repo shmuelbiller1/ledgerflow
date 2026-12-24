@@ -6,7 +6,7 @@
  * field number, and the empty year says there is nothing to write.
  */
 import { stubFetch } from './helpers/dom';
-import test, { afterEach, beforeEach, describe } from 'node:test';
+import test, { afterEach, beforeEach, describe, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
@@ -89,6 +89,10 @@ function setWorkspace(withDealerNumber: boolean): void {
   });
   useDataNeedsStore.setState({ loaded: LOADED as never, loadedWorkspaceId: 'ws-a', failed: {} });
 }
+
+// the documents of these tests are of 2026
+beforeEach(() => mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-20T12:00:00Z') }));
+afterEach(() => mock.timers.reset());
 
 describe('Uniform Structure file screen', () => {
   beforeEach(() => {
