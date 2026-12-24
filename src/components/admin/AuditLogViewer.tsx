@@ -219,7 +219,7 @@ function AuditLogViewerForUser() {
 
       {/* Log List */}
       <div className="bg-[var(--surface)] border border-[var(--line)] rounded-xl shadow-3xs overflow-hidden">
-        <div className="p-6 border-b border-[var(--line)] flex items-center justify-between bg-[var(--ink)]">
+        <div className="p-6 border-b border-[var(--line)] flex flex-wrap items-center justify-between gap-3 bg-[var(--ink)]">
           <div className="flex items-center gap-3">
             <History aria-hidden="true" size={16} className="text-[var(--muted)]" />
             <h2 className="text-xs font-black uppercase tracking-widest text-[var(--text)]">Institutional Audit Trail</h2>

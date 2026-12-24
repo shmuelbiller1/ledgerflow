@@ -368,9 +368,9 @@ export function SystemTelemetryPanel({ model }: { model: SystemCommandCenterMode
                     <p className="text-xs text-[var(--muted)] font-bold tracking-wide uppercase mt-0.5">Open a workspace to see its plan, limits and access grants.</p>
                   </div>
                 </div>
-                <form className="flex items-end gap-2" onSubmit={e => { e.preventDefault(); showWorkspaces({ search: (e.currentTarget.elements.namedItem('search') as HTMLInputElement).value.trim(), startAfter: '' }); }}>
+                <form className="flex flex-wrap items-center gap-2" onSubmit={e => { e.preventDefault(); showWorkspaces({ search: (e.currentTarget.elements.namedItem('search') as HTMLInputElement).value.trim(), startAfter: '' }); }}>
                   <Labelled labelClassName="block text-xs font-bold text-[var(--muted)]" label="Find a workspace">
-                    <input name="search" type="search" defaultValue={workspacesQuery.search} placeholder="Name or id" className="input-field h-11 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3 text-sm" />
+                    <input name="search" type="search" defaultValue={workspacesQuery.search} placeholder="Name or id" className="input-field h-11 w-44 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3 text-sm" />
                   </Labelled>
                   <button type="submit" className="min-h-11 rounded-xl border border-[var(--line)] px-4 text-xs font-bold">Find</button>
                 </form>
