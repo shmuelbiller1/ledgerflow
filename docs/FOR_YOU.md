@@ -79,6 +79,8 @@ You said on 23 Dec: AI #1 checks each merged database update and runs it without
   Reports, filters and search read a line's branch, job and other labels the same way. It rebuilds a copy of the lines; no entry changed.
 - [x] `supabase/migrations/20261224050000_world_lock_names.sql` (from #1624) applied to the live database on 24 Dec.
   A closed month of one company now holds under every name the company has. No entry changed.
+- [x] `supabase/migrations/20261224080000_deleted_items.sql` (from #1658) applied to the live database on 24 Dec.
+  A new table that keeps the card of a removed stock item, so it can come back. Only the server can read it. No data changed.
 - [x] `supabase/migrations/20261223120000_workspace_business_types.sql` (from #1589) applied to the live database on 23 Dec.
   session with the database connection. It lets the database know the new "kinds of business" field and keeps browsers from
   changing it. It changes no data and can run twice. Until then setup works, because it saves through the server; only a
