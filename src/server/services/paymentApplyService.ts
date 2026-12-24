@@ -7,7 +7,7 @@ import { calculateAmountDue, settledStatus } from '../../lib/documentMath';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 import { writeServerAuditLog } from './auditLogService';
 import type { ChartAccount, Transaction as LedgerTransaction } from '../../types';
-import { assertPostingOpen, workspaceRole, worldValuesOfEntry, worldValuesOfPayload } from '../../lib/periodLock';
+import { assertPostingOpen, workspaceRole, worldValuesOfEntry, namedWorlds } from '../../lib/periodLock';
 import { formatMoney as formatCurrency } from '../../lib/moneyFormat';
 import type { DocumentReference, Firestore, Transaction as DbTransaction } from '../db/firestore';
 import {
@@ -66,9 +66,8 @@ export async function applyUnappliedPayment(db: Firestore, input: {
     const wsData = wsSnap.data() || {};
     if (!['owner', 'accountant', 'bookkeeper'].includes(workspaceRole(wsData, uid))) throw new PaymentApplyError(403, 'Only owners, accountants and bookkeepers apply payments');
     try {
-      // Whole-book precheck before reading documents; a payload with no entry world values fails
-      // closed when the workspace has per-world locks, and the entry-world check below still runs.
-      assertPostingOpen(date, wsData, uid, worldValuesOfPayload(input, wsData));
+      // Whole-book precheck before reading documents; the worlds of the payment and its documents are checked below.
+      assertPostingOpen(date, wsData, uid, namedWorlds(input, wsData));
     } catch (err) {
       throw new PaymentApplyError(409, err instanceof Error ? err.message : String(err));
     }
