@@ -26,7 +26,7 @@ for (const [order, entries] of [['the correction read first', [correction, other
   for (const [quantity, cost] of [[3, 600], [2, 400]]) {
     test(`an invoice saved again sells ${quantity} at the corrected cost (${order})`, () => {
       const plan = planInvoiceCogs({
-        invoiceId: 'i', invoice: { items: [{ id: 'l', itemId: 'beam', description: 'Beam', quantity, rateCents: 0, amountCents: 0 }] }, date: '2026-03-01', uid: 'u', workspaceId: 'w', baseCurrency: 'USD',
+        invoiceId: 'i', invoice: { items: [{ id: 'l', itemId: 'beam', description: 'Beam', quantity, rateCents: 0, amountCents: 0, accountId: 'sales' }] }, date: '2026-03-01', uid: 'u', workspaceId: 'w', baseCurrency: 'USD',
         inventoryAccount: { id: 'inv', name: 'Inventory' }, cogsAccount: { id: 'cogs', name: 'Cost of goods' },
         items: [{ id: 'beam', name: 'Beam', unitCostCents: 100, unitCostMicroCents: 100_000_000, quantityAtHand: 0 }],
         comingBack: salesComingBack(entries),
