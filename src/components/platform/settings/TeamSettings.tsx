@@ -40,6 +40,8 @@ function ScopedTeamSettings() {
   const [invites, setInvites] = useState<WorkspaceInvite[]>([]);
   const [ownerUid, setOwnerUid] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(true);
+  // the list stays on screen while it is read again after a save: taking it away drops the focus of whoever is in it
+  const [listShown, setListShown] = useState(false);
   // #1335 B7: the seat policy the screen reports is the EFFECTIVE one enforcement applies
   // (platform grants and the preserved legacy bypass decide it), not only the raw stored fields.
   // Absent while loading or when the server does not report it: fall back to the raw values.
@@ -102,11 +104,11 @@ function ScopedTeamSettings() {
         setInvites(invitesData.invites.filter((i: WorkspaceInvite) => i.status === 'pending'));
       }
     } catch (err) {
-      if (isCurrent()) toast.error(t('teamSettings.failedLoadTeamSettings'), { description: (err as Error).message });
+      if (isCurrent()) toast.error(settingsAccessWords.t('teamSettings.failedLoadTeamSettings'), { description: (err as Error).message });
     } finally {
-      if (isCurrent()) setLoading(false);
+      if (isCurrent()) { setLoading(false); setListShown(true); }
     }
-  }, [request, workspaceId, canManage, role, isCurrent, t]);
+  }, [request, workspaceId, canManage, role, isCurrent]);
 
   useEffect(() => {
     const scheduled = setTimeout(() => { void fetchTeamData(); }, 0);
@@ -358,7 +360,7 @@ function ScopedTeamSettings() {
           </button>
         </div>
 
-        {loading ? (
+        {loading && !listShown ? (
           <div className="py-8 text-center text-xs text-[var(--muted)] font-mono">{t('teamSettings.loadingTeamMembersRoles')}</div>
         ) : (
           <div className="space-y-2">

@@ -114,3 +114,21 @@ test('pending mutation cannot be submitted twice and an old workspace response i
   assert.equal(screen.queryByRole('button', { name: inlineEditName(`Edit Role of ${member}`) }), null);
   assert.equal(mutations().length, 1);
 });
+
+test('the list stays on screen, and the focus in it, while it is read again after an invitation', async () => {
+  await openTeam();
+  const answer = globalThis.fetch;
+  let release = () => {};
+  const held = new Promise<void>(resolve => { release = resolve; });
+  globalThis.fetch = async (input, options = {}) => { const response = await answer(input, options); if ((options.method || 'GET') === 'GET') await held; return response; };
+  const revoke = screen.getByRole('button', { name: 'Revoke' });
+  const input = screen.getByRole('textbox', { name: 'Invite team member email' });
+  fireEvent.change(input, { target: { value: 'person@example.test' } });
+  await act(async () => { fireEvent.submit(input.closest('form')!); });
+  const reads = calls.filter(call => call.url.endsWith('/members')).length;
+  assert.equal(reads, 2, 'the team is being read again');
+  revoke.focus();
+  assert.equal(document.activeElement, revoke);
+  await act(async () => { release(); });
+  assert.equal(document.activeElement, revoke);
+});
