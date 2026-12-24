@@ -8,6 +8,7 @@
  *   estimateDraftsDue, ESTIMATE_FREQUENCIES).
  */
 import { TanStackDataGrid } from '../ui/TanStackDataGrid';
+import { useKeptState } from '../../hooks/useKeptState';
 import ExpandableSection from '../ui/ExpandableSection';
 import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -71,7 +72,7 @@ function CustomerQuotesContent() {
   const recurring = useLedgerStore(s => s.recurring) as Array<RecurringTransaction & { sourceEstimateId?: string }>;
 
   const [today, setToday] = useState<string>(() => getLocalDateISO());
-  const [quoteState, setQuoteState] = useState('all');
+  const [quoteState, setQuoteState] = useKeptState('report.customer-quotes.quoteState', 'all');
   const [customerFilter, setCustomerFilter] = useState<string>('__all__');
   const [selectedEstId, setSelectedEstId] = useState<string>('');
   const [proposalTitle, setProposalTitle] = useState<string>('');

@@ -5,7 +5,7 @@
  * the order was:
  *   after every step   no step ends in a server error; an item's count is the sum of its history; the history is worth what the
  *                      Inventory account says; an item is worth its count at its average cost, to the cent, so nothing on hand
- *                      is worth nothing; every entry balances, as a whole and for each warehouse
+ *                      is worth nothing; a removed card is back as it was once its stock moves; every entry balances, as a whole and for each warehouse
  *   on any day         the stock of that day is worth what the books of that day say
  *   at the end         the reports agree with each other, for the company and for each warehouse; with everything counted to
  *                      zero nothing is left in the Inventory account
@@ -113,7 +113,10 @@ describe('stock in a random order says the same everywhere', { skip: !process.en
       for (const i of documents.invoices) for (const l of i.items) assert.ok(back('creditNotes', 'invoiceId', i, g => g.invoiceLineId === l.id) <= l.quantity, `${i.number}: more ${nameOf(l.itemId)} came back than were sold\n${story()}`);
       for (const b of documents.bills) b.splits.forEach((l: Row, at: number) => assert.ok(back('vendorCredits', 'billId', b, g => g.billLine === at) <= l.quantity, `${b.number}: more ${nameOf(l.itemId)} went back than came in\n${story()}`));
       const live = entries.filter(t => t.status !== 'void');
+      // a card that was removed had nothing on hand, and it is back as soon as its stock moves
+      for (const id of itemIds.filter(x => !items.some(i => i.id === x))) assert.equal(near(sum(moves.filter(m => m.itemId === id).map(m => m.quantity))), 0, `${nameOf(id)} has stock and no card\n${story()}`);
       for (const item of items) {
+        assert.equal(item.name, nameOf(item.id), `the card is as it was\n${story()}`);
         const own = moves.filter(m => m.itemId === item.id);
         const onHand = Number(item.quantityAtHand) || 0, worth = sum(own.map(m => m.valueCents));
         assert.equal(near(sum(own.map(m => m.quantity))), onHand, `${item.name}: the count is its history\n${story()}`);
@@ -206,6 +209,13 @@ describe('stock in a random order says the same everywhere', { skip: !process.en
           [part]: document[part].map((l: Row, i: number) => (i === at ? { ...l, quantity, amountCents, dimensions, ...(l.rateCents ? { rateCents: amountCents / quantity } : {}) } : l)),
         } });
       },
+      removeCard: async () => {
+        const items = await c.rows('inventory'), item = items.find(i => !i.quantityAtHand) || pick(items);
+        if (!item) return;
+        if (item.quantityAtHand) await step(`${item.name} is sold out: count nothing`, 'inventory.count', { counts: [{ itemId: item.id, counted: 0 }], inventoryAccountId, offsetAccountId, date: dateOf(day) });
+        const byRecord = next() < 0.5;
+        await step(`remove the card of ${item.name}`, byRecord ? 'record.delete' : 'inventoryitem.delete', { ...(byRecord ? { collection: 'inventory' } : {}), id: item.id });
+      },
       sellByHand: async () => {
         const item = pick((await c.rows('inventory')).filter(i => i.quantityAtHand > 0));
         if (!item) return;
@@ -232,7 +242,7 @@ describe('stock in a random order says the same everywhere', { skip: !process.en
         if (document) await step(`void ${document.number}`, 'document.post', { action: 'update', collection, docId: document.id, data: { ...document, status: 'void' } });
       },
     };
-    const often = ['buy', 'buy', 'buy', 'sell', 'sell', 'sell', 'customerSendsBack', 'sendBack', 'move', 'move', 'adjust', 'count', 'revalue', 'land', 'undoLanding', 'correct', 'correct', 'void', 'sellByHand', 'repost'];
+    const often = ['buy', 'buy', 'buy', 'sell', 'sell', 'sell', 'customerSendsBack', 'sendBack', 'move', 'move', 'adjust', 'count', 'revalue', 'land', 'undoLanding', 'correct', 'correct', 'void', 'sellByHand', 'repost', 'removeCard'];
     await moves.buy();
     for (let i = 0; i < STEPS; i += 1) {
       await moves[pick(often)]();
@@ -246,8 +256,10 @@ describe('stock in a random order says the same everywhere', { skip: !process.en
       assert.ok(that.ok, `${that.message}\n${story()}`);
     }
 
+    const cards = new Set((await c.rows('inventory')).map(i => i.id as string));
     // mending what no average could say: count it, repost it, and revalue what is still not worth its count
     const last = dateOf(day);
+    for (const itemId of itemIds.filter(id => !cards.has(id))) await c.bill(`B-${++number}`, 'Claywork', last, '2026-12-31', [['1300', price, { location: PLACES[0] }, { itemId, quantity: 1 }]], currencies[0]);
     await step('count 5 of each', 'inventory.count', { counts: itemIds.map(itemId => ({ itemId, counted: 5 })), inventoryAccountId, offsetAccountId, date: last });
     await moves.repost();
     await holds();

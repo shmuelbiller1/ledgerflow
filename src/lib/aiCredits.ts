@@ -148,6 +148,11 @@ export function aiCreditBalance(ws: Record<string, unknown>, costCentsThisMonth:
   };
 }
 
+/** Owner, 24 Dec 2026: every person gets 25 cents of AI once, to set up their business, on top of the plan's monthly credits. */
+export const SETUP_AI_CREDITS = 25 * CREDITS_PER_CENT;
+/** Credits held while a setup is being worked out: more than any plan in the setup test cost. */
+export const RESERVED_SETUP_CREDITS = 30;
+
 /**
  * Credits held for a model turn from its reservation until it is settled, so turns asked together cannot
  * spend past the balance (about one hard question on the strong model). Settlement replaces the hold with

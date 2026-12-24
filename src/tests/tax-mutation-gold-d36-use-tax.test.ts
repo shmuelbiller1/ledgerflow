@@ -94,9 +94,9 @@ describe('D-36 use tax review', () => {
   });
 
   test('the CSV: headers, amounts in dollars and cents, and the rate without trailing zeros', () => {
-    assert.deepEqual(USE_TAX_CSV_HEADERS, ['Bill date', 'Vendor', 'Bill number', 'Taxable base', 'Reduced-rate base', 'Exempt base', 'Unclear base (review)', 'State rate %', 'Estimated use tax', 'Currency', 'Note']);
+    assert.deepEqual(USE_TAX_CSV_HEADERS, ['Bill date', 'Vendor', 'Bill number', 'Taxable base', 'Reduced-rate base', 'Exempt base', 'Unclear base (review)', 'State rate %', 'Estimated use tax', 'Currency', 'Note', 'Stock bought to resell']);
     const review = march(counted);
-    assert.deepEqual(reviewUseTaxCsvRows(review)[2], ['2026-03-05', 'Beta Foods', 'B-1', '200.00', '100.00', '50.00', '0.00', '7', '18.00', 'USD', '']);
+    assert.deepEqual(reviewUseTaxCsvRows(review)[2], ['2026-03-05', 'Beta Foods', 'B-1', '200.00', '100.00', '50.00', '0.00', '7', '18.00', 'USD', '', '0.00']);
     const row = { ...review.rows[2], rate: 0.105 };
     const withRate = (rate: number): UseTaxReview => ({ ...review, rows: [{ ...row, rate }] });
     assert.equal(reviewUseTaxCsvRows(withRate(0.105))[0][7], '10.5');

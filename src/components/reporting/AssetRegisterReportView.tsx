@@ -59,9 +59,9 @@ export default function AssetRegisterReportView({ endDate }: { endDate?: string 
         { header: reportText('r.category-asset', 'Category / asset'), className: "text-left", headClassName: "", cell: (r) => <bdi>{r.category} — {r.name}</bdi> },
         { header: reportText('r.tag', 'Tag'), headClassName: "", cell: (r) => r.tag },
         { header: reportText('r.purchase-date', 'Purchase date'), headClassName: "", cell: (r) => r.purchaseDate },
-        { header: reportText('r.cost', 'Cost'), className: "text-right", headClassName: "", cell: (r) => money(r.costCents) },
-        { header: reportText('r.depreciation', 'Depreciation'), className: "text-right", headClassName: "", cell: (r) => money(r.depreciationCents) },
-        { header: reportText('r.book-value', 'Book value'), className: "text-right", headClassName: "", cell: (r) => money(r.bookValueCents) },
+        { header: reportText('r.cost', 'Cost'), align: 'right', headClassName: "", cell: (r) => money(r.costCents) },
+        { header: reportText('r.depreciation', 'Depreciation'), align: 'right', headClassName: "", cell: (r) => money(r.depreciationCents) },
+        { header: reportText('r.book-value', 'Book value'), align: 'right', headClassName: "", cell: (r) => money(r.bookValueCents) },
       ]}
     /></ReportTableScroll>
     <ReportTableScroll><RowTable
@@ -72,13 +72,13 @@ export default function AssetRegisterReportView({ endDate }: { endDate?: string 
       tableClassName="w-full text-sm"
       headRowClassName=""
       bodyClassName=""
-      footer={<tr><th scope="row" className="text-left">{reportText('r.total', 'Total')}</th><td>{report.totals.count}</td><td>{money(report.totals.costCents)}</td><td>{money(report.totals.depreciationCents)}</td><td>{money(report.totals.bookValueCents)}</td></tr>}
+      footer={<tr><th scope="row" className="text-left">{reportText('r.total', 'Total')}</th><td className="text-right">{report.totals.count}</td><td className="text-right">{money(report.totals.costCents)}</td><td className="text-right">{money(report.totals.depreciationCents)}</td><td className="text-right">{money(report.totals.bookValueCents)}</td></tr>}
       columns={[
         { header: reportText('r.category', 'Category'), className: "text-left", headClassName: "", cell: (g) => <bdi>{g.category}</bdi> },
-        { header: reportText('r.assets', 'Assets'), headClassName: "", cell: (g) => g.count },
-        { header: reportText('r.cost', 'Cost'), headClassName: "", cell: (g) => money(g.costCents) },
-        { header: reportText('r.depreciation', 'Depreciation'), headClassName: "", cell: (g) => money(g.depreciationCents) },
-        { header: reportText('r.book-value', 'Book value'), headClassName: "", cell: (g) => money(g.bookValueCents) },
+        { header: reportText('r.assets', 'Assets'), align: 'right', headClassName: "", cell: (g) => g.count },
+        { header: reportText('r.cost', 'Cost'), headClassName: "", align: 'right', cell: (g) => money(g.costCents) },
+        { header: reportText('r.depreciation', 'Depreciation'), headClassName: "", align: 'right', cell: (g) => money(g.depreciationCents) },
+        { header: reportText('r.book-value', 'Book value'), headClassName: "", align: 'right', cell: (g) => money(g.bookValueCents) },
       ]}
     /></ReportTableScroll>
     {!partial && report.rows.length === 0 && <p>{reportText('r.no-assets-acquired-and-held-through-this-date', 'No assets acquired and held through this date.')}</p>}</>}

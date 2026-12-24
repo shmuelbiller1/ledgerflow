@@ -9,6 +9,7 @@ import { peopleShared } from '../locales/areas/people-shared';
  * only (src/server/services/timeService.ts).
  */
 import type { DimensionNode } from '../types';
+import type { EntryOrigin } from './entryOrigin';
 
 export const TIME_KIND = 'timeEntry';
 export const RATES_KIND = 'timeRates';
@@ -36,6 +37,8 @@ export interface TimeEntry {
   /** U-11: the pay run that paid this time (an hourly employee's); then it is locked */
   paidRunId?: string | null;
   createdAt: string;
+  /** how the entry came in, so an app can correct only the time it recorded itself */
+  entryOrigin?: EntryOrigin;
   approvedBy?: string;
   approvedAt?: string;
 }

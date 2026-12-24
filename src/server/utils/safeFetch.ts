@@ -76,9 +76,6 @@ export function isPrivateOrReservedIPv4(ip: string): boolean {
   return false;
 }
 
-/**
- * Checks if an IPv6 address is in a private, loopback, link-local, or IPv4-mapped private range.
- */
 /** An IPv6 address as its 8 numeric hextets (a trailing dotted IPv4 counts as two), or null if malformed. */
 function expandIPv6(address: string): number[] | null {
   let text = address.replace(/^\[|\]$/g, '').split('%')[0];
@@ -100,59 +97,29 @@ function expandIPv6(address: string): number[] | null {
   return groups.map(g => Number.parseInt(g, 16));
 }
 
+/**
+ * PR-016: only public internet addresses pass. IPv6 hands those out from 2000::/3, so everything outside it
+ * (loopback, unspecified, unique local, link-local, site-local, multicast, and ranges not in use) is refused
+ * without a list to keep up to date. Inside it, the special ranges are refused too. An IPv6 address can also
+ * carry an IPv4 one, which the URL parser writes as hex, so that part is read from the expanded groups and
+ * judged as IPv4.
+ */
 export function isPrivateOrReservedIPv6(ip: string): boolean {
-  const normalized = ip.toLowerCase().trim();
-
-  // Loopback ::1
-  if (normalized === '::1' || normalized === '0:0:0:0:0:0:0:1') return true;
-
-  // Unspecified ::
-  if (normalized === '::' || normalized === '0:0:0:0:0:0:0:0') return true;
-
-  // Unique Local Address (fc00::/7 -> fc.. or fd..)
-  if (normalized.startsWith('fc') || normalized.startsWith('fd')) return true;
-
-  // Link-local unicast (fe80::/10)
-  if (normalized.startsWith('fe8') || normalized.startsWith('fe9') || normalized.startsWith('fea') || normalized.startsWith('feb')) {
-    return true;
-  }
-
-  // Multicast (ff00::/8)
-  if (normalized.startsWith('ff')) return true;
-
-  // PR-016: an IPv6 address can carry an IPv4 one. The URL parser writes the IPv4 part as hex
-  // (new URL('http://[::ffff:127.0.0.1]').hostname is '[::ffff:7f00:1]'), so read it from the
-  // expanded hextets, whichever way it was written: IPv4-mapped ::ffff:0:0/96, IPv4-compatible
-  // ::/96, NAT64 64:ff9b::/96 (last 32 bits) and 6to4 2002::/16 (bits 16-47).
-  const hextets = expandIPv6(normalized);
+  const hextets = expandIPv6(ip.toLowerCase().trim());
   if (!hextets) return true; // not a parseable IPv6 address: refuse rather than guess
   const v4At = (i: number) => `${hextets[i] >> 8}.${hextets[i] & 255}.${hextets[i + 1] >> 8}.${hextets[i + 1] & 255}`;
   const zeros = (from: number, to: number) => hextets.slice(from, to).every(h => h === 0);
-  if (zeros(0, 5) && hextets[5] === 0xffff) return isPrivateOrReservedIPv4(v4At(6));
-  if (zeros(0, 6)) return isPrivateOrReservedIPv4(v4At(6));
+
+  if (zeros(0, 5) && hextets[5] === 0xffff) return isPrivateOrReservedIPv4(v4At(6)); // IPv4-mapped ::ffff:0:0/96
+  if (zeros(0, 6)) return isPrivateOrReservedIPv4(v4At(6)); // IPv4-compatible ::/96, with :: and ::1
+  // NAT64 64:ff9b::/96. Its local-use sibling 64:ff9b:1::/48 is a private network and falls through to the refusal.
   if (hextets[0] === 0x64 && hextets[1] === 0xff9b && zeros(2, 6)) return isPrivateOrReservedIPv4(v4At(6));
-  if (hextets[0] === 0x2002) return isPrivateOrReservedIPv4(v4At(1));
 
-  // PR-016: the URL parser serializes the IPv4-compatible, NAT64 and 6to4 forms of an internal IPv4
-  // into IPv6 text that the mapped check above does not see. Extract the embedded IPv4 and test it.
-  // IPv4-compatible: ::a.b.c.d
-  const v4CompatMatch = normalized.match(/^::(\d+\.\d+\.\d+\.\d+)$/);
-  if (v4CompatMatch) {
-    return isPrivateOrReservedIPv4(v4CompatMatch[1]);
-  }
-  // NAT64 well-known prefix: 64:ff9b::a.b.c.d
-  const nat64Match = normalized.match(/^64:ff9b::(\d+\.\d+\.\d+\.\d+)$/);
-  if (nat64Match) {
-    return isPrivateOrReservedIPv4(nat64Match[1]);
-  }
-  // 6to4: 2002:<hextet>:<hextet>::  — the IPv4 is the two hextets after the prefix, big-endian.
-  const v6to4Match = normalized.match(/^2002:([0-9a-f]{1,4}):([0-9a-f]{1,4})/);
-  if (v6to4Match) {
-    const hex = (v6to4Match[1] + '0'.repeat(4)).slice(0, 4) + (v6to4Match[2] + '0'.repeat(4)).slice(0, 4);
-    const v4 = `${Number.parseInt(hex.slice(0, 2), 16)}.${Number.parseInt(hex.slice(2, 4), 16)}.${Number.parseInt(hex.slice(4, 6), 16)}.${Number.parseInt(hex.slice(6, 8), 16)}`;
-    return isPrivateOrReservedIPv4(v4);
-  }
-
+  if ((hextets[0] & 0xe000) !== 0x2000) return true; // outside 2000::/3
+  if (hextets[0] === 0x2002) return isPrivateOrReservedIPv4(v4At(1)); // 6to4 2002::/16
+  if (hextets[0] === 0x2001 && hextets[1] < 0x200) return true; // 2001::/23, protocol use (Teredo, ORCHID, benchmarks)
+  if (hextets[0] === 0x2001 && hextets[1] === 0xdb8) return true; // documentation
+  if (hextets[0] === 0x3fff && hextets[1] < 0x1000) return true; // documentation 3fff::/20
   return false;
 }
 
@@ -227,7 +194,7 @@ export async function resolveSafeTarget(
           throw new Error(`SSRF Prevention: Host ${hostname} resolves to forbidden IPv6 ${record.address}.`);
         }
       } else {
-        throw new Error(`SSRF Prevention: Host ${hostname} resolves to an unrecognised address ${record.address}.`);
+        throw new Error(`SSRF Prevention: Host ${hostname} resolves to an unrecognized address ${record.address}.`);
       }
       pinned ??= { url, address: record.address, family: record.family === 6 ? 6 : 4 };
     }

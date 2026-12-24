@@ -155,6 +155,19 @@ export function worldValuesOfPayload(value: unknown, ws: Pick<PeriodLockSettings
   return sawEntry ? inOrder(values) : WORLDS_UNKNOWN;
 }
 
+/**
+ * For a check that comes before the entry is made: the worlds the request itself names, or none. Only where the entry is
+ * checked again with its own labels before it is saved. A payment never says which company it is for; the invoices it pays do.
+ */
+export function namedWorlds(value: unknown, ws: Pick<PeriodLockSettings, 'dimensions'> | null | undefined): readonly string[] {
+  const said = worldValuesOfPayload(value, ws);
+  return said === WORLDS_UNKNOWN ? [] : said;
+}
+
+/** What a command's request says before its entry is made (`checksOwnWorlds`: its service checks the entry itself). */
+export const commandWorlds = (command: { checksOwnWorlds?: true }, input: unknown, ws: Pick<PeriodLockSettings, 'dimensions'> | null | undefined): PostingWorlds =>
+  (command.checksOwnWorlds ? namedWorlds(input, ws) : worldValuesOfPayload(input, ws));
+
 const spelled = (value: string) => value.normalize('NFC').toLowerCase().trim();
 
 /** Whether a value as written is the one this lock is for: its code or any of its names, in any case. */
@@ -188,16 +201,17 @@ export function postingLock(date: string | null | undefined, ws: PeriodLockSetti
   if (bookLock) return bookLock;
   const locks = ws.worldPeriodLocks && typeof ws.worldPeriodLocks === 'object' ? ws.worldPeriodLocks : null;
   const hasWorldLocks = Boolean(locks && Object.keys(locks).length > 0);
-  if (worlds === WORLDS_UNKNOWN) return hasWorldLocks ? { kind: 'world-unknown', through: '' } : null;
-  const list = Array.isArray(worlds) ? worlds : worlds ? [worlds] : [];
-  if (!list.length || !hasWorldLocks) return null;
+  const unknown = worlds === WORLDS_UNKNOWN;
+  const list = Array.isArray(worlds) ? worlds : worlds && !unknown ? [worlds] : [];
+  if ((!list.length && !unknown) || !hasWorldLocks) return null;
   // every lock the entry touches, by the value's code or any of its names; two values may share a name, and then both hold
   for (const world of inOrder(Object.keys(locks!))) {
     const own = locks![world];
-    if (!own || typeof own !== 'object' || !list.some(written => isLockOf(world, own, written))) continue;
+    if (!own || typeof own !== 'object' || (!unknown && !list.some(written => isLockOf(world, own, written)))) continue;
     // Carries the workspace's owner/roles: a per-world soft close blocks bookkeepers/viewers, not owners/accountants.
     const lock = lockForSettings(date, { ...own, uid: ws.uid, roles: ws.roles }, uid);
-    if (lock) return { ...lock, world };
+    // not said which world: refused only on a day that is closed for one of them
+    if (lock) return unknown ? { kind: 'world-unknown', through: lock.through, world } : { ...lock, world };
   }
   return null;
 }
@@ -207,7 +221,7 @@ export const MOVED_BOOKS = 'These books are read only: the business moved to ano
 
 export function lockMessage(date: string | null | undefined, lock: PostingLock): string {
   if (lock.kind === 'world-unknown') {
-    return 'Period Locked: this posting does not say which world it belongs to, and this workspace has per-world period locks. Add the world value or ask an owner to reopen that world.';
+    return `Period Locked: ${date ? `${date.slice(0, 10)} is` : 'the date is'} in a closed period for world ${lock.world} (closed through ${lock.through}), and this does not say which world it is for. Say which, choose a later date, or ask an owner to reopen that world.`;
   }
   if (lock.kind === 'moved') return MOVED_BOOKS;
   const when = date ? `${date.slice(0, 10)} is` : 'The date is';

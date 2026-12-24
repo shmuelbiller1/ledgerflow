@@ -12,6 +12,9 @@ import { CheckCircle2, ClipboardList } from 'lucide-react';
 import { toast } from 'sonner';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
+import { LoadedEntriesOnlyNote } from '../common/LoadedEntriesOnlyNote';
+import { useBalanceEntries } from '../../hooks/useBalanceEntries';
+import { monthEnd } from '../../lib/periodLock';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { formatCurrency } from '../../lib/utils';
 import {
@@ -49,13 +52,14 @@ async function saveWorkpaper(account: ChartAccount, next: ChartAccount): Promise
 export default function WorkpapersPanel({ month, currency }: { month: string; currency?: string }) {
   const t = useArea(closeWords);
   const accounts = useLedgerStore(s => s.accounts);
-  const transactions = useLedgerStore(s => s.transactions);
   const updateAccount = useLedgerStore(s => s.updateAccount);
   const role = useCurrentRole();
   const user = useAuthStore(s => s.user);
   // the chartAccounts policy lets owners and accountants write; everyone else reads
   const canWrite = role === 'owner' || role === 'accountant';
   const problem = workpaperMonthProblem(month);
+  // the balances carry the entries that are too old to be loaded, as the general ledger's do
+  const { entries: transactions, serverAsOf } = useBalanceEntries(useLedgerStore(s => s.transactions), problem ? undefined : monthEnd(month));
   const result = useMemo(
     () => (problem ? null : buildWorkpapers({ accounts: accounts || [], transactions: transactions || [], month, homeCurrency: currency })),
     [accounts, transactions, month, problem, currency],
@@ -119,6 +123,7 @@ export default function WorkpapersPanel({ month, currency }: { month: string; cu
         <p className="text-sm text-[var(--muted)]">{t('workpapersPanel.reviewed', { reviewedCount, count: rows.length })}</p>
       </div>
 
+      {!serverAsOf && <LoadedEntriesOnlyNote testId="workpapers-loaded-only" what={t('workpapersPanel.workpapers')} />}
       {rows.length === 0 ? (
         <p className="text-sm text-[var(--muted)]">{t('workpapersPanel.noAccountHasBalanceEnd', { monthLabel: monthTitle(month) })}</p>
       ) : (

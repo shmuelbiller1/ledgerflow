@@ -10,10 +10,11 @@ import type { RecordingLimit } from '../lib/scheduledWork';
 import { recordingLimitOn } from '../lib/scheduledWork';
 import { convertMinorUnits } from '../lib/currencyMinorUnits';
 import {
-  RECORDING_ALLOWED_WITHOUT_AMOUNT, RECORDING_ALLOWED_WITH_AMOUNT, RECORDING_CORRECTION_COMMANDS,
-  DEFAULT_RECORDING_GROUPS, RECORDING_ALLOWED_WHEN_SWITCHED_ON, recordingGroupOf, recordingGroupsOf, recordingRuleOf,
+  CORRECTION_OWN_WORK_WAIT, RECORDING_ALLOWED_WITHOUT_AMOUNT, RECORDING_ALLOWED_WITH_AMOUNT, RECORDING_CORRECTION_COMMANDS,
+  DEFAULT_RECORDING_GROUPS, RECORDING_ALLOWED_WHEN_SWITCHED_ON, correctionOriginProblem, recordingGroupOf, recordingGroupsOf, recordingRuleOf,
 } from '../lib/recordingRules';
 import { partnerMayRecordCommand, stepMayRecordAlone, agentRecordingSchema, nextAgentRecordingSwitch } from '../server/services/partnerRecording';
+import { correctionOwnWorkProblem } from '../server/services/recordingCorrections';
 import { paymentReceiveInput } from '../server/commands/payments';
 import { estimateSaveInput } from '../server/commands/estimates';
 import { documentSaveInput } from '../server/commands/attachments';
@@ -33,10 +34,44 @@ const records = new Map<string, Record<string, unknown>>([
   ['bills/bill_usd150', { workspaceId: 'ws_1', currency: 'USD', exchangeRate: 150 }],
   ['invoices/inv_usd0306', { workspaceId: 'ws_1', currency: 'USD', exchangeRate: 0.306 }],
   ['bills/bill_usd0306', { workspaceId: 'ws_1', currency: 'USD', exchangeRate: 0.306 }],
+  ['transactions/tx_own', { workspaceId: 'ws_1', currency: HOME, totalAmountCents: 3000, date: '2026-03-20',
+    entryOrigin: { via: 'app_record', appId: 'grant_1', app: 'App', through: 'App', switchedOnBy: 'owner' } }],
+  ['transactions/tx_person', { workspaceId: 'ws_1', currency: HOME, totalAmountCents: 3000, date: '2026-03-20',
+    entryOrigin: { via: 'person' } }],
+  ['transactions/tx_other', { workspaceId: 'ws_1', currency: HOME, totalAmountCents: 3000, date: '2026-03-20',
+    entryOrigin: { via: 'app_record', appId: 'grant_2', app: 'App', through: 'App', switchedOnBy: 'owner' } }],
+  // a JPY 15,000 entry stored in USD books: totalAmountCents is 10,050 home cents, the lines are 15,000 yen
+  ['transactions/tx_jpy_lines', { workspaceId: 'ws_1', currency: 'JPY', exchangeRate: 0.0067, totalAmountCents: 10050, date: '2026-03-20',
+    entryOrigin: { via: 'app_record', appId: 'grant_1', app: 'App', through: 'App', switchedOnBy: 'owner' },
+    lines: [
+      { accountId: 'exp', amountCents: 15000, debitCents: 15000, creditCents: 0 },
+      { accountId: 'cash', amountCents: -15000, debitCents: 0, creditCents: 15000 },
+    ] }],
+  ['transactions/tx_jpy_total', { workspaceId: 'ws_1', currency: 'JPY', exchangeRate: 0.0067, totalAmountCents: 10050, date: '2026-03-20',
+    entryOrigin: { via: 'app_record', appId: 'grant_1', app: 'App', through: 'App', switchedOnBy: 'owner' } }],
+  // own-work entries for the larger-of-before-and-after rule, in USD, JPY and KWD books
+  ...([['usd', 1], ['jpy', 150], ['kwd', 0.306]] as const).flatMap(([name, rate]) => {
+    const ownOrigin = { via: 'app_record', appId: 'grant_1', app: 'App', through: 'App', switchedOnBy: 'owner' };
+    const entry = (cents: number) => ({ workspaceId: 'ws_1', currency: 'USD', exchangeRate: rate, date: '2026-03-20', entryOrigin: ownOrigin,
+      lines: [{ accountId: 'exp', amountCents: cents }, { accountId: 'cash', amountCents: -cents }] });
+    return [[`transactions/tx_max_${name}`, entry(500000)], [`transactions/tx_small_${name}`, entry(1000)]] as Array<[string, Record<string, unknown>]>;
+  }),
+  ['transactions/tx_balanced', { workspaceId: 'ws_1', currency: HOME, totalAmountCents: 600, date: '2026-03-20',
+    entryOrigin: { via: 'app_record', appId: 'grant_1', app: 'App', through: 'App', switchedOnBy: 'owner' },
+    lines: [{ accountId: 'exp', amountCents: 600 }, { accountId: 'cash', amountCents: -600 }] }],
+  // entries whose currency changes in a correction
+  ['transactions/tx_change_100', { workspaceId: 'ws_1', currency: 'USD', exchangeRate: 1, totalAmountCents: 10000, date: '2026-03-20',
+    entryOrigin: { via: 'app_record', appId: 'grant_1', app: 'App', through: 'App', switchedOnBy: 'owner' },
+    lines: [{ accountId: 'exp', amountCents: 10000 }, { accountId: 'cash', amountCents: -10000 }] }],
+  ['transactions/tx_change_5', { workspaceId: 'ws_1', currency: 'USD', exchangeRate: 1, totalAmountCents: 500, date: '2026-03-20',
+    entryOrigin: { via: 'app_record', appId: 'grant_1', app: 'App', through: 'App', switchedOnBy: 'owner' },
+    lines: [{ accountId: 'exp', amountCents: 500 }, { accountId: 'cash', amountCents: -500 }] }],
 ]);
+const emptyQuery = { where: () => emptyQuery, get: async () => ({ docs: [] }) };
 const db = {
   collection: (name: string) => ({
     doc: (id: string) => ({ get: async () => ({ data: () => records.get(`${name}/${id}`) }) }),
+    where: () => emptyQuery,
   }),
 } as unknown as Firestore;
 
@@ -108,7 +143,10 @@ describe('recording rules (docs/PLAN.md §21)', () => {
     ]);
     for (const name of RECORDING_ALLOWED_WITH_AMOUNT) assert.equal(recordingRuleOf(name), 'amount', name);
     for (const name of RECORDING_ALLOWED_WITHOUT_AMOUNT) assert.equal(recordingRuleOf(name), 'no_amount', name);
-    for (const name of RECORDING_CORRECTION_COMMANDS) assert.equal(recordingRuleOf(name), 'correction', name);
+    for (const name of RECORDING_CORRECTION_COMMANDS) {
+      assert.equal(recordingRuleOf(name), 'correction', name);
+      assert.equal(recordingGroupOf(name), 'corrections', name);
+    }
     for (const name of [...RECORDING_ALLOWED_WITH_AMOUNT, ...RECORDING_ALLOWED_WITHOUT_AMOUNT, ...RECORDING_CORRECTION_COMMANDS]) {
       assert.ok(recordingGroupOf(name), `${name} has a group`);
     }
@@ -121,7 +159,7 @@ describe('recording rules (docs/PLAN.md §21)', () => {
     }
     // kinds with their own switch, off until the owner turns it on
     assert.deepEqual([...RECORDING_ALLOWED_WHEN_SWITCHED_ON], ['customer.create', 'vendor.create', 'chartaccount.create', 'autorule.create']);
-    assert.deepEqual(recordingGroupsOf(undefined), ['sales', 'bills', 'payments', 'bankEntries', 'stock', 'projects', 'details']);
+    assert.deepEqual(recordingGroupsOf(undefined), ['sales', 'bills', 'payments', 'bankEntries', 'stock', 'projects', 'details', 'corrections']);
     assert.deepEqual(recordingGroupsOf(['parties', 'payroll', 'sales']), ['sales', 'parties'], 'an unknown name never opens anything');
     for (const name of RECORDING_ALLOWED_WHEN_SWITCHED_ON) assert.equal(DEFAULT_RECORDING_GROUPS.includes(recordingGroupOf(name)!), false, name);
     const plain = { name: 'Orchid Print Shop', email: 'hello@orchid.test', status: 'active' };
@@ -132,10 +170,97 @@ describe('recording rules (docs/PLAN.md §21)', () => {
     }
     assert.equal(partnerMayRecordCommand('autorule.create', { rule: { action: { setAccountId: 'a' } } }), true);
     assert.equal(partnerMayRecordCommand('autorule.create', { rule: { action: { deleteTransaction: true } } }), false);
-    // one correction (undo) name per group waits until the own-work check is built
+    // a correction name is allowed in its group now; the own-work check runs when a connection records it
     for (const name of ['invoice.update', 'bill.update', 'journal.reverse', 'inventory.undodelivery', 'time.update']) {
-      assert.equal(partnerMayRecordCommand(name), false, name);
+      assert.equal(partnerMayRecordCommand(name), true, name);
     }
+  });
+
+  test('a correction records only the same connection’s own entry; a person’s or another app’s entry waits', async () => {
+    const app = { appId: 'grant_1', app: 'App' };
+    const edit = (id: string) => step('journal.edit', { id, partialUpdate: { notes: 'checked' } });
+    assert.equal(partnerMayRecordCommand('journal.edit', edit('tx_own').input), true);
+    const own = await stepMayRecordAlone(db, 'ws_1', HOME, edit('tx_own'), limit(), [], { dayRate: dayRate(1), app });
+    assert.equal(own.ok, true, own.reason);
+    assert.equal(own.convertedCents, 3000);
+    const person = await stepMayRecordAlone(db, 'ws_1', HOME, edit('tx_person'), limit(), [], { dayRate: dayRate(1), app });
+    assert.equal(person.ok, false);
+    assert.equal(person.reason, CORRECTION_OWN_WORK_WAIT);
+    const other = await stepMayRecordAlone(db, 'ws_1', HOME, edit('tx_other'), limit(), [], { dayRate: dayRate(1), app });
+    assert.equal(other.ok, false);
+    assert.equal(other.reason, CORRECTION_OWN_WORK_WAIT, 'the same name on another connection is still another app');
+    const noApp = await stepMayRecordAlone(db, 'ws_1', HOME, edit('tx_own'), limit(), [], { dayRate: dayRate(1) });
+    assert.equal(noApp.ok, false);
+    assert.equal(noApp.reason, CORRECTION_OWN_WORK_WAIT);
+    const offGroup = await stepMayRecordAlone(db, 'ws_1', HOME, edit('tx_own'), limit(), [], { dayRate: dayRate(1), app, groups: ['sales'] });
+    assert.equal(offGroup.ok, false, 'the correction still needs its own group turned on');
+  });
+
+  test('a correction waits after a person changes or approves its target', async () => {
+    const app = { appId: 'grant_1', app: 'App' };
+    const ownOrigin = { via: 'app_record', appId: 'grant_1', app: 'App', through: 'App', switchedOnBy: 'owner' };
+    assert.equal(correctionOriginProblem({ entryOrigin: ownOrigin }, app), null);
+    assert.equal(correctionOriginProblem({ entryOrigin: ownOrigin, approvedBy: 'owner', approvedAt: '2026-03-21T00:00:00.000Z' }, app), CORRECTION_OWN_WORK_WAIT);
+    assert.equal(correctionOriginProblem({ entryOrigin: ownOrigin, kind: 'timeEntry', status: 'approved' }, app), CORRECTION_OWN_WORK_WAIT);
+    assert.equal(correctionOriginProblem({ entryOrigin: ownOrigin, kind: 'timeEntry', status: 'open' }, app), null);
+    const read = { entries: [{ id: 'tx', data: { entryOrigin: ownOrigin } }], missing: false };
+    assert.equal(correctionOwnWorkProblem({ ...read, history: [{ id: 'a1', data: { details: { entryOrigin: { via: 'person' } } } }] }, app), CORRECTION_OWN_WORK_WAIT);
+    assert.equal(correctionOwnWorkProblem({ ...read, history: [{ id: 'a2', data: { details: { entryOrigin: ownOrigin } } }] }, app), null);
+  });
+
+  test('a correction counts one side of balanced lines and keeps stored home totals in the books’ currency', async () => {
+    const app = { appId: 'grant_1', app: 'App' };
+    const edit = (id: string) => step('journal.edit', { id, partialUpdate: { description: 'Changed' } });
+    // a full journal edit with explicit debit and credit lines: a $6 debit and $6 credit count as $6, not $12
+    const balanced = step('journal.edit', { id: 'tx_balanced', transaction: { date: '2026-03-20', description: 'Paper', currency: HOME,
+      lines: [{ accountId: 'exp', debitCents: 600, creditCents: 0 }, { accountId: 'cash', debitCents: 0, creditCents: 600 }] } });
+    const balancedAnswer = await stepMayRecordAlone(db, 'ws_1', HOME, balanced, limit(600), [], { dayRate: dayRate(1), app });
+    assert.equal(balancedAnswer.ok, true, balancedAnswer.reason);
+    assert.equal(balancedAnswer.convertedCents, 600);
+    // description-only edit on a JPY entry: the 15,000 yen lines convert to 10,050 USD cents, not 10,050 yen
+    const linesAnswer = await stepMayRecordAlone(db, 'ws_1', HOME, edit('tx_jpy_lines'), limit(10050), [], { dayRate: dayRate(0.0067), app });
+    assert.equal(linesAnswer.ok, true, linesAnswer.reason);
+    assert.equal(linesAnswer.convertedCents, 10050);
+    // no lines: stored totalAmountCents is already home currency, so it is not converted again
+    const totalAnswer = await stepMayRecordAlone(db, 'ws_1', HOME, edit('tx_jpy_total'), limit(10050), [], { dayRate: dayRate(undefined), app });
+    assert.equal(totalAnswer.ok, true, totalAnswer.reason);
+    assert.equal(totalAnswer.convertedCents, 10050);
+  });
+
+  test('a correction counts the larger of the stored entry and the change, in USD, JPY and KWD books', async () => {
+    const app = { appId: 'grant_1', app: 'App' };
+    const edit = (id: string, cents: number, currency = 'USD', exchangeRate?: number) => step('journal.edit', {
+      id, transaction: { date: '2026-03-20', description: 'Changed', currency, ...(exchangeRate === undefined ? {} : { exchangeRate }),
+        lines: [{ accountId: 'exp', amountCents: cents }, { accountId: 'cash', amountCents: -cents }] },
+    });
+    const books = [['usd', 'USD', 1], ['jpy', 'JPY', 150], ['kwd', 'KWD', 0.306]] as const;
+    for (const [name, home, rate] of books) {
+      const cap = (cents: number): RecordingLimit => ({ ...limit(cents), currency: home });
+      const options = { dayRate: dayRate(rate), app };
+      // 5,000 to 10 waits: the stored entry is still above the limit
+      const down = await stepMayRecordAlone(db, 'ws_1', home, edit(`tx_max_${name}`, 1000), cap(10000), [], options);
+      assert.equal(down.ok, false, `${home}: 5,000 to 10 waits`);
+      assert.equal(down.code, 'amount', `${home}: 5,000 to 10 waits for the amount`);
+      // 10 to 5,000 waits: the change is above the limit
+      const up = await stepMayRecordAlone(db, 'ws_1', home, edit(`tx_small_${name}`, 500000), cap(10000), [], options);
+      assert.equal(up.ok, false, `${home}: 10 to 5,000 waits`);
+      assert.equal(up.code, 'amount', `${home}: 10 to 5,000 waits for the amount`);
+      // 10 to 12 records, and counts the converted new amount
+      const small = await stepMayRecordAlone(db, 'ws_1', home, edit(`tx_small_${name}`, 1200), cap(10000), [], options);
+      assert.equal(small.ok, true, `${home}: 10 to 12 records: ${small.reason}`);
+      assert.equal(small.convertedCents, convertMinorUnits(1200, rate, 'USD', home), `${home}: the larger amount in the books’ currency`);
+    }
+    // the entry changes currency: the stored USD 100 is the larger side, even when the new JPY amount is small
+    const changedDown = await stepMayRecordAlone(db, 'ws_1', HOME, edit('tx_change_100', 1500, 'JPY', 0.0067), limit(5000), [], { dayRate: dayRate(0.0067), app });
+    assert.equal(changedDown.ok, false, 'USD 100 to JPY 1,500 waits: the stored entry is above the limit');
+    assert.equal(changedDown.code, 'amount');
+    // the new side is converted in the new currency: USD 5 to JPY 15,000 at 0.0067 is USD 100.50
+    const changedUp = await stepMayRecordAlone(db, 'ws_1', HOME, edit('tx_change_5', 15000, 'JPY', 0.0067), limit(12000), [], { dayRate: dayRate(0.0067), app });
+    assert.equal(changedUp.ok, true, `USD 5 to JPY 15,000 records under USD 120: ${changedUp.reason}`);
+    assert.equal(changedUp.convertedCents, 10050, 'the new JPY amount converts to the books’ currency once');
+    const changedTooHigh = await stepMayRecordAlone(db, 'ws_1', HOME, edit('tx_change_5', 15000, 'JPY', 0.0067), limit(10000), [], { dayRate: dayRate(0.0067), app });
+    assert.equal(changedTooHigh.ok, false, 'USD 5 to JPY 15,000 waits under USD 100: the new amount is above the limit');
+    assert.equal(changedTooHigh.code, 'amount');
   });
 
   test('each allowed amount name records inside the limit and waits above it', async () => {
@@ -345,7 +470,7 @@ describe('recording rules (docs/PLAN.md §21)', () => {
   test('groups are read from the connection; the day limit is kept as an optional whole limit', async () => {
     assert.equal(recordingGroupOf('invoice.create'), 'sales');
     assert.equal(recordingGroupOf('journal.create'), 'bankEntries');
-    assert.equal(recordingGroupOf('invoice.update'), 'sales');
+    assert.equal(recordingGroupOf('invoice.update'), 'corrections');
     assert.equal(recordingGroupOf('invoice.delete'), null);
     const offBillSpread = await stepMayRecordAlone(db, 'ws_1', HOME, amountSteps['bill.spread']!(1000), limit(), [], { dayRate: dayRate(1), groups: ['sales'] });
     assert.equal(offBillSpread.ok, false, 'bill.spread waits when bills is off');

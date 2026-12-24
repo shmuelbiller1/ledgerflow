@@ -102,12 +102,15 @@ const shortHeader = (value: string | null | undefined) => (value && /^[\w.-]{1,8
 export function openAiCompatibleClient(options: { baseUrl: string; apiKey?: string; fetchImpl?: typeof fetch; timeoutMs?: number }): ModelClient {
   const doFetch = options.fetchImpl ?? fetch;
   return { models: { async generateContent(req) {
-    const config = (req.config ?? {}) as { systemInstruction?: string; tools?: Array<{ functionDeclarations?: FunctionDeclaration[] }>; responseMimeType?: string; responseJsonSchema?: unknown; abortSignal?: AbortSignal; toolConfig?: { functionCallingConfig?: { mode?: string } } };
+    const config = (req.config ?? {}) as { systemInstruction?: string; maxOutputTokens?: number; reasoningEffort?: string; tools?: Array<{ functionDeclarations?: FunctionDeclaration[] }>; responseMimeType?: string; responseJsonSchema?: unknown; abortSignal?: AbortSignal; toolConfig?: { functionCallingConfig?: { mode?: string } } };
     const declarations = (config.tools ?? []).flatMap(t => t.functionDeclarations ?? []);
     const body = {
       model: req.model,
       messages: toChatMessages(String(config.systemInstruction ?? ''), (req.contents ?? []) as Content[]),
       ...(declarations.length ? { tools: toChatTools(declarations) } : {}),
+      // an answer without a limit makes the provider set money aside for the longest one
+      ...(config.maxOutputTokens ? { max_completion_tokens: config.maxOutputTokens } : {}),
+      ...(config.reasoningEffort ? { reasoning_effort: config.reasoningEffort } : {}),
       // Gemini's "no function calls" setting: the tools stay (the history refers to them), none may be called
       ...(declarations.length && config.toolConfig?.functionCallingConfig?.mode === 'NONE' ? { tool_choice: 'none' } : {}),
       // a JSON reply was asked for (receipt reading): the schema when given, else JSON mode

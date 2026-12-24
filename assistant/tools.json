@@ -2540,6 +2540,13 @@
           },
           "postingDay": {
             "type": "string"
+          },
+          "opened": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
           }
         },
         "required": [
@@ -3168,7 +3175,6 @@
                 ]
               },
               "currency": {
-                "default": "USD",
                 "type": "string"
               },
               "exchangeRate": {
@@ -6953,6 +6959,13 @@
               "reason"
             ],
             "additionalProperties": false
+          },
+          "opened": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
           }
         },
         "required": [
@@ -11775,7 +11788,6 @@
                 ]
               },
               "currency": {
-                "default": "USD",
                 "type": "string"
               },
               "exchangeRate": {

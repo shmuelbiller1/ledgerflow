@@ -138,7 +138,7 @@
   "savedViewsManagerModal.badgeColor": "Badge color",
   "savedViewsManagerModal.bankEntity": "Bank / Entity",
   "savedViewsManagerModal.closeSavedViewsDialog": "Close saved views dialog",
-  "savedViewsManagerModal.colour": "Colour {c}",
+  "savedViewsManagerModal.colour": "Color {c}",
   "savedViewsManagerModal.configuredViews": "Configured Views ({count})",
   "savedViewsManagerModal.configureMultipleDefaultViewsCustomized": "Configure multiple default views, customized search filters, and live monetary balance tracking.",
   "savedViewsManagerModal.createCustomView": "Create Custom View",

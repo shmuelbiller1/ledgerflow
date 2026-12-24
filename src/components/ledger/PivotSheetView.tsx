@@ -469,16 +469,8 @@ export function PivotSheetView({ homeCurrency, layouts, saveCurrentLayout, apply
       {/* Spreadsheet Status Footer */}
       <div className="h-11 bg-[var(--surface)] border-t border-[var(--line)] px-6 sm:px-8 flex items-center justify-between text-[var(--faint)] font-mono text-xs shrink-0">
          <div className="flex items-center gap-6">
-            <div className="flex items-center gap-2">
-               <span className="w-1.5 h-1.5 bg-[var(--pos)] rounded-full animate-pulse" />
-               <span className="text-[var(--faint)] font-bold uppercase tracking-wider">{words('pivotSheetView.computationalMatrixEngineLive')}</span>
-            </div>
-            <span className="hidden sm:inline">{words('pivotSheetView.rowsItems', { count: transactions.length })}</span>
-            <span className="hidden sm:inline">{words('pivotSheetView.groupsModes', { count: pivotMode === 'flat' ? groupedData.length : matrixData.rows.length })}</span>
-         </div>
-         <div className="flex items-center gap-4 text-[var(--muted)]">
-            <span>{words('pivotSheetView.zoom100')}</span>
-            <span>{words('pivotSheetView.domGridV3')}</span>
+            <span>{words('pivotSheetView.rowsItems', { count: transactions.length })}</span>
+            <span>{words('pivotSheetView.groupsModes', { count: pivotMode === 'flat' ? groupedData.length : matrixData.rows.length })}</span>
          </div>
       </div>
 

@@ -37,7 +37,6 @@ import { NUMBER_EXPLAINER_ALGO } from './number-explainer';
 import { LOCALIZED_FORENSICS_ALGO } from './localized-forensics';
 import { CONTINUOUS_CLOSE_ALGO } from './continuous-close';
 import { CROSS_DIMENSION_INFERENCE_ALGO } from './cross-dimension-inference';
-import { SHARED_TRANSACTION_IDENTITY_ALGO } from './shared-transaction-identity';
 import { MONTE_CARLO_ALGO } from './monte-carlo';
 import { ALTMAN_Z_SCORE_ALGO } from './altman-z-score';
 import { CURRENCY_EXPOSURE_ALGO } from './currency-exposure';
@@ -122,7 +121,6 @@ export const FINANCIAL_ALGORITHMS: Record<string, AlgorithmDefinition> = {
   'moat_1': LOCALIZED_FORENSICS_ALGO,
   'moat_2': CONTINUOUS_CLOSE_ALGO,
   'moat_3': CROSS_DIMENSION_INFERENCE_ALGO,
-  'moat_4': SHARED_TRANSACTION_IDENTITY_ALGO,
 
   // Niche Daily Tools
   'niche_1': LOAN_AMORTIZATION_ALGO,

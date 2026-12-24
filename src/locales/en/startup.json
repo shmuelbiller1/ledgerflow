@@ -25,6 +25,7 @@
   "cookieConsent.usesEssentialStorageKeepYou": "{product} uses essential storage to keep you signed in and remember your settings. Accept All also lets {product} send automatic crash reports to help fix errors. Essential Only keeps them off. You can change this in Settings → Security.",
   "cookieConsent.yourBrowserCouldntSaveChoice": "Your browser couldn't save the choice. Automatic crash reports are off in this tab.",
   "fallbackBoundary.applicationEncounteredUnexpectedErrorPlease": "The application encountered an unexpected error. Please reload the interface.",
+  "fallbackBoundary.newVersionReady": "A new version of {product} is ready. Reload the page to use it.",
   "fallbackBoundary.reloadApplication": "Reload Application",
   "fallbackBoundary.systemExceptionDetected": "System Exception Detected",
   "fallbackBoundary.unknownRenderingException": "Unknown rendering exception",
@@ -81,7 +82,7 @@
   "passwordPolicy.useLeastCharacters": "Use at least {minPasswordLength} characters",
   "passwordPolicy.useMost128Characters": "Use at most 128 characters",
   "pwaUpdateManager.newVersionReady": "A new version of {product} is ready.",
-  "pwaUpdateManager.saveAnyOpenWorkThen": "Save any open work, then update when convenient.",
+  "pwaUpdateManager.saveAnyOpenWorkThen": "You can keep working. It opens by itself the next time you load the page.",
   "pwaUpdateManager.updateNow": "Update now",
   "runCommand.answerFromServerWasCut": "The answer from the server was cut off. Try again.",
   "runCommand.serverAnswered": "The server answered {status}",
@@ -124,5 +125,6 @@
   "txFilters.validationFailedLinesBalanceForeign": "Validation Failed: the lines balance in the foreign currency but differ by {residual} cents in the home currency (different rates) — add an exchange-difference line",
   "dimensionUtils.individualSplitWeightAllocationsMust": "Individual split weight allocations must be between 0% (0.0) and 100% (1.0).",
   "dimensionUtils.splitWeightsSumButMust": "Split weights sum to {roundedSum}%, but must total exactly 100%.",
-  "app.messages": "Messages"
+  "app.messages": "Messages",
+  "app.closeMessage": "Close message"
 }

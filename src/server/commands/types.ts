@@ -121,6 +121,11 @@ export interface CommandDefinition<Schema extends z.ZodType = z.ZodType, Result 
   apiKeyScope?: ApiKeyCommandScope;
   /** Dot path into the validated input; the runner checks this date against the workspace period lock. */
   dated?: string;
+  /**
+   * The command's service checks the entry it makes against the closed months of single companies (`postingLock` with the
+   * entry's own labels). The request itself need not say the company then: a payment cannot, the invoices it pays do.
+   */
+  checksOwnWorlds?: true;
   /** Resolve an effective date when the command's input omits one (for example, today's workspace-local date). */
   resolveDate?(ctx: Omit<CommandContext, 'prepared' | 'afterCommit'>, input: z.output<Schema>): string | undefined;
   capacity?: MeteredResource;

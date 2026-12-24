@@ -32,6 +32,7 @@ import { featureNavigation } from '../../lib/floFeatureNavigation';
 import { featureCatalog } from '../../lib/featureCatalog';
 import { runFeatureAction } from '../../lib/featureActions';
 import { featureSearch } from '../../locales/areas/featureSearch';
+import { sendOnEnter } from '../../lib/sendOnEnter';
 
 type Message = ChatMessage;
 
@@ -181,6 +182,8 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
     // what is on screen before this question: Flo follows its own last question even with memory off
     const recent = screenChat(messages);
     setMessages(previous => [...previous, userMessage]);
+    // the box is free at once: the next question can be written while Flo answers
+    setQuestion('');
     try {
       // no draft open yet: open one now, so the first question just works (Flo agent-first, #1067)
       let draft = sandboxId;
@@ -200,8 +203,9 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
       const recording = safeFloRecording(result.recording);
       const reply: Message = { id: session.nextId(), role: 'assistant', text: result.answer, ...(recording ? { recording } : {}), source: answerSource(result), ...(links.length ? { links } : {}), ...(figures.length ? { figures } : {}), ...(result.executionId ? { executionId: result.executionId } : {}) };
       setMessages(previous => [...previous, reply]);
-      setQuestion('');
     } catch (err) {
+      // back in the box to try again, unless the next question is being written there
+      if (!session.getSnapshot().question.trim()) setQuestion(question);
       const reason = assistantErrorText(err, t, language, 'The assistant could not answer.');
       setError(canOpenDraft ? t('{reason} A draft may have been created; check Assistant drafts before retrying.', { reason }) : reason);
     } finally {
@@ -285,7 +289,7 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
       onChanged={() => { setDraftTick(t => t + 1); setListTick(t => t + 1); }} />}
     <form onSubmit={event => void ask(event)} className="space-y-2">
       <label htmlFor={`${id}-question`} className="text-sm font-semibold">{t('Your question')}</label>
-      <textarea id={`${id}-question`} value={question} onChange={e => setQuestion(e.target.value)} maxLength={2000} rows={3} disabled={busy || draftBusy} placeholder={canOpenDraft ? t('Ask about your books, or describe a draft…') : t('Ask about your books…')} className="input-field w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] p-3 text-[var(--text)] disabled:opacity-50" />
+      <textarea id={`${id}-question`} value={question} onChange={e => setQuestion(e.target.value)} onKeyDown={sendOnEnter(event => event.currentTarget.form?.requestSubmit())} enterKeyHint="send" maxLength={2000} rows={3} disabled={draftBusy} placeholder={canOpenDraft ? t('Ask about your books, or describe a draft…') : t('Ask about your books…')} className="input-field w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] p-3 text-[var(--text)] disabled:opacity-50" />
       {preservePage && <div className="space-y-2 rounded-lg border border-[var(--line)] p-3">
         <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold"><span className="relative inline-flex h-11 w-11 shrink-0 items-center justify-center">
           <input type="checkbox" className="peer absolute inset-0 m-0 h-11 w-11 cursor-pointer opacity-0" checked={sharePage} onChange={e => { setSharePage(e.target.checked); if (!e.target.checked) setPageText(null); }} />

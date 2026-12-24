@@ -40,6 +40,7 @@ test('the selection is the unit tests that name a document, not the ones that me
     'src/tests/security-sec7-control-catalog.test.ts',
     'src/tests/stage6-footprint-optimization.test.ts',
     'src/tests/vercel-ignore-boundary.test.ts',
+    'src/tests/version-files.test.ts',
   ]);
 });
 

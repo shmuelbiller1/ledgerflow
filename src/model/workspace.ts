@@ -16,7 +16,7 @@ import type { AlertSettings, AlertsSent } from '../lib/bookAlerts';
 import type { NotificationType } from '../lib/notifications';
 import type { ScheduledWorkflows } from '../lib/scheduledWork';
 import type { CustomFieldDef } from '../lib/customFields';
-import type { EntityMetadata, DimensionDefinition, Transaction } from './ledger';
+import type { EntityMetadata, DimensionDefinition } from './ledger';
 
 // Workspaces, people and the app: members, invites, notifications, audit log, dashboards, partners.
 // Part of src/types.ts (F-10): import from '../types' as before; it re-exports this file.
@@ -327,74 +327,5 @@ export interface User {
 }
 
 export type UserProfile = User;
-
-export interface AnalyticalMetrics {
-  kpis: {
-    revenue: number;
-    prevRevenue: number;
-    expenses: number;
-    prevExpenses: number;
-    netCash: number;
-    prevNetCash: number;
-    burnRate: number;
-    prevBurnRate: number;
-    totalCash: number;
-    runwayMonths: number;
-    healthScore: number;
-    complianceScore: number;
-    volatility: number;
-    cashVelocity: number;
-    concentrationIndex: number;
-    grossMargin: number;
-    operatingMargin: number;
-    currentRatio: number;
-    quickRatio: number;
-    yieldEfficiency: number;
-    prevHealthScore?: number;
-    monteCarloRunway?: { confidence95: number; confidence50: number; failureProbability: number };
-    correlations?: { pairs: { a: string; b: string; score: number; lag: number }[] };
-  };
-  trends: {
-    revenue: number;
-    expenses: number;
-    netCash: number;
-    burnRate: number;
-  };
-  timeSeries: {
-    date: string;
-    inflow: number;
-    outflow: number;
-    balance: number;
-    net: number;
-  }[];
-  allocations: {
-    name: string;
-    value: number;
-  }[];
-  recentActivity: Transaction[];
-  anomalies: {
-    transactionId: string;
-    score: number; // 0-1
-    reason: string;
-    zScore?: number;
-    signature?: string;
-  }[];
-  periodicity: {
-    period: number;
-    confidence: number;
-    label: string;
-  }[];
-  graphCentrality: {
-    id: string;
-    name: string;
-    score: number;
-    type: 'account' | 'merchant';
-  }[];
-  layerStatus: {
-    name: string;
-    status: 'active' | 'standby' | 'error';
-    algorithm: string;
-  }[];
-}
 
 export type AppTab = string;

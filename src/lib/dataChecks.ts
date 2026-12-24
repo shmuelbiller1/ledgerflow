@@ -20,6 +20,7 @@ import { formatCurrency } from './moneyFormat';
 import { openingDebitCents, resolveAccountRole } from './accountUtils';
 import type { RecordType } from './recordLinks';
 import { ledgerKeyOfCollection } from './ledgerCollections';
+import { amountMoved } from './openParts';
 import { booksShared } from '../locales/areas/books-shared';
 
 export { RECORD_TABS } from './recordLinks';
@@ -402,7 +403,7 @@ export const DATA_CHECKS: DataCheck[] = [
         // a payment at another day's rate books the difference as exchange gain or loss: not compared
         if (p.paymentExchangeRate) return [];
         const expected = convertMinorUnits(p.amountCents || 0, p.exchangeRate && p.exchangeRate > 0 ? p.exchangeRate : 1, p.currency || baseCurrency, baseCurrency);
-        const booked = Math.round(Number(entry.totalAmountCents) || 0);
+        const booked = Math.round(amountMoved(entry));
         if (booked === expected) return [];
         return [{ id: `payment-ledger-${p.id}`, checkId: 'payment-ledger', severity: 'high' as const,
           title: booksShared.t('dataChecks.paymentItsEntry', { name, value: who ? ` (${who})` : '', amount: formatCurrency(expected, baseCurrency), amount2: formatCurrency(booked, baseCurrency) }),

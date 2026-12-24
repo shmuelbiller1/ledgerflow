@@ -158,8 +158,8 @@ columns={[
 { header: reportText('r.payments', 'Payments'), headClassName: "text-left py-2 px-2", className: "py-2 px-2 tabular-nums", cell: m => (m.payments) },
 { header: reportText('r.stock-moves', 'Stock moves'), headClassName: "text-left py-2 px-2", className: "py-2 px-2 tabular-nums", cell: m => (m.stockMoves) },
 { header: reportText('r.journal-entries', 'Journal entries'), headClassName: "text-left py-2 px-2", className: "py-2 px-2 tabular-nums", cell: m => (m.transactions) },
-{ header: reportText('r.invoiced-2', 'Invoiced'), headClassName: "text-left py-2 px-2", className: "py-2 px-2 tabular-nums whitespace-nowrap", cell: m => (formatCurrency(m.invoicedCents, 'USD')) },
-{ header: reportText('r.billed-2', 'Billed'), headClassName: "text-left py-2 px-2", className: "py-2 px-2 tabular-nums whitespace-nowrap", cell: m => (formatCurrency(m.billedCents, 'USD')) }
+{ header: reportText('r.invoiced-2', 'Invoiced'), headClassName: "text-end py-2 px-2", className: "text-end py-2 px-2 tabular-nums whitespace-nowrap", cell: m => (formatCurrency(m.invoicedCents, 'USD')) },
+{ header: reportText('r.billed-2', 'Billed'), headClassName: "text-end py-2 px-2", className: "text-end py-2 px-2 tabular-nums whitespace-nowrap", cell: m => (formatCurrency(m.billedCents, 'USD')) }
 ]}
 />
         </ReportTableScroll>

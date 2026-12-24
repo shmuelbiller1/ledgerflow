@@ -191,7 +191,7 @@ export default function ChartOfAccountsView({ accounts: allAccounts, searchTerm,
           )}
         </div>
       )}
-      <div className="overflow-x-auto" role="region" aria-label={t('chartOfAccountsView.chartAccountsTable')} tabIndex={0}>{/* NOSONAR: S6845 — focusable scroll region lets keyboard users pan the wide table on narrow screens */}
+      <div className="relative overflow-x-auto" role="region" aria-label={t('chartOfAccountsView.chartAccountsTable')} tabIndex={0}>{/* NOSONAR: S6845 — focusable scroll region lets keyboard users pan the wide table on narrow screens */}
         <RowTable
 caption={t('chartOfAccountsView.chartAccounts')}
 captionClassName={"sr-only"}
