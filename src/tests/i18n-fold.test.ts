@@ -51,7 +51,7 @@ const COUNTS: Record<string, number> = {
   'reports-more': 561,
   'reports-more2': 510,
   'reports-more3': 455,
-  'reports-more4': 679,
+  'reports-more4': 680,
   'reports-more5': 577,
   'reports-more6': 665,
   'reports-more7': 93,
@@ -126,13 +126,13 @@ describe('I18N-2: the folded tables', () => {
   });
 
   test('the arrays the screens import still hold every row, in the order they did', () => {
-    assert.equal(REPORTS_TRANSLATION_BUNDLE.strings.length, 4215, 'the Reports bundle: the rows it had before the move, and the ones added since');
+    assert.equal(REPORTS_TRANSLATION_BUNDLE.strings.length, 4216, 'the Reports bundle: the rows it had before the move, and the ones added since');
     assert.equal(SHARED_REPORT_STRINGS.length, 89);
     assert.equal(R11_REPORT_STRINGS.length, 40);
-    assert.equal(MORE_REPORT_STRINGS.length, 3652);
+    assert.equal(MORE_REPORT_STRINGS.length, 3653);
     assert.equal(EVEN_MORE_REPORT_STRINGS.length, 510);
     assert.equal(LAST_REPORT_STRINGS.length, 455);
-    assert.equal(FIFTH_REPORT_STRINGS.length, 679);
+    assert.equal(FIFTH_REPORT_STRINGS.length, 680);
     assert.equal(REPORT_STRINGS_5.length, 577);
     assert.equal(REPORT_STRINGS_6.length, 665);
     assert.equal(REPORT_STRINGS_7.length, 93);
