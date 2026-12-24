@@ -21,17 +21,32 @@ export type FeatureNavigation =
  * nothing left over. Everything else ("show me the biggest invoices", "show profit this month")
  * returns null so Flo answers the question instead of opening an unrelated screen.
  */
+/**
+ * The page name asked for in "open the sales page!" or "where is sales?", or null when the text is not
+ * a request to open a page. One greedy capture has the known endings removed afterwards: no lazy
+ * quantifier beside optional groups (Sonar: super-linear regex), and the same phrase as before.
+ */
+export function requestedFeaturePhrase(text: string): { opening: boolean; phrase: string } | null {
+  const trimmed = text.trim();
+  const opening = /^(?:open|show|go to|take me to)\s+(?:the\s+)?(.+)$/i.exec(trimmed);
+  const match = opening ?? /^(?:where is|how do i get to)\s+(?:the\s+)?(.+)$/i.exec(trimmed);
+  if (!match) return null;
+  let phrase = match[1];
+  const punctuation = /[.!?]$/.exec(phrase);
+  if (punctuation) phrase = phrase.slice(0, -1);
+  if (opening && /\s+page$/i.test(phrase)) phrase = phrase.replace(/\s+page$/i, '');
+  const requested = phrase.trim();
+  return requested ? { opening: Boolean(opening), phrase: requested } : null;
+}
+
 export function featureNavigation(
   text: string,
   catalog: readonly FeatureEntry[],
   context: { language?: string; modules?: Record<string, boolean>; isOwner?: boolean; developerMode?: boolean; role?: string | null },
 ): FeatureNavigation | null {
-  const trimmed = text.trim();
-  const match = /^(?:open|show|go to|take me to)\s+(?:the\s+)?(.+?)(?:\s+page)?[.!?]?$/i.exec(trimmed)
-    || /^(?:where is|how do i get to)\s+(?:the\s+)?(.+?)[.!?]?$/i.exec(trimmed);
-  if (!match) return null;
-  const requested = match[1].trim();
-  if (!requested) return null;
+  const asked = requestedFeaturePhrase(text);
+  if (!asked) return null;
+  const { phrase: requested } = asked;
   const language = context.language || 'en';
   const exact = catalog.find(entry => namesFor(entry, language).some(name => sameFeaturePhrase(requested, name)));
   if (!exact) return null;
