@@ -101,6 +101,7 @@ const SLICE_I_WORKSPACE_ROUTES: readonly Sec13RouteSpec[] = [
   { label: 'balanceRouter GET /spread-waterfall', method: 'GET', path: (ws) => `/api/v1/balances/spread-waterfall?workspaceId=${ws}&side=invoice&from=2026-01-01&to=2026-03-31`, refusedRole: null },
   { label: 'balanceRouter GET /customer-lifetime-value', method: 'GET', path: (ws) => `/api/v1/balances/customer-lifetime-value?workspaceId=${ws}&from=2025-01-01&to=2026-01-31&lifespan=3`, refusedRole: null },
   { label: 'balanceRouter GET /entry-query', method: 'GET', path: (ws) => `/api/v1/balances/entry-query?workspaceId=${ws}&from=2026-01-01&to=2026-01-31&q=rent`, refusedRole: null },
+  { label: 'balanceRouter GET /older-entries', method: 'GET', path: (ws) => `/api/v1/balances/older-entries?workspaceId=${ws}&through=2026-01-31&kind=loans`, refusedRole: null },
   { label: 'balanceRouter GET /entry-years', method: 'GET', path: (ws) => `/api/v1/balances/entry-years?workspaceId=${ws}`, refusedRole: null },
 
   // developerApiRoutes.ts (7 — all enforce strict HTTP 403 on cross-workspace and viewer POSTs)

@@ -1,5 +1,7 @@
 import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import React, { useState, useMemo } from 'react';
+import { useOlderEntries } from '../../hooks/useOlderEntries';
+import { OlderEntriesNote } from '../common/OlderEntriesNote';
 import { 
   ArrowLeftRight, 
   Plus, 
@@ -25,12 +27,15 @@ import { financeWords } from '../../locales/areas/finance';
 import { useArea } from '../../locales/useArea';
 import { baseAbsoluteTotal } from '../../lib/txFilters';
 
+const BETWEEN_COMPANIES = { kind: 'intercompany' } as const;
+
 export default function IntercompanyManager() {
   const words = useArea(financeWords);
   useAuthStore(s => s.user);
   const workspaces = useAuthStore(s => s.workspaces || []);
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
-  const transactions = useLedgerStore(s => s.transactions || []);
+  const older = useOlderEntries(BETWEEN_COMPANIES);
+  const transactions = older.entries;
   useLedgerStore(s => s.accounts || []);
 
   const [isAdding, setIsAdding] = useState(false);
@@ -190,6 +195,8 @@ export default function IntercompanyManager() {
            </div>
         </div>
       </div>
+
+      <OlderEntriesNote read={older} />
 
       {/* Transaction Table */}
       <div className="bg-[var(--panel)] rounded-xl border-2 border-[var(--line)] overflow-hidden shadow-sm">

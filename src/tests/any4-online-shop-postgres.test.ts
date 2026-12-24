@@ -113,6 +113,9 @@ describe('an online shop with two warehouses', { skip: !process.env.LF_TEST_DATA
     assert.deepEqual(moves, { 'Dock Four Lantern': 43, 'Canal Yard Lantern': 10, 'Canal Yard Kite': 35 });
     const items = (await c.report('inventory-details', { startDate: '2026-09-01', endDate: '2026-09-30' })).items as Row[];
     assert.equal(items.reduce((sum, i) => sum + i.closing.valueCents, 0), 933_50);
+    // where it is comes from the whole history, also when the report starts on the last day
+    const lastDay = (await c.report('inventory-details', { startDate: '2026-09-30', endDate: '2026-09-30' })).items as Row[];
+    assert.deepEqual(Object.fromEntries(lastDay.flatMap(i => i.atLocations.map((p: Row) => [`${p.location} ${i.itemName}`, p.quantity]))), moves);
     assert.deepEqual(await c.healthProblems('2026-10-01'), []);
   });
 

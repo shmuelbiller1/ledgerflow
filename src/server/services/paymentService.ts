@@ -1,4 +1,3 @@
-import { documentControl } from './postedControlService';
 import type { PayoutTransfer } from './payoutTransferService';
 import { rateUsedFor, rateUsedId, type RateUsed } from '../../lib/rateUsed';
 import { BILL_PAID_BEFORE_APPROVAL, billAwaitsApproval } from './billApprovalGuard';
@@ -11,7 +10,7 @@ import { calculateAmountDue, settledStatus } from '../../lib/documentMath';
 import { writeServerAuditLog } from './auditLogService';
 import { resolveAccountRole, tradeFirst } from '../../lib/accountUtils';
 import type { ChartAccount } from '../../types';
-import { assertPostingOpen, workspaceRole, worldValuesOfEntry, worldValuesOfPayload } from '../../lib/periodLock';
+import { assertPostingOpen, workspaceRole, worldValuesOfEntry, namedWorlds } from '../../lib/periodLock';
 import { isIsoDate } from '../../lib/warehouseRecordUtils';
 
 /** who may record a payment (the same roles the payment route checks), and the system actor of online payments */
@@ -23,21 +22,9 @@ import { advanceAccount } from '../../lib/advancePayments';
 import type { DocumentData, Firestore, Transaction } from '../db/firestore';
 import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { allocationLedgerReady, assertApplicationDate, recordAllocation, splitAllocations, type AllocationSide } from './allocationLedger';
-import {
-  buildOffsetLines,
-  buildRetainageAccounts,
-  computeRetainageSplit,
-  assertPaymentAllocation,
-  clearedLabelsOf,
-  openLabelWeights,
-  hasLabels,
-  payeeLabels,
-  type LabelShare,
-  documentClearing,
-  paymentFxAccount,
-  PaymentApplyError,
-  splitsByAccount,
-} from './paymentOffsetLines';
+import { assertPaymentAllocation, buildOffsetLines, hasLabels, payeeLabels, paymentFxAccount, PaymentApplyError } from './paymentOffsetLines';
+import { documentOpen, takeFrom } from './openAmounts';
+import { baseOf, partsToKeep, withTotal, type OpenPart } from '../../lib/openParts';
 
 /** The books' currency, or a refusal: these amounts are kept in it, so there is no dollar default. */
 function bookCurrency(workspace: { currency?: unknown } | undefined): string {
@@ -46,7 +33,7 @@ function bookCurrency(workspace: { currency?: unknown } | undefined): string {
   return code;
 }
 
-export { documentLabelWeights, PaymentApplyError } from './paymentOffsetLines';
+export { PaymentApplyError } from './paymentOffsetLines';
 export { applyUnappliedPayment } from './paymentApplyService';
 
 export interface CreatePaymentPayload {
@@ -192,9 +179,8 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
       // the code is what a route answers with (AI #1: no route reads the words of a message to pick a status)
       throw Object.assign(new Error('Forbidden: requires owner, accountant, or bookkeeper role'), { status: 403, code: 'FORBIDDEN' });
     }
-    // Whole-book precheck before reading documents; a payload with no entry world values fails closed
-    // when the workspace has per-world locks, and the entry-world check below still runs before writes.
-    assertPostingOpen(paymentDate, wsData, uid, worldValuesOfPayload(payload, wsData));
+    // Whole-book precheck before reading documents; the entry is checked with its own worlds before the writes.
+    assertPostingOpen(paymentDate, wsData, uid, namedWorlds(payload, wsData));
 
     // 2. Validate cash account exists and belongs to workspace
     const cashAccRef = db.collection('chartAccounts').doc(cashAccountId);
@@ -243,14 +229,10 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
     let paymentCurrency: string | null = null;
     let paymentRate = 1;
     let documentRate: { recorded?: Partial<RateUsed>; date: string } | undefined;
-    // DIM-1: each paid document's lines' labels, weighted by what this payment puts on that document
-    const labelWeights: LabelShare[][] = [];
     // EG-2: what each payment-ledger row needs from its document
     const allocDocs: Array<{ partyId: string | null; dueCents: number }> = [];
     const ledgerReady = allocations.length > 0 && await allocationLedgerReady(db, tx);
-    const clearedByAlloc: number[] = [];
     let seenDocumentType: 'invoice' | 'bill' | undefined;
-    const retainageSplits: { tradePartDoc: number; retainagePartDoc: number; documentType: 'invoice' | 'bill' }[] = [];
 
     // the workspace's chart, read once when needed (every read must come before the writes)
     let chartCache: ChartAccount[] | null = null;
@@ -261,8 +243,8 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
       }
       return chartCache as ChartAccount[];
     };
-    // the receivable (or payable) each document stands on; none are looked up when the request names the account
-    const controls: Array<string | undefined> = [];
+    // what each document has cleared, and the receivable (or payable) it stands on
+    const cleared: Array<{ parts: OpenPart[]; accountId?: string }> = [];
     let chosenHere = !resolvedOffsetAccountId;
 
     for (const alloc of allocations) {
@@ -287,6 +269,8 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
       if (alloc.documentType === 'bill' && billAwaitsApproval(docData, wsData)) {
         throw new Error(BILL_PAID_BEFORE_APPROVAL);
       }
+      // the company as the document says it, also where its entry carries no label for it (an older form of label)
+      assertPostingOpen(paymentDate, wsData, uid, worldValuesOfEntry(docData as never, wsData as never));
       const docCurrency = String(docData.currency || baseCurrency);
       const docRate = typeof docData.exchangeRate === 'number' && docData.exchangeRate > 0 ? docData.exchangeRate : 1;
       if (paymentCurrency !== null && (docCurrency !== paymentCurrency || docRate !== paymentRate)) {
@@ -309,9 +293,9 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
       }
 
       const newPaid = currentPaid + alloc.amountCents;
-      clearedByAlloc.push(await documentClearing(db, tx, workspaceId, docData, alloc, docCurrency, baseCurrency, paymentRate, ledgerReady));
-      const split = computeRetainageSplit(docData, alloc.amountCents, alloc.documentType);
-      retainageSplits.push({ ...split, documentType: alloc.documentType });
+      // HARD-10: what this payment clears of the document, under its own labels, on the account its own entry put it on
+      const open = await documentOpen(db, tx, { workspaceId, type: alloc.documentType, id: alloc.documentId, document: docData, books: baseCurrency, chart: await chartAccounts(), mappings: wsData.defaultAccountMappings, ledgerReady });
+      const parts = takeFrom(open, alloc.amountCents);
 
       const newStatus = newPaid > 0 ? settledStatus(docData, newPaid) : docData.status;
 
@@ -325,15 +309,11 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
         }
       });
 
-      labelWeights.push(await openLabelWeights(db, tx, workspaceId, docData, alloc, ledgerReady));
-
-      // each document is cleared from the account its own entry put it on; only then from today's default
       const invoice = alloc.documentType === 'invoice';
+      // only then today's default; none are looked up when the request names the account
       const control: string | undefined = resolvedOffsetAccountId && !chosenHere ? undefined
-        : (invoice ? docData.arAccountId : docData.apAccountId)
-          || (await documentControl(db, tx, workspaceId, alloc.documentType, alloc.documentId, docData, await chartAccounts()))?.id
-          || (invoice ? wsData.defaultAccountMappings?.ar : wsData.defaultAccountMappings?.ap);
-      controls.push(control);
+        : open.accountId || (invoice ? docData.arAccountId : docData.apAccountId) || (invoice ? wsData.defaultAccountMappings?.ar : wsData.defaultAccountMappings?.ap);
+      cleared.push({ parts, ...(control ? { accountId: control } : {}) });
       if (!resolvedOffsetAccountId && control) { resolvedOffsetAccountId = control; chosenHere = true; }
     }
 
@@ -416,11 +396,9 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
     const isReceipt = isReceiptPayment;
     const ledgerTxRef = db.collection('transactions').doc();
     // BM-04: minor units of the payment's currency → minor units of the books' (¥ has none, KWD three)
-    // #653: each allocation clears its own amount at the document's rate, except the one that settles the
-    // last of a foreign document: that clears exactly what is left of the document in the home currency (its
-    // converted total less what its live settlement rows already cleared), so parts paid at the same rate never
-    // leave a cent in receivables or payables. Only when those rows account for everything settled before.
-    const clearedBaseCents = clearedByAlloc.reduce((a, b) => a + b, 0);
+    // #653: each allocation clears its own amount at the document's rate; what takes the last of a document (or of one of
+    // its labels) clears exactly what the books still hold for it, so parts paid at the same rate never leave a cent open
+    const clearedBaseCents = cleared.reduce((sum, c) => sum + baseOf(c.parts), 0);
     // Cash is converted independently, even at the document's own rate. The
     // held advance is valued at the rate actually used to settle the payment.
     const dayRate = payload.paymentExchangeRate;
@@ -434,12 +412,11 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
     const baseAmountCents = clearedBaseCents + unmatchedBaseCents;
     let cashBaseCents = toCashBase(amountCents);
     let realizedFxCents = cashBaseCents - baseAmountCents;
+    const paidIn = paymentCurrency ?? baseCurrency;
+    if (!cashBaseCents && !baseAmountCents) throw new Error(`This amount of ${paidIn} is worth less than the smallest amount of ${baseCurrency}, so there is nothing to pay. Pay it together with a larger amount.`);
     // the unmatched part goes to the deposits/prepayments account when there is one (BE-12)
     const advanceBaseCents = advance ? unmatchedBaseCents : 0;
     const offsetBaseCents = baseAmountCents - advanceBaseCents;
-    const retainageAccounts = splitsByAccount(retainageSplits, controls, resolvedOffsetAccountId)
-      ? await buildRetainageAccounts(retainageSplits, await chartAccounts(), { tradeAccountId: resolvedOffsetAccountId, tradeAccountIds: controls, mappings: wsData.defaultAccountMappings || {} })
-      : [];
     let fxAccount: { id: string; name?: string } | undefined;
     if (realizedFxCents !== 0) {
       fxAccount = paymentFxAccount(await chartAccounts(), settlementRate === paymentRate);
@@ -469,20 +446,19 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
     const rateOn = (r: RateUsed | null) => (r ? { rateUsedId: rateUsedId(r) } : {});
 
     // each document is cleared under its own labels; the part held as an advance belongs to none yet
-    const offsetLines = buildOffsetLines({ isReceipt, paymentId, offsetAccountId: resolvedOffsetAccountId, offsetBaseCents, hasAdvance: !!advance, retainageSplits, retainageAccounts, clearedBaseByAlloc: clearedByAlloc, weightsByAlloc: labelWeights, rateOn, bookedRate });
+    const offsetLines = buildOffsetLines({ isReceipt, paymentId, offsetAccountId: resolvedOffsetAccountId, offsetBaseCents, hasAdvance: !!advance, cleared, rateOn, bookedRate });
     const advanceLines = advance && advanceBaseCents > 0 ? [{
       accountId: advance.id,
       amountCents: isReceipt ? -advanceBaseCents : advanceBaseCents,
       description: `${isReceipt ? 'Customer deposit' : 'Vendor prepayment'} held for Payment ${paymentId}`
     }] : [];
 
-    const ledgerTxData = {
+    const ledgerTxData = withTotal({
       id: ledgerTxRef.id,
       uid,
       workspaceId,
       date: paymentDate,
       description: `Payment ${paymentId} (${paymentMethod}) - ${entityName || memo || 'Payment'}`,
-      totalAmountCents: Math.max(baseAmountCents, cashBaseCents),
       currency: baseCurrency,
       exchangeRate: 1,
       status: 'completed',
@@ -495,7 +471,7 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
         ...(realizedFxCents !== 0 ? { paymentExchangeRate: settlementRate, realizedFxCents, ...(settlementRate === paymentRate ? { roundingDifferenceCents: realizedFxCents } : {}) } : {}),
         ...(bookedRate ? { ratesUsed: cashRate && cashRate !== bookedRate ? [bookedRate, cashRate] : [bookedRate] } : {}),
       },
-      lines: payeeLabels(labelWeights.flat(), amountCents, [
+      lines: payeeLabels(cleared.flatMap(c => c.parts), amountCents, [
         {
           accountId: cashAccountId,
           amountCents: isReceipt ? cashBaseCents : -(cashBaseCents - withheld),
@@ -515,8 +491,8 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
           amountCents: isReceipt ? -realizedFxCents : realizedFxCents,
           description: `${settlementRate === paymentRate ? 'Currency rounding difference' : 'Realized exchange ' + ((isReceipt ? realizedFxCents > 0 : realizedFxCents < 0) ? 'gain' : 'loss')} for Payment ${paymentId}`
         }] : [])
-      ], hasLabels(labelWeights) ? [...offsetLines, ...advanceLines] : [])
-    };
+      ], hasLabels(cleared.map(c => c.parts)) ? [...offsetLines, ...advanceLines] : [])
+    });
     // A payment may carry a world through the documents it pays (their labels are copied to its lines).
     assertPostingOpen(paymentDate, wsData, uid, worldValuesOfEntry(ledgerTxData as never, wsData as never));
 
@@ -543,13 +519,13 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
       const currency = paymentCurrency || baseCurrency;
       const side: AllocationSide = isReceipt ? 'receivable' : 'payable';
       const settledBaseCents = cashBaseCents - unmatchedBaseCents;
-      const split = splitAllocations({ allocations, side, currency, baseCurrency, documentRate: paymentRate, settlementRate, settledBaseCents, clearedBaseCents: clearedByAlloc });
+      const split = splitAllocations({ allocations, side, currency, baseCurrency, documentRate: paymentRate, settlementRate, settledBaseCents, clearedBaseCents: cleared.map(c => baseOf(c.parts)) });
       const fxLineIndex = fxAccount ? ledgerTxData.lines.findIndex((l: { accountId: string }) => l.accountId === fxAccount!.id) : -1;
       allocations.forEach((alloc, i) => recordAllocation(db, tx, {
         workspaceId, side, partyId: customerId || vendorId || allocDocs[i].partyId, documentType: alloc.documentType, documentId: alloc.documentId,
         kind: 'payment', sourceType: 'payment', sourceId: paymentId, operationId: paymentId, date: paymentDate,
         amountCents: alloc.amountCents, currency, documentRate: paymentRate, settlementRate, ...split[i],
-        transactionId: ledgerTxRef.id, fxLineIndex: fxLineIndex >= 0 ? fxLineIndex : null, createdBy: uid, ...clearedLabelsOf(labelWeights[i]),
+        transactionId: ledgerTxRef.id, fxLineIndex: fxLineIndex >= 0 ? fxLineIndex : null, createdBy: uid, clearedLabels: partsToKeep(cleared[i].parts),
       }, { dueCents: allocDocs[i].dueCents }));
     }
 

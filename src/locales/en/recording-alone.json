@@ -22,6 +22,7 @@
   "kind.stock": "Stock",
   "kind.projects": "Time, tasks and projects",
   "kind.details": "Notes, files and links between entries",
+  "kind.corrections": "Corrections to entries that Flo or the app recorded itself",
   "kind.parties": "New customers and vendors (name and contact only)",
   "kind.accounts": "New accounts in the chart of accounts",
   "kind.rules": "New rules (never ones that delete or change amounts)",

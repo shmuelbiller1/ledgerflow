@@ -25,6 +25,8 @@ export function createRetryableLazy<P extends object>(
       let active = true;
       pending ??= factory()
         .then(async (mod) => {
+          // the page is being loaded again for a new version (main.tsx, `vite:preloadError`): there is nothing to draw
+          if (!mod) return new Promise<never>(() => undefined);
           await wordsReady();
           resolved = mod.default;
           pending = null;

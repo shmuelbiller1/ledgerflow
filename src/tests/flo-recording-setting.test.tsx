@@ -60,7 +60,7 @@ describe('Flo records by itself: the owner’s switch', () => {
     assert.equal(box('New customers and vendors (name and contact only)').checked, false);
     assert.ok(screen.getByText(/^Always asks: paying, payroll, refunds/), 'what never has a switch is said');
     await act(async () => { fireEvent.click(box('New customers and vendors (name and contact only)')); });
-    assert.deepEqual(sent[1], { enabled: true, askAboveCents: minor(500), groups: ['sales', 'bills', 'payments', 'bankEntries', 'stock', 'projects', 'details', 'parties'] });
+    assert.deepEqual(sent[1], { enabled: true, askAboveCents: minor(500), groups: ['sales', 'bills', 'payments', 'bankEntries', 'stock', 'projects', 'details', 'corrections', 'parties'] });
   });
 
   test('others see what is on and cannot change it; it stops when the person who set it is no longer an owner', () => {
@@ -84,7 +84,7 @@ describe('Flo records by itself: the owner’s switch', () => {
     assert.match((await itemOf('Add vendor b')).textContent!, /you did not let Flo do this kind/);
     assert.doesNotMatch((await itemOf('Add vendor c')).textContent!, /waits/);
     await act(async () => { fireEvent.click(within(first).getByRole('button', { name: 'Let Flo do this by itself next time' })); });
-    assert.deepEqual(sent, [{ enabled: true, askAboveCents: minor(500), groups: ['sales', 'bills', 'payments', 'bankEntries', 'stock', 'projects', 'details', 'parties'] }]);
+    assert.deepEqual(sent, [{ enabled: true, askAboveCents: minor(500), groups: ['sales', 'bills', 'payments', 'bankEntries', 'stock', 'projects', 'details', 'corrections', 'parties'] }]);
     await waitFor(() => assert.equal(screen.queryByRole('button', { name: 'Let Flo do this by itself next time' }), null));
   });
 

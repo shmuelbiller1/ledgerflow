@@ -96,7 +96,7 @@ describe('G-17 vendor portal links', { skip: !process.env.LF_TEST_DATABASE_URL &
   });
 
   test('bookkeepers, viewers, outsiders and another workspace\'s vendor are refused; nothing is stored', async () => {
-    const count = async () => (await client.query('select count(*)::int as n from public."vendorPortalLinks"')).rows[0].n;
+    const count = async () => (await client.query('select count(*)::int as n from public."vendorPortalLinks" where workspace_id = any($1)', [[WS, OTHER]])).rows[0].n;
     const n = await count();
     for (const [uid, code] of [['g17-book', 'ROLE_REQUIRED'], ['g17-view', 'ROLE_REQUIRED'], ['g17-other', 'NOT_A_MEMBER']]) {
       const refused = await create(uid, { vendorId: VENDOR });
