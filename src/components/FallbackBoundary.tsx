@@ -40,7 +40,7 @@ export class FallbackBoundary extends React.Component<Props, State> {
       return (
         <div role="status" className="p-8 max-w-xl mx-auto my-12 text-center space-y-4">
           <p className="text-sm text-[var(--text)]">{startupWords.t('fallbackBoundary.newVersionReady', { product: BRAND_NAME })}</p>
-          <button type="button" className="btn-secondary min-h-11 px-4" onClick={() => window.location.reload()}>{startupWords.t('fallbackBoundary.reloadApplication')}</button>
+          <button type="button" className="btn-tonal min-h-11 px-4" onClick={() => window.location.reload()}>{startupWords.t('fallbackBoundary.reloadApplication')}</button>
         </div>
       );
     }
