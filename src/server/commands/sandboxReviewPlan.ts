@@ -75,7 +75,7 @@ interface RequiredDimensionRule {
 function requiredDimensionRules(dimensions: readonly DimensionDefinition[] | undefined): RequiredDimensionRule[] {
   return (dimensions ?? []).flatMap(axis => {
     if (!axis || !axis.id || axis.id === 'category') return [];
-    const everyLine = axis.enforceOnPost === true || axis.role === 'attributed' || axis.role === 'self-balancing';
+    const everyLine = axis.onlyWhereUsed !== true && (axis.enforceOnPost === true || axis.role === 'attributed' || axis.role === 'self-balancing');
     const rule = axis.requiredOn;
     const name = plainDimensionName({ id: axis.id, name: axis.name || axis.id });
     if (rule && Array.isArray(rule.accountIds) && rule.accountIds.length > 0) {

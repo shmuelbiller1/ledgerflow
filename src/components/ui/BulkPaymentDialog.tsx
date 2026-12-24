@@ -1,3 +1,4 @@
+import { AccountChoice } from './AccountChoice';
 import { useMemo, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { toast } from 'sonner';
@@ -74,10 +75,7 @@ export default function BulkPaymentDialog({ side, documents, onClose, onDone }: 
           <div className="grid grid-cols-2 gap-3">
             <div className="col-span-2">
               <label htmlFor="bulk-pay-account" className="block text-xs font-semibold text-[var(--muted)] mb-1">{side === 'invoice' ? t('bulkPaymentDialog.intoBankAccount') : t('bulkPaymentDialog.fromBankAccount')}</label>
-              <select id="bulk-pay-account" value={cashAccountId} onChange={e => setCashAccountId(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')}>
-                {bankAccounts.length === 0 && <option value="">{t('bulkPaymentDialog.addBankAccountFirst')}</option>}
-                {bankAccounts.map(a => <option key={a.id} value={a.id}>{a.code ? `${a.code} · ${a.name}` : a.name}</option>)}
-              </select>
+              <AccountChoice id="bulk-pay-account" accounts={bankAccounts} value={cashAccountId} onPick={setCashAccountId} none={t('bulkPaymentDialog.addBankAccountFirst')} className={field} />
             </div>
             <div>
               <label htmlFor="bulk-pay-date" className="block text-xs font-semibold text-[var(--muted)] mb-1">{t('bulkPaymentDialog.paymentDate')}</label>

@@ -10,7 +10,6 @@ import { serverAnswer } from '../../locales/serverAnswer';
 const PLATFORM_GRANTS_ENDPOINT = '/api/v1/admin/platform-grants';
 const ADMIN_USERS_ENDPOINT = '/api/v1/admin/users';
 const PLAN_OVERRIDES_ENDPOINT = '/api/v1/admin/plan-overrides';
-
 const KINDS = [
   { id: 'tester', get label() { return adminWords.t('grantManagementPanel.testerFreeAccessNoPlan'); } },
   { id: 'complimentary', get label() { return adminWords.t('grantManagementPanel.complimentaryRaisesPlanMeter'); } },

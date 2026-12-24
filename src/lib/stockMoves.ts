@@ -9,6 +9,9 @@ import { stockShared } from '../locales/areas/stock-shared';
  * Pure: the Stock history window and the nightly check read it.
  */
 
+import type { ChartAccount } from '../types';
+import { resolveAccountRole } from './accountUtils';
+
 export type StockMoveKind = 'sale' | 'sale-reversal' | 'return' | 'return-reversal' | 'purchase' | 'purchase-reversal' | 'purchase-return' | 'purchase-return-reversal' | 'opening' | 'adjustment' | 'count' | 'manual-cogs' | 'transfer-out' | 'transfer-in' | 'revaluation' | 'cost-repost' | 'landed-cost' | 'consignment-in' | 'consignment-return';
 
 export interface StockMove {
@@ -168,6 +171,9 @@ export function stockByLocation(moves: StockMove[]): Map<string, number> {
   for (const [where, n] of at) if (n === 0) at.delete(where);
   return at;
 }
+
+/** An account the value of moved stock may pass through: it ends at zero for the company, and holds what the locations owe each other. */
+export const isStockMovesAccount = (a: ChartAccount): boolean => !a.isArchived && ['asset', 'liability', 'equity'].includes(a.type) && ['asset', 'liability', 'unknown', 'equity'].includes(resolveAccountRole(a));
 
 /** Why units can't be moved between locations, or null. */
 export function transferProblem(input: { quantity: number; from: string; to: string }, at: Map<string, number>): string | null {

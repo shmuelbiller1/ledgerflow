@@ -607,5 +607,6 @@
   "importIifClasses.classesCannotAddedNow": "The classes cannot be added now",
   "importIifClasses.everyClassFileAlreadyBooks2": "Every class in the file is already in the books",
   "importIifClasses.classLabelsAddedBooksOnce": "Class labels are added to the books once; the file’s transactions are posted by the section below, which never reads the Class section.",
-  "importIifClasses.labelsBooksCouldNotRead": "The labels in the books could not be read."
+  "importIifClasses.labelsBooksCouldNotRead": "The labels in the books could not be read.",
+  "defaultsSettings.automaticWord": "automatic"
 }

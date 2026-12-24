@@ -384,5 +384,12 @@
   "inventory.exportCsv": "ייצוא CSV",
   "inventoryItemDialog.removedPart": "הרכיב שהוסר",
   "itemImagePanel.newImageWasSavedBut": "התמונה החדשה נשמרה, אך לא ניתן היה להסיר תמונה מצורפת ישנה אחת. התמונה החדשה מוצגת; נסו להחליף שוב או בקשו מבעלי סביבת העבודה להסיר אותה.",
-  "itemImagePanel.newImageWasSavedBut2": "התמונה החדשה נשמרה, אך לא ניתן היה להסיר {failedCleanupCount} תמונות מצורפות ישנות. התמונה החדשה מוצגת; נסו להחליף שוב או בקשו מבעלי סביבת העבודה להסיר אותן."
+  "itemImagePanel.newImageWasSavedBut2": "התמונה החדשה נשמרה, אך לא ניתן היה להסיר {failedCleanupCount} תמונות מצורפות ישנות. התמונה החדשה מוצגת; נסו להחליף שוב או בקשו מבעלי סביבת העבודה להסיר אותן.",
+  "stockPolicySwitch.movingStockMovesItsValue": "העברת מלאי בין מיקומים מעבירה גם את הערך שלו, דרך {name}.",
+  "stockPolicySwitch.movingStockNowMovesValue": "העברת מלאי מעבירה מעכשיו גם את הערך שלו",
+  "stockPolicySwitch.movingStockMovesUnitsOnly": "העברת מלאי מעבירה רק את היחידות",
+  "stockPolicySwitch.whenStockMovesBetweenLocations": "כשמלאי עובר בין מיקומים",
+  "stockPolicySwitch.onlyUnitsMove": "רק היחידות עוברות (הספרים נשארים כפי שהם)",
+  "stockPolicySwitch.valueMovesTooThrough": "גם הערך עובר, דרך {name}",
+  "stockPolicySwitch.chooseAccountIfEachLocation": "יש לבחור חשבון אם לכל מיקום יש מאזן משלו. החשבון מראה מה המיקומים חייבים זה לזה, והוא אפס עבור כל החברה. העברות שנעשו קודם אינן משתנות."
 }

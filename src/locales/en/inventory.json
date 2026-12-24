@@ -384,5 +384,12 @@
   "inventory.exportCsv": "Export CSV",
   "inventoryItemDialog.removedPart": "the removed part",
   "itemImagePanel.newImageWasSavedBut": "The new image was saved, but 1 older image attachment could not be removed. The new image is shown; try replacing again or ask a workspace owner to remove them.",
-  "itemImagePanel.newImageWasSavedBut2": "The new image was saved, but {failedCleanupCount} older image attachments could not be removed. The new image is shown; try replacing again or ask a workspace owner to remove them."
+  "itemImagePanel.newImageWasSavedBut2": "The new image was saved, but {failedCleanupCount} older image attachments could not be removed. The new image is shown; try replacing again or ask a workspace owner to remove them.",
+  "stockPolicySwitch.movingStockMovesItsValue": "Moving stock between locations moves its value too, through {name}.",
+  "stockPolicySwitch.movingStockNowMovesValue": "Moving stock now moves its value too",
+  "stockPolicySwitch.movingStockMovesUnitsOnly": "Moving stock moves the units only",
+  "stockPolicySwitch.whenStockMovesBetweenLocations": "When stock moves between locations",
+  "stockPolicySwitch.onlyUnitsMove": "Only the units move (the books stay as they are)",
+  "stockPolicySwitch.valueMovesTooThrough": "The value moves too, through {name}",
+  "stockPolicySwitch.chooseAccountIfEachLocation": "Choose an account if each location has its own balance sheet. It shows what the locations owe each other and is zero for the whole company. Moves made before are not changed."
 }

@@ -455,5 +455,8 @@
   "bankHolidays.ilNote": "Fridays, holiday eves and the intermediate days of Passover and Sukkot are short banking days (the Bank of Israel works until 13:15) and count as working days here. Election days are bank holidays too but are announced separately and are not in this list.",
   "bankHolidays.gbNote": "England and Wales only: Scotland and Northern Ireland have their own bank holidays. A fixed day at a weekend moves to a substitute weekday.",
   "bankHolidays.euNote": "The days the TARGET system itself is closed; each euro-area country also has national bank holidays that are not in this list.",
-  "bankHolidays.shortDay": "Short banking day: the Bank of Israel works until 13:15"
+  "bankHolidays.shortDay": "Short banking day: the Bank of Israel works until 13:15",
+  "accountDefaults.whatBranchesOwe": "What branches owe each other",
+  "accountDefaults.whatBranchesOweHint": "When a credit of one branch, project or other label pays a document of another, what they now owe each other is posted here. Zero for the whole company. Choose an account if each has its own balance sheet. Credits used before are not changed.",
+  "accountDefaults.nothingPostedBetweenThem": "Off: nothing is posted between them"
 }

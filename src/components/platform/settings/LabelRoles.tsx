@@ -26,14 +26,14 @@ export function LabelRoles({ dimensions, onSaved }: { dimensions: DimensionDefin
   const [error, setError] = useState('');
   const axes = dimensions.filter(d => d.id !== 'category');
 
-  const save = async (axis: DimensionDefinition, next: LabelRole, enforceOnPost = Boolean(axis.enforceOnPost)) => {
+  const save = async (axis: DimensionDefinition, next: LabelRole, change: Pick<DimensionDefinition, 'enforceOnPost' | 'onlyWhereUsed'> = {}) => {
     if (!workspace) return;
     const saved = workspace.dimensions || DEFAULT_WORKSPACE_DIMENSIONS;
     if (!saved.some(d => d.id === axis.id)) { setError(t('labelRoles.saveLabelsFirstThenSet', { displayDimensionName: displayDimensionName(axis) })); return; }
     setBusy(axis.id);
     setError('');
     try {
-      const updated = withLabelRole(saved, axis.id, next).map(d => d.id === axis.id ? { ...d, enforceOnPost } : d);
+      const updated = withLabelRole(saved, axis.id, next).map(d => d.id === axis.id ? { ...d, ...change } : d);
       await saveWorkspaceAxes(workspace.id, updated);
       setWorkspaces(useAuthStore.getState().workspaces.map(w => (w.id === workspace.id ? { ...w, dimensions: updated } : w)));
       onSaved(updated);
@@ -64,7 +64,8 @@ export function LabelRoles({ dimensions, onSaved }: { dimensions: DimensionDefin
               </select>
             ) : <span>{LABEL_ROLES[labelRole(axis)].name}</span>}
             <span className="text-[var(--muted)]">{LABEL_ROLES[labelRole(axis)].hint}</span>
-            <label className="inline-flex items-center gap-1.5"><input type="checkbox" aria-label={t('labelRoles.enforcePost', { displayDimensionName: displayDimensionName(axis) })} checked={Boolean(axis.enforceOnPost)} disabled={!canChange || busy === axis.id} onChange={e => { void save(axis, labelRole(axis), e.target.checked); }} />{t('labelRoles.strictlyEnforcePosting')}</label>
+            <label className="inline-flex items-center gap-1.5"><input type="checkbox" aria-label={t('labelRoles.enforcePost', { displayDimensionName: displayDimensionName(axis) })} checked={Boolean(axis.enforceOnPost)} disabled={!canChange || busy === axis.id} onChange={e => { void save(axis, labelRole(axis), { enforceOnPost: e.target.checked }); }} />{t('labelRoles.strictlyEnforcePosting')}</label>
+            {labelRole(axis) !== 'informational' && <label className="inline-flex items-center gap-1.5"><input type="checkbox" aria-label={t('labelRoles.askOnlyWhereUsed', { displayDimensionName: displayDimensionName(axis) })} checked={Boolean(axis.onlyWhereUsed)} disabled={!canChange || busy === axis.id} onChange={e => { void save(axis, labelRole(axis), { onlyWhereUsed: e.target.checked }); }} />{t('labelRoles.onlyOnEntriesThatUse')}</label>}
           </li>
         ))}
       </ul>

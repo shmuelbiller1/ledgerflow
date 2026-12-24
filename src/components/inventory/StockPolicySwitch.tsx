@@ -10,6 +10,8 @@
 import React, { useState } from 'react';
 import { toast } from 'sonner';
 import { useAuthStore } from '../../stores/useAuthStore';
+import { useLedgerStore } from '../../stores/useLedgerStore';
+import { isStockMovesAccount } from '../../lib/stockMoves';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { goodsLeaveWith, type GoodsLeaveWith } from '../../lib/deliveries';
 import { runCommand, type CommandBody } from '../../lib/runCommand';
@@ -20,21 +22,24 @@ export default function StockPolicySwitch() {
   const t = useArea(inventoryWords);
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const setWorkspaces = useAuthStore(s => s.setWorkspaces);
+  const accounts = useLedgerStore(s => s.accounts);
   const isOwner = useCurrentRole() === 'owner';
   const [saving, setSaving] = useState(false);
   if (!workspace) return null;
   const refuse = workspace.refuseNegativeStock === true;
   const leaves = goodsLeaveWith(workspace);
+  const movesThrough = accounts.find(a => a.id === workspace.stockMovesAccountId);
   if (!isOwner) {
     return (
       <>
         {refuse && <p className="text-xs text-[var(--muted)]">{t('stockPolicySwitch.salesBeyondStockRefusedRecord')}</p>}
+        {movesThrough && <p className="text-xs text-[var(--muted)]">{t('stockPolicySwitch.movingStockMovesItsValue', { name: movesThrough.name })}</p>}
         {leaves === 'delivery' && <p className="text-xs text-[var(--muted)]">{t('stockPolicySwitch.stockLeavesDeliveriesDeliverFrom')}</p>}
       </>
     );
   }
 
-  const save = async (body: { refuseNegativeStock: boolean } | { goodsLeaveWith: GoodsLeaveWith }, done: string) => {
+  const save = async (body: { refuseNegativeStock: boolean } | { goodsLeaveWith: GoodsLeaveWith } | { stockMovesAccountId: string | null }, done: string) => {
     setSaving(true);
     try {
       await runCommand<CommandBody>({ path: '/api/v1/inventory/stock-policy', method: 'PUT', body: { workspaceId: workspace.id, ...body } });
@@ -48,6 +53,8 @@ export default function StockPolicySwitch() {
   };
   const change = (next: boolean) => save({ refuseNegativeStock: next }, next ? t('stockPolicySwitch.salesBeyondStockNowRefused') : t('stockPolicySwitch.salesMayTakeStockBelow'));
   const leaveWith = (next: GoodsLeaveWith) => save({ goodsLeaveWith: next }, next === 'delivery' ? t('stockPolicySwitch.stockNowLeavesDeliveriesFrom') : t('stockPolicySwitch.stockLeavesInvoiceAgain'));
+
+  const moveValue = (id: string) => save({ stockMovesAccountId: id || null }, id ? t('stockPolicySwitch.movingStockNowMovesValue') : t('stockPolicySwitch.movingStockMovesUnitsOnly'));
 
   return (
     <div className="space-y-2 max-w-md">
@@ -66,6 +73,14 @@ export default function StockPolicySwitch() {
           <span>{t('stockPolicySwitch.deliveryFromOrder')} <span className="text-[var(--muted)]">{t('stockPolicySwitch.deliverOrderLowersStockBooks')}</span></span>
         </label>
       </fieldset>
+      <label className="block text-xs text-[var(--text)]">
+        <span className="font-semibold">{t('stockPolicySwitch.whenStockMovesBetweenLocations')}</span>
+        <select className="input-field mt-1 w-full px-2 py-1" value={workspace.stockMovesAccountId || ''} disabled={saving} onChange={e => void moveValue(e.target.value)}>
+          <option value="">{t('stockPolicySwitch.onlyUnitsMove')}</option>
+          {accounts.filter(a => isStockMovesAccount(a) || a.id === workspace.stockMovesAccountId).map(a => <option key={a.id} value={a.id}>{t('stockPolicySwitch.valueMovesTooThrough', { name: a.name })}</option>)}
+        </select>
+        <span className="text-[var(--muted)]">{t('stockPolicySwitch.chooseAccountIfEachLocation')}</span>
+      </label>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { AccountChoice } from '../ui/AccountChoice';
 import React, { useMemo, useRef, useState } from 'react';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { X } from 'lucide-react';
@@ -182,12 +183,9 @@ export default function PaymentRunDialog({ bills, vendors, onClose }: { bills: B
               <span className="block text-xs font-semibold text-[var(--muted)] mb-1">{t('paymentRunDialog.pay')}</span>
               <input type="date" value={payDate} onChange={e => setPayDate(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} />
             </label>
-            <label className="block">
+            <label htmlFor="payment-run-account" className="block">
               <span className="block text-xs font-semibold text-[var(--muted)] mb-1">{t('paymentRunDialog.fromBankAccount')}</span>
-              <select value={cashAccountId} onChange={e => setCashAccountId(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')}>
-                {bankAccounts.length === 0 && <option value="">{t('paymentRunDialog.noBankAccountChart')}</option>}
-                {bankAccounts.map(a => <option key={a.id} value={a.id}>{a.code ? `${a.code} – ` : ''}{a.name}</option>)}
-              </select>
+              <AccountChoice id="payment-run-account" accounts={bankAccounts} value={cashAccountId} onPick={setCashAccountId} none={t('paymentRunDialog.noBankAccountChart')} className={field} />
             </label>
           </div>
 

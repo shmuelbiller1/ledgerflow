@@ -11663,7 +11663,7 @@
       "kind": "command",
       "operation": "chartaccount.create",
       "source": "src/server/commands/chartAccounts.ts",
-      "fingerprint": "445b9e939e9100f8ab1f7c76249940104c52411db9445612def2314b139bcbb1",
+      "fingerprint": "817d643881df632b51b770e24a1324fa9babb6f487fcdada5f520f2b9ac45b06",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11689,7 +11689,7 @@
       "kind": "command",
       "operation": "chartaccount.delete",
       "source": "src/server/commands/chartAccounts.ts",
-      "fingerprint": "445b9e939e9100f8ab1f7c76249940104c52411db9445612def2314b139bcbb1",
+      "fingerprint": "817d643881df632b51b770e24a1324fa9babb6f487fcdada5f520f2b9ac45b06",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11715,7 +11715,7 @@
       "kind": "command",
       "operation": "chartaccount.register",
       "source": "src/server/commands/chartAccounts.ts",
-      "fingerprint": "445b9e939e9100f8ab1f7c76249940104c52411db9445612def2314b139bcbb1",
+      "fingerprint": "817d643881df632b51b770e24a1324fa9babb6f487fcdada5f520f2b9ac45b06",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11742,7 +11742,7 @@
       "kind": "command",
       "operation": "chartaccount.update",
       "source": "src/server/commands/chartAccounts.ts",
-      "fingerprint": "445b9e939e9100f8ab1f7c76249940104c52411db9445612def2314b139bcbb1",
+      "fingerprint": "817d643881df632b51b770e24a1324fa9babb6f487fcdada5f520f2b9ac45b06",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12280,7 +12280,7 @@
       "kind": "command",
       "operation": "workspace.dimensionaxes",
       "source": "src/server/commands/dimensions.ts",
-      "fingerprint": "f3df3f2007201d885227eed5dcc392ab1533504f6252d4152c507d2715f0cae9",
+      "fingerprint": "e87f9c8acf8f3783737ed0fb36ab3a421faa6fbd189fa57f25f45ac96130e9b6",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12306,7 +12306,7 @@
       "kind": "command",
       "operation": "workspace.dimensionnode",
       "source": "src/server/commands/dimensions.ts",
-      "fingerprint": "f3df3f2007201d885227eed5dcc392ab1533504f6252d4152c507d2715f0cae9",
+      "fingerprint": "e87f9c8acf8f3783737ed0fb36ab3a421faa6fbd189fa57f25f45ac96130e9b6",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12333,7 +12333,7 @@
       "kind": "command",
       "operation": "workspace.dimensionnodes",
       "source": "src/server/commands/dimensions.ts",
-      "fingerprint": "f3df3f2007201d885227eed5dcc392ab1533504f6252d4152c507d2715f0cae9",
+      "fingerprint": "e87f9c8acf8f3783737ed0fb36ab3a421faa6fbd189fa57f25f45ac96130e9b6",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12360,7 +12360,7 @@
       "kind": "command",
       "operation": "workspace.dimensionnodesmigrate",
       "source": "src/server/commands/dimensions.ts",
-      "fingerprint": "f3df3f2007201d885227eed5dcc392ab1533504f6252d4152c507d2715f0cae9",
+      "fingerprint": "e87f9c8acf8f3783737ed0fb36ab3a421faa6fbd189fa57f25f45ac96130e9b6",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13762,7 +13762,7 @@
       "kind": "command",
       "operation": "inventory.consignmentmove",
       "source": "src/server/commands/inventoryFlow.ts",
-      "fingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "fingerprint": "4bb4afa1059d09c65d660fd2a4c4d253b1d284f629c7a69b98dc562804d3f4be",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13789,7 +13789,7 @@
       "kind": "command",
       "operation": "inventory.deliver",
       "source": "src/server/commands/inventoryFlow.ts",
-      "fingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "fingerprint": "4bb4afa1059d09c65d660fd2a4c4d253b1d284f629c7a69b98dc562804d3f4be",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13816,7 +13816,7 @@
       "kind": "command",
       "operation": "inventory.landedcost",
       "source": "src/server/commands/inventoryFlow.ts",
-      "fingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "fingerprint": "4bb4afa1059d09c65d660fd2a4c4d253b1d284f629c7a69b98dc562804d3f4be",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13842,7 +13842,7 @@
       "kind": "command",
       "operation": "inventory.landedcostundo",
       "source": "src/server/commands/inventoryFlow.ts",
-      "fingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "fingerprint": "4bb4afa1059d09c65d660fd2a4c4d253b1d284f629c7a69b98dc562804d3f4be",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13868,7 +13868,7 @@
       "kind": "command",
       "operation": "inventory.return",
       "source": "src/server/commands/inventoryFlow.ts",
-      "fingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "fingerprint": "4bb4afa1059d09c65d660fd2a4c4d253b1d284f629c7a69b98dc562804d3f4be",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13895,7 +13895,7 @@
       "kind": "command",
       "operation": "inventory.stockclosing",
       "source": "src/server/commands/inventoryFlow.ts",
-      "fingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "fingerprint": "4bb4afa1059d09c65d660fd2a4c4d253b1d284f629c7a69b98dc562804d3f4be",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13920,7 +13920,7 @@
       "kind": "command",
       "operation": "inventory.stockpolicy",
       "source": "src/server/commands/inventoryFlow.ts",
-      "fingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "fingerprint": "4bb4afa1059d09c65d660fd2a4c4d253b1d284f629c7a69b98dc562804d3f4be",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13945,7 +13945,7 @@
       "kind": "command",
       "operation": "inventory.transfer",
       "source": "src/server/commands/inventoryFlow.ts",
-      "fingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "fingerprint": "4bb4afa1059d09c65d660fd2a4c4d253b1d284f629c7a69b98dc562804d3f4be",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13972,7 +13972,7 @@
       "kind": "command",
       "operation": "inventory.undodelivery",
       "source": "src/server/commands/inventoryFlow.ts",
-      "fingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "fingerprint": "4bb4afa1059d09c65d660fd2a4c4d253b1d284f629c7a69b98dc562804d3f4be",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16970,7 +16970,7 @@
       "kind": "command",
       "operation": "workspace.applytemplate",
       "source": "src/server/commands/workspaceAdmin.ts",
-      "fingerprint": "a100eaf26ab35b207689295ff6b1dc7712e5ff55bc4caec149f23959a3b28015",
+      "fingerprint": "c18fbb97e693e8c9810486939922d6e62b0e8d69af8861594403938435c41e21",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16996,7 +16996,7 @@
       "kind": "command",
       "operation": "workspace.importrecords",
       "source": "src/server/commands/workspaceAdmin.ts",
-      "fingerprint": "a100eaf26ab35b207689295ff6b1dc7712e5ff55bc4caec149f23959a3b28015",
+      "fingerprint": "c18fbb97e693e8c9810486939922d6e62b0e8d69af8861594403938435c41e21",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17023,7 +17023,7 @@
       "kind": "command",
       "operation": "workspace.invite",
       "source": "src/server/commands/workspaceAdmin.ts",
-      "fingerprint": "a100eaf26ab35b207689295ff6b1dc7712e5ff55bc4caec149f23959a3b28015",
+      "fingerprint": "c18fbb97e693e8c9810486939922d6e62b0e8d69af8861594403938435c41e21",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17048,7 +17048,7 @@
       "kind": "command",
       "operation": "workspace.savetemplate",
       "source": "src/server/commands/workspaceAdmin.ts",
-      "fingerprint": "a100eaf26ab35b207689295ff6b1dc7712e5ff55bc4caec149f23959a3b28015",
+      "fingerprint": "c18fbb97e693e8c9810486939922d6e62b0e8d69af8861594403938435c41e21",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17074,7 +17074,7 @@
       "kind": "command",
       "operation": "workspace.scheduledeletion",
       "source": "src/server/commands/workspaceAdmin.ts",
-      "fingerprint": "a100eaf26ab35b207689295ff6b1dc7712e5ff55bc4caec149f23959a3b28015",
+      "fingerprint": "c18fbb97e693e8c9810486939922d6e62b0e8d69af8861594403938435c41e21",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17099,7 +17099,7 @@
       "kind": "command",
       "operation": "workspace.undoimport",
       "source": "src/server/commands/workspaceAdmin.ts",
-      "fingerprint": "a100eaf26ab35b207689295ff6b1dc7712e5ff55bc4caec149f23959a3b28015",
+      "fingerprint": "c18fbb97e693e8c9810486939922d6e62b0e8d69af8861594403938435c41e21",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17126,7 +17126,7 @@
       "kind": "command",
       "operation": "workspace.updaterole",
       "source": "src/server/commands/workspaceAdmin.ts",
-      "fingerprint": "a100eaf26ab35b207689295ff6b1dc7712e5ff55bc4caec149f23959a3b28015",
+      "fingerprint": "c18fbb97e693e8c9810486939922d6e62b0e8d69af8861594403938435c41e21",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24902,7 +24902,7 @@
       "kind": "express-route",
       "source": "src/server/routes/inventoryRoutes.ts",
       "operation": "router.put '/stock-policy'",
-      "fingerprint": "1e099cf79c35ce9ff662e30ac1a033ce35151d776b8c8fdd83f36de466f941e4",
+      "fingerprint": "499d485e2158f157d2e00915fd6499a2464ad4463a6597d2c888f909ab487ff7",
       "policy": "route-unreviewed",
       "details": {
         "method": "PUT",

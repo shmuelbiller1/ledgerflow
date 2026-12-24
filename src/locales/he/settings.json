@@ -607,5 +607,6 @@
   "importIifClasses.classesCannotAddedNow": "אי אפשר להוסיף את הסיווגים עכשיו",
   "importIifClasses.everyClassFileAlreadyBooks2": "כל הסיווגים שבקובץ כבר נמצאים בספרים",
   "importIifClasses.classLabelsAddedBooksOnce": "תגיות הסיווג נוספות לספרים פעם אחת. את התנועות שבקובץ רושם החלק שלמטה, שלא קורא את חלק הסיווגים.",
-  "importIifClasses.labelsBooksCouldNotRead": "לא ניתן היה לקרוא את התגיות שבספרים."
+  "importIifClasses.labelsBooksCouldNotRead": "לא ניתן היה לקרוא את התגיות שבספרים.",
+  "defaultsSettings.automaticWord": "אוטומטי"
 }

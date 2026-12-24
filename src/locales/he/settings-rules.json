@@ -240,7 +240,7 @@
   "groupsSettings.workspacesGroup": "סביבות העבודה בקבוצה",
   "groupsSettings.youLeftItsWorkspacesUntouched": "עזבתם את {name} (סביבות העבודה שלה לא השתנו)",
   "groupsSettings.yourGroupsCouldNotBe": "לא ניתן היה לטעון את הקבוצות שלכם: {error}",
-  "labelRoles.chooseHowMuchEachLabel": "בחרו עד כמה כל תגית חייבת להסתכם. תגיות לידיעה בלבד רק מתארות שורות. תגית עם שיוך מלא חייבת להופיע בכל שורה של כל רישום. תגית שמתאזנת בעצמה חייבת גם להתאזן לכל ערך, כך שלכל נכס או פרויקט יש מאזן משלו. רישומים שאינם עומדים בתפקיד מופיעים ב\"בריאות נתונים\".",
+  "labelRoles.chooseHowMuchEachLabel": "בחרו עד כמה כל תגית חייבת להסתכם. תגיות לידיעה בלבד רק מתארות שורות. תגית עם שיוך מלא חייבת להופיע בכל שורה של כל רישום. תגית שמתאזנת בעצמה חייבת גם להתאזן לכל ערך, כך שלכל נכס או פרויקט יש מאזן משלו. רישומים שאינם עומדים בתפקיד מופיעים ב\"בריאות נתונים\". כשרק חלק מהעסק משתמש בתגית (למשל קרן), בחרו \"רק ברישומים שמשתמשים בה\": רישומים בלי התגית נשארים אז כפי שהם.",
   "labelRoles.enforcePost": "אכיפת {displayDimensionName} בזמן הרישום",
   "labelRoles.labelRoles": "תפקידי תגיות",
   "labelRoles.now": "{displayDimensionName} הוא מעכשיו {name}",
@@ -484,5 +484,7 @@
   "workspaceDimensionName.labelName": "שם התגית {id}",
   "workspaceDimensionName.nameAlreadySaving": "השם הזה כבר נשמר כעת.",
   "workspaceDimensionName.retryName": "ניסיון חוזר לשמירת השם",
-  "scheduleSettings.ran": "רצה"
+  "scheduleSettings.ran": "רצה",
+  "labelRoles.askOnlyWhereUsed": "לבקש את {displayDimensionName} רק ברישומים שמשתמשים בה",
+  "labelRoles.onlyOnEntriesThatUse": "רק ברישומים שמשתמשים בה"
 }

@@ -33,9 +33,9 @@ test('an account keeps the currency of its own bank, and one that never named it
 
 test('settings follow the new ids, and access, plan and private values stay behind', () => {
   const { settings } = copy([row('chartAccounts', 'a', { type: 'expense', name: 'Rent' })], {
-    defaultAccountMappings: { rent: 'a' }, timezone: 'Europe/Paris', roles: { u: 'owner' }, plan: 'pro', scheduledReports: [1], currency: 'USD',
+    defaultAccountMappings: { rent: 'a' }, stockMovesAccountId: 'a', timezone: 'Europe/Paris', roles: { u: 'owner' }, plan: 'pro', scheduledReports: [1], currency: 'USD',
   });
-  assert.deepEqual(settings, { timezone: 'Europe/Paris', defaultAccountMappings: { rent: 'chartAccounts-new' } });
+  assert.deepEqual(settings, { timezone: 'Europe/Paris', defaultAccountMappings: { rent: 'chartAccounts-new' }, stockMovesAccountId: 'chartAccounts-new' });
 });
 
 test("a label value's id is made from the books' id, so it keeps that rule", () => {

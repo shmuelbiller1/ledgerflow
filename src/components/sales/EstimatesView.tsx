@@ -10,6 +10,9 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useUIStore } from '../../stores/useUIStore';
 import { useGuardedClose } from '../../hooks/useUnsavedChangesGuard';
+import { useFormDraft } from '../../hooks/useFormDraft';
+import { useNewRecord } from '../../hooks/useNewRecord';
+import { keptWith } from '../../lib/formDrafts';
 import { formatCurrency, formatDate, getLocalDateISO, readAmountCents } from '../../lib/utils';
 import { isDefinitiveCommandRefusal } from '../../lib/commandTransport';
 import { Plus, ArrowRight, FileText, Eye, Download, Paperclip } from 'lucide-react';
@@ -152,7 +155,16 @@ function EstimatesView() {
     setExpiryDate('');
     setLines([]);
   };
-  const closeCreateEstimate = useGuardedClose(estimateDirty, t('estimatesView.estimate'), resetCreateEstimate, isCreating);
+  // EASY-6: a half-written estimate is still there after going to another page
+  const draftValue = { customerId, customerName: customers.find(c => c.id === customerId)?.name || '', description, amountDollars, lines, expiryDate, currency: workspaceCurrency };
+  const draft = useFormDraft({
+    form: 'estimate', workspaceId: currentWorkspaceId, open: isCreating, dirty: estimateDirty, value: draftValue,
+    restore: kept => { setCustomerId(kept.customerId); setDescription(kept.description); setAmountDollars(kept.amountDollars); setLines(kept.lines); setExpiryDate(kept.expiryDate); },
+    // the amounts were typed in that currency, so a draft in another one cannot be taken back
+    valid: (v: unknown): v is typeof draftValue => keptWith(v, ['customerId', 'description', 'amountDollars', 'expiryDate'], 'lines') && v.currency === workspaceCurrency,
+  });
+  useNewRecord('estimate', canWrite, () => setIsCreating(true));
+  const closeCreateEstimate = useGuardedClose(estimateDirty, t('estimatesView.estimate'), () => { draft.clear(); resetCreateEstimate(); }, isCreating);
 
   const handleCreateEstimate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -203,6 +215,7 @@ function EstimatesView() {
 
       await saveEstimate(currentWorkspaceId, estData as unknown as Record<string, unknown>);
       toast.success(t('estimatesView.estimateCreatedSuccessfully'));
+      draft.clear();
       resetCreateEstimate();
     } catch (err) {
       toast.error((err as Error).message || t('estimatesView.failedCreateEstimate'));
@@ -369,6 +382,7 @@ function EstimatesView() {
       {isCreating && (
         <form onSubmit={handleCreateEstimate} className="p-6 bg-[var(--surface)] border border-[var(--line)] rounded-xl space-y-4">
           <h2 className="text-sm font-bold text-[var(--text)]">{t('estimatesView.createNewQuoteEstimate')}</h2>
+          {draft.banner}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
               <Labelled labelClassName="block text-xs font-semibold text-[var(--text)] mb-1" label={t('estimatesView.customer')}>

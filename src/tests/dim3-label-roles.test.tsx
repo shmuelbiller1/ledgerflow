@@ -18,7 +18,7 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { TransactionTemplates, type LineAccountWeight } from '../kernel/templates/TransactionTemplates';
-import { labelRoleFindings, labelRoleProblems, withLabelRole } from '../lib/labelRoles';
+import { enforcedDimensions, labelRoleFindings, labelRoleProblems, withLabelRole } from '../lib/labelRoles';
 import { runDataChecks, type CheckContext } from '../lib/dataChecks';
 import { makeChartAccount, makeTransaction } from './fixtures';
 import { setComponentWorkspace } from './helpers/componentFixtures';
@@ -90,6 +90,15 @@ test('self-balancing: the same lines, and property A is off by +2,000 in the dep
   ]);
 });
 
+test('only where used: an entry that carries no Property at all is left alone, one that carries it in part is not', () => {
+  const partly = property('self-balancing').map(d => (d.id === 'property' ? { ...d, onlyWhereUsed: true } : d));
+  const found = labelRoleFindings(LEDGER, partly, accounts).map(p => [p.transactionId, p.kind]);
+  assert.deepEqual(found, [['deposit', 'unlabelled'], ['deposit', 'unbalanced']]);
+  const strict = enforcedDimensions(partly.map(d => ({ ...d, enforceOnPost: true })));
+  assert.deepEqual(labelRoleProblems(fees, strict, accounts), [], 'nor is it refused at posting');
+  assert.equal(labelRoleProblems(deposit, strict, accounts).length, 2);
+});
+
 test('Data Health lists each entry once: the unbalanced one as medium, the unlabelled one as low', () => {
   const ctx = { transactions: LEDGER, accounts, invoices: [], bills: [], recurring: [], today: '2026-02-01', baseCurrency: 'USD', dimensions: property('self-balancing') } as unknown as CheckContext;
   const found = runDataChecks(ctx).filter(f => f.checkId === 'label-role');
@@ -125,6 +134,20 @@ describe('Settings → Dimensions: label roles', () => {
     const sent = (write.body as { input: { dimensions: DimensionDefinition[] } }).input.dimensions;
     assert.equal(sent.find(d => d.id === 'property')!.role, 'self-balancing');
     assert.equal(useAuthStore.getState().getCurrentWorkspace()!.dimensions!.find(d => d.id === 'property')!.role, 'self-balancing');
+  });
+
+  test('an owner asks for Property only on entries that use it; the offer is not there for an informational label', async () => {
+    setComponentWorkspace('owner');
+    withDims(property('self-balancing'));
+    const calls = stubFetchWithBodies(200, null);
+    const view = render(<LabelRoles dimensions={property('self-balancing')} onSaved={() => {}} />);
+    await act(async () => { fireEvent.click(screen.getByLabelText('Ask for Property only on entries that use it')); });
+    await waitFor(() => assert.ok(calls.some(c => c.url.includes('/commands/workspace.dimensionaxes'))));
+    const sent = (calls.find(c => c.url.includes('/commands/workspace.dimensionaxes'))!.body as { input: { dimensions: DimensionDefinition[] } }).input.dimensions.find(d => d.id === 'property')!;
+    assert.deepEqual([sent.role, sent.onlyWhereUsed], ['self-balancing', true]);
+    view.unmount();
+    render(<LabelRoles dimensions={property()} onSaved={() => {}} />);
+    assert.equal(screen.queryByLabelText('Ask for Property only on entries that use it'), null);
   });
 
   test('a bookkeeper sees the role but cannot change it', () => {

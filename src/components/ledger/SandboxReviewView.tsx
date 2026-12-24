@@ -98,7 +98,6 @@ function reasonText(t: AssistantText, entry: SkippedStep): string {
     default: return serverAnswer(entry.message) || t('Not ready');
   }
 }
-
 function moneyList(amounts: MoneySummary[], field: MoneyField): string {
   return amounts.filter(row => row[field] !== 0).map(row => formatCurrency(row[field], row.currency)).join(' + ');
 }

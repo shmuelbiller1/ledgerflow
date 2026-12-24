@@ -4,6 +4,9 @@ import { RowTable } from '../ui/RowTable';
 import { TanStackDataGrid } from '../ui/TanStackDataGrid';
 import { useDialog } from '../../hooks/useDialog';
 import { useGuardedClose } from '../../hooks/useUnsavedChangesGuard';
+import { useFormDraft } from '../../hooks/useFormDraft';
+import { useNewRecord } from '../../hooks/useNewRecord';
+import { keptWith } from '../../lib/formDrafts';
 import { PageHeader } from '../ui/PageHeader';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
@@ -154,7 +157,7 @@ export const PurchaseOrdersView: React.FC = () => {
       currency: workspace?.currency || openBooksCurrency(), receipts: [],
     }, asRequest ? t('purchaseOrdersView.purchaseOrderSentApproval', { poNumber }) : t('purchaseOrdersView.purchaseOrderSaved', { poNumber }));
     setSaving(false);
-    if (saved) resetNewPo();
+    if (saved) { poDraft.clear(); resetNewPo(); }
   };
 
   const openReceive = (po: PurchaseOrder) => {
@@ -252,7 +255,16 @@ export const PurchaseOrdersView: React.FC = () => {
     poItems.length !== 1 ||
     poItems.some(l => l.desc.trim() || l.unitPrice || l.qty !== '1' || l.itemId),
   );
-  const closeNewPo = useGuardedClose(poDirty, t('purchaseOrdersView.purchaseOrder'), resetNewPo, isCreatingPO);
+  // EASY-6: a half-written order is still there after going to another page
+  const poDraftValue = { vendorId: poVendorId, vendorName: vendors.find(v => v.id === poVendorId)?.name || '', expectedDate: poExpectedDate, items: poItems, currency: poCurrency };
+  const poDraft = useFormDraft({
+    form: 'purchase-order', workspaceId: pdfWorkspaceId, open: isCreatingPO, dirty: poDirty, value: poDraftValue,
+    restore: kept => { setPoVendorId(kept.vendorId); setPoExpectedDate(kept.expectedDate); setPoItems(kept.items); },
+    // the prices were typed in that currency, so a draft in another one cannot be taken back
+    valid: (v: unknown): v is typeof poDraftValue => keptWith(v, ['vendorId', 'expectedDate'], 'items') && v.currency === poCurrency,
+  });
+  useNewRecord('purchaseOrder', canEdit, () => { setActiveTab('pos'); setPoBaseDate(today); setPoExpectedDate(today); setIsCreatingPO(true); });
+  const closeNewPo = useGuardedClose(poDirty, t('purchaseOrdersView.purchaseOrder'), () => { poDraft.clear(); resetNewPo(); }, isCreatingPO);
   const { dialogProps: newPoDialogProps } = useDialog(closeNewPo, isCreatingPO);
   const receiveDirty = Boolean(
     receivingPO && (
@@ -600,6 +612,7 @@ export const PurchaseOrdersView: React.FC = () => {
               <h2 id={`${ids}-new`} className="text-sm font-bold">{t('purchaseOrdersView.newPurchaseOrder')}</h2>
               <button type="button" onClick={closeNewPo} className="p-1.5 text-[var(--muted)]" aria-label={t('billModal.close')}><X className="w-4 h-4" aria-hidden="true" /></button>
             </div>
+            {poDraft.banner}
             <div className="p-5 space-y-4 text-xs">
               <div className="grid grid-cols-2 gap-3">
                 <div>

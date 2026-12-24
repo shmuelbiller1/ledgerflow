@@ -240,7 +240,7 @@
   "groupsSettings.workspacesGroup": "Workspaces in the group",
   "groupsSettings.youLeftItsWorkspacesUntouched": "You left {name} (its workspaces are untouched)",
   "groupsSettings.yourGroupsCouldNotBe": "Your groups could not be loaded: {error}",
-  "labelRoles.chooseHowMuchEachLabel": "Choose how much each label must add up. Informational labels only describe lines. A fully attributed label must be on every line of every entry. A self-balancing label must also balance for each value, so each property or project has a balance sheet of its own. Entries that do not meet the role are listed in Data Health.",
+  "labelRoles.chooseHowMuchEachLabel": "Choose how much each label must add up. Informational labels only describe lines. A fully attributed label must be on every line of every entry. A self-balancing label must also balance for each value, so each property or project has a balance sheet of its own. Entries that do not meet the role are listed in Data Health. When only part of the business uses a label (a fund, for example), choose \"Only on entries that use it\": entries without the label are then left alone.",
   "labelRoles.enforcePost": "Enforce {displayDimensionName} on post",
   "labelRoles.labelRoles": "Label roles",
   "labelRoles.now": "{displayDimensionName} is now {name}",
@@ -484,5 +484,7 @@
   "workspaceDimensionName.labelName": "Label name {id}",
   "workspaceDimensionName.nameAlreadySaving": "This name is already saving.",
   "workspaceDimensionName.retryName": "Retry name",
-  "scheduleSettings.ran": "ran"
+  "scheduleSettings.ran": "ran",
+  "labelRoles.askOnlyWhereUsed": "Ask for {displayDimensionName} only on entries that use it",
+  "labelRoles.onlyOnEntriesThatUse": "Only on entries that use it"
 }
