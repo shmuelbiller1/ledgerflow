@@ -776,6 +776,107 @@
       "status": "duplicate",
       "evidence": "AI #1 code check 22 Dec on main 7d67986: fixed; ticked with evidence in GitHub #1081 (PR-065).",
       "duplicateOf": "manual merge — GitHub #1081 PR-065, ticked there as fixed"
+    },
+    "docs/BUG_PATTERNS.md:stale-async src/components/assets/ConstructionActions.tsx:64 — placeInService": {
+      "evidence": "Ticked 23 Dec after AI #1 code check on main 60a3f195e: not a bug or already handled. after the save only this row's own form closes; the cost list is matched by asset id, so another company is never touched (ConstructionActions.tsx:85-98)"
+    },
+    "docs/BUG_PATTERNS.md:success-after-call src/hooks/transactionActions/integrityActions.ts:51 — handleBulkRepair": {
+      "evidence": "Ticked 23 Dec after AI #1 code check on main 60a3f195e: not a bug or already handled. the repair tells its own outcome, success or \"Sync failed\" with the reason (integrityActions.ts:19-38)"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/banking/Banking.tsx:71 — handleSyncNow": {
+      "evidence": "Ticked 23 Dec after AI #1 code check on main 60a3f195e: not a bug or already handled. the failure is shown and an answer for another company is dropped (Banking.tsx:72-105)"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/hr/PayrollView.tsx:213 — handlePostPayRunToLedger": {
+      "evidence": "Ticked 23 Dec after AI #1 code check on main 60a3f195e: not a bug or already handled. the failure is shown beside the form and nothing is marked posted (PayrollView.tsx:291-345)"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/components/intelligence/DiagnosticConsole.tsx:54 — handleCommand": {
+      "evidence": "Ticked 23 Dec after AI #1 code check on main 60a3f195e: not a bug or already handled. the failure is written into the console the person is reading"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/shared.ts:75 — recordAudit": {
+      "evidence": "Ticked 23 Dec after AI #1 code check on main 60a3f195e: not a bug or already handled. the handler shows the failure and throws it on, so the caller sees it (firebaseUtils.ts:58-63)"
+    },
+    "docs/BUG_PATTERNS.md:swallowing-action src/hooks/transactionActions/workspaceActions.ts:157 — handleCloseMonth": {
+      "evidence": "Ticked 23 Dec after AI #1 code check on main 60a3f195e: not a bug or already handled. the lock date is set only after the server answered; a refusal is shown (workspaceActions.ts:158-184)"
+    },
+    "docs/BUG_PATTERNS.md:write-in-loop src/components/ledger/MonthEndCloseView.tsx:230 — updateEntity": {
+      "evidence": "Ticked 23 Dec after AI #1 code check on main 60a3f195e: not a bug or already handled. each refused document is named and only the saved ones are counted (MonthEndCloseView.tsx:254-269)"
+    },
+    "docs/BUG_PATTERNS.md:write-in-loop src/services/bulkDocumentActions.ts:33 — post": {
+      "evidence": "Ticked 23 Dec after AI #1 code check on main 60a3f195e: not a bug or already handled. one payment at a time on purpose; every failure is listed and a retry uses the same operation id (bulkDocumentActions.ts:25-62)"
+    },
+    "docs/BUG_PATTERNS.md:write-in-loop src/services/bulkDocumentActions.ts:63 — post": {
+      "evidence": "Ticked 23 Dec after AI #1 code check on main 60a3f195e: not a bug or already handled. every invoice that was not sent is listed with the reason (bulkDocumentActions.ts:65-80)"
+    },
+    "docs/BUG_PATTERNS.md:stale-async src/components/platform/SystemCommandCenter.tsx:318 — fetchUsersData": {
+      "evidence": "Ticked 23 Dec after AI #1 code check on main 60a3f195e: not a bug or already handled. only the newest read may change the list (usersFetchSeq, SystemCommandCenter.tsx:414-459)"
+    },
+    "docs/BUG_PATTERNS.md:stale-async src/components/platform/SystemCommandCenter.tsx:336 — fetchGlobalConfig": {
+      "evidence": "Ticked 23 Dec after AI #1 code check on main 60a3f195e: not a bug or already handled. read once when the screen opens, so two reads cannot cross; a failed read is said and saving stays off (SystemTelemetryPanel.tsx:119)"
+    },
+    "FINDINGS.md:PR-003": {
+      "status": "duplicate",
+      "evidence": "AI #1 code check 23 Dec on main 60a3f195e: the fix is in the code; ticked in GitHub #1081 (PR-003).",
+      "duplicateOf": "manual merge — GitHub #1081 PR-003, ticked there as fixed"
+    },
+    "FINDINGS.md:PR-004": {
+      "status": "duplicate",
+      "evidence": "AI #1 code check 23 Dec on main 60a3f195e: the fix is in the code; ticked in GitHub #1081 (PR-004).",
+      "duplicateOf": "manual merge — GitHub #1081 PR-004, ticked there as fixed"
+    },
+    "FINDINGS.md:PR-014": {
+      "status": "duplicate",
+      "evidence": "AI #1 code check 23 Dec on main 60a3f195e: the fix is in the code; ticked in GitHub #1081 (PR-014).",
+      "duplicateOf": "manual merge — GitHub #1081 PR-014, ticked there as fixed"
+    },
+    "FINDINGS.md:PR-027": {
+      "status": "duplicate",
+      "evidence": "AI #1 code check 23 Dec on main 60a3f195e: the fix is in the code; ticked in GitHub #1081 (PR-027).",
+      "duplicateOf": "manual merge — GitHub #1081 PR-027, ticked there as fixed"
+    },
+    "FINDINGS.md:PR-028": {
+      "status": "duplicate",
+      "evidence": "AI #1 code check 23 Dec on main 60a3f195e: the fix is in the code; ticked in GitHub #1081 (PR-028).",
+      "duplicateOf": "manual merge — GitHub #1081 PR-028, ticked there as fixed"
+    },
+    "FINDINGS.md:PR-030": {
+      "status": "duplicate",
+      "evidence": "AI #1 code check 23 Dec on main 60a3f195e: the fix is in the code; ticked in GitHub #1081 (PR-030).",
+      "duplicateOf": "manual merge — GitHub #1081 PR-030, ticked there as fixed"
+    },
+    "FINDINGS.md:PR-032": {
+      "status": "duplicate",
+      "evidence": "AI #1 code check 23 Dec on main 60a3f195e: the fix is in the code; ticked in GitHub #1081 (PR-032).",
+      "duplicateOf": "manual merge — GitHub #1081 PR-032, ticked there as fixed"
+    },
+    "FINDINGS.md:PR-033": {
+      "status": "duplicate",
+      "evidence": "AI #1 code check 23 Dec on main 60a3f195e: the fix is in the code; ticked in GitHub #1081 (PR-033).",
+      "duplicateOf": "manual merge — GitHub #1081 PR-033, ticked there as fixed"
+    },
+    "FINDINGS.md:PR-036": {
+      "status": "duplicate",
+      "evidence": "AI #1 code check 23 Dec on main 60a3f195e: the fix is in the code; ticked in GitHub #1081 (PR-036).",
+      "duplicateOf": "manual merge — GitHub #1081 PR-036, ticked there as fixed"
+    },
+    "FINDINGS.md:PR-040": {
+      "status": "duplicate",
+      "evidence": "AI #1 code check 23 Dec on main 60a3f195e: the fix is in the code; ticked in GitHub #1081 (PR-040).",
+      "duplicateOf": "manual merge — GitHub #1081 PR-040, ticked there as fixed"
+    },
+    "FINDINGS.md:PR-041": {
+      "status": "duplicate",
+      "evidence": "AI #1 code check 23 Dec on main 60a3f195e: the fix is in the code; ticked in GitHub #1081 (PR-041).",
+      "duplicateOf": "manual merge — GitHub #1081 PR-041, ticked there as fixed"
+    },
+    "FINDINGS.md:PR-042": {
+      "status": "duplicate",
+      "evidence": "AI #1 code check 23 Dec on main 60a3f195e: the fix is in the code; ticked in GitHub #1081 (PR-042).",
+      "duplicateOf": "manual merge — GitHub #1081 PR-042, ticked there as fixed"
+    },
+    "FINDINGS.md:PR-064": {
+      "status": "duplicate",
+      "evidence": "AI #1 code check 23 Dec on main 60a3f195e: the fix is in the code; ticked in GitHub #1081 (PR-064).",
+      "duplicateOf": "manual merge — GitHub #1081 PR-064, ticked there as fixed"
     }
   },
   "mergeIds": {

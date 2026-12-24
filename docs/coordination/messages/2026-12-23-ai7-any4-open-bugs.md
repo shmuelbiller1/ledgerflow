@@ -7,7 +7,7 @@
 - **"The first account that fits"** follows the chart's numbers (`inChartOrder`), not the order the database gives.
 - **Labels:** `onlyWhereUsed` on a label asks its role only of entries that carry it. Default off.
 - **Stock:** `workspace.stockMovesAccountId`, set by the owner on Inventory, makes a move between locations post its value.
-  Default none: units only, as before. Migration `20261224020000_workspace_stock_moves_account.sql`, to apply after merge.
+  Default none: units only, as before. Migration `20261224030000_workspace_stock_moves_account.sql`, to apply after merge.
 - **A credit of one branch used on another branch's document:** the default account `between labels` (Settings, Default
   accounts) holds what they owe each other. None chosen: nothing is posted, as before. No migration. The entry keeps
   `metadata.clearedLabels`, which `openLabelWeights` reads for the payments that follow.
