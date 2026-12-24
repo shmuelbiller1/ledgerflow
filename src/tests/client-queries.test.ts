@@ -70,6 +70,8 @@ describe('Client queries (database)', { skip: !url && 'LF_TEST_DATABASE_URL not 
     await db.collection('chartAccounts').doc(`${other}_cash`).set({ id: `${other}_cash`, workspaceId: other, name: 'Bank', code: '1010', type: 'asset' });
     await db.collection('chartAccounts').doc(`${other}_exp`).set({ id: `${other}_exp`, workspaceId: other, name: 'Supplies', code: '5010', type: 'expense' });
     await db.collection('transactions').doc(id('amazon')).set({ workspaceId: ws, uid: 'book-1', date: '2026-09-14', description: 'Amazon', totalAmountCents: 34000, currency: 'USD', lines: [{ accountId: id('cash'), amountCents: -34000 }, { accountId: id('exp'), amountCents: 34000 }], status: 'posted' });
+    // as the posting code stores a foreign entry: its lines in yen, its total in the books' dollars
+    await db.collection('transactions').doc(id('osaka')).set({ workspaceId: ws, uid: 'book-1', date: '2026-09-15', description: 'Osaka hotel', totalAmountCents: 13000, currency: 'JPY', exchangeRate: 0.0065, lines: [{ accountId: id('cash'), amountCents: -20000 }, { accountId: id('exp'), amountCents: 20000 }], status: 'posted' });
     await db.collection('transactions').doc(id('theirs')).set({ workspaceId: other, uid: 'owner-2', date: '2026-09-14', description: 'Not yours', totalAmountCents: 100, currency: 'USD', lines: [{ accountId: `${other}_cash`, amountCents: -100 }, { accountId: `${other}_exp`, amountCents: 100 }], status: 'posted' });
     const express = (await import('express')).default;
     const { workspaceRouter } = await import('../server/routes/workspaceRoutes');
@@ -152,6 +154,12 @@ describe('Client queries (database)', { skip: !url && 'LF_TEST_DATABASE_URL not 
     const extra = await post('acct-1', '', { transactionId: id('amazon'), question: 'One too many' });
     assert.equal(extra.status, 409);
     assert.equal((await post('owner-1', '/cq_does_not_exist/reply', { text: 'hi' })).status, 404);
+  });
+
+  test('a question about a foreign entry shows the amount in the currency it names, not the books\' total', async () => {
+    const res = await post('book-1', '', { transactionId: id('osaka'), question: 'Which trip was this hotel for?' });
+    assert.equal(res.status, 200);
+    assert.deepEqual([res.body.data!.query.entry.amountCents, res.body.data!.query.entry.currency], [20000, 'JPY']);
   });
 
   test('the browser cannot write questions; members read them', async () => {
