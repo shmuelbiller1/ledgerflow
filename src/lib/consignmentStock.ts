@@ -11,6 +11,7 @@
 
 export type ConsignmentKind = 'from-supplier' | 'at-customer';
 
+import { unitCostMicroCentsOf, valueOfUnits } from './averageCost';
 import { minorToMajor } from './currencyMinorUnits';
 import { stockByLocation, type StockMove } from './stockMoves';
 import type { DimensionNode } from '../types';
@@ -22,6 +23,7 @@ export interface ConsignmentItem {
   sku?: string;
   quantityAtHand: number;
   unitCostCents: number;
+  unitCostMicroCents?: number;
   unitPriceCents?: number;
   measurementUnit?: string;
   consignment?: string;
@@ -62,7 +64,7 @@ export function consignmentLabel(kind: ConsignmentKind | undefined): string {
 
 /** Value at the item's own cost: quantity × unit cost, whole cents (the parts' rule: no made-up value). */
 export function consignmentValueCents(item: ConsignmentItem): number {
-  return Math.round(item.quantityAtHand * item.unitCostCents);
+  return valueOfUnits(item.quantityAtHand, unitCostMicroCentsOf(item));
 }
 
 /** The consignment rows of a list, in the report's order (direction, then name). */

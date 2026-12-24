@@ -1,3 +1,4 @@
+import { planSourceText } from '../../../lib/planSourceText';
 import { useDialog, useUnsavedChangesGuard } from '../../../hooks/useDialog';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Users, UserPlus, Trash2, ShieldCheck, Check, RefreshCw, Copy, Shield, Activity, Clock, X } from 'lucide-react';
@@ -46,7 +47,7 @@ function ScopedTeamSettings() {
   // #1335 B7: the seat policy the screen reports is the EFFECTIVE one enforcement applies
   // (platform grants and the preserved legacy bypass decide it), not only the raw stored fields.
   // Absent while loading or when the server does not report it: fall back to the raw values.
-  const [effectivePolicy, setEffectivePolicy] = useState<{ seatLimit?: number; bypassed?: boolean; plan?: string; planSource?: string; grantExpiresAt?: string | null; hasSubscription?: boolean } | null>(null);
+  const [effectivePolicy, setEffectivePolicy] = useState<{ seatLimit?: number; bypassed?: boolean; plan?: string; planSource?: string; tester?: boolean; grantExpiresAt?: string | null; hasSubscription?: boolean } | null>(null);
   
   const [selectedRole, setSelectedRole] = useState<WorkspaceRole>('viewer');
   const [inviteEmail, setInviteEmail] = useState('');
@@ -100,6 +101,7 @@ function ScopedTeamSettings() {
           bypassed: billingResult.effectiveBillingBypassed === true,
           plan: typeof billingResult.effectivePlan === 'string' ? billingResult.effectivePlan : undefined,
           planSource: typeof billingResult.planSource === 'string' ? billingResult.planSource : undefined,
+          tester: billingResult.effectiveTester === true,
           grantExpiresAt: typeof billingResult.effectiveGrantExpiresAt === 'string' ? billingResult.effectiveGrantExpiresAt : null,
           hasSubscription: billingResult.hasSubscription === true,
         });
@@ -239,7 +241,7 @@ function ScopedTeamSettings() {
           </div>
           {effectivePolicy && <div className="space-y-1 border-t border-[var(--line)] pt-2 text-xs text-[var(--muted)]">
             <p>
-              {effectivePolicy.grantExpiresAt ? t('teamSettings.effectiveAccessThrough', { name: planFor(effectivePolicy.plan || currentWorkspace?.plan).name, value: effectivePolicy.planSource ? ` · ${effectivePolicy.planSource.replaceAll('_', ' ')}` : '', grantExpiresAt: effectivePolicy.grantExpiresAt.slice(0, 10) }) : t('teamSettings.effectiveAccess', { name: planFor(effectivePolicy.plan || currentWorkspace?.plan).name, value: effectivePolicy.planSource ? ` · ${effectivePolicy.planSource.replaceAll('_', ' ')}` : '' })}
+              {effectivePolicy.grantExpiresAt ? t('teamSettings.effectiveAccessThrough', { name: planFor(effectivePolicy.plan || currentWorkspace?.plan).name, value: effectivePolicy.planSource ? ` · ${planSourceText(effectivePolicy.planSource)}${effectivePolicy.tester ? ` ${t('billingSettings.testerAccess')}` : ''}` : '', grantExpiresAt: effectivePolicy.grantExpiresAt.slice(0, 10) }) : t('teamSettings.effectiveAccess', { name: planFor(effectivePolicy.plan || currentWorkspace?.plan).name, value: effectivePolicy.planSource ? ` · ${planSourceText(effectivePolicy.planSource)}${effectivePolicy.tester ? ` ${t('billingSettings.testerAccess')}` : ''}` : '' })}
             </p>
             <p role="note">
               {effectivePolicy.hasSubscription ? t('teamSettings.stripeSubscriptionRecordedAccessGrants') : t('teamSettings.noStripeSubscriptionRecordedWorkspace')}

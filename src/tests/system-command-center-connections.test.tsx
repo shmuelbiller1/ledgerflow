@@ -32,7 +32,9 @@ test('admin reads use authenticated routes; unsafe workspace actions stay disabl
   fireEvent.click(screen.getAllByText('Example')[0]);
   fireEvent.submit(screen.getByRole('button', { name: 'Save baseline pricing' }).closest('form')!);
   assert.equal(calls.filter(call => call.options?.method === 'PUT').length, 0);
-  assert.ok(screen.getByText(/at most 100 workspaces/));
+  // #1335 E14: the list is no longer cut at 100, so the screen says what is counted and what is only a sample
+  assert.ok(screen.getByText(/counted in the database/));
+  assert.ok(screen.getByText(/not from all traffic/));
 });
 
 test('telemetry refusal is visible instead of an empty successful workspace list', async t => {
@@ -159,4 +161,31 @@ test('review P2: after paging to the final page, the 15s poll does not collapse 
   assert.equal(userCalls.length, callsAfterPaging,
     'a null cursor after the LAST page must not re-enable polling and replace the accumulated rows');
   assert.ok(screen.getAllByText('page2@example.test').length >= 1, 'paged rows survive the poll tick');
+});
+
+test('#1335 E14: search, the next page and opening a workspace each ask the server for exactly that', async t => {
+  const urls: string[] = [];
+  t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL) => {
+    const url = String(input); urls.push(url);
+    if (url.startsWith('/api/v1/admin/telemetry')) return Response.json({ status: 'success', liveLogs: [], total: 120, checkedAt: '2026-01-02T03:04:05.000Z', nextStartAfter: 'workspace-1',
+      tenants: [{ ...tenant, plan: null, effectivePlan: 'growth', planSource: 'platform_grant', seatLimit: 5, computeCreditBalance: null, txCount: 4321 }] });
+    if (url === '/api/v1/admin/workspaces/workspace-1') return Response.json({ status: 'success', workspace: { id: 'workspace-1', name: 'Example', seatCount: 1, seatLimit: 5 }, grants: [], checkedAt: '2026-01-02T03:04:05.000Z',
+      entitlement: { effectivePlan: 'growth', planSource: 'platform_grant', billingBypassed: true, tester: false, stillBilled: true, subscriptionStatus: 'active', paymentStatus: 'active', planEndsAt: null, grantExpiresAt: null, discrepancies: [] } });
+    if (url === '/api/v1/admin/users') return Response.json({ status: 'success', users: [] });
+    return new Response('refused', { status: 403 });
+  });
+  render(<SystemCommandCenter />);
+  await waitFor(() => assert.ok(screen.getAllByText('4,321').length >= 1));
+  assert.ok(screen.getByText('120'));
+  assert.ok(screen.getAllByText('Not set').length >= 1, 'a value nobody stored is not shown as a number');
+  assert.equal(screen.queryByText(/sandbox/i), null);
+
+  fireEvent.click(screen.getByRole('button', { name: 'Open Example' }));
+  await waitFor(() => assert.ok(screen.getByText(/Stripe still charges for this workspace/)));
+
+  fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
+  await waitFor(() => assert.ok(urls.includes('/api/v1/admin/telemetry?startAfter=workspace-1')));
+  fireEvent.change(screen.getByLabelText('Find a workspace'), { target: { value: 'harbour' } });
+  fireEvent.submit(screen.getByLabelText('Find a workspace').closest('form')!);
+  await waitFor(() => assert.ok(urls.includes('/api/v1/admin/telemetry?search=harbour')));
 });
