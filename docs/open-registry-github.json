@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24T13:43:30.726Z",
+  "generatedAt": "2026-12-24T14:53:27.727Z",
   "issues": [
     {
       "number": 150,
@@ -3195,12 +3195,12 @@
         },
         {
           "id": "E18",
-          "checked": false,
-          "text": "E18 Flo gets the same switch and the same limits as an outside app that records alone (E14): one list of allowed work, one set of limits, one piece of code for both. Off at the start, one switch for Flo in a set of books, with its own amounts. Today #1625 gives the switch to outside apps only, and Flo always waits for a person. After #1625. — `docs/PLAN.md` §21, §22. Taken by AI #1 (24 Dec): in #1644; do not start it."
+          "checked": true,
+          "text": "E18 Flo gets the same switch and the same limits as an outside app that records alone (E14): one list of allowed work, one set of limits, one piece of code for both. Off at the start, one switch for Flo in a set of books, with its own amounts. Today #1625 gives the switch to outside apps only, and Flo always waits for a person. After #1625. — `docs/PLAN.md` §21, §22. Fixed in #1644 (cf3518609)."
         },
         {
           "id": "E19",
-          "checked": false,
+          "checked": true,
           "text": "E19 The owner chooses what an app, or Flo, may record by itself: one switch for each kind of work, changed any time, beside the kinds of work it may prepare (E12). Common work starts on when recording alone is turned on; new customers and vendors, new accounts in the chart and rules start off and can be turned on; paying, payroll, refunds, sending, filing, deleting, bank details, access and closed months have no switch and always ask. The switches are where they are needed: in Settings, inside F"
         },
         {
