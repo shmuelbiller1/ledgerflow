@@ -22,10 +22,11 @@ for each connected app: look, prepare, record alone. Looking and preparing are b
 Example: the agent sees a phone bill you get every month. At level 2 it waits for your OK. At level 3 it records it, and you see it
 on the agent's page, marked, with an undo button.
 
-- [ ] Default until you answer: it is built with the switch off. If you say yes, each owner of a set of books can turn it on, with an
-  "always ask me above this" amount they pick. It never pays, sends, files, deletes, or changes a closed month.
-  Added 24 Dec (#1625 builds it): the amount is for one entry, so many small entries can add up to a lot. AI #1 suggests a second
-  amount for a whole day, and starting with unpaid bills, unpaid invoices and payments from customers only. Until you answer nobody can turn it on.
+- [x] **Decided 24 Dec: yes.** An outside app may record by itself when the owner of those books turns it on. What it recorded is marked as
+  that app's work, with its own colour on the page "Who did what", and can be checked, changed or undone. The switch is off at the start and
+  the owner picks an "always ask me above this" amount. It never pays, sends, files, deletes, or changes a closed month.
+  Default used by AI #1 for what you did not mention: the owner can also set an amount for a whole day, and it starts with unpaid bills, unpaid
+  invoices and payments from customers. More kinds of work are added by name after that. Say so if you want it different.
 
 ## 23 Dec — Who may connect the Stripe account? (#1575)
 

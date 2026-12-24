@@ -670,7 +670,9 @@ Marks on every row of every screen would make the books hard to read, so there a
 4. Level 3, sharing its switch, limits and marks with §20 step 3. It first runs in "would have recorded" mode on made-up books,
    and any wrong entry among the clear ones is a bug to fix first.
 
-Steps 1 to 3 go ahead. Step 4 is built with its switch off, and the owner confirms its limits before anyone can turn it on.
+Steps 1 to 3 go ahead. Step 4: the owner said yes on 24 Dec. The owner of a set of books may turn it on for a connection; it is off at the
+start. What it records is marked as that app's work and can be checked, changed or undone. Which kinds of work it may record is a list of
+allowed names, starting with unpaid bills, unpaid invoices and payments from customers (AI #1's default, as is an optional amount for a whole day).
 
 ## 22. One way of working for Flo and outside agents (owner, 23 Dec)
 
