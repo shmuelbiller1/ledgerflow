@@ -37,8 +37,9 @@ async function newestVersion(env: Pick<VersionFilesEnvironment, 'fetch'>): Promi
 }
 
 /** Is the page that is open the version the server has now? False when that cannot be told. */
-export async function pageIsNewest(env: Pick<VersionFilesEnvironment, 'fetch' | 'ownApp'> = { fetch: (url, init) => fetch(url, init), ownApp: ownApp() }): Promise<boolean> {
-  return env.ownApp !== null && (await newestVersion(env))?.app === env.ownApp;
+export async function pageIsNewest(env?: Pick<VersionFilesEnvironment, 'fetch' | 'ownApp'>): Promise<boolean> {
+  const { ownApp: own, fetch: read } = env ?? { ownApp: ownApp(), fetch: (url: string, init?: RequestInit) => fetch(url, init) };
+  return own !== null && (await newestVersion({ fetch: read }))?.app === own;
 }
 
 /** Keeps every file of the open page's version, and lets go of the files of versions no tab is likely to use. */

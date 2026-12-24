@@ -55,7 +55,7 @@ function assetList(): Plugin {
     generateBundle: {
       order: 'post',
       handler(_options, bundle) {
-        const files = Object.keys(bundle).filter(file => /^assets\/.+\.(?:js|css)$/.test(file)).map(file => `/${file}`).sort();
+        const files = Object.keys(bundle).filter(file => /^assets\/.+\.(?:js|css)$/.test(file)).map(file => `/${file}`);
         const app = Object.values(bundle).find(file => file.type === 'chunk' && file.isEntry);
         if (!app) throw new Error('asset-list.json: the build has no first script');
         this.emitFile({ type: 'asset', fileName: 'asset-list.json', source: JSON.stringify({ app: `/${app.fileName}`, files }) });
