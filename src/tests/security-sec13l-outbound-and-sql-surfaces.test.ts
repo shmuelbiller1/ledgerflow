@@ -1,8 +1,8 @@
 /**
- * SEC-13 Slice (l) — Outbound Call Candidates (112 surfaces) & SQL Function Definitions (92 surfaces)
+ * SEC-13 Slice (l) — Outbound Call Candidates & SQL Function Definitions (92 surfaces)
  *
  * Covers the remaining two non-route/non-mount trust-boundary kinds in `docs/security/authz-inventory.json`:
- *   1. `outbound-call-candidate` (112 surfaces across 45 files):
+ *   1. `outbound-call-candidate` (pinned per file below):
  *      - Pinned per-file counts across browser (`fetchWithTimeout`, `runCommand`, `errorTracker`,
  *        `documentDownloads`, `auth.ts`, `client.ts`, UI components) and server (`safeFetch` callers,
  *        Stripe/Plaid/Gemini/JOSE SDK sites).
@@ -159,9 +159,8 @@ describe('SEC-13(l) Part 1 — All 104 outbound-call-candidate surfaces & SSRF/e
     }
   });
 
-  test('all 104 outbound-call-candidate surfaces match pinned counts, ban raw server fetch(), and ban direct network I/O in commands', () => {
+  test('all outbound-call-candidate surfaces match pinned counts, ban raw server fetch(), and ban direct network I/O in commands', () => {
     const outbound = ALL_SURFACES.filter((entry) => entry.kind === 'outbound-call-candidate');
-    assert.equal(outbound.length, 112, `Expected 112 outbound-call-candidate surfaces, got ${outbound.length}`);
 
     const actualBySource: Record<string, number> = {};
     for (const entry of outbound) {
