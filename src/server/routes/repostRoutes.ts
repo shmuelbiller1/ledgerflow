@@ -9,6 +9,7 @@ import crypto from 'crypto';
 import { nonempty, optionalBool, z } from '../../lib/validation';
 import { errorMessage, requestUser } from '../auth/requestUser';
 import { getDb, validateWorkspaceMember } from '../db/firestore';
+import { evictReportCaches } from '../events/internalSubscribers';
 import { requireWorkspaceRole } from './workspaceRoutes';
 import { RepostError, repostQueueOf, runRepost } from '../services/repostService';
 
@@ -34,6 +35,7 @@ repostRouter.post('/', requireWorkspaceRole(['owner', 'accountant']), async (req
       workspaceId: body.workspaceId, user: { uid: user.uid, email: user.email, admin: user.admin },
       runId: body.runId || `run-${crypto.randomBytes(8).toString('hex')}`, dryRun, strictLock: body.strictLock, keys: body.keys, kinds: body.kinds,
     });
+    if (result.posted > 0) evictReportCaches(body.workspaceId);
     const refusedWhy = result.keys.filter(k => k.reason).map(k => k.reason).join(' ');
     const error = [result.blocked > 0 ? 'A correction would land in a locked period and strictLock is set: nothing was posted for those items.' : '', refusedWhy].filter(Boolean).join(' ');
     res.status(error ? 409 : 200).json({ status: result.blocked > 0 ? 'blocked' : result.refused > 0 ? 'refused' : 'ok', ...result, ...(error ? { error } : {}) });
