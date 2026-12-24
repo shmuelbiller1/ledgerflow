@@ -388,7 +388,8 @@ export async function searchRecords(db: Firestore, workspaceId: string, raw: unk
   if (policy === 'live-assistant') input.collections.forEach(liveCollection);
   const needle = norm(input.text);
   const matches: Array<{ collection: string; id: string; matched: string; record: Record<string, unknown> }> = [];
-  // "Operating Checking Reserve Savings" names two accounts: with nothing for the whole text, records that hold some of its words
+  // "Operating Checking Reserve Savings" names two accounts: with nothing for the whole text, records that hold at least two
+  // of its words and half of them. One shared word ("Client") would answer a name that is not here with somebody else.
   const words = [...new Set(needle.split(/\s+/).filter(word => word.length > 2))];
   const some: Array<{ hits: number; match: (typeof matches)[number] }> = [];
   for (const collection of input.collections) {
@@ -407,7 +408,7 @@ export async function searchRecords(db: Firestore, workspaceId: string, raw: unk
       if (!field) {
         if (worldScope || words.length < 2 || matches.length) continue;
         const best = searchFields.map(name => ({ name, hits: words.filter(word => norm(shown[name]).includes(word)).length })).sort((a, b) => b.hits - a.hits)[0];
-        if (best?.hits) some.push({ hits: best.hits, match: found(best.name) });
+        if (best && best.hits >= 2 && best.hits * 2 >= words.length) some.push({ hits: best.hits, match: found(best.name) });
         continue;
       }
       matches.push(found(field));

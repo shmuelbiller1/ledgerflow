@@ -9,6 +9,7 @@ import { checkFigures } from '../lib/figureCheck';
 import { LIVE_REPORTS, liveReadAllowed } from '../server/services/agentOperations';
 import { amountUnits, shapeAgentToolResult, withNormalAmounts } from '../server/services/assistantFieldPolicy';
 import type { ModelClient } from '../server/services/assistantTurn';
+import { searchRecords } from '../server/services/sandboxTools';
 import { cleanupHost, startAssistantFixture, type AssistantFixture } from './helpers/assistantTurnHarness';
 
 const SECRET = 'SECRET-DO-NOT-SHOW';
@@ -160,6 +161,19 @@ describe('Reports through the real chat', { skip: !process.env.LF_TEST_DATABASE_
     }
     assert.deepEqual(await one.fingerprint(), before);
     await workspace(one).update({ roles: { [one.teammate]: 'bookkeeper' } });
+  });
+
+  test('a search for two names finds both; one shared word finds nobody', async () => {
+    for (const [id, name] of [['w1', 'Harbor Checking'], ['w2', 'Reserve Savings'], ['w3', 'Alpha Client']]) {
+      await one.live.doc(`customers/${one.workspaceId}-${id}`).create({ id: `${one.workspaceId}-${id}`, workspaceId: one.workspaceId, name });
+    }
+    const find = async (text: string) => {
+      const found = await searchRecords(one.live, one.workspaceId, { collections: ['customers'], text }, 'live-assistant');
+      return [found.matches.map(m => String(m.record.name)).sort(), found.onlySomeWordsMatched ?? false];
+    };
+    assert.deepEqual(await find('Harbor Checking Reserve Savings'), [['Harbor Checking', 'Reserve Savings'], true]);
+    assert.deepEqual(await find('Bravo Secret Client'), [[], false], 'a name that is not here is not answered with somebody else');
+    assert.deepEqual(await find('Alpha Client'), [['Alpha Client'], false]);
   });
 
   test('the draft chat gets the same report', async () => {
