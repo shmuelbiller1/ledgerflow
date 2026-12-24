@@ -158,7 +158,7 @@ export function amountUnits() {
   };
   /** "10125 / 100" for a `totalMajor` of 10125. Only sums and differences: "415 * 10 / 100" is a percentage. */
   const dividedTwice = (expression: string): number | undefined => {
-    const sum = /^\s*\(?([\d\s.+-]+)\)?\s*\/\s*(?:100|1000)\s*$/.exec(expression)?.[1];
+    const sum = /^\(?([\d.+-]+)\)?\/(?:100|1000)$/.exec(expression.replace(/\s/g, ''))?.[1];
     return sum?.match(/\d+(?:\.\d+)?/g)?.map(Number).find(n => n !== 0 && major.has(n) && !minor.has(n));
   };
   return { see, dividedTwice };
@@ -176,7 +176,7 @@ function stockByLocation(item: Row): Row {
   if (num(row(item.opening).quantity) !== 0) return {};
   for (const m of moves) on.set(str(m.locationId) ?? '', (on.get(str(m.locationId) ?? '') ?? 0) + (num(m.quantity) ?? 0));
   const total = [...on.values()].reduce((sum, q) => sum + q, 0);
-  if (Math.abs(total - (num(row(item.closing).quantity) ?? NaN)) > 1e-6 || [...on.keys()].every(k => !k)) return {};
+  if (Math.abs(total - (num(row(item.closing).quantity) ?? Number.NaN)) > 1e-6 || [...on.keys()].every(k => !k)) return {};
   return { byLocation: [...on].map(([location, quantity]) => ({ location: location || null, quantity: Math.round(quantity * 1e6) / 1e6 })) };
 }
 const stock = (value: unknown) => ({ quantity: num(row(value).quantity), valueCents: num(row(value).valueCents) });
