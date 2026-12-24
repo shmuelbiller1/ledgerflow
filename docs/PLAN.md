@@ -690,6 +690,9 @@ Which work it may record is a list of allowed names; a new kind of work is never
    person (5 percent is AI #1's default).
 3. The owner's amounts are in the books' currency, so the server converts before it compares, with the higher of the two rates.
 
+**Flo follows the same rules (E18).** The same list, the same limits and the same code as for an outside app, with its own switch in each set
+of books, off at the start. Until that is built, Flo prepares and a person accepts, as today.
+
 ## 22. One way of working for Flo and outside agents (owner, 23 Dec)
 
 The owner asked for the best way to make memory, tools, drafts and approvals work together without friction, also when a person
