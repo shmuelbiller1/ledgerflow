@@ -315,7 +315,7 @@ function TaxManager({
                onChange={(e) => setSelectedYear(Number.parseInt(e.target.value, 10))}
                className="input-field px-6 py-3.5 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-xs font-black uppercase tracking-widest text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--line)] transition-all appearance-none cursor-pointer pe-10 shadow-sm"
              >
-               {[2023, 2024, 2025, 2026].map(year => (
+               {Array.from({ length: 4 }, (_, back) => workspaceYearMonth().year - 3 + back).map(year => (
                  <option key={year} value={year}>{words('taxManager.fiscalDomain', { year })}</option>
                ))}
              </select>

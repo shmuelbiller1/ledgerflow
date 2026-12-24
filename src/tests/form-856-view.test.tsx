@@ -5,7 +5,7 @@
  * nothing withheld.
  */
 import { stubFetch } from './helpers/dom';
-import test, { afterEach, beforeEach, describe } from 'node:test';
+import test, { afterEach, beforeEach, describe, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
@@ -27,12 +27,13 @@ const payments = [
 
 describe('Form 856 withholding report screen', () => {
   beforeEach(() => {
+    mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-20T12:00:00Z') }); // the payments are of 2026
     stubFetch(404);
     useAuthStore.setState({ isGuest: true, user: null });
     useDataNeedsStore.setState({ loaded: { payments: true } as never });
     useLedgerStore.setState({ payments: payments as never, baseCurrency: 'ILS' });
   });
-  afterEach(async () => { cleanup(); getSupabase().realtime.disconnect(); await getSupabase().auth.dispose(); });
+  afterEach(async () => { cleanup(); mock.timers.reset(); getSupabase().realtime.disconnect(); await getSupabase().auth.dispose(); });
 
   test('shows the year’s vendors with withheld figures, rate, certificates and what is missing', () => {
     render(<Form856ReportView />);

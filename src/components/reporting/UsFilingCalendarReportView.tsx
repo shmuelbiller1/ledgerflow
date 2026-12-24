@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { US_FILING_CALENDAR, filingDueDate, type FilingFrequency } from '../../lib/tax/usFilingCalendar';
 import { downloadCsv } from '../../lib/csvExport';
 import { taxCapabilityCsvValue } from '../../lib/tax/capability';
+import { getLocalDateISO } from '../../lib/utils';
 import ReportSchedule from './ReportSchedule';
 import { useReportText, fill } from './useReportText';
 
@@ -12,6 +13,12 @@ const CODE_NAMES = { c0: 'src/lib/tax/usFilingCalendar.ts', c1: 'dueDay none', c
 const field = 'min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]';
 const CSV_HEADERS = ['State', 'Name', 'Frequencies', 'Due day', 'Note', 'Source', 'Checked'] as const;
 
+/** The last day of the quarter that ended before `today`: the one a person files next. */
+function lastQuarterEnd(today: string): string {
+  const year = Number(today.slice(0, 4)), quarter = Math.floor((Number(today.slice(5, 7)) - 1) / 3);
+  return quarter === 0 ? `${year - 1}-12-31` : `${year}-${['03-31', '06-30', '09-30'][quarter - 1]}`;
+}
+
 /**
  * C-122: US Sales Tax Filing Calendar — planning table for 50 states + DC.
  * Weekend move only; holidays not known; frequency assigned by state.
@@ -20,7 +27,7 @@ export default function UsFilingCalendarReportView() {
   const reportText = useReportText();
   const [stateFilter, setStateFilter] = useState('');
   const [freqFilter, setFreqFilter] = useState<'' | FilingFrequency>('');
-  const [periodEnd, setPeriodEnd] = useState('2026-09-30');
+  const [periodEnd, setPeriodEnd] = useState(() => lastQuarterEnd(getLocalDateISO()));
 
   const rows = useMemo(() => {
     return US_FILING_CALENDAR.filter(r => {
