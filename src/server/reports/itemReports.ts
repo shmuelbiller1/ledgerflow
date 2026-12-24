@@ -8,6 +8,7 @@ import { validStandardCost } from '../../lib/standardCostSettings';
 import { calculateDocumentNet } from '../../lib/documentMath';
 import { splitMinorUnits } from '../../lib/tax/euTradeReports';
 import { SALES_RETURN_TYPE } from '../../lib/salesReturns';
+import { exactUnitCost } from '../../lib/unitCost';
 
 /** Invoice lines that have no inventory item are grouped under this key. */
 export const NO_ITEM_KEY = '__no_item__';
@@ -384,7 +385,7 @@ export interface InventoryValuation {
  * For historical stock-movement reconstruction as of an earlier date, see `src/lib/inventoryAsOf.ts`.
  */
 export function computeInventoryValuation(
-  items: Pick<InventoryItem, 'id' | 'name' | 'sku' | 'unitCostCents' | 'quantityAtHand' | 'reorderPoint' | 'category' | 'standardCostCents'>[],
+  items: Pick<InventoryItem, 'id' | 'name' | 'sku' | 'unitCostCents' | 'unitCostMicroCents' | 'quantityAtHand' | 'reorderPoint' | 'category' | 'standardCostCents'>[],
   accounts: ChartAccount[],
   transactions: Transaction[],
   asOfDate: string | undefined,
@@ -398,15 +399,15 @@ export function computeInventoryValuation(
     // M-21 step 2: with standard-cost posting on, the stock is carried at the standard (what the receipts
     // and the sales relief posted); without it, the moving average, exactly as before
     const standard = standardCosting ? validStandardCost(item.standardCostCents) : null;
-    const unitCostCents = Math.round(standard ?? (Number(item.unitCostCents) || 0));
+    const unitCost = standard ?? exactUnitCost(item);
     return {
       itemId: item.id,
       name: item.name || item.id,
       sku: item.sku || '',
       category: item.category || '',
       quantity,
-      unitCostCents,
-      valueCents: quantity > 0 ? Math.round(quantity * unitCostCents) : 0,
+      unitCostCents: Math.round(unitCost),
+      valueCents: quantity > 0 ? Math.round(quantity * unitCost) : 0,
       sharePct: 0,
       belowReorder: quantity <= (Number(item.reorderPoint) || 0) && Number(item.reorderPoint) > 0,
     };

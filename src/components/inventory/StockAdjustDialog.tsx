@@ -13,6 +13,7 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 import { StockAccountFields } from './StockAccountFields';
 import { stockFieldClass, stockLabelClass } from './stockStyles';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
+import { exactUnitCost } from '../../lib/unitCost';
 
 type AdjustKind = keyof typeof STOCK_CHANGE_LABELS;
 
@@ -79,7 +80,7 @@ export default function StockAdjustDialog({ item, workspaceId, accounts, currenc
   const amount = Number(quantity);
   const sign = kind === 'adjustment' && direction === 'remove' ? -1 : 1;
   const quantityChange = Number.isFinite(amount) && amount > 0 ? sign * amount : 0;
-  const costCents = kind === 'purchase' ? TruthEngine.parseAmountToCents(unitCost || '0', currency || openBooksCurrency()) : item.unitCostCents || 0;
+  const costCents = kind === 'purchase' ? TruthEngine.parseAmountToCents(unitCost || '0', currency || openBooksCurrency()) : exactUnitCost(item);
   const valueCents = stockChangeValueCents(quantityChange, costCents);
   const after = (item.quantityAtHand || 0) + quantityChange;
   const problem = !inventoryAccountId ? 'Add an Inventory account to the chart of accounts first.'

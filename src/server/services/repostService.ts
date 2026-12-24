@@ -2,7 +2,7 @@
  * EG-1 step 1 (docs/design/EG-1-repost-engine.md): the repost run for `stock-cost`. For each item marked in
  * `repostQueue` (the lf_repost_mark trigger on stockMoves), ONE database transaction reads the item's history,
  * replays it in date order (ties: the order written) with the same moving-average formula as the posting
- * (movingAverageCents), and works out what each live sale (invoice or delivery cost of goods) and each customer
+ * (RunningAverage in src/lib/unitCost.ts), and works out what each live sale (invoice or delivery cost of goods) and each customer
  * return (credit-return-auto, which comes back at its sale's cost) should have been valued at. An entry whose value
  * differs from what is in the books for it (the entry plus every live earlier correction of it) gets ONE adjustment
  * entry for the remaining difference, on the entry's own accounts and labels (each line scaled by the difference,
@@ -33,7 +33,7 @@ import { DELIVERY_COGS_TYPE } from '../../lib/deliveries';
 import { SALES_RETURN_TYPE } from '../../lib/salesReturns';
 import { compareMoves, ownedStockMoves, type StockMove } from '../../lib/stockMoves';
 import type { Transaction } from '../../types';
-import { movingAverageCents, unitCostMicroCentsOf } from './cogsStockService';
+import { RunningAverage, costFields, unitCostMicroCentsOf } from '../../lib/unitCost';
 import { ledgerWrite } from './ledgerDoor';
 import { stockMovesReady, writeStockMoves } from './stockMoveService';
 import { writeServerAuditLog } from './auditLogService';
@@ -135,10 +135,8 @@ const BASIS_KINDS = [...PURCHASE_KINDS, 'opening'];
 export function replay(moves: Move[], entries: Map<string, Entry>, fromDate: string) {
   const byDate = [...moves].sort(compareMoves);
   const undoneLanded = new Set(moves.filter(m => m.kind === 'landed-cost' && m.correctsTxId).map(m => String(m.correctsTxId)));
-  let qty = 0;
-  // INV-02: the replay's average runs in micro-cent precision like the posting (the item's
-  // unitCostMicroCents carries a fractional average a cent-rounded replay would lose)
-  let cost = 0;
+  const average = new RunningAverage(0, 0);
+  let document = '';
   const saleUnit = new Map<string, number>();
   const valued: Array<{ entry: Entry; move: Move; of: RepostCorrection['of']; date: string; cents: number }> = [];
   const notCorrected: RepostKeyResult['notCorrected'] = [];
@@ -147,10 +145,15 @@ export function replay(moves: Move[], entries: Map<string, Entry>, fromDate: str
     const q = Number(m.quantity) || 0;
     const day = String(m.date).slice(0, 10);
     if (m.kind === 'cost-repost') continue;
+    // the moves of one document were posted together; between two, the item keeps only its quantity and its cost
+    const belongsTo = String(m.documentId || m.transactionId || m.id);
+    if (belongsTo !== document) average.settle();
+    document = belongsTo;
     if (m.kind === 'revaluation') {
       // its entry revalued the quantity of that day at the old average: both may now be wrong
       if (day >= fromDate && !refuse) refuse = `it was revalued on ${day}, after the change: revalue it again instead`;
-      cost = Math.round(Number(m.unitCostCents) || 0) * 1_000_000;
+      average.cost = Math.round(Number(m.unitCostCents) || 0) * 1_000_000;
+      average.settle();
       continue;
     }
     if (m.kind === 'landed-cost') {
@@ -160,14 +163,14 @@ export function replay(moves: Move[], entries: Map<string, Entry>, fromDate: str
       if (undoneLanded.has(String(m.transactionId || '')) || m.correctsTxId) continue;
       const value = Number(m.valueCents) || 0;
       if (day >= fromDate && !refuse) refuse = `a landed cost was posted on ${day}, after the change: undo it (Landed cost → Undo) and land it again`;
-      else if (qty > 0) cost = movingAverageCents(qty, cost, value * 1_000_000, qty);
+      else if (average.quantity > 0) average.move(0, value, 'by value');
       else if (value !== 0 && !refuse) refuse = `a landed cost on ${day} has no stock on hand to go to in the replay: undo it and land it again`;
       continue;
     }
-    const after = round6(qty + q);
     // M-21 step 2: a receipt under standard-cost posting carries its actual cost beside the standard value
     // it posted at; the replay's average keeps the actual basis (the books carry the stock at the standard)
-    if (BASIS_KINDS.includes(m.kind) && after > 0) cost = movingAverageCents(qty, cost, (Number(m.actualValueCents ?? m.valueCents) || 0) * 1_000_000, after);
+    if (BASIS_KINDS.includes(m.kind)) { average.move(q, Number(m.actualValueCents ?? m.valueCents) || 0, 'by value'); continue; }
+    const cost = average.cost;
     const entry = m.transactionId ? entries.get(m.transactionId) : undefined;
     const meta = (entry?.metadata || {}) as Record<string, unknown>;
     if (entry && m.kind === 'sale') {
@@ -177,37 +180,44 @@ export function replay(moves: Move[], entries: Map<string, Entry>, fromDate: str
       // and value their returns at the standard too (set below from the move's own standard value).
       if (meta.standard === true) {
         if (day >= fromDate && !refuse) refuse = `a sale on ${day} was posted at the standard cost: the cost replay does not reprice standard-posted entries, so it cannot correct them. Revalue the stock or undo the backdated change instead.`;
-        qty = after;
+        average.move(q, 0, 'at the average');
         continue;
       }
       if (day >= fromDate) {
-        if (after < 0) notCorrected.push({ transactionId: entry.id, date: day, reason: 'sold below zero: count the stock' });
+        if (round6(average.quantity + q) < 0) notCorrected.push({ transactionId: entry.id, date: day, reason: 'sold below zero: count the stock' });
         else valued.push({ entry, move: m, of: 'sale', date: day, cents: Math.round(-q * cost / 1_000_000) });
       }
-    } else if (entry && m.kind === 'return' && day >= fromDate) {
+    } else if (entry && m.kind === 'return') {
       const unit = meta.type === SALES_RETURN_TYPE ? saleUnit.get(`${text(meta.invoiceId)}|${text(meta.returnForLineId)}`) : undefined;
       if (meta.standard === true) {
         // M-21 step 2: a return of a standard-posted sale comes back at the standard, not the average
-        if (!refuse) refuse = `a return on ${day} was posted at the standard cost: the cost replay does not reprice standard-posted entries, so it cannot correct them. Revalue the stock or undo the backdated change instead.`;
-        qty = after;
+        if (day >= fromDate && !refuse) refuse = `a return on ${day} was posted at the standard cost: the cost replay does not reprice standard-posted entries, so it cannot correct them. Revalue the stock or undo the backdated change instead.`;
+        average.move(q, 0, 'at the average');
         continue;
       }
+      // goods come back at what they left at, which moves the average when that has changed since
+      const cents = unit === undefined ? Number(m.valueCents) || 0 : Math.round(q * unit / 1_000_000);
+      average.move(q, cents, 'by value unless it is the average');
+      if (day < fromDate) continue;
       if (unit === undefined) notCorrected.push({ transactionId: entry.id, date: day, reason: 'a return whose sale is not in the replay' });
-      else valued.push({ entry, move: m, of: 'return', date: day, cents: Math.round(q * unit / 1_000_000) });
+      else valued.push({ entry, move: m, of: 'return', date: day, cents });
+      continue;
     } else if (ADJUST_KINDS.includes(m.kind) && q !== 0 && day >= fromDate) {
       if (meta.standard === true) {
         // M-21 step 2: an adjustment posted at the standard is left alone, like a standard-posted sale
         if (!refuse) refuse = `its ${m.kind} on ${day} was posted at the standard cost: the cost replay does not reprice standard-posted entries, so it cannot correct them. Revalue the stock or undo the backdated change instead.`;
-        qty = after;
+        average.move(q, 0, 'at the average');
         continue;
       }
       if (!entry) { if (!refuse) refuse = `its ${m.kind} on ${day} has no entry in the books to correct`; }
       else valued.push({ entry, move: m, of: 'adjustment', date: day, cents: Math.round(Math.abs(q) * cost / 1_000_000) });
     }
-    qty = after;
+    // a sale or a return undone since (both its moves are here) goes out and comes back at the value it was posted at
+    const undone = !entry && ['sale', 'sale-reversal', 'return', 'return-reversal'].includes(m.kind);
+    average.move(q, Number(m.valueCents) || 0, undone ? 'by value unless it is the average' : 'at the average');
   }
   // `cost` stays in whole cents for callers and reports; the exact micro-cent average rides beside it
-  return { valued, notCorrected, cost: Math.round(cost / 1_000_000), costMicroCents: cost, qty, refuse };
+  return { valued, notCorrected, cost: Math.round(average.cost / 1_000_000), costMicroCents: average.cost, qty: average.quantity, refuse };
 }
 
 /** Reads, replays and (unless a dry run or refused) writes one key, in the transaction `t`. */
@@ -362,7 +372,7 @@ async function repostStockCost(db: Firestore, t: DbTransaction, input: RepostRun
   }
   writeStockMoves(db, t, writtenMoves);
   result.posted = prepared.length;
-  if (replayed.cost !== oldCost || replayed.costMicroCents !== unitCostMicroCentsOf(item)) t.update(db.collection('inventory').doc(itemId), { unitCostCents: replayed.cost, unitCostMicroCents: replayed.costMicroCents, updatedAt: FieldValue.serverTimestamp() });
+  if (replayed.cost !== oldCost || replayed.costMicroCents !== unitCostMicroCentsOf(item)) t.update(db.collection('inventory').doc(itemId), { ...costFields(replayed.costMicroCents), updatedAt: FieldValue.serverTimestamp() });
   t.set(queueRef, { status: 'clean', blockedBy: null, ...stamp() }, { merge: true });
   await writeServerAuditLog({
     workspaceId, uid: user.uid, email: user.email, action: 'repost', entityType: STOCK_COST_KIND, entityId: itemId,

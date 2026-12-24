@@ -12,7 +12,10 @@
  */
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, test } from 'node:test';
+import { exactUnitCost } from '../lib/unitCost';
+import { compareMoves } from '../lib/stockMoves';
 import { dice, playsOf } from './helpers/dice';
+import { callApi } from './helpers/liveApiServer';
 import { startCompanies, type Companies, type Company, type DocumentLine, type Row } from './helpers/companyJourney';
 
 const BRANCHES = ['North', 'South'];
@@ -39,7 +42,7 @@ describe('a company played in a random order keeps books that agree', { skip: !p
     const customers = await c.rows('customers'), vendors = await c.rows('vendors');
     await c.entry('2026-03-01', 'Owner puts money in', [['1010', 500_000_00, { location: 'North' }], ['1010', 500_000_00, { location: 'South' }], ['3000', -500_000_00, { location: 'North' }], ['3000', -500_000_00, { location: 'South' }]]);
 
-    const steps: string[] = [];
+    const steps: string[] = [], costRuns = new Set<string>();
     const story = () => `seed ${seed}:\n  ${steps.join('\n  ')}`;
     let day = 1, number = 0;
     const today = () => `2026-${String(3 + Math.floor((day - 1) / 28)).padStart(2, '0')}-${String(1 + (day - 1) % 28).padStart(2, '0')}`;
@@ -136,9 +139,16 @@ describe('a company played in a random order keeps books that agree', { skip: !p
       reverse: async () => { const t = pick((await c.rows('transactions')).filter(x => !x.reversalEventId && !x.metadata?.isReversal && x.status !== 'void')); if (t) await step(`reverse "${t.description}"`, 'journal.reverse', { id: t.id, reversalDate: today() }); },
       revaluation: () => step(`currency revaluation ${lastMonthEnd()}`, 'period.fxrevaluation', { date: lastMonthEnd(), rates: { USD: Number((0.9 + next() / 5).toFixed(4)) } }),
       undoRevaluation: () => step(`undo the revaluation ${lastMonthEnd()}`, 'period.fxrevaluationundo', { date: lastMonthEnd() }),
+      costRun: async () => {
+        const answer = await callApi(app.base, 'POST', '/api/v1/repost', { token: app.token, body: { workspaceId: c.id } });
+        assert.ok(answer.status === 200 || answer.status === 409, JSON.stringify(answer.json));
+        const { keys } = answer.json as { keys: Row[] };
+        keys.forEach(k => costRuns.add(k.key));
+        steps.push(`${today()} cost run: ${keys.map(k => `${k.key} ${k.status} ${k.reason || k.corrections.map((x: Row) => x.deltaCents)}`).join('; ') || 'nothing marked'}`);
+      },
       rebuild: () => step('rebuild the kept balances', 'period.balancesrebuild', {}),
     };
-    const often = ['buy', 'buy', 'buy', 'sell', 'sell', 'sell', 'correct', 'correct', 'void', 'credit', 'credit', 'pay', 'pay', 'pay', 'voidPayment', 'settleCredit', 'settleCredit', 'adjust', 'count', 'move', 'revalue', 'entry', 'reverse', 'revaluation', 'undoRevaluation', 'rebuild'];
+    const often = ['buy', 'buy', 'buy', 'sell', 'sell', 'sell', 'correct', 'correct', 'void', 'credit', 'credit', 'pay', 'pay', 'pay', 'voidPayment', 'settleCredit', 'settleCredit', 'adjust', 'count', 'move', 'revalue', 'entry', 'reverse', 'revaluation', 'undoRevaluation', 'rebuild', 'costRun', 'costRun'];
 
     const agree = async () => {
       try {
@@ -148,11 +158,21 @@ describe('a company played in a random order keeps books that agree', { skip: !p
         const details = (await c.report('inventory-details', { startDate: '2026-03-01', endDate: END })).items as Row[];
         const open = async (table: string) => (await c.rows(table)).filter(x => !['void', 'draft'].includes(x.status)).length;
         assert.deepEqual({ stock: details.reduce((sum, i) => sum + i.closing.valueCents, 0) }, { stock: tb[1300] || 0 }, 'the value of the stock is the stock account');
-        // what is on hand (or owed, below zero) at its unit cost is what its moves brought in; each may round by half a cent
+        // what is on hand at its unit cost is what its moves brought in, each to half a cent. What the account still holds when
+        // the goods run out or are sold ahead of their bill (or go back at far more than
+        // the average) stays there until a stock count (EG-1, open question 3)
         for (const { id, name } of items) {
-          const item = inventory.find(x => x.id === id)!, own = history.filter(m => m.itemId === id), value = own.reduce((sum, m) => sum + m.valueCents, 0);
-          const exact = item.unitCostMicroCents !== undefined && Math.round(item.unitCostMicroCents / 1e6) === item.unitCostCents ? item.unitCostMicroCents / 1e6 : item.unitCostCents;
-          if (item.quantityAtHand !== 0) assert.ok(Math.abs(item.quantityAtHand * exact - value) <= own.length / 2 + 1, `${name}: ${item.quantityAtHand} at ${exact} is ${item.quantityAtHand * exact}, its history ${value}: ${JSON.stringify(own.map(m => [m.kind, m.quantity, m.valueCents, m.unitCostCents]))}`);
+          const item = inventory.find(x => x.id === id)!, own = history.filter(m => m.itemId === id).sort((a, b) => String(a.seq).localeCompare(String(b.seq)));
+          // a cost run works in the order of the days: an item that ran out in either order is left to its count
+          if (costRuns.has(id) && [own, [...own].sort(compareMoves as (a: Row, b: Row) => number)].some(order => { let left = 0; return order.some(m => (left += m.quantity) <= 0); })) continue;
+          let value = 0, moves = 0;
+          own.forEach((m, i) => {
+            [value, moves] = [value + m.valueCents, moves + 1];
+            const document = (x?: Row) => x && (x.documentId || x.transactionId || x.kind.slice(0, 8));
+            if ((m.quantityAfter <= 0 || value < 0) && document(own[i + 1]) !== document(m)) [value, moves] = [0, 0];
+          });
+          const worth = item.quantityAtHand * exactUnitCost(item);
+          if (item.quantityAtHand > 0) assert.ok(Math.abs(worth - value) <= moves / 2 + 1, `${name}: ${item.quantityAtHand} on hand are worth ${worth}, the account has ${value}: ${JSON.stringify(own.map(m => [m.kind, m.quantity, m.valueCents, m.quantityAfter]))}`);
         }
         assert.ok(await open('invoices') + await open('bills') >= 0);
         // remarks (low, medium) are for a person: a sale below cost, two entries alike. A high one says the books are wrong

@@ -34,6 +34,7 @@ function ctx_workspace_standard(workspace: Record<string, unknown> | undefined, 
   return validStandardCost(item?.standardCostCents);
 }
 import { writeServerAuditLog } from './auditLogService';
+import { exactUnitCost } from '../../lib/unitCost';
 
 /** The books' currency, or a refusal: a delivery's cost entry is kept in it, so there is no dollar default. */
 function bookCurrency(workspace: DocumentData | undefined): string {
@@ -176,7 +177,7 @@ export async function deliverOrderInTransaction(db: Firestore, t: DbTransaction,
       // M-21 step 2: with standard-cost posting on, stock is carried at the standard, so the delivery
       // relieves it at the standard (the receipt's actual cost stays the item's cost basis)
       const standard = ctx_workspace_standard(workspace, item);
-      const unitCost = standard !== null ? standard : (Number(item.unitCostCents) || 0);
+      const unitCost = standard !== null ? standard : exactUnitCost(item);
       const costCents = Math.round(l.quantity * unitCost);
       if (costCents <= 0) throw new DeliveryError(400, `${item.name || line.description} has no cost: set its unit cost on Inventory first`);
       const name = String(item.name || line.description || 'item');

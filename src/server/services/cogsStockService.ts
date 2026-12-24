@@ -4,6 +4,7 @@ import { INVOICE_COGS_TYPE } from '../../services/invoiceCogs';
 import { SALES_RETURN_TYPE } from '../../lib/salesReturns';
 import { DELIVERY_COGS_TYPE, DELIVERY_RETURN_TYPE, goodsLeaveWith } from '../../lib/deliveries';
 import { isPostable } from '../../lib/txFilters';
+import { RunningAverage, unitCostMicroCentsOf } from '../../lib/unitCost';
 import { BILL_ACCRUAL_TYPE } from '../../lib/billStock';
 import { CONSIGNMENT_COGS_TYPE, consignorItemHoldings } from '../../lib/consignmentStock';
 import type { DimensionNode, Transaction } from '../../types';
@@ -61,56 +62,6 @@ interface PendingMove {
 }
 
 const round6 = (n: number) => Math.round(n * 1e6) / 1e6;
-
-/**
- * INV-02: the moving average is carried at full precision, not rounded to whole cents on the item, so
- * that a sale of a fractionally-priced lot takes the whole lot's value out of inventory. The stored
- * unit cost is still rounded to cents for display; the exact figure lives in `unitCostMicroCents`
- * (unit cost in millionths of a cent), falling back to the rounded value when it is absent.
- */
-export function unitCostMicroCentsOf(item: { unitCostCents?: unknown; unitCostMicroCents?: unknown } | null | undefined): number {
-  const exact = item?.unitCostMicroCents;
-  const cents = Math.round(Number(item?.unitCostCents) || 0);
-  if (typeof exact === 'number' && Number.isFinite(exact)) {
-    // INV-02 P1: a revaluation that updated unitCostCents without syncing unitCostMicroCents
-    // leaves the stored micro-cent figure stale. Detect the inconsistency and prefer the
-    // rounded cent value the revaluation wrote, rather than the stale micro-cent figure.
-    if (Math.round(exact / 1_000_000) !== cents) return cents * 1_000_000;
-    return exact;
-  }
-  return cents * 1_000_000;
-}
-
-/**
- * The moving-average cost after units come in (or go back) at a value: what was on hand (never below zero) at the old
- * cost plus the value, over what is on hand after. Shared by the posting (below) and the EG-1 repost replay
- * (repostService.ts), so a replay with nothing backdated finds the very same figures.
- * INV-02: the stored figure is kept at micro-cent precision rather than rounded to whole cents.
- */
-export function movingAverageCents(before: number, costCents: number, valueCents: number, after: number): number {
-  return Math.round((Math.max(0, before) * costCents + valueCents) / after);
-}
-
-/**
- * The average cost while the moves of one request go by. It follows the value on hand, not each step alone: a bill that is
- * corrected takes its old units out before the new ones come in, and with half of them sold already that passes below zero
- * on the way. What is on hand after is worth what it was before, plus everything that came in, less everything that left.
- */
-export class RunningAverage {
-  /** in millionths of a cent, as the unit cost is */
-  private value: number;
-  constructor(private quantity: number, public cost: number) { this.value = Math.max(0, quantity) * cost; }
-  move(quantity: number, valueCents: number, how: 'by value' | 'by value unless it is the average' | 'at the average'): void {
-    const after = round6(this.quantity + quantity);
-    const isAverage = how === 'at the average' || (how !== 'by value' && Math.round(Math.abs(quantity) * this.cost / 1_000_000) === Math.abs(valueCents));
-    if (isAverage) this.value = Math.max(0, after) * this.cost;
-    else {
-      this.value += valueCents * 1_000_000;
-      if (after > 0) { this.cost = Math.max(0, Math.round(this.value / after)); this.value = after * this.cost; }
-    }
-    this.quantity = after;
-  }
-}
 
 function cogsMove(tx: { metadata?: Record<string, unknown> }): { itemId: string; quantity: number } | null {
   const meta = tx.metadata;

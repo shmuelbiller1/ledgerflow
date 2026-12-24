@@ -40,7 +40,7 @@ import { isStandardizing } from '../../lib/standardCostSettings';
 import { claimableTaxCents, type PurchaseTaxBooks } from '../../lib/tax/purchaseTax';
 import { allocateCents } from '../../lib/Allocation';
 import type { ChartAccount } from '../../types';
-import { movingAverageCents, unitCostMicroCentsOf } from './cogsStockService';
+import { movingAverageCents, unitCostMicroCentsOf } from '../../lib/unitCost';
 import { ledgerWrite } from './ledgerDoor';
 import { stockMovesReady, writeStockMoves } from './stockMoveService';
 import { writeServerAuditLog } from './auditLogService';

@@ -8,6 +8,8 @@ import { cogsInTransaction, prepareCogs, type CogsAccounts, type CogsResult } fr
 import { adjustStockInTransaction, prepareAdjustStock, type StockAdjustmentAccounts } from '../services/stockAdjustmentService';
 import { prepareRevalueStock, revalueStockInTransaction, type StockRevaluationResult, type StockRevaluationSetup } from '../services/stockRevaluationService';
 import type { CommandDefinition } from './types';
+import { revaluationValueCents } from '../../lib/inventoryAccounts';
+import { exactUnitCost } from '../../lib/unitCost';
 
 /**
  * The stock writes that move a quantity with their entry (K-13 BA-04, W-04 W-05, ISS-130):
@@ -290,7 +292,7 @@ export const inventoryRevalueCommand: CommandDefinition<typeof inventoryRevalueI
       title: `Revalue ${String(item.name || input.itemId)}`,
       lines: [
         `Unit cost: ${money(oldCost, ctx.workspace.currency)} → ${money(input.newUnitCostCents, ctx.workspace.currency)}`,
-        `${quantity} unit(s) on hand: the value moves by ${money(Math.round((input.newUnitCostCents - oldCost) * quantity), ctx.workspace.currency)}`,
+        `${quantity} unit(s) on hand: the value moves by ${money(revaluationValueCents(quantity, exactUnitCost(item), input.newUnitCostCents), ctx.workspace.currency)}`,
         'No units move; the difference goes to the chosen gain or loss account',
       ],
     };

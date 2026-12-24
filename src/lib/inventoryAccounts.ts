@@ -1,5 +1,6 @@
 import type { ChartAccount, InventoryItem } from '../types';
 import { resolveAccountRole } from './accountUtils';
+import { exactUnitCost } from './unitCost';
 
 /** Why stock changes (the server's /inventory/adjust `type`, plus a stock count). */
 export type StockChangeKind = 'purchase' | 'opening' | 'adjustment' | 'count';
@@ -71,6 +72,6 @@ export function countDifferences(items: InventoryItem[], counted: Record<string,
     if (!Number.isFinite(value) || value < 0) return [];
     const difference = value - (item.quantityAtHand || 0);
     if (difference === 0) return [];
-    return [{ item, counted: value, difference, valueCents: stockChangeValueCents(difference, item.unitCostCents || 0) }];
+    return [{ item, counted: value, difference, valueCents: stockChangeValueCents(difference, exactUnitCost(item)) }];
   });
 }

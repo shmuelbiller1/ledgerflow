@@ -15,6 +15,7 @@ import { formatTzDate } from '../../lib/calendarDate';
 import type { ChartAccount } from '../../types';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
 import { isSupplierOwnedMove, type StockMove } from '../../lib/stockMoves';
+import { costFields, exactUnitCost } from '../../lib/unitCost';
 
 type WorkspaceData = ValidationContext['wsData'] & { currency?: string; timezone?: string };
 
@@ -156,8 +157,8 @@ export async function revalueStockInTransaction(db: Firestore, t: DbTransaction,
     const quantity = Number(item.quantityAtHand) || 0;
     if (quantity <= 0) throw new StockRevaluationError(400, `${name} has no stock on hand: change its cost on the item itself, nothing is revalued`);
     const oldUnitCostCents = Math.round(Number(item.unitCostCents) || 0);
-    if (oldUnitCostCents === input.newUnitCostCents) throw new StockRevaluationError(400, `${name} already costs that`);
-    const valueCents = revaluationValueCents(quantity, oldUnitCostCents, input.newUnitCostCents);
+    if (exactUnitCost(item) === input.newUnitCostCents) throw new StockRevaluationError(400, `${name} already costs that`);
+    const valueCents = revaluationValueCents(quantity, exactUnitCost(item), input.newUnitCostCents);
     // #259 review: a change too small to move the stock's value by a cent posts nothing and records nothing to
     // replay, so it is refused rather than changing the cost without an entry
     if (valueCents === 0) throw new StockRevaluationError(400, `Changing ${name} from ${oldUnitCostCents} to ${input.newUnitCostCents} cents on ${quantity} units moves its value by less than a cent: nothing is revalued`);
@@ -190,8 +191,7 @@ export async function revalueStockInTransaction(db: Firestore, t: DbTransaction,
     }, { workspaceId, user: input.user, wsData: input.wsData }, undefined, t);
     const transactionId = tx.id;
     await ledgerWrite(t, entryRef, { ...tx, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
-    // INV-02: keep the micro-cent precision field in sync so unitCostMicroCentsOf() does not fall back to a stale value
-    t.update(itemRef, { unitCostCents: input.newUnitCostCents, unitCostMicroCents: Math.round(input.newUnitCostCents * 1_000_000), updatedAt: FieldValue.serverTimestamp() });
+    t.update(itemRef, { ...costFields(input.newUnitCostCents * 1_000_000), updatedAt: FieldValue.serverTimestamp() });
     // W-02: the history keeps the change of value (no units move), so a past valuation includes it on its date
     writeStockMoves(db, t, [{
       workspaceId, itemId: input.itemId, itemName: name, date, kind: 'revaluation',

@@ -14,6 +14,7 @@ import type { DimensionNode } from '../../types';
 import { isStandardizing, validStandardCost } from '../../lib/standardCostSettings';
 import { budgetWarningsFor, enforceBudgetControl, type BudgetWarning } from './budgetGuard';
 import type { Transaction as LedgerTransaction } from '../../types';
+import { costFields, exactUnitCost, movingAverageCents, unitCostMicroCentsOf } from '../../lib/unitCost';
 
 type WorkspaceData = ValidationContext['wsData'] & { currency?: string };
 
@@ -95,7 +96,7 @@ export async function prepareAdjustStock(db: Firestore, input: StockAdjustmentIn
       if (!item || item.workspaceId !== workspaceId) return [];
       const before = Number(item.quantityAtHand) || 0;
       const delta = input.kind === 'count' ? Number(change.counted) - before : Number(change.quantityChange) || 0;
-      const unitCost = input.kind === 'purchase' && change.unitCostCents !== undefined ? change.unitCostCents : Number(item.unitCostCents) || 0;
+      const unitCost = input.kind === 'purchase' && change.unitCostCents !== undefined ? change.unitCostCents : exactUnitCost(item);
       const valueCents = Math.round(delta * unitCost);
       return valueCents ? [{ accountId: inventoryAcc.id, amountCents: valueCents }, { accountId: offsetAcc.id, amountCents: -valueCents }] : [];
     });
@@ -163,17 +164,16 @@ export async function adjustStockInTransaction(db: Firestore, t: Transaction, in
       if (delta.isZero()) return;
       const after = before.plus(delta);
       if (after.lt(0)) throw new StockAdjustmentError(400, `${item.name || change.itemId}: only ${before.toNumber()} on hand, cannot remove ${delta.abs().toNumber()}`);
-      const itemCost = new Decimal(Number(item.unitCostCents) || 0);
+      const itemCost = new Decimal(exactUnitCost(item));
       const unitCost = kind === 'purchase' && change.unitCostCents !== undefined ? new Decimal(change.unitCostCents) : itemCost;
       if (unitCost.lte(0) && kind !== 'count') throw new StockAdjustmentError(400, `${item.name || change.itemId} has no cost; set its unit cost first`);
       const valueCents = delta.mul(unitCost).round().toNumber();
       const data: Record<string, unknown> = { quantityAtHand: after.toNumber(), updatedAt: FieldValue.serverTimestamp() };
       if (kind === 'purchase' && delta.gt(0)) {
         // weighted average cost of what is on hand after the purchase
-        const average = before.mul(itemCost).plus(delta.mul(unitCost)).div(after).round().toNumber();
-        data.unitCostCents = average;
+        Object.assign(data, costFields(movingAverageCents(before.toNumber(), unitCostMicroCentsOf(item), valueCents * 1_000_000, after.toNumber())));
       }
-      moves.push({ itemId: change.itemId, name: String(item.name || change.itemId), before: before.toNumber(), after: after.toNumber(), valueCents, unitCostCents: unitCost.toNumber() });
+      moves.push({ itemId: change.itemId, name: String(item.name || change.itemId), before: before.toNumber(), after: after.toNumber(), valueCents, unitCostCents: unitCost.round().toNumber() });
       updates.push({ ref: refs[i], data });
     });
 

@@ -15,6 +15,7 @@ import { ledgerCreate } from './ledgerDoor';
 import { stockMovesReady, writeStockMoves } from './stockMoveService';
 import { writeServerAuditLog } from './auditLogService';
 import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
+import { exactUnitCost } from '../../lib/unitCost';
 
 /** The books' currency, or a refusal: these amounts are kept in it, so there is no dollar default. */
 function bookCurrency(workspace: { currency?: unknown } | undefined): string {
@@ -84,7 +85,7 @@ export async function prepareCogs(db: Firestore, input: CogsInput): Promise<Cogs
     throw new CogsError(409, `${itemData.name || input.itemId} is valued at its standard cost and this workspace posts at the standard. Recognizing cost of goods by hand posts at the standard carrying basis (with the variance to the variance account), which is not supported yet: turn standard-cost posting off, or change the item's standard to none.`);
   }
   // #76: Decimal for COGS precision
-  const totalCogsCents = new Decimal(itemData.unitCostCents).mul(input.quantitySold).round().toNumber();
+  const totalCogsCents = new Decimal(exactUnitCost(itemData)).mul(input.quantitySold).round().toNumber();
   return {
     item: itemData,
     itemName: String(itemData.name || itemData.sku || input.itemId),

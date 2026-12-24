@@ -10,6 +10,7 @@ import { revalueStockRequest } from '../../services/stockRequests';
 import { StockAccountFields } from './StockAccountFields';
 import { stockFieldClass, stockLabelClass } from './stockStyles';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
+import { exactUnitCost } from '../../lib/unitCost';
 
 interface StockRevalueDialogProps {
   item: InventoryItem;
@@ -52,11 +53,11 @@ export default function StockRevalueDialog({ item, workspaceId, accounts, curren
 
   const quantity = item.quantityAtHand || 0;
   const newCostCents = cost.trim() === '' ? Number.NaN : TruthEngine.parseAmountToCents(cost, currency || openBooksCurrency());
-  const valueCents = Number.isFinite(newCostCents) ? revaluationValueCents(quantity, item.unitCostCents || 0, newCostCents) : 0;
+  const valueCents = Number.isFinite(newCostCents) ? revaluationValueCents(quantity, exactUnitCost(item), newCostCents) : 0;
   const problem = !inventoryAccountId ? 'Add an Inventory account to the chart of accounts first.'
     : !offsetAccountId ? 'Choose the account the difference goes to.'
     : !Number.isFinite(newCostCents) || newCostCents < 0 ? 'Enter the new cost per unit.'
-    : newCostCents === (item.unitCostCents || 0) ? 'That is its cost now.'
+    : newCostCents === exactUnitCost(item) ? 'That is its cost now.'
     : !note.trim() ? 'Say why the cost changes.'
     : '';
 
