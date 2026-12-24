@@ -209,6 +209,22 @@ export function storedLineDimension(line: TransactionLine, tx: Transaction | und
 }
 
 /**
+ * The entry's lines, each carrying on itself every label it answers with, also those that stand only on the entry's
+ * heading (books from before labels lived on the line). An entry that undoes another is made of these: the heading stays
+ * behind, and a line copied without it takes the money back from no branch at all.
+ */
+export function linesWithOwnLabels(entry: { lines?: TransactionLine[] }): TransactionLine[] {
+  const tx = entry as Transaction;
+  const labels = new Set([...Object.keys(tx.dimensions || {}).map(id => id.normalize('NFC').toLowerCase().trim()), ...(tx.tags || []).filter(t => t?.includes(':')).map(t => t.split(':')[0].normalize('NFC').toLowerCase().trim()),
+    ...(['project', 'class', 'location'] as const).filter(id => tx[`${id}Id`])]);
+  labels.delete('category');
+  return (entry.lines || []).map(line => {
+    const missing = [...labels].filter(id => !storedLineDimension(line, undefined, id)).map(id => [id, storedLineDimension(line, tx, id)] as const).filter(([, value]) => value);
+    return missing.length ? { ...line, dimensions: { ...line.dimensions, ...Object.fromEntries(missing) as Record<string, string> } } : line;
+  });
+}
+
+/**
  * Updates a transaction line with a dynamic dimension coordinate while keeping legacy aliases in sync.
  * If `nodes` is provided and the value matches a known node description or alias, stores node.id for stable identity.
  */

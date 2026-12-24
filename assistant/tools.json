@@ -7110,6 +7110,9 @@
                       "project": {
                         "type": "string"
                       },
+                      "department": {
+                        "type": "string"
+                      },
                       "dimensions": {
                         "type": "object",
                         "propertyNames": {
@@ -7136,6 +7139,13 @@
                             },
                             "projectId": {
                               "type": "string"
+                            },
+                            "dimensions": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "additionalProperties": {}
                             },
                             "weight": {
                               "type": "number",
@@ -7236,7 +7246,20 @@
                   "type": "string",
                   "maxLength": 100
                 },
+                "dimensions": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {}
+                },
                 "projectId": {
+                  "type": "string"
+                },
+                "classId": {
+                  "type": "string"
+                },
+                "locationId": {
                   "type": "string"
                 },
                 "isCleared": {
@@ -7510,6 +7533,9 @@
                     "project": {
                       "type": "string"
                     },
+                    "department": {
+                      "type": "string"
+                    },
                     "dimensions": {
                       "type": "object",
                       "propertyNames": {
@@ -7536,6 +7562,13 @@
                           },
                           "projectId": {
                             "type": "string"
+                          },
+                          "dimensions": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {}
                           },
                           "weight": {
                             "type": "number",
@@ -7636,7 +7669,20 @@
                 "type": "string",
                 "maxLength": 100
               },
+              "dimensions": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              },
               "projectId": {
+                "type": "string"
+              },
+              "classId": {
+                "type": "string"
+              },
+              "locationId": {
                 "type": "string"
               },
               "isCleared": {

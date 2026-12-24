@@ -4,6 +4,7 @@ import { isLockedDate } from '../../lib/periodLock';
 import { rateUsedFor, rateUsedId, type RateUsed } from '../../lib/rateUsed';
 import { minorUnitRate } from '../../lib/currencyMinorUnits';
 import { isPostable } from '../../lib/txFilters';
+import { linesWithOwnLabels } from '../../lib/dimensionUtils';
 import { BookCurrencyMissingError, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { TransactionTemplates } from '../../kernel/templates/TransactionTemplates';
 
@@ -134,7 +135,7 @@ export function reversalEntries(
         reversesTxId: prevTx.id,
         isReversal: true
       },
-      lines: TransactionTemplates.buildReversalLines(prevTx.lines || [], prevTx.description)
+      lines: TransactionTemplates.buildReversalLines(linesWithOwnLabels(prevTx), prevTx.description)
     };
   });
 }

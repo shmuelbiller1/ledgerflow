@@ -3,6 +3,7 @@ import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency'
  * EG-2 step 4: voiding a payment on the server (POST /api/v1/payments/:id/void). Split out of paymentService.
  */
 import { formatTzDate } from '../../lib/calendarDate';
+import { linesWithOwnLabels } from '../../lib/dimensionUtils';
 import { settledStatus } from '../../lib/documentMath';
 import { assertPostingOpen, postingLock, workspaceRole, worldValuesOfEntry } from '../../lib/periodLock';
 import type { DocumentReference, Firestore, Transaction as DbTransaction } from '../db/firestore';
@@ -148,7 +149,7 @@ export async function voidPayment(db: Firestore, input: { workspaceId: string; u
       const description = `Void of payment ${payment.number || paymentId}${reason ? `: ${reason}` : ''}`;
       // A8-019: negate baseAmountCents alongside amountCents so settleHomeCurrency does not preserve
       // same-sign home-currency amounts and double Cash/AR on FX payment voids.
-      const negated = (e.lines || []).map(l => {
+      const negated = (linesWithOwnLabels(e as never) as unknown as StoredEntry['lines']).map(l => {
         const rawBase = (l as { baseAmountCents?: unknown }).baseAmountCents;
         return {
           ...l,

@@ -1,4 +1,5 @@
 import { canonicalLineDimensions } from '../../lib/canonicalLineDimensions';
+import { linesWithOwnLabels } from '../../lib/dimensionUtils';
 import { isDeepStrictEqual } from 'node:util';
 import { Transaction, type DimensionDefinition } from '../../types';
 import { DoubleEntryValidator, PostingInputError } from './DoubleEntryValidator';
@@ -30,7 +31,8 @@ function isExactReversalOf(tx: Transaction, original: Transaction): boolean {
   if (String(tx.metadata?.reversesTxId || '') !== String(original.id || '')) return false;
   if (tx.workspaceId !== original.workspaceId) return false;
   const lines = tx.lines || [];
-  const originals = original.lines || [];
+  // a label on the original's heading is on the reversal's own line
+  const originals = linesWithOwnLabels(original);
   if (lines.length === 0 || lines.length !== originals.length) return false;
   return lines.every((line, index) => {
     const orig = originals[index];

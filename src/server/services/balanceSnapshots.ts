@@ -2,7 +2,8 @@ import crypto from 'crypto';
 import type { ChartAccount, Transaction } from '../../types';
 import type { Firestore, Transaction as DbTransaction } from '../db/firestore';
 import { calculateNetIncome, isPostable, lineAmount, transactionDate } from '../../lib/txFilters';
-import { lineLabelShares } from '../../lib/labelShares';
+import { labelValueReader, lineLabelShares } from '../../lib/labelShares';
+import { loadLabelValues } from '../reports/labelledReports';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
 
 export const UNASSIGNED = 'Unassigned';
@@ -254,10 +255,11 @@ export async function balancesAsOf(db: Firestore, workspaceId: string, date: str
   let query = db.collection('transactions').where('workspaceId', '==', workspaceId).where('date', '<', nextDay(date));
   if (snapshot) query = query.where('date', '>=', nextDay(snapshot.asOf));
   // the post-snapshot entries are converted with the books' currency, like the snapshot itself (CUR-1b, Codex #1086)
-  const [accountsSnap, entriesSnap, workspace] = await Promise.all([
+  const [accountsSnap, entriesSnap, workspace, nodes] = await Promise.all([
     db.collection('chartAccounts').where('workspaceId', '==', workspaceId).get(),
     query.get(),
     db.collection('workspaces').doc(workspaceId).get(),
+    options.byLabel ? loadLabelValues(db, workspaceId) : [],
   ]);
   const homeCurrency = bookCurrencyOf(workspace.data());
   const accounts = accountsSnap.docs.map(d => ({ ...d.data(), id: d.id }) as ChartAccount);
@@ -282,10 +284,14 @@ export async function balancesAsOf(db: Firestore, workspaceId: string, date: str
   }
   if (options.byLabel) {
     const byLabel: LabelCents = Object.create(null) as LabelCents;
+    // a snapshot holds what the lines said; a value's code, name and spellings are one value here as in every report
+    const readers = new Map([...kinds].map(kind => [kind, labelValueReader(kind, nodes)] as const));
+    const valueOf = (kind: string, raw: string) => (raw === UNASSIGNED ? raw : readers.get(kind)!(raw));
     for (const kind of kinds) {
       const base = snapshot ? (ownValue(snapshot.byLabel, kind) ?? { [UNASSIGNED]: snapshot.accounts }) : {};
       const merged = new Map<string, CentsMap>();
-      for (const [value, cents] of [...Object.entries(base), ...Object.entries(sums.byLabel[kind] || {})]) {
+      for (const [written, cents] of [...Object.entries(base), ...Object.entries(sums.byLabel[kind] || {})]) {
+        const value = valueOf(kind, written);
         let into = merged.get(value);
         if (!into) { into = new Map(); merged.set(value, into); }
         for (const [id, c] of Object.entries(cents)) add(into, id, c);

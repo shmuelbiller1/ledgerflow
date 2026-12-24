@@ -15,7 +15,7 @@
 import { createHash } from 'node:crypto';
 import type { ChartAccount, Transaction, TransactionLine, Workspace } from '../../types';
 import { isPostable } from '../../lib/txFilters';
-import { getLineDimension } from '../../lib/dimensionUtils';
+import { getLineDimension, linesWithOwnLabels } from '../../lib/dimensionUtils';
 import { isIncomeAccount } from '../../lib/accountUtils';
 
 export interface WorldAxis { id: string; name?: string }
@@ -164,7 +164,7 @@ export function buildWorldEliminationPlan(input: BuildWorldEliminationPlanInput)
     if (lineWorlds.size < 2) continue;
     const txWorlds = [...lineWorlds].sort((a, b) => a.localeCompare(b));
     const plLines: Array<{ line: TransactionLine; kind: 'income' | 'expense' }> = [];
-    for (const line of tx.lines || []) {
+    for (const line of linesWithOwnLabels(tx)) {
       const account = accountsById.get(line.accountId);
       if (isIncomeLine(account, line)) plLines.push({ line, kind: 'income' });
       else if (isExpenseLine(account, line)) plLines.push({ line, kind: 'expense' });
