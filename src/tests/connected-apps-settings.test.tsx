@@ -23,6 +23,25 @@ const grant = (id: string, clientName: string) => ({
   usage: { day: '2026-12-22', requests: 0, evidence: 0, proposals: 0 }, schedules: [], lastAccessAt: null, lastError: null,
 });
 
+interface KindsApi { id: string; name: string; saved: string[]; patches: string[][]; refreshes: number }
+
+const kindsApi = (api: KindsApi) => (async (input: RequestInfo | URL, init?: RequestInit) => {
+  const url = String(input);
+  const method = init?.method || 'GET';
+  const kindsPath = `/connected-apps/${api.id}/recording-groups`;
+  if (url.includes(kindsPath) && method === 'GET') return json({ status: 'success', groups: api.saved });
+  if (url.includes(kindsPath) && method === 'PATCH') {
+    api.saved = (JSON.parse(String(init?.body)) as { groups: string[] }).groups;
+    api.patches.push(api.saved);
+    return json({ status: 'success', groups: api.saved });
+  }
+  if (url.includes('/workspaces/component-workspace/connected-apps') && method === 'GET') {
+    api.refreshes += 1;
+    return json({ grants: [{ ...grant(api.id, api.name), recording: { recordAlone: null, throughApp: null, groups: api.saved } }] });
+  }
+  return json({ status: 'error', message: `No answer for ${method} ${url}` }, 404);
+}) as typeof fetch;
+
 describe('Connected external assistants settings', () => {
   afterEach(async () => {
     cleanup();
@@ -79,63 +98,34 @@ describe('Connected external assistants settings', () => {
 
   test('E19: the kinds switches show the saved kinds and save a change', async () => {
     setComponentWorkspace('owner', 'USD');
-    let saved = ['sales', 'bills'];
-    const patches: string[][] = [];
-    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
-      const url = String(input);
-      const method = init?.method || 'GET';
-      if (url.includes('/connected-apps/grant-kinds/recording-groups') && method === 'GET') return json({ status: 'success', groups: saved });
-      if (url.includes('/connected-apps/grant-kinds/recording-groups') && method === 'PATCH') {
-        saved = (JSON.parse(String(init?.body)) as { groups: string[] }).groups;
-        patches.push(saved);
-        return json({ status: 'success', groups: saved });
-      }
-      if (url.includes('/workspaces/component-workspace/connected-apps') && method === 'GET') {
-        return json({ grants: [{ ...grant('grant-kinds', 'Kinds helper'), recording: { recordAlone: null, throughApp: null, groups: saved } }] });
-      }
-      return json({ status: 'error', message: `No answer for ${method} ${url}` }, 404);
-    }) as typeof fetch;
+    const api: KindsApi = { id: 'grant-kinds', name: 'Kinds helper', saved: ['sales', 'bills'], patches: [], refreshes: 0 };
+    globalThis.fetch = kindsApi(api);
     render(<DeveloperSettings />);
     const sales = await screen.findByRole('checkbox', { name: 'Sales: invoices, quotes and credit notes' }) as HTMLInputElement;
     const bills = screen.getByRole('checkbox', { name: 'Bills and vendor credits' }) as HTMLInputElement;
     const payments = screen.getByRole('checkbox', { name: 'Payments from customers' }) as HTMLInputElement;
     await waitFor(() => assert.equal(sales.checked, true));
     assert.deepEqual([sales.checked, bills.checked, payments.checked], [true, true, false]);
+    await waitFor(() => assert.equal(payments.disabled, false));
     fireEvent.click(payments);
-    await waitFor(() => assert.deepEqual(patches, [['sales', 'bills', 'payments']]));
+    await waitFor(() => assert.deepEqual(api.patches, [['sales', 'bills', 'payments']]));
     await waitFor(() => assert.equal(payments.checked, true));
   });
 
   test('E19: a refreshed grant updates the kinds before the next save', async () => {
     setComponentWorkspace('owner', 'USD');
-    let saved = ['sales', 'bills'];
-    const patches: string[][] = [];
-    let refreshes = 0;
-    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
-      const url = String(input);
-      const method = init?.method || 'GET';
-      if (url.includes('/connected-apps/grant-refresh/recording-groups') && method === 'GET') return json({ status: 'success', groups: saved });
-      if (url.includes('/connected-apps/grant-refresh/recording-groups') && method === 'PATCH') {
-        saved = (JSON.parse(String(init?.body)) as { groups: string[] }).groups;
-        patches.push(saved);
-        return json({ status: 'success', groups: saved });
-      }
-      if (url.includes('/workspaces/component-workspace/connected-apps') && method === 'GET') {
-        refreshes += 1;
-        return json({ grants: [{ ...grant('grant-refresh', 'Refresh helper'), recording: { recordAlone: null, throughApp: null, groups: saved } }] });
-      }
-      return json({ status: 'error', message: `No answer for ${method} ${url}` }, 404);
-    }) as typeof fetch;
+    const api: KindsApi = { id: 'grant-refresh', name: 'Refresh helper', saved: ['sales', 'bills'], patches: [], refreshes: 0 };
+    globalThis.fetch = kindsApi(api);
     render(<DeveloperSettings />);
     const box = (name: string) => screen.getByRole('checkbox', { name }) as HTMLInputElement;
     const checks = () => ['Sales: invoices, quotes and credit notes', 'Bills and vendor credits', 'Payments from customers'].map(name => box(name).checked);
     await screen.findByRole('checkbox', { name: 'Sales: invoices, quotes and credit notes' });
     await waitFor(() => assert.deepEqual(checks(), [true, true, false]));
-    saved = ['sales'];
+    api.saved = ['sales'];
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Refresh' })); });
-    await waitFor(() => assert.equal(refreshes, 2));
+    await waitFor(() => assert.equal(api.refreshes, 2));
     await waitFor(() => assert.deepEqual(checks(), [true, false, false]));
     fireEvent.click(box('Payments from customers'));
-    await waitFor(() => assert.deepEqual(patches, [['sales', 'payments']]));
+    await waitFor(() => assert.deepEqual(api.patches, [['sales', 'payments']]));
   });
 });

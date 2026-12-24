@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import type { Server } from 'node:http';
 import { after, before, describe, test } from 'node:test';
-import { insertUser, makeAccount, makeWorkspace, mintJwt, request, restoreEnv, saveEnv, setTestEnv, startServer, type CreateApp, type Db } from './helpers/secHarness';
+import { deleteWorkspaceRows, insertUser, makeAccount, makeWorkspace, mintJwt, request, restoreEnv, saveEnv, setTestEnv, startTestServer, stopTestServer, type CreateApp, type Db } from './helpers/secHarness';
 import { consentAgentGrant, type AgentGrantRecord } from '../server/auth/agentGrant';
 import { partnerChartAccounts, partnerRecordingGroups, stepMayRecordAlone } from '../server/services/partnerRecording';
 import { DEFAULT_RECORDING_GROUPS, RECORDING_GROUPS, type RecordingGroup } from '../lib/recordingRules';
@@ -64,18 +64,14 @@ describe('The owner chooses the kinds a connected app may record alone (PostgreS
     await makeWorkspace(db, ws, `Books ${tag}`, owner, { [owner]: 'owner', [viewer]: 'viewer' }, { currency: 'USD', baseCurrency: 'USD' });
     await makeAccount(db, `${ws}_exp`, ws, '6000', 'Office Supplies', 'expense', 'Expense');
     await makeAccount(db, `${ws}_cash`, ws, '1000', 'Cash', 'asset', 'Cash');
-    ({ server } = await startServer(createApp));
-    base = `http://127.0.0.1:${(server!.address() as { port: number }).port}`;
-    process.env.APP_URL = base;
+    ({ server, base } = await startTestServer(createApp));
   });
 
   after(async () => {
-    if (server) await new Promise<void>(resolve => server!.close(() => resolve()));
+    await stopTestServer(server);
     restoreEnv(savedEnv);
     if (!db) return;
-    for (const table of ['agentGrants', 'agentClients', 'chartAccounts', 'auditLogs', 'workspaces']) {
-      await db.pool.query(`delete from public."${table}" where workspace_id = $1 or id = $1`, [ws]).catch(() => {});
-    }
+    await deleteWorkspaceRows(db, ['agentGrants', 'agentClients', 'chartAccounts', 'auditLogs', 'workspaces'], [ws]);
     await db.terminate().catch(() => {});
   });
 

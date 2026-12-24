@@ -80,6 +80,25 @@ export async function startServer(createApp: CreateApp): Promise<{ server: Serve
   return { server, base: `http://127.0.0.1:${(server.address() as AddressInfo).port}` };
 }
 
+/** Start the app on a free local port and point APP_URL at it. */
+export async function startTestServer(createApp: CreateApp): Promise<{ server: Server; base: string }> {
+  const started = await startServer(createApp);
+  process.env.APP_URL = started.base;
+  return started;
+}
+
+/** Close the test server, if one was started. */
+export async function stopTestServer(server: Server | undefined): Promise<void> {
+  if (server) await new Promise<void>(resolve => server.close(() => resolve()));
+}
+
+/** Delete a test workspace's rows from the given public tables. */
+export async function deleteWorkspaceRows(db: Db, tables: readonly string[], workspaceIds: readonly string[]): Promise<void> {
+  for (const table of tables) {
+    await db.pool.query(`delete from public."${table}" where workspace_id = any($1) or id = any($1)`, [workspaceIds]).catch(() => {});
+  }
+}
+
 export async function insertUser(db: Db, uid: string, email: string): Promise<void> {
   await db.pool.query(
     `INSERT INTO auth.users (id, email, email_confirmed_at, raw_app_meta_data, raw_user_meta_data)

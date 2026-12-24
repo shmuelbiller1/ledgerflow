@@ -12,7 +12,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { UnauthorizedError, type OAuthClientProvider } from '@modelcontextprotocol/sdk/client/auth.js';
 import type { OAuthClientInformationMixed, OAuthTokens } from '@modelcontextprotocol/sdk/shared/auth.js';
-import { insertUser, makeAccount, makeWorkspace, mintJwt, restoreEnv, saveEnv, setTestEnv, startServer, type CreateApp, type Db } from './helpers/secHarness';
+import { deleteWorkspaceRows, insertUser, makeAccount, makeWorkspace, mintJwt, restoreEnv, saveEnv, setTestEnv, startTestServer, stopTestServer, type CreateApp, type Db } from './helpers/secHarness';
 
 const hasDb = Boolean(process.env.LF_TEST_DATABASE_URL);
 const REDIRECT = 'http://127.0.0.1:49152/callback';
@@ -56,17 +56,13 @@ describe('an outside assistant connects with the official MCP client (PostgreSQL
     await makeWorkspace(db, ws, 'Assistant Books', owner, { [owner]: 'owner' });
     await makeAccount(db, `${ws}_rev`, ws, '4000', 'Services Income', 'revenue', 'Income');
     ownerToken = await mintJwt(owner, `owner_${tag}@assistantsdk.test`);
-    ({ server } = await startServer(createApp));
-    base = `http://127.0.0.1:${(server!.address() as { port: number }).port}`;
-    process.env.APP_URL = base;
+    ({ server, base } = await startTestServer(createApp));
   });
   after(async () => {
-    if (server) await new Promise<void>(resolve => server!.close(() => resolve()));
+    await stopTestServer(server);
     restoreEnv(savedEnv);
     if (!db) return;
-    for (const table of ['agentGrants', 'agentClients', 'chartAccounts', 'auditLogs', 'workspaces']) {
-      await db.pool.query(`delete from public."${table}" where workspace_id = $1 or id = $1`, [ws]).catch(() => {});
-    }
+    await deleteWorkspaceRows(db, ['agentGrants', 'agentClients', 'chartAccounts', 'auditLogs', 'workspaces'], [ws]);
     await db.pool.query(`delete from public."agentClients" where data->>'clientId' = $1`, [assistant.info?.client_id ?? '']).catch(() => {});
     await db.terminate().catch(() => {});
   });
