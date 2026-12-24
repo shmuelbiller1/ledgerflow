@@ -51,6 +51,7 @@ const INVENTORY: Record<string, string[]> = {
     'src/server/services/consignmentMoveService.ts',
     'src/server/services/creditService.ts',
     'src/server/services/deliveryService.ts',
+    'src/server/services/depositService.ts',
     'src/server/services/documentPostService.ts',
     'src/server/services/journalDocumentService.ts',
     'src/server/services/landedCostService.ts',
