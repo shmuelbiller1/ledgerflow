@@ -1,7 +1,7 @@
 import { toast } from 'sonner';
 import { useMemo, useState } from 'react';
 import { AlertCircle, Layers, HandCoins, ShieldCheck, Activity, FileSpreadsheet, ArrowUp, ArrowDown, ExternalLink } from 'lucide-react';
-import { cn } from '../../lib/utils';
+import { cn, formatCurrency as booksMoney } from '../../lib/utils';
 import type { ChartAccount } from '../../types';
 import { accountGroupLayout, groupSubtotals, toggleAccountGroup, visibleGroupRows } from '../../lib/accountGroups';
 import { BalanceSheetAccountRows } from './BalanceSheetAccountRows';
@@ -504,7 +504,7 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
           accountName={drillDownTarget.accountName}
           from="Balance Sheet"
           transactions={drillDownTarget.transactions}
-          formatCurrency={formatCurrency}
+          formatCurrency={booksMoney}
           explain={drillDownTarget.explain}
         />
       )}

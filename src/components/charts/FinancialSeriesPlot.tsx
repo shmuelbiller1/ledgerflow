@@ -10,7 +10,7 @@ import {
   Tooltip,
   CartesianGrid,
 } from "recharts";
-import { formatCurrency } from "../../lib/utils";
+import { useReportMoney } from "../../hooks/useReportMoney";
 import {
   ChartTooltip,
   type ChartControls,
@@ -26,6 +26,7 @@ export default function FinancialSeriesPlot({
   series,
   currency,
 }: ChartControls & { series: ChartSeries[]; currency?: string }) {
+  const formatCurrency = useReportMoney();
   return (
     <ResponsiveContainer width="100%" height="100%">
       <ComposedChart data={rows} accessibilityLayer>
