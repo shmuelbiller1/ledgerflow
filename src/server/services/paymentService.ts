@@ -269,6 +269,8 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
       if (alloc.documentType === 'bill' && billAwaitsApproval(docData, wsData)) {
         throw new Error(BILL_PAID_BEFORE_APPROVAL);
       }
+      // the company as the document says it, also where its entry carries no label for it (an older form of label)
+      assertPostingOpen(paymentDate, wsData, uid, worldValuesOfEntry(docData as never, wsData as never));
       const docCurrency = String(docData.currency || baseCurrency);
       const docRate = typeof docData.exchangeRate === 'number' && docData.exchangeRate > 0 ? docData.exchangeRate : 1;
       if (paymentCurrency !== null && (docCurrency !== paymentCurrency || docRate !== paymentRate)) {
