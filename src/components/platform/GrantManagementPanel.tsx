@@ -19,7 +19,6 @@ const SCOPES = [
   { id: 'all_owned_workspaces', get label() { return adminWords.t('grantManagementPanel.allWorkspacesTheyOwnNow'); } },
   { id: 'selected_workspaces', get label() { return adminWords.t('grantManagementPanel.onlySpecificWorkspacesChooseBelow'); } },
 ] as const;
-
 interface PlatformGrantRow {
   id: string;
   uid: string;
