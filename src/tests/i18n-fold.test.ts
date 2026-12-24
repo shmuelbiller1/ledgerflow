@@ -60,7 +60,7 @@ const COUNTS: Record<string, number> = {
   'reports-main': 472, // the label picker's six rows moved to `common`: a list screen reads them too (D-62)
   overview: 72,
   onboarding: 71,
-  setup: 56,
+  setup: 96, // 40 added with "Let Flo set up your books"
   'screen-forensics-audit': 32,
   'screen-forensics-audit-trail': 22,
   'screen-forensics-data-health': 17,
@@ -140,7 +140,7 @@ describe('I18N-2: the folded tables', () => {
     assert.equal(REPORT_STRINGS_9.length, 50);
     assert.equal(OVERVIEW_TRANSLATIONS.length, 72);
     assert.equal(ONBOARDING_STRINGS.length, 71);
-    assert.equal(SETUP_TRANSLATIONS.length, 56);
+    assert.equal(SETUP_TRANSLATIONS.length, 96);
     assert.equal(SCREEN_TEXT_PARTS.length, 14, 'the screens’ text parts');
     assert.equal(SCREEN_TEXT_PARTS.reduce((total, part) => total + part.strings.length, 0), 442, 'their rows');
     // the shared table is first in the bundle, as it was: a key listed twice kept the first copy

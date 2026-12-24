@@ -35,7 +35,12 @@ import { answerTurn, routeQuestion } from './assistantRouter';
 import { recordAssistantTurn, type ModelClient } from './assistantTurn';
 import { addAnswerLinks, MAX_FOUND_LINKS, publicAnswerLinks, MAX_ANSWER_LINKS, rankAnswerLinks, recordLinksFromTool, type FoundLink } from '../../lib/assistantRecordLinks';
 import { addFigureScope, figureScopeOf, draftNote, type FigureScope } from '../../lib/figureScope';
+import { ZodError } from 'zod';
+import type { AnyCommandDefinition } from '../commands/types';
 import { CommandRefusal } from '../utils/commandExecutor';
+import { isCashAccount } from '../../lib/txFilters';
+import type { ChartAccount } from '../../types';
+import { BILL_PAID_BEFORE_APPROVAL } from './billApprovalGuard';
 import { planContext, renderHistory } from './conversationMemory';
 import { appendMessages, readMemorySettings, readMessages, readTurnResult, saveTurnResult } from './conversationStore';
 import type { RequestUser } from '../auth/requestUser';
@@ -53,7 +58,7 @@ import {
   DEFAULT_LIVE_SEARCH, LIVE_COLLECTIONS, LIVE_READ_TOOLS, LIVE_REPORTS, WORLD_SCOPED_READ_TOOLS, readOperationRefusal,
   reauthorizeAgentCaller, stepRisk,
 } from './agentOperations';
-import { shapeAgentToolResult } from './assistantFieldPolicy';
+import { amountUnits, shapeAgentToolResult, withNormalAmounts } from './assistantFieldPolicy';
 import type { FloRecordingReport } from '../../lib/floRecording';
 import type { FloConsent, FloTurnFacts } from '../../lib/floQuality/types';
 
@@ -124,10 +129,61 @@ const blockedClient: ModelClient = { models: { generateContent: async () => { th
 /** The route's own cache layer is the turn's (so hits show in the metric); the tool runner does not cache again. */
 const passThrough: ToolCache = { read: async (_tool, _args, run) => ({ value: (await run()).value, hit: false }) };
 
+/** Read refusals whose words are written in our own code about the request itself, so they hold nothing of the books. */
+const REQUEST_REFUSALS: ReadonlySet<string> = new Set(['INVALID_INPUT', 'INVALID_CURSOR', 'INVALID_EXPRESSION', 'NOT_FOUND', 'WORLD_SCOPE_LIMIT', 'UNSUPPORTED_PARAMETER', 'LABEL_UNSUPPORTED']);
+const inputProblems = (error: ZodError) => error.issues.slice(0, 6).map(issue => `${issue.path.join('.') || 'input'}: ${issue.message}`.slice(0, 160)).join('; ');
+
+/** Why a read was refused, so the model can correct it. Anything not known to be about the request stays unsaid. */
+export function readProblem(error: unknown): { error: string } {
+  if (error instanceof ZodError) return { error: `The tool refused this request. ${inputProblems(error)}` };
+  const { code, message } = (error ?? {}) as { code?: unknown; message?: unknown };
+  return { error: typeof code === 'string' && REQUEST_REFUSALS.has(code) && typeof message === 'string' ? message.slice(0, 700) : 'The tool refused this request.' };
+}
+
+/**
+ * Why a draft failed: the fields that were wrong, or what the command itself says about its refusal code. The raw message
+ * is never passed on, because it can quote a record.
+ */
+export function draftProblem(error: unknown, command: AnyCommandDefinition | undefined): { error: string; next?: string } {
+  if (error instanceof ZodError) return { error: `Nothing was drafted: the input was not accepted. ${inputProblems(error)}`, next: 'Correct these fields and propose it again.' };
+  // our own fixed sentence, compared whole: it can hold nothing of the books
+  if (error instanceof Error && error.message === BILL_PAID_BEFORE_APPROVAL) return { error: `Nothing was drafted: ${BILL_PAID_BEFORE_APPROVAL}.`, next: 'Tell the person: this bill has to be approved in the app first, then the payment can be recorded.' };
+  const code = error instanceof CommandRefusal ? error.code : undefined;
+  const known = code ? command?.describe.refusals.find(r => r.code === code) : undefined;
+  return known ? { error: `Nothing was drafted: ${known.when}`, next: known.next } : { error: 'The draft could not be created. Review the draft workspace for details.' };
+}
+
+/** The books' own id wherever the command's example has a `workspaceId`: the model is never told it, so it cannot fill it in. */
+export function withWorkspaceId(example: unknown, input: Record<string, unknown>, workspaceId: string): Record<string, unknown> {
+  if (!example || typeof example !== 'object' || Array.isArray(example)) return input;
+  const out = { ...input };
+  for (const [key, value] of Object.entries(example)) {
+    // another id than the example's own is left as it is, and refused as a mismatch
+    if (key === 'workspaceId') { if (out[key] === undefined || out[key] === '' || out[key] === value) out[key] = workspaceId; }
+    else if (out[key] && typeof out[key] === 'object' && !Array.isArray(out[key])) out[key] = withWorkspaceId(value, out[key] as Record<string, unknown>, workspaceId);
+  }
+  return out;
+}
+
+/** The bank or cash account a draft uses, when the books have several and the person's words do not name it. */
+export function unnamedCashAccount(input: unknown, accounts: readonly ChartAccount[], said: string): ChartAccount | null {
+  const id = (input as { cashAccountId?: unknown } | null)?.cashAccountId;
+  const cash = accounts.filter(a => a.isActive !== false && isCashAccount(a));
+  const chosen = cash.find(a => a.id === id);
+  if (!chosen || cash.length < 2) return null;
+  const words = (name: string) => name.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(word => word.length > 2);
+  // a word every other account has too ("bank") does not tell them apart
+  const others = new Set(cash.filter(a => a.id !== id).flatMap(a => words(a.name)));
+  const spoken = new Set(words(said));
+  return words(chosen.name).some(word => !others.has(word) && spoken.has(word)) ? null : chosen;
+}
+
+const LIVE_REPORT_HELP = ` The reports: profit-and-loss {startDate, endDate, basis, labels}; balance-sheet {endDate} (its accounts are ids: read their names from chartAccounts); by-label {dimensionId, startDate, endDate}, the profit and loss side by side for every value of one label, such as each branch; budget-actual-periods {startDate, endDate, budgetId}, one budget at a time: it lists every budgetId, so ask again with the right one; inventory-details {startDate, endDate}, quantity and value of every stock item (startDate 1900-01-01 also gives the quantity at each location); party-aging {side: "customer" or "vendor", asOfDate, detail: "documents", dueFrom, dueTo}, who owes how much, how many invoices or bills are open or overdue, and for each one its days overdue and what is still open in the books' currency (for what falls due between two days give dueFrom and dueTo: openTotal and openDocumentCount are then the answer, partly paid ones included); aging {type: "ar" or "ap"}, only the totals by age, as of today.`;
+
 /** Keep the offered schema aligned with the server-side collection check. Never trust it as authorization. */
 function liveToolDeclaration(tool: FunctionDeclaration, live: boolean): FunctionDeclaration {
   const result = structuredClone(tool);
-  result.description = `${live ? tool.description?.replaceAll('current sandbox books', 'live books') : tool.description} Employee records are unavailable. Record fields, filters and search are restricted; direct record reads omit banking and tax identifiers. The one report available is aging: params {type: "ar"} is what customers owe, {type: "ap"} what the business owes suppliers, each by how many days overdue, as of today; it takes no date.`;
+  result.description = `${live ? tool.description?.replaceAll('current sandbox books', 'live books') : tool.description} Employee records are unavailable. Record fields, filters and search are restricted; direct record reads omit banking and tax identifiers.${tool.name === 'run_report' ? LIVE_REPORT_HELP : ''}`;
   const schema = result.parametersJsonSchema as { properties?: Record<string, { type?: string; enum?: string[]; items?: { enum?: string[] } }> } | undefined;
   const properties = schema?.properties;
   // the reports it may open, from the same list that refuses the others, so it never has to guess a name
@@ -349,6 +405,24 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       addFigureScope(figures, figureScopeOf(value));
       if (toolResultsForQuality.length < 60) toolResultsForQuality.push(value);
     };
+    const units = amountUnits();
+    const stillAllowed = () => reauthorizeAgentCaller(live, { user, workspaceId, workspace, policy: 'sandbox' }, { live, books: live, workspaceId, sandboxId: sandbox.sandboxId });
+    let askedWhichCash = false;
+    /** Once a turn: a draft on a bank account nobody named stops, so the choice is the person's and not a guess. */
+    const cashQuestion = async (inputs: readonly unknown[]): Promise<Record<string, unknown> | null> => {
+      if (askedWhichCash || worldScope || !inputs.some(input => typeof (input as { cashAccountId?: unknown } | null)?.cashAccountId === 'string')) return null;
+      // the answer names an account and never reaches the review's own check, so access is read again here: somebody may have left since the turn began
+      try { await stillAllowed(); } catch (err) {
+        if (err instanceof CommandRefusal) return { error: err.message };
+        throw err;
+      }
+      const accounts = (await live.collection('chartAccounts').where('workspaceId', '==', workspaceId).get()).docs.map(d => ({ ...d.data(), id: d.id }) as ChartAccount);
+      const guessed = inputs.map(input => unnamedCashAccount(input, accounts, `${question}\n${historyText}`)).find(Boolean);
+      if (!guessed) return null;
+      askedWhichCash = true;
+      return { askThePerson: true, error: `Nothing was drafted yet: the books have more than one bank or cash account, and the person does not seem to have named "${guessed.name}".`,
+        next: 'If they did name it, in any language or spelling, propose exactly the same again. If not, ask them which account it was and draft nothing.' };
+    };
     const callTool = async (name: string, args: Record<string, unknown>): Promise<unknown> => {
       // One service check for every turn: world scope, read-only pruning and live collection/report rules.
       const readCaller = { user, workspaceId, workspace, policy: 'live-assistant' as const };
@@ -362,19 +436,22 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       }
       if (name === 'propose_batch' && !helpers.readOnly) {
         const parsed = proposeBatchInput.safeParse(args);
-        if (!parsed.success) return { error: 'Invalid batch. Give 1 to 50 steps with a command and its input.' };
+        if (!parsed.success) return { error: 'Nothing was drafted: invalid batch. Give 1 to 50 steps with a command and its input.' };
         // A generic batch must not bypass the role, two-step, workspace state, or payroll/privacy
         // filters used to choose individual model tools. Review rechecks each step under the lock.
         if (parsed.data.steps.some(step => !commands.some(command => command.name === step.command))) {
-          return { error: 'A command in this batch is not available to the assistant; nothing was drafted.' };
+          return { error: 'Nothing was drafted: a command in this batch is not available to the assistant.' };
         }
+        const proposed = parsed.data.steps.map(step => ({ ...step, input: withWorkspaceId(commands.find(c => c.name === step.command)?.describe.example, step.input, workspaceId) }));
+        const which = await cashQuestion(proposed.map(step => step.input));
+        if (which) return which;
         try {
-          const review = await helpers.draftBatch(req, { workspaceId, sandboxId: sandbox.sandboxId }, parsed.data.steps, execution);
-          const drafted = review.steps.slice(-parsed.data.steps.length);
+          const review = await helpers.draftBatch(req, { workspaceId, sandboxId: sandbox.sandboxId }, proposed, execution);
+          const drafted = review.steps.slice(-proposed.length);
           const steps = drafted.map(step => ({ id: step.id, command: step.command, state: step.state }));
           const linksToCommands: Array<{ stepId: string; command: string; risk: 'low' | 'normal' | 'high'; inputHash: string }> = [];
           steps.forEach((step, index) => {
-            const requested = parsed.data.steps[index];
+            const requested = proposed[index];
             countProposal(step.command, requested?.input, step.id);
             linksToCommands.push({
               stepId: step.id, command: step.command, risk: stepRisk(step.command),
@@ -388,15 +465,19 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
           return { drafted: true, proposalId: review.id, steps };
         } catch (error) {
           noteProposalRefusal(error);
+          if (error instanceof ZodError) return draftProblem(error, undefined);
           return { error: 'The batch could not be confirmed. Check the draft workspace before trying again.' };
         }
       }
       const proposal = PROPOSE.exec(name);
       if (proposal) {
-        if (!commands.some(command => command.name === `${proposal[1]}.${proposal[2]}`)) return { error: 'This command is not available to the assistant.' };
+        const command = commands.find(c => c.name === `${proposal[1]}.${proposal[2]}`);
+        const which = command ? await cashQuestion([args]) : null;
+        if (which) return which;
+        if (!command) return { error: 'Nothing was drafted: this command is not available to the assistant.' };
         // the same drafting intent the assistant token has: the step lands in the sandbox, never the books
         try {
-          const review = await helpers.draftStep(req, { workspaceId, sandboxId: sandbox.sandboxId }, `${proposal[1]}.${proposal[2]}`, args, execution);
+          const review = await helpers.draftStep(req, { workspaceId, sandboxId: sandbox.sandboxId }, command.name, withWorkspaceId(command.describe.example, args, workspaceId), execution);
           const step = review.steps.at(-1);
           if (step) {
             countProposal(step.command, args, step.id);
@@ -413,20 +494,30 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
           return { drafted: true, proposalId: review.id, step: step ? { id: step.id, command: step.command, state: step.state } : null };
         } catch (error) {
           // Command errors can contain record text or preview details. Show details to the person
-          // through review, never hand an unclassified server exception to the provider.
+          // through review; the model gets only what `draftProblem` lets through.
           noteProposalRefusal(error);
-          return { error: 'The draft could not be created. Review the draft workspace for details.' };
+          return draftProblem(error, command);
         }
       }
       // the model never sets "today": the books tool counts "this year" and "last month" from the workspace's own date
       const { today: _madeUp, ...readArgs } = args;
       const safeArgs = name === 'search_records' && args.collections === undefined ? { ...args, collections: DEFAULT_LIVE_SEARCH } : args;
       try {
+        if (name === 'calculate') {
+          const twice = [args.expression, ...(Array.isArray(args.expressions) ? args.expressions : [])].map(e => (typeof e === 'string' ? units.dividedTwice(e) : undefined)).find(n => n !== undefined);
+          if (twice !== undefined) return { error: `The tool refused this request. ${twice} is already normal money (its field ends in "Major"): do not divide it.` };
+        }
         const { status, body } = await helpers.runReadTool(live, req, res, sandbox, name, name === 'ask_books' ? readArgs : safeArgs, passThrough, 'live-assistant');
-        if (status !== 200) return { error: 'The tool refused this request.' };
-        return shapeAgentToolResult(name, body);
-      } catch {
-        return { error: 'The tool refused this request.' };
+        if (status !== 200) {
+          const problem = readProblem(status === 400 ? body : null);
+          return status === 400 && name === 'run_report' && !(body as { code?: unknown } | null)?.code ? { error: 'The report did not accept these parameters. Compare them with its description: names, dates as YYYY-MM-DD, nothing missing.' } : problem;
+        }
+        // who owes what keeps both: a payment is drafted in the smallest unit
+        const shaped = withNormalAmounts(shapeAgentToolResult(name, body, args.report), typeof workspace.currency === 'string' ? workspace.currency : null, name === 'run_report' && args.report !== 'party-aging');
+        units.see(shaped);
+        return shaped;
+      } catch (error) {
+        return readProblem(error);
       }
     };
     const discover = (tool: string, result: unknown): FunctionDeclaration[] => {
@@ -460,15 +551,16 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       client: aiOff ? blockedClient : metered ?? blockedClient,
       model: models.simple,
       systemPrompt: helpers.readOnly ? `${ASSISTANT_SYSTEM_PROMPT}\n\nThis turn is read-only on the live books. You cannot create, review or modify drafts. Never claim you did. If a change is requested, explain that a writer must do it.` : ASSISTANT_SYSTEM_PROMPT,
-      tools, question, callTool, discover, onToolResult,
+      tools, question, callTool, discover, onToolResult, secondLook: true,
       facts: [historyText, assistantFacts({ today: todayIn(typeof workspace.timezone === 'string' ? workspace.timezone : null), timeZone: typeof workspace.timezone === 'string' ? workspace.timezone : null, currency: typeof workspace.currency === 'string' ? workspace.currency : null,
         fiscalYearStartMonth: typeof workspace.fiscalYearStartMonth === 'number' ? workspace.fiscalYearStartMonth : null,
-        fiscalYearStartDay: typeof workspace.fiscalYearStartDay === 'number' ? workspace.fiscalYearStartDay : null })].filter(Boolean).join('\n\n'),
+        fiscalYearStartDay: typeof workspace.fiscalYearStartDay === 'number' ? workspace.fiscalYearStartDay : null,
+        ...(worldScope ? {} : { dimensions: workspace.dimensions }) })].filter(Boolean).join('\n\n'),
       cache: helpers.readOnly ? passThrough : sandboxToolCache(live.pool, sandbox, 'turn-private-v1', {
         timeZone: workspace.timezone, worldScope, client: 'assistant-turn', principalId: user.uid,
         effectivePolicy: `${helpers.readOnly ? 'live-assistant' : 'sandbox'}:${roleInWorkspace(workspace, user.uid)}`,
         sourceScope: worldScope ? `world:${worldScope}` : 'books',
-        authorize: async () => { await reauthorizeAgentCaller(live, { user, workspaceId, workspace, policy: 'sandbox' }, { live, books: live, workspaceId, sandboxId: sandbox.sandboxId }); },
+        authorize: async () => { await stillAllowed(); },
       }),
       currency: typeof workspace.currency === 'string' ? workspace.currency : null,
       modelRule: { choose: reason => chooseModel(question, reason, commands, models), strong: models.strong },

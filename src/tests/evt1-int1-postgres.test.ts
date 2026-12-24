@@ -30,6 +30,8 @@ import { runRegisteredCommand } from '../server/utils/commandExecutor';
 import { fakeRequest } from './helpers/commandTestUtils';
 
 const url = process.env.LF_TEST_DATABASE_URL;
+/** Other test files deliver every event that is due in this database. Two years ahead, none of them takes these. */
+const AHEAD = new Date(Date.now() + 730 * 86_400_000);
 
 describe('EVT-1 & INT-1 PostgreSQL integration invariants (#1073)', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, () => {
   const ws = `ws_evtpg_${crypto.randomBytes(4).toString('hex')}`;
@@ -75,7 +77,7 @@ describe('EVT-1 & INT-1 PostgreSQL integration invariants (#1073)', { skip: !url
         },
       },
     };
-    await db.runTransaction(async tx => { stageDomainEventsInTx(db as never, tx as never, [envelope]); });
+    await db.runTransaction(async tx => { stageDomainEventsInTx(db as never, tx as never, [envelope], { now: AHEAD }); });
 
     let failOnce = true;
     const failingDb = new Proxy(db, {
@@ -110,7 +112,7 @@ describe('EVT-1 & INT-1 PostgreSQL integration invariants (#1073)', { skip: !url
       },
     });
 
-    const first = await sweepPendingOutboxEvents(failingDb as never, { workspaceId: ws, limit: 10 });
+    const first = await sweepPendingOutboxEvents(failingDb as never, { workspaceId: ws, limit: 10, now: () => AHEAD });
     assert.equal(first.retried, 1);
     const retry = (await db.collection('outboxEvents').doc(evtId).get()).data()!;
     assert.equal(retry.status, 'retry');
@@ -126,7 +128,7 @@ describe('EVT-1 & INT-1 PostgreSQL integration invariants (#1073)', { skip: !url
 
   test('PostgreSQL row-level CAS claims an outbox event once across 5 concurrent workers and fences stale leaseTokens', async () => {
     const evtId = id('evt_cas_1');
-    const baseTime = new Date('2026-11-29T12:00:00.000Z');
+    const baseTime = AHEAD;
 
     await db.runTransaction(async tx => {
       stageDomainEventsInTx(db as never, tx as never, [{
@@ -250,9 +252,9 @@ describe('EVT-1 & INT-1 PostgreSQL integration invariants (#1073)', { skip: !url
         id: id('evt_cnt_1'), type: 'invoice.posted', version: 1, workspaceId: ws, actorUid: OWNER,
         commandName: 'account.merge', entityType: 'chartAccount', entityId: id('exp_into'),
         occurredAt: '2026-11-29T15:00:00.000Z', payload: {},
-      }], { now: new Date('2026-11-29T15:00:00.000Z') });
+      }], { now: AHEAD });
     });
-    assert.equal(await dispatchOutboxEventById(db as never, id('evt_cnt_1'), { bus: new DomainEventBus(), now: () => new Date('2026-11-29T15:00:01.000Z') }), 'delivered');
+    assert.equal(await dispatchOutboxEventById(db as never, id('evt_cnt_1'), { bus: new DomainEventBus(), now: () => AHEAD }), 'delivered');
     const deliveredCount = (await db.collection('outboxEvents').where('workspaceId', '==', ws).where('status', '==', 'delivered').count().get()).data().count;
     assert.equal(deliveredCount, beforeDelivered + 1);
 

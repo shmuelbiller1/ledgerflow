@@ -1,4 +1,5 @@
 import { usePartialReportInputs } from '../../hooks/usePartialReportInputs';
+import { useKeptState } from '../../hooks/useKeptState';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { db } from '../../firebase';
@@ -55,7 +56,7 @@ export default function ReorderSuggestionsReportView({ loadItemMoves }: { loadIt
   const canCreate = role === 'owner' || role === 'accountant' || role === 'bookkeeper';
   const [busy, setBusy] = useState(false);
   const [created, setCreated] = useState<string[]>([]);
-  const [mode, setMode] = useState<'total' | 'location'>('total');
+  const [mode, setMode] = useKeptState<'total' | 'location'>('report.reorder-suggestions.mode', 'total');
   const [loadedMoves, setLoadedMoves] = useState<{ key: string; byItem: Map<string, StockMove[]> } | null>(null);
   const [movesFailure, setMovesFailure] = useState<{ key: string; message: string } | null>(null);
   const nodes = useLedgerStore(state => state.dimensionNodes || []);

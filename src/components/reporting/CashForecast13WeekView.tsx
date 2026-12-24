@@ -218,7 +218,7 @@ export function CashForecast13WeekPanel({ report, currency = openBooksCurrency()
             { header: reportText('r.week', 'Week'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (line) => line.week },
             { header: reportText('r.direction', 'Direction'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (line) => line.kind === 'bill' ? t('bankClearanceReportView.out') : t('bankClearanceReportView.in') },
             { header: reportText('r.document', 'Document'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (line) => <bdi>{line.label}</bdi> },
-            { header: reportText('r.amount', 'Amount'), className: "py-1 px-2 tabular-nums whitespace-nowrap", headClassName: "text-left py-1 px-2", cell: (line) => formatCurrency(line.cents, currency) },
+            { header: reportText('r.amount', 'Amount'), className: "text-end py-1 px-2 tabular-nums whitespace-nowrap", headClassName: "text-end py-1 px-2", cell: (line) => formatCurrency(line.cents, currency) },
           ]}
         />
         {lines.length > MAX_LINE_ROWS && <p className="text-sm text-[var(--muted)]">{reportText('r.showing-the-first', 'Showing the first')} {MAX_LINE_ROWS} {reportText('r.of', 'of')} {lines.length} {reportText('r.dated-lines-the-weekly-totals-and-the-csv-includ', 'dated lines; the weekly totals and the CSV include all of them.')}</p>}

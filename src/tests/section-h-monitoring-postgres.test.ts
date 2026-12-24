@@ -16,7 +16,7 @@ describe('H05 operational monitoring on PostgreSQL', { skip: !hasDb && 'needs LF
     jobOpen: `job_open_${tag}`, jobDead: `job_dead_${tag}`, jobRunning: `job_running_${tag}`,
     runWaiting: `run_waiting_${tag}`, runFailed: `run_failed_${tag}`,
     ev1: `ev_submitted_${tag}`, ev2: `ev_proposed_${tag}`, ev3: `ev_review_${tag}`,
-    trace1: `trace_priced_${tag}`, trace2: `trace_unpriced_${tag}`,
+    trace1: `trace_priced_${tag}`, trace2: `trace_unpriced_${tag}`, trace3: `trace_setup_${tag}`,
     sandbox: crypto.randomUUID(), stepRecheck: crypto.randomUUID(), stepFailed: crypto.randomUUID(),
   };
   const secret = `SECRET_H05_${tag}_DO_NOT_EXPOSE`;
@@ -59,6 +59,9 @@ describe('H05 operational monitoring on PostgreSQL', { skip: !hasDb && 'needs LF
     await db.collection('billingLedgerTraces').doc(ids.trace1).set({
       id: ids.trace1, workspaceId: ws, algorithmName: 'ASSISTANT_TURN', timestamp: nowIso,
       assistantTurn: { modelCalls: 1, costCents: 12, ok: true, inputTokens: 10, outputTokens: 5 },
+    });
+    await db.collection('billingLedgerTraces').doc(ids.trace3).set({ // a failed setup costs the person nothing, and still costs us
+      id: ids.trace3, workspaceId: ws, algorithmName: 'BUSINESS_SETUP', timestamp: nowIso, aiCredits: 0, assistantTurn: { modelCalls: 1, costCents: 7_000_000, ok: false },
     });
     await db.collection('billingLedgerTraces').doc(ids.trace2).set({
       id: ids.trace2, workspaceId: ws, algorithmName: 'ASSISTANT_TURN', timestamp: nowIso,
@@ -113,7 +116,7 @@ describe('H05 operational monitoring on PostgreSQL', { skip: !hasDb && 'needs LF
     assert.ok(value('reviewStepsFailed') >= 1);
     assert.ok(value('assistantTurnsLastDay') >= 1);
     assert.ok(value('assistantModelTurnsLastDay') >= 1);
-    assert.ok(value('assistantCostCentsLastDay') >= 12);
+    assert.ok(value('assistantCostCentsLastDay') >= 7_000_012, 'questions and setups');
     assert.ok(value('assistantUnpricedTurnsLastDay') >= 1);
     assert.equal(JSON.stringify(overview).includes(secret), false, 'record errors and notes are not exposed');
   });

@@ -351,10 +351,10 @@ export async function buildOperationalOverview(db: Firestore, now = new Date()):
   await metric('agentEvidenceNeedsReview', `select count(*)::int as n from ${db.tableSource('agentEvidence')} where data->>'status' = 'needs_review'`);
   await metric('reviewStepsNeedsRecheck', `select count(*)::int as n from sandbox."sandboxSteps" where state = 'needs-recheck'`);
   await metric('reviewStepsFailed', `select count(*)::int as n from sandbox."sandboxSteps" where state = 'failed'`);
-  await metric('assistantTurnsLastDay', `select count(*)::int as n from ${db.tableSource('billingLedgerTraces')} where data->>'algorithmName' = 'ASSISTANT_TURN' and data->>'timestamp' >= $1`, [dayAgo]);
-  await metric('assistantModelTurnsLastDay', `select count(*)::int as n from ${db.tableSource('billingLedgerTraces')} where data->>'algorithmName' = 'ASSISTANT_TURN' and data->>'timestamp' >= $1 and coalesce((data->'assistantTurn'->>'modelCalls')::int, 0) > 0`, [dayAgo]);
-  await metric('assistantCostCentsLastDay', `select coalesce(sum(case when jsonb_typeof(data->'assistantTurn'->'costCents') = 'number' then (data->'assistantTurn'->>'costCents')::numeric else 0 end), 0)::bigint as n from ${db.tableSource('billingLedgerTraces')} where data->>'algorithmName' = 'ASSISTANT_TURN' and data->>'timestamp' >= $1`, [dayAgo]);
-  await metric('assistantUnpricedTurnsLastDay', `select count(*)::int as n from ${db.tableSource('billingLedgerTraces')} where data->>'algorithmName' = 'ASSISTANT_TURN' and data->>'timestamp' >= $1 and data->'assistantTurn'->'costCents' = 'null'::jsonb`, [dayAgo]);
+  await metric('assistantTurnsLastDay', `select count(*)::int as n from ${db.tableSource('billingLedgerTraces')} where data->>'algorithmName' in ('ASSISTANT_TURN', 'BUSINESS_SETUP') and data->>'timestamp' >= $1`, [dayAgo]);
+  await metric('assistantModelTurnsLastDay', `select count(*)::int as n from ${db.tableSource('billingLedgerTraces')} where data->>'algorithmName' in ('ASSISTANT_TURN', 'BUSINESS_SETUP') and data->>'timestamp' >= $1 and coalesce((data->'assistantTurn'->>'modelCalls')::int, 0) > 0`, [dayAgo]);
+  await metric('assistantCostCentsLastDay', `select coalesce(sum(case when jsonb_typeof(data->'assistantTurn'->'costCents') = 'number' then (data->'assistantTurn'->>'costCents')::numeric else 0 end), 0)::bigint as n from ${db.tableSource('billingLedgerTraces')} where data->>'algorithmName' in ('ASSISTANT_TURN', 'BUSINESS_SETUP') and data->>'timestamp' >= $1`, [dayAgo]);
+  await metric('assistantUnpricedTurnsLastDay', `select count(*)::int as n from ${db.tableSource('billingLedgerTraces')} where data->>'algorithmName' in ('ASSISTANT_TURN', 'BUSINESS_SETUP') and data->>'timestamp' >= $1 and data->'assistantTurn'->'costCents' = 'null'::jsonb`, [dayAgo]);
 
   let lastDailyRun: OperationalOverview['lastDailyRun'] = null;
   try {

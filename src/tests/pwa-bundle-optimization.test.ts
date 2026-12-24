@@ -77,6 +77,24 @@ describe('Stage 3: Browser Bundle & PWA Safety Invariants', () => {
     assert.deepEqual(states, [false, true]);
   });
 
+  it('a page that is already the newest version is asked nothing, an older one is told', async () => {
+    for (const newest of [true, false]) {
+      resetPWAUpdateManagerForTests();
+      let capturedOptions: Parameters<Parameters<typeof initPWAUpdateManager>[0]>[0];
+      let activated = 0;
+      let prompts = 0;
+      let reloads = 0;
+      initPWAUpdateManager(options => { capturedOptions = options; return async () => { activated += 1; }; },
+        { doc: document, isNewest: async () => newest, notify: () => { prompts += 1; }, reload: () => { reloads += 1; } });
+      capturedOptions?.onNeedRefresh?.();
+      await new Promise(resolve => setTimeout(resolve, 0));
+      capturedOptions?.onNeedReload?.();
+      await new Promise(resolve => setTimeout(resolve, 0));
+      assert.deepEqual({ activated, prompts, reloads }, newest ? { activated: 1, prompts: 0, reloads: 0 } : { activated: 0, prompts: 2, reloads: 0 });
+      assert.equal(getPWAUpdateState().updateAvailable, !newest);
+    }
+  });
+
   it('blocks service worker reload when unsaved modal or form work is open and user cancels', async () => {
     let capturedOptions: Parameters<Parameters<typeof initPWAUpdateManager>[0]>[0];
     let reloadCalls = 0;
@@ -272,9 +290,12 @@ describe('Stage 3: Browser Bundle & PWA Safety Invariants', () => {
     assert.equal(reloads, 1, 'reloads deferred tab once unsaved work is cleared');
     assert.equal(getPWAUpdateState().updateAvailable, false);
 
-    // Clean tab without unsaved work reloads immediately when another tab activates a new SW
+    // Another tab took the new version: this one is never reloaded under the person's hands, it only hears of it
     capturedOptions?.onNeedReload?.();
-    assert.equal(reloads, 2, 'clean idle tab reloads immediately on controller update');
+    assert.equal(reloads, 1, 'a tab is never reloaded because of another tab');
+    assert.equal(prompts, 3);
+    assert.equal(await requestSafePWAUpdate({ doc: document }), true);
+    assert.equal(reloads, 2, 'it reloads when the person asks for it');
 
     // Tab A that explicitly approved requestSafePWAUpdate reloads cleanly on its own onNeedReload
     capturedOptions?.onNeedRefresh?.();

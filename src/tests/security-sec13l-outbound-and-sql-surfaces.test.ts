@@ -67,6 +67,8 @@ const EXPECTED_OUTBOUND_COUNTS_BY_SOURCE: Record<string, number> = {
   'src/lib/errorTracker.ts': 1,
   'src/lib/fetchWithTimeout.ts': 1,
   'src/lib/runCommand.ts': 1,
+  // the page's own files on its own address, for an open tab after an update
+  'src/lib/versionFiles.ts': 4,
   'src/server/auth/supabaseAuth.ts': 4,
   'src/server/integrations/inboundWebhookGateway.ts': 1,
   'src/server/integrations/mcpAdapter.ts': 2,
@@ -85,6 +87,7 @@ const EXPECTED_OUTBOUND_COUNTS_BY_SOURCE: Record<string, number> = {
   'src/server/services/aiBackendService.ts': 11,
   'src/server/services/aiGateway.ts': 2,
   'src/server/services/assistantModels.ts': 1,
+  'src/server/services/businessSetup.ts': 1, // the setup plan, through the same traced and limited client as Flo
   'src/server/services/assistantTurn.ts': 2,
   'src/server/services/assistantTurnHandler.ts': 1,
   'src/server/services/freeFxRates.ts': 2,

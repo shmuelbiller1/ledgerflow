@@ -153,6 +153,16 @@ test('M-1: operational report endpoints compute uncapped aging, party balances, 
     assert.equal(agingBody.rows[0].partyName, 'Uncapped Customer');
     assert.equal(agingBody.rows[0].total, 42500);
 
+    // the documents due in some days, both ends included: the server picks them, and what is open is not the face amount
+    const due = async (range: string) => { const res = await fetch(`${base}/party-aging?workspaceId=${wsId}&side=customer&asOfDate=2026-01-10&detail=documents${range}`); return { status: res.status, body: await res.json() }; };
+    const picked = async (range: string) => (await due(range)).body.documents.map((d: { id: string; openBaseCents: number }) => [d.id, d.openBaseCents]);
+    const open = [[`${wsId}-inv-10001`, 42500]];
+    for (const [range, want] of [['', open], ['&dueFrom=2026-01-20&dueTo=2026-01-20', open], ['&dueFrom=2026-01-21', []], ['&dueTo=2026-01-19', []], ['&dueTo=2026-01-20', open]] as const) assert.deepEqual(await picked(range), want, range);
+    assert.deepEqual((await due('&dueFrom=2026-01-01&dueTo=2026-01-31')).body.due, { from: '2026-01-01', to: '2026-01-31' });
+    assert.equal((await due('&dueFrom=2026-02-01&dueTo=2026-01-01')).status, 400, 'the wrong way round');
+    assert.equal((await due('&dueFrom=soon')).status, 400);
+    assert.equal((await fetch(`${base}/party-aging?workspaceId=${wsId}&side=customer&asOfDate=2026-01-10&dueTo=2026-01-31`)).status, 400, 'a range without the documents would be ignored in silence');
+
     const balancesRes = await fetch(`${base}/party-balances?workspaceId=${wsId}&asOfDate=2026-03-01`);
     assert.equal(balancesRes.status, 200);
     const balancesBody = await balancesRes.json();

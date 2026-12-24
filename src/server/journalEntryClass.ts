@@ -28,6 +28,9 @@ export function asManualJournal<T extends object>(entry: T): T & { metadata: Rec
  * the quota. Like the marker on create, this is the server's to keep — the client cannot un-mark an entry.
  */
 export function keepManualJournalMarker<T extends object>(current: object | null | undefined, next: T): T {
+  // one field of the metadata at a time: the marker is neither set nor cleared that way
+  const path = `metadata.${MANUAL_JOURNAL_METADATA_KEY}`;
+  if (Object.keys(next).some(key => key === path || key.startsWith(`${path}.`))) next = Object.fromEntries(Object.entries(next).filter(([key]) => key !== path && !key.startsWith(`${path}.`))) as T;
   if (!isManualJournal(current)) return next;
   const metadata = (next as { metadata?: Record<string, unknown> }).metadata;
   if (!metadata || isManualJournal(next)) return next;

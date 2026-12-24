@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useKeptState } from '../../hooks/useKeptState';
 import { ShowMoreRows } from '../common/ShowMoreRows';
 import { usePagedRows } from '../../hooks/usePagedRows';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -34,8 +35,8 @@ export default function ItemRegisterReportView() {
   const invoices = useLedgerStore(s => s.invoices);
   const bills = useLedgerStore(s => s.bills);
   const openRecord = useUIStore(s => s.openRecord);
-  const [side, setSide] = useState<'sales' | 'purchases'>('sales');
-  const [itemId, setItemId] = useState('');
+  const [side, setSide] = useKeptState<'sales' | 'purchases'>('report.item-register.side', 'sales');
+  const [itemId, setItemId] = useKeptState('report.item-register.itemId', '');
   const [from, setFrom] = useState(`${getLocalDateISO().slice(0, 4)}-01-01`);
   const [to, setTo] = useState(getLocalDateISO());
   // R-5: one name lookup per line from a map (not a search of every item), and the register computed once per input

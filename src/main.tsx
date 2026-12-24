@@ -7,10 +7,12 @@ import './index.css';
 import { registerSW } from 'virtual:pwa-register';
 import { initGlobalErrorTracking } from './lib/errorTracker';
 import { initPWAUpdateManager } from './lib/pwaUpdateManager';
+import { keepOwnFilesSoon, pageIsNewest } from './lib/versionFiles';
 import { FallbackBoundary } from './components/FallbackBoundary';
 import { reloadForNewVersionUnlessUnsaved } from './lib/chunkReload';
 import { applyRobotsDirective } from './lib/privacyRobots';
 import { installKeyboardSuggest } from './lib/keyboardSuggest';
+import { installFullTextOnHover } from './lib/fullTextOnHover';
 import { wordsReady } from './locales/load';
 import { setChosenLanguage } from './locales/table';
 import { useUIStore } from './stores/useUIStore';
@@ -25,7 +27,9 @@ useUIStore.subscribe(state => setChosenLanguage(state.language));
 initGlobalErrorTracking();
 // every typed field with choices (<input list>): Tab or Enter takes the highlighted choice, arrows move (owner, 8 Dec)
 installKeyboardSuggest();
-initPWAUpdateManager(registerSW);
+installFullTextOnHover();
+initPWAUpdateManager(registerSW, { isNewest: pageIsNewest });
+keepOwnFilesSoon();
 // Vite reports a screen file that could not be loaded (usually a new version went live): reload once,
 // unless there is unsaved work on screen (then the screen's own error message shows and the work stays)
 window.addEventListener('vite:preloadError', event => { if (reloadForNewVersionUnlessUnsaved()) event.preventDefault(); });

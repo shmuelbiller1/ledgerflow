@@ -50,7 +50,9 @@ export function registerAdminRoutes(app: express.Express, ctx: ServerContext): v
       const db = getDb();
       const { search, startAfter, limit } = WorkspacePageQuerySchema.parse(req.query);
       const page = await buildWorkspaceTelemetry(db, apiLogs, { search, startAfter, limit });
-      if (search) await logAdminView(db, req, `workspace list${asked(req)}`);
+      // SF-09: one row for each new search. The open list refreshes every 15 seconds; polling the
+      // same search — on its first page or a later one — adds no more rows, while a changed search does.
+      if (search && !startAfter) await logAdminView(db, req, `workspace list${asked(req)}`);
       res.json({ status: "success", ...page, liveLogs: apiLogs });
     } catch (err) {
       handleApiError(res, err);

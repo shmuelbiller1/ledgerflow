@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useKeptState } from '../../hooks/useKeptState';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useBrowserProvenance } from '../../hooks/useBrowserProvenance';
@@ -59,7 +60,7 @@ export default function TopPartiesReportView() {
   useLedgerCollections('customers', 'vendors', 'invoices', 'bills', 'payments', 'creditNotes', 'vendorCredits');
 
   const today = getLocalDateISO();
-  const [kind, setKind] = useState<'customer' | 'vendor'>('customer');
+  const [kind, setKind] = useKeptState<'customer' | 'vendor'>('report.top-parties.kind', 'customer');
   const [from, setFrom] = useState(`${today.slice(0, 4)}-01-01`);
   const [to, setTo] = useState(today);
 

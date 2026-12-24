@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useKeptState } from '../../hooks/useKeptState';
 import ExpandableSection from '../ui/ExpandableSection';
 import {
   ruleCoverage, ruleCoverageCsvRows, RULE_COVERAGE_CSV_HEADERS, COVERAGE_KINDS, CORE_COVERAGE_KINDS,
@@ -41,8 +42,8 @@ export default function RulePackCoverageReportView({ asOfDate = '' }: { asOfDate
     'import-vat': reportText('r.coverage-import-vat', 'Import VAT'),
   };
   const [asOf, setAsOf] = useState(asOfDate || getLocalDateISO());
-  const [country, setCountry] = useState('all');
-  const [kind, setKind] = useState<CoverageKind | 'all'>('all');
+  const [country, setCountry] = useKeptState('report.rule-pack-coverage.country', 'all');
+  const [kind, setKind] = useKeptState<CoverageKind | 'all'>('report.rule-pack-coverage.kind', 'all');
 
   const coverage = useMemo(() => ruleCoverage({ asOf }), [asOf]);
   const countries = useMemo(() => [...new Set(coverage.rows.map(row => row.country).filter(Boolean))].sort(byCodeUnit), [coverage]);
@@ -111,7 +112,7 @@ export default function RulePackCoverageReportView({ asOfDate = '' }: { asOfDate
       dataAttributes={{ 'data-il-special-areas': '' }}
     >
       <p className="text-[var(--muted)]">
-        {reportText('r.the-rows-the', 'The rows the')} <code>{CODE_NAMES.c0}</code> {reportText('r.pack-is-built-from-and-every-spelling-each-row-r', 'pack is built from, and every spelling each row recognises. The same recognition answers the line’s rate on the invoice, so a book written')} <bdi>{reportText('r.x-11', 'אילת')}</bdi> {reportText('r.and-a-book-written', 'and a book written')} <bdi>{CODE_NAMES.c1}</bdi> {reportText('r.are-one-place-here-and-a-place-this-table-does-n', 'are one place here, and a place this table does not state stays at the ordinary rate rather than being guessed into a special one. An exemption is not a zero rate: in Eilat the resident dealer charges no VAT and has no input credit. Nothing here files, posts or decides an eligibility question the law leaves to the authority.')}
+        {reportText('r.the-rows-the', 'The rows the')} <code>{CODE_NAMES.c0}</code> {reportText('r.pack-is-built-from-and-every-spelling-each-row-r', 'pack is built from, and every spelling each row recognizes. The same recognition answers the line’s rate on the invoice, so a book written')} <bdi>{reportText('r.x-11', 'אילת')}</bdi> {reportText('r.and-a-book-written', 'and a book written')} <bdi>{CODE_NAMES.c1}</bdi> {reportText('r.are-one-place-here-and-a-place-this-table-does-n', 'are one place here, and a place this table does not state stays at the ordinary rate rather than being guessed into a special one. An exemption is not a zero rate: in Eilat the resident dealer charges no VAT and has no input credit. Nothing here files, posts or decides an eligibility question the law leaves to the authority.')}
       </p>
       <ul className="list-disc ps-5 space-y-2">
         {IL_VAT_SPECIAL_AREAS.map(row => <li key={row.area}>
@@ -119,7 +120,7 @@ export default function RulePackCoverageReportView({ asOfDate = '' }: { asOfDate
           {' — '}{row.treatment === 'zero' ? reportText('r.outside-the-ordinary-vat', 'outside the ordinary VAT') : reportText('r.the-ordinary-rate', 'the ordinary rate')}
           {`, ${(row.rate * 100).toFixed(row.rate % 1 === 0 ? 0 : 2)}%`}
           {fill(reportText('r.in-force-0-1', ', in force {0}{1}.'), { 0: row.validFrom, 1: row.validTo ? ` – ${row.validTo}` : ' onward' })}
-          <div className="text-xs">{reportText('r.recognised-as', 'Recognised as')} {ilVatAreaNames(row).map(name => <code key={name} className="me-2">{name}</code>)}</div>
+          <div className="text-xs">{reportText('r.recognised-as', 'Recognized as')} {ilVatAreaNames(row).map(name => <code key={name} className="me-2">{name}</code>)}</div>
           <div className="text-xs text-[var(--muted)]"><bdi>{row.note || ''}</bdi></div>
           <div className="text-xs"><a className="underline" href={row.source} target="_blank" rel="noopener noreferrer">{row.sourceAuthority || reportText('r.source', 'Source')}</a></div>
         </li>)}

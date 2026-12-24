@@ -24,6 +24,7 @@ import { CommandRefusal } from '../utils/commandExecutor';
 import { bookCurrencyFrom } from '../../lib/bookCurrency';
 import { draftEffectHash, partnerRecordingGroups, partnerRecordingLimit, recordedTodayCents, recordingDay, type PartnerRecordingMode } from './partnerRecording';
 import { recordInsideLimits, stepsInsideLimits, type RecordingAllowance, type RecordingHolder } from './recordingAlone';
+import { CORRECTION_OWN_WORK_WAIT } from '../../lib/recordingRules';
 import { getTrustedAppUrl } from '../utils/urlHelper';
 import { draftableCommands, findAssistantCommands } from './agentOperations';
 import { canonicalJson, chooseProposalSandbox, parseIdempotencyKey, requirePartnerWriter, sha256 } from './agentPartner';
@@ -341,10 +342,12 @@ export async function partnerRecordDraft(db: Firestore, context: AgentGrantConte
     throw new AgentGrantRefused('The prepared work changed since it was shown. Show it again before recording.', 409, 'DRAFT_CHANGED',
       { draft: draftView(context, { ...draft, effectHash: reviewedHash }, mine, false) });
   }
+  // The shared record-alone code checks corrections, for connected apps and for Flo alike.
   const inside = await stepsInsideLimits(db, holder, fresh, mine, { now, alsoRecheck: true });
   if (!inside.ids.length) {
+    const ownWorkRefusal = inside.waiting.find(row => row.reason === CORRECTION_OWN_WORK_WAIT)?.reason;
     if (mine.every(step => !isUnresolved(step))) return draftView(context, draft, mine, false);
-    throw new AgentGrantRefused('This work is outside the owner’s limits. It waits as a draft for a person.', 409, 'OUTSIDE_LIMITS',
+    throw new AgentGrantRefused(ownWorkRefusal ?? 'This work is outside the owner’s limits. It waits as a draft for a person.', 409, 'OUTSIDE_LIMITS',
       { draft: draftView(context, { ...draft, effectHash: currentHash }, mine, false) });
   }
   try {
