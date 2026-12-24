@@ -41,6 +41,8 @@ import {
 } from './pg/sql';
 import type { Cursor, DocRow, QuerySpec, Runner } from './pg/sql';
 import { buildCreate, buildDelete, buildSet, buildUpdate, liveWriteSql, sandboxWriteSql, type WriteOp } from './pg/writes';
+import { auditChainHeadSql } from './pg/auditChain';
+import { beginBesideOthers, beginOwnTurn } from './pg/ownTurn';
 import { enterSandbox, indexReads, tableSource, validateSandboxId } from './pg/sandbox';
 import { assertOutsideCommandStage, commandStageId, commandStageReader, recordCommandReads, stageWrites, transactionRunner } from './pg/commandStage';
 import { createSandboxBatch, sandboxBatch, type SandboxBatch, type SandboxBatchOptions } from './pg/sandboxBatch';
@@ -248,6 +250,8 @@ export class Transaction {
     this.ops.push(op);
     return this;
   }
+  /** @internal Whether this save adds a line to the history. */
+  get writesHistory(): boolean { return this.ops.some(op => op.ref.collectionId === 'auditLogs'); }
   [stageWrites]() { assertOutsideCommandStage(); return this.ops.map(op => op.ref); }
   [transactionRunner](): Runner { return this.runner; }
 
@@ -302,13 +306,7 @@ export class Transaction {
       const reg = await this.runner.query<{ ok: boolean }>(`select to_regclass('public."auditLogs"') is not null as ok`, []);
       if (!reg.rows[0]?.ok) return { seq: 1, prevHash: genesisHash };
       const res = await this.runner.query<{ seq?: string; hash?: string }>(
-        `select data->>'seq' as seq, data->>'entryHash' as hash
-           from public."auditLogs"
-          where workspace_id = $1
-            and (data->>'seq') ~ '^[0-9]+$'
-            and jsonb_typeof(data->'entryHash') = 'string'
-          order by (data->>'seq')::int desc
-          limit 1`,
+        auditChainHeadSql('public."auditLogs"'),
         [workspaceId],
       );
       const top = res.rows[0];
@@ -324,9 +322,25 @@ export class Transaction {
 }
 
 export interface TransactionOptions { maxAttempts?: number; readOnly?: boolean }
-interface AttemptOptions extends TransactionOptions { /** REPEATABLE READ, for a sandbox batch that only drafts. */ snapshot?: boolean }
+interface AttemptOptions extends TransactionOptions {
+  /** REPEATABLE READ, for a sandbox batch that only drafts. */
+  snapshot?: boolean;
+  /** Whether the save writes the history: only such a save may take its own turn. */
+  writesHistory?: () => boolean;
+}
 // A sandbox review re-runs every draft step in one serializable transaction; 8 attempts ran out under load.
 const SANDBOX_BATCH_RETRIES: TransactionOptions = { maxAttempts: 16 };
+
+/**
+ * PostgreSQL notes what a serializable save read by index page, and in a small table one page holds many companies, so
+ * unrelated saves can stop each other (40001). A save that was stopped this often, or has two tries left, waits for its
+ * own turn (`beginOwnTurn`), so that it is certain to finish (ANY-19).
+ */
+const TRIES_BESIDE_OTHERS = 6;
+const SAVE = 'begin isolation level serializable';
+/** Everybody else waits during a turn, so a save gets two at most, and one that takes long gets none. */
+const MOST_TURNS = 2;
+const LONGEST_TURN_MS = 5_000;
 
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -479,40 +493,54 @@ export class Firestore {
       await indexReads(runner);
       return work(createSandboxBatch(this, runner, (db, state) => new Transaction(db, runner, state),
         (db, active) => { if (active) db.scopedRunners.add(runner); else db.scopedRunners.delete(runner); }, draftOnly));
-    }, { ...SANDBOX_BATCH_RETRIES, snapshot: draftOnly });
+      // accepting a draft writes the live books, and with them the history
+    }, { ...SANDBOX_BATCH_RETRIES, snapshot: draftOnly, writesHistory: () => !draftOnly });
   }
 
   async runTransaction<R>(fn: (t: Transaction) => Promise<R>, options: TransactionOptions = {}): Promise<R> {
     assertOutsideCommandStage();
+    let writesHistory = false;
     return this.serializable(async (client) => {
       const state: TxState = { failure: undefined };
       const t = new Transaction(this, client, state);
-      const result = await fn(t);
+      let result: R;
+      try { result = await fn(t); } finally { writesHistory ||= t.writesHistory; }
       // COMMIT would silently roll back if the callback caught a failed statement.
       if (state.failure !== undefined) throw state.failure;
       await t.flush();
       return result;
-    }, options);
+    }, { ...options, writesHistory: () => writesHistory && !this.sandbox });
   }
 
   private async serializable<R>(work: (runner: Runner) => Promise<R>, options: AttemptOptions = {}): Promise<R> {
     const maxAttempts = Math.max(1, options.maxAttempts ?? 8);
-    const begin = options.snapshot ? 'begin isolation level repeatable read' : options.readOnly ? 'begin isolation level serializable read only' : 'begin isolation level serializable';
-    for (let attempt = 1; ; attempt++) {
+    const begin = options.snapshot ? 'begin isolation level repeatable read' : options.readOnly ? 'begin isolation level serializable read only' : SAVE;
+    const besideOthers = Math.max(1, Math.min(TRIES_BESIDE_OTHERS, maxAttempts - 2));
+    let tookMs = 0;
+    for (let attempt = 1, turns = 0; ; attempt++) {
+      const ownTurn = attempt > besideOthers && turns < MOST_TURNS && tookMs < LONGEST_TURN_MS && options.writesHistory?.() === true;
+      if (ownTurn) turns += 1;
+      const started = performance.now();
       try {
-        return await this.inTransaction(begin, work);
+        return await this.inTransaction(begin, work, ownTurn);
       } catch (err) {
+        tookMs = Math.max(tookMs, performance.now() - started);
         if (!isRetryable(err) || attempt >= maxAttempts) throw translateError(err, 'Transaction');
         await sleep(Math.min(1000, 10 * 2 ** attempt) * (0.5 + Math.random())); // NOSONAR: S2245 — Math.random used only for retry backoff jitter
       }
     }
   }
 
-  private async inTransaction<R>(begin: string, work: (runner: Runner) => Promise<R>): Promise<R> {
+  private async inTransaction<R>(begin: string, work: (runner: Runner) => Promise<R>, ownTurn = false): Promise<R> {
     const client = await this.connect();
     let broken: Error | undefined;
+    // the database may end the session between two statements; unheard, that would stop the whole server
+    const onLost = (err: Error) => { broken = err; };
+    client.on?.('error', onLost);
     try {
-      await client.query(begin);
+      if (ownTurn) await beginOwnTurn(client);
+      else if (begin === SAVE) await beginBesideOthers(client);
+      else await client.query(begin);
       if (this.sandbox) {
         await enterSandbox(client, this.sandbox.id);
         this.scopedRunners.add(client);
@@ -539,6 +567,7 @@ export class Firestore {
       throw err;
     } finally {
       this.scopedRunners.delete(client);
+      client.off?.('error', onLost);
       client.release(broken);
     }
   }
