@@ -127,7 +127,9 @@ export function sameCostEntry(stored: CostEntry, planned: CostEntry): boolean {
   if (stored.metadata?.type !== INVOICE_COGS_TYPE || stored.metadata.cogsForLineId !== planned.metadata?.cogsForLineId) return false;
   const facts = ({ date, totalAmountCents, currency, metadata = {}, lines = [] }: CostEntry, keys: string[]) =>
     canonicalJson([String(date).slice(0, 10), totalAmountCents, currency, keys.map(key => metadata[key] ?? null), lines.map(l => [l.accountId, l.amountCents, l.dimensions || {}])]);
-  const keys = [...new Set([...Object.keys(planned.metadata || {}), 'standard', 'standards', 'standardCostCents', 'standardQty', 'locationId', 'customerId'])].filter(key => key !== 'namedCostMicro');
+  // an entry from before 24 December does not say which cost its line named: that alone is no reason to post it anew
+  const saysNamed = stored.metadata.namedCostMicro !== undefined;
+  const keys = [...new Set([...Object.keys(planned.metadata || {}), 'standard', 'standards', 'standardCostCents', 'standardQty', 'locationId', 'customerId'])].filter(key => saysNamed || key !== 'namedCostMicro');
   return facts(stored, keys) === facts(planned, keys);
 }
 
@@ -183,12 +185,16 @@ export function planInvoiceCogs(input: InvoiceCogsInput): InvoiceCogsPlan {
   // booked at nothing, ahead of its purchase, has no cost to keep. All of them leave before any unit is added: an added unit
   // is one of those still on the shelf, whichever line it is on.
   const keptOf = new Map<unknown, { quantity: number; costCents: number }>();
+  const taken = new Map<string, number>(); // of each line's goods: two lines under one id share them
   for (const line of input.postAtStandard ? [] : invoice.items || []) {
     const left = line.id ? input.originalCosts?.get(line.id) : undefined, quantity = Number(line.quantity);
     if (!left || left.itemId !== line.itemId || !(quantity > 0) || left.costCents === 0 || input.originalStandards?.has(String(line.id)) || isConsignorInvoiceLine(line, input.dimensionNodes)) continue;
     const named = namedMicroOf(line);
     if (left.namedMicro === undefined ? named !== null && valueOfUnits(left.quantity, named) !== left.postedCents : named !== left.namedMicro) continue;
-    const units = Math.min(quantity, left.quantity), costCents = Math.round(left.costCents * units / left.quantity);
+    const before = taken.get(String(line.id)) ?? 0, units = Math.min(quantity, left.quantity - before);
+    if (!(units > 0)) continue;
+    taken.set(String(line.id), before + units);
+    const costOf = (count: number) => Math.round(left.costCents * count / left.quantity), costCents = costOf(before + units) - costOf(before);
     keptOf.set(line, { quantity: units, costCents });
     move(left.itemId, -units, -costCents);
   }

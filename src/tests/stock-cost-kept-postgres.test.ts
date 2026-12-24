@@ -124,6 +124,24 @@ describe('an invoice saved again keeps the cost its goods left at', { skip: !pro
       assert.equal((await again(invoice, text)).status, 200);
       assert.deepEqual(await state(invoice, id), [40_00, 6, 60_00]);
     });
+    test('a line added under an id that is there already sells goods of its own', { timeout: 60_000 }, async () => {
+      const id = await item();
+      await buy(id, 4, 10_00, '2026-03-02');
+      const invoice = await sell(id, [{ id: 'a', quantity: 2 }]);
+      await buy(id, 2, 14_00, '2026-05-02');
+      // 4 left for 48.00: the two sold before stay at 10.00, the two added leave at 12.00
+      assert.equal((await again(invoice, items => [...items, { ...items[0], quantity: 2 }])).status, 200);
+      assert.deepEqual(await state(invoice, id), [44_00, 2, 24_00]);
+    });
+    test('a cost taken off the line again is remembered as taken off', { timeout: 60_000 }, async () => {
+      const id = await item();
+      await buy(id, 10, 10_00, '2026-03-02');
+      const invoice = await sell(id, [{ quantity: 2, unitCostCents: 10_00 }]);
+      assert.equal((await again(invoice, items => items.map(({ unitCostCents: _own, ...l }) => l))).status, 200);
+      await buy(id, 8, 14_00, '2026-05-02');
+      assert.equal((await again(invoice, text)).status, 200);
+      assert.deepEqual(await state(invoice, id), [20_00, 16, 192_00]);
+    });
     test('a line can be added to an invoice that shipped its goods before deliveries did', { timeout: 60_000 }, async () => {
       const id = await item();
       await buy(id, 10, 10_00, '2026-03-02');
