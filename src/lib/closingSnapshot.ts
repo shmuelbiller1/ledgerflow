@@ -11,6 +11,7 @@
 import type { ChartAccount, Transaction } from '../types';
 import { openingDebitCents } from './accountUtils';
 import { isPostable, lineAmount } from './txFilters';
+import { appShared } from '../locales/areas/app-shared';
 
 export interface ClosingSnapshot {
   /** the last day of the closed month */
@@ -69,7 +70,7 @@ export function snapshotChanges(snapshot: Pick<ClosingSnapshot, 'accounts'>, now
     const nowCents = now.balances?.[id] || 0;
     if (atCloseCents === nowCents) continue;
     const account = byId.get(id);
-    changes.push({ accountId: id, code: account?.code || '', name: account?.name || `Removed account (${id})`, atCloseCents, nowCents, differenceCents: nowCents - atCloseCents });
+    changes.push({ accountId: id, code: account?.code || '', name: account?.name || appShared.t('closingSnapshot.removedAccount', { id }), atCloseCents, nowCents, differenceCents: nowCents - atCloseCents });
   }
   return changes.sort((a, b) => a.code.localeCompare(b.code) || a.name.localeCompare(b.name));
 }

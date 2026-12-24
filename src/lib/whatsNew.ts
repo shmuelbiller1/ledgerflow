@@ -5,6 +5,7 @@
  */
 import list from '../content/whats-new.json';
 import { CHANGELOG_TAGS, type ChangelogTag } from './changelogTags';
+import { appHelpWords } from '../locales/areas/app-help';
 
 export interface WhatsNewCopy { title: string; items: readonly string[] }
 /** `tags` names the Help topic of each item, in item order, so the release files under Help's topic filter too */
@@ -26,7 +27,7 @@ export function whatsNewProblems(releases: ReadonlyArray<Partial<WhatsNewRelease
   const ids = new Set<string>();
   let previous = '';
   for (const [index, release] of releases.entries()) {
-    const where = release?.id || `release ${index + 1}`;
+    const where = release?.id || appHelpWords.t('whatsNew.release', { index: index + 1 });
     if (!release?.id) problems.push(`${where}: no id`);
     else if (ids.has(release.id)) problems.push(`${where}: the id is used twice`);
     else ids.add(release.id);

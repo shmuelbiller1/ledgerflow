@@ -1,5 +1,6 @@
 import type { Transaction } from '../types';
 import { isPostable } from './txFilters';
+import { booksWords } from '../locales/areas/books-words';
 
 export interface ComplianceStat { label: string; count: number; status: 'pass' | 'warn' | 'fail' }
 
@@ -30,9 +31,9 @@ export function ledgerComplianceStats(transactions: Transaction[]): ComplianceSt
   sameSigMap.forEach(count => { if (count > 1) duplicateCount += (count - 1); });
 
   const stats: ComplianceStat[] = [
-    { label: 'Unbalanced Journal Entries', count: unbalancedCount, status: unbalancedCount === 0 ? 'pass' : 'fail' },
-    { label: 'Missing Project Classifications', count: missingProjectCount, status: missingProjectCount < 5 ? 'pass' : 'warn' },
-    { label: 'Potential Redundant Entries', count: duplicateCount, status: duplicateCount === 0 ? 'pass' : 'warn' },
+    { label: booksWords.t('forensicChecks.unbalancedJournalEntries'), count: unbalancedCount, status: unbalancedCount === 0 ? 'pass' : 'fail' },
+    { label: booksWords.t('forensicChecks.missingProjectClassifications'), count: missingProjectCount, status: missingProjectCount < 5 ? 'pass' : 'warn' },
+    { label: booksWords.t('forensicChecks.potentialRedundantEntries'), count: duplicateCount, status: duplicateCount === 0 ? 'pass' : 'warn' },
   ];
   return stats;
 }

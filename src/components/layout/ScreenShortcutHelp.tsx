@@ -1,10 +1,13 @@
 import { SCREEN_SHORTCUTS } from '../../config/screenShortcuts';
 import { shortcutLabel } from '../../config/shortcuts';
+import { layoutWords } from '../../locales/areas/layout';
+import { useArea } from '../../locales/useArea';
 
 export function ScreenShortcutHelp({ mac }: { mac: boolean }) {
-  return (<section aria-label="Screen keyboard shortcuts">
-                <h3 className="text-sm font-bold mb-4">Screen shortcuts</h3>
-                <p className="text-sm text-[var(--muted)] mb-4">These work in their named screen or focused field. Global shortcuts above remain available across screens.</p>
+  const t = useArea(layoutWords);
+  return (<section aria-label={t('screenShortcutHelp.screenKeyboardShortcuts')}>
+                <h3 className="text-sm font-bold mb-4">{t('screenShortcutHelp.screenShortcuts')}</h3>
+                <p className="text-sm text-[var(--muted)] mb-4">{t('screenShortcutHelp.theseWorkTheirNamedScreen')}</p>
                 <div className="space-y-6">
                   {SCREEN_SHORTCUTS.map(group => <section key={group.id} aria-label={group.title}>
                     <h4 className="font-semibold mb-2">{group.title}</h4>

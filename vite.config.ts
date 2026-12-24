@@ -286,14 +286,17 @@ export default defineConfig({
     rollupOptions: {
       output: {
         entryFileNames: 'assets/app-[hash].js',
+        // Only the entry is called `app-…`: the precache list below finds it by that name, and a text area may be
+        // called `app-help`.
+        chunkFileNames: chunk => chunk.name.startsWith('app-') ? 'assets/text-[name]-[hash].js' : 'assets/[name]-[hash].js',
         /** Splits third-party libraries into deterministic vendor chunks by resolved package path. */
         manualChunks(id) {
           if (!id.includes('node_modules')) {
-            // I18N-2: the sign-up screens' column of the text table, and the table helpers they read it
-            // with, are data rather than shell code. Given a chunk of their own the entry stays the
-            // shell it was (stage6-footprint-optimization.test.ts keeps app-[hash].js under 260 KB,
-            // and it has only ~860 bytes of room), while the browser preloads them with the entry
-            // exactly as before — first load does not grow, it is the same bytes in one more file.
+            // I18N-2: the words of the first screens (sign-up, start, errors, shortcuts), the list of the other
+            // languages' files, and the table helpers they are read with, are data rather than shell code. Given a
+            // chunk of their own the entry stays the shell it was (stage6-footprint-optimization.test.ts keeps
+            // app-[hash].js under 260 KB), while the browser preloads them with the entry exactly as before — first
+            // load does not grow, it is the same bytes in one more file.
             // The report sentences are ~6,000 rows that one module reads: one text chunk keeps the
             // gzip stream they had before I18N-2 moved them out of the code (each file of its own
             // starts a new dictionary, which cost ~20 KB of compressed size for the same words).
@@ -301,7 +304,8 @@ export default defineConfig({
               return 'reports-text';
             }
             if (
-              /src[/\\]locales[/\\](?:en|he)[/\\]onboarding\.json$/.test(id) ||
+              /src[/\\]locales[/\\](?:en|he)[/\\](?:onboarding|startup|shortcuts|remedies|system-glossary)\.json$/.test(id) ||
+              /src[/\\]locales[/\\](?:config|load|table)\.ts$/.test(id) ||
               /src[/\\]lib[/\\]i18n[/\\](?:stringTable|onboardingTranslations)\.ts$/.test(id)
             ) {
               return 'i18n-onboarding';

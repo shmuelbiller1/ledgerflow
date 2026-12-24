@@ -25,7 +25,7 @@ enough: read the diff, check the risky parts (money and currency, dates, securit
 anything suspicious, and leave a review comment with what you checked and found. Count open threads from the
 `resolved` field of `ccr/review_threads`.
 
-(This is for AI #1, the lead. Every other AI — including AI #9 and the AIs working from the fork `Chaim-Richard/ledgerflow` — works on its own branch and opens a pull request into `shmuelbiller1/ledgerflow` `main`, as `CURRENT_WORK.md` "Start of every session" says.)
+(This is for AI #1, the lead. Every other AI — including AI #9 and the AIs working from the fork `Chaim-Richard/ledgerflow` — works on its own branch and opens a pull request into `shmuelbiller1/ledgerflow` `main`, as `CURRENT_WORK.md` says.)
 
 ## One list: docs/OPEN.md (owner, 13 Dec 2026)
 
@@ -52,7 +52,7 @@ keep their detail, but they are **not** the truth about what is open — OPEN.md
   `docs/open-registry-overrides.json` and re-run the script (AI #1 or the refresh workflow commits
   the result). Never hand-edit `docs/OPEN.md`.
 - **Each agent ticks its own items (owner, 15 Dec).** When your PR merges, you tick every item it fixed in every
-  source (GitHub issue checkbox, queue, tracker) with "fixed in #NNNN" — see `CURRENT_WORK.md` step 1b. PRs list
+  source (GitHub issue checkbox, queue, tracker) with "fixed in #NNNN" — see `CURRENT_WORK.md` section 2. PRs list
   them under "Closes items:"; AI #1 checks that list at merge and ticks anything the author missed. Never create a
   new status/audit/to-do list file — fix the source instead.
 - **Tick a source checkbox only when the fix is merged** (with the PR number). If sources disagree

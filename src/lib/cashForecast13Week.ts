@@ -11,6 +11,7 @@ import { addDaysYMD, addMonthsYMD, dayNumber } from './fiscalCalendar';
 import { resolveAccountRole } from './accountUtils';
 import { csvMoneyForBook } from './csvExport';
 import type { ChartAccount, RecurringTransaction } from '../types';
+import { appHelpWords } from '../locales/areas/app-help';
 
 export type ForecastDirection = 'inflow' | 'outflow';
 
@@ -169,7 +170,7 @@ function occurrences(rule: ForecastRecurringRule, from: string, until: string): 
 
 export function cashForecast13Week(input: CashForecastInput): CashForecastReport {
   const weeks = Math.min(Math.max(Math.trunc(input.weeks ?? DEFAULT_FORECAST_WEEKS) || DEFAULT_FORECAST_WEEKS, 1), MAX_FORECAST_WEEKS);
-  if (!isReadableDate(input.asOf)) throw new Error('Choose a real assessment day.');
+  if (!isReadableDate(input.asOf)) throw new Error(appHelpWords.t('cashForecast13Week.chooseRealAssessmentDay'));
   const homeCurrency = input.homeCurrency.toUpperCase();
   const openingCashCents = Number.isSafeInteger(input.openingCashCents) ? input.openingCashCents! : 0;
   const horizonEnd = addDaysYMD(input.asOf, weeks * 7 - 1);

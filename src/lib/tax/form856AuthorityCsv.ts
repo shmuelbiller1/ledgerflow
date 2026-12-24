@@ -20,6 +20,8 @@
  */
 import { form856Year, isForm856Payment, type Form856Payment } from './form856';
 import type { TaxProfiles } from './profile';
+import { chosenLanguage } from '../../locales/table';
+import { taxWords } from '../../locales/areas/tax-words';
 
 /** One column of the authority's record-60 layout, in the authority's own order. */
 export interface Form856AuthorityField {
@@ -125,21 +127,25 @@ interface Ctx {
   problems: string[];
 }
 
+/** The field as the person reads it: the Tax Authority's own Hebrew name, or the English one. */
+const fieldNameOf = (field: Form856AuthorityField): string => (chosenLanguage() === 'he' ? field.he : field.en);
+
 /**
  * A numeric cell under the authority's rules: whole agorot/codes, no decimal point, zero-padded
  * to the field width (empty → zeros). A value too wide for the field keeps its full digits and
  * is reported — a fixed-width record could not carry it, and silently cutting money is worse.
  */
 function numCell(value: number | undefined, field: Form856AuthorityField, ctx: Ctx, who: string): string {
+  const fieldName = fieldNameOf(field);
   const zeros = '0'.repeat(field.width);
   if (value === undefined) return zeros;
   if (!Number.isSafeInteger(value) || value < 0) {
-    pushUnique(ctx.blockers, `${who}: ${field.en} must be a non-negative whole amount (got ${value}).`);
+    pushUnique(ctx.blockers, taxWords.t('form856AuthorityCsv.mustBeNonNegativeWhole', { who, fieldName, value }));
     return zeros;
   }
   const digits = String(value).length;
   if (digits > field.width) {
-    pushUnique(ctx.problems, `${who}: ${field.en} (${value}) has more than the field's ${field.width} digits; the CSV keeps the full number, the fixed-width record could not.`);
+    pushUnique(ctx.problems, taxWords.t('form856AuthorityCsv.hasMoreThanFieldsDigits', { who, fieldName, value, width: field.width }));
     return String(value);
   }
   return String(value).padStart(field.width, '0');
@@ -147,11 +153,12 @@ function numCell(value: number | undefined, field: Form856AuthorityField, ctx: C
 
 /** A text cell: full value kept; an overflow is reported, never truncated in silence. */
 function textCell(value: string | undefined, field: Form856AuthorityField, ctx: Ctx, who: string): string {
+  const fieldName = fieldNameOf(field);
   const text = String(value ?? '').trim();
   if (!text) return '';
   const length = [...text].length;
   if (length > field.width) {
-    pushUnique(ctx.problems, `${who}: ${field.en} is ${length} characters; the field holds ${field.width}. The CSV keeps the full value.`);
+    pushUnique(ctx.problems, taxWords.t('form856AuthorityCsv.charactersFieldHoldsCsvKeeps', { who, fieldName, length, width: field.width }));
   }
   return text;
 }
@@ -166,27 +173,26 @@ function numericIdCell(
   field: Form856AuthorityField,
   ctx: Ctx,
   who: string,
-  missing: string,
 ): string {
   const text = String(raw ?? '').trim();
   if (!text) {
-    pushUnique(ctx.problems, `${who}: ${missing} is written as zeros.`);
+    pushUnique(ctx.problems, field.no === 6 ? taxWords.t('form856AuthorityCsv.noTaxIdRecordedField', { who }) : taxWords.t('form856AuthorityCsv.noSupplierAccountNumberRecorded', { who }));
     return '0'.repeat(field.width);
   }
   if (new RegExp(`^\\d{1,${field.width}}$`).test(text)) return text.padStart(field.width, '0');
-  pushUnique(ctx.problems, `${who}: "${text}" is not up to ${field.width} digits as the numeric field requires; written as recorded.`);
+  pushUnique(ctx.problems, taxWords.t('form856AuthorityCsv.notUpDigitsAsNumeric', { who, text, width: field.width }));
   return text;
 }
 
 function rateCell(rate: number | undefined, taxWithheldCents: number, ctx: Ctx, who: string): string {
   if (rate === undefined) {
     if (taxWithheldCents > 0) {
-      pushUnique(ctx.problems, `${who}: tax was withheld but no withholding rate is recorded; field 15 is written as 00.`);
+      pushUnique(ctx.problems, taxWords.t('form856AuthorityCsv.taxWasWithheldButNo', { who }));
     }
     return '00';
   }
   if (!Number.isInteger(rate) || rate < 0 || rate > 99) {
-    pushUnique(ctx.blockers, `${who}: the withholding rate must be a whole percent from 0 to 99 (got ${rate}).`);
+    pushUnique(ctx.blockers, taxWords.t('form856AuthorityCsv.withholdingRateMustBeWhole', { who, rate }));
     return '00';
   }
   return String(rate).padStart(2, '0');
@@ -204,32 +210,32 @@ export function form856AuthorityCsv(
 ): Form856AuthorityExport {
   const ctx: Ctx = { blockers: [], problems: [] };
   const notices = [
-    'Columns follow the Tax Authority record-60 field order for the 2017–2025 Form 856 interface; amounts are whole agorot, zero-padded to each field width.',
-    'This CSV is not the fixed-width 218-byte transmission file, and nothing is filed from this app.',
-    'Fields the books do not record (worker flag, payee file type, supplier account, street, city, VAT transferred, year-end balance, approving office, occupation, withholding type) are written as zeros or blank and must be completed before any real use.',
-    'Contains taxpayer identifiers: store and share the downloaded file securely.',
+    taxWords.t('form856AuthorityCsv.columnsFollowTaxAuthorityRecord'),
+    taxWords.t('form856AuthorityCsv.csvNotFixedWidth218'),
+    taxWords.t('form856AuthorityCsv.fieldsBooksDoNotRecord'),
+    taxWords.t('form856AuthorityCsv.containsTaxpayerIdentifiersStoreShare'),
   ];
 
   const fileNo = String(payer.withholdingFileNo ?? '').trim();
   if (!/^\d{9}$/.test(fileNo)) {
     ctx.blockers.push('The withholding file number (תיק ניכויים) must be exactly nine digits.');
   } else if (fileNo[0] !== '9') {
-    pushUnique(ctx.problems, `The withholding file number ${fileNo} does not start with 9, the first digit the Income Tax office assigns.`);
+    pushUnique(ctx.problems, taxWords.t('form856AuthorityCsv.withholdingFileNumberDoesNot', { fileNo }));
   }
   const taxYear = String(payer.taxYear ?? '').trim();
   if (!/^\d{4}$/.test(taxYear) || taxYear === '0000') {
-    ctx.blockers.push('The tax year must be four digits (not 0000).');
+    ctx.blockers.push(taxWords.t('form856AuthorityCsv.taxYearMustBeFour'));
   }
 
   const rows: string[][] = [];
   for (const payee of payees) {
-    const who = String(payee.name ?? '').trim() || 'A payee record';
+    const who = String(payee.name ?? '').trim() || taxWords.t('form856AuthorityCsv.payeeRecord');
     if (!String(payee.name ?? '').trim()) {
-      ctx.blockers.push('A payee record has no name.');
+      ctx.blockers.push(taxWords.t('form856AuthorityCsv.payeeRecordHasNoName'));
       continue;
     }
     if (payee.withholdingTypeCode !== undefined && !/^\d{2}$/.test(payee.withholdingTypeCode)) {
-      ctx.blockers.push(`${who}: the withholding type code must be two digits (got ${payee.withholdingTypeCode}).`);
+      ctx.blockers.push(taxWords.t('form856AuthorityCsv.withholdingTypeCodeMustBe', { who, withholdingTypeCode: payee.withholdingTypeCode }));
     }
     const cells: Record<string, string> = {
       withholdingFileNo: /^\d{9}$/.test(fileNo) ? fileNo : '000000000',
@@ -237,8 +243,8 @@ export function form856AuthorityCsv(
       taxYear: /^\d{4}$/.test(taxYear) ? taxYear : '0000',
       workerFlag: payee.workerFlag ?? '0',
       payeeFileType: payee.payeeFileType ?? '0',
-      payeeItFileNo: numericIdCell(payee.payeeItFileNo, fieldByKey('payeeItFileNo')!, ctx, who, 'no tax ID (field 6)'),
-      supplierAccountNo: numericIdCell(payee.supplierAccountNo, fieldByKey('supplierAccountNo')!, ctx, who, 'no supplier/account number (field 7)'),
+      payeeItFileNo: numericIdCell(payee.payeeItFileNo, fieldByKey('payeeItFileNo')!, ctx, who),
+      supplierAccountNo: numericIdCell(payee.supplierAccountNo, fieldByKey('supplierAccountNo')!, ctx, who),
       name: textCell(payee.name, fieldByKey('name')!, ctx, who),
       street: textCell(payee.street, fieldByKey('street')!, ctx, who),
       city: textCell(payee.city, fieldByKey('city')!, ctx, who),
@@ -296,7 +302,7 @@ export function form856AuthorityPayees(
     } else {
       const taxId = String(payment.contactTaxId || '').trim();
       if (taxId && group.taxId && taxId !== group.taxId) {
-        pushUnique(problems, `${group.name}: payments carry different tax IDs (${group.taxId} and ${taxId}); the first one recorded is written.`);
+        pushUnique(problems, taxWords.t('form856AuthorityCsv.paymentsCarryDifferentTaxIds', { name: group.name, taxId: group.taxId, taxId2: taxId }));
       } else if (taxId && !group.taxId) {
         group.taxId = taxId;
       }
@@ -308,7 +314,7 @@ export function form856AuthorityPayees(
     } else if (Number.isInteger(rawRate) && rawRate >= 0 && rawRate <= 99) {
       rate = rawRate;
     } else {
-      pushUnique(problems, `${name}: the recorded withholding rate ${rawRate} is not a whole percent from 0 to 99; the record is written with rate 00.`);
+      pushUnique(problems, taxWords.t('form856AuthorityCsv.recordedWithholdingRateNotWhole', { name, rawRate }));
       rate = 'unrated';
     }
     const bucket = group.rates.get(rate) || { paymentsCents: 0, taxWithheldCents: 0 };

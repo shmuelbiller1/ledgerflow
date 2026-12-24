@@ -8,8 +8,9 @@ import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
 import { AGING_BUCKETS } from '../../lib/aging';
 import {
-  agedReceivablesByRep, agedByRepCsvRows, AGED_BY_REP_CSV_HEADERS,
-} from '../../lib/agedReceivablesByRep';
+  agedReceivablesByRep, agedByRepCsvRows, AGED_BY_REP_CSV_HEADERS, NO_REP_NAME } from '../../lib/agedReceivablesByRep';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 import ReportSchedule from './ReportSchedule';
 import { useReportText } from './useReportText';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
@@ -22,6 +23,7 @@ import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 export default function AgedReceivablesByRepReportView() {
   const dates = useReportDates();
   const reportText = useReportText();
+  const t = useArea(reportingWords);
   const customers = useLedgerStore(state => state.customers);
   const invoices = useLedgerStore(state => state.invoices);
   const workspaceId = useAuthStore(state => state.currentWorkspaceId);
@@ -46,7 +48,7 @@ export default function AgedReceivablesByRepReportView() {
 
   // A rep subtotal is not an extra customer. Keep it and its children together, in report order.
   const schedule = rows.flatMap(group => [
-    { key: JSON.stringify([group.repId]), name: group.repName, summary: group, buckets: group.buckets, total: group.totalCents },
+    { key: JSON.stringify([group.repId]), name: group.repName === NO_REP_NAME ? t('agedReceivablesByRepReportView.noSalesRep') : group.repName, summary: group, buckets: group.buckets, total: group.totalCents },
     ...group.customers.map(c => ({ key: JSON.stringify([group.repId, c.partyId]), name: c.partyName,
       summary: null, buckets: c.buckets, total: c.total })),
   ]);

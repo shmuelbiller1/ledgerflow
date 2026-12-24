@@ -23,12 +23,15 @@ import {
   shippingMethodsFromInventory,
 } from '../../lib/shippingMethods';
 import { fill, useReportText } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 const field = 'w-full px-3 py-2 text-sm bg-[var(--panel)] border border-[var(--line)] rounded-lg text-[var(--text)]';
 const COMMON_CURRENCIES = ['USD', 'ILS', 'EUR', 'GBP', 'CAD', 'AUD'];
 
 export default function ShippingMethodsView() {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const inventory = useLedgerStore(s => s.inventory);
   const capped = useLedgerStore(s => s.truncatedCollections.inventory);
@@ -65,13 +68,13 @@ export default function ShippingMethodsView() {
     const freeAboveCents = freeAboveInput.trim() === '' ? null : readAmountCents(freeAboveInput, { currency });
     setAmountError(null);
     if (rateCents === null) {
-      const message = 'Enter the rate as an amount, for example 12.50';
+      const message = t('shippingMethodsView.enterRateAsAmountExample');
       setAmountError({ field: 'rate', message });
       toast.error(message);
       return;
     }
     if (freeAboveInput.trim() !== '' && freeAboveCents === null) {
-      const message = 'Enter the free-shipping threshold as an amount, for example 100.00, or leave it empty';
+      const message = t('shippingMethodsView.enterFreeShippingThresholdAs');
       setAmountError({ field: 'free', message });
       toast.error(message);
       return;
@@ -106,7 +109,7 @@ export default function ShippingMethodsView() {
     setName('');
     setRateInput('');
     setFreeAboveInput('');
-    toast.success('Added shipping method to service items catalogue');
+    toast.success(t('shippingMethodsView.addedShippingMethodServiceItems'));
   };
 
   if (loading) {

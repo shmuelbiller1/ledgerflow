@@ -30,6 +30,9 @@ import type { IifReadResult } from '../../../lib/iifImport';
 import type { IifTransactionGroup } from '../../../lib/iifTransactions';
 import { RowTable } from '../../ui/RowTable';
 import { isPostable } from '../../../lib/txFilters';
+import { settingsImportWords } from '../../../locales/areas/settings-import';
+import { useArea } from '../../../locales/useArea';
+import { fillNodes } from '../../../locales/fillNodes';
 
 const BATCH_SIZE = 50;
 const PREVIEW_LIMIT = 20;
@@ -53,6 +56,7 @@ interface PreviewRow {
 }
 
 export default function ImportIifTransactions({ workspaceId, userId, iif }: ImportIifTransactionsProps) {
+  const words = useArea(settingsImportWords);
   const bookCurrency = useBookCurrency();
   const accounts = useLedgerStore(s => s.accounts) || EMPTY_ACCOUNTS;
   const { loading } = useLedgerCollections('accounts');
@@ -107,7 +111,7 @@ export default function ImportIifTransactions({ workspaceId, userId, iif }: Impo
   const pending = toImport.length;
 
   const importTransactions = async (): Promise<ActionResult<ImportResult>> => {
-    if (pending === 0 || importing) return failed('Nothing to import');
+    if (pending === 0 || importing) return failed(words('importIifTransactions.nothingImport'));
     const controller = new AbortController();
     runRef.current = controller;
     setImporting(true);
@@ -123,7 +127,7 @@ export default function ImportIifTransactions({ workspaceId, userId, iif }: Impo
       let alreadySaved = readyWithIds.filter(({ id }) => id && savedIds.has(id)).length;
       const alreadyThere = (e: unknown) => /already exists/i.test((e as Error)?.message || '');
       for (const { key: chunkKey, chunk } of chunks) {
-        if (controller.signal.aborted) return failed('Import cancelled');
+        if (controller.signal.aborted) return failed(words('accountArchive.importCancelled'));
         try {
           await runCommand({
             path: '/api/v1/transactions/bulk',
@@ -137,7 +141,7 @@ export default function ImportIifTransactions({ workspaceId, userId, iif }: Impo
           if (!alreadyThere(err)) throw err;
           for (const entry of chunk) {
             // leaving the screen or switching workspaces aborts the controller; do not keep writing
-            if (controller.signal.aborted) return failed('Import cancelled');
+            if (controller.signal.aborted) return failed(words('accountArchive.importCancelled'));
             try {
               await runCommand({
                 path: '/api/v1/transactions/bulk',
@@ -154,13 +158,13 @@ export default function ImportIifTransactions({ workspaceId, userId, iif }: Impo
           }
         }
       }
-      if (controller.signal.aborted) return failed('Import cancelled');
-      toast.success(`Imported ${posted} transaction${posted === 1 ? '' : 's'} from the IIF file.${alreadySaved > 0 ? ` ${alreadySaved} already in the books and were skipped.` : ''}`);
+      if (controller.signal.aborted) return failed(words('accountArchive.importCancelled'));
+      toast.success(`${posted === 1 ? words('importIifTransactions.imported1TransactionFromIif') : words('importIifTransactions.importedTransactionsFromIifFile', { posted })}${alreadySaved > 0 ? ` ${words('importIifTransactions.alreadyBooksWereSkipped', { alreadySaved })}` : ''}`);
       setResult({ posted, skipped: alreadySaved });
       return ok({ posted, skipped: alreadySaved });
     } catch (err) {
-      if (controller.signal.aborted) return failed('Import cancelled');
-      toast.error('Failed to import transactions: ' + ((err as Error).message || 'Unknown error'));
+      if (controller.signal.aborted) return failed(words('accountArchive.importCancelled'));
+      toast.error(words('importIifTransactions.failedImportTransactions', { message: (err as Error).message || words('importIifTransactions.unknownError') }));
       return failed(err);
     } finally {
       runRef.current = null;
@@ -172,31 +176,27 @@ export default function ImportIifTransactions({ workspaceId, userId, iif }: Impo
 
   return (
     <section className="rounded-xl border border-[var(--line)] bg-[var(--panel)] p-4 space-y-3" aria-labelledby="iif-transactions-heading" data-testid="iif-transactions-section">
-      <h3 id="iif-transactions-heading" className="text-sm font-bold text-[var(--text)]">Transactions in this file</h3>
+      <h3 id="iif-transactions-heading" className="text-sm font-bold text-[var(--text)]">{words('importIifTransactions.transactionsFile')}</h3>
       <p className="text-xs text-[var(--muted)]">
-        Every TRNS/SPL/ENDTRNS block in the file is read here, as one review of a double-entry transaction.{' '}
-        <strong>{plan.ready.length}</strong> ready to import
-        {' '}&middot;{' '}
-        <strong className={refusedCount > 0 ? 'text-[var(--neg)]' : undefined}>{refusedCount}</strong> refused.
-        Nothing is posted until you choose to import. A refused group is never posted; fix the file and choose it again.
+        {fillNodes(words('importIifTransactions.everyTrnsSplEndtrnsBlock'), { count: <strong>{plan.ready.length}</strong>, refusedCount: <strong className={refusedCount > 0 ? 'text-[var(--neg)]' : undefined}>{refusedCount}</strong> })}
       </p>
 
       {loading && (
-        <p className="text-xs text-[var(--muted)]">Checking the chart of accounts — the review is only complete once the accounts are loaded.</p>
+        <p className="text-xs text-[var(--muted)]">{words('importIifTransactions.checkingChartAccountsReviewOnly')}</p>
       )}
 
       {!loading && groups.length === 0 && (
-        <p className="text-xs text-[var(--muted)]">This file carries no transactions. The lists import above is unchanged.</p>
+        <p className="text-xs text-[var(--muted)]">{words('importIifTransactions.fileCarriesNoTransactionsLists')}</p>
       )}
 
       {!loading && groups.length > 0 && (
         <>
           {refusedCount > 0 && (
-            <div className="text-xs text-[var(--neg)] space-y-1" role="alert" aria-label="Refused transaction groups">
-              <p className="font-semibold">Refused groups ({refusedCount}) — listed with line numbers; never posted:</p>
+            <div className="text-xs text-[var(--neg)] space-y-1" role="alert" aria-label={words('importIifTransactions.refusedTransactionGroups')}>
+              <p className="font-semibold">{words('importIifTransactions.refusedGroupsListedLineNumbers', { refusedCount })}</p>
               <ul className="space-y-0.5">
                 {plan.refused.map(({ group, reasons }) => (
-                  <li key={group.line}><span className="font-mono">Line {group.line}</span>{group.type ? ` (${group.type})` : ''}: {reasons.join('; ')}</li>
+                  <li key={group.line}><span className="font-mono">{words('importIifTransactions.line', { line: group.line })}</span>{group.type ? ` (${group.type})` : ''}: {reasons.join('; ')}</li>
                 ))}
               </ul>
             </div>
@@ -204,7 +204,7 @@ export default function ImportIifTransactions({ workspaceId, userId, iif }: Impo
 
           <div className="overflow-auto border border-[var(--line)] rounded-xl max-h-96">
             <RowTable
-              caption="First transactions in the file"
+              caption={words('importIifTransactions.firstTransactionsFile')}
               captionClassName="sr-only"
               tableClassName="w-full text-xs"
               headRowClassName="bg-[var(--panel)] text-[var(--muted)]"
@@ -214,29 +214,29 @@ export default function ImportIifTransactions({ workspaceId, userId, iif }: Impo
               rowHeaderColumn={false}
               rowClassName={row => (row.refused ? 'border-t border-[var(--line)] bg-[var(--neg-soft,var(--panel))]' : 'border-t border-[var(--line)]')}
               columns={[
-                { header: 'Line', headClassName: 'text-left px-3 py-2', className: 'px-3 py-1.5 font-mono', cell: row => row.group.line },
-                { header: 'Type', headClassName: 'text-left px-3 py-2', className: 'px-3 py-1.5', cell: row => row.group.type || '—' },
-                { header: 'Date', headClassName: 'text-left px-3 py-2', className: 'px-3 py-1.5', cell: row => row.group.date || '—' },
-                { header: 'Description', headClassName: 'text-left px-3 py-2', className: 'px-3 py-1.5', cell: row => row.group.memo || row.group.name || '—' },
-                { header: 'Amount', headClassName: 'text-right px-3 py-2', className: 'px-3 py-1.5 text-right tabular-nums', cell: row => formatCurrency(row.group.amountCents, bookCurrency) },
-                { header: 'Account', headClassName: 'text-left px-3 py-2', className: 'px-3 py-1.5', cell: row => row.group.account || '—' },
+                { header: words('importIifTransactions.line2'), headClassName: 'text-left px-3 py-2', className: 'px-3 py-1.5 font-mono', cell: row => row.group.line },
+                { header: words('importIifTransactions.type'), headClassName: 'text-left px-3 py-2', className: 'px-3 py-1.5', cell: row => row.group.type || '—' },
+                { header: words('importIifTransactions.date'), headClassName: 'text-left px-3 py-2', className: 'px-3 py-1.5', cell: row => row.group.date || '—' },
+                { header: words('importIifTransactions.description'), headClassName: 'text-left px-3 py-2', className: 'px-3 py-1.5', cell: row => row.group.memo || row.group.name || '—' },
+                { header: words('importIifTransactions.amount'), headClassName: 'text-right px-3 py-2', className: 'px-3 py-1.5 text-right tabular-nums', cell: row => formatCurrency(row.group.amountCents, bookCurrency) },
+                { header: words('importIifTransactions.account'), headClassName: 'text-left px-3 py-2', className: 'px-3 py-1.5', cell: row => row.group.account || '—' },
                 {
-                  header: 'Result', headClassName: 'text-left px-3 py-2', className: 'px-3 py-1.5',
+                  header: words('importIifTransactions.result'), headClassName: 'text-left px-3 py-2', className: 'px-3 py-1.5',
                   cell: row => (row.refused
-                    ? <span className="inline-flex items-start gap-1 text-[var(--neg)]"><AlertCircle size={12} className="mt-0.5 shrink-0" aria-hidden="true" />Will be refused: {row.refused.reasons[0]}</span>
-                    : <span className="inline-flex items-center gap-1 text-[var(--pos)]"><CheckCircle2 size={12} aria-hidden="true" />Passed file checks</span>),
+                    ? <span className="inline-flex items-start gap-1 text-[var(--neg)]"><AlertCircle size={12} className="mt-0.5 shrink-0" aria-hidden="true" />{words('importIifTransactions.willBeRefused', { reasons: row.refused.reasons[0] })}</span>
+                    : <span className="inline-flex items-center gap-1 text-[var(--pos)]"><CheckCircle2 size={12} aria-hidden="true" />{words('importIifTransactions.passedFileChecks')}</span>),
                 },
               ]}
             />
           </div>
 
           <p className="text-xs text-[var(--muted)]">
-            Nothing is posted until you choose to import. A transaction whose source id is already in the books is detected by its source id and skipped, never posted twice.
-            {alreadySavedCount > 0 && <> <strong className="text-[var(--neg)]">{alreadySavedCount}</strong> of these transactions are already in the books and will be skipped.</>}
+            {words('importIifTransactions.nothingPostedUntilYouChoose')}
+            {alreadySavedCount > 0 && <> {fillNodes(words('importIifTransactions.theseTransactionsAlreadyBooksWill'), { alreadySavedCount: <strong className="text-[var(--neg)]">{alreadySavedCount}</strong> })}</>}
           </p>
 
           <p className="text-xs text-[var(--muted)]">
-            Invoices and bills post as plain entries: a customer or vendor&rsquo;s balance moves, but there is no invoice or bill to send or mark as paid — that happens in their own form, not here.
+            {words('importIifTransactions.invoicesBillsPostAsPlain')}
           </p>
 
           <button
@@ -246,13 +246,13 @@ export default function ImportIifTransactions({ workspaceId, userId, iif }: Impo
             className="px-4 py-2 rounded-lg bg-[var(--brass)] text-sm font-bold text-[var(--on-brass)] disabled:opacity-50 inline-flex items-center gap-2"
           >
             {importing && <Loader2 size={14} className="animate-spin" aria-hidden="true" />}
-            {idsLoading ? 'Checking existing transactions…' : pending > 0 ? `Import ${pending} transaction${pending === 1 ? '' : 's'}` : 'Nothing new to import'}
+            {idsLoading ? words('importIifTransactions.checkingExistingTransactions') : pending > 0 ? pending === 1 ? words('importIifTransactions.import1Transaction') : words('importIifTransactions.importTransactions', { pending }) : words('importIifTransactions.nothingNewImport')}
           </button>
 
           {result && (
             <p className="text-sm text-[var(--text)]" role="status">
-              Imported {result.posted} transaction{result.posted === 1 ? '' : 's'} from the IIF file.
-              {result.skipped > 0 && <> {result.skipped} already in the books and skipped.</>}
+              {result.posted === 1 ? words('importIifTransactions.imported1TransactionFromIif') : words('importIifTransactions.importedTransactionsFromIifFile', { posted: result.posted })}
+              {result.skipped > 0 && <> {words('importIifTransactions.alreadyBooksSkipped', { skipped: result.skipped })}</>}
             </p>
           )}
         </>

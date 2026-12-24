@@ -4,6 +4,8 @@ import { toast } from 'sonner';
 import { cn } from '../../lib/utils';
 import { inlineEditText, parseInlineValue, sameInlineValue, type InlineKind } from '../../lib/inlineEdit';
 import { useAuthStore } from '../../stores/useAuthStore';
+import { uiWords } from '../../locales/areas/ui';
+import { useArea } from '../../locales/useArea';
 
 export interface InlineEditProps {
   /** The stored value (money in cents). */
@@ -43,6 +45,7 @@ export interface InlineEditProps {
 export default function InlineEdit({
   value, label, onSave, kind = 'text', options, suggestions, placeholder, canEdit = true, display, validate, className, inputClassName, reopenOnFailure = true, currency,
 }: InlineEditProps) {
+  const t = useArea(uiWords);
   const listId = useId();
   const bookCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
   const moneyCurrency = currency || bookCurrency || undefined;
@@ -76,7 +79,7 @@ export default function InlineEdit({
     if (done.current) return;
     if (!save) { done.current = true; setEditing(false); return; }
     const parsed = parseInlineValue(kind, draft, moneyCurrency);
-    if (parsed === null) { setError(kind === 'email' ? 'Enter an email address' : kind === 'date' ? 'Enter a date' : 'Enter a number'); return; }
+    if (parsed === null) { setError(kind === 'email' ? t('inlineEdit.enterEmailAddress') : kind === 'date' ? t('inlineEdit.enterDate') : t('inlineEdit.enterNumber')); return; }
     if (sameInlineValue(kind, value, parsed, draft)) { done.current = true; setEditing(false); return; }
     const refused = validate?.(parsed);
     if (refused) { setError(refused); return; }
@@ -92,7 +95,7 @@ export default function InlineEdit({
       setSaving(false);
     }
     if (failure !== null) {
-      toast.error(`${label} not saved`, { description: failure });
+      toast.error(t('inlineEdit.notSaved', { label }), { description: failure });
       if (!reopenOnFailure) return;
       // what was typed isn't lost: the box opens again with it and the reason (Esc gives up)
       done.current = false;
@@ -140,14 +143,14 @@ export default function InlineEdit({
 
   return (
     <>
-    <span id={`${listId}-edit-label`} hidden>Edit {label}:</span>
+    <span id={`${listId}-edit-label`} hidden>{t('inlineEdit.edit', { label })}</span>
     {/* #1333 P0.6: the resting state must say "editable" without a pointer — a dashed underline
         plus a pencil (kept at low opacity, full strength on hover/focus) so touch users, who get
         no hover, see the same cue. Read-only values (canEdit false above) stay plain text. */}
-    <button ref={editButton} type="button" onClick={e => { e.stopPropagation(); start(); }} aria-labelledby={`${listId}-edit-label ${listId}-edit-value`} data-inline-edit="" title={`Click to edit ${label.toLowerCase()}`}
+    <button ref={editButton} type="button" onClick={e => { e.stopPropagation(); start(); }} aria-labelledby={`${listId}-edit-label ${listId}-edit-value`} data-inline-edit="" title={t('inlineEdit.clickEdit', { label: label.toLowerCase() })}
       disabled={saving} aria-busy={saving || undefined}
       className={cn('group text-left max-w-full rounded px-0.5 -mx-0.5 border-b border-dashed border-[var(--line)] hover:border-[var(--brass-line)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)] cursor-text', saving && 'opacity-60', className)}>
-      <span id={`${listId}-edit-value`} className="contents">{shown ?? <span className="text-[var(--text)] italic">{placeholder || 'Add'}</span>}</span>
+      <span id={`${listId}-edit-value`} className="contents">{shown ?? <span className="text-[var(--text)] italic">{placeholder || t('inlineEdit.add')}</span>}</span>
       {saving
         ? <Loader2 aria-hidden="true" className="inline w-3 h-3 ml-1 animate-spin" />
         : <Pencil aria-hidden="true" className="inline w-3 h-3 ml-1 text-[var(--faint)] opacity-60 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity" />}

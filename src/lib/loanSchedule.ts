@@ -12,6 +12,7 @@
 import Decimal from 'decimal.js';
 import { addToDateISO } from './utils';
 import { dayNumber } from './calendarDate';
+import { booksWords } from '../locales/areas/books-words';
 
 export interface LoanScheduleInput {
   /** the money borrowed, whole cents */
@@ -102,15 +103,15 @@ export function buildLoanSchedule(input: LoanScheduleInput): LoanScheduleResult 
   const startDate = (input.startDate || '').slice(0, 10);
   const firstPaymentDate = (input.firstPaymentDate || addToDateISO(startDate, { months: 1 })).slice(0, 10);
 
-  if (!Number.isFinite(principalCents) || principalCents <= 0) return { ok: false, problem: 'The principal must be a positive whole amount.' };
-  if (!Number.isFinite(termMonths) || termMonths < 1 || termMonths > 600) return { ok: false, problem: 'The term must be between 1 and 600 monthly payments.' };
-  if (!Number.isFinite(annualRate) || annualRate < 0 || annualRate > 1) return { ok: false, problem: 'The rate must be between 0% and 100% a year.' };
-  if (!DATE.test(startDate) || !DATE.test(firstPaymentDate)) return { ok: false, problem: 'Give a real start date and first payment date.' };
-  if (firstPaymentDate <= startDate) return { ok: false, problem: 'The first payment must be after the money arrived.' };
+  if (!Number.isFinite(principalCents) || principalCents <= 0) return { ok: false, problem: booksWords.t('loanSchedule.principalMustBePositiveWhole') };
+  if (!Number.isFinite(termMonths) || termMonths < 1 || termMonths > 600) return { ok: false, problem: booksWords.t('loanSchedule.termMustBeBetween1') };
+  if (!Number.isFinite(annualRate) || annualRate < 0 || annualRate > 1) return { ok: false, problem: booksWords.t('loanSchedule.rateMustBeBetween0') };
+  if (!DATE.test(startDate) || !DATE.test(firstPaymentDate)) return { ok: false, problem: booksWords.t('loanSchedule.giveRealStartDateFirst') };
+  if (firstPaymentDate <= startDate) return { ok: false, problem: booksWords.t('loanSchedule.firstPaymentMustBeAfter') };
 
   const paymentCents = levelPaymentCents(principalCents, annualRate, termMonths);
   if (paymentCents <= interestForMonthCents(principalCents, annualRate)) {
-    return { ok: false, problem: 'At this rate and term the payment never covers the interest — lengthen the term or lower the rate.' };
+    return { ok: false, problem: booksWords.t('loanSchedule.rateTermPaymentNeverCovers') };
   }
 
   const installments: LoanInstallment[] = [];

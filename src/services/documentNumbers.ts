@@ -1,6 +1,7 @@
 import { allocateGuestNumber } from '../lib/guestNumbering';
 import { guestSession, SAMPLE_WORKSPACE_ID } from '../lib/db/guestDatabase';
 import { runCommand } from '../lib/runCommand';
+import { tradeWords } from '../locales/areas/trade-words';
 
 export type NumberedDocument = 'invoice' | 'bill' | 'estimate' | 'creditNote' | 'vendorCredit' | 'payment';
 
@@ -21,7 +22,7 @@ export async function nextDocumentNumber(
 ): Promise<string> {
   const sampleSession = guestSession();
   if (sampleSession) return allocateGuestNumber(workspaceId, type, scope);
-  if (workspaceId === SAMPLE_WORKSPACE_ID) throw new Error('The sample company is closed.');
+  if (workspaceId === SAMPLE_WORKSPACE_ID) throw new Error(tradeWords.t('documentNumbers.sampleCompanyClosed'));
   const entityId = typeof scope?.entityId === 'string' && scope.entityId.trim() ? scope.entityId.trim() : undefined;
   const language = scope?.language === 'en' || scope?.language === 'he' ? scope.language : undefined;
   const data = await runCommand<{ number?: unknown }>({
@@ -34,6 +35,6 @@ export async function nextDocumentNumber(
     },
   });
   // a number that is not a string would be allocated and then shown as "[object Object]"
-  if (typeof data?.number !== 'string') throw new Error('The next document number is not available right now');
+  if (typeof data?.number !== 'string') throw new Error(tradeWords.t('documentNumbers.nextDocumentNumberNotAvailable'));
   return data.number;
 }

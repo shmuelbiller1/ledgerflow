@@ -3,6 +3,8 @@ import { Search, X, Filter, DollarSign, Tag, Shield, Building, FolderKanban, Hel
 import { formatCurrency } from '../../lib/utils';
 import { cn } from '../../lib/utils';
 import { useTimeout } from '../../hooks/useTimeout';
+import { uiWords } from '../../locales/areas/ui';
+import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 interface DeepSearchBarProps {
@@ -15,22 +17,23 @@ interface DeepSearchBarProps {
 }
 
 const SEARCH_OPERATORS = [
-  { prefix: '> 500', description: 'Amount greater than 500', icon: DollarSign },
-  { prefix: 'between 100 and 500', description: 'Amount range filter', icon: DollarSign },
-  { prefix: 'this month', description: 'Current calendar month', icon: Clock },
-  { prefix: 'last 30 days', description: 'Rolling 30-day window', icon: Clock },
-  { prefix: 'q1', description: 'First quarter transactions', icon: Clock },
-  { prefix: 'category: Meals', description: 'Filter by line category', icon: Tag },
-  { prefix: 'account: Checking', description: 'Filter by account name/code', icon: Tag },
-  { prefix: 'project: Alpha', description: 'Filter by project', icon: FolderKanban },
-  { prefix: 'is:pending', description: 'Pending status entries', icon: Filter },
-  { prefix: 'is:unbalanced', description: 'Audit unbalanced entries', icon: Shield },
-  { prefix: 'starts with Apple', description: 'Prefix match', icon: Building },
-  { prefix: 'top 10%', description: 'Top 10% highest transactions', icon: Sparkles },
-  { prefix: '-tax', description: 'Exclude negative keyword', icon: X },
+  { prefix: '> 500', get description() { return uiWords.t('deepSearchBar.amountGreaterThan500'); }, icon: DollarSign },
+  { prefix: 'between 100 and 500', get description() { return uiWords.t('deepSearchBar.amountRangeFilter'); }, icon: DollarSign },
+  { prefix: 'this month', get description() { return uiWords.t('deepSearchBar.currentCalendarMonth'); }, icon: Clock },
+  { prefix: 'last 30 days', get description() { return uiWords.t('deepSearchBar.rolling30DayWindow'); }, icon: Clock },
+  { prefix: 'q1', get description() { return uiWords.t('deepSearchBar.firstQuarterTransactions'); }, icon: Clock },
+  { prefix: 'category: Meals', get description() { return uiWords.t('deepSearchBar.filterLineCategory'); }, icon: Tag },
+  { prefix: 'account: Checking', get description() { return uiWords.t('deepSearchBar.filterAccountNameCode'); }, icon: Tag },
+  { prefix: 'project: Alpha', get description() { return uiWords.t('deepSearchBar.filterProject'); }, icon: FolderKanban },
+  { prefix: 'is:pending', get description() { return uiWords.t('deepSearchBar.pendingStatusEntries'); }, icon: Filter },
+  { prefix: 'is:unbalanced', get description() { return uiWords.t('deepSearchBar.auditUnbalancedEntries'); }, icon: Shield },
+  { prefix: 'starts with Apple', get description() { return uiWords.t('deepSearchBar.prefixMatch'); }, icon: Building },
+  { prefix: 'top 10%', get description() { return uiWords.t('deepSearchBar.top10HighestTransactions'); }, icon: Sparkles },
+  { prefix: '-tax', get description() { return uiWords.t('deepSearchBar.excludeNegativeKeyword'); }, icon: X },
 ];
 
-export default function DeepSearchBar({ value, onChange, metrics, placeholder = "Search entries… (e.g. > 500, this month, category: Meals)", className }: DeepSearchBarProps) {
+export default function DeepSearchBar({ value, onChange, metrics, placeholder = uiWords.t('deepSearchBar.searchEntriesEG500'), className }: DeepSearchBarProps) {
+  const t = useArea(uiWords);
   const bookCurrency = useBookCurrency();
   const [isFocused, setIsFocused] = useState(false);
   const [showHelper, setShowHelper] = useState(false);
@@ -57,7 +60,7 @@ export default function DeepSearchBar({ value, onChange, metrics, placeholder = 
       >
         <Search aria-hidden="true" size={16} className={cn("shrink-0 transition-colors", isFocused ? "text-[var(--brass-text)]" : "text-[var(--muted)]")} />
 
-        <input aria-label={placeholder || "Search transactions"}
+        <input aria-label={placeholder || t('deepSearchBar.searchTransactions')}
           ref={inputRef}
           type="text"
           value={value}
@@ -69,7 +72,7 @@ export default function DeepSearchBar({ value, onChange, metrics, placeholder = 
         />
 
         {value && (
-          <button aria-label="Clear search"
+          <button aria-label={t('deepSearchBar.clearSearch')}
             onClick={() => onChange('')}
             className="p-1 text-[var(--muted)] hover:text-[var(--text)] rounded-md hover:bg-[var(--line)]/50 transition-colors cursor-pointer"
           >
@@ -83,15 +86,15 @@ export default function DeepSearchBar({ value, onChange, metrics, placeholder = 
               {formatCurrency(metrics.totalExposure, bookCurrency)}
             </span>
             <span className="text-xs text-[var(--muted)] font-mono">
-              ({metrics.count} found)
+              {t('deepSearchBar.found', { count: metrics.count })}
             </span>
           </div>
         )}
 
-        <button aria-label="Search Operator Guide"
+        <button aria-label={t('deepSearchBar.searchOperatorGuide')}
           type="button"
           onClick={() => setShowHelper(!showHelper)}
-          title="Search Operator Guide"
+          title={t('deepSearchBar.searchOperatorGuide')}
           className={cn(
             "p-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer shrink-0 border",
             showHelper 
@@ -108,18 +111,18 @@ export default function DeepSearchBar({ value, onChange, metrics, placeholder = 
           <div className="flex items-center justify-between border-b border-[var(--line)] pb-2">
             <span className="text-xs font-bold text-[var(--brass-text)] flex items-center gap-1.5">
               <Sparkles aria-hidden="true" size={14} />
-              <span>Deep Search Operators</span>
+              <span>{t('deepSearchBar.deepSearchOperators')}</span>
             </span>
             <button 
               onClick={() => setShowHelper(false)}
               className="text-xs text-[var(--muted)] hover:text-[var(--text)] cursor-pointer"
             >
-              Close
+              {t('deepSearchBar.close')}
             </button>
           </div>
 
           <p className="text-xs text-[var(--muted)]">
-            Click any operator chip below to append it to your query string:
+            {t('deepSearchBar.clickAnyOperatorChipBelow')}
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
@@ -144,7 +147,7 @@ export default function DeepSearchBar({ value, onChange, metrics, placeholder = 
           </div>
 
           <div className="pt-2 border-t border-[var(--line)] flex flex-wrap items-center gap-2">
-            <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider">Presets:</span>
+            <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider">{t('deepSearchBar.presets')}</span>
             
             <button
               onClick={() => onChange('> 5000 this month')}

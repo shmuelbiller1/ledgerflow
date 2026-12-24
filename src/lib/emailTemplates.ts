@@ -7,6 +7,7 @@
  * can't inject markup, and the text version is sent alongside (BL-08). Used by the server to send
  * and by the settings screen to preview.
  */
+import { emailsRows, emailsWords } from '../locales/both/emails';
 
 export const EMAIL_TEMPLATE_KEYS = ['invoice', 'reminder', 'receipt', 'statement', 'remittance'] as const;
 export type EmailTemplateKey = typeof EMAIL_TEMPLATE_KEYS[number];
@@ -38,54 +39,51 @@ export const TEMPLATE_LABELS: Record<EmailTemplateKey, string> = {
   remittance: 'Payment sent to a vendor (remittance advice)',
 };
 
-export const TEMPLATE_LANGUAGE_LABELS: Record<TemplateLanguage, string> = {
-  en: 'English (default)',
-  he: 'Hebrew (עברית)',
-};
+export const TEMPLATE_LANGUAGE_LABELS: Record<TemplateLanguage, string> = emailsRows['emailTemplates.englishDefault'];
 
 export const DEFAULT_TEMPLATES: Record<EmailTemplateKey, EmailTemplate> = {
   invoice: {
-    subject: 'Invoice {{number}} from {{company}}',
-    body: 'Hello {{customer}},\n\nPlease find invoice {{number}} for {{amount}} attached, due on {{due_date}}.\n\nYou can view and pay it here: {{link}}\n\nThank you,\n{{company}}',
+    subject: emailsRows['emailTemplates.invoice.subject'].en,
+    body: emailsRows['emailTemplates.invoice.body'].en,
   },
   reminder: {
-    subject: 'Reminder: invoice {{number}} is overdue',
-    body: 'Hello {{customer}},\n\nThis is a friendly reminder that invoice {{number}} was due on {{due_date}} ({{days_overdue}} days ago). {{amount_due}} is still open.\n\nYou can view and pay it here: {{link}}\n\nIf you have already paid, please ignore this message.\n\nThank you,\n{{company}}',
+    subject: emailsRows['emailTemplates.reminder.subject'].en,
+    body: emailsRows['emailTemplates.reminder.body'].en,
   },
   receipt: {
-    subject: 'Thank you for your payment',
-    body: 'Hello {{customer}},\n\nWe received your payment of {{amount}} for invoice {{number}}. Thank you!\n\n{{company}}',
+    subject: emailsRows['emailTemplates.receipt.subject'].en,
+    body: emailsRows['emailTemplates.receipt.body'].en,
   },
   statement: {
-    subject: 'Your statement from {{company}}',
-    body: 'Hello {{customer}},\n\nPlease find your account statement attached. The balance is {{amount_due}}.\n\nIf anything looks wrong, just reply to this email.\n\nThank you,\n{{company}}',
+    subject: emailsRows['emailTemplates.statement.subject'].en,
+    body: emailsRows['emailTemplates.statement.body'].en,
   },
   remittance: {
-    subject: 'Payment from {{company}}',
-    body: 'Hello {{vendor}},\n\nWe sent you a payment of {{amount}} on {{payment_date}} for: {{paid_bills}}.\n\nThank you,\n{{company}}',
+    subject: emailsRows['emailTemplates.remittance.subject'].en,
+    body: emailsRows['emailTemplates.remittance.body'].en,
   },
 };
 
 export const DEFAULT_HE_TEMPLATES: Record<EmailTemplateKey, EmailTemplate> = {
   invoice: {
-    subject: 'חשבונית {{number}} מאת {{company}}',
-    body: 'שלום {{customer}},\n\nמצורפת חשבונית {{number}} על סך {{amount}}, לתשלום עד {{due_date}}.\n\nלצפייה ולתשלום אונליין: {{link}}\n\nתודה,\n{{company}}',
+    subject: emailsRows['emailTemplates.invoice.subject'].he,
+    body: emailsRows['emailTemplates.invoice.body'].he,
   },
   reminder: {
-    subject: 'תזכורת: חשבונית {{number}} עברה את מועד הפירעון',
-    body: 'שלום {{customer}},\n\nתזכורת ידידותית לכך שמועד הפירעון של חשבונית {{number}} חל ב־{{due_date}} (לפני {{days_overdue}} ימים). היתרה הפתוחה לתשלום היא {{amount_due}}.\n\nלצפייה ולתשלום: {{link}}\n\nאם התשלום כבר הוסדר, נא להתעלם מהודעה זו.\n\nתודה,\n{{company}}',
+    subject: emailsRows['emailTemplates.reminder.subject'].he,
+    body: emailsRows['emailTemplates.reminder.body'].he,
   },
   receipt: {
-    subject: 'תודה על התשלום שלך',
-    body: 'שלום {{customer}},\n\nקיבלנו את התשלום שלך בסך {{amount}} עבור חשבונית {{number}}. תודה רבה!\n\n{{company}}',
+    subject: emailsRows['emailTemplates.receipt.subject'].he,
+    body: emailsRows['emailTemplates.receipt.body'].he,
   },
   statement: {
-    subject: 'דף חשבון מאת {{company}}',
-    body: 'שלום {{customer}},\n\nמצורף דף החשבון שלך. היתרה הנוכחית לתשלום היא {{amount_due}}.\n\nלכל שאלה ניתן להשיב להודעה זו.\n\nתודה,\n{{company}}',
+    subject: emailsRows['emailTemplates.statement.subject'].he,
+    body: emailsRows['emailTemplates.statement.body'].he,
   },
   remittance: {
-    subject: 'אישור תשלום מאת {{company}}',
-    body: 'שלום {{vendor}},\n\nהעברנו תשלום בסך {{amount}} בתאריך {{payment_date}} בגין: {{paid_bills}}.\n\nתודה,\n{{company}}',
+    subject: emailsRows['emailTemplates.remittance.subject'].he,
+    body: emailsRows['emailTemplates.remittance.body'].he,
   },
 };
 
@@ -151,7 +149,7 @@ export function renderEmail(template: EmailTemplate, values: TemplateValues, opt
       ? `<p>${safe.replace(escapeHtml(link), `<a href="${escapeHtml(encodeURI(link))}" style="color:#2563eb;text-decoration:underline">${escapeHtml(link)}</a>`)}</p>`
       : `<p>${safe}</p>`;
   });
-  const buttonLabel = rtl ? 'לצפייה בחשבונית' : 'View invoice';
+  const buttonLabel = emailsWords.t('emailTemplates.viewInvoice', undefined, rtl ? 'he' : 'en');
   const button = link
     ? `<p style="margin:28px 0"><a href="${escapeHtml(encodeURI(link))}" style="background:#2563eb;color:#ffffff;padding:12px 22px;border-radius:6px;text-decoration:none;font-weight:600;display:inline-block">${buttonLabel}</a></p>`
     : '';

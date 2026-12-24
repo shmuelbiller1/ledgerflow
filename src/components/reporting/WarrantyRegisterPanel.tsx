@@ -18,12 +18,16 @@ import {
 import type { Customer, InventoryItem, Invoice } from '../../types';
 import InlineEdit from '../ui/InlineEdit';
 import { useReportText, fill } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
+import { screenLocale } from '../../lib/monthTitle';
 
 const field = 'min-h-11 min-w-0 max-w-full border rounded px-3 bg-[var(--panel)] text-[var(--text)]';
 const CSV_HEADERS = ['Customer', 'Invoice', 'Invoice date', 'Item', 'SKU', 'Serial number', 'Warranty end date', 'Status', 'Last updated', 'Updated by'];
 type WarrantyFilter = 'under warranty' | 'all' | 'expired' | 'not set';
 
 export default function WarrantyRegisterPanel() {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const customers = useLedgerStore(state => state.customers) as Customer[];
   const invoices = useLedgerStore(state => state.invoices) as Invoice[];
@@ -68,9 +72,9 @@ export default function WarrantyRegisterPanel() {
 
   const saveEndDate = async (candidate: WarrantyCandidate, next: string | number) => {
     const customer = scopedCustomers.find(record => record.id === candidate.customerId);
-    if (!customer || !workspaceId || !user) throw new Error('The customer record or workspace session is not available.');
-    if (!canEdit) throw new Error('A workspace editor is required to change a warranty date.');
-    if (loading || partial) throw new Error('Warranty dates are read-only while a required list is loading, capped, or failed.');
+    if (!customer || !workspaceId || !user) throw new Error(t('warrantyRegisterPanel.customerRecordWorkspaceSessionNot'));
+    if (!canEdit) throw new Error(t('warrantyRegisterPanel.workspaceEditorRequiredChangeWarranty'));
+    if (loading || partial) throw new Error(t('warrantyRegisterPanel.warrantyDatesReadOnlyWhile'));
     await runCommand('warranty.update', {
       candidate: {
         id: candidate.id,
@@ -82,7 +86,7 @@ export default function WarrantyRegisterPanel() {
         serial: candidate.serial,
       },
       endDate: String(next),
-    }, `Warranty end date saved for ${candidate.serial}.`);
+    }, t('warrantyRegisterPanel.warrantyEndDateSaved', { serial: candidate.serial }));
   };
 
   const csvRows = rows.map(({ candidate, warranty, endDate }) => [
@@ -180,7 +184,7 @@ export default function WarrantyRegisterPanel() {
                 )}
                 {warranty && (
                   <span className="block text-xs text-[var(--muted)]">
-                    {reportText('r.updated', 'Updated')} {new Date(warranty.updatedAt).toLocaleDateString()} {reportText('r.by-2', 'by')}{' '}
+                    {reportText('r.updated', 'Updated')} {new Date(warranty.updatedAt).toLocaleDateString(screenLocale())} {reportText('r.by-2', 'by')}{' '}
                     {warranty.updatedByName || warranty.updatedByUid}
                   </span>
                 )}

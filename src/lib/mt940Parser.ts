@@ -1,5 +1,6 @@
 import { bankStatementDate } from './bankStatementDate';
 import { currencyDigits } from './currencyMinorUnits';
+import { importWords } from '../locales/areas/import-words';
 
 export interface ParsedBankLine {
   date: string;
@@ -57,7 +58,7 @@ export function parseMT940Statement(content: string): ParsedBankLine[] {
       const day = Number.parseInt(valDate.substring(4, 6), 10);
       const dateStr = bankStatementDate(year, month, day);
       if (!dateStr) {
-        throw new Error(`MT940 statement line has an invalid value date ("${valDate}" is not a real calendar date).`);
+        throw new Error(importWords.t('mt940Parser.mt940StatementLineHasInvalid', { valDate }));
       }
 
       const tailMatch = MT940_TAIL.exec(raw.slice(6));
@@ -73,7 +74,7 @@ export function parseMT940Statement(content: string): ParsedBankLine[] {
         // Reject impossible MMDD entry dates such as 1345 (allow 0229 across year boundaries)
         const refYear = entryMonth === 2 && entryDay === 29 ? 2024 : year;
         if (!bankStatementDate(refYear, entryMonth, entryDay)) {
-          throw new Error(`MT940 statement line has an invalid entry date ("${entryMmDd}" is not a real calendar day).`);
+          throw new Error(importWords.t('mt940Parser.mt940StatementLineHasInvalid2', { entryMmDd }));
         }
       }
 
@@ -84,7 +85,7 @@ export function parseMT940Statement(content: string): ParsedBankLine[] {
       const wholeStr = tailMatch[4];
       const fracRaw = tailMatch[5] ?? '';
       // Major and fractional units to whole minor units of the statement's currency, without binary floating point
-      if (!currency) throw new Error('MT940 statement has no currency: its opening balance line (:60F:) is missing.');
+      if (!currency) throw new Error(importWords.t('mt940Parser.mt940StatementHasNoCurrency'));
       const digits = currencyDigits(currency);
       const scale = 10 ** digits;
       const paddedFrac = fracRaw.padEnd(digits + 1, '0');
@@ -92,11 +93,11 @@ export function parseMT940Statement(content: string): ParsedBankLine[] {
       const roundUp = Number(paddedFrac[digits]) >= 5 ? 1 : 0;
       const wholeUnits = Number.parseInt(wholeStr, 10);
       if (!Number.isSafeInteger(wholeUnits) || wholeUnits > Math.floor((Number.MAX_SAFE_INTEGER - scale) / scale)) {
-        throw new Error('MT940 statement line has an out-of-range amount.');
+        throw new Error(importWords.t('mt940Parser.mt940StatementLineHasOut'));
       }
       const rawCents = wholeUnits * scale + kept + roundUp;
       if (!Number.isSafeInteger(rawCents)) {
-        throw new Error('MT940 statement line has an out-of-range amount.');
+        throw new Error(importWords.t('mt940Parser.mt940StatementLineHasOut'));
       }
 
       const customerRef = tailMatch[7]?.trim();

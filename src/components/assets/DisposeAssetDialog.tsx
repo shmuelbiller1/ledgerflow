@@ -9,6 +9,8 @@ import { disposalGainLoss, partialDisposalInput, portionOf, portionProblem, reta
 import { isCashAccount } from '../../lib/txFilters';
 import { formatCurrency, isAmountText, parseAmountToCents } from '../../lib/utils';
 import type { ChartAccount, FixedAsset } from '../../types';
+import { assetsWords } from '../../locales/areas/assets';
+import { useArea } from '../../locales/useArea';
 
 /**
  * Sell or scrap a fixed asset (X-03): the date, what was received (nothing when scrapped), where the
@@ -30,6 +32,7 @@ const field = 'w-full p-2 rounded-lg border border-[var(--line)] bg-[var(--panel
 const label = (a: ChartAccount) => `${a.code ? `${a.code} · ` : ''}${a.name}`;
 
 export default function DisposeAssetDialog({ asset, accounts, workspaceId, today, currency, onClose }: Props) {
+  const t = useArea(assetsWords);
   const active = useMemo(() => accounts.filter(a => !a.isArchived), [accounts]);
   const assetSide = active.filter(a => String(a.type).toLowerCase() === 'asset');
   const moneyAccounts = [...assetSide].sort((a, b) => Number(isCashAccount(b)) - Number(isCashAccount(a)) || a.code.localeCompare(b.code));
@@ -52,7 +55,7 @@ export default function DisposeAssetDialog({ asset, accounts, workspaceId, today
     || assetAccountId !== ''
     || howMuch !== 'all'
     || percentText !== '';
-  const requestClose = useGuardedClose(dirty, 'asset disposal', onClose, true);
+  const requestClose = useGuardedClose(dirty, t('disposeAssetDialog.assetDisposal'), onClose, true);
   const { dialogProps, titleId } = useDialog(requestClose, true);
 
   // a typo is not 'scrapped for nothing': the button stays off until the amount reads as one
@@ -62,7 +65,7 @@ export default function DisposeAssetDialog({ asset, accounts, workspaceId, today
   const validDate = /^\d{4}-\d{2}-\d{2}$/.test(date);
   const depreciation = validDate ? Math.max(posted, depreciationThrough(asset, date.slice(0, 7))) : posted;
   const percent = Number(percentText);
-  const partProblem = howMuch === 'part' ? (percentText.trim() ? portionProblem(percent) : 'Enter the share sold or scrapped') : null;
+  const partProblem = howMuch === 'part' ? (percentText.trim() ? portionProblem(percent) : t('disposeAssetDialog.enterShareSoldScrapped')) : null;
   const share = howMuch === 'part' && !partProblem ? portionOf(asset, percent) : null;
   const remaining = share && validDate ? Math.min(depreciation, depreciationThrough({ ...asset, purchasePriceCents: share.remainingCostCents, salvageValueCents: share.remainingSalvageCents, costAdditions: retainedCostAdditions(asset.costAdditions, percent) }, date.slice(0, 7))) : 0;
   const shareCost = share ? share.costPartCents : asset.purchasePriceCents || 0;
@@ -99,33 +102,33 @@ export default function DisposeAssetDialog({ asset, accounts, workspaceId, today
     <div {...dialogProps} className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4">
       <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-md w-full border border-[var(--line)]">
         <div className="flex items-center justify-between p-5 border-b border-[var(--line)]">
-          <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">Sell or scrap {asset.name}</h2>
-          <button type="button" onClick={requestClose} aria-label="Close" className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
+          <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{t('disposeAssetDialog.sellScrap', { name: asset.name })}</h2>
+          <button type="button" onClick={requestClose} aria-label={t('assetLabels.close')} className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
             <X aria-hidden="true" className="w-5 h-5" />
           </button>
         </div>
         <div className="p-5 space-y-3 text-xs">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label htmlFor="dispose-date" className="block font-semibold text-[var(--text)] mb-1">Date sold or scrapped</label>
+              <label htmlFor="dispose-date" className="block font-semibold text-[var(--text)] mb-1">{t('disposeAssetDialog.dateSoldScrapped')}</label>
               <input id="dispose-date" type="date" value={date} max={today} onChange={e => setDate(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} />
             </div>
             <div>
-              <label htmlFor="dispose-received" className="block font-semibold text-[var(--text)] mb-1">Amount received (0 if scrapped)</label>
+              <label htmlFor="dispose-received" className="block font-semibold text-[var(--text)] mb-1">{t('disposeAssetDialog.amountReceived0IfScrapped')}</label>
               <input id="dispose-received" inputMode="decimal" value={received} onChange={e => setReceived(e.target.value)} className={`input-field ${field} font-mono`} />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label htmlFor="dispose-how-much" className="block font-semibold text-[var(--text)] mb-1">How much</label>
+              <label htmlFor="dispose-how-much" className="block font-semibold text-[var(--text)] mb-1">{t('disposeAssetDialog.howMuch')}</label>
               <select id="dispose-how-much" value={howMuch} onChange={e => setHowMuch(e.target.value as 'all' | 'part')} className={['input-field', field].filter(Boolean).join(' ')}>
-                <option value="all">All of it</option>
-                <option value="part">Part of it</option>
+                <option value="all">{t('disposeAssetDialog.all')}</option>
+                <option value="part">{t('disposeAssetDialog.part')}</option>
               </select>
             </div>
             {howMuch === 'part' && (
               <div>
-                <label htmlFor="dispose-percent" className="block font-semibold text-[var(--text)] mb-1">Share sold or scrapped (%)</label>
+                <label htmlFor="dispose-percent" className="block font-semibold text-[var(--text)] mb-1">{t('disposeAssetDialog.shareSoldScrapped')}</label>
                 <input id="dispose-percent" inputMode="decimal" value={percentText} onChange={e => setPercentText(e.target.value)} className={`input-field ${field} font-mono`} />
               </div>
             )}
@@ -133,41 +136,40 @@ export default function DisposeAssetDialog({ asset, accounts, workspaceId, today
           {partProblem && percentText.trim() !== '' && <p role="alert" className="text-[var(--neg)]">{partProblem}</p>}
           {proceedsCents > 0 && (
             <div>
-              <label htmlFor="dispose-proceeds" className="block font-semibold text-[var(--text)] mb-1">The money went to</label>
+              <label htmlFor="dispose-proceeds" className="block font-semibold text-[var(--text)] mb-1">{t('disposeAssetDialog.moneyWent')}</label>
               <select id="dispose-proceeds" value={proceedsAccountId} onChange={e => setProceedsAccountId(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')}>
-                <option value="">Choose…</option>
+                <option value="">{t('constructionActions.choose')}</option>
                 {moneyAccounts.map(a => <option key={a.id} value={a.id}>{label(a)}</option>)}
               </select>
             </div>
           )}
           {!asset.assetAccountId && (
             <div>
-              <label htmlFor="dispose-asset-account" className="block font-semibold text-[var(--text)] mb-1">Account the asset is in</label>
+              <label htmlFor="dispose-asset-account" className="block font-semibold text-[var(--text)] mb-1">{t('disposeAssetDialog.accountAsset')}</label>
               <select id="dispose-asset-account" value={assetAccountId} onChange={e => setAssetAccountId(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')}>
-                <option value="">Choose…</option>
+                <option value="">{t('constructionActions.choose')}</option>
                 {assetSide.map(a => <option key={a.id} value={a.id}>{label(a)}</option>)}
               </select>
             </div>
           )}
           {gainLoss !== 0 && (
             <div>
-              <label htmlFor="dispose-gain-loss" className="block font-semibold text-[var(--text)] mb-1">Account for the {gainLoss > 0 ? 'gain' : 'loss'}</label>
+              <label htmlFor="dispose-gain-loss" className="block font-semibold text-[var(--text)] mb-1">{gainLoss > 0 ? t('disposeAssetDialog.accountGain') : t('disposeAssetDialog.accountLoss')}</label>
               <select id="dispose-gain-loss" value={gainLossAccountId} onChange={e => setGainLossAccountId(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')}>
-                <option value="">Choose…</option>
+                <option value="">{t('constructionActions.choose')}</option>
                 {gainLossAccounts.map(a => <option key={a.id} value={a.id}>{label(a)}</option>)}
               </select>
             </div>
           )}
           <p role="status" className="text-[var(--text)] bg-[var(--ink)] border border-[var(--line)] rounded-lg p-3">
-            {share ? `Book value of ${percent}% on that date` : 'Book value on that date'}: {formatCurrency(book, currency)} (cost {formatCurrency(shareCost, currency)}, depreciation {formatCurrency(shareDepreciation, currency)}
-            {depreciation > posted ? (share ? `; ${formatCurrency(depreciation - posted, currency)} of depreciation still due on the whole asset is posted now` : `, of which ${formatCurrency(depreciation - posted, currency)} is posted now`) : ''}).{' '}
-            {gainLoss === 0 ? 'No gain or loss.' : `${gainLoss > 0 ? 'Gain' : 'Loss'} on disposal: ${formatCurrency(Math.abs(gainLoss), currency)}.`}
-            {share ? ` ${formatCurrency(share.remainingCostCents, currency)} of cost stays on the register.` : ''}
+            {t(share ? depreciation > posted ? 'disposeAssetDialog.bookValueDateCostDepreciation' : 'disposeAssetDialog.bookValueDateCostDepreciation2' : depreciation > posted ? 'disposeAssetDialog.bookValueDateCostDepreciation3' : 'disposeAssetDialog.bookValueDateCostDepreciation4', { percent, amount: formatCurrency(book, currency), amount2: formatCurrency(shareCost, currency), amount3: formatCurrency(shareDepreciation, currency), amount4: formatCurrency(depreciation - posted, currency) })}{' '}
+            <>{gainLoss === 0 ? t('disposeAssetDialog.noGainLoss') : t(gainLoss > 0 ? 'disposeAssetDialog.gainDisposal' : 'disposeAssetDialog.lossDisposal', { amount: formatCurrency(Math.abs(gainLoss), currency) })}</>
+            {share && <> {t('disposeAssetDialog.costStaysRegister', { amount: formatCurrency(share.remainingCostCents, currency) })}</>}
           </p>
           <div className="flex justify-end gap-3 pt-1">
-            <button type="button" onClick={requestClose} className="px-4 py-2 text-sm rounded-lg text-[var(--text)] hover:bg-[var(--ink)]">Cancel</button>
+            <button type="button" onClick={requestClose} className="px-4 py-2 text-sm rounded-lg text-[var(--text)] hover:bg-[var(--ink)]">{t('constructionActions.cancel')}</button>
             <button type="button" disabled={saving || !validDate || Boolean(partProblem) || receivedProblem} onClick={submit} className="px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--neg)] text-[var(--on-neg)] disabled:opacity-50">
-              {saving ? 'Posting…' : proceedsCents > 0 ? 'Record the sale' : 'Record as scrapped'}
+              {saving ? t('disposeAssetDialog.posting') : proceedsCents > 0 ? t('disposeAssetDialog.recordSale') : t('disposeAssetDialog.recordAsScrapped')}
             </button>
           </div>
         </div>

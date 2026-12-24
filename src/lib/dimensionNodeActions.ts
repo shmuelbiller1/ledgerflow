@@ -13,6 +13,8 @@ import {
   tryCreateNode,
   type DimensionNodeActionAdapter,
 } from './dimensionNodeCore';
+import { shellWords } from '../locales/areas/shell-words';
+import { recordShared } from '../locales/areas/record-shared';
 
 export {
   matchDimensionNode,
@@ -41,13 +43,13 @@ export async function registerDimensionNodeInline(
   options?: { preserveArchived?: boolean },
 ): Promise<DimensionNode> {
   const description = rawDescription.trim();
-  if (!description) throw new Error('Enter a label name.');
-  if (description.length > 200) throw new Error('Label name must be 200 characters or fewer.');
+  if (!description) throw new Error(shellWords.t('dimensionNodeActions.enterLabelName'));
+  if (description.length > 200) throw new Error(shellWords.t('dimensionNodeActions.labelNameMustBe200'));
   const dimId = dimensionId.trim();
-  if (!dimId) throw new Error('Choose a dimension.');
+  if (!dimId) throw new Error(shellWords.t('dimensionNodeActions.chooseDimension'));
 
   const session = adapter.session();
-  if (!session?.canWriteNodes) throw new Error('Your workspace role cannot create dimension labels.');
+  if (!session?.canWriteNodes) throw new Error(shellWords.t('dimensionNodeActions.yourWorkspaceRoleCannotCreate'));
 
   const workingNodes = [...adapter.getNodes()];
   const discoveredRemote: DimensionNode[] = [];
@@ -116,7 +118,7 @@ export async function registerDimensionNodeInline(
     }
   }
 
-  throw new Error('Could not allocate a unique label ID. Please try saving again.');
+  throw new Error(shellWords.t('dimensionNodeActions.couldNotAllocateUniqueLabel'));
 }
 
 /**
@@ -131,11 +133,11 @@ export async function renameDimensionNodeInline(
   adapter: DimensionNodeActionAdapter = defaultDimensionNodeAdapter,
 ): Promise<DimensionNode> {
   const description = nextDescription.trim();
-  if (!description) throw new Error('Label name is required.');
-  if (description.length > 200) throw new Error('Label name must be 200 characters or fewer.');
+  if (!description) throw new Error(shellWords.t('dimensionNodeActions.labelNameRequired'));
+  if (description.length > 200) throw new Error(shellWords.t('dimensionNodeActions.labelNameMustBe200'));
 
   const session = adapter.session();
-  if (!session?.canWriteNodes) throw new Error('Your workspace role cannot rename dimension labels.');
+  if (!session?.canWriteNodes) throw new Error(shellWords.t('dimensionNodeActions.yourWorkspaceRoleCannotRename'));
 
   const currentNodes = adapter.getNodes();
   const duplicate = currentNodes.find(
@@ -146,19 +148,19 @@ export async function renameDimensionNodeInline(
       norm(n.description) === norm(description),
   );
   if (duplicate) {
-    throw new Error(`Another label ("${duplicate.id}") already uses "${description}".`);
+    throw new Error(recordShared.t('dimensionNodeActions.anotherLabelAlreadyUses', { id: duplicate.id, description }));
   }
 
   const remote = await adapter.readNode(session.workspaceId, dimensionId, nodeId);
   const checked = assertSameSession(adapter, session);
-  if (!checked.canWriteNodes) throw new Error('Your workspace role cannot rename dimension labels.');
+  if (!checked.canWriteNodes) throw new Error(shellWords.t('dimensionNodeActions.yourWorkspaceRoleCannotRename'));
 
   if (
     remote &&
     typeof remote.description === 'string' &&
     remote.description.trim() !== previousDescription.trim()
   ) {
-    throw new Error('This label was changed in another tab or by another team member. Refresh and try again.');
+    throw new Error(shellWords.t('dimensionNodeActions.labelWasChangedAnotherTab'));
   }
 
   const latestNodes = adapter.getNodes();
@@ -170,7 +172,7 @@ export async function renameDimensionNodeInline(
       norm(n.description) === norm(description),
   );
   if (concurrentDuplicate) {
-    throw new Error(`Another label ("${concurrentDuplicate.id}") already uses "${description}".`);
+    throw new Error(recordShared.t('dimensionNodeActions.anotherLabelAlreadyUses', { id: concurrentDuplicate.id, description }));
   }
 
   const remoteAliases = Array.isArray(remote?.aliases)
@@ -204,7 +206,7 @@ export async function renameDimensionNodeInline(
 
   const updatedList = updateDimensionNodeDescription(baseNodes, nodeId, dimensionId, description);
   const updatedNode = updatedList.find(n => n.id === nodeId && norm(n.dimensionId) === norm(dimensionId));
-  if (!updatedNode) throw new Error('Label could not be found.');
+  if (!updatedNode) throw new Error(shellWords.t('dimensionNodeActions.labelCouldNotBeFound'));
 
   await adapter.updateNode(session.workspaceId, dimensionId, nodeId, {
     description: updatedNode.description,
@@ -226,7 +228,7 @@ export async function setDimensionNodeStatusInline(
   adapter: DimensionNodeActionAdapter = defaultDimensionNodeAdapter,
 ): Promise<void> {
   const session = adapter.session();
-  if (!session?.canWriteNodes) throw new Error('Your workspace role cannot update dimension labels.');
+  if (!session?.canWriteNodes) throw new Error(shellWords.t('dimensionNodeActions.yourWorkspaceRoleCannotUpdate'));
 
   await adapter.updateNode(session.workspaceId, dimensionId, nodeId, {
     status,
@@ -251,7 +253,7 @@ export async function setDimensionNodeAliasesInline(
   adapter: DimensionNodeActionAdapter = defaultDimensionNodeAdapter,
 ): Promise<void> {
   const session = adapter.session();
-  if (!session?.canWriteNodes) throw new Error('Your workspace role cannot edit dimension labels.');
+  if (!session?.canWriteNodes) throw new Error(shellWords.t('dimensionNodeActions.yourWorkspaceRoleCannotEdit'));
   const clean = aliases.map(a => a.trim()).filter(Boolean);
 
   await adapter.updateNode(session.workspaceId, dimensionId, nodeId, {
@@ -276,12 +278,12 @@ export async function addDimensionAxisInline(
   adapter: DimensionNodeActionAdapter = defaultDimensionNodeAdapter,
 ): Promise<DimensionDefinition> {
   const name = rawDisplayName.trim();
-  if (!name) throw new Error('Enter a name for the new dimension.');
-  if (name.length > 80) throw new Error('Dimension name must be 80 characters or fewer.');
+  if (!name) throw new Error(shellWords.t('dimensionNodeActions.enterNameNewDimension'));
+  if (name.length > 80) throw new Error(shellWords.t('dimensionNodeActions.dimensionNameMustBe80'));
 
   const session = adapter.session();
   if (!session?.canManageAxes) {
-    throw new Error('Only workspace owners and accountants can add new dimension categories.');
+    throw new Error(shellWords.t('dimensionNodeActions.onlyWorkspaceOwnersAccountantsCan'));
   }
 
   const prevTask = axisWriteQueues.get(session.workspaceId) ?? Promise.resolve();
@@ -289,7 +291,7 @@ export async function addDimensionAxisInline(
     const remoteWs = await adapter.readWorkspace(session.workspaceId);
     const checked = assertSameSession(adapter, session);
     if (!checked.canManageAxes) {
-      throw new Error('Only workspace owners and accountants can add new dimension categories.');
+      throw new Error(shellWords.t('dimensionNodeActions.onlyWorkspaceOwnersAccountantsCan'));
     }
 
     const localDims = adapter.getWorkspaceDimensions();
@@ -297,7 +299,7 @@ export async function addDimensionAxisInline(
     const baseDimensions = remoteDims.length >= localDims.length && remoteDims.length > 0 ? remoteDims : localDims;
 
     if (baseDimensions.some(d => norm(d.name) === norm(name))) {
-      throw new Error(`A dimension named "${name}" already exists.`);
+      throw new Error(recordShared.t('dimensionNodeActions.dimensionNamedAlreadyExists', { name }));
     }
 
     const id = deriveDimensionAxisId(name, baseDimensions, explicitKey);

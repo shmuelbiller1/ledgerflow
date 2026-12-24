@@ -13,6 +13,7 @@ import type { BandRow } from '../../lib/tableBands';
 import ReportEmptyState from './ReportEmptyState';
 import { useReportText } from './useReportText';
 import { LoadingState } from '../ui/LoadingState';
+import { reportingWords } from '../../locales/areas/reporting';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 /** Code names, form numbers, paths and identifiers shown as-is: they are not words to translate (EU-G1). */
@@ -49,7 +50,7 @@ export default function StockSourcesUsesReportView() {
     let live = true;
     (async () => {
       const body = await runCommand<{ items?: ItemDetails[] }>({ path: `/api/v1/reports/inventory-details?${key}` }) ?? {};
-      if (!Array.isArray(body.items)) throw new Error('The stock history could not be read');
+      if (!Array.isArray(body.items)) throw new Error(reportingWords.t('stockSourcesUsesReportView.stockHistoryCouldNotBe'));
       return body.items as ItemDetails[];
     })().then(items => { if (live) setResult({ key, items }); }).catch(err => { if (live) setResult({ key, error: err instanceof Error ? err.message : String(err) }); });
     return () => { live = false; };

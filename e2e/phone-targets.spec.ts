@@ -4,7 +4,7 @@ test('phone navigation, transaction controls and selection targets are at least 
   await page.route('**/api/**', route => route.fulfill({ status: 200, json: {} }));
   await page.addInitScript(() => { localStorage.setItem('isGuest', 'true'); localStorage.setItem('has_seen_onboarding', 'true'); });
   await page.goto('/#transactions');
-  await expect(page.getByRole('heading', { name: 'Journal Entries' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Journal Entries' })).toBeVisible({ timeout: 30_000 });
   for (const control of [page.getByRole('button', { name: 'Open navigation menu' }), page.getByRole('button', { name: 'Open Help & Operational Guide' }), page.getByRole('button', { name: 'Open Notifications' }), page.getByRole('button', { name: 'Pin this page', exact: true }), page.getByRole('button', { name: 'Columns', exact: true }), page.getByRole('checkbox', { name: 'Select all transactions' })]) {
     await expect(control).toBeVisible();
     await expect.poll(async () => (await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);

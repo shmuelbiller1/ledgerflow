@@ -1,5 +1,6 @@
 import { creditTaxFrom } from './taxCodes';
 import type { CreditNote, Invoice } from '../types';
+import { tradeWords } from '../locales/areas/trade-words';
 
 const NON_CREDITABLE_INVOICE_STATUSES = new Set(['draft', 'void', 'cancelled', 'rejected']);
 
@@ -55,21 +56,21 @@ export type BuildDraftCreditNoteResult =
 export function buildDraftCreditNoteFromInvoice(input: BuildDraftCreditNoteInput): BuildDraftCreditNoteResult {
   const { invoice, creditNotes, number, date, workspaceCurrency, customerNameFallback } = input;
   if (!canDraftCreditNoteFromInvoice(invoice)) {
-    return { ok: false, reason: 'Only issued, non-void invoices with a positive total can be credited.' };
+    return { ok: false, reason: tradeWords.t('draftCreditNoteFromInvoice.onlyIssuedNonVoidInvoices') };
   }
   if (!invoice.customerId) {
-    return { ok: false, reason: 'Assign a customer to this invoice before drafting a credit note.' };
+    return { ok: false, reason: tradeWords.t('draftCreditNoteFromInvoice.assignCustomerInvoiceBeforeDrafting') };
   }
   const creditableCents = remainingCreditableInvoiceCents(invoice, creditNotes);
   if (creditableCents <= 0) {
     return {
       ok: false,
-      reason: `Invoice ${invoice.number || invoice.id} already has credit notes covering its full amount.`,
+      reason: tradeWords.t('draftCreditNoteFromInvoice.invoiceAlreadyHasCreditNotes', { number: invoice.number || invoice.id }),
     };
   }
   const currency = invoice.currency || workspaceCurrency;
   if (!currency) {
-    return { ok: false, reason: 'Workspace or invoice currency is required to draft a credit note.' };
+    return { ok: false, reason: tradeWords.t('draftCreditNoteFromInvoice.workspaceInvoiceCurrencyRequiredDraft') };
   }
   const refLabel = invoice.number || invoice.id;
   const creditNote: Partial<CreditNote> = {

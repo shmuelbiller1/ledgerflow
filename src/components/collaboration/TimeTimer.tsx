@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { formatDuration, timerMinutes } from '../../lib/timeEntries';
+import { collaborationWords } from '../../locales/areas/collaboration';
+import { useArea } from '../../locales/useArea';
 
 const key = (workspaceId: string) => `lf_time_timer:${workspaceId}`;
 interface Running { startedAt: number; description: string }
@@ -15,6 +17,7 @@ function read(workspaceId: string): Running | null {
  * puts how long it ran (whole minutes, rounded up) and what it was for into the Log time form.
  */
 export default function TimeTimer({ workspaceId, description, onStop }: { workspaceId: string; description: string; onStop: (minutes: number, description: string) => void }) {
+  const t = useArea(collaborationWords);
   const [running, setRunning] = useState<Running | null>(() => read(workspaceId));
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -38,11 +41,11 @@ export default function TimeTimer({ workspaceId, description, onStop }: { worksp
   const seconds = running ? Math.max(0, Math.floor((now - running.startedAt) / 1000)) : 0;
   return running ? (
     <div className="flex items-center gap-2 text-sm">
-      <span role="timer" aria-label="Timer" className="font-mono text-[var(--text)]">{formatDuration(Math.floor(seconds / 60))}:{String(seconds % 60).padStart(2, '0')}</span>
+      <span role="timer" aria-label={t('timeTimer.timer')} className="font-mono text-[var(--text)]">{formatDuration(Math.floor(seconds / 60))}:{String(seconds % 60).padStart(2, '0')}</span>
       {running.description && <span className="text-xs text-[var(--muted)]"><bdi>{running.description}</bdi></span>}
-      <button type="button" onClick={stop} className="rounded-lg bg-[var(--neg)] px-3 py-1.5 text-xs font-semibold text-[var(--on-neg)]">Stop the timer</button>
+      <button type="button" onClick={stop} className="rounded-lg bg-[var(--neg)] px-3 py-1.5 text-xs font-semibold text-[var(--on-neg)]">{t('timeTimer.stopTimer')}</button>
     </div>
   ) : (
-    <button type="button" onClick={start} className="rounded-lg border border-[var(--line)] px-3 py-1.5 text-xs font-semibold text-[var(--text)]">Start a timer</button>
+    <button type="button" onClick={start} className="rounded-lg border border-[var(--line)] px-3 py-1.5 text-xs font-semibold text-[var(--text)]">{t('timeTimer.startTimer')}</button>
   );
 }

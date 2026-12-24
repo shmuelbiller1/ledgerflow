@@ -8,6 +8,9 @@ import { workspaceScope } from '../../lib/serverAction';
 import { cn } from '../../lib/utils';
 import { useAuthStore } from '../../stores/useAuthStore';
 import InlineEdit from '../ui/InlineEdit';
+import { apiHubWords } from '../../locales/areas/api-hub';
+import { useArea } from '../../locales/useArea';
+import { fillNodes } from '../../locales/fillNodes';
 
 async function invokeWebhookCommand<T>(
   command: string,
@@ -49,7 +52,7 @@ const SELECTABLE_WEBHOOK_EVENT_IDS = [
 ] as const;
 
 const COMMON_WEBHOOK_EVENTS: ReadonlyArray<{ id: WebhookEventChoice; label: string }> = [
-  { id: '*', label: 'All Events (*)' },
+  { id: '*', get label() { return apiHubWords.t('apiHubWebhooks.allEvents'); } },
   ...SELECTABLE_WEBHOOK_EVENT_IDS.map(id => ({ id, label: id })),
 ];
 
@@ -90,6 +93,7 @@ interface OutboxCounts {
 }
 
 export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) {
+  const t = useArea(apiHubWords);
   const workspaceIdRef = useRef(workspaceId);
   useEffect(() => {
     workspaceIdRef.current = workspaceId;
@@ -244,7 +248,7 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
       }
       setUrl('');
       setDescription('');
-      toast.success('Webhook endpoint registered');
+      toast.success(t('apiHubWebhooks.webhookEndpointRegistered'));
       await loadWebhooks();
       return true;
     });
@@ -255,11 +259,11 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
     patch: { url?: string; description?: string },
   ): Promise<ClientWebhookSubscription> => {
     if (!workspaceId || !canEditWebhook) {
-      throw new Error('Only workspace owners can update webhook endpoints');
+      throw new Error(t('apiHubWebhooks.onlyWorkspaceOwnersCanUpdate'));
     }
     const fullKey = `${workspaceId}:${sub.id}`;
     if (pendingKeysRef.current.has(fullKey)) {
-      throw new Error('Wait for the current endpoint action to finish before saving changes');
+      throw new Error(t('apiHubWebhooks.waitCurrentEndpointActionFinish'));
     }
     const activeWorkspaceId = workspaceId;
     const scope = workspaceScope(() => workspaceIdRef.current);
@@ -280,7 +284,7 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
         if (res?.subscription) {
           setSubscriptions(prev => prev.map(item => (item.id === sub.id ? res.subscription : item)));
         }
-        toast.success('Webhook endpoint updated');
+        toast.success(t('apiHubWebhooks.webhookEndpointUpdated'));
         await loadWebhooks();
       }
       return res.subscription;
@@ -299,7 +303,7 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
         enabled: !sub.enabled,
       });
       if (!scope.isCurrent()) return false;
-      toast.success(sub.enabled ? 'Webhook paused' : 'Webhook resumed');
+      toast.success(sub.enabled ? t('apiHubWebhooks.webhookPaused') : t('apiHubWebhooks.webhookResumed'));
       await loadWebhooks();
       return true;
     });
@@ -313,9 +317,9 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
       );
       if (!scope.isCurrent()) return false;
       if (res.ping?.delivered) {
-        toast.success(`Test ping delivered (HTTP ${res.ping.httpStatus ?? 200} in ${res.ping.durationMs}ms)`);
+        toast.success(t('apiHubWebhooks.testPingDeliveredHttpMs', { httpStatus: res.ping.httpStatus ?? 200, durationMs: res.ping.durationMs }));
       } else {
-        toast.error(`Test ping failed (${res.ping?.error ?? 'No 2xx response'})`);
+        toast.error(t('apiHubWebhooks.testPingFailed', { error: res.ping?.error ?? t('apiHubWebhooks.no2xxResponse') }));
       }
       await loadWebhooks();
       return Boolean(res.ping?.delivered);
@@ -326,7 +330,7 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
     const confirmKey = `rotate:${sub.id}`;
     if (armedConfirmKey !== confirmKey) {
       setArmedConfirmKey(confirmKey);
-      toast.info('Click Rotate Secret again to confirm secret rotation');
+      toast.info(t('apiHubWebhooks.clickRotateSecretAgainConfirm'));
       return false;
     }
     setArmedConfirmKey(null);
@@ -341,7 +345,7 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
         setRevealedSecret(res.signingSecret);
         setCopiedSecret(false);
       }
-      toast.success('Signing secret rotated');
+      toast.success(t('apiHubWebhooks.signingSecretRotated'));
       await loadWebhooks();
       return true;
     });
@@ -352,14 +356,14 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
     const confirmKey = `delete:${sub.id}`;
     if (armedConfirmKey !== confirmKey) {
       setArmedConfirmKey(confirmKey);
-      toast.info('Click Delete again to permanently remove this endpoint');
+      toast.info(t('apiHubWebhooks.clickDeleteAgainPermanentlyRemove'));
       return false;
     }
     setArmedConfirmKey(null);
     return runPendingAction(sub.id, async (scope, activeWorkspaceId) => {
       await invokeWebhookCommand('webhook.delete', activeWorkspaceId, { id: sub.id });
       if (!scope.isCurrent()) return false;
-      toast.success('Webhook deleted');
+      toast.success(t('apiHubWebhooks.webhookDeleted'));
       await loadWebhooks();
       return true;
     });
@@ -370,7 +374,7 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
     return runPendingAction(actionKey, async (scope, activeWorkspaceId) => {
       await invokeWebhookCommand('webhook.replay', activeWorkspaceId, eventId ? { eventId } : {});
       if (!scope.isCurrent()) return false;
-      toast.success(eventId ? `Requeued event ${eventId}` : 'Swept pending webhook retries');
+      toast.success(eventId ? t('apiHubWebhooks.requeuedEvent', { eventId }) : t('apiHubWebhooks.sweptPendingWebhookRetries'));
       await loadWebhooks();
       return true;
     });
@@ -383,7 +387,7 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
     if (!scope.isCurrent()) return false;
     if (ok) {
       setCopiedSecret(true);
-      toast.success('Signing secret copied');
+      toast.success(t('apiHubWebhooks.signingSecretCopied'));
     }
     return ok;
   };
@@ -398,16 +402,16 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
       {revealedSecret && (
         <div
           role="region"
-          aria-label="New webhook signing secret"
+          aria-label={t('apiHubWebhooks.newWebhookSigningSecret')}
           className="ledger-card p-5 border-[var(--warn-line)]/40 bg-[var(--warn)]/5 space-y-3"
         >
           <div className="flex items-center justify-between gap-4">
             <div>
               <h3 className="text-xs font-black uppercase tracking-wider text-[var(--warn)]">
-                Copy Signing Secret Now (Shown Once)
+                {t('apiHubWebhooks.copySigningSecretNowShown')}
               </h3>
               <p className="text-xs text-[var(--muted)] mt-0.5">
-                Verify incoming payloads with HMAC-SHA256 using header <code className="font-mono">{`X-${BRAND.name}-Signature`}</code>.
+                {fillNodes(t('apiHubWebhooks.verifyIncomingPayloadsHmacSha256'), { value: <code className="font-mono">{t('apiHubWebhooks.xSignature', { name: BRAND.name })}</code> })}
               </p>
             </div>
             <button
@@ -415,7 +419,7 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
               onClick={() => setRevealedSecret(null)}
               className="text-xs font-bold text-[var(--muted)] hover:text-[var(--text)] cursor-pointer"
             >
-              Dismiss
+              {t('apiHubIntegrations.dismiss')}
             </button>
           </div>
           <div className="flex items-center gap-2">
@@ -428,7 +432,7 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
               className="btn-tonal px-3 py-2 text-xs font-bold flex items-center gap-1.5 shrink-0"
             >
               {copiedSecret ? <Check size={14} /> : <Copy size={14} />}
-              {copiedSecret ? 'Copied' : 'Copy'}
+              {copiedSecret ? t('apiHubKeys.copied') : t('apiHubWebhooks.copy')}
             </button>
           </div>
         </div>
@@ -439,17 +443,17 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-bold text-[var(--text)] flex items-center gap-2">
               <Webhook size={16} />
-              Register Outbound Webhook
+              {t('apiHubWebhooks.registerOutboundWebhook')}
             </h2>
             <span className="text-xs font-black uppercase tracking-wider text-[var(--muted)]">
-              HTTPS + SSRF-guarded
+              {t('apiHubWebhooks.httpsSsrfGuarded')}
             </span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div>
               <label htmlFor="webhook-target-url" className="block text-xs font-bold text-[var(--muted)] mb-1">
-                Destination URL (HTTPS)
+                {t('apiHubWebhooks.destinationUrlHttps')}
               </label>
               <input
                 id="webhook-target-url"
@@ -472,7 +476,7 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
             </div>
             <div>
               <label htmlFor="webhook-description" className="block text-xs font-bold text-[var(--muted)] mb-1">
-                Description
+                {t('apiHubWebhooks.description')}
               </label>
               <input
                 id="webhook-description"
@@ -480,7 +484,7 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
                 maxLength={240}
                 disabled={!canEditWebhook}
                 list={descriptionSuggestions.length ? 'webhook-description-suggestions' : undefined}
-                placeholder="ERP / CRM / Slack bridge"
+                placeholder={t('apiHubWebhooks.erpCrmSlackBridge')}
                 value={description}
                 onChange={e => setDescription(e.target.value)}
                 className="input-field w-full bg-[var(--ink)] border border-[var(--line)] rounded-lg px-3 py-2 text-xs text-[var(--text)]"
@@ -496,7 +500,7 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
           </div>
 
           <div>
-            <span className="block text-xs font-bold text-[var(--muted)] mb-2">Subscribed Domain Events</span>
+            <span className="block text-xs font-bold text-[var(--muted)] mb-2">{t('apiHubWebhooks.subscribedDomainEvents')}</span>
             <div className="flex flex-wrap gap-1.5">
               {COMMON_WEBHOOK_EVENTS.map(ev => {
                 const active = selectedEvents.includes(ev.id);
@@ -526,7 +530,7 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
               className="btn-primary px-4 py-2 text-xs font-bold flex items-center gap-1.5"
             >
               <Plus size={14} />
-              {isCreating ? 'Registering…' : 'Create Endpoint'}
+              {isCreating ? t('apiHubWebhooks.registering') : t('apiHubWebhooks.createEndpoint')}
             </button>
           </div>
         </form>
@@ -534,28 +538,28 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
         <div className="ledger-card p-6 space-y-4 flex flex-col justify-between">
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-[var(--text)]">Outbox Queue Health</h3>
+              <h3 className="text-sm font-bold text-[var(--text)]">{t('apiHubWebhooks.outboxQueueHealth')}</h3>
               <button
                 type="button"
                 onClick={() => void loadWebhooks()}
                 disabled={isLoading}
-                aria-label="Refresh webhooks"
+                aria-label={t('apiHubWebhooks.refreshWebhooks')}
                 className="p-1.5 rounded-md border border-[var(--line)] text-[var(--muted)] hover:text-[var(--text)] cursor-pointer"
               >
                 <RefreshCw size={13} className={cn(isLoading && 'animate-spin')} />
               </button>
             </div>
             <p className="text-xs text-[var(--muted)]">
-              Events stage inside the same database transaction as each accounting command and retry with exponential backoff.
+              {t('apiHubWebhooks.eventsStageInsideSameDatabase')}
             </p>
             <div className="grid grid-cols-3 gap-2 pt-1">
               <div className="bg-[var(--ink)] border border-[var(--line)] rounded-lg p-2.5 text-center">
                 <div className="text-base font-black text-[var(--text)]">{outboxCounts.pending}</div>
-                <div className="text-xs uppercase font-bold text-[var(--muted)]">Pending</div>
+                <div className="text-xs uppercase font-bold text-[var(--muted)]">{t('apiHubWebhooks.pending')}</div>
               </div>
               <div className="bg-[var(--ink)] border border-[var(--line)] rounded-lg p-2.5 text-center">
                 <div className="text-base font-black text-[var(--warn)]">{outboxCounts.retry}</div>
-                <div className="text-xs uppercase font-bold text-[var(--muted)]">Retrying</div>
+                <div className="text-xs uppercase font-bold text-[var(--muted)]">{t('apiHubWebhooks.retrying')}</div>
               </div>
               <div className="bg-[var(--ink)] border border-[var(--line)] rounded-lg p-2.5 text-center">
                 <div className="text-base font-black text-[var(--neg)]">{outboxCounts.deadLetter}</div>
@@ -571,16 +575,16 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
             className="btn-tonal w-full py-2 text-xs font-bold flex items-center justify-center gap-1.5"
           >
             <RotateCcw size={13} />
-            {isSweeping ? 'Sweeping…' : 'Sweep Pending Retries'}
+            {isSweeping ? t('apiHubWebhooks.sweeping') : t('apiHubWebhooks.sweepPendingRetries')}
           </button>
         </div>
       </div>
 
       <div className="ledger-card p-6 space-y-4">
-        <h3 className="text-sm font-bold text-[var(--text)]">Configured Endpoints ({subscriptions.length})</h3>
+        <h3 className="text-sm font-bold text-[var(--text)]">{t('apiHubWebhooks.configuredEndpoints', { count: subscriptions.length })}</h3>
         {subscriptions.length === 0 ? (
           <p className="text-xs text-[var(--muted)] py-4">
-            No outbound webhook endpoints registered for this workspace yet.
+            {t('apiHubWebhooks.noOutboundWebhookEndpointsRegistered')}
           </p>
         ) : (
           <div className="divide-y divide-[var(--line)]">
@@ -596,21 +600,21 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
                           sub.enabled ? 'bg-[var(--pos)]/15 text-[var(--pos)]' : 'bg-[var(--muted)]/15 text-[var(--muted)]',
                         )}
                       >
-                        {sub.enabled ? 'Enabled' : 'Paused'}
+                        {sub.enabled ? t('apiHubWebhooks.enabled') : t('apiHubWebhooks.paused')}
                       </span>
                       <InlineEdit
                         value={sub.url}
-                        label={`Webhook URL for ${sub.description || sub.id}`}
+                        label={t('apiHubWebhooks.webhookUrl', { description: sub.description || sub.id })}
                         canEdit={canEditWebhook}
                         suggestions={urlSuggestions.filter(candidate => candidate !== sub.url)}
                         validate={next => {
                           const trimmed = String(next).trim();
-                          if (!trimmed) return 'Enter an HTTPS destination URL';
+                          if (!trimmed) return t('apiHubWebhooks.enterHttpsDestinationUrl');
                           try {
                             const parsed = new URL(trimmed);
-                            return parsed.protocol === 'https:' ? null : 'Webhook URL must start with https://';
+                            return parsed.protocol === 'https:' ? null : t('apiHubWebhooks.webhookUrlMustStartHttps');
                           } catch {
-                            return 'Enter a valid HTTPS destination URL';
+                            return t('apiHubWebhooks.enterValidHttpsDestinationUrl');
                           }
                         }}
                         onSave={next => handleUpdateMetadata(sub, { url: String(next).trim() })}
@@ -618,18 +622,18 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
                         inputClassName="font-mono text-xs"
                       />
                       <span className="text-xs font-mono text-[var(--muted)]">
-                        secret ••••{sub.secretLastFour}
+                        {t('apiHubWebhooks.secret')}{sub.secretLastFour}
                       </span>
                     </div>
                     {(canEditWebhook || Boolean(sub.description)) && (
                       <div className="text-xs text-[var(--muted)]">
                         <InlineEdit
                           value={sub.description}
-                          label={`Webhook description for ${sub.url}`}
-                          placeholder="Add description"
+                          label={t('apiHubWebhooks.webhookDescription', { url: sub.url })}
+                          placeholder={t('apiHubWebhooks.addDescription')}
                           canEdit={canEditWebhook}
                           suggestions={descriptionSuggestions.filter(candidate => candidate !== sub.description)}
-                          validate={next => (String(next).trim().length > 240 ? 'Description must be 240 characters or fewer' : null)}
+                          validate={next => (String(next).trim().length > 240 ? t('apiHubWebhooks.descriptionMustBe240Characters') : null)}
                           onSave={next => handleUpdateMetadata(sub, { description: String(next).trim() })}
                         />
                       </div>
@@ -642,7 +646,7 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
                       ))}
                       {sub.consecutiveFailures > 0 && (
                         <span className="text-xs font-bold text-[var(--neg)] ml-1">
-                          {sub.consecutiveFailures} consecutive failure{sub.consecutiveFailures === 1 ? '' : 's'}
+                          {sub.consecutiveFailures === 1 ? t('apiHubWebhooks.1ConsecutiveFailure') : t('apiHubWebhooks.consecutiveFailures', { consecutiveFailures: sub.consecutiveFailures })}
                         </span>
                       )}
                     </div>
@@ -656,7 +660,7 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
                       className="btn-tonal px-2.5 py-1.5 text-xs font-bold flex items-center gap-1"
                     >
                       <Send size={12} />
-                      Test Ping
+                      {t('apiHubWebhooks.testPing')}
                     </button>
                     <button
                       type="button"
@@ -665,7 +669,7 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
                       className="btn-tonal px-2.5 py-1.5 text-xs font-bold flex items-center gap-1"
                     >
                       {sub.enabled ? <Pause size={12} /> : <Play size={12} />}
-                      {sub.enabled ? 'Pause' : 'Resume'}
+                      {sub.enabled ? t('apiHubWebhooks.pause') : t('apiHubWebhooks.resume')}
                     </button>
                     <button
                       type="button"
@@ -674,17 +678,17 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
                       className="btn-tonal px-2.5 py-1.5 text-xs font-bold flex items-center gap-1"
                     >
                       <KeyRound size={12} />
-                      Rotate Secret
+                      {t('apiHubWebhooks.rotateSecret')}
                     </button>
                     <button
                       type="button"
                       disabled={busy || !canEditWebhook}
                       onClick={() => void handleDelete(sub)}
-                      aria-label={`Delete webhook ${sub.url}`}
+                      aria-label={t('apiHubWebhooks.deleteWebhook', { url: sub.url })}
                       className="btn-tonal px-2.5 py-1.5 text-xs font-bold text-[var(--neg)] flex items-center gap-1"
                     >
                       <Trash2 size={12} />
-                      Delete
+                      {t('apiHubWebhooks.delete')}
                     </button>
                   </div>
                 </div>
@@ -695,10 +699,10 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
       </div>
 
       <div className="ledger-card p-6 space-y-4">
-        <h3 className="text-sm font-bold text-[var(--text)]">Recent Delivery Attempts ({deliveries.length})</h3>
+        <h3 className="text-sm font-bold text-[var(--text)]">{t('apiHubWebhooks.recentDeliveryAttempts', { count: deliveries.length })}</h3>
         {deliveries.length === 0 ? (
           <p className="text-xs text-[var(--muted)] py-3">
-            No webhook deliveries recorded yet. Send a test ping or post an accounting transaction to inspect signed deliveries.
+            {t('apiHubWebhooks.noWebhookDeliveriesRecordedYet')}
           </p>
         ) : (
           <div className="divide-y divide-[var(--line)]">
@@ -718,8 +722,8 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
                     {d.status}
                   </span>
                   <span className="font-mono font-bold text-[var(--text)]">{d.eventType}</span>
-                  <span className="font-mono text-[var(--muted)]">{d.httpStatus !== null ? `HTTP ${d.httpStatus}` : '—'}</span>
-                  <span className="font-mono text-[var(--muted)]">{d.durationMs !== null ? `${d.durationMs}ms` : '—'}</span>
+                  <span className="font-mono text-[var(--muted)]">{d.httpStatus !== null ? t('apiHubWebhooks.http', { httpStatus: d.httpStatus }) : '—'}</span>
+                  <span className="font-mono text-[var(--muted)]">{d.durationMs !== null ? t('apiHubWebhooks.ms', { durationMs: d.durationMs }) : '—'}</span>
                   <span className="text-[var(--muted)] max-w-xs truncate">
                     {d.lastError || d.responseSnippet || d.eventId}
                   </span>
@@ -733,7 +737,7 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
                       className="btn-tonal px-2 py-1 text-xs font-bold inline-flex items-center gap-1"
                     >
                       <RotateCcw size={11} />
-                      Replay
+                      {t('apiHubWebhooks.replay')}
                     </button>
                   )}
                 </div>

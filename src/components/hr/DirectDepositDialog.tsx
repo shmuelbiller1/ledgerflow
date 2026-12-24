@@ -8,6 +8,8 @@ import { formatCurrency, formatDate } from '../../lib/utils';
 import { bankProblem, companyProblem, nachaFile, type BankAccountType, type CompanyBank, type EmployeeBank } from '../../lib/nacha';
 import type { Employee, PayRun } from '../../types';
 import { saveEmployee } from '../../lib/recordWrites';
+import { hrWords } from '../../locales/areas/hr';
+import { useArea } from '../../locales/useArea';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const field = 'px-2 py-1 border border-[var(--line)] rounded text-xs';
@@ -29,6 +31,7 @@ const masked = (account?: string) => (account ? `••••${account.slice(-4)
  * browser only), and the NACHA file to upload to the bank. Nothing is posted.
  */
 export function DirectDepositDialog({ run, workspace, onClose }: { run: PayRun; workspace: { id: string; name?: string; currency?: string }; onClose: () => void }) {
+  const t = useArea(hrWords);
   useLedgerCollections('employees');
   const employees = useLedgerStore(s => (s.employees || []) as Employee[]);
   const setEmployees = useLedgerStore(s => s.setEmployees);
@@ -37,7 +40,7 @@ export function DirectDepositDialog({ run, workspace, onClose }: { run: PayRun; 
   const [editing, setEditing] = useState<{ id: string; bank: EmployeeBank } | null>(null);
   const [busy, setBusy] = useState(false);
   const dirty = editing !== null || JSON.stringify(company) !== savedCompanyJson;
-  const requestClose = useGuardedClose(dirty, 'direct deposit', onClose, true);
+  const requestClose = useGuardedClose(dirty, t('directDepositDialog.directDeposit'), onClose, true);
   const { dialogProps, titleId } = useDialog(requestClose, true);
   const bankOf = (id: string): EmployeeBank => {
     const e = employees.find(x => x.id === id);
@@ -75,31 +78,31 @@ export function DirectDepositDialog({ run, workspace, onClose }: { run: PayRun; 
     link.click();
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 0);
-    toast.success(`${file.entries} ${file.entries === 1 ? 'deposit' : 'deposits'}, ${formatCurrency(file.totalCents, workspace.currency || openBooksCurrency())}: upload the file to your bank`);
+    toast.success(t(file.entries === 1 ? 'directDepositDialog.1DepositUploadFileYour' : 'directDepositDialog.depositsUploadFileYourBank', { entries: file.entries, amount: formatCurrency(file.totalCents, workspace.currency || openBooksCurrency()) }));
   };
 
   return (
     <div {...dialogProps} className="fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50">
       <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-5 space-y-4 text-xs text-left font-sans">
         <div className="flex items-start justify-between gap-3">
-          <h2 id={titleId} className="text-base font-bold text-[var(--text)]">Direct deposit file: pay run of {formatDate(run.date)}</h2>
-          <button type="button" onClick={requestClose} className="text-[var(--muted)] hover:underline">Close</button>
+          <h2 id={titleId} className="text-base font-bold text-[var(--text)]">{t('directDepositDialog.directDepositFilePayRun', { date: formatDate(run.date) })}</h2>
+          <button type="button" onClick={requestClose} className="text-[var(--muted)] hover:underline">{t('deductionsCell.close')}</button>
         </div>
-        <p className="text-[var(--text)]">A NACHA (ACH) file of each person's net pay, to upload to your bank's online banking. The money arrives on the pay date if the bank gets the file in time; nothing is posted again.</p>
+        <p className="text-[var(--text)]">{t('directDepositDialog.nachaAchFileEachPersons')}</p>
         <fieldset className="space-y-2">
-          <legend className="font-semibold text-[var(--text)]">Your bank (kept in this browser only)</legend>
+          <legend className="font-semibold text-[var(--text)]">{t('directDepositDialog.yourBankKeptBrowserOnly')}</legend>
           <div className="flex flex-wrap gap-2">
-            <label className="flex flex-col gap-1">Company name<input value={company.companyName} onChange={e => setCo({ companyName: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} /></label>
-            <label className="flex flex-col gap-1">Company ID from your bank<input value={company.companyId} maxLength={10} onChange={e => setCo({ companyId: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} /></label>
-            <label className="flex flex-col gap-1">Your bank's routing number<input inputMode="numeric" value={company.routing} maxLength={9} onChange={e => setCo({ routing: e.target.value.replace(/\D/g, '') })} className={['input-field', field].filter(Boolean).join(' ')} /></label>
-            <label className="flex flex-col gap-1">Your bank's name<input value={company.bankName || ''} onChange={e => setCo({ bankName: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} /></label>
+            <label className="flex flex-col gap-1">{t('directDepositDialog.companyName')}<input value={company.companyName} onChange={e => setCo({ companyName: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} /></label>
+            <label className="flex flex-col gap-1">{t('directDepositDialog.companyIdFromYourBank')}<input value={company.companyId} maxLength={10} onChange={e => setCo({ companyId: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} /></label>
+            <label className="flex flex-col gap-1">{t('directDepositDialog.yourBanksRoutingNumber')}<input inputMode="numeric" value={company.routing} maxLength={9} onChange={e => setCo({ routing: e.target.value.replace(/\D/g, '') })} className={['input-field', field].filter(Boolean).join(' ')} /></label>
+            <label className="flex flex-col gap-1">{t('directDepositDialog.yourBanksName')}<input value={company.bankName || ''} onChange={e => setCo({ bankName: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} /></label>
           </div>
           {companyIssue && <p role="status" className="text-[var(--warn)] dark:text-[var(--warn)]">{companyIssue}</p>}
         </fieldset>
         <ReportSchedule
           caption={
             <>
-              Deposits ({ready.length} of {lines.length} ready)
+              {t('directDepositDialog.depositsReady', { count: ready.length, count2: lines.length })}
             </>
           }
           captionClassName="text-left font-semibold text-[var(--text)] pb-1"
@@ -114,7 +117,7 @@ export function DirectDepositDialog({ run, workspace, onClose }: { run: PayRun; 
               <div className="py-2 bg-[var(--panel)]">
                 <div className="flex flex-wrap items-end gap-2 px-2">
                   <label className="flex flex-col gap-1">
-                    Routing number
+                    {t('directDepositDialog.routingNumber')}
                     <input
                       inputMode="numeric"
                       maxLength={9}
@@ -124,7 +127,7 @@ export function DirectDepositDialog({ run, workspace, onClose }: { run: PayRun; 
                     />
                   </label>
                   <label className="flex flex-col gap-1">
-                    Account number
+                    {t('directDepositDialog.accountNumber')}
                     <input
                       inputMode="numeric"
                       maxLength={17}
@@ -134,14 +137,14 @@ export function DirectDepositDialog({ run, workspace, onClose }: { run: PayRun; 
                     />
                   </label>
                   <label className="flex flex-col gap-1">
-                    Type
+                    {t('directDepositDialog.type')}
                     <select
                       value={editing.bank.bankAccountType || 'checking'}
                       onChange={(e) => setEditing({ ...editing, bank: { ...editing.bank, bankAccountType: e.target.value as BankAccountType } })}
                       className={['input-field', field].filter(Boolean).join(' ')}
                     >
-                      <option value="checking">Checking</option>
-                      <option value="savings">Savings</option>
+                      <option value="checking">{t('directDepositDialog.checking')}</option>
+                      <option value="savings">{t('directDepositDialog.savings')}</option>
                     </select>
                   </label>
                   <button
@@ -150,34 +153,34 @@ export function DirectDepositDialog({ run, workspace, onClose }: { run: PayRun; 
                     onClick={() => void saveBank()}
                     className="px-2.5 py-1 rounded-md bg-[var(--contrast-bg)] text-[var(--contrast-fg)] font-semibold disabled:opacity-50"
                   >
-                    Save account
+                    {t('directDepositDialog.saveAccount')}
                   </button>
                   <button type="button" onClick={() => setEditing(null)} className="text-[var(--muted)] hover:underline">
-                    Cancel
+                    {t('directDepositDialog.cancel')}
                   </button>
                 </div>
               </div>
             ) : null
           }
           columns={[
-            { header: 'Person', headClassName: 'text-left py-1', className: 'text-left font-normal py-1', cell: (l) => <bdi>{l.name}</bdi> },
+            { header: t('directDepositDialog.person'), headClassName: 'text-left py-1', className: 'text-left font-normal py-1', cell: (l) => <bdi>{l.name}</bdi> },
             {
-              header: 'Account',
+              header: t('directDepositDialog.account'),
               headClassName: 'text-left py-1', className: 'py-1',
               cell: (l) =>
                 bankProblem(l.bank) ? (
-                  <span className="text-[var(--warn)] dark:text-[var(--warn)]">No bank account yet</span>
+                  <span className="text-[var(--warn)] dark:text-[var(--warn)]">{t('directDepositDialog.noBankAccountYet')}</span>
                 ) : (
-                  `${l.bank.bankAccountType} ${masked(l.bank.bankAccount)} at ${l.bank.bankRouting}`
+                  t('directDepositDialog.at', { bankAccountType: String(l.bank.bankAccountType), masked: masked(l.bank.bankAccount), bankRouting: String(l.bank.bankRouting) })
                 ),
             },
             {
-              header: 'Net pay',
+              header: t('directDepositDialog.netPay'),
               headClassName: 'text-right py-1', className: 'py-1 text-right font-mono',
               cell: (l) => formatCurrency(l.netCents, workspace.currency || openBooksCurrency()),
             },
             {
-              header: <span className="sr-only">Change</span>,
+              header: <span className="sr-only">{t('directDepositDialog.change')}</span>,
               headClassName: '', className: 'py-1 text-right',
               cell: (l) => (
                 <button
@@ -185,15 +188,15 @@ export function DirectDepositDialog({ run, workspace, onClose }: { run: PayRun; 
                   onClick={() => setEditing({ id: l.employeeId, bank: { bankAccountType: 'checking', ...l.bank } })}
                   className="text-[var(--text)] underline"
                 >
-                  {bankProblem(l.bank) ? 'Add' : 'Change'}
-                  <span className="sr-only"> the bank account of {l.name}</span>
+                  {bankProblem(l.bank) ? t('deductionsCell.add') : t('directDepositDialog.change')}
+                  <span className="sr-only"> {t('directDepositDialog.bankAccount', { name: l.name })}</span>
                 </button>
               ),
             },
           ]}
         />
-        {ready.length < lines.length && <p className="text-[var(--warn)] dark:text-[var(--warn)]">People without a bank account are left out of the file; pay them another way.</p>}
-        <button type="button" disabled={Boolean(companyIssue) || ready.length === 0} onClick={download} className="px-3 py-1.5 rounded-lg bg-[var(--contrast-bg)] text-[var(--contrast-fg)] font-semibold disabled:opacity-50">Download the file</button>
+        {ready.length < lines.length && <p className="text-[var(--warn)] dark:text-[var(--warn)]">{t('directDepositDialog.peopleWithoutBankAccountLeft')}</p>}
+        <button type="button" disabled={Boolean(companyIssue) || ready.length === 0} onClick={download} className="px-3 py-1.5 rounded-lg bg-[var(--contrast-bg)] text-[var(--contrast-fg)] font-semibold disabled:opacity-50">{t('directDepositDialog.downloadFile')}</button>
       </div>
     </div>
   );

@@ -11,6 +11,8 @@ import ReportTableScroll from './ReportTableScroll';
 import type { Bill } from '../../types';
 import { RowTable } from '../ui/RowTable';
 import { useReportText } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const field = 'min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]';
@@ -63,14 +65,15 @@ export function DuplicateBillsReviewPanel({ review, currency = openBooksCurrency
   loading?: boolean;
   partial?: boolean;
 }) {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const [strength, setStrength] = useState<'all' | 'documented' | 'date-window'>('all');
   const [search, setSearch] = useState('');
   const query = normalizeSearchText(search.trim());
   const evidence = (pair: DuplicateBillPair) => pair.signals.map(signal =>
-    signal === 'same-document-number' ? 'Same document number'
-      : signal === 'same-reference' ? 'Same order reference'
-        : signal === 'same-day' ? 'Same day' : 'Within 3 days').join(' · ');
+    signal === 'same-document-number' ? t('duplicateBillsReviewView.sameDocumentNumber')
+      : signal === 'same-reference' ? t('duplicateBillsReviewView.sameOrderReference')
+        : signal === 'same-day' ? t('duplicateBillsReviewView.sameDay') : t('duplicateBillsReviewView.within3Days')).join(' · ');
   const visible = review.pairs.filter(pair => {
     if (strength !== 'all' && pair.strength !== strength) return false;
     if (!query) return true;

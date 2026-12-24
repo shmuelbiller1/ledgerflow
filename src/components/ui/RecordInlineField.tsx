@@ -9,12 +9,15 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 import { inlineRecordAdapter } from '../../lib/inlineRecordAdapter';
 import { inlineFieldValue, saveInlineRecordField, type InlineRecordAdapter, type InlineRecordCollection } from '../../lib/inlineRecordFields';
 import { suggestionsFrom } from '../../lib/inlineEdit';
+import { uiWords } from '../../locales/areas/ui';
+import { useArea } from '../../locales/useArea';
 
 const pending = new Set<string>();
 /** Confirmed metadata/planning update. Retain a retry value when the shared editor closes on failure. */
 function ScopedRecordInlineField({ collection, record, documentId, field, label, kind, options, display, placeholder, canEdit = true, adapter = inlineRecordAdapter, currency }: {
   collection: InlineRecordCollection; record: object & { id: string }; documentId?: string; field: string; adapter?: InlineRecordAdapter;
 } & Pick<InlineEditProps, 'label' | 'kind' | 'options' | 'display' | 'placeholder' | 'canEdit' | 'currency'>) {
+  const t = useArea(uiWords);
   const role = useCurrentRole();
   useLedgerCollections(...(collection === 'dimensionNodes' ? [] : [collection]));
   const records = useLedgerStore(state => state[collection]);
@@ -24,7 +27,7 @@ function ScopedRecordInlineField({ collection, record, documentId, field, label,
   const before = inlineFieldValue(record as Record<string, unknown>, field);
   const save = async (value: string | number) => {
     const session = adapter.session(), key = `${session?.uid}:${session?.workspaceId}:${collection}:${documentId || record.id}:${field}`;
-    if (pending.has(key)) throw new Error('This field is already saving.');
+    if (pending.has(key)) throw new Error(t('recordInlineField.fieldAlreadySaving'));
     pending.add(key); setSaving(true);
     try {
     if (collection === 'projects' && field === 'name') {
@@ -33,7 +36,7 @@ function ScopedRecordInlineField({ collection, record, documentId, field, label,
     }
       const changes = await saveInlineRecordField(adapter, { collection, id: documentId || record.id }, field, before, value);
       const current = adapter.session();
-      if (!current || current.uid !== session?.uid || current.workspaceId !== session?.workspaceId || current.sampleSession !== session?.sampleSession) throw new Error('Workspace changed. Reopen the saved record.');
+      if (!current || current.uid !== session?.uid || current.workspaceId !== session?.workspaceId || current.sampleSession !== session?.sampleSession) throw new Error(t('recordInlineField.workspaceChangedReopenSavedRecord'));
       // Patch only the changed cache field; never replace a newer record with the rendered snapshot.
       useLedgerStore.setState(state => ({ [collection]: state[collection].map(item => {
         if (item.id !== record.id || collection === 'dimensionNodes' && 'dimensionId' in item && 'dimensionId' in record && item.dimensionId !== record.dimensionId) return item;
@@ -48,7 +51,7 @@ function ScopedRecordInlineField({ collection, record, documentId, field, label,
   const sameScope = scope?.uid === mountedScope?.uid && scope?.workspaceId === mountedScope?.workspaceId && scope?.sampleSession === mountedScope?.sampleSession;
   return <span className="inline-flex flex-col max-w-full" dir="auto">
     <InlineEdit value={before} label={label} kind={kind} currency={currency} options={options} display={display} placeholder={placeholder} canEdit={canEdit && role !== 'viewer' && sameScope && !saving} suggestions={suggestionsFrom<object>(records, item => inlineFieldValue(item as unknown as Record<string, unknown>, field))} onSave={save} reopenOnFailure={false} />
-    {retry && <span role="alert" className="text-xs text-[var(--negative)]">{retry.message} <bdi>{String(retry.value)}</bdi> <button type="button" disabled={saving || role === 'viewer' || !sameScope} onClick={() => { void save(retry.value).catch((err) => { console.warn('[RecordInlineField] Retry failed:', err); }); }} className="underline">Retry {label}</button> <button type="button" onClick={() => setRetry(undefined)} className="underline">Discard retry</button></span>}
+    {retry && <span role="alert" className="text-xs text-[var(--negative)]">{retry.message} <bdi>{String(retry.value)}</bdi> <button type="button" disabled={saving || role === 'viewer' || !sameScope} onClick={() => { void save(retry.value).catch((err) => { console.warn('[RecordInlineField] Retry failed:', err); }); }} className="underline">{t('recordInlineField.retry', { label })}</button> <button type="button" onClick={() => setRetry(undefined)} className="underline">{t('recordInlineField.discardRetry')}</button></span>}
   </span>;
 }
 

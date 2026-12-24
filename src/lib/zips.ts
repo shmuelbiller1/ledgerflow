@@ -1,3 +1,5 @@
+import { appHelpWords } from '../locales/areas/app-help';
+import { appShared } from '../locales/areas/app-shared';
 /**
  * A ZIP file of already-built text files, written in the browser with no dependency (C-36).
  *
@@ -50,9 +52,9 @@ export function dosDateTime(at: Date): { time: number; date: number } {
 
 function safeName(name: string): string {
   const trimmed = name.trim();
-  if (!trimmed) throw new Error('A file in the pack needs a name.');
+  if (!trimmed) throw new Error(appHelpWords.t('zips.filePackNeedsName'));
   if (trimmed.startsWith('/') || trimmed.includes('..') || /^[a-z]+:/i.test(trimmed)) {
-    throw new Error(`"${trimmed}" is not a relative file name for the pack.`);
+    throw new Error(appShared.t('zips.notRelativeFileNamePack', { trimmed }));
   }
   return trimmed;
 }
@@ -62,7 +64,7 @@ function safeName(name: string): string {
  * must hash the same twice); it defaults to now.
  */
 export function buildStoredZip(files: readonly ZipFile[], modified: Date = new Date()): Uint8Array {
-  if (files.length > MAX_ENTRIES) throw new Error('A pack cannot hold more than 65,535 files.');
+  if (files.length > MAX_ENTRIES) throw new Error(appHelpWords.t('zips.packCannotHoldMoreThan'));
   const encoder = new TextEncoder();
   const { time, date } = dosDateTime(modified);
   const locals: Uint8Array[] = [];

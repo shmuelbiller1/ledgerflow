@@ -1,3 +1,4 @@
+import { taxWords } from '../../locales/areas/tax-words';
 /**
  * A-30 (PLAN US-1/US-3, L-1): the item tax categories — the small shared vocabulary that lets a
  * state rule (A-31) treat clothing, groceries, digital goods, SaaS and services differently.
@@ -28,15 +29,15 @@ export interface TaxCategory {
 }
 
 export const TAX_CATEGORIES: TaxCategory[] = [
-  { id: 'general', label: 'General goods', description: 'Tangible goods with no special category: the default, taxed like ordinary goods.' },
-  { id: 'clothing', label: 'Clothing', description: 'Clothing and footwear; several states exempt them, some below a price cap.' },
-  { id: 'groceries', label: 'Groceries (food at home)', description: 'Food bought to take away; most states tax it at a lower rate or not at all.' },
-  { id: 'prepared-food', label: 'Prepared food and restaurants', description: 'Food sold ready to eat; usually taxed even where groceries are exempt.' },
-  { id: 'prescription-medicine', label: 'Prescription medicine', description: 'Prescription drugs; exempt in most states, taxed in a few.' },
-  { id: 'books', label: 'Books and printed matter', description: 'Books, newspapers and printed matter; several states reduce or exempt them.' },
-  { id: 'digital-goods', label: 'Digital goods', description: 'Downloads, streaming and software delivered electronically; many states added rules for these.' },
-  { id: 'saas', label: 'Software as a service (SaaS)', description: 'Cloud software; some states tax it as a sale of software, others as a service.' },
-  { id: 'services', label: 'Services', description: 'Services in general; taxed in some states only.', service: true },
+  { id: 'general', get label() { return taxWords.t('taxCategories.generalGoods'); }, get description() { return taxWords.t('taxCategories.tangibleGoodsNoSpecialCategory'); } },
+  { id: 'clothing', get label() { return taxWords.t('taxCategories.clothing'); }, get description() { return taxWords.t('taxCategories.clothingFootwearSeveralStatesExempt'); } },
+  { id: 'groceries', get label() { return taxWords.t('taxCategories.groceriesFoodHome'); }, get description() { return taxWords.t('taxCategories.foodBoughtTakeAwayMost'); } },
+  { id: 'prepared-food', get label() { return taxWords.t('taxCategories.preparedFoodRestaurants'); }, get description() { return taxWords.t('taxCategories.foodSoldReadyEatUsually'); } },
+  { id: 'prescription-medicine', get label() { return taxWords.t('taxCategories.prescriptionMedicine'); }, get description() { return taxWords.t('taxCategories.prescriptionDrugsExemptMostStates'); } },
+  { id: 'books', get label() { return taxWords.t('taxCategories.booksPrintedMatter'); }, get description() { return taxWords.t('taxCategories.booksNewspapersPrintedMatterSeveral'); } },
+  { id: 'digital-goods', get label() { return taxWords.t('taxCategories.digitalGoods'); }, get description() { return taxWords.t('taxCategories.downloadsStreamingSoftwareDeliveredElectronically'); } },
+  { id: 'saas', get label() { return taxWords.t('taxCategories.softwareAsServiceSaas'); }, get description() { return taxWords.t('taxCategories.cloudSoftwareSomeStatesTax'); } },
+  { id: 'services', get label() { return taxWords.t('taxCategories.services'); }, get description() { return taxWords.t('taxCategories.servicesGeneralTaxedSomeStates'); }, service: true },
 ];
 
 const BY_ID = new Map(TAX_CATEGORIES.map(c => [c.id, c]));

@@ -8,6 +8,8 @@ import { filterQueries, type QueryFilter } from '../../lib/clientQueries';
 import { useClientQueries } from '../../services/clientQueryActions';
 import { LoadingState } from '../ui/LoadingState';
 import ClientQueryThread from './ClientQueryThread';
+import { ledgerWords } from '../../locales/areas/ledger';
+import { useArea } from '../../locales/useArea';
 
 /**
  * Questions about entries (BD-07): every question asked about an entry in this workspace, the
@@ -15,20 +17,21 @@ import ClientQueryThread from './ClientQueryThread';
  * edit window ("Ask about this entry").
  */
 const FILTERS: Array<{ id: QueryFilter; label: string }> = [
-  { id: 'waiting', label: 'Waiting' },
-  { id: 'answered', label: 'Answered' },
-  { id: 'closed', label: 'Closed' },
-  { id: 'all', label: 'All' },
+  { id: 'waiting', get label() { return ledgerWords.t('clientQueriesView.waiting'); } },
+  { id: 'answered', get label() { return ledgerWords.t('clientQueriesView.answered'); } },
+  { id: 'closed', get label() { return ledgerWords.t('clientQueriesView.closed'); } },
+  { id: 'all', get label() { return ledgerWords.t('clientQueriesView.all'); } },
 ];
 
 const EMPTY: Record<QueryFilter, string> = {
-  waiting: 'Nothing is waiting for an answer.',
-  answered: 'No answered questions to look at.',
-  closed: 'No closed questions yet.',
-  all: 'No questions yet. Open an entry and use "Ask about this entry" to ask the owner what it was.',
+  get waiting() { return ledgerWords.t('clientQueriesView.nothingWaitingAnswer'); },
+  get answered() { return ledgerWords.t('clientQueriesView.noAnsweredQuestionsLook'); },
+  get closed() { return ledgerWords.t('clientQueriesView.noClosedQuestionsYet'); },
+  get all() { return ledgerWords.t('clientQueriesView.noQuestionsYetOpenEntry'); },
 };
 
 export default function ClientQueriesView() {
+  const t = useArea(ledgerWords);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId) || '';
   const uid = useAuthStore(s => s.user?.uid) || '';
   const role = useCurrentRole();
@@ -43,15 +46,14 @@ export default function ClientQueriesView() {
       <div className="max-w-4xl mx-auto space-y-5">
         <header className="space-y-1">
           <h1 className="text-2xl font-bold text-[var(--text)] flex items-center gap-2">
-            <MessageCircleQuestion className="w-6 h-6" aria-hidden="true" /> Questions about entries
+            <MessageCircleQuestion className="w-6 h-6" aria-hidden="true" /> {t('clientQueriesView.questionsAboutEntries')}
           </h1>
           <p className="text-sm text-[var(--muted)]">
-            Ask the owner what an entry was without leaving the books: open the entry and use "Ask about this entry".
-            Answers, follow-ups and closed questions show here, and each side gets a notification.
+            {t('clientQueriesView.askOwnerWhatEntryWas')}
           </p>
         </header>
 
-        <div role="group" aria-label="Show questions" className="flex flex-wrap gap-2">
+        <div role="group" aria-label={t('clientQueriesView.showQuestions')} className="flex flex-wrap gap-2">
           {FILTERS.map(f => (
             <button
               key={f.id}
@@ -67,9 +69,9 @@ export default function ClientQueriesView() {
         </div>
 
         {loading ? (
-          <LoadingState what="questions" />
+          <LoadingState what={t('clientQueriesView.questions')} />
         ) : failed ? (
-          <p role="alert" className="text-sm text-[var(--muted)]">The questions could not be loaded. Check the connection and open this page again.</p>
+          <p role="alert" className="text-sm text-[var(--muted)]">{t('clientQueriesView.questionsCouldNotBeLoaded')}</p>
         ) : shown.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-[var(--line)] p-8 text-center text-sm text-[var(--muted)]">{EMPTY[filter]}</p>
         ) : (

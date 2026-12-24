@@ -14,6 +14,7 @@
  */
 import type { Estimate, Transaction } from '../types';
 import { isPostable } from './txFilters';
+import { stockShared } from '../locales/areas/stock-shared';
 
 export const DELIVERY_COGS_TYPE = 'delivery-cogs-auto';
 /** goods that came back after a delivery: stock in, cost of goods taken back at what the delivery booked */
@@ -89,13 +90,13 @@ export function deliveredUnitCost(entries: Transaction[], orderId: string): Map<
 /** Why these units can't come back now, or null: never more than was delivered and kept. */
 export function returnProblem(lines: DeliveryLine[], quantities: Array<{ position: number; quantity: number }>): string | null {
   const back = quantities.filter(q => q.quantity !== 0);
-  if (back.length === 0) return 'Enter how many of each item came back';
+  if (back.length === 0) return stockShared.t('deliveries.enterHowManyEachItem');
   for (const q of back) {
     const line = lines.find(l => l.position === q.position);
-    if (!line) return 'Only item lines of this order come back';
-    if (!Number.isFinite(q.quantity) || q.quantity < 0) return `${line.description || 'A line'}: enter a number of units above zero`;
-    if (round2(q.quantity) !== q.quantity) return `${line.description || 'A line'}: two decimals at most`;
-    if (q.quantity > line.delivered) return `${line.description || 'A line'}: only ${line.delivered} were delivered`;
+    if (!line) return stockShared.t('deliveries.onlyItemLinesOrderCome');
+    if (!Number.isFinite(q.quantity) || q.quantity < 0) return stockShared.t('deliveries.enterNumberUnitsAboveZero', { description: line.description || 'A line' });
+    if (round2(q.quantity) !== q.quantity) return stockShared.t('deliveries.twoDecimalsMost', { description: line.description || 'A line' });
+    if (q.quantity > line.delivered) return stockShared.t('deliveries.onlyWereDelivered', { description: line.description || 'A line', delivered: line.delivered });
   }
   return null;
 }
@@ -135,16 +136,16 @@ export function deliveryLines(order: Pick<Estimate, 'lines'>, delivered: Map<num
 /** Why these quantities can't be delivered now, or null. */
 export function deliveryProblem(lines: DeliveryLine[], quantities: Array<{ position: number; quantity: number }>): string | null {
   const sending = quantities.filter(q => q.quantity !== 0);
-  if (sending.length === 0) return 'Enter how many of each item leave now';
+  if (sending.length === 0) return stockShared.t('deliveries.enterHowManyEachItem2');
   const seen = new Set<number>();
   for (const q of sending) {
     const line = lines.find(l => l.position === q.position);
-    if (!line) return 'Deliver only the item lines of this order';
-    if (seen.has(q.position)) return `${line.description || 'A line'} is listed twice`;
+    if (!line) return stockShared.t('deliveries.deliverOnlyItemLinesOrder');
+    if (seen.has(q.position)) return stockShared.t('deliveries.listedTwice', { description: line.description || 'A line' });
     seen.add(q.position);
-    if (!Number.isFinite(q.quantity) || q.quantity < 0) return `${line.description || 'A line'}: enter a number of units above zero`;
-    if (round2(q.quantity) !== q.quantity) return `${line.description || 'A line'}: two decimals at most`;
-    if (q.quantity > line.left) return `${line.description || 'A line'}: only ${line.left} left to deliver of ${line.ordered}`;
+    if (!Number.isFinite(q.quantity) || q.quantity < 0) return stockShared.t('deliveries.enterNumberUnitsAboveZero', { description: line.description || 'A line' });
+    if (round2(q.quantity) !== q.quantity) return stockShared.t('deliveries.twoDecimalsMost', { description: line.description || 'A line' });
+    if (q.quantity > line.left) return stockShared.t('deliveries.onlyLeftDeliver', { description: line.description || 'A line', left: line.left, ordered: line.ordered });
   }
   return null;
 }

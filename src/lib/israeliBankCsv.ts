@@ -23,6 +23,7 @@
 import { parseCsvWithLines } from './csv';
 import { bankStatementDate } from './bankStatementDate';
 import type { ParsedBankLine } from './mt940Parser';
+import { taxWords } from '../locales/areas/tax-words';
 
 export type IsraeliBankDateOrder = 'dmy' | 'mdy';
 
@@ -85,7 +86,7 @@ function findColumn(header: string[], names: readonly string[]): number {
 }
 
 function fail(row: number, message: string): never {
-  throw new Error(`Israeli bank CSV row ${row}: ${message}`);
+  throw new Error(taxWords.t('israeliBankCsv.israeliBankCsvRow', { row, message }));
 }
 
 /**
@@ -94,16 +95,16 @@ function fail(row: number, message: string): never {
  */
 function parseDateCell(value: string, order: IsraeliBankDateOrder, row: number): string {
   const input = value.trim();
-  if (!input) return fail(row, 'Missing transaction date.');
+  if (!input) return fail(row, taxWords.t('israeliBankCsv.missingTransactionDate'));
   const match = input.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/);
-  if (!match) return fail(row, 'Date must be a full date like 31/12/2024 with a four-digit year.');
+  if (!match) return fail(row, taxWords.t('israeliBankCsv.dateMustBeFullDate'));
   const first = Number(match[1]);
   const second = Number(match[2]);
   const year = Number(match[3]);
   const day = order === 'dmy' ? first : second;
   const month = order === 'dmy' ? second : first;
   const iso = bankStatementDate(year, month, day);
-  if (!iso) return fail(row, `Date ${input} is not a real date in the chosen ${order === 'dmy' ? 'day/month/year' : 'month/day/year'} order.`);
+  if (!iso) return fail(row, order === 'dmy' ? taxWords.t('israeliBankCsv.dateNotRealDateChosen', { input }) : taxWords.t('israeliBankCsv.dateNotRealDateChosen2', { input }));
   return iso;
 }
 
@@ -124,12 +125,12 @@ export function israeliAmountCents(value: string, row = 1): number {
   if (input.startsWith('-')) { negative = !negative; input = input.slice(1).trim(); }
   if (input.startsWith('+')) input = input.slice(1).trim();
   if (!/^\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?$|^\d+(?:\.\d{1,2})?$/.test(input)) {
-    return fail(row, 'Amount must be a shekel figure with at most two decimal places.');
+    return fail(row, taxWords.t('israeliBankCsv.amountMustBeShekelFigure'));
   }
   const [whole, fraction = ''] = input.replace(/,/g, '').split('.');
-  if (whole.length > 14) return fail(row, 'Amount exceeds the safe cent range.');
+  if (whole.length > 14) return fail(row, taxWords.t('israeliBankCsv.amountExceedsSafeCentRange'));
   const cents = BigInt(whole) * 100n + BigInt(fraction.padEnd(2, '0'));
-  if (cents > BigInt(Number.MAX_SAFE_INTEGER)) return fail(row, 'Amount exceeds the safe cent range.');
+  if (cents > BigInt(Number.MAX_SAFE_INTEGER)) return fail(row, taxWords.t('israeliBankCsv.amountExceedsSafeCentRange'));
   return Number(negative ? -cents : cents);
 }
 
@@ -150,11 +151,11 @@ export function readIsraeliBankCsv(content: string, dateOrder: IsraeliBankDateOr
 
 /** Browser-reported physical start lines follow only rows that produced a transaction. */
 export function readIsraeliBankCsvWithLines(content: string, dateOrder: IsraeliBankDateOrder): IsraeliBankCsvResult & { physicalLines: number[] } {
-  if (dateOrder !== 'dmy' && dateOrder !== 'mdy') throw new Error('Choose the statement date order before uploading the file.');
-  if (content.length > 12_000_000) throw new Error('Bank CSV exceeds the 12 MB import limit.');
+  if (dateOrder !== 'dmy' && dateOrder !== 'mdy') throw new Error(taxWords.t('israeliBankCsv.chooseStatementDateOrderBefore'));
+  if (content.length > 12_000_000) throw new Error(taxWords.t('israeliBankCsv.bankCsvExceeds12Mb'));
   const { rows, lines: starts } = parseCsvWithLines(content);
-  if (rows.length > 50_001) throw new Error('Bank CSV exceeds the 50,000-row preview limit.');
-  if (rows.length < 2) throw new Error('The file has no transaction rows below its header.');
+  if (rows.length > 50_001) throw new Error(taxWords.t('israeliBankCsv.bankCsvExceeds50000'));
+  if (rows.length < 2) throw new Error(taxWords.t('israeliBankCsv.fileHasNoTransactionRows'));
 
   const header = rows[0].map(cell => String(cell ?? ''));
   const date = findColumn(header, HEADERS.date);
@@ -165,15 +166,15 @@ export function readIsraeliBankCsvWithLines(content: string, dateOrder: IsraeliB
   const amount = findColumn(header, HEADERS.amount);
   const balance = findColumn(header, HEADERS.balance);
 
-  if (date < 0) throw new Error('No date column found. Use the manual column mapping for this file.');
-  if (description < 0) throw new Error('No description column found. Use the manual column mapping for this file.');
+  if (date < 0) throw new Error(taxWords.t('israeliBankCsv.noDateColumnFoundUse'));
+  if (description < 0) throw new Error(taxWords.t('israeliBankCsv.noDescriptionColumnFoundUse'));
   const hasTwoColumns = debit >= 0 && credit >= 0;
   const hasSignedAmount = amount >= 0 && !hasTwoColumns;
   if (hasTwoColumns && amount >= 0 && amount !== debit && amount !== credit) {
-    throw new Error('The file has both debit/credit columns and a separate amount column; the layout is ambiguous. Use the manual column mapping.');
+    throw new Error(taxWords.t('israeliBankCsv.fileHasBothDebitCredit'));
   }
   if (!hasTwoColumns && !hasSignedAmount) {
-    throw new Error('Need either debit and credit columns, or one amount column. Use the manual column mapping for this file.');
+    throw new Error(taxWords.t('israeliBankCsv.needEitherDebitCreditColumns'));
   }
 
   const columns: IsraeliBankColumnMap = {
@@ -197,11 +198,11 @@ export function readIsraeliBankCsvWithLines(content: string, dateOrder: IsraeliB
     // A blank line is skipped; anything else with no date must be a recognised summary line.
     if (!dateCell) {
       if (!row.some(value => String(value ?? '').trim()) || isIsraeliSummaryRow(descriptionCell)) continue;
-      return fail(number, 'No date on a row that is not a summary line.');
+      return fail(number, taxWords.t('israeliBankCsv.noDateRowNotSummary'));
     }
     if (isIsraeliSummaryRow(descriptionCell)) {
       // A dated total cannot be told apart from a transaction safely; refuse instead of importing it.
-      return fail(number, 'This looks like a total or balance line, not a transaction.');
+      return fail(number, taxWords.t('israeliBankCsv.looksLikeTotalBalanceLine'));
     }
     const lineDate = parseDateCell(dateCell, dateOrder, number);
     let signed: number;
@@ -210,18 +211,18 @@ export function readIsraeliBankCsvWithLines(content: string, dateOrder: IsraeliB
       const creditRaw = cell(credit);
       const debitCents = israeliAmountCents(debitRaw, number);
       const creditCents = israeliAmountCents(creditRaw, number);
-      if (debitRaw && creditRaw) return fail(number, 'Both a debit and a credit are filled in; the direction is ambiguous.');
-      if (debitRaw && debitCents <= 0) return fail(number, 'A debit must be a positive amount in the debit column.');
-      if (creditRaw && creditCents <= 0) return fail(number, 'A credit must be a positive amount in the credit column.');
-      if (!debitRaw && !creditRaw) return fail(number, 'Neither a debit nor a credit amount is filled in.');
+      if (debitRaw && creditRaw) return fail(number, taxWords.t('israeliBankCsv.bothDebitCreditFilledDirection'));
+      if (debitRaw && debitCents <= 0) return fail(number, taxWords.t('israeliBankCsv.debitMustBePositiveAmount'));
+      if (creditRaw && creditCents <= 0) return fail(number, taxWords.t('israeliBankCsv.creditMustBePositiveAmount'));
+      if (!debitRaw && !creditRaw) return fail(number, taxWords.t('israeliBankCsv.neitherDebitNorCreditAmount'));
       signed = debitRaw ? -debitCents : creditCents;
     } else {
       const amountRaw = cell(amount);
-      if (!amountRaw) return fail(number, 'Missing amount.');
+      if (!amountRaw) return fail(number, taxWords.t('israeliBankCsv.missingAmount'));
       signed = israeliAmountCents(amountRaw, number);
-      if (signed === 0) return fail(number, 'Amount is zero.');
+      if (signed === 0) return fail(number, taxWords.t('israeliBankCsv.amountZero'));
     }
-    if (!descriptionCell) return fail(number, 'Missing transaction description.');
+    if (!descriptionCell) return fail(number, taxWords.t('israeliBankCsv.missingTransactionDescription'));
     const referenceCell = cell(reference);
     physicalLines.push(starts[index]);
     lines.push({
@@ -232,6 +233,6 @@ export function readIsraeliBankCsvWithLines(content: string, dateOrder: IsraeliB
       type: signed < 0 ? 'debit' : 'credit',
     });
   }
-  if (!lines.length) return fail(1, 'No transactions found below the header.');
+  if (!lines.length) return fail(1, taxWords.t('israeliBankCsv.noTransactionsFoundBelowHeader'));
   return { lines, columns, physicalLines };
 }

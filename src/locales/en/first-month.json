@@ -1,0 +1,17 @@
+{
+  "firstMonthChecklist.bank.titleEn": "Connect bank or import a statement",
+  "firstMonthChecklist.bank.summaryEn": "Link a live feed or import a CSV / OFX / QFX bank statement for the month.",
+  "firstMonthChecklist.bank.actionLabelEn": "Open Banking",
+  "firstMonthChecklist.opening-balances.titleEn": "Record opening balances",
+  "firstMonthChecklist.opening-balances.summaryEn": "Enter starting bank, receivable, and payable balances against Opening Balance Equity.",
+  "firstMonthChecklist.opening-balances.actionLabelEn": "Open Transactions",
+  "firstMonthChecklist.first-invoice.titleEn": "Send the first customer invoice",
+  "firstMonthChecklist.first-invoice.summaryEn": "Create and issue an invoice so revenue and accounts receivable post to the ledger.",
+  "firstMonthChecklist.first-invoice.actionLabelEn": "Open Sales",
+  "firstMonthChecklist.first-reconciliation.titleEn": "Complete the first bank reconciliation",
+  "firstMonthChecklist.first-reconciliation.summaryEn": "Match statement lines against posted entries until the difference is zero.",
+  "firstMonthChecklist.first-reconciliation.actionLabelEn": "Open Reconciliation",
+  "firstMonthChecklist.first-vat-report.titleEn": "Review the first VAT or sales-tax report",
+  "firstMonthChecklist.first-vat-report.summaryEn": "Inspect calculation figures for the month before locking the period.",
+  "firstMonthChecklist.first-vat-report.actionLabelEn": "Open Tax Report"
+}

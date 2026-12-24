@@ -1,0 +1,23 @@
+{
+  "contract.unknownCustomFieldExtension": "שדה מותאם לא מוכר \"{key}\" בהרחבה \"{id}\" על {target}",
+  "loader.commandExtensionAlreadyOwned": "הפקודה \"{name}\" בהרחבה \"{id}\" כבר שייכת ל\"{id2}\"",
+  "loader.duplicateExtensionId": "מזהה הרחבה כפול: {id}",
+  "loader.extensionCannotDependItself": "ההרחבה \"{id}\" לא יכולה להיות תלויה בעצמה",
+  "manifest.annualInterest": "% ריבית שנתית",
+  "manifest.estimatesNextInstallmentPrincipalVs": "אומדן הקרן מול הריבית בתשלום הבא, ביחידות משנה של המטבע, בהלוואות עם לוח סילוקין.",
+  "manifest.installment": "תשלום",
+  "manifest.interest": "ריבית",
+  "manifest.loanInstallmentPrincipalInterestSplit": "פיצול תשלום ההלוואה לקרן ולריבית",
+  "manifest.principal": "קרן",
+  "manifest.remainingMonths": "חודשים שנותרו",
+  "manifest.remainingPrincipal": "יתרת הקרן",
+  "runtime.extensionCannotMutateOutsideCommand": "ההרחבה \"{id}\" לא יכולה לשנות את \"{collectionName}\" מחוץ לפקודה",
+  "runtime.extensionCannotPostLedgerEntries": "ההרחבה \"{id}\" לא יכולה לרשום פקודות בספרים מחוץ לפקודה",
+  "runtime.extensionDoesNotOwnCollection": "ההרחבה \"{id}\" אינה הבעלים של האוסף \"{collectionName}\"",
+  "runtime.extensionMayNotReadCollection": "ההרחבה \"{id}\" אינה רשאית לקרוא את האוסף \"{collectionName}\"",
+  "runtime.extensionpostingportHasNotBeenInitialized": "ExtensionPostingPort לא אותחל",
+  "runtime.extensionRecordValueMustBe": "ערך של רשומת הרחבה חייב להיות אובייקט פשוט",
+  "runtime.invalidExtensionStorage": "{label} לא תקין לאחסון ההרחבה",
+  "runtime.invalidKeyExtensionStorage": "מפתח לא תקין לאחסון ההרחבה",
+  "manifest.closingPrincipalAfterPayment": "יתרת הקרן אחרי התשלום: {amount}"
+}

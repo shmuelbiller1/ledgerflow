@@ -4,9 +4,12 @@ import { formatCurrency } from '../../lib/utils';
 import type { StockCheckReport } from '../../server/services/stockClosingService';
 import { RowTable } from '../ui/RowTable';
 import { useReportText } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 /** EG-7: the latest stock closing and the stock checks, read only (GET /api/v1/inventory/stock-closing). */
 export const StockClosingPanel: React.FC<{ workspaceId: string | null | undefined; currency?: string }> = ({ workspaceId, currency }) => {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const [state, setState] = useState<{ key: string; report?: StockCheckReport; error?: string } | null>(null);
   useEffect(() => {
@@ -15,7 +18,7 @@ export const StockClosingPanel: React.FC<{ workspaceId: string | null | undefine
     (async () => {
       const data = await runCommand<StockCheckReport>({ path: `/api/v1/inventory/stock-closing?${new URLSearchParams({ workspaceId })}` });
       // both checks must be present, or the panel would draw a report that says nothing
-      if (!data?.books?.message || !data?.negative?.message) throw new Error('The stock checks could not be read');
+      if (!data?.books?.message || !data?.negative?.message) throw new Error(reportingWords.t('stockClosingPanel.stockChecksCouldNotBe'));
       return data;
     })()
       .then(report => { if (live) setState({ key: workspaceId, report }); })
@@ -41,7 +44,7 @@ export const StockClosingPanel: React.FC<{ workspaceId: string | null | undefine
             <div>
               <p>{reportText('r.closing-of', 'Closing of')} {closing.asOf}{reportText('r.stock-2', ': stock')} {money(closing.stockValueCents)}{reportText('r.inventory-account', ', Inventory account')} {money(closing.inventoryBalanceCents)}{reportText('r.difference', ', difference')} {money(closing.differenceCents)} ({closing.moveCount} {reportText('r.stock-moves-2', 'stock moves).')}</p>
               {closing.complete === false && (
-                <p>{reportText('r.incomplete-the-stock-value-leaves-out', 'Incomplete: the stock value leaves out')} {(closing.incompleteItems || []).map(i => `${i.itemName} (${i.reason || `the history starts with ${i.quantity} units it has no value for`})`).join('; ')}.</p>
+                <p>{reportText('r.incomplete-the-stock-value-leaves-out', 'Incomplete: the stock value leaves out')} {(closing.incompleteItems || []).map(i => `${i.itemName} (${i.reason || t('stockClosingPanel.historyStartsUnitsHasNo', { quantity: i.quantity })})`).join('; ')}.</p>
               )}
               <RowTable
                 rowHeaderColumn={false}
@@ -53,7 +56,7 @@ export const StockClosingPanel: React.FC<{ workspaceId: string | null | undefine
                 bodyClassName=""
                 columns={[
                   { header: reportText('r.item', 'Item'), headClassName: "", cell: (r) => r.itemName },
-                  { header: reportText('r.location', 'Location'), headClassName: "", cell: (r) => r.locationId || 'No location' },
+                  { header: reportText('r.location', 'Location'), headClassName: "", cell: (r) => r.locationId || t('cycleCountReportView.noLocation') },
                   { header: reportText('r.quantity', 'Quantity'), align: 'right', headClassName: "", cell: (r) => r.quantity },
                   { header: reportText('r.value', 'Value'), align: 'right', headClassName: "", cell: (r) => money(r.valueCents) },
                 ]}

@@ -172,8 +172,8 @@ describe('the approval rule in the settings', () => {
     try {
       setWorkspaceField({ invoiceApproval: { enabled: true, thresholdCents: LIMIT, billThresholdCents: BILL_LIMIT } });
       render(<EmailSettings />);
-      assert.ok(screen.getByLabelText(/חשבונות ספק מעל/), 'the label is Hebrew');
-      assert.match(screen.getByText(/ברירת המחדל/).textContent || '', new RegExp(moneyPattern(DEFAULT_BILL_LIMIT_CENTS)),
+      assert.ok(await screen.findByLabelText(/חשבונות ספק מעל/), 'the label is Hebrew, once its column has arrived');
+      assert.match(screen.getByText(/השאירו ריק לברירת המחדל/).textContent || '', new RegExp(moneyPattern(DEFAULT_BILL_LIMIT_CENTS)),
         'the Hebrew hint names the default as money too');
     } finally {
       useUIStore.setState({ language: 'en' });

@@ -14,6 +14,7 @@
 import type { Bill, CreditNote, Invoice, Transaction, VendorCredit } from '../types';
 import { isPostable, lineAmount } from './txFilters';
 import { convertMinorUnits } from './currencyMinorUnits';
+import { booksWords } from '../locales/areas/books-words';
 
 export type PostingIssue = 'missing' | 'duplicate' | 'orphan' | 'amount';
 
@@ -93,10 +94,10 @@ function check(
     const posted = entries.reduce((s, t) => s + postedTotal(t, kind, baseCurrency), 0);
     const expected = NOT_POSTED.has(String(doc.status)) || (doc.amountCents || 0) <= 0 ? 0 : expectedTotal(kind, doc, baseCurrency);
     const base = { kind, id: doc.id, number: doc.number || doc.id, party: doc.party || '', expectedCents: expected, postedCents: posted };
-    if (expected > 0 && entries.length === 0) out.push({ ...base, issue: 'missing', detail: 'Not in the ledger' });
-    else if (expected === 0 && entries.length > 0) out.push({ ...base, issue: 'orphan', detail: `Still in the ledger although it is ${doc.status}` });
-    else if (entries.length > 1) out.push({ ...base, issue: 'duplicate', detail: `In the ledger ${entries.length} times` });
-    else if (expected > 0 && posted !== expected) out.push({ ...base, issue: 'amount', detail: 'The ledger amount differs from the document' });
+    if (expected > 0 && entries.length === 0) out.push({ ...base, issue: 'missing', detail: booksWords.t('postingCheck.notLedger') });
+    else if (expected === 0 && entries.length > 0) out.push({ ...base, issue: 'orphan', detail: booksWords.t('postingCheck.stillLedgerAlthough', { status: String(doc.status) }) });
+    else if (entries.length > 1) out.push({ ...base, issue: 'duplicate', detail: booksWords.t('postingCheck.ledgerTimes', { count: entries.length }) });
+    else if (expected > 0 && posted !== expected) out.push({ ...base, issue: 'amount', detail: booksWords.t('postingCheck.ledgerAmountDiffersFromDocument') });
   }
   return out;
 }

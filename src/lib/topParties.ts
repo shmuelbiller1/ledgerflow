@@ -13,6 +13,7 @@
 import { partyPeriodSummary, type PartyPeriodInput } from './partyPeriodSummary';
 import { validCustomReportPeriod, type CustomReportPeriod } from './reportCustomPeriod';
 import { monthsBetween, monthRange } from './grossMarginByGroup';
+import { appHelpWords } from '../locales/areas/app-help';
 
 export interface TopPartyRow {
   id: string;
@@ -102,7 +103,7 @@ export function topPartiesCsvHeaders(kind: 'customer' | 'vendor', months: string
   const who = kind === 'customer' ? 'Customer' : 'Vendor';
   const verb = kind === 'customer' ? 'Invoiced' : 'Billed';
   return [who, `${verb} in period (minor units)`, 'Paid in period (minor units)', 'Credited in period (minor units)',
-    'Balance at period end (minor units)', ...months.map(m => `${verb} ${m} (minor units)`)];
+    'Balance at period end (minor units)', ...months.map(m => kind === 'customer' ? appHelpWords.t('topParties.invoicedMinorUnits', { m }) : appHelpWords.t('topParties.billedMinorUnits', { m }))];
 }
 
 export function topPartiesCsvRows(rows: readonly TopPartyRow[]): Array<Array<string | number>> {

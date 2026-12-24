@@ -4,6 +4,7 @@ import { runNamedCommand } from '../../lib/commandByName';
 import { assistantTextIn, useAssistantText } from './assistantText';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import ExpandableSection from '../ui/ExpandableSection';
+import { screenLocale } from '../../lib/monthTitle';
 
 type Settings = { enabled: boolean; compressAfterDays: 1 | 7 | 30; budgetTokens: 8000 | 16000 | 32000 };
 type Memory = { settings: Settings; savedMessages: number; extraTokensPerQuestion: { minTokens: number; maxTokens: number }; retentionDays: number };
@@ -73,7 +74,7 @@ export function FloMemorySettings({ base, workspaceId }: { base: string; workspa
         {t('Remember conversations across sessions')}
       </label>
       <p>{t("Off by default. When on, your questions and Flo's answers in this workspace are saved for you only, so you can say “continue what we were doing yesterday”. Remembered messages are history, not permission: every change still needs your review. Keys and card numbers are removed before saving. Messages are kept {days} days.", { days: memory?.retentionDays ?? 365 })}</p>
-      {memory && <p>{t('Cost: each question may send up to about {tokens} extra tokens of history, which uses more AI credits. Shortening old messages happens on the server without an AI call, so it costs nothing extra.', { tokens: memory.extraTokensPerQuestion.maxTokens.toLocaleString() })}</p>}
+      {memory && <p>{t('Cost: each question may send up to about {tokens} extra tokens of history, which uses more AI credits. Shortening old messages happens on the server without an AI call, so it costs nothing extra.', { tokens: memory.extraTokensPerQuestion.maxTokens.toLocaleString(screenLocale()) })}</p>}
       {s && <div className="flex flex-wrap gap-4">
         <label htmlFor={`${id}-days`} className="flex items-center gap-2">{t('Shorten messages older than')}
           <select id={`${id}-days`} value={s.compressAfterDays} disabled={busy} onChange={e => save({ ...s, compressAfterDays: Number(e.target.value) as Settings['compressAfterDays'] })}

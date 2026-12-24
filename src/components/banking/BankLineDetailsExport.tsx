@@ -11,6 +11,8 @@ import { isCollectionCapped } from '../../lib/ledgerCollections';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useUIStore } from '../../stores/useUIStore';
+import { bankingWords } from '../../locales/areas/banking';
+import { useArea } from '../../locales/useArea';
 
 /** What the file reads; it is offered only once these are current for the open books (R-8 readiness). */
 const COLLECTIONS = ['bankLines', 'accounts'] as const;
@@ -23,6 +25,7 @@ const COLLECTIONS = ['bankLines', 'accounts'] as const;
  * says so and the file name says "loaded-lines-only". With no bank line there is nothing to export, and no button.
  */
 export default function BankLineDetailsExport() {
+  const t = useArea(bankingWords);
   useLedgerCollections('bankLines', 'accounts');
   const { current, ready, health } = useCurrentReportReadiness(COLLECTIONS);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
@@ -52,6 +55,6 @@ export default function BankLineDetailsExport() {
       <Download className="h-4 w-4" aria-hidden="true" />
       <span>{text('action.exportBankLineDetails', 'Export bank line details')}</span>
     </button>
-    <CappedCollectionsNote testId="bank-line-details-capped" keys={['bankLines']} what="the bank line details file" className="w-full text-sm text-[var(--muted)]" />
+    <CappedCollectionsNote testId="bank-line-details-capped" keys={['bankLines']} what={t('bankLineDetailsExport.bankLineDetailsFile')} className="w-full text-sm text-[var(--muted)]" />
   </div>;
 }

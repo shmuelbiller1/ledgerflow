@@ -4,6 +4,8 @@ import type { RequestUser } from '../auth/requestUser';
 import { isWorkspaceMemberData, type Transaction } from '../db/firestore';
 import { writeServerAuditLog } from '../services/auditLogService';
 import { sendSupportNotification } from '../services/emailService';
+import { personLanguage } from '../services/noticeWords';
+import { emailsWords } from '../../locales/both/emails';
 import { deferEffects } from '../services/sandboxEffects';
 import { CommandRefusal } from '../utils/commandExecutor';
 import { COMMAND_ROLES, type CommandContext, type CommandDefinition } from './types';
@@ -57,8 +59,9 @@ async function moveTarget(ctx: ReadContext, id: string, tx?: Transaction) {
 async function notifyOpener(db: CommandContext['db'], ticket: SupportTicket, body: string) {
   try {
     const opener = (await db.collection('users').doc(ticket.uid).get()).data();
+    const language = personLanguage(opener);
     if (opener?.email) await sendSupportNotification({
-      toEmail: String(opener.email), subject: `Support Update: ${ticket.subject}`, ticketSubject: ticket.subject, messageBody: body,
+      toEmail: String(opener.email), subject: emailsWords.t('supportReply.subject', { subject: ticket.subject }, language), ticketSubject: ticket.subject, messageBody: body, language,
     });
   } catch {
     // The message is already committed. Do not log the address, body, or a provider response.

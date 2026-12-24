@@ -1,11 +1,14 @@
-/** #1335 B7: where a workspace's plan comes from, in the same words on every customer and administrator screen. */
-const SOURCE_TEXT: Record<string, string> = {
-  paid_subscription: 'paid subscription',
-  platform_grant: 'platform grant',
-  plan_override: 'plan override',
-  legacy_bypass: 'legacy billing bypass',
-  grant_baseline: 'grant baseline',
-  default_free: 'default free plan',
-};
+import { settingsAccessWords } from '../locales/areas/settings-access';
 
-export const planSourceText = (source: string): string => SOURCE_TEXT[source] ?? 'source not recorded';
+/** #1335 B7: where a workspace's plan comes from, in the same words on every customer and administrator screen. */
+const SOURCE_WORD = {
+  paid_subscription: 'billingSettings.paidSubscription',
+  platform_grant: 'billingSettings.platformGrant',
+  plan_override: 'billingSettings.planOverride',
+  legacy_bypass: 'billingSettings.legacyBillingBypass',
+  grant_baseline: 'billingSettings.grantBaseline',
+  default_free: 'billingSettings.defaultFreePlan',
+} as const;
+
+export const planSourceText = (source: string): string =>
+  settingsAccessWords.t(source in SOURCE_WORD ? SOURCE_WORD[source as keyof typeof SOURCE_WORD] : 'billingSettings.sourceNotRecorded');

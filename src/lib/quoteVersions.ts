@@ -13,6 +13,7 @@
  */
 import { csvMoneyIn } from './csvExport';
 import type { Estimate } from '../types';
+import { tradeWords } from '../locales/areas/trade-words';
 
 export interface QuoteLineSnapshot {
   itemId?: string;
@@ -129,9 +130,9 @@ export function quoteChangeList(from: QuoteSnapshot | null, to: SnapshotLike, cu
   const changes: QuoteChange[] = [];
   const next = to;
   if (!from) {
-    changes.push({ kind: 'amount', detail: `first version: ${money(next.amountCents)}` });
+    changes.push({ kind: 'amount', detail: tradeWords.t('quoteVersions.firstVersion', { amount: money(next.amountCents) }) });
     for (const line of next.lines) {
-      changes.push({ kind: 'line-added', detail: `line “${line.description}” × ${line.quantity} at ${money(line.unitPriceCents)} = ${money(line.amountCents)}` });
+      changes.push({ kind: 'line-added', detail: tradeWords.t('quoteVersions.line', { description: line.description, quantity: line.quantity, amount: money(line.unitPriceCents), amount2: money(line.amountCents) }) });
     }
     return changes;
   }
@@ -139,30 +140,30 @@ export function quoteChangeList(from: QuoteSnapshot | null, to: SnapshotLike, cu
     const delta = next.amountCents - from.amountCents;
     changes.push({
       kind: 'amount',
-      detail: `amount ${money(from.amountCents)} → ${money(next.amountCents)} (${delta > 0 ? '+' : ''}${money(delta)})`,
+      detail: tradeWords.t('quoteVersions.amount', { amount: money(from.amountCents), amount2: money(next.amountCents), value: delta > 0 ? '+' : '', amount3: money(delta) }),
     });
   }
-  if (from.status !== next.status) changes.push({ kind: 'status', detail: `status ${from.status} → ${next.status}` });
+  if (from.status !== next.status) changes.push({ kind: 'status', detail: tradeWords.t('quoteVersions.status', { status: from.status, status2: next.status }) });
   if ((from.expiryDate || '') !== (next.expiryDate || '')) {
-    changes.push({ kind: 'expiry', detail: `valid until ${from.expiryDate || '—'} → ${next.expiryDate || '—'}` });
+    changes.push({ kind: 'expiry', detail: tradeWords.t('quoteVersions.validUntil', { expiryDate: from.expiryDate || '—', expiryDate2: next.expiryDate || '—' }) });
   }
-  if ((from.notes || '') !== (next.notes || '')) changes.push({ kind: 'notes', detail: `notes ${from.notes ? 'changed' : 'added'}` });
+  if ((from.notes || '') !== (next.notes || '')) changes.push({ kind: 'notes', detail: from.notes ? tradeWords.t('quoteVersions.notesChanged') : tradeWords.t('quoteVersions.notesAdded') });
 
   const before = new Map(from.lines.map((line, index) => [lineKey(line, index), line]));
   const after = new Map(next.lines.map((line, index) => [lineKey(line, index), line]));
   for (const [key, line] of after) {
     const was = before.get(key);
     if (!was) {
-      changes.push({ kind: 'line-added', detail: `line added: “${line.description}” × ${line.quantity} at ${money(line.unitPriceCents)} = ${money(line.amountCents)}` });
+      changes.push({ kind: 'line-added', detail: tradeWords.t('quoteVersions.lineAdded', { description: line.description, quantity: line.quantity, amount: money(line.unitPriceCents), amount2: money(line.amountCents) }) });
     } else if (was.quantity !== line.quantity || was.unitPriceCents !== line.unitPriceCents || was.amountCents !== line.amountCents) {
       changes.push({
         kind: 'line-changed',
-        detail: `line “${line.description}”: × ${was.quantity} at ${money(was.unitPriceCents)} = ${money(was.amountCents)} → × ${line.quantity} at ${money(line.unitPriceCents)} = ${money(line.amountCents)}`,
+        detail: tradeWords.t('quoteVersions.line2', { description: line.description, quantity: was.quantity, amount: money(was.unitPriceCents), amount2: money(was.amountCents), quantity2: line.quantity, amount3: money(line.unitPriceCents), amount4: money(line.amountCents) }),
       });
     }
   }
   for (const [key, line] of before) {
-    if (!after.has(key)) changes.push({ kind: 'line-removed', detail: `line removed: “${line.description}” = ${money(line.amountCents)}` });
+    if (!after.has(key)) changes.push({ kind: 'line-removed', detail: tradeWords.t('quoteVersions.lineRemoved', { description: line.description, amount: money(line.amountCents) }) });
   }
   return changes;
 }
@@ -213,7 +214,7 @@ export function compareQuoteVersions(versions: QuoteVersion[], fromIndex: number
 export function customerVersionLabel(versions: QuoteVersion[]): string | undefined {
   const last = versions.at(-1);
   if (!last) return undefined;
-  return `Version ${versions.length} · recorded ${last.at.slice(0, 10)}`;
+  return tradeWords.t('quoteVersions.versionRecorded', { count: versions.length, at: last.at.slice(0, 10) });
 }
 
 export const QUOTE_VERSIONS_CSV_HEADERS: string[] = ['Version', 'Recorded at', 'Recorded by', 'Amount', 'Valid until', 'Status', 'What changed'];

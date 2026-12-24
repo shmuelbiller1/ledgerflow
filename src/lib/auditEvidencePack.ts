@@ -9,7 +9,7 @@
  * guessing: the audit trail loads the newest 500 entries of the workspace, and another person's
  * authenticator status is not readable from this app.
  */
-import { auditDescription, auditTime } from './auditFormat';
+import { auditTime, recordedDescription } from './auditFormat';
 import { csvMoneyForBook, csvMoneyIn, toCsv } from './csvExport';
 import {
   ACCESS_REVIEW_HEADERS, accessReviewCsvRows, localDay, twoStepLimitNote,
@@ -121,7 +121,7 @@ function text(value: unknown): string {
 }
 
 function descriptionOf(entry: EvidenceEntry): string {
-  return auditDescription(entry);
+  return recordedDescription(entry);
 }
 
 function detailText(entry: EvidenceEntry, key: string): string {

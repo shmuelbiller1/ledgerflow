@@ -11,6 +11,8 @@ import { downloadCsv } from '../../lib/csvExport';
 import ReportTableScroll from './ReportTableScroll';
 import { RowTable } from '../ui/RowTable';
 import { useReportText, fill } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const field = 'min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]';
@@ -51,6 +53,7 @@ export function PurchasePriceVariancePanel({ rows, from = '', to = '', loading =
   partial?: boolean;
   validPeriod?: boolean;
 }) {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const [vendorId, setVendorId] = useState('');
   const [itemSearch, setItemSearch] = useState('');
@@ -90,7 +93,7 @@ export function PurchasePriceVariancePanel({ rows, from = '', to = '', loading =
     <ReportTableScroll>
       <RowTable
         rowClassName="border-b border-[var(--line)]/50"
-        caption={(<>{reportText('r.purchase-price-variance', 'Purchase-price variance')}{from || to ? ` ${fill(reportText('r.from-0-to-1', 'from {0} to {1}'), { 0: from || 'any date', 1: to || 'any date' })}` : ` ${reportText('r.in-the-loaded-bill-history', 'in the loaded bill history')}`}{reportText('r.peer-comparisons-remain-within-currency', '; peer comparisons remain within currency')}</>)}
+        caption={(<>{reportText('r.purchase-price-variance', 'Purchase-price variance')}{from || to ? ` ${fill(reportText('r.from-0-to-1', 'from {0} to {1}'), { 0: from || t('expenseByEmployeeReportView.anyDate'), 1: to || t('expenseByEmployeeReportView.anyDate') })}` : ` ${reportText('r.in-the-loaded-bill-history', 'in the loaded bill history')}`}{reportText('r.peer-comparisons-remain-within-currency', '; peer comparisons remain within currency')}</>)}
         rows={visible}
         rowKey={row => `${row.vendorId}:${row.itemId}:${row.currency}`}
         captionClassName=""
@@ -104,7 +107,7 @@ export function PurchasePriceVariancePanel({ rows, from = '', to = '', loading =
           { header: reportText('r.purchases', 'Purchases'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.purchases },
           { header: reportText('r.units', 'Units'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.units },
           { header: reportText('r.vendor-average', 'Vendor average'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => formatCurrency(row.averageUnitCents, row.currency) },
-          { header: reportText('r.peer-median', 'Peer median'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.peerMedianUnitCents === undefined ? 'No peer baseline' : formatCurrency(row.peerMedianUnitCents, row.currency) },
+          { header: reportText('r.peer-median', 'Peer median'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.peerMedianUnitCents === undefined ? t('purchasePriceVarianceReportView.noPeerBaseline') : formatCurrency(row.peerMedianUnitCents, row.currency) },
           { header: reportText('r.variance', 'Variance'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.varianceUnitCents === undefined ? '—' : `${formatCurrency(row.varianceUnitCents, row.currency)} ${row.varianceUnitCents > 0 ? '(higher)' : row.varianceUnitCents < 0 ? '(lower)' : '(same)'}` },
           { header: reportText('r.variance-3', 'Variance %'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.variancePercent === undefined ? '—' : `${row.variancePercent > 0 ? '+' : ''}${row.variancePercent.toFixed(2)}%` },
         ]}

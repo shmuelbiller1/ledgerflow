@@ -12,6 +12,7 @@ import { isArchivedParty } from './contacts';
 import { extractEmbeddedDocumentText } from './documentLibrary';
 import { parseReceiptAmount } from './snapReceipt';
 import { MAX_RECEIPT_BYTES } from './snapReceipt';
+import { importWords } from '../locales/areas/import-words';
 
 const ALLOWED_RECEIPT_MIMES = new Set(['application/pdf', 'image/png', 'image/jpeg', 'image/webp']);
 const EXT_TO_MIME: Record<string, string> = {
@@ -499,7 +500,7 @@ export function parseReceiptEmail(
     }
 
     if (leaf.disposition === 'inline' && leaf.contentType.startsWith('image/')) {
-      skippedAttachments.push({ filename: leaf.filename || 'inline image', reason: 'Inline image is not a receipt attachment' });
+      skippedAttachments.push({ filename: leaf.filename || importWords.t('receiptEmailParser.inlineImage'), reason: importWords.t('receiptEmailParser.inlineImageNotReceiptAttachment') });
       continue;
     }
 
@@ -514,7 +515,7 @@ export function parseReceiptEmail(
     const safeFilename = sanitizeAttachmentFilename(leaf.filename, EXT_TO_MIME[ext] ? ext : 'pdf');
 
     if (!ALLOWED_RECEIPT_MIMES.has(normalizedMime)) {
-      skippedAttachments.push({ filename: safeFilename, reason: `Unsupported attachment type (${leaf.contentType || 'unknown'})` });
+      skippedAttachments.push({ filename: safeFilename, reason: importWords.t('receiptEmailParser.unsupportedAttachmentType', { contentType: leaf.contentType || 'unknown' }) });
       continue;
     }
 
@@ -525,15 +526,15 @@ export function parseReceiptEmail(
         : new TextEncoder().encode(leaf.body);
 
     if (!bytes || bytes.length === 0) {
-      skippedAttachments.push({ filename: safeFilename, reason: 'Attachment could not be decoded or is empty' });
+      skippedAttachments.push({ filename: safeFilename, reason: importWords.t('receiptEmailParser.attachmentCouldNotBeDecoded') });
       continue;
     }
     if (bytes.length > MAX_RECEIPT_BYTES) {
-      skippedAttachments.push({ filename: safeFilename, reason: 'Attachment exceeds the 700 KB receipt limit' });
+      skippedAttachments.push({ filename: safeFilename, reason: importWords.t('receiptEmailParser.attachmentExceeds700KbReceipt') });
       continue;
     }
     if (!hasValidReceiptSignature(normalizedMime, bytes)) {
-      skippedAttachments.push({ filename: safeFilename, reason: 'Attachment content does not match its PDF/image signature' });
+      skippedAttachments.push({ filename: safeFilename, reason: importWords.t('receiptEmailParser.attachmentContentDoesNotMatch') });
       continue;
     }
 

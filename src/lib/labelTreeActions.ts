@@ -4,6 +4,9 @@ import { assertSameSession, defaultDimensionNodeAdapter, type DimensionNodeActio
 import { updateDimensionNodeDescription } from './dimensionUtils';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { parentProblem } from './labelTree';
+import { recordWords } from '../locales/areas/record-words';
+import { shellWords } from '../locales/areas/shell-words';
+import { recordShared } from '../locales/areas/record-shared';
 
 const norm = (value: string) => value.normalize('NFC').toLowerCase().trim();
 
@@ -12,7 +15,7 @@ export async function setLabelCurrencyInline(
   dimensionId: string, nodeId: string, currency: string | null, adapter: DimensionNodeActionAdapter = defaultDimensionNodeAdapter,
 ): Promise<void> {
   const session = adapter.session();
-  if (!session?.canWriteNodes) throw new Error('Your workspace role cannot edit dimension labels.');
+  if (!session?.canWriteNodes) throw new Error(shellWords.t('dimensionNodeActions.yourWorkspaceRoleCannotEdit'));
   await adapter.updateNode(session.workspaceId, dimensionId, nodeId, { defaultCurrency: currency, updatedAt: new Date().toISOString() });
   assertSameSession(adapter, session);
   adapter.setNodes(adapter.getNodes().map((n: DimensionNode) =>
@@ -37,7 +40,7 @@ export function setDimensionNodeParentInline(
   partial: () => boolean = () => Boolean(useLedgerStore.getState().truncatedCollections.dimensionNodes),
 ): Promise<void> {
   if (partial()) {
-    return Promise.reject(new Error('This workspace has more label values than were loaded, so parents can\'t be checked for loops. Parents can\'t be changed here yet.'));
+    return Promise.reject(new Error(recordWords.t('labelTreeActions.workspaceHasMoreLabelValues')));
   }
   // the session is taken when the change is asked for: a change still queued when the workspace
   // or user changes is refused, never written into the new workspace
@@ -54,17 +57,17 @@ async function writeParent(
   dimensionId: string, nodeId: string, parentId: string | null, rename: string | undefined, adapter: DimensionNodeActionAdapter,
   session: ReturnType<DimensionNodeActionAdapter['session']>,
 ): Promise<void> {
-  if (!session?.canWriteNodes) throw new Error('Your workspace role cannot edit dimension labels.');
+  if (!session?.canWriteNodes) throw new Error(shellWords.t('dimensionNodeActions.yourWorkspaceRoleCannotEdit'));
   assertSameSession(adapter, session);
   const nodes = adapter.getNodes();
   const problem = parentProblem(nodes, dimensionId, nodeId, parentId);
   if (problem) throw new Error(problem);
   const description = rename?.trim();
-  if (rename !== undefined && !description) throw new Error('Enter a label name.');
+  if (rename !== undefined && !description) throw new Error(shellWords.t('dimensionNodeActions.enterLabelName'));
   const sameLabel = (n: DimensionNode) => norm(n.dimensionId) === norm(dimensionId);
   const current = nodes.find(n => n.id === nodeId && sameLabel(n));
   if (description && nodes.some(n => sameLabel(n) && n.id !== nodeId && n.status !== 'archived' && norm(n.description) === norm(description))) {
-    throw new Error(`Another value already uses "${description}".`);
+    throw new Error(recordShared.t('labelTreeActions.anotherValueAlreadyUses', { description }));
   }
   // the old name stays an alias, so entries and rules that stored it by name still find this value
   const renamed = description && current ? updateDimensionNodeDescription([current], nodeId, dimensionId, description)[0] : undefined;

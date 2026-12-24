@@ -7,6 +7,8 @@ import { useUIStore } from '../../stores/useUIStore';
 import { isIncomeAccount } from '../../lib/accountUtils';
 import { createRetryableLazy } from '../../lib/lazyWithRetry';
 import { LazyOverlayBoundary } from '../ui/LazyOverlayBoundary';
+import { layoutWords } from '../../locales/areas/layout';
+import { useArea } from '../../locales/useArea';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 // Retryable lazy loading of on-demand global overlay dialogs so offline/chunk failures never unmount the workspace
@@ -63,6 +65,7 @@ interface CommandPortalProps {
 
 /** Global modal portal mounting quick-entry, import, migration, template, and diagnostic overlays with isolated error boundaries. */
 export default function CommandPortal({ modals, handlers }: CommandPortalProps) {
+  const words = useArea(layoutWords);
   const transactions = useLedgerStore(state => state.transactions);
   const accounts = useLedgerStore(state => state.accounts);
   const projects = useLedgerStore(state => state.projects);
@@ -85,7 +88,7 @@ export default function CommandPortal({ modals, handlers }: CommandPortalProps) 
       <RecordDetailsLauncher />
       {modals.quickEntry && (
         <LazyOverlayBoundary
-          label="Quick entry"
+          label={words('commandPortal.quickEntry')}
           onDismiss={handlers.closeQuickEntry}
           onRetry={() => useUIStore.getState().setQuickEntryOpen(true)}
         >
@@ -103,7 +106,7 @@ export default function CommandPortal({ modals, handlers }: CommandPortalProps) 
       )}
       {modals.qboMigration && (
         <LazyOverlayBoundary
-          label="QBO migration wizard"
+          label={words('commandPortal.qboMigrationWizard')}
           onDismiss={handlers.closeQBOMigration}
           onRetry={() =>
             (useUIStore.getState() as ReturnType<typeof useUIStore.getState> & { setQBOMigrationOpen(value: boolean): void }).setQBOMigrationOpen(true)
@@ -117,7 +120,7 @@ export default function CommandPortal({ modals, handlers }: CommandPortalProps) 
       )}
       {modals.importer && (
         <LazyOverlayBoundary
-          label="Statement importer"
+          label={words('commandPortal.statementImporter')}
           onDismiss={handlers.closeImporter}
           onRetry={() => useUIStore.getState().setImporterOpen(true)}
         >
@@ -135,7 +138,7 @@ export default function CommandPortal({ modals, handlers }: CommandPortalProps) 
       )}
       {modals.aiBlueprint && (
         <LazyOverlayBoundary
-          label="AI blueprint"
+          label={words('commandPortal.aiBlueprint')}
           onDismiss={handlers.closeAIBlueprint}
           onRetry={() => useUIStore.getState().setAIBlueprintOpen(true)}
         >
@@ -148,7 +151,7 @@ export default function CommandPortal({ modals, handlers }: CommandPortalProps) 
       )}
       {modals.template && (
         <LazyOverlayBoundary
-          label="Template selector"
+          label={words('commandPortal.templateSelector')}
           onDismiss={handlers.closeTemplate}
           onRetry={() => useUIStore.getState().setTemplateSelectorOpen(true)}
         >
@@ -165,7 +168,7 @@ export default function CommandPortal({ modals, handlers }: CommandPortalProps) 
       )}
       {modals.commandCenter && (
         <LazyOverlayBoundary
-          label="AI command center"
+          label={words('commandPortal.aiCommandCenter')}
           onDismiss={handlers.closeCommandCenter}
           onRetry={() => useUIStore.getState().setCommandCenterOpen(true)}
         >
@@ -179,7 +182,7 @@ export default function CommandPortal({ modals, handlers }: CommandPortalProps) 
       )}
       {modals.converter && (
         <LazyOverlayBoundary
-          label="Currency converter"
+          label={words('commandPortal.currencyConverter')}
           onDismiss={handlers.closeConverter}
           onRetry={() => useUIStore.getState().setConverterOpen(true)}
         >
@@ -192,7 +195,7 @@ export default function CommandPortal({ modals, handlers }: CommandPortalProps) 
       )}
       {modals.healthCheck && (
         <LazyOverlayBoundary
-          label="System health check"
+          label={words('commandPortal.systemHealthCheck')}
           onDismiss={handlers.closeHealthCheck}
           onRetry={() => useUIStore.getState().setHealthCheckOpen(true)}
         >
@@ -204,7 +207,7 @@ export default function CommandPortal({ modals, handlers }: CommandPortalProps) 
       )}
       {modals.entanglement && (
         <LazyOverlayBoundary
-          label="Document entanglement"
+          label={words('commandPortal.documentEntanglement')}
           onDismiss={handlers.closeEntanglement}
           onRetry={() => useUIStore.getState().setEntanglementOpen(true)}
         >
@@ -212,7 +215,7 @@ export default function CommandPortal({ modals, handlers }: CommandPortalProps) 
             isOpen={modals.entanglement}
             onClose={handlers.closeEntanglement}
             onVerify={() => {
-              toast.success("Document structure verified and entangled with ledger.");
+              toast.success(words('commandPortal.documentStructureVerifiedEntangledLedger'));
               handlers.closeEntanglement();
             }}
           />
@@ -220,7 +223,7 @@ export default function CommandPortal({ modals, handlers }: CommandPortalProps) 
       )}
       {modals.architecture && (
         <LazyOverlayBoundary
-          label="System architecture"
+          label={words('commandPortal.systemArchitecture')}
           onDismiss={handlers.closeArchitecture}
           onRetry={() => useUIStore.getState().setArchitectureOpen(true)}
         >

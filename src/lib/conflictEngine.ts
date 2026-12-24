@@ -1,3 +1,4 @@
+import { appHelpWords } from '../locales/areas/app-help';
 export interface VersionedEntity {
   id: string;
   updatedAt?: string;
@@ -26,7 +27,7 @@ export function checkVersionConflict<T extends VersionedEntity>(
         hasConflict: true,
         serverEntity,
         clientEntity,
-        reason: 'Server document has been modified since client read'
+        reason: appHelpWords.t('conflictEngine.serverDocumentHasBeenModified')
       };
     }
   }
@@ -37,7 +38,7 @@ export function checkVersionConflict<T extends VersionedEntity>(
         hasConflict: true,
         serverEntity,
         clientEntity,
-        reason: 'Client version is behind server version'
+        reason: appHelpWords.t('conflictEngine.clientVersionBehindServerVersion')
       };
     }
   }

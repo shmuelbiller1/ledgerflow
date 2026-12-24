@@ -1,17 +1,18 @@
 import { API_KEY_SCOPE_IDS, type ApiKeyScope } from '../../lib/apiScopes';
+import { apiHubWords } from '../../locales/areas/api-hub';
 
 const SCOPE_DETAILS: Record<ApiKeyScope, { label: string; desc: string }> = {
-  'read:transactions': { label: 'Read Transactions', desc: 'Allows querying and reading financial ledger transactions and journal entries.' },
-  'write:transactions': { label: 'Write Transactions', desc: 'Allows creating, modifying, and voiding journal entries.' },
-  'read:projects': { label: 'Read Projects', desc: 'Allows querying project codes, tags, and cost centers.' },
-  'write:projects': { label: 'Write Projects', desc: 'Allows creating and managing project codes and dimensional tags.' },
-  'read:ledger': { label: 'Read Chart of Accounts', desc: 'Allows reading account hierarchies, balances, and classifications.' },
-  'write:ledger': { label: 'Write Chart of Accounts', desc: 'Allows creating and structuring accounts and ledger rules.' },
-  'read:workspaces': { label: 'Read Workspaces', desc: 'Allows accessing workspace metadata, tax profile, and currency settings.' },
-  'write:customers': { label: 'Write Customers', desc: 'Allows creating and updating customer contact profiles; it does not grant invoice or payment access.' },
-  'write:vendors': { label: 'Write Vendors', desc: 'Allows creating and updating vendor contact profiles; it does not grant bill or payment access.' },
-  'write:rules': { label: 'Write Automation Rules', desc: 'Allows creating and updating workspace automation rules; applying them to ledger entries still requires the transaction writer.' },
-  'brain:analyze': { label: 'Brain / AI Analysis', desc: 'Allows calling Bayesian classification and AI analysis endpoints.' },
+  'read:transactions': { get label() { return apiHubWords.t('apiHubShared.readTransactions'); }, get desc() { return apiHubWords.t('apiHubShared.allowsQueryingReadingFinancialLedger'); } },
+  'write:transactions': { get label() { return apiHubWords.t('apiHubShared.writeTransactions'); }, get desc() { return apiHubWords.t('apiHubShared.allowsCreatingModifyingVoidingJournal'); } },
+  'read:projects': { get label() { return apiHubWords.t('apiHubShared.readProjects'); }, get desc() { return apiHubWords.t('apiHubShared.allowsQueryingProjectCodesTags'); } },
+  'write:projects': { get label() { return apiHubWords.t('apiHubShared.writeProjects'); }, get desc() { return apiHubWords.t('apiHubShared.allowsCreatingManagingProjectCodes'); } },
+  'read:ledger': { get label() { return apiHubWords.t('apiHubShared.readChartAccounts'); }, get desc() { return apiHubWords.t('apiHubShared.allowsReadingAccountHierarchiesBalances'); } },
+  'write:ledger': { get label() { return apiHubWords.t('apiHubShared.writeChartAccounts'); }, get desc() { return apiHubWords.t('apiHubShared.allowsCreatingStructuringAccountsLedger'); } },
+  'read:workspaces': { get label() { return apiHubWords.t('apiHubShared.readWorkspaces'); }, get desc() { return apiHubWords.t('apiHubShared.allowsAccessingWorkspaceMetadataTax'); } },
+  'write:customers': { get label() { return apiHubWords.t('apiHubShared.writeCustomers'); }, get desc() { return apiHubWords.t('apiHubShared.allowsCreatingUpdatingCustomerContact'); } },
+  'write:vendors': { get label() { return apiHubWords.t('apiHubShared.writeVendors'); }, get desc() { return apiHubWords.t('apiHubShared.allowsCreatingUpdatingVendorContact'); } },
+  'write:rules': { get label() { return apiHubWords.t('apiHubShared.writeAutomationRules'); }, get desc() { return apiHubWords.t('apiHubShared.allowsCreatingUpdatingWorkspaceAutomation'); } },
+  'brain:analyze': { get label() { return apiHubWords.t('apiHubShared.brainAiAnalysis'); }, get desc() { return apiHubWords.t('apiHubShared.allowsCallingBayesianClassificationAi'); } },
 };
 
 export const AVAILABLE_SCOPES = API_KEY_SCOPE_IDS.map(id => ({ id, ...SCOPE_DETAILS[id] }));

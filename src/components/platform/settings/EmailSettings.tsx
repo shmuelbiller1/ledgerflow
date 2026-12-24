@@ -14,9 +14,10 @@ import type { EmailTemplateKey, EmailTemplates, TemplateLanguage } from '../../.
 import { normalizeReminderSettings } from '../../../lib/reminders';
 import { approvalLimitUnits, normalizeInvoiceApproval, normalizePoApproval, parseApprovalLimit } from '../../../lib/invoiceApproval';
 import { DEFAULT_BILL_LIMIT_CENTS } from '../../../lib/billApproval';
-import { useUiLanguage } from '../../../lib/i18n/useUiLanguage';
 import { getCurrencyDivisor, parseAmountToCents } from '../../../lib/moneyFormat';
 import { formatCurrency } from '../../../lib/utils';
+import { settingsWords } from '../../../locales/areas/settings';
+import { useArea } from '../../../locales/useArea';
 
 /**
  * Settings → Emails & Reminders: the texts of the emails sent to customers (K-08, A-132 per-language
@@ -73,6 +74,7 @@ export default function EmailSettings() {
 
 /** Workspace email templates, automatic payment reminders, and invoice/PO approval rules editor. */
 function EmailSettingsContent({ scopeVersion }: { scopeVersion: React.RefObject<number> }) {
+  const t = useArea(settingsWords);
   const formId = useId();
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const setWorkspaces = useAuthStore(s => s.setWorkspaces);
@@ -104,8 +106,6 @@ function EmailSettingsContent({ scopeVersion }: { scopeVersion: React.RefObject<
     return () => mounted.current && scopeVersion.current === version && useAuthStore.getState().user?.uid === user?.uid
       && useAuthStore.getState().currentWorkspaceId === currentWorkspaceId && useAuthStore.getState().isGuest === isGuest;
   };
-  const language = useUiLanguage();
-  const he = language === 'he';
 
   const savedTemplatesJson = JSON.stringify(workspace?.emailTemplates || {});
   const savedReminders = normalizeReminderSettings(workspace?.reminderSettings);
@@ -143,7 +143,7 @@ function EmailSettingsContent({ scopeVersion }: { scopeVersion: React.RefObject<
       clearDirtyTracking(sectionContainer ?? null);
       toast.success(message);
     } catch {
-      if (sameSession()) toast.error('Could not save (owners and accountants can change these settings).');
+      if (sameSession()) toast.error(t('emailSettings.couldNotSaveOwnersAccountants'));
     } finally {
       busy.current = false;
       if (sameSession()) setSaving(false);
@@ -205,11 +205,9 @@ function EmailSettingsContent({ scopeVersion }: { scopeVersion: React.RefObject<
     setPoLimitText(approvalLimitUnits(poNext.thresholdCents, workspace?.currency));
     setBillLimitText(billLimitUnits(settings.billThresholdCents ?? 0, workspace?.currency));
     const billSentence = settings.billThresholdCents
-      ? ` Bills over ${formatCurrency(settings.billThresholdCents, workspace?.currency)} wait for an owner or an accountant.`
-      : includeBill ? ` Bills over ${formatCurrency(DEFAULT_BILL_LIMIT_CENTS, workspace?.currency)} (the default) wait for an owner or an accountant.` : '';
-    void save({ invoiceApproval: settings }, settings.enabled
-      ? `Invoices over ${formatCurrency(settings.thresholdCents, workspace?.currency)} now wait for an owner's or an accountant's approval before they are emailed.${billSentence}`
-      : `Approval rules saved.${billSentence}`, approvalRulesRef.current);
+      ? ` ${t('emailSettings.billsOverWaitOwnerAccountant', { amount: formatCurrency(settings.billThresholdCents, workspace?.currency) })}`
+      : includeBill ? ` ${t('emailSettings.billsOverDefaultWaitOwner', { amount: formatCurrency(DEFAULT_BILL_LIMIT_CENTS, workspace?.currency) })}` : '';
+    void save({ invoiceApproval: settings }, t(settings.enabled ? 'emailSettings.invoicesOverNowWaitOwners' : 'emailSettings.approvalRulesSaved', { amount: formatCurrency(settings.thresholdCents, workspace?.currency), billSentence }), approvalRulesRef.current);
   };
 
   const saveReminders = () => {
@@ -217,7 +215,7 @@ function EmailSettingsContent({ scopeVersion }: { scopeVersion: React.RefObject<
     const settings = normalizeReminderSettings({ enabled: reminders.enabled, daysAfterDue: days, thankYou: reminders.thankYou, monthlyStatements: reminders.monthlyStatements });
     setReminders(settings);
     setDaysText(settings.daysAfterDue.join(', '));
-    void save({ reminderSettings: settings }, `${settings.enabled ? `Reminders on: ${settings.daysAfterDue.join(', ')} days after the due date.` : 'Automatic reminders are off.'} ${settings.thankYou ? 'Thank-you emails on.' : 'No thank-you emails.'} ${settings.monthlyStatements ? 'Monthly statements on.' : ''}`.trim(), remindersSectionRef.current);
+    void save({ reminderSettings: settings }, `${settings.enabled ? t('emailSettings.remindersDaysAfterDueDate', { daysAfterDue: settings.daysAfterDue.join(', ') }) : t('emailSettings.automaticRemindersOff')} ${settings.thankYou ? t('emailSettings.thankYouEmails') : t('emailSettings.noThankYouEmails')} ${settings.monthlyStatements ? t('emailSettings.monthlyStatements') : ''}`.trim(), remindersSectionRef.current);
   };
 
   const langDefault = defaultTemplateForLanguage(key, lang);
@@ -230,11 +228,11 @@ function EmailSettingsContent({ scopeVersion }: { scopeVersion: React.RefObject<
           <div className="flex items-center gap-3">
             <Mail className="w-5 h-5 text-[var(--brass-text)]" aria-hidden="true" />
             <div>
-              <h2 id={`${formId}-email-templates`} className="text-lg font-bold text-[var(--text)]">Email templates</h2>
-              <p className="text-xs text-[var(--muted)]">The text of the emails your customers receive, with per-language variants. A plain-text version is always sent with it.</p>
+              <h2 id={`${formId}-email-templates`} className="text-lg font-bold text-[var(--text)]">{t('emailSettings.emailTemplates')}</h2>
+              <p className="text-xs text-[var(--muted)]">{t('emailSettings.textEmailsYourCustomersReceive')}</p>
             </div>
           </div>
-          <div className="flex items-center gap-1.5" role="group" aria-label="Template language">
+          <div className="flex items-center gap-1.5" role="group" aria-label={t('emailSettings.templateLanguage')}>
             {TEMPLATE_LANGUAGES.map(code => (
               <button
                 key={code}
@@ -249,7 +247,7 @@ function EmailSettingsContent({ scopeVersion }: { scopeVersion: React.RefObject<
           </div>
         </div>
 
-        <div className="flex gap-2 flex-wrap" role="tablist" aria-label="Email templates">
+        <div className="flex gap-2 flex-wrap" role="tablist" aria-label={t('emailSettings.emailTemplates')}>
           {EMAIL_TEMPLATE_KEYS.map(k => (
             <button key={k} type="button" role="tab" aria-selected={key === k} onClick={() => setKey(k)}
               className={`option-state min-h-11 px-3 py-1.5 rounded-lg text-xs font-semibold border ${key === k ? '' : 'border-[var(--line)] text-[var(--muted)]'}`}>
@@ -261,33 +259,33 @@ function EmailSettingsContent({ scopeVersion }: { scopeVersion: React.RefObject<
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div className="space-y-3">
             <div>
-              <label htmlFor={`${formId}-tpl-subject`} className="block text-xs font-semibold text-[var(--text)] mb-1">Subject ({TEMPLATE_LANGUAGE_LABELS[lang]})</label>
+              <label htmlFor={`${formId}-tpl-subject`} className="block text-xs font-semibold text-[var(--text)] mb-1">{t('emailSettings.subject', { templateLanguageLabels: TEMPLATE_LANGUAGE_LABELS[lang] })}</label>
               <input id={`${formId}-tpl-subject`} dir={lang === 'he' ? 'rtl' : 'ltr'} maxLength={MAX_SUBJECT} disabled={!canEdit}
                 value={rawDraftValue?.subject ?? langDefault.subject}
                 onChange={e => editTemplate('subject', e.target.value)} className={['input-field', inputClass].filter(Boolean).join(' ')} />
             </div>
             <div>
-              <label htmlFor={`${formId}-tpl-body`} className="block text-xs font-semibold text-[var(--text)] mb-1">Text ({TEMPLATE_LANGUAGE_LABELS[lang]})</label>
+              <label htmlFor={`${formId}-tpl-body`} className="block text-xs font-semibold text-[var(--text)] mb-1">{t('emailSettings.text', { templateLanguageLabels: TEMPLATE_LANGUAGE_LABELS[lang] })}</label>
               <textarea id={`${formId}-tpl-body`} dir={lang === 'he' ? 'rtl' : 'ltr'} rows={12} maxLength={MAX_BODY} disabled={!canEdit}
                 value={rawDraftValue?.body ?? langDefault.body}
                 onChange={e => editTemplate('body', e.target.value)} className={`input-field ${inputClass} font-mono text-xs`} />
             </div>
-            <p className="text-xs text-[var(--muted)]">You can use: {PLACEHOLDERS.map(p => `{{${p}}}`).join(' ')}</p>
-            {unknown.length > 0 && <p className="text-xs text-[var(--neg)]" role="alert">Unknown: {unknown.map(p => `{{${p}}}`).join(', ')} (it will be sent as written)</p>}
+            <p className="text-xs text-[var(--muted)]">{t('emailSettings.youCanUse', { placeholders: PLACEHOLDERS.map(p => `{{${p}}}`).join(' ') })}</p>
+            {unknown.length > 0 && <p className="text-xs text-[var(--neg)]" role="alert">{t('emailSettings.unknownWillBeSentAs', { unknown: unknown.map(p => `{{${p}}}`).join(', ') })}</p>}
             {canEdit && (
               <div className="flex gap-2">
-                <button type="button" disabled={saving} onClick={() => void save({ emailTemplates: drafts }, 'Email templates saved.', templatesSectionRef.current)}
-                  className="px-4 py-2 rounded-lg bg-[var(--brass)] text-[var(--ink)] text-sm font-bold disabled:opacity-50">Save templates</button>
+                <button type="button" disabled={saving} onClick={() => void save({ emailTemplates: drafts }, t('emailSettings.emailTemplatesSaved'), templatesSectionRef.current)}
+                  className="px-4 py-2 rounded-lg bg-[var(--brass)] text-[var(--ink)] text-sm font-bold disabled:opacity-50">{t('emailSettings.saveTemplates')}</button>
                 <button type="button" onClick={resetTemplate} className="px-3 py-2 rounded-lg border border-[var(--line)] text-sm text-[var(--text)] inline-flex items-center gap-1.5">
-                  <RotateCcw className="w-4 h-4" aria-hidden="true" /> Use the default
+                  <RotateCcw className="w-4 h-4" aria-hidden="true" /> {t('emailSettings.useDefault')}
                 </button>
               </div>
             )}
           </div>
           <div className="space-y-2">
-            <p className="text-xs font-semibold text-[var(--muted)]">Preview ({TEMPLATE_LANGUAGE_LABELS[lang]})</p>
+            <p className="text-xs font-semibold text-[var(--muted)]">{t('emailSettings.preview', { templateLanguageLabels: TEMPLATE_LANGUAGE_LABELS[lang] })}</p>
             <div dir={preview.dir} className="rounded-xl border border-[var(--line)] bg-[var(--panel)] text-[var(--text)] overflow-hidden">
-              <div className="px-4 py-2 border-b border-[var(--line)] text-xs"><strong>Subject:</strong> {preview.subject}</div>
+              <div className="px-4 py-2 border-b border-[var(--line)] text-xs"><strong>{t('emailSettings.subject2')}</strong> {preview.subject}</div>
               {/* The preview HTML is built from escaped text by renderEmail */}
               <div className="text-sm" dangerouslySetInnerHTML={{ __html: preview.html }} />
             </div>
@@ -297,95 +295,88 @@ function EmailSettingsContent({ scopeVersion }: { scopeVersion: React.RefObject<
 
       <section ref={remindersSectionRef} className="ledger-card p-6 md:p-8 bg-[var(--surface)] border border-[var(--line)] rounded-2xl space-y-4" aria-labelledby={`${formId}-reminders`}>
         <div>
-          <h2 id={`${formId}-reminders`} className="text-lg font-bold text-[var(--text)]">Automatic payment reminders</h2>
-          <p className="text-xs text-[var(--muted)]">Customers with an overdue invoice get the "Payment reminder" email on these days after the due date (checked every morning).</p>
+          <h2 id={`${formId}-reminders`} className="text-lg font-bold text-[var(--text)]">{t('emailSettings.automaticPaymentReminders')}</h2>
+          <p className="text-xs text-[var(--muted)]">{t('emailSettings.customersOverdueInvoiceGetPayment')}</p>
         </div>
         <label htmlFor={`${formId}-enabled`} className="flex items-center gap-2 text-sm text-[var(--text)]">
           <input id={`${formId}-enabled`} type="checkbox" disabled={!canEdit} checked={reminders.enabled} onChange={e => setReminders({ ...reminders, enabled: e.target.checked })} />
-          Send reminders automatically
+          {t('emailSettings.sendRemindersAutomatically')}
         </label>
         <div className="max-w-sm">
-          <label htmlFor={`${formId}-reminder-days`} className="block text-xs font-semibold text-[var(--text)] mb-1">Days after the due date</label>
+          <label htmlFor={`${formId}-reminder-days`} className="block text-xs font-semibold text-[var(--text)] mb-1">{t('emailSettings.daysAfterDueDate')}</label>
           <input id={`${formId}-reminder-days`} disabled={!canEdit} value={daysText} onChange={e => setDaysText(e.target.value)} placeholder="3, 14, 30" className={['input-field', inputClass].filter(Boolean).join(' ')} />
         </div>
         <label htmlFor={`${formId}-thanks`} className="flex items-start gap-2 text-sm text-[var(--text)] pt-2 border-t border-[var(--line)]">
           <input id={`${formId}-thanks`} type="checkbox" className="mt-1" disabled={!canEdit} checked={Boolean(reminders.thankYou)} onChange={e => setReminders({ ...reminders, thankYou: e.target.checked })} />
           <span>
-            Email a thank-you when a customer pays
-            <span className="block text-xs text-[var(--muted)]">Uses the &quot;Payment received (thank you)&quot; email above, for payments recorded by hand, from a bank line or online.</span>
+            {t('emailSettings.emailThankYouWhenCustomer')}
+            <span className="block text-xs text-[var(--muted)]">{t('emailSettings.usesPaymentReceivedThankYou')}</span>
           </span>
         </label>
         <label htmlFor={`${formId}-statements`} className="flex items-start gap-2 text-sm text-[var(--text)]">
           <input id={`${formId}-statements`} type="checkbox" className="mt-1" disabled={!canEdit} checked={Boolean(reminders.monthlyStatements)} onChange={e => setReminders({ ...reminders, monthlyStatements: e.target.checked })} />
           <span>
-            Email each customer their statement on the 1st of every month
-            <span className="block text-xs text-[var(--muted)]">Customers with something open, using the &quot;Customer statement&quot; email above. A customer can be left out on their page.</span>
+            {t('emailSettings.emailEachCustomerTheirStatement')}
+            <span className="block text-xs text-[var(--muted)]">{t('emailSettings.customersSomethingOpenUsingCustomer')}</span>
           </span>
         </label>
         {canEdit && (
-          <button type="button" disabled={saving} onClick={saveReminders} className="px-4 py-2 rounded-lg bg-[var(--brass)] text-[var(--ink)] text-sm font-bold disabled:opacity-50">Save automatic emails</button>
+          <button type="button" disabled={saving} onClick={saveReminders} className="px-4 py-2 rounded-lg bg-[var(--brass)] text-[var(--ink)] text-sm font-bold disabled:opacity-50">{t('emailSettings.saveAutomaticEmails')}</button>
         )}
-        {!canEdit && <p className="text-xs text-[var(--muted)]">Owners and accountants change these settings.</p>}
+        {!canEdit && <p className="text-xs text-[var(--muted)]">{t('emailSettings.ownersAccountantsChangeTheseSettings')}</p>}
       </section>
 
       <section className="ledger-card p-6 md:p-8 bg-[var(--surface)] border border-[var(--line)] rounded-2xl space-y-4" aria-labelledby={`${formId}-approval`}>
         <div ref={approvalRulesRef} className="space-y-4">
           <div>
-            <h2 id={`${formId}-approval`} className="text-lg font-bold text-[var(--text)]">Approval before an invoice goes out</h2>
+            <h2 id={`${formId}-approval`} className="text-lg font-bold text-[var(--text)]">{t('emailSettings.approvalBeforeInvoiceGoesOut')}</h2>
             <p className="text-xs text-[var(--muted)]">
-              A larger invoice is not emailed until an owner or an accountant has said yes. The invoice is saved,
-              posted and counted as it always was — only the customer receiving it waits.
+              {t('emailSettings.largerInvoiceNotEmailedUntil')}
             </p>
           </div>
           <label htmlFor={`${formId}-approval-on`} className="flex min-h-11 items-center gap-2 text-sm text-[var(--text)]">
             <input id={`${formId}-approval-on`} type="checkbox" disabled={!canEdit} checked={approval.enabled}
               onChange={e => setApproval({ ...approval, enabled: e.target.checked })} />
-            Require approval on invoices over a set amount
+            {t('emailSettings.requireApprovalInvoicesOverSet')}
           </label>
           <div className="max-w-xs">
             <label htmlFor={`${formId}-approval-limit`} className="block text-xs font-semibold text-[var(--text)] mb-1">
-              The amount, in {workspace?.currency || 'the workspace currency'}
+              {t('emailSettings.amount', { currency: workspace?.currency || t('emailSettings.workspaceCurrency') })}
             </label>
             <input id={`${formId}-approval-limit`} inputMode="decimal" disabled={!canEdit || !approval.enabled}
               value={limitText} onChange={e => setLimitText(e.target.value)} placeholder="2000" className={['input-field', inputClass].filter(Boolean).join(' ')} />
           </div>
           <p className="text-xs text-[var(--muted)]">
-            {approval.enabled && approval.thresholdCents > 0
-              ? `Invoices above ${formatCurrency(approval.thresholdCents, workspace?.currency)} wait for a signature. Their payment reminders wait too.`
-              : 'Turn this on and name an amount to hold big invoices back; leaving the amount empty keeps it off.'}
+            {approval.enabled && approval.thresholdCents > 0 ? t('emailSettings.invoicesAboveWaitSignatureTheir', { amount: formatCurrency(approval.thresholdCents, workspace?.currency) }) : t('emailSettings.turnNameAmountHoldBig')}
           </p>
 
           <div className="pt-4 border-t border-[var(--line)] space-y-3">
-            <h3 className="text-sm font-bold text-[var(--text)]">Purchase order approval threshold</h3>
+            <h3 className="text-sm font-bold text-[var(--text)]">{t('emailSettings.purchaseOrderApprovalThreshold')}</h3>
             <label htmlFor={`${formId}-po-approval-on`} className="flex min-h-11 items-center gap-2 text-sm text-[var(--text)]">
               <input id={`${formId}-po-approval-on`} type="checkbox" disabled={!canEdit} checked={poApproval.enabled}
                 onChange={e => setPoApproval({ ...poApproval, enabled: e.target.checked })} />
-              Require approval on purchase orders over a set amount
+              {t('emailSettings.requireApprovalPurchaseOrdersOver')}
             </label>
             <div className="max-w-xs">
               <label htmlFor={`${formId}-po-approval-limit`} className="block text-xs font-semibold text-[var(--text)] mb-1">
-                Purchase order limit, in {workspace?.currency || 'the workspace currency'}
+                {t('emailSettings.purchaseOrderLimit', { currency: workspace?.currency || t('emailSettings.workspaceCurrency') })}
               </label>
               <input id={`${formId}-po-approval-limit`} inputMode="decimal" disabled={!canEdit || !poApproval.enabled}
                 value={poLimitText} onChange={e => setPoLimitText(e.target.value)} placeholder="1500" className={['input-field', inputClass].filter(Boolean).join(' ')} />
             </div>
             <p className="text-xs text-[var(--muted)]">
-              {poApproval.enabled && poApproval.thresholdCents > 0
-                ? `Purchase orders above ${formatCurrency(poApproval.thresholdCents, workspace?.currency)} wait for approval before receiving or billing; orders at or below pass automatically.`
-                : 'Off: every bookkeeper order waits for approval regardless of amount (default requisition rule).'}
+              {poApproval.enabled && poApproval.thresholdCents > 0 ? t('emailSettings.purchaseOrdersAboveWaitApproval', { amount: formatCurrency(poApproval.thresholdCents, workspace?.currency) }) : t('emailSettings.offEveryBookkeeperOrderWaits')}
             </p>
           </div>
 
           {/* N-11: the bill limit beside the invoice and purchase-order limits */}
           <div className="pt-4 border-t border-[var(--line)] space-y-3">
             <h3 className="text-sm font-bold text-[var(--text)]">
-              {he ? 'חשבונות ספק מעל סכום ממתינים לאישור' : 'Bills over a set amount wait for approval'}
+              {t('emailSettings.billsOverAmountWait')}
             </h3>
             <div className="max-w-xs">
               <label htmlFor={`${formId}-bill-limit`} className="block text-xs font-semibold text-[var(--text)] mb-1">
-                {he
-                  ? `חשבונות ספק מעל — הסכום ב${workspace?.currency || 'מטבע הספרים'}`
-                  : `Bills over, in ${workspace?.currency || 'the workspace currency'}`}
+                {workspace?.currency ? t('emailSettings.billsOverIn', { currency: workspace.currency }) : t('emailSettings.billsOverWorkspaceCurrency')}
               </label>
               <input id={`${formId}-bill-limit`} inputMode="decimal" disabled={!canEdit}
                 value={billLimitText} onChange={e => setBillLimitText(e.target.value)} placeholder="5000" className={['input-field', inputClass].filter(Boolean).join(' ')} />
@@ -394,18 +385,16 @@ function EmailSettingsContent({ scopeVersion }: { scopeVersion: React.RefObject<
               {(() => {
                 const typed = parseBillLimit(billLimitText, workspace?.currency);
                 const amount = formatCurrency(typed > 0 ? typed : DEFAULT_BILL_LIMIT_CENTS, workspace?.currency);
-                return he
-                  ? `חשבון ספק מעל ${amount} לא ישולם עד שבעל עסק או רואה חשבון יאשרו אותו. השאירו ריק לברירת המחדל של ${formatCurrency(DEFAULT_BILL_LIMIT_CENTS, workspace?.currency)}.`
-                  : `A bill above ${amount} cannot be paid until an owner or an accountant approves it. Leave empty for the default ${formatCurrency(DEFAULT_BILL_LIMIT_CENTS, workspace?.currency)}.`;
+                return t('emailSettings.billAboveCannotBePaid', { amount, defaultAmount: formatCurrency(DEFAULT_BILL_LIMIT_CENTS, workspace?.currency) });
               })()}
             </p>
-            {!canEdit && <p className="text-xs text-[var(--muted)]">{he ? 'רק בעל העסק משנה את ההגדרות האלה.' : 'Only the workspace owner changes these limits.'}</p>}
+            {!canEdit && <p className="text-xs text-[var(--muted)]">{t('emailSettings.onlyOwnerChangesLimits')}</p>}
           </div>
 
           {canEdit && (
-            <button type="button" disabled={saving} onClick={saveApproval} className="min-h-11 px-4 py-2 rounded-lg bg-[var(--brass)] text-[var(--ink)] text-sm font-bold disabled:opacity-50">Save approval rule</button>
+            <button type="button" disabled={saving} onClick={saveApproval} className="min-h-11 px-4 py-2 rounded-lg bg-[var(--brass)] text-[var(--ink)] text-sm font-bold disabled:opacity-50">{t('emailSettings.saveApprovalRule')}</button>
           )}
-          {!canEdit && <p className="text-xs text-[var(--muted)]">Owners and accountants change these settings.</p>}
+          {!canEdit && <p className="text-xs text-[var(--muted)]">{t('emailSettings.ownersAccountantsChangeTheseSettings')}</p>}
         </div>
         {approval.enabled && <ApprovalDelegatePanel captureSession={captureSession} />}
       </section>
