@@ -68,8 +68,7 @@ export function reportColsFromRows(
   const table = rows as Record<string, ReportColumnRow | undefined>;
   return specs.map(([id, rowKey, kind]) => {
     const row = table[`${prefix}.${rowKey}`];
-    if (!row) throw new Error(`Unknown report text row ${prefix}.${rowKey}`);
-    return reportCol(id, row.en, row.he, kind, undefined, row.es);
+    return row ? reportCol(id, row.en, row.he, kind, undefined, row.es) : reportCol(id, rowKey, rowKey, kind);
   });
 }
 
