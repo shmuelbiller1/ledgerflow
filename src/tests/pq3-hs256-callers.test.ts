@@ -107,6 +107,7 @@ const PINNED_INDIRECT_HELPER_CALLER_TESTS = [
   // #1470 E18: owner control of Flo’s recording switch boots liveApiServer/signTestJwt
   'src/tests/flo-recording-setting-postgres.test.ts',
   'src/tests/helpers/sec13RouteMatrix.ts',
+  'src/tests/i1335-admin-closing-checks.test.ts',
   'src/tests/member-sign-in-facts-945.test.ts',
   // #1470 C01/C02/E03/E07/E09/E10: outside-assistant suites mint person JWTs with the test harness
   'src/tests/outside-assistant-c-e-postgres.test.ts',

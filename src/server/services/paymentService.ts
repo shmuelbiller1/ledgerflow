@@ -10,7 +10,7 @@ import { calculateAmountDue, settledStatus } from '../../lib/documentMath';
 import { writeServerAuditLog } from './auditLogService';
 import { resolveAccountRole, tradeFirst } from '../../lib/accountUtils';
 import type { ChartAccount } from '../../types';
-import { assertPostingOpen, workspaceRole, worldValuesOfEntry, worldValuesOfPayload } from '../../lib/periodLock';
+import { assertPostingOpen, workspaceRole, worldValuesOfEntry, namedWorlds } from '../../lib/periodLock';
 import { isIsoDate } from '../../lib/warehouseRecordUtils';
 
 /** who may record a payment (the same roles the payment route checks), and the system actor of online payments */
@@ -179,9 +179,8 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
       // the code is what a route answers with (AI #1: no route reads the words of a message to pick a status)
       throw Object.assign(new Error('Forbidden: requires owner, accountant, or bookkeeper role'), { status: 403, code: 'FORBIDDEN' });
     }
-    // Whole-book precheck before reading documents; a payload with no entry world values fails closed
-    // when the workspace has per-world locks, and the entry-world check below still runs before writes.
-    assertPostingOpen(paymentDate, wsData, uid, worldValuesOfPayload(payload, wsData));
+    // Whole-book precheck before reading documents; the entry is checked with its own worlds before the writes.
+    assertPostingOpen(paymentDate, wsData, uid, namedWorlds(payload, wsData));
 
     // 2. Validate cash account exists and belongs to workspace
     const cashAccRef = db.collection('chartAccounts').doc(cashAccountId);
@@ -270,6 +269,8 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
       if (alloc.documentType === 'bill' && billAwaitsApproval(docData, wsData)) {
         throw new Error(BILL_PAID_BEFORE_APPROVAL);
       }
+      // the company as the document says it, also where its entry carries no label for it (an older form of label)
+      assertPostingOpen(paymentDate, wsData, uid, worldValuesOfEntry(docData as never, wsData as never));
       const docCurrency = String(docData.currency || baseCurrency);
       const docRate = typeof docData.exchangeRate === 'number' && docData.exchangeRate > 0 ? docData.exchangeRate : 1;
       if (paymentCurrency !== null && (docCurrency !== paymentCurrency || docRate !== paymentRate)) {

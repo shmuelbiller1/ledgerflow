@@ -5,7 +5,7 @@
  * Stripe or charges money.
  */
 import { nonempty, optionalNonempty, z } from '../../lib/validation';
-import { OWNERS, type CommandDefinition } from './types';
+import { OWNERS, type CommandContext, type CommandDefinition } from './types';
 import { CommandRefusal } from '../utils/commandExecutor';
 import { assertFirmClientCapacity } from '../services/planLimitEnforcement';
 import { buildProvisionedClientWorkspace,
@@ -48,6 +48,13 @@ function refuse(err: unknown): never {
     throw new CommandRefusal(e.message, e.status, e.code || 'CONFLICT');
   }
   throw err;
+}
+
+/** Before anything is read: the plan is for the workspace the command runs in, and it can be priced. */
+async function sellersOwnPlan(ctx: CommandContext, input: { workspaceId?: string; plan: PlanInput }): Promise<void> {
+  if (input.workspaceId && input.workspaceId !== ctx.workspaceId) throw new CommandRefusal('Workspace mismatch', 403, 'WORKSPACE_SCOPE');
+  const problem = sellerPlanProblem(input.plan);
+  if (problem) throw new CommandRefusal(problem, 400, 'INVALID_INPUT');
 }
 
 // --------------------------------------------------------------------------- seller.provisionclient
@@ -191,11 +198,7 @@ export const sellerSavePlanCommand: CommandDefinition<typeof savePlanInput, { wo
   input: savePlanInput,
   roles: OWNERS,
   apiKeyScope: 'write:workspaces',
-  async authorizeInput(ctx, input) {
-    if (input.workspaceId && input.workspaceId !== ctx.workspaceId) throw new CommandRefusal('Workspace mismatch', 403, 'WORKSPACE_SCOPE');
-    const problem = sellerPlanProblem(input.plan);
-    if (problem) throw new CommandRefusal(problem, 400, 'INVALID_INPUT');
-  },
+  authorizeInput: sellersOwnPlan,
   async handler(ctx, tx, input) {
     const problem = sellerPlanProblem(input.plan);
     if (problem) throw new CommandRefusal(problem, 400, 'INVALID_INPUT');
@@ -267,28 +270,27 @@ const meteringFields = {
 
 const previewInput = z.object(meteringFields).strict();
 
+/** What this plan makes of the seller's own books, from the fields the caller gave. */
+const meteredFor = (ctx: Pick<CommandContext, 'db' | 'workspaceId' | 'actor'>, input: z.output<typeof previewInput>) => previewSellerMetering(ctx.db, {
+  sellerWorkspaceId: ctx.workspaceId, sellerUid: ctx.actor,
+  plan: input.plan as PlanInput,
+  ...(input.groupId ? { groupId: input.groupId } : {}),
+  ...(input.customerId ? { customerId: input.customerId } : {}),
+  ...(input.customerName ? { customerName: input.customerName } : {}),
+  ...(input.date ? { date: input.date } : {}),
+  ...(input.dueDate ? { dueDate: input.dueDate } : {}),
+  ...(input.currency ? { currency: input.currency } : {}),
+});
+
 export const sellerMeteringPreviewCommand: CommandDefinition<typeof previewInput, SellerMeteringPreview> = {
   name: 'seller.meteringpreview',
   input: previewInput,
   roles: OWNERS,
   apiKeyScope: 'write:workspaces',
-  async authorizeInput(ctx, input) {
-    if (input.workspaceId && input.workspaceId !== ctx.workspaceId) throw new CommandRefusal('Workspace mismatch', 403, 'WORKSPACE_SCOPE');
-    const problem = sellerPlanProblem(input.plan);
-    if (problem) throw new CommandRefusal(problem, 400, 'INVALID_INPUT');
-  },
+  authorizeInput: sellersOwnPlan,
   async prepare(ctx, input) {
     try {
-      return await previewSellerMetering(ctx.db, {
-        sellerWorkspaceId: ctx.workspaceId, sellerUid: ctx.actor,
-        plan: input.plan as PlanInput,
-        ...(input.groupId ? { groupId: input.groupId } : {}),
-        ...(input.customerId ? { customerId: input.customerId } : {}),
-        ...(input.customerName ? { customerName: input.customerName } : {}),
-        ...(input.date ? { date: input.date } : {}),
-        ...(input.dueDate ? { dueDate: input.dueDate } : {}),
-        ...(input.currency ? { currency: input.currency } : {}),
-      });
+      return await meteredFor(ctx, input);
     } catch (err) { refuse(err); }
   },
   async handler(ctx) {
@@ -337,23 +339,10 @@ export const sellerMeteringRunCommand: CommandDefinition<typeof runInput, Seller
   input: runInput,
   roles: OWNERS,
   apiKeyScope: 'write:workspaces',
-  async authorizeInput(ctx, input) {
-    if (input.workspaceId && input.workspaceId !== ctx.workspaceId) throw new CommandRefusal('Workspace mismatch', 403, 'WORKSPACE_SCOPE');
-    const problem = sellerPlanProblem(input.plan);
-    if (problem) throw new CommandRefusal(problem, 400, 'INVALID_INPUT');
-  },
+  authorizeInput: sellersOwnPlan,
   async prepare(ctx, input) {
     try {
-      return await previewSellerMetering(ctx.db, {
-        sellerWorkspaceId: ctx.workspaceId, sellerUid: ctx.actor,
-        plan: input.plan as PlanInput,
-        ...(input.groupId ? { groupId: input.groupId } : {}),
-        ...(input.customerId ? { customerId: input.customerId } : {}),
-        ...(input.customerName ? { customerName: input.customerName } : {}),
-        ...(input.date ? { date: input.date } : {}),
-        ...(input.dueDate ? { dueDate: input.dueDate } : {}),
-        ...(input.currency ? { currency: input.currency } : {}),
-      });
+      return await meteredFor(ctx, input);
     } catch (err) { refuse(err); }
   },
   async handler(ctx, tx, input) {

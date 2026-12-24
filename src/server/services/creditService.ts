@@ -1,3 +1,4 @@
+import { inOneSaving, workspaceIn } from '../db/oneSaving';
 import { FieldValue } from '../db/firestore';
 import { BILL_PAID_BEFORE_APPROVAL, billAwaitsApproval } from './billApprovalGuard';
 import { ledgerCreate } from './ledgerDoor';
@@ -248,10 +249,11 @@ function creditEntry(db: Firestore, kind: CreditKind, row: NewAllocation, a: Cre
 function stageCreditRow(db: Firestore, t: Parameters<typeof recordAllocation>[1] & Parameters<typeof ledgerCreate>[0], kind: CreditKind, a: CreditRowArgs, accounts: Accounts): string | null {
   const row = creditRowOf(kind, a);
   const posted = creditEntry(db, kind, row, a, accounts);
+  // the credit note itself need not say its company, only the entry it was issued with does: what is taken of both sides
+  // says it, also when nothing has to be posted
+  const lock = postingLock(a.date, a.workspace, a.uid, [{ lines: [...(a.used || []), ...(a.cleared || [])] }, posted?.entry].flatMap(said => (said ? worldValuesOfEntry(said as never, a.workspace) : [])));
+  if (lock) throw new CreditError(409, lockMessage(a.date, lock));
   if (posted) {
-    // a credit's own labels can name another company than its document does; the entry says all of them
-    const lock = postingLock(a.date, a.workspace, a.uid, worldValuesOfEntry(posted.entry, a.workspace));
-    if (lock) throw new CreditError(409, lockMessage(a.date, lock));
     ledgerCreate(t, posted.ref, posted.entry);
     row.transactionId = posted.ref.id;
     row.fxLineIndex = posted.fxLineIndex;
@@ -262,6 +264,14 @@ function stageCreditRow(db: Firestore, t: Parameters<typeof recordAllocation>[1]
 
 function creditStatus(remaining: number): 'applied' | 'partially_applied' {
   return remaining === 0 ? 'applied' : 'partially_applied';
+}
+
+/** The invoice (bill) a credit was made from: it says the company where the credit itself does not. */
+async function creditedDocument(db: Firestore, t: DbTransaction, kind: CreditKind, credit: DocumentData): Promise<DocumentData> {
+  const id = kind === 'customer' ? credit.invoiceId : credit.billId;
+  if (typeof id !== 'string' || !id) return {};
+  const document = (await t.get(db.collection(SIDES[kind].documents).doc(id))).data();
+  return document && document.workspaceId === credit.workspaceId ? document : {};
 }
 
 export interface ApplyCreditInput {
@@ -288,8 +298,7 @@ export async function applyCredit(db: Firestore, input: ApplyCreditInput, outerT
   const ledgerReady = await allocationLedgerReady(db, outerTx);
   const requestHash = createHash('sha256').update(JSON.stringify({ kind: input.kind, creditId: input.creditId, documentId: input.documentId, amountCents, date: input.date || null })).digest('hex');
 
-  const run = <R>(work: (t: DbTransaction) => Promise<R>) => outerTx ? work(outerTx) : db.runTransaction(work);
-  return run(async (t) => {
+  return inOneSaving(db, outerTx, async (t) => {
     const operationRef = ledgerReady && input.operationId ? db.collection(ALLOCATION_OPERATIONS).doc(deriveScopedOperationKey(input.workspaceId, 'CREDIT_APPLY', `${input.creditId}:${input.operationId}`)) : null;
     const [creditSnap, documentSnap, workspaceSnap, operationSnap] = await t.getAll(creditRef, documentRef, workspaceRef, ...(operationRef ? [operationRef] : []));
     if (operationSnap?.exists) {
@@ -323,9 +332,7 @@ export async function applyCredit(db: Firestore, input: ApplyCreditInput, outerT
     if (amountCents > due) throw new CreditError(400, `Only ${due} cents are due on this ${side.documentLabel}`);
     const date = input.date || todayIn(workspace);
     // the application is dated: a closed period refuses it as it refuses a posting (soft close: owners/accountants only)
-    const lock = postingLock(date, workspace, input.uid || '', [
-      ...worldValuesOfEntry(credit as never, workspace), ...worldValuesOfEntry(document as never, workspace),
-    ]);
+    const lock = postingLock(date, workspace, input.uid || '', [credit, document, await creditedDocument(db, t, input.kind, credit)].flatMap(said => worldValuesOfEntry(said as never, workspace)));
     if (lock) throw new CreditError(409, lockMessage(date, lock));
     if (ledgerReady) {
       try {
@@ -417,9 +424,8 @@ export function planCreditApplications(kind: CreditKind, credits: Row[], documen
 export async function autoApplyCredits(db: Firestore, input: { workspaceId: string; kind: CreditKind; partyId?: string; uid?: string }, outerTx?: DbTransaction) {
   const side = SIDES[input.kind];
   const ledgerReady = await allocationLedgerReady(db, outerTx);
-  const run = <R>(work: (t: DbTransaction) => Promise<R>) => outerTx ? work(outerTx) : db.runTransaction(work);
-  return run(async (t) => {
-    const workspace = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data() || {};
+  return inOneSaving(db, outerTx, async (t) => {
+    const workspace = await workspaceIn(db, t, input.workspaceId) || {};
     let creditQuery = db.collection(side.credits).where('workspaceId', '==', input.workspaceId);
     if (input.partyId) creditQuery = creditQuery.where(side.party, '==', input.partyId);
     const credits: Row[] = (await t.get(creditQuery)).docs.map(d => ({ ...d.data(), id: d.id }) as Row)
@@ -437,13 +443,17 @@ export async function autoApplyCredits(db: Firestore, input: { workspaceId: stri
     // EG-2: dated today; an application dated before its credit or document is left for later (not refused:
     // the rest of the plan still applies)
     const date = todayIn(workspace);
-    const lock = postingLock(date, workspace, input.uid || '', [...credits, ...documents].flatMap(row => worldValuesOfEntry(row as never, workspace)));
-    if (lock) throw new CreditError(409, lockMessage(date, lock));
     // a bill without `date` is dated by `issueDate`, as on the manual path
     const datable = (r: Row) => { const d = r.date || r.issueDate; return !d || String(d).slice(0, 10) <= date; };
     // G-19 (#893): bills still waiting for approval over the limit are left out
     const settleable = input.kind === 'vendor' ? documents.filter(d => !billAwaitsApproval(d, workspace)) : documents;
     const applications = planCreditApplications(input.kind, ledgerReady ? credits.filter(c => datable(c)) : credits, ledgerReady ? settleable.filter(d => datable(d)) : settleable, bookCurrencyOf(workspace));
+    // only what takes part: a closed month of one company is no reason to leave another's credits unused
+    const takingPart = new Set(applications.flatMap(a => [a.creditId, a.documentId]));
+    const saying: DocumentData[] = [...credits, ...documents].filter(row => takingPart.has(String(row.id)));
+    for (const credit of credits) if (takingPart.has(String(credit.id))) saying.push(await creditedDocument(db, t, input.kind, credit));
+    const lock = postingLock(date, workspace, input.uid || '', saying.flatMap(row => worldValuesOfEntry(row as never, workspace)));
+    if (lock) throw new CreditError(409, lockMessage(date, lock));
     // EG-2: the rows and their FX entries, worked out before any write
     const operationId = db.collection(ALLOCATION_OPERATIONS).doc().id;
     const rowArgs: CreditRowArgs[] = [];
@@ -519,8 +529,7 @@ export async function refundCredit(db: Firestore, input: RefundCreditInput, oute
   const creditRef = db.collection(side.credits).doc(input.creditId);
   const cashRef = db.collection('chartAccounts').doc(input.cashAccountId);
 
-  const run = <R>(work: (t: DbTransaction) => Promise<R>) => outerTx ? work(outerTx) : db.runTransaction(work);
-  return run(async (t) => {
+  return inOneSaving(db, outerTx, async (t) => {
     const [workspaceSnap, creditSnap, cashSnap] = await t.getAll(workspaceRef, creditRef, cashRef);
     const workspace = workspaceSnap.data();
     const credit = creditSnap.data();
@@ -531,7 +540,7 @@ export async function refundCredit(db: Firestore, input: RefundCreditInput, oute
       throw new CreditError(400, 'Choose a cash or bank account of this workspace');
     }
     const refundDate = input.date || todayIn(workspace);
-    const lock = postingLock(refundDate, workspace, input.uid, worldValuesOfEntry(credit as never, workspace));
+    const lock = postingLock(refundDate, workspace, input.uid, [credit, await creditedDocument(db, t, input.kind, credit)].flatMap(said => worldValuesOfEntry(said as never, workspace)));
     if (lock) throw new CreditError(400, lockMessage(refundDate, lock));
     // CR-02 (audit #1002): a refund of a credit cannot come before the credit exists — the same rule the
     // credit-application path enforces (assertApplicationDate)

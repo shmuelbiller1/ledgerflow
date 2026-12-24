@@ -1,3 +1,4 @@
+import { workspaceIn } from '../db/oneSaving';
 import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { FieldValue } from '../db/firestore';
 import { ledgerCreate, ledgerMark } from './ledgerDoor';
@@ -193,7 +194,7 @@ function result(date: string, reversalDate: string, base: string, plan: Revaluat
 /** Preview or post the revaluation, in the same call: `dryRun` posts nothing and changes nothing. */
 export async function revaluateForeignBalances(db: Firestore, input: RevaluationInput, transaction?: DbTransaction): Promise<RevaluationResult> {
   const run = async (t: DbTransaction) => {
-    const workspace = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data();
+    const workspace = await workspaceIn(db, t, input.workspaceId);
     if (!workspace) throw new FxRevaluationError(404, 'Workspace not found');
     if (!ADMIN_ROLES.includes(workspaceRole(workspace, input.user.uid))) {
       throw new FxRevaluationError(403, 'Only owners and accountants run the currency revaluation');
@@ -350,7 +351,7 @@ export async function undoRevaluation(db: Firestore, input: { workspaceId: strin
   const date = String(input.date || '');
   if (!DAY.test(date)) throw new FxRevaluationError(400, 'Date must be YYYY-MM-DD');
   const run = async (t: DbTransaction) => {
-    const workspace = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data();
+    const workspace = await workspaceIn(db, t, input.workspaceId);
     if (!workspace) throw new FxRevaluationError(404, 'Workspace not found');
     if (!ADMIN_ROLES.includes(workspaceRole(workspace, input.user.uid))) {
       throw new FxRevaluationError(403, 'Only owners and accountants undo a currency revaluation');

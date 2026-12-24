@@ -1,3 +1,4 @@
+import { workspaceIn } from '../db/oneSaving';
 import { booksCurrency } from '../../lib/bookCurrency';
 import { nonempty, unknownDict, z } from '../../lib/validation';
 import type { DocumentData, Firestore } from '../db/firestore';
@@ -150,7 +151,7 @@ export async function updateBankLineInTransaction(
   if (!lineSnap.exists || stored.workspaceId !== input.workspaceId) {
     throw new UpdateBankLineError(404, `Bank line ${input.id} not found in workspace`);
   }
-  const workspace = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data();
+  const workspace = await workspaceIn(db, t, input.workspaceId);
   if (!workspace) throw new UpdateBankLineError(404, 'Workspace not found');
   if (typeof stored.date === 'string' && stored.date) {
     try { assertPostingOpen(stored.date, workspace as never, input.uid, [...worldValuesOfEntry(stored as never, workspace as never), ...worldValuesOfEntry(validatedData as never, workspace as never)]); }
@@ -246,7 +247,7 @@ export async function completeReconciliationInTransaction(
   const { workspaceId, accountId, statementDate, statementBalanceCents } = input;
   const { reconciliationId, uniqueTxIds, completedAt, beginningBalanceCents } = prepared;
 
-  const homeCurrency = booksCurrency((await t.get(db.collection('workspaces').doc(workspaceId))).data());
+  const homeCurrency = booksCurrency(await workspaceIn(db, t, workspaceId));
   const accountSnap = await t.get(db.collection('chartAccounts').doc(accountId));
   if (!accountSnap.exists || accountSnap.data()?.workspaceId !== workspaceId) {
     throw new CompleteReconciliationError(404, `Account ${accountId} not found in workspace`);
@@ -274,7 +275,7 @@ export async function completeReconciliationInTransaction(
   }
   // The statement closes a period: recheck it against the workspace row read in this
   // transaction, because a serialized retry may have closed it after preflight.
-  const statementWorkspace = (await t.get(db.collection('workspaces').doc(workspaceId))).data();
+  const statementWorkspace = await workspaceIn(db, t, workspaceId);
   try {
     assertPostingOpen(statementDate, statementWorkspace as never, actor.uid, WORLDS_UNKNOWN);
   } catch (error) {

@@ -1,3 +1,4 @@
+import { workspaceIn } from '../db/oneSaving';
 import crypto from 'crypto';
 import type { DocumentData, Firestore, Transaction } from '../db/firestore';
 import { formatTzDate } from '../../lib/calendarDate';
@@ -231,7 +232,7 @@ export async function updateNumberingInTransaction(
 ): Promise<NumberingUpdateResult> {
   const clean = normalizeNumberingScope(input);
   const ref = db.collection('numberingSeries').doc(numberingDocId(input.workspaceId, input.type, clean));
-  const workspace = (await tx.get(db.collection('workspaces').doc(input.workspaceId))).data();
+  const workspace = await workspaceIn(db, tx, input.workspaceId);
   if (!workspace) throw new NumberingError(404, 'Workspace not found', 'WORKSPACE_NOT_FOUND');
   if (!['owner', 'accountant'].includes(workspaceRole(workspace, input.uid))) {
     throw new NumberingError(403, 'Only owners and accountants change document numbers', 'ROLE_REQUIRED');

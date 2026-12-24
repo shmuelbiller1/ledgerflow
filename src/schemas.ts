@@ -29,6 +29,8 @@ export const SplitAllocationSchema = /* @__PURE__ */ (() => z.object({
   id: optionalText,
   accountId: optionalText,
   projectId: optionalText,
+  // whose share it is: left out here, a shared cost was saved with nobody's name on any part of it
+  dimensions: optionalMetadata,
   weight: z.number().min(0).max(1),
   amountCents: integer.min(0).max(Number.MAX_SAFE_INTEGER).optional(),
   notes: optionalNote,
@@ -51,6 +53,7 @@ export const TransactionLineSchema = /* @__PURE__ */ (() => z.object({
   class: optionalText,
   location: optionalText,
   project: optionalText,
+  department: optionalText,
   dimensions: optionalMetadata,
   tags: optionalTags,
   splitAllocations: z.array(SplitAllocationSchema).optional(),
@@ -80,7 +83,11 @@ export const TransactionSchema = /* @__PURE__ */ (() => z.object({
   lines: z.array(TransactionLineSchema).min(1).max(100),
   tags: z.array(z.string()).max(10).optional(),
   reference: optionalLabel,
+  // labels on the whole entry, for the lines that carry none of their own
+  dimensions: optionalMetadata,
   projectId: optionalText,
+  classId: optionalText,
+  locationId: optionalText,
   isCleared: z.boolean().default(false),
   createdAt: optionalText,
   updatedAt: optionalText,
@@ -455,6 +462,7 @@ export const AdminWorkspaceDefaultsSchema = /* @__PURE__ */ (() => z.object({
 /** B5: preview the edited defaults before any workspace is changed. */
 export const AdminWorkspaceDefaultsPreviewSchema = /* @__PURE__ */ (() => z.object({
   defaults: AdminWorkspaceDefaultsSchema,
+  startAfter: z.string().max(200).optional(),
 }).strict())();
 
 /** B5: apply the defaults to a chosen set of workspaces (the safe-preview targets). */

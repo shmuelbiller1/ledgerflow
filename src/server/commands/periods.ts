@@ -5,7 +5,7 @@ import { workspaceMissing } from './sharedRefusals';
 
 import { calculateNetIncome, transactionDate } from '../../lib/txFilters';
 import { currencyDigits, minorToMajor } from '../../lib/currencyMinorUnits';
-import { lockMessage, monthCloseState, monthEnd, postingLock, WORLDS_UNKNOWN, type PeriodLockSettings } from '../../lib/periodLock';
+import { lockMessage, monthCloseState, monthEnd, postingLock, worldLockOf, WORLDS_UNKNOWN, type PeriodLockSettings } from '../../lib/periodLock';
 import { closeStepsProblem } from '../../lib/closeSteps';
 import { addDaysYMD, daysInMonth, formatTzDate } from '../../lib/calendarDate';
 import { periodBalancesReady, readSnapshotInputs, rebuildSnapshots, rebuildSnapshotsInTransaction, snapshotRebuildPlan, snapshotFromEntries, writeSnapshot } from '../services/balanceService';
@@ -318,8 +318,12 @@ export const periodFxRevaluationUndoCommand: CommandDefinition<typeof periodFxRe
 /** Body-only schemas are shared with the legacy routes so their request contract cannot drift. */
 const worldValue = z.string().trim().min(1).max(120).optional();
 
-/** `world` closes or reopens one world value inside a Path B workspace; omit it for the whole workspace. */
-export const periodCloseBodySchema = z.object({ mode: z.enum(['soft', 'hard']), world: worldValue }).strict();
+/**
+ * `world` closes or reopens one world value inside a Path B workspace; omit it for the whole workspace. With `beneath`, also
+ * every value under it, such as a company's branches: the person's choice each time, off without it.
+ */
+const beneathValue = z.boolean().optional();
+export const periodCloseBodySchema = z.object({ mode: z.enum(['soft', 'hard']), world: worldValue, beneath: beneathValue }).strict();
 export const periodCloseInput = periodCloseBodySchema.extend({ month: monthInput }).strict();
 type PeriodCloseInput = z.output<typeof periodCloseInput>;
 type PeriodCloseResult = Awaited<ReturnType<typeof closePeriod>>;
@@ -340,7 +344,7 @@ export const periodCloseCommand: CommandDefinition<typeof periodCloseInput, Peri
       title: `${input.mode === 'hard' ? 'Hard-close' : 'Soft-close'} ${input.month}${input.world ? ` for world ${input.world}` : ''}`,
       lines: [
         input.world
-          ? `Only entries tagged with world ${input.world} are locked; other worlds in this workspace stay open.`
+          ? `Only entries tagged with world ${input.world}${input.beneath ? ' or a value under it' : ''} are locked; other worlds in this workspace stay open.`
           : `The close covers the whole workspace ledger through ${end}.`,
         `The close covers the ledger through ${end}.`,
         `Current period state: ${monthCloseState(input.month, workspace)}.`,
@@ -352,8 +356,9 @@ export const periodCloseCommand: CommandDefinition<typeof periodCloseInput, Peri
   // periodCloseService writes its established audit entry in the same transaction.
   audit() { return null; },
   inverse(input) {
-    return input.mode === 'soft'
-      ? { command: 'period.reopen', input: { month: input.month, reason: `Undo soft close ${input.month}` } }
+    // one world's close is undone for that world; with the values under it, some may have been closed before, so no single undo is right
+    return input.mode === 'soft' && !input.beneath
+      ? { command: 'period.reopen', input: { month: input.month, reason: `Undo soft close ${input.month}`, ...(input.world ? { world: input.world } : {}) } }
       : null;
   },
   risk: 'normal',
@@ -369,7 +374,7 @@ export const periodCloseCommand: CommandDefinition<typeof periodCloseInput, Peri
   },
 };
 
-export const periodReopenBodySchema = z.object({ reason: z.string().min(5).max(500), world: worldValue }).strict();
+export const periodReopenBodySchema = z.object({ reason: z.string().min(5).max(500), world: worldValue, beneath: beneathValue }).strict();
 export const periodReopenInput = periodReopenBodySchema.extend({ month: monthInput }).strict();
 type PeriodReopenInput = z.output<typeof periodReopenInput>;
 type PeriodReopenResult = Awaited<ReturnType<typeof reopenPeriod>>;
@@ -386,7 +391,7 @@ export const periodReopenCommand: CommandDefinition<typeof periodReopenInput, Pe
     const state = monthCloseState(input.month, ctx.workspace as PeriodLockSettings);
     return {
       title: `Reopen ${input.month}${input.world ? ` for world ${input.world}` : ''}`,
-      lines: [`Current period state: ${state}.`, `Reason: ${input.reason.trim()}`],
+      lines: [`Current period state: ${state}.`, `Reason: ${input.reason.trim()}`, ...(input.world && input.beneath ? ['The values under it are opened as well.'] : [])],
     };
   },
   audit() { return null; },
@@ -456,7 +461,7 @@ export const periodRelockCommand: CommandDefinition<typeof periodRelockInput, Pe
   },
   async preview(ctx, input: PeriodRelockInput) {
     const lockSettings = ctx.workspace as PeriodLockSettings;
-    const exception = input.world ? lockSettings.worldPeriodLocks?.[input.world]?.lockException : lockSettings.lockException;
+    const exception = input.world ? worldLockOf(lockSettings.worldPeriodLocks, input.world)?.[1].lockException : lockSettings.lockException;
     return {
     title: 'Re-lock the temporarily unlocked dates',
       lines: exception

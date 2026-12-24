@@ -292,7 +292,7 @@ export function computeOwnerStatement(input: {
     if (!day || day < input.period.from || day > input.period.to) continue;
 
     for (const line of tx.lines || []) {
-      const propVal = getLineDimension(line, tx, dimId) || line.location || line.project;
+      const propVal = getLineDimension(line, tx, dimId);
       if (propVal !== input.propertyId) continue;
 
       const acc = accountById.get(line.accountId);

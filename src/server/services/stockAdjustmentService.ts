@@ -1,3 +1,4 @@
+import { workspaceIn } from '../db/oneSaving';
 import { booksCurrency } from '../../lib/bookCurrency';
 import { ledgerWrite } from './ledgerDoor';
 import Decimal from 'decimal.js';
@@ -124,7 +125,7 @@ export async function adjustStockInTransaction(db: Firestore, t: Transaction, in
   // books, so an adjust/count/manual-purchase that posts Inventory at the item's actual cost (unitCostCents)
   // would leave the account out of step with the standard-valued stock. These paths were not converted to the
   // standard basis, so they are refused for standard items until they are.
-  const ws = (await t.get(db.collection('workspaces').doc(workspaceId))).data() as Record<string, unknown> | undefined;
+  const ws = await workspaceIn(db, t, workspaceId) as Record<string, unknown> | undefined;
   const standardizing = isStandardizing(ws);
   if (input.locationId) {
     const locNodes = (

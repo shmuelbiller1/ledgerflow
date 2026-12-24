@@ -7,6 +7,11 @@
  * for the owner. Run: node scripts/grant-migration-report.mjs snapshot.json [--json]
  */
 import { readFileSync } from 'node:fs';
+import { tsImport } from 'tsx/esm/api';
+
+// The resolver enforcement uses, not a copy of its rules: a copy had already drifted (an expired bypass date and a
+// preserved bypass over a stale plan were reported as access the product does not give).
+const { resolveEffectiveEntitlement } = await tsImport('../src/lib/entitlements.ts', import.meta.url);
 
 const ALIASES = { sandbox: 'free', starter: 'free', professional: 'pro' };
 const PLAN_IDS = new Set(['free', 'growth', 'pro', 'enterprise']);
@@ -38,8 +43,6 @@ function grantCovers(grant, workspace, now, owners) {
   return Array.isArray(grant.workspaceIds) && grant.workspaceIds.includes(workspace.id);
 }
 
-const PLAN_RANK = { free: 0, growth: 1, pro: 2, enterprise: 3 };
-
 function normalizedPlan(raw) {
   const value = String(raw ?? '').toLowerCase();
   if (!value) return 'free';
@@ -58,29 +61,13 @@ function currentOutcome(data) {
   return { effectivePlan: plan, billingBypassed: bypass, planSource: source };
 }
 
-/** What the canonical effective-entitlement resolver (src/lib/entitlements.ts) returns for the same records. */
-function proposedOutcome(data, covering, now) {
-  const storedPlan = normalizedPlan(data.plan);
-  const grant = covering[0] || null;
-  if (grant) {
-    let best = null;
-    for (const g of covering) {
-      if (g.kind !== 'complimentary') continue;
-      const mapped = g.level === 'full' ? 'enterprise' : g.level === 'pro' ? 'pro' : g.level === 'growth' ? 'growth' : null;
-      if (mapped && (!best || PLAN_RANK[mapped] > PLAN_RANK[best])) best = mapped;
-    }
-    return { effectivePlan: best ?? storedPlan, billingBypassed: true, planSource: 'platform_grant', grantId: grant.id };
-  }
-  const legacyBypass = data.legacyBypassBilling === true || (data.bypassBilling === true && !data.bypassBillingGrantId);
-  if (legacyBypass) return { effectivePlan: storedPlan, billingBypassed: true, planSource: 'legacy_bypass', grantId: null };
-  if (data.planBeforeGrant) {
-    const stripePlan = data.stripeSubscriptionId && data.subscriptionPlan ? normalizedPlan(data.subscriptionPlan) : null;
-    return { effectivePlan: stripePlan || normalizedPlan(data.planBeforeGrant), billingBypassed: false, planSource: 'grant_baseline', grantId: null };
-  }
-  if (storedPlan !== 'free') {
-    return { effectivePlan: storedPlan, billingBypassed: false, planSource: data.stripeSubscriptionId ? 'paid_subscription' : 'plan_override', grantId: null };
-  }
-  return { effectivePlan: 'free', billingBypassed: false, planSource: 'default_free', grantId: null };
+/** What enforcement answers for the same records. */
+function proposedOutcome(id, data, owners, ownerGrants, now) {
+  const answer = resolveEffectiveEntitlement({ ...data, id, ownerUids: owners }, ownerGrants, now);
+  return {
+    effectivePlan: answer.effectivePlan, billingBypassed: answer.billingBypassed,
+    planSource: answer.planSource, grantId: answer.grant?.id ?? null,
+  };
 }
 
 /** Pure analysis of one exported snapshot. No datastore access, no implicit repair. */
@@ -108,7 +95,7 @@ export function analyzeGrantMigration(input, now = new Date()) {
     const ownerGrants = owners.flatMap((uid) => grantsByUid.get(uid) || []);
     const covering = ownerGrants.filter((g) => grantCovers(g, { id, data }, now, owners));
     const current = currentOutcome(data);
-    const proposed = proposedOutcome(data, covering, now);
+    const proposed = proposedOutcome(id, data, owners, ownerGrants, now);
     const differences = [];
     if (current.effectivePlan !== proposed.effectivePlan) differences.push(`plan: ${current.effectivePlan} -> ${proposed.effectivePlan}`);
     if (current.billingBypassed !== proposed.billingBypassed) differences.push(`bypass: ${current.billingBypassed} -> ${proposed.billingBypassed}`);
@@ -186,15 +173,18 @@ export function analyzeGrantMigration(input, now = new Date()) {
   }
 
   const testerGrantUids = new Set(grants.filter((g) => g.kind === 'tester').map((g) => g.uid));
+  // An access audit row names the workspace, so the tester grant to look for is one of its owners'. Every tester
+  // grant writes such a row as well: comparing the workspace id with people's ids flagged all of them.
+  const ownersOf = new Map(workspaces.map(({ id, data }) => [id, ownerUids(data)]));
+  const flagged = new Set();
   for (const audit of audits) {
-    const action = String(audit.action || '');
-    const details = audit.details || {};
-    const description = String(details.description || '');
-    const mentionsTester = action === 'ADMIN_ACCESS_GIVEN' && /tester/i.test(description);
-    if (mentionsTester && audit.entityId && !testerGrantUids.has(audit.entityId)) {
-      add(String(audit.entityId), 'tester_audit_only', `legacy audit ${audit.id || ''} records tester access with no durable tester grant`,
-        'owner decides whether to create a durable tester grant with a reason and expiry; do not infer from audit text alone', true);
-    }
+    const target = String(audit.entityId || '');
+    const mentionsTester = audit.action === 'ADMIN_ACCESS_GIVEN' && /tester/i.test(String(audit.details?.description || ''));
+    if (!mentionsTester || !target || flagged.has(target)) continue;
+    if ((ownersOf.get(target) ?? [target]).some((uid) => testerGrantUids.has(uid))) continue;
+    flagged.add(target);
+    add(target, 'tester_audit_only', `legacy audit ${audit.id || ''} records tester access with no durable tester grant`,
+      'owner decides whether to create a durable tester grant with a reason and expiry; do not infer from audit text alone', true);
   }
 
   const byCategory = {};

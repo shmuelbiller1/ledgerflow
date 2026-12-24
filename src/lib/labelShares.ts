@@ -5,12 +5,59 @@
  * cents (largest remainder, `allocateCents`), in the entry currency and the home currency alike. The parts of a
  * line always add up to the line, so grouping by any label can never gain or lose a cent.
  */
-import type { Transaction, TransactionLine } from '../types';
+import type { DimensionNode, Transaction, TransactionLine } from '../types';
 import { allocateCents } from './Allocation';
-import { getLineDimension } from './dimensionUtils';
+import { getLineDimension, stableLabelValue, storedLineDimension, valuesSharingName } from './dimensionUtils';
 import { lineAmount } from './txFilters';
 
 export const UNLABELLED = 'Unassigned';
+
+/**
+ * One answer for "which value is this": a line may say a value's code, its name, its other name or any of them in small
+ * letters, and a label filter takes them all as that value (labelExpression.ts). A report with a column for each value has
+ * to as well, or one branch stands in two columns and neither is its figure. A name that two values share stays as written,
+ * in a column of its own: the filter refuses it, and nothing here picks one. A value the list does not know keeps the
+ * spelling met first.
+ */
+export function labelValueReader(dimensionId: string, nodes: readonly DimensionNode[]): (raw: string) => string {
+  const read = new Map<string, string>();
+  const spelled = new Map<string, string>();
+  return raw => {
+    let value = read.get(raw);
+    if (value === undefined) {
+      value = valuesSharingName(raw, dimensionId, nodes).length ? raw : stableLabelValue(raw, dimensionId, nodes);
+      const key = value.normalize('NFC').toLowerCase();
+      if (!spelled.has(key)) spelled.set(key, value);
+      value = spelled.get(key)!;
+      read.set(raw, value);
+    }
+    return value;
+  };
+}
+
+/** The entries with every line's value for one label given by its code (`labelValueReader`); amounts are untouched. */
+export function entriesByValueCode<T extends Transaction>(transactions: readonly T[], dimensionId: string, nodes: readonly DimensionNode[]): T[] {
+  const label = dimensionId.normalize('NFC').toLowerCase().trim();
+  const read = labelValueReader(label, nodes);
+  const coded = (value: string | null | undefined) => (value && value !== UNLABELLED ? read(value) : value);
+  return transactions.map(tx => {
+    let changed = false;
+    const lines = (tx.lines || []).map(line => {
+      const own = storedLineDimension(line, tx, label);
+      const code = coded(own);
+      const splits = Array.isArray(line.splitAllocations) ? line.splitAllocations : [];
+      const shares = splits.map(share => {
+        const value = share?.dimensions?.[label];
+        return value && coded(value) !== value ? { ...share, dimensions: { ...share.dimensions, [label]: coded(value)! } } : share;
+      });
+      const shared = shares.some((share, i) => share !== splits[i]);
+      if (code === own && !shared) return line;
+      changed = true;
+      return { ...line, ...(code && code !== own ? { dimensions: { ...line.dimensions, [label]: code } } : {}), ...(shared ? { splitAllocations: shares } : {}) };
+    });
+    return changed ? { ...tx, lines } : tx;
+  });
+}
 
 export interface LabelShare { value: string; line: TransactionLine }
 

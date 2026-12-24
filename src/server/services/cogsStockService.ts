@@ -1,3 +1,4 @@
+import { workspaceIn } from '../db/oneSaving';
 import { FieldValue } from '../db/firestore';
 import { averageAfter, costFields, unitCostMicroCentsOf } from '../../lib/averageCost';
 import type { DocumentData, Firestore, Transaction as DbTransaction } from '../db/firestore';
@@ -418,7 +419,7 @@ export async function prepareStockMoves(
     .map(e => String(e.metadata?.invoiceId)));
   const invoiceSale = sellingInvoices.size > 0;
   const workspace = invoiceSale || itemIds.some(id => (deltas.get(id) || 0) < 0)
-    ? (await t.get(db.collection('workspaces').doc(workspaceId))).data()
+    ? await workspaceIn(db, t, workspaceId)
     : undefined;
   // BF-08 step 2: where deliveries ship the goods, a new invoice made from an order moves no stock
   // (an invoice that already shipped its goods, before the switch, keeps doing so when it is edited).

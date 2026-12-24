@@ -31,7 +31,8 @@ test('shared field validators retain requiredness, defaults and differing docume
     const credit = { workspaceId: 'books', ...party, date: '2026-12-04', amountCents: 1 };
     const parsed = schema.parse(credit);
     assert.equal(parsed.status, 'open');
-    assert.equal(parsed.currency, 'USD');
+    // no currency given: the books' own, which only the server knows. It was stored as dollars, in yen books too
+    assert.equal(parsed.currency, undefined);
     assert.equal(schema.safeParse({ ...credit, amountCents: 0 }).success, false);
   }
   // Sharing optional integer validators must not turn signed journal lines nonnegative.
