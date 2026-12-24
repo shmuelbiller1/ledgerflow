@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24T02:08:40.130Z",
+  "generatedAt": "2026-12-24T02:38:11.835Z",
   "issues": [
     {
       "number": 150,
@@ -1008,7 +1008,7 @@
         },
         {
           "id": "ANY-12",
-          "checked": false,
+          "checked": true,
           "text": "ANY-12 (medium) · Budget vs Actual answers wrongly for income and for quarterly or yearly budgets (`GET /reports/budget-vs-actual`, also used by the report pack). Only debits count as actual, so a builder that billed 87,833.30 shows income of 0. A yearly budget of 1,200.00 is set against one month as 1,200.00, not 100.00 (`computeBudgetActual` in `src/server/reports/budgetActual.ts`). The Budget vs Actual screen uses other code. — AI #1: built and audited on branch `claude/budget-actual-17980600"
         },
         {
@@ -1048,38 +1048,38 @@
         },
         {
           "id": "LAB-1",
-          "checked": false,
-          "text": "LAB-1 (medium) · Searching a label value does not find what is under it. \"house-1\" misses the bill on its unit."
+          "checked": true,
+          "text": "LAB-1 (medium) · Searching a label value does not find what is under it. \"house-1\" misses the bill on its unit. Fixed in #1603 (7fd1cfacc)."
         },
         {
           "id": "LAB-2",
-          "checked": false,
-          "text": "LAB-2 (medium) · Search misses costs split over label values. A repair split 60/40 over two houses is found under neither (`splitAllocations` is not read)."
+          "checked": true,
+          "text": "LAB-2 (medium) · Search misses costs split over label values. A repair split 60/40 over two houses is found under neither (`splitAllocations` is not read). Fixed in #1603 (7fd1cfacc)."
         },
         {
           "id": "LAB-3",
-          "checked": false,
-          "text": "LAB-3 (medium) · `property:house-1` finds nothing. Only class, location and project work."
+          "checked": true,
+          "text": "LAB-3 (medium) · `property:house-1` finds nothing. Only class, location and project work. Fixed in #1603 (7fd1cfacc)."
         },
         {
           "id": "LAB-4",
-          "checked": false,
-          "text": "LAB-4 (low) · A saved view cannot hold a label (`SavedViewFilter` in `useSavedViewsStore.ts`)."
+          "checked": true,
+          "text": "LAB-4 (low) · A saved view cannot hold a label (`SavedViewFilter` in `useSavedViewsStore.ts`). Fixed in #1603 (7fd1cfacc)."
         },
         {
           "id": "LAB-5",
-          "checked": false,
-          "text": "LAB-5 (low) · The Compare table does not add the levels up: units do not add into the house, or houses into the portfolio (`PivotSheet.tsx`). Profit by Label does (\"Net income with children\")."
+          "checked": true,
+          "text": "LAB-5 (low) · The Compare table does not add the levels up: units do not add into the house, or houses into the portfolio (`PivotSheet.tsx`). Profit by Label does (\"Net income with children\"). Fixed in #1603 (7fd1cfacc)."
         },
         {
           "id": "LAB-6",
-          "checked": false,
-          "text": "LAB-6 (low) · A report's filter on screen takes one label, although the engine can combine several (`ReportLabelFilter.tsx`, `labelExpression.ts`)."
+          "checked": true,
+          "text": "LAB-6 (low) · A report's filter on screen takes one label, although the engine can combine several (`ReportLabelFilter.tsx`, `labelExpression.ts`). Fixed in #1603 (7fd1cfacc)."
         },
         {
           "id": "LAB-7",
-          "checked": false,
-          "text": "LAB-7 (medium) · Searching \"house-2\" shows the entry of house-1, because nearly equal names count as a match."
+          "checked": true,
+          "text": "LAB-7 (medium) · Searching \"house-2\" shows the entry of house-1, because nearly equal names count as a match. Fixed in #1603 (7fd1cfacc)."
         }
       ]
     },
@@ -3461,8 +3461,8 @@
         },
         {
           "id": "LB-15",
-          "checked": false,
-          "text": "LB-15 [P3] Then make the currency a required part of the money helpers. This is about the code only: a helper must be told the currency instead of guessing dollars. People are never asked to pick one each time (owner, 23 Dec); forms fill it in from a default, see ANY-7 in #1319. Where: `src/lib`. How it moved: waits for LB-14 (#1081) → checked 22 Dec, still open."
+          "checked": true,
+          "text": "LB-15 [P3] Then make the currency a required part of the money helpers. This is about the code only: a helper must be told the currency instead of guessing dollars. People are never asked to pick one each time (owner, 23 Dec); forms fill it in from a default, see ANY-7 in #1319. Where: `src/lib`. How it moved: waits for LB-14 (#1081) → checked 22 Dec, still open. Fixed in #1603 (7fd1cfacc)."
         },
         {
           "id": "LB-16",
