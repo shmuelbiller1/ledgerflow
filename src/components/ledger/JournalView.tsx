@@ -16,6 +16,10 @@ import { useBookCurrency } from '../../hooks/useBookCurrency';
 export type JournalListEntry = JournalEntry & {
   /** a bank deposit: reversing it puts its payments back to waiting */
   deposit?: boolean;
+  /** money paid back of a credit: reversing it opens the credit again */
+  refund?: boolean;
+  /** followed by a record that has its own undo (a pay run, an asset): the entry alone is not reversed */
+  undoneElsewhere?: boolean;
   /** 'journal' for one typed in by hand; documents, payments and runs have their own */
   kind?: string;
   isReversal?: boolean;
@@ -72,7 +76,7 @@ export default function JournalView({ journalEntries = [], formatCurrency, canEd
   const entries = useMemo(() => {
     const q = search.trim().toLowerCase();
     return journalEntries
-      .filter(e => !manualOnly || e.kind === 'journal' || e.deposit) // a deposit is the person's own action, and undone here
+      .filter(e => !manualOnly || e.kind === 'journal' || e.deposit || e.refund) // a deposit or a refund is the person's own action, and undone here
       .filter(e => !adjustingOnly || e.adjusting)
       .filter(e => !q || [e.description, e.reference, ...e.lines.map(l => l.accountName)].some(t => String(t || '').toLowerCase().includes(q)))
       .sort((a, b) => String(b.date).localeCompare(String(a.date)));
@@ -155,7 +159,7 @@ export default function JournalView({ journalEntries = [], formatCurrency, canEd
         <ul className="divide-y divide-[var(--line)]">
           {entries.slice(0, shown).map(e => {
             const isOpen = open === e.id;
-            const canReverse = canEdit && (e.kind === 'journal' || e.deposit) && !e.isReversal && !e.reversedBy && Boolean(onReverse);
+            const canReverse = canEdit && (e.kind === 'journal' || e.deposit || e.refund) && !e.undoneElsewhere && !e.isReversal && !e.reversedBy && Boolean(onReverse);
             return (
               <li key={e.id} className="text-sm">
                 <div className="flex items-center gap-3 px-4 py-2">
@@ -189,7 +193,7 @@ export default function JournalView({ journalEntries = [], formatCurrency, canEd
                       className="p-1 text-[var(--muted)] hover:text-[var(--text)]"><Copy className="w-4 h-4" aria-hidden="true" /></button>
                   )}
                   {canReverse && (
-                    <button type="button" onClick={() => { setReversing(e.id); setReverseOn(getLocalDateISO()); setReason(''); }} title={e.deposit ? words('journalView.undoDepositItsPaymentsWait') : words('journalView.undoMirrorEntry')}
+                    <button type="button" onClick={() => { setReversing(e.id); setReverseOn(getLocalDateISO()); setReason(''); }} title={e.deposit ? words('journalView.undoDepositItsPaymentsWait') : e.refund ? words('journalView.undoRefundCreditOpen') : words('journalView.undoMirrorEntry')}
                       aria-label={words('journalView.reverse', { description: e.description || words('journalView.entry'), date: e.date })} className="p-1 text-[var(--muted)] hover:text-[var(--warn)]"><Undo2 className="w-4 h-4" aria-hidden="true" /></button>
                   )}
                 </div>

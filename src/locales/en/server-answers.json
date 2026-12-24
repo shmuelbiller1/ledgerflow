@@ -2873,5 +2873,14 @@
   "aCheck.invalidIsoDate": "Invalid ISO date",
   "aCheck.invalidUrl": "Invalid URL",
   "aCheck.invalidUuid": "Invalid UUID",
-  "aCheck.invalidNumberMultiple": "Invalid number: must be a multiple of {step}"
+  "aCheck.invalidNumberMultiple": "Invalid number: must be a multiple of {step}",
+  "journalReverse.refundCorrectedByReversing": "A refund of a credit is corrected by reversing it and paying the credit back again, not by rewriting it",
+  "journalReverse.refundReversedBeforeItsDay": "A refund cannot be reversed before the day it was made",
+  "payments.refundUndone": "Refund undone",
+  "badDebtService.partAlreadyWrittenOff": "Part of this invoice is already written off. Undo that write-off first, then write off all that is open",
+  "creditService.amountTooSmallToPayBack": "This amount of {creditIn} is worth less than the smallest amount of {books}, so it cannot be paid back. Use the credit on a document instead",
+  "creditService.refundsCreditNotFound": "The {label} this refund paid back was not found, so the refund cannot be reversed",
+  "creditService.creditNoLongerShowsRefund": "{label} {id} no longer shows this refund, so the refund cannot be reversed",
+  "paymentService.amountTooSmallToPay": "This amount of {paidIn} is worth less than the smallest amount of {baseCurrency}, so there is nothing to pay. Pay it together with a larger amount",
+  "serverPostedDocuments.entryNotTiedByEditing": "{document} are saved and posted by the server: an entry is not tied to one by editing it"
 }

@@ -25,6 +25,17 @@ Resolve chart-account roles with `resolveAccountRole` and the shared account hel
 
 Verify create, update and failure behavior with a balanced hand-calculated fixture. Include a locked period, a viewer request, a cross-workspace record, a repeated request and a failed server response when those boundaries are affected. Editing a posted document must preserve its audit/reversal contract rather than silently replacing ledger history.
 
+## Whatever settles an invoice, a bill or a credit
+
+Payments, advances, used credits, refunds and write-offs all take their amounts from one calculation. Never work them out with a rate in a service of your own: that is how a cent stays open under one branch.
+
+1. Before any write, read what is open: `documentOpen(…)` or `creditOpen(…)` in `src/server/services/openAmounts.ts`. The answer is a list of parts, one for each label (branch, project…) and account, with the document's cents (`cents`) and what the books hold for them (`base`).
+2. `const taken = takeFrom(open, cents)` says what this settlement clears. Several settlements in one request share one `open`.
+3. Post `taken`, not an amount times a rate: `linesOfParts(taken, …)` in `src/server/services/paymentOffsetLines.ts`. What `baseOf(taken)` differs from the money that moved is an exchange or rounding difference (`paymentFxAccount`).
+4. Keep a row with `recordAllocation(…)` and `clearedLabels: partsToKeep(taken)` (a credit also `settledLabels`), so that the next settlement and an undo know what is left.
+
+The rule itself is in `src/lib/openParts.ts`: whoever takes the last of a part takes all the books hold for it. `src/tests/settlement-play-postgres.test.ts` plays hundreds of settlements in any order and checks that nobody owes anything at the end; add a move for a new way to settle. When it fails it prints the steps, and `LF_PLAY_SEED=7` repeats that play.
+
 ## Amounts, currency and status
 
 - `totalAmountCents` is an absolute transaction amount. Its sign does not describe income or expense. Direction comes from signed lines and account roles.
