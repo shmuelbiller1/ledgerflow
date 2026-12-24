@@ -4,6 +4,7 @@ import { writerRoleRequired } from './sharedRefusals';
 import { consigneeLocationHoldings, consignorLocationHoldings, resolveLocationNode } from '../../lib/consignmentStock';
 import type { StockMove } from '../../lib/stockMoves';
 import type { DimensionNode } from '../../types';
+import { keepLockNames } from '../services/worldLockNames';
 import { HttpError } from '../auth/requestUser';
 import { FieldValue } from '../db/firestore';
 import { CommandRefusal } from '../utils/commandExecutor';
@@ -235,6 +236,7 @@ async function saveNodeBatch(
     assertNodeMayBeSaved(cur, ctx.workspaceId, createOnly);
     await checkConsignee(ctx, tx, n.dimensionId, n.id, cur, n.consignment ?? null, n.status, cache);
   }
+  await keepLockNames(ctx.db, tx, ctx.workspaceId, nodes as unknown as DimensionNode[]);
   const now = new Date().toISOString();
   for (const [id, n] of entries) {
     const { updatedAt: _u, ...rest } = n;
@@ -262,6 +264,7 @@ export const dimensionNodeCommand: CommandDefinition<typeof dimensionNodeInput, 
     const patch = Object.fromEntries(Object.entries(named).filter(([, value]) => value !== undefined));
     if (Object.keys(patch).length === 0) return { id: input.nodeId!, dimensionId: input.dimensionId! };
     await checkConsignee(ctx, tx, input.dimensionId!, input.nodeId!, current, input.fields?.consignment, input.fields?.status);
+    await keepLockNames(ctx.db, tx, ctx.workspaceId, [{ ...current, ...patch } as unknown as DimensionNode]);
     tx.update(ref, { ...patch, updatedAt: new Date().toISOString() });
     return { id: input.nodeId!, dimensionId: input.dimensionId!, status: patch.status as string | undefined };
   },

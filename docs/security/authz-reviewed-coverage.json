@@ -11603,7 +11603,7 @@
     },
     {
       "id": "command:src/server/commands/dimensions.ts:workspace.dimensionaxes#1",
-      "fingerprint": "f3df3f2007201d885227eed5dcc392ab1533504f6252d4152c507d2715f0cae9",
+      "fingerprint": "f86765c7cff7f856a5f74003d5f1e9668b832d8dcca63bd2619932921aba09d1",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11627,13 +11627,13 @@
         "src/tests/bf05-phase1-consignee-locations.test.tsx"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "aa363820f8cd3e7dac6a37187e8efe39decfcdfe",
-      "reviewedFingerprint": "f3df3f2007201d885227eed5dcc392ab1533504f6252d4152c507d2715f0cae9",
+      "reviewedAtRevision": "a6807c5ed038b66ea22a767b866e0f01475b1f71",
+      "reviewedFingerprint": "f86765c7cff7f856a5f74003d5f1e9668b832d8dcca63bd2619932921aba09d1",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/dimensions.ts:workspace.dimensionnode#1",
-      "fingerprint": "f3df3f2007201d885227eed5dcc392ab1533504f6252d4152c507d2715f0cae9",
+      "fingerprint": "f86765c7cff7f856a5f74003d5f1e9668b832d8dcca63bd2619932921aba09d1",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11658,13 +11658,13 @@
         "src/tests/bf05-phase1-consignee-locations.test.tsx"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "aa363820f8cd3e7dac6a37187e8efe39decfcdfe",
-      "reviewedFingerprint": "f3df3f2007201d885227eed5dcc392ab1533504f6252d4152c507d2715f0cae9",
+      "reviewedAtRevision": "a6807c5ed038b66ea22a767b866e0f01475b1f71",
+      "reviewedFingerprint": "f86765c7cff7f856a5f74003d5f1e9668b832d8dcca63bd2619932921aba09d1",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/dimensions.ts:workspace.dimensionnodes#1",
-      "fingerprint": "f3df3f2007201d885227eed5dcc392ab1533504f6252d4152c507d2715f0cae9",
+      "fingerprint": "f86765c7cff7f856a5f74003d5f1e9668b832d8dcca63bd2619932921aba09d1",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11689,13 +11689,13 @@
         "src/tests/bf05-phase1-consignee-locations.test.tsx"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "aa363820f8cd3e7dac6a37187e8efe39decfcdfe",
-      "reviewedFingerprint": "f3df3f2007201d885227eed5dcc392ab1533504f6252d4152c507d2715f0cae9",
+      "reviewedAtRevision": "a6807c5ed038b66ea22a767b866e0f01475b1f71",
+      "reviewedFingerprint": "f86765c7cff7f856a5f74003d5f1e9668b832d8dcca63bd2619932921aba09d1",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/dimensions.ts:workspace.dimensionnodesmigrate#1",
-      "fingerprint": "f3df3f2007201d885227eed5dcc392ab1533504f6252d4152c507d2715f0cae9",
+      "fingerprint": "f86765c7cff7f856a5f74003d5f1e9668b832d8dcca63bd2619932921aba09d1",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11720,8 +11720,8 @@
         "src/tests/bf05-phase1-consignee-locations.test.tsx"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "aa363820f8cd3e7dac6a37187e8efe39decfcdfe",
-      "reviewedFingerprint": "f3df3f2007201d885227eed5dcc392ab1533504f6252d4152c507d2715f0cae9",
+      "reviewedAtRevision": "a6807c5ed038b66ea22a767b866e0f01475b1f71",
+      "reviewedFingerprint": "f86765c7cff7f856a5f74003d5f1e9668b832d8dcca63bd2619932921aba09d1",
       "reviewedPolicy": "command-workspace"
     },
     {
@@ -13207,7 +13207,7 @@
     },
     {
       "id": "command:src/server/commands/inventoryFlow.ts:inventory.consignmentmove#1",
-      "fingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "fingerprint": "b5173c452ac6955d85b3d59f8f6977aae7efeca7839fcfea95fab8a2207a4ce8",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13232,13 +13232,13 @@
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
       "assertions": "BF-05 Phase 2 & SEC-13(j): inventory.consignmentmove refuses unauthenticated (401), viewer (403 ROLE_REQUIRED), and cross-workspace callers (403 NOT_A_MEMBER), enforces consignor-location validation, and allows owner/accountant/bookkeeper. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence. Static re-review for transactional budget fix: roles, scope, risk, and authorization metadata unchanged; existing authorization tests retained, runtime re-verification pending CI.",
-      "reviewedAtRevision": "d3c5f7f7cb4023b8e45f2b90924e2d4b56a5b728",
-      "reviewedFingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "reviewedAtRevision": "a6807c5ed038b66ea22a767b866e0f01475b1f71",
+      "reviewedFingerprint": "b5173c452ac6955d85b3d59f8f6977aae7efeca7839fcfea95fab8a2207a4ce8",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/inventoryFlow.ts:inventory.deliver#1",
-      "fingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "fingerprint": "b5173c452ac6955d85b3d59f8f6977aae7efeca7839fcfea95fab8a2207a4ce8",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13262,13 +13262,13 @@
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
       "assertions": "Signed-out/forged JWT refused 401; cross-workspace ownerA->wsB refused 403; viewer refused 403; strict schema & stock-role contract verified. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence. Static re-review for transactional budget fix: roles, scope, risk, and authorization metadata unchanged; existing authorization tests retained, runtime re-verification pending CI.",
-      "reviewedAtRevision": "d3c5f7f7cb4023b8e45f2b90924e2d4b56a5b728",
-      "reviewedFingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "reviewedAtRevision": "a6807c5ed038b66ea22a767b866e0f01475b1f71",
+      "reviewedFingerprint": "b5173c452ac6955d85b3d59f8f6977aae7efeca7839fcfea95fab8a2207a4ce8",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/inventoryFlow.ts:inventory.landedcost#1",
-      "fingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "fingerprint": "b5173c452ac6955d85b3d59f8f6977aae7efeca7839fcfea95fab8a2207a4ce8",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13291,13 +13291,13 @@
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
       "assertions": "Signed-out/forged JWT refused 401; cross-workspace ownerA->wsB refused 403; viewer/bookkeeper refused 403; accountant/owner contract verified. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence. Static re-review for transactional budget fix: roles, scope, risk, and authorization metadata unchanged; existing authorization tests retained, runtime re-verification pending CI.",
-      "reviewedAtRevision": "d3c5f7f7cb4023b8e45f2b90924e2d4b56a5b728",
-      "reviewedFingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "reviewedAtRevision": "a6807c5ed038b66ea22a767b866e0f01475b1f71",
+      "reviewedFingerprint": "b5173c452ac6955d85b3d59f8f6977aae7efeca7839fcfea95fab8a2207a4ce8",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/inventoryFlow.ts:inventory.landedcostundo#1",
-      "fingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "fingerprint": "b5173c452ac6955d85b3d59f8f6977aae7efeca7839fcfea95fab8a2207a4ce8",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13320,13 +13320,13 @@
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
       "assertions": "Signed-out/forged JWT refused 401; cross-workspace ownerA->wsB refused 403; viewer/bookkeeper refused 403; accountant/owner contract verified. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence. Static re-review for transactional budget fix: roles, scope, risk, and authorization metadata unchanged; existing authorization tests retained, runtime re-verification pending CI.",
-      "reviewedAtRevision": "d3c5f7f7cb4023b8e45f2b90924e2d4b56a5b728",
-      "reviewedFingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "reviewedAtRevision": "a6807c5ed038b66ea22a767b866e0f01475b1f71",
+      "reviewedFingerprint": "b5173c452ac6955d85b3d59f8f6977aae7efeca7839fcfea95fab8a2207a4ce8",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/inventoryFlow.ts:inventory.return#1",
-      "fingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "fingerprint": "b5173c452ac6955d85b3d59f8f6977aae7efeca7839fcfea95fab8a2207a4ce8",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13350,13 +13350,13 @@
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
       "assertions": "Signed-out/forged JWT refused 401; cross-workspace ownerA->wsB refused 403; viewer refused 403; strict schema & stock-role contract verified. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence. Static re-review for transactional budget fix: roles, scope, risk, and authorization metadata unchanged; existing authorization tests retained, runtime re-verification pending CI.",
-      "reviewedAtRevision": "d3c5f7f7cb4023b8e45f2b90924e2d4b56a5b728",
-      "reviewedFingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "reviewedAtRevision": "a6807c5ed038b66ea22a767b866e0f01475b1f71",
+      "reviewedFingerprint": "b5173c452ac6955d85b3d59f8f6977aae7efeca7839fcfea95fab8a2207a4ce8",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/inventoryFlow.ts:inventory.stockclosing#1",
-      "fingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "fingerprint": "b5173c452ac6955d85b3d59f8f6977aae7efeca7839fcfea95fab8a2207a4ce8",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13378,13 +13378,13 @@
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
       "assertions": "Signed-out/forged JWT refused 401; cross-workspace ownerA->wsB refused 403; viewer/bookkeeper/accountant refused 403; owner-only contract verified. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence. Static re-review for transactional budget fix: roles, scope, risk, and authorization metadata unchanged; existing authorization tests retained, runtime re-verification pending CI.",
-      "reviewedAtRevision": "d3c5f7f7cb4023b8e45f2b90924e2d4b56a5b728",
-      "reviewedFingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "reviewedAtRevision": "a6807c5ed038b66ea22a767b866e0f01475b1f71",
+      "reviewedFingerprint": "b5173c452ac6955d85b3d59f8f6977aae7efeca7839fcfea95fab8a2207a4ce8",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/inventoryFlow.ts:inventory.stockpolicy#1",
-      "fingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "fingerprint": "b5173c452ac6955d85b3d59f8f6977aae7efeca7839fcfea95fab8a2207a4ce8",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13407,13 +13407,13 @@
         "src/tests/security-s42-assistant-scopes.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper, accountant] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence. Static re-review for transactional budget fix: roles, scope, risk, and authorization metadata unchanged; existing authorization tests retained, runtime re-verification pending CI.",
-      "reviewedAtRevision": "d3c5f7f7cb4023b8e45f2b90924e2d4b56a5b728",
-      "reviewedFingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "reviewedAtRevision": "a6807c5ed038b66ea22a767b866e0f01475b1f71",
+      "reviewedFingerprint": "b5173c452ac6955d85b3d59f8f6977aae7efeca7839fcfea95fab8a2207a4ce8",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/inventoryFlow.ts:inventory.transfer#1",
-      "fingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "fingerprint": "b5173c452ac6955d85b3d59f8f6977aae7efeca7839fcfea95fab8a2207a4ce8",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13437,13 +13437,13 @@
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
       "assertions": "Signed-out/forged JWT refused 401; cross-workspace ownerA->wsB refused 403; viewer refused 403; strict schema & stock-role contract verified. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence. Static re-review for transactional budget fix: roles, scope, risk, and authorization metadata unchanged; existing authorization tests retained, runtime re-verification pending CI.",
-      "reviewedAtRevision": "d3c5f7f7cb4023b8e45f2b90924e2d4b56a5b728",
-      "reviewedFingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "reviewedAtRevision": "a6807c5ed038b66ea22a767b866e0f01475b1f71",
+      "reviewedFingerprint": "b5173c452ac6955d85b3d59f8f6977aae7efeca7839fcfea95fab8a2207a4ce8",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/inventoryFlow.ts:inventory.undodelivery#1",
-      "fingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "fingerprint": "b5173c452ac6955d85b3d59f8f6977aae7efeca7839fcfea95fab8a2207a4ce8",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13467,8 +13467,8 @@
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
       "assertions": "Signed-out/forged JWT refused 401; cross-workspace ownerA->wsB refused 403; viewer refused 403; strict schema & stock-role contract verified. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence. Static re-review for transactional budget fix: roles, scope, risk, and authorization metadata unchanged; existing authorization tests retained, runtime re-verification pending CI.",
-      "reviewedAtRevision": "d3c5f7f7cb4023b8e45f2b90924e2d4b56a5b728",
-      "reviewedFingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "reviewedAtRevision": "a6807c5ed038b66ea22a767b866e0f01475b1f71",
+      "reviewedFingerprint": "b5173c452ac6955d85b3d59f8f6977aae7efeca7839fcfea95fab8a2207a4ce8",
       "reviewedPolicy": "command-workspace"
     },
     {
@@ -13597,7 +13597,7 @@
     },
     {
       "id": "command:src/server/commands/inventoryStock.ts:inventory.cogs#1",
-      "fingerprint": "3d735b46237445d8051f2be8371629030df1257766826d03952cfee67c1d7976",
+      "fingerprint": "8f7a8cd06f6e9c6f6d667764f449295c9595d34155de089c339716005756c688",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13622,13 +13622,13 @@
         "src/tests/m21-step2-bot-round3.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "3d735b46237445d8051f2be8371629030df1257766826d03952cfee67c1d7976",
+      "reviewedAtRevision": "a6807c5ed038b66ea22a767b866e0f01475b1f71",
+      "reviewedFingerprint": "8f7a8cd06f6e9c6f6d667764f449295c9595d34155de089c339716005756c688",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/inventoryStock.ts:inventory.revalue#1",
-      "fingerprint": "3d735b46237445d8051f2be8371629030df1257766826d03952cfee67c1d7976",
+      "fingerprint": "8f7a8cd06f6e9c6f6d667764f449295c9595d34155de089c339716005756c688",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13652,8 +13652,8 @@
         "src/tests/inventory-commands.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "3d735b46237445d8051f2be8371629030df1257766826d03952cfee67c1d7976",
+      "reviewedAtRevision": "a6807c5ed038b66ea22a767b866e0f01475b1f71",
+      "reviewedFingerprint": "8f7a8cd06f6e9c6f6d667764f449295c9595d34155de089c339716005756c688",
       "reviewedPolicy": "command-workspace"
     },
     {
@@ -14358,7 +14358,7 @@
     },
     {
       "id": "command:src/server/commands/periods.ts:period.balancesrebuild#1",
-      "fingerprint": "9fff4dcf27e67240bbfa2975dd9218c61879359bfd5166ae543cd06ceec6ab3a",
+      "fingerprint": "e93be0cdd7b6191cbd70b2dfb7b3a6ea16ed4a6d34def484cd13129400518629",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14381,13 +14381,13 @@
         "src/tests/a231-utc-dates.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper, accountant] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence. Static re-review for transactional budget fix: roles, scope, risk, and authorization metadata unchanged; existing authorization tests retained, runtime re-verification pending CI. Re-reviewed for #1493 per-world period locks: source fingerprint changed, policy/roles/scope/details are unchanged, and the existing authorization assertions remain the applicable evidence; new #1493 tests cover per-world lock posting, batch update world checks and relock.",
-      "reviewedAtRevision": "1ba93d3f6522b649282392b8985dc2ccf9951586",
-      "reviewedFingerprint": "9fff4dcf27e67240bbfa2975dd9218c61879359bfd5166ae543cd06ceec6ab3a",
+      "reviewedAtRevision": "a6807c5ed038b66ea22a767b866e0f01475b1f71",
+      "reviewedFingerprint": "e93be0cdd7b6191cbd70b2dfb7b3a6ea16ed4a6d34def484cd13129400518629",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/periods.ts:period.close#1",
-      "fingerprint": "9fff4dcf27e67240bbfa2975dd9218c61879359bfd5166ae543cd06ceec6ab3a",
+      "fingerprint": "e93be0cdd7b6191cbd70b2dfb7b3a6ea16ed4a6d34def484cd13129400518629",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14410,13 +14410,13 @@
         "src/tests/security-sec2d-cache-periodlocks.test.ts"
       ],
       "assertions": "SEC-2d: owner hard-close sets lockDate and a closed period doc; postings into the month are 400 PERIOD_LOCKED and smuggled bypass flags (input-level and envelope-level) change nothing; the next month posts; soft close stops bookkeepers while owners AND accountants are separately controlled to post inside it; bookkeeper/viewer close is 403 with no lock/period write; A closing B is 403/404 with B untouched; B owner closes own books. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence. Static re-review for transactional budget fix: roles, scope, risk, and authorization metadata unchanged; existing authorization tests retained, runtime re-verification pending CI. Re-reviewed for #1493 per-world period locks: source fingerprint changed, policy/roles/scope/details are unchanged, and the existing authorization assertions remain the applicable evidence; new #1493 tests cover per-world lock posting, batch update world checks and relock.",
-      "reviewedAtRevision": "1ba93d3f6522b649282392b8985dc2ccf9951586",
-      "reviewedFingerprint": "9fff4dcf27e67240bbfa2975dd9218c61879359bfd5166ae543cd06ceec6ab3a",
+      "reviewedAtRevision": "a6807c5ed038b66ea22a767b866e0f01475b1f71",
+      "reviewedFingerprint": "e93be0cdd7b6191cbd70b2dfb7b3a6ea16ed4a6d34def484cd13129400518629",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/periods.ts:period.closesteps#1",
-      "fingerprint": "9fff4dcf27e67240bbfa2975dd9218c61879359bfd5166ae543cd06ceec6ab3a",
+      "fingerprint": "e93be0cdd7b6191cbd70b2dfb7b3a6ea16ed4a6d34def484cd13129400518629",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14440,13 +14440,13 @@
         "src/tests/a231-utc-dates.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence. Static re-review for transactional budget fix: roles, scope, risk, and authorization metadata unchanged; existing authorization tests retained, runtime re-verification pending CI. Re-reviewed for #1493 per-world period locks: source fingerprint changed, policy/roles/scope/details are unchanged, and the existing authorization assertions remain the applicable evidence; new #1493 tests cover per-world lock posting, batch update world checks and relock.",
-      "reviewedAtRevision": "1ba93d3f6522b649282392b8985dc2ccf9951586",
-      "reviewedFingerprint": "9fff4dcf27e67240bbfa2975dd9218c61879359bfd5166ae543cd06ceec6ab3a",
+      "reviewedAtRevision": "a6807c5ed038b66ea22a767b866e0f01475b1f71",
+      "reviewedFingerprint": "e93be0cdd7b6191cbd70b2dfb7b3a6ea16ed4a6d34def484cd13129400518629",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/periods.ts:period.depreciation#1",
-      "fingerprint": "9fff4dcf27e67240bbfa2975dd9218c61879359bfd5166ae543cd06ceec6ab3a",
+      "fingerprint": "e93be0cdd7b6191cbd70b2dfb7b3a6ea16ed4a6d34def484cd13129400518629",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14471,13 +14471,13 @@
         "src/tests/a231-utc-dates.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence. Static re-review for transactional budget fix: roles, scope, risk, and authorization metadata unchanged; existing authorization tests retained, runtime re-verification pending CI. Re-reviewed for #1493 per-world period locks: source fingerprint changed, policy/roles/scope/details are unchanged, and the existing authorization assertions remain the applicable evidence; new #1493 tests cover per-world lock posting, batch update world checks and relock.",
-      "reviewedAtRevision": "1ba93d3f6522b649282392b8985dc2ccf9951586",
-      "reviewedFingerprint": "9fff4dcf27e67240bbfa2975dd9218c61879359bfd5166ae543cd06ceec6ab3a",
+      "reviewedAtRevision": "a6807c5ed038b66ea22a767b866e0f01475b1f71",
+      "reviewedFingerprint": "e93be0cdd7b6191cbd70b2dfb7b3a6ea16ed4a6d34def484cd13129400518629",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/periods.ts:period.fxrevaluation#1",
-      "fingerprint": "9fff4dcf27e67240bbfa2975dd9218c61879359bfd5166ae543cd06ceec6ab3a",
+      "fingerprint": "e93be0cdd7b6191cbd70b2dfb7b3a6ea16ed4a6d34def484cd13129400518629",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14501,13 +14501,13 @@
         "src/tests/a231-utc-dates.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence. Static re-review for transactional budget fix: roles, scope, risk, and authorization metadata unchanged; existing authorization tests retained, runtime re-verification pending CI. Re-reviewed for #1493 per-world period locks: source fingerprint changed, policy/roles/scope/details are unchanged, and the existing authorization assertions remain the applicable evidence; new #1493 tests cover per-world lock posting, batch update world checks and relock.",
-      "reviewedAtRevision": "1ba93d3f6522b649282392b8985dc2ccf9951586",
-      "reviewedFingerprint": "9fff4dcf27e67240bbfa2975dd9218c61879359bfd5166ae543cd06ceec6ab3a",
+      "reviewedAtRevision": "a6807c5ed038b66ea22a767b866e0f01475b1f71",
+      "reviewedFingerprint": "e93be0cdd7b6191cbd70b2dfb7b3a6ea16ed4a6d34def484cd13129400518629",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/periods.ts:period.fxrevaluationundo#1",
-      "fingerprint": "9fff4dcf27e67240bbfa2975dd9218c61879359bfd5166ae543cd06ceec6ab3a",
+      "fingerprint": "e93be0cdd7b6191cbd70b2dfb7b3a6ea16ed4a6d34def484cd13129400518629",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14531,13 +14531,13 @@
         "src/tests/a231-utc-dates.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence. Static re-review for transactional budget fix: roles, scope, risk, and authorization metadata unchanged; existing authorization tests retained, runtime re-verification pending CI. Re-reviewed for #1493 per-world period locks: source fingerprint changed, policy/roles/scope/details are unchanged, and the existing authorization assertions remain the applicable evidence; new #1493 tests cover per-world lock posting, batch update world checks and relock.",
-      "reviewedAtRevision": "1ba93d3f6522b649282392b8985dc2ccf9951586",
-      "reviewedFingerprint": "9fff4dcf27e67240bbfa2975dd9218c61879359bfd5166ae543cd06ceec6ab3a",
+      "reviewedAtRevision": "a6807c5ed038b66ea22a767b866e0f01475b1f71",
+      "reviewedFingerprint": "e93be0cdd7b6191cbd70b2dfb7b3a6ea16ed4a6d34def484cd13129400518629",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/periods.ts:period.relock#1",
-      "fingerprint": "9fff4dcf27e67240bbfa2975dd9218c61879359bfd5166ae543cd06ceec6ab3a",
+      "fingerprint": "e93be0cdd7b6191cbd70b2dfb7b3a6ea16ed4a6d34def484cd13129400518629",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14560,13 +14560,13 @@
         "src/tests/security-sec2d-cache-periodlocks.test.ts"
       ],
       "assertions": "SEC-2d: owner re-lock clears the lockException with hard and soft lock dates compared equal across the re-lock, and the in-window date is PERIOD_LOCKED again. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence. Static re-review for transactional budget fix: roles, scope, risk, and authorization metadata unchanged; existing authorization tests retained, runtime re-verification pending CI. Re-reviewed for #1493 per-world period locks: source fingerprint changed, policy/roles/scope/details are unchanged, and the existing authorization assertions remain the applicable evidence; new #1493 tests cover per-world lock posting, batch update world checks and relock.",
-      "reviewedAtRevision": "1ba93d3f6522b649282392b8985dc2ccf9951586",
-      "reviewedFingerprint": "9fff4dcf27e67240bbfa2975dd9218c61879359bfd5166ae543cd06ceec6ab3a",
+      "reviewedAtRevision": "a6807c5ed038b66ea22a767b866e0f01475b1f71",
+      "reviewedFingerprint": "e93be0cdd7b6191cbd70b2dfb7b3a6ea16ed4a6d34def484cd13129400518629",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/periods.ts:period.reopen#1",
-      "fingerprint": "9fff4dcf27e67240bbfa2975dd9218c61879359bfd5166ae543cd06ceec6ab3a",
+      "fingerprint": "e93be0cdd7b6191cbd70b2dfb7b3a6ea16ed4a6d34def484cd13129400518629",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14589,13 +14589,13 @@
         "src/tests/security-sec2d-cache-periodlocks.test.ts"
       ],
       "assertions": "SEC-2d: accountant reopening a hard-closed month is 403 (owner-only) with lock date unchanged; the owner's reopen succeeds, the lock falls back to the prior month-end and the period doc reads open. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence. Static re-review for transactional budget fix: roles, scope, risk, and authorization metadata unchanged; existing authorization tests retained, runtime re-verification pending CI. Re-reviewed for #1493 per-world period locks: source fingerprint changed, policy/roles/scope/details are unchanged, and the existing authorization assertions remain the applicable evidence; new #1493 tests cover per-world lock posting, batch update world checks and relock.",
-      "reviewedAtRevision": "1ba93d3f6522b649282392b8985dc2ccf9951586",
-      "reviewedFingerprint": "9fff4dcf27e67240bbfa2975dd9218c61879359bfd5166ae543cd06ceec6ab3a",
+      "reviewedAtRevision": "a6807c5ed038b66ea22a767b866e0f01475b1f71",
+      "reviewedFingerprint": "e93be0cdd7b6191cbd70b2dfb7b3a6ea16ed4a6d34def484cd13129400518629",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/periods.ts:period.signoff#1",
-      "fingerprint": "9fff4dcf27e67240bbfa2975dd9218c61879359bfd5166ae543cd06ceec6ab3a",
+      "fingerprint": "e93be0cdd7b6191cbd70b2dfb7b3a6ea16ed4a6d34def484cd13129400518629",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14620,13 +14620,13 @@
         "src/tests/a231-utc-dates.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence. Static re-review for transactional budget fix: roles, scope, risk, and authorization metadata unchanged; existing authorization tests retained, runtime re-verification pending CI. Re-reviewed for #1493 per-world period locks: source fingerprint changed, policy/roles/scope/details are unchanged, and the existing authorization assertions remain the applicable evidence; new #1493 tests cover per-world lock posting, batch update world checks and relock.",
-      "reviewedAtRevision": "1ba93d3f6522b649282392b8985dc2ccf9951586",
-      "reviewedFingerprint": "9fff4dcf27e67240bbfa2975dd9218c61879359bfd5166ae543cd06ceec6ab3a",
+      "reviewedAtRevision": "a6807c5ed038b66ea22a767b866e0f01475b1f71",
+      "reviewedFingerprint": "e93be0cdd7b6191cbd70b2dfb7b3a6ea16ed4a6d34def484cd13129400518629",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/periods.ts:period.unlock#1",
-      "fingerprint": "9fff4dcf27e67240bbfa2975dd9218c61879359bfd5166ae543cd06ceec6ab3a",
+      "fingerprint": "e93be0cdd7b6191cbd70b2dfb7b3a6ea16ed4a6d34def484cd13129400518629",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14649,13 +14649,13 @@
         "src/tests/security-sec2d-cache-periodlocks.test.ts"
       ],
       "assertions": "SEC-2d: owner partial unlock writes the workspace lockException window with byUid; postings inside the window succeed, before/after it stay 400 PERIOD_LOCKED; A unlocking B is 403/404 with no B exception written; accountant unlocking hard-closed dates is 403. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence. Static re-review for transactional budget fix: roles, scope, risk, and authorization metadata unchanged; existing authorization tests retained, runtime re-verification pending CI. Re-reviewed for #1493 per-world period locks: source fingerprint changed, policy/roles/scope/details are unchanged, and the existing authorization assertions remain the applicable evidence; new #1493 tests cover per-world lock posting, batch update world checks and relock.",
-      "reviewedAtRevision": "1ba93d3f6522b649282392b8985dc2ccf9951586",
-      "reviewedFingerprint": "9fff4dcf27e67240bbfa2975dd9218c61879359bfd5166ae543cd06ceec6ab3a",
+      "reviewedAtRevision": "a6807c5ed038b66ea22a767b866e0f01475b1f71",
+      "reviewedFingerprint": "e93be0cdd7b6191cbd70b2dfb7b3a6ea16ed4a6d34def484cd13129400518629",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/periods.ts:period.yearclose#1",
-      "fingerprint": "9fff4dcf27e67240bbfa2975dd9218c61879359bfd5166ae543cd06ceec6ab3a",
+      "fingerprint": "e93be0cdd7b6191cbd70b2dfb7b3a6ea16ed4a6d34def484cd13129400518629",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14678,8 +14678,8 @@
         "src/tests/a231-utc-dates.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper, accountant] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence. Static re-review for transactional budget fix: roles, scope, risk, and authorization metadata unchanged; existing authorization tests retained, runtime re-verification pending CI. Re-reviewed for #1493 per-world period locks: source fingerprint changed, policy/roles/scope/details are unchanged, and the existing authorization assertions remain the applicable evidence; new #1493 tests cover per-world lock posting, batch update world checks and relock.",
-      "reviewedAtRevision": "1ba93d3f6522b649282392b8985dc2ccf9951586",
-      "reviewedFingerprint": "9fff4dcf27e67240bbfa2975dd9218c61879359bfd5166ae543cd06ceec6ab3a",
+      "reviewedAtRevision": "a6807c5ed038b66ea22a767b866e0f01475b1f71",
+      "reviewedFingerprint": "e93be0cdd7b6191cbd70b2dfb7b3a6ea16ed4a6d34def484cd13129400518629",
       "reviewedPolicy": "command-workspace"
     },
     {

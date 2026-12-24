@@ -5,7 +5,7 @@ import { workspaceMissing } from './sharedRefusals';
 
 import { calculateNetIncome, transactionDate } from '../../lib/txFilters';
 import { currencyDigits, minorToMajor } from '../../lib/currencyMinorUnits';
-import { lockMessage, monthCloseState, monthEnd, postingLock, WORLDS_UNKNOWN, type PeriodLockSettings } from '../../lib/periodLock';
+import { lockMessage, monthCloseState, monthEnd, postingLock, worldLockOf, WORLDS_UNKNOWN, type PeriodLockSettings } from '../../lib/periodLock';
 import { closeStepsProblem } from '../../lib/closeSteps';
 import { addDaysYMD, daysInMonth, formatTzDate } from '../../lib/calendarDate';
 import { periodBalancesReady, readSnapshotInputs, rebuildSnapshots, rebuildSnapshotsInTransaction, snapshotRebuildPlan, snapshotFromEntries, writeSnapshot } from '../services/balanceService';
@@ -456,7 +456,7 @@ export const periodRelockCommand: CommandDefinition<typeof periodRelockInput, Pe
   },
   async preview(ctx, input: PeriodRelockInput) {
     const lockSettings = ctx.workspace as PeriodLockSettings;
-    const exception = input.world ? lockSettings.worldPeriodLocks?.[input.world]?.lockException : lockSettings.lockException;
+    const exception = input.world ? worldLockOf(lockSettings.worldPeriodLocks, input.world)?.[1].lockException : lockSettings.lockException;
     return {
     title: 'Re-lock the temporarily unlocked dates',
       lines: exception

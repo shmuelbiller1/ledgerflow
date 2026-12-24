@@ -5,6 +5,7 @@ import { cn, formatCurrency } from '../../lib/utils';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { IntercompanyEliminationEngine } from '../../lib/intercompanyElimination';
+import { entriesByValueCode } from '../../lib/labelShares';
 import { isIncomeAccount } from '../../lib/accountUtils';
 import { buildSelfProvingEliminations } from '../../lib/selfBalancingDimensions';
 import { labelRoleFindings } from '../../lib/labelRoles';
@@ -13,7 +14,10 @@ import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 export default function Consolidation() {
   const bookCurrency = useBookCurrency();
-  const transactions = useLedgerStore(s => s.transactions);
+  const written = useLedgerStore(s => s.transactions);
+  const values = useLedgerStore(s => s.dimensionNodes);
+  // a company named by its code and by its name is one company, or its own entries look like trade between two
+  const transactions = useMemo(() => entriesByValueCode(written, 'world', values || []), [written, values]);
   const accounts = useLedgerStore(s => s.accounts);
   const currentWorkspace = useAuthStore(s => s.getCurrentWorkspace());
   const workspaceId = currentWorkspace?.id || 'default';

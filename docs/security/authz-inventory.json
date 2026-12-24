@@ -12280,7 +12280,7 @@
       "kind": "command",
       "operation": "workspace.dimensionaxes",
       "source": "src/server/commands/dimensions.ts",
-      "fingerprint": "f3df3f2007201d885227eed5dcc392ab1533504f6252d4152c507d2715f0cae9",
+      "fingerprint": "f86765c7cff7f856a5f74003d5f1e9668b832d8dcca63bd2619932921aba09d1",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12306,7 +12306,7 @@
       "kind": "command",
       "operation": "workspace.dimensionnode",
       "source": "src/server/commands/dimensions.ts",
-      "fingerprint": "f3df3f2007201d885227eed5dcc392ab1533504f6252d4152c507d2715f0cae9",
+      "fingerprint": "f86765c7cff7f856a5f74003d5f1e9668b832d8dcca63bd2619932921aba09d1",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12333,7 +12333,7 @@
       "kind": "command",
       "operation": "workspace.dimensionnodes",
       "source": "src/server/commands/dimensions.ts",
-      "fingerprint": "f3df3f2007201d885227eed5dcc392ab1533504f6252d4152c507d2715f0cae9",
+      "fingerprint": "f86765c7cff7f856a5f74003d5f1e9668b832d8dcca63bd2619932921aba09d1",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12360,7 +12360,7 @@
       "kind": "command",
       "operation": "workspace.dimensionnodesmigrate",
       "source": "src/server/commands/dimensions.ts",
-      "fingerprint": "f3df3f2007201d885227eed5dcc392ab1533504f6252d4152c507d2715f0cae9",
+      "fingerprint": "f86765c7cff7f856a5f74003d5f1e9668b832d8dcca63bd2619932921aba09d1",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13762,7 +13762,7 @@
       "kind": "command",
       "operation": "inventory.consignmentmove",
       "source": "src/server/commands/inventoryFlow.ts",
-      "fingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "fingerprint": "b5173c452ac6955d85b3d59f8f6977aae7efeca7839fcfea95fab8a2207a4ce8",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13789,7 +13789,7 @@
       "kind": "command",
       "operation": "inventory.deliver",
       "source": "src/server/commands/inventoryFlow.ts",
-      "fingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "fingerprint": "b5173c452ac6955d85b3d59f8f6977aae7efeca7839fcfea95fab8a2207a4ce8",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13816,7 +13816,7 @@
       "kind": "command",
       "operation": "inventory.landedcost",
       "source": "src/server/commands/inventoryFlow.ts",
-      "fingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "fingerprint": "b5173c452ac6955d85b3d59f8f6977aae7efeca7839fcfea95fab8a2207a4ce8",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13842,7 +13842,7 @@
       "kind": "command",
       "operation": "inventory.landedcostundo",
       "source": "src/server/commands/inventoryFlow.ts",
-      "fingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "fingerprint": "b5173c452ac6955d85b3d59f8f6977aae7efeca7839fcfea95fab8a2207a4ce8",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13868,7 +13868,7 @@
       "kind": "command",
       "operation": "inventory.return",
       "source": "src/server/commands/inventoryFlow.ts",
-      "fingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "fingerprint": "b5173c452ac6955d85b3d59f8f6977aae7efeca7839fcfea95fab8a2207a4ce8",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13895,7 +13895,7 @@
       "kind": "command",
       "operation": "inventory.stockclosing",
       "source": "src/server/commands/inventoryFlow.ts",
-      "fingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "fingerprint": "b5173c452ac6955d85b3d59f8f6977aae7efeca7839fcfea95fab8a2207a4ce8",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13920,7 +13920,7 @@
       "kind": "command",
       "operation": "inventory.stockpolicy",
       "source": "src/server/commands/inventoryFlow.ts",
-      "fingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "fingerprint": "b5173c452ac6955d85b3d59f8f6977aae7efeca7839fcfea95fab8a2207a4ce8",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13945,7 +13945,7 @@
       "kind": "command",
       "operation": "inventory.transfer",
       "source": "src/server/commands/inventoryFlow.ts",
-      "fingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "fingerprint": "b5173c452ac6955d85b3d59f8f6977aae7efeca7839fcfea95fab8a2207a4ce8",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13972,7 +13972,7 @@
       "kind": "command",
       "operation": "inventory.undodelivery",
       "source": "src/server/commands/inventoryFlow.ts",
-      "fingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "fingerprint": "b5173c452ac6955d85b3d59f8f6977aae7efeca7839fcfea95fab8a2207a4ce8",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14107,7 +14107,7 @@
       "kind": "command",
       "operation": "inventory.cogs",
       "source": "src/server/commands/inventoryStock.ts",
-      "fingerprint": "3d735b46237445d8051f2be8371629030df1257766826d03952cfee67c1d7976",
+      "fingerprint": "8f7a8cd06f6e9c6f6d667764f449295c9595d34155de089c339716005756c688",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14134,7 +14134,7 @@
       "kind": "command",
       "operation": "inventory.revalue",
       "source": "src/server/commands/inventoryStock.ts",
-      "fingerprint": "3d735b46237445d8051f2be8371629030df1257766826d03952cfee67c1d7976",
+      "fingerprint": "8f7a8cd06f6e9c6f6d667764f449295c9595d34155de089c339716005756c688",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14820,7 +14820,7 @@
       "kind": "command",
       "operation": "period.balancesrebuild",
       "source": "src/server/commands/periods.ts",
-      "fingerprint": "9fff4dcf27e67240bbfa2975dd9218c61879359bfd5166ae543cd06ceec6ab3a",
+      "fingerprint": "e93be0cdd7b6191cbd70b2dfb7b3a6ea16ed4a6d34def484cd13129400518629",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14845,7 +14845,7 @@
       "kind": "command",
       "operation": "period.close",
       "source": "src/server/commands/periods.ts",
-      "fingerprint": "9fff4dcf27e67240bbfa2975dd9218c61879359bfd5166ae543cd06ceec6ab3a",
+      "fingerprint": "e93be0cdd7b6191cbd70b2dfb7b3a6ea16ed4a6d34def484cd13129400518629",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14871,7 +14871,7 @@
       "kind": "command",
       "operation": "period.closesteps",
       "source": "src/server/commands/periods.ts",
-      "fingerprint": "9fff4dcf27e67240bbfa2975dd9218c61879359bfd5166ae543cd06ceec6ab3a",
+      "fingerprint": "e93be0cdd7b6191cbd70b2dfb7b3a6ea16ed4a6d34def484cd13129400518629",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14897,7 +14897,7 @@
       "kind": "command",
       "operation": "period.depreciation",
       "source": "src/server/commands/periods.ts",
-      "fingerprint": "9fff4dcf27e67240bbfa2975dd9218c61879359bfd5166ae543cd06ceec6ab3a",
+      "fingerprint": "e93be0cdd7b6191cbd70b2dfb7b3a6ea16ed4a6d34def484cd13129400518629",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14924,7 +14924,7 @@
       "kind": "command",
       "operation": "period.fxrevaluation",
       "source": "src/server/commands/periods.ts",
-      "fingerprint": "9fff4dcf27e67240bbfa2975dd9218c61879359bfd5166ae543cd06ceec6ab3a",
+      "fingerprint": "e93be0cdd7b6191cbd70b2dfb7b3a6ea16ed4a6d34def484cd13129400518629",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14950,7 +14950,7 @@
       "kind": "command",
       "operation": "period.fxrevaluationundo",
       "source": "src/server/commands/periods.ts",
-      "fingerprint": "9fff4dcf27e67240bbfa2975dd9218c61879359bfd5166ae543cd06ceec6ab3a",
+      "fingerprint": "e93be0cdd7b6191cbd70b2dfb7b3a6ea16ed4a6d34def484cd13129400518629",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14976,7 +14976,7 @@
       "kind": "command",
       "operation": "period.relock",
       "source": "src/server/commands/periods.ts",
-      "fingerprint": "9fff4dcf27e67240bbfa2975dd9218c61879359bfd5166ae543cd06ceec6ab3a",
+      "fingerprint": "e93be0cdd7b6191cbd70b2dfb7b3a6ea16ed4a6d34def484cd13129400518629",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15002,7 +15002,7 @@
       "kind": "command",
       "operation": "period.reopen",
       "source": "src/server/commands/periods.ts",
-      "fingerprint": "9fff4dcf27e67240bbfa2975dd9218c61879359bfd5166ae543cd06ceec6ab3a",
+      "fingerprint": "e93be0cdd7b6191cbd70b2dfb7b3a6ea16ed4a6d34def484cd13129400518629",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15028,7 +15028,7 @@
       "kind": "command",
       "operation": "period.signoff",
       "source": "src/server/commands/periods.ts",
-      "fingerprint": "9fff4dcf27e67240bbfa2975dd9218c61879359bfd5166ae543cd06ceec6ab3a",
+      "fingerprint": "e93be0cdd7b6191cbd70b2dfb7b3a6ea16ed4a6d34def484cd13129400518629",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15055,7 +15055,7 @@
       "kind": "command",
       "operation": "period.unlock",
       "source": "src/server/commands/periods.ts",
-      "fingerprint": "9fff4dcf27e67240bbfa2975dd9218c61879359bfd5166ae543cd06ceec6ab3a",
+      "fingerprint": "e93be0cdd7b6191cbd70b2dfb7b3a6ea16ed4a6d34def484cd13129400518629",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15081,7 +15081,7 @@
       "kind": "command",
       "operation": "period.yearclose",
       "source": "src/server/commands/periods.ts",
-      "fingerprint": "9fff4dcf27e67240bbfa2975dd9218c61879359bfd5166ae543cd06ceec6ab3a",
+      "fingerprint": "e93be0cdd7b6191cbd70b2dfb7b3a6ea16ed4a6d34def484cd13129400518629",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15853,7 +15853,7 @@
       "kind": "command",
       "operation": "seller.meteringpreview",
       "source": "src/server/commands/sellerBilling.ts",
-      "fingerprint": "feb8f6548c0d688893be5677b9417dacc3d6924e08c7873137abdb2a3fe73fc7",
+      "fingerprint": "3096593eacb7cd9d7238b4354b39f2d20cba81dd49ea550c710ebb744d930168",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15878,7 +15878,7 @@
       "kind": "command",
       "operation": "seller.meteringrun",
       "source": "src/server/commands/sellerBilling.ts",
-      "fingerprint": "feb8f6548c0d688893be5677b9417dacc3d6924e08c7873137abdb2a3fe73fc7",
+      "fingerprint": "3096593eacb7cd9d7238b4354b39f2d20cba81dd49ea550c710ebb744d930168",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15903,7 +15903,7 @@
       "kind": "command",
       "operation": "seller.provisionclient",
       "source": "src/server/commands/sellerBilling.ts",
-      "fingerprint": "feb8f6548c0d688893be5677b9417dacc3d6924e08c7873137abdb2a3fe73fc7",
+      "fingerprint": "3096593eacb7cd9d7238b4354b39f2d20cba81dd49ea550c710ebb744d930168",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15928,7 +15928,7 @@
       "kind": "command",
       "operation": "seller.saveplan",
       "source": "src/server/commands/sellerBilling.ts",
-      "fingerprint": "feb8f6548c0d688893be5677b9417dacc3d6924e08c7873137abdb2a3fe73fc7",
+      "fingerprint": "3096593eacb7cd9d7238b4354b39f2d20cba81dd49ea550c710ebb744d930168",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17877,7 +17877,7 @@
       "kind": "command",
       "operation": "consolidation.postworldeliminations",
       "source": "src/server/commands/worldEliminations.ts",
-      "fingerprint": "8c8d4ba6fd8e3ff4b9229a2ff16f4d8aa8d7867181b18e56110948e7ca37c748",
+      "fingerprint": "8199d5aa136f115505e3c5ce12d3e7b478a252bc8d65033e7cfad0f05be19839",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -32942,6 +32942,58 @@
       "source": "supabase/migrations/20261224040000_transaction_lines_one_label_truth.sql",
       "operation": "public.lf_extract_transaction_lines_in",
       "fingerprint": "0c42d5be707972dd8b7336803fc0617659e1a2a28371a60c05058d83bff033ca",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261224050000_world_lock_names.sql:private.lf_row_world_values#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261224050000_world_lock_names.sql",
+      "operation": "private.lf_row_world_values",
+      "fingerprint": "57b583695050baf7c0f2d40bbeb0d4e2f10b132aa9f52a5f533a8e86a07f7553",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": true,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261224050000_world_lock_names.sql:private.lf_spelled#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261224050000_world_lock_names.sql",
+      "operation": "private.lf_spelled",
+      "fingerprint": "97772d326009e7be61f5076b421091a2287b46e040dc9ec310692d0dc994d877",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261224050000_world_lock_names.sql:private.lf_world_period_open#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261224050000_world_lock_names.sql",
+      "operation": "private.lf_world_period_open",
+      "fingerprint": "93fe8d07fa8f22dc381e8c07c5a9efc8f69f368ea12427ed90e40d6de2b58784",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": true,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261224050000_world_lock_names.sql:private.lf_worlds_said#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261224050000_world_lock_names.sql",
+      "operation": "private.lf_worlds_said",
+      "fingerprint": "e120b2a4dbaee89cda0d5f0e0408454bc53c051ec113ee4b717b4b7db3e24272",
       "policy": "sql-unreviewed",
       "details": {
         "securityDefiner": false,

@@ -20,7 +20,7 @@ import { identityScope } from '../../lib/serverAction';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import CloseReportLink from './CloseReportLink';
-import { monthCloseState, monthEnd, type PeriodLockSettings } from '../../lib/periodLock';
+import { monthCloseState, monthEnd, worldLockOf, type PeriodLockSettings } from '../../lib/periodLock';
 import { worldValues } from '../../lib/groupClose';
 import type { AppTab, PeriodStatus, Workspace } from '../../types';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
@@ -169,10 +169,10 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
   const isFutureMonth = end > getLocalDateISO();
   const fiscalEndMonth = ((workspace?.fiscalYearStartMonth || 1) + 10) % 12 + 1;
   const isFiscalYearEnd = Number(month.slice(5, 7)) === fiscalEndMonth;
-  const worldLocks = (workspace as unknown as { worldPeriodLocks?: Record<string, { lockDate?: string; softLockDate?: string; lockException?: Workspace['lockException'] }> } | undefined)?.worldPeriodLocks;
-  const lockException = activeWorld ? worldLocks?.[activeWorld]?.lockException : workspace?.lockException;
+  const worldLock = activeWorld ? worldLockOf((workspace as PeriodLockSettings | undefined)?.worldPeriodLocks, activeWorld)?.[1] : undefined;
+  const lockException = activeWorld ? worldLock?.lockException : workspace?.lockException;
   const hasLockScope = activeWorld
-    ? Boolean(worldLocks?.[activeWorld]?.lockDate || worldLocks?.[activeWorld]?.softLockDate)
+    ? Boolean(worldLock?.lockDate || worldLock?.softLockDate)
     : Boolean(workspace?.lockDate || workspace?.softLockDate);
 
   const patchWorkspace = (fields: Partial<Workspace>) => {

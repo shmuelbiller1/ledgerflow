@@ -1,5 +1,5 @@
 import { ACCOUNTANTS, OWNERS } from './types';
-import { optionalNonempty, optionalBool, integer, nonempty, trimmedText, positiveNumber, positiveInt, isoDayShape, optionalTrimmedText200, trimmedId200, optionalText200, optionalText300, z } from '../../lib/validation';
+import { legacyWorkspace, optionalNonempty, optionalBool, integer, nonempty, trimmedText, positiveNumber, positiveInt, isoDayShape, optionalTrimmedText200, trimmedId200, optionalText200, optionalText300, z } from '../../lib/validation';
 
 import { DELIVERY_ID, RETURN_ID } from '../../lib/deliveries';
 import {
@@ -45,8 +45,7 @@ function scopedInput<T>(ctx: Pick<CommandContext, 'workspaceId' | 'actor' | 'ema
 // --------------------------------------------------------------------------- inventory.stockpolicy
 
 export const inventoryStockPolicyInput = z.object({
-  /** The legacy body's workspace: the runner refuses one that is not the workspace it runs in. */
-  workspaceId: optionalNonempty,
+  ...legacyWorkspace,
   refuseNegativeStock: optionalBool,
   goodsLeaveWith: z.enum(['invoice', 'delivery']).optional(),
 }).strict().refine(
@@ -109,8 +108,7 @@ export const inventoryStockPolicyCommand: CommandDefinition<typeof inventoryStoc
 const deliveryLines = z.array(z.object({ position: integer.min(0), quantity: z.number().finite() }).strict()).min(1).max(500);
 
 export const inventoryDeliverInput = z.object({
-  /** The legacy body's workspace: the runner refuses one that is not the workspace it runs in. */
-  workspaceId: optionalNonempty,
+  ...legacyWorkspace,
   orderId: nonempty,
   deliveryId: z.string().regex(DELIVERY_ID, 'Unknown delivery id'),
   date: DAY,
@@ -123,8 +121,7 @@ export const inventoryDeliverInput = z.object({
 type InventoryDeliverInput = z.output<typeof inventoryDeliverInput>;
 
 export const inventoryReturnInput = z.object({
-  /** The legacy body's workspace: the runner refuses one that is not the workspace it runs in. */
-  workspaceId: optionalNonempty,
+  ...legacyWorkspace,
   orderId: nonempty,
   returnId: z.string().regex(RETURN_ID, 'Unknown return id'),
   date: DAY,
@@ -136,8 +133,7 @@ export const inventoryReturnInput = z.object({
 type InventoryReturnInput = z.output<typeof inventoryReturnInput>;
 
 export const inventoryUndoDeliveryInput = z.object({
-  /** The legacy body's workspace: the runner refuses one that is not the workspace it runs in. */
-  workspaceId: optionalNonempty,
+  ...legacyWorkspace,
   orderId: nonempty,
   deliveryId: z.string().regex(DELIVERY_ID, 'Unknown delivery id'),
   date: DAY,
@@ -255,8 +251,7 @@ export const inventoryUndoDeliveryCommand: CommandDefinition<typeof inventoryUnd
 // --------------------------------------------------------------------------- inventory.transfer
 
 export const inventoryTransferInput = z.object({
-  /** The legacy body's workspace: the runner refuses one that is not the workspace it runs in. */
-  workspaceId: optionalNonempty,
+  ...legacyWorkspace,
   itemId: nonempty,
   from: trimmedText.max(200),
   to: trimmedText.max(200),
@@ -362,8 +357,7 @@ export const inventoryStockClosingCommand: CommandDefinition<typeof inventorySto
 
 /** The legacy landed-cost body, minus the workspace (the runner's) and with the plan review optional. */
 export const inventoryLandedCostInput = z.object({
-  /** The legacy body's workspace: the runner refuses one that is not the workspace it runs in. */
-  workspaceId: optionalNonempty,
+  ...legacyWorkspace,
   charge: z.union([
     z.object({ kind: z.literal('bill'), billId: nonempty, line: integer.min(0) }).strict(),
     z.object({

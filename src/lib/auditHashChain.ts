@@ -229,22 +229,21 @@ export interface AuditChainVerification {
  *   stripped `entryHash` is caught immediately with the exact `brokenAtSeq` and `brokenEntryId`.
  */
 export function verifyAuditHashChain(entries: readonly HashChainableAuditEntry[]): AuditChainVerification {
-  if (entries.length === 0) {
-    return {
-      valid: true,
-      checkedCount: 0,
-      chainedCount: 0,
-      legacyUnchainedCount: 0,
-      headHash: GENESIS_AUDIT_HASH,
-      brokenAtSeq: null,
-      brokenEntryId: null,
-      reason: null,
-    };
-  }
-
   // Sort chained entries by seq ascending; unchained entries precede chained ones by timestamp
   const legacy: HashChainableAuditEntry[] = [];
   const chained: HashChainableAuditEntry[] = [];
+  const answer = (headHash: string, broken?: { atSeq: number | null; entry: HashChainableAuditEntry; reason: string }): AuditChainVerification => ({
+    valid: !broken,
+    checkedCount: entries.length,
+    chainedCount: chained.length,
+    legacyUnchainedCount: legacy.length,
+    headHash,
+    brokenAtSeq: broken?.atSeq ?? null,
+    brokenEntryId: broken?.entry.id || null,
+    reason: broken?.reason ?? null,
+  });
+  if (entries.length === 0) return answer(GENESIS_AUDIT_HASH);
+
   let seenChained = false;
 
   const chronological = [...entries].sort((a, b) => {
@@ -259,16 +258,7 @@ export function verifyAuditHashChain(entries: readonly HashChainableAuditEntry[]
     const isChained = typeof entry.seq === 'number' || Boolean(entry.entryHash) || Boolean(entry.prevHash);
     if (!isChained) {
       if (seenChained) {
-        return {
-          valid: false,
-          checkedCount: chronological.length,
-          chainedCount: chained.length,
-          legacyUnchainedCount: legacy.length,
-          headHash: chained.length > 0 ? String(chained[chained.length - 1].entryHash || '') : GENESIS_AUDIT_HASH,
-          brokenAtSeq: null,
-          brokenEntryId: entry.id || null,
-          reason: `Unchained audit entry "${entry.id}" appeared after hash-chaining started`,
-        };
+        return answer(chained.length > 0 ? String(chained[chained.length - 1].entryHash || '') : GENESIS_AUDIT_HASH, { atSeq: null, entry, reason: `Unchained audit entry "${entry.id}" appeared after hash-chaining started` });
       }
       legacy.push(entry);
     } else {
@@ -277,18 +267,7 @@ export function verifyAuditHashChain(entries: readonly HashChainableAuditEntry[]
     }
   }
 
-  if (chained.length === 0) {
-    return {
-      valid: true,
-      checkedCount: entries.length,
-      chainedCount: 0,
-      legacyUnchainedCount: legacy.length,
-      headHash: GENESIS_AUDIT_HASH,
-      brokenAtSeq: null,
-      brokenEntryId: null,
-      reason: null,
-    };
-  }
+  if (chained.length === 0) return answer(GENESIS_AUDIT_HASH);
 
   let expectedSeq = chained[0].seq ?? 1;
   // Anchor starts at GENESIS_AUDIT_HASH for seq 1, or at the window's starting prevHash for paginated slices
@@ -296,74 +275,27 @@ export function verifyAuditHashChain(entries: readonly HashChainableAuditEntry[]
 
   for (const entry of chained) {
     if (typeof entry.seq !== 'number' || !entry.prevHash || !entry.entryHash) {
-      return {
-        valid: false,
-        checkedCount: entries.length,
-        chainedCount: chained.length,
-        legacyUnchainedCount: legacy.length,
-        headHash: expectedPrevHash,
-        brokenAtSeq: typeof entry.seq === 'number' ? entry.seq : expectedSeq,
-        brokenEntryId: entry.id || null,
-        reason: `Audit entry "${entry.id}" is missing required hash-chain fields`,
-      };
+      return answer(expectedPrevHash, { atSeq: typeof entry.seq === 'number' ? entry.seq : expectedSeq, entry, reason: `Audit entry "${entry.id}" is missing required hash-chain fields` });
     }
 
     if (entry.seq !== expectedSeq) {
-      return {
-        valid: false,
-        checkedCount: entries.length,
-        chainedCount: chained.length,
-        legacyUnchainedCount: legacy.length,
-        headHash: expectedPrevHash,
-        brokenAtSeq: entry.seq,
-        brokenEntryId: entry.id || null,
-        reason: `Sequence gap detected: expected seq ${expectedSeq}, found seq ${entry.seq} (entry deleted or reordered)`,
-      };
+      return answer(expectedPrevHash, { atSeq: entry.seq, entry, reason: `Sequence gap detected: expected seq ${expectedSeq}, found seq ${entry.seq} (entry deleted or reordered)` });
     }
 
     if (entry.prevHash !== expectedPrevHash) {
-      return {
-        valid: false,
-        checkedCount: entries.length,
-        chainedCount: chained.length,
-        legacyUnchainedCount: legacy.length,
-        headHash: expectedPrevHash,
-        brokenAtSeq: entry.seq,
-        brokenEntryId: entry.id || null,
-        reason: `prevHash mismatch at seq ${entry.seq}: expected ${expectedPrevHash.slice(0, 12)}…, found ${entry.prevHash.slice(0, 12)}…`,
-      };
+      return answer(expectedPrevHash, { atSeq: entry.seq, entry, reason: `prevHash mismatch at seq ${entry.seq}: expected ${expectedPrevHash.slice(0, 12)}…, found ${entry.prevHash.slice(0, 12)}…` });
     }
 
     const recomputed = computeAuditEntryHash(entry, entry.seq, entry.prevHash);
     if (recomputed !== entry.entryHash) {
-      return {
-        valid: false,
-        checkedCount: entries.length,
-        chainedCount: chained.length,
-        legacyUnchainedCount: legacy.length,
-        headHash: expectedPrevHash,
-        brokenAtSeq: entry.seq,
-        brokenEntryId: entry.id || null,
-        reason: `Tampered payload at seq ${entry.seq} (entry "${entry.id}"): entryHash mismatch`,
-      };
+      return answer(expectedPrevHash, { atSeq: entry.seq, entry, reason: `Tampered payload at seq ${entry.seq} (entry "${entry.id}"): entryHash mismatch` });
     }
 
     expectedPrevHash = entry.entryHash;
     expectedSeq += 1;
   }
 
-  return {
-    valid: true,
-    checkedCount: entries.length,
-    chainedCount: chained.length,
-    legacyUnchainedCount: legacy.length,
-    headHash: expectedPrevHash,
-    brokenAtSeq: null,
-    brokenEntryId: null,
-    reason: null,
-    firstSeq: chained[0].seq,
-    headSeq: expectedSeq - 1,
-  };
+  return { ...answer(expectedPrevHash), firstSeq: chained[0].seq, headSeq: expectedSeq - 1 };
 }
 
 /**
