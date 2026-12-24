@@ -36,7 +36,7 @@ export interface NewAllocation {
   transactionId: string | null;
   fxLineIndex: number | null;
   createdBy: string;
-  /** what it cleared under each of the document's labels, when it has any (`openLabelWeights`); rows from before 24 Dec 2026 have none */
+  /** what it cleared under each of the document's labels, when it carries labels (`openLabelWeights`); rows from before 24 Dec 2026 have none */
   clearedLabels?: Array<{ cents: number; dimensions?: Record<string, string> }>;
 }
 

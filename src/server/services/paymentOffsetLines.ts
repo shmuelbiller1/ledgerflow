@@ -203,10 +203,9 @@ export async function openLabelWeights(
   let chart: ChartAccount[] | undefined;
   for (const row of credits) {
     let credit: LabelShare[];
-    const used = row.data.transactionId ? (await tx.get(db.collection('transactions').doc(String(row.data.transactionId)))).data() as LedgerEntry | undefined : undefined;
-    const cleared = used?.metadata?.clearedLabels as LabelShare[] | undefined;
+    const cleared = row.data.clearedLabels as LabelShare[] | undefined;
     if (cleared) {
-      // #1319 ANY-17: the entry cleared the document under its own labels
+      // #1319 ANY-17: its row says what it cleared, whether or not it needed an entry
       credit = cleared;
     } else {
       const entries = (await tx.get(db.collection('transactions').where('workspaceId', '==', workspaceId).where(`metadata.${key}`, '==', String(row.data.sourceId)))).docs.map(d => ({ ...d.data(), id: d.id }) as LedgerEntry);
