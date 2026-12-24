@@ -610,8 +610,8 @@ together and once, and a change to a closed month is kept as a question. Left: l
 | 3. Record alone | Record without waiting, inside the limits below. What falls outside goes to level 2 by itself instead of being refused. |
 
 **Limits at level 3** (the same rules as §20, in the same code): off at the start; the owner picks an "always ask me above
-this" amount, and there is no built-in one; a new customer or vendor, another currency, and anything LedgerFlow itself is not
-sure about is asked. **Never at any level:** pay, send, file, delete, change a closed month, change who has access. Documents
+this" amount, and there is no built-in one; a new customer or vendor, and anything LedgerFlow itself is not sure about is
+asked. Another currency is allowed, with a checked exchange rate (below). **Never at any level:** pay, send, file, delete, change a closed month, change who has access. Documents
 an agent reads can contain text meant to trick it, so these limits are kept by the server, never by the agent's good behaviour.
 
 **What the person sees: the books stay clean, and one page shows who did what (owner, 23 Dec)**
@@ -681,7 +681,14 @@ Which work it may record is a list of allowed names; a new kind of work is never
 | Everyday bookkeeping | unpaid bills and invoices, credit notes, vendor credits, payments from customers, journal entries, a bank line over several accounts, spreading a bill or invoice over months, depreciation, stock added, delivered, returned or moved, cost of goods, landed cost, quotes and the draft invoice made from one | The amount must be known and within the owner's limits |
 | Work without money | time, tasks, projects, a link between two entries, keeping a file, questions and answers about an entry | No amount needed |
 | Corrections | changing, recategorizing or reversing | Only what the same connection recorded itself and no person has changed or approved since |
-| Always asks a person | paying anyone, payroll, refunds, sending, filing, deleting, write-offs, selling an asset, new customers and vendors and changes to their details, people and access, settings, the chart of accounts, rules, closing or signing off a month, finishing a bank reconciliation, another currency, a closed month | The work waits as a draft |
+| Always asks a person | paying anyone, payroll, refunds, sending, filing, deleting, write-offs, selling an asset, new customers and vendors and changes to their details, people and access, settings, the chart of accounts, rules, closing or signing off a month, finishing a bank reconciliation, a closed month | The work waits as a draft |
+
+**Another currency is allowed (owner, 24 Dec),** because many businesses work in several. Three rules keep it right:
+
+1. The exchange rate must be there. A missing rate is never read as 1; the work waits as a draft.
+2. The server compares the rate with that day's rate from its own source. More than 5 percent apart, or no rate to compare with, asks a
+   person (5 percent is AI #1's default).
+3. The owner's amounts are in the books' currency, so the server converts before it compares, with the higher of the two rates.
 
 ## 22. One way of working for Flo and outside agents (owner, 23 Dec)
 

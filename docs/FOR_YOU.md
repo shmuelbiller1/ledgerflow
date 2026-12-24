@@ -29,6 +29,8 @@ on the agent's page, marked, with an undo button.
   record the everyday bookkeeping from the first day: bills, invoices, credits, payments from customers, ordinary entries, bank lines, stock,
   time, projects and tasks. The full list is in PLAN §21. Default used by AI #1 for what you did not mention: the owner can also set an amount
   for a whole day.
+  Another currency is allowed too (you, 24 Dec). Default used by AI #1: it asks when the exchange rate is missing or more than 5 percent away
+  from that day's rate.
 
 ## 23 Dec — Who may connect the Stripe account? (#1575)
 
