@@ -31,7 +31,7 @@ export async function serverAnswerRows(language: Language): Promise<void> {
 interface Pattern { area: string; id: string; test: RegExp; names: string[]; words: string }
 
 /** Places that hold what a person typed or a code: never read as one of the server's own words. */
-const AS_IT_IS = /name|email|id\d?$|uid|number|date|key|url|path|address|currency|amount|cents|country|state|line$|^on|month|year|text|unknown|target$/i;
+const AS_IT_IS = /name|email|id\d?$|uid|number|date|key|url|path|address|currency|amount|cents|country|state|line$|month|year|text|unknown|target$/i;
 const PLACE = /\{(\w+)\}/g;
 const ANYTHING = '([\\s\\S]*?)';
 

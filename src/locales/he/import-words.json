@@ -358,5 +358,6 @@
   "yearEndArchive.serverMakesAbout10Pdf": "{progress}: השרת מכין בערך 10 קבוצות PDF בדקה, ממתינים להמשך…",
   "receiptActions.saleReceiptSavedPaid": "קבלת המכירה {number} נשמרה ושולמה",
   "receiptActions.saleReceiptSavedPaid2": "קבלת המכירה נשמרה ושולמה",
-  "iifImport.classHiddenQuickbooksSoNot": "הסיווג \"{className}\" מוסתר ב־QuickBooks, ולכן הוא לא נוסף."
+  "iifImport.classHiddenQuickbooksSoNot": "הסיווג \"{className}\" מוסתר ב־QuickBooks, ולכן הוא לא נוסף.",
+  "importFileReader.import": "ייבוא"
 }

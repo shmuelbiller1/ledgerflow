@@ -17,6 +17,7 @@ import { useAuthStore } from '../stores/useAuthStore';
 import { useCurrentRole } from './useCurrentRole';
 import { roleMayRun } from '../lib/paletteRoleFilter';
 import { actionsWords } from '../locales/areas/actions';
+import { serverAnswer } from '../locales/serverAnswer';
 
 /** The manifest entry for one command, narrowed so a mistyped name is a compile error. */
 export type CommandEntry = (typeof COMMAND_MANIFEST)[number];
@@ -67,7 +68,7 @@ function refusalSentence(entry: CommandEntry, code: string | undefined): string 
   // the manifest carries them under `description.refusals`, the same list the server serves
   const refusals = (entry.description as { refusals?: ReadonlyArray<{ code?: string; when?: string; next?: string }> }).refusals;
   if (!Array.isArray(refusals)) return undefined;
-  return refusals.find(refusal => refusal?.code === code)?.next;
+  return serverAnswer(refusals.find(refusal => refusal?.code === code)?.next) || undefined;
 }
 
 /**
@@ -83,7 +84,7 @@ export function offeredSteps(name: RegisteredCommandName | string): OfferedStep[
   const next = (entry.description as { next?: ReadonlyArray<{ command?: string; label?: string }> }).next;
   if (!Array.isArray(next)) return [];
   return next.flatMap(step => (typeof step?.command === 'string' && typeof step?.label === 'string'
-    ? [{ command: step.command, label: step.label }]
+    ? [{ command: step.command, label: serverAnswer(step.label) }]
     : []));
 }
 

@@ -32,6 +32,7 @@ import BillApprovalDecision from './BillApprovalDecision';
 import { useArea } from '../../locales/useArea';
 import { purchases } from '../../locales/areas/purchases';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { serverAnswer } from '../../locales/serverAnswer';
 
 export interface BillRecordPageProps {
   billId: string;
@@ -99,7 +100,7 @@ export default function BillRecordPage({
   const historyItems = useMemo(() => {
     if (!bill) return [];
     const logs = (auditLogs || []).filter(log => (!scopedLink || (log as { workspaceId?: string }).workspaceId === workspaceId) && log.entityId === bill.id && ['bill', 'bills'].includes(log.entityType || ''))
-      .map(log => ({ id: log.id, when: log.timestamp, summary: log.details?.description || log.action, actor: log.userEmail || log.email || log.uid || t('billRecordPage.system') }));
+      .map(log => ({ id: log.id, when: log.timestamp, summary: serverAnswer(log.details?.description) || log.action, actor: log.userEmail || log.email || log.uid || t('billRecordPage.system') }));
     const derived = [
       ...(bill.createdAt ? [{ id: 'created', when: bill.createdAt, summary: t('billRecordPage.billRecorded'), actor: t('billRecordPage.workspace') }] : []),
       ...(bill.paidAt ? [{ id: 'paid', when: bill.paidAt, summary: t('billRecordPage.billMarkedPaid'), actor: t('billRecordPage.payment') }] : []),

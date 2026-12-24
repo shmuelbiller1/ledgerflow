@@ -27,7 +27,9 @@ describe('every answer of the server has its Hebrew', () => {
       const lineRefusal = (n: number) => n > 1 ? 'Too many lines here' : null;
       problems.push('the total is wrong');
       logger.warn('nobody reads this line');
-    `), ['Invoice {id} is already paid', 'Choose a customer first', 'Enter the name', 'Too many lines here', 'the total is wrong']);
+      const audit = { action: 'item.kept', description: \`Kept the item "\${item.name}"\` };
+      const steps = { next: [{ command: 'payment.receive', label: 'Record a payment' }] };
+    `), ['Invoice {id} is already paid', 'Choose a customer first', 'Enter the name', 'Too many lines here', 'the total is wrong', 'Kept the item "{name}"', 'Record a payment']);
   });
 
   test('no row is without Hebrew letters', () => {
@@ -53,6 +55,8 @@ describe('an answer is read in the language of the screen', () => {
       '"Acme Ltd" נמצא בשימוש ב-2 חשבוניות, תשלום 1 ו-3 פקודות: אפשר להעביר אותו לארכיון במקום זאת (הרשומות האלה ישמרו אותו).'],
     // the checks of a form
     ['Validation Error: lines.0.amountCents: Invalid input: expected number, received string', 'שגיאת אימות: lines.0.amountCents: הערך אינו תקין: צפוי מספר, התקבל טקסט'],
+    // what the history says was done
+    ['Merged "4000 Sales" into "4100 Services": 12 records moved', '"4000 Sales" מוזג לתוך "4100 Services": הועברו 12 רשומות'],
     // a name stays as it was typed, even when it is also a word of the server's
     ['Bill owes $30.00; it was due on 2026-12-01', 'Bill: לתשלום $30.00; מועד התשלום היה 2026-12-01'],
   ];

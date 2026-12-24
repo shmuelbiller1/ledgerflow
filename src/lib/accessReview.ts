@@ -13,7 +13,7 @@
  *   the only cross-person evidence the browser holds, and it is named as an inference, never a
  *   reading of their account.
  */
-import { auditTime } from './auditFormat';
+import { auditTime } from './auditTime';
 import { BRAND } from '../config/brand';
 import type { ApprovalDelegate } from './approvalDelegation';
 import { appHelpWords } from '../locales/areas/app-help';

@@ -19,6 +19,7 @@ import { settingsAccessWords } from '../../../locales/areas/settings-access';
 import { useArea } from '../../../locales/useArea';
 import { fillNodes } from '../../../locales/fillNodes';
 import { screenLocale } from '../../../lib/monthTitle';
+import { serverAnswer } from '../../../locales/serverAnswer';
 
 export default function TeamSettings() {
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
@@ -490,7 +491,7 @@ function ScopedTeamSettings() {
                         <span>{log.entityType}</span>
                       </div>
                       <p className="text-[var(--muted)] text-xs mt-1 font-mono">
-                        {log.details?.description || log.entityId}
+                        {serverAnswer(log.details?.description) || log.entityId}
                       </p>
                     </div>
                     <div className="text-xs text-[var(--muted)] font-mono">

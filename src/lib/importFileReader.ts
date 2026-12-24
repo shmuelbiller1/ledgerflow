@@ -25,6 +25,7 @@ import {
 } from './contactFileImport';
 import { runCommand, ServerCommandError } from './runCommand';
 import { importWords } from '../locales/areas/import-words';
+import { serverAnswer } from '../locales/serverAnswer';
 
 export type CsvSource = 'generic' | 'freshbooks' | 'quickbooks' | 'iif' | 'xero' | 'wave' | 'zoho' | 'sage' | 'odoo';
 
@@ -66,7 +67,7 @@ export async function loadRecentImports(workspaceId: string): Promise<RecentImpo
     const snap = await getDocs(query(collection(db, 'auditLogs'), where('workspaceId', '==', workspaceId), where('action', '==', 'records_imported'), orderBy('timestamp', 'desc'), limit(8)));
     return snap.docs.map(d => {
       const data = d.data();
-      return { batchId: String(data.entityId || ''), description: String(data.details?.description || 'Import'), timestamp: String(data.timestamp || '') };
+      return { batchId: String(data.entityId || ''), description: serverAnswer(data.details?.description) || importWords.t('importFileReader.import'), timestamp: String(data.timestamp || '') };
     }).filter(r => r.batchId.startsWith('imp_'));
   } catch {
     return [];

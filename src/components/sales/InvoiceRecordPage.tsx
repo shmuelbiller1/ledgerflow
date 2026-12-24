@@ -32,6 +32,7 @@ import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { salesWords } from '../../locales/areas/sales';
 import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { serverAnswer } from '../../locales/serverAnswer';
 
 interface InvoiceRecordPageProps {
   invoiceId: string;
@@ -132,7 +133,7 @@ export default function InvoiceRecordPage({
       .map(log => ({
         id: log.id,
         when: log.timestamp,
-        summary: log.details?.description || log.action,
+        summary: serverAnswer(log.details?.description) || log.action,
         actor: log.userEmail || log.email || log.uid || words('invoiceRecordPage.system'),
       }));
     const derived: Array<{ id: string; when: string; summary: string; actor: string }> = [];

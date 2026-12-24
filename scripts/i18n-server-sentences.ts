@@ -100,6 +100,19 @@ function functionName(node: ts.Node): string {
   return ts.isVariableDeclaration(up.parent) || ts.isPropertyAssignment(up.parent) ? up.parent.name.getText() : '';
 }
 
+/** What the history says was done: `{ action: 'x.saved', description: 'Saved the price list' }`, or the details of an audit record. */
+function isHistoryLine(node: ts.PropertyAssignment): boolean {
+  if (node.name.getText() !== 'description' || !ts.isObjectLiteralExpression(node.parent)) return false;
+  if (node.parent.properties.some(row => row.name?.getText() === 'action')) return true;
+  let up: ts.Node = node.parent.parent;
+  if (ts.isPropertyAssignment(up) && up.name.getText() === 'details') return true;
+  while (up && !ts.isFunctionLike(up) && !ts.isSourceFile(up)) {
+    if (ts.isCallExpression(up) && /audit/i.test(up.expression.getText())) return true;
+    up = up.parent;
+  }
+  return Boolean(up) && /audit/i.test(functionName(node));
+}
+
 /** The values of a table of words: `{ drafts: 'there are drafts', … }`. */
 function wordsIn(node: ts.Expression, keep: (value: ts.Expression) => void): void {
   if (ts.isAsExpression(node) || ts.isSatisfiesExpression(node)) wordsIn(node.expression, keep);
@@ -118,6 +131,8 @@ export function serverSentencesIn(file: string, source: string): string[] {
       if (isSentence(sentence) && !FOR_THE_OPERATOR.test(sentence.replace(/\{\w+\}/g, ''))) found.add(sentence);
     }
   };
+  /** The step a command offers next (`Record a payment`): two words are enough here. */
+  const labels = (node: ts.Expression) => { if (ts.isStringLiteralLike(node) && / /.test(node.text)) found.add(bareSentence(node.text)); };
   const visit = (node: ts.Node): void => {
     if (ts.isNewExpression(node) && /(Error|Refused|Refusal|Skip|^CR)$/.test(node.expression.getText())) node.arguments?.forEach(keep);
     if (ts.isCallExpression(node)) {
@@ -129,6 +144,8 @@ export function serverSentencesIn(file: string, source: string): string[] {
     if (ts.isReturnStatement(node) && node.expression && GIVES.test(functionName(node))) keep(node.expression);
     if (ts.isArrowFunction(node) && !ts.isBlock(node.body) && GIVES.test(functionName(node.body))) keep(node.body);
     if (ts.isVariableDeclaration(node) && node.initializer && TABLE.test(node.name.getText())) wordsIn(node.initializer, keep);
+    if (ts.isPropertyAssignment(node) && isHistoryLine(node)) keep(node.initializer);
+    if (ts.isPropertyAssignment(node) && node.name.getText() === 'label' && ts.isObjectLiteralExpression(node.parent) && node.parent.properties.some(row => row.name?.getText() === 'command')) labels(node.initializer);
     if (ts.isPropertyAssignment(node) && SAYS.test(node.name.getText())) keep(node.initializer);
     if (ts.isVariableDeclaration(node) && node.initializer && ts.isStringLiteralLike(node.initializer) && /^[A-Z][A-Z_]+$/.test(node.name.getText()) && / /.test(node.initializer.text) && !/^\s*(select|insert|update|delete|with)\b/i.test(node.initializer.text)) keep(node.initializer);
     ts.forEachChild(node, visit);

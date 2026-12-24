@@ -9,6 +9,8 @@ import { chosenLanguage } from './table';
  * sentence. The rows are a large file that is needed only when something is refused, so nobody who reads English ever
  * downloads it; until it is here, or when the server says something no row holds, the English is shown as it came.
  *
+ * The server must never import this file, not even through a helper: its build would carry both columns of the table.
+ *
  * Give this the text where an answer is taken in (`runCommand` does so for every call that goes through it), not where
  * it is shown. Code that decides something by the wording asks `serverWords` for the English.
  */

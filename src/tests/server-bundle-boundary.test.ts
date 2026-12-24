@@ -11,6 +11,7 @@ const FORBIDDEN_CLIENT_PATH_PREFIXES = [
   'src/views/',
   'src/hooks/',
   'src/contexts/',
+  'src/locales/serverAnswer', // and serverAnswerMatch: the browser's table of the server's own sentences
 ];
 
 const FORBIDDEN_RUNTIME_PACKAGES = new Set([
