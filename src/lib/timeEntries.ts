@@ -33,8 +33,6 @@ export interface TimeEntry {
   status: TimeStatus;
   note?: string;
   invoiceId?: string;
-  /** the voided invoice this time was on; that invoice takes it back if it is made live again (timeBilling.ts) */
-  releasedFrom?: string;
   /** U-11: the pay run that paid this time (an hourly employee's); then it is locked */
   paidRunId?: string | null;
   createdAt: string;

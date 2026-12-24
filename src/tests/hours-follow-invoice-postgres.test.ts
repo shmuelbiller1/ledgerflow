@@ -66,6 +66,41 @@ describe('hours and what they belong to', { skip: !process.env.LF_TEST_DATABASE_
     assert.deepEqual(await standing(), { 'Shop sign': 'approved', 'Menu cards': 'H-2' });
   });
 
+  test('hours billed and voided twice are on one live invoice only; a line put back takes its hours, one taken off does not', async () => {
+    const back = (number: string, data: Row) => c.refused('document.post', { action: 'update', collection: 'invoices', docId: `${c.id}_${number}`, data });
+    await log('Price board', 120);
+    await log('Door sign', 60);
+    const five = await bill('H-5', ['Price board', 'Door sign']);
+    await change('H-5', { ...five, status: 'void' });
+    const six = await bill('H-6', ['Price board']);
+    await change('H-6', { ...six, status: 'void' });
+    // the one voided first comes back: its hours are its own again, and the other cannot come back beside it
+    await change('H-5', five);
+    const now = await standing();
+    assert.deepEqual([now['Price board'], now['Door sign']], ['H-5', 'H-5']);
+    assert.equal((await back('H-6', six)).status, 409);
+
+    // voided, one line taken off, live again: only the hours of the line that is left
+    const [sign] = five.items.filter((i: Row) => i.amountCents === 90_00);
+    const less = { ...five, items: [sign], amountCents: 90_00 };
+    await change('H-5', { ...five, status: 'void' });
+    await change('H-5', { ...less, status: 'void' });
+    await change('H-5', less);
+    let left = await standing();
+    assert.deepEqual([left['Price board'], left['Door sign']], ['approved', 'H-5']);
+    // the line put back on the live invoice takes its hours again
+    await change('H-5', five);
+    left = await standing();
+    assert.deepEqual([left['Price board'], left['Door sign']], ['H-5', 'H-5']);
+
+    // hours deleted while the invoice was void: it does not come back with them
+    await change('H-5', { ...five, status: 'void' });
+    await app.db.collection('documents').doc(sign.metadata.timeEntryId).delete();
+    const { status, body } = await back('H-5', five);
+    assert.deepEqual([status, /was deleted since it was voided/.test(JSON.stringify(body))], [409, true]);
+    await app.db.collection('documents').doc((await hours()).find(e => e.description === 'Price board')!.id).delete();
+  });
+
   test('a line taken off gives back its hours alone; a deleted invoice gives back the rest', async () => {
     const third = await bill('H-3');
     await log('Window poster', 40);

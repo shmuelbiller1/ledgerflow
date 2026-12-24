@@ -13,8 +13,9 @@ const timeOnLines = (invoice: Stored) => new Set((Array.isArray(invoice?.items) 
 
 /**
  * V-06: time stays locked to an invoice only while that invoice bills it. An invoice voided or deleted gives its time
- * back as approved time, and so does a line taken off it; a voided invoice made live again takes its time again, unless
- * another invoice has billed it since (then it stays void). Reads now, in the invoice's own transaction, and answers
+ * back as approved time, and so does a line taken off it; a voided invoice made live again takes its time again, the
+ * time of the lines it has then, unless that was billed elsewhere, changed or deleted since (then it stays void). A line put back
+ * on an invoice takes its time again too. Reads now, in the invoice's own transaction, and answers
  * the write to make with it.
  */
 export async function timeFollowsInvoice(
@@ -23,19 +24,28 @@ export async function timeFollowsInvoice(
   const { workspaceId, invoiceId, before, after } = input;
   const was = bills(before), is = bills(after);
   if (!before || (!was && !is)) return undefined;
-  const entriesWhere = async (field: 'invoiceId' | 'releasedFrom') => (await t.get(db.collection('documents')
-    .where('workspaceId', '==', workspaceId).where('kind', '==', TIME_KIND).where(field, '==', invoiceId))).docs
-    .map(d => ({ ref: d.ref, entry: d.data() as Hours & { releasedFrom?: string } }));
+  const [had, has] = [was ? timeOnLines(before) : new Set<string>(), is ? timeOnLines(after) : new Set<string>()];
+  const [gained, lost] = [[...has].filter(id => !had.has(id)), [...had].filter(id => !has.has(id))];
 
-  if (!was) {
-    const own = await entriesWhere('releasedFrom');
-    const taken = own.find(({ entry }) => entry.invoiceId || entry.status !== 'approved');
-    if (taken) throw new TimeOnAnotherInvoice(`The time of ${taken.entry.date} on this invoice was billed or changed since it was voided. Make a new invoice for what is left.`);
-    return own.length ? () => own.forEach(({ ref, entry: { releasedFrom: _from, ...entry } }) => t.set(ref, { ...entry, status: 'invoiced', invoiceId })) : undefined;
+  const back = await Promise.all(gained.map(async id => {
+    const ref = db.collection('documents').doc(id), entry = (await t.get(ref)).data() as Hours | undefined;
+    return { ref, entry: entry?.workspaceId === workspaceId && entry.kind === TIME_KIND ? entry : undefined };
+  }));
+  for (const { entry } of back) {
+    if (entry?.invoiceId === invoiceId) continue;
+    if (entry && (entry.invoiceId || (!was && entry.status !== 'approved'))) throw new TimeOnAnotherInvoice(`The time of ${entry.date} on this invoice was billed or changed since it was voided. Make a new invoice for what is left.`);
+    if (!entry && !was) throw new TimeOnAnotherInvoice('Time on this invoice was deleted since it was voided. Make a new invoice for what is left.');
   }
-  const [had, has] = [timeOnLines(before), timeOnLines(after)];
-  if (is && [...had].every(id => has.has(id))) return undefined;
-  const freed = (await entriesWhere('invoiceId')).filter(({ ref }) => !is || (had.has(ref.id) && !has.has(ref.id)));
-  if (!freed.length) return undefined;
-  return () => freed.forEach(({ ref, entry: { invoiceId: _invoice, ...entry } }) => t.set(ref, { ...entry, status: 'approved', ...(!is && after ? { releasedFrom: invoiceId } : {}) }));
+  const taken = back.filter(({ entry }) => entry?.status === 'approved' && !entry.invoiceId);
+  const own = was && (!is || lost.length) ? (await t.get(db.collection('documents')
+    .where('workspaceId', '==', workspaceId).where('kind', '==', TIME_KIND).where('invoiceId', '==', invoiceId))).docs : [];
+  const freed = own.filter(d => !is || lost.includes(d.id));
+  if (!taken.length && !freed.length) return undefined;
+  return () => {
+    for (const { ref, entry } of taken) t.set(ref, { ...entry, status: 'invoiced', invoiceId });
+    for (const d of freed) {
+      const { invoiceId: _invoice, ...entry } = d.data() as Hours;
+      t.set(d.ref, { ...entry, status: 'approved' });
+    }
+  };
 }
