@@ -240,6 +240,8 @@ export async function documentClearing(
   db: Firestore, tx: Transaction, workspaceId: string, doc: DocumentData,
   alloc: { documentId: string; documentType: 'invoice' | 'bill'; amountCents: number },
   currency: string, base: string, rate: number, ledgerReady: boolean,
+  /** what the same request settles on this document before it (already counted in `doc`, not yet stored) */
+  earlier: ReadonlyArray<{ amountCents: number; baseClearedCents: number }> = [],
 ): Promise<number> {
   const home = (cents: number) => Math.round(cents * minorUnitRate(rate, currency, base));
   const plain = home(alloc.amountCents);
@@ -250,15 +252,16 @@ export async function documentClearing(
     ? (await liveStoredRowsOf(db, tx, workspaceId, alloc.documentId)).filter(r =>
       r.data.documentType === alloc.documentType && r.data.kind !== 'deposit' && r.data.kind !== 'manual')
     : [];
-  const recorded = rows.reduce((sum, r) => sum + Number(r.data.amountCents), 0);
-  const cleared = rows.reduce((sum, r) => sum + Number(r.data.baseClearedCents), 0);
+  const settled = [...rows.map(r => ({ amountCents: Number(r.data.amountCents), baseClearedCents: Number(r.data.baseClearedCents) })), ...earlier];
+  const recorded = settled.reduce((sum, r) => sum + r.amountCents, 0);
+  const cleared = settled.reduce((sum, r) => sum + r.baseClearedCents, 0);
   const expected = typeof doc.settledByRecordsCents === 'number' ? doc.settledByRecordsCents : paid;
   if (!Number.isSafeInteger(expected) || expected < 0 || expected > paid ||
       !Number.isSafeInteger(recorded) || recorded !== expected || !Number.isSafeInteger(cleared)) {
     return plain;
   }
   const remainder = home(Number(doc.amountCents) || 0) - home(deposit) - home(paid - expected) - cleared;
-  if (!Number.isSafeInteger(remainder) || Math.abs(remainder - plain) > rows.length + 2) {
+  if (!Number.isSafeInteger(remainder) || Math.abs(remainder - plain) > settled.length + 2) {
     return plain;
   }
   return remainder;

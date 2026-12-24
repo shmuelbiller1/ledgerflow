@@ -21136,6 +21136,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/any4-foreign-cent-postgres.test.ts",
         "src/tests/audit-account-template-commands.test.ts",
         "src/tests/commands.test.ts",
         "src/tests/estimate-chart-account-commands.test.ts",
@@ -22378,6 +22379,7 @@
       "relatedTests": [
         "src/tests/any4-agency-postgres.test.ts",
         "src/tests/any4-between-branches-postgres.test.ts",
+        "src/tests/any4-foreign-cent-postgres.test.ts",
         "src/tests/any4-label-remainders-postgres.test.ts",
         "src/tests/any4-online-shop-postgres.test.ts",
         "src/tests/any4-settled-account-postgres.test.ts",
@@ -26025,6 +26027,7 @@
       "relatedTests": [
         "src/tests/advance-payments.test.ts",
         "src/tests/any4-between-branches-postgres.test.ts",
+        "src/tests/any4-foreign-cent-postgres.test.ts",
         "src/tests/any4-label-remainders-postgres.test.ts",
         "src/tests/any4-settled-account-postgres.test.ts",
         "src/tests/aud09-outside-routers.test.ts",
@@ -26185,6 +26188,7 @@
       "relatedTests": [
         "src/tests/advance-payments.test.ts",
         "src/tests/any4-between-branches-postgres.test.ts",
+        "src/tests/any4-foreign-cent-postgres.test.ts",
         "src/tests/any4-settled-account-postgres.test.ts",
         "src/tests/aud09-outside-routers.test.ts",
         "src/tests/audit-il01-il02-form856.test.ts",
