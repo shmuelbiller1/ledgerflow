@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../../lib/utils';
 import { auditDescription, auditTime } from '../../lib/auditFormat';
 import { auth } from '../../firebase';
-import { saveBlob } from '../../hooks/useServerExport';
+import { saveBlob, useServerExport } from '../../hooks/useServerExport';
 import { Labelled } from '../ui/Labelled';
 import { useAuthStore } from '../../stores/useAuthStore';
 
@@ -53,6 +53,8 @@ function AuditLogViewerForUser() {
   const [filters, setFilters] = useState(INITIAL_FILTERS);
   const [error, setError] = useState('');
   const [exporting, setExporting] = useState(false);
+  const [exportNote, setExportNote] = useState('');
+  const hasWorkspace = useAuthStore(state => Boolean(state.currentWorkspaceId));
   const sequence = useRef(0);
 
   useEffect(() => {
@@ -77,24 +79,21 @@ function AuditLogViewerForUser() {
   };
 
   /** The file holds who did what kind of thing, where and when; the server leaves out what was written about the books. */
-  const handleExport = async () => {
-    const reason = window.prompt('Why do you need this file? The reason is written in the audit trail (at least 8 characters).')?.trim();
-    if (reason === undefined) return;
-    if (reason.length < 8) { setError('Give a reason of at least 8 characters to export'); return; }
-    setExporting(true);
-    setError('');
-    try {
+  const { start: startExport } = useServerExport({
+    allowed: hasWorkspace, setBusy: setExporting, setError: setExportNote, failure: 'The file was not made. Please try again.',
+    run: async ({ signal, stillHere }) => {
+      const reason = window.prompt('Why do you need this file? The reason is written in the audit trail (at least 8 characters).')?.trim();
+      if (reason === undefined) return;
+      if (reason.length < 8) throw new Error('Give a reason of at least 8 characters to export.');
       const { limit: _limit, ...shown } = filters;
-      const res = await fetchWithAuth('/api/v1/admin/audit-logs/export', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...shown, reason }) });
-      if (!res.ok) throw new Error((await res.json().catch(() => null))?.message || `HTTP ${res.status}`);
-      saveBlob(await res.blob(), 'audit-metadata.csv');
-      if (res.headers.get('X-Truncated') === 'true') setError('The file holds the newest 10,000 records; use the dates to get the rest');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Export failed');
-    } finally {
-      setExporting(false);
-    }
-  };
+      const res = await fetchWithAuth('/api/v1/admin/audit-logs/export', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...shown, reason }), signal });
+      if (!res.ok) throw new Error((await res.json().catch(() => null))?.message || `The file was not made (HTTP ${res.status}).`);
+      const file = await res.blob();
+      if (!stillHere()) return;
+      saveBlob(file, 'audit-metadata.csv');
+      if (res.headers.get('X-Truncated') === 'true') setExportNote('The file holds the newest 10,000 records; use the dates to get the rest.');
+    },
+  });
 
   const handleFilterChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
@@ -225,11 +224,13 @@ function AuditLogViewerForUser() {
             <History aria-hidden="true" size={16} className="text-[var(--muted)]" />
             <h2 className="text-xs font-black uppercase tracking-widest text-[var(--text)]">Institutional Audit Trail</h2>
           </div>
-          <button type="button" onClick={() => void handleExport()} disabled={exporting} className="min-h-11 rounded-xl border border-[var(--line)] px-4 text-xs font-bold disabled:opacity-40">
+          <button type="button" onClick={() => void startExport()} disabled={exporting || !hasWorkspace} className="min-h-11 rounded-xl border border-[var(--line)] px-4 text-xs font-bold disabled:opacity-40">
             {exporting ? 'Exporting…' : 'Export who, what and when'}
           </button>
           {!loading && !error && <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest">Showing {logs.length} returned operations (limited list)</span>}
         </div>
+
+        {exportNote && <p role="alert" className="px-6 py-3 text-sm text-[var(--neg)]">{exportNote}</p>}
 
         <div className="divide-y divide-[var(--line)]">
           {loading ? (

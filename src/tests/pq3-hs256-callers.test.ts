@@ -105,6 +105,7 @@ const PINNED_INDIRECT_HELPER_CALLER_TESTS = [
   // #1335 D1: live HTTP admin grant matrix boots liveApiServer/signTestJwt
   'src/tests/d1-admin-grant-api-matrix.test.ts',
   'src/tests/helpers/sec13RouteMatrix.ts',
+  'src/tests/i1335-admin-closing-checks.test.ts',
   'src/tests/member-sign-in-facts-945.test.ts',
   // #1470 C01/C02/E03/E07/E09/E10: outside-assistant suites mint person JWTs with the test harness
   'src/tests/outside-assistant-c-e-postgres.test.ts',
