@@ -144,7 +144,7 @@ describe('D-25 component gallery', () => {
   test('each half gets its own colours and dark: styles whatever the root says (src/index.css)', () => {
     const css = fs.readFileSync('src/index.css', 'utf8');
     // a .dark inside a .light root gets the dark colours back, not the inherited light ones
-    assert.match(css, /:root, \.dark, [^{\n]*\{\n\s+--ink: #0A1920;/);
+    assert.match(css, /:root, \.dark \{\n\s+--ink: #0A1920;/);
     // dark: styles stop at a .light inside a .dark root, so the light half never draws dark-theme text
     assert.match(css, /@custom-variant dark \(&:where\(\.dark, \.dark \*\):not\(:where\(\.dark \.light, \.dark \.light \*\)\)\);/);
     // and the app itself never nests them: only <html> gets a theme class
