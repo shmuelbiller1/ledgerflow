@@ -1,6 +1,8 @@
+import { entryCurrencyTotal } from '../../lib/txFilters';
 import { BOOK_CURRENCY_MISSING, bookCurrencyFrom, booksCurrency } from '../../lib/bookCurrency';
 import { executeCommand, withLegacyInputIdempotencyHash } from '../utils/commandExecutor';
 import { workspaceApiCreateCommand, workspaceMemberAddCommand, workspaceMemberRemoveCommand, workspaceRestoreBackupCommand } from '../commands/workspaceApi';
+import type { Transaction } from '../../types';
 import type { CommandExecutionOutcome } from '../commands/types';
 import { errorMessage } from "../auth/requestUser";
 import { formatTzDate, sendError, handleApiError, authorizeWorkspace } from "../http/serverKit";
@@ -171,11 +173,13 @@ export function registerWorkspaceApiRoutes(app: express.Express, _ctx: ServerCon
         // (2) An amount is written with the decimals of the currency it is stored in: `/ 100` then
         // `toFixed(2)` wrote ¥100,000 (stored as 100000 minor units) as "1000.00" and KWD 12.345 as
         // "12.35". The row's own currency wins; the workspace's currency is the fallback.
+        // A posted foreign entry stores its total in the books' currency, so the amount is read from its lines, and the
+        // last column names the currency.
         // the book's own currency, '' when none is set; a row with neither its own nor the book's is
         // refused below rather than written as dollars
         const bookCurrency = String(bookCurrencyFrom(wsData) || bookCurrencyFrom((wsData as { settings?: unknown } | undefined)?.settings as never) || "").toUpperCase();
         const accountsMap = new Map(accounts.map((a) => [a.id, a.name || a.code || a.id]));
-        const rows: Array<Array<string | number>> = [["Date", "Amount", "Description", "Category", "Type", "Status", "Reference"]];
+        const rows: Array<Array<string | number>> = [["Date", "Amount", "Description", "Category", "Type", "Status", "Reference", "Currency"]];
         transactions.forEach((t) => {
           const categoryName = t.lines && t.lines.length > 0 ? (accountsMap.get(t.lines[0].accountId) || t.lines[0].accountName || 'Uncategorized') : 'Uncategorized';
           const rowCurrency = /^[A-Z]{3}$/.test(String(t.currency || "").toUpperCase()) ? String(t.currency).toUpperCase() : bookCurrency;
@@ -183,12 +187,13 @@ export function registerWorkspaceApiRoutes(app: express.Express, _ctx: ServerCon
           if (!/^[A-Z]{3}$/.test(rowCurrency)) throw new Error(BOOK_CURRENCY_MISSING);
           rows.push([
             String(t.date || ''),
-            minorToMajor(Number(t.totalAmountCents || 0), rowCurrency).toFixed(currencyDigits(rowCurrency)),
+            minorToMajor(entryCurrencyTotal(t as unknown as Transaction, bookCurrency), rowCurrency).toFixed(currencyDigits(rowCurrency)),
             String(t.description || ''),
             String(categoryName),
             String(t.type || 'actual'),
             String(t.status || 'posted'),
             String(t.reference || ''),
+            rowCurrency,
           ]);
         });
         const csvContent = rows.map((row) => row.map((cell) => sanitizeCsvCell(cell)).join(",")).join("\r\n") + "\r\n";

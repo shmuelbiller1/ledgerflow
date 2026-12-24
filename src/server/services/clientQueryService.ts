@@ -1,4 +1,6 @@
-import { documentCurrency } from '../../lib/bookCurrency';
+import { booksCurrency, documentCurrency } from '../../lib/bookCurrency';
+import { entryCurrencyTotal } from '../../lib/txFilters';
+import type { Transaction } from '../../types';
 import crypto from 'crypto';
 import { notifyMentions } from './mentionService';
 import type { Firestore } from '../db/firestore';
@@ -65,7 +67,7 @@ export async function askQuery(
       entry: {
         date: String(entry.date || '').slice(0, 10),
         description: maskCardNumbers(String(entry.description || entry.payee || '')).slice(0, 200),
-        amountCents: Math.abs(Number(entry.totalAmountCents) || 0),
+        amountCents: Math.abs(entryCurrencyTotal(entry as Transaction, booksCurrency(ws))),
         currency: documentCurrency(entry, ws),
       },
       askedBy: input.uid,

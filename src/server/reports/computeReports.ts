@@ -1,5 +1,6 @@
 import { calculateNetIncome, isPostable, isRevenueAccount, isExpenseAccount, lineAmount, isTransactionInDateRange } from "../../lib/txFilters";
 import { isUndepositedFundsAccount, openingDebitCents, resolveAccountRole } from "../../lib/accountUtils";
+import { isCostOfGoods } from "../../lib/costOfGoods";
 import type { Invoice, Bill, Payment, Customer, Vendor, Transaction, ChartAccount, TransactionLine, CreditNote, VendorCredit } from "../../types";
 import { INVOICE_IS_ISSUED, BILL_IS_ISSUED } from "./partyReports";
 import { convertMinorUnits } from "../../lib/currencyMinorUnits";
@@ -34,7 +35,7 @@ export function computeProfitAndLoss(accounts: ChartAccount[], transactions: Tra
     netIncome: 0
   };
   accounts.forEach((acc) => {
-    const isCogs = acc.type === 'cost_of_goods' || acc.category === 'COGS' || acc.category === 'Direct Costs' || resolveAccountRole(acc) === 'cogs';
+    const isCogs = isCostOfGoods(acc);
     if (isRevenueAccount(acc)) {
       pl.income.accounts[acc.id] = { name: acc.name, code: acc.code, balance: 0, parentId: acc.parentId };
     } else if (isCogs) {

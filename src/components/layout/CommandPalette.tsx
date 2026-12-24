@@ -38,7 +38,8 @@ import { inBackground } from '../../lib/inBackground';
 import { isCollectionCapped } from '../../lib/ledgerCollections';
 import { fitsTypedEntry, planTypedEntry } from '../../lib/typedEntryPlan';
 import { useBankRules } from '../../hooks/useBankRules';
-import { createLabelSearch } from '../../lib/labelSearch';
+import { createLabelSearch, readLabelAsks } from '../../lib/labelSearch';
+import { useLabelCatalog } from '../../hooks/useLabelCatalog';
 
 interface CommandPaletteProps {
   isOpen: boolean;
@@ -68,6 +69,7 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
   })));
   useLedgerCollections('bills', 'customers', 'invoices', 'vendors', 'recurring', 'inventory', 'bankLines');
   const numbered = useNumberedRecords();
+  const labelCatalog = useLabelCatalog();
   const exactMatches = useMemo(() => exactDocumentMatches(numbered, query), [numbered, query]);
   const recentRecords = useRecentRecordsStore(state => state.records);
   const { handleQuickAdd } = useTransactionActions();
@@ -206,9 +208,10 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
   const dataResults = useMemo(() => {
     if (!query || query.length < 2) return [];
     
-    const lowerQ = normalizeSearchText(query);
+    // `property:house-1 gas`: the label asked for, and the other words, as the entries' own search box reads them
+    const { asks, rest } = readLabelAsks(normalizeSearchText(query), labelCatalog.dimensions);
     const results: PaletteResult[] = [];
-    const searchTerms = lowerQ.split(' ').filter(t => t.length > 0);
+    const searchTerms = rest.split(' ').filter(t => t.length > 0);
 
     // Helper to check if all search terms match a string
     const match = (str?: string) => {
@@ -233,6 +236,7 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
 
     // 1. Transactions
     ledger.transactions.filter(isPostable).forEach(t => {
+      if (asks.length && !labelSearch.meets(t, asks)) return;
       
       if (match(t.description) || matchArray(t.tags) || match(t.payee) || match(t.id)) {
         const absAmount = baseAbsoluteTotal(t, booksCurrency);
@@ -267,6 +271,9 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
         }
       }
     });
+
+    // only entries carry labels: a search for one has no other answers
+    if (asks.length) return results.slice(0, 50);
 
     // 1.5. Dimension Nodes
     dimensionNodes.forEach((node: DimensionNode) => {
@@ -393,7 +400,7 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
     });
 
     return results.slice(0, 50); // Limit to top 50 results
-  }, [query, ledger.transactions, ledger.projects, ledger.customers, ledger.vendors, ledger.accounts, ledger.invoices, ledger.bills, ledger.inventory, booksCurrency]);
+  }, [query, labelCatalog, ledger.transactions, ledger.projects, ledger.customers, ledger.vendors, ledger.accounts, ledger.invoices, ledger.bills, ledger.inventory, booksCurrency]);
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {

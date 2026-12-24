@@ -380,7 +380,7 @@ export class TransactionQueryEngine {
         }
         
         // review on #1070: a view's bounds are in the books' currency, so they meet the entry's size in the books'
-        // currency (totalAmountCents is in the entry's own currency)
+        // currency (the stored total can be in either currency)
         if (vFilter.minAmountCents !== undefined || vFilter.maxAmountCents !== undefined) {
           const size = baseAbsoluteTotal(t as Transaction, currency);
           if (vFilter.minAmountCents !== undefined && size < vFilter.minAmountCents) return false;

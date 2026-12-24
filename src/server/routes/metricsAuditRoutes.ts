@@ -6,6 +6,7 @@ import { sendError, authorizeWorkspace, loadQueriedWorkspaceLedger } from "../ht
 import type { AuthenticatedRequest, ServerContext } from "../http/serverKit";
 import { apiAuthenticate } from "../auth/apiAuthenticate";
 import express from "express";
+import { isCostOfGoods } from "../../lib/costOfGoods";
 import { isPostable, lineAmount } from "../../lib/txFilters";
 
 /**
@@ -117,7 +118,7 @@ export function registerMetricsAuditRoutes(app: express.Express, _ctx: ServerCon
           }
         };
       } else if (businessType === 'retail' || businessType === 'manufacturing' || businessType === 'inventory') {
-        const isCogsAccount = (a: { type?: string; name: string }) => a.type === 'expense' && /cogs|cost of goods|inventory/i.test(a.name);
+        const isCogsAccount = (a: ChartAccount) => isCostOfGoods(a) || (a.type === 'expense' && /inventory/i.test(a.name));
         const cogsCents = transactions.reduce((acc, t) => {
           if (!isPostable(t)) return acc;
           let sumCogs = 0;

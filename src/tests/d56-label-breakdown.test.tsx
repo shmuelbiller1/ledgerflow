@@ -214,6 +214,23 @@ describe('D-56 the P&L opens filtered from the link', () => {
     assert.ok(!has(expectedMoney(253500)), 'not the whole month');
   });
 
+  test('a link that asks for labels the filter cannot show says the figures are the whole company\'s', async () => {
+    stubFetch(404);
+    setComponentWorkspace('owner');
+    useLedgerStore.setState({ accounts, transactions, journalEntries: [], isDataTruncated: false } as never);
+    for (const asked of ['location=Haifa|Tel Aviv', 'location!=Haifa']) {
+      window.history.replaceState(null, '', `/?report=pnl&plLabels=${encodeURIComponent(asked)}#reports`);
+      const view = render(<ProfitAndLossView startDate="2026-03-01" endDate="2026-03-31" />);
+      assert.match(view.getByTestId('pl-link-labels').textContent!, /whole company/, asked);
+      fireEvent.change(view.getByLabelText('Label kind'), { target: { value: 'location' } });
+      fireEvent.change(view.getByLabelText('Label value'), { target: { value: 'Haifa' } });
+      await waitFor(() => assert.equal(view.queryByTestId('pl-link-labels'), null, 'a label chosen here is applied'));
+      cleanup();
+    }
+    window.history.replaceState(null, '', '/?report=pnl#reports');
+    assert.equal(render(<ProfitAndLossView startDate="2026-03-01" endDate="2026-03-31" />).queryByTestId('pl-link-labels'), null);
+  });
+
   // Codex on #1170: after a link opens the P&L, the address follows the filter, so a reload or a shared link shows the
   // statement on screen and never brings back the link's old value
   test('the address follows the label filter, keeps the report and its dates, and drops the keys when the P&L closes', () => {
