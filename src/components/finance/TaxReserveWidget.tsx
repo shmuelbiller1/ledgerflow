@@ -63,9 +63,9 @@ export function TaxReserveWidget() {
         short ? 'border-[var(--neg)]/30 bg-[var(--neg)]/10' : 'border-[var(--pos)]/30 bg-[var(--pos)]/10')}>
         <Icon aria-hidden="true" size={18} className={cn('mt-1 shrink-0', short ? 'text-[var(--neg)]' : 'text-[var(--pos)]')} />
         <div className="min-w-0">
-          <p className="text-xs font-semibold text-[var(--muted)]">{short ? words('taxReserveWidget.youAreShortBy') : words('taxReserveWidget.youCanSpend')}</p>
+          <p className="text-xs font-semibold text-[var(--text)]">{short ? words('taxReserveWidget.youAreShortBy') : words('taxReserveWidget.youCanSpend')}</p>
           <p dir="ltr" className="text-2xl font-black text-[var(--text)] tabular-nums rtl:text-right">{money(Math.abs(sum.spendableCents))}</p>
-          <p className="text-xs text-[var(--muted)]">
+          <p className="text-xs text-[var(--text)]">
             {short
               ? words('taxReserveWidget.cashDoesNotCover', { date: formatDate(until) })
               : words('taxReserveWidget.thatIsPerDay', { amount: money(sum.perDayCents), date: formatDate(until) })}
