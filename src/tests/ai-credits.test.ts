@@ -312,6 +312,50 @@ describe('AI credits against the database', { skip: !dbUrl && 'LF_TEST_DATABASE_
     }
   });
 
+  test('what the provider names is the charge: also zero, and also when tokens were not counted', async () => {
+    const { db, workspaceId, ws, cleanup } = await setupAiCreditWorkspace('ws-provider-names');
+    try {
+      const call = { model: 'm', inputTokens: 10, outputTokens: 10, ms: 1 };
+      const cases: Array<[Parameters<typeof turnMetric>[0]['traces'], number, string]> = [
+        [[{ ...call, ok: true, costCents: 5, providerCostCents: 0 }], 0, 'billed nothing'],
+        [[{ ...call, ok: true, costCents: 5, providerCostCents: Number.NaN }], 60, 'an invalid report leaves the table'],
+        [[{ ...call, ok: true, tokenUsageIncomplete: true, providerCostCents: 0.5 }], 6, 'the price is known without counts'],
+        [[{ ...call, ok: false, tokenUsageIncomplete: true }, { ...call, ok: true, costCents: 0.5 }], 6, 'a failed call without counts holds nothing'],
+      ];
+      let used = 0;
+      for (const [traces, credits, why] of cases) {
+        const held = await reserveAssistantModelTurn(db, workspaceId, 'u1', ws);
+        assert.ok('id' in held);
+        await recordAssistantTurn(db, workspaceId, 'u1', turnMetric({ path: 'model', traces, toolsOffered: 0, toolsCalled: [], answerMs: 1, totalMs: 1, ok: true }), held.id, 0.2, 'sandbox', traces);
+        const row = (await db.collection('billingLedgerTraces').doc(held.id).get()).data()!;
+        assert.ok(Math.abs(row.aiCredits - credits) < 1e-9, `${why}: ${row.aiCredits}`);
+        assert.deepEqual([row.creditHold, row.settlementState], [undefined, undefined], why);
+        used += credits;
+      }
+      assert.ok(Math.abs((await assistantUsage(db, workspaceId))!.credits!.used - used) < 1e-6);
+    } finally {
+      await cleanup();
+    }
+  });
+
+  test('a first answer of unknown cost keeps its hold when the strong model\'s answer names its cost', async () => {
+    const { db, workspaceId, ws, cleanup } = await setupAiCreditWorkspace('ws-fallback-unknown');
+    const { answerTurn } = await import('../server/services/assistantRouter');
+    try {
+      const client: ModelClient = { models: { generateContent: async req => req.model === 'simple' ? { text: 'The total is $999.' } : { text: 'No amount is available.', providerCostCents: 0.5 } } };
+      const turn = await answerTurn({ client, model: 'simple', systemPrompt: 's', question: 'Explain my totals', currency: 'USD', tools: [], callTool: async () => ({}),
+        modelRule: { choose: () => ({ tier: 'simple', model: 'simple', reason: 'simple' }), strong: 'strong' } });
+      const held = await reserveAssistantModelTurn(db, workspaceId, 'u1', ws);
+      assert.ok('id' in held);
+      await recordAssistantTurn(db, workspaceId, 'u1', turn.metric, held.id, 0.2, 'sandbox', turn.traces);
+      const row = (await db.collection('billingLedgerTraces').doc(held.id).get()).data()!;
+      assert.equal(turn.metric.modelCalls, 2);
+      assert.deepEqual([row.settlementState, Math.round(row.aiCredits), Math.round(row.creditHold)], ['partial', 6, 9]);
+    } finally {
+      await cleanup();
+    }
+  });
+
   test('an unpriced failed replay cannot erase a partial settlement', async () => {
     const { db, workspaceId, held, cleanup } = await openPartial('ws-partial-replay');
     try {

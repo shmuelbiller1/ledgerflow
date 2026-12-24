@@ -42,7 +42,7 @@ export const userProvisionCommand: CommandDefinition<typeof userProvisionInput, 
   async handler(ctx, tx) {
     const ref = ctx.db.collection('users').doc(ctx.actor);
     const snapshot = await tx.get(ref);
-    // access an administrator gave to this address before it had an account
+    // access an administrator gave to this address before it had an account; the browser runs this once per visit
     await claimWaitingGrant(ctx.db, tx, { uid: ctx.actor, email: ctx.email, emailConfirmed: ctx.user.email_verified === true });
     if (snapshot.exists) {
       // a profile that exists is left exactly as it is: this is the row the person's own name and role live on,

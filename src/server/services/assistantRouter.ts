@@ -341,6 +341,8 @@ async function modelTurnRaw(turnInput: AssistantTurnInput & { currency?: string 
     toolCacheHits: a.toolCacheHits + b.toolCacheHits, answerMs: a.totalMs + b.answerMs, totalMs: a.totalMs + b.totalMs,
     costCents: a.costCents === null || b.costCents === null ? null : a.costCents + b.costCents,
     billableCostCents: a.billableCostCents! + b.billableCostCents!,
+    // a failed part charges nothing, so only a part that answered must know its cost
+    billableComplete: [a, b].every(m => !m.ok || m.costCents !== null || m.billableComplete === true),
     ...((a.costCents === null || b.costCents === null) ? { knownCostCents: (a.ok ? (a.costCents ?? a.knownCostCents ?? 0) : 0) + (b.ok ? (b.costCents ?? b.knownCostCents ?? 0) : 0) } : {}),
     ...((a.providerCostByModel || b.providerCostByModel) ? { providerCostByModel: mergeModelCostCoverage([...(a.providerCostByModel ?? []), ...(b.providerCostByModel ?? [])]) } : {}),
     ...((a.providerCostCalls || b.providerCostCalls) ? { providerCostCents: (a.providerCostCents ?? 0) + (b.providerCostCents ?? 0), providerCostCalls: (a.providerCostCalls ?? 0) + (b.providerCostCalls ?? 0) } : {}) } };

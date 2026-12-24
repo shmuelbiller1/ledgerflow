@@ -11563,7 +11563,7 @@
       "kind": "command",
       "operation": "user.provision",
       "source": "src/server/commands/bootstrap.ts",
-      "fingerprint": "d644b651e0c4f9228abdf32fb6fe6e670af29cf46492faaca1c204f615222fb0",
+      "fingerprint": "02dba5067e6047a213c2a2328e2a40ee69cda23ffe7ac792beb60d838c14b5b7",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -11588,7 +11588,7 @@
       "kind": "command",
       "operation": "workspace.create",
       "source": "src/server/commands/bootstrap.ts",
-      "fingerprint": "d644b651e0c4f9228abdf32fb6fe6e670af29cf46492faaca1c204f615222fb0",
+      "fingerprint": "02dba5067e6047a213c2a2328e2a40ee69cda23ffe7ac792beb60d838c14b5b7",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -20751,7 +20751,7 @@
       "kind": "express-route",
       "source": "src/server/routes/adminDirectoryRoutes.ts",
       "operation": "app.get '/api/v1/admin/platform-grants'",
-      "fingerprint": "a1802f4341310e24edecfcce58459fdcee1d7efd00272e6e68a39a4befabe1fa",
+      "fingerprint": "e637b27746763d49e247a1e60d870b134fc47339f5b3468c780288fbf1a934a7",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -20852,7 +20852,7 @@
       "kind": "express-route",
       "source": "src/server/routes/adminDirectoryRoutes.ts",
       "operation": "app.post '/api/v1/admin/platform-grants'",
-      "fingerprint": "8829a1d301a57f00ea947fceaa049d0710e9179e87ddf77b8548ce292a2af244",
+      "fingerprint": "eb8675f05d09ba038222479433ac6703b8a274cf09b3f5be6c329de13c91e935",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -20917,7 +20917,7 @@
       "kind": "express-route",
       "source": "src/server/routes/adminDirectoryRoutes.ts",
       "operation": "app.post '/api/v1/admin/platform-grants/preview'",
-      "fingerprint": "1fa9be85c4b5b35f45fbbee47eb5051915365c867549989a85ede3adec6ad3f5",
+      "fingerprint": "a9ad02d5fee9a9cd885afc206ef03eed0b0acf0dd2a6393ddacc79feb63752b6",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",

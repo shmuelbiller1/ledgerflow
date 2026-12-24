@@ -68,8 +68,10 @@ export interface AssistantTurnMetric {
   /** Known priced-call rate-table subtotal on an unpriced turn; not the complete cost. */
   knownCostCents?: number;
   /** Customer-billable API cost in US cents: 0 when the turn failed; otherwise each successful call contributes
-   * the higher of its price-table and provider-reported cost, and failed calls contribute 0. Used for credit settlement. */
+   * its provider-reported cost, or its price-table cost without one, and failed calls contribute 0. Used for credit settlement. */
   billableCostCents?: number;
+  /** Every successful call has one of those two costs, so `billableCostCents` is the whole charge; a failed call without counts does not matter. */
+  billableComplete?: boolean;
   /** Sum of reported costs, and number of calls reporting it. This includes failed calls and may be a partial total. */
   providerCostCents?: number;
   providerCostCalls?: number;
@@ -128,6 +130,7 @@ export function turnMetric(input: {
     costCents: unpriced ? null : cost,
     ...(unpriced ? { knownCostCents: traces.reduce((sum, t) => sum + (t.costCents ?? 0), 0) } : {}),
     billableCostCents: input.ok ? traces.reduce((sum, t) => sum + callCents(t), 0) : 0,
+    billableComplete: traces.every(t => !t.ok || valid(t.providerCostCents) || valid(t.costCents)),
     ...(traces.length ? { providerCostByModel: mergeModelCostCoverage(traces.map(t => ({ model: t.model, calls: 1, reportedCalls: t.providerCostCents === undefined ? 0 : 1, ...(t.providerCostCents === undefined ? {} : { reportedCostCents: t.providerCostCents }) }))) } : {}),
     ...(reported.length ? { providerCostCents: reported.reduce((sum, t) => sum + t.providerCostCents!, 0), providerCostCalls: reported.length } : {}),
     ok: input.ok,
@@ -142,12 +145,15 @@ export function turnMetric(input: {
   };
 }
 
-/** One call's real API cost to charge: only successful calls are billable, at the cost the provider says it billed us, and
- * at the price table (tokens in, out and cached) when it names none (owner, 24 Dec: what it really cost); a failed call costs the customer nothing (its provider cost stays in the trace). */
+const valid = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0;
 const pos = (value: unknown) => typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0;
 
+/** One call's real API cost to charge: only successful calls are billable, at the cost the provider says it billed us, and
+ * at the price table (tokens in, out and cached) when it names none (owner, 24 Dec: what it really cost); a failed call costs the customer nothing (its provider cost stays in the trace). */
 function callCents(trace: AiCallTrace): number {
-  return trace.ok ? pos(trace.providerCostCents) || pos(trace.costCents) : 0;
+  if (!trace.ok) return 0;
+  // a provider that names 0 billed nothing; only one that names no amount leaves it to the price table
+  return valid(trace.providerCostCents) ? trace.providerCostCents : pos(trace.costCents);
 }
 
 /** Billable API cost in US cents: a failed turn costs 0; otherwise per-call resolved in turnMetric, or for a
@@ -163,7 +169,7 @@ function billable(metric: AssistantTurnMetric, traces?: readonly AiCallTrace[]):
 export async function recordAssistantTurn(db: Firestore, workspaceId: string, uid: string, metric: AssistantTurnMetric, reservationId?: string, creditMarkup?: number, costRoute?: 'live-read' | 'sandbox', traces?: readonly AiCallTrace[]): Promise<void> {
   try {
     const id = reservationId ?? `trace-${crypto.randomUUID()}`;
-    const priced = typeof metric.costCents === 'number' && Number.isFinite(metric.costCents) && metric.costCents >= 0;
+    const priced = valid(metric.costCents) || (metric.costCents === null && metric.billableComplete === true);
     const partial = metric.ok && !priced;
     const storedMetric = { ...(costRoute ? { ...metric, costRoute } : metric) } as AssistantTurnMetric & { reserved?: unknown };
     // A reservation marker belongs to the in-flight row, never to the settled metric.
@@ -202,8 +208,8 @@ export async function recordAssistantTurn(db: Firestore, workspaceId: string, ui
             t.set(ref, next);
             return;
           }
-          // Preserve the known successful-call subtotal and the ordinary temporary remainder of the
-          // reservation. This does not create a new permanent hold or an invented price for unknown work.
+          // Preserve the known successful-call subtotal and the remainder of the reservation. The month counts
+          // that remainder until a priced answer settles the row, so work without a price is never free.
           const rawHold = Number(row.aiCredits);
           const unresolvedHold = Number.isFinite(rawHold) && rawHold >= 0 ? rawHold : 0;
           t.set(ref, { ...row, ...update, aiCredits: knownCredits,

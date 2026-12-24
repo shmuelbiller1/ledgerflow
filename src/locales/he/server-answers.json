@@ -1946,7 +1946,7 @@
   "platformGrantPreview.expiryFuture": "התפוגה חייבת להיות בעתיד",
   "waitingGrants.noWorkspacesToChoose": "לכתובת הזאת עדיין אין חשבון, ולכן אין סביבות עבודה לבחור. יש לתת גישה לכל סביבות העבודה שבבעלותם",
   "waitingGrants.alreadyWaiting": "כבר ממתינה גישה לכתובת הזאת. כדי לתת אותה אחרת יש לבטל אותה קודם",
-  "waitingGrants.handledDifferently": "הבקשה הזאת כבר טופלה אחרת. יש להציג שוב את ההשפעה לפני מתן הגישה",
+  "waitingGrants.noLongerWaiting": "הגישה הזו כבר לא ממתינה: היא מומשה או ניתנה מחדש. יש לרענן קודם את הרשימה",
   "platformGrantService.reasonRequiredAccessGrant": "כל הענקת גישה צריכה סיבה",
   "platformGrantService.selectLeastWorkspaceScopedGrant": "להענקה מוגבלת יש לבחור לפחות סביבת עבודה אחת",
   "platformGrantService.ownedPerson": "לא בבעלות האדם הזה: {rejected}",

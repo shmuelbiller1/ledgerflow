@@ -125,10 +125,16 @@ export function useLedgerData() {
   // 2. User Profile
   useEffect(() => {
     if (!userUid) return;
+    let signedIn = false;
     return onSnapshot(doc(db, 'users', userUid), async (snap) => {
+      const first = !signedIn;
+      signedIn = true;
       if (snap.exists()) {
         const data = snap.data() as UserProfile;
         setUserProfile(data);
+        // Once per visit: access that waited for this address becomes this person's, also when the profile was
+        // there before (the address changed, or the first try did not finish). Not reaching it loses nothing.
+        if (first) await runNamedCommand('user.provision', {}).catch((err: unknown) => console.warn('Sign-in check not finished', err));
       } else {
         // The command returns the row it kept: an existing profile is never overwritten, and the screen shows
         // the stored one rather than the one this tab guessed.

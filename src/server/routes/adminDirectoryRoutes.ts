@@ -18,17 +18,17 @@ import {
   revokePlatformGrant,
 } from '../services/platformGrantService';
 import { grantPreviewTokenMatches, previewPlatformGrant } from '../services/platformGrantPreview';
-import { cancelWaitingGrant, createWaitingGrant, dropWaitingGrant, isWaitingGrantId, nobodyYet, stillWaits } from '../services/waitingGrants';
+import { cancelWaitingGrant, claimIfAccountMade, createWaitingGrant, isWaitingGrantId, nobodyYet, stillWaits } from '../services/waitingGrants';
 import { requireAdminStepUp } from '../services/adminStepUpService';
 import { MAX_GRANT_AI_CREDITS } from '../../lib/entitlements';
 
-/** True when an operation id already committed a grant; an unchanged retry replays it without a new preview. */
-async function hasCommittedGrantOperation(db: ReturnType<typeof getDb>, operationId: string | undefined): Promise<boolean> {
+/** The grant an operation id already committed, if any; an unchanged retry replays it without a new preview. */
+async function committedGrant(db: ReturnType<typeof getDb>, operationId: string | undefined): Promise<{ id: string } | null> {
   const id = operationId?.trim();
-  if (!id) return false;
+  if (!id) return null;
   const snap = await db.collection('idempotencyKeys').doc(deriveScopedOperationKey('system', 'PLATFORM_GRANT_CREATE', id)).get();
-  const data = snap.exists ? (snap.data() as { status?: string; result?: unknown }) : undefined;
-  return data?.status === 'success' && Boolean(data.result);
+  const data = snap.exists ? snap.data() as { status?: string; result?: { id?: string; grant?: { id?: string } } } : undefined;
+  return data?.status === 'success' && data.result ? { id: String(data.result.grant?.id ?? data.result.id ?? '') } : null;
 }
 import {
   adminIdentityStatus,
@@ -269,7 +269,8 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
       let grants = await listPlatformGrants(db, uid);
       if (!includeEnded) grants = grants.filter(g => g.status === 'active' || stillWaits(g));
       await logAdminView(db, req, uid ? `access grants of ${uid}` : 'access grant list');
-      res.json({ status: 'success', data: grants.slice(0, 200) });
+      // a fixed end that passed while it waited is over, though nothing has touched the row
+      res.json({ status: 'success', data: grants.slice(0, 200).map(g => g.status === 'waiting' && !stillWaits(g) ? { ...g, status: 'expired' } : g) });
     } catch (err) {
       handleApiError(res, err);
     }
@@ -281,7 +282,7 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
       const body = GrantPreviewBody.parse(req.body);
       const target = body.uid
         ? await resolveTarget(body.uid)
-        : await resolveTargetByEmail(body.email!) || { uid: nobodyYet(body.email!), email: body.email! };
+        : await resolveTargetByEmail(body.email!, true) || { uid: nobodyYet(body.email!), email: body.email! };
       const result = await previewPlatformGrant(getDb(), {
         uid: target.uid,
         email: target.email || '',
@@ -306,8 +307,11 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
       const db = getDb();
       const target = body.uid
         ? await resolveTarget(body.uid)
-        : await resolveTargetByEmail(body.email!) || { uid: nobodyYet(body.email!), email: body.email! };
-      const noAccountYet = target.uid === nobodyYet(target.email);
+        : await resolveTargetByEmail(body.email!, true) || { uid: nobodyYet(body.email!), email: body.email! };
+      const operationId = extractCanonicalOperationId(req);
+      const committed = await committedGrant(db, operationId);
+      // a retry of access that waited is answered as that, also when the person has made the account since
+      const noAccountYet = target.uid === nobodyYet(target.email) || (Boolean(body.email) && isWaitingGrantId(committed?.id ?? ''));
 
       let expiresAt: string | null = null;
       if (body.durationDays) {
@@ -330,13 +334,12 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
         expiresAt: body.durationDays ? null : (body.expiresAt ? new Date(body.expiresAt).toISOString() : null),
         ...(body.aiCredits !== undefined ? { aiCredits: body.aiCredits } : {}),
       };
-      const operationId = extractCanonicalOperationId(req);
       // E15: the preview gate is enforced here on the server, not only in the browser.
       // One timestamp binds the preview to its UTC credit month so a boundary crossing needs a new preview.
       // An unchanged retry of a committed operation id replays that grant without a new preview: its
       // effects have already been applied, and createPlatformGrant still checks actor and payload.
       let confirmedWorkspaceIds: string[] | undefined;
-      if (noAccountYet || !(await hasCommittedGrantOperation(db, operationId))) {
+      if (!committed) {
         const previewNow = new Date();
         const preview = await previewPlatformGrant(db, previewInput, previewNow);
         if (!preview.ok) {
@@ -350,6 +353,8 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
       if (noAccountYet) {
         const grant = await createWaitingGrant(db, { uid: authReq.user.uid, email: authReq.user.email || '' },
           { ...previewInput, reason: body.reason, purpose: body.purpose, ...(operationId ? { operationId } : {}) });
+        const claimed = await claimIfAccountMade(db, target.email);
+        if (claimed) return res.json({ status: 'success', data: claimed });
         return res.json({ status: 'success', data: { grant, workspaces: [], coversFutureWorkspaces: true, noAccountYet: true, rejectedWorkspaceIds: [], stillBilled: [] } });
       }
 
@@ -372,7 +377,6 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
           ...(operationId ? { operationId } : {}),
           ...(confirmedWorkspaceIds ? { confirmedWorkspaceIds } : {}),
         });
-      if (target.email) await dropWaitingGrant(db, { uid: authReq.user.uid, email: authReq.user.email || '' }, target.email);
       res.json({ status: 'success', data: result });
     } catch (err) {
       handleApiError(res, err);
@@ -454,9 +458,11 @@ async function resolveTarget(userId: string): Promise<{ uid: string; email: stri
   }
 }
 
-async function resolveTargetByEmail(email: string): Promise<{ uid: string; email: string } | null> {
+/** `confirmed`: an address somebody typed but never confirmed is not theirs, so nobody has it yet. */
+async function resolveTargetByEmail(email: string, confirmed = false): Promise<{ uid: string; email: string } | null> {
   try {
     const user = await authAdmin.getUserByEmail(email);
+    if (confirmed && !user.emailVerified) return null;
     return { uid: user.uid, email };
   } catch (err) {
     if ((err as { code?: string })?.code === 'auth/user-not-found') return null;

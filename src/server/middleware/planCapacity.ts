@@ -236,10 +236,11 @@ export async function assistantUsage(db: Firestore, workspaceId: string, ws?: Re
             -- AI credits: what each settled successful call was charged for its real API cost; failed calls
             -- and no-model answers cost nothing. Older rows (before credits) are priced at today's markup.
             -- a hold whose turn never settled (the server stopped, or the settling write failed) lapses after 10 minutes
+            -- a reply that came without its token counts keeps the rest of its hold: credits are the only monthly limit,
+            -- and work of unknown cost would otherwise be free
             (coalesce(sum((data->>'aiCredits')::numeric) filter (where data ? 'aiCredits'
               and not (coalesce(data->'assistantTurn'->>'reserved', '') = 'true' and data->>'timestamp' < $3)), 0)
-              + coalesce(sum((data->>'creditHold')::numeric) filter (where data->>'settlementState' = 'partial'
-                and data->>'timestamp' >= $3), 0))::text as credits,
+              + coalesce(sum((data->>'creditHold')::numeric) filter (where data->>'settlementState' = 'partial'), 0))::text as credits,
             coalesce(sum((data->'assistantTurn'->>'costCents')::numeric) filter (where not data ? 'aiCredits'
               and coalesce((data->'assistantTurn'->>'ok')::boolean, true)), 0)::text as legacy_cents
        from ${db.tableSource('billingLedgerTraces')}

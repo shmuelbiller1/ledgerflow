@@ -7,8 +7,9 @@ import crypto from 'node:crypto';
 import type { Server } from 'node:http';
 import { after, before, describe, test } from 'node:test';
 import { callApi, closeServer, listenOnRandomPort, restoreEnv, signTestJwt, useLiveApiEnv } from './helpers/liveApiServer';
+import { authAdmin } from '../server/auth/supabaseAuth';
 import { workspaceBillingBypassed } from '../server/services/platformGrantService';
-import { claimWaitingGrant } from '../server/services/waitingGrants';
+import { claimIfAccountMade, claimWaitingGrant } from '../server/services/waitingGrants';
 
 type Row = Record<string, unknown>;
 const GRANTS = '/api/v1/admin/platform-grants';
@@ -36,6 +37,8 @@ describe('access that waits for an account', { skip: !process.env.LF_TEST_DATABA
     return { preview: preview.data, answer: await call('POST', GRANTS, adminToken, { ...body, reason: 'Asked to try the program', previewId: preview.data.previewId }) };
   };
   const stored = async (email: string) => (await db.collection('platformGrants').where('email', '==', email).get()).docs.map(d => d.data() as Row);
+
+  const shownId = async (email: string) => String(((await call('GET', GRANTS, adminToken)).data as unknown as Row[]).find(g => g.email === email)?.id);
 
   before(async () => {
     env = useLiveApiEnv('waiting-access');
@@ -95,8 +98,8 @@ describe('access that waits for an account', { skip: !process.env.LF_TEST_DATABA
     const email = at('cancelled');
     assert.equal((await give(email)).answer.status, 200);
     assert.equal((await give(email)).answer.status, 409, 'a second one is refused');
-    const [row] = await stored(email);
-    assert.equal((await call('POST', `${GRANTS}/${String(row.id)}/revoke`, adminToken, { reason: 'Wrong address typed' })).status, 200);
+    const id = await shownId(email);
+    assert.equal((await call('POST', `${GRANTS}/${id}/revoke`, adminToken, { reason: 'Wrong address typed' })).status, 200);
     const person = await newAccount(email);
     await run('user.provision', person.token, {});
     assert.deepEqual((await stored(email)).map(g => [g.status, g.uid]), [['revoked', '']]);
@@ -105,6 +108,9 @@ describe('access that waits for an account', { skip: !process.env.LF_TEST_DATABA
   test('a fixed end that passed while it waited gives nothing', async () => {
     const email = at('late');
     assert.equal((await give(email, { expiresAt: new Date(Date.now() + 86_400_000).toISOString() })).answer.status, 200);
+    await db.pool.query(`update public."platformGrants" set data = data || '{"expiresAt":"2026-01-01T00:00:00.000Z"}' where data->>'email' = $1`, [email]);
+    const ended = (await call('GET', `${GRANTS}?includeEnded=true`, adminToken)).data as unknown as Row[];
+    assert.equal(ended.find(g => g.email === email)?.status, 'expired', 'the list does not call it waiting');
     const person = await newAccount(email);
     await db.runTransaction(t => claimWaitingGrant(db, t, { uid: person.uid, email, emailConfirmed: true }, new Date(Date.now() + 2 * 86_400_000)));
     assert.deepEqual((await stored(email)).map(g => [g.status, g.uid]), [['expired', '']]);
@@ -121,16 +127,26 @@ describe('access that waits for an account', { skip: !process.env.LF_TEST_DATABA
     assert.deepEqual([usage?.credits?.included, usage?.credits?.granted], [250, 5_000]);
   });
 
-  test('the same request twice is one; a different or cancelled one does not come back', async () => {
+  test('the same request twice is one; a different one is refused, and a cancelled one does not come back', async () => {
     const email = at('retry'), operationId = `retry-${tag}-0001`;
     const body = { email, kind: 'tester', scope: 'all_owned_workspaces', durationDays: 7 };
     const previewId = async (input: Row) => (await call('POST', `${GRANTS}/preview`, adminToken, input)).data.previewId;
     const send = async (input: Row, id?: string) => (await call('POST', GRANTS, adminToken, { ...input, reason: 'Asked to try the program', operationId, previewId: id ?? await previewId(input) })).status;
     assert.deepEqual([await send(body), await send(body)], [200, 200]);
     assert.equal(await send({ email, kind: 'complimentary', level: 'full', scope: 'all_owned_workspaces' }), 409);
-    const id = String((await stored(email))[0].id), cancel = () => call('POST', `${GRANTS}/${id}/revoke`, adminToken, { reason: 'Wrong address typed', operationId: `cancel-${tag}-0001` });
+    const id = await shownId(email), cancel = () => call('POST', `${GRANTS}/${id}/revoke`, adminToken, { reason: 'Wrong address typed', operationId: `cancel-${tag}-0001` });
     assert.deepEqual([(await cancel()).status, (await cancel()).status], [200, 200]);
-    assert.equal(await send(body), 409);
+    assert.equal(await send(body), 200, 'the late retry gets its first answer');
+    assert.deepEqual((await stored(email)).map(g => g.status), ['revoked'], 'and gives nothing');
+    // given again and cancelled again: the first request still does not come back
+    assert.equal((await give(email)).answer.status, 200);
+    const second = await shownId(email);
+    assert.notEqual(second, id);
+    assert.equal((await cancel()).status, 200);
+    assert.equal((await call('POST', `${GRANTS}/${id}/revoke`, adminToken, { reason: 'From an old screen' })).status, 409);
+    assert.deepEqual((await stored(email)).map(g => g.status), ['waiting'], 'an old cancel leaves what was given since');
+    assert.equal((await call('POST', `${GRANTS}/${second}/revoke`, adminToken, { reason: 'Wrong address typed' })).status, 200);
+    assert.equal(await send(body), 200);
     assert.deepEqual((await stored(email)).map(g => g.status), ['revoked']);
     // an id that already made another grant does not stand in for a preview
     assert.equal(await send({ ...body, email: at('retry2') }, 'garbage'), 409);
@@ -153,6 +169,58 @@ describe('access that waits for an account', { skip: !process.env.LF_TEST_DATABA
     assert.equal((await give(email)).answer.status, 200);
     await run('user.provision', person.token, {});
     assert.deepEqual((await stored(email)).filter(g => g.status !== 'revoked').map(g => [g.status, g.uid]), [['active', person.uid]]);
+  });
+
+  test('an account made while the access was being given gets it at once', async () => {
+    const email = at('meanwhile');
+    assert.equal((await give(email)).answer.status, 200);
+    assert.equal(await claimIfAccountMade(db, email), null, 'nobody yet: it goes on waiting');
+    const person = await newAccount(email);
+    assert.equal((await claimIfAccountMade(db, email))?.grant.uid, person.uid);
+    assert.deepEqual((await stored(email)).map(g => [g.status, g.uid]), [['active', person.uid]]);
+  });
+
+  test('a sign-in whose account cannot be read is tried again, not finished without the access', async t => {
+    const email = at('hiccup');
+    assert.equal((await give(email)).answer.status, 200);
+    const person = await newAccount(email);
+    const broken = t.mock.method(authAdmin, 'getUser', async () => { throw new Error('connection lost'); });
+    await assert.rejects(db.runTransaction(tx => claimWaitingGrant(db, tx, { uid: person.uid, email, emailConfirmed: true })), /connection lost/);
+    broken.mock.restore();
+    assert.equal((await run('user.provision', person.token, {})).status, 200);
+    assert.deepEqual((await stored(email)).map(g => [g.status, g.uid]), [['active', person.uid]]);
+  });
+
+  test('after it was claimed, an old retry and an old cancel say so and change nothing', async () => {
+    const email = at('claimed'), operationId = `claimed-${tag}-0001`, body = { email, kind: 'tester', scope: 'all_owned_workspaces', durationDays: 7 };
+    const previewId = (await call('POST', `${GRANTS}/preview`, adminToken, body)).data.previewId;
+    const send = () => call('POST', GRANTS, adminToken, { ...body, reason: 'Asked to try the program', operationId, previewId });
+    assert.equal((await send()).status, 200);
+    const id = await shownId(email), person = await newAccount(email);
+    // the profile was there before the claim: the next visit still gets the access
+    await db.collection('users').doc(person.uid).set({ uid: person.uid, email, role: 'client', createdAt: new Date().toISOString() });
+    assert.equal((await run('user.provision', person.token, {})).status, 200);
+    assert.equal((await send()).status, 200);
+    assert.equal((await call('POST', `${GRANTS}/${id}/revoke`, adminToken, { reason: 'From an old screen' })).status, 409);
+    assert.deepEqual((await stored(email)).map(g => [g.status, g.uid]), [['active', person.uid]]);
+  });
+
+  test('an address that was typed but never confirmed is nobody\'s: access given to it waits', async () => {
+    const email = at('typed');
+    const person = await newAccount(email, false);
+    assert.equal((await give(email)).answer.status, 200);
+    assert.deepEqual((await stored(email)).map(g => [g.status, g.uid]), [['waiting', '']]);
+    await db.pool.query('update auth.users set email_confirmed_at = now() where id = $1::uuid', [person.uid]);
+    await run('user.provision', person.token, {});
+    assert.deepEqual((await stored(email)).map(g => [g.status, g.uid]), [['active', person.uid]]);
+  });
+
+  test('more people at once than the database has connections all get theirs', async () => {
+    const emails = Array.from({ length: (db.pool.options.max ?? 10) + 4 }, (_, i) => at(`crowd${i}`));
+    const persons = [];
+    for (const email of emails) { assert.equal((await give(email)).answer.status, 200); persons.push(await newAccount(email)); }
+    const claims = await Promise.all(persons.map((p, i) => db.runTransaction(t => claimWaitingGrant(db, t, { uid: p.uid, email: emails[i], emailConfirmed: true }))));
+    assert.deepEqual(claims.map(c => c?.grant.uid), persons.map(p => p.uid));
   });
 
   test('only an administrator gives it', async () => {
