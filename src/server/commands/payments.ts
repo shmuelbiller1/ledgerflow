@@ -139,7 +139,7 @@ export const paymentReceiveCommand: CommandDefinition<typeof paymentReceiveInput
   roles: WRITERS,
   // the legacy route skipped its role check for a platform admin (audit F4/F5 pin that)
   allowPlatformAdmin: true,
-  dated: 'paymentDate',
+  dated: 'paymentDate', checksOwnWorlds: true,
   resolveDate(ctx, input) {
     return input.paymentDate || getDateInTimezoneISO(new Date(), typeof ctx.workspace.timezone === 'string' ? ctx.workspace.timezone : undefined);
   },
@@ -236,7 +236,7 @@ export const paymentCreditApplyCommand: CommandDefinition<typeof creditApplyInpu
   name: 'payment.creditapply', apiKeyScope: 'write:transactions',
   input: creditApplyInput,
   roles: [...LEDGER_WRITERS],
-  dated: 'date',
+  dated: 'date', checksOwnWorlds: true,
   resolveDate: todayInWorkspace,
   async handler(ctx, tx, input) {
     const { workspaceId: _bodyWorkspaceId, ...rest } = input;
@@ -281,7 +281,7 @@ export const paymentCreditRefundCommand: CommandDefinition<typeof creditRefundIn
   implicitIdempotency: true,
   input: creditRefundInput,
   roles: [...LEDGER_WRITERS],
-  dated: 'date',
+  dated: 'date', checksOwnWorlds: true,
   resolveDate: todayInWorkspace,
   async handler(ctx, tx, input) {
     const { workspaceId: _bodyWorkspaceId, ...rest } = input;
@@ -371,7 +371,7 @@ export const paymentDepositCommand: CommandDefinition<typeof depositInput, Await
   name: 'payment.deposit', apiKeyScope: 'write:transactions',
   input: depositInput,
   roles: [...LEDGER_WRITERS],
-  dated: 'date',
+  dated: 'date', checksOwnWorlds: true,
   resolveDate: todayInWorkspace,
   async handler(ctx, tx, input) {
     const { workspaceId: _bodyWorkspaceId, ...rest } = input;
@@ -413,7 +413,7 @@ export const paymentApplyCommand: CommandDefinition<typeof applyInput, Awaited<R
   implicitIdempotency: true,
   input: applyInput,
   roles: [...LEDGER_WRITERS],
-  dated: 'date',
+  dated: 'date', checksOwnWorlds: true,
   resolveDate: todayInWorkspace,
   async handler(ctx, tx, input) {
     const { workspaceId: _bodyWorkspaceId, date, ...rest } = input;
@@ -458,7 +458,7 @@ export const paymentVoidCommand: CommandDefinition<typeof voidInput, Awaited<Ret
   name: 'payment.void', apiKeyScope: 'write:transactions',
   input: voidInput,
   roles: [...LEDGER_WRITERS],
-  dated: 'date',
+  dated: 'date', checksOwnWorlds: true,
   async handler(ctx, tx, input) {
     const { workspaceId: _bodyWorkspaceId, ...rest } = input;
     return voidPayment(ctx.db, { ...rest, workspaceId: ctx.workspaceId, uid: ctx.actor }, tx);

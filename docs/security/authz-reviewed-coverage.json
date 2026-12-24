@@ -13936,7 +13936,7 @@
     },
     {
       "id": "command:src/server/commands/payments.ts:payment.apply#1",
-      "fingerprint": "929c25475546107d42527dc5f3b81fe1016004ab02a2832d56e4db323f6ea17f",
+      "fingerprint": "b78181a538650b678600a3b011da6988ff8ac826cee2c94aeb85cc78cbb3e30d",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13961,12 +13961,12 @@
       ],
       "assertions": "SEC-2b: legacy /:paymentId/apply wraps this command; B payment id under A envelope is 404 with zero B change; own apply succeeds with paid cents verified.",
       "reviewedAtRevision": "1c7c4aff89708b5bb6847014290b10a35a850d30",
-      "reviewedFingerprint": "929c25475546107d42527dc5f3b81fe1016004ab02a2832d56e4db323f6ea17f",
+      "reviewedFingerprint": "b78181a538650b678600a3b011da6988ff8ac826cee2c94aeb85cc78cbb3e30d",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/payments.ts:payment.creditapply#1",
-      "fingerprint": "929c25475546107d42527dc5f3b81fe1016004ab02a2832d56e4db323f6ea17f",
+      "fingerprint": "b78181a538650b678600a3b011da6988ff8ac826cee2c94aeb85cc78cbb3e30d",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13992,12 +13992,12 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "929c25475546107d42527dc5f3b81fe1016004ab02a2832d56e4db323f6ea17f",
+      "reviewedFingerprint": "b78181a538650b678600a3b011da6988ff8ac826cee2c94aeb85cc78cbb3e30d",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/payments.ts:payment.creditrefund#1",
-      "fingerprint": "929c25475546107d42527dc5f3b81fe1016004ab02a2832d56e4db323f6ea17f",
+      "fingerprint": "b78181a538650b678600a3b011da6988ff8ac826cee2c94aeb85cc78cbb3e30d",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14023,12 +14023,12 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "929c25475546107d42527dc5f3b81fe1016004ab02a2832d56e4db323f6ea17f",
+      "reviewedFingerprint": "b78181a538650b678600a3b011da6988ff8ac826cee2c94aeb85cc78cbb3e30d",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/payments.ts:payment.creditsautoapply#1",
-      "fingerprint": "929c25475546107d42527dc5f3b81fe1016004ab02a2832d56e4db323f6ea17f",
+      "fingerprint": "b78181a538650b678600a3b011da6988ff8ac826cee2c94aeb85cc78cbb3e30d",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14054,12 +14054,12 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "929c25475546107d42527dc5f3b81fe1016004ab02a2832d56e4db323f6ea17f",
+      "reviewedFingerprint": "b78181a538650b678600a3b011da6988ff8ac826cee2c94aeb85cc78cbb3e30d",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/payments.ts:payment.deposit#1",
-      "fingerprint": "929c25475546107d42527dc5f3b81fe1016004ab02a2832d56e4db323f6ea17f",
+      "fingerprint": "b78181a538650b678600a3b011da6988ff8ac826cee2c94aeb85cc78cbb3e30d",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14085,12 +14085,12 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "929c25475546107d42527dc5f3b81fe1016004ab02a2832d56e4db323f6ea17f",
+      "reviewedFingerprint": "b78181a538650b678600a3b011da6988ff8ac826cee2c94aeb85cc78cbb3e30d",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/payments.ts:payment.receive#1",
-      "fingerprint": "929c25475546107d42527dc5f3b81fe1016004ab02a2832d56e4db323f6ea17f",
+      "fingerprint": "b78181a538650b678600a3b011da6988ff8ac826cee2c94aeb85cc78cbb3e30d",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14115,12 +14115,12 @@
       ],
       "assertions": "SEC-2b: legacy POST /api/v1/payments wraps this command; B envelope, B invoice allocation and viewer refusals verified through that route with B counts unchanged, and own payment succeeds and settles its invoice.",
       "reviewedAtRevision": "1c7c4aff89708b5bb6847014290b10a35a850d30",
-      "reviewedFingerprint": "929c25475546107d42527dc5f3b81fe1016004ab02a2832d56e4db323f6ea17f",
+      "reviewedFingerprint": "b78181a538650b678600a3b011da6988ff8ac826cee2c94aeb85cc78cbb3e30d",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/payments.ts:payment.void#1",
-      "fingerprint": "929c25475546107d42527dc5f3b81fe1016004ab02a2832d56e4db323f6ea17f",
+      "fingerprint": "b78181a538650b678600a3b011da6988ff8ac826cee2c94aeb85cc78cbb3e30d",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14145,7 +14145,7 @@
       ],
       "assertions": "SEC-2b: legacy /:paymentId/void wraps this command; B payment id under A envelope is 404; own void succeeds and the document goes due again.",
       "reviewedAtRevision": "1c7c4aff89708b5bb6847014290b10a35a850d30",
-      "reviewedFingerprint": "929c25475546107d42527dc5f3b81fe1016004ab02a2832d56e4db323f6ea17f",
+      "reviewedFingerprint": "b78181a538650b678600a3b011da6988ff8ac826cee2c94aeb85cc78cbb3e30d",
       "reviewedPolicy": "command-workspace"
     },
     {

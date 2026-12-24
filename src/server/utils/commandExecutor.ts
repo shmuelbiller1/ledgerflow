@@ -8,7 +8,7 @@ import { commandStageId } from '../db/pg/commandStage';
 import { roleInWorkspace } from '../middleware/requireLedgerWriter';
 import { requirePlanCapacity } from '../middleware/planCapacity';
 import { PENDING_DELETION_ALLOWED, worksInMovedBooks } from './movedBooks';
-import { lockMessage, MOVED_BOOKS, postingLock, WORLDS_UNKNOWN, worldValuesOfPayload, type PostingWorlds } from '../../lib/periodLock';
+import { commandWorlds, lockMessage, MOVED_BOOKS, postingLock, WORLDS_UNKNOWN, type PostingWorlds } from '../../lib/periodLock';
 import { writeServerAuditLog } from '../services/auditLogService';
 import { deriveCommandDomainEvents } from '../events/domainEvents';
 import { recordDomainEventEffectIntents } from '../events/internalSubscribers';
@@ -593,7 +593,7 @@ export async function runRegisteredCommand(
   }
   const baseContext = { ...initialContext, ...(date ? { effectiveDate: date } : {}) };
   if (date) {
-    const lock = postingLock(date, workspace, user.uid, worldValuesOfPayload(input, workspace));
+    const lock = postingLock(date, workspace, user.uid, commandWorlds(command, input, workspace));
     if (lock) return { ok: false, status: 400, command: command.name, message: lockMessage(date, lock), code: 'PERIOD_LOCKED', details: { lockDate: lock.through } };
   }
   if (command.capacity) {
@@ -632,7 +632,7 @@ export async function runRegisteredCommand(
     if (!personScope) {
       const latest = await tx.get(db.collection('workspaces').doc(workspaceId));
       const latestWorkspace = latest.data();
-      context.role = assertCommandCommitAccess(command, latestWorkspace, user, workspaceId, date, worldValuesOfPayload(input, latestWorkspace as never));
+      context.role = assertCommandCommitAccess(command, latestWorkspace, user, workspaceId, date, commandWorlds(command, input, latestWorkspace as never));
       context.workspace = latestWorkspace || {};
     }
     const run = async () => {
@@ -745,7 +745,7 @@ export async function previewCommand(
   }
   const context = { ...initialContext, ...(date ? { effectiveDate: date } : {}) };
   if (date) {
-    const lock = postingLock(date, workspace, user.uid, worldValuesOfPayload(input, workspace));
+    const lock = postingLock(date, workspace, user.uid, commandWorlds(command, input, workspace));
     if (lock) return previewErrorOutcome(new CommandRefusal(lockMessage(date, lock), 400, 'PERIOD_LOCKED', { lockDate: lock.through }), command.name);
   }
   if (command.capacity) {
