@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24T16:32:09.264Z",
+  "generatedAt": "2026-12-24T19:49:44.303Z",
   "issues": [
     {
       "number": 150,
@@ -2265,7 +2265,7 @@
           "id": "A4",
           "checked": false,
           "partial": true,
-          "text": "A4 Specify user vs workspace scope explicitly, including whether selected, all currently owned, or future owned workspaces receive a grant. Preserve unrelated membership rights; require explicit scope confirmation. Recheck identity/ownership and policy version at commit. — [~] 22 Dec check: a grant can cover selected books or all owned books, including later ones (`platformGrantService.ts`). Left: check the confirmation step and the re-check at commit."
+          "text": "A4 Specify user vs workspace scope explicitly, including whether selected, all currently owned, or future owned workspaces receive a grant. Preserve unrelated membership rights; require explicit scope confirmation. Recheck identity/ownership and policy version at commit. — [~] 22 Dec check: a grant can cover selected books or all owned books, including later ones (`platformGrantService.ts`). Left: check the confirmation step and the re-check at commit. — author's part done in #1626 (6711dac57)"
         },
         {
           "id": "A5",
@@ -2316,8 +2316,7 @@
         },
         {
           "id": "B7",
-          "checked": false,
-          "partial": true,
+          "checked": true,
           "text": "B7 Customer-facing Billing/Usage/Team screens report the same effective policy, commercial plan and grant status as admin, with clear source/expiry/charges, not contradictory labels. — partly fixed in #1369 (verified on main 1b98164 by AI #1): `/billing/status`, usage and the invitation command now resolve one effective plan, seat limit and bypass (co-owner grants, legacy bypass, expired-grant-before-sweep; regression test fails on the old invite code). Still open: showing the grant's source/exp"
         },
         {
@@ -2337,9 +2336,8 @@
         },
         {
           "id": "C4",
-          "checked": false,
-          "partial": true,
-          "text": "C4 Review authorization/RLS for grant, read/list and support operations, cross-workspace boundaries, guest/ordinary user denial, API keys, Flo, audit data and restore/export paths. Restore/import must not grant privileges, tester status, credits or paid plan. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: no recorded authorization/RLS review of grant, list, support, API-key and Flo access"
+          "checked": true,
+          "text": "C4 Review authorization/RLS for grant, read/list and support operations, cross-workspace boundaries, guest/ordinary user denial, API keys, Flo, audit data and restore/export paths. Restore/import must not grant privileges, tester status, credits or paid plan. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: no recorded authorization/RLS review of grant, list, support, API-key and Flo access — fixed in #1626 (6711dac57)"
         },
         {
           "id": "C5",
@@ -2349,7 +2347,8 @@
         {
           "id": "C6",
           "checked": false,
-          "text": "C6 Design safe migration/backfill of legacy bypassBilling, plan aliases, tester audit history and existing overrides; read-only discrepancy report and dry-run with uncertain cases flagged for owner rather than inferred. Preserve current customer access/billing until owner-approved migration; rollback/recovery plan."
+          "partial": true,
+          "text": "C6 Design safe migration/backfill of legacy bypassBilling, plan aliases, tester audit history and existing overrides; read-only discrepancy report and dry-run with uncertain cases flagged for owner rather than inferred. Preserve current customer access/billing until owner-approved migration; rollback/recovery plan. — author's part done in #1626 (6711dac57)"
         },
         {
           "id": "C7",
@@ -2448,8 +2447,7 @@
         },
         {
           "id": "E14",
-          "checked": false,
-          "partial": true,
+          "checked": true,
           "text": "E14 Admin dashboard/reporting: clear actionable summaries and filters, drill-down to canonical user/workspace detail, source timestamps, explicit unknowns, no mock metrics or contradictory duplicates. Export only necessary authorized administrative metadata with redaction and audit if needed. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: (1) mock metrics are mixed into live ones: the admin stress-test panel (StressTestPanel, SystemCommandCenter.tsx:212-241) adds random simulated "
         },
         {
@@ -2460,7 +2458,8 @@
         {
           "id": "E16",
           "checked": false,
-          "text": "E16 Add independent security/privacy review and regression evidence for >100 accounts, pagination and search, incomplete identity records, invite and suspended lifecycle, session revocation and stale credentials, delegated support permissions, account removal/shared workspace protection, Stripe and tester isolation, admin timeline redaction and audit. Test with synthetic accounts only; no real-customer actions."
+          "partial": true,
+          "text": "E16 Add independent security/privacy review and regression evidence for >100 accounts, pagination and search, incomplete identity records, invite and suspended lifecycle, session revocation and stale credentials, delegated support permissions, account removal/shared workspace protection, Stripe and tester isolation, admin timeline redaction and audit. Test with synthetic accounts only; no real-customer actions. — author's part done in #1626 (6711dac57); an independent review is left"
         }
       ]
     },
@@ -3651,7 +3650,7 @@
       "number": 1659,
       "title": "Hard test: a year of a group of companies, played in random order by several people at once",
       "state": "open",
-      "owner": "unassigned",
+      "owner": "AI #7",
       "checkboxes": [
         {
           "id": null,
@@ -3692,6 +3691,254 @@
           "id": null,
           "checked": false,
           "text": "(medium) A long run. A command that plays for as many minutes as asked, and a short play (under one minute) in the normal tests."
+        }
+      ]
+    },
+    {
+      "number": 1671,
+      "title": "Deep Audit (Dec 21–24): 40 verified bugs across accounting, inventory, tax, locks, labels, security, sandbox & SQL",
+      "state": "open",
+      "owner": "unassigned",
+      "checkboxes": [
+        {
+          "id": "BUG-01",
+          "checked": false,
+          "text": "BUG-01 — `shareOverLines` misallocates mixed-sign lines (`src/lib/TransactionTemplates.ts`)",
+          "grade": "P0"
+        },
+        {
+          "id": "BUG-02",
+          "checked": false,
+          "text": "BUG-02 — `createPaymentInTransaction` lacks positive safe-integer & allocation-sum checks (`src/server/services/paymentService.ts`)",
+          "grade": "P0"
+        },
+        {
+          "id": "BUG-03",
+          "checked": false,
+          "text": "BUG-03 — Voiding a payment/deposit turns `'pending'`/`'unpaid'` bill into `'approved'` (`src/server/services/paymentVoidService.ts`)",
+          "grade": "P0"
+        },
+        {
+          "id": "BUG-04",
+          "checked": false,
+          "text": "BUG-04 — `payoutRun` mixes foreign-currency amounts into base-currency total (`src/server/routes/paymentRoutes.ts`)",
+          "grade": "P0"
+        },
+        {
+          "id": "BUG-05",
+          "checked": false,
+          "text": "BUG-05 — Standard-cost PPV and reverse-charge bill postings omit `dimensions` (`src/services/ledgerPost/billPosting.ts`)",
+          "grade": "P0"
+        },
+        {
+          "id": "BUG-06",
+          "checked": false,
+          "text": "BUG-06 — Mixed historical/current COGS invoice skips `shelf` update (`src/services/invoiceCogs.ts`)",
+          "grade": "P0"
+        },
+        {
+          "id": "BUG-07",
+          "checked": false,
+          "text": "BUG-07 — COGS recognition & stock revaluation guard gaps (`src/server/services/cogsRecognitionService.ts`, `src/server/commands/inventoryStock.ts`)",
+          "grade": "P0"
+        },
+        {
+          "id": "BUG-08",
+          "checked": false,
+          "text": "BUG-08 — `itemCards.fromHistory` uses non-antisymmetric `seq` comparator and drops sub-cent precision (`src/server/services/itemCards.ts`)",
+          "grade": "P0"
+        },
+        {
+          "id": "BUG-09",
+          "checked": false,
+          "text": "BUG-09 — Delivery/return replay workspace boundary & deleted order crash (`src/server/services/deliveryService.ts`)",
+          "grade": "P0"
+        },
+        {
+          "id": "BUG-10",
+          "checked": false,
+          "text": "BUG-10 — World elimination void replay, FX `totalAmountCents`/currency, and unbalanced per-world P&L (`src/server/services/worldEliminationService.ts`, `src/server/commands/worldEliminations.ts`)",
+          "grade": "P0"
+        },
+        {
+          "id": "BUG-11",
+          "checked": false,
+          "text": "BUG-11 — `IntercompanyEliminationEngine.generateConsolidatedSummary` splits world case & eliminates unmatched P&L (`src/lib/intercompanyElimination.ts`)",
+          "grade": "P0"
+        },
+        {
+          "id": "BUG-12",
+          "checked": false,
+          "text": "BUG-12 — `planCurrencyCorrection` misses `movedTo`, Plaid `banks`, and active Stripe connections (`src/lib/homeCurrencyCorrection.ts`)",
+          "grade": "P0"
+        },
+        {
+          "id": "BUG-13",
+          "checked": false,
+          "text": "BUG-13 — `planCurrencyMove` skips future open docs, mixes AR/AP gap tolerance, and `moveCurrency` omits `issueDate` (`src/lib/moveHomeCurrency.ts`, `src/server/commands/moveCurrency.ts`)",
+          "grade": "P0"
+        },
+        {
+          "id": "BUG-14",
+          "checked": false,
+          "text": "BUG-14 — `requireOpenPeriod` middleware allows moving a document out of a closed period, misses `vendorCredit`/`issueDate` & nested non-string dates (`src/server/middleware/periodLock.ts`)",
+          "grade": "P0"
+        },
+        {
+          "id": "BUG-15",
+          "checked": false,
+          "text": "BUG-15 — Consolidated group `netIncome` and group explanation omit `eliminated.profitDifference` (`src/server/reports/groupReport.ts`)",
+          "grade": "P0"
+        },
+        {
+          "id": "BUG-16",
+          "checked": false,
+          "text": "BUG-16 — Tax recompute strips `dimensions` from adjusted ledger entries (`src/lib/taxRecompute.ts`, `src/server/services/taxRecomputeService.ts`)",
+          "grade": "P0"
+        },
+        {
+          "id": "BUG-17",
+          "checked": false,
+          "text": "BUG-17 — Receipt ingestion overwrites `taxIsCost` category dimension, drops `world` on extra lines, and breaks JPY tolerance (`src/lib/receiptIngestion.ts`)",
+          "grade": "P0"
+        },
+        {
+          "id": "BUG-18",
+          "checked": false,
+          "text": "BUG-18 — `taxSummaryReport` counts US non-claimable purchase tax under `Input Tax (Purchases)` (`src/server/services/registeredComplianceReports.ts`)",
+          "grade": "P0"
+        },
+        {
+          "id": "BUG-19",
+          "checked": false,
+          "text": "BUG-19 — Plaid modification changing `currency` leaves stale `accountId` (`src/server/services/plaidIngest.ts`)",
+          "grade": "P1"
+        },
+        {
+          "id": "BUG-20",
+          "checked": false,
+          "text": "BUG-20 — `syncAllSteps` drops `storedLines` and aborts early on `!answer.synced` while `more` is non-empty (`src/lib/bankSyncSteps.ts`)",
+          "grade": "P1"
+        },
+        {
+          "id": "BUG-21",
+          "checked": false,
+          "text": "BUG-21 — `bankLineMatches` treats `homeCents === null` as matching every same-direction movement (`src/lib/bankLineMatches.ts`)",
+          "grade": "P1"
+        },
+        {
+          "id": "BUG-22",
+          "checked": false,
+          "text": "BUG-22 — `groupBulkService` ignores per-world period locks (`src/server/services/groupBulkService.ts`)",
+          "grade": "P1"
+        },
+        {
+          "id": "BUG-23",
+          "checked": false,
+          "text": "BUG-23 — `periodCloseService.signOff` ignores `world` period lock (`src/server/services/periodCloseService.ts`, `src/server/commands/periods.ts`)",
+          "grade": "P1"
+        },
+        {
+          "id": "BUG-24",
+          "checked": false,
+          "text": "BUG-24 — `cashBasisBalanceSheet` omits `asOf: endDate` (`src/server/reports/cashBasis.ts`)",
+          "grade": "P1"
+        },
+        {
+          "id": "BUG-25",
+          "checked": false,
+          "text": "BUG-25 — Mixed-case dimension keys break label lookup, shares, search & canonical dimensions (`src/lib/canonicalLineDimensions.ts`, `src/lib/labelSearch.ts`, `src/lib/labelShares.ts`, `src/lib/openAmounts.ts`)",
+          "grade": "P1"
+        },
+        {
+          "id": "BUG-26",
+          "checked": false,
+          "text": "BUG-26 — `computeBudgetActual` returns `0` for `YYYY-Q[1-4]` quarterly budgets & flips COGS variance sign (`src/lib/budgetActual.ts`)",
+          "grade": "P1"
+        },
+        {
+          "id": "BUG-27",
+          "checked": false,
+          "text": "BUG-27 — `MULTIDIMENSIONAL_MATRIX` counts `draft` and `void` transactions (`src/lib/multidimensional-matrix.ts`)",
+          "grade": "P1"
+        },
+        {
+          "id": "BUG-28",
+          "checked": false,
+          "text": "BUG-28 — `dataChecks` `overpaid` ignores `depositAppliedCents` & non-posted docs; `payment-ledger` misses `reversalEventId`-only reversals (`src/lib/dataChecks.ts`)",
+          "grade": "P1"
+        },
+        {
+          "id": "BUG-29",
+          "checked": false,
+          "text": "BUG-29 — `openAmountInBase` omits `1e-9` rounding epsilon (`src/lib/openAmounts.ts`)",
+          "grade": "P1"
+        },
+        {
+          "id": "BUG-30",
+          "checked": false,
+          "text": "BUG-30 — `DOCUMENT_KEYS` omits server-owned settlement & document linkage fields (`src/server/services/ledgerBulkCommit.ts`, `src/server/commands/workspaceRows.ts`)",
+          "grade": "P1"
+        },
+        {
+          "id": "BUG-31",
+          "checked": false,
+          "text": "BUG-31 — `creditapply`, `creditsautoapply`, and `deposit` commands lack `implicitIdempotency: true` (`src/server/commands/payments.ts`)",
+          "grade": "P1"
+        },
+        {
+          "id": "BUG-32",
+          "checked": false,
+          "text": "BUG-32 — Sandbox review/apply validation, dedupe, and batch position bugs (`src/server/commands/sandboxReview.ts`)",
+          "grade": "P1"
+        },
+        {
+          "id": "BUG-33",
+          "checked": false,
+          "text": "BUG-33 — `reviewManifest` cross-collection ID collision & untrimmed `workspaceId` (`src/server/commands/reviewManifest.ts`)",
+          "grade": "P1"
+        },
+        {
+          "id": "BUG-34",
+          "checked": false,
+          "text": "BUG-34 — Stale `pending` idempotency record falls through to `legacyKey` replay without payload-hash, workspace, or expiry checks (`src/server/utils/idempotency.ts`)",
+          "grade": "P1"
+        },
+        {
+          "id": "BUG-35",
+          "checked": false,
+          "text": "BUG-35 — `lf_` API keys and `aal1` sessions bypass `workspace.requireTwoStep === true` on normal commands (`src/server/auth/apiAuthenticate.ts`, `src/server/utils/commandExecutor.ts`)",
+          "grade": "P1"
+        },
+        {
+          "id": "BUG-36",
+          "checked": false,
+          "text": "BUG-36 — `exchangeAgentGrantCode` ignores `redirectUri` (`src/server/auth/agentGrant.ts`)",
+          "grade": "P1"
+        },
+        {
+          "id": "BUG-37",
+          "checked": false,
+          "text": "BUG-37 — `proposePartnerBill` discards parsed `Idempotency-Key` (`src/server/services/agentPartner.ts`)",
+          "grade": "P1"
+        },
+        {
+          "id": "BUG-38",
+          "checked": false,
+          "text": "BUG-38 — `claimPublicFreeInvoiceEmail` locks out retries on transient PDF/mail failure (`src/server/services/freeInvoiceService.ts`)",
+          "grade": "P1"
+        },
+        {
+          "id": "BUG-39",
+          "checked": false,
+          "text": "BUG-39 — `LedgerEngine.computeDimensionalBalances` crashes on zero/negative split weights; `useLedgerComputation` picks first asset as simulated cash offset (`src/kernel/ledger/LedgerEngine.ts`, `src/hooks/useLedgerComputation.ts`)",
+          "grade": "P1"
+        },
+        {
+          "id": "BUG-40",
+          "checked": false,
+          "text": "BUG-40 — SQL migration defects: world period lock case/legacy mismatch (`20261221130000`) & trigger dimension/FX/half-cent rounding bugs (`20261224040000`)",
+          "grade": "P1"
         }
       ]
     }
@@ -3816,6 +4063,10 @@
     "1327": {
       "type": "pr",
       "state": "merged"
+    },
+    "1335": {
+      "type": "issue",
+      "state": "open"
     },
     "1340": {
       "type": "pr",

@@ -7,7 +7,7 @@ import { auth } from './firebase';
 import { onAuthStateChanged, onSecondFactorRequired, onPasswordRecovery, setNewPassword, verifySecondFactor, signOut, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, signInWithPasskey, passkeysOff, createUserWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification, recordPolicyAcceptance } from './lib/db/auth';
 import { hasAcceptedCurrentPolicy } from './lib/legal/policy';
 import { PolicyAcceptanceScreen } from './components/legal/PolicyAcceptanceScreen';
-import { CONNECT_PATH, forgetConnectLink, onKeptLink, rememberConnectLink, takeConnectLink } from './lib/pendingConnect';
+import { CONNECT_PATH, forgetConnectLink, onKeptLink, rememberConnectLink, safeConnectLink, takeConnectLink } from './lib/pendingConnect';
 import { Toaster, toast } from 'sonner';
 import { motion } from 'motion/react';
 
@@ -413,7 +413,11 @@ const shortcutMap = useMemo(() => {
     if (!user) { rememberConnectLink(); return; }
     if (onKeptLink()) { forgetConnectLink(); return; }
     const link = window.location.pathname === '/' ? takeConnectLink() : null;
-    if (link) window.location.replace(link);
+    const target = link ? safeConnectLink(link) : null;
+    if (target) {
+      const destination = new URL(target, window.location.origin);
+      if (destination.origin === window.location.origin) window.location.replace(`${destination.pathname}${destination.search}${destination.hash}`);
+    }
   }, [user, isInitializing]);
   // Y-30: a workspace this person is in may require two-step login this session has not passed
   const twoStep = useTwoStepSetup(user?.uid ?? null, !user || user.isAnonymous || isGuest || Boolean(pendingSecondFactor));

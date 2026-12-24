@@ -15,6 +15,14 @@ removed from this list.
 Last updated: 2026-12-24 (free and tester access rewritten as six short questions).
 
 
+## 24 Dec — US use tax: is stock bought to resell? (#1672)
+
+A shop that buys goods to sell them again normally owes no use tax on them, if the supplier has its resale certificate. The app cannot
+know whether a business has one. The use-tax report now has a tick box, "Stock items are bought to resell", which leaves stock out.
+
+- [ ] May the app leave stock out by itself, on the report and in the quarter steps? *Default: no. Stock is counted until the person ticks
+  the box, so the estimate is never too low without anyone knowing. The quarter steps always count it. Best to ask an accountant first.*
+
 ## 23 Dec — May an outside agent record in the books without asking you each time? (PLAN §21)
 
 You said your goal is an agent that does the whole bookkeeping, marked so you can check and change it. The plan has three levels
@@ -138,6 +146,9 @@ You said the plan must not be limited to one example. The plan now says any trad
 **Default: small groups of any trade,** meaning one owner or bookkeeper with several companies, branches, projects or
 funds. The other choices are single small businesses first, or accounting firms first.
 
+An outside review (24 Dec) says bookkeepers and small accounting firms are the best first customers: they pay for each client,
+and the screens for several clients, month-end closing and sign-off are there. The default stays until you choose.
+
 ## 21 Dec — Field-encryption key: temporary key set (replace it later)
 
 `FIELD_ENCRYPTION_KEY` was missing on Vercel, so field encryption (bank tokens, app logins, webhook
@@ -193,7 +204,8 @@ people import a bank file and upload their receipts.
 
 **On the day:**
 
-1. **Name and domain.** Tell Claude the name and domain. The name is in one file, and `docs/RENAMING.md` has the steps.
+1. **Name and domain.** Other bookkeeping products already use the name LedgerFlow (checked 24 Dec), so choose a new one, and have
+   the trade mark searched before you buy the domain. Tell Claude the name and domain. The name is in one file, and `docs/RENAMING.md` has the steps.
    Then add the domain in Vercel and Supabase, and set `APP_URL` in Vercel to `https://<your domain>`.
 2. **Email.** `RESEND_API_KEY` and `EMAIL_FROM` in Vercel, and the same sender in Supabase for sign-up emails.
    Create the support mailbox that `src/config/brand.ts` names, because people are told to write to it.

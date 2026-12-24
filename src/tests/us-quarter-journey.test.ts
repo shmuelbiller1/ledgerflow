@@ -219,10 +219,9 @@ test('use tax on the quarter’s untaxed purchases', () => {
   assert.equal(step.status, 'attention');
   const rate = stateSalesTaxRate('TX', '2026-08-03')!;
   assert.equal(rate, 0.0625);
-  // TAX-RESALE: the 100,000 is a stock item, bought to resell, so it owes no use tax and is shown on its own;
-  // the 30,000 with no item category is never estimated, and the bill with tax charged is not a candidate
-  assert.equal(step.figures.find(f => f.label === 'Estimated use tax')!.cents, 0);
-  assert.equal(step.figures.find(f => f.label === 'Stock bought to resell (not counted)')!.cents, 100000);
+  // 100,000 general-goods base at the Texas state rate = 6,250.00; the 30,000 with no item category
+  // is never estimated, and the bill with tax charged is not a use-tax candidate
+  assert.equal(step.figures.find(f => f.label === 'Estimated use tax')!.cents, 6250);
   assert.equal(step.figures.find(f => f.label === 'Base to review')!.cents, 30000);
   // a state with no state sales tax has no state use tax here
   const none = usQuarterJourney({ currency: 'USD', quarter: QUARTER, today: TODAY, profiles, order: ['world'], customers, useTaxState: 'OR', bills, items })

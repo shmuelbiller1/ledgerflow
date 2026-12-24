@@ -21,6 +21,8 @@ export interface ViewMetrics {
   problem?: string;
 }
 
+const EMPTY_LABEL_CATALOG: LabelCatalog = { dimensions: [], nodes: [] };
+
 /**
  * Computes exact monetary aggregate metrics for any saved view dynamically against ledger state
  */
@@ -31,7 +33,7 @@ export function computeSavedViewMetrics(
   _invoices: unknown[] = [],
   _bills: unknown[] = [],
   homeCurrency?: string,
-  labels: LabelCatalog = { dimensions: [], nodes: [] },
+  labels: LabelCatalog = EMPTY_LABEL_CATALOG,
 ): ViewMetrics {
   const filter = view.filter || {};
   const labelled = resolveSavedLabels(filter.labels, { ...labels, ...(homeCurrency ? { homeCurrency } : {}) });

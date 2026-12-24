@@ -37,7 +37,7 @@ export default function UseTaxReportView({ endDate = '' }: { endDate?: string })
   const { loading } = useLedgerCollections('bills', 'inventory');
   const [chosenFrom, setChosenFrom] = useState<string | null>(null);
   const [chosenState, setChosenState] = useState('');
-  const [stockForResale, setStockForResale] = useState(true);
+  const [stockForResale, setStockForResale] = useState(false);
 
   const to = endDate || getLocalDateISO();
   const valid = validCustomReportPeriod({ startDate: to, endDate: to });

@@ -258,7 +258,6 @@
   "usQuarterJourney.taxCollected": "מס שנגבה: {state}",
   "usQuarterJourney.threshold": "סף",
   "usQuarterJourney.unchanged": "ללא שינוי",
-  "usQuarterJourney.stockToResell": "מלאי שנקנה למכירה (לא נספר)",
   "usQuarterJourney.useTaxOutStatePurchases": "מס שימוש על רכישות ממדינות אחרות",
   "usQuarterJourney.vendorsOverThreshold": "ספקים מעל הסף",
   "usQuarterJourney.vendorSOverThresholdCollect": "ספקים שהגיעו לסף {taxYear} של {amount} או עברו אותו: {count}. אספו את מספר המס והכתובת, ואז הכינו את הטפסים מחוץ למסך הזה. דבר אינו מוגש מכאן.",
