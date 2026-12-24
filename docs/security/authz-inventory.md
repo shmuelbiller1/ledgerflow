@@ -39,12 +39,12 @@ reachable/complete. The static scan supplies additional navigation evidence for 
   Person-scoped roles are informational; they do not grant a workspace role.
 - Route middleware/guard names are **candidates**. Their existence does not prove correct ordering, inherited
   mount policy, target-record ownership, child-record authority or transactional reauthorization.
-- `relatedTests` finds exact module imports or command-name literals. This can miss indirect coverage and can
+- `relatedTests` is computed when a test runs and is not stored in the file (24 Dec 2026). It finds exact module imports or command-name literals. This can miss indirect coverage and can
   include a test without a relevant assertion. **It is not verified coverage.** Manual assertion evidence lives
   separately in `authz-reviewed-coverage.json`, initially empty. Regeneration never overwrites that file; each
   association pins the entry ID, source fingerprint, policy and metadata, plus actual tests/assertions/revision.
   Changed source or metadata makes the evidence stale and fails the gate until a reviewer rechecks it.
-- Local route `line` values are source positions. Supplemental registry/tool entries use the owning module's
+- `line` is computed too, not stored: an edit higher up in a file no longer changes the list. Local route `line` values are source positions. Supplemental registry/tool entries use the owning module's
   first line as an anchor, not an asserted definition position; factory-built commands can point to the registry.
 - The 7 expression-valued local route registrations retain their expressions rather than silently disappearing.
 - SQL definitions are discovery candidates, not a SQL parser's effective grant/policy graph. Later migration
@@ -85,13 +85,13 @@ Regeneration is deliberately explicit; ordinary tests never rewrite the inventor
 ```sh
 NODE_ENV=test SYSTEM_SALT=test-ledgerflow-salt-32b-deterministic npx tsx -e '
 import fs from "node:fs";
-import { collectAuthzInventory, AUTHZ_POLICIES } from "./src/tests/helpers/authzInventory.ts";
+import { collectAuthzInventory, recordedSurface, AUTHZ_POLICIES } from "./src/tests/helpers/authzInventory.ts";
 import { collectRuntimeRoutes } from "./src/tests/helpers/authzRuntimeRoutes.ts";
 const file = "docs/security/authz-inventory.json";
 const previous = JSON.parse(fs.readFileSync(file, "utf8"));
 collectRuntimeRoutes().then(runtimeRoutes => {
   fs.writeFileSync(file, JSON.stringify({ ...previous,
-    policies: AUTHZ_POLICIES, entries: collectAuthzInventory(), runtimeRoutes
+    policies: AUTHZ_POLICIES, entries: collectAuthzInventory().map(recordedSurface), runtimeRoutes
   }, null, 2) + "\n");
 }).catch(error => { console.error(error); process.exitCode = 1; });
 '

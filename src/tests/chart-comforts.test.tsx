@@ -25,7 +25,7 @@ test('payment scatter uses recorded paid dates, FX and civil-day differences, ex
 test('expense hierarchy preserves signed posted amounts, account IDs and finite cycle paths', () => {
  const accounts=[makeChartAccount({id:'parent',name:'קבוצה',type:'expense',category:'Costs',parentId:'child'}),makeChartAccount({id:'child',name:'ספק',type:'expense',category:'Costs',parentId:'parent'})];
  const tx=[makeTransaction({lines:[{accountId:'child',amountCents:1200}]}),makeTransaction({status:'draft',lines:[{accountId:'child',amountCents:9000}]})];
- const leaves=expenseChartLeaves(accounts,tx,'2026-01-01','2026-01-31'); assert.equal(leaves.find(row=>row.id==='child')?.cents,1200); assert.deepEqual(leaves.find(row=>row.id==='child')?.path,['Costs','קבוצה [parent]']);
+ const leaves=expenseChartLeaves(accounts,tx,'2026-01-01','2026-01-31', 'USD'); assert.equal(leaves.find(row=>row.id==='child')?.cents,1200); assert.deepEqual(leaves.find(row=>row.id==='child')?.path,['Costs','קבוצה [parent]']);
 });
 test('scatter tooltip distinguishes days from currency', () => {
  render(<ChartTooltip active currency="USD" payload={[{name:'Days',dataKey:'days',value:2},{name:'Invoice amount',dataKey:'cents',value:1000}]} />); assert.match(document.body.textContent || '', /Days: 2 days/); assert.match(document.body.textContent || '', /Invoice amount: \$10.00/);

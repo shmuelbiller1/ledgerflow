@@ -19,7 +19,7 @@ test('an account counts in the earnings exactly when isEarningsAccount says so',
   for (const [i, variant] of variants.entries()) {
     const account = { id: `a${i}`, name: `Account ${i}`, ...variant } as unknown as ChartAccount;
     const entry = { id: `t${i}`, date: '2026-03-01', status: 'completed', type: 'journal', lines: [{ accountId: account.id, amountCents: 1000 }, { accountId: 'other', amountCents: -1000 }] } as unknown as Transaction;
-    const counted = calculateNetIncome([entry], [account], '2026-01-01', '2026-12-31').netIncome !== 0;
+    const counted = calculateNetIncome([entry], [account], '2026-01-01', '2026-12-31', 'USD').netIncome !== 0;
     assert.equal(isEarningsAccount(account), counted, `${JSON.stringify(variant)}: drill-down and earnings agree`);
   }
 });

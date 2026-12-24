@@ -48,7 +48,7 @@ export default function BankClearanceReportView() {
   const accountId = picked || banks[0]?.id || '';
   const [from, setFrom] = useState(`${getLocalDateISO().slice(0, 7)}-01`);
   const [to, setTo] = useState(getLocalDateISO());
-  const summary = accountId && from <= to ? bankClearance(accountId, transactions || [], bankLines || [], from, to) : null;
+  const summary = accountId && from <= to ? bankClearance(accountId, transactions || [], bankLines || [], from, to, currency) : null;
   const money = (cents: number) => formatCurrency(cents, currency);
   // #910 family: clearance amounts are in the book currency, so the file's decimals come from it
   const moneyCell = csvMoneyForBook(currency);

@@ -64,7 +64,7 @@ const sampleTransactions: Transaction[] = [
 
 describe('Report Contract Structural Guard Suite', () => {
   test('Balance Sheet contract: assets, liabilities, equity are flat Record<string, number> and totalClaims equals liabilities + equity + netIncome', () => {
-    const fixture = computeBalanceSheet(sampleAccounts, sampleTransactions, '2026-12-31');
+    const fixture = computeBalanceSheet(sampleAccounts, sampleTransactions, '2026-12-31', undefined, 'USD');
 
     // Assert assets, liabilities, equity are flat Record<string, number> where every value is a finite number
     for (const category of [fixture.assets, fixture.liabilities, fixture.equity]) {
@@ -93,7 +93,7 @@ describe('Report Contract Structural Guard Suite', () => {
   });
 
   test('Trial Balance contract: accounts is an Array with id, debit, credit, netSigned', () => {
-    const fixture = computeTrialBalance(sampleAccounts, sampleTransactions);
+    const fixture = computeTrialBalance(sampleAccounts, sampleTransactions, undefined, undefined, 'USD');
 
     assert.ok(Array.isArray(fixture.accounts), 'Trial Balance accounts property must be an Array');
     for (const acc of fixture.accounts) {
@@ -107,7 +107,7 @@ describe('Report Contract Structural Guard Suite', () => {
   });
 
   test('Cash Flow contract: netChange equals operating + investing + financing', () => {
-    const fixture = computeCashFlow(sampleAccounts, sampleTransactions, '2026-01-01', '2026-12-31');
+    const fixture = computeCashFlow(sampleAccounts, sampleTransactions, '2026-01-01', '2026-12-31', 'USD');
 
     assert.ok(Number.isFinite(fixture.operating.total));
     assert.ok(Number.isFinite(fixture.investing.total));
@@ -132,7 +132,7 @@ describe('Report Contract Structural Guard Suite', () => {
       makePayment({ id: 'pay_1', contactId: 'cust_1', date: '2026-01-20', amountCents: 50000, direction: 'received', status: 'posted' })
     ];
 
-    const fixture = computeStatement(contact, invoices, [], payments, '2026-01-01', '2026-12-31', 'customer');
+    const fixture = computeStatement(contact, invoices, [], payments, '2026-01-01', '2026-12-31', 'customer', undefined, 'USD');
 
     assert.equal(typeof fixture.contactName, 'string');
     assert.ok(Number.isFinite(fixture.openingBalanceCents));
@@ -150,7 +150,7 @@ describe('Report Contract Structural Guard Suite', () => {
   });
 
   test('Profit & Loss contract: grossProfit equals income - cogs, netIncome equals grossProfit - expense', () => {
-    const fixture = computeProfitAndLoss(sampleAccounts, sampleTransactions, '2026-01-01', '2026-12-31');
+    const fixture = computeProfitAndLoss(sampleAccounts, sampleTransactions, '2026-01-01', '2026-12-31', 'USD');
 
     for (const category of [fixture.income.accounts, fixture.cogs.accounts, fixture.expense.accounts]) {
       assert.equal(typeof category, 'object');
@@ -287,7 +287,7 @@ describe('Report Contract Structural Guard Suite', () => {
         ]
       })
     ];
-    const result = computeBalanceSheet(accounts, transactions, '2026-12-31');
+    const result = computeBalanceSheet(accounts, transactions, '2026-12-31', undefined, 'USD');
     assert.ok(Array.isArray(result.orphanedLines), 'orphanedLines must be an array');
     assert.equal(result.orphanedLines.length, 1, 'Should detect 1 orphaned line');
     assert.equal(result.orphanedLines[0].accountId, 'acc_deleted_or_missing');
@@ -306,7 +306,7 @@ describe('Report Contract Structural Guard Suite', () => {
       makePayment({ id: 'pay_posted', contactId: 'cust_100', date: '2026-02-12', direction: 'received', status: 'posted', amountCents: 10000 })
     ];
 
-    const statement = computeStatement(contact, invoices, bills, payments, '2026-01-01', '2026-12-31', 'customer');
+    const statement = computeStatement(contact, invoices, bills, payments, '2026-01-01', '2026-12-31', 'customer', undefined, 'USD');
 
     // Only inv_sent (50000) and pay_posted (-10000) should appear
     assert.equal(statement.entries.length, 2, 'Statement should have exactly 2 activity entries (excluding drafts)');

@@ -3,8 +3,8 @@
  * it, it should be red").
  *
  * `docs/security/authz-inventory.json` lists every way into the app; the SEC-1 test
- * (authz-inventory.test.ts) keeps it equal to the code. An entry's `relatedTests` lists the tests that
- * import its source file (or name its command). This test counts, per kind, the entries with no related test
+ * (authz-inventory.test.ts) keeps it equal to the code. `relatedTests`, computed here and not stored, lists the
+ * tests that import an entry's source file (or name its command). This test counts, per kind, the entries with no related test
  * and fails when a count goes above its ceiling:
  *
  * - a new route, command, database function or outside call without a test turns CI red;
@@ -16,8 +16,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
+import { collectAuthzInventory } from './helpers/authzInventory';
 
 /** Ceilings measured on main, 4 Dec 2026 — driven to 0 across all five kinds by SEC-13. Only lower these. */
 const UNTESTED_CEILING: Record<string, number> = {
@@ -28,11 +27,9 @@ const UNTESTED_CEILING: Record<string, number> = {
   'express-mount': 0,
 };
 
-type Entry = { id: string; kind: string; operation: string; source: string; relatedTests?: string[] };
+const entries = collectAuthzInventory();
 
-const inventory = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'docs/security/authz-inventory.json'), 'utf8')) as { entries: Entry[] };
-
-const untested = (kind: string) => inventory.entries.filter(e => e.kind === kind && (e.relatedTests?.length ?? 0) === 0);
+const untested = (kind: string) => entries.filter(e => e.kind === kind && e.relatedTests.length === 0);
 
 for (const [kind, ceiling] of Object.entries(UNTESTED_CEILING)) {
   test(`untested ${kind} entries stay at or below ${ceiling}`, () => {
@@ -44,6 +41,6 @@ for (const [kind, ceiling] of Object.entries(UNTESTED_CEILING)) {
 }
 
 test('every ceiling names a kind the inventory really has', () => {
-  const kinds = new Set(inventory.entries.map(e => e.kind));
+  const kinds = new Set(entries.map(e => e.kind));
   for (const kind of Object.keys(UNTESTED_CEILING)) assert.ok(kinds.has(kind), kind);
 });

@@ -154,7 +154,7 @@ export async function applyUnappliedPayment(db: Firestore, input: {
           throw new PaymentApplyError(409, 'The original foreign advance posting could not be found; reconcile the payment before applying it.');
         }
         heldBase = (received ? -1 : 1) * entries.reduce((sum, e) => sum + (e.lines || [])
-          .filter(l => l.accountId === heldIn).reduce((s, l) => s + lineAmount(l, e), 0), 0);
+          .filter(l => l.accountId === heldIn).reduce((s, l) => s + lineAmount(l, e, baseCurrency), 0), 0);
       } else if (Number.isSafeInteger(payment.unappliedBaseCents)) {
         heldBase = Number(payment.unappliedBaseCents);
       } else {
@@ -168,7 +168,7 @@ export async function applyUnappliedPayment(db: Firestore, input: {
         if (original.length !== 1 || applied !== Number(payment.amountCents) - unapplied) {
           throw new PaymentApplyError(409, 'The foreign advance has incomplete settlement history; reconcile its original control-account carrying amount before applying it.');
         }
-        const posted = (received ? -1 : 1) * (original[0].lines || []).filter(l => l.accountId === offset).reduce((sum, l) => sum + lineAmount(l, original[0]), 0);
+        const posted = (received ? -1 : 1) * (original[0].lines || []).filter(l => l.accountId === offset).reduce((sum, l) => sum + lineAmount(l, original[0], baseCurrency), 0);
         heldBase = posted - rows.reduce((sum, row) => sum + Number(row.data.baseClearedCents), 0);
       }
     }

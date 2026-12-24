@@ -4,12 +4,15 @@ import type { ReportColumn, StatementData, StatementRow } from '../../lib/report
 import { statementFigures } from '../../lib/reportColumns';
 import { changeContributions, changeFilter, statementChangeGroups } from '../../lib/statementChange';
 import { explainFigure, type ExplainFilter, type Explanation } from '../../server/reports/explain';
+import { formatLabelExpression, singleLabelExpression } from '../../lib/labelExpression';
+import { scopeTransactionsToLabel, type ReportLabelFilterValue } from '../../lib/reportLabelScope';
 import { runCommand } from '../../lib/runCommand';
 import { recordHash } from '../../lib/recordLinks';
 import { isCollectionCapped } from '../../lib/ledgerCollections';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { useReportDates } from '../reporting/useReportDates';
 import { useReportText } from '../reporting/useReportText';
@@ -76,6 +79,8 @@ type EntriesProps = Pick<Props, 'accounts' | 'transactions' | 'formatMoney'> & {
 function ChangeEntries({ filter, accounts, transactions, workspaceId, guest, group, now, prior, current, previous, asOf, formatMoney }: EntriesProps) {
   const text = useReportText();
   const dates = useReportDates();
+  const dimensionNodes = useLedgerStore(s => s.dimensionNodes);
+  const homeCurrency = useBookCurrency();
   const [attempt, setAttempt] = useState(0);
   const [limit, setLimit] = useState(25);
   // A live revision invalidates the read even when two offsetting edits leave the total unchanged.
@@ -85,17 +90,21 @@ function ChangeEntries({ filter, accounts, transactions, workspaceId, guest, gro
     const controller = new AbortController();
     async function read() {
       if (!filter.accountIds.length) return [];
-      if (guest) return explainFigure(accounts, transactions, filter).lines;
-      const { label, ...range } = filter;
+      const { label, ...range } = filter as Omit<ExplainFilter, 'label'> & { label?: ReportLabelFilterValue };
+      const several = label && (label.beneath || label.and?.length);
+      if (guest) {
+        // the explanation itself reads one label; several (or the values under one) are applied to the entries first
+        return several ? explainFigure(accounts, scopeTransactionsToLabel(transactions, label, dimensionNodes, homeCurrency), { ...range, homeCurrency }).lines : explainFigure(accounts, transactions, { ...filter, homeCurrency }).lines;
+      }
       const result = await runCommand<Explanation>({ path: '/api/v1/reports/explain', method: 'POST', signal: controller.signal,
-        body: { workspaceId, ...range, ...(label && { labelDimension: label.dimensionId, labelValue: label.value }) } });
+        body: { workspaceId, ...range, ...(several ? { labels: formatLabelExpression(singleLabelExpression(label)!) } : label && { labelDimension: label.dimensionId, labelValue: label.value }) } });
       if (!Array.isArray(result?.lines)) throw new Error('Missing explanation');
       return result.lines;
     }
     const publish = (lines: Explanation['lines'] | null) => { if (!controller.signal.aborted) setAnswer({ request, lines }); };
     void read().then(publish, () => publish(null));
     return () => controller.abort();
-  }, [request, filter, accounts, transactions, guest, workspaceId]);
+  }, [request, filter, accounts, transactions, guest, workspaceId, dimensionNodes, homeCurrency]);
   const lines = answer?.request === request ? answer.lines : undefined;
   const entries = useMemo(() => lines && changeContributions(lines, group, asOf, now, prior, current, previous), [lines, group, asOf, now, prior, current, previous]);
   if (lines === undefined) return <p role="status">{text('r.loading-report-records', 'Loading report records…')}</p>;

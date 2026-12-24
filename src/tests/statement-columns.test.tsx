@@ -64,12 +64,12 @@ function Harness({
   const [percent, setPercent] = useState(false);
   const total =
     kind === "pl"
-      ? computeProfitAndLoss(accounts, transactions, startDate, endDate)
-      : computeBalanceSheet(accounts, transactions, endDate);
+      ? computeProfitAndLoss(accounts, transactions, startDate, endDate, 'USD')
+      : computeBalanceSheet(accounts, transactions, endDate, undefined, 'USD');
   const previous =
     kind === "pl"
-      ? computeProfitAndLoss(accounts, [], "2023-02-01", "2023-03-31")
-      : computeBalanceSheet(accounts, [], "2023-03-31");
+      ? computeProfitAndLoss(accounts, [], "2023-02-01", "2023-03-31", 'USD')
+      : computeBalanceSheet(accounts, [], "2023-03-31", undefined, 'USD');
   return (
     <StatementColumns
       kind={kind}
@@ -224,7 +224,7 @@ test("full server figures enable truncated exports and stale workspace responses
             }),
           ],
           "2024-02-01",
-          "2024-02-29",
+          "2024-02-29", 'USD',
         ),
       }),
       { status: 200, headers: { "Content-Type": "application/json" } },
@@ -265,7 +265,7 @@ test("full server figures enable truncated exports and stale workspace responses
 test("balance sheet full-history requests contain only closing dates and comparisons", async () => {
   const urls = stubFetch(
     200,
-    computeBalanceSheet(accounts, transactions, "2024-03-31"),
+    computeBalanceSheet(accounts, transactions, "2024-03-31", undefined, 'USD'),
   );
   useAuthStore.setState({ currentWorkspaceId: "workspace-one" });
   const view = render(<Harness kind="bs" />);

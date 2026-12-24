@@ -107,3 +107,9 @@ PostgreSQL 16: 193 passed, none failed or skipped. An independent reviewer shoul
 
 PR #1592, later that day: main was merged in (#1585, #1590, #1595, then #1586, #1596, #1599, then #1597, #1598) and the same 284 records were re-checked. The three changes listed under
 "PR #1592" above are still the only difference from main in those files, and the 18 cited test files passed again each time.
+
+## Cost of goods typed as an expense (HARD-5)
+
+The author re-checked the reviewed association of `metricsAuditRoutes.ts`: `GET /api/v1/metrics` decides which accounts are a
+cost of goods with the shared rule (`src/lib/costOfGoods.ts`). Who may read it and the workspace check did not change. This is
+the author's re-check, not an independent security review.

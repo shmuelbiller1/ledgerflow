@@ -3,7 +3,8 @@
  * (`#1073 §6 RPT-1` Phase 2 & `EG-2`).
  */
 import { z, trimmedNonempty } from '../../lib/validation';
-import { budgetMonthAmount, type SavedBudget } from '../../lib/budgetActual';
+import { budgetAccount, budgetForMonths, budgetInForce, type SavedBudget } from '../../lib/budgetActual';
+import { isIncomeAccount } from '../../lib/accountUtils';
 import { budgetLabel } from '../../lib/budgetByLabel';
 import { addDaysYMD, getDateInTimezoneISO } from '../../lib/calendarDate';
 import { purchaseTaxClaimable } from '../../lib/tax/purchaseTax';
@@ -39,22 +40,6 @@ const budgetVsActualParams = z
     message: 'startDate must be on or before endDate',
     path: ['endDate'],
   });
-
-function isRecognizedBudgetPeriod(p: string): boolean {
-  return p === 'monthly' || p === 'quarterly' || p === 'yearly' || /^\d{4}(-\d{2})?$/.test(p);
-}
-
-function datedQuarterMonthAmount(period: string, amountCents: number, monthYm: string): number | null {
-  const m = /^(\d{4})-Q([1-4])$/i.exec(period);
-  if (!m || !Number.isSafeInteger(amountCents)) return null;
-  const firstMonth = (Number(m[2]) - 1) * 3 + 1;
-  const idx = [0, 1, 2]
-    .map(i => `${m[1]}-${String(firstMonth + i).padStart(2, '0')}`)
-    .indexOf(monthYm);
-  if (idx === -1) return 0;
-  const base = Math.trunc(amountCents / 3);
-  return idx === 2 ? base + (amountCents - base * 3) : base;
-}
 
 function defaultCurrentMonthBounds(timezone: string): { startDate: string; endDate: string } {
   const todayIso = getDateInTimezoneISO(new Date(), timezone);
@@ -99,49 +84,29 @@ export const budgetVsActualReport = defineReport({
       b => !budgetLabel(b) && (!params.budgetId || b.id === params.budgetId) && (b.targetType === 'account' || Boolean(b.accountId)),
     );
 
-    const monthSlices = splitReportPeriods(startDate, endDate, 'months');
+    const months = splitReportPeriods(startDate, endDate, 'months').map(m => m.startDate.slice(0, 7));
     const rows: ReportRow[] = [];
     const seenAccounts = new Set<string>();
-    let totalBudgetCents = 0;
-    let totalActualCents = 0;
+    // income and costs are never added together: the total is the costs', income has its own line
+    const cost = { budgetCents: 0, actualCents: 0, count: 0 }, income = { budgetCents: 0, actualCents: 0, count: 0 };
 
     for (const b of accountBudgets) {
-      const target = String(b.targetId || b.accountId || '').trim();
-      if (!target) continue;
-      const lower = target.toLowerCase();
-      const matched = accounts.filter(
-        a => a.id === target || a.name.toLowerCase() === lower || (a.code ?? '').toLowerCase() === lower,
-      );
-      const account = matched.find(a => a.id === target) ?? (matched.length === 1 ? matched[0] : undefined);
-      if (!account) continue;
+      const account = budgetAccount(String(b.targetId || b.accountId || ''), accounts);
+      if (!account || (months.length > 0 && !months.some(month => budgetInForce(b, month)))) continue;
 
-      const normalized: SavedBudget = {
-        ...b,
-        targetType: 'account',
-        targetId: account.id,
-        createdAt: b.createdAt || `${startDate}T00:00:00.000Z`,
-      };
-      const rawPeriod = typeof b.period === 'string' ? b.period.trim() : '';
-      const rawAmt = Math.round(b.amountCents || 0);
-      let budgetCents = rawAmt;
-      if (monthSlices.length > 0 && isRecognizedBudgetPeriod(rawPeriod)) {
-        budgetCents = monthSlices.reduce((s, m) => s + budgetMonthAmount(normalized, m.startDate.slice(0, 7)), 0);
-      } else if (monthSlices.length > 0 && /^(\d{4})-Q([1-4])$/i.test(rawPeriod)) {
-        budgetCents = monthSlices.reduce(
-          (s, m) => s + (datedQuarterMonthAmount(rawPeriod, rawAmt, m.startDate.slice(0, 7)) ?? 0),
-          0,
-        );
-      }
+      const budgetCents = months.length ? budgetForMonths(b, months) : Math.round(b.amountCents || 0);
 
       const glAcc = computeGeneralLedger([account], transactions, startDate, endDate, account.id, undefined, baseCurrency).accounts[0];
       const actualCents = glAcc ? glAcc.endingBalanceCents - glAcc.openingBalanceCents : 0;
       const varianceCents = budgetCents - actualCents;
       const utilizationBps = budgetCents > 0 ? Math.round((actualCents / budgetCents) * 10000) : null;
 
-      totalBudgetCents += budgetCents;
+      const side = isIncomeAccount(account) ? income : cost;
+      side.budgetCents += budgetCents;
+      side.count += 1;
       if (!seenAccounts.has(account.id)) {
         seenAccounts.add(account.id);
-        totalActualCents += actualCents;
+        side.actualCents += actualCents;
       }
 
       rows.push({
@@ -152,19 +117,23 @@ export const budgetVsActualReport = defineReport({
     }
 
     rows.sort((a, b) => String(a.cells.code || a.cells.account).localeCompare(String(b.cells.code || b.cells.account)));
-    const totalVarianceCents = totalBudgetCents - totalActualCents;
+    const budgetCount = rows.length;
+    const figures = ({ budgetCents, actualCents }: typeof cost) => ({
+      budgetCents, actualCents, varianceCents: budgetCents - actualCents,
+      utilizationBps: budgetCents > 0 ? Math.round((actualCents / budgetCents) * 10000) : null,
+    });
+    const both = income.count > 0 && cost.count > 0;
+    if (both) rows.push({ id: 'income-total', emphasis: 'subtotal', cells: { code: '', account: 'Total income', ...figures(income) } });
+    const total = figures(cost.count ? cost : income);
 
     return {
       rows,
       totals: {
         code: '',
-        account: 'Total',
-        budgetCents: totalBudgetCents,
-        actualCents: totalActualCents,
-        varianceCents: totalVarianceCents,
-        utilizationBps: totalBudgetCents > 0 ? Math.round((totalActualCents / totalBudgetCents) * 10000) : null,
+        account: both ? 'Total costs' : 'Total',
+        ...total,
       },
-      metadata: { budgetCount: rows.length, totalBudgetCents, totalActualCents, totalVarianceCents },
+      metadata: { budgetCount, totalBudgetCents: total.budgetCents, totalActualCents: total.actualCents, totalVarianceCents: total.varianceCents },
       scope: { period: { startDate, endDate } },
     };
   },

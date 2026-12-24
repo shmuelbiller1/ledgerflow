@@ -67,6 +67,20 @@ describe('batch edits are safe (database)', { skip: !url && 'LF_TEST_DATABASE_UR
     assert.equal((await entry('a')).lines[1].accountId, id('rent'));
   });
 
+  test('a foreign entry\'s lines can move between accounts, but its size cannot change (its stored total is in the books\' currency)', async () => {
+    // 100.00 euros at 3.7 in dollar books: the stored total is 370.00
+    await db.collection('transactions').doc(id('eur')).set({
+      workspaceId: ws, date: '2026-05-02', description: 'eur', status: 'completed', totalAmountCents: 37_000, currency: 'EUR', exchangeRate: 3.7, updatedAt: '2026-05-01T00:00:00.000Z',
+      lines: [{ accountId: id('bank'), accountName: 'bank', amountCents: -10_000, baseAmountCents: -37_000 }, { accountId: id('misc'), accountName: 'misc', amountCents: 10_000, baseAmountCents: 37_000 }],
+    });
+    const lines = (to: string, cents: number) => [{ accountId: id('bank'), amountCents: -cents }, { accountId: to, amountCents: cents }];
+    const moved = await batch([{ id: id('eur'), data: { lines: lines(id('rent'), 10_000) } }]);
+    assert.equal(moved.status, 200, JSON.stringify(moved.body));
+    assert.equal((await entry('eur')).lines[1].accountId, id('rent'));
+    assert.equal((await batch([{ id: id('eur'), data: { lines: lines(id('rent'), 37_000) } }])).status, 400, 'the home total is not a size the lines may take');
+    assert.equal((await batch([{ id: id('eur'), data: { lines: lines(id('rent'), 12_000) } }])).status, 400, 'total changed');
+  });
+
   test('AUD-08: a month closed after the checks but before the save refuses the save', async () => {
     const original = db.runTransaction.bind(db);
     // close the month between the route's first read of the workspace and its transaction. Every transaction waits for

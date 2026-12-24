@@ -13298,6 +13298,53 @@
       }
     },
     {
+      "name": "propose_workspace_movecurrency",
+      "description": "Propose workspace.movecurrency for review; never apply it to the live books. Move a business to another home currency from a chosen day: new books open with the same customers, vendors, accounts, labels and rules and the balances at the confirmed rate, and the old books become read only; do not use it for a currency that was only picked wrong.\nExample input: {\"from\":\"USD\",\"to\":\"EUR\",\"date\":\"2027-01-01\",\"rates\":{\"USD\":0.92}}\nCONFLICT: Something cannot cross exactly: a missing rate, entries on or after the day, open credits, stock, fixed assets, loans or waiting work. Settle what the answer names, then look again.\nINVALID_INPUT: The currency is unknown or the day is not a real day. Choose a currency from the list and a real day.\nENTITY_CAPACITY_EXCEEDED: The person already owns the number of sets of books their plan allows. Upgrade the plan in Settings → Billing & Plan, or delete books you no longer need.\nROLE_REQUIRED: The caller is not the person whose account the books belong to. Ask that person to move them.\nPERSON_ONLY: The call came from an API key. Sign in and move them in Settings → Currencies.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 3
+          },
+          "to": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 3
+          },
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
+          },
+          "rates": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$"
+            },
+            "additionalProperties": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1000000000
+            }
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "date",
+          "rates"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "propose_workspace_nextnumber",
       "description": "Propose workspace.nextnumber for review; never apply it to the live books. Reserve the next number in a document series; do not execute it merely to preview a number, because unused allocations remain consumed.\nExample input: {\"type\":\"invoice\"}\nINVALID_INPUT: The requested document type is not a supported numbering series. Choose one of: invoice, bill, estimate, creditNote, vendorCredit, payment.\nROLE_REQUIRED: The caller is not an owner, accountant, or bookkeeper. Ask a workspace bookkeeper or above to reserve a document number.\nWORKSPACE_NOT_FOUND: The workspace no longer exists. Choose an existing workspace.",
       "parametersJsonSchema": {
@@ -13390,6 +13437,15 @@
         "required": [
           "memberUid"
         ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "propose_workspace_reopenmoved",
+      "description": "Propose workspace.reopenmoved for review; never apply it to the live books. Take back a move to another home currency after its new books were deleted, so work goes on in these books; do not use it to work in both.\nExample input: {}\nCONFLICT: The new books still exist, or these books were never moved. Delete the new books first.\nROLE_REQUIRED: The caller is not the workspace owner. Ask the owner.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {},
         "additionalProperties": false
       }
     },

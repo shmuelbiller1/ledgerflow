@@ -139,9 +139,9 @@ export function buildYearEndPack(input: YearEndPackInput): YearEndPack {
   const invoices = input.invoices || [];
   const bills = input.bills || [];
 
-  const pl = computeProfitAndLoss(accounts, transactions, startDate, endDate);
-  const sheet = computeBalanceSheet(accounts, transactions, endDate);
-  const trial = computeTrialBalance(accounts, transactions, endDate);
+  const pl = computeProfitAndLoss(accounts, transactions, startDate, endDate, input.currency);
+  const sheet = computeBalanceSheet(accounts, transactions, endDate, undefined, input.currency);
+  const trial = computeTrialBalance(accounts, transactions, endDate, undefined, input.currency);
   // only documents dated by the year end; what is still owed on them is as recorded today (the sections say so)
   const byYearEnd = <T extends { date?: string; issueDate?: string }>(docs: T[]) => docs.filter(doc => {
     const day = String(doc.date || doc.issueDate || '').slice(0, 10);

@@ -167,7 +167,7 @@ describe('Balance sheet by label: only a self-balancing label must balance', () 
     const ws = setComponentWorkspace('viewer');
     useAuthStore.setState({ workspaces: [{ ...ws, dimensions: property(role).filter(d => d.id === 'property') }] } as never);
     useLedgerStore.setState({ dimensionNodes: [{ id: 'A', dimensionId: 'property', description: 'Harbour flats' }] } as never);
-    globalThis.fetch = (async () => new Response(JSON.stringify(balanceSheetByLabel(accounts, [...A210, deposit], 'property', 'A', '2026-01-31')), { status: 200, headers: { 'Content-Type': 'application/json' } })) as typeof fetch;
+    globalThis.fetch = (async () => new Response(JSON.stringify(balanceSheetByLabel(accounts, [...A210, deposit], 'property', 'A', '2026-01-31', undefined, 'USD')), { status: 200, headers: { 'Content-Type': 'application/json' } })) as typeof fetch;
     render(<LabelBalanceSheetReportView />);
     return waitFor(() => screen.getByTestId('label-balance-sheet'));
   };

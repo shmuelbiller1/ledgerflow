@@ -89,7 +89,7 @@ describe('Deposit in the ledger', () => {
     workspaces: [{ id: 'w1', uid: 'u1', name: 'W', currency: 'USD' } as Workspace],
     accounts: list,
   });
-  const byAccount = (tx: Posted) => Object.fromEntries(tx.lines.map(l => [l.accountId, lineAmount(l, tx)]));
+  const byAccount = (tx: Posted) => Object.fromEntries(tx.lines.map(l => [l.accountId, lineAmount(l, tx, 'USD')]));
   const doc = {
     number: 'INV-7', customerId: 'c1', customerName: 'Acme', date: '2026-05-04', dueDate: '2026-06-04',
     ...invoice, status: 'pending' as const,
@@ -105,7 +105,7 @@ describe('Deposit in the ledger', () => {
     assert.equal(deposit.metadata?.type, 'invoice-deposit');
     assert.equal(byAccount(deposit).dep, 3000, 'DR Customer Deposits');
     assert.equal(byAccount(deposit).ar, -3000, 'CR Accounts Receivable');
-    for (const tx of sent[0]) assert.equal(tx.lines.reduce((s, l) => s + lineAmount(l, tx), 0), 0, 'balanced');
+    for (const tx of sent[0]) assert.equal(tx.lines.reduce((s, l) => s + lineAmount(l, tx, 'USD'), 0), 0, 'balanced');
     // what is left in receivables equals what the customer still owes
     const receivable = sent[0].reduce((s, tx) => s + (byAccount(tx).ar || 0), 0);
     assert.equal(receivable, calculateAmountDue(doc));

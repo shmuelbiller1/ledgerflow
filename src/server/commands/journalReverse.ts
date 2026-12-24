@@ -1,7 +1,7 @@
 import { WRITERS } from './types';
 import { id200, optionalText, optionalDict, z } from '../../lib/validation';
 import { ledgerCreate, ledgerMark } from '../services/ledgerDoor';
-import { bookCurrencyFrom } from '../../lib/bookCurrency';
+import { bookCurrencyFrom, booksCurrency } from '../../lib/bookCurrency';
 
 /**
  * A reversal keeps the currency of the entry it reverses. An entry written before entries carried one
@@ -216,7 +216,7 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
         uid: user.uid,
         date: replacement.date || revDate,
         description: replacement.description || origData.description,
-        totalAmountCents: replacement.totalAmountCents || getAbsoluteTotal(replacement as Transaction),
+        totalAmountCents: replacement.totalAmountCents || getAbsoluteTotal(replacement as Transaction, booksCurrency(wsData)),
         currency: replacement.currency || reversalCurrency(origData.currency, origData.id || id, wsData),
         originalCurrency: replacement.originalCurrency || origData.originalCurrency,
         exchangeRate: replacement.exchangeRate || origData.exchangeRate || 1,

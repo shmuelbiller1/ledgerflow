@@ -67,14 +67,14 @@ describe('G-3, G-9, G-23: 1-year Israel & US sample workspaces and guest-only re
       const months = new Set(seeded.transactions.map(tx => tx.date.slice(0, 7)));
       assert.equal(months.size, 12, `${country} sample must span all 12 months`);
 
-      const tb = computeTrialBalance(seeded.accounts, seeded.transactions, '2025-12-31');
+      const tb = computeTrialBalance(seeded.accounts, seeded.transactions, '2025-12-31', undefined, 'USD');
       assert.equal(tb.isBalanced, true, `${country} trial balance must balance to the minor unit`);
       assert.equal(tb.totalDebit, tb.totalCredit);
 
-      const bs = computeBalanceSheet(seeded.accounts, seeded.transactions, '2025-12-31');
+      const bs = computeBalanceSheet(seeded.accounts, seeded.transactions, '2025-12-31', undefined, 'USD');
       assert.equal(bs.isBalanced, true, `${country} balance sheet must balance`);
 
-      const pl = computeProfitAndLoss(seeded.accounts, seeded.transactions, '2025-01-01', '2025-12-31');
+      const pl = computeProfitAndLoss(seeded.accounts, seeded.transactions, '2025-01-01', '2025-12-31', 'USD');
       assert.ok(pl.income.total > pl.expense.total, `${country} sample produces positive annual profit`);
     }
   });
@@ -82,7 +82,7 @@ describe('G-3, G-9, G-23: 1-year Israel & US sample workspaces and guest-only re
   test('buildResetDemoWorkspace supports both clean starter books and empty zeroed books', () => {
     const starter = buildResetDemoWorkspace('ws-demo', 'starter');
     assert.equal(starter.transactions.length, 2);
-    const starterTb = computeTrialBalance(starter.accounts, starter.transactions, '2026-12-31');
+    const starterTb = computeTrialBalance(starter.accounts, starter.transactions, '2026-12-31', undefined, 'USD');
     assert.equal(starterTb.isBalanced, true);
 
     const clean = buildResetDemoWorkspace('ws-demo', 'empty');
