@@ -6,7 +6,7 @@ import { buildTaxReturn } from '../../lib/taxReturnDocs';
 import type { TaxableDocument } from '../../lib/taxReturnDocs';
 
 export function taxTotals(invoices: unknown[], bills: unknown[], startDate: string, endDate: string) {
-  const ret = buildTaxReturn({ invoices: invoices as TaxableDocument[], bills: bills as TaxableDocument[], startDate, endDate });
+  const ret = buildTaxReturn({ invoices: invoices as TaxableDocument[], bills: bills as TaxableDocument[], startDate, endDate, claimable: () => true });
   const box = (key: string) => ret.boxes.find(b => b.key === key)?.cents ?? 0;
   return {
     taxCollectedCents: box('1'),

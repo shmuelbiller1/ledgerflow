@@ -21,7 +21,7 @@ export interface TransferIssue {
   kind: TransferIssueKind;
   status: string;
 }
-export function oneSidedTransfers(accounts: readonly ChartAccount[], transactions: readonly Transaction[], bankLines: readonly BankStatementLine[], asOf: string): TransferIssue[] {
+export function oneSidedTransfers(accounts: readonly ChartAccount[], transactions: readonly Transaction[], bankLines: readonly BankStatementLine[], asOf: string, homeCurrency: string | undefined): TransferIssue[] {
   if (!validCustomReportPeriod({ startDate: asOf, endDate: asOf })) throw new Error(importWords.t('oneSidedTransfers.chooseValidEndDate'));
   const banks = new Map(accounts.filter(a => !a.isArchived && resolveAccountRole(a) === 'cash').map(a => [a.id, a.name]));
   const reversed = reversedTransactionIds([...transactions]);
@@ -36,7 +36,7 @@ export function oneSidedTransfers(accounts: readonly ChartAccount[], transaction
     if (!isPostable(tx) || !isTransferTransaction(tx) || reversed.has(tx.id) || tx.reversalEventId || tx.metadata?.isReversal || tx.date.slice(0, 10) > asOf) continue;
     const amounts = new Map<string, number>();
     for (const line of tx.lines || []) if (banks.has(line.accountId))
-      amounts.set(line.accountId, (amounts.get(line.accountId) || 0) + lineAmount(line, tx));
+      amounts.set(line.accountId, (amounts.get(line.accountId) || 0) + lineAmount(line, tx, homeCurrency));
     const cash = [...amounts].filter(([, cents]) => cents !== 0);
     if (cash.length === 0) continue;
     const outgoing = cash.filter(([, cents]) => cents < 0), incoming = cash.filter(([, cents]) => cents > 0);

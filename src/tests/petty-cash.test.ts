@@ -163,12 +163,12 @@ describe('petty cash entries', () => {
 describe('what the ledger says is in the box', () => {
   test('the balance is the posted lines on the box account; drafts and voids move nothing', () => {
     const posted = [asTransaction('t-up', topUpEntry()), asTransaction('t-spend', spendEntry())];
-    assert.equal(pettyCashBalanceCents('box', []), 0);
-    assert.equal(pettyCashBalanceCents('box', [posted[0]]), 20_000);
-    assert.equal(pettyCashBalanceCents('box', posted), 16_453, '20,000 in, 3,547 out');
-    assert.equal(pettyCashBalanceCents('box', [...posted, asTransaction('t-draft', spendEntry(), 'draft')]), 16_453, 'a draft moves nothing');
-    assert.equal(pettyCashBalanceCents('box', [...posted, asTransaction('t-void', spendEntry(), 'void')]), 16_453, 'a void moves nothing');
-    assert.equal(pettyCashBalanceCents('bank', posted), -20_000, 'the bank side of the top-up');
+    assert.equal(pettyCashBalanceCents('box', [], 'USD'), 0);
+    assert.equal(pettyCashBalanceCents('box', [posted[0]], 'USD'), 20_000);
+    assert.equal(pettyCashBalanceCents('box', posted, 'USD'), 16_453, '20,000 in, 3,547 out');
+    assert.equal(pettyCashBalanceCents('box', [...posted, asTransaction('t-draft', spendEntry(), 'draft')], 'USD'), 16_453, 'a draft moves nothing');
+    assert.equal(pettyCashBalanceCents('box', [...posted, asTransaction('t-void', spendEntry(), 'void')], 'USD'), 16_453, 'a void moves nothing');
+    assert.equal(pettyCashBalanceCents('bank', posted, 'USD'), -20_000, 'the bank side of the top-up');
     assert.equal(boxSentence(box, 16_453, money), '$164.53 in Petty cash box, by the books.');
   });
 
@@ -178,7 +178,7 @@ describe('what the ledger says is in the box', () => {
       draft: { boxAccountId: 'box', overShortAccountId: 'overshort', countedCents: 16_350, date: '2026-03-31' },
     });
     const posted = [asTransaction('t-up', topUpEntry()), asTransaction('t-spend', spendEntry()), asTransaction('t-count', counted!)];
-    assert.equal(pettyCashBalanceCents('box', posted), 16_350, 'after the count the books match the drawer');
+    assert.equal(pettyCashBalanceCents('box', posted, 'USD'), 16_350, 'after the count the books match the drawer');
   });
 
   test('movements list the box’s own entries newest first with what each moved', () => {
@@ -193,7 +193,7 @@ describe('what the ledger says is in the box', () => {
         { id: 'l2', accountId: 'sales', amountCents: -5_000, exchangeRate: 1 },
       ],
     });
-    const movements = pettyCashMovements('box', [asTransaction('t-up', topUpEntry()), other, asTransaction('t-spend', spendEntry()), asTransaction('t-count', counted!)]);
+    const movements = pettyCashMovements('box', [asTransaction('t-up', topUpEntry()), other, asTransaction('t-spend', spendEntry()), asTransaction('t-count', counted!)], 'USD');
     assert.deepEqual(movements.map(m => [m.transaction.id, m.amountCents, m.kind]), [
       ['t-count', -103, 'count'],
       ['t-spend', -3_547, 'spend'],
@@ -271,8 +271,8 @@ describe('Petty cash against a real database', { skip: !url && 'LF_TEST_DATABASE
     assert.equal(res.status, 200, JSON.stringify(res.body));
     const posted = await ledger();
     assert.equal(posted.length, 1);
-    assert.equal(pettyCashBalanceCents(dbBox.id, posted), 20_000);
-    assert.equal(pettyCashBalanceCents(dbBank.id, posted), -20_000, 'the bank paid for it');
+    assert.equal(pettyCashBalanceCents(dbBox.id, posted, 'USD'), 20_000);
+    assert.equal(pettyCashBalanceCents(dbBank.id, posted, 'USD'), -20_000, 'the bank paid for it');
   });
 
   test('spending from the box is split against the category and the balance follows', async () => {
@@ -284,12 +284,12 @@ describe('Petty cash against a real database', { skip: !url && 'LF_TEST_DATABASE
     const posted = await ledger();
     const spendTx = posted.find(t => t.description === 'Petty cash: stamps');
     assert.ok(spendTx, 'the spend entry is in the ledger');
-    const byAccount = (id: string) => (spendTx!.lines || []).filter(l => l.accountId === id).reduce((sum, l) => sum + lineAmount(l, spendTx!), 0);
+    const byAccount = (id: string) => (spendTx!.lines || []).filter(l => l.accountId === id).reduce((sum, l) => sum + lineAmount(l, spendTx!, 'USD'), 0);
     assert.equal(byAccount(dbSupplies.id), 3_547, 'the spending goes to the category');
     assert.equal(byAccount(dbBox.id), -3_547, 'the box pays for it');
-    assert.equal(spendTx!.lines.reduce((sum, l) => sum + lineAmount(l, spendTx!), 0), 0, 'balanced');
+    assert.equal(spendTx!.lines.reduce((sum, l) => sum + lineAmount(l, spendTx!, 'USD'), 0), 0, 'balanced');
     assert.equal(spendTx!.reference, 'PC-0042', 'the receipt number is kept');
-    assert.equal(pettyCashBalanceCents(dbBox.id, posted), 16_453);
+    assert.equal(pettyCashBalanceCents(dbBox.id, posted, 'USD'), 16_453);
   });
 
   test('a count cannot be back-dated into a closed month; open again, it settles the box', async () => {
@@ -305,10 +305,10 @@ describe('Petty cash against a real database', { skip: !url && 'LF_TEST_DATABASE
     const allowed = await post('book-1', countEntry());
     assert.equal(allowed.status, 200, JSON.stringify(allowed.body));
     const posted = await ledger();
-    assert.equal(pettyCashBalanceCents(dbBox.id, posted), 16_350, 'after the count the books match the drawer');
+    assert.equal(pettyCashBalanceCents(dbBox.id, posted, 'USD'), 16_350, 'after the count the books match the drawer');
     const countTx = posted.find(t => t.metadata?.[PETTY_CASH_KEY] === 'count');
     assert.ok(countTx, 'the count entry is in the ledger');
-    const onOverShort = (countTx!.lines || []).filter(l => l.accountId === dbOverShort.id).reduce((sum, l) => sum + lineAmount(l, countTx!), 0);
+    const onOverShort = (countTx!.lines || []).filter(l => l.accountId === dbOverShort.id).reduce((sum, l) => sum + lineAmount(l, countTx!, 'USD'), 0);
     assert.equal(onOverShort, 103, 'the missing $1.03 is an expense, not vanished money');
   });
 });

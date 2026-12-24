@@ -125,7 +125,7 @@
   "reportPack.billsMixEquipmentOperatingExpense": "{prefix}{mixedBills} חשבונות ספק משלבים חשבונות ציוד והוצאות תפעוליות; מס התשומות שלהם מדווח כמס תשומות אחר ולא מפוצל לפי הנחה.",
   "reportPack.budgetsSavedAcrossAccountsEach": "{count} תקציבים שמורים על פני {count2} חשבונות; ההוצאה של כל חשבון נספרת פעם אחת.",
   "reportPack.itemsIncludeUnitsFromBefore": "ב־{undated} פריטים יש יחידות מלפני תחילת היסטוריית המלאי, ולכן הגיל שלהן לא ידוע.",
-  "reportPack.noBudgetsSetMonthPack": "לא הוגדרו תקציבים לחודש של החבילה הזו, ולכן אין מה להשוות.",
+  "reportPack.noBudgetsSetMonthPack": "אין תקציבי חשבונות שחלים על החודש של החבילה הזו, ולכן אין מה להשוות.",
   "reportPack.noItemHadStockHand": "לאף פריט לא היה מלאי ב־{asOf}.",
   "reportPack.postingLinesReferenceMissingAccounts": "שורות רישום שמפנות לחשבונות חסרים: {count}.",
   "reportPack.trialBalanceNotBalanced": "מאזן הבוחן אינו מאוזן.",
@@ -248,5 +248,13 @@
   "accountantExportPack.readmeNotSnapshot": "הסכומים של לקוחות וספקים הם היתרות הפתוחות ביום שבו הוכנה החבילה, לא תמונת מצב לסוף התקופה.",
   "accountantExportPack.readmeNotReturn": "חבות המס היא חישוב ממסמכים רשומים, לא דוח שהוגש ולא טענה ששיעור מס אומת.",
   "accountantExportPack.readmeNotFiling": "שום דבר כאן אינו הגשה רשמית. יש לעבור על הנתונים עם רואה החשבון לפני שמשתמשים בהם.",
-  "accountantExportPack.readmeWarnings": "אזהרות"
+  "accountantExportPack.readmeWarnings": "אזהרות",
+  "reportPack.totalIncomeBudget": "סך תקציב ההכנסות",
+  "reportPack.totalIncomeActual": "סך ההכנסות בפועל",
+  "reportPack.totalIncomeVariance": "סך סטיית ההכנסות",
+  "reportPack.totalCostBudget": "סך תקציב העלויות",
+  "reportPack.totalCostActual": "סך העלויות בפועל",
+  "reportPack.totalCostVariance": "סך סטיית העלויות",
+  "reportPack.1IncomeAccountBelowBudget": "חשבון הכנסות אחד נמוך מהתקציב החודש.",
+  "reportPack.incomeAccountsBelowBudgetMonth": "{below} חשבונות הכנסות נמוכים מהתקציב החודש."
 }

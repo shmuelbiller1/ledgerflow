@@ -42,7 +42,7 @@ const NEVER_AREAS = ['account', 'apikey', 'security', 'user', 'groups', 'invite'
  */
 const NEVER_COMMANDS = [
   'workspace.addmember', 'workspace.removemember', 'workspace.invite', 'workspace.revokeinvite', 'workspace.updaterole', 'workspace.budgeteditors', 'workspace.scheduledwork',
-  'workspace.apicreate', 'workspace.correctcurrency', 'workspace.create', 'workspace.scheduledeletion', 'workspace.canceldeletion', 'workspace.restorebackup',
+  'workspace.apicreate', 'workspace.correctcurrency', 'workspace.movecurrency', 'workspace.reopenmoved', 'workspace.create', 'workspace.scheduledeletion', 'workspace.canceldeletion', 'workspace.restorebackup',
   'workspace.retention', 'journal.intercompany', 'period.unlock', 'period.relock', 'transaction.reset', 'billing.recordcompute',
   'integration.stripeconnectstart', 'integration.stripeconnectrefresh', 'integration.stripeaccounts', 'portal.linkcreate', 'portal.linkrevoke',
   'vendor.portallinkcreate', 'vendor.portallinkrevoke', 'vendorupload.accept', 'vendorupload.reject',

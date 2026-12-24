@@ -79,14 +79,14 @@ describe('CL-01: missing line exchange rates inherit the header rate', () => {
       lines: [{ accountId: 'cash', amountCents: 1_000_000 }, { accountId: 'sales', amountCents: -1_000_000 }],
     }, context);
 
-    assert.equal(lineAmount(result.lines[0], result), 670_000);
-    const pl = computeProfitAndLoss(accounts, [result], '2026-07-01', '2026-07-31');
+    assert.equal(lineAmount(result.lines[0], result, 'USD'), 670_000);
+    const pl = computeProfitAndLoss(accounts, [result], '2026-07-01', '2026-07-31', 'USD');
     assert.equal(pl.income.total, 670_000, 'server P&L reports $6,700');
-    const bs = computeBalanceSheet(accounts, [result], '2026-07-31');
+    const bs = computeBalanceSheet(accounts, [result], '2026-07-31', undefined, 'USD');
     assert.equal(bs.totalAssets, 670_000, 'server balance sheet reports $6,700');
 
     // CL-02: the client engine must read the same settled amount, not rawAmount × rate
-    const balances = LedgerEngine.computeDimensionalBalances(accounts, [result] as Transaction[]);
+    const balances = LedgerEngine.computeDimensionalBalances(accounts, [result] as Transaction[], undefined, 'USD');
     assert.equal(balances.get('cash')?.total, 670_000, 'client engine agrees with the server (was $67)');
   });
 
@@ -98,7 +98,7 @@ describe('CL-01: missing line exchange rates inherit the header rate', () => {
     }, context);
     for (const l of result.lines) {
       assert.equal(l.exchangeRate, 1);
-      assert.equal(lineAmount(l, result), l.amountCents, 'rate-1 lines read back at their own amount, unconverted');
+      assert.equal(lineAmount(l, result, 'USD'), l.amountCents, 'rate-1 lines read back at their own amount, unconverted');
     }
     assert.equal(result.totalAmountCents, 50_000);
   });

@@ -72,7 +72,7 @@ export function closePackageSheets(input: ClosePackageInput): SheetSpec[] {
   }
   for (const t of posted) for (const l of t.lines || []) {
     const row = totals.get(l.accountId) || { code: '', name: l.accountName || l.accountId || booksWords.t('closePackage.unassigned'), type: '', debit: 0, credit: 0 };
-    const amount = lineAmount(l, t);
+    const amount = lineAmount(l, t, input.currency);
     if (amount > 0) row.debit += amount; else row.credit -= amount;
     totals.set(l.accountId, row);
   }
@@ -98,7 +98,7 @@ export function closePackageSheets(input: ClosePackageInput): SheetSpec[] {
       { header: booksWords.t('closePackage.description'), key: 'desc', width: 32 }, { header: booksWords.t('closePackage.account'), key: 'account', width: 28 }, { header: booksWords.t('closePackage.amount'), key: 'amount', width: 14, money: true },
     ],
     rows: [...inMonth].sort((a, b) => String(a.date).localeCompare(String(b.date)) || a.id.localeCompare(b.id)).flatMap(t => (t.lines || []).map(l => ({
-      date: String(t.date || '').slice(0, 10), id: t.id, ref: t.reference || '', desc: t.description || '', account: l.accountName || l.accountId, amount: units(lineAmount(l, t)),
+      date: String(t.date || '').slice(0, 10), id: t.id, ref: t.reference || '', desc: t.description || '', account: l.accountName || l.accountId, amount: units(lineAmount(l, t, input.currency)),
     }))),
   };
 

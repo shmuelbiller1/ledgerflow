@@ -296,7 +296,7 @@ async function generateEntry(db: Firestore, rule: RecurringTransaction, generate
     } as Transaction;
     settleHomeCurrency(entryToPost, bookCurrencyOf(wsNow));
     // #654: the total is the settled home-currency debits, as every validated entry's is
-    entryToPost.totalAmountCents = getAbsoluteTotal(entryToPost);
+    entryToPost.totalAmountCents = getAbsoluteTotal(entryToPost, bookCurrencyOf(wsNow));
     assertPostingOpen(date, wsNow, rule.uid, worldValuesOfEntry(entryToPost, wsNow));
     // Generated postings use the same strict dimension gate as hand-entered entries: a recurring
     // template without its required labels must not keep posting after enforceOnPost is enabled.
@@ -329,11 +329,14 @@ export async function processRecurring(db: Firestore, asOf?: string): Promise<Pr
   const { generatedTransactions } = findDueRecurring([...rules.values()], asOf);
   result.totalDue = generatedTransactions.length;
   const failedRules = new Set<string>();
+  // books that moved to another home currency are read only: their schedules stop without a complaint every day
+  const owners = [...new Set(generatedTransactions.map(item => rules.get(item.templateId)?.workspaceId).filter((id): id is string => Boolean(id)))];
+  const moved = new Set((owners.length ? await db.getAll(...owners.map(id => db.collection('workspaces').doc(id))) : []).filter(doc => doc.data()?.movedTo).map(doc => doc.id));
 
   for (const item of generatedTransactions) {
     const rule = rules.get(item.templateId);
     const operationId = `${item.templateId}:${item.transaction.date}`;
-    if (!rule?.workspaceId || failedRules.has(item.templateId)) continue; // later occurrences wait for the first
+    if (!rule?.workspaceId || failedRules.has(item.templateId) || moved.has(rule.workspaceId)) continue; // later occurrences wait for the first
     try {
       const out = await withEntryOrigin({ via: 'recurring', from: { kind: 'recurring', id: rule.id } }, () => isInvoiceSchedule(rule)
         ? generateInvoice(db, rule, String(item.transaction.date), item.updatedNextOccurrence)

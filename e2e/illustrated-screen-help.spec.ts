@@ -37,8 +37,8 @@ for (const width of [1280, 390]) {
           await main.getByRole('button', { name: 'Trial Balance', exact: true }).click();
           await expect(main.getByRole('heading', { name: 'Trial Balance', exact: true })).toBeVisible();
         }
-        // A Reports deep link can briefly mount the default report first. Wait for the named one.
-        const trigger = main.getByRole('button', { name: `Help for ${label}`, exact: true });
+        // The Help button sits in the shared header row above the page content, not inside #main-content.
+        const trigger = page.getByRole('button', { name: `Help for ${label}`, exact: true });
         await trigger.press('Enter');
         const dialog = page.getByRole('dialog');
         const guide = dialog.locator('details').filter({ has: page.getByText(`Guide: ${title}`, { exact: true }) });
@@ -72,7 +72,7 @@ test('#799: opening a named how-to reads that article without leaving Sales or c
   await main.getByRole('button', { name: /^Customers/ }).click();
   const draft = main.getByRole('textbox', { name: 'New customer name' });
   await draft.fill('Sample draft');
-  await main.getByRole('button', { name: 'Help for Sales' }).click();
+  await page.getByRole('button', { name: 'Help for Sales' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByText('Create and send a customer invoice', { exact: true }).click();
   await expect(dialog.getByText('Open Sales, choose Invoices, then Add Invoice.')).toBeVisible();
@@ -89,7 +89,7 @@ test('#800: Reconcile help starts in the UI language and describes matching, not
   const main = page.locator('#main-content');
   await expect(main.getByRole('button', { name: /^To review \(/ })).toBeVisible();
   await expect(main.getByRole('button', { name: /^Matched \(/ })).toBeVisible();
-  await main.getByRole('button', { name: 'Help for Reconcile' }).click();
+  await page.getByRole('button', { name: 'Help for Reconcile' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toHaveAccessibleName(/^עזרה:/);
   await dialog.getByText('מדריך: התאמת חשבון בנק', { exact: true }).click();
@@ -110,7 +110,7 @@ test('#828: the label and Israeli month how-tos open the promised report', async
     await main.getByRole('button', { name: /^How-to \(/ }).click();
     const article = main.getByRole('article').filter({ has: page.getByRole('heading', { name: title, exact: true }) });
     await article.getByRole('button', { name: 'Open screen', exact: true }).click();
-    await expect(main.getByRole('button', { name: `Help for ${name}`, exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: `Help for ${name}`, exact: true })).toBeVisible();
     await expect(page).toHaveURL(/#reports$/);
   }
 });

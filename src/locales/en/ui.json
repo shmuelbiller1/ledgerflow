@@ -237,5 +237,6 @@
   "tanStackDataGrid.selectAllRowsShown": "Select all rows shown",
   "tanStackDataGrid.selectRow": "Select row",
   "savedViewsManagerModal.unpinNamed": "Unpin {name}",
-  "savedViewsManagerModal.pinNamed": "Pin {name}"
+  "savedViewsManagerModal.pinNamed": "Pin {name}",
+  "savedViewsManagerModal.removeLabels": "Remove labels"
 }

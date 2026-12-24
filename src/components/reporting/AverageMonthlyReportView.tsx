@@ -4,7 +4,8 @@ import { TanStackDataGrid } from '../ui/TanStackDataGrid';
 import { EmptyState } from '../ui/EmptyState';
 import { csvMoneyForBook } from '../../lib/csvExport';
 import type { ColumnDef } from '@tanstack/react-table';
-import { formatCurrency, workspaceYearMonth } from '../../lib/utils';
+import { workspaceYearMonth } from '../../lib/utils';
+import { useReportMoney } from '../../hooks/useReportMoney';
 import { useServerMonthlyAverages } from '../../hooks/useServerMonthlyAverages';
 import { AccountReportResult } from './AccountReportResult';
 import { Calendar, AlertTriangle, TrendingUp, TrendingDown } from 'lucide-react';
@@ -23,6 +24,7 @@ const LoadedReport: React.FC<Props> = ({
 }) => {
   const t = useArea(reportingWords);
   const reportText = useReportText();
+  const formatCurrency = useReportMoney({ asOf: `${selectedYear}-12-31` });
   const bookCurrency = useBookCurrency();
   // L-123 step 4f: with the loaded lists capped, the months come from the server (every entry of the year)
   const { summary, ...read } = useServerMonthlyAverages(selectedYear);

@@ -31,7 +31,7 @@ describe('posting properties (generated)', () => {
     const r = rng(20261014);
     for (let i = 0; i < 5000; i++) {
       const e = balancedEntry(r);
-      assert.doesNotThrow(() => checkLedgerEntry(e), `seed 20261014, case ${i}: ${JSON.stringify(e)}`);
+      assert.doesNotThrow(() => checkLedgerEntry(e, 'USD'), `seed 20261014, case ${i}: ${JSON.stringify(e)}`);
     }
   });
 
@@ -41,7 +41,7 @@ describe('posting properties (generated)', () => {
       const e = balancedEntry(r);
       const k = int(r, 0, e.lines.length - 1);
       e.lines[k] = { ...e.lines[k], amountCents: e.lines[k].amountCents + (r() < 0.5 ? -1 : 1) * int(r, 1, 1000) };
-      assert.throws(() => checkLedgerEntry(e), Error, `seed 7, case ${i} should be refused: ${JSON.stringify(e)}`);
+      assert.throws(() => checkLedgerEntry(e, 'USD'), Error, `seed 7, case ${i} should be refused: ${JSON.stringify(e)}`);
     }
   });
 
@@ -49,8 +49,8 @@ describe('posting properties (generated)', () => {
     const r = rng(99);
     for (let i = 0; i < 1000; i++) {
       const e = balancedEntry(r);
-      assert.throws(() => checkLedgerEntry({ ...e, lines: e.lines.map((l, j) => (j === 0 ? { ...l, amountCents: l.amountCents + 0.5 } : l)) }));
-      assert.throws(() => checkLedgerEntry({ ...e, totalAmountCents: e.totalAmountCents + int(r, 1, 100) }));
+      assert.throws(() => checkLedgerEntry({ ...e, lines: e.lines.map((l, j) => (j === 0 ? { ...l, amountCents: l.amountCents + 0.5 } : l)) }, 'USD'));
+      assert.throws(() => checkLedgerEntry({ ...e, totalAmountCents: e.totalAmountCents + int(r, 1, 100) }, 'USD'));
     }
   });
 });

@@ -85,7 +85,7 @@ export function buildCloseChecklist(input: CloseChecklistInput): CloseItem[] {
   let balance = 0;
   for (const t of input.transactions) {
     if (!isPostable(t) || !t.date || t.date.slice(0, 10) > end) continue;
-    for (const l of t.lines || []) balance += lineAmount(l, t);
+    for (const l of t.lines || []) balance += lineAmount(l, t, input.baseCurrency);
   }
 
   const flagged = posted.filter(t => t.status === 'flagged').length;

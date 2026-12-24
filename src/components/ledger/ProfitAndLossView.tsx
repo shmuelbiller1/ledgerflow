@@ -4,11 +4,12 @@ import type { Transaction } from '../../types';
 import React, { useId, useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { TrendingUp, TrendingDown, FileSpreadsheet, Activity, Target, Zap, ArrowUp, ArrowDown } from 'lucide-react';
 import { motion } from 'motion/react';
-import { cn, getLocalDateISO, monthBoundsISO, formatCurrency } from '../../lib/utils';
+import { cn, getLocalDateISO, monthBoundsISO, formatCurrency as booksMoney } from '../../lib/utils';
+import { useReportMoney } from '../../hooks/useReportMoney';
 import { toast } from 'sonner';
 import { exportPlToExcel } from '../../lib/plExport';
 import { isPostable, lineAmount, calculateNetIncome, isTransactionInDateRange } from '../../lib/txFilters';
-import { resolveAccountRole } from '../../lib/accountUtils';
+import { isCostOfGoods } from '../../lib/costOfGoods';
 import { budgetPL } from '../../lib/budgetStatement';
 import ReportNote from '../reporting/ReportNote';
 import type { SavedBudget } from '../../lib/budgetActual';
@@ -38,9 +39,12 @@ import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { buildStatementChange } from '../../lib/statementChange';
 import StatementChangePanel from '../reporting/StatementChangePanel';
 import ProfitAndLossTrend from './ProfitAndLossTrend';
-import { plExtraLabelKinds, plLabelFilterFromParams, replacePlLabelParams } from '../../lib/labelBreakdown';
+import { plExtraLabelKinds, plLabelFilterFromParams, replacePlLabelParams, plLinkedLabelsUnread } from '../../lib/labelBreakdown';
 import { statementsWords } from '../../locales/areas/statements';
 import { useArea } from '../../locales/useArea';
+import { filterOfRows, labelFilterWords, rowsOfFilter, type LabelFilterRow } from '../../lib/labelFilterRows';
+import { LabelFilterRows } from '../common/LabelFilterRows';
+import { useLabelFilterTexts } from '../reporting/ReportLabelFilter';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { percentOf } from '../../lib/percentBar';
 
@@ -84,9 +88,10 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
   // AU-2: an optional label (e.g. location = Tel Aviv); only the lines carrying it count
   // D-56: a link from the label breakdown chart opens the P&L already filtered to one value
   const [linkedLabel] = useState(() => (typeof window === 'undefined' ? null : plLabelFilterFromParams(new URLSearchParams(window.location.search))));
-  const [labelDimension, setLabelDimension] = useState(linkedLabel?.dimensionId || '');
-  const [labelValue, setLabelValue] = useState(linkedLabel?.value || '');
-  const labelFilter = useMemo(() => (labelDimension && labelValue.trim() ? { dimensionId: labelDimension, value: labelValue.trim() } : null), [labelDimension, labelValue]);
+  const [unreadLink] = useState(() => typeof window !== 'undefined' && plLinkedLabelsUnread(new URLSearchParams(window.location.search)));
+  const [labelRows, setLabelRows] = useState<LabelFilterRow[]>(() => rowsOfFilter(linkedLabel));
+  const labelFilter = useMemo(() => filterOfRows(labelRows), [labelRows]);
+  const labelTexts = useLabelFilterTexts();
   // the address follows the filter, so a reload or a shared link shows the statement on screen (Codex on #1170); the
   // keys go when the P&L closes, as a filter set here never outlived the page before
   useEffect(() => { replacePlLabelParams(labelFilter); }, [labelFilter]);
@@ -99,7 +104,10 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
   useEffect(() => () => replacePlLabelParams(null), []);
   // the workspace's own label kinds beside the four built in, and a linked kind that is neither (labelBreakdown.ts)
   const workspaceDimensions = useAuthStore(state => state.getCurrentWorkspace()?.dimensions);
-  const extraLabelKinds = useMemo(() => plExtraLabelKinds(workspaceDimensions, labelDimension), [workspaceDimensions, labelDimension]);
+  const labelKinds = useMemo(() => [
+    { id: 'location', name: reportText('r.location', 'Location') }, { id: 'class', name: reportText('r.class', 'Class') }, { id: 'project', name: reportText('r.project', 'Project') }, { id: 'department', name: reportText('r.department', 'Department') },
+    ...plExtraLabelKinds(workspaceDimensions, labelRows.map(row => row.dimensionId)),
+  ], [workspaceDimensions, labelRows, reportText]);
   // EU-E4: the same scoping every report with a label filter uses (src/lib/reportLabelScope.ts)
   // the workspace's label values, so a name and its aliases are one value here as on the label breakdown chart (Codex on #1170)
   const dimensionNodes = useLedgerStore(s => s.dimensionNodes);
@@ -112,6 +120,7 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
   const [dateRange, setDateRange] = usePageSyncedState(
     JSON.stringify([startDate, endDate]), startDate && endDate ? { start: startDate, end: endDate } : undefined,
     () => ({ start: monthBoundsISO(getLocalDateISO()).start, end: getLocalDateISO() }));
+  const formatCurrency = useReportMoney({ asOf: dateRange.end });
   const [isComparative, setIsComparative] = usePageSyncedState(
     JSON.stringify([startDate, compareStartDate]), startDate ? Boolean(compareStartDate) : undefined, false);
   const columnsActive = columnMode !== 'total' || showPercent || isComparative;
@@ -276,7 +285,7 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
             continue;
           }
 
-          const isCogs = acc.type === 'cost_of_goods' || acc.category === 'COGS' || acc.category === 'Direct Costs' || resolveAccountRole(acc) === 'cogs';
+          const isCogs = isCostOfGoods(acc);
 
           if (acc.type === 'income' || acc.type === 'revenue') {
             const amount = -amt;
@@ -395,7 +404,7 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
   const expenseGroups = groupedSection(data?.expense?.accounts, 'expense');
 
   // RCC-1: the file names the label filter its figures carry
-  const labelScopeWords = useServer ? serverData?.labelScope?.description : labelFilter ? words('profitAndLossView.is', { dimensionId: labelFilter.dimensionId, value: labelFilter.value }) : undefined;
+  const labelScopeWords = useServer ? serverData?.labelScope?.description : labelFilter ? labelFilterWords(labelFilter, labelKinds) : undefined;
   const exportToExcel = () => exportPlToExcel({ data, prevData, isComparative, compareLabel: vsBudget ? 'Budget' : undefined, labels, start: dateRange.start, end: dateRange.end, cash: basis === 'cash', ...(labelScopeWords ? { labelScope: labelScopeWords } : {}) });
 
   if (!data) return null;
@@ -441,13 +450,7 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
               <input aria-label={reportText('r.reporting-period-end-date', 'Reporting period end date')} type="date" value={dateRange.end} onChange={(e) => setDateRange(prev => ({ ...prev, end: e.target.value }))} className="input-field bg-[var(--ink)] min-h-11 min-w-0 w-full border border-[var(--line)] text-xs font-semibold px-2 py-1 rounded-md focus-visible:ring-2 focus-visible:ring-[var(--focus)] outline-none text-[var(--text)] normal-case tracking-normal" />
             </div>
           </div>
-          <div data-filter-group className="flex min-w-0 flex-col gap-1 text-xs font-bold text-[var(--text)]">
-            <label htmlFor={`${formId}-label-kind`}>{reportText('r.label', 'Label')}</label>
-            <select id={`${formId}-label-kind`} aria-label={reportText('r.label-kind', 'Label kind')} value={labelDimension} onChange={e => setLabelDimension(e.target.value)} className="input-field bg-[var(--ink)] min-h-11 min-w-0 w-full border border-[var(--line)] text-xs font-semibold px-2 py-1 rounded-md focus-visible:ring-2 focus-visible:ring-[var(--focus)] outline-none text-[var(--text)] normal-case tracking-normal">
-              <option value="">{reportText('r.all', 'All')}</option><option value="location">{reportText('r.location', 'Location')}</option><option value="class">{reportText('r.class', 'Class')}</option><option value="project">{reportText('r.project', 'Project')}</option><option value="department">{reportText('r.department', 'Department')}</option>{extraLabelKinds.map(kind => <option key={kind.id} value={kind.id}>{kind.name}</option>)}
-            </select>
-            {labelDimension && <><label htmlFor={`${formId}-label-value`}>{reportText('r.label-value', 'Label value')}</label><input id={`${formId}-label-value`} aria-label={reportText('r.label-value', 'Label value')} value={labelValue} onChange={e => setLabelValue(e.target.value)} placeholder={reportText('r.e-g-tel-aviv', 'e.g. Tel Aviv')} className="input-field bg-[var(--ink)] min-h-11 min-w-0 w-full border border-[var(--line)] text-xs font-semibold px-2 py-1 rounded-md focus-visible:ring-2 focus-visible:ring-[var(--focus)] outline-none text-[var(--text)] normal-case tracking-normal" /></>}
-          </div>
+          <LabelFilterRows rows={labelRows} onChange={setLabelRows} labels={labelKinds} nodes={dimensionNodes || []} several texts={labelTexts} />
           <label data-filter-group className="flex min-w-0 flex-col gap-1 text-xs font-bold text-[var(--text)]">{reportText('r.basis', 'Basis')}
             <select aria-label={reportText('r.basis', 'Basis')} value={basis} onChange={e => chooseBasis(e.target.value === 'cash' ? 'cash' : 'accrual')} className="input-field bg-[var(--ink)] min-h-11 min-w-0 w-full border border-[var(--line)] text-xs font-semibold px-2 py-1 rounded-md focus-visible:ring-2 focus-visible:ring-[var(--focus)] outline-none text-[var(--text)] normal-case tracking-normal">
               <option value="accrual">{reportText('r.accrual-as-posted', 'Accrual (as posted)')}</option><option value="cash">{reportText('r.cash-when-paid', 'Cash (when paid)')}</option>
@@ -616,6 +619,7 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
         />
       )}
 
+      {unreadLink && !labelFilter && <p role="status" data-testid="pl-link-labels" className="text-sm font-semibold text-[var(--text)]">{reportText('r.pl-link-labels-unread', 'The link asked for labels this page cannot show, so these figures are for the whole company. Choose a label above to narrow them.')}</p>}
       {/* RCC-1: the label filter the figures carry, said by the server that applied it */}
       {useServer && serverData?.labelScope && (
         <p role="status" data-testid="pl-label-scope" className="text-xs text-[var(--muted)]">{serverData.labelScope.note}</p>
@@ -781,7 +785,7 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
           accountName={drillDownTarget.accountName}
           from={words('profitAndLossView.profitLoss')}
           transactions={drillDownTarget.transactions}
-          formatCurrency={formatCurrency}
+          formatCurrency={booksMoney}
           explain={drillDownTarget.explain}
         />
       )}

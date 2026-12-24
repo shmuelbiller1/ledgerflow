@@ -127,7 +127,7 @@ export function lineLabelText(line: Pick<TransactionLine, 'class' | 'location' |
  * once per line and keystroke, and each answer scans every node. A node list is replaced, never changed in place.
  */
 const labelNames = new WeakMap<readonly DimensionNode[], Map<string, string>>();
-function labelName(nodes: readonly DimensionNode[] | undefined, dimensionId: string, stored: string): string {
+export function labelName(nodes: readonly DimensionNode[] | undefined, dimensionId: string, stored: string): string {
   if (!nodes || nodes.length === 0) return resolveDimensionLabel(undefined, dimensionId, stored);
   let names = labelNames.get(nodes);
   if (!names) { names = new Map(); labelNames.set(nodes, names); }

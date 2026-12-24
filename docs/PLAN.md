@@ -499,9 +499,9 @@ moves to a new country. What each of them needs:
 | Several currencies at once | Works: each invoice, bill, entry and bank account can have its own; totals are in the home currency. |
 | A label value or company (an LLC, a branch) that brings its own currency | Works for new invoices, bills and entries, and a branch follows its company (#1570). It is optional and can be changed on every form. |
 | Companies with separate books in different currencies, added up in one | Works: Group Summary. |
-| A report of one set of books, or of one label value, in another currency | Not built: ANY-9 in #1319. |
+| A report of one set of books, or of one label value, in another currency | Built (#1607): pick a currency on a report; the rate and its date are named, it is an estimate, and nothing stored changes. |
 | The wrong home currency was picked at the start | Built (#1599): the owner corrects it in Settings and the numbers stay the same. Refused, with the reason, once the old currency was really used (another currency in the books, a bank feed, online payments, a closed month). |
-| The business moves to another home currency | Not built, refused today: ANY-8 (b): new books from a chosen day, the balances carried over, the old years kept and one click away. |
+| The business moves to another home currency | Built (#1612): an owner picks a day and the rate; new books open with the balances carried over, and the old ones stay to read, one click away. Not yet for books with stock on hand, fixed assets, loans or open credits. |
 
 **How we know it stays general: six test companies**, taken through the same steps (set up, import, invoice, bill, bank
 match, month close, reports, ask Flo):
@@ -598,7 +598,8 @@ marked as the agent's, and can change it.
 **Where it stands.** An outside assistant (Claude, ChatGPT or another) can connect through a sign-in page (#1587). Since
 #1595 it can read the whole books at the level the owner chose, and prepare every action Flo can prepare, for a person to
 accept. Both go through one shared check of role, plan and limits; there is no second set of tools. So levels 1 and 2 below
-are built. Left: the page "Who did what", the link to the prepared work, and level 3, which waits for the owner's limits.
+are built, and so are the page "Who did what" and the link to the prepared work (#1597). Since #1605 (15a7dc547) an app asks its questions
+together and once, and a change to a closed month is kept as a question. Left: level 3, which waits for the owner's limits.
 
 **Three levels, chosen by the owner of the books for each app, and changed or stopped at any time:**
 
@@ -691,7 +692,7 @@ Recording alone is this same path with the yes given beforehand. There is no sec
 |---|---|---|
 | In the Flo chat | Accept, change or remove right under the answer | Works today |
 | In LedgerFlow, "Drafts" | Everything waiting, one press for all that is ready | Works today |
-| From a link the outside app shows | Opens exactly that work, already checked, with one Accept button. If signed in, that is one press | To build |
+| From a link the outside app shows | Opens exactly that work, already checked, with one Accept button. If signed in, that is one press | Works today (#1597) |
 | On the outside app's own screen | See below | To build, off until the owner of the books turns it on |
 
 **Accepting on the outside app's screen.** Claude or ChatGPT may show "Allow this?" and the person presses yes. LedgerFlow does
@@ -726,12 +727,12 @@ the agent and fill its memory. New actions then appear for both by themselves, w
 **Friction to remove, in this order**
 
 1. The link that opens exactly the prepared work with one Accept button, also on a phone.
-2. One waiting list for each person. Today a person can have three open drafts, and a steady agent would fill them. Each connection
+2. One waiting list for each person. A person can have three open drafts, and a steady agent would fill them. Each connection
    gets one running draft that it adds to.
 3. Waiting work must not disappear. Drafts end after seven days; the work is kept and checked again when opened (#1470 D12).
-4. When the books changed meanwhile but nothing about this draft did, it is checked again by itself and not asked about.
-5. An agent collects its questions and asks them together, once. The answer becomes a rule where the person wants that.
-6. One notice a day at most, and only when something needs a person.
+4. When the books changed meanwhile but nothing about this draft did, it is checked again by itself and not asked about (done, #1605).
+5. An agent collects its questions and asks them together, once. The answer becomes a rule where the person wants that (done, #1605).
+6. One notice a day at most, and only when something needs a person (done, #1605).
 
 **How two others do it** (owner, 23 Dec; checked on their own pages that day)
 

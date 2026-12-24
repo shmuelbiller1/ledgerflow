@@ -9,6 +9,7 @@ import type { DocumentData, Firestore, Transaction as DbTransaction } from '../d
 import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { buildTaxReturn } from '../../lib/taxReturnDocs';
 import type { TaxableDocument } from '../../lib/taxReturnDocs';
+import { purchaseTaxClaimable } from '../../lib/tax/purchaseTax';
 import { writeServerAuditLog } from './auditLogService';
 import { workspaceRole } from '../../lib/periodLock';
 import { belongsTo } from '../../lib/tax/ilVatReturn';
@@ -42,11 +43,12 @@ export async function computeWorkspaceTaxReturn(db: Firestore, workspaceId: stri
   if (!YMD.test(startDate) || !YMD.test(endDate) || startDate > endDate) throw new TaxReturnError(400, 'Choose a valid period');
   // the return's figures are the books' own: with neither the caller's currency nor the workspace's,
   // there is nothing to file them in
-  const resolvedBase = baseCurrency || bookCurrencyOf((await db.collection('workspaces').doc(workspaceId).get()).data());
+  const workspace = (await db.collection('workspaces').doc(workspaceId).get()).data();
+  const resolvedBase = baseCurrency || bookCurrencyOf(workspace);
   const [invoices, bills, creditNotes, vendorCredits] = (await Promise.all(
     ['invoices', 'bills', 'creditNotes', 'vendorCredits'].map(t => load(db, t, workspaceId))))
     .map(docs => scope ? docs.filter(d => belongsTo(d, scope.profiles, scope.order, scope.registration)) : docs);
-  return buildTaxReturn({ invoices, bills, creditNotes, vendorCredits, startDate, endDate, baseCurrency: resolvedBase });
+  return buildTaxReturn({ invoices, bills, creditNotes, vendorCredits, startDate, endDate, baseCurrency: resolvedBase, claimable: scope ? () => true : doc => purchaseTaxClaimable(workspace, doc) });
 }
 
 /**

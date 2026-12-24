@@ -1,3 +1,4 @@
+import { baseAbsoluteTotal } from '../txFilters';
 import { minorToMajor } from '../currencyMinorUnits';
 import { Transaction } from '../../types';
 import { formatCurrency } from '../../lib/moneyFormat';
@@ -6,7 +7,7 @@ import { parseLocalDate } from '../calendarDate';
 import { isPostable } from '../../lib/txFilters';
 import { insightWords } from '../../locales/areas/insight-words';
 
-export function detectRecurrences(transactions: readonly Transaction[], minOccurrences = 2) {
+export function detectRecurrences(transactions: readonly Transaction[], homeCurrency: string | undefined, minOccurrences = 2) {
     // 1. Group by entity/vendor (using description or simple hash)
     const groups: Record<string, Transaction[]> = {};
     transactions.forEach(t => {
@@ -35,9 +36,9 @@ export function detectRecurrences(transactions: readonly Transaction[], minOccur
             const diffTime = Math.abs(timeOf(txs[i]) - timeOf(txs[i-1]));
             const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
             intervals.push(diffDays);
-            amounts.push(Math.abs(txs[i].totalAmountCents));
+            amounts.push(baseAbsoluteTotal(txs[i], homeCurrency));
         }
-        amounts.push(Math.abs(txs[0].totalAmountCents)); // Include first amount too
+        amounts.push(baseAbsoluteTotal(txs[0], homeCurrency)); // Include first amount too
 
         // Calculate Median
         intervals.sort((a, b) => a - b);
@@ -89,7 +90,7 @@ export const RECURRENCE_DETECTION: AlgorithmDefinition = {
     // We will use the live transactions
     const start = performance.now();
     const minOcc = inputs['minOccurrences'] ?? 3;
-    const recurrences = detectRecurrences(transactions, minOcc);
+    const recurrences = detectRecurrences(transactions, ctx.reportingCurrency, minOcc);
     const filtered = recurrences.filter(r => r.txCount >= minOcc);
     const ms = performance.now() - start;
     

@@ -27,7 +27,7 @@ const tbSchema = z.object({ accounts: z.array(z.object({ name: z.string(), code:
 const flowGroup = z.object({ total: amount, inflow: amount, outflow: amount, items: z.array(z.object({ name: z.string(), amount })) });
 const cfSchema = z.object({ operating: flowGroup, investing: flowGroup, financing: flowGroup, netChange: amount });
 /** C-84: the budget screen's own answer (GET /reports/budget-vs-actual), in cents, one month */
-const budgetSchema = z.array(z.object({ accountId: z.string().nullish(), accountCode: z.string().nullish(), accountName: z.string(), budget: amount, actual: amount, variance: amount, percent: z.number() }));
+const budgetSchema = z.array(z.object({ accountId: z.string().nullish(), accountCode: z.string().nullish(), accountName: z.string(), kind: z.enum(['income', 'cost']).optional(), budget: amount, actual: amount, variance: amount, percent: z.number() }));
 /** C-84: the stock screen's own answer (GET /reports/stock-aging); quantity is units, the value is money.
  *  The age buckets are carried through: "stock on hand by age" must keep which units are old. */
 const ageBuckets = z.record(z.string(), z.number()).optional();
@@ -101,15 +101,17 @@ export function packSection(kind: PackReport, input: unknown, names: Record<stri
     // The service answers one row per saved budget and gives each row its account's whole monthly
     // actual, so two budgets on one account would count the same spending twice. The account is the
     // unit: its budgets add up, its actual counts once, and the variance follows from those two.
-    const byAccount = new Map<string, { accountName: string; accountRef: string; budgetCents: number; actualCents: number }>();
+    const byAccount = new Map<string, { accountName: string; accountRef: string; income: boolean; budgetCents: number; actualCents: number }>();
     for (const line of data) {
       // keyed by the resolved account id: two accounts may share a name (older responses carry no id)
       const key = line.accountId || `name:${line.accountName}`;
-      const account = byAccount.get(key) || { accountName: line.accountName, accountRef: line.accountCode || line.accountId || '', budgetCents: 0, actualCents: line.actual };
+      const account = byAccount.get(key) || { accountName: line.accountName, accountRef: line.accountCode || line.accountId || '', income: line.kind === 'income', budgetCents: 0, actualCents: line.actual };
       account.budgetCents += line.budget;
       byAccount.set(key, account);
     }
-    let budgetTotal = 0, actualTotal = 0, over = 0;
+    // income and costs are never added together
+    const cost = { budget: 0, actual: 0 }, income = { budget: 0, actual: 0 };
+    let over = 0, below = 0;
     const nameCount = new Map<string, number>();
     for (const { accountName } of byAccount.values()) nameCount.set(accountName, (nameCount.get(accountName) || 0) + 1);
     for (const { accountName: name, accountRef, ...account } of byAccount.values()) {
@@ -119,14 +121,20 @@ export function packSection(kind: PackReport, input: unknown, names: Record<stri
       row(reportWords.t('reportPack.budget', { accountName }), account.budgetCents);
       row(reportWords.t('reportPack.actual', { accountName }), account.actualCents);
       row(reportWords.t('reportPack.variance', { accountName }), variance);
-      budgetTotal += account.budgetCents; actualTotal += account.actualCents;
-      if (variance < 0) over += 1;
+      const side = account.income ? income : cost;
+      side.budget += account.budgetCents; side.actual += account.actualCents;
+      if (account.income ? variance > 0 : variance < 0) { if (account.income) below += 1; else over += 1; }
     }
-    if (byAccount.size) {
-      row(reportWords.t('reportPack.totalBudget'), budgetTotal, true); row(reportWords.t('reportPack.totalActual'), actualTotal, true); row(reportWords.t('reportPack.totalVariance'), budgetTotal - actualTotal, true);
-    }
+    const incomes = [...byAccount.values()].filter(account => account.income).length;
+    const total = (budget: string, actual: string, variance: string, side: typeof cost) => {
+      row(budget, side.budget, true); row(actual, side.actual, true); row(variance, side.budget - side.actual, true);
+    };
+    if (incomes) total(reportWords.t('reportPack.totalIncomeBudget'), reportWords.t('reportPack.totalIncomeActual'), reportWords.t('reportPack.totalIncomeVariance'), income);
+    if (byAccount.size > incomes && incomes) total(reportWords.t('reportPack.totalCostBudget'), reportWords.t('reportPack.totalCostActual'), reportWords.t('reportPack.totalCostVariance'), cost);
+    else if (byAccount.size > incomes) total(reportWords.t('reportPack.totalBudget'), reportWords.t('reportPack.totalActual'), reportWords.t('reportPack.totalVariance'), cost);
     if (data.length > byAccount.size) warnings.push(reportWords.t('reportPack.budgetsSavedAcrossAccountsEach', { count: data.length, count2: byAccount.size }));
     if (over) warnings.push(over === 1 ? reportWords.t('reportPack.1AccountOverBudgetMonth') : reportWords.t('reportPack.accountsOverBudgetMonth', { over }));
+    if (below) warnings.push(below === 1 ? reportWords.t('reportPack.1IncomeAccountBelowBudget') : reportWords.t('reportPack.incomeAccountsBelowBudgetMonth', { below }));
   } else if (kind === 'stock') {
     const data = stockSchema.parse(input);
     if (!data.items.length) warnings.push(reportWords.t('reportPack.noItemHadStockHand', { asOf: data.asOf }));

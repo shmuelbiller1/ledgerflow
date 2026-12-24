@@ -1,5 +1,6 @@
 import type { Transaction } from '../types';
 import { isPostable, isTransactionInDateRange } from './txFilters';
+import type { ReportLabelFilterValue } from './reportLabelScope';
 
 /**
  * C-95: the entries behind a *total* on the profit & loss, the balance sheet or the trial balance.
@@ -25,7 +26,7 @@ export interface StatementTotal {
   startDate?: string;
   endDate?: string;
   /** CB-25: only lines carrying this label value */
-  labelFilter?: { dimensionId: string; value: string };
+  labelFilter?: ReportLabelFilterValue;
 }
 
 export interface StatementDrillTarget {
@@ -38,7 +39,7 @@ export interface StatementDrillTarget {
     expectedCents: number;
     sign: 1 | -1;
     label?: string;
-    labelFilter?: { dimensionId: string; value: string };
+    labelFilter?: ReportLabelFilterValue;
   };
 }
 

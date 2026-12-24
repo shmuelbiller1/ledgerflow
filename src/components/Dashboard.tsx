@@ -21,6 +21,8 @@ import SavedViewsBar from './ui/SavedViewsBar';
 import { cn } from '../lib/utils';
 import DashboardWidgets from './dashboard/DashboardWidgets';
 import FirstWeekChecklist from './dashboard/FirstWeekChecklist';
+import StartHerePanel from './dashboard/StartHerePanel';
+import { useEffect } from 'react';
 import ExpandableSection from './ui/ExpandableSection';
 
 import { useShallow } from 'zustand/react/shallow';
@@ -90,6 +92,14 @@ export default function Dashboard() {
       // ignore
     }
   };
+  useEffect(() => {
+    const reopen = () => {
+      setIsChecklistDismissed(false);
+      try { if (currentWorkspaceId) localStorage.removeItem(`lf_checklist_dismissed_${currentWorkspaceId}`); } catch { /* ignore */ }
+    };
+    window.addEventListener('ledgerflow:setup-reopen', reopen);
+    return () => window.removeEventListener('ledgerflow:setup-reopen', reopen);
+  }, [currentWorkspaceId]);
 
   // Setup steps status
   const currentWorkspace = workspaces.find(w => w.id === currentWorkspaceId);
@@ -126,9 +136,9 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="w-full p-4 sm:p-6 lg:p-8 space-y-6 max-w-[1360px] mx-auto text-[var(--text)]">
+    <div className="w-full p-3 sm:p-6 lg:p-8 space-y-3 sm:space-y-6 max-w-[1360px] mx-auto text-[var(--text)]">
       {/* D-85: a short heading, then the numbers a shop owner opens the page for. */}
-      <header className="pb-3 sm:pb-4 border-b border-[var(--line)]">
+      <header className="pb-2 sm:pb-4 border-b border-[var(--line)]">
         <PageHeader title={dashText('dashboard.title', 'Dashboard')} description={dashText('dashboard.description', 'Cash, what customers owe you, what you owe, and profit for the selected period.')}>
           <button
             type="button"
@@ -150,6 +160,7 @@ export default function Dashboard() {
 
       {/* Q-4: what changed since the last release, once per person (signed-in only: a guest has no one to remember) */}
       {!isGuest && <WhatsNewPanel />}
+      {!isGuest && <StartHerePanel />}
 
       {!isGuest && (role === 'owner' || role === 'accountant') && !currentWorkspace?.openingBalanceDate && (
         <section className="p-4 rounded-xl border border-[var(--line)] bg-[var(--surface)] space-y-3" aria-labelledby="bring-in-numbers">
@@ -169,8 +180,8 @@ export default function Dashboard() {
         <NeedsAttentionCard />
         <BooksSafeCard />
         <InviteAccountantCard />
-      {/* Setup Checklist Guidance Banner (when setup is incomplete) */}
-      {isSetupIncomplete && (
+      {/* Setup Checklist Guidance Banner (when setup is incomplete; owner/accountant questions only) */}
+      {isSetupIncomplete && (isGuest || role === 'owner' || role === 'accountant') && (
         <div className="bg-[var(--panel)] border border-[var(--line)] rounded-2xl p-4 sm:p-5 relative">
           <div className="flex items-start justify-between gap-4">
             <div className="space-y-1">

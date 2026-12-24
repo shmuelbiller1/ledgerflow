@@ -125,6 +125,14 @@ export function saveFirstWeekDismissed(userId: string | null | undefined, worksp
   }
 }
 
+export function clearFirstWeekDismissed(userId: string | null | undefined, workspaceId: string | null | undefined): void {
+  try {
+    localStorage.removeItem(firstWeekStorageKey(userId, workspaceId));
+  } catch {
+    // The reopened checklist still works for this render if storage is unavailable.
+  }
+}
+
 export function loadProfitAndLossVisited(userId: string | null | undefined, workspaceId: string | null | undefined): boolean {
   try {
     return localStorage.getItem(`${firstWeekStorageKey(userId, workspaceId)}:pnl`) === 'visited';

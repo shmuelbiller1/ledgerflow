@@ -8,7 +8,8 @@ import { csvMoneyForBook, type CsvValue } from './csvExport';
 import { minorToMajor } from './currencyMinorUnits';
 import { reportWords } from '../locales/areas/report-words';
 
-export interface PivotGroup { total: number; lineCount: number; items: ReadonlyArray<{ id: string }> }
+/** `own`: without the values under it, so the total row counts each line once */
+export interface PivotGroup { total: number; lineCount: number; own?: { total: number; lineCount: number }; items: ReadonlyArray<{ id: string }> }
 export interface PivotMatrix {
   rows: readonly string[]; cols: readonly string[];
   cells: Readonly<Record<string, Readonly<Record<string, number>>>>;
@@ -26,7 +27,7 @@ export function pivotFlatTable(groups: ReadonlyArray<readonly [string, PivotGrou
     headers: [groupName, 'Entries', 'Lines', `Amount (${currency})`],
     rows: [
       ...groups.map(([key, group]) => [display(key), group.items.length, group.lineCount, group.total]),
-      ['Total', entries.size, groups.reduce((sum, [, group]) => sum + group.lineCount, 0), groups.reduce((sum, [, group]) => sum + group.total, 0)],
+      ['Total', entries.size, groups.reduce((sum, [, group]) => sum + (group.own ?? group).lineCount, 0), groups.reduce((sum, [, group]) => sum + (group.own ?? group).total, 0)],
     ],
     money: new Set([3]),
   };

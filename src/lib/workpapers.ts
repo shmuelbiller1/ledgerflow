@@ -101,9 +101,9 @@ export interface WorkpapersResult {
  * already keeps a note or a review mark for the month (so a workpaper never disappears under a
  * zero balance). Sorted by account code. Read-only: the balances are the ledger's own figures.
  */
-export function buildWorkpapers({ accounts, transactions, month }: { accounts: ChartAccount[]; transactions: Transaction[]; month: string }): WorkpapersResult {
+export function buildWorkpapers({ accounts, transactions, month, homeCurrency }: { accounts: ChartAccount[]; transactions: Transaction[]; month: string; homeCurrency: string | undefined }): WorkpapersResult {
   const endDate = monthEnd(month);
-  const ledger = computeGeneralLedger(accounts, transactions, undefined, endDate);
+  const ledger = computeGeneralLedger(accounts, transactions, undefined, endDate, undefined, undefined, homeCurrency);
   const byId = new Map(accounts.map(a => [a.id, a]));
   const rows: WorkpaperRow[] = [];
   for (const acc of ledger.accounts) {

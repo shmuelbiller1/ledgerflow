@@ -899,5 +899,7 @@
   "standardCostVariance.actualUnitPriceMinorUnits": "Actual unit price (minor units)",
   "standardCostVariance.standardUnitPriceMinorUnits": "Standard unit price (minor units)",
   "strategicEngine.reviewVariableCostsOffsetProjected": "Review variable costs to offset projected deficit.",
-  "strategicEngine.allocateSurplusLongTermCapital": "Allocate surplus to long-term capital initiatives."
+  "strategicEngine.allocateSurplusLongTermCapital": "Allocate surplus to long-term capital initiatives.",
+  "fenwick.changeCashDay": "Change in cash by day {queryIdx}",
+  "fenwick.changeCash": "Change in cash"
 }

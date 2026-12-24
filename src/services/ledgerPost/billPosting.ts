@@ -1,8 +1,10 @@
-import { resolveAccountRole } from '../../lib/accountUtils';
+import { isBetweenCompanies, resolveAccountRole, tradeFirst } from '../../lib/accountUtils';
+import { postedControl } from '../../lib/postedControl';
 import { BookCurrencyMissingError, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { roundCents } from '../../lib/cents';
 import { Bill } from '../../types';
-import { calculateDocumentTax, cashPostedWithDocumentCents } from '../../lib/documentMath';
+import { cashPostedWithDocumentCents } from '../../lib/documentMath';
+import { claimableTaxCents, purchaseTaxClaimable } from '../../lib/tax/purchaseTax';
 import { TransactionTemplates, labelKey } from '../../kernel/templates/TransactionTemplates';
 import { allocateCents } from '../../lib/Allocation';
 import { BILL_ACCRUAL_TYPE, billItemProblem, billStockLines, planStandardReceipt } from '../../lib/billStock';
@@ -55,11 +57,14 @@ export async function postBillLedger(
   const currentWs = workspaces.find(w => w.id === workspaceId);
   const mappings = currentWs?.defaultAccountMappings || {};
 
-  const apAccount = resolveAccount(
-    accounts,
+  // saved again after payments or credits settled part of it: they stand on the account it was posted to, so it stays there
+  const settledAt = Number(billData.settledByRecordsCents) > 0
+    ? postedControl(liveDocumentPostings(getTransactions(context), t => t.metadata?.billId === billId), accounts, billData) : undefined;
+  const apAccount = settledAt || resolveAccount(
+    tradeFirst(accounts),
     mappings,
     ['ap', 'accounts payable', 'payables', 'payable'],
-    a => a.type === 'liability' && (a.category === 'Payables' || resolveAccountRole(a) === 'ap' || a.code === '2000'),
+    a => a.type === 'liability' && !isBetweenCompanies(a) && (a.category === 'Payables' || resolveAccountRole(a) === 'ap' || a.code === '2000'),
     'Accounts Payable (A/P)'
   );
 
@@ -122,7 +127,8 @@ export async function postBillLedger(
   const vendor = billData.vendorName || 'Vendor';
 
   // 2. Transaction 1: Accrual Posting
-  const taxAmount = roundCents(calculateDocumentTax(billData) * rate);
+  // tax that cannot be claimed back (United States sales tax) stays in the cost of the lines
+  const taxAmount = roundCents(claimableTaxCents(currentWs, billData) * rate);
   const selfAssessed = roundCents((billData.selfAssessedTaxCents || 0) * rate);
 
   // only a bill with tax needs a tax account (a workspace without one could record no bill at all; L-183)
@@ -133,6 +139,13 @@ export async function postBillLedger(
     a => (a.type === 'asset' || a.type === 'expense' || a.type === 'liability') && a.name.toLowerCase().includes('tax'),
     'Tax Paid'
   ) : null;
+
+  // tax the buyer owes itself (reverse charge) is claimed back too, or it is a cost (use tax in the United States)
+  const ownTaxLine = (claimed: { id: string; name: string }) => {
+    const apart = purchaseTaxClaimable(currentWs, billData);
+    const account = apart ? claimed : expenseAccount;
+    return { accountId: account.id, accountName: account.name, description: `${apart ? 'Reverse-charge tax reclaimable' : 'Tax owed by the buyer, part of the cost'} on Bill ${billNum}` };
+  };
 
   const dimensionNodes = getDimensionNodes(context);
   const consignmentSettlement = billData.metadata?.consignmentSettlement as Partial<ConsignmentSettlementMeta> | undefined;
@@ -199,7 +212,7 @@ export async function postBillLedger(
         a => a.type === 'liability' && (a.name.toLowerCase().includes('tax') || a.category === 'Taxes'),
       ) || taxAccount;
       settlementLines.push(
-        { accountId: taxAccount.id, accountName: taxAccount.name, amountCents: selfAssessed, description: `Reverse-charge tax reclaimable on Bill ${billNum}`, exchangeRate: rate },
+        { ...ownTaxLine(taxAccount), amountCents: selfAssessed, exchangeRate: rate },
         { accountId: outputTaxAccount.id, accountName: outputTaxAccount.name, amountCents: -selfAssessed, description: `Reverse-charge tax due on Bill ${billNum}`, exchangeRate: rate },
       );
     }
@@ -372,7 +385,7 @@ export async function postBillLedger(
       a => a.type === 'liability' && (a.name.toLowerCase().includes('tax') || a.category === 'Taxes')
     ) || taxAccount;
     accrualLines.push(
-      { accountId: taxAccount.id, accountName: taxAccount.name, amountCents: selfAssessed, description: `Reverse-charge tax reclaimable on Bill ${billNum}`, exchangeRate: rate },
+      { ...ownTaxLine(taxAccount), amountCents: selfAssessed, exchangeRate: rate },
       { accountId: outputTaxAccount.id, accountName: outputTaxAccount.name, amountCents: -selfAssessed, description: `Reverse-charge tax due on Bill ${billNum}`, exchangeRate: rate }
     );
   }

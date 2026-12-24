@@ -221,3 +221,20 @@ export function taxProfilesProblem(value: unknown): string | null {
   }
   return null;
 }
+
+/**
+ * CON-4b review: the entity labels of a document as the invoice and bill screens save them — the first line's
+ * (items[0] on invoices, splits[0] on bills); labels on the document itself only when its first line has none.
+ */
+export function documentEntityLabels(doc: { dimensions?: Record<string, string>; items?: unknown; splits?: unknown; sellerLabels?: Record<string, string> }): Record<string, string> | undefined {
+  // a document narrowed to one label's lines keeps the seller of the whole document (src/lib/reportLabelScope.ts)
+  if (doc.sellerLabels && Object.keys(doc.sellerLabels).length > 0) return doc.sellerLabels;
+  const firstLine = (lines: unknown) => {
+    const line: unknown = Array.isArray(lines) ? lines[0] : undefined;
+    const labels = line && typeof line === 'object' ? (line as { dimensions?: unknown }).dimensions : undefined;
+    // an empty label set is no label: the document's own labels then apply
+    return labels && typeof labels === 'object' && Object.keys(labels).length > 0 ? labels as Record<string, string> : undefined;
+  };
+  const documentLabels = doc.dimensions && Object.keys(doc.dimensions).length > 0 ? doc.dimensions : undefined;
+  return firstLine(doc.items) || firstLine(doc.splits) || documentLabels;
+}

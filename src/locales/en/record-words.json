@@ -108,5 +108,7 @@
   "dimensionUtils.company": "Company",
   "dimensionUtils.class": "Class",
   "dimensionUtils.location": "Location",
-  "dimensionUtils.project": "Project"
+  "dimensionUtils.project": "Project",
+  "labelFilterRows.everythingUnder": "{name} is {value} (with everything under it)",
+  "labelFilterRows.text": "{name} is {value}"
 }

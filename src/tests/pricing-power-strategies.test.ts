@@ -220,7 +220,7 @@ describe('Strategy 1 — Measured No-Touch Rate, Calibrated Auto-Post & Connecte
     const expr = tryEvaluateAmountInput('(120 + 30) / 3', 'USD');
     assert.deepEqual(expr, { ok: true, cents: 5000 });
 
-    const signals = buildConnectedAlgorithmSignals({ transactions: backgroundCorpus });
+    const signals = buildConnectedAlgorithmSignals({ homeCurrency: 'USD', transactions: backgroundCorpus });
     assert.ok(signals.continuousClose.sha256Anchor.length === 64);
   });
 });
@@ -313,7 +313,7 @@ describe('Strategy 5 — FIPS 180-4 SHA-256 Audit Hash-Chain & Lender-Ready Pack
     assert.equal(pack.summary.totalEquityWithRetainedCents, 1_380_000);
     assert.equal(pack.summary.auditChainValid, true);
     assert.equal(pack.files.length, 7);
-    assert.equal(computeLedgerCloseAnchor(transactions, '2026-11-30').sha256, pack.summary.ledgerAnchorSha256);
+    assert.equal(computeLedgerCloseAnchor(transactions, '2026-11-30', 'USD').sha256, pack.summary.ledgerAnchorSha256);
   });
 });
 
@@ -420,7 +420,7 @@ describe('Strategy 3 — Property Management, Non-Profit ASC 958 & US+Israel Dua
     assert.equal(tenantLedger.endingBalanceCents, 100_000);
 
     // Owner statement: $10,000 gross rent - $1,500 repairs - 8% ($800) fee - $500 reserve = $7,200 (720,000 cents)
-    const ownerStmt = computeOwnerStatement({
+    const ownerStmt = computeOwnerStatement({ homeCurrency: 'USD',
       propertyId: 'p1',
       period: { from: '2026-11-01', to: '2026-11-30' },
       managementFeeBps: 800,
@@ -472,7 +472,7 @@ describe('Strategy 3 — Property Management, Non-Profit ASC 958 & US+Israel Dua
         ],
       },
     ];
-    const sfe = computeStatementOfFunctionalExpenses(txs, accounts, { from: '2026-11-01', to: '2026-11-30' });
+    const sfe = computeStatementOfFunctionalExpenses(txs, accounts, { from: '2026-11-01', to: '2026-11-30' }, 'USD');
     assert.equal(sfe.programServicesTotalCents, 800_000);
     assert.equal(sfe.managementAndGeneralTotalCents, 120_000);
     assert.equal(sfe.fundraisingTotalCents, 80_000);

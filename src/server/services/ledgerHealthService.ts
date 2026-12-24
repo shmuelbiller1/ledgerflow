@@ -76,14 +76,14 @@ export async function checkLedgerHealth(db: Firestore, workspaceId: string, now 
   // read is truncated so neither a shifted baseline nor a wrong figure is stored or notified.
   const transactionsTruncated = data.truncated.includes('transactions');
   const today = formatTzDate(now, typeof ws.timezone === 'string' ? ws.timezone : 'UTC');
-  const findings = runDataChecks({ ...data, today, baseCurrency: booksCurrency(ws), dimensions: Array.isArray(ws.dimensions) ? ws.dimensions : undefined });
+  const findings = runDataChecks({ ...data, books: ws, today, baseCurrency: booksCurrency(ws), dimensions: Array.isArray(ws.dimensions) ? ws.dimensions : undefined });
   const fresh = newSeriousProblems(findings, ws.ledgerHealth as LedgerHealth | undefined);
   // S-07: a reconciled period whose books moved since (the difference to the statement is kept per reconciliation)
   const kept = ((ws.ledgerHealth as LedgerHealth | undefined)?.reconciled || {}) as Record<string, number>;
   const { baselines, drifted } = transactionsTruncated
     ? { baselines: kept, drifted: [] }
     : reconciliationDrift(data.accounts as ChartAccount[], data.transactions as Transaction[],
-      (data as unknown as { reconciliations: ReconciliationRecord[] }).reconciliations || [], kept);
+      (data as unknown as { reconciliations: ReconciliationRecord[] }).reconciliations || [], kept, booksCurrency(ws));
   const summary = { ...healthSummary(findings, now.toISOString(), fingerprint), reconciled: baselines };
   await wsRef.update({ ledgerHealth: summary });
   const currency = booksCurrency(ws);
@@ -102,7 +102,7 @@ export async function checkLedgerHealth(db: Firestore, workspaceId: string, now 
     });
   }
   // S-17: entries of the last two weeks far bigger than their account usually sees (once per entry)
-  for (const u of (transactionsTruncated ? [] : unusualEntries(data.transactions as Transaction[], data.accounts as ChartAccount[], today))) {
+  for (const u of (transactionsTruncated ? [] : unusualEntries(data.transactions as Transaction[], data.accounts as ChartAccount[], today, currency))) {
     await notify(db, {
       workspaceId, kind: 'transaction.unusual', title: `An unusual entry on ${u.account.name}`,
       message: `${formatCurrency(u.amountCents, currency)} on ${String(u.transaction.date).slice(0, 10)}${u.transaction.description ? ` ("${String(u.transaction.description).slice(0, 80)}")` : ''}; it usually sees about ${formatCurrency(u.usualCents, currency)}. Check it is right.`,

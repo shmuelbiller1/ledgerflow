@@ -23,6 +23,9 @@ import ReportTotalExplainer from './ReportTotalExplainer';
 import ReportPicker from './ReportPicker';
 import PrintLayoutControl from './PrintLayoutControl';
 import ReportPeriodHeading from './ReportPeriodHeading';
+import { ReadingCurrencyNote, ReadingCurrencyPicker } from './ReadingCurrencyBar';
+import { useReadingCurrency } from '../../hooks/useReadingCurrency';
+import { ReportMoneyContext } from '../../hooks/useReportMoney';
 import { countPrintedColumns } from '../../lib/printLayout';
 
 
@@ -277,6 +280,8 @@ const Reports = React.memo(() => {
     }
   }, [transactions, selectedYear, selectedMonth, linked.month]);
 
+  const reading = useReadingCurrency(activeTab, period.endDate);
+
   const filteredReportTransactions = useMemo(() => {
     if (!transactions) return [];
     const cacheKey = `report_tx_${period.startDate}_${period.endDate}_${transactions.length}`;
@@ -455,6 +460,7 @@ const Reports = React.memo(() => {
               <option value="previous">{reportText('r.vs-previous-period', 'vs previous period')}</option>
               <option value="lastYear">{reportText('r.vs-same-period-last-year', 'vs same period last year')}</option>
             </select>
+            <ReadingCurrencyPicker reading={reading} />
 
             <div className="h-4 w-px bg-[var(--line)]" />
             
@@ -496,7 +502,9 @@ const Reports = React.memo(() => {
       </nav>
 
       {/* Content */}
+      <ReadingCurrencyNote reading={reading} />
       <div className="min-h-[600px]">
+        <ReportMoneyContext.Provider value={reading.money}>
         <React.Suspense fallback={<ReportSkeleton rows={9} columns={4} label={reportText('r.loading-report', 'Loading report…')} className="p-2 min-h-[600px]" />}>
           <AnimatePresence mode="wait">
             {REPORT_TABS_REGISTRY.map(tab => {
@@ -520,7 +528,7 @@ const Reports = React.memo(() => {
                 asOfDate: period.endDate,
                 compareStartDate: comparePeriod?.startDate,
                 compareEndDate: comparePeriod?.endDate,
-                formatCurrency,
+                formatCurrency: reading.money.format,
                 accountTypeMap,
                 onDrillDown: (nameOrId: string, figure?: { asOfDate?: string; expectedCents?: number; sign?: 1 | -1; accountIds?: string[]; label?: string }) => {
                   // the trial balance sends the account id and its figure; other reports send the account name
@@ -553,6 +561,7 @@ const Reports = React.memo(() => {
             })}
           </AnimatePresence>
         </React.Suspense>
+        </ReportMoneyContext.Provider>
       </div>
 
       {/* A-202: what the report's main totals mean, in the reader's language */}

@@ -337,5 +337,8 @@
   "templateSelector.shopOperatingMarginRepairLabor": "Shop Operating Margin = Repair Labor + Sourced Parts Markup - Sourced Parts Cost - Mechanic Wages",
   "templateSelector.storeEbitdaContributionPosSales": "Store EBITDA Contribution = POS Sales receipts - Franchisor Royalty - Brand Ad Levy - Rent - Shift Wages",
   "templateSelector.greenEbitdaYield": "Green EBITDA Yield = Energy grid output + Installs + Carbon Credit Trades - Electrician Wages - Interconnection",
-  "templateSelector.ebitdaAdjusted": "EBITDA (Adjusted) = Recognized ARR & Services - Cloud Infrastructure COGS - R&D - S&M - G&A"
+  "templateSelector.ebitdaAdjusted": "EBITDA (Adjusted) = Recognized ARR & Services - Cloud Infrastructure COGS - R&D - S&M - G&A",
+  "bookmarksGroup.upBookmarksBrowserStorageUnavailable": "Up to {count} bookmarks or browser storage is unavailable. Bookmark changes last until this page reloads.",
+  "bookmarksGroup.bookmarks2": "bookmarks",
+  "workspaceSwitcher.currentWorkspace": "Current workspace"
 }

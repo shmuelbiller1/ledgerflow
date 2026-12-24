@@ -12,10 +12,11 @@ import {
 } from '../auth/agentGrant';
 import { removeUnusedOAuthClients } from '../auth/agentOAuth';
 import { returnEndedHandoffs } from './agentHandoffReturn';
-import { notify } from './notificationService';
+import { questionsStatus } from './agentQuestions';
+import { tellUntoldWork, tellWaiting } from './agentWaiting';
 import { daysInMonth } from '../../lib/calendarDate';
 import {
-  PARTNER_AUDIENCE, PARTNER_ISSUER, PARTNER_MAX_WORK_REQUESTS, PARTNER_PAGE_SIZE_DEFAULT, PARTNER_PAGE_SIZE_MAX,
+  PARTNER_AUDIENCE, PARTNER_ISSUER, PARTNER_MAX_WORK_REQUESTS, PARTNER_PAGE_SIZE_DEFAULT, PARTNER_PAGE_SIZE_MAX, PARTNER_QUESTIONS_ID,
   type PartnerGrantPublic, type PartnerSchedule, type PartnerStatusView, type PartnerWorkRequestView,
 } from '../../lib/agentPartnerContract';
 import {
@@ -190,11 +191,10 @@ export async function createPartnerWorkRequest(
   if (!result.created && !unfinishedDraft) return { workRequest: publicWorkRequest(result.record), ...(result.schedule ? { schedule: result.schedule } : {}), created: false };
 
   if (input.kind === 'review_evidence') {
-    await notify(db, {
-      workspaceId: context.workspaceId, workspace: context.workspace, kind: 'draft.ready', onlyUids: [context.personId],
+    await tellWaiting(db, context.grant, context.workspace, {
       title: `${context.grant.clientName} asked you to review evidence`, message: input.note || 'Nothing is recorded until you review it.',
-      eventKey: `work:${recordId}`, linkTab: 'settings',
-    });
+      linkTab: 'settings',
+    }, now);
     return { workRequest: publicWorkRequest(result.record), ...(result.schedule ? { schedule: result.schedule } : {}), created: true };
   }
   try {
@@ -326,11 +326,10 @@ export async function runDuePartnerWorkRequests(db: Firestore, now = Date.now())
         const context = await resolveAgentGrantContext(db, claims, now);
         requireAgentOperation(context, 'work.request');
         if (record.kind === 'review_evidence') {
-          await notify(db, {
-            workspaceId: grant.workspaceId, workspace: context.workspace, kind: 'draft.ready', onlyUids: [grant.personId],
+          await tellWaiting(db, grant, context.workspace, {
             title: `${grant.clientName} asked you to review evidence`, message: record.note || 'Nothing is recorded until you review it.',
-            eventKey: `work:${schedule.id}:${run.slot}`, linkTab: 'settings',
-          });
+            linkTab: 'settings',
+          }, now);
           await updateWorkRequest(db, grant.id, record.id, { status: 'requested' }, now);
           results.push({ grantId: grant.id, scheduleId: schedule.id, workRequestId: record.id, outcome: 'reminded' });
         } else {
@@ -362,6 +361,7 @@ export async function runDailyPartnerWorkRequests(): Promise<void> {
   await runDuePartnerWorkRequests(getDb());
   await returnEndedHandoffs(getDb());
   await removeUnusedOAuthClients(getDb());
+  await tellUntoldWork(getDb());
 }
 
 /** Row helper used by status lookup so a work request id resolves to its own view. */
@@ -387,12 +387,14 @@ export async function partnerListStatus(
       .map(record => ({ id: record.id, createdAt: record.createdAt, view: () => statusViewOf(db, record) })),
     ...(context.grant.drafts ?? []).map(draft => ({ id: draft.id, createdAt: draft.createdAt, view: () => draftStatus(db, context, draft) })),
   ].sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : a.id.localeCompare(b.id)));
+  // a connection's questions are one row, above its other work on the first page
+  const questions = offset === 0 ? await questionsStatus(db, context) : null;
   const page = rows.slice(offset, offset + limit);
   const nextOffset = offset + page.length;
   // Re-check the live grant before releasing the page: revocation stops status links too.
   await assertAgentGrantUsable(db, { grantId: context.grant.id, workspaceId: context.workspaceId, personId: context.personId, tokenVersion: context.grant.tokenVersion, now });
   return {
-    items: await Promise.all(page.map(row => row.view())),
+    items: [...(questions ? [questions] : []), ...await Promise.all(page.map(row => row.view()))],
     nextCursor: nextOffset < rows.length ? encodeAgentCursor(context.grant.id, nextOffset) : null,
   };
 }
@@ -408,6 +410,12 @@ export async function partnerGetStatus(db: Firestore, context: AgentGrantContext
       ...(view.reviewUrl ? { reviewUrl: view.reviewUrl } : {}), workRequestId: view.id,
       createdAt: view.createdAt, updatedAt: view.updatedAt,
     };
+  }
+  const questions = id === PARTNER_QUESTIONS_ID ? await questionsStatus(db, context) : null;
+  if (questions) {
+    // the answers are private: a connection that ended while they were read gets none
+    await assertAgentGrantUsable(db, { grantId: context.grant.id, workspaceId: context.workspaceId, personId: context.personId, tokenVersion: context.grant.tokenVersion, now });
+    return questions;
   }
   const draft = (context.grant.drafts ?? []).find(row => row.id === id);
   if (draft) {

@@ -1,7 +1,7 @@
 import ReportSchedule from './ReportSchedule';
 
 import { runCommand } from '../../lib/runCommand';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { Receipt, FileCheck2, AlertTriangle } from 'lucide-react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -11,6 +11,8 @@ import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { formatCurrency, getLocalDateISO, workspaceYearMonth } from '../../lib/utils';
 import { buildTaxReturn, returnChanges, taxByRate } from '../../lib/taxReturnDocs';
 import type { TaxableDocument } from '../../lib/taxReturnDocs';
+import { calculateDocumentTax } from '../../lib/documentMath';
+import { purchaseTaxClaimable } from '../../lib/tax/purchaseTax';
 import { TAX_TREATMENTS } from '../../lib/taxCodes';
 import type { TaxReturnBox, TaxTreatment } from '../../lib/taxCodes';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
@@ -84,21 +86,29 @@ export default function TaxLiabilityView({ startDate: pageStartDate, endDate: pa
     creditNotes: creditNotes || [], vendorCredits: vendorCredits || [],
   }, effectiveFilter, labelNodes || []), [effectiveFilter, labelNodes, invoices, bills, creditNotes, vendorCredits]);
 
+  // ANY-10: sales tax a supplier charged in the United States is part of the cost, so it never lowers what is owed
+  const workspace = useAuthStore(s => s.getCurrentWorkspace());
+  const claimable = useCallback((doc: TaxableDocument) => purchaseTaxClaimable(workspace, doc), [workspace]);
+  const taxInCost = useMemo(() => scopedDocs.bills.some(bill => {
+    const doc = bill as unknown as TaxableDocument;
+    const day = String(doc.date || doc.issueDate || '').slice(0, 10);
+    return day >= startDate && day <= endDate && calculateDocumentTax(doc) > 0 && !claimable(doc);
+  }), [scopedDocs, startDate, endDate, claimable]);
   const taxReturn = useMemo(() => buildTaxReturn({
     invoices: scopedDocs.invoices as unknown as TaxableDocument[],
     bills: scopedDocs.bills as unknown as TaxableDocument[],
     creditNotes: scopedDocs.creditNotes as unknown as TaxableDocument[],
     vendorCredits: scopedDocs.vendorCredits as unknown as TaxableDocument[],
-    startDate, endDate, baseCurrency: currency,
-  }), [scopedDocs, startDate, endDate, currency]);
+    startDate, endDate, baseCurrency: currency, claimable,
+  }), [scopedDocs, startDate, endDate, currency, claimable]);
 
   const byRate = useMemo(() => taxByRate({
     invoices: scopedDocs.invoices as unknown as TaxableDocument[],
     bills: scopedDocs.bills as unknown as TaxableDocument[],
     creditNotes: scopedDocs.creditNotes as unknown as TaxableDocument[],
     vendorCredits: scopedDocs.vendorCredits as unknown as TaxableDocument[],
-    startDate, endDate, baseCurrency: currency,
-  }), [scopedDocs, startDate, endDate, currency]);
+    startDate, endDate, baseCurrency: currency, claimable,
+  }), [scopedDocs, startDate, endDate, currency, claimable]);
 
   // D-38: box 5 for each month of the period, from the same (label-scoped) documents as the boxes, so the months
   // always add up to the return shown above them
@@ -107,7 +117,7 @@ export default function TaxLiabilityView({ startDate: pageStartDate, endDate: pa
     bills: scopedDocs.bills as unknown as TaxableDocument[],
     creditNotes: scopedDocs.creditNotes as unknown as TaxableDocument[],
     vendorCredits: scopedDocs.vendorCredits as unknown as TaxableDocument[],
-  }, startDate, endDate, currency), [scopedDocs, startDate, endDate, currency]);
+  }, startDate, endDate, currency, claimable), [scopedDocs, startDate, endDate, currency, claimable]);
 
   const [filedState, setFiledState] = useState<{ workspaceId: string; returns: FiledReturn[] | null; error: string | null }>({
     workspaceId: '',
@@ -227,6 +237,10 @@ export default function TaxLiabilityView({ startDate: pageStartDate, endDate: pa
             {reportText('r.open-invoices', 'Open Invoices')}
           </button>
         </div>
+      )}
+
+      {taxInCost && (
+        <p data-testid="tax-in-cost" className="text-xs text-[var(--muted)]">{reportText('r.tax-in-cost', 'Sales tax your suppliers charged is part of what those things cost. It does not lower the sales tax you owe.')}</p>
       )}
 
       {/* EU-E4: no comparison while the preview is label-scoped — an empty `changes` would otherwise

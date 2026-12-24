@@ -88,7 +88,7 @@ describe('FLO-15 (#1225) sandbox review & assistant step flows', () => {
       ],
     };
 
-    const previewTrialBalance = computeTrialBalance(accounts, [reconciledEntry], '2026-09-30');
+    const previewTrialBalance = computeTrialBalance(accounts, [reconciledEntry], '2026-09-30', undefined, 'USD');
     let accepted = false;
     const makeReview = () => ({
       id: SANDBOX_ID,
@@ -533,7 +533,7 @@ describe(
         ]);
         const accs = accSnap.docs.map(d => ({ id: d.id, ...d.data() }) as ChartAccount);
         const txs = txSnap.docs.map(d => ({ id: d.id, ...d.data() }) as Transaction);
-        return computeTrialBalance(accs, txs, '2026-09-30');
+        return computeTrialBalance(accs, txs, '2026-09-30', undefined, 'USD');
       };
 
       const draft = await f.add('reconciliations.reconcile', {

@@ -45,7 +45,7 @@ test('supported customer/vendor/account fields round trip through the actual Imp
 test('bank files keep repeated posted lines, exact base amounts and English QIF fields with Hebrew text',()=>{
  const account=makeChartAccount({currency:'ILS',type:'asset',category:'Cash'}),tx=makeTransaction({currency:'USD',date:'2024-02-29',description:'תשלום A\n#2',exchangeRate:2,lines:[{accountId:account.id,amountCents:100},{accountId:account.id,amountCents:-25},{accountId:'other',amountCents:999}]});
  const lines=bankExportLines([tx,makeTransaction({currency:'USD',date:'2024-03-01',status:'draft'})],account,period,'ILS');assert.equal(lines.length,2);assert.notEqual(lines[0].id,lines[1].id);
- const qif=generateQIF(lines);assert.match(qif,/D02\/29\/2024/);assert.match(qif,/T2.00/);assert.match(qif,/T-0.50/);assert.match(qif,/תשלום A #2/);
+ const qif=generateQIF(lines, 'USD');assert.match(qif,/D02\/29\/2024/);assert.match(qif,/T2.00/);assert.match(qif,/T-0.50/);assert.match(qif,/תשלום A #2/);
  const ofx=generateOFX(lines,account);assert.equal((ofx.match(/<STMTTRN>/g)||[]).length,2);assert.match(ofx,/<TRNAMT>-0.50/);
  assert.throws(()=>bankExportLines([tx],{...account,currency:'EUR'},period,'ILS'),/base currency/);
  assert.throws(()=>bankExportLines([tx],{...account,type:'expense'},period,'ILS'),/bank asset/);
@@ -99,7 +99,7 @@ test('trial balance for tax software: one row per account by number, tax line, d
   makeTransaction({id:'later',date:'2026-04-01',lines:[{accountId:'cash',amountCents:1},{accountId:'sales',amountCents:-1}]}),
   makeTransaction({id:'d',date:'2026-03-10',status:'draft',lines:[{accountId:'cash',amountCents:999},{accountId:'sales',amountCents:-999}]}),
  ];
- const table=trialBalanceExportTable(ledger,accounts,'2026-03-31','debit-credit');
+ const table=trialBalanceExportTable(ledger,accounts,'2026-03-31','debit-credit', 'USD');
  assert.deepEqual(table.headers,['Account Number','Account Name','Account Type','Tax Line','Debit','Credit']);
  assert.deepEqual(table.rows,[
   ['600','Rent','expense','Schedule C: Rent','120.00','0.00'],
@@ -107,10 +107,10 @@ test('trial balance for tax software: one row per account by number, tax line, d
   ['4000','Sales','income','Schedule C: Gross receipts','0.00','500.00'],
  ],'numeric account order, the idle account and April left out');
  assert.deepEqual([table.debitCents,table.creditCents],[70000,50000],'the opening balance has no other side here, so this one does not balance');
- const single=trialBalanceExportTable(ledger,accounts,'2026-03-31','balance');
+ const single=trialBalanceExportTable(ledger,accounts,'2026-03-31','balance', 'USD');
  assert.deepEqual(single.headers.at(-1),'Balance');
  assert.deepEqual(single.rows.map(row=>row.at(-1)),['120.00','580.00','-500.00']);
- assert.throws(()=>trialBalanceExportTable(ledger,accounts,'31/03/2026','balance'),/Choose the date/);
+ assert.throws(()=>trialBalanceExportTable(ledger,accounts,'31/03/2026','balance', 'USD'),/Choose the date/);
 });
 
 test('export dialog: the trial balance asks for one date and the columns',()=>{

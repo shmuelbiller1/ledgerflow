@@ -67,13 +67,13 @@ test('legacy close-month formatting preserves success, retry, and refusal respon
 describe('Past closing entries', () => {
   test('are not counted: the closed year\'s profit and loss reads right', () => {
     assert.equal(isPostable(oldClose), false);
-    assert.equal(calculateNetIncome([...year, oldClose], accounts, '2026-01-01', '2026-12-31').netIncome, 70000);
-    assert.equal(computeProfitAndLoss(accounts, [...year, oldClose], '2026-01-01', '2026-12-31').netIncome, 70000);
+    assert.equal(calculateNetIncome([...year, oldClose], accounts, '2026-01-01', '2026-12-31', 'USD').netIncome, 70000);
+    assert.equal(computeProfitAndLoss(accounts, [...year, oldClose], '2026-01-01', '2026-12-31', 'USD').netIncome, 70000);
   });
 
   test('the balance sheet is the same with or without one, and balances', () => {
-    const without = computeBalanceSheet(accounts, year, '2026-12-31');
-    const withOld = computeBalanceSheet(accounts, [...year, oldClose], '2026-12-31');
+    const without = computeBalanceSheet(accounts, year, '2026-12-31', undefined, 'USD');
+    const withOld = computeBalanceSheet(accounts, [...year, oldClose], '2026-12-31', undefined, 'USD');
     assert.deepEqual([withOld.totalAssets, withOld.totalClaims, withOld.isBalanced], [without.totalAssets, without.totalClaims, true]);
     assert.equal(without.totalAssets, 70000);
   });

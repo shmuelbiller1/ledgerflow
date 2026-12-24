@@ -1,3 +1,5 @@
+import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { baseAbsoluteTotal } from '../../lib/txFilters';
 import type { Transaction } from '../../types';
 import { ResponsiveContainer, ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -11,7 +13,7 @@ import { useArea } from '../../locales/useArea';
 // This is document volume, not a posted cash-flow statement.
 export const D3LedgerVisualizer = ({ data }: { data: (Transaction & { category?: string })[] }) => {
   const t = useArea(intelligenceWords);
-  const currency = useAuthStore(state => state.getCurrentWorkspace()?.currency);
+  const currency = useBookCurrency();
   const uid = useAuthStore(state => state.user?.uid);
   const workspace = useAuthStore(state => state.currentWorkspaceId);
   const sample = data.slice(-20);
@@ -19,7 +21,7 @@ export const D3LedgerVisualizer = ({ data }: { data: (Transaction & { category?:
     id: record.id,
     label: `${record.date || t('d3LedgerVisualizer.dateUnavailable')} — ${record.description || t('d3LedgerVisualizer.systemLedger')}`,
     operation: `T-${sample.length - index}`,
-    cents: Math.abs(record.totalAmountCents),
+    cents: baseAbsoluteTotal(record, currency),
   }));
   return <div className="min-w-0 space-y-2">
     <p className="text-sm text-[var(--muted)]">{t('d3LedgerVisualizer.last20LoadedTransactionRecords')}</p>

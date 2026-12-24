@@ -63,6 +63,7 @@ export const InventoryValuationReportView: React.FC<{ asOfDate?: string }> = (pr
 function ValuationFigures({ asOfDate: pageAsOfDate }: { asOfDate?: string }) {
   const t = useArea(reportingWords);
   const reportText = useReportText();
+  const currency = useBookCurrency();
   const inventory = useLedgerStore(s => s.inventory);
   const accounts = useLedgerStore(s => s.accounts);
   const transactions = useLedgerStore(s => s.transactions);
@@ -76,10 +77,9 @@ function ValuationFigures({ asOfDate: pageAsOfDate }: { asOfDate?: string }) {
   const valuationDate = asOfDate && !future ? asOfDate : today;
   // M-21 step 2: a workspace posting at standard values the stock at the standard in this report too
   const standardCosting = useAuthStore(s => Boolean(s.getCurrentWorkspace()?.standardCosting?.enabled));
-  const report = useMemo(() => computeInventoryValuation(inventory || [], accounts || [], transactions || [], valuationDate, standardCosting),
-    [inventory, accounts, transactions, valuationDate, standardCosting]);
+  const report = useMemo(() => computeInventoryValuation(inventory || [], accounts || [], transactions || [], valuationDate, standardCosting, currency),
+    [inventory, accounts, transactions, valuationDate, standardCosting, currency]);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
-  const currency = useBookCurrency();
   const unknownCap = useLedgerStore(s => s.isDataTruncated && !Object.values(s.truncatedCollections).some(Boolean));
   const chartCapped = useLedgerStore(s => isCollectionCapped(s.truncatedCollections, 'accounts'));
   const ledgerPartial = useLedgerStore(s => isCollectionCapped(s.truncatedCollections, 'transactions')) || chartCapped || unknownCap;

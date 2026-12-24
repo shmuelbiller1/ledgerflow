@@ -54,13 +54,15 @@ export function availableBudget(input: {
   activity?: ActivityByMonth;
   /** #444: the workspace lock, so a posting on a locked day stays in its period and its reversal lands today */
   lock?: PreviewLock;
+  /** the books' currency */
+  homeCurrency: string | undefined;
 }): AvailableBudget | null {
   if (!input.accountId || !/^\d{4}-\d{2}-\d{2}/.test(input.date)) return null;
   const month = input.date.slice(0, 7);
   const account = input.accounts.find(a => a.id === input.accountId);
   if (!account) return null;
   const exclude = input.excludeDocumentId;
-  const transactions = exclude ? withoutReplacedPostings(input.transactions, exclude, input.transactions, input.lock) : input.transactions;
+  const transactions = exclude ? withoutReplacedPostings(input.transactions, exclude, input.transactions, input.lock, input.homeCurrency) : input.transactions;
   for (const budget of input.budgets) {
     if (budget.targetType !== 'account') continue;
     const target = String(budget.targetId).toLocaleLowerCase();
@@ -75,7 +77,7 @@ export function availableBudget(input: {
       const leftCents = budgetCents - spentCents;
       return { name: budget.name || account.name, period: label(months), budgetCents, spentCents, leftCents, wouldExceed: (input.addingCents || 0) > leftCents };
     }
-    const result = computeBudgetActual(budget, input.accounts, transactions, [{ id: 'period', label: reportWords.t('availableBudget.period'), startDate: `${months[0]}-01`, endDate: lastDay(months[months.length - 1]) }]);
+    const result = computeBudgetActual(budget, input.accounts, transactions, [{ id: 'period', label: reportWords.t('availableBudget.period'), startDate: `${months[0]}-01`, endDate: lastDay(months[months.length - 1]) }], input.homeCurrency);
     if (!result) continue;
     const spentCents = result.columns[0].actualCents;
     const leftCents = budgetCents - spentCents;

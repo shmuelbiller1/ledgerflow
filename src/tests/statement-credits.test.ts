@@ -23,7 +23,7 @@ const credits = [
 
 describe('statement with credits (L-160)', () => {
   test('a credit before the period lowers the opening balance; a refunded credit in the period nets to nothing', () => {
-    const s = computeStatement(acme, invoices, [], payments, '2026-03-01', '2026-03-31', 'customer', credits);
+    const s = computeStatement(acme, invoices, [], payments, '2026-03-01', '2026-03-31', 'customer', credits, 'USD');
     assert.equal(s.openingBalanceCents, 100000 - 20000);
     assert.deepEqual(s.entries.map(e => [e.reference, e.type, e.amountCents, e.runningBalanceCents]), [
       ['INV-2', 'Invoice', 50000, 130000],
@@ -34,7 +34,7 @@ describe('statement with credits (L-160)', () => {
   });
 
   test('the closing balance matches the Customer Balance Summary', () => {
-    const s = computeStatement(acme, invoices, [], payments, '2026-01-01', '2026-12-31', 'customer', credits);
+    const s = computeStatement(acme, invoices, [], payments, '2026-01-01', '2026-12-31', 'customer', credits, 'USD');
     const [row] = computeCustomerBalanceSummary([acme], invoices, payments, credits, 'USD', '2026-12-31');
     assert.equal(s.endingBalanceCents, 70000);
     assert.equal(row.balanceCents, s.endingBalanceCents);
@@ -45,14 +45,14 @@ describe('statement with credits (L-160)', () => {
     const power = makeVendor({ id: 'v1', name: 'Power Co' });
     const bills = [makeBill({ id: 'b1', number: 'B-1', vendorId: 'v1', amountCents: 40000, date: '2026-02-01', status: 'approved' })];
     const vcs = [makeVendorCredit({ id: 'vc1', number: 'VC-1', vendorId: 'v1', amountCents: 5000, remainingCents: 5000, date: '2026-02-10', status: 'open' })];
-    const s = computeStatement(power, [], bills, [], '2026-01-01', '2026-12-31', 'vendor', vcs);
+    const s = computeStatement(power, [], bills, [], '2026-01-01', '2026-12-31', 'vendor', vcs, 'USD');
     assert.equal(s.endingBalanceCents, 35000);
     const [row] = computeVendorBalanceSummary([power], bills, [], vcs, 'USD', '2026-12-31');
     assert.equal(row.balanceCents, 35000);
   });
 
   test('without credits passed, the statement is as before', () => {
-    const s = computeStatement(acme, invoices, [], payments, '2026-01-01', '2026-12-31', 'customer');
+    const s = computeStatement(acme, invoices, [], payments, '2026-01-01', '2026-12-31', 'customer', undefined, 'USD');
     assert.equal(s.endingBalanceCents, 90000);
   });
 });

@@ -289,5 +289,7 @@
   "profitAndLossView.expenses": "הוצאות",
   "profitAndLossView.income": "הכנסות",
   "profitAndLossView.profitLoss": "רווח והפסד",
-  "pivotSheet.setWorkspaceCurrencyFirst": "הגדירו את מטבע סביבת העבודה לפני בניית הדוח או המסמך: הסכומים נשמרים במטבע הזה."
+  "pivotSheet.setWorkspaceCurrencyFirst": "הגדירו את מטבע סביבת העבודה לפני בניית הדוח או המסמך: הסכומים נשמרים במטבע הזה.",
+  "pivotSheetView.eachLineStillCountsOnce": "כל שורה עדיין נספרת פעם אחת בסיכומים.",
+  "pivotSheetView.addLowerLevelsIntoOnes": "הוספת הרמות הנמוכות לרמות שמעליהן"
 }

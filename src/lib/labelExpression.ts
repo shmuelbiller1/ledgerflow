@@ -141,9 +141,11 @@ export function formatLabelExpression(expr: LabelExpression): string {
     .join(';');
 }
 
-/** The older one-label form (`labelDimension` + `labelValue`, the screens' single filter) as an expression. */
-export function singleLabelExpression(filter: { dimensionId: string; value: string } | null | undefined): LabelExpression | null {
-  return filter && filter.dimensionId && filter.value ? { clauses: [{ dimensionId: filter.dimensionId, values: [filter.value] }] } : null;
+type ScreenLabel = { dimensionId: string; value: string; beneath?: boolean };
+/** The screens' filter (`labelDimension` + `labelValue`, and the labels a person added beside it) as an expression. */
+export function singleLabelExpression(filter: (ScreenLabel & { and?: readonly ScreenLabel[] }) | null | undefined): LabelExpression | null {
+  if (!filter || !filter.dimensionId || !filter.value) return null;
+  return { clauses: [filter, ...(filter.and || [])].map(f => ({ dimensionId: f.dimensionId, values: [f.value], ...(f.beneath ? { beneath: true } : {}) })) };
 }
 
 export interface LabelCatalog {

@@ -154,5 +154,8 @@
   "txFilters.validationFailedExplicitHomeCurrency2": "האימות נכשל: השורות המפורשות במטבע הבסיס אינן מאוזנות ({netHome} סנט)",
   "txFilters.validationFailedLinesBalanceForeign": "האימות נכשל: השורות מאוזנות במטבע הזר אבל שונות ב־{residual} סנט במטבע הבסיס (שערים שונים) — הוסיפו שורה של הפרשי שער",
   "typedEntryPlan.whichAccountNoRuleHistory": "לאיזה חשבון שייך \"{description}\"? אין עדיין כלל או היסטוריה שקובעים.{partly}",
-  "zips.notRelativeFileNamePack": "\"{trimmed}\" אינו שם קובץ יחסי עבור החבילה."
+  "zips.notRelativeFileNamePack": "\"{trimmed}\" אינו שם קובץ יחסי עבור החבילה.",
+  "askBooks.or": "{first} או {last}",
+  "askBooks.noAccountCalledDidYou": "אין חשבון בשם {said}. האם הכוונה לחשבון {near}? {ask}",
+  "askBooks.noAccountCalled": "אין חשבון בשם {said}. {ask}"
 }

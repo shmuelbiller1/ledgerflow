@@ -3,6 +3,7 @@ import { ChevronDown, Compass, Plus } from 'lucide-react';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { recentWorkspaceIds, rememberWorkspace, switcherRows } from '../../lib/workspaceSwitcher';
 import { cn } from '../../lib/utils';
+import { shouldShowChoice } from '../../lib/singleChoice';
 
 import { BRAND_NAME } from '../../config/brand';
 import { layoutWords } from '../../locales/areas/layout';
@@ -23,6 +24,8 @@ export default function WorkspaceSwitcher({ onSelect, onNewWorkspace }: { onSele
   const rootRef = useRef<HTMLDivElement>(null);
   const rows = useMemo(() => (open ? switcherRows(workspaces, { uid, query, recent: recentWorkspaceIds(), currentId }) : []), [open, workspaces, uid, query, currentId]);
   const current = workspaces.find(w => w.id === currentId);
+  // EASY-5: hide a choice when there is only one workspace. No dropdown, no switcher list.
+  const showChoice = shouldShowChoice(workspaces);
 
   useEffect(() => {
     if (!open) return;
@@ -44,6 +47,24 @@ export default function WorkspaceSwitcher({ onSelect, onNewWorkspace }: { onSele
     else if (e.key === 'Escape') { e.preventDefault(); setOpen(false); }
   };
 
+  if (!showChoice) {
+    return <div className="w-full space-y-1">
+      <div className="w-full min-h-11 flex items-center gap-3 rounded-lg" aria-label={t('workspaceSwitcher.currentWorkspace')}>
+        <span className="w-8 h-8 rounded-lg bg-[var(--brass-soft)] border border-[var(--brass-line)] flex items-center justify-center text-[var(--brass-text)] shrink-0 shadow-sm">
+          <Compass aria-hidden="true" size={18} />
+        </span>
+        <span className="flex-1 overflow-hidden">
+          <span className="block text-sm font-bold text-[var(--text)] tracking-tight leading-none truncate"><bdi>{current?.name || `${BRAND_NAME}`}</bdi></span>
+        </span>
+      </div>
+      {onNewWorkspace && (
+        <button type="button" onClick={onNewWorkspace}
+          className="w-full min-h-11 flex items-center gap-2 rounded-lg px-2 text-xs text-[var(--muted)] hover:bg-[var(--elevated)] hover:text-[var(--text)]">
+          <Plus aria-hidden="true" size={14} /> {t('workspaceSwitcher.newWorkspace')}
+        </button>
+      )}
+    </div>;
+  }
   return (
     <div ref={rootRef} className="w-full relative">
       <button type="button" aria-haspopup="listbox" aria-expanded={open} onClick={() => { setOpen(o => !o); setActive(0); }}

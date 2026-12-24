@@ -25,10 +25,11 @@ export interface HealthCheckReport {
 export function buildHealthCheckReport(
   transactions: Transaction[],
   bankLines: BankStatementLine[],
+  homeCurrency: string | undefined,
 ): HealthCheckReport {
   let trialBalanceNet = 0;
   transactions.filter(isPostable).forEach(t => {
-    t.lines?.forEach(l => { trialBalanceNet += lineAmount(l, t); });
+    t.lines?.forEach(l => { trialBalanceNet += lineAmount(l, t, homeCurrency); });
   });
 
   const uncategorized = transactions.filter(t =>

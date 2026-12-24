@@ -18,7 +18,7 @@ import { assertWorkspaceActiveForCommand, CommandRefusal, runCommandAfterCommit,
 import { commandRegistry } from './defaultRegistry';
 import type { CommandExecutionOutcome } from './types';
 import { requestPayloadHash } from '../utils/idempotency';
-import { assertDraftOrder, rebuildDraft, saveDraftStep, stepFailure, type ReviewActor } from './sandboxRebuild';
+import { assertDraftOrder, rebuildDraft, saveDraftStep, saveDraftStepOrQuestion, stepFailure, type ReviewActor } from './sandboxRebuild';
 import { replayReviewedStep, safeSandboxInverse, stepCommand, stepRisk } from './sandboxStepCommands';
 import type { CommandRisk } from './types';
 
@@ -534,7 +534,7 @@ export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxR
           // each entry allocates its own new record ids: the slot map is per step, so two entries of the
           // same command never propose the same new document id
           try {
-            const drafted = await saveDraftStep(phase, actor, step, new Map());
+            const drafted = await (draftId ? saveDraftStepOrQuestion : saveDraftStep)(phase, actor, step, new Map());
             if (submittedApp) Object.assign(drafted.preview, submittedApp, draftId ? { submittedDraft: draftId } : {});
             await saveStep(phase.runner, id, drafted);
           } catch (err) {

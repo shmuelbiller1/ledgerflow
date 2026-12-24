@@ -1,4 +1,7 @@
 import PinnedPagesBar from '../../components/layout/PinnedPagesBar';
+import Breadcrumbs from '../../components/layout/Breadcrumbs';
+import ScreenHelpHeader from '../../components/support/ScreenHelpHeader';
+import { useMostUsedTracker } from '../../hooks/useMostUsedTracker';
 import type { AppTab, FilterCriteria } from '../../types';
 import React, { Suspense } from 'react';
 import { cn, getLocalDateISO } from '../../lib/utils';
@@ -21,6 +24,7 @@ import { useUIStore } from '../../stores/useUIStore';
 
 import ConnectionBanner from '../../components/platform/ConnectionBanner';
 import DataStatusBar from '../../components/layout/DataStatusBar';
+import MovedBooksBanner from '../../components/layout/MovedBooksBanner';
 import PendingDeletionBanner from '../../components/layout/PendingDeletionBanner';
 import LedgerBackupReminder from '../../components/platform/LedgerBackupReminder';
 
@@ -44,6 +48,7 @@ const FloatingAssistant = createRetryableLazy(() => import('../../components/int
 export function RootLayout() {
   const t = useArea(layoutWords);
   const { handleAction } = useCommandDispatcher();
+  useMostUsedTracker();
   useServerOpeningSync(); // L-123 step 3b: the server's balances behind computedAccounts
   const txActions = useTransactionActions();
   const ai = useAIActions();
@@ -172,8 +177,23 @@ export function RootLayout() {
         <ConnectionBanner />
         <LedgerBackupReminder />
         <PendingDeletionBanner />
+        <MovedBooksBanner />
         <DataStatusBar />
         {!isFocusMode && <Header onLogout={handleLogout} onLoginPrompt={handleLoginPrompt} />}
+        {!isFocusMode && (
+          <div className="flex min-h-11 shrink-0 items-center gap-2 border-b border-[var(--line)] bg-[var(--surface)] px-2 lg:px-4">
+            <Breadcrumbs />
+            <div className="ms-auto shrink-0">
+              <ScreenHelpHeader activeTab={activeTab as string} />
+            </div>
+          </div>
+        )}
+        {/* Focus mode hides the header rows but keeps contextual Help reachable. */}
+        {isFocusMode && (
+          <div className="flex min-h-11 shrink-0 items-center justify-end border-b border-[var(--line)] bg-[var(--surface)] px-2 lg:px-4">
+            <ScreenHelpHeader activeTab={activeTab as string} />
+          </div>
+        )}
         {!isFocusMode && <PinnedPagesBar />}
         {!isFocusMode && <ModuleSubNav activeTab={activeTab as unknown as string} onTabChange={setActiveTab as unknown as (tabId: string) => void} />}
         

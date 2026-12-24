@@ -154,5 +154,8 @@
   "txFilters.validationFailedExplicitHomeCurrency2": "Validation Failed: explicit home-currency lines do not balance ({netHome} cents)",
   "txFilters.validationFailedLinesBalanceForeign": "Validation Failed: the lines balance in the foreign currency but differ by {residual} cents in the home currency (different rates) — add an exchange-difference line",
   "typedEntryPlan.whichAccountNoRuleHistory": "Which account is \"{description}\"? No rule or history says yet.{partly}",
-  "zips.notRelativeFileNamePack": "\"{trimmed}\" is not a relative file name for the pack."
+  "zips.notRelativeFileNamePack": "\"{trimmed}\" is not a relative file name for the pack.",
+  "askBooks.or": "{first} or {last}",
+  "askBooks.noAccountCalledDidYou": "No account is called {said}. Did you mean {near}? {ask}",
+  "askBooks.noAccountCalled": "No account is called {said}. {ask}"
 }

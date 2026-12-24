@@ -17,7 +17,7 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { recentWorkspaceIds, rememberWorkspace, switcherRows } from '../../lib/workspaceSwitcher';
 import { parseNaturalLanguageEntry, ParsedCommandIntent } from '../../lib/algorithms/nl-parser';
 import { useShallow } from 'zustand/react/shallow';
-import { DimensionNode } from '../../types';
+import type { DimensionNode, Transaction } from '../../types';
 import { getLocalDateISO, resolveAccountName, formatCurrency } from '../../lib/utils';
 import { useTransactionActions } from '../../hooks/useTransactionActions';
 import { useEntityOperations } from '../../hooks/useEntityOperations';
@@ -26,15 +26,22 @@ import { useTimeout } from '../../hooks/useTimeout';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useDialog } from '../../hooks/useDialog';
 import { focusOnMount } from '../../lib/focusOnMount';
-import { pageIndex, searchPages } from '../../config/pageIndex';
-import { pageKey, type PinnedPage } from '../../lib/pinnedPages';
+import { type PinnedPage } from '../../lib/pinnedPages';
+import { featureCatalog, featureAreaLabel } from '../../lib/featureCatalog';
+import { searchFeatures } from '../../lib/featureSearch';
+import { canUseFeature, guidanceFor, runFeatureAction } from '../../lib/featureActions';
+import { moduleOfTab, isModuleOn } from '../../lib/modules';
+import { featureSearch } from '../../locales/areas/featureSearch';
+import { useArea } from '../../locales/useArea';
+import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { inBackground } from '../../lib/inBackground';
 import { isCollectionCapped } from '../../lib/ledgerCollections';
 import { fitsTypedEntry, planTypedEntry } from '../../lib/typedEntryPlan';
 import { useBankRules } from '../../hooks/useBankRules';
 import { lineLabelText } from '../../lib/dimensionUtils';
 import { layoutWords } from '../../locales/areas/layout';
-import { useArea } from '../../locales/useArea';
+import { createLabelSearch, readLabelAsks } from '../../lib/labelSearch';
+import { useLabelCatalog } from '../../hooks/useLabelCatalog';
 
 interface CommandPaletteProps {
   isOpen: boolean;
@@ -65,6 +72,7 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
   })));
   useLedgerCollections('bills', 'customers', 'invoices', 'vendors', 'recurring', 'inventory', 'bankLines');
   const numbered = useNumberedRecords();
+  const labelCatalog = useLabelCatalog();
   const exactMatches = useMemo(() => exactDocumentMatches(numbered, query), [numbered, query]);
   const recentRecords = useRecentRecordsStore(state => state.records);
   const { handleQuickAdd } = useTransactionActions();
@@ -166,7 +174,9 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
   const workspaces = useAuthStore(s => s.workspaces);
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
   const switcherUid = useAuthStore(s => s.user?.uid || '');
-  const pages = useMemo(() => pageIndex(language, { developerMode, modules, isAdmin }), [language, developerMode, modules, isAdmin]);
+  const role = useCurrentRole();
+  const ft = useArea(featureSearch);
+  const catalog = featureCatalog({ language, developerMode, modules, isOwner: isAdmin, role });
 
   // Map commands to the currently active UI language
   const localizedCommands = React.useMemo(() => {
@@ -201,9 +211,10 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
   const dataResults = useMemo(() => {
     if (!query || query.length < 2) return [];
     
-    const lowerQ = normalizeSearchText(query);
+    // `property:house-1 gas`: the label asked for, and the other words, as the entries' own search box reads them
+    const { asks, rest } = readLabelAsks(normalizeSearchText(query), labelCatalog.dimensions);
     const results: PaletteResult[] = [];
-    const searchTerms = lowerQ.split(' ').filter(t => t.length > 0);
+    const searchTerms = rest.split(' ').filter(t => t.length > 0);
 
     // Helper to check if all search terms match a string
     const match = (str?: string) => {
@@ -222,16 +233,15 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
     const dimensionNodes: DimensionNode[] = useLedgerStore.getState().dimensionNodes || [];
     const accounts = useLedgerStore.getState().accounts;
     
-    // Check if the query matches a DimensionNode
-    const matchedDimensionNodes = dimensionNodes.filter((n: DimensionNode) => 
-      match(n.id) || match(n.description) || matchArray(n.aliases)
-    ).map((n: DimensionNode) => n.id);
+    // #1319 LAB-1, 2: an entry is found by its labels, the values above them and its split shares (labelSearch.ts)
+    const labelSearch = createLabelSearch(dimensionNodes);
+    const labelled = (entry: Pick<Transaction, 'lines'>) => searchTerms.length > 0 && searchTerms.every(term => labelSearch.finds(entry, term));
 
     // 1. Transactions
     ledger.transactions.filter(isPostable).forEach(t => {
-      const hasMatchedDim = t.dimensions && matchedDimensionNodes.length > 0 && Object.values(t.dimensions).some(val => matchedDimensionNodes.includes(val as string));
+      if (asks.length && !labelSearch.meets(t, asks)) return;
       
-      if (match(t.description) || matchArray(t.tags) || match(t.payee) || match(t.id) || hasMatchedDim) {
+      if (match(t.description) || matchArray(t.tags) || match(t.payee) || match(t.id)) {
         const absAmount = baseAbsoluteTotal(t, booksCurrency);
         results.push({
           id: `tx-${t.id}`,
@@ -247,8 +257,7 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
         // Search inside lines
         for (const line of t.lines) {
           const accName = resolveAccountName(accounts, line.accountId, line.accountName);
-          const lineHasMatchedDim = line.dimensions && matchedDimensionNodes.length > 0 && Object.values(line.dimensions).some(val => matchedDimensionNodes.includes(val as string));
-          if (match(line.description) || match(accName) || matchArray(line.tags) || match(lineLabelText(line, 'project', dimensionNodes)) || match(lineLabelText(line, 'class', dimensionNodes)) || match(lineLabelText(line, 'location', dimensionNodes)) || lineHasMatchedDim) {
+          if (match(line.description) || match(accName) || matchArray(line.tags) || labelled({ ...t, lines: [line] })) {
             const amount = lineAmount(line, t, booksCurrency);
             results.push({
               id: `tx-line-${t.id}-${line.accountId}`,
@@ -265,6 +274,9 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
         }
       }
     });
+
+    // only entries carry labels: a search for one has no other answers
+    if (asks.length) return results.slice(0, 50);
 
     // 1.5. Dimension Nodes
     dimensionNodes.forEach((node: DimensionNode) => {
@@ -391,7 +403,7 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
     });
 
     return results.slice(0, 50); // Limit to top 50 results
-  }, [query, ledger.transactions, ledger.projects, ledger.customers, ledger.vendors, ledger.accounts, ledger.invoices, ledger.bills, ledger.inventory, booksCurrency, words]);
+  }, [query, labelCatalog, ledger.transactions, ledger.projects, ledger.customers, ledger.vendors, ledger.accounts, ledger.invoices, ledger.bills, ledger.inventory, booksCurrency, words]);
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
@@ -432,14 +444,23 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
 
   const recentResults: PaletteResult[] = query.trim() ? [] : recentRecords.map(record => ({ id: `recent-${record.type}-${record.id}`, type: 'recent', label: recentRecordLabel(record, ledger), category: words('commandPalette.recentItems'), record, icon: <FileText aria-hidden="true" size={16} /> }));
 
-const pageResults: PaletteResult[] = useMemo(() => (query.trim().length < 2 ? [] : searchPages(pages, query).slice(0, 8).map(p => ({
-    id: `page-${pageKey(p.page)}${p.disabledModuleId ? `-${p.disabledModuleId}` : ''}`,
-    type: 'page',
-    label: p.disabledModuleId ? p.label : words('commandPalette.go', { label: p.label }),
-    category: p.disabledModuleId ? words('commandPalette.modulesTurnSettings') : words('commandPalette.pages'),
-    payload: p.page,
-    icon: <ArrowRight aria-hidden="true" size={16} />,
-  }))), [pages, query, words]);
+const pageResults: PaletteResult[] = useMemo(() => {
+    if (query.trim().length < 2) return [];
+    return searchFeatures(query, catalog, { language, limit: 12 }).map(result => {
+      const entry = result.entry;
+      const name = entry.labels[language] || entry.labels.en || entry.id;
+      const category = entry.disabledModuleId ? words('commandPalette.modulesTurnSettings') : featureAreaLabel(entry.area, language);
+      const icon = <ArrowRight aria-hidden="true" size={16} />;
+      if (entry.actionId && entry.availability === 'available') {
+        return { id: `feature-${entry.id}`, type: 'feature-action', label: entry.kind === 'page' ? words('commandPalette.go', { label: name }) : name, category, actionId: entry.actionId, payload: entry, icon };
+      }
+      if (entry.availability === 'available' && entry.page) {
+        return { id: `page-${entry.id}`, type: 'page', label: words('commandPalette.go', { label: name }), category, payload: entry.page, icon };
+      }
+      const note = entry.availability === 'module-off' ? '' : entry.availability === 'permission-limited' ? ` · ${ft('search.permissionLimited')}` : ` · ${ft('search.developerOnly')}`;
+      return { id: `feature-${entry.id}`, type: 'feature-guidance', label: `${name}${note}`, category: entry.disabledModuleId ? words('commandPalette.modulesTurnSettings') : featureAreaLabel(entry.area, language), payload: entry, icon };
+    });
+  }, [catalog, query, language, ft, words]);
 
   // K-34: "Switch to …" for the workspaces the person belongs to
   const workspaceResults: PaletteResult[] = useMemo(() => (query.trim().length < 1 || workspaces.length < 2 ? [] : switcherRows(workspaces, { uid: switcherUid, query, recent: recentWorkspaceIds(), currentId: currentWorkspaceId })
@@ -463,6 +484,26 @@ const pageResults: PaletteResult[] = useMemo(() => (query.trim().length < 2 ? []
     }
     if (item.type === 'page') {
       useUIStore.getState().goToPage(item.payload as PinnedPage);
+      setQuery('');
+      onClose();
+      return;
+    }
+    if (item.type === 'feature-guidance') {
+      const guidance = guidanceFor(item.payload as import('../../lib/featureSearch').FeatureEntry);
+      if (guidance) useUIStore.getState().goToPage(guidance);
+      setQuery('');
+      onClose();
+      return;
+    }
+    if (item.type === 'feature-action') {
+      const entry = item.payload as import('../../lib/featureSearch').FeatureEntry;
+      if (canUseFeature(entry, { modules, isOwner: isAdmin, developerMode, role }, moduleOfTab, isModuleOn) && entry.actionId && runFeatureAction(entry.actionId)) {
+        setQuery('');
+        onClose();
+        return;
+      }
+      const guidance = guidanceFor(entry);
+      if (guidance) useUIStore.getState().goToPage(guidance);
       setQuery('');
       onClose();
       return;

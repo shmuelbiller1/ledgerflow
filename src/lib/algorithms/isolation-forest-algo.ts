@@ -1,3 +1,4 @@
+import { baseAbsoluteTotal } from '../txFilters';
 import type { AlgoResultRow } from './types';
 import { AlgorithmDefinition } from './types';
 import { IsolationForest } from '../algorithms';
@@ -42,7 +43,7 @@ export const ISOLATION_FOREST_ALGO: AlgorithmDefinition = {
 
     // Convert transactions to feature vectors: [amountCents, categoryHash, lineCount]
     const points: number[][] = transactions.map(tx => {
-      const amount = Math.abs(tx.totalAmountCents || 0);
+      const amount = baseAbsoluteTotal(tx, ctx.reportingCurrency);
       const firstLineAccId = tx.lines?.[0]?.accountId || '';
       const acc = accounts.find(a => a.id === firstLineAccId);
       const catHash = hashCategory(acc?.category || acc?.type || 'Uncategorized');
@@ -68,7 +69,7 @@ export const ISOLATION_FOREST_ALGO: AlgorithmDefinition = {
           date: tx.date,
           description: tx.description || insightWords.t('isolationForestAlgo.transaction'),
           account: acc?.name || insightWords.t('isolationForestAlgo.generalLedger'),
-          amount: formatCurrency(tx.totalAmountCents, ctx.reportingCurrency),
+          amount: formatCurrency(baseAbsoluteTotal(tx, ctx.reportingCurrency), ctx.reportingCurrency),
           isolationScore: score.toFixed(3),
           reason: score >= 0.8 ? insightWords.t('isolationForestAlgo.severeStructuralAnomaly') : insightWords.t('isolationForestAlgo.moderateDimensionDeviation')
         });

@@ -248,12 +248,12 @@ export function entryBelongsToLoan(loan: Pick<Loan, 'id' | 'reference'>, tx: { m
  * Entries made by hand without the loan's reference are visible in the account, not here — which
  * is exactly why the screen shows both numbers side by side.
  */
-export function loanLedgerCents(loan: Pick<Loan, 'id' | 'reference' | 'liabilityAccountId'>, transactions: Transaction[]): number {
+export function loanLedgerCents(loan: Pick<Loan, 'id' | 'reference' | 'liabilityAccountId'>, transactions: Transaction[], homeCurrency: string | undefined): number {
   let sum = 0;
   for (const tx of transactions || []) {
     if (!entryBelongsToLoan(loan, tx)) continue;
     for (const transactionLine of tx.lines || []) {
-      if (transactionLine.accountId === loan.liabilityAccountId) sum += lineAmount(transactionLine, tx);
+      if (transactionLine.accountId === loan.liabilityAccountId) sum += lineAmount(transactionLine, tx, homeCurrency);
     }
   }
   // a settled loan owes exactly nothing, not "minus zero"

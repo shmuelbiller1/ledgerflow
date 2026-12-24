@@ -73,8 +73,8 @@ export const TransferModal: React.FC<TransferModalProps> = ({
   // Detected candidates
   const candidates = useMemo(() => {
     if (!isOpen) return [];
-    return detectPotentialTransfers(transactions, accounts, 4);
-  }, [isOpen, transactions, accounts]);
+    return detectPotentialTransfers(transactions, accounts, currentWorkspace?.currency, 4);
+  }, [isOpen, transactions, accounts, currentWorkspace?.currency]);
 
   if (!isOpen) return null;
 

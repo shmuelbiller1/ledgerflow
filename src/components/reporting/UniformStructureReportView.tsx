@@ -151,11 +151,11 @@ export default function UniformStructureReportView({
     for (const tx of scoped.transactions) {
       if (!isPostable(tx) || !tx.date || tx.date >= yearStart) continue;
       count += 1;
-      const text = [tx.id, tx.date, (tx as { updatedAt?: unknown }).updatedAt ?? '', (tx.lines ?? []).map(line => [line.accountId, lineAmount(line, tx)].join(':')).join(',')].join('~');
+      const text = [tx.id, tx.date, (tx as { updatedAt?: unknown }).updatedAt ?? '', (tx.lines ?? []).map(line => [line.accountId, lineAmount(line, tx, baseCurrency)].join(':')).join(',')].join('~');
       for (let i = 0; i < text.length; i += 1) hash = (Math.imul(hash, 31) + text.charCodeAt(i)) | 0;
     }
     return [count, (hash >>> 0).toString(36)].join('.');
-  }, [scoped.transactions, year]);
+  }, [scoped.transactions, year, baseCurrency]);
   const priorEntryBalances = usePriorEntryBalances(currentWorkspaceId, year, !isGuest, priorStamp);
   const addressLine = workspace?.branding?.address;
   const raw = { transactions, accounts, invoices, bills, creditNotes, vendorCredits, payments, inventory };

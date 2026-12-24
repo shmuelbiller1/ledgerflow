@@ -12,6 +12,8 @@ import { reportWords } from '../locales/areas/report-words';
  * lines come back with their own amounts, so a caller multiplies by `sign` to show what the reader
  * sees.
  */
+import { formatLabelExpression, singleLabelExpression } from './labelExpression';
+import type { ReportLabelFilterValue } from './reportLabelScope';
 /** N-12: the filter that made a report figure. The lines come back from the full history. */
 export interface ExplainRequest {
   accountIds: string[];
@@ -25,7 +27,7 @@ export interface ExplainRequest {
   /** how the report names the filter, e.g. "1 Mar – 31 Mar 2026" */
   label?: string;
   /** CB-25: only lines with this value of a label ("Unassigned": lines without one) */
-  labelFilter?: { dimensionId: string; value: string };
+  labelFilter?: ReportLabelFilterValue;
 }
 
 /** One posted line behind a figure. */
@@ -65,7 +67,9 @@ export function buildExplainBody(
     ...(request.startDate ? { startDate: request.startDate } : {}),
     ...(request.endDate ? { endDate: request.endDate } : {}),
     ...(request.labelFilter
-      ? { labelDimension: request.labelFilter.dimensionId, labelValue: request.labelFilter.value }
+      ? request.labelFilter.and?.length || request.labelFilter.beneath
+        ? { labels: formatLabelExpression(singleLabelExpression(request.labelFilter)!) }
+        : { labelDimension: request.labelFilter.dimensionId, labelValue: request.labelFilter.value }
       : {}),
   });
 }

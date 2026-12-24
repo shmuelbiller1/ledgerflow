@@ -402,5 +402,6 @@
   "importDuplicateChoices.imported": "Imported {created} {noun}.",
   "yearEndArchive.serverMakesAbout10Pdf": "{progress}: the server makes about 10 PDF batches a minute, waiting to continue…",
   "receiptActions.saleReceiptSavedPaid": "Sale receipt {number} saved and paid",
-  "receiptActions.saleReceiptSavedPaid2": "Sale receipt saved and paid"
+  "receiptActions.saleReceiptSavedPaid2": "Sale receipt saved and paid",
+  "iifImport.classHiddenQuickbooksSoNot": "the class \"{className}\" is hidden in QuickBooks, so it is not added."
 }

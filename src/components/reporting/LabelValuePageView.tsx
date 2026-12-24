@@ -1,3 +1,4 @@
+import { baseAbsoluteTotal } from '../../lib/txFilters';
 import { useEffect, useState } from 'react';
 import { fetchProfitByLabel } from '../../lib/profitByLabelFetch';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -5,7 +6,9 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useUIStore } from '../../stores/useUIStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { displayDimensionName } from '../../lib/dimensionUtils';
-import { formatCurrency, formatDate, getLocalDateISO } from '../../lib/utils';
+import { formatDate, getLocalDateISO } from '../../lib/utils';
+import { useReportMoney } from '../../hooks/useReportMoney';
+import { labelCurrency } from '../../lib/currencyDefaults';
 import { calculateAmountDue } from '../../lib/documentMath';
 import { labelValueView } from '../../lib/labelValuePage';
 import { useReportText, fill } from './useReportText';
@@ -45,10 +48,12 @@ export default function LabelValuePageView() {
   const valueId = values.some(v => v.id === value) ? value : values[0]?.id || '';
   const node = values.find(v => v.id === valueId);
   const currency = workspace?.currency || openBooksCurrency();
+  const today = getLocalDateISO();
+  // ANY-9: a label value with a currency of its own is shown in it at first
+  const formatCurrency = useReportMoney({ asOf: today, suggested: node && labelCurrency(node, nodes)?.currency });
   const money = (c: number) => formatCurrency(c, currency);
   const view = labelValueView({ label: labelId, value: valueId, transactions: transactions || [], invoices: invoices || [], bills: bills || [] });
 
-  const today = getLocalDateISO();
   const key = workspace && labelId && valueId ? new URLSearchParams({ workspaceId: workspace.id, dimensionId: labelId, startDate: `${today.slice(0, 4)}-01-01`, endDate: today }).toString() : '';
   const [profit, setProfit] = useState<{ key: string; valueId: string; netIncome?: number; error?: string } | null>(null);
   useEffect(() => {
@@ -97,7 +102,7 @@ export default function LabelValuePageView() {
               rows={view.openBills.map(b => ({ key: b.id, text: `${b.number || b.id} · ${b.vendorName || ''}`, amount: formatCurrency(calculateAmountDue(b), b.currency || currency), open: () => openRecord({ type: 'bill', id: b.id }) }))} />
           </div>
           <RecordList title={reportText('r.last-entries', 'Last entries')} empty={words('labelValuePageView.noPostedEntriesValueYet')}
-            rows={view.entries.map(t => ({ key: t.id, text: `${formatDate(t.date)} · ${t.description}`, amount: money(t.totalAmountCents || 0), open: () => openRecord({ type: 'transaction', id: t.id }) }))} />
+            rows={view.entries.map(t => ({ key: t.id, text: `${formatDate(t.date)} · ${t.description}`, amount: money(baseAbsoluteTotal(t, currency)), open: () => openRecord({ type: 'transaction', id: t.id }) }))} />
         </>
       )}
     </section>

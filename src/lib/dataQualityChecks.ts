@@ -182,7 +182,7 @@ export function missingRequiredLabelEntries(input: {
       description: tx.description || booksWords.t('closePackage.entry'),
       // '' when neither names a currency, so nothing downstream reads it as dollars
       currency: home || tx.currency || '',
-      totalAmountCents: home ? baseAbsoluteTotal(tx, home) : tx.totalAmountCents ?? baseAbsoluteTotal(tx),
+      totalAmountCents: home ? baseAbsoluteTotal(tx, home) : tx.totalAmountCents ?? baseAbsoluteTotal(tx, undefined),
       severity: misses.some(m => refusingDimIds.has(m.dimensionId)) ? 'medium' : 'low',
       missing: misses,
       summary: misses.map(m => booksShared.t('dataChecks.no', { dimensionName: m.dimensionName, accountName: m.accountName })).join('; '),

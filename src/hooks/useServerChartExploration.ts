@@ -30,7 +30,7 @@ export function useServerChartExploration(months: string[], enabled: boolean): {
   const to = enabled && months.length ? monthBoundsISO(`${months[months.length - 1]}-01`).end : undefined;
   const monthInvoices = useMemo(() => (invoices || []).filter(i => (!workspaceId || i.workspaceId === workspaceId) && months.includes((i.date || '').slice(0, 7))), [invoices, workspaceId, months]);
   const loaded = useMemo<ChartExplorationData>(() => ({
-    leaves: from && to ? expenseChartLeaves(accounts, (transactions || []).filter(tx => months.includes((tx.date || '').slice(0, 7))), from, to) : [],
+    leaves: from && to ? expenseChartLeaves(accounts, (transactions || []).filter(tx => months.includes((tx.date || '').slice(0, 7))), from, to, bookCurrency) : [],
     points: invoicePaymentPoints(monthInvoices, bookCurrency),
   }), [accounts, transactions, months, from, to, monthInvoices, bookCurrency]);
   const extraKey = useMemo(() => JSON.stringify([accounts, monthInvoices]), [accounts, monthInvoices]);

@@ -13,6 +13,7 @@ import { usePagedRows } from '../../hooks/usePagedRows';
 import { ShowMoreRows } from '../common/ShowMoreRows';
 import { printElementById } from '../../lib/printRoot';
 import { useReportDates } from '../reporting/useReportDates';
+import { labelFilterScreenWords } from '../../lib/labelFilterRows';
 import { useReportLabelFilter } from '../reporting/ReportLabelFilter';
 import { LabelExpressionError, resolveLabelExpression, scopeTransactionsToExpression, singleLabelExpression } from '../../lib/labelExpression';
 import { isTransactionInDateRange } from '../../lib/txFilters';
@@ -161,7 +162,7 @@ export default function GeneralLedgerView({ startDate: pageStartDate, endDate: p
   const { ledger: wholeLedger, source } = useServerGeneralLedger(startDate, endDate);
   // EU-E4: one label's lines only. Built from the loaded entries, so it is offered only when none are left out
   const capped = useLedgerStore(s => Boolean(s.truncatedCollections?.transactions));
-  const { filter: labelFilter, control: labelControl, dimensions: labelDimensions } = useReportLabelFilter();
+  const { filter: labelFilter, control: labelControl, dimensions: labelDimensions } = useReportLabelFilter({ several: true });
   const allTransactions = useLedgerStore(s => s.transactions);
   const nodes = useLedgerStore(s => s.dimensionNodes);
   // the books' currency: an entry with no stored home amount is converted (and a split line split) in it, as the server does
@@ -209,7 +210,7 @@ export default function GeneralLedgerView({ startDate: pageStartDate, endDate: p
         <div className="hidden print:block">
           <h1 className="text-xl font-bold">{reportText('r.general-ledger', 'General Ledger')}</h1>
           <p className="text-xs">{selectedAccountId === 'all' ? reportText('r.all-accounts', 'All accounts') : accounts.find(a => a.id === selectedAccountId)?.name || reportText('r.account', 'Account')} · {reportDates.periodText(startDate, endDate)}</p>
-          {labelFilter && !capped && <p className="text-xs">{reportText('r.only', 'Only')} {labelFilter.dimensionId} = {labelFilter.value}{reportText('r.opening-balances-not-carried-by-a-label-are-left', '; opening balances not carried by a label are left out.')}</p>}
+          {labelFilter && !capped && <p className="text-xs">{reportText('r.only', 'Only')} {labelFilter.and || labelFilter.beneath ? labelFilterScreenWords(labelFilter, labelDimensions) : `${labelFilter.dimensionId} = ${labelFilter.value}`}{reportText('r.opening-balances-not-carried-by-a-label-are-left', '; opening balances not carried by a label are left out.')}</p>}
         </div>
       <RangeReportSourceNote source={source} testId="general-ledger-source" what={reportText('r.these-balances-and-lines', 'these balances and lines')} />
       {/* Header */}

@@ -1,7 +1,7 @@
 import type { Firestore } from '../db/firestore';
 import { effectiveLockDate } from '../../lib/periodLock';
 import type { LedgerPostContext } from '../../services/ledgerPost/postingCore';
-import type { ChartAccount, DimensionNode, InventoryItem, Invoice, Transaction, Workspace } from '../../types';
+import type { Bill, ChartAccount, DimensionNode, InventoryItem, Invoice, Transaction, Workspace } from '../../types';
 
 /**
  * L-94: what a document's entry builder (postingCore, no browser code) needs, read from the database — the chart,
@@ -85,14 +85,23 @@ export async function loadPostingContext(db: Firestore, input: {
   const otherNotes = [...new Set(ofInvoice.map(tx => tx.metadata?.creditNoteId).filter((id): id is string => typeof id === 'string' && id !== docId))];
   const ofOtherNotes = (await Promise.all(otherNotes.map(async id => (await db.collection('transactions').where('workspaceId', '==', workspaceId).where('metadata.creditNoteId', '==', id).get()).docs
     .map(d => ({ ...d.data(), id: d.id }) as Transaction)))).flat();
+  // a vendor credit carries its bill's labels, its goods leave from where the bill's entry brought them, and it takes
+  // the tax back the way the bill posted it
+  const billId = collection === 'vendorCredits' && typeof document.billId === 'string' ? document.billId : '';
+  const bill = billId ? (await db.collection('bills').doc(billId).get()).data() : undefined;
+  const bills = bill && bill.workspaceId === workspaceId ? [{ ...bill, id: billId } as Bill] : [];
+  const ofBill = bills.length
+    ? (await db.collection('transactions').where('workspaceId', '==', workspaceId).where('metadata.billId', '==', billId).get()).docs.map(d => ({ ...d.data(), id: d.id }) as Transaction)
+    : [];
   const seen = new Set(before.map(tx => tx.id));
-  const invoiceEntries = [...ofInvoice, ...ofOtherNotes].filter(tx => !postedIds.has(tx.id) && !seen.has(tx.id) && (seen.add(tx.id), true));
+  const creditedEntries = [...ofInvoice, ...ofOtherNotes, ...ofBill].filter(tx => !postedIds.has(tx.id) && !seen.has(tx.id) && (seen.add(tx.id), true));
 
   return {
     accounts: chart.docs.map(d => ({ ...d.data(), id: d.id }) as ChartAccount),
     workspaces: [{ ...workspace, id: workspaceId } as Workspace],
-    transactions: [...before, ...invoiceEntries],
+    transactions: [...before, ...creditedEntries],
     invoices,
+    bills,
     inventory,
     dimensionNodes: locNodes.docs.map(d => d.data() as unknown as DimensionNode),
     // the closing date as this user sees it: it dates the reversals of entries in a closed period, and (unless the

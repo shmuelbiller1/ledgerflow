@@ -1,40 +1,63 @@
 import React, { useState } from 'react';
 import { Star } from 'lucide-react';
-import { APP_TABS, isTabVisible, REPORT_TABS_REGISTRY, SETTINGS_TABS_REGISTRY } from '../../config/registry';
+import { APP_TABS, isTabVisible } from '../../config/registry';
 import { pageLabel } from '../../config/pageLabels';
 import { currentPage } from '../../lib/pinnedPages';
-import { bookmarkKey, bookmarkStorageKey, MAX_BOOKMARKS, parseBookmarks, reorderBookmark, validBookmark } from '../../lib/bookmarks';
+import { bookmarkKey, bookmarkStorageKey, MAX_BOOKMARKS, reorderBookmark, validBookmark } from '../../lib/bookmarks';
 import type { Bookmark } from '../../lib/bookmarks';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useUIStore } from '../../stores/useUIStore';
+import { useBookmarks, BOOKMARK_REGISTRY } from '../../hooks/useBookmarks';
+import { featureCatalog } from '../../lib/featureCatalog';
+import { resolveBookmarkTarget } from '../../lib/featureActions';
+import type { FeatureActionId } from '../../lib/featureSearch';
+import { useDragReorder } from '../../hooks/useDragReorder';
+import ButtonOrderNote from '../ui/ButtonOrderNote';
 import { layoutWords } from '../../locales/areas/layout';
 import { useArea } from '../../locales/useArea';
-const registry = { tabs: APP_TABS.map(t => t.id), reports: REPORT_TABS_REGISTRY.map(t => t.id), settings: SETTINGS_TABS_REGISTRY.map(t => t.id) };
+
+const registry = BOOKMARK_REGISTRY;
+
 export default function BookmarksGroup({ expanded }: { expanded: boolean }) {
   const uid = useAuthStore(s => s.user?.uid || 'guest'), workspaceId = useAuthStore(s => s.currentWorkspaceId || 'none');
   return <ScopedBookmarks key={bookmarkStorageKey(uid, workspaceId)} uid={uid} workspaceId={workspaceId} expanded={expanded} />;
 }
+
 function ScopedBookmarks({ uid, workspaceId, expanded }: { uid: string; workspaceId: string; expanded: boolean }) {
   const words = useArea(layoutWords);
-  const storageKey = bookmarkStorageKey(uid, workspaceId);
-  const [pages, setPages] = useState(() => { try { return parseBookmarks(localStorage.getItem(storageKey), registry); } catch { return []; } });
-  const [error, setError] = useState(''), [notice, setNotice] = useState('');
-  const language = useUIStore(s => s.language);
+  const { pages, save, storageError, setStorageError } = useBookmarks();
+  const [notice, setNotice] = useState('');
   const activeTab = useUIStore(s => s.activeTab), activeReportTab = useUIStore(s => s.activeReportTab), activeSettingsTab = useUIStore(s => s.activeSettingsTab);
+  const language = useUIStore(s => s.language);
   const isAdmin = useAuthStore(s => s.isAdmin), developerMode = useUIStore(s => s.developerMode);
   const modules = useAuthStore(s => s.getCurrentWorkspace()?.modules);
   const page = validBookmark(currentPage({ activeTab, activeReportTab, activeSettingsTab }), registry);
   const starred = page && pages.some(p => bookmarkKey(p) === bookmarkKey(page));
+  const catalog = featureCatalog({ language, modules, isOwner: isAdmin, developerMode });
+  const labelFor = (target: Bookmark) => {
+    if (target.action) {
+      const entry = catalog.find(item => item.actionId === target.action);
+      return entry?.labels[language] || entry?.labels.en || target.action;
+    }
+    return pageLabel(target, language);
+  };
+  const canOpen = (target: Bookmark) => {
+    if (target.action) {
+      const tab = target.tab;
+      const appTab = APP_TABS.find(t => t.id === tab);
+      return Boolean(appTab && isTabVisible(appTab, { isOwner: isAdmin, isProMode: false, developerMode, modules, showAll: true }));
+    }
+    const tab = APP_TABS.find(t => t.id === target.tab);
+    return Boolean(tab && isTabVisible(tab, { isOwner: isAdmin, isProMode: false, developerMode, modules, showAll: true }));
+  };
   const current = () => (useAuthStore.getState().user?.uid || 'guest') === uid && (useAuthStore.getState().currentWorkspaceId || 'none') === workspaceId;
-  const canOpen = (target: Bookmark) => { const tab = APP_TABS.find(t => t.id === target.tab); return Boolean(tab && isTabVisible(tab, { isOwner: isAdmin, isProMode: false, developerMode, modules, showAll: true })); };
-  function save(next: Bookmark[]) {
-    if (!current()) return;
-    setPages(next); setError('');
-    try { localStorage.setItem(storageKey, JSON.stringify({ version: 1, pages: next })); }
-    catch { setError(words('bookmarksGroup.browserStorageUnavailableBookmarkChanges')); }
-  }
   function open(target: Bookmark) {
     if (!current() || !canOpen(target)) return;
+    if (target.action) {
+      resolveBookmarkTarget({ actionId: target.action as FeatureActionId });
+      if (window.innerWidth < 1024 && useUIStore.getState().isSidebarOpen) useUIStore.getState().toggleSidebar();
+      return;
+    }
     if (target.tab === 'reports' && target.sub) {
       const url = new URL(window.location.href);
       url.searchParams.set('report', target.sub);
@@ -53,21 +76,41 @@ function ScopedBookmarks({ uid, workspaceId, expanded }: { uid: string; workspac
       else button.focus();
     });
   }
+  function moveTo(id: string, targetId: string, position: 'before' | 'after') {
+    if (!current() || id === targetId) return;
+    const moving = pages.find(p => bookmarkKey(p) === id);
+    if (!moving) return;
+    const without = pages.filter(p => bookmarkKey(p) !== id);
+    const at = without.findIndex(p => bookmarkKey(p) === targetId);
+    if (at < 0) return;
+    const next = [...without];
+    next.splice(at + (position === 'after' ? 1 : 0), 0, moving);
+    save(next);
+  }
   function toggle() {
     if (!page) return;
     if (starred) save(pages.filter(p => bookmarkKey(p) !== bookmarkKey(page)));
     else if (pages.length < MAX_BOOKMARKS) save([...pages, page]);
-    else setError(words('bookmarksGroup.upBookmarksRemoveOneFirst', { maxBookmarks: MAX_BOOKMARKS }));
+    else setStorageError(true);
   }
+  const visible = pages.filter(canOpen);
+  const visibleIds = visible.map(bookmarkKey);
+  const labelOf = (key: string) => { const target = pages.find(p => bookmarkKey(p) === key); return target ? labelFor(target) : key; };
+  const reorder = useDragReorder({
+    ids: visibleIds, labelFor: labelOf, onMove: moveTo,
+    onStep: (id, delta) => { const next = reorderBookmark(pages, id, delta); if (next === pages) return false; save(next); return true; },
+  });
   const label = page ? pageLabel(page, language) : '';
+  const actionLabel = (target: Bookmark) => labelFor(target);
   return <section aria-label={words('bookmarksGroup.bookmarks')} className="min-w-0 space-y-1">
     {expanded && <h2 className="text-xs font-bold">{words('bookmarksGroup.bookmarks')}</h2>}
     <button type="button" disabled={!page} aria-label={words(expanded ? (starred ? 'bookmarksGroup.bookmarkedPage' : 'bookmarksGroup.bookmarkThisPage') : (starred ? 'bookmarksGroup.removeBookmarkFor' : 'bookmarksGroup.bookmarkNamed'), { label })} aria-pressed={Boolean(starred)} onClick={toggle} className="option-state min-h-11 w-full flex items-center gap-2 rounded-lg border border-[var(--line)] px-1 text-[var(--text)]" title={label}><Star size={16} aria-hidden="true" fill={starred ? 'currentColor' : 'none'} />{expanded && <span className="text-xs truncate">{starred ? words('bookmarksGroup.bookmarked') : words('bookmarksGroup.bookmarkPage')}</span>}</button>
     {expanded && pages.length === 0 && <p className="text-xs text-[var(--muted)]">{words('bookmarksGroup.starPageReturnHere')}</p>}
-    {expanded && <ol className="space-y-1">{pages.filter(canOpen).map(page => { const key = bookmarkKey(page), name = pageLabel(page, language), index = pages.findIndex(p => bookmarkKey(p) === key); return <li key={key} className="min-w-0">
-      <button type="button" onClick={() => open(page)} className="min-h-11 w-full text-start text-xs break-words link-affordance rounded-lg px-1" aria-label={words('bookmarksGroup.openBookmark', { name })}>{name}</button>
+    {expanded && <ol className="space-y-1">{visible.map(target => { const key = bookmarkKey(target), name = actionLabel(target), index = pages.findIndex(p => bookmarkKey(p) === key); return <li key={key} className="min-w-0">
+      <button type="button" {...reorder.itemProps(key)} onClick={() => open(target)} className="min-h-11 w-full text-start text-xs break-words link-affordance rounded-lg px-1" aria-label={words('bookmarksGroup.openBookmark', { name })}>{name}</button>
       <div className="flex gap-1"><button type="button" disabled={index === 0} onClick={event => move(key, -1, event.currentTarget, name)} aria-label={words('bookmarksGroup.moveUp', { name })} className="btn-quiet btn-icon border border-[var(--line)]">↑</button><button type="button" disabled={index === pages.length - 1} onClick={event => move(key, 1, event.currentTarget, name)} aria-label={words('bookmarksGroup.moveDown', { name })} className="btn-quiet btn-icon border border-[var(--line)]">↓</button><button type="button" onClick={() => save(pages.filter(p => bookmarkKey(p) !== key))} aria-label={words('bookmarksGroup.removeBookmark', { name })} className="btn-quiet btn-icon border border-[var(--line)]">×</button></div>
     </li>; })}</ol>}
-    {error && <p role="alert" className="text-xs break-words text-[var(--neg)]">{error}</p>}<p role="status" className="sr-only">{notice}</p>
+    {expanded && pages.length > 0 && <ButtonOrderNote listName={words('bookmarksGroup.bookmarks2')} isCustom={false} onReset={() => {}} status={reorder.status} storageError={false} />}
+    {storageError && <p role="alert" className="text-xs break-words text-[var(--neg)]">{words('bookmarksGroup.upBookmarksBrowserStorageUnavailable', { count: MAX_BOOKMARKS })}</p>}<p role="status" className="sr-only">{notice}</p>
   </section>;
 }

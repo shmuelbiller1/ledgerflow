@@ -1,3 +1,4 @@
+import { purchaseTaxClaimable } from '../../lib/tax/purchaseTax';
 import { validateReceiptPayload, mapReceiptToCoordinates, receiptInOtherCurrency, receiptInOwnUnits } from '../../lib/receiptIngestion';
 import { collection, doc } from '../../lib/db/firestore';
 import { db } from '../../firebase';
@@ -280,7 +281,7 @@ export function createImportActions(ctx: ActionContext, posting: PostingHelpers,
         if (worldDim) headerDimensions.world = worldDim.id;
       }
 
-      const debitLines = mapReceiptToCoordinates(data, accounts, engine, headerDimensions);
+      const debitLines = mapReceiptToCoordinates(data, accounts, engine, headerDimensions, !purchaseTaxClaimable(currentWorkspace, { date: data.date }));
 
       if (transactionId) {
         // Attaching receipt to an existing transaction: balance the itemized lines with the settlement leg

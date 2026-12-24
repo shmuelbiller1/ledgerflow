@@ -1,4 +1,6 @@
 import { currencyDigits } from './currencyMinorUnits';
+import { labelFilterWords } from './labelFilterRows';
+import type { ReportLabelFilterValue } from './reportLabelScope';
 import { formatDecimal } from './moneyFormat';
 import { sanitizeCsvCell } from './csv';
 import { importShared } from '../locales/areas/import-shared';
@@ -64,10 +66,9 @@ export function toCsv(headers: CsvValue[], rows: CsvValue[][]): string {
  * exports' "Label filter" row (registry/formatters.ts) — so a filtered file is never read as the whole company's.
  * No filter, no row.
  */
-export function labelFilterCsvRows(width: number, filter: { dimensionId: string; value: string } | null | undefined, dimensions: ReadonlyArray<{ id: string; name?: string }> = []): CsvValue[][] {
+export function labelFilterCsvRows(width: number, filter: ReportLabelFilterValue | null | undefined, dimensions: ReadonlyArray<{ id: string; name?: string }> = []): CsvValue[][] {
   if (!filter) return [];
-  const kind = dimensions.find(d => d.id === filter.dimensionId)?.name || filter.dimensionId;
-  return [['Label filter', `${kind} is ${filter.value}`, ...Array.from({ length: Math.max(0, width - 2) }, () => '')]];
+  return [['Label filter', labelFilterWords(filter, dimensions), ...Array.from({ length: Math.max(0, width - 2) }, () => '')]];
 }
 
 /** Builds the file and starts the download in the browser. */

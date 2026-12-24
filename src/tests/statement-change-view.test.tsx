@@ -61,7 +61,7 @@ test('one scoped read for both periods; failure is retryable and an equal delta 
       const adjusted = response === 'mismatch' ? [...transactions, entry('January adjustment', '2026-01-10', 0, 300), entry('February adjustment', '2026-02-10', 0, 300)] : transactions;
       return Response.json(explainFigure(accounts, adjusted, query));
     }
-    if (url.pathname.endsWith('/profit-and-loss')) return Response.json(computeProfitAndLoss(accounts, transactions, url.searchParams.get('startDate')!, url.searchParams.get('endDate')!));
+    if (url.pathname.endsWith('/profit-and-loss')) return Response.json(computeProfitAndLoss(accounts, transactions, url.searchParams.get('startDate')!, url.searchParams.get('endDate')!, 'USD'));
     return new Response(null, { status: 404 });
   };
   await act(async () => { render(<ProfitAndLoss {...dates} />); });

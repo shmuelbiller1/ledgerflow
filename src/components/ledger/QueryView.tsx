@@ -1,5 +1,7 @@
 import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import React, { useState, useMemo } from 'react';
+import { useLabelCatalog } from '../../hooks/useLabelCatalog';
+import { savedLabelsOf } from '../../lib/labelSearch';
 import { useSavedViewsStore, SavedViewFilter } from '../../stores/useSavedViewsStore';
 import { getAbsoluteTotal } from '../../lib/txFilters';
 import { useServerEntryQuery } from '../../hooks/useServerEntryQuery';
@@ -25,6 +27,7 @@ export default function QueryView() {
   const t = useArea(ledgerWords);
   const reportText = useReportText();
   const { addSavedView } = useSavedViewsStore();
+  const labelCatalog = useLabelCatalog();
 
   const [queryFilter, setQueryFilter] = useState<SavedViewFilter>({
     searchTerm: '',
@@ -140,7 +143,7 @@ export default function QueryView() {
     addSavedView({
       name: savedQueryName,
       description: 'Saved custom ad-hoc ledger query',
-      filter: queryFilter,
+      filter: { ...queryFilter, ...savedLabelsOf(queryFilter.searchTerm || '', labelCatalog) },
       targetTab: 'transactions'
     });
 

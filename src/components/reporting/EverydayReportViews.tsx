@@ -10,6 +10,7 @@ import { balanceEntries, opensFromServer } from '../../lib/serverBalances';
 import { accountBalancesAsOf, paymentPeriodByInvoiceDate } from '../../lib/everydayReports';
 import { validCustomReportPeriod } from '../../lib/reportCustomPeriod';
 import { formatCurrency } from '../../lib/utils';
+import { useReportMoney } from '../../hooks/useReportMoney';
 import { useReportText } from './useReportText';
 import { RowTable } from '../ui/RowTable';
 interface Props { startDate?:string; endDate?:string; asOfDate?:string; compareStartDate?:string; compareEndDate?:string }
@@ -28,14 +29,14 @@ export function AccountBalancesAsOfView({asOfDate='',endDate='',compareEndDate='
   const workspace=useAuthStore(state=>state.currentWorkspaceId),currency=useBookCurrency();
   const truncated=useLedgerStore(state=>state.truncatedCollections),failed=useDataNeedsStore(state=>state.failed);
   const {loading}=useLedgerCollections('accounts','transactions');
-  const date=asOfDate||endDate;
+  const date=asOfDate||endDate,readMoney=useReportMoney({asOf:date});
   const valid=validCustomReportPeriod({startDate:date,endDate:date});
   const compared=validCustomReportPeriod({startDate:compareEndDate,endDate:compareEndDate});
   const scoped=useMemo(()=>({accounts:accounts.filter(row=>!workspace||row.workspaceId===workspace),transactions:transactions.filter(row=>!workspace||row.workspaceId===workspace)}),[accounts,transactions,workspace]);
   // L-123 step 3c: each date reads the server's balances through the oldest loaded day when it is on or after it
   const serverOpening=useLedgerStore(state=>state.serverOpening);
-  const rows=useMemo(()=>valid&&!loading?accountBalancesAsOf(scoped.accounts,balanceEntries(scoped.transactions,serverOpening,date,workspace||undefined),date):[],[valid,loading,scoped,date,serverOpening,workspace]);
-  const previous=useMemo(()=>new Map(compared&&!loading?accountBalancesAsOf(scoped.accounts,balanceEntries(scoped.transactions,serverOpening,compareEndDate,workspace||undefined),compareEndDate).map(row=>[row.id,row.cents]):[]),[compared,loading,scoped,compareEndDate,serverOpening,workspace]);
+  const rows=useMemo(()=>valid&&!loading?accountBalancesAsOf(scoped.accounts,balanceEntries(scoped.transactions,serverOpening,date,workspace||undefined),date,currency):[],[valid,loading,scoped,date,serverOpening,workspace,currency]);
+  const previous=useMemo(()=>new Map(compared&&!loading?accountBalancesAsOf(scoped.accounts,balanceEntries(scoped.transactions,serverOpening,compareEndDate,workspace||undefined),compareEndDate,currency).map(row=>[row.id,row.cents]):[]),[compared,loading,scoped,compareEndDate,serverOpening,workspace,currency]);
   const serverAsOf=useMemo(()=>opensFromServer(scoped.transactions,serverOpening,date,workspace||undefined)?serverOpening.asOf:'',[scoped,serverOpening,date,workspace]);
   const partial=(['accounts','transactions'] as const).some(key=>(isCollectionCapped(truncated,key)&&!(key==='transactions'&&serverAsOf))||failed[key]);
   return <section aria-label={reportText('r.account-balances-as-of-a-date', 'Account balances as of a date')} className="space-y-4 p-4 min-w-0"><h2>{reportText('r.account-balances-as-of', 'Account balances as of')} {date}</h2><p>{reportText('r.uses-the-existing-general-ledger-ending-balance', 'Uses the existing general-ledger ending balance, including opening balances and posted activity through this date. Each account retains its existing normal-balance sign and workspace base currency. The report start date does not reset the balance.')}</p>{serverAsOf&&<p data-testid="balances-asof-source">{reportText('r.balances-include-every-entry-through', 'Balances include every entry through')} {serverAsOf} {reportText('r.as-summed-by-the-server-plus-the-loaded-entries', 'as summed by the server, plus the loaded entries after it.')}</p>}{partial&&<p role="alert">{reportText('r.loaded-ledger-history-is-incomplete-or-failed-th', 'Loaded ledger history is incomplete or failed. These balances are provisional.')}</p>}{loading&&<p role="status">{reportText('r.loading-ledger-records', 'Loading ledger records…')}</p>}{!valid&&<p role="alert">{reportText('r.choose-a-valid-report-end-date', 'Choose a valid report end date.')}</p>}<ReportTableScroll><RowTable
@@ -50,8 +51,8 @@ export function AccountBalancesAsOfView({asOfDate='',endDate='',compareEndDate='
       { header: reportText('r.code', 'Code'), headClassName: "", cell: (row) => row.code },
       { header: reportText('r.account', 'Account'), rowHeader: true, className: "text-start", headClassName: "", cell: (row) => <bdi>{row.name}</bdi> },
       { header: reportText('r.type', 'Type'), headClassName: "", cell: (row) => accountTypes[row.type] ?? row.type },
-      { header: reportText('r.balance', 'Balance'), align: 'right', className: "whitespace-nowrap tabular-nums", headClassName: "", cell: (row) => formatCurrency(row.cents,currency) },
-      compared ? { header: reportText('r.previous-balance-change', 'Previous balance / change'), align: 'right', className: "whitespace-nowrap tabular-nums", cellProps: { dir: "ltr" }, headClassName: "", cell: (row) => (<>{formatCurrency(previous.get(row.id)??0,currency)} / {formatCurrency(row.cents-(previous.get(row.id)??0),currency)}</>) } : false,
+      { header: reportText('r.balance', 'Balance'), align: 'right', className: "whitespace-nowrap tabular-nums", headClassName: "", cell: (row) => readMoney(row.cents,currency) },
+      compared ? { header: reportText('r.previous-balance-change', 'Previous balance / change'), align: 'right', className: "whitespace-nowrap tabular-nums", cellProps: { dir: "ltr" }, headClassName: "", cell: (row) => (<>{readMoney(previous.get(row.id)??0,currency)} / {readMoney(row.cents-(previous.get(row.id)??0),currency)}</>) } : false,
     ]}
   /></ReportTableScroll></section>;
 }

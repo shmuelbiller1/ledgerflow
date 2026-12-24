@@ -21,8 +21,7 @@ const entry = (id: string, currency: string, entryOrigin?: unknown) => ({
 const entries = [entry('typed', 'USD', { via: 'person' }), entry('bank', 'JPY', { via: 'bank_line', from: { kind: 'bankLine', id: 'l1' } }),
   entry('till', 'KWD', { via: 'api', app: 'Till' }), entry('old', 'USD'), entry('odd', 'USD', { via: 'made_up' })];
 const found = (filterCriteria: FilterCriteria) => TransactionQueryEngine.query({
-  normalized: entries as never[], filterCriteria, searchTerm: '', accounts: [], activeView: null, dimensionNodes: [], reverseDimensionIndex: new Map(),
-  thresholds: { avg: 0, totalVolume: 0, percentiles: { top10: 0, top25: 0, bottom10: 0 } },
+  normalized: entries as never[], filterCriteria, searchTerm: '', accounts: [], activeView: null, dimensionNodes: [],   thresholds: { avg: 0, totalVolume: 0, percentiles: { top10: 0, top25: 0, bottom10: 0 } },
 }).map(t => (t as Transaction).id).sort();
 
 test('each way in finds its own entries; an older or unreadable mark is "not recorded", never a guess', () => {

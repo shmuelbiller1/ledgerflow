@@ -92,3 +92,24 @@ The new command `workspace.correctcurrency` is for the workspace owner, for peop
 an outside assistant. `correct-currency-postgres.test.ts` covers a member who is not the owner, a page left open, two
 corrections at once, a neighbour's books and every kind of books it refuses. This is the author's re-check, not an
 independent security review.
+
+## 23 December 2026 — PR #1592 (author re-check, not an independent review)
+
+284 records went stale because three source files changed. What changed in each, read line by line:
+
+- `src/server/services/agentOperations.ts`: `calculate` is given the workspace's currency, read from the row that was already
+  loaded and authorised. It only decides how many digits the result keeps. No check, scope or allowed tool changed.
+- `src/server/commands/documents.ts`: the example bill shows where a branch goes (`dimensions`). Text for the model only.
+- `src/server/commands/ledger.ts`: the sentence describing `journal.create`. Text for the model only.
+
+Policy and metadata are identical for all 284. The 18 test files these records cite were run at `7aa0a2834` against a local
+PostgreSQL 16: 193 passed, none failed or skipped. An independent reviewer should still confirm.
+
+PR #1592, later that day: main was merged in (#1585, #1590, #1595, then #1586, #1596, #1599, then #1597, #1598) and the same 284 records were re-checked. The three changes listed under
+"PR #1592" above are still the only difference from main in those files, and the 18 cited test files passed again each time.
+
+## Cost of goods typed as an expense (HARD-5)
+
+The author re-checked the reviewed association of `metricsAuditRoutes.ts`: `GET /api/v1/metrics` decides which accounts are a
+cost of goods with the shared rule (`src/lib/costOfGoods.ts`). Who may read it and the workspace check did not change. This is
+the author's re-check, not an independent security review.

@@ -1,10 +1,10 @@
-import { isIncomeAccount, resolveAccountRole } from '../../lib/accountUtils';
-import { RETAINAGE_RECEIVABLE_KEYS, isRetainageReceivableAccount } from '../../lib/retainageAccount';
+import { isBetweenCompanies, isIncomeAccount, isRetainageReceivableAccount, resolveAccountRole, RETAINAGE_RECEIVABLE_KEYS, tradeFirst } from '../../lib/accountUtils';
+import { postedControl } from '../../lib/postedControl';
 import { BookCurrencyMissingError, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { roundCents } from '../../lib/cents';
 import { Invoice } from '../../types';
 import { calculateDocumentTax, cashPostedWithDocumentCents, depositAppliedCents } from '../../lib/documentMath';
-import { TransactionTemplates } from '../../kernel/templates/TransactionTemplates';
+import { spreadLabels, TransactionTemplates } from '../../kernel/templates/TransactionTemplates';
 import { INVOICE_COGS_TYPE, planInvoiceCogs } from '../invoiceCogs';
 import {
   CONSIGNMENT_COGS_TYPE,
@@ -54,11 +54,14 @@ export async function postInvoiceLedger(
   const currentWs = workspaces.find(w => w.id === workspaceId);
   const mappings = currentWs?.defaultAccountMappings || {};
 
-  const arAccount = resolveAccount(
-    accounts,
+  // saved again after payments or credits settled part of it: they stand on the account it was posted to, so it stays there
+  const settledAt = Number(invoiceData.settledByRecordsCents) > 0
+    ? postedControl(liveDocumentPostings(getTransactions(context), t => t.metadata?.invoiceId === invoiceId), accounts, invoiceData) : undefined;
+  const arAccount = settledAt || resolveAccount(
+    tradeFirst(accounts),
     mappings,
     ['ar', 'accounts receivable', 'receivables', 'receivable'],
-    a => a.type === 'asset' && (a.category === 'Receivables' || a.name.toLowerCase().includes('receivable') || a.code === '1100'),
+    a => a.type === 'asset' && !isBetweenCompanies(a) && (a.category === 'Receivables' || a.name.toLowerCase().includes('receivable') || a.code === '1100'),
     'Accounts Receivable (A/R)'
   );
 
@@ -202,10 +205,11 @@ export async function postInvoiceLedger(
       type: 'actual',
       createdAt: new Date().toISOString(),
       metadata: { invoiceId, customerId: invoiceData.customerId, type: 'invoice-deposit' },
-      lines: [
+      // DIM-1: it carries the invoice lines' labels, as a payment does, so each one's receivable goes down by its share
+      lines: spreadLabels([
         { accountId: depositAccount.id, accountName: depositAccount.name, amountCents: depositAmount, description, exchangeRate: rate },
         { accountId: arAccount.id, accountName: arAccount.name, amountCents: -depositAmount, description, exchangeRate: rate },
-      ],
+      ], docLines),
     }, workspaceId, context, invoiceData.metadata?.rateUsed as never));
   }
 

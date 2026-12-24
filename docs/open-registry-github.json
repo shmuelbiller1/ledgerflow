@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-23T19:40:25.533Z",
+  "generatedAt": "2026-12-24T02:38:11.835Z",
   "issues": [
     {
       "number": 150,
@@ -745,7 +745,7 @@
       "number": 1319,
       "title": "[Commercial] Sellable multi-entity product: step-by-step checklist to fill the gap",
       "state": "open",
-      "owner": "unassigned",
+      "owner": "AI #7",
       "checkboxes": [
         {
           "id": null,
@@ -967,18 +967,19 @@
         },
         {
           "id": "ANY-4",
-          "checked": false,
-          "text": "ANY-4 (medium) · Six test companies from PLAN §18 as sample books with hand-worked figures, taken through setup, import, invoice, bill, bank match, month close and reports."
+          "checked": true,
+          "text": "ANY-4 (medium) · Six test companies from PLAN §18 as sample books with hand-worked figures, taken through setup, import, invoice, bill, bank match, month close and reports. Fixed in #1598, #1601 and #1604 (46a0c509a): all six companies, with figures worked out by hand."
         },
         {
           "id": "ANY-5",
           "checked": false,
-          "text": "ANY-5 (medium) · Flo's test questions cover them too. Today all 104 are about one small company, with no question about a branch, stock or a group of companies (`scripts/eval/cases.ts`)."
+          "partial": true,
+          "text": "ANY-5 (medium) · Flo's test questions cover them too. Today all 104 are about one small company, with no question about a branch, stock or a group of companies (`scripts/eval/cases.ts`). Partly fixed in #1592 (16dab0637): branches and stock have test questions. Left: a group of companies."
         },
         {
           "id": "ANY-6",
-          "checked": false,
-          "text": "ANY-6 (low) · A guard test that fails when a trade's name appears in posting, permission, limit or price code."
+          "checked": true,
+          "text": "ANY-6 (low) · A guard test that fails when a trade's name appears in posting, permission, limit or price code. Fixed in #1604 (46a0c509a)."
         },
         {
           "id": "ANY-7",
@@ -987,13 +988,98 @@
         },
         {
           "id": "ANY-8",
-          "checked": false,
-          "text": "ANY-8 (medium) · Change the home currency after the start (owner, 23 Dec: it must work for every business, also one that moves). Today it is refused once there is one entry, because every amount is stored in that currency: a plain switch would turn $1,000.00 into €1,000.00, and ¥1,000 into $10.00. Two safe ways instead of only \"no\", and the setup and settings screens say which one is possible:"
+          "checked": true,
+          "text": "ANY-8 (medium) · Change the home currency after the start (owner, 23 Dec: it must work for every business, also one that moves). Today it is refused once there is one entry, because every amount is stored in that currency: a plain switch would turn $1,000.00 into €1,000.00, and ¥1,000 into $10.00. Two safe ways instead of only \"no\", and the setup and settings screens say which one is possible: Both ways are in: #1599 and #1612. Refused for now, with the reason said: books with stock on hand, fix"
         },
         {
           "id": "ANY-9",
-          "checked": false,
+          "checked": true,
           "text": "ANY-9 (medium) · See a report in another currency (owner, 23 Dec). Several currencies in one set of books already work: invoices, bills, entries and bank accounts can each have their own, a label value or company can have its own default (ANY-7), and companies with separate books in different currencies are added up in one (Group Summary). Missing: any report of one set of books, or of one label value such as an LLC, shown in a currency the person picks, starting in that label value's default. F"
+        },
+        {
+          "id": "ANY-10",
+          "checked": true,
+          "text": "ANY-10 (high) · In US books, the sales tax on a supplier's bill must not lower the tax the business owes. Found 23 Dec on real books: $8.00 collected from a customer and $4.00 paid to a supplier shows $4.00 owed instead of $8.00, and the cost is $4.00 too low. Sales tax a US business pays cannot be claimed back; it is part of what the thing cost. In countries with VAT or GST the tax on a bill is claimed back, and that stays as it is. Must also be right in vendor credits, receipts, stock value, t"
+        },
+        {
+          "id": "ANY-11",
+          "checked": false,
+          "text": "ANY-11 (medium) · A payment after a credit is shared over the wrong branches. Steps: invoice 200.00, half North and half South; the North goods come back on a credit note of 100.00, applied to that invoice; the customer pays the other 100.00. Expected: North is owed 0 and has no cash from it, South has the 100.00. Shown: cash 50.00 each, North is owed -50.00 and South 50.00. The company's totals are right. The payment is shared by the invoice's original lines, not by what each branch still has o"
+        },
+        {
+          "id": "ANY-12",
+          "checked": true,
+          "text": "ANY-12 (medium) · Budget vs Actual answers wrongly for income and for quarterly or yearly budgets (`GET /reports/budget-vs-actual`, also used by the report pack). Only debits count as actual, so a builder that billed 87,833.30 shows income of 0. A yearly budget of 1,200.00 is set against one month as 1,200.00, not 100.00 (`computeBudgetActual` in `src/server/reports/budgetActual.ts`). The Budget vs Actual screen uses other code. — AI #1: built and audited on branch `claude/budget-actual-17980600"
+        },
+        {
+          "id": "ANY-13",
+          "checked": false,
+          "text": "ANY-13 (medium) · Three ready-made charts would post a customer invoice to the wrong account: Group of companies (Intercompany Receivables), Investment fund (Capital Calls Receivable) and Personal (Investment Portfolio, because its number is 1100). Each is taken for the customers' receivable, so none is added. The first one is fixed in AI #7's third ANY-4 pull request (not merged yet). The other two are fixed in #1606 (not merged yet)."
+        },
+        {
+          "id": "ANY-14",
+          "checked": false,
+          "text": "ANY-14 (low) · A bank line split over accounts cannot carry a label (`reconciliations.banklinesplit`), so a bank fee split from the bank screen cannot go to a branch. Bank matching (PLAN §20)."
+        },
+        {
+          "id": "ANY-15",
+          "checked": false,
+          "text": "ANY-15 (low) · With no default chosen, the account for a line without one is whichever the database returns first (`resolveAccount`, for example the first of several income accounts), so two companies with the same chart can post differently. Fixed in #1606 (not merged yet)."
+        },
+        {
+          "id": "ANY-16",
+          "checked": false,
+          "text": "ANY-16 (low) · A non-profit's Fund label is asked for on everybody's entries. Steps: set up one set of books for a bakery, a print shop, a delivery firm and a club, ticking \"Non-profit\" as one of the kinds. Its Fund label comes as self-balancing, so Data Health lists every entry of the other three companies (\"no Fund on Food Cost\"): 14 notes for one month of correct books (`suggestedLabels` in `businessPresets.ts`). Owner's choice: ask for a fund only where one is used? The owner answered on 23 "
+        },
+        {
+          "id": "ANY-17",
+          "checked": false,
+          "text": "ANY-17 (low) · A credit of one branch used on an invoice of another branch leaves both open. Steps: North's goods come back on a credit of 100.00; it is used on the customer's South invoice of 100.00. The customer owes nothing, but the balance sheet by branch shows North -100.00 and South 100.00. Owner's choice: should the program post what the two branches now owe each other? Today it posts nothing. — AI #7 (found by the review of #1601). Owner, 23 Dec: make it optional. Built in #1606, off by "
+        },
+        {
+          "id": "ANY-18",
+          "checked": false,
+          "text": "ANY-18 (low) · A foreign credit used in parts can leave one cent open. Steps: books in euros, a credit of 100.02 dollars at 1.30 is posted at 130.03; it is used on two invoices of 50.01 dollars, each 65.01 euros, 130.02 together. All three show as settled, 0.01 stays on receivables. The same with one receivable on `main`. A fix has to post the cent as rounding on the last part, and must not refuse the credit when the books have no rounding account. — AI #7 (found by the review of #1601). Built i"
+        },
+        {
+          "id": "ANY-19",
+          "checked": false,
+          "text": "ANY-19 (medium) · An ordinary save can fail with \"An internal server error occurred\" when other companies save at the same time. PostgreSQL stops one of two unrelated saves (40001) and the 8 tries in `pgFirestore.serializable` run out: H10 of #1470 again, which #1541 fixed for drafts only. Seen in CI on #1601 (`reconciliations.banklinepay`, Auckland 3/3) and here on fresh databases with 70 database test files, 8 at a time: also `document.post`, `journal.bulk` and `reconciliations.complete`. Not "
+        },
+        {
+          "id": "LAB-1",
+          "checked": true,
+          "text": "LAB-1 (medium) · Searching a label value does not find what is under it. \"house-1\" misses the bill on its unit. Fixed in #1603 (7fd1cfacc)."
+        },
+        {
+          "id": "LAB-2",
+          "checked": true,
+          "text": "LAB-2 (medium) · Search misses costs split over label values. A repair split 60/40 over two houses is found under neither (`splitAllocations` is not read). Fixed in #1603 (7fd1cfacc)."
+        },
+        {
+          "id": "LAB-3",
+          "checked": true,
+          "text": "LAB-3 (medium) · `property:house-1` finds nothing. Only class, location and project work. Fixed in #1603 (7fd1cfacc)."
+        },
+        {
+          "id": "LAB-4",
+          "checked": true,
+          "text": "LAB-4 (low) · A saved view cannot hold a label (`SavedViewFilter` in `useSavedViewsStore.ts`). Fixed in #1603 (7fd1cfacc)."
+        },
+        {
+          "id": "LAB-5",
+          "checked": true,
+          "text": "LAB-5 (low) · The Compare table does not add the levels up: units do not add into the house, or houses into the portfolio (`PivotSheet.tsx`). Profit by Label does (\"Net income with children\"). Fixed in #1603 (7fd1cfacc)."
+        },
+        {
+          "id": "LAB-6",
+          "checked": true,
+          "text": "LAB-6 (low) · A report's filter on screen takes one label, although the engine can combine several (`ReportLabelFilter.tsx`, `labelExpression.ts`). Fixed in #1603 (7fd1cfacc)."
+        },
+        {
+          "id": "LAB-7",
+          "checked": true,
+          "text": "LAB-7 (medium) · Searching \"house-2\" shows the entry of house-1, because nearly equal names count as a match. Fixed in #1603 (7fd1cfacc)."
         }
       ]
     },
@@ -1966,93 +2052,94 @@
         },
         {
           "id": "P2.3",
-          "checked": false,
-          "text": "P2.3 (OPEN-164) Map ordinary features into logical business areas: Sales (invoices, estimates, orders, customers, credits, payments); Purchases (bills, vendors, POs, vendor credits, expenses); Banking (accounts, imports, matching, transfers), plus other appropriate areas. These are examples, not instructions to expose unavailable or unauthorized functions.",
+          "checked": true,
+          "text": "P2.3 (OPEN-164) Map ordinary features into logical business areas: Sales (invoices, estimates, orders, customers, credits, payments); Purchases (bills, vendors, POs, vendor credits, expenses); Banking (accounts, imports, matching, transfers), plus other appropriate areas. These are examples, not instructions to expose unavailable or unauthorized functions. — fixed in #1580 (e62330f00)",
           "grade": "P2"
         },
         {
           "id": "P2.4",
-          "checked": false,
-          "text": "P2.4 (OPEN-165) Ensure every enabled everyday feature is reachable from its natural area without Pro mode, exact-name knowledge or a hidden hover. Keep All tools complete for permitted enabled tools and explain disabled modules. Don't overcrowd the main sidebar.",
+          "checked": true,
+          "text": "P2.4 (OPEN-165) Ensure every enabled everyday feature is reachable from its natural area without Pro mode, exact-name knowledge or a hidden hover. Keep All tools complete for permitted enabled tools and explain disabled modules. Don't overcrowd the main sidebar. — fixed in #1580 (e62330f00)",
           "grade": "P2"
         },
         {
           "id": "P2.5",
-          "checked": false,
-          "text": "P2.5 (OPEN-166) Preserve existing drag/reorder, saved layouts, bookmarks/pins and per-device preferences; make available tools discoverable before customization. Add clear “add to my shortcuts”/pin from the catalog, suggestions and relevant screens using existing pin mechanisms.",
+          "checked": true,
+          "text": "P2.5 (OPEN-166) Preserve existing drag/reorder, saved layouts, bookmarks/pins and per-device preferences; make available tools discoverable before customization. Add clear “add to my shortcuts”/pin from the catalog, suggestions and relevant screens using existing pin mechanisms. — fixed in #1580 (e62330f00)",
           "grade": "P2"
         },
         {
           "id": "P2.6",
-          "checked": false,
-          "text": "P2.6 (OPEN-167) Provide understandable paths/breadcrumbs and clear next actions across related screens, with back/return-to-record behavior and no duplicate implementations. Test mobile and RTL navigation.",
+          "checked": true,
+          "text": "P2.6 (OPEN-167) Provide understandable paths/breadcrumbs and clear next actions across related screens, with back/return-to-record behavior and no duplicate implementations. Test mobile and RTL navigation. — fixed in #1580 (e62330f00)",
           "grade": "P2"
         },
         {
           "id": "P2.7",
-          "checked": false,
-          "partial": true,
+          "checked": true,
           "text": "P2.7 (OPEN-168) Create or extend one shared local feature-search matcher: normalized text, synonyms, token matching, typo tolerance, relevant context, deterministic ranked results, English/Hebrew. Examples estimates/quotes/proposals, bank matching/reconciliation, customer owes me money/receivables. Reuse existing search helpers where appropriate; no external API required. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: no synonyms beyond static keywords, no typo tolerance, no ranki",
           "grade": "P2"
         },
         {
           "id": "P2.8",
-          "checked": false,
-          "text": "P2.8 (OPEN-169) Reuse matcher in All tools, command palette, support feedback and Flo navigation where appropriate; don't add separate competing search catalogs. Flo uses same vetted destinations and policy.",
+          "checked": true,
+          "text": "P2.8 (OPEN-169) Reuse matcher in All tools, command palette, support feedback and Flo navigation where appropriate; don't add separate competing search catalogs. Flo uses same vetted destinations and policy. — fixed in #1580 (e62330f00)",
           "grade": "P2"
         },
         {
           "id": "P2.9",
-          "checked": false,
-          "text": "P2.9 (OPEN-170) Match permissions/modules at query and click time, distinguish unavailable/disabled/permission-limited from missing; explain how authorized users enable a module or request access. Never disclose restricted record data, bypass roles, auto-enable modules or execute mutations.",
+          "checked": true,
+          "text": "P2.9 (OPEN-170) Match permissions/modules at query and click time, distinguish unavailable/disabled/permission-limited from missing; explain how authorized users enable a module or request access. Never disclose restricted record data, bypass roles, auto-enable modules or execute mutations. — fixed in #1580 (e62330f00)",
           "grade": "P2"
         },
         {
           "id": "P2.10",
-          "checked": false,
-          "text": "P2.10 (OPEN-171) Add tests for synonyms, misspellings, full sentences, Hebrew, ambiguous/low-confidence terms, route validity, role/module gating, workspace switches, saved ordering and existing bookmarks. New catalog entries and paths checked against registries.",
+          "checked": true,
+          "text": "P2.10 (OPEN-171) Add tests for synonyms, misspellings, full sentences, Hebrew, ambiguous/low-confidence terms, route validity, role/module gating, workspace switches, saved ordering and existing bookmarks. New catalog entries and paths checked against registries. — fixed in #1580 (e62330f00)",
           "grade": "P2"
         },
         {
           "id": "P3.1",
-          "checked": false,
-          "text": "P3.1 (OPEN-453) Extend existing FeedbackWidget: when a customer types a missing-feature report/question (or strong “cannot find” intent), debounce local matching and show a few relevant “You may be looking for…” suggestions before send.",
+          "checked": true,
+          "text": "P3.1 (OPEN-453) Extend existing FeedbackWidget: when a customer types a missing-feature report/question (or strong “cannot find” intent), debounce local matching and show a few relevant “You may be looking for…” suggestions before send. — fixed in #1580 (e62330f00)",
           "grade": "P3"
         },
         {
           "id": "P3.2",
-          "checked": false,
-          "text": "P3.2 (OPEN-454) Each suggestion has a plain-language description, actual destination and explicit Open feature / Add to my shortcuts controls. “Estimate to invoice” should find Estimates, not merely invoice list. Never generate arbitrary URLs or auto-run a command.",
+          "checked": true,
+          "text": "P3.2 (OPEN-454) Each suggestion has a plain-language description, actual destination and explicit Open feature / Add to my shortcuts controls. “Estimate to invoice” should find Estimates, not merely invoice list. Never generate arbitrary URLs or auto-run a command. — fixed in #1580 (e62330f00)",
           "grade": "P3"
         },
         {
           "id": "P3.3",
-          "checked": false,
-          "text": "P3.3 (OPEN-455) Handle disabled module, permission restriction, partial feature and no reliable match truthfully; don't claim every keyword match resolves the user's request. Do not block submission or automatically close/dismiss tickets.",
+          "checked": true,
+          "text": "P3.3 (OPEN-455) Handle disabled module, permission restriction, partial feature and no reliable match truthfully; don't claim every keyword match resolves the user's request. Do not block submission or automatically close/dismiss tickets. — fixed in #1580 (e62330f00)",
           "grade": "P3"
         },
         {
           "id": "P3.4",
-          "checked": false,
-          "text": "P3.4 (OPEN-456) Preserve unsent text, category, screenshot and existing attachment state if customer follows a suggestion and returns. Respect unsaved-change guard, saved-ticket retry, workspace/user changes and accessible focus. Never carry draft into another user's/workspace's context.",
+          "checked": true,
+          "text": "P3.4 (OPEN-456) Preserve unsent text, category, screenshot and existing attachment state if customer follows a suggestion and returns. Respect unsaved-change guard, saved-ticket retry, workspace/user changes and accessible focus. Never carry draft into another user's/workspace's context. — fixed in #1580 (e62330f00)",
           "grade": "P3"
         },
         {
           "id": "P3.5",
-          "checked": false,
-          "text": "P3.5 (OPEN-457) Keep typed feedback local for matching; do not send drafts/screenshots/customer records to external AI or analytics. If optional discovery metrics are added, only privacy-reviewed feature IDs/counts/outcomes with appropriate scope/consent; do not invent tracking infrastructure unnecessarily.",
+          "checked": true,
+          "text": "P3.5 (OPEN-457) Keep typed feedback local for matching; do not send drafts/screenshots/customer records to external AI or analytics. If optional discovery metrics are added, only privacy-reviewed feature IDs/counts/outcomes with appropriate scope/consent; do not invent tracking infrastructure unnecessarily. — fixed in #1580 (e62330f00)",
           "grade": "P3"
         },
         {
           "id": "P3.6",
           "checked": false,
-          "text": "P3.6 (OPEN-458) Record resolved-with-suggestion vs still submitted only if user explicitly indicates outcome; repeated reports about existing features should guide better default navigation, not be dismissed as user error.",
+          "partial": true,
+          "text": "P3.6 (OPEN-458) Record resolved-with-suggestion vs still submitted only if user explicitly indicates outcome; repeated reports about existing features should guide better default navigation, not be dismissed as user error. — partly done in #1580 (e62330f00): \"That was it\" closes the box without sending a ticket. Left: the outcome is not recorded anywhere.",
           "grade": "P3"
         },
         {
           "id": "P3.7",
           "checked": false,
-          "text": "P3.7 (OPEN-459) Regression tests: estimate/quote misspelling suggestion, unrelated bug/no-match still sends, disabled/unauthorized destinations, pin and reopen, draft restoration, screenshot attachment and retry remain intact. Real browser journey using visible controls.",
+          "partial": true,
+          "text": "P3.7 (OPEN-459) Regression tests: estimate/quote misspelling suggestion, unrelated bug/no-match still sends, disabled/unauthorized destinations, pin and reopen, draft restoration, screenshot attachment and retry remain intact. Real browser journey using visible controls. — partly done in #1580 (e62330f00): component tests cover suggestions, no match, the kept draft and shortcuts. Left: a real browser journey.",
           "grade": "P3"
         },
         {
@@ -2107,38 +2194,42 @@
         },
         {
           "id": "EASY-1",
-          "checked": false,
-          "text": "EASY-1 (medium) · Side panel: the easiest order from the start. People can drag pages higher or lower and bookmark them. Pages never reorder, appear or disappear because of use. Bookmarks can be dragged too (today only with up and down buttons). A test proves that opening pages does not change the order."
+          "checked": true,
+          "text": "EASY-1 (medium) · Side panel: the easiest order from the start. People can drag pages higher or lower and bookmark them. Pages never reorder, appear or disappear because of use. Bookmarks can be dragged too (today only with up and down buttons). A test proves that opening pages does not change the order. — fixed in #1580 (e62330f00)"
         },
         {
           "id": "EASY-2",
-          "checked": false,
-          "text": "EASY-2 (low) · A \"Most used\" list, separate from bookmarks. Its own small section, closed by default, with a button to turn it on or off. Counted on the person's own device, per workspace, and only for pages they may open."
+          "checked": true,
+          "text": "EASY-2 (low) · A \"Most used\" list, separate from bookmarks. Its own small section, closed by default, with a button to turn it on or off. Counted on the person's own device, per workspace, and only for pages they may open. — fixed in #1580 (e62330f00)"
         },
         {
           "id": "EASY-3",
-          "checked": false,
-          "text": "EASY-3 (medium) · Ask what the person wants to do first (send an invoice, record an expense, import a bank file, bring existing books, set up several companies) and open that exact action."
+          "checked": true,
+          "text": "EASY-3 (medium) · Ask what the person wants to do first (send an invoice, record an expense, import a bank file, bring existing books, set up several companies) and open that exact action. — fixed in #1580 (e62330f00)"
         },
         {
           "id": "EASY-4",
           "checked": false,
-          "text": "EASY-4 (medium) · One setup list that ticks itself from saved data, can be reopened, and does not show owner questions to invited people. It replaces separate guides instead of adding one more."
+          "partial": true,
+          "text": "EASY-4 (medium) · One setup list that ticks itself from saved data, can be reopened, and does not show owner questions to invited people. It replaces separate guides instead of adding one more. — partly done in #1580 (e62330f00): the setup list can be opened again, and invited people no longer see owner questions. Left: the dashboard still has separate parts (\"What do you want to do first\", setup list, first week) instead of one list."
         },
         {
           "id": "EASY-5",
           "checked": false,
-          "text": "EASY-5 (medium) · Hide a choice when there is only one (one company, one bank account, no labels), and show it when a second one exists. Never guess when the books would be affected."
+          "partial": true,
+          "text": "EASY-5 (medium) · Hide a choice when there is only one (one company, one bank account, no labels), and show it when a second one exists. Never guess when the books would be affected. — partly done in #1580 (e62330f00): done for the choice of workspace. Left: bank account, company and labels in forms."
         },
         {
           "id": "EASY-6",
           "checked": false,
-          "text": "EASY-6 (medium) · Do not lose work. Unfinished forms, filters and scroll position are still there after going to another page, with one list of unfinished work, kept separate per workspace."
+          "partial": true,
+          "text": "EASY-6 (medium) · Do not lose work. Unfinished forms, filters and scroll position are still there after going to another page, with one list of unfinished work, kept separate per workspace. — partly done in #1580 (e62330f00): kept per person and workspace: the feedback text, the filters of the transaction list and the scroll position, with one list of unfinished work. Left: unfinished forms (invoice, bill, entry) and the filters of other lists."
         },
         {
           "id": "EASY-7",
           "checked": false,
-          "text": "EASY-7 (low) · Bookmark a record, a filtered list or an action such as \"New invoice\", using the existing bookmarks and saved views."
+          "partial": true,
+          "text": "EASY-7 (low) · Bookmark a record, a filtered list or an action such as \"New invoice\", using the existing bookmarks and saved views. — partly done in #1580 (e62330f00): actions such as \"New invoice\" can be bookmarked; filtered lists have saved views. Left: one record, such as a customer or an invoice."
         }
       ]
     },
@@ -2931,8 +3022,8 @@
         },
         {
           "id": "D01",
-          "checked": false,
-          "text": "D01 Distinguish Vault evidence, sandbox proposals, live draft records, posted bills, payments and delivery effects."
+          "checked": true,
+          "text": "D01 Distinguish Vault evidence, sandbox proposals, live draft records, posted bills, payments and delivery effects. — fixed in #1583 (06912ad53): each step of a run shows the paper, the proposal, the record, the payment and the delivery separately."
         },
         {
           "id": "D02",
@@ -2952,14 +3043,14 @@
         },
         {
           "id": "D05",
-          "checked": false,
-          "partial": true,
-          "text": "D05 Prepare bills from authorized Gmail Vault references. Retain existing manual staging and guest behavior. — partly done in #1504 (5301a6e07): draft bills are prepared from Gmail files in the Vault. The retry after a failed link works since #1543 (267e7a699). Left: the drafts are not staged for acceptance (C04, C05)."
+          "checked": true,
+          "text": "D05 Prepare bills from authorized Gmail Vault references. Retain existing manual staging and guest behavior. — partly done in #1504 (5301a6e07): draft bills are prepared from Gmail files in the Vault. The retry after a failed link works since #1543 (267e7a699). Prepared bills can wait for a person's yes instead of becoming draft bills at once: fixed in #1586 (dd74e218b)."
         },
         {
           "id": "D06",
           "checked": false,
-          "text": "D06 Separate mapping from live ingestion for existing integrations. Keep assistant input on the draft path."
+          "partial": true,
+          "text": "D06 Separate mapping from live ingestion for existing integrations. Keep assistant input on the draft path. — preview without recording merged in #1584 (26104a06b). Left, required before any real mailbox is connected: the preview returns and stores whole attachments (up to 8 million characters each); replace any text over 500 characters with a note of its length, work out `contentHash` before that, and test both, and that a retried command calls the outside service once. The owner accepted this "
         },
         {
           "id": "D07",
@@ -2974,9 +3065,8 @@
         },
         {
           "id": "D09",
-          "checked": false,
-          "partial": true,
-          "text": "D09 Persist run limits, checkpoints, item versions, idempotency keys, leases, bounded retries and exceptions. Make stale workers harmless. — partly done in #1504 (5301a6e07): checkpoints, idempotency keys, leases, bounded retries and stopped workers are tested. Since #1543 (267e7a699) a new run no longer waits for an old one, and opening a run starts a late retry. Left: with nobody watching, a retry after the first 45 seconds waits for the daily job."
+          "checked": true,
+          "text": "D09 Persist run limits, checkpoints, item versions, idempotency keys, leases, bounded retries and exceptions. Make stale workers harmless. — partly done in #1504 (5301a6e07): checkpoints, idempotency keys, leases, bounded retries and stopped workers are tested. Since #1543 (267e7a699) a new run no longer waits for an old one, and opening a run starts a late retry. Fixed in #1583 (06912ad53): all five tries now fit in one background run, so a late retry no longer waits for the daily job."
         },
         {
           "id": "D10",
@@ -2991,8 +3081,8 @@
         },
         {
           "id": "D12",
-          "checked": false,
-          "text": "D12 Materialize candidates in a human-owned sandbox with fresh access. Handle expired drafts and occupied slots without losing work."
+          "checked": true,
+          "text": "D12 Materialize candidates in a human-owned sandbox with fresh access. Handle expired drafts and occupied slots without losing work. — fixed in #1586 (dd74e218b)."
         },
         {
           "id": "D13",
@@ -3071,14 +3161,13 @@
         },
         {
           "id": "E12",
-          "checked": false,
-          "partial": true,
+          "checked": true,
           "text": "E12 Let a connected app prepare every action Flo can prepare, through the same admission list and checks, for a person to accept, change or drop. A few tools (read, search for an action, prepare, record, status) and not one per action. — `docs/PLAN.md` §21 and §22. The owner can also limit a connection to some kinds of work, and a change to a closed month is kept as a question for the owner instead of being lost (owner, 23 Dec). Partly done in #1595 (6ae21f11b): the small set of tools, the same "
         },
         {
           "id": "E13",
-          "checked": false,
-          "text": "E13 One page \"Who did what\" (the audit trail made easy): each connected agent has its own name and light background colour, people stay plain but can be filtered by name and role; filter by name, change and undo (one line or a whole run), and what waits or was refused. The sign-in page asks what to call the connection. Everyday screens show nothing extra. The server writes who, why, from what and who allowed it. — Owner, 23 Dec: `docs/PLAN.md` §21."
+          "checked": true,
+          "text": "E13 One page \"Who did what\" (the audit trail made easy): each connected agent has its own name and light background colour, people stay plain but can be filtered by name and role; filter by name, change and undo (one line or a whole run), and what waits or was refused. The sign-in page asks what to call the connection. Everyday screens show nothing extra. The server writes who, why, from what and who allowed it. — Owner, 23 Dec: `docs/PLAN.md` §21. Fixed in #1597 (f3c1f767b)."
         },
         {
           "id": "E14",
@@ -3087,8 +3176,8 @@
         },
         {
           "id": "E15",
-          "checked": false,
-          "text": "E15 A link from the outside app that opens exactly the prepared work, already checked, with one Accept button, also on a phone. One running draft for each connection, so a steady agent does not use up a person's three drafts. — `docs/PLAN.md` §22."
+          "checked": true,
+          "text": "E15 A link from the outside app that opens exactly the prepared work, already checked, with one Accept button, also on a phone. One running draft for each connection, so a steady agent does not use up a person's three drafts. — `docs/PLAN.md` §22. Fixed in #1597 (f3c1f767b)."
         },
         {
           "id": "E16",
@@ -3097,8 +3186,8 @@
         },
         {
           "id": "E17",
-          "checked": false,
-          "text": "E17 Fewer interruptions: a waiting draft is checked again by itself when nothing about it changed; an agent asks its questions together, once, and an answer can become a rule; at most one notice a day, and only when something needs a person. — `docs/PLAN.md` §22. An unclear bank line can be answered with a short reply: in the app first, by email once LedgerFlow has its own address."
+          "checked": true,
+          "text": "E17 Fewer interruptions: a waiting draft is checked again by itself when nothing about it changed; an agent asks its questions together, once, and an answer can become a rule; at most one notice a day, and only when something needs a person. — `docs/PLAN.md` §22. An unclear bank line can be answered with a short reply: in the app first, by email once LedgerFlow has its own address. — fixed in #1605 (15a7dc547). Answering by email waits for the name and domain."
         },
         {
           "id": "F01",
@@ -3203,7 +3292,8 @@
         {
           "id": "H05",
           "checked": false,
-          "text": "H05 Monitor duplicate attempts, preview mismatches, job age, retries, correction rates, usage and cost without exposing sensitive records."
+          "partial": true,
+          "text": "H05 Monitor duplicate attempts, preview mismatches, job age, retries, correction rates, usage and cost without exposing sensitive records. — partly done in #1583 (06912ad53): counts for job age, retries, duplicates, steps to check again, usage and cost, with no record text. Left: correction rates (how often a person changes or undoes what an agent did)."
         },
         {
           "id": "H06",
@@ -3247,8 +3337,8 @@
         },
         {
           "id": "Q3",
-          "checked": false,
-          "text": "Q3 A large messy transaction CSV (e.g. Kaggle \"Accounting Data for Financial Management\"). Check the dataset license; commit only a small licensed sample, or generate a synthetic file with the same shape for volume."
+          "checked": true,
+          "text": "Q3 A large messy transaction CSV (e.g. Kaggle \"Accounting Data for Financial Management\"). Check the dataset license; commit only a small licensed sample, or generate a synthetic file with the same shape for volume. — done in #1608 (2026-12-22): synthetic 2,500-row same-shape export (`src/tests/fixtures/quickbooks/transactions-messy.csv`), reader + preflight refusal + real-wizard-read tests pinned."
         },
         {
           "id": "Q4",
@@ -3268,9 +3358,8 @@
         },
         {
           "id": "Q7",
-          "checked": false,
-          "partial": true,
-          "text": "Q7 IIF import: lists (accounts, customers, vendors, items, classes) and transactions (TRNS/SPL/ENDTRNS groups that must balance). Every imported transaction goes through the existing review/preview path before posting; an unbalanced group is refused with its line numbers. Duplicate re-import is detected by source id. — lists part done in #1479 (adb74aa): INVITEM, INC/EXP/OTHEXP/OTHINC, Windows-1252, transaction-only files; transaction import still open Update: transactions import with review sin"
+          "checked": true,
+          "text": "Q7 IIF import: lists (accounts, customers, vendors, items, classes) and transactions (TRNS/SPL/ENDTRNS groups that must balance). Every imported transaction goes through the existing review/preview path before posting; an unbalanced group is refused with its line numbers. Duplicate re-import is detected by source id. — lists part done in #1479 (adb74aa): INVITEM, INC/EXP/OTHEXP/OTHINC, Windows-1252, transaction-only files; transactions import in #1552 (e8990de7d); classes in #1608 (2026-12-22): "
         },
         {
           "id": "Q8",
@@ -3367,14 +3456,13 @@
         },
         {
           "id": "LB-14",
-          "checked": false,
-          "partial": true,
+          "checked": true,
           "text": "LB-14 [P2] Work through the remaining money spots screen by screen until the count is 0, on the yen and dinar test books too. Today (23 Dec): 614 (280 dollar fallbacks, 255 with no currency, 62 fixed ×100, 17 fixed two decimals). Where: `currency-baseline.json`. How it moved: started 29 Nov at a higher count; 834 on 16 Dec (#1081) → 795 on 22 Dec → 614 on 23 Dec (#1525, amounts that were 100 or 10 times off fixed on the way, and #1572). → 117 in #1590 (6f944a698): every screen is done, and recei"
         },
         {
           "id": "LB-15",
-          "checked": false,
-          "text": "LB-15 [P3] Then make the currency a required part of the money helpers. This is about the code only: a helper must be told the currency instead of guessing dollars. People are never asked to pick one each time (owner, 23 Dec); forms fill it in from a default, see ANY-7 in #1319. Where: `src/lib`. How it moved: waits for LB-14 (#1081) → checked 22 Dec, still open."
+          "checked": true,
+          "text": "LB-15 [P3] Then make the currency a required part of the money helpers. This is about the code only: a helper must be told the currency instead of guessing dollars. People are never asked to pick one each time (owner, 23 Dec); forms fill it in from a default, see ANY-7 in #1319. Where: `src/lib`. How it moved: waits for LB-14 (#1081) → checked 22 Dec, still open. Fixed in #1603 (7fd1cfacc)."
         },
         {
           "id": "LB-16",
@@ -3475,6 +3563,26 @@
           "id": "LB-35",
           "checked": true,
           "text": "LB-35 [P3] One security note still asks for a review that has been done. Where: `authz-reviewed-coverage.json:9236`. How it moved: found 10 Dec (#1325) → checked 22 Dec, still open. Fixed in #1516."
+        },
+        {
+          "id": "SF-01",
+          "checked": false,
+          "text": "SF-01 [P3] The quick command search does not understand `property:house-1`; the main search does. Where: `CommandPalette.tsx`. From: #1603."
+        },
+        {
+          "id": "SF-02",
+          "checked": false,
+          "text": "SF-02 [P3] A Profit and Loss link with a label filter the screen cannot show (a label left out, or several values) opens the whole company without saying so. Where: `labelBreakdown.ts`. From: #1603."
+        },
+        {
+          "id": "SF-03",
+          "checked": false,
+          "text": "SF-03 [P2] Classes from a QuickBooks IIF file: `North:Shop` is a class under `North`, but it is added as a value of its own at the top, so North's totals miss it. A class marked hidden in the file is added as an active one. Where: `src/lib/iifImport.ts`. From: #1608."
+        },
+        {
+          "id": "SF-04",
+          "checked": false,
+          "text": "SF-04 [P3] When the saved labels cannot be read, the classes section shows nothing and the error is lost; and before they are read its button already says every class is in the books. Where: `ImportIifClasses.tsx`. From: #1608."
         }
       ]
     },

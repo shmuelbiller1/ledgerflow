@@ -264,7 +264,7 @@ export function buildUniformBooksInput(source: UniformBooksSource): UniformBooks
     transactionNo += 1;
     const date8 = uniformDate8(tx.date);
     for (const line of tx.lines) {
-      const amountCents = lineAmount(line, tx);
+      const amountCents = lineAmount(line, tx, source.baseCurrency);
       if (!amountCents) continue;
       const account = accountById.get(line.accountId);
       const accountKey = account?.code || line.accountId;
@@ -289,7 +289,7 @@ export function buildUniformBooksInput(source: UniformBooksSource): UniformBooks
   const priorYearEnd = `${String(Number(year) - 1).padStart(4, '0')}-12-31`;
   const prior: Record<string, number> = source.priorEntryBalances
     ? Object.fromEntries(source.accounts.map(account => [account.id, openingDebitCents(account) + (source.priorEntryBalances?.[account.id] ?? 0)]))
-    : balancesAsOf(source.accounts as ChartAccount[], source.transactions as Transaction[], priorYearEnd).balances;
+    : balancesAsOf(source.accounts as ChartAccount[], source.transactions as Transaction[], priorYearEnd, { homeCurrency: source.baseCurrency }).balances;
   const openingByKey = new Map<string, number>();
   let earlierProfitAccounts = 0;
   for (const account of source.accounts) {

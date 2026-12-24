@@ -127,7 +127,8 @@ export default function CloseComparisonPanel({ month, currency }: { month: strin
     opening: serverOpening,
     workspaceId,
     capped: truncated,
-  }), [month, accounts, transactions, thresholdCents, serverOpening, workspaceId, truncated]);
+    homeCurrency: currency,
+  }), [month, accounts, transactions, thresholdCents, serverOpening, workspaceId, truncated, currency]);
 
   return (
     <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-4" aria-labelledby="close-comparison">

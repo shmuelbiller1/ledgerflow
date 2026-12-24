@@ -22,7 +22,7 @@
  */
 import type { Bill, ChartAccount, CreditNote, Customer, InventoryItem, Invoice, Transaction, Vendor, DimensionNode } from '../../types';
 import type { Firestore } from '../db/firestore';
-import { BookCurrencyMissingError, bookCurrencyFrom } from '../../lib/bookCurrency';
+import { BookCurrencyMissingError, bookCurrencyFrom, booksCurrency } from '../../lib/bookCurrency';
 import { customerGrossProfit } from '../../lib/customerGrossProfit';
 import { customerLifetimeValue, type CustomerLifetimeValueReport } from '../../lib/customerLifetimeValue';
 import { grossMarginByItemGroup, monthsBetween } from '../../lib/grossMarginByGroup';
@@ -41,7 +41,9 @@ import { computeExpenseByCategory, computeIncomeBySource, computeMonthlyAverages
 import { computeSalesByItem, type SalesByItemReport } from '../reports/itemReports';
 import { computeTransactionsByReference, type TransactionsByReference } from '../reports/referenceReport';
 import { computeGeneralLedger } from '../reports/computeReports';
-import { entryMatches, ENTRY_QUERY_LIMIT, type EntryQuery } from '../../lib/entryQuery';
+import { entryMatcher, ENTRY_QUERY_LIMIT, type EntryQuery } from '../../lib/entryQuery';
+import { searchLabelsOf } from '../../lib/labelSearch';
+import { loadLabelCatalog } from '../reports/labelledReports';
 import { balancesAsOf, DATE, entryOf, nextDay, type Entry } from './balanceSnapshots';
 
 export {
@@ -76,6 +78,11 @@ async function previewLock(db: Firestore, workspaceId: string, uid: string): Pro
   return { lockDate, lockException: ws.lockException ?? null, today: todayIn(ws.timezone) };
 }
 
+/** The books' currency, for entries that carry no stored home amount. */
+async function homeCurrencyOf(db: Firestore, workspaceId: string): Promise<string> {
+  return booksCurrency((await db.collection('workspaces').doc(workspaceId).get()).data());
+}
+
 /** Every entry of document `id` at any date: its own posting and the ones made for it as a bill or an invoice. */
 async function documentHistory(db: Firestore, workspaceId: string, id: string): Promise<Entry[]> {
   const tx = db.collection('transactions').where('workspaceId', '==', workspaceId);
@@ -96,15 +103,16 @@ async function documentHistory(db: Firestore, workspaceId: string, id: string): 
 /** `excludeDocumentId`: the document being edited; the postings its save would replace are left out (BudgetLeft counts its new amount). */
 export async function activityOver(db: Firestore, workspaceId: string, from: string, to: string, excludeDocumentId?: string, uid = ''): Promise<{ months: ActivityByMonth; entriesRead: number; pendingReversal?: PendingReversals }> {
   if (!DATE.test(from) || !DATE.test(to) || from > to) throw new Error(`An activity range is two YYYY-MM-DD dates, from ≤ to (got "${from}", "${to}")`);
+  const homeCurrency = await homeCurrencyOf(db, workspaceId);
   const snap = await db.collection('transactions').where('workspaceId', '==', workspaceId).where('date', '>=', from).where('date', '<', nextDay(to)).get();
   const entries = snap.docs.map(entryOf);
   const counted = excludeDocumentId
     // which postings a save replaces depends on reversals at any date, not only those inside the range
-    ? withoutReplacedPostings(entries, excludeDocumentId, await documentHistory(db, workspaceId, excludeDocumentId), await previewLock(db, workspaceId, uid)) : entries;
+    ? withoutReplacedPostings(entries, excludeDocumentId, await documentHistory(db, workspaceId, excludeDocumentId), await previewLock(db, workspaceId, uid), homeCurrency) : entries;
   // the reversals a save would post (#444), on their own too: the browser adds them to the months it supplies
   // itself when it does not hold the locked posting (Codex on #447)
   const pending = counted.filter(t => t.id.endsWith(PENDING_REVERSAL));
-  return { months: activityByMonth(counted, from, to), entriesRead: entries.length, ...(pending.length ? { pendingReversal: Object.fromEntries(pending.map(t => [t.id, activityByMonth([t], from, to)])) } : {}) };
+  return { months: activityByMonth(counted, from, to, homeCurrency), entriesRead: entries.length, ...(pending.length ? { pendingReversal: Object.fromEntries(pending.map(t => [t.id, activityByMonth([t], from, to, homeCurrency)])) } : {}) };
 }
 
 /**
@@ -393,7 +401,7 @@ export async function chartExplorationOver(db: Firestore, workspaceId: string, f
   const invoices = invoicesSnap.docs.map(d => ({ ...d.data(), id: d.id }) as Invoice);
   // CUR-1b: the amounts are the books' own; without a currency there is nothing to name them in
   const baseCurrency = bookCurrency(workspaceSnap.data() as { currency?: unknown } | undefined);
-  return { leaves: expenseChartLeaves(accounts, entries as unknown as Transaction[], from, to), points: invoicePaymentPoints(invoices, baseCurrency), entriesRead: entries.length, invoicesRead: invoices.length };
+  return { leaves: expenseChartLeaves(accounts, entries as unknown as Transaction[], from, to, baseCurrency), points: invoicePaymentPoints(invoices, baseCurrency), entriesRead: entries.length, invoicesRead: invoices.length };
 }
 
 /** L-123 step 4q: the first day "all recorded history" stands for when Customer lifetime value has no start date. */
@@ -443,7 +451,7 @@ export async function referencesOver(db: Firestore, workspaceId: string, from: s
     return out;
   };
   const [invoices, bills] = await Promise.all([numbersOf('invoices', idsOf('invoiceId')), numbersOf('bills', idsOf('billId'))]);
-  return { references: computeTransactionsByReference(entries as Transaction[], { invoices, bills }, from, to), entriesRead: entries.length };
+  return { references: computeTransactionsByReference(entries as Transaction[], { invoices, bills }, from, to, await homeCurrencyOf(db, workspaceId)), entriesRead: entries.length };
 }
 
 /**
@@ -468,8 +476,12 @@ export async function generalLedgerOver(db: Firestore, workspaceId: string, from
  */
 export async function entryQueryOver(db: Firestore, workspaceId: string, from: string, to: string, query: Omit<EntryQuery, 'startDate' | 'endDate'>): Promise<{ entries: Transaction[]; total: number; entriesRead: number }> {
   const { entries } = await accountsAndEntriesFrom(db, workspaceId, from, to, true);
-  const q: EntryQuery = { ...query, startDate: from, endDate: to };
-  const hits = (entries as Transaction[]).filter(e => entryMatches(e, q)).sort((a, b) => (b.date || '').localeCompare(a.date || '') || (a.id || '').localeCompare(b.id || ''));
+  const workspace = (await db.collection('workspaces').doc(workspaceId).get()).data() || {};
+  const homeCurrency = booksCurrency(workspace);
+  // the text finds entries by label too, as the screen does with the entries it holds
+  const labels = query.searchTerm ? await loadLabelCatalog(db, workspaceId, workspace) : undefined;
+  const matches = entryMatcher({ ...query, startDate: from, endDate: to }, homeCurrency, labels && { ...labels, dimensions: searchLabelsOf(labels.dimensions) });
+  const hits = (entries as Transaction[]).filter(matches).sort((a, b) => (b.date || '').localeCompare(a.date || '') || (a.id || '').localeCompare(b.id || ''));
   return { entries: hits.slice(0, ENTRY_QUERY_LIMIT), total: hits.length, entriesRead: entries.length };
 }
 

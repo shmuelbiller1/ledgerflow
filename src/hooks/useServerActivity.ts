@@ -1,3 +1,4 @@
+import { useBookCurrency } from './useBookCurrency';
 import { useEffect, useMemo, useState } from 'react';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
@@ -17,13 +18,14 @@ import { actionsWords } from '../locales/areas/actions';
  * postings its save would replace are left out on both sides, the server's months and the loaded ones.
  */
 export function useServerActivity(from: string, to: string, excludeDocumentId?: string): { activity: ActivityByMonth; serverMonths: boolean } {
+  const bookCurrency = useBookCurrency();
   const allTransactions = useLedgerStore(s => s.transactions);
   const lockDate = useLedgerStore(s => s.lockDate);
   const lockException = useLedgerStore(s => s.lockException);
   const today = getLocalDateISO();
   const transactions = useMemo(() => (excludeDocumentId
-    ? withoutReplacedPostings(allTransactions || [], excludeDocumentId, allTransactions || [], { lockDate, lockException, today })
-    : allTransactions), [allTransactions, excludeDocumentId, lockDate, lockException, today]);
+    ? withoutReplacedPostings(allTransactions || [], excludeDocumentId, allTransactions || [], { lockDate, lockException, today }, bookCurrency)
+    : allTransactions), [allTransactions, excludeDocumentId, lockDate, lockException, today, bookCurrency]);
   const capped = useLedgerStore(s => Boolean(s.truncatedCollections?.transactions));
   const workspaceId = useAuthStore(s => s.currentWorkspaceId) || '';
   const cutoff = useMemo(() => openingCutoff(transactions || []), [transactions]);
@@ -56,10 +58,10 @@ export function useServerActivity(from: string, to: string, excludeDocumentId?: 
 
   const server = key && answer?.key === key ? answer.server : null;
   return useMemo(() => {
-    const merged = mergedActivity(transactions || [], server, from, to, cutoff, workspaceId);
+    const merged = mergedActivity(transactions || [], server, from, to, cutoff, workspaceId, bookCurrency);
     // #444 (Codex on #447): a locked posting older than the loaded entries is reversed on today, a month the loaded
     // entries supply; only the server knows that reversal, so it is added there unless the browser made it itself
     const activity = server && cutoff ? addPendingReversals(merged, server.pendingReversal, new Set((transactions || []).map(t => t.id)), cutoff.slice(0, 7)) : merged;
     return { activity, serverMonths: !!server };
-  }, [transactions, server, from, to, cutoff, workspaceId]);
+  }, [transactions, server, from, to, cutoff, workspaceId, bookCurrency]);
 }

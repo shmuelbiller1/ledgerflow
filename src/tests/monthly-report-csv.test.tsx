@@ -52,7 +52,7 @@ for (const { currency, jan, feb, delta, closing } of examples) {
       const row = (await csvFromButton('Export CSV')).find(r => r[0] === 'Widget');
       assert.deepEqual(row?.slice(3), ['1', jan, jan, '100']);
     } else {
-      const data = (start: string, end: string) => kind === 'pl' ? computeProfitAndLoss(accounts, transactions, start, end) : computeBalanceSheet(accounts, transactions, end);
+      const data = (start: string, end: string) => kind === 'pl' ? computeProfitAndLoss(accounts, transactions, start, end, 'USD') : computeBalanceSheet(accounts, transactions, end, undefined, 'USD');
       const start = '2026-02-01', end = '2026-02-28', priorStart = '2026-01-01', priorEnd = '2026-01-31';
       render(<StatementColumns kind={kind} title="Comparison" accounts={accounts} transactions={transactions} startDate={start} endDate={end}
         compareStartDate={priorStart} compareEndDate={priorEnd} compare mode="total" onModeChange={() => {}} showPercent={false} onPercentChange={() => {}}
@@ -80,7 +80,7 @@ for (const currency of ['JPY', 'USD'] as const) test(`RCC-1: a label-filtered P&
   const start = '2026-02-01', end = '2026-02-28';
   const draw = (transactions: typeof all, labelFilter?: { dimensionId: string; value: string }) => render(
     <StatementColumns kind="pl" title="Columns" accounts={accounts} transactions={transactions} startDate={start} endDate={end} labelFilter={labelFilter}
-      compare={false} previousTotalData={computeProfitAndLoss(accounts, transactions, start, end)} mode="total" onModeChange={() => {}} showPercent={false} onPercentChange={() => {}} totalData={computeProfitAndLoss(accounts, transactions, start, end)}
+      compare={false} previousTotalData={computeProfitAndLoss(accounts, transactions, start, end, 'USD')} mode="total" onModeChange={() => {}} showPercent={false} onPercentChange={() => {}} totalData={computeProfitAndLoss(accounts, transactions, start, end, 'USD')}
       totalAuthoritative formatMoney={n => formatCurrency(n, currency)} onSort={() => {}} onDrillDown={() => {}} />);
   const whole = draw(all);
   const unfiltered = await csvFromButton('Export columns CSV');

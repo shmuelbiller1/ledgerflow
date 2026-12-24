@@ -459,7 +459,8 @@ export function describeAuditChain(verification: AuditChainVerification, scope: 
  */
 export function computeLedgerCloseAnchor(
   transactions: readonly Transaction[],
-  asOfDate?: string,
+  asOfDate: string | undefined,
+  homeCurrency: string | undefined,
 ): { sha256: string; shortAnchor: string; postedEntryCount: number; totalDebitsCents: number; totalCreditsCents: number } {
   const postable = transactions
     .filter(tx => isPostable(tx) && (!asOfDate || String(tx.date || '').slice(0, 10) <= asOfDate))
@@ -472,7 +473,7 @@ export function computeLedgerCloseAnchor(
   const canonicalEntries = postable.map(tx => {
     const lines = (tx.lines || [])
       .map(l => {
-        const amt = lineAmount(l, tx);
+        const amt = lineAmount(l, tx, homeCurrency);
         if (amt > 0) totalDebitsCents += amt;
         else totalCreditsCents += Math.abs(amt);
         return {

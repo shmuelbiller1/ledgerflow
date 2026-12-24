@@ -1,15 +1,16 @@
 import React, { Suspense } from 'react';
-import ScreenHelpHeader from '../support/ScreenHelpHeader';
 import { motion } from 'motion/react';
 import { Loader2 } from 'lucide-react';
 import { VIEW_COMPONENTS } from '../../config/registry';
 import { useCommandDispatcher } from '../../hooks/useSystemContext';
 import { ViewErrorBoundary } from '../common/ViewErrorBoundary';
 import { useAuthStore } from '../../stores/useAuthStore';
-import TaxCapabilityNotice from '../reporting/TaxCapabilityNotice';
 import { TAX_CAPABILITY_TABLE } from '../../lib/tax/capability';
 import { layoutWords } from '../../locales/areas/layout';
 import { useArea } from '../../locales/useArea';
+import { createRetryableLazy } from '../../lib/lazyWithRetry';
+
+const TaxCapabilityNotice = createRetryableLazy(() => import('../reporting/TaxCapabilityNotice'));
 
 interface MainViewSwitcherProps {
   activeTab: string;
@@ -27,7 +28,6 @@ const MainViewSwitcher = React.memo(({ activeTab }: MainViewSwitcherProps) => {
   
   return (
     <div className="relative flex-1 flex flex-col w-full min-h-full">
-      <ScreenHelpHeader activeTab={activeTab} />
       <ViewErrorBoundary key={`${activeTab}:${workspaceKey}`} viewName={activeTab}>
         <Suspense fallback={
           <div className="min-h-full flex flex-col items-center justify-center space-y-6 flex-1">

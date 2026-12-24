@@ -158,7 +158,7 @@ export async function checkBookAlerts(db: Firestore, workspaceId: string, now = 
       if (wantsBudgets && !truncated) {
         const accountBudgets = (budgets as SavedBudget[]).filter(b => b.targetType === 'account');
         const toldBudgets = { ...(sent.budgets || {}) };
-        for (const over of budgetsOver(accountBudgets, accounts as ChartAccount[], transactions as Transaction[], today)) {
+        for (const over of budgetsOver(accountBudgets, accounts as ChartAccount[], transactions as Transaction[], today, currency)) {
           if (toldBudgets[over.budget.id] === over.firstMonth) continue;
           const span = over.budget.period === 'quarterly' ? `the quarter from ${monthName(over.firstMonth)}` : over.budget.period === 'yearly' || /^\d{4}$/.test(over.budget.period) ? `the year from ${monthName(over.firstMonth)}` : monthName(over.firstMonth);
           told += await notify(db, {

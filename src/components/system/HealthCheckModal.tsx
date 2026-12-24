@@ -1,3 +1,4 @@
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 import { useDialog } from '../../hooks/useDialog';
 import { ModalShell } from '../ui/ModalShell';
 import React, { useEffect, useState } from 'react';
@@ -38,7 +39,7 @@ export default function HealthCheckModal({ isOpen, onClose }: HealthCheckModalPr
       setIsScanning(true);
     }, 0);
     const timer = setTimeout(() => {
-      setReport(buildHealthCheckReport(transactions, bankLines));
+      setReport(buildHealthCheckReport(transactions, bankLines, openBooksCurrency()));
       setIsScanning(false);
     }, 1500);
 
@@ -52,7 +53,7 @@ export default function HealthCheckModal({ isOpen, onClose }: HealthCheckModalPr
     setIsScanning(true);
     setReport(null);
     setSafeTimeout(() => {
-      setReport(buildHealthCheckReport(transactions, bankLines));
+      setReport(buildHealthCheckReport(transactions, bankLines, openBooksCurrency()));
       setIsScanning(false);
     }, 1500);
   };

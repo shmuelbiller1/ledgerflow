@@ -1,3 +1,4 @@
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { useReportDates } from './useReportDates';
 import React,{useMemo,useState} from 'react';
 import {useLedgerStore} from '../../stores/useLedgerStore';
@@ -21,6 +22,7 @@ export default function FinancialRatiosReportView({startDate='',endDate='',compa
  const workspace=useAuthStore(state=>state.currentWorkspaceId),uid=useAuthStore(state=>state.user?.uid),historyFailed=useDataNeedsStore(state=>Boolean(state.failed.transactions));
  const {loading}=useLedgerCollections('accounts','transactions');
  const scoped=useMemo(()=>({accounts:accounts.filter(row=>!workspace||row.workspaceId===workspace),transactions:transactions.filter(row=>!workspace||row.workspaceId===workspace)}),[accounts,transactions,workspace]);
+ const bookCurrency=useBookCurrency();
  const key=`${uid}:${workspace}`;
  const [selection,setSelection]=useState<{key:string;groups:RatioGroups}|null>(null);
  const defaults=useMemo(()=>defaultRatioGroups(scoped.accounts),[scoped.accounts]);
@@ -28,8 +30,8 @@ export default function FinancialRatiosReportView({startDate='',endDate='',compa
  const valid=validCustomReportPeriod({startDate,endDate}),compared=validCustomReportPeriod({startDate:compareStartDate,endDate:compareEndDate});
  // L-123 step 3d: a period that starts after the oldest loaded day reads the server's balances through that day
  const serverOpening=useLedgerStore(state=>state.serverOpening);
- const rows=useMemo(()=>valid&&!loading?financialRatiosReport(scoped.accounts,periodEntries(scoped.transactions,serverOpening,startDate,workspace||undefined),{startDate,endDate},groups):[],[scoped,valid,loading,startDate,endDate,groups,serverOpening,workspace]);
- const previous=useMemo(()=>new Map(compared&&!loading?financialRatiosReport(scoped.accounts,periodEntries(scoped.transactions,serverOpening,compareStartDate,workspace||undefined),{startDate:compareStartDate,endDate:compareEndDate},groups).map(row=>[row.id,row.value]):[]),[scoped,compared,loading,compareStartDate,compareEndDate,groups,serverOpening,workspace]);
+ const rows=useMemo(()=>valid&&!loading?financialRatiosReport(scoped.accounts,periodEntries(scoped.transactions,serverOpening,startDate,workspace||undefined),{startDate,endDate},groups,bookCurrency):[],[scoped,valid,loading,startDate,endDate,groups,serverOpening,workspace,bookCurrency]);
+ const previous=useMemo(()=>new Map(compared&&!loading?financialRatiosReport(scoped.accounts,periodEntries(scoped.transactions,serverOpening,compareStartDate,workspace||undefined),{startDate:compareStartDate,endDate:compareEndDate},groups,bookCurrency).map(row=>[row.id,row.value]):[]),[scoped,compared,loading,compareStartDate,compareEndDate,groups,serverOpening,workspace,bookCurrency]);
  const serverAsOf=valid&&opensForPeriod(scoped.transactions,serverOpening,startDate,workspace||undefined)&&(!compared||opensForPeriod(scoped.transactions,serverOpening,compareStartDate,workspace||undefined))?serverOpening?.asOf||'':'';
  const toggle=(group:keyof RatioGroups,id:string)=>setSelection({key,groups:{...groups,[group]:groups[group].includes(id)?groups[group].filter(value=>value!==id):[...groups[group],id]}});
  const display=(ratio:number|null|undefined,unit:string)=>ratio===null||ratio===undefined?t('financialRatiosReportView.undefined'):`${ratio.toFixed(2)} ${unit}`;

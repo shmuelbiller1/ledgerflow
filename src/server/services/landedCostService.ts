@@ -37,7 +37,7 @@ import { formatTzDate } from '../../lib/calendarDate';
 import { spreadCents, type SpreadBasis } from '../../lib/landedCostPreview';
 import { datedMoves, ownedStockMoves, type StockMove } from '../../lib/stockMoves';
 import { isStandardizing } from '../../lib/standardCostSettings';
-import { calculateDocumentTax } from '../../lib/documentMath';
+import { claimableTaxCents, type PurchaseTaxBooks } from '../../lib/tax/purchaseTax';
 import { allocateCents } from '../../lib/Allocation';
 import type { ChartAccount } from '../../types';
 import { movingAverageCents, unitCostMicroCentsOf } from './cogsStockService';
@@ -219,7 +219,7 @@ export function remainingShare(moves: Array<StockMove & { id?: string }>, billId
 }
 
 /** What the charge is: its amount, account and labels. */
-async function readCharge(db: Firestore, t: DbTransaction, input: LandedCostInput, accounts: ChartAccount[], currency: string) {
+async function readCharge(db: Firestore, t: DbTransaction, input: LandedCostInput, accounts: ChartAccount[], currency: string, books: PurchaseTaxBooks) {
   const c = input.charge;
   if (c.kind === 'manual') {
     if (!Number.isSafeInteger(c.amountCents) || c.amountCents <= 0) throw new LandedCostError(400, 'The amount to land is whole cents above zero');
@@ -238,7 +238,7 @@ async function readCharge(db: Firestore, t: DbTransaction, input: LandedCostInpu
   // round 2 review: the line's net expense as the bill posting booked it (buildBillLines: amount − tax, spread over the
   // lines by their amounts), so a tax-inclusive 120.00 with 20.00 tax lands 100.00 and the tax stays reclaimable
   const splits = (bill.splits as Split[] | undefined) || [];
-  const net = Math.round(Number(bill.amountCents) || 0) - Math.round(calculateDocumentTax(bill as never) || 0);
+  const net = Math.round(Number(bill.amountCents) || 0) - Math.round(claimableTaxCents(books, bill as never) || 0);
   const cents = allocateCents(net, splits.map(x => Math.round(Number(x.amountCents) || 0)))[c.line] || 0;
   if (cents <= 0) throw new LandedCostError(400, 'The charge line has no amount to land');
   // EG-6 review: a live posting is one that is neither a reversal, nor marked reversed, nor reversed by another entry
@@ -277,7 +277,7 @@ export async function landInTransaction(db: Firestore, t: DbTransaction, input: 
     };
   }
   const accounts = await accountsOf(db, t, workspaceId);
-  const charge = await readCharge(db, t, input, accounts, currency);
+  const charge = await readCharge(db, t, input, accounts, currency, ws);
   if (resolveAccountRole(charge.account) === 'inventory') throw new LandedCostError(400, 'The charge cannot come from an Inventory account');
   const mappings = (ws.defaultAccountMappings || {}) as Record<string, string>;
   const inventoryAcc = roleAccount(accounts, mappings, 'inventory', INVENTORY_KEYS, input.inventoryAccountId, 'an Inventory account');

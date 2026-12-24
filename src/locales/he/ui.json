@@ -237,5 +237,6 @@
   "tanStackDataGrid.selectAllRowsShown": "בחירת כל השורות המוצגות",
   "tanStackDataGrid.selectRow": "בחירת שורה",
   "savedViewsManagerModal.unpinNamed": "ביטול ההצמדה של {name}",
-  "savedViewsManagerModal.pinNamed": "הצמדת {name}"
+  "savedViewsManagerModal.pinNamed": "הצמדת {name}",
+  "savedViewsManagerModal.removeLabels": "הסרת התגיות"
 }

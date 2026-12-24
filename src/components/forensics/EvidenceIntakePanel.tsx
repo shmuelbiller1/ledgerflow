@@ -5,10 +5,10 @@ import { percentWidthStyle } from '../../lib/percentBar';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useUIStore } from '../../stores/useUIStore';
 import ExpandableSection from '../ui/ExpandableSection';
+import { useAssistantText, type AssistantString } from '../intelligence/assistantText';
 import ScheduledWorkSetting from '../platform/ScheduledWorkSetting';
 import { formatDate } from '../../lib/utils';
 import type { CloudDocument } from '../../types';
-import { useAssistantText } from '../intelligence/assistantText';
 import {
   changeEvidenceIntakeRun,
   materializeStagedEvidenceRun,
@@ -37,6 +37,35 @@ function newRequestKey(): string {
 const STATUS_TEXT: Record<PublicAgentRun['status'], string> = {
   get queued() { return forensicsWords.t('evidenceIntakePanel.waitingStart'); }, get running() { return forensicsWords.t('evidenceIntakePanel.working'); }, get waiting_retry() { return forensicsWords.t('evidenceIntakePanel.tryingAgainSoon'); }, get succeeded() { return forensicsWords.t('evidenceIntakePanel.finished'); }, get failed() { return forensicsWords.t('evidenceIntakePanel.failed'); }, get cancelled() { return forensicsWords.t('evidenceIntakePanel.stopped'); },
 };
+
+const RECORD_STAGE_TEXT: Record<string, AssistantString> = {
+  none: 'No bill', draft: 'Draft bill', posted: 'Posted bill', partly_paid: 'Partly paid bill',
+  paid: 'Paid bill', void: 'Void bill', deleted: 'Bill deleted', unavailable: 'Bill unavailable', other: 'Bill recorded',
+};
+const PAYMENT_STAGE_TEXT: Record<string, AssistantString> = { none: 'No payment', unpaid: 'Unpaid', partly_paid: 'Partly paid', paid: 'Paid', unknown: 'Payment unknown' };
+const DELIVERY_STAGE_TEXT: Record<string, AssistantString> = { none: 'Not delivered', pending: 'Delivery pending', failed: 'Delivery failed', delivered: 'Delivered' };
+const EVIDENCE_STAGE_TEXT: Record<string, AssistantString> = { none: 'No evidence', proposed: 'Evidence proposed', linked: 'Evidence linked', needs_reading: 'Needs reading' };
+const PROPOSAL_STAGE_TEXT: Record<string, AssistantString> = { none: 'No proposal', proposed: 'Draft proposal', draft_created: 'Proposal turned into a draft' };
+
+type StageTexts = (key: AssistantString) => string;
+
+function stageText(stages: NonNullable<NonNullable<PublicAgentRun['steps'][number]['stages']>>, t: StageTexts): string {
+  const parts: string[] = [];
+  const record = stages.record.state;
+  if (record === 'none') {
+    if (['proposed', 'linked', 'needs_reading'].includes(stages.evidence.state)) parts.push(t(EVIDENCE_STAGE_TEXT[stages.evidence.state]));
+    if (stages.proposal.state === 'proposed') parts.push(t(PROPOSAL_STAGE_TEXT.proposed));
+  } else {
+    parts.push(t(RECORD_STAGE_TEXT[record]));
+    const payment = stages.payment.state;
+    if (payment === 'paid' || payment === 'partly_paid' || payment === 'unknown'
+      || (payment === 'unpaid' && ['posted', 'partly_paid', 'other'].includes(record))) {
+      parts.push(t(PAYMENT_STAGE_TEXT[payment]));
+    }
+  }
+  if (stages.delivery.events > 0) parts.push(`${t(DELIVERY_STAGE_TEXT[stages.delivery.state])} (${stages.delivery.events})`);
+  return parts.join(' · ');
+}
 
 /** One person-triggered action: prepare draft bills from selected Vault files and show run state. */
 export default function EvidenceIntakePanel({ documents }: { documents: CloudDocument[] }) {
@@ -137,7 +166,7 @@ export default function EvidenceIntakePanel({ documents }: { documents: CloudDoc
   };
 
   const active = run ? isActive(run) : false;
-  const earlier = active ? [] : past.filter(other => other.id !== run?.id);
+  const earlier = active ? [] : past.filter(other => other && other.id !== run?.id);
 
   return (
     <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-3" aria-label={t('evidenceIntakePanel.prepareBillsFromFiles')}>
@@ -224,6 +253,7 @@ export default function EvidenceIntakePanel({ documents }: { documents: CloudDoc
                         ? <a href={step.sandboxUrl} className="h-10 px-1 font-bold underline">{say('Review draft')}</a>
                         : <button type="button" disabled={materializing} onClick={() => void materialize()} className="h-10 px-1 font-bold underline disabled:opacity-50">{say('Move to review')}</button>
                       : <span className="text-[var(--muted)]">{step.status.replace('_', ' ')}</span>}
+                  {step.stages && <span className="w-full text-[var(--muted)]">{stageText(step.stages, say)}</span>}
                   {(step.error || step.note) && <span className={`w-full ${step.error ? 'text-[var(--warn)]' : 'text-[var(--muted)]'}`}>{step.error || step.note}</span>}
                 </li>
               ))}

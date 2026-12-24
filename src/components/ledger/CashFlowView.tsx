@@ -3,7 +3,8 @@ import { usePageSyncedState } from '../../hooks/usePageSyncedState';
 import React, { useId, useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { getComparePeriod } from '../../lib/fiscalCalendar';
-import { formatCurrency, cn, getLocalDateISO, monthBoundsISO } from '../../lib/utils';
+import { cn, getLocalDateISO, monthBoundsISO } from '../../lib/utils';
+import { useReportMoney } from '../../hooks/useReportMoney';
 import { currentReportExportContext, exportToExcel } from '../../lib/excelExport';
 import { computeCashFlow, scopeCashFlowToLabels } from '../../server/reports/computeReports';
 import { LabelExpressionError, resolveLabelExpression, singleLabelExpression } from '../../lib/labelExpression';
@@ -46,7 +47,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
   // with no control left to clear it (Codex P2 on #1160).
   const capped = useLedgerStore(s => Boolean(s.truncatedCollections?.transactions));
   const nodes = useLedgerStore(s => s.dimensionNodes);
-  const { filter: labelFilter, control: labelControl, dimensions: labelDimensions } = useReportLabelFilter();
+  const { filter: labelFilter, control: labelControl, dimensions: labelDimensions } = useReportLabelFilter({ several: true });
   const effectiveFilter = capped ? null : labelFilter;
   const accounts = useMemo(() => {
     return computedAccounts && computedAccounts.length > 0 ? computedAccounts : rawAccounts;
@@ -59,6 +60,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
     start: monthBoundsISO(getLocalDateISO()).start,
     end: getLocalDateISO()
   }));
+  const formatCurrency = useReportMoney({ asOf: dateRange.end });
   const [isComparative, setIsComparative] = usePageSyncedState(
     JSON.stringify([startDate, compareStartDate]), startDate ? Boolean(compareStartDate) : undefined, false);
 

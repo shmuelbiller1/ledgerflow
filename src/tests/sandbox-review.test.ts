@@ -216,6 +216,24 @@ describe('SBX-1 durable review and atomic acceptance (PostgreSQL)', { skip: !url
     assert.deepEqual((await f.change({ kind: 'accept', revision: fresh.revision, stepIds: [step.id], confirmRechecked: [step.id] })).accepted, [step.id]);
   });
 
+  test('settings of the books that change nothing about a waiting step ask no new question; one that changes its outcome does', async t => {
+    const f = await setup(t);
+    const party = f.id('steady');
+    await live.doc(`customers/${party}`).create({ id: party, workspaceId: f.scope.workspaceId, name: 'Harbor Print Shop' });
+    const original = await f.add('invoice.create', f.invoice(party));
+    await live.doc(`workspaces/${f.scope.workspaceId}`).update({ dailyDigest: true });
+    const same = await f.change({ kind: 'review' });
+    assert.equal(same.steps[0].state, 'pending');
+    assert.notDeepEqual(same.steps[0].dependencies, original.steps[0].dependencies, 'it was checked against the settings of today');
+    await live.doc(`workspaces/${f.scope.workspaceId}`).update({ lockDate: date });
+    const closed = await f.change({ kind: 'review' });
+    assert.equal(closed.steps[0].state, 'failed');
+    await live.doc(`workspaces/${f.scope.workspaceId}`).update({ lockDate: null });
+    const opened = await f.change({ kind: 'review' });
+    assert.equal(opened.steps[0].state, 'needs-recheck');
+    assert.deepEqual((await f.change({ kind: 'accept', revision: opened.revision })).accepted, []);
+  });
+
   test('an effect-changing edit to a failed bill needs recheck even when the rebuild succeeds', async t => {
     const f = await setup(t);
     await seedLocations(f);

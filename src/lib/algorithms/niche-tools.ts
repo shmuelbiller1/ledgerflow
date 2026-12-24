@@ -11,7 +11,7 @@ const majorUnits = (minor: number, currency: string): number => {
   return Number(((Number(minor) || 0) / 10 ** digits).toFixed(digits));
 };
 import type { ChartAccount } from '../../types';
-import { isOutflow, isInflow, transactionDate } from '../txFilters';
+import { isOutflow, isInflow, transactionDate, baseAbsoluteTotal } from '../txFilters';
 import { percentOf } from '../percentBar';
 import { insightWords } from '../../locales/areas/insight-words';
 
@@ -108,7 +108,7 @@ export const SUBSCRIPTION_AUDIT_ALGO: AlgorithmDefinition = {
       const tDate = transactionDate(t);
       const existing = payeeMap.get(payee) || { count: 0, totalCents: 0, avgCents: 0, lastDate: tDate };
       existing.count += 1;
-      existing.totalCents += Math.abs(t.totalAmountCents);
+      existing.totalCents += baseAbsoluteTotal(t, ctx.reportingCurrency);
       existing.lastDate = tDate > existing.lastDate ? tDate : existing.lastDate;
       payeeMap.set(payee, existing);
     });
@@ -172,7 +172,7 @@ export const DEDUCTION_FINDER_ALGO: AlgorithmDefinition = {
 
     transactions.forEach((t) => {
       if (!t || !isOutflow(t, accounts as ChartAccount[])) return;
-      const amt = Math.abs(t.totalAmountCents);
+      const amt = baseAbsoluteTotal(t, ctx.reportingCurrency);
       const desc = (t.description || '').toLowerCase();
       const payee = (t.payee || '').toLowerCase();
 
@@ -242,9 +242,9 @@ export const PROPERTY_PNL_ALGO: AlgorithmDefinition = {
       const prop = t.project;
       const existing = propertyMap.get(prop) || { revCents: 0, expCents: 0 };
       if (isInflow(t, accounts as ChartAccount[])) {
-        existing.revCents += t.totalAmountCents;
+        existing.revCents += baseAbsoluteTotal(t, ctx.reportingCurrency);
       } else {
-        existing.expCents += Math.abs(t.totalAmountCents);
+        existing.expCents += baseAbsoluteTotal(t, ctx.reportingCurrency);
       }
       propertyMap.set(prop, existing);
     });
@@ -322,9 +322,9 @@ export const RESTRICTED_FUND_ALGO: AlgorithmDefinition = {
       const key = t.project || t.projectId;
       const existing = grantMap.get(key) || { receivedCents: 0, spentCents: 0 };
       if (isInflow(t, accounts as ChartAccount[])) {
-        existing.receivedCents += t.totalAmountCents;
+        existing.receivedCents += baseAbsoluteTotal(t, ctx.reportingCurrency);
       } else {
-        existing.spentCents += Math.abs(t.totalAmountCents);
+        existing.spentCents += baseAbsoluteTotal(t, ctx.reportingCurrency);
       }
       grantMap.set(key, existing);
     });
@@ -399,9 +399,9 @@ export const PROJECT_PROFITABILITY_ALGO: AlgorithmDefinition = {
       const p = t.project;
       const existing = projMap.get(p) || { revCents: 0, expCents: 0 };
       if (isInflow(t, accounts as ChartAccount[])) {
-        existing.revCents += t.totalAmountCents;
+        existing.revCents += baseAbsoluteTotal(t, ctx.reportingCurrency);
       } else {
-        existing.expCents += Math.abs(t.totalAmountCents);
+        existing.expCents += baseAbsoluteTotal(t, ctx.reportingCurrency);
       }
       projMap.set(p, existing);
     });

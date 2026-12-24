@@ -143,17 +143,17 @@ describe('L-123 step 2: the server reports read balancesAsOf', { skip: !url && '
   /** What the routes answered before step 2, from the report functions over the old query's entries. */
   async function beforeJson(ws: string, path: string, q: Record<string, string>): Promise<string> {
     const accounts = await accountsOf(ws);
-    if (path === 'balance-sheet') return JSON.stringify(reports.computeBalanceSheet(accounts, await oldQuery(ws, undefined, q.endDate), q.endDate));
-    if (path === 'trial-balance') return JSON.stringify(reports.computeTrialBalance(accounts, await oldQuery(ws, undefined, q.asOfDate), q.asOfDate));
-    if (path === 'general-ledger') return JSON.stringify(reports.computeGeneralLedger(accounts, await oldQuery(ws, undefined, q.endDate), q.startDate, q.endDate, q.accountId));
-    if (path === 'balance-sheet-by-label') return JSON.stringify(byLabel.balanceSheetByLabel(accounts, await oldQuery(ws, undefined, q.endDate), q.dimensionId, q.value, q.endDate));
+    if (path === 'balance-sheet') return JSON.stringify(reports.computeBalanceSheet(accounts, await oldQuery(ws, undefined, q.endDate), q.endDate, undefined, 'USD'));
+    if (path === 'trial-balance') return JSON.stringify(reports.computeTrialBalance(accounts, await oldQuery(ws, undefined, q.asOfDate), q.asOfDate, undefined, 'USD'));
+    if (path === 'general-ledger') return JSON.stringify(reports.computeGeneralLedger(accounts, await oldQuery(ws, undefined, q.endDate), q.startDate, q.endDate, q.accountId, undefined, 'USD'));
+    if (path === 'balance-sheet-by-label') return JSON.stringify(byLabel.balanceSheetByLabel(accounts, await oldQuery(ws, undefined, q.endDate), q.dimensionId, q.value, q.endDate, undefined, 'USD'));
     // the cash flow: the old JSON, plus the cash at the start from every entry before it
-    const cf = reports.computeCashFlow(accounts, await oldQuery(ws, q.startDate, q.endDate), q.startDate, q.endDate);
+    const cf = reports.computeCashFlow(accounts, await oldQuery(ws, q.startDate, q.endDate), q.startDate, q.endDate, 'USD');
     const cash = new Set(accounts.filter(reports.isCashFlowCashAccount).map(a => a.id));
     let openingCashCents = accounts.filter(a => cash.has(a.id)).reduce((s, a) => s + openingDebitCents(a), 0);
     for (const tx of await entriesOf(ws)) {
       if (!isPostable(tx) || transactionDate(tx) === '' || transactionDate(tx) >= q.startDate) continue;
-      for (const line of tx.lines || []) if (cash.has(line.accountId)) openingCashCents += lineAmount(line, tx);
+      for (const line of tx.lines || []) if (cash.has(line.accountId)) openingCashCents += lineAmount(line, tx, 'USD');
     }
     return JSON.stringify({ ...cf, openingCashCents, closingCashCents: openingCashCents + cf.netChange });
   }

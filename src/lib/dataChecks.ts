@@ -6,6 +6,7 @@
  */
 import type { BankStatementLine, Bill, ChartAccount, Customer, DimensionDefinition, Invoice, Payment, RecurringTransaction, Transaction, Vendor } from '../types';
 import { isPostable, lineAmount } from './txFilters';
+import type { PurchaseTaxBooks } from './tax/purchaseTax';
 import { calculateAmountDue, cashPostedWithDocumentCents, depositAppliedCents } from './documentMath';
 import { convertMinorUnits } from './currencyMinorUnits';
 import { BILL_IS_ISSUED, INVOICE_IS_ISSUED } from '../server/reports/computeReports';
@@ -58,6 +59,8 @@ export interface CheckContext {
   today: string;
   /** Home currency, for documents without one. */
   baseCurrency: string;
+  /** The workspace: where the business is decides whether tax on its bills is claimed back. */
+  books?: PurchaseTaxBooks;
   /** Optional home country from workspace tax profiles, for filing-readiness checks (A-196). */
   workspaceCountry?: string;
   /** Customers and vendors, for filing tax-ID and address checks (A-196). */
@@ -109,14 +112,14 @@ export const DATA_CHECKS: DataCheck[] = [
     id: 'unbalanced',
     get label() { return booksShared.t('dataChecks.entriesWhoseDebitsCreditsDiffer'); },
     get remedy() { return booksShared.t('dataChecks.openEntryCorrectItsLines'); },
-    run: ({ transactions }) => transactions.filter(isPostable).flatMap(tx => {
+    run: ({ transactions, baseCurrency }) => transactions.filter(isPostable).flatMap(tx => {
       const lines = tx.lines || [];
       if (lines.length === 0) return [];
       // balanced in the entry's own currency (the server's rule) or after each line's own rate.
       // Only the converted sum used to count, and rounding each converted line makes balanced
       // foreign entries look a cent off (+5.5 → 6, −5.5 → −5; see L-164).
       const sum = lines.reduce((s, l) => s + (l.amountCents || 0), 0);
-      if (sum === 0 || lines.reduce((s, l) => s + lineAmount(l, tx), 0) === 0) return [];
+      if (sum === 0 || lines.reduce((s, l) => s + lineAmount(l, tx, baseCurrency), 0) === 0) return [];
       return [{
         id: `unbalanced-${tx.id}`, checkId: 'unbalanced', severity: 'high' as const,
         title: booksShared.t('dataChecks.entryDoesNotBalance', { description: tx.description || tx.id }),
@@ -279,7 +282,7 @@ export const DATA_CHECKS: DataCheck[] = [
     id: 'tax-posting',
     get label() { return booksShared.t('dataChecks.taxLedgerDiffersFromDocument'); },
     get remedy() { return booksShared.t('dataChecks.repostDocumentMonthEndClose'); },
-    run: ({ invoices, bills, transactions, baseCurrency }) => findTaxDifferences({ invoices, bills, transactions }).map(d => ({
+    run: ({ invoices, bills, transactions, baseCurrency, books }) => findTaxDifferences({ invoices, bills, transactions, baseCurrency, books }).map(d => ({
       id: `tax-${d.id}`, checkId: 'tax-posting', severity: 'medium' as const,
       title: d.kind === 'invoice' ? booksShared.t('dataChecks.invoiceTaxLedgerDocumentSays', { number: d.number, amount: formatCurrency(d.postedTaxCents, baseCurrency), amount2: formatCurrency(d.expectedTaxCents, baseCurrency) }) : booksShared.t('dataChecks.billTaxLedgerDocumentSays', { number: d.number, amount: formatCurrency(d.postedTaxCents, baseCurrency), amount2: formatCurrency(d.expectedTaxCents, baseCurrency) }),
       description: booksShared.t('dataChecks.differenceHomeCurrency', { value: d.party ? `${d.party}. ` : '', amount: formatCurrency(d.differenceCents, baseCurrency) }),
@@ -298,7 +301,7 @@ export const DATA_CHECKS: DataCheck[] = [
         if (!isPostable(tx)) continue;
         for (const l of tx.lines || []) {
           const b = balance.get(l.accountId);
-          if (b) { b.cents += lineAmount(l, tx); b.entries += 1; }
+          if (b) { b.cents += lineAmount(l, tx, baseCurrency); b.entries += 1; }
         }
       }
       return holding.flatMap(a => {
@@ -578,7 +581,7 @@ export const DATA_CHECKS: DataCheck[] = [
         const control = new Set(controls.map(a => a.id));
         // the opening balances (debit-positive), then the entries
         let ledger = controls.reduce((s, a) => s + openingDebitCents(a), 0);
-        for (const tx of transactions) if (isPostable(tx)) for (const l of tx.lines || []) if (control.has(l.accountId)) ledger += lineAmount(l, tx);
+        for (const tx of transactions) if (isPostable(tx)) for (const l of tx.lines || []) if (control.has(l.accountId)) ledger += lineAmount(l, tx, baseCurrency);
         if (role === 'ap') ledger = 0 - ledger; // payables carry a credit balance
         const type = role === 'ar' ? 'invoice' : 'bill';
         const docs = open.filter(o => o.type === type);

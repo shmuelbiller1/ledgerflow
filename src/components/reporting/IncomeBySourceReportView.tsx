@@ -1,6 +1,6 @@
 import { ReportInputBoundary } from './ReportInputBoundary';
 import React, { useMemo } from 'react';
-import { formatCurrency } from '../../lib/utils';
+import { useReportMoney } from '../../hooks/useReportMoney';
 import { useServerIncomeBySource } from '../../hooks/useServerIncomeBySource';
 import { AccountReportResult } from './AccountReportResult';
 import { TrendingUp } from 'lucide-react';
@@ -30,6 +30,7 @@ const LoadedReport: React.FC<Props> = ({
   const bookCurrency = useBookCurrency();
   const start = startDate || (selectedYear ? `${selectedYear}-01-01` : undefined);
   const end = endDate || (selectedYear ? `${selectedYear}-12-31` : undefined);
+  const formatCurrency = useReportMoney({ asOf: end });
 
   // L-123 step 4e: with the loaded lists capped, the breakdown comes from the server (every entry of the range)
   const { sources: breakdowns, ...read } = useServerIncomeBySource(start, end);

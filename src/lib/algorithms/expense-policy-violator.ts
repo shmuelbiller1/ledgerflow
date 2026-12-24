@@ -2,7 +2,7 @@ import { minorToMajor } from '../currencyMinorUnits';
 import { AlgorithmDefinition, AlgoResult } from './types';
 import { formatCurrency, getCurrencyDivisor } from '../../lib/moneyFormat';
 import { parseLocalDate } from '../../lib/utils';
-import { isOutflow } from '../txFilters';
+import { isOutflow, baseAbsoluteTotal } from '../txFilters';
 import { insightWords } from '../../locales/areas/insight-words';
 
 export const EXPENSE_POLICY_ALGO: AlgorithmDefinition = {
@@ -40,7 +40,7 @@ export const EXPENSE_POLICY_ALGO: AlgorithmDefinition = {
       // Look at expense/liability accounts or general spending
       if (!isOutflow(tx, accounts as unknown as import("../../types").ChartAccount[] | Map<string, import("../../types").ChartAccount> | undefined)) return;
       
-      const absAmount = Math.abs(tx.totalAmountCents);
+      const absAmount = baseAbsoluteTotal(tx, ctx.reportingCurrency);
       if (absAmount < 5 * unit) return; // Skip tiny transactions
       
       let isRisk = false;

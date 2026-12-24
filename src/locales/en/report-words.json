@@ -125,7 +125,7 @@
   "reportPack.billsMixEquipmentOperatingExpense": "{prefix}{mixedBills} bills mix equipment and operating expense accounts; their input VAT is reported under other input VAT rather than split by assumption.",
   "reportPack.budgetsSavedAcrossAccountsEach": "{count} budgets are saved across {count2} accounts; each account’s spending is counted once.",
   "reportPack.itemsIncludeUnitsFromBefore": "{undated} items include units from before the stock history began, so their age is unknown.",
-  "reportPack.noBudgetsSetMonthPack": "No budgets are set for the month of this pack, so there is nothing to compare.",
+  "reportPack.noBudgetsSetMonthPack": "No account budgets apply to the month of this pack, so there is nothing to compare.",
   "reportPack.noItemHadStockHand": "No item had stock on hand at {asOf}.",
   "reportPack.postingLinesReferenceMissingAccounts": "{count} posting lines reference missing accounts.",
   "reportPack.trialBalanceNotBalanced": "The trial balance is not balanced.",
@@ -248,5 +248,13 @@
   "accountantExportPack.readmeNotSnapshot": "A/R and A/P are the open balances on the day the pack was prepared, not a dated snapshot at the period end.",
   "accountantExportPack.readmeNotReturn": "Tax liability is a calculation from recorded documents, not a filed return and not a claim that a rate is verified.",
   "accountantExportPack.readmeNotFiling": "Nothing here is a statutory filing. Review the figures with your accountant before using them.",
-  "accountantExportPack.readmeWarnings": "Warnings"
+  "accountantExportPack.readmeWarnings": "Warnings",
+  "reportPack.totalIncomeBudget": "Total income budget",
+  "reportPack.totalIncomeActual": "Total income actual",
+  "reportPack.totalIncomeVariance": "Total income variance",
+  "reportPack.totalCostBudget": "Total cost budget",
+  "reportPack.totalCostActual": "Total cost actual",
+  "reportPack.totalCostVariance": "Total cost variance",
+  "reportPack.1IncomeAccountBelowBudget": "1 income account is below budget for the month.",
+  "reportPack.incomeAccountsBelowBudgetMonth": "{below} income accounts are below budget for the month."
 }

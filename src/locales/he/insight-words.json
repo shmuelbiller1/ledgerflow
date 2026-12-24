@@ -899,5 +899,7 @@
   "standardCostVariance.actualUnitPriceMinorUnits": "מחיר בפועל ליחידה (ביחידות משנה)",
   "standardCostVariance.standardUnitPriceMinorUnits": "מחיר תקן ליחידה (ביחידות משנה)",
   "strategicEngine.reviewVariableCostsOffsetProjected": "כדאי לבדוק את ההוצאות המשתנות כדי לכסות את הגירעון הצפוי.",
-  "strategicEngine.allocateSurplusLongTermCapital": "כדאי להפנות את העודף להשקעות לטווח ארוך."
+  "strategicEngine.allocateSurplusLongTermCapital": "כדאי להפנות את העודף להשקעות לטווח ארוך.",
+  "fenwick.changeCashDay": "השינוי במזומנים עד יום {queryIdx}",
+  "fenwick.changeCash": "השינוי במזומנים"
 }

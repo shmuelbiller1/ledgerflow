@@ -18,22 +18,22 @@ export function dashboardPeriod(range: Exclude<DashboardRange, 'custom'>, today:
   const year = getFiscalYearBounds(today, fiscalStart).fiscalYear;
   return getReportPeriod(range, year, getFiscalQuarter(today, fiscalStart).quarter - 1, Number(today.slice(5, 7)) - 1, fiscalStart);
 }
-export function dashboardFigures(accounts: ChartAccount[], transactions: Transaction[], period: DashboardPeriod) {
-  const pl = computeProfitAndLoss(accounts, transactions, period.startDate, period.endDate);
-  const bs = computeBalanceSheet(accounts, transactions, period.endDate);
+export function dashboardFigures(accounts: ChartAccount[], transactions: Transaction[], period: DashboardPeriod, homeCurrency: string | undefined) {
+  const pl = computeProfitAndLoss(accounts, transactions, period.startDate, period.endDate, homeCurrency);
+  const bs = computeBalanceSheet(accounts, transactions, period.endDate, undefined, homeCurrency);
   const cashAccounts = accounts.filter(account => resolveAccountRole(account) === 'cash');
   const banks = cashAccounts.map(account => ({ id: account.id, name: account.name, cents: bs.assets[account.id] ?? 0 }));
   return { networth: bs.totalAssets - bs.totalLiabilities, revenue: pl.income.total, expenses: pl.cogs.total + pl.expense.total, profit: pl.netIncome, cash: banks.reduce((sum, bank) => sum + bank.cents, 0), banks, summary: [{ label: reportWords.t('dashboardOverview.assets'), cents: bs.totalAssets, scope: reportWords.t('dashboardOverview.asDate'), ofPeriod: false }, { label: reportWords.t('dashboardOverview.liabilities'), cents: bs.totalLiabilities, scope: reportWords.t('dashboardOverview.asDate'), ofPeriod: false }, { label: reportWords.t('dashboardOverview.equityAccounts'), cents: bs.totalEquity, scope: reportWords.t('dashboardOverview.asDate'), ofPeriod: false }, { label: reportWords.t('dashboardOverview.profitNotYetClosedInto'), cents: bs.netIncome, scope: reportWords.t('dashboardOverview.asDate'), ofPeriod: false }, { label: reportWords.t('dashboardOverview.income'), cents: pl.income.total, scope: reportWords.t('dashboardOverview.periodActivity'), ofPeriod: true }, { label: reportWords.t('dashboardOverview.costsExpenses'), cents: pl.cogs.total + pl.expense.total, scope: reportWords.t('dashboardOverview.periodActivity'), ofPeriod: true }], balanced: bs.isBalanced, orphanCount: bs.orphanedLines.length };
 }
-export function dashboardComparison(accounts: ChartAccount[], transactions: Transaction[], period: DashboardPeriod) {
+export function dashboardComparison(accounts: ChartAccount[], transactions: Transaction[], period: DashboardPeriod, homeCurrency: string | undefined) {
   const previousPeriod = getComparePeriod(period.startDate, period.endDate, 'previous')!;
   const endMonth = `${period.endDate.slice(0, 7)}-01`;
   const months = Array.from({ length: 12 }, (_, i) => {
     const startDate = addToDateISO(endMonth, { months: i - 11 });
     const endDate = i === 11 ? period.endDate : addDaysYMD(addToDateISO(startDate, { months: 1 }), -1);
-    return { label: startDate.slice(0, 7), ...dashboardFigures(accounts, transactions, { startDate, endDate }) };
+    return { label: startDate.slice(0, 7), ...dashboardFigures(accounts, transactions, { startDate, endDate }, homeCurrency) };
   });
-  return { current: dashboardFigures(accounts, transactions, period), previous: dashboardFigures(accounts, transactions, previousPeriod), previousPeriod, months };
+  return { current: dashboardFigures(accounts, transactions, period, homeCurrency), previous: dashboardFigures(accounts, transactions, previousPeriod, homeCurrency), previousPeriod, months };
 }
 type Figures = ReturnType<typeof dashboardFigures>;
 /**

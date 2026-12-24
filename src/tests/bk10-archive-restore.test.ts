@@ -45,9 +45,9 @@ describe('BK-10 workspace archive → restore (database)', { skip: !url && 'LF_T
   const reports = async () => {
     const accounts = await rows('chartAccounts') as unknown as ChartAccount[];
     const entries = await rows('transactions') as unknown as Transaction[];
-    const tb = computeTrialBalance(accounts, entries, '2026-02-28');
-    const pl = computeProfitAndLoss(accounts, entries, '2026-02-01', '2026-02-28');
-    const bs = computeBalanceSheet(accounts, entries, '2026-02-28');
+    const tb = computeTrialBalance(accounts, entries, '2026-02-28', undefined, 'USD');
+    const pl = computeProfitAndLoss(accounts, entries, '2026-02-01', '2026-02-28', 'USD');
+    const bs = computeBalanceSheet(accounts, entries, '2026-02-28', undefined, 'USD');
     return {
       tb: Object.fromEntries(tb.accounts.map(a => [a.id.slice(ws.length + 1), a.netSigned])),
       tbTotals: [tb.totalDebit, tb.totalCredit],

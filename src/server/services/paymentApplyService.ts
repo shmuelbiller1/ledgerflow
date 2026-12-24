@@ -8,7 +8,7 @@ import { writeServerAuditLog } from './auditLogService';
 import type { ChartAccount, Transaction as LedgerTransaction } from '../../types';
 import { assertPostingOpen, workspaceRole, worldValuesOfEntry, worldValuesOfPayload } from '../../lib/periodLock';
 import { formatMoney as formatCurrency } from '../../lib/moneyFormat';
-import type { DocumentReference, Firestore, Transaction as DbTransaction } from '../db/firestore';
+import type { DocumentData, DocumentReference, Firestore, Transaction as DbTransaction } from '../db/firestore';
 import {
   ALLOCATION_OPERATIONS,
   allocationLedgerReady,
@@ -26,7 +26,8 @@ function bookCurrency(workspace: { currency?: unknown } | undefined): string {
   return code;
 }
 
-import { documentClearing, documentLabelWeights, payeeLabels, paymentFxAccount, PaymentApplyError } from './paymentOffsetLines';
+import { documentControl } from './postedControlService';
+import { documentClearing, addedUp, documentLabelWeights, payeeLabels, paymentFxAccount, PaymentApplyError, underLabels, type LabelShare } from './paymentOffsetLines';
 
 export { PaymentApplyError } from './paymentOffsetLines';
 
@@ -94,9 +95,10 @@ export async function applyUnappliedPayment(db: Firestore, input: {
     const paymentCurrency = String(payment.currency || baseCurrency);
     const rate = typeof payment.exchangeRate === 'number' && payment.exchangeRate > 0 ? payment.exchangeRate : 1;
     const docUpdates: Array<{ ref: DocumentReference; updates: Record<string, unknown> }> = [];
-    const labelWeights: Array<{ cents: number; dimensions?: Record<string, string> }> = [];
+    const labelWeights: LabelShare[][] = [];
     const allocDocs: Array<{ partyId: string | null; dueCents: number }> = [];
     const clearedByAlloc: number[] = [];
+    const docs: DocumentData[] = [];
     const worldSources: Array<Record<string, unknown>> = [payment as Record<string, unknown>];
     for (const alloc of allocations) {
       if (alloc.documentType !== wanted) throw new PaymentApplyError(400, `A payment ${received ? 'received' : 'made'} is applied to ${wanted}s`);
@@ -104,6 +106,7 @@ export async function applyUnappliedPayment(db: Firestore, input: {
       const doc = (await tx.get(ref)).data();
       if (!doc || doc.workspaceId !== workspaceId) throw new PaymentApplyError(404, `Document ${alloc.documentId} not found`);
       worldSources.push(doc as Record<string, unknown>);
+      docs.push(doc);
       if (doc.status === 'void' || doc.status === 'draft') throw new PaymentApplyError(409, `Cannot apply a payment to a ${doc.status} document`);
       if (!received && billAwaitsApproval(doc, wsData)) throw new PaymentApplyError(409, BILL_PAID_BEFORE_APPROVAL);
       if (partyId && (received ? doc.customerId : doc.vendorId) !== partyId) throw new PaymentApplyError(400, `${doc.number || alloc.documentId} belongs to another ${received ? 'customer' : 'vendor'}`);
@@ -121,7 +124,7 @@ export async function applyUnappliedPayment(db: Firestore, input: {
       if (alloc.amountCents > due) throw new PaymentApplyError(409, `${doc.number || alloc.documentId} has only ${formatCurrency(due, paymentCurrency)} left to pay`);
       const paid = (Number(doc.amountPaidCents) || 0) + alloc.amountCents;
       clearedByAlloc.push(await documentClearing(db, tx, workspaceId, doc, alloc, paymentCurrency, baseCurrency, docRate, ledgerReady));
-      labelWeights.push(...documentLabelWeights(doc, alloc.documentType, alloc.amountCents));
+      labelWeights.push(documentLabelWeights(doc, alloc.documentType, alloc.amountCents));
       docUpdates.push({ ref, updates: {
         amountPaidCents: paid,
         settledByRecordsCents: (Number(doc.settledByRecordsCents) || 0) + alloc.amountCents,
@@ -151,7 +154,7 @@ export async function applyUnappliedPayment(db: Firestore, input: {
           throw new PaymentApplyError(409, 'The original foreign advance posting could not be found; reconcile the payment before applying it.');
         }
         heldBase = (received ? -1 : 1) * entries.reduce((sum, e) => sum + (e.lines || [])
-          .filter(l => l.accountId === heldIn).reduce((s, l) => s + lineAmount(l, e), 0), 0);
+          .filter(l => l.accountId === heldIn).reduce((s, l) => s + lineAmount(l, e, baseCurrency), 0), 0);
       } else if (Number.isSafeInteger(payment.unappliedBaseCents)) {
         heldBase = Number(payment.unappliedBaseCents);
       } else {
@@ -165,7 +168,7 @@ export async function applyUnappliedPayment(db: Firestore, input: {
         if (original.length !== 1 || applied !== Number(payment.amountCents) - unapplied) {
           throw new PaymentApplyError(409, 'The foreign advance has incomplete settlement history; reconcile its original control-account carrying amount before applying it.');
         }
-        const posted = (received ? -1 : 1) * (original[0].lines || []).filter(l => l.accountId === offset).reduce((sum, l) => sum + lineAmount(l, original[0]), 0);
+        const posted = (received ? -1 : 1) * (original[0].lines || []).filter(l => l.accountId === offset).reduce((sum, l) => sum + lineAmount(l, original[0], baseCurrency), 0);
         heldBase = posted - rows.reduce((sum, row) => sum + Number(row.data.baseClearedCents), 0);
       }
     }
@@ -177,14 +180,22 @@ export async function applyUnappliedPayment(db: Firestore, input: {
     const difference = releasedBase - clearedBase;
     let ledgerTx: Record<string, unknown> | null = null;
     let applicationFxAccount: ChartAccount | undefined;
-    if (heldIn && offset && (heldIn !== offset || difference !== 0)) {
+    // each document is cleared on the account its own entry stands on, else on the payment's
+    const chart = heldIn && offset ? (await tx.get(db.collection('chartAccounts').where('workspaceId', '==', workspaceId))).docs.map(d => ({ ...d.data(), id: d.id } as ChartAccount)) : [];
+    const cleared: Array<{ accountId: string; amountCents: number; dimensions?: Record<string, string> }> = [];
+    for (const [i, alloc] of allocations.entries()) {
+      const own = chart.length ? await documentControl(db, tx, workspaceId, alloc.documentType, alloc.documentId, docs[i], chart) : undefined;
+      cleared.push(...underLabels({ accountId: own?.id || offset, amountCents: clearedByAlloc[i] }, labelWeights[i]));
+    }
+    const sameAccount = heldIn === offset && cleared.every(part => part.accountId === offset);
+    if (heldIn && offset && (!sameAccount || difference !== 0)) {
       if (difference !== 0) {
-        const chart = await tx.get(db.collection('chartAccounts').where('workspaceId', '==', workspaceId));
-        applicationFxAccount = paymentFxAccount(chart.docs.map(d => ({ ...d.data(), id: d.id } as ChartAccount)), true);
+        applicationFxAccount = paymentFxAccount(chart, true);
         if (!applicationFxAccount) throw new PaymentApplyError(409, 'Add an exchange gain/loss or rounding account to apply this advance without changing its booked amount');
       }
       const baseCents = Math.max(Math.abs(clearedBase), releasedBase);
       const description = `Payment ${payment.number || paymentId} applied (${received ? 'customer deposit' : 'vendor prepayment'})`;
+      const clearedLines = sameAccount ? [] : addedUp(cleared).map(part => ({ ...part, amountCents: (received ? -1 : 1) * part.amountCents, description }));
       const { TransactionValidator } = await import('../../kernel/validation/TransactionValidator');
       ledgerTx = await TransactionValidator.validateAndPrepare(
         {
@@ -193,13 +204,13 @@ export async function applyUnappliedPayment(db: Firestore, input: {
           metadata: { type: 'payment-application', paymentId, documents: allocations.map(a => a.documentId) },
           // DIM-1: release the exact historical carrying amount, clear the exact
           // document remainder, and book their difference without touching cash.
-          lines: payeeLabels(labelWeights, total, [
-            ...(heldIn === offset
+          lines: payeeLabels(labelWeights.flat(), total, [
+            ...(sameAccount
               ? [{ accountId: offset, amountCents: (received ? 1 : -1) * difference, description }]
               : [{ accountId: heldIn, amountCents: (received ? 1 : -1) * releasedBase, description },
-                 { accountId: offset, amountCents: (received ? -1 : 1) * clearedBase, description }]),
+                 ...clearedLines]),
             ...(applicationFxAccount ? [{ accountId: applicationFxAccount.id, amountCents: (received ? -1 : 1) * difference, description: 'Currency rounding or exchange difference on advance application' }] : []),
-          ]),
+          ], clearedLines),
         },
         { workspaceId, user: { uid }, wsData }, undefined, tx,
       ) as unknown as Record<string, unknown>;

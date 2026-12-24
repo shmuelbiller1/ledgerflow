@@ -1,3 +1,4 @@
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 import React, { useMemo } from 'react';
 import { AlertTriangle, CheckCircle2, Scale } from 'lucide-react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -27,7 +28,7 @@ export default function BalanceBreakPanel() {
   const openRecord = useUIStore(s => s.openRecord);
   const today = getLocalDateISO();
 
-  const result = useMemo(() => findBalanceBreak(accounts || [], transactions || [], today), [accounts, transactions, today]);
+  const result = useMemo(() => findBalanceBreak(accounts || [], transactions || [], today, openBooksCurrency()), [accounts, transactions, today]);
   const money = (cents: number) => formatCurrency(cents, currency);
 
   return (

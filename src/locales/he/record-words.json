@@ -108,5 +108,7 @@
   "dimensionUtils.company": "חברה",
   "dimensionUtils.class": "סיווג",
   "dimensionUtils.location": "מיקום",
-  "dimensionUtils.project": "פרויקט"
+  "dimensionUtils.project": "פרויקט",
+  "labelFilterRows.everythingUnder": "{name} הוא {value} (כולל כל מה שתחתיו)",
+  "labelFilterRows.text": "{name} הוא {value}"
 }

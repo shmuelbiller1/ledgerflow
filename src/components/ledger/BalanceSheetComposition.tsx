@@ -5,7 +5,7 @@ import type { ChartAccount } from '../../types';
 import type { ServerBalanceSheetData } from '../../hooks/useFinancialReporting';
 import { balanceSheetComposition, drawableGroups, EQUITY_GROUP, NOT_APPLIED, OTHER_ASSETS, OTHER_LIABILITIES, PROFIT_TO_DATE, type CompositionGroup } from '../../lib/balanceSheetComposition';
 import { chartColor } from '../../lib/chartPalette';
-import { formatCurrency } from '../../lib/utils';
+import { useReportMoney } from '../../hooks/useReportMoney';
 import ChartFrame, { ChartTooltip } from '../charts/ChartFrame';
 import { fill, useReportText } from '../reporting/useReportText';
 import { useReportDates } from '../reporting/useReportDates';
@@ -76,6 +76,7 @@ function Composition({ data, accounts, asOfDate, currency }: BalanceSheetComposi
 
 function Side({ id, title, groups, total, label, currency }: { id: string; title: string; groups: CompositionGroup[]; total: number; label: (category: string) => string; currency?: string }) {
   const reportText = useReportText();
+  const formatCurrency = useReportMoney();
   const rows = groups.map(group => ({ id: group.id, label: label(group.category), cents: group.cents }));
   const { leftOut } = drawableGroups(groups);
   const drawnTotal = groups.reduce((sum, group) => sum + Math.max(0, group.cents), 0);

@@ -21,6 +21,8 @@ export interface BillStockLine {
   actualValueCents?: number;
   /** its place among the bill's lines */
   line: number;
+  /** W-01: the location the units came in to (the line's Location label) */
+  locationId?: string;
 }
 
 /** Why a bill line with an item can't be saved, or null. */
@@ -34,9 +36,9 @@ export function billItemProblem(line: { itemId?: string; quantity?: number; amou
 }
 
 /** The item lines of a bill, with the share of the posted amount each line got (same order as its lines). */
-export function billStockLines(splits: Array<{ itemId?: string; quantity?: number; landedCost?: boolean }> | undefined, shares: number[]): BillStockLine[] {
+export function billStockLines(splits: Array<{ itemId?: string; quantity?: number; landedCost?: boolean; dimensions?: Record<string, string> }> | undefined, shares: number[]): BillStockLine[] {
   const lines = (splits || []).flatMap((s, line) => (s.itemId && Number(s.quantity) > 0
-    ? [{ itemId: s.itemId, quantity: Number(s.quantity), valueCents: shares[line] || 0, line }]
+    ? [{ itemId: s.itemId, quantity: Number(s.quantity), valueCents: shares[line] || 0, line, ...(s.dimensions?.location?.trim() ? { locationId: s.dimensions.location.trim() } : {}) }]
     : []));
   // BA-03: the lines spread over the items, in proportion to their values (else their units)
   const landed = (splits || []).reduce((sum, s, line) => sum + (!s.itemId && s.landedCost ? shares[line] || 0 : 0), 0);

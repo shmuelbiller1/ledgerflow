@@ -16,7 +16,8 @@ import { FieldValue, isWorkspaceMemberData } from '../db/firestore';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
 import type { DimensionDefinition, Transaction } from '../../types';
 import { assertPostingOpen, worldValuesOfEntry } from '../../lib/periodLock';
-import { isPostable, settleHomeCurrency } from '../../lib/txFilters';
+import { entryCurrencyTotal, isPostable, lineAmount, settleHomeCurrency } from '../../lib/txFilters';
+import { booksCurrency } from '../../lib/bookCurrency';
 import { strictPostingRefusal } from '../../kernel/validation/TransactionValidator';
 import { isUpdatedAtMismatch } from '../../lib/recordVersion';
 import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedgerWriter';
@@ -27,13 +28,8 @@ import { auditSnapshot, depositEditRefusal, isPostedEntry, postedStatusRefusal }
 import { settlesUnpostedRefusal } from './reconciliationAudit';
 
 /** The entry's home-currency debits, read the way the reports read them (a line's own base amount or rate first). */
-function homeDebits(tx: Transaction): number {
-  return (tx.lines || []).reduce((sum, line) => {
-    const l = line as unknown as Record<string, unknown>;
-    const home = Number.isInteger(l.baseAmountCents) ? Number(l.baseAmountCents)
-      : Math.round(Number(l.amountCents) * Number(l.exchangeRate ?? tx.exchangeRate ?? 1));
-    return home > 0 ? sum + home : sum;
-  }, 0);
+function homeDebits(tx: Transaction, homeCurrency: string): number {
+  return (tx.lines || []).reduce((sum, line) => sum + Math.max(0, lineAmount(line, tx, homeCurrency)), 0);
 }
 
 
@@ -233,19 +229,21 @@ export async function batchWrites(db: Firestore, actor: BatchActor, updates: rea
             throw Object.assign(new Error(`Entry ${id}: a posted entry's exchange rate is not changed in a batch. Post a reversing entry and a corrected one instead.`), { status: 400 });
           }
         }
+        const home = booksCurrency(workspace);
         const settled = { ...entry, ...updateData, lines: lines.map(line => ({ ...line })) } as Transaction;
         settleHomeCurrency(settled, (workspace as { currency?: string } | undefined)?.currency);
         updateData.lines = settled.lines;
-        checkLedgerEntry(settled as unknown as Record<string, unknown>);
+        checkLedgerEntry(settled as unknown as Record<string, unknown>, (workspace as { currency?: string } | undefined)?.currency);
         if (!actor.admin && isPostedEntry(entry as Partial<Transaction>) && Array.isArray(entry?.lines)
           // settling a reallocation at the same rate may move a rounding cent per line, never more
-          && Math.abs(homeDebits(entry as Transaction) - homeDebits(settled)) > lines.length) {
+          && Math.abs(homeDebits(entry as Transaction, home) - homeDebits(settled, home)) > lines.length) {
           throw Object.assign(new Error(`Entry ${id}: a batch may not change what a posted entry is worth in the home currency; edit or reverse the entry instead`), { status: 400 });
         }
         const unknown = lines.filter(line => !line.accountId || !ownAccounts.has(String(line.accountId)));
         if (unknown.length) throw Object.assign(new Error(`Entry ${id} uses an account that is not in this workspace`), { status: 400 });
         const total = lines.reduce((sum, line) => sum + Math.max(0, Math.round(Number(line.amountCents) || 0)), 0);
-        const before = Math.abs(Math.round(Number(entry?.totalAmountCents) || 0));
+        // a foreign entry's stored total is in the books' currency, its lines are not: compare like with like
+        const before = Math.abs(Math.round(Number(entryCurrencyTotal(entry as Transaction, home)) || 0));
         if (before && total !== before) {
           throw Object.assign(new Error(`Entry ${id}: a batch may move amounts between accounts but not change the total (${before} → ${total} cents); edit the entry instead`), { status: 400 });
         }

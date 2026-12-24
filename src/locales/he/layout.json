@@ -337,5 +337,8 @@
   "templateSelector.shopOperatingMarginRepairLabor": "רווח תפעולי של המוסך = עבודת תיקון + תוספת רווח על חלקים - עלות החלקים - שכר המכונאים",
   "templateSelector.storeEbitdaContributionPosSales": "תרומת החנות ל־EBITDA = תקבולי מכירות בקופה - תמלוגים לזכיין הראשי - היטל פרסום המותג - שכר דירה - שכר המשמרות",
   "templateSelector.greenEbitdaYield": "תשואת EBITDA ירוקה = תפוקה לרשת החשמל + התקנות + מסחר בזיכויי פחמן - שכר חשמלאים - חיבור לרשת",
-  "templateSelector.ebitdaAdjusted": "EBITDA (מתואם) = הכנסה שנתית חוזרת שהוכרה ושירותים - עלות תשתית ענן - מחקר ופיתוח - מכירות ושיווק - הנהלה וכלליות"
+  "templateSelector.ebitdaAdjusted": "EBITDA (מתואם) = הכנסה שנתית חוזרת שהוכרה ושירותים - עלות תשתית ענן - מחקר ופיתוח - מכירות ושיווק - הנהלה וכלליות",
+  "bookmarksGroup.upBookmarksBrowserStorageUnavailable": "אפשר לשמור עד {count} סימניות, או שאחסון הדפדפן לא זמין. השינויים בסימניות יישמרו עד לטעינה מחדש של הדף.",
+  "bookmarksGroup.bookmarks2": "סימניות",
+  "workspaceSwitcher.currentWorkspace": "סביבת העבודה הנוכחית"
 }

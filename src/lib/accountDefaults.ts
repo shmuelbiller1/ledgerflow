@@ -4,7 +4,7 @@
  * server services); when it is not set, the posting picks an account by itself, and `automatic`
  * says which one (the same rule), so the page shows what will really happen.
  */
-import { automaticTaxPayable, isUndepositedFundsAccount, resolveAccountRole } from './accountUtils';
+import { automaticTaxPayable, isUndepositedFundsAccount, resolveAccountRole, isBetweenCompanies, tradeFirst } from './accountUtils';
 import { advanceAccount } from './advancePayments';
 import { deferredRevenueAccount, prepaidAccount } from './prepaidSchedule';
 import type { ChartAccount } from '../types';
@@ -52,12 +52,12 @@ export const DEFAULT_ACCOUNT_SLOTS: DefaultAccountSlot[] = [
   {
     key: 'ar', get label() { return appHelpWords.t('accountDefaults.accountsReceivable'); }, get hint() { return appHelpWords.t('accountDefaults.whatCustomersOweInvoicesPayments'); },
     fits: a => role(a) === 'ar' || a.type === 'asset',
-    automatic: accounts => accounts.find(a => a.type === 'asset' && (a.category === 'Receivables' || name(a).includes('receivable') || a.code === '1100')),
+    automatic: accounts => tradeFirst(accounts).find(a => a.type === 'asset' && !isBetweenCompanies(a) && (a.category === 'Receivables' || name(a).includes('receivable') || a.code === '1100')),
   },
   {
     key: 'ap', get label() { return appHelpWords.t('accountDefaults.accountsPayable'); }, get hint() { return appHelpWords.t('accountDefaults.whatYouOweVendorsBills'); },
     fits: a => role(a) === 'ap' || a.type === 'liability',
-    automatic: accounts => accounts.find(a => role(a) === 'ap'),
+    automatic: accounts => tradeFirst(accounts).find(a => role(a) === 'ap'),
   },
   {
     key: 'revenue', get label() { return appHelpWords.t('accountDefaults.sales'); }, get hint() { return appHelpWords.t('accountDefaults.invoiceLinesWithoutAccountTheir'); },

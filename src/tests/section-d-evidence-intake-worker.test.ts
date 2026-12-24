@@ -21,6 +21,7 @@ import {
 import { cancelAgentRun } from '../server/services/agentRunControl';
 import { externalEntityLinkDocId } from '../server/integrations/externalLinks';
 import { agentRunRouter } from '../server/routes/agentRunRoutes';
+import { holdBackgroundJobs, type BackgroundJobLock } from './helpers/backgroundJobLock';
 
 const hasDb = Boolean(process.env.LF_TEST_DATABASE_URL);
 
@@ -43,10 +44,8 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
   let server: Server | undefined;
   let createApp: CreateApp | undefined;
   let savedEnv: Record<string, string | undefined> = {};
-  let db: Db;
-  let ownerToken = '';
-  let viewerToken = '';
-  let otherToken = '';
+  let db: Db, jobs: BackgroundJobLock;
+  let ownerToken = '', viewerToken = '', otherToken = '';
 
   async function addGmailDoc(id: string, name: string, fileUrl: string, sizeBytes: number, metadata: Record<string, unknown> = {}) {
     const now = new Date().toISOString();
@@ -87,11 +86,11 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
   }
 
   before(async () => {
+    jobs = await holdBackgroundJobs();
     savedEnv = saveEnv();
     setTestEnv('sectiond');
-    const { getDb } = await import('../server/db/firestore');
+    db = (await import('../server/db/firestore')).getDb();
     const appModule = await import('../../server');
-    db = getDb();
     for (const [uid, local] of [[owner, 'owner'], [viewer, 'viewer'], [otherOwner, 'other']] as const) {
       await insertUser(db, uid, `${local}_${tag}@sectiond.test`);
     }
@@ -110,6 +109,7 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
   });
 
   after(async () => {
+    await jobs?.release();
     if (server) await new Promise<void>(resolve => server!.close(() => resolve()));
     restoreEnv(savedEnv);
   });
@@ -319,7 +319,7 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
     const job = await findBackgroundJobByKey(db, { workspaceId: ws, kind: EVIDENCE_INTAKE_JOB_KIND, idempotencyKey: `cancel-${tag}` });
     assert.equal(job?.status, 'cancelled');
     assert.equal(job?.payload.reservationId, undefined);
-    assert.equal((await claimBackgroundJobs(db, { workerId: 'worker-after-cancel', now: new Date(Date.now() + 20 * 60_000) })).some(entry => entry.id === job?.id), false);
+    assert.equal((await claimBackgroundJobs(db, { workspaceId: ws, workerId: 'worker-after-cancel', now: new Date(Date.now() + 20 * 60_000) })).some(entry => entry.id === job?.id), false);
     const drained = await drainBackgroundJobs(db, { workspaceId: ws, workerId: 'worker-after-cancel-2', now: () => new Date(Date.now() + 30 * 60_000) });
     assert.equal(drained.claimed, 0);
     assert.equal(await assistantTraceCount(), tracesBefore, 'the cancelled run wrote no model turn');
@@ -635,7 +635,7 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
     const env = { NODE_ENV: process.env.NODE_ENV, LF_DISABLE_BACKGROUND_KICK: process.env.LF_DISABLE_BACKGROUND_KICK };
     process.env.NODE_ENV = 'production';
     delete process.env.LF_DISABLE_BACKGROUND_KICK;
-    try { await work(); await Promise.allSettled(captured); } finally {
+    try { await jobs.alone(async () => { await work(); await Promise.allSettled(captured); }); } finally {
       restoreEnv(env);
       (globalThis as Record<symbol, unknown>)[ctxSymbol] = previousContext;
     }
@@ -700,8 +700,8 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
     const fn = `lf_test_fail_link_${tag}_${times}`;
     await db.pool.query(`create sequence public."${fn}_seq"`);
     await db.pool.query(`create function public."${fn}"() returns trigger language plpgsql as $$ begin
-      if new.id = '${docId}' and new.data->>'linkedCollection' = 'bills' and nextval('public."${fn}_seq"') <= ${times} then
-        raise exception 'the database is busy' using errcode = '53300';
+      if new.id = '${docId}' and new.data->>'linkedCollection' = 'bills' then
+        if nextval('public."${fn}_seq"') <= ${times} then raise exception 'the database is busy' using errcode = '53300'; end if;
       end if; return new; end $$`);
     await db.pool.query(`create trigger "${fn}" before update on public.documents for each row execute function public."${fn}"()`);
     return async () => {
@@ -818,7 +818,7 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
         };
       },
     });
-    await drainBackgroundJobs(cancelDb as never, { workerId: 'worker-cancel-link', now: () => new Date(Date.now() + 145_000) });
+    await drainBackgroundJobs(cancelDb as never, { workspaceId: ws, workerId: 'worker-cancel-link', now: () => new Date(Date.now() + 145_000) });
     assert.equal(cancelledAfterLink, true, 'the run was cancelled after the link was written');
     const result = await readRun(base, runId);
     assert.equal(result.run.status, 'cancelled');
