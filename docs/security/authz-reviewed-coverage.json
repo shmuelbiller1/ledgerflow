@@ -13597,7 +13597,7 @@
     },
     {
       "id": "command:src/server/commands/inventoryStock.ts:inventory.cogs#1",
-      "fingerprint": "3d735b46237445d8051f2be8371629030df1257766826d03952cfee67c1d7976",
+      "fingerprint": "caa1ffe967e1175d285982cfb2cc5a58df26beaa1ac70ce46b9c7537f17cfa06",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13622,13 +13622,13 @@
         "src/tests/m21-step2-bot-round3.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "3d735b46237445d8051f2be8371629030df1257766826d03952cfee67c1d7976",
+      "reviewedAtRevision": "476b5fbac85eef14e902dfb914a92945060e31d6",
+      "reviewedFingerprint": "caa1ffe967e1175d285982cfb2cc5a58df26beaa1ac70ce46b9c7537f17cfa06",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/inventoryStock.ts:inventory.revalue#1",
-      "fingerprint": "3d735b46237445d8051f2be8371629030df1257766826d03952cfee67c1d7976",
+      "fingerprint": "caa1ffe967e1175d285982cfb2cc5a58df26beaa1ac70ce46b9c7537f17cfa06",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13652,8 +13652,8 @@
         "src/tests/inventory-commands.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "3d735b46237445d8051f2be8371629030df1257766826d03952cfee67c1d7976",
+      "reviewedAtRevision": "476b5fbac85eef14e902dfb914a92945060e31d6",
+      "reviewedFingerprint": "caa1ffe967e1175d285982cfb2cc5a58df26beaa1ac70ce46b9c7537f17cfa06",
       "reviewedPolicy": "command-workspace"
     },
     {
@@ -20811,7 +20811,7 @@
     },
     {
       "id": "express-route:src/server/routes/adminRoutes.ts:app.get \"/api/v1/admin/audit-logs\"#1",
-      "fingerprint": "dbe739696b70ae6d855c0c122dd6d24646bad432ac3efb5c760a56fb59c7fe4c",
+      "fingerprint": "14422821b4cbb96e4b443d54582f3a730d98985309ec53f333910e27f4f35677",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -20825,14 +20825,37 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "tests": [
-        "src/tests/security-sec13ab-admin-and-public-routes.test.ts"
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
+        "src/tests/i1335-admin-closing-checks.test.ts"
       ],
-      "assertions": "Signed-out caller refused 401; non-admin workspace owner refused 403; platform admin succeeds 200.",
-      "reviewedAtRevision": "c95b893ac1f1f4bf4f9e6f4382141c06cf37539b"
+      "assertions": "Signed-out caller refused 401; non-admin workspace owner refused 403; platform admin succeeds 200. Re-reviewed 24 Dec 2026 (#1335 E14): same guards; the page size and dates are now checked (400).",
+      "reviewedAtRevision": "476b5fbac85eef14e902dfb914a92945060e31d6"
+    },
+    {
+      "id": "express-route:src/server/routes/adminRoutes.ts:app.post \"/api/v1/admin/audit-logs/export\"#1",
+      "fingerprint": "3c7b106ded8925d56747a537bacf0f462c073337bc0081f62882b883cabaacf4",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "\"/api/v1/admin/audit-logs/export\"",
+        "middleware": [
+          "authenticate",
+          "requireAdmin",
+          "requireAdminStepUp"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/i1335-admin-closing-checks.test.ts"
+      ],
+      "assertions": "Signed-out caller refused 401; workspace owner, support role and an admin without a fresh two-step sign-in refused 403; a short reason 400; platform admin receives metadata without descriptions, and the export is on the audit trail.",
+      "reviewedAtRevision": "476b5fbac85eef14e902dfb914a92945060e31d6"
     },
     {
       "id": "express-route:src/server/routes/adminRoutes.ts:app.get \"/api/v1/admin/error-logs\"#1",
-      "fingerprint": "fcac549a371477fb0ad03c026a3560d53e422e9d875c27f33519709321c62894",
+      "fingerprint": "76ae13351762535c8b37e9d5e164e7dc2b2843fedba3097f2b97d73e1e29c60f",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -20848,8 +20871,8 @@
       "tests": [
         "src/tests/security-sec13ab-admin-and-public-routes.test.ts"
       ],
-      "assertions": "Signed-out caller refused 401; non-admin workspace owner refused 403; platform admin succeeds 200.",
-      "reviewedAtRevision": "c95b893ac1f1f4bf4f9e6f4382141c06cf37539b"
+      "assertions": "Signed-out caller refused 401; non-admin workspace owner refused 403; platform admin succeeds 200. Re-reviewed 24 Dec 2026 (#1335 E14): same guards; the page size is now checked.",
+      "reviewedAtRevision": "476b5fbac85eef14e902dfb914a92945060e31d6"
     },
     {
       "id": "express-route:src/server/routes/adminRoutes.ts:app.get \"/api/v1/admin/global-config\"#1",
@@ -20874,7 +20897,7 @@
     },
     {
       "id": "express-route:src/server/routes/adminRoutes.ts:app.get \"/api/v1/admin/telemetry\"#1",
-      "fingerprint": "7eb36b80e16b48d59128e2fc79d06c05e22532c8abce0669baf5650f5db33a8f",
+      "fingerprint": "987a9f072e26b5d7be478c6d75104879736f8d4f1aadb4e98d399506426c9cbc",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -20888,10 +20911,11 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "tests": [
-        "src/tests/security-sec13ab-admin-and-public-routes.test.ts"
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
+        "src/tests/i1335-admin-closing-checks.test.ts"
       ],
-      "assertions": "Signed-out caller refused 401; non-admin workspace owner refused 403; platform admin succeeds 200.",
-      "reviewedAtRevision": "c95b893ac1f1f4bf4f9e6f4382141c06cf37539b"
+      "assertions": "Signed-out caller refused 401; non-admin workspace owner refused 403; platform admin succeeds 200. Re-reviewed 24 Dec 2026 (#1335 E14): same guards; a support role is refused 403; pages and search over all workspaces.",
+      "reviewedAtRevision": "476b5fbac85eef14e902dfb914a92945060e31d6"
     },
     {
       "id": "express-route:src/server/routes/adminRoutes.ts:app.post \"/api/v1/admin/integrity/orphan-scan\"#1",
@@ -20983,7 +21007,7 @@
     },
     {
       "id": "express-route:src/server/routes/adminRoutes.ts:app.put \"/api/v1/admin/workspaces/:workspaceId\"#1",
-      "fingerprint": "8c14fe75533869d807ec4a8408dc0bc89bc7a8f2f6c259a1401b5e136a3e4e61",
+      "fingerprint": "f4967e39ea123b770c3620e007fab0ed6c6ee6b2655e26e1a06045daa6271d33",
       "policy": "route-unreviewed",
       "details": {
         "method": "PUT",
@@ -21000,10 +21024,11 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "tests": [
-        "src/tests/security-sec13ab-admin-and-public-routes.test.ts"
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
+        "src/tests/i1335-admin-closing-checks.test.ts"
       ],
-      "assertions": "Signed-out caller refused 401; non-admin workspace owner refused 403; platform admin succeeds 200 with strict audit log. Re-reviewed 21 Dec 2026: #1335 B4 fresh-AAL2 admin step-up now guards this write (403 ADMIN_STEP_UP_REQUIRED when missing/stale); B6/C7 legacy give-access returns 410 LEGACY_GIVE_ACCESS_RETIRED and writes nothing; canonical plan-override and role endpoints are audited and tested in b4-admin-step-up.test.ts, b6-give-access-retired.test.ts and d1-admin-grant-api-matrix.test.ts.",
-      "reviewedAtRevision": "4d69fc3591d51cac96126ad7b2351c563ec8b39d"
+      "assertions": "Signed-out caller refused 401; non-admin workspace owner refused 403; platform admin succeeds 200 with strict audit log. Re-reviewed 21 Dec 2026: #1335 B4 fresh-AAL2 admin step-up now guards this write (403 ADMIN_STEP_UP_REQUIRED when missing/stale); B6/C7 legacy give-access returns 410 LEGACY_GIVE_ACCESS_RETIRED and writes nothing; canonical plan-override and role endpoints are audited and tested in b4-admin-step-up.test.ts, b6-give-access-retired.test.ts and d1-admin-grant-api-matrix.test.ts. Re-reviewed 24 Dec 2026 (#1335 A5/C1): same guards; bypassBilling true is refused 400, free access is only a grant.",
+      "reviewedAtRevision": "476b5fbac85eef14e902dfb914a92945060e31d6"
     },
     {
       "id": "express-route:src/server/routes/adminRoutes.ts:app.put [\"/api/v1/admin/users/:userId\", \"/api/v1/admin/users/:userId/role\"]#1",

@@ -27,7 +27,7 @@ interface DefaultFields {
 }
 interface Diff { field: string; current: unknown; default: unknown }
 interface PreviewWorkspace { id: string; name: string; diffs: Diff[] }
-interface Preview { defaults: DefaultFields; workspaces: PreviewWorkspace[] }
+interface Preview { defaults: DefaultFields; workspaces: PreviewWorkspace[]; total?: number; nextStartAfter?: string | null }
 interface ApplyOutcome {
   updated: Array<{ id: string; fields: string[] }>;
   skipped: Array<{ id: string; reason: string }>;
@@ -79,7 +79,7 @@ export function GlobalDefaultsPanel() {
     applyOperation.current = { payload: '', id: '' };
   };
 
-  const runPreview = async () => {
+  const runPreview = async (startAfter = '') => {
     const seq = ++previewSeq.current;
     const proposedDefaults = form;
     setLoading(true);
@@ -88,7 +88,7 @@ export function GlobalDefaultsPanel() {
       const res = await fetchWithAuth('/api/v1/admin/workspace-defaults/preview', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ defaults: proposedDefaults }),
+        body: JSON.stringify({ defaults: proposedDefaults, ...(startAfter ? { startAfter } : {}) }),
       });
       const data = (await res.json().catch(() => ({}))) as Preview & { status?: string; message?: string };
       if (seq !== previewSeq.current) return;
@@ -191,7 +191,7 @@ export function GlobalDefaultsPanel() {
         <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
-            onClick={runPreview}
+            onClick={() => runPreview()}
             disabled={loading || applying}
             className="px-4 py-2 rounded-xl bg-[var(--ink)] text-[var(--text)] text-xs font-black uppercase tracking-widest border border-[var(--line)] hover:bg-[var(--brass)] hover:text-[var(--on-brass)] transition-all cursor-pointer disabled:opacity-50"
           >
@@ -229,6 +229,12 @@ export function GlobalDefaultsPanel() {
             <h3 className="text-sm font-black uppercase tracking-wider text-[var(--text)]">
               {words('globalDefaultsPanel.safePreviewWorkspacesDiffer', { count: preview.workspaces.filter(w => w.diffs.length > 0).length, count2: preview.workspaces.length })}
             </h3>
+            {(preview.total ?? 0) > preview.workspaces.length && (
+              <div className="flex flex-wrap items-center gap-3 text-sm text-[var(--muted)]">
+                <p>{words('globalDefaultsPanel.pageShows', { count: preview.workspaces.length, total: preview.total ?? preview.workspaces.length })}</p>
+                {preview.nextStartAfter && <button type="button" disabled={loading || applying} onClick={() => runPreview(preview.nextStartAfter ?? '')} className="min-h-11 rounded-xl border border-[var(--line)] px-4 text-xs font-bold disabled:opacity-40">{words('globalDefaultsPanel.nextWorkspaces')}</button>}
+              </div>
+            )}
             {preview.workspaces.length === 0 ? (
               <p className="text-sm text-[var(--muted)]">{words('globalDefaultsPanel.noWorkspacesSnapshot')}</p>
             ) : (

@@ -1,3 +1,5 @@
+import { exactUnitCostCents } from '../../lib/averageCost';
+import { revaluationValueCents } from '../../lib/inventoryAccounts';
 import { minorToMajor, currencyDigits } from '../../lib/currencyMinorUnits';
 import { ACCOUNTANTS } from './types';
 import { optionalNonempty, nonempty, integer, trimmedText, isoDayShape, optionalTrimmedText200, optionalText200, nonnegativeInteger, z } from '../../lib/validation';
@@ -290,7 +292,7 @@ export const inventoryRevalueCommand: CommandDefinition<typeof inventoryRevalueI
       title: `Revalue ${String(item.name || input.itemId)}`,
       lines: [
         `Unit cost: ${money(oldCost, ctx.workspace.currency)} → ${money(input.newUnitCostCents, ctx.workspace.currency)}`,
-        `${quantity} unit(s) on hand: the value moves by ${money(Math.round((input.newUnitCostCents - oldCost) * quantity), ctx.workspace.currency)}`,
+        `${quantity} unit(s) on hand: the value moves by ${money(revaluationValueCents(quantity, exactUnitCostCents(item), input.newUnitCostCents), ctx.workspace.currency)}`,
         'No units move; the difference goes to the chosen gain or loss account',
       ],
     };

@@ -7,14 +7,14 @@ import { WORLDS_UNKNOWN } from '../../lib/periodLock';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import type { ValidationContext } from '../../kernel/validation/TransactionValidator';
 import { stockMovesReady, writeStockMoves } from './stockMoveService';
-import { revaluationValueCents } from '../../lib/inventoryAccounts';
+import { unitCostMicroCentsOf, valueOfUnits } from '../../lib/averageCost';
 import { isStandardizing, validStandardCost } from '../../lib/standardCostSettings';
 import { resolveAccountRole } from '../../lib/accountUtils';
 import { isCashAccount } from '../../lib/txFilters';
 import { formatTzDate } from '../../lib/calendarDate';
 import type { ChartAccount } from '../../types';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
-import { isSupplierOwnedMove, type StockMove } from '../../lib/stockMoves';
+import { orderedMoves, ownedStockMoves, type StockMove } from '../../lib/stockMoves';
 
 type WorkspaceData = ValidationContext['wsData'] & { currency?: string; timezone?: string };
 
@@ -154,17 +154,19 @@ export async function revalueStockInTransaction(db: Firestore, t: DbTransaction,
     }
     const name = String(item.name || input.itemId);
     const quantity = Number(item.quantityAtHand) || 0;
-    if (quantity <= 0) throw new StockRevaluationError(400, `${name} has no stock on hand: change its cost on the item itself, nothing is revalued`);
+    const history = orderedMoves(ownedStockMoves((await t.get(db.collection('stockMoves').where('workspaceId', '==', workspaceId).where('itemId', '==', input.itemId))).docs.map(d => d.data() as StockMove)));
+    // what the books carry for it: the sum of its history when that starts from nothing, else its units at their cost.
+    // The two part when goods were sold before they came in, or a bill was undone after its goods were sold
+    const booked = history.length && !Number(history[0].quantityBefore) ? history.reduce((s, m) => s + (Number(m.valueCents) || 0), 0) : valueOfUnits(quantity, unitCostMicroCentsOf(item));
+    if (quantity < 0 || (quantity === 0 && booked === 0)) throw new StockRevaluationError(400, `${name} has no stock on hand: change its cost on the item itself, nothing is revalued`);
     const oldUnitCostCents = Math.round(Number(item.unitCostCents) || 0);
-    if (oldUnitCostCents === input.newUnitCostCents) throw new StockRevaluationError(400, `${name} already costs that`);
-    const valueCents = revaluationValueCents(quantity, oldUnitCostCents, input.newUnitCostCents);
+    const valueCents = valueOfUnits(quantity, input.newUnitCostCents * 1_000_000) - booked;
+    if (oldUnitCostCents === input.newUnitCostCents && valueCents === 0) throw new StockRevaluationError(400, `${name} already costs that`);
     // #259 review: a change too small to move the stock's value by a cent posts nothing and records nothing to
     // replay, so it is refused rather than changing the cost without an entry
     if (valueCents === 0) throw new StockRevaluationError(400, `Changing ${name} from ${oldUnitCostCents} to ${input.newUnitCostCents} cents on ${quantity} units moves its value by less than a cent: nothing is revalued`);
     // #259 review: the quantity revalued is today's, so the entry may not be dated before a later stock change
-    const later = (await t.get(db.collection('stockMoves').where('workspaceId', '==', workspaceId).where('itemId', '==', input.itemId))).docs
-      .filter(d => !isSupplierOwnedMove(d.data() as StockMove))
-      .map(d => String(d.data().date || '').slice(0, 10)).filter(d => d > date).sort(byCodeUnit);
+    const later = history.map(m => String(m.date || '').slice(0, 10)).filter(d => d > date).sort(byCodeUnit);
     if (later.length) throw new StockRevaluationError(400, `${name}'s stock changed on ${later[later.length - 1]}, after ${date}: date the revaluation on or after that day, so it revalues the stock on hand then`);
 
     const lines = [
