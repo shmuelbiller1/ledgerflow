@@ -9,6 +9,16 @@ import type { EntryOrigin } from '../../lib/entryOrigin';
  */
 type Source = () => EntryOrigin;
 const origins = new AsyncLocalStorage<Source>();
+const recordedAlone = new AsyncLocalStorage<boolean>();
+
+/** Work recorded by an app alone, with no person in the step: outside effects such as a thank-you email wait. */
+export function withRecordedAlone<T>(work: () => T): T {
+  return recordedAlone.run(true, work);
+}
+
+export function isRecordedAlone(): boolean {
+  return recordedAlone.getStore() === true;
+}
 
 const NAME_LIMIT = 120;
 

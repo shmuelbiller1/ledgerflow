@@ -8,7 +8,7 @@
  * entries on the caller's transaction — re-checking the role and the period lock at commit, because the
  * prepare read only answers quickly and the workspace may have changed in between.
  */
-import { keepLockNames } from './worldLockNames';
+import { keepLockNames } from './lockedCompanyNames';
 import { workspaceIn } from '../db/oneSaving';
 import { FieldValue } from '../db/firestore';
 import type { Firestore, Transaction as FirestoreTransaction } from '../db/firestore';

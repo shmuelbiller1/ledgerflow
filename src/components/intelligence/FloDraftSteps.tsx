@@ -10,6 +10,8 @@ import { useUiLanguage } from '../../lib/i18n/useUiLanguage';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { intelligenceWords } from '../../locales/areas/intelligence';
 import { useArea } from '../../locales/useArea';
+import type { FloRecordingReport } from '../../lib/floRecording';
+import FloWaitReason from './FloWaitReason';
 import { serverAnswer } from '../../locales/serverAnswer';
 
 /**
@@ -36,7 +38,7 @@ const isMissing = (err: unknown) => err instanceof ServerCommandError && err.sta
 
 const OPEN: ReadonlySet<StepState> = new Set(['pending', 'needs-recheck', 'failed']);
 
-export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency, locked = false, onBeforeChange, onAfterChange, draftId }: { /** only the work a connected app sent together (#1470 E15) */ draftId?: string; base: string; sandboxId: string; tick: number; onChanged?: () => void; currency?: string; locked?: boolean; onBeforeChange?: () => boolean; onAfterChange?: () => void }) {
+export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency, locked = false, onBeforeChange, onAfterChange, draftId, waiting, onOpenRecording }: { /** why Flo did not record these by itself (#1470 E19) */ waiting?: FloRecordingReport['waiting']; onOpenRecording?: () => void; /** only the work a connected app sent together (#1470 E15) */ draftId?: string; base: string; sandboxId: string; tick: number; onChanged?: () => void; currency?: string; locked?: boolean; onBeforeChange?: () => boolean; onAfterChange?: () => void }) {
   const words = useArea(intelligenceWords);
   const [review, setReview] = useState<Review | null>(null);
   const [busy, setBusy] = useState(false);
@@ -127,6 +129,12 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency, lock
       default: return serverAnswer(entry.message);
     }
   };
+  const waitOf = (step: Step) => waiting?.find(row => row.stepId === step.id);
+  /** the first change that waits for this reason carries the button, so it is not repeated down the list */
+  const offeredOn = (step: Step) => {
+    const wait = waitOf(step);
+    return Boolean(wait) && open.find(other => { const row = waitOf(other); return row?.code === wait!.code && row.group === wait!.group; })?.id === step.id;
+  };
   const ready = plan ? open.filter(s => categoryOf(s) === 'ready') : open.filter(s => s.state !== 'failed');
   // a failed reload only matters when there are changes on screen to keep
   // a failed load always shows, with Try again: the changes may still be saved even when none are on screen (Codex #1075)
@@ -176,6 +184,7 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency, lock
           {step.preview.accounts.map(line => <li key={`${line.accountId}:${line.amountCents}:${line.description ?? ''}`} className="flex justify-between gap-2">
             <bdi>{line.accountName || line.accountId}</bdi><span className="tabular-nums">{currency ? formatCurrency(line.amountCents, currency) : words('floDraftSteps.currencyUnavailable')}</span></li>)}
         </ul> : null}
+        {waitOf(step) && <FloWaitReason wait={waitOf(step)!} offer={offeredOn(step)} onOpenSettings={onOpenRecording} />}
         <div className="mt-2 flex flex-wrap gap-2">
           {acceptable(step) && !(draftId && ready.length === 1 && ready[0].id === step.id) && <button type="button" className={button} disabled={busy || locked} onClick={() => void act('accept', [step.id])}><Check aria-hidden="true" size={16} /> {t('Accept')}</button>}
           <button type="button" className={button} disabled={busy || locked} onClick={() => void act('reject', [step.id])}><X aria-hidden="true" size={16} /> {t('Remove')}</button>

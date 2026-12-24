@@ -1,5 +1,5 @@
 import './helpers/dom';
-import test, { afterEach, beforeEach } from 'node:test';
+import test, { afterEach, beforeEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { cleanup, render, screen, fireEvent } from '@testing-library/react';
@@ -18,6 +18,10 @@ beforeEach(() => {
   useLedgerStore.setState({ vendors: [], payments: [], truncatedCollections: {} as never } as never);
   useDataNeedsStore.setState({ loaded: { vendors: true, payments: true } as never, failed: {} as never, loadedWorkspaceId: 'ws1' } as never);
 });
+
+// the documents of these tests are of 2026
+beforeEach(() => mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-20T12:00:00Z') }));
+afterEach(() => mock.timers.reset());
 
 test('thresholds and preview grouping work as documented', () => {
   assert.equal(threshold1099Cents(2025, '1099-NEC', '1a'), 60000);

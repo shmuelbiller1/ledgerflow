@@ -12,6 +12,7 @@ import { inBackground } from '../../lib/inBackground';
 import { daysOverdue } from '../../lib/aging';
 import { billMayBeVoided } from './billVoidEligibility';
 import { purchases } from '../../locales/areas/purchases';
+import { stateWord } from '../../lib/stateWord';
 
 type PurchaseText = (key: string, fallback: string) => string;
 
@@ -130,7 +131,7 @@ export function buildBillColumns({
                   : 'bg-[var(--warn-soft)] text-[var(--warn)]'
             }`}>
               {b.status === 'paid' ? <CheckCircle size={10} aria-hidden="true" /> : <AlertCircle size={10} aria-hidden="true" />}
-              {b.status || purchasesText('status.unpaid', 'Unpaid')}
+              {stateWord(b.status) || purchasesText('status.unpaid', 'Unpaid')}
             </span>
             {isHeld(b) && (
               <div className="mt-1">

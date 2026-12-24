@@ -24,7 +24,7 @@ export interface WorldPeriodLockSettings {
   lockException?: LockException | null;
   updatedAt?: string;
   closedBy?: string;
-  /** What else this value is or was called: an entry may name a company by any of them (worldLockNames.ts keeps the list). */
+  /** What else this value is or was called: an entry may name a company by any of them (lockedCompanyNames.ts keeps the list). */
   names?: string[];
   /** How far the values beneath this one were closed with it, when whoever closed it chose that. A value that comes under it later is closed as far. */
   beneath?: { lockDate?: string | null; softLockDate?: string | null } | null;

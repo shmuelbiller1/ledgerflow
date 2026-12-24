@@ -2,7 +2,7 @@
 -- 20261221130000 compared the code letter for letter and read only the `dimensions` maps, so an entry that said the company's
 -- name, another name or its code in small letters, or that shared a line with another company, went into the closed month.
 -- The program has the same rule in src/lib/periodLock.ts (`worldsSaid`, `isLockOf`); keep the two in step. The names stand
--- with the lock (`names`, src/server/services/worldLockNames.ts); this fills them in for months closed before today.
+-- with the lock (`names`, src/server/services/lockedCompanyNames.ts); this fills them in for months closed before today.
 -- Nothing in the books changes. Safe to run twice.
 
 -- One spelling for comparing: composed accents, small letters, no spaces around it.

@@ -1,7 +1,7 @@
 import { booksCurrency } from '../../lib/bookCurrency';
 import type { DocumentData, Firestore, Transaction } from '../db/firestore';
 import { CLOSE_ROLES, dayBefore, isLockOf, later, monthCloseState, monthEnd, workspaceRole, worldAxisIdOf, worldValuesOfEntry } from '../../lib/periodLock';
-import { valuesBeneath, namesOfLock, worldCode, worldNodes, type LockScope } from './worldLockNames';
+import { valuesBeneath, namesOfLock, worldCode, worldNodes, type LockScope } from './lockedCompanyNames';
 import type { PeriodLockSettings, WorldPeriodLockSettings } from '../../lib/periodLock';
 import crypto from 'crypto';
 import { CLOSE_ITEM_IDS } from '../../lib/closeChecklist';

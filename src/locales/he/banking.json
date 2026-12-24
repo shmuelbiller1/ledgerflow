@@ -1,10 +1,10 @@
 {
   "banking.bankConnectionSBeingSynced": "{busy} חיבורי בנק מסתנכרנים כרגע בבקשה אחרת: נסו שוב בעוד רגע.",
   "banking.bankConnectionSCouldNot": "לא ניתן היה לסנכרן {count} חיבורי בנק: הסיבה מופיעה בבנקים מחוברים.",
-  "banking.bankCredentialsSavedTransactionFeed": "פרטי הבנק נשמרו. התנועות סונכרנו.",
+  "banking.bankCredentialsSavedTransactionFeed": "פרטי הבנק נשמרו והתנועות מעודכנות.",
   "banking.bankFeedError": "שגיאה בסנכרון הבנק: {error}",
   "banking.bankFeedSyncedNoNew": "סנכרון הבנק הושלם. אין תנועות חדשות.",
-  "banking.synchronizedBankFeed": "{accountName} סונכרן עם הבנק.",
+  "banking.synchronizedBankFeed": "{accountName} מעודכן מול הבנק.",
   "banking.unableSyncBankFeed": "לא ניתן לסנכרן את הבנק עבור {accountName}",
   "bankLineDetailsExport.bankLineDetailsFile": "קובץ פרטי שורות הבנק",
   "cashMovementDialog.cashMovement": "תנועת מזומן",

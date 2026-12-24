@@ -32,7 +32,6 @@
   "firstMonthOnboardingHub.progressCouldNotBeSaved": "Progress could not be saved in this browser.",
   "firstMonthOnboardingHub.progressWasSavedThisBrowser": "Progress was saved in this browser but not on your profile, so it will not appear on another device.",
   "firstMonthOnboardingHub.ownerOnboardingEmailTemplatesDay": "Owner Onboarding Email Templates (Day 1 · Day 3 · Day 7)",
-  "firstMonthOnboardingHub.previewOnlyEmailsAreNot": "Preview only. Emails are not scheduled or sent from this screen.",
   "firstMonthOnboardingHub.day": "Day {day}",
   "screenTextCoverageSection.screen": "Screen",
   "screenTextCoverageSection.englishCode": "English in code",

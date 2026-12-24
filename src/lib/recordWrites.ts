@@ -14,7 +14,7 @@
  * command, which is where the rules live. What lives here is only *which command* and *which row*; a helper that
  * invented a field would still be refused by the server.
  */
-import { runNamedCommand } from './commandByName';
+import { runLabelCommand, runNamedCommand } from './commandByName';
 import { FieldValue } from './db/firestore';
 import { localAdd, localCreateOrReplay, localDelete, localGet, localSet, localUpdate, localUpdateMany } from './db/localStore';
 import { guestSession } from './db/guestDatabase';
@@ -323,7 +323,7 @@ export async function saveDimensionNodes<T extends { id: string; dimensionId: st
     return { id, dimensionId, description, aliases, status, parentId, consignment, defaultCurrency, createdAt };
   };
   for (let i = 0; i < nodes.length; i += 450) {
-    await runNamedCommand('workspace.dimensionnodes', { nodes: nodes.slice(i, i + 450).map(node => value(node as unknown as Record<string, unknown>)) }, { workspaceId });
+    await runLabelCommand('workspace.dimensionnodes', { nodes: nodes.slice(i, i + 450).map(node => value(node as unknown as Record<string, unknown>)) }, { workspaceId });
   }
 }
 

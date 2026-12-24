@@ -19,7 +19,7 @@ const JOBS: ReadonlyArray<{ key: string; actionId: FeatureActionId }> = [
   { key: 'startHere.jobs.severalCompanies', actionId: 'severalCompanies' },
 ];
 
-/** Ask what the person wants to do first, then open that exact screen or action (EASY-3). */
+/** Ask what the person wants to do first, then open that exact screen or action (EASY-3). The top of the setup list. */
 export default function StartHerePanel() {
   const t = useArea(featureSearch);
   const language = useUIStore(s => s.language);
@@ -36,7 +36,7 @@ export default function StartHerePanel() {
   if (hasEntries || closedKey === interceptionKey || isStartHereDismissed(uid, workspaceId)) return null;
   const catalog = featureCatalog({ language, developerMode, modules, isOwner, role });
   return (
-    <section aria-labelledby="start-here-title" className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-3">
+    <section aria-labelledby="start-here-title" className="p-4 space-y-3 sm:px-5">
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 id="start-here-title" className="text-sm font-semibold text-[var(--text)]">{t('startHere.title')}</h2>

@@ -45,6 +45,7 @@ import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 import { serverWords } from '../../locales/serverAnswer';
+import { stateWord } from '../../lib/stateWord';
 
 const PayrollViewContent: React.FC = () => {
   const t = useArea(hrWords);
@@ -561,7 +562,7 @@ const PayrollViewContent: React.FC = () => {
                   cell: ({ row: { original: { emp } } }) => (
                     <div className="text-center">
                       <span className="inline-block px-2 py-0.5 bg-[var(--pos)]/10 text-[var(--pos)] border border-[var(--pos)]/30 rounded-full text-xs font-semibold">
-                        {emp.status}
+                        {stateWord(emp.status)}
                       </span>
                     </div>
                   ),

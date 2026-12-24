@@ -143,6 +143,7 @@
   "draft.journal-entry": "journal entry",
   "draft.estimate": "estimate",
   "draft.purchase-order": "purchase order",
+  "draft.expense-claim": "expense claim",
   "draft.new": "New {form}",
   "draft.change": "Changes to {form}",
   "record.invoice": "Invoice",

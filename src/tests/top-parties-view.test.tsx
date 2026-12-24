@@ -5,7 +5,7 @@
  */
 import { stubFetch } from './helpers/dom';
 import { currencyBookCases } from './helpers/currencyBookCases';
-import test, { afterEach, beforeEach, describe } from 'node:test';
+import test, { afterEach, beforeEach, describe, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { cleanup, render, screen } from '@testing-library/react';
@@ -14,9 +14,12 @@ import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
 import { getSupabase } from '../lib/db/client';
-import { getLocalDateISO } from '../lib/utils';
 
-const year = getLocalDateISO().slice(0, 4);
+const year = '2026';
+
+// the documents of these tests are of 2026
+beforeEach(() => mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-20T12:00:00Z') }));
+afterEach(() => mock.timers.reset());
 
 describe('Top customers and vendors screen', () => {
   beforeEach(() => {

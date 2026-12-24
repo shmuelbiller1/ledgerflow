@@ -1,3 +1,4 @@
+import { ClearSearchButton } from '../ui/ClearSearchButton';
 import { RowTable } from '../ui/RowTable';
 import React from 'react';
 import { Download, Search, LucideIcon } from 'lucide-react';
@@ -217,6 +218,7 @@ rowClassName={"hover:bg-[var(--surface)]/60 dark:hover:bg-[var(--surface)]/40 tr
 emptyRow={<tr>
                   <td colSpan={columns.length} className="text-center py-10 text-[var(--faint)] text-xs">
                     {emptyMessage}
+                    {searchTerm.trim() && <ClearSearchButton onClear={() => onSearchChange('')} />}
                   </td>
                 </tr>}
 footerClassName={"sticky bottom-0 bg-[var(--surface)] dark:bg-[var(--surface)] border-t-2 border-[var(--line)] dark:border-[var(--line)] font-bold text-[var(--text)]"}

@@ -119,7 +119,7 @@ for (const width of [390, 1280]) {
       ],
     });
     await setLedgerField(page, 'accounts', []);
-    await page.getByText('השבוע הראשון שלכם').first().waitFor();
+    await page.getByText('הקמת הספרים, שלב אחר שלב').first().waitFor();
 
     const guide = page.getByRole('region', { name: 'מדריך הצעדים הראשונים בהנהלת חשבונות' });
     await expect(guide).toBeVisible();
@@ -135,15 +135,13 @@ for (const width of [390, 1280]) {
     }
     expect((await latinWordsLeft(guide)).filter(word => !['USD'].includes(word))).toEqual([]);
 
-    const checklist = page.getByRole('region', { name: 'השבוע הראשון שלכם' });
+    const checklist = page.getByRole('region', { name: 'הקמת הספרים, שלב אחר שלב' });
     await expect(checklist).toBeVisible();
-    await expect(checklist.getByText('הגדרה: 0 מתוך 6 הושלמו — הצגה')).toBeVisible();
-    await expect(checklist.getByRole('listitem')).toHaveCount(0);
-    await checklist.locator('summary').click();
-    await expect(checklist.getByRole('listitem')).toHaveCount(6);
+    await expect(checklist.getByText('הגדרה: 0 מתוך 8 הושלמו — הסתרה')).toBeVisible();
+    await expect(checklist.getByRole('listitem')).toHaveCount(8);
     // the count is part of the Hebrew sentence: no digits stranded beside English words
-    await expect(checklist.getByText('0 מתוך 6 שלבים הושלמו')).toBeVisible();
-    await expect(checklist.getByRole('button', { name: 'הסתרת רשימת השבוע הראשון' })).toBeVisible();
+    await expect(checklist.getByText('0 מתוך 8 שלבים הושלמו')).toBeVisible();
+    await expect(checklist.getByRole('button', { name: 'הסתרת רשימת ההקמה' })).toBeVisible();
     expect(await checklist.evaluate(el => getComputedStyle(el).direction)).toBe('rtl');
     expect(await latinWordsLeft(checklist)).toEqual([]);
     await testInfo.attach(`overview-he-${width}.png`, { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
@@ -160,13 +158,13 @@ for (const width of [390, 1280]) {
     ]);
     const guideEn = page.getByRole('region', { name: 'First-hour bookkeeping guide' });
     await expect(guideEn.getByRole('listitem')).toHaveCount(8);
-    const checklistEn = page.getByRole('region', { name: 'Your first week' });
-    await expect(checklistEn.locator('summary')).toContainText('Setup: 0 of 6 done');
+    const checklistEn = page.getByRole('region', { name: 'Set up your books, step by step' });
+    await expect(checklistEn.locator('summary')).toContainText('Setup: 0 of 8 done');
     if (!(await checklistEn.locator('details').evaluate(el => (el as HTMLDetailsElement).open))) {
       await checklistEn.locator('summary').click();
     }
-    await expect(checklistEn.getByText('0 of 6 steps complete')).toBeVisible();
-    await expect(checklistEn.getByRole('button', { name: 'Hide first-week checklist' })).toBeVisible();
+    await expect(checklistEn.getByText('0 of 8 steps complete')).toBeVisible();
+    await expect(checklistEn.getByRole('button', { name: 'Hide the setup list' })).toBeVisible();
     expect(await checklistEn.evaluate(el => getComputedStyle(el).direction)).toBe('ltr');
     await testInfo.attach(`overview-en-${width}.png`, { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
     expect(wizard.errors).toEqual([]);

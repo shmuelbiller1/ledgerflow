@@ -79,12 +79,12 @@ export const PLANS: Plan[] = [
       assistantModelTurnsPerMonth: 50,
       assistantCentsPerMonth: 25,
     },
-    features: [
-      'Unlimited ledger entries & bank rules',
-      '2 companies · unlimited custom dimensions & labels',
-      '1 person · 500 MB document vault',
-      'All standard reports & English/Hebrew invoices',
-    ],
+    get features() { return [
+      appShared.t('plans.feature.free1'),
+      appShared.t('plans.feature.free2'),
+      appShared.t('plans.feature.free3'),
+      appShared.t('plans.feature.free4'),
+    ]; },
   },
   {
     id: 'growth', get name() { return appShared.t('plans.growth'); }, monthlyUsd: 29,
@@ -102,12 +102,12 @@ export const PLANS: Plan[] = [
       assistantModelTurnsPerMonth: 1_000,
       assistantCentsPerMonth: 500,
     },
-    features: [
-      'Unlimited entries & calibrated auto-posting',
-      '10 companies · 5 firm clients · unlimited custom dimensions & labels',
-      '5 people · $50k/mo payment volume tier',
-      'Bank import, Pay-by-Bank (ACH) & multi-currency',
-    ],
+    get features() { return [
+      appShared.t('plans.feature.growth1'),
+      appShared.t('plans.feature.growth2'),
+      appShared.t('plans.feature.growth3'),
+      appShared.t('plans.feature.growth4'),
+    ]; },
   },
   {
     id: 'pro', get name() { return appShared.t('plans.pro'); }, monthlyUsd: 99, recommended: true,
@@ -125,12 +125,12 @@ export const PLANS: Plan[] = [
       assistantModelTurnsPerMonth: 5_000,
       assistantCentsPerMonth: 2_500,
     },
-    features: [
-      'Unlimited entries · 50 companies · 25 people',
-      '25 firm clients · unlimited custom dimensions & labels',
-      'Owner Advisor (late-payer & hiring scenarios)',
-      'Self-balancing labels, payroll, stock & lender pack',
-    ],
+    get features() { return [
+      appShared.t('plans.feature.pro1'),
+      appShared.t('plans.feature.pro2'),
+      appShared.t('plans.feature.pro3'),
+      appShared.t('plans.feature.pro4'),
+    ]; },
   },
   {
     id: 'enterprise', get name() { return appShared.t('plans.enterprise'); }, monthlyUsd: 299,
@@ -148,12 +148,12 @@ export const PLANS: Plan[] = [
       assistantModelTurnsPerMonth: 25_000,
       assistantCentsPerMonth: 7_500,
     },
-    features: [
-      'Up to 250 consolidated companies & NCI eliminations',
-      '100 people · 250 firm clients · unlimited custom dimensions & labels',
-      'Zero vendor payout platform fee · 0.10% card tier',
-      'Tamper-evident hash chain, US+IL dual tax & two-person rule',
-    ],
+    get features() { return [
+      appShared.t('plans.feature.enterprise1'),
+      appShared.t('plans.feature.enterprise2'),
+      appShared.t('plans.feature.enterprise3'),
+      appShared.t('plans.feature.enterprise4'),
+    ]; },
   },
 ];
 

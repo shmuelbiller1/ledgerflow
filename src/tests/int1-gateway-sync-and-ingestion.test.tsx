@@ -612,7 +612,7 @@ describe('#1073 §3 (INT-1): Inbound Webhook Gateway, Leased Sync Runner & Comma
         return {
           accessToken: 'qbo_fresh_tok_9999',
           refreshToken: 'qbo_refresh_v2_9999',
-          expiresAt: '2026-12-31T00:00:00.000Z',
+          expiresAt: '2099-12-31T00:00:00.000Z',
         };
       },
       async pullPage({ credentials }) {

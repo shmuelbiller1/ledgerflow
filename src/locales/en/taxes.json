@@ -34,6 +34,7 @@
   "taxManager.ircSec11Compliant": "IRC SEC 11 COMPLIANT",
   "taxManager.kind": "Kind",
   "taxManager.liabilityMapping": "Liability Mapping",
+  "taxManager.netProfit": "Net profit",
   "taxManager.metric": "Metric",
   "taxManager.name": "Name",
   "taxManager.nameTax": "Name of tax {name}",

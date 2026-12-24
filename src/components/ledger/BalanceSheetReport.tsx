@@ -28,6 +28,7 @@ import { useArea } from '../../locales/useArea';
 import { fillNodes } from '../../locales/fillNodes';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { percentOf } from '../../lib/percentBar';
+import { stateWord } from '../../lib/stateWord';
 
 /** R-7: the one sentence above the accounts, in the reader's language. */
 function fillChangeSentence(
@@ -169,7 +170,7 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
                   sortBy === field ? "shadow-xs" : "text-[var(--text)] hover:text-[var(--text)]"
                 )}
               >
-                <span>{field}</span>
+                <span>{stateWord(field)}</span>
                 {sortBy === field && (
                   sortDir === 'asc' ? <ArrowUp aria-hidden="true" size={9} /> : <ArrowDown aria-hidden="true" size={9} />
                 )}

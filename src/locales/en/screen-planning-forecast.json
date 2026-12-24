@@ -8,7 +8,7 @@
   "forecast.risk.medium": "medium Risk Forecast",
   "forecast.risk.other": "{level} Risk Forecast",
   "forecast.recommendation": "Strategic Recommendation",
-  "forecast.projections": "Liquidity Projections (Deterministic & Statistical)",
+  "forecast.projections": "Cash forecast (from your entries, and by chance)",
   "forecast.col.period": "Future Period",
   "forecast.col.inflow": "Inflow",
   "forecast.col.outflow": "Outflow",

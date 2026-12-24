@@ -52,20 +52,20 @@ IDs: `P2-<n>`. Tier 1 before tier 2 before tier 3, unless an item blocks real us
 
 ## Tier 3 — small polish (good first tasks; batch them 10 at a time)
 
-- [ ] P2-50 Page titles in the browser tab match the screen.
+- [x] P2-50 Page titles in the browser tab match the screen. — fixed in #1641 (4f31774f5)
 - [x] P2-51 Every icon-only button has a tooltip and an accessible name. *(done — icon-button-labels.test.ts + icon-button-a11y-guard.test.ts; checked 17 Nov, #766)*
 - [ ] P2-52 Numbers right-aligned in every table column of money.
-- [ ] P2-53 Negative money shown the same way everywhere (user setting: minus or brackets).
+- [x] P2-53 Negative money shown the same way everywhere (user setting: minus or brackets). — fixed in #1641 (4f31774f5)
 - [ ] P2-54 Long names truncate with a tooltip instead of breaking the layout.
 - [ ] P2-55 Remember the last filter per report per user.
-- [ ] P2-56 Search box focus with "/" on list screens.
-- [ ] P2-57 Copy buttons on IDs and document numbers.
-- [ ] P2-58 Relative dates ("3 days ago") have the exact date on hover.
+- [x] P2-56 Search box focus with "/" on list screens. — fixed in #1641 (4f31774f5)
+- [x] P2-57 Copy buttons on IDs and document numbers. — fixed in #1641 (4f31774f5)
+- [x] P2-58 Relative dates ("3 days ago") have the exact date on hover. — fixed in #1641 (4f31774f5)
 - [ ] P2-59 Consistent capitalisation of buttons (sentence case).
 - [ ] P2-60 No horizontal scroll on any phone screen.
 - [x] P2-61 Favicon and app icon for installed (PWA) use. *(done — vite.config.ts VitePWA manifest, 192/512 icons; checked 17 Nov, #766)*
-- [ ] P2-62 Empty search results suggest clearing filters.
-- [ ] P2-63 Unsaved-changes warning on every form.
+- [x] P2-62 Empty search results suggest clearing filters. — fixed in #1641 (4f31774f5)
+- [x] P2-63 Unsaved-changes warning on every form. — fixed in #1641 (4f31774f5)
 - [ ] P2-64 Spellcheck pass on all English strings.
 - [ ] P2-65 Hebrew strings reviewed by a native speaker (owner) — list exported for review.
 

@@ -89,7 +89,7 @@ test('A-259 Banking: bank account list → Make deposit dialog → Escape → fo
     },
     mounts: [{ module: '/src/components/banking/Banking.tsx' }],
   });
-  await expect(page.getByRole('heading', { name: 'Bank & Institution Connections' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Bank Connections', exact: true })).toBeVisible();
   await expect(page.getByText('Operating Bank', { exact: true })).toBeVisible();
   // The account card's own action takes focus and shows its ring…
   const sync = page.getByRole('button', { name: 'Sync Feed', exact: true }).first();
@@ -117,7 +117,7 @@ test('A-259 Reconciliation: bank line row → select → Split dialog → Escape
     },
     mounts: [{ module: '/src/components/ledger/Reconciliation.tsx' }],
   });
-  await expect(page.getByRole('heading', { name: 'Smart Matching & Bank Reconciliation' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Reconcile', exact: true })).toBeVisible();
   // Open (select) the bank-line row itself by keyboard…
   const row = page.getByRole('button', { name: /ACME SUPPLIES/ }).first();
   await row.focus();

@@ -148,8 +148,8 @@ describe('Pay runs (database)', { skip: !url && 'LF_TEST_DATABASE_URL not set' }
     assert.equal((await call('owner-1', 'PUT', '/posting', { enabled: true })).status, 200);
     assert.equal((await db.collection('workspaces').doc(ws).get()).data()?.payrollPosting, true);
     // a year without verified federal tables is refused, not extrapolated
-    const y2027 = await call('acct-1', 'POST', '', { ...body(), date: '2027-01-15' });
-    assert.ok([400, 409].includes(y2027.status));
+    const y2028 = await call('acct-1', 'POST', '', { ...body(), date: '2028-01-15' });
+    assert.ok([400, 409].includes(y2028.status));
   });
 
   test('refused: a bookkeeper, a wrong kind of account', async () => {

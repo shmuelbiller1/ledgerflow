@@ -1,8 +1,10 @@
 import { RowTable } from '../ui/RowTable';
+import { useKeptState } from '../../hooks/useKeptState';
 import { usePageSyncedState } from '../../hooks/usePageSyncedState';
 import React, { useState, useMemo } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
+import { workspaceYearMonth } from '../../lib/calendarDate';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { computeGeneralLedger } from '../../server/reports/computeReports';
 import { useServerGeneralLedger } from '../../hooks/useServerGeneralLedger';
@@ -21,6 +23,7 @@ import { useReportText } from '../reporting/useReportText';
 import { ledgerWords } from '../../locales/areas/ledger';
 import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { stateWord } from '../../lib/stateWord';
 
 function keyedLedgerEntries(entries: ReturnType<typeof computeGeneralLedger>['accounts'][number]['entries']) {
   const occurrences = new Map<string, number>();
@@ -56,7 +59,7 @@ function AccountLedgerCard({ acc, resetKey, dateText }: { acc: LedgerAccount; re
             {acc.accountName}
           </span>
           <span className="text-xs text-[var(--muted)] ml-2 capitalize">
-            ({acc.type} • {acc.category})
+            ({stateWord(acc.type)} • {acc.category})
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-3 sm:gap-6 text-xs font-mono">
@@ -152,11 +155,11 @@ export default function GeneralLedgerView({ startDate: pageStartDate, endDate: p
   const accounts = useLedgerStore(s => s.accounts);
   const reportDates = useReportDates();
 
-  const [startDate, setStartDate] = usePageSyncedState(JSON.stringify([pageStartDate, pageEndDate]), pageStartDate || undefined, '2026-01-01');
+  const [startDate, setStartDate] = usePageSyncedState(JSON.stringify([pageStartDate, pageEndDate]), pageStartDate || undefined, `${workspaceYearMonth().year}-01-01`);
   const [endDate, setEndDate] = usePageSyncedState(JSON.stringify([pageStartDate, pageEndDate]), pageEndDate || undefined, getLocalDateISO());
   // Follow the Reports page period when it gives one
   const [selectedAccountId, setSelectedAccountId] = useState<string>('all');
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useKeptState('generalLedger.search', '');
 
   // L-123 step 5a: the server's ledger when the loaded entries are capped; one account is picked from it
   const { ledger: wholeLedger, source } = useServerGeneralLedger(startDate, endDate);

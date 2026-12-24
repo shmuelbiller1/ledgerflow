@@ -43,6 +43,19 @@ async function depositedPayments(db: Firestore, t: DbTransaction, entryId: strin
   return found.docs.map(d => d.ref);
 }
 
+/**
+ * The bank line this entry was made from. Taken back on its own day the entry never was, so the line waits again, as it does
+ * for a payment (`paymentVoidService`): otherwise its money would be matched to nothing. Reversed on a later day both days
+ * count and the line stays as it is; a corrected copy keeps the money, so it does too.
+ */
+async function freedBankLine(db: Firestore, t: DbTransaction, entryId: string, entry: Transaction): Promise<DocumentReference | null> {
+  const { type, bankLineId } = (entry.metadata ?? {}) as { type?: string; bankLineId?: string };
+  if (type !== 'bank-line-split' || !bankLineId || entry.status === 'reconciled') return null;
+  const ref = db.collection('bankLines').doc(bankLineId);
+  const line = (await t.get(ref)).data();
+  return line?.workspaceId === entry.workspaceId && line.status === 'matched' && line.matchedTransactionId === entryId ? ref : null;
+}
+
 /** Reverse and optionally correct a journal entry in the runner's own transaction. */
 export const journalReverseCommand: CommandDefinition<typeof journalReverseInput, ReverseResult> = {
   name: 'journal.reverse', apiKeyScope: 'write:transactions', input: journalReverseInput, roles: WRITERS, allowPlatformAdmin: true,
@@ -122,6 +135,8 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
       if (replacement) throw new HttpError('A bank deposit is corrected by reversing it and making the deposit again, not by rewriting it', 409);
       if (revDate < String(origData.date).slice(0, 10)) throw new HttpError('A deposit cannot be reversed before the day it was made', 400);
     }
+
+    const freed = !replacement && revDate === String(origData.date).slice(0, 10) ? await freedBankLine(db, t, id, origData) : null;
 
     // Validate replacement date against period lock (must land in an open period)
     if (replacement) {
@@ -258,6 +273,8 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
     });
 
     for (const ref of deposited) t.update(ref, { depositTransactionId: FieldValue.delete(), depositedAt: FieldValue.delete(), updatedAt: new Date().toISOString() });
+
+    if (freed) t.update(freed, { status: 'pending', matchedTransactionId: null, updatedAt: new Date().toISOString() });
 
     // B: Set reversalEventId on original (narrow exemption on locked period)
     ledgerMark(t, txRef, {

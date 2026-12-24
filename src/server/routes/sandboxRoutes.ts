@@ -1,3 +1,4 @@
+import { recordFloSteps } from '../services/floRecordingService';
 import express from 'express';
 import { id200, z } from '../../lib/validation';
 import { assistantAuthenticate, assistantClaims, issueAssistantToken } from '../auth/assistantToken';
@@ -389,6 +390,7 @@ export function createSandboxPersonRouter(live: Firestore = getDb(), options: Sa
       // drafting goes through the review service's add or atomic add-batch intent only
       draftStep: (req, scope, command, input, execution) => reviewSandbox(req, scope, { kind: 'add', command, input }, live, execution),
       draftBatch: (req, scope, steps, execution) => reviewSandbox(req, scope, { kind: 'add-batch', steps }, live, execution),
+      recordDrafted: (req, scope, stepIds) => recordFloSteps(live, req, scope, stepIds),
     }, options)));
   draftRoutes(router, live);
   toolRoutes(router, live);

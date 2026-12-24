@@ -211,7 +211,7 @@
   "payrollView.noPayRunsProcessedYet": "עדיין לא עובדו ריצות שכר",
   "payrollView.nothingYet": "עדיין כלום",
   "payrollView.payroll": "שכר",
-  "payrollView.payrollCompensationEngine": "שכר ותגמול",
+  "payrollView.payrollCompensationEngine": "שכר",
   "payrollView.payrollRecordsRestrictedBookWriters": "רשומות השכר מוגבלות למי שרושמים בספרים. בקשו את פרטי השכר ממי שמורשים לכך.",
   "payrollView.payRun": "ריצת שכר",
   "payrollView.payRunPostedTotalCost": "ריצת השכר של {date} נרשמה: {amount} עלות כוללת, {amount2} שולמו.",

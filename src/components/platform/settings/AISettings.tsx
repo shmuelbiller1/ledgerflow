@@ -7,6 +7,7 @@ import { saveWorkspaceSettings } from '../../../lib/workspaceSettingsSave';
 import { runNamedCommand } from '../../../lib/commandByName';
 import AsyncButton from '../../ui/AsyncButton';
 import RememberedChoices from './RememberedChoices';
+import FloRecordingSetting from './FloRecordingSetting';
 import { attempt, failed, ok, runOnce, type ActionResult } from '../../../lib/serverAction';
 import { settingsAccessWords } from '../../../locales/areas/settings-access';
 import { useArea } from '../../../locales/useArea';
@@ -93,6 +94,7 @@ function AISettingsContent({ workspaceId, initialThreshold, initialAiOff, initia
         <label className="flex items-start gap-2 text-sm"><input type="radio" name="ai-answers" checked={aiOff} onChange={() => void saveAi(true)} className="mt-1" />
           <span>{fillNodes(t('aISettings.onlyAnswersCalculatedFromYour'), { off: <b>{t('aISettings.off')}</b> })}</span></label>
       </fieldset>
+      <FloRecordingSetting />
       <button type="button" onClick={() => navigate('copilot')} className="min-h-11 rounded-lg bg-[var(--brass)] px-4 text-sm font-semibold text-[var(--on-brass)]">{t('aISettings.openAiAssistant')}</button>
     </section>
     <RememberedChoices />

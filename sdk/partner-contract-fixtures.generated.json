@@ -170,7 +170,15 @@
               "method": "POST",
               "path": "/drafts",
               "write": true,
-              "description": "Find an action and prepare up to 50 of them as drafts for the person to accept, change or drop. Never records them."
+              "description": "Find an action and prepare up to 50 of them. A person accepts, changes or drops each one; when the owner turned on recording alone for this connection, work inside the owner’s limits is recorded at once and the rest waits as a draft."
+            },
+            {
+              "name": "drafts.record",
+              "version": 1,
+              "method": "POST",
+              "path": "/drafts/{draftId}/record",
+              "write": true,
+              "description": "Record work this grant prepared, in two steps: prepare, then record that same work by its number. Only when the owner turned on recording what you approve in this app, inside the owner’s limits, and marked through the connection. If anything changed in between it is refused and shown again."
             },
             {
               "name": "work.request",
@@ -335,6 +343,7 @@
             "evidence.submit",
             "bills.propose",
             "drafts.prepare",
+            "drafts.record",
             "work.request",
             "status.read"
           ],
