@@ -36,16 +36,15 @@ export async function recordFloSteps(db: Firestore, req: express.Request, scope:
   const workspace = (await db.collection('workspaces').doc(scope.workspaceId).get()).data() as Books | undefined;
   const allowed = workspace && allowanceOf(workspace, now);
   if (!allowed) return null;
-  const table = db.tableSource('workspaces');
   const holder: RecordingHolder = {
     ...allowed, ...scope, workspace, home: bookCurrencyFrom(workspace) ?? '', request: req,
     marks: { via: 'flo_record', switchedOnBy: allowed.limit.byUid, recordedAlone: true },
     async readAgain(runner) {
-      const { rows } = await runner.query<{ data: Books }>(`select data from ${table} where id = $1 for update`, [scope.workspaceId]);
+      const { rows } = await runner.query<{ data: Books }>(`select data from ${db.tableSource('workspaces')} where id = $1 for update`, [scope.workspaceId]);
       return rows[0] ? allowanceOf(rows[0].data, now) : null;
     },
     async addToDay(runner, cents) {
-      await runner.query(`update ${table} set data = jsonb_set(data, '{scheduledWorkflows,${FLO_RECORDING},daily}',
+      await runner.query(`update ${db.tableSource('workspaces')} set data = jsonb_set(data, '{scheduledWorkflows,${FLO_RECORDING},daily}',
         jsonb_build_object('day', $2::text, 'acceptedCents', $3::bigint + case when data #>> '{scheduledWorkflows,${FLO_RECORDING},daily,day}' = $2::text
           then coalesce((data #>> '{scheduledWorkflows,${FLO_RECORDING},daily,acceptedCents}')::bigint, 0) else 0 end)) where id = $1`,
         [scope.workspaceId, recordingDay(now), cents]);
