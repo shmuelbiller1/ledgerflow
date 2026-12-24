@@ -91,6 +91,27 @@ export function movingAverageCents(before: number, costCents: number, valueCents
   return Math.round((Math.max(0, before) * costCents + valueCents) / after);
 }
 
+/**
+ * The average cost while the moves of one request go by. It follows the value on hand, not each step alone: a bill that is
+ * corrected takes its old units out before the new ones come in, and with half of them sold already that passes below zero
+ * on the way. What is on hand after is worth what it was before, plus everything that came in, less everything that left.
+ */
+export class RunningAverage {
+  /** in millionths of a cent, as the unit cost is */
+  private value: number;
+  constructor(private quantity: number, public cost: number) { this.value = Math.max(0, quantity) * cost; }
+  move(quantity: number, valueCents: number, how: 'by value' | 'by value unless it is the average' | 'at the average'): void {
+    const after = round6(this.quantity + quantity);
+    const isAverage = how === 'at the average' || (how !== 'by value' && Math.round(Math.abs(quantity) * this.cost / 1_000_000) === Math.abs(valueCents));
+    if (isAverage) this.value = Math.max(0, after) * this.cost;
+    else {
+      this.value += valueCents * 1_000_000;
+      if (after > 0) { this.cost = Math.max(0, Math.round(this.value / after)); this.value = after * this.cost; }
+    }
+    this.quantity = after;
+  }
+}
+
 function cogsMove(tx: { metadata?: Record<string, unknown> }): { itemId: string; quantity: number } | null {
   const meta = tx.metadata;
   if (meta?.type !== INVOICE_COGS_TYPE && meta?.type !== DELIVERY_COGS_TYPE) return null;
@@ -414,7 +435,12 @@ export async function prepareStockMoves(
     placeOf.set(key, round6((placeOf.get(key) || 0) + p.quantity));
   }
   const elsewhere = new Set([...placeOf].filter(([, quantity]) => quantity !== 0).map(([key]) => key.split('\u0000')[0]));
-  const itemIds = Array.from(deltas.keys()).filter(id => deltas.get(id) !== 0 || elsewhere.has(id));
+  // the same number of units at another value: a bill whose price was corrected. The books' stock account changes, so the
+  // history and the average have to as well
+  const valueOf = (p: PendingMove) => p.actualValueCents ?? p.valueCents;
+  const worth = new Set([...deltas.keys()].filter(id => pending.reduce((sum, p) => sum + (p.itemId === id ? valueOf(p) : 0), 0) !== 0
+    || pending.reduce((sum, p) => sum + (p.itemId === id ? p.valueCents : 0), 0) !== 0));
+  const itemIds = Array.from(deltas.keys()).filter(id => deltas.get(id) !== 0 || elsewhere.has(id) || worth.has(id));
   const warnings: string[] = [];
   const writes: { id: string; quantityAtHand: number; unitCostCents?: number; unitCostMicroCents?: number }[] = [];
   const moves: NewStockMove[] = [];
@@ -467,15 +493,15 @@ export async function prepareStockMoves(
       // a bill edited in this request: its old units go out before its new ones come in
       const mine = pending.filter(x => x.itemId === snap.id);
       const undoFirst = (k: string) => k === 'purchase-reversal' || k === 'purchase-return-reversal';
+      const average = new RunningAverage(before, cost);
       for (const p of [...mine.filter(x => undoFirst(x.kind)), ...mine.filter(x => !undoFirst(x.kind))]) {
         const after = round6(before + p.quantity);
         // what is bought or sent back (or either undone) moves the average cost by its own value; under
-        // standard-cost posting the receipt carries its actual cost, and the average keeps the actual basis
-        if (['purchase', 'purchase-reversal', 'purchase-return', 'purchase-return-reversal'].includes(p.kind) && after > 0 && delta !== 0) {
-          // INV-02: the average runs in micro-cents, so the value comes in at the same scale
-          cost = movingAverageCents(before, cost, (p.actualValueCents ?? p.valueCents) * 1_000_000, after);
-          costChanged = true;
-        }
+        // standard-cost posting the receipt carries its actual cost, and the average keeps the actual basis.
+        // What a customer's sale took, or brings back, moves it only when that is not the average itself
+        if (delta !== 0 || worth.has(snap.id)) average.move(p.quantity, valueOf(p), p.kind.startsWith('purchase') ? 'by value' : p.source?.metadata?.standard === true ? 'at the average' : 'by value unless it is the average');
+        costChanged ||= average.cost !== cost;
+        cost = average.cost;
         const invoiceId = typeof p.entry.metadata?.invoiceId === 'string' ? p.entry.metadata.invoiceId : undefined;
         const creditNoteId = typeof p.entry.metadata?.creditNoteId === 'string' ? p.entry.metadata.creditNoteId : undefined;
         const deliveryId = typeof p.entry.metadata?.deliveryId === 'string' ? p.entry.metadata.deliveryId : undefined;

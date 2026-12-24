@@ -75,6 +75,38 @@ export interface InvoiceCogsInput {
    * of an unchanged sale line keeps its original carrying basis instead of repricing it at the item's
    * current standard — and a line re-pointed at a different item does not inherit that basis */
   originalStandards?: Map<string, { itemId: string; cohorts: Array<{ standardCostCents: number; quantity: number }> }>;
+  /** what each line's goods cost when they left, for an invoice saved again (`costsAsPosted`) */
+  originalCosts?: Map<string, OriginalCost>;
+}
+
+export interface OriginalCost {
+  itemId: string;
+  quantity: number;
+  /** the cost of goods in the books for the line now: its entry and every correction of it since */
+  costCents: number;
+  /** its entry alone, as first posted */
+  postedCents: number;
+}
+
+/**
+ * What the goods of each invoice line cost when they left, from the invoice's entries that stand. An invoice saved again
+ * (a text, a branch, a price) keeps that: today's average has nothing to do with goods sold in March.
+ */
+export function costsAsPosted(standing: ReadonlyArray<{ id?: string; totalAmountCents?: number; metadata?: Record<string, unknown> }>): Map<string, OriginalCost> {
+  const corrected = new Map<string, number>();
+  for (const { metadata } of standing) {
+    const of = metadata?.correctsTxId;
+    if (typeof of === 'string') corrected.set(of, (corrected.get(of) || 0) - (Number(metadata?.stockValueCents) || 0));
+  }
+  const costs = new Map<string, OriginalCost>();
+  for (const { id, totalAmountCents, metadata } of standing) {
+    if (metadata?.type !== INVOICE_COGS_TYPE || metadata.standard === true) continue;
+    const { cogsForLineId, inventoryItemId, quantity } = metadata;
+    if (typeof cogsForLineId !== 'string' || typeof inventoryItemId !== 'string' || !(Number(quantity) > 0)) continue;
+    const postedCents = Math.abs(Number(totalAmountCents) || 0);
+    costs.set(cogsForLineId, { itemId: inventoryItemId, quantity: Number(quantity), postedCents, costCents: postedCents + (corrected.get(String(id)) || 0) });
+  }
+  return costs;
 }
 
 /**
@@ -141,9 +173,14 @@ export function planInvoiceCogs(input: InvoiceCogsInput): InvoiceCogsPlan {
     // INV-01: the units at the current basis have a known cost when there is a standard, a line cost
     // or an item cost (zero included); otherwise the cost is unknown and the line is flagged
     const currentMicro = atCurrent > 0 ? (currentBasis !== null ? currentBasis * 1_000_000 : microCostOf(line, item)) : 0;
-    const costKnown = atCurrent <= 0 || currentMicro !== undefined;
+    // goods that left with this line before keep the cost they left at, unless a person changed the cost on the line since
+    const left = currentBasis === null ? input.originalCosts?.get(line.id) : undefined;
+    const lineCost = finite(line.unitCostMicroCents) ? line.unitCostMicroCents / 1_000_000 : finite(line.unitCostCents) ? line.unitCostCents : undefined;
+    const keeps = left && left.itemId === line.itemId && (lineCost === undefined || Math.round(left.quantity * lineCost) === left.postedCents) ? left : undefined;
+    const kept = keeps ? Math.min(atCurrent, keeps.quantity) : 0;
+    const costKnown = atCurrent - kept <= 0 || currentMicro !== undefined;
     if (!costKnown) { unknownCost += 1; return []; }
-    const currentCost = Math.round((atCurrent * (currentMicro as number)) / 1_000_000);
+    const currentCost = (keeps ? Math.round(keeps.costCents * kept / keeps.quantity) : 0) + (atCurrent > kept ? Math.round(((atCurrent - kept) * (currentMicro as number)) / 1_000_000) : 0);
     const costCents = historicalCost + currentCost;
     const standard = atHistorical > 0 ? (atHistoricalCohorts[0]?.standardCostCents ?? null) : currentBasis;
     // a recorded basis only exists for lines that already had a cost-of-goods entry; a fresh sale has

@@ -12,10 +12,11 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, test } from 'node:test';
 import { lineAmount } from '../lib/txFilters';
+import { dice, playsOf } from './helpers/dice';
 import { startCompanies, type Companies, type Company, type Row } from './helpers/companyJourney';
 
 const BRANCHES = ['North', 'South'];
-const SEEDS = process.env.LF_PLAY_SEED ? process.env.LF_PLAY_SEED.split(',').map(Number) : [1, 2, 3, 4, 5, 6];
+const SEEDS = playsOf([1, 2, 3, 4, 5, 6]);
 const STEPS = Number(process.env.LF_PLAY_STEPS) || 35;
 type Money = { currency: string; exchangeRate?: number };
 /** The books' currency, and what documents are in: with two decimals, none (yen) and three (dinar). */
@@ -24,19 +25,6 @@ const BOOKS: Array<{ books: string; money: Money[] }> = [
   { books: 'JPY', money: [{ currency: 'JPY' }, { currency: 'USD', exchangeRate: 151.37 }, { currency: 'KWD', exchangeRate: 493.1 }] },
   { books: 'KWD', money: [{ currency: 'KWD' }, { currency: 'USD', exchangeRate: 0.3071 }, { currency: 'JPY', exchangeRate: 0.00203 }] },
 ];
-
-/** The same numbers for the same seed (mulberry32). */
-function dice(seed: number) {
-  let state = seed;
-  const next = () => {
-    state = (state + 0x6d2b79f5) | 0;
-    let t = Math.imul(state ^ (state >>> 15), 1 | state);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-  const upTo = (most: number) => 1 + Math.floor(next() * most);
-  return { next, upTo, pick: <T,>(list: readonly T[]): T => list[Math.floor(next() * list.length)] };
-}
 
 describe('settlements in a random order leave nothing open', { skip: !process.env.LF_TEST_DATABASE_URL && 'LF_TEST_DATABASE_URL not set' }, () => {
   let app: Companies;

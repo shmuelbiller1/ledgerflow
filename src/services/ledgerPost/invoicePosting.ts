@@ -5,7 +5,7 @@ import { roundCents } from '../../lib/cents';
 import { Invoice } from '../../types';
 import { calculateDocumentTax, cashPostedWithDocumentCents, depositAppliedCents } from '../../lib/documentMath';
 import { spreadLabels, TransactionTemplates } from '../../kernel/templates/TransactionTemplates';
-import { INVOICE_COGS_TYPE, planInvoiceCogs } from '../invoiceCogs';
+import { costsAsPosted, INVOICE_COGS_TYPE, planInvoiceCogs } from '../invoiceCogs';
 import {
   CONSIGNMENT_COGS_TYPE,
   ensureConsignmentAccruedAccount,
@@ -251,6 +251,7 @@ export async function postInvoiceLedger(
     // M-21 step 2: a workspace posting at standard relieves the stock at the item's standard
     postAtStandard: Boolean(currentWs?.standardCosting?.enabled),
     originalStandards,
+    originalCosts: costsAsPosted(existingTxs),
   });
   txsToPost.push(...cogs.entries);
   if (shipsGoods && dimensionNodes.length > 0) {
