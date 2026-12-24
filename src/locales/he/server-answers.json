@@ -2933,6 +2933,7 @@
   "setupPlanRoutes.filesTooLong": "הקבצים ארוכים מדי ביחד",
   "setupPlanRoutes.unavailable": "הקמה בעזרת בינה מלאכותית אינה זמינה כעת. אפשר להקים את הספרים לבד",
   "setupPlanRoutes.creditUsed": "נקודות ההקמה החינמיות נוצלו. אפשר לסיים את ההקמה לבד, או לשאול את פלו",
+  "setupPlanRoutes.failedTooOften": "הכנת התוכנית נכשלה כמה פעמים היום. נסו שוב מחר, או הקימו את הספרים לבד",
   "setupPlanRoutes.noPlan": "לא התקבלה תוכנית שאפשר להשתמש בה. לא חויבתם. נסו שוב",
   "setupPlanRoutes.noTime": "לא הספקנו להכין את התוכנית בזמן. לא חויבתם. נסו שוב, או עם פחות טקסט"
 }

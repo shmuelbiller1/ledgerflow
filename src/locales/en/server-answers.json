@@ -2933,6 +2933,7 @@
   "setupPlanRoutes.filesTooLong": "The files are too long together",
   "setupPlanRoutes.unavailable": "Setup with AI is not available now. You can set up the books yourself",
   "setupPlanRoutes.creditUsed": "Your free setup credit is used up. You can finish the setup yourself, or ask Flo",
+  "setupPlanRoutes.failedTooOften": "Making a plan failed several times today. Try again tomorrow, or set up the books yourself",
   "setupPlanRoutes.noPlan": "No usable plan came back. Nothing was charged. Please try again",
   "setupPlanRoutes.noTime": "The plan could not be made in time. Nothing was charged. Please try again, or with less text"
 }

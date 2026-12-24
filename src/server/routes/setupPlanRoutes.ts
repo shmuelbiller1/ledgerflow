@@ -64,7 +64,8 @@ export function createSetupPlanRouter(live: Firestore = getDb(), client: () => M
     if (workspace.aiAnswers === 'off') throw new CommandRefusal('AI is turned off for these books in Settings', 403, 'AI_OFF');
     if (!chosen || !model) throw new CommandRefusal('Setup with AI is not available now. You can set up the books yourself.', 503, 'SETUP_AI_UNAVAILABLE');
     const hold = await reserveSetupCredit(live, workspaceId, user.uid);
-    if (!hold) throw new CommandRefusal('Your free setup credit is used up. You can finish the setup yourself, or ask Flo.', 402, 'SETUP_CREDIT_USED');
+    if (hold === 'too-many-failed') throw new CommandRefusal('Making a plan failed several times today. Try again tomorrow, or set up the books yourself.', 429, 'SETUP_FAILED_TOO_OFTEN');
+    if (hold === 'credit-used') throw new CommandRefusal('Your free setup credit is used up. You can finish the setup yourself, or ask Flo.', 402, 'SETUP_CREDIT_USED');
 
     const { story, files, answers, previous } = parsed.data;
     const traces: AiCallTrace[] = [];

@@ -73,6 +73,37 @@ describe('setup plan route (PostgreSQL)', { skip: !url && 'LF_TEST_DATABASE_URL 
     assert.equal((await send(one, owner, { story: 'Two shops' })).body.code, 'SETUP_NO_PLAN');
     assert.equal((await send(one, owner)).body.creditsLeft, left);
   });
+  test('failed plans: at most five a day for one person, and then the model is not called; other people and tomorrow are free', async () => {
+    const { reserveSetupCredit } = await import('../server/services/setupCredit');
+    const person = `failing-${run}`;
+    const failed = (i: number, assistantTurn: object, timestamp = new Date().toISOString()) => live.collection('billingLedgerTraces').doc(`f${i}-${run}`).set({ id: `f${i}-${run}`, workspaceId: two, uid: person, algorithmName: 'BUSINESS_SETUP', timestamp, aiCredits: 0, assistantTurn });
+    await live.collection('workspaces').doc(two).update({ members: [owner, keeper, person], roles: { [keeper]: 'bookkeeper', [person]: 'accountant' } });
+    const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+    await failed(1, { ok: false }, ago(25 * 60)); await failed(2, { ok: true }); await failed(3, { ok: false, reserved: true });
+    for (const i of [4, 5, 6]) await failed(i, { ok: false });
+    await failed(7, { ok: false, reserved: true }, ago(30));
+    reply = async () => { throw new Error('down'); };
+    const asked = calls;
+    assert.equal((await send(two, person, { story: 'x' })).body.code, 'SETUP_NO_PLAN', 'four failed so far: yesterday, a good one and one being worked on do not count');
+    assert.ok(calls > asked);
+    const now = calls, refused = await send(two, person, { story: 'x' });
+    assert.deepEqual([refused.status, refused.body.code, calls], [429, 'SETUP_FAILED_TOO_OFTEN', now]);
+    assert.equal(typeof await reserveSetupCredit(live, two, person, new Date(Date.now() + 25 * 60 * 60_000)), 'object', 'tomorrow');
+    reply = answer(1000);
+    assert.equal((await send(two, owner, { story: 'x' })).status, 200, 'another person');
+  });
+  test('accounts are replaced only while there is no entry', async () => {
+    const { applyAccountTemplate } = await import('../server/services/templateService');
+    const own = `own-${run}`, entry = `entry-${run}`;
+    const save = () => applyAccountTemplate(live, { workspaceId: two, uid: owner, accounts: plan.accounts.map(a => ({ ...a, isSystem: false })) });
+    const mine = async () => (await live.collection('chartAccounts').doc(own).get()).data()?.name;
+    const add = () => live.collection('chartAccounts').doc(own).set({ id: own, workspaceId: two, uid: owner, name: 'My own account', code: '7777', type: 'expense' });
+    try {
+      await add(); await save(); assert.equal(await mine(), undefined, 'empty books: the plan takes its place');
+      await add(); await live.collection('transactions').doc(entry).set({ id: entry, workspaceId: two, uid: owner, date: '2026-12-01', status: 'draft', entries: [] });
+      assert.equal((await save()).removed, 0); assert.equal(await mine(), 'My own account');
+    } finally { for (const table of ['transactions', 'chartAccounts']) await live.pool.query(`delete from public."${table}" where workspace_id = $1`, [two]); }
+  });
   test('turned off in Settings: not offered, not asked', async () => {
     await live.collection('workspaces').doc(two).update({ aiAnswers: 'off' });
     const asked = calls;

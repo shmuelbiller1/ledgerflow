@@ -60,7 +60,7 @@
   "setup.ai.story": "About your business",
   "setup.ai.storyExample": "For example: We have two bakeries and a delivery van. My sister owns 30% of the second shop. I want to know what each shop earns, and what weddings bring in compared with the counter.",
   "setup.ai.files": "Files (optional)",
-  "setup.ai.filesHint": "Your old list of accounts, a bank list, a list of projects: CSV, text or Excel, up to 6 files. They are sent to the AI service. Names in a column of patients, students, donors or guests are hidden first; take out anything else that is private.",
+  "setup.ai.filesHint": "Your old list of accounts, a bank list, a list of projects: CSV, text or Excel, up to 6 files. They are sent to the AI service. Names in a column of patients, students, donors or guests are hidden first; names under any other heading are sent as they are. Before you add a file, take out the names of patients, students and other private people.",
   "setup.ai.removeFile": "Remove {name}",
   "setup.ai.fileUnreadable": "{name} could not be read. Save it as CSV and try again.",
   "setup.ai.fileTooLong": "{name} is too long. Send only the list itself, or a part of it.",
