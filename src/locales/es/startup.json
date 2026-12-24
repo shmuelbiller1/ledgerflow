@@ -126,5 +126,5 @@
   "dimensionUtils.individualSplitWeightAllocationsMust": "Las ponderaciones de reparto individuales deben estar entre el 0 % (0.0) y el 100 % (1.0).",
   "dimensionUtils.splitWeightsSumButMust": "Las ponderaciones del reparto suman {roundedSum} %, pero deben totalizar exactamente el 100 %.",
   "app.messages": "Mensajes",
-  "app.closeMessage": ""
+  "app.closeMessage": "Cerrar mensaje"
 }
