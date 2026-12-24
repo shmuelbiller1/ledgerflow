@@ -60,7 +60,7 @@ function inDocumentCents(parts: OpenPart[], cents: number): OpenPart[] {
   const shared = allocateCents(cents, parts.map(p => p.base)).map((share, i) => ({ ...parts[i], cents: share }));
   const usable = shared.filter(p => p.cents > 0);
   if (!usable.length) return [];
-  const largest = usable.reduce((a, b) => (b.cents > a.cents ? b : a));
+  const largest = usable.reduce((a, b) => (b.cents > a.cents ? b : a), usable[0]);
   for (const part of shared) if (part.cents === 0) largest.base += part.base;
   return usable;
 }
