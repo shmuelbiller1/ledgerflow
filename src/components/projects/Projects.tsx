@@ -11,7 +11,7 @@ import { isPostable } from '../../lib/txFilters';
 import { toast } from 'sonner';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
-import { isProjectLine as isProjectLineIn } from '../../lib/projectLines';
+import { isProjectEntry } from '../../lib/projectLines';
 import { useCommandDispatcher } from '../../hooks/useSystemContext';
 import { useEntityOperations } from '../../hooks/useEntityOperations';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
@@ -36,17 +36,7 @@ function withOccurrenceKeys<T>(items: T[], keyForItem: (item: T) => string) {
   });
 }
 
-/** Checks whether a ledger transaction line belongs to the given workspace Project (see lib/projectLines). */
-const isProjectLine = (l: import("../../types").TransactionLine, p: Project) =>
-  isProjectLineIn(l, p, useLedgerStore.getState().dimensionNodes || []);
-
-const isProjectTx = (t: Transaction, p: Project) => {
-    if (!t || !p) return false;
-    return t.projectId === p.id ||
-           t.project === p.id ||
-           t.project === p.name ||
-           (t.lines && t.lines.some(l => isProjectLine(l, p)));
-  };
+const isProjectTx = (t: Transaction, p: Project) => isProjectEntry(t, p, useLedgerStore.getState().dimensionNodes || []);
 
 function useProjectsModel() {
   const words = useArea(projectsWords);
