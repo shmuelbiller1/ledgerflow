@@ -249,6 +249,9 @@ function stageCreditRow(db: Firestore, t: Parameters<typeof recordAllocation>[1]
   const row = creditRowOf(kind, a);
   const posted = creditEntry(db, kind, row, a, accounts);
   if (posted) {
+    // a credit's own labels can name another company than its document does; the entry says all of them
+    const lock = postingLock(a.date, a.workspace, a.uid, worldValuesOfEntry(posted.entry, a.workspace));
+    if (lock) throw new CreditError(409, lockMessage(a.date, lock));
     ledgerCreate(t, posted.ref, posted.entry);
     row.transactionId = posted.ref.id;
     row.fxLineIndex = posted.fxLineIndex;
