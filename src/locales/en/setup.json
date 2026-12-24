@@ -67,7 +67,7 @@
   "setup.ai.tooManyFiles": "Up to 6 files at a time.",
   "setup.ai.credit": "Free for your setup: {left} of {total} AI points left. They are not taken from your monthly points.",
   "setup.ai.ask": "Make a plan",
-  "setup.ai.working": "Flo is thinking. This can take up to a minute.",
+  "setup.ai.working": "Flo is thinking. This can take up to {count} min.",
   "setup.ai.planHeading": "Flo's plan",
   "setup.ai.labels": "Labels: the parts of your business",
   "setup.ai.noLabels": "No labels are needed for now.",

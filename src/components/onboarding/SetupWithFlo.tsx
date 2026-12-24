@@ -9,13 +9,10 @@ import type { UiLanguage } from '../../lib/i18n/uiLanguage';
 import { runCommand } from '../../lib/runCommand';
 import type { SetupFile } from '../../lib/setupFiles';
 import type { SetupPlan } from '../../lib/setupPlan';
-import ExpandableSection from '../ui/ExpandableSection';
 import FileField from '../ui/FileField';
 import SetupPlanView from './SetupPlanView';
 
 const MAX_FILES = 6, MAX_FILE_CHARS = 120_000, MAX_STORY = 8_000;
-/** Longer than the server works on one plan, so its own answer always arrives first. */
-const WAIT_MS = 65_000;
 
 interface Props {
   workspaceId: string;
@@ -33,6 +30,8 @@ export default function SetupWithFlo({ workspaceId, currency, hasAccounts, langu
   const id = useId();
   const path = `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/setup-plan`;
   const [credits, setCredits] = useState<number | null>(null);
+  /** how long the server may work on one plan */
+  const [seconds, setSeconds] = useState(60);
   const [story, setStory] = useState('');
   const [files, setFiles] = useState<SetupFile[]>([]);
   const [plan, setPlan] = useState<SetupPlan | null>(null);
@@ -45,7 +44,7 @@ export default function SetupWithFlo({ workspaceId, currency, hasAccounts, langu
     if (guestSession()) return;
     let here = true;
     // not offered, or no answer: the wizard is complete without this part
-    runCommand<{ offered: boolean; creditsLeft: number }>({ path, method: 'GET' }).then(r => { if (here && r?.offered) setCredits(r.creditsLeft); }).catch(() => undefined);
+    runCommand<{ offered: boolean; creditsLeft: number; seconds?: number }>({ path, method: 'GET' }).then(r => { if (here && r?.offered) { setCredits(r.creditsLeft); if (r.seconds) setSeconds(r.seconds); } }).catch(() => undefined);
     return () => { here = false; };
   }, [path]);
 
@@ -75,7 +74,7 @@ export default function SetupWithFlo({ workspaceId, currency, hasAccounts, langu
   const ask = () => attempt('plan', async () => {
     const fresh = Object.entries(answers).flatMap(([question, answer]) => (answer.trim() ? [{ ask: question, answer: answer.trim() }] : []));
     const all = [...answered, ...fresh].slice(-12);
-    const result = await runCommand<{ plan: SetupPlan; creditsLeft: number }>({ path, method: 'POST', timeoutMs: WAIT_MS, body: { story: story.trim(), files, answers: all, ...(plan ? { previous: plan } : {}) } });
+    const result = await runCommand<{ plan: SetupPlan; creditsLeft: number }>({ path, method: 'POST', timeoutMs: (seconds + 15) * 1000, body: { story: story.trim(), files, answers: all, ...(plan ? { previous: plan } : {}) } });
     setPlan(result.plan); setCredits(result.creditsLeft); setAnswered(all); setAnswers({});
   });
 
@@ -93,7 +92,8 @@ export default function SetupWithFlo({ workspaceId, currency, hasAccounts, langu
   const creditLine = <p className="text-xs text-[var(--muted)]">{setupTextWith('setup.ai.credit', language, { left: credits, total: SETUP_AI_CREDITS })}</p>;
 
   return (
-    <ExpandableSection defaultOpen dataTestId="setup-with-flo" title={<span className="flex items-center gap-2 font-semibold"><Sparkles size={18} aria-hidden="true" /> {t('setup.ai.heading')}</span>}>
+    <section data-testid="setup-with-flo" aria-labelledby={`${id}-heading`} className="rounded-xl border border-[var(--line)] bg-[var(--panel)] p-4 space-y-4">
+      <h2 id={`${id}-heading`} className="flex items-center gap-2 text-lg font-semibold"><Sparkles size={18} aria-hidden="true" /> {t('setup.ai.heading')}</h2>
       <div className="space-y-4" aria-busy={busy !== null}>
         {!plan ? (
           <>
@@ -130,13 +130,13 @@ export default function SetupWithFlo({ workspaceId, currency, hasAccounts, langu
             {creditLine}
             <div className="flex flex-wrap gap-2">
               <button type="button" className="btn-primary min-h-11 bg-[var(--text)] text-[var(--surface)]" onClick={save} disabled={busy !== null}>{busy === 'save' ? t('setup.saving') : t('setup.ai.use')}</button>
-              {credits >= 1 && <button type="button" className="btn-tonal min-h-11" onClick={ask} disabled={busy !== null || !Object.values(answers).some(a => a.trim())}>{t('setup.ai.again')}</button>}
+              {credits >= 1 && plan.questions.length > 0 && <button type="button" className="btn-tonal min-h-11" onClick={ask} disabled={busy !== null || !Object.values(answers).some(a => a.trim())}>{t('setup.ai.again')}</button>}
               <button type="button" className="btn-tonal min-h-11" onClick={startOver} disabled={busy !== null}>{t('setup.ai.startOver')}</button>
             </div>
           </>
         )}
-        <p role="status" className="text-sm">{busy === 'plan' ? t('setup.ai.working') : ''}</p>
+        <p role="status" className="text-sm">{busy === 'plan' ? setupTextWith('setup.ai.working', language, { count: Math.max(1, Math.round(seconds / 60)) }) : ''}</p>
       </div>
-    </ExpandableSection>
+    </section>
   );
 }

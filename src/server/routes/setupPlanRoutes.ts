@@ -27,9 +27,6 @@ const setupBody = z.object({
   previous: setupPlanSchema.optional(),
 }).strict();
 
-/** The server is stopped after 60 seconds; what is ready by then is the answer. */
-const PLAN_MS = 48_000;
-
 async function setupPerson(live: Firestore, req: express.Request) {
   const user = requestUser(req), workspaceId = String((req.params as Record<string, string>).workspaceId ?? '');
   if (!user?.uid) throw new CommandRefusal('Sign in required', 401, 'UNAUTHENTICATED');
@@ -40,7 +37,7 @@ async function setupPerson(live: Firestore, req: express.Request) {
   return { user, workspaceId, workspace };
 }
 
-export function createSetupPlanRouter(live: Firestore = getDb(), client: () => ModelClient | null = () => routedSetupModelClient(null)): express.Router {
+export function createSetupPlanRouter(live: Firestore = getDb(), client: () => ModelClient | null = () => routedSetupModelClient(null), rateLimit: express.RequestHandler = brainRateLimiter): express.Router {
   const router = express.Router({ mergeParams: true });
   const guarded = (handler: (req: express.Request, res: express.Response) => Promise<unknown>): express.RequestHandler => async (req, res) => {
     res.set('Cache-Control', 'no-store');
@@ -54,11 +51,11 @@ export function createSetupPlanRouter(live: Firestore = getDb(), client: () => M
 
   router.get('/', guarded(async (req, res) => {
     const { user, workspace } = await setupPerson(live, req);
-    const offered = Boolean(setupModel()) && workspace.aiAnswers !== 'off';
-    res.json({ status: 'success', offered, creditsLeft: offered ? setupCreditsLeft(await setupCreditsUsed(live, user.uid)) : 0 });
+    const chosen = setupModel(), offered = Boolean(chosen) && workspace.aiAnswers !== 'off';
+    res.json({ status: 'success', offered, seconds: chosen?.seconds ?? 0, creditsLeft: offered ? setupCreditsLeft(await setupCreditsUsed(live, user.uid)) : 0 });
   }));
 
-  router.post('/', brainRateLimiter, guarded(async (req, res) => {
+  router.post('/', rateLimit, guarded(async (req, res) => {
     const began = performance.now();
     const parsed = setupBody.safeParse(req.body);
     if (!parsed.success) throw new CommandRefusal('Tell about your business in up to 8,000 characters, with up to six text files', 400, 'INVALID_INPUT');
@@ -81,7 +78,7 @@ export function createSetupPlanRouter(live: Firestore = getDb(), client: () => M
           ...(answers.length ? ['', 'My answers to your questions:', ...answers.map(a => `- ${a.ask}\n  ${a.answer}`)] : []),
           ...(previous ? ['', 'Your plan before these answers. Keep what is still right:', JSON.stringify(previous)] : [])].join('\n'),
         files, today: new Date().toISOString().slice(0, 10),
-      }, { thinking: chosen.thinking, until: began + PLAN_MS });
+      }, { thinking: chosen.thinking, until: began + chosen.seconds * 1000 });
       await settle(Boolean(result.plan));
       if (!result.plan) throw new CommandRefusal('No usable plan came back. Nothing was charged. Please try again.', 503, 'SETUP_NO_PLAN');
       res.json({ status: 'success', plan: result.plan, creditsLeft: setupCreditsLeft(await setupCreditsUsed(live, user.uid)) });

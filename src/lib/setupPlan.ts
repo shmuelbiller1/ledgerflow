@@ -180,6 +180,23 @@ export function usableSetupPlan(plan: SetupPlan): { plan: SetupPlan; left: numbe
   return { plan: { ...plan, accounts, labels, rules: placed(plan.rules), oldAccounts: placed(plan.oldAccounts), whatGoesWhere: placed(plan.whatGoesWhere) }, left };
 }
 
+/** Accounts whose code is a word get a number of their type, in every place the plan names them. A code with a digit is someone's own and stays. */
+export function numberedAccounts(plan: SetupPlan): SetupPlan {
+  const from = { asset: 1000, liability: 2000, equity: 3000, revenue: 4000, expense: 5000 };
+  const taken = new Set(plan.accounts.map(a => a.code)), codeOf = new Map<string, string>();
+  for (const a of plan.accounts) {
+    if (/\d/.test(a.code) || codeOf.has(a.code)) continue;
+    let n = from[a.type];
+    while (taken.has(String(n))) n += 10;
+    taken.add(String(n)); codeOf.set(a.code, String(n));
+  }
+  if (!codeOf.size) return plan;
+  const now = (c: string) => codeOf.get(c) ?? c;
+  const placed = <T extends { account: string }>(rows: readonly T[]) => rows.map(r => ({ ...r, account: now(r.account) }));
+  return { ...plan, accounts: plan.accounts.map(a => ({ ...a, code: now(a.code) })), labels: plan.labels.map(l => ({ ...l, ...(l.requiredOn ? { requiredOn: l.requiredOn.map(now) } : {}) })),
+    rules: placed(plan.rules), oldAccounts: placed(plan.oldAccounts), whatGoesWhere: placed(plan.whatGoesWhere) };
+}
+
 /** The first rule whose words are in the bank line; a longer text wins, as the more exact one. */
 export function ruleFor(plan: Pick<SetupPlan, 'rules'>, bankLine: string) {
   const line = ` ${plainWords(bankLine)} `;

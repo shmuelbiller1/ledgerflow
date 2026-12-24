@@ -1,5 +1,5 @@
 /**
- * SEC-13 Slice (l) — Outbound Call Candidates (112 surfaces) & SQL Function Definitions (92 surfaces)
+ * SEC-13 Slice (l) — Outbound Call Candidates (113 surfaces) & SQL Function Definitions (92 surfaces)
  *
  * Covers the remaining two non-route/non-mount trust-boundary kinds in `docs/security/authz-inventory.json`:
  *   1. `outbound-call-candidate` (112 surfaces across 45 files):
@@ -85,6 +85,7 @@ const EXPECTED_OUTBOUND_COUNTS_BY_SOURCE: Record<string, number> = {
   'src/server/services/aiBackendService.ts': 11,
   'src/server/services/aiGateway.ts': 2,
   'src/server/services/assistantModels.ts': 1,
+  'src/server/services/businessSetup.ts': 1, // the setup plan, through the same traced and limited client as Flo
   'src/server/services/assistantTurn.ts': 2,
   'src/server/services/assistantTurnHandler.ts': 1,
   'src/server/services/freeFxRates.ts': 2,
@@ -161,7 +162,7 @@ describe('SEC-13(l) Part 1 — All 104 outbound-call-candidate surfaces & SSRF/e
 
   test('all 104 outbound-call-candidate surfaces match pinned counts, ban raw server fetch(), and ban direct network I/O in commands', () => {
     const outbound = ALL_SURFACES.filter((entry) => entry.kind === 'outbound-call-candidate');
-    assert.equal(outbound.length, 112, `Expected 112 outbound-call-candidate surfaces, got ${outbound.length}`);
+    assert.equal(outbound.length, 113, `Expected 113 outbound-call-candidate surfaces, got ${outbound.length}`);
 
     const actualBySource: Record<string, number> = {};
     for (const entry of outbound) {

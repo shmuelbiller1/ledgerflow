@@ -4,7 +4,7 @@
  *   SETUP_EVAL_MODELS=hy4-flash:high,gpt-6-luna npx tsx scripts/setup-eval.ts
  *
  * A model may carry its thinking level after a colon. SETUP_EVAL_CASES picks cases, SETUP_EVAL_REPEATS repeats them,
- * SETUP_EVAL_SECONDS is the time limit (48, as in the app; 0 for none), SETUP_EVAL_OUT is the folder for every plan and verdict. Costs money on the configured endpoint (ASSISTANT_EVAL_BASE_URL).
+ * SETUP_EVAL_SECONDS is the time limit (48, as in the app; 0 for none), SETUP_EVAL_MAX_TOKENS is the longest answer, SETUP_EVAL_OUT is the folder for every plan and verdict. Costs money on the configured endpoint (ASSISTANT_EVAL_BASE_URL).
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { planBusinessSetup } from '../src/server/services/businessSetup';
@@ -26,6 +26,8 @@ async function runOne(setup: string, c: typeof cases[number], n: number) {
   let cents = 0, calls = 0, outTokens = 0, longest = 0;
   const metered: typeof fetch = async (url, init) => {
     const body = JSON.parse(String(init?.body));
+    // thinking counts as output: the deepest levels need more room than the app gives
+    if (process.env.SETUP_EVAL_MAX_TOKENS) body.max_completion_tokens = Number(process.env.SETUP_EVAL_MAX_TOKENS);
     if (body.messages.length > 2) corrections.push(body.messages.at(-1).content);
     for (let tries = 0; ; tries++) {
       const began = performance.now();

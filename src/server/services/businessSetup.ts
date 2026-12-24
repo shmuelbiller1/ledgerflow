@@ -4,7 +4,7 @@
  * This service writes nothing.
  */
 import { hidePrivateNames, oldAccounts, type SetupFile } from '../../lib/setupFiles';
-import { setupPlanProblems, setupPlanSchema, type SetupPlan } from '../../lib/setupPlan';
+import { numberedAccounts, setupPlanProblems, setupPlanSchema, type SetupPlan } from '../../lib/setupPlan';
 import type { ModelClient } from './assistantTurn';
 
 export const SETUP_PROMPT = `You set up the books of a business in LedgerFlow. You get what the person says about the business and, often, files. You answer with one plan as JSON. A person reviews it before anything is saved.
@@ -35,6 +35,7 @@ So never build a tree of accounts per branch or per project. "Rent North" and "R
 - "onlyWhereUsed": true when only some entries concern the label at all.
 - Stock kept in more than one place needs a label with the id "location": stock is counted and moved by it. Use the same label for shops and warehouses; a warehouse is a place of its own, also when it stands behind a shop.
 - If someone (a bank, a partner, a funder) must see the assets and debts of a part by itself, its label is "self-balancing", also when it is no company.
+- A label holds every part of its kind, also when only some of them have the strictest need: three buildings are three values of one label, even if the bank asks about one.
 - With two or more legal companies, the label for them has the id "world". Give the accounts between the companies: due from and due to related companies.
 
 ## What goes where
@@ -60,7 +61,7 @@ Never invent a branch, a person, a percentage, a currency or a tax. Put what is 
 
 ## The answer
 
-Only this JSON, no text around it. Write every name and question in the language the person writes in, not the language of their country; ids and codes short and stable. Give a complete list of accounts for this business: what it owns, owes, earns and spends, with its banks, tax and equity.
+Only this JSON, no text around it. Write every name and question in the language the person writes in, not the language of their country; ids and codes short and stable. Account codes are numbers: 1000s own, 2000s owe, 3000s equity, 4000s income, 5000s and up costs. Never write a code inside a name or a note. Give a complete list of accounts for this business: what it owns, owes, earns and spends, with its banks, tax and equity.
 {
  "business": {"name": "", "currency": "ISO code or null if not known", "fiscalYearStartMonth": 1-12 or null if not said, "summary": "one or two sentences: how the business is built"},
  "labels": [{"id": "lower_case", "name": "", "role": "informational|attributed|self-balancing", "onlyWhereUsed": false, "requiredOn": ["account code"], "why": "the question it answers", "values": [{"code": "", "name": "", "parent": null, "aliases": []}]}],
@@ -108,7 +109,7 @@ export async function planBusinessSetup(client: ModelClient, model: string, requ
   for (let round = 1; round <= maxRounds; round++) {
     const left = until - performance.now();
     if (best.plan && left < 5_000) break;
-    let text = '';
+    let text: string;
     try {
       const reply = await client.models.generateContent({ model, contents, config: {
         systemInstruction: SETUP_PROMPT, responseMimeType: 'application/json', maxOutputTokens: MAX_PLAN_TOKENS, ...(thinking ? { reasoningEffort: thinking } : {}),
@@ -128,5 +129,5 @@ export async function planBusinessSetup(client: ModelClient, model: string, requ
     if (read.plan && !problems.length) break;
     contents.push({ role: 'model', parts: [{ text }] }, { role: 'user', parts: [{ text: `The plan was checked. Correct these points and send the whole plan again as JSON:\n${problems.slice(0, 40).map(p => `- ${p}`).join('\n')}` }] });
   }
-  return best;
+  return { ...best, plan: best.plan && numberedAccounts(best.plan) };
 }

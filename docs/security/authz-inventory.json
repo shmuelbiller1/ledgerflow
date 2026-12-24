@@ -2083,6 +2083,14 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/setup-plan/"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/setup-plan/"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/workspaces/:workspaceId/stages/"
     },
     {
@@ -19346,6 +19354,26 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "express-mount:src/server/routes/setupPlanRoutes.ts:app.use '/api/v1/workspaces/:workspaceId/setup-plan'#1",
+      "kind": "express-mount",
+      "source": "src/server/routes/setupPlanRoutes.ts",
+      "operation": "app.use '/api/v1/workspaces/:workspaceId/setup-plan'",
+      "fingerprint": "39dd5ab4ad35b2503405d296cb49a3f41a7cbc94dbea416bdcaf7b568b338942",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "USE",
+        "pathExpression": "'/api/v1/workspaces/:workspaceId/setup-plan'",
+        "middleware": [
+          "signIn",
+          "createSetupPlanRouter(live)"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "express-mount:src/server/routes/statusRoutes.ts:statusRouter.use '/v1/schedule'#1",
       "kind": "express-mount",
       "source": "src/server/routes/statusRoutes.ts",
@@ -27997,6 +28025,45 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "express-route:src/server/routes/setupPlanRoutes.ts:router.get '/'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/setupPlanRoutes.ts",
+      "operation": "router.get '/'",
+      "fingerprint": "2339d91134bc6d64332d16c2d85b8d39a95e2a1a535e6b8736b00f3fd7434547",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/'",
+        "middleware": [
+          "guarded(async (req, res) => { const { user, workspace } = await setupPerson(live, req); const chosen = setupModel(), offered = Boolean(chosen) && workspace.aiAnswers !== 'off'; res.json({ status: 'success', offered, seconds: chosen?.seconds ?? 0, creditsLeft: offered ? setupCreditsLeft(await setupCreditsUsed(live, user.uid)) : 0 }); })"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/setupPlanRoutes.ts:router.post '/'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/setupPlanRoutes.ts",
+      "operation": "router.post '/'",
+      "fingerprint": "020b7bed82a9e6eff3f1e663cf394f8690dd8f6abe6366265334a2b4add394f8",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/'",
+        "middleware": [
+          "rateLimit",
+          "guarded(async (req, res) => { const began = performance.now(); const parsed = setupBody.safeParse(req.body); if (!parsed.success) throw new CommandRefusal('Tell about your business in up to 8,000 characters, with up to six text files', 400, 'INVALID_INPUT'); const { user, workspaceId, workspace } = await setupPerson(live, req); const chosen = setupModel(), model = client(); if (workspace.aiAnswers === 'off') throw new CommandRefusal('AI is turned off for these books in Settings', 403, 'AI_OFF'); if (!chosen || !model) throw new CommandRefusal('Setup with AI is not available now. You can set up the books yourself.', 503, 'SETUP_AI_UNAVAILABLE'); const hold = await reserveSetupCredit(live, workspaceId, user.uid); if (!hold) throw new CommandRefusal('Your free setup credit is used up. You can finish the setup yourself, or ask Flo.', 402, 'SETUP_CREDIT_USED'); const { story, files, answers, previous } = parsed.data; const traces: AiCallTrace[] = []; const settle = (ok: boolean) => { const ms = performance.now() - began; return recordAssistantTurn(live, workspaceId, user.uid, turnMetric({ path: 'model', traces, toolsOffered: 0, toolsCalled: [], answerMs: ms, totalMs: ms, ok }), hold.id, markupFor(workspace), undefined, traces); }; try { const result = await planBusinessSetup(withBusyRetry(tracedClient(model, traces))!, chosen.model, { story: [story, ...(answers.length ? ['', 'My answers to your questions:', ...answers.map(a => `- ${a.ask}\\n ${a.answer}`)] : []), ...(previous ? ['', 'Your plan before these answers. Keep what is still right:', JSON.stringify(previous)] : [])].join('\\n'), files, today: new Date().toISOString().slice(0, 10), }, { thinking: chosen.thinking, until: began + chosen.seconds * 1000 }); await settle(Boolean(result.plan)); if (!result.plan) throw new CommandRefusal('No usable plan came back. Nothing was charged. Please try again.', 503, 'SETUP_NO_PLAN'); res.json({ status: 'success', plan: result.plan, creditsLeft: setupCreditsLeft(await setupCreditsUsed(live, user.uid)) }); } catch (error) { if (error instanceof CommandRefusal) throw error; await settle(false); throw new CommandRefusal('The plan could not be made in time. Nothing was charged. Please try again, or with less text.', 503, 'SETUP_NO_PLAN'); } })"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "express-route:src/server/routes/statusRoutes.ts:statusRouter.get '/health'#1",
       "kind": "express-route",
       "source": "src/server/routes/statusRoutes.ts",
@@ -31114,6 +31181,19 @@
       "policy": "outbound-unreviewed",
       "details": {
         "targetExpression": "request",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "outbound-call-candidate:src/server/services/businessSetup.ts:client.models.generateContent#1",
+      "kind": "outbound-call-candidate",
+      "source": "src/server/services/businessSetup.ts",
+      "operation": "client.models.generateContent",
+      "fingerprint": "fd76dc979aef57ac7d7b62a9de906aeabdfb72e19ecf9d75cbbe19283e976eac",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "{ model, contents, config: { systemInstruction: SETUP_PROMPT, responseMimeType: 'application/json', maxOutputTokens: MAX_PLAN_TOKENS, ...(thinking ? { reasoningEffort: thinking } : {}), ...(Number.isFinite(left) ? { abortSignal: AbortSignal",
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
       "evidence": "SOURCE_PATTERN"

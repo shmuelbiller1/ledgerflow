@@ -62,11 +62,14 @@ export function assistantModels(env: Record<string, string | undefined> = proces
 }
 
 /** The model that proposes a new business's setup, and its thinking level. No model named: setup by AI is not offered. */
-export function setupModel(env: Record<string, string | undefined> = process.env, day = new Date().toISOString().slice(0, 10)): { model: string; thinking?: string } | null {
+export function setupModel(env: Record<string, string | undefined> = process.env, day = new Date().toISOString().slice(0, 10)): { model: string; thinking?: string; seconds: number } | null {
   const model = env.ASSISTANT_MODEL_SETUP?.trim().toLowerCase();
   if (!model || !isApprovedModel(model, env, day)) return null;
   const thinking = env.ASSISTANT_MODEL_SETUP_THINKING?.trim().toLowerCase();
-  return { model, ...(thinking && /^[a-z]{2,10}$/.test(thinking) ? { thinking } : {}) };
+  // the server stops a request after 60 seconds (vercel.json `maxDuration`); more only helps once that is raised too
+  const asked = Number(env.ASSISTANT_MODEL_SETUP_SECONDS);
+  const seconds = Number.isInteger(asked) && asked >= 20 && asked <= 280 ? asked : 52;
+  return { model, ...(thinking && /^[a-z]{2,10}$/.test(thinking) ? { thinking } : {}), seconds };
 }
 
 const HIGH_RISK = /\b(delete|deleting|remove|void|voiding|write ?offs?|writing off|written off|reverse|reversing|reversal|merge|merging|refund|dispose|disposal|revalue|close (the |a )?(period|month|year|books)|all|every|bulk)\b/i;
@@ -105,11 +108,11 @@ export function chooseModel(question: string, routerReason: string, commands: re
  * One client for the turn: Gemini models go to Google, any other approved model to the configured
  * OpenAI-compatible endpoint. Null when a model the turn may need has no way to be reached.
  */
-function clientForModels(gemini: ModelClient | null, env: Record<string, string | undefined>, permitted: string[], required: string[]): ModelClient | null {
+function clientForModels(gemini: ModelClient | null, env: Record<string, string | undefined>, permitted: string[], required: string[], timeoutMs?: number): ModelClient | null {
   if (required.some(model => !model)) return null;
   const needsGemini = required.some(isGeminiModel);
   if (needsGemini && !gemini) return null;
-  const other = env.ASSISTANT_MODEL_BASE_URL ? openAiCompatibleClient({ baseUrl: env.ASSISTANT_MODEL_BASE_URL, apiKey: env.ASSISTANT_MODEL_API_KEY }) : null;
+  const other = env.ASSISTANT_MODEL_BASE_URL ? openAiCompatibleClient({ baseUrl: env.ASSISTANT_MODEL_BASE_URL, apiKey: env.ASSISTANT_MODEL_API_KEY, timeoutMs }) : null;
   return { models: { generateContent: req => {
     const model = String(req.model);
     if (!model || !permitted.includes(model)) throw new Error('model is not configured');
@@ -133,6 +136,6 @@ export function routedOcrModelClient(gemini: ModelClient | null, env: Record<str
 
 /** A client restricted to the setup model. */
 export function routedSetupModelClient(gemini: ModelClient | null, env: Record<string, string | undefined> = process.env): ModelClient | null {
-  const model = setupModel(env)?.model ?? '';
-  return clientForModels(gemini, env, [model], [model]);
+  const chosen = setupModel(env), model = chosen?.model ?? '';
+  return clientForModels(gemini, env, [model], [model], chosen ? chosen.seconds * 1000 : undefined);
 }

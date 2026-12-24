@@ -12,7 +12,7 @@ function Values({ values, parent = null }: { values: SetupLabel['values']; paren
   if (!here.length) return null;
   return (
     <ul className={parent === null ? 'text-sm' : 'ps-4 text-sm'}>
-      {here.map(v => <li key={v.code}><bdi>{v.name}</bdi> <span className="text-[var(--muted)]">(<bdi>{v.code}</bdi>)</span><Values values={values} parent={v.code} /></li>)}
+      {here.map(v => <li key={v.code}><bdi>{v.name}</bdi><Values values={values} parent={v.code} /></li>)}
     </ul>
   );
 }
@@ -37,7 +37,7 @@ export default function SetupPlanView({ plan: proposed, language, answers, onAns
   })].join(' · ');
   const rows = (items: Array<{ key: string; from: string; to: string; note?: string | null }>) => (
     <dl className="space-y-2 text-sm">
-      {items.map((r, i) => <div key={`${i}-${r.key}`}><dt dir="auto">{r.from}</dt><dd dir="auto" className="ps-4 text-[var(--muted)]">{r.to}{r.note ? ` (${r.note})` : ''}</dd></div>)}
+      {items.map(r => <div key={r.key}><dt dir="auto">{r.from}</dt><dd dir="auto" className="ps-4 text-[var(--muted)]">{r.to}{r.note ? ` (${r.note})` : ''}</dd></div>)}
     </dl>
   );
 
@@ -72,9 +72,9 @@ export default function SetupPlanView({ plan: proposed, language, answers, onAns
           );
         })}
       </ExpandableSection>
-      {plan.whatGoesWhere.length > 0 && <ExpandableSection title={t('setup.ai.where')}>{rows(plan.whatGoesWhere.map(g => ({ key: g.when, from: g.when, to: place(g), note: g.note })))}</ExpandableSection>}
+      {plan.whatGoesWhere.length > 0 && <ExpandableSection title={t('setup.ai.where')}>{rows(plan.whatGoesWhere.map(g => ({ key: `${g.when} ${g.account}`, from: g.when, to: place(g), note: g.note })))}</ExpandableSection>}
       {plan.oldAccounts.length > 0 && <ExpandableSection title={count('setup.ai.old', plan.oldAccounts.length)}>{rows(plan.oldAccounts.map(o => ({ key: o.from, from: o.from, to: place(o) })))}</ExpandableSection>}
-      {plan.rules.length > 0 && <ExpandableSection title={count('setup.ai.rules', plan.rules.length)}>{rows(plan.rules.map(r => ({ key: r.contains, from: r.contains, to: place(r) })))}</ExpandableSection>}
+      {plan.rules.length > 0 && <ExpandableSection title={count('setup.ai.rules', plan.rules.length)}>{rows(plan.rules.map(r => ({ key: `${r.contains} ${r.account}`, from: r.contains, to: place(r) })))}</ExpandableSection>}
       {plan.owners.length > 0 && (
         <ExpandableSection title={t('setup.ai.owners')}>
           <ul className="text-sm">{plan.owners.map(o => <li key={`${o.company}-${o.owner}`} dir="auto">{o.company}: {o.owner} {o.percent}%</li>)}</ul>

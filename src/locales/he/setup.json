@@ -67,7 +67,7 @@
   "setup.ai.tooManyFiles": "עד 6 קבצים בכל פעם.",
   "setup.ai.credit": "חינם להגדרה: נשארו {left} מתוך {total} נקודות AI. הן לא יורדות מהנקודות החודשיות שלך.",
   "setup.ai.ask": "הכנת תוכנית",
-  "setup.ai.working": "Flo חושב. זה יכול לקחת עד דקה.",
+  "setup.ai.working": "Flo חושב. זה יכול לקחת עד {count} דק׳.",
   "setup.ai.planHeading": "התוכנית של Flo",
   "setup.ai.labels": "תוויות: החלקים של העסק",
   "setup.ai.noLabels": "אין צורך בתוויות כרגע.",
