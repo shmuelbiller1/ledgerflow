@@ -33,7 +33,7 @@ Luna $0.10 / $0.50 and Terra $1 / $5 per million tokens (in / out), so the credi
 
 - 1 credit = $0.001. Price = what the model cost × 1.2.
 - Included each month: Free 250, Growth 5,000, Pro 25,000, Enterprise 75,000. Credits reset on the 1st.
-- Failed turns, and answers given by code, cost nothing.
+- Failed turns cost nothing. The 20% markup covers them. A failed call inside a turn that answers is free; the successful calls in that turn are charged at their own cost. Answers given by code cost nothing.
 - In admin you can change a workspace's plan for credits, grant extra credits for the month, change the markup, or set "unlimited AI".
 - A typical answer costs about 0.13¢ on Luna (about 1.5 credits) and about 1¢ on Terra (about 12 credits). A receipt read on Luna costs about 0.03¢.
 

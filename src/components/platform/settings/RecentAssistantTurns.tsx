@@ -46,11 +46,11 @@ function RecentTurns({ workspaceId, identity, role }: { workspaceId: string; ide
       const actualRole = workspace?.uid === state.user?.uid ? 'owner' : workspace?.roles?.[state.user?.uid || ''];
       return live && state.currentWorkspaceId === workspaceId && currentIdentity() === identity && !state.isGuest && !state.user?.isAnonymous && actualRole === role;
     };
-    runCommand({ path: `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/usage/assistant-turns?limit=20`, signal: controller.signal, parse: body => parseTurns(body, t('The assistant usage response was incomplete.')) })
+    runCommand({ path: `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/usage/assistant-turns?limit=20`, signal: controller.signal, parse: body => parseTurns(body, floQuality.t('The assistant usage response was incomplete.')) })
       .then(rows => { if (current()) setResult({ version, rows }); })
-      .catch(err => { if (current()) setResult({ version, error: err instanceof Error ? err.message : t('Could not load assistant turns.') }); });
+      .catch(err => { if (current()) setResult({ version, error: err instanceof Error ? err.message : floQuality.t('Could not load assistant turns.') }); });
     return () => { live = false; controller.abort(); };
-  }, [workspaceId, identity, role, requested, version, t]);
+  }, [workspaceId, identity, role, requested, version]);
   const shown = result?.version === version ? result : null;
   const occurrences = new Map<string, number>();
   const rowsWithKeys = shown?.rows?.map(turn => {
