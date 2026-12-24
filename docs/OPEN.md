@@ -8,7 +8,7 @@
 > Severity/owner/status corrections and duplicate merges: `docs/open-registry-overrides.json`, then re-run the script.
 > Every other file keeps its detail but only points here.
 
-Generated: 2026-12-24 · Rows scanned: 2802 · Open: 370 (source-stated P0–P2: 20, unrated: 330, backlog P3: 20) · Decided: 1 · Done: 923 · Duplicates merged: 415
+Generated: 2026-12-24 · Rows scanned: 2802 · Open: 367 (source-stated P0–P2: 18, unrated: 329, backlog P3: 20) · Decided: 1 · Done: 926 · Duplicates merged: 415
 
 ## How to read this
 
@@ -35,31 +35,31 @@ Generated: 2026-12-24 · Rows scanned: 2802 · Open: 370 (source-stated P0–P2:
 
 | Open bucket | Rows | What it means |
 |---|---|---|
-| Still open in its source | 151 | listed and unticked in the source file |
-| In progress | 115 | started, not finished ([~]) |
+| Still open in its source | 150 | listed and unticked in the source file |
+| In progress | 113 | started, not finished ([~]) |
 | Waiting for an owner | 31 | questions/decisions that need the owner first |
 | Needs re-verification | 4 | evidence may be stale — includes code-fingerprint drift |
 | Stopped / deferred | 69 | parked on purpose ([P]) |
-| **Total open** | **370** | sum of the rows above |
+| **Total open** | **367** | sum of the rows above |
 
-Severity coverage of those 370: **330 carry no severity** (no source states a grade — the check pass assigns it), 20 are source-graded P0–P2, 20 are P3 backlog.
+Severity coverage of those 367: **329 carry no severity** (no source states a grade — the check pass assigns it), 18 are source-graded P0–P2, 20 are P3 backlog.
 
-**Code check — read against the actual code, not just the citation:** 0 of 0 open rows that cite code have been read (so far): 0 still open in the code, 0 fixed in code (close candidates), 0 unclear; 0 cited rows not yet read. The other 370 open rows cite no code (owner questions/decisions — they are not code-checkable).
+**Code check — read against the actual code, not just the citation:** 0 of 0 open rows that cite code have been read (so far): 0 still open in the code, 0 fixed in code (close candidates), 0 unclear; 0 cited rows not yet read. The other 367 open rows cite no code (owner questions/decisions — they are not code-checkable).
 
 Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the files that share these IDs, so they stay separate instead of merging by guess. Add the files to mergeIds in docs/open-registry-overrides.json once the identity is confirmed.
 
 | Severity | Open |
 |---|---|
-| P0 | 2 |
+| P0 | 0 |
 | P1 | 11 |
 | P2 | 7 |
 | P3 | 20 |
-| unrated | 330 |
+| unrated | 329 |
 
 | Owner | Open |
 |---|---|
 | AI #1 | 150 |
-| unassigned | 83 |
+| unassigned | 80 |
 | AI #3 | 71 |
 | Owner | 31 |
 | AI #4 | 11 |
@@ -70,18 +70,16 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 
 | Status | Open |
 |---|---|
-| in-progress | 115 |
+| in-progress | 113 |
 | needs-owner | 31 |
 | needs-verification | 4 |
-| open | 151 |
+| open | 150 |
 | parked | 69 |
 
-## Open — source-stated P0–P2 (20) — work these first
+## Open — source-stated P0–P2 (18) — work these first
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
-| OPEN-006 | P0 | unassigned | in-progress | P0.5 (OPEN-006) Repair actual shared AsyncButton and CSS theme defects (light secondary hover, primary brass/foreground); verify normal, selected, hover, focus, pressed, loading, disabled in both themes. Use semantic for | GitHub #1333 (P0.5) | no code cited | Checked 15 Dec on main 576aae2c4: #1338 merged and covers part of this; the GitHub box is [~]. Still open: rendered checks of hover/focus/pressed/loading/disabled/selected states in both themes. |
-| OPEN-008 | P0 | unassigned | in-progress | P0.7 (OPEN-008) Fix Send feedback screenshot picker using shared theme-aware file control or shared native ::file-selector-button style with clear label, filename, validation, preview, replace/remove and progress. Preser | GitHub #1333 (P0.7) | no code cited | Checked 15 Dec on main 576aae2c4: #1338 merged and covers part of this; the GitHub box is [~]. Still open: a browser test of the visible picker activation (not only setInputFiles) and the progress display. |
 | OPEN-037 | P1 | unassigned | in-progress | P1.2 (OPEN-037) Define approved primary, secondary, destructive, icon, link/quiet, toggle, tab/segmented, dropdown/menu, inline edit and upload variants; consistent size, spacing, label, affordance, disabled/loading/focu | GitHub #1333 (P1.2) | no code cited | GitHub #1333:0 · source ID P1.2 · #1457, #1465 |
 | OPEN-038 | P1 | unassigned | in-progress | P1.3 (OPEN-038) Keep visual cues in resting state: clickable text visibly interactive, menu trigger identifiable, icon-only controls recognizable and accessibly labeled, editable vs read-only distinguishable. Do not turn | GitHub #1333 (P1.3) | no code cited | GitHub #1333:0 · source ID P1.3 · #1457, #1465 |
 | OPEN-040 | P1 | unassigned | in-progress | P1.5 (OPEN-040) Standardize visible focus, keyboard operation, touch targets and loading feedback; keep reduced motion, RTL and screen-reader semantics. Use minimum AA normal text 4.5:1, large text 3:1 and applicable non | GitHub #1333 (P1.5) | no code cited | GitHub #1333:0 · source ID P1.5 · #1333 |
@@ -101,7 +99,7 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 | OPEN-320 | P2 | AI #6 | open | #1327-b [P2] `src/server/db/pg/sandboxHousekeeping.ts:22` and `assistantTurnExecution.ts:101`: execution | docs/coordination/AI-6.md | no code cited | docs/coordination/AI-6.md:108 · #1327 |
 | OPEN-321 | P2 | AI #6 | open | #1327-c [P2] `src/server/services/assistantTurnHandler.ts:175`: confirm the JSONB size margin before keeping the | docs/coordination/AI-6.md | no code cited | docs/coordination/AI-6.md:111 · #1327 |
 
-## Open — unrated (330): the source states no severity — assign it in the check pass
+## Open — unrated (329): the source states no severity — assign it in the check pass
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -161,7 +159,6 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 | OPEN-613 | unrated | unassigned | open | Complete the remaining full subsystem/function audit and regression ledger. | GitHub #150 | no code cited | GitHub #150:0 |
 | OPEN-614 | unrated | unassigned | open | Publish `docs/FIRST_TESTERS_GATE.md` gate evidence for Stage A synthetic tester invitations, then Stage B real-bookkeeping pilot. | GitHub #150 | no code cited | GitHub #150:0 |
 | OPEN-3459 | unrated | unassigned | open | Goal, launch steps and topics: start here | GitHub #1514 | no code cited | GitHub #1514:0 |
-| OPEN-3565 | unrated | unassigned | open | SF-05 [P3] `saves-side-by-side-postgres.test.ts`, "a turn does not get stuck on another save of the same company": on a very busy test database the *other* save is itself stopped and tried again, so the turn comes before | GitHub #1620 (SF-05) | no code cited | GitHub #1620:0 · source ID SF-05 · #1628, #1624 |
 | OPEN-852 | unrated | AI #1 | in-progress | G-2 Guided first month (AI #6, this branch: truthful manually marked checklist, isolated by user/workspace; local-browser-only persistence) — a checklist for a new workspace's first month (bank, opening balances, first i | docs/COORDINATION.md (G-2) | no code cited | docs/COORDINATION.md:1028 · source ID G-2 |
 | OPEN-3519 | unrated | Owner | needs-owner | 23 Dec — May an outside agent record in the books without asking you each time? (PLAN §21) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:18 |
 | OPEN-3501 | unrated | Owner | needs-owner | 23 Dec — Who may connect the Stripe account? (#1575) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:38 · #1575 |
@@ -1232,7 +1229,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 
 …and 236 more groups (see `--json`).
 
-## Done (923) — kept for audit, not counted as open
+## Done (926) — kept for audit, not counted as open
 
 | ID | Sev | Owner | Title | Source | Evidence |
 |---|---|---|---|---|---|
@@ -1241,7 +1238,9 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-003 | P0 | unassigned | P0.2 (OPEN-003) Make New Estimate, edit, send/preview, accept/order and Convert to invoice obvious; use understandable labels rather than only icons or “Convert”. Make the resulting draft invoice easy to open and edit. E | GitHub #1333 (P0.2) | GitHub #1333:0 · source ID P0.2 · #1338 |
 | OPEN-004 | P0 | unassigned | P0.3 (OPEN-004) Add end-to-end fresh-account browser journey starting from ordinary Sales (not direct hash or mounting only the component), create estimate, convert to draft, open invoice, verify customer/lines/quantity/ | GitHub #1333 (P0.3) | GitHub #1333:0 · source ID P0.3 · #1338 |
 | OPEN-005 | P0 | unassigned | P0.4 (OPEN-005) Audit existing conversion's separate invoice-create and estimate-status writes, retries/double clicks/concurrency, missing currency fallback, expiry/declined states and permission checks. Do not simply ad | GitHub #1333 (P0.4) | GitHub #1333:0 · source ID P0.4 · #1338 |
+| OPEN-006 | P0 | unassigned | P0.5 (OPEN-006) Repair actual shared AsyncButton and CSS theme defects (light secondary hover, primary brass/foreground); verify normal, selected, hover, focus, pressed, loading, disabled in both themes. Use semantic for | GitHub #1333 (P0.5) | GitHub #1333:0 · source ID P0.5 · #1338 |
 | OPEN-007 | P0 | unassigned | P0.6 (OPEN-007) Make InlineEdit / RecordInlineField visibly editable without hover (consistent unobtrusive pencil/border/underline or equivalent), including touch; read-only display remains noninteractive. Preserve keybo | GitHub #1333 (P0.6) | GitHub #1333:0 · source ID P0.6 · #1338 |
+| OPEN-008 | P0 | unassigned | P0.7 (OPEN-008) Fix Send feedback screenshot picker using shared theme-aware file control or shared native ::file-selector-button style with clear label, filename, validation, preview, replace/remove and progress. Preser | GitHub #1333 (P0.7) | GitHub #1333:0 · source ID P0.7 · #1338 |
 | OPEN-009 | P1 | AI #4 | PR-034: vendor payout run sends money before the payment is validated (High) — fixed in #1094 | FINDINGS.md (PR-034) | AI #1 code check 14 Dec on main 4221813d: fixed by #1094 (merged, c98dfb9cb). paymentRoutes.ts:340 books the payment with createPaymentIdempotent first; sendTransfer (:288) runs only after, with idempotency key payout_<ws>_<operationId> (no date), and a replay resends only when no reference is stored. · code file paymentRoutes.ts not found — moved or deleted, verify by hand · also GitHub #1081:0 |
 | OPEN-010 | P1 | AI #4 | PR-035: a viewer's backup export contains payroll and employee bank details (High) — fixed in #1094 | FINDINGS.md (PR-035) | AI #1 code check 14 Dec on main 4221813d: fixed by #1094 (merged, c98dfb9cb). workspaceApiRoutes.ts:150-155 refuses the backup export (403) unless the caller has a ledger-writer role, so a viewer no longer gets employees/payRuns. · code file workspaceApiRoutes.ts not found — moved or deleted, verify by hand · also GitHub #1081:0 |
 | OPEN-011 | P1 | AI #4 | PR-057: the payment-run bank file scales yen and dinar payments by 100 (High) — fixed in #1094 | FINDINGS.md (PR-057) | AI #1 code check 14 Dec on main 4221813d: fixed by #1094 (merged, c98dfb9cb). paymentRun.ts:80 uses csvMoneyForCurrency; run on main: 1234 minor units → USD 12.34, JPY 1234, KWD 1.234. · code check FAILED: src/lib/paymentRun.ts:77 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) · also GitHub #1081:0 |
@@ -1434,9 +1433,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-203 | P2 | AI #4 | silent-catch src/stores/useSavedViewsStore.ts:236 — (anonymous) | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage pattern, same as :213, useSavedViewsStore.ts:236 |
 | OPEN-204 | P2 | AI #4 | silent-catch src/stores/useSavedViewsStore.ts:248 — (anonymous) | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage pattern, useSavedViewsStore.ts:248 |
 | OPEN-205 | P2 | AI #4 | silent-catch src/stores/useSavedViewsStore.ts:262 — (anonymous) | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage pattern, useSavedViewsStore.ts:262 |
-| OPEN-206 | P2 | AI #4 | silent-catch src/stores/useSavedViewsStore.ts:274 — (anonymous) | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage pattern, useSavedViewsStore.ts:274 |
-| OPEN-207 | P2 | AI #4 | silent-catch src/stores/useSavedViewsStore.ts:295 — resetToDefaultViews | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage removeItem only, useSavedViewsStore.ts:295 |
-| … | | | 723 more done rows (see `--json`) | | |
+| … | | | 726 more done rows (see `--json`) | | |
 
 ## Frozen audit history (1093 rows across 85 files) — pinned to old code, not live truth
 
@@ -2548,7 +2545,7 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | docs/coordination/AI-3.md | 45 |
 | docs/FOR_YOU.md | 28 |
 | docs/TODO_2.md | 26 |
-| GitHub #1333 | 21 |
+| GitHub #1333 | 19 |
 | GitHub #1067 | 12 |
 | GitHub #1335 | 11 |
 | GitHub #1470 | 10 |
@@ -2567,7 +2564,6 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | GitHub #1029 | 1 |
 | GitHub #1373 | 1 |
 | GitHub #1514 | 1 |
-| GitHub #1620 | 1 |
 | docs/COORDINATION.md | 1 |
 | docs/coordination/AI-14.md | 1 |
 | docs/coordination/AI-18.md | 1 |
@@ -2575,4 +2571,4 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | docs/coordination/AI-9.md | 1 |
 
 Frozen audit history: every `.md` under `audit/` (recursively) — checkbox rows and status tables — is its own section at the bottom. It is pinned to old code, never counted as live open, and each row keeps the audit's own wording in its evidence.
-GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-24T14:53:27.727Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
+GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-24T15:42:37.106Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
