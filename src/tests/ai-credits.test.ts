@@ -138,7 +138,7 @@ describe('AI credits', () => {
 
 const dbUrl = process.env.LF_TEST_DATABASE_URL;
 describe('AI credits against the database', { skip: !dbUrl && 'LF_TEST_DATABASE_URL not set' }, () => {
-  test('provider-reported cost survives reservation settlement and a failed call is charged for its real cost', async () => {
+  test('provider-reported cost survives reservation settlement; only the successful call is charged, not the failed retry', async () => {
     const { randomUUID } = await import('node:crypto');
     const { Firestore } = await import('../server/db/firestore');
     const { reserveAssistantModelTurn } = await import('../server/middleware/planCapacity');
@@ -168,12 +168,12 @@ describe('AI credits against the database', { skip: !dbUrl && 'LF_TEST_DATABASE_
       ]);
       assert.equal(stored.assistantTurn.costCents, null, 'the failed retry with incomplete usage keeps the full estimate unknown');
       assert.equal(stored.assistantTurn.knownCostCents, 0.04, 'the known price-table subtotal remains separate');
-      assert.ok(Math.abs(stored.aiCredits - 1.08) < 1e-9, `reported 0.09¢ API cost + 20% markup is 1.08 credits, got ${stored.aiCredits}`);
+      assert.ok(Math.abs(stored.aiCredits - 0.84) < 1e-9, `the successful call costs 0.07¢ + 20% markup = 0.84 credits; the failed retry is free, got ${stored.aiCredits}`);
       assert.equal(stored.assistantTurn.reserved, undefined);
       const { assistantUsage } = await import('../server/middleware/planCapacity');
       const usage = await assistantUsage(db, workspaceId);
       assert.equal(usage?.unpricedTurns, 1, 'the failed/retried row feeds the incomplete-cost warning');
-      assert.ok(Math.abs((usage?.credits?.used ?? 0) - 1.08) < 1e-9, 'the provider-reported real API cost is charged; an unreported call is not guessed');
+      assert.ok(Math.abs((usage?.credits?.used ?? 0) - 0.84) < 1e-9, 'only the successful call is charged; the failed retry keeps its provider cost in the trace');
     } finally {
       await db.pool.query(`delete from public."billingLedgerTraces" where workspace_id = $1`, [workspaceId]);
       await db.collection('workspaces').doc(workspaceId).delete();
@@ -181,45 +181,141 @@ describe('AI credits against the database', { skip: !dbUrl && 'LF_TEST_DATABASE_
     }
   });
 
-  test('paid failed calls are charged, zero-cost failures are free, and a markup change never reprices settled turns', async () => {
+  test('failed turns are free, and a markup change never reprices settled turns', async () => {
     const { Firestore } = await import('../server/db/firestore');
     const { assistantUsage, reserveAssistantModelTurn } = await import('../server/middleware/planCapacity');
-    const { recordAssistantTurn, turnMetric } = await import('../server/services/assistantTurn');
+    const { recordAssistantTurn } = await import('../server/services/assistantTurn');
     const db = new Firestore({ connectionString: dbUrl, max: 2 });
     const workspaceId = `ws-credits-${Date.now()}`;
     try {
       await db.collection('workspaces').doc(workspaceId).set({ currency: 'USD', id: workspaceId, plan: 'free' });
       const metric = (ok: boolean, costCents: number) => ({ path: 'model', modelCalls: 1, inputTokens: 10, outputTokens: 10, costCents, ok, answerMs: 1, totalMs: 1 });
-      await recordAssistantTurn(db, workspaceId, 'u1', metric(true, 5) as never, undefined, 0.2); // 60 credits
-      await recordAssistantTurn(db, workspaceId, 'u1', metric(false, 3) as never, undefined, 0.2); // paid failed call: 36 credits
-      await recordAssistantTurn(db, workspaceId, 'u1', metric(false, 0) as never, undefined, 0.2); // free failure
-      // older rows without aiCredits are priced at today's markup; a priced failed row counts too
+      await recordAssistantTurn(db, workspaceId, 'u1', metric(true, 10) as never, undefined, 0.2); // 120 credits
+      await recordAssistantTurn(db, workspaceId, 'u1', metric(false, 50) as never, undefined, 0.2); // failed: free
+      // older rows without aiCredits: priced at today's markup; a failed legacy row stays free
       await db.collection('billingLedgerTraces').doc(`legacy-${workspaceId}`).set({ id: `legacy-${workspaceId}`, workspaceId, algorithmName: 'ASSISTANT_TURN',
         timestamp: new Date().toISOString(), assistantTurn: metric(true, 5) }); // 60
       await db.collection('billingLedgerTraces').doc(`legacy-fail-${workspaceId}`).set({ id: `legacy-fail-${workspaceId}`, workspaceId, algorithmName: 'ASSISTANT_TURN',
-        timestamp: new Date().toISOString(), assistantTurn: metric(false, 2) }); // 24
-      const w = (await db.collection('workspaces').doc(workspaceId).get()).data()!;
-      const first = await assistantUsage(db, workspaceId, w);
-      assert.ok(Math.abs(first!.credits!.used - 180) < 1e-6, `used ${first!.credits!.used}`);
-      // one priced call plus one unpriced failure: only the known real cost is charged, never guessed
-      const partial = turnMetric({ path: 'model', traces: [
-        { model: 'm', inputTokens: 1, outputTokens: 1, ms: 1, ok: true, costCents: 0.04 },
-        { model: 'm', inputTokens: 1, outputTokens: 0, ms: 1, ok: false },
-      ], toolsOffered: 0, toolsCalled: [], answerMs: 1, totalMs: 1, ok: false });
-      await recordAssistantTurn(db, workspaceId, 'u1', partial, undefined, 0.2);
-      assert.ok(Math.abs((await assistantUsage(db, workspaceId, w))!.credits!.used - 180.48) < 1e-6);
-      const held = await reserveAssistantModelTurn(db, workspaceId, 'u1', w);
+        timestamp: new Date().toISOString(), assistantTurn: metric(false, 99) });
+      // a reservation holds credits until it is settled, so a turn asked at the same moment sees them as spent
+      const ws = (await db.collection('workspaces').doc(workspaceId).get()).data()!;
+      const held = await reserveAssistantModelTurn(db, workspaceId, 'u1', ws);
       assert.ok('id' in held);
-      assert.ok(Math.abs((await assistantUsage(db, workspaceId, w))!.credits!.used - (180.48 + RESERVED_TURN_CREDITS)) < 1e-6);
-      await recordAssistantTurn(db, workspaceId, 'u1', metric(false, 2) as never, (held as { id: string }).id, 0.2); // 24
-      assert.ok(Math.abs((await assistantUsage(db, workspaceId, w))!.credits!.used - 204.48) < 1e-6);
-      const stale = await reserveAssistantModelTurn(db, workspaceId, 'u1', w);
-      assert.ok('id' in stale);
-      await db.collection('billingLedgerTraces').doc((stale as { id: string }).id).update({ timestamp: new Date(Date.now() - 11 * 60 * 1000).toISOString() });
-      assert.ok(Math.abs((await assistantUsage(db, workspaceId, w))!.credits!.used - 204.48) < 1e-6, 'a stale hold lapses');
+      const during = await assistantUsage(db, workspaceId);
+      assert.ok(Math.abs(during!.credits!.used - (120 + 60 + RESERVED_TURN_CREDITS)) < 1e-6, `held ${during!.credits!.used}`);
+      await recordAssistantTurn(db, workspaceId, 'u1', metric(false, 7) as never, (held as { id: string }).id, 0.2);
+      // 20 credits left: two turns asked together hold 15 then 5, never more than the balance; a third is refused
+      const near = await assistantUsage(db, workspaceId);
+      const leftNow = near!.credits!.included - near!.credits!.used;
+      // a settled turn that uses all but 20 credits
+      await db.collection('billingLedgerTraces').doc(`spend-${workspaceId}`).set({ id: `spend-${workspaceId}`, workspaceId, algorithmName: 'ASSISTANT_TURN',
+        timestamp: new Date().toISOString(), assistantTurn: metric(true, 0), aiCredits: leftNow - 20 });
+      const wsNear = (await db.collection('workspaces').doc(workspaceId).get()).data()!;
+      const [a, b] = await Promise.all([reserveAssistantModelTurn(db, workspaceId, 'u1', wsNear), reserveAssistantModelTurn(db, workspaceId, 'u1', wsNear)]);
+      assert.ok('id' in a && 'id' in b);
+      const holds = await db.pool.query(`select (data->>'aiCredits')::numeric as hold from ${db.tableSource('billingLedgerTraces')} where workspace_id = $1 and data->'assistantTurn'->>'reserved' = 'true'`, [workspaceId]);
+      assert.deepEqual(holds.rows.map(r => Number(r.hold)).toSorted((x, y) => x - y), [5, 15], 'the two turns asked together hold 15 then 5 credits');
+      const both = await assistantUsage(db, workspaceId);
+      assert.ok(both!.credits!.included + both!.credits!.granted - both!.credits!.used > -1e-6, 'holds never exceed the balance');
+      const third = await reserveAssistantModelTurn(db, workspaceId, 'u1', wsNear);
+      assert.ok('refusal' in third, 'nothing left to hold: refused');
+      for (const r of [a, b]) await recordAssistantTurn(db, workspaceId, 'u1', metric(false, 0) as never, (r as { id: string }).id, 0.2);
+      await db.collection('billingLedgerTraces').doc(`spend-${workspaceId}`).delete();
+      // a hold whose turn never settled lapses after 10 minutes
+      await db.collection('billingLedgerTraces').doc(`stale-${workspaceId}`).set({ id: `stale-${workspaceId}`, workspaceId, algorithmName: 'ASSISTANT_TURN',
+        timestamp: new Date(Date.now() - 11 * 60 * 1000).toISOString(), aiCredits: RESERVED_TURN_CREDITS,
+        assistantTurn: { reserved: true, path: 'model', modelCalls: 1, inputTokens: 0, outputTokens: 0, costCents: 0, ok: false } });
+      const before = await assistantUsage(db, workspaceId);
+      assert.ok(Math.abs(before!.credits!.used - (120 + 60)) < 1e-6, `used ${before!.credits!.used}`);
       await db.collection('workspaces').doc(workspaceId).update({ aiCreditMarkup: 1 });
       const after = await assistantUsage(db, workspaceId);
-      assert.ok(Math.abs(after!.credits!.used - 260.48) < 1e-6, `settled rows keep their price; legacy rows use the new markup: ${after!.credits!.used}`);
+      assert.ok(Math.abs(after!.credits!.used - (120 + 100)) < 1e-6, 'the settled turn keeps its 120 credits; only the older row follows the new markup');
+    } finally {
+      await db.pool.query(`delete from ${db.tableSource('billingLedgerTraces')} where workspace_id = $1`, [workspaceId]).catch(() => undefined);
+      await db.collection('workspaces').doc(workspaceId).delete().catch(() => undefined);
+      await db.pool.end();
+    }
+  });
+
+  test('per-call cost: a successful call and a failed provider-priced call charge only the successful call', async () => {
+    const { Firestore } = await import('../server/db/firestore');
+    const { assistantUsage, reserveAssistantModelTurn } = await import('../server/middleware/planCapacity');
+    const { recordAssistantTurn, turnMetric } = await import('../server/services/assistantTurn');
+    const db = new Firestore({ connectionString: dbUrl, max: 2 });
+    const workspaceId = `ws-per-call-${Date.now()}`;
+    try {
+      const ws = { id: workspaceId, currency: 'USD', plan: 'free' };
+      await db.collection('workspaces').doc(workspaceId).set(ws);
+      const first = await reserveAssistantModelTurn(db, workspaceId, 'u1', ws);
+      assert.ok('id' in first);
+      // Success priced at 5c by the table, then a failed call reported at 4c: the failed call costs 0,
+      // so 5c at 20% markup is 60 credits; our 4c provider cost stays in the trace.
+      const mix = turnMetric({ path: 'model', traces: [
+        { model: 'success', inputTokens: 10, outputTokens: 10, ms: 1, ok: true, costCents: 5 },
+        { model: 'failure', inputTokens: 10, outputTokens: 0, ms: 1, ok: false, providerCostCents: 4 },
+      ], toolsOffered: 0, toolsCalled: [], answerMs: 2, totalMs: 2, ok: false });
+      assert.equal(mix.billableCostCents, 5, 'only the successful call is billable');
+      await recordAssistantTurn(db, workspaceId, 'u1', mix, first.id, 0.2, 'sandbox');
+      const firstRow = (await db.collection('billingLedgerTraces').doc(first.id).get()).data()!;
+      assert.ok(Math.abs(firstRow.aiCredits - 60) < 1e-9, `5c successful call at 20% markup is 60 credits, got ${firstRow.aiCredits}`);
+      assert.equal(firstRow.assistantTurn.providerCostCents, 4, 'the failed call keeps our provider cost in the trace');
+      assert.deepEqual(firstRow.assistantTurn.providerCostByModel, [
+        { model: 'success', calls: 1, reportedCalls: 0 },
+        { model: 'failure', calls: 1, reportedCalls: 1, reportedCostCents: 4 },
+      ]);
+      assert.ok(Math.abs((await assistantUsage(db, workspaceId))!.credits!.used - 60) < 1e-6);
+      // Two successful calls, one priced by the table and one only by the provider: resolve each call
+      // separately (higher of table/provider) and add them: 5c + 4c = 9c at 20% markup = 108 credits.
+      const second = await reserveAssistantModelTurn(db, workspaceId, 'u1', ws);
+      assert.ok('id' in second);
+      const twoSuccess = turnMetric({ path: 'model', traces: [
+        { model: 'table', inputTokens: 10, outputTokens: 10, ms: 1, ok: true, costCents: 5 },
+        { model: 'provider', inputTokens: 10, outputTokens: 10, ms: 1, ok: true, providerCostCents: 4 },
+      ], toolsOffered: 0, toolsCalled: [], answerMs: 2, totalMs: 2, ok: true });
+      assert.equal(twoSuccess.costCents, null);
+      assert.equal(twoSuccess.billableCostCents, 9, 'per-call costs are summed, not totals compared');
+      await recordAssistantTurn(db, workspaceId, 'u1', twoSuccess, second.id, 0.2, 'sandbox');
+      const secondRow = (await db.collection('billingLedgerTraces').doc(second.id).get()).data()!;
+      assert.ok(Math.abs(secondRow.aiCredits - 108) < 1e-9, `5c + 4c at 20% markup is 108 credits, got ${secondRow.aiCredits}`);
+      assert.ok(Math.abs((await assistantUsage(db, workspaceId))!.credits!.used - 168) < 1e-6);
+    } finally {
+      await db.pool.query(`delete from ${db.tableSource('billingLedgerTraces')} where workspace_id = $1`, [workspaceId]).catch(() => undefined);
+      await db.collection('workspaces').doc(workspaceId).delete().catch(() => undefined);
+      await db.pool.end();
+    }
+  });
+
+  test('an unpriced failed replay cannot erase a partial settlement', async () => {
+    const { Firestore } = await import('../server/db/firestore');
+    const { assistantUsage, reserveAssistantModelTurn } = await import('../server/middleware/planCapacity');
+    const { recordAssistantTurn, turnMetric } = await import('../server/services/assistantTurn');
+    const db = new Firestore({ connectionString: dbUrl, max: 2 });
+    const workspaceId = `ws-partial-replay-${Date.now()}`;
+    try {
+      const ws = { id: workspaceId, currency: 'USD', plan: 'free' };
+      await db.collection('workspaces').doc(workspaceId).set(ws);
+      const held = await reserveAssistantModelTurn(db, workspaceId, 'u1', ws);
+      assert.ok('id' in held);
+      const partial = turnMetric({ path: 'model', traces: [
+        { model: 'priced', inputTokens: 10, outputTokens: 10, ms: 1, ok: true, costCents: 3 },
+        { model: 'unpriced', inputTokens: 10, outputTokens: 0, ms: 1, ok: true, tokenUsageIncomplete: true },
+      ], toolsOffered: 0, toolsCalled: [], answerMs: 2, totalMs: 2, ok: true });
+      assert.equal(partial.costCents, null);
+      await recordAssistantTurn(db, workspaceId, 'u1', partial, held.id, 0.2, 'sandbox');
+      let row = (await db.collection('billingLedgerTraces').doc(held.id).get()).data()!;
+      assert.equal(row.settlementState, 'partial');
+      assert.ok(Math.abs(row.aiCredits - 36) < 1e-9, '3c successful call at 20% markup is 36 credits');
+      // An unpriced failed replay must not replace the partial row with a settled zero-credit row.
+      const failedUnpriced = turnMetric({ path: 'model', traces: [
+        { model: 'failed', inputTokens: 0, outputTokens: 0, ms: 1, ok: false, tokenUsageIncomplete: true },
+      ], toolsOffered: 0, toolsCalled: [], answerMs: 1, totalMs: 1, ok: false });
+      assert.equal(failedUnpriced.costCents, null);
+      await recordAssistantTurn(db, workspaceId, 'u1', failedUnpriced, held.id, 0.2, 'sandbox');
+      row = (await db.collection('billingLedgerTraces').doc(held.id).get()).data()!;
+      assert.equal(row.settlementState, 'partial', 'the partial row is kept');
+      assert.ok(Math.abs(row.aiCredits - 36) < 1e-9, 'the known spend is preserved');
+      assert.equal(row.assistantTurn.reserved, undefined);
+      assert.ok(Math.abs((await assistantUsage(db, workspaceId))!.credits!.used - 36) < 1e-6);
     } finally {
       await db.pool.query(`delete from ${db.tableSource('billingLedgerTraces')} where workspace_id = $1`, [workspaceId]).catch(() => undefined);
       await db.collection('workspaces').doc(workspaceId).delete().catch(() => undefined);

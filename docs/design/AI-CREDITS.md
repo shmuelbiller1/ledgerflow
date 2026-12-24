@@ -1,6 +1,6 @@
 # AI credits: one way to price, meter and show AI usage
 
-**Owner decision (24 Dec 2026, #1470 D14):** the AI allowance charges only real AI cost. The price is the API cost plus the markup. A failed API call that cost money counts too. A background bill preparation that makes no model call counts nothing. This replaces the older "failed calls are never charged" rule below for real API-cost failures.
+**Owner decision (24 Dec 2026, #1470 D14):** failed AI calls are free to the customer; the markup covers them. The price of a successful call is the API cost plus the markup. Our own cost for failed calls stays in the trace so we can see what they cost. A background bill preparation or answer that makes no model call counts nothing.
 
 **Status (17 Dec 2026):** This is a historical design, not a description of a completed unified ledger.
 Issue #1423 now records approved Pro/Enterprise credit packs, but checkout, durable purchased balances,

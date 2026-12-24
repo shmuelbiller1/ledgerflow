@@ -1,7 +1,8 @@
 /**
  * #1470 D11 (budget expiry), D14 (AI allowance rule) and D15 (exhausted-quota recovery).
- * The allowance charges only real API cost plus markup, including failed paid calls. A background
- * bill preparation that makes no model call uses no allowance and still finishes when it is used up.
+ * The allowance charges only real API cost plus markup for successful calls. Failed calls are free to
+ * the customer and the markup covers them; our provider cost stays in the trace. A background bill
+ * preparation that makes no model call uses no allowance and still finishes when it is used up.
  */
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -45,16 +46,28 @@ describe('#1470 D11/D14/D15: AI allowance, budget expiry and exhausted-quota rec
     await db.pool.end();
   });
 
-  it('a failed paid call uses its real cost plus markup, and next month the used-up allowance recovers', async () => {
+  it('a successful call uses its real cost plus markup, a failed paid call is free, and next month the used-up allowance recovers', async () => {
     const now = new Date();
     const workspace = (await db.collection('workspaces').doc(ws).get()).data()!;
-    // 21¢ real API cost on a failed call + 20% markup = 252 credits: above the free plan's 250.
+    // A failed call reported at 21¢ by the provider costs the customer 0; our cost stays in the trace.
     await recordAssistantTurn(db, ws, owner, {
       path: 'model', modelCalls: 1, inputTokens: 10, outputTokens: 0, cachedInputTokens: 0,
       toolsOffered: 0, toolsCalled: [], toolCacheHits: 0, answerMs: 1, totalMs: 1,
       costCents: null, knownCostCents: 0, providerCostCents: 21, ok: false,
     }, undefined, 0.2, 'sandbox', [
       { model: 'm', inputTokens: 10, outputTokens: 0, ms: 1, ok: false, providerCostCents: 21 },
+    ]);
+    const failed = await assistantUsage(db, ws, workspace, now);
+    assert.equal(failed?.credits?.used, 0, 'a failed paid call is free to the customer');
+    const failedRows = await db.pool.query(`select data from ${db.tableSource('billingLedgerTraces')} where workspace_id = $1 and data->'assistantTurn'->>'ok' = 'false'`, [ws]);
+    assert.equal(failedRows.rows[0].data.assistantTurn.providerCostCents, 21, 'the failed call keeps our provider cost in the trace');
+    // 21¢ real API cost on a successful call + 20% markup = 252 credits: above the free plan's 250.
+    await recordAssistantTurn(db, ws, owner, {
+      path: 'model', modelCalls: 1, inputTokens: 10, outputTokens: 0, cachedInputTokens: 0,
+      toolsOffered: 0, toolsCalled: [], toolCacheHits: 0, answerMs: 1, totalMs: 1,
+      costCents: 21, providerCostCents: 21, ok: true,
+    }, undefined, 0.2, 'sandbox', [
+      { model: 'm', inputTokens: 10, outputTokens: 0, ms: 1, ok: true, costCents: 21, providerCostCents: 21 },
     ]);
     const used = await assistantUsage(db, ws, workspace, now);
     assert.equal(used?.credits?.used, 252);
@@ -121,5 +134,44 @@ describe('#1470 D11/D14/D15: AI allowance, budget expiry and exhausted-quota rec
     const trace = (await db.collection('billingLedgerTraces').doc(traceId).get()).data() as Record<string, unknown>;
     assert.equal(trace.assistantTurn && (trace.assistantTurn as Record<string, unknown>).reserved, undefined);
     assert.equal(trace.aiCredits, undefined, 'the expired run releases its unused hold');
+  });
+
+  it('expires a run whose own reservation hold has already lapsed instead of subtracting it from usage', async () => {
+    const now = new Date();
+    const staleWs = `${ws}_stale`;
+    const staleOwner = `owner_${tag}_stale`;
+    try {
+      await db.collection('workspaces').doc(staleWs).set({ id: staleWs, uid: staleOwner, name: 'Stale hold books', plan: 'free', currency: 'USD', timezone: 'UTC' });
+      const settledId = `trace-d1115-settled-${tag}`;
+      await db.collection('billingLedgerTraces').doc(settledId).set({
+        id: settledId, workspaceId: staleWs, uid: staleOwner, algorithmName: 'ASSISTANT_TURN', timestamp: now.toISOString(), calls: [],
+        assistantTurn: { path: 'model', modelCalls: 1, inputTokens: 10, outputTokens: 0, costCents: 21, ok: true }, aiCredits: 250,
+      });
+      const staleTraceId = `trace-d1115-stale-${tag}`;
+      await db.collection('billingLedgerTraces').doc(staleTraceId).set({
+        id: staleTraceId, workspaceId: staleWs, uid: staleOwner, algorithmName: 'ASSISTANT_TURN',
+        timestamp: new Date(now.getTime() - 11 * 60 * 1000).toISOString(), calls: [],
+        assistantTurn: { reserved: true, path: 'model', modelCalls: 1, inputTokens: 0, outputTokens: 0, costCents: 0, ok: false },
+        aiCredits: 15,
+      });
+      const documentId = `d1115_stale_${tag}`;
+      await addNoTextFile(staleWs, documentId);
+      const started = await startEvidenceIntakeRun(db, {
+        workspaceId: staleWs, actorUser: { uid: staleOwner, email: `${staleOwner}@example.test` } as never,
+        documentIds: [documentId], idempotencyKey: `d1115-stale-${tag}`, now,
+      });
+      const runRef = db.collection('agentRuns').doc(started.run.id);
+      await runRef.update({ reservationId: staleTraceId, usageSettled: false });
+      await drainBackgroundJobs(db, { workspaceId: staleWs, workerId: `worker-d1115-stale-${tag}`, now: () => new Date(now.getTime() + 150_000) });
+      const raw = (await runRef.get()).data() as Record<string, unknown>;
+      assert.equal(raw.status, 'failed', 'the used-up allowance refuses the run; the lapsed hold is not subtracted again');
+      assert.equal(raw.lastErrorCode, AI_BUDGET_EXPIRED);
+    } finally {
+      await db.pool.query(`delete from ${db.tableSource('billingLedgerTraces')} where workspace_id = $1`, [staleWs]).catch(() => undefined);
+      await db.pool.query(`delete from ${db.tableSource('backgroundJobs')} where workspace_id = $1`, [staleWs]).catch(() => undefined);
+      await db.pool.query(`delete from ${db.tableSource('agentRuns')} where workspace_id = $1`, [staleWs]).catch(() => undefined);
+      await db.pool.query(`delete from ${db.tableSource('documents')} where workspace_id = $1`, [staleWs]).catch(() => undefined);
+      await db.collection('workspaces').doc(staleWs).delete().catch(() => undefined);
+    }
   });
 });

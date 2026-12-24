@@ -1,5 +1,5 @@
 import type { Firestore } from '../db/firestore';
-import { assistantLimitRefusal, assistantUsage } from '../middleware/planCapacity';
+import { ASSISTANT_HOLD_LAPSES_AFTER_MS, assistantLimitRefusal, assistantUsage } from '../middleware/planCapacity';
 import { progressOf } from './agentRunView';
 import { addDays, settleReservation } from './agentRunWorkerSupport';
 import type { AgentRunRecord } from './agentRuns';
@@ -24,12 +24,17 @@ export async function expireAgentRunBudget(
   const usage = await assistantUsage(db, run.workspaceId, workspace, now);
   if (!usage) return null;
   const own = (await db.collection('billingLedgerTraces').doc(run.reservationId).get()).data() as
-    { aiCredits?: unknown; assistantTurn?: { reserved?: unknown } } | undefined;
-  const reserved = own?.assistantTurn?.reserved === true;
-  const ownHold = reserved && Number.isFinite(Number(own?.aiCredits)) ? Math.max(0, Number(own?.aiCredits)) : 0;
+    { aiCredits?: unknown; timestamp?: unknown; assistantTurn?: { reserved?: unknown } } | undefined;
+  // Match assistantUsage's month and hold-expiry predicates: a previous-month or lapsed reservation is
+  // already excluded from usage, so subtracting it again would erase other people's use.
+  const ownTimestamp = typeof own?.timestamp === 'string' ? own.timestamp : '';
+  const ownCounted = own?.assistantTurn?.reserved === true &&
+    ownTimestamp.slice(0, 7) === usage.month &&
+    ownTimestamp >= new Date(now.getTime() - ASSISTANT_HOLD_LAPSES_AFTER_MS).toISOString();
+  const ownHold = ownCounted && Number.isFinite(Number(own?.aiCredits)) ? Math.max(0, Number(own?.aiCredits)) : 0;
   const withoutOwn = {
     ...usage,
-    modelTurns: Math.max(0, usage.modelTurns - (reserved ? 1 : 0)),
+    modelTurns: Math.max(0, usage.modelTurns - (ownCounted ? 1 : 0)),
     credits: usage.credits ? { ...usage.credits, used: Math.max(0, usage.credits.used - ownHold) } : undefined,
   };
   const refusal = assistantLimitRefusal(withoutOwn);
