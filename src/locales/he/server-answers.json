@@ -2873,5 +2873,14 @@
   "aCheck.invalidIsoDate": "התאריך אינו תקין",
   "aCheck.invalidUrl": "הכתובת אינה תקינה",
   "aCheck.invalidUuid": "המזהה אינו תקין",
-  "aCheck.invalidNumberMultiple": "המספר חייב להיות כפולה של {step}"
+  "aCheck.invalidNumberMultiple": "המספר חייב להיות כפולה של {step}",
+  "journalReverse.refundCorrectedByReversing": "החזר של זיכוי מתקנים בביטולו ובהחזר חדש של הזיכוי, לא בשכתוב שלו",
+  "journalReverse.refundReversedBeforeItsDay": "אי אפשר לבטל החזר בתאריך שלפני היום שבו נעשה",
+  "payments.refundUndone": "ההחזר בוטל",
+  "badDebtService.partAlreadyWrittenOff": "חלק מהחשבונית הזו כבר נמחק כחוב אבוד. יש לבטל קודם את המחיקה ואז למחוק את כל היתרה הפתוחה",
+  "creditService.amountTooSmallToPayBack": "הסכום הזה ב-{creditIn} שווה פחות מהסכום הקטן ביותר ב-{books}, ולכן אי אפשר להחזיר אותו. אפשר להשתמש בזיכוי על מסמך במקום זאת",
+  "creditService.refundsCreditNotFound": "{label} שההחזר הזה שילם לא נמצא, ולכן אי אפשר לבטל את ההחזר",
+  "creditService.creditNoLongerShowsRefund": "{label} {id} כבר לא מציג את ההחזר הזה, ולכן אי אפשר לבטל אותו",
+  "paymentService.amountTooSmallToPay": "הסכום הזה ב-{paidIn} שווה פחות מהסכום הקטן ביותר ב-{baseCurrency}, ולכן אין מה לשלם. אפשר לשלם אותו יחד עם סכום גדול יותר",
+  "serverPostedDocuments.entryNotTiedByEditing": "{document} נשמרים ונרשמים בידי השרת: עריכה של רישום אינה מקשרת אותו למסמך כזה"
 }

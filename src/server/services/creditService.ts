@@ -567,7 +567,7 @@ export async function refundCredit(db: Firestore, input: RefundCreditInput, oute
     const parts = fxAccount || baseOf(taken) === cashCents ? taken : withBase(taken, cashCents);
     const refundCents = baseOf(parts);
     // a fils of dinar is no yen at all: there is nothing the bank could pay
-    if (!cashCents && !refundCents) throw new CreditError(400, `This amount of ${creditIn} is worth less than the smallest amount of ${books}, so it cannot be paid back: use the credit on ${input.kind === 'customer' ? 'an invoice' : 'a bill'} instead`);
+    if (!cashCents && !refundCents) throw new CreditError(400, `This amount of ${creditIn} is worth less than the smallest amount of ${books}, so it cannot be paid back. Use the credit on a document instead`);
     const out = input.kind === 'customer' ? 1 : -1;
     const settled = linesOfParts(parts, out, () => control.id).filter(l => l.amountCents).map(l => ({ ...controlLine, ...l })), paid = { ...cashLine, amountCents: -out * cashCents };
     const lines = payeeLabels(parts, 0, [
