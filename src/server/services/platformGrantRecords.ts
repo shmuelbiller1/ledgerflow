@@ -17,7 +17,7 @@ export function grantFromDoc(id: string, data: Record<string, unknown>): Platfor
     reason: String(data.reason || ''),
     ...(typeof data.purpose === 'string' ? { purpose: data.purpose } : {}),
     ...(typeof data.aiCredits === 'number' && Number.isSafeInteger(data.aiCredits) && data.aiCredits > 0 ? { aiCredits: data.aiCredits } : {}),
-    ...(typeof data.durationDays === 'number' && data.durationDays > 0 ? { durationDays: data.durationDays } : {}),
+    ...(Number.isSafeInteger(data.durationDays) && Number(data.durationDays) > 0 && Number(data.durationDays) <= 3650 ? { durationDays: Number(data.durationDays) } : {}),
     grantedBy: (data.grantedBy as PlatformGrantActor) || { uid: '', email: '' },
     grantedAt: String(data.grantedAt || ''),
     expiresAt: typeof data.expiresAt === 'string' ? data.expiresAt : null,

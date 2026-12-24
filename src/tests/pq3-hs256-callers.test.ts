@@ -104,8 +104,6 @@ const PINNED_INDIRECT_HELPER_CALLER_TESTS = [
   'src/tests/cr6-grant-preview-effects.test.ts',
   // #1335 D1: live HTTP admin grant matrix boots liveApiServer/signTestJwt
   'src/tests/d1-admin-grant-api-matrix.test.ts',
-  // access given before the account exists: administrator and first sign-in over HTTP
-  'src/tests/waiting-access-postgres.test.ts',
   // #1470 E18: owner control of Flo’s recording switch boots liveApiServer/signTestJwt
   'src/tests/flo-recording-setting-postgres.test.ts',
   'src/tests/helpers/sec13RouteMatrix.ts',
@@ -148,6 +146,8 @@ const PINNED_INDIRECT_HELPER_CALLER_TESTS = [
   'src/tests/security-sec4-sandbox-agents.test.ts',
   'src/tests/security-sec5-keys-stepup-outbound.test.ts',
   'src/tests/security-sec6-money-integrity.test.ts',
+  // access given before the account exists: administrator and first sign-in over HTTP
+  'src/tests/waiting-access-postgres.test.ts',
   // #1470 E13: people with different roles read the history through the real route
   'src/tests/who-did-what-postgres.test.ts',
   'src/tests/workspace-csv-export-962.test.ts',

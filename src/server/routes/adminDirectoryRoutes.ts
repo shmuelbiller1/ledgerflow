@@ -18,7 +18,7 @@ import {
   revokePlatformGrant,
 } from '../services/platformGrantService';
 import { grantPreviewTokenMatches, previewPlatformGrant } from '../services/platformGrantPreview';
-import { cancelWaitingGrant, createWaitingGrant, isWaitingGrantId, nobodyYet } from '../services/waitingGrants';
+import { cancelWaitingGrant, createWaitingGrant, dropWaitingGrant, isWaitingGrantId, nobodyYet, stillWaits } from '../services/waitingGrants';
 import { requireAdminStepUp } from '../services/adminStepUpService';
 import { MAX_GRANT_AI_CREDITS } from '../../lib/entitlements';
 
@@ -267,7 +267,7 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
       if (uid && !USER_ID.test(uid)) return sendError(res, 'Invalid user id', 400);
       const includeEnded = String(req.query.includeEnded || '') === 'true';
       let grants = await listPlatformGrants(db, uid);
-      if (!includeEnded) grants = grants.filter(g => g.status === 'active' || g.status === 'waiting');
+      if (!includeEnded) grants = grants.filter(g => g.status === 'active' || stillWaits(g));
       await logAdminView(db, req, uid ? `access grants of ${uid}` : 'access grant list');
       res.json({ status: 'success', data: grants.slice(0, 200) });
     } catch (err) {
@@ -336,7 +336,7 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
       // An unchanged retry of a committed operation id replays that grant without a new preview: its
       // effects have already been applied, and createPlatformGrant still checks actor and payload.
       let confirmedWorkspaceIds: string[] | undefined;
-      if (!(await hasCommittedGrantOperation(db, operationId))) {
+      if (noAccountYet || !(await hasCommittedGrantOperation(db, operationId))) {
         const previewNow = new Date();
         const preview = await previewPlatformGrant(db, previewInput, previewNow);
         if (!preview.ok) {
@@ -372,6 +372,7 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
           ...(operationId ? { operationId } : {}),
           ...(confirmedWorkspaceIds ? { confirmedWorkspaceIds } : {}),
         });
+      if (target.email) await dropWaitingGrant(db, { uid: authReq.user.uid, email: authReq.user.email || '' }, target.email);
       res.json({ status: 'success', data: result });
     } catch (err) {
       handleApiError(res, err);
@@ -385,7 +386,7 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
       const body = GrantRevokeBody.parse(req.body);
       const authReq = req as AuthenticatedRequest;
       if (isWaitingGrantId(grantId)) {
-        const grant = await cancelWaitingGrant(getDb(), { uid: authReq.user.uid, email: authReq.user.email || '' }, grantId, body.reason);
+        const grant = await cancelWaitingGrant(getDb(), { uid: authReq.user.uid, email: authReq.user.email || '' }, grantId, body.reason, extractCanonicalOperationId(req));
         return res.json({ status: 'success', data: { grant, workspaces: [], stillBypassed: [] } });
       }
       const result = await revokePlatformGrant(getDb(),

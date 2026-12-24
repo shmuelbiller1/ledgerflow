@@ -11,5 +11,5 @@
   "pricingPage.pricing": "Pricing",
   "pricingPage.privateBeta": "Private beta:",
   "pricingPage.reviewPlansBilling": "Review plans in billing",
-  "pricingPage.usedWhenFloAnswersQuestions": "{aiCredits} are used when Flo answers questions or reads receipts. Answers taken straight from your books use none. They start again on the 1st of each month, and unused ones do not carry over. Your balance is shown in Billing."
+  "pricingPage.usedWhenFloAnswersQuestions": "{aiCredits} are used when Flo answers questions or reads receipts: each use takes what it really costs, so a short question takes little. Answers taken straight from your books use none. They start again on the 1st of each month, and unused ones do not carry over. Your balance is shown in Billing."
 }

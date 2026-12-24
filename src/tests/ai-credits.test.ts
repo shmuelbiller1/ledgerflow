@@ -138,6 +138,9 @@ describe('AI credits', () => {
       { model: 'failed', inputTokens: 0, outputTokens: 0, ms: 1, ok: false, costCents: 9, providerCostCents: 9 },
     ], toolsOffered: 0, toolsCalled: [], answerMs: 1, totalMs: 1, ok: true });
     assert.equal(answering.billableCostCents, 4, 'successful calls are charged; the failed call is free');
+    // what the provider says it billed us is the real cost, also when our price table says more; without it the table counts
+    const cost = (call: object) => turnMetric({ path: 'model', traces: [{ model: 'm', inputTokens: 10, outputTokens: 10, ms: 1, ok: true, ...call }], toolsOffered: 0, toolsCalled: [], answerMs: 1, totalMs: 1, ok: true }).billableCostCents;
+    assert.deepEqual([cost({ costCents: 5, providerCostCents: 3 }), cost({ costCents: 5, providerCostCents: 9 }), cost({ costCents: 5 })], [3, 9, 5]);
     const failed = turnMetric({ path: 'model', traces: [
       { model: 'good', inputTokens: 0, outputTokens: 0, ms: 1, ok: true, costCents: 5 },
     ], toolsOffered: 0, toolsCalled: [], answerMs: 1, totalMs: 1, ok: false });

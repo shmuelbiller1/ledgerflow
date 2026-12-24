@@ -140,12 +140,12 @@ export function turnMetric(input: {
   };
 }
 
-/** One call's real API cost to charge: only successful calls are billable, at the higher of the price-table
- * and provider-reported cost; a failed call costs the customer nothing (its provider cost stays in the trace). */
+/** One call's real API cost to charge: only successful calls are billable, at the cost the provider says it billed us, and
+ * at the price table (tokens in, out and cached) when it names none (owner, 24 Dec: what it really cost); a failed call costs the customer nothing (its provider cost stays in the trace). */
 const pos = (value: unknown) => typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0;
 
 function callCents(trace: AiCallTrace): number {
-  return trace.ok ? Math.max(pos(trace.costCents), pos(trace.providerCostCents)) : 0;
+  return trace.ok ? pos(trace.providerCostCents) || pos(trace.costCents) : 0;
 }
 
 /** Billable API cost in US cents: a failed turn costs 0; otherwise per-call resolved in turnMetric, or for a

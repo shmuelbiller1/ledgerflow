@@ -190,7 +190,7 @@ export interface AssistantUsage {
   costCents: number;
   unpricedTurns: number;
   /** null when billing is not enforced for the workspace */
-  limits: { modelTurns: number; costCents: number } | null;
+  limits: { /** only when an administrator set one; the plans limit AI by credits alone (owner, 24 Dec) */ modelTurns: number | null; costCents: number } | null;
   /** AI credits (docs/design/AI-CREDITS.md): this month's cost plus markup against the plan's credits. */
   credits?: AiCreditBalance;
 }
@@ -265,7 +265,7 @@ export async function assistantUsage(db: Firestore, workspaceId: string, ws?: Re
     costCents: Number(row?.cents ?? 0),
     unpricedTurns: row?.unpriced ?? 0,
     limits: assistantSpendBypassed || workspace.aiUnlimited === true ? null : {
-      modelTurns: Number(workspace.maxAssistantModelTurns || 0) || limits.assistantModelTurnsPerMonth,
+      modelTurns: Number(workspace.maxAssistantModelTurns || 0) || null,
       costCents: Number(workspace.maxAssistantCents || 0) || limits.assistantCentsPerMonth,
     },
     // The balance must see the ONE bypass answer (A3), not the raw mirror: a stale
@@ -295,10 +295,10 @@ function grantCreditsFields(workspace: Record<string, unknown>, covering: Platfo
 export function assistantLimitRefusal(usage: AssistantUsage): { code: 'ASSISTANT_LIMIT_REACHED'; message: string; usage: AssistantUsage } | null {
   if (!usage.limits) return null;
   // With AI credits the credit balance replaces the cost cap, so an admin's grant really permits more
-  // use. The turn cap stays (it is also what stops turns arriving together from overspending) and follows
-  // the admin's "treat as plan" override.
+  // use. Turns arriving together cannot overspend: each holds credits before the model is called. A cap on
+  // the number of turns exists only where an administrator set one.
   const credits = usage.credits;
-  const turnsOut = usage.modelTurns >= usage.limits.modelTurns;
+  const turnsOut = usage.limits.modelTurns !== null && usage.modelTurns >= usage.limits.modelTurns;
   const centsOut = !credits && usage.costCents >= usage.limits.costCents;
   const creditsOut = !!credits && !credits.unlimited && credits.included + credits.granted - credits.used <= 0;
   if (!turnsOut && !centsOut && !creditsOut) return null;

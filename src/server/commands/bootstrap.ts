@@ -2,6 +2,7 @@ import { OWNERS } from './types';
 import { signInRequired } from './sharedRefusals';
 import { trimmedText, optionalBool, z } from '../../lib/validation';
 import { activeCoveringGrants, mirrorForOutcome } from '../services/platformGrantService';
+import { aiCreditsMirrorUpdate } from '../services/platformGrantCredits';
 import { claimWaitingGrant } from '../services/waitingGrants';
 import { assertEntityCapacity } from '../services/planLimitEnforcement';
 import type { CommandDefinition } from './types';
@@ -141,7 +142,7 @@ export const workspaceCreateCommand: CommandDefinition<typeof workspaceCreateInp
     // before the write (transaction rule).
     const covering = await activeCoveringGrants(ctx.db, [ctx.actor], ref.id, new Date(), tx);
     const mirror = covering.length
-      ? mirrorForOutcome(row as Record<string, unknown>, covering, null, new Date().toISOString())
+      ? { ...mirrorForOutcome(row as Record<string, unknown>, covering, null, new Date().toISOString()), ...aiCreditsMirrorUpdate(row as Record<string, unknown>, covering, new Date()) }
       : {};
     tx.set(ref, { ...row, ...mirror });
     return { workspace, created: true };

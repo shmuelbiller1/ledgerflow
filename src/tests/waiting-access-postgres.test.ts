@@ -110,6 +110,51 @@ describe('access that waits for an account', { skip: !process.env.LF_TEST_DATABA
     assert.deepEqual((await stored(email)).map(g => [g.status, g.uid]), [['expired', '']]);
   });
 
+  test('credits given with it are in the first business', async () => {
+    const email = at('credits'), { assistantUsage } = await import('../server/middleware/planCapacity');
+    assert.equal((await give(email, { aiCredits: 5_000 })).answer.status, 200);
+    const person = await newAccount(email);
+    await run('user.provision', person.token, {});
+    await run('workspace.create', person.token, { name: 'Moss Studio', currency: 'EUR', personal: true });
+    const [ws] = (await db.collection('workspaces').where('uid', '==', person.uid).get()).docs;
+    const usage = await assistantUsage(db, ws.id, ws.data());
+    assert.deepEqual([usage?.credits?.included, usage?.credits?.granted], [250, 5_000]);
+  });
+
+  test('the same request twice is one; a different or cancelled one does not come back', async () => {
+    const email = at('retry'), operationId = `retry-${tag}-0001`;
+    const body = { email, kind: 'tester', scope: 'all_owned_workspaces', durationDays: 7 };
+    const previewId = async (input: Row) => (await call('POST', `${GRANTS}/preview`, adminToken, input)).data.previewId;
+    const send = async (input: Row, id?: string) => (await call('POST', GRANTS, adminToken, { ...input, reason: 'Asked to try the program', operationId, previewId: id ?? await previewId(input) })).status;
+    assert.deepEqual([await send(body), await send(body)], [200, 200]);
+    assert.equal(await send({ email, kind: 'complimentary', level: 'full', scope: 'all_owned_workspaces' }), 409);
+    const id = String((await stored(email))[0].id), cancel = () => call('POST', `${GRANTS}/${id}/revoke`, adminToken, { reason: 'Wrong address typed', operationId: `cancel-${tag}-0001` });
+    assert.deepEqual([(await cancel()).status, (await cancel()).status], [200, 200]);
+    assert.equal(await send(body), 409);
+    assert.deepEqual((await stored(email)).map(g => g.status), ['revoked']);
+    // an id that already made another grant does not stand in for a preview
+    assert.equal(await send({ ...body, email: at('retry2') }, 'garbage'), 409);
+    assert.equal((await stored(at('retry2'))).length, 0);
+  });
+
+  test('a sign-in from before a change of address does not get what waits for the old address', async () => {
+    const email = at('moved');
+    assert.equal((await give(email)).answer.status, 200);
+    const person = await newAccount(at('moved.away'));
+    const old = await signTestJwt({ uid: person.uid, email, aal: 'aal2', appMetadata: {} });
+    await run('user.provision', old, {});
+    assert.deepEqual((await stored(email)).map(g => [g.status, g.uid]), [['waiting', '']]);
+  });
+
+  test('access given directly later leaves nothing waiting', async () => {
+    const email = at('direct');
+    assert.equal((await give(email)).answer.status, 200);
+    const person = await newAccount(email);
+    assert.equal((await give(email)).answer.status, 200);
+    await run('user.provision', person.token, {});
+    assert.deepEqual((await stored(email)).filter(g => g.status !== 'revoked').map(g => [g.status, g.uid]), [['active', person.uid]]);
+  });
+
   test('only an administrator gives it', async () => {
     const person = await newAccount(at('curious'));
     assert.equal((await call('POST', `${GRANTS}/preview`, person.token, { email: at('friend'), kind: 'tester', scope: 'all_owned_workspaces' })).status, 403);

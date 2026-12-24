@@ -348,13 +348,13 @@ describe('Part 7: assistant use against the plan', () => {
   const usage = (over: Partial<AssistantUsage>): AssistantUsage => ({ month: '2026-11', turns: 0, modelTurns: 0, inputTokens: 0, outputTokens: 0, costCents: 0,
     unpricedTurns: 0, limits: { modelTurns: 10, costCents: 100 }, ...over });
   test('every plan has an assistant allowance; a polite refusal at either limit; none when billing is not enforced', () => {
-    for (const plan of PLANS) assert.ok(plan.limits.assistantModelTurnsPerMonth > 0 && plan.limits.assistantCentsPerMonth > 0, plan.id);
+    for (const plan of PLANS) assert.ok(plan.limits.assistantCentsPerMonth > 0, plan.id);
     assert.equal(assistantLimitRefusal(usage({ modelTurns: 9, costCents: 99 })), null);
     const refused = assistantLimitRefusal(usage({ modelTurns: 10 }));
     assert.equal(refused?.code, 'ASSISTANT_LIMIT_REACHED');
     assert.match(refused!.message, /still work/);
     assert.equal(assistantLimitRefusal(usage({ costCents: 100 }))?.code, 'ASSISTANT_LIMIT_REACHED');
-    assert.equal(assistantLimitRefusal(usage({ modelTurns: 1e6, limits: null })), null);
+    assert.deepEqual([null, { modelTurns: null, costCents: 100 }].map(limits => assistantLimitRefusal(usage({ modelTurns: 1e6, limits }))), [null, null], 'a plan does not count how often AI is used');
   });
 });
 
