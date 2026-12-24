@@ -106,3 +106,20 @@ test('what cannot cross exactly stops the move', () => {
   const pounds = account('gbp', 'asset', 'London bank', { role: 'cash', currency: 'GBP' });
   assert.deepEqual(planCurrencyMove(books({ accounts: [...ACCOUNTS, pounds], transactions: [entry([['gbp', 100], ['bank', -100]])] }), { ...toEur, rates: { USD: 0.9, GBP: 1.1 } }).blockers, ['bankCurrency']);
 });
+
+test('BUG-13: a cent missing on bills is not excused by an invoice in another currency', () => {
+  const foreign = invoice(50_00, { currency: 'EUR', exchangeRate: 1.2 }); // 60.00 in the books
+  const bill = { id: 'b', status: 'pending', vendorId: 'v', amountCents: 30_00, date: '2026-06-01' } as unknown as Bill;
+  const plan = (ar: number, ap: number) => planCurrencyMove(books({
+    invoices: [foreign], bills: [bill], transactions: [entry([['ar', ar], ['sales', -ar]]), entry([['ap', -ap], ['card', ap]])],
+  }), toEur).blockers;
+  assert.deepEqual(plan(60_00, 30_00), []);
+  assert.deepEqual(plan(60_01, 30_00), [], 'the foreign invoice may be a cent off from its own rounding');
+  assert.deepEqual(plan(60_00, 30_01), ['payables']);
+});
+
+test('BUG-13: an unpaid document of the day of the move or later stops it through its entry', () => {
+  const later = invoice(100_00, { date: '2026-07-02' });
+  assert.deepEqual(planCurrencyMove(books({ invoices: [later], transactions: [entry([['ar', 100_00], ['sales', -100_00]], { date: '2026-07-02' })] }), toEur).blockers, ['laterEntries']);
+  assert.deepEqual(planCurrencyMove(books({ invoices: [later] }), toEur).blockers, ['receivables']);
+});
