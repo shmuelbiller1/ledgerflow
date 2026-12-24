@@ -86,7 +86,11 @@ export default function BillingSettings() {
   }, [currentWorkspace?.id, attempt]);
 
   const handleCheckout = async (plan: string) => {
-    if (!currentWorkspace?.id || !auth.currentUser) return;
+    if (isGuest || !auth.currentUser) {
+      toast.info('Sign in to choose a plan.');
+      return;
+    }
+    if (!currentWorkspace?.id) return;
     const toastId = toast.loading('Opening the secure checkout…');
     try {
       const data = await runCommand<{ url?: string; message?: string }>({
@@ -307,7 +311,7 @@ export default function BillingSettings() {
                   ) : (
                     <RequireRole requiredRole="owner" disableOnly tooltip="Only the workspace owner can upgrade plans">
                       <button
-                        disabled={!billingStatus}
+                        disabled={!billingStatus && !isGuest}
                         onClick={() => (billingStatus?.hasSubscription ? handleOpenPortal() : handleCheckout(p.id))}
                         className="w-full py-2.5 btn-tonal hover:bg-[var(--brass)] font-bold text-xs rounded-xl transition-all shadow-sm flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                       >

@@ -13,11 +13,14 @@ import { ApiHubBilling } from '../components/platform/ApiHubBilling';
 import SystemCommandCenter from '../components/platform/SystemCommandCenter';
 import SupportView from '../components/support/SupportView';
 import { useApiHubModel } from '../components/platform/useApiHubModel';
+import { toast } from 'sonner';
+import { auth } from '../firebase';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useSupportStore } from '../stores/useSupportStore';
 import type { SupportTicket } from '../types';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { getSupabase } from '../lib/db/client';
+import { SAMPLE_UID, SAMPLE_WORKSPACE_ID } from '../lib/db/guestDatabase';
 
 afterEach(async () => { cleanup(); getSupabase().realtime.disconnect(); await getSupabase().auth.dispose(); });
 
@@ -61,6 +64,21 @@ test('Settings, Billing: a slow answer for the first company does not land under
   await act(async () => { answerFirst(json({ plan: 'enterprise', effectivePlan: 'enterprise', hasSubscription: true })); await new Promise(r => setTimeout(r, 20)); });
   assert.equal(screen.queryByRole('button', { name: 'Manage Portal' }), null);
   assert.ok(screen.getByText(/No Stripe subscription is recorded/));
+});
+
+test('Settings, Billing: a guest who picks a plan is asked to sign in', t => {
+  const books = setComponentWorkspace('owner');
+  useAuthStore.setState({ user: null, isGuest: true, currentWorkspaceId: SAMPLE_WORKSPACE_ID, workspaces: [{ ...books, id: SAMPLE_WORKSPACE_ID, uid: SAMPLE_UID }] });
+  auth.currentUser = null;
+  const calls: string[] = [];
+  t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL) => { calls.push(String(input)); return json([]); });
+  const said = t.mock.method(toast, 'info', () => '');
+  render(<BillingSettings />);
+  const upgrade = screen.getAllByRole('button', { name: /^Upgrade to/ })[0] as HTMLButtonElement;
+  assert.equal(upgrade.disabled, false);
+  fireEvent.click(upgrade);
+  assert.deepEqual(said.mock.calls.map(call => call.arguments[0]), ['Sign in to choose a plan.']);
+  assert.equal(calls.some(url => url.includes('/billing/checkout')), false);
 });
 
 test('API page: opening another company clears the first one\'s plan and requests, even when the new reads fail', async t => {
