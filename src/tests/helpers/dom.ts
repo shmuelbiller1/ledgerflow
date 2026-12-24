@@ -6,6 +6,8 @@
  * importing it (or @testing-library/react) before this file leaves every `screen` query reporting that
  * there is no document — while `render` goes on working, which makes it look like something else.
  */
+import { afterEach } from 'node:test';
+import { forgetKeptLists } from '../../lib/keptLists';
 import 'global-jsdom/register';
 import './domAssert';
 import { GoTrueClient } from '@supabase/auth-js';
@@ -114,3 +116,6 @@ export function stubBankPageFetch(status?: number, body?: unknown): FetchCall[] 
   globalThis.fetch = (async (input, init) => (String(input).includes('/bank-lines/matches') ? Response.json({ matches: [] }) : send(input, init))) as typeof fetch;
   return calls;
 }
+
+// a filter chosen in one test is not there in the next one, as after loading the page again
+afterEach(forgetKeptLists);

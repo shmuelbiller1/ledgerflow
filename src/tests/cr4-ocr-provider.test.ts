@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { AIBackendService } from '../server/services/aiBackendService';
-import { routedOcrModelClient } from '../server/services/assistantModels';
+import { routedModelClient, routedOcrModelClient } from '../server/services/assistantModels';
 
 test('OCR service routes to a configured non-Gemini provider without a Gemini key', async () => {
   const keys = ['GEMINI_API_KEY', 'ASSISTANT_MODEL_SIMPLE', 'ASSISTANT_MODEL_STRONG', 'ASSISTANT_MODEL_OCR', 'ASSISTANT_MODEL_BASE_URL', 'ASSISTANT_MODEL_API_KEY'] as const;
@@ -50,4 +50,35 @@ test('OCR routing is restricted to the configured priced model and fails closed'
   assert.deepEqual(calls, ['gemini-3.8-flash']);
   assert.equal(routedOcrModelClient(null, { ASSISTANT_MODEL_OCR: 'unknown-model', ASSISTANT_MODEL_BASE_URL: 'https://example.test' }), null);
   assert.equal(routedOcrModelClient(null, { ASSISTANT_MODEL_OCR: 'gpt-6-luna', ASSISTANT_MODEL_BASE_URL: 'http://example.test' }), null);
+});
+
+test('receipts use their own key and address, and another address never gets the main key', async () => {
+  const fetchBefore = globalThis.fetch;
+  const sent: Array<{ url: string; key: string | null }> = [];
+  globalThis.fetch = (async (input, init) => {
+    sent.push({ url: String(input), key: new Headers(init?.headers).get('authorization') });
+    return new Response(JSON.stringify({ choices: [{ message: { content: '{}' } }] }), { status: 200, headers: { 'content-type': 'application/json' } });
+  }) as typeof fetch;
+  try {
+    const main = { ASSISTANT_MODEL_SIMPLE: 'gpt-6-luna', ASSISTANT_MODEL_STRONG: 'gpt-6.1-terra', ASSISTANT_MODEL_OCR: 'deepseek-v4p1-flash-1214',
+      ASSISTANT_MODEL_BASE_URL: 'https://main.example.test/v1', ASSISTANT_MODEL_API_KEY: 'main-key' };
+    const read = async (env: Record<string, string>) => {
+      await routedOcrModelClient(null, env)!.models.generateContent({ model: 'deepseek-v4p1-flash-1214', contents: [] });
+      return sent.at(-1)!;
+    };
+    assert.match((await read(main)).key ?? '', /main-key/);
+    const ownKey = await read({ ...main, ASSISTANT_MODEL_OCR_API_KEY: 'receipt-key' });
+    assert.match(ownKey.url, /^https:\/\/main\.example\.test\//); assert.match(ownKey.key ?? '', /receipt-key/);
+    const own = { ...main, ASSISTANT_MODEL_OCR_BASE_URL: 'https://receipts.example.test/v1', ASSISTANT_MODEL_OCR_API_KEY: 'receipt-key' };
+    const both = await read(own);
+    assert.match(both.url, /^https:\/\/receipts\.example\.test\//); assert.match(both.key ?? '', /receipt-key/);
+    const noKey = await read({ ...main, ASSISTANT_MODEL_OCR_BASE_URL: 'https://receipts.example.test/v1' });
+    assert.match(noKey.url, /^https:\/\/receipts\.example\.test\//); assert.doesNotMatch(noKey.key ?? '', /main-key/);
+    // Flo's own client keeps its key and does not reach the receipt model
+    const flo = routedModelClient(null, own)!;
+    await flo.models.generateContent({ model: 'gpt-6-luna', contents: [] });
+    assert.match(sent.at(-1)!.url, /^https:\/\/main\.example\.test\//); assert.match(sent.at(-1)!.key ?? '', /main-key/);
+    await assert.rejects(async () => flo.models.generateContent({ model: 'deepseek-v4p1-flash-1214', contents: [] }), /not configured/);
+    assert.equal(routedOcrModelClient(null, { ...own, ASSISTANT_MODEL_OCR_BASE_URL: 'http://receipts.example.test' }), null, 'only https');
+  } finally { globalThis.fetch = fetchBefore; }
 });

@@ -26,6 +26,7 @@ async function start() {
   const { transactionRouter } = await import('../../src/server/routes/transactionRoutes');
   // the side panel asks how many assistant drafts wait (#1470 B02)
   const { createSandboxPersonRouter } = await import('../../src/server/routes/sandboxRoutes');
+  const { createSetupPlanRouter } = await import('../../src/server/routes/setupPlanRoutes');
   // The email route, its PDF and its send log are real. Only the external provider is a test
   // mailbox; never send an email from a browser test, even if a developer has provider keys set.
   const mail: CapturedMail[] = [];
@@ -45,6 +46,7 @@ async function start() {
   app.use('/api/v1/commands', commandRouter);
   app.use('/api/v1/documents', documentPostRouter);
   app.use('/api/v1/workspaces/:workspaceId/sandboxes', createSandboxPersonRouter(db));
+  app.use('/api/v1/workspaces/:workspaceId/setup-plan', createSetupPlanRouter(db));
   app.use('/api/v1/workspaces', workspaceRouter);
   app.use('/api/v1/reports', reportRouter);
   app.use('/api/v1/inventory', inventoryRouter);

@@ -2,7 +2,7 @@
 
 ## 1. Turn it on (Vercel)
 
-In Vercel → Settings → Environment Variables, add these five, then **redeploy**:
+In Vercel → Settings → Environment Variables, add the first five, then **redeploy**. The others are optional:
 
 | Name | Value |
 |---|---|
@@ -11,6 +11,11 @@ In Vercel → Settings → Environment Variables, add these five, then **redeplo
 | `ASSISTANT_MODEL_SIMPLE` | `gpt-6-luna` |
 | `ASSISTANT_MODEL_STRONG` | `gpt-6.1-terra` |
 | `ASSISTANT_MODEL_OCR` | `gpt-6-luna` (reads receipt photos) |
+| `ASSISTANT_MODEL_OCR_API_KEY` | a key only for receipts (mark it **Secret**); left out, receipts use the main key |
+| `ASSISTANT_MODEL_OCR_BASE_URL` | the address that key is for, when it is another company; the main key is never sent there |
+| `ASSISTANT_MODEL_SETUP` | `gpt-6-luna` (Flo sets up a new business; left out, that step stays hidden) |
+| `ASSISTANT_MODEL_SETUP_THINKING` | `low` |
+| `ASSISTANT_MODEL_SETUP_SECONDS` | leave out; the longest one setup may take, 52 by default. More only helps with a higher `maxDuration` in `vercel.json` |
 
 Arena serves both models under exactly these names. Its prices are the ones the app uses for AI credits:
 Luna $0.10 / $0.50 and Terra $1 / $5 per million tokens (in / out), so the credit charges and the 20% markup are exact.

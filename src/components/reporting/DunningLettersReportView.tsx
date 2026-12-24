@@ -1,5 +1,6 @@
 import { isMenuLanguage, localized, MENU_LANGUAGES } from '../../locales/config';
 import { useReportDates } from './useReportDates';
+import { useKeptState } from '../../hooks/useKeptState';
 import { RowTable } from '../ui/RowTable';
 import React, { useMemo, useState } from 'react';
 import { toast } from 'sonner';
@@ -79,7 +80,7 @@ export default function DunningLettersReportView() {
   const [sendingInvoiceId, setSendingInvoiceId] = useState<string | null>(null);
   const [actionMessage, setActionMessage] = useState('');
   const [actionError, setActionError] = useState('');
-  const [filter, setFilter] = useState<'due' | 'all'>('due');
+  const [filter, setFilter] = useKeptState<'due' | 'all'>('report.dunning-letters.filter', 'due');
   const [selectedId, setSelectedId] = useState('');
   const [language, setLanguage] = useState<DunningLanguage>('en');
 

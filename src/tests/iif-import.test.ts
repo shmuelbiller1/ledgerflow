@@ -54,7 +54,7 @@ test('E-29 a row it cannot read is reported with its line, never guessed', () =>
   assert.equal(result.skipped.length, 2);
   const accounts = result.skipped.find(entry => entry.type === 'ACCNT');
   assert.equal(accounts?.line, 8);
-  assert.match(accounts?.reason || '', /WEIRDTYPE.*not a recognised account type/);
+  assert.match(accounts?.reason || '', /WEIRDTYPE.*not a recognized account type/);
   const customers = result.skipped.find(entry => entry.type === 'CUST');
   assert.equal(customers?.line, 12);
   assert.match(customers?.reason || '', /no NAME/);

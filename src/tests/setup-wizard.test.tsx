@@ -59,7 +59,10 @@ describe('Setup wizard', () => {
     const calls = stubFetchWithBodies(200, { status: 'success' });
     render(<SetupWizard onStarted={() => {}} onDone={() => {}} />);
     await act(async () => { fireEvent.click(screen.getByText('Skip setup')); });
-    assert.match(calls[0].url, /\/w1\/setup-complete$/);
+    // opening the wizard only asks whether setup with Flo is offered; skipping is the one write
+    const writes = calls.filter(c => c.method === 'POST');
+    assert.equal(writes.length, 1);
+    assert.match(writes[0].url, /\/w1\/setup-complete$/);
     assert.ok(screen.getByText(/Your starter settings are ready/));
   });
 

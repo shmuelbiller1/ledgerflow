@@ -122,7 +122,7 @@ export function Vendor1099ReadinessPanel({ report, currency = openBooksCurrency(
           columns={[
             { header: reportText('r.vendor', 'Vendor'), className: "text-left font-normal py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => (<><bdi>{row.vendor}</bdi><div className="text-xs text-[var(--muted)]"><code>{row.vendorId}</code></div></>) },
             { header: reportText('r.tax-country', 'Tax country'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.country },
-            { header: reportText('r.paid', 'Paid'), className: "py-1 px-2 tabular-nums whitespace-nowrap", headClassName: "text-left py-1 px-2", cell: (row) => formatCurrency(row.paidCents, currency) },
+            { header: reportText('r.paid', 'Paid'), className: "text-end py-1 px-2 tabular-nums whitespace-nowrap", headClassName: "text-end py-1 px-2", cell: (row) => formatCurrency(row.paidCents, currency) },
             { header: reportText('r.over-threshold', 'Over threshold'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.overThreshold ? t('israelMonthJourneyReportView.yes') : t('us1099PreviewReportView.no') },
             { header: reportText('r.tax-id', 'Tax ID'), className: "py-1 px-2 font-mono", headClassName: "text-left py-1 px-2", cell: (row) => row.taxId.masked || t('vendor1099ReadinessReportView.notRecorded') },
             { header: reportText('r.address', 'Address'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.addressRecorded ? t('vendor1099ReadinessReportView.recorded') : t('israeliAnnualPartySummaryView.missing') },

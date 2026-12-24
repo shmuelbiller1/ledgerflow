@@ -354,7 +354,7 @@
   "paymentsView.downloadPdfReceipt": "הורדת הקבלה ב־PDF",
   "paymentsView.entity": "ישות",
   "paymentsView.filesPayment": "הקבצים של התשלום {reference}",
-  "paymentsView.globalLedgerSettledCapitalFlows": "ריכוז כל התשלומים שבוצעו",
+  "paymentsView.globalLedgerSettledCapitalFlows": "כל התשלומים שקיבלתם ושילמתם",
   "paymentsView.methodRef": "שיטה והפניה",
   "paymentsView.noPaymentsRecorded": "לא נרשמו תשלומים",
   "paymentsView.paymentFiles": "קובצי תשלום · {reference}",
