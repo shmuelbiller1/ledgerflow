@@ -10,6 +10,7 @@
   "way.flo_draft": "From an accepted Flo draft",
   "way.app_draft": "From an accepted draft of a connected app",
   "way.app_record": "Through a connected app",
+  "way.flo_record": "Recorded by Flo",
   "through": "Through {name}",
   "way.api": "By an API key",
   "way.system": "By the system",

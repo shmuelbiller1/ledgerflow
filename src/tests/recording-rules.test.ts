@@ -11,7 +11,7 @@ import { recordingLimitOn } from '../lib/scheduledWork';
 import { convertMinorUnits } from '../lib/currencyMinorUnits';
 import {
   RECORDING_ALLOWED_WITHOUT_AMOUNT, RECORDING_ALLOWED_WITH_AMOUNT, RECORDING_CORRECTION_COMMANDS,
-  recordingGroupOf, recordingRuleOf,
+  DEFAULT_RECORDING_GROUPS, RECORDING_ALLOWED_WHEN_SWITCHED_ON, recordingGroupOf, recordingGroupsOf, recordingRuleOf,
 } from '../lib/recordingRules';
 import { partnerMayRecordCommand, stepMayRecordAlone, agentRecordingSchema, nextAgentRecordingSwitch } from '../server/services/partnerRecording';
 import { paymentReceiveInput } from '../server/commands/payments';
@@ -115,10 +115,23 @@ describe('recording rules (docs/PLAN.md §21)', () => {
     assert.equal(recordingGroupOf('bill.spread'), 'bills');
     assert.equal(recordingGroupOf('invoice.spread'), 'sales');
     for (const name of ['payment.creditrefund', 'payment.void', 'reconciliations.banklinepay', 'invoice.delete', 'period.close',
-      'payroll.run', 'tax.file', 'reportschedule.send', 'vendor.create', 'customer.create', 'journal.remove']) {
+      'payroll.run', 'tax.file', 'reportschedule.send', 'vendor.update', 'customer.update', 'journal.remove']) {
       assert.equal(recordingRuleOf(name), null, name);
       assert.equal(partnerMayRecordCommand(name), false, name);
     }
+    // kinds with their own switch, off until the owner turns it on
+    assert.deepEqual([...RECORDING_ALLOWED_WHEN_SWITCHED_ON], ['customer.create', 'vendor.create', 'chartaccount.create', 'autorule.create']);
+    assert.deepEqual(recordingGroupsOf(undefined), ['sales', 'bills', 'payments', 'bankEntries', 'stock', 'projects', 'details']);
+    assert.deepEqual(recordingGroupsOf(['parties', 'payroll', 'sales']), ['sales', 'parties'], 'an unknown name never opens anything');
+    for (const name of RECORDING_ALLOWED_WHEN_SWITCHED_ON) assert.equal(DEFAULT_RECORDING_GROUPS.includes(recordingGroupOf(name)!), false, name);
+    const plain = { name: 'Orchid Print Shop', email: 'hello@orchid.test', status: 'active' };
+    assert.equal(partnerMayRecordCommand('vendor.create', { vendor: plain }), true);
+    for (const more of [{ bankDetails: { iban: 'x' } }, { taxId: '12' }, { currency: 'EUR' }, { creditLimitCents: 5 }]) {
+      assert.equal(partnerMayRecordCommand('vendor.create', { vendor: { ...plain, ...more } }), false, JSON.stringify(more));
+      assert.equal(partnerMayRecordCommand('customer.create', { customer: { ...plain, ...more } }), false, JSON.stringify(more));
+    }
+    assert.equal(partnerMayRecordCommand('autorule.create', { rule: { action: { setAccountId: 'a' } } }), true);
+    assert.equal(partnerMayRecordCommand('autorule.create', { rule: { action: { deleteTransaction: true } } }), false);
     // one correction (undo) name per group waits until the own-work check is built
     for (const name of ['invoice.update', 'bill.update', 'journal.reverse', 'inventory.undodelivery', 'time.update']) {
       assert.equal(partnerMayRecordCommand(name), false, name);

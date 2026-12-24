@@ -24,7 +24,7 @@ import { summarizeAmounts, type PlanAccount } from '../commands/sandboxReviewPla
 import { convertMinorUnits } from '../../lib/currencyMinorUnits';
 import { dayRateOf } from './dayRateService';
 import {
-  DEFAULT_RECORDING_GROUPS, RECORDING_GROUPS, recordingCommandProblem, recordingGroupOf, recordingRuleOf, type RecordingGroup,
+  RECORDING_GROUPS, recordingCommandProblem, recordingGroupOf, recordingGroupsOf, recordingRuleOf, type RecordingGroup, type RecordingWaitCode,
 } from '../../lib/recordingRules';
 
 export type PartnerRecordingMode = 'record_alone' | 'through_app';
@@ -37,7 +37,7 @@ export function partnerRecordingLimit(grant: AgentGrantRecord, mode: PartnerReco
 
 /** The groups this connection may record; missing means the default everyday groups. */
 export function partnerRecordingGroups(grant: AgentGrantRecord): readonly RecordingGroup[] {
-  return grant.recordingGroups !== undefined ? grant.recordingGroups : DEFAULT_RECORDING_GROUPS;
+  return recordingGroupsOf(grant.recordingGroups);
 }
 
 export function recordingDay(now: number): string {
@@ -82,10 +82,10 @@ function partyRefs(step: StoredStep): Array<{ collection: 'customers' | 'vendors
   return refs;
 }
 
-async function partyIsNew(db: Firestore, workspaceId: string, step: StoredStep): Promise<boolean> {
-  if (step.command === 'customer.create' || step.command === 'vendor.create') return true;
+async function partyIsNew(db: Firestore, workspaceId: string, step: StoredStep, madeWithIt?: ReadonlySet<string>): Promise<boolean> {
   for (const ref of partyRefs(step)) {
     if (!ref.id || ref.id.startsWith('unverified:')) return true;
+    if (madeWithIt?.has(ref.id)) continue;
     const row = (await db.collection(ref.collection).doc(ref.id).get()).data();
     if (!row || row.workspaceId !== workspaceId) return true;
   }
@@ -98,7 +98,7 @@ export async function partnerChartAccounts(db: Firestore, workspaceId: string): 
   return snap.docs.map(doc => ({ id: doc.id, ...doc.data() }) as PlanAccount);
 }
 
-export interface RecordableAnswer { ok: boolean; reason?: string; convertedCents?: number }
+export interface RecordableAnswer { ok: boolean; reason?: string; code?: RecordingWaitCode; convertedCents?: number }
 
 interface StepMoneyFacts { amountCents?: number; currency: string; rate?: number; paymentRate?: number; date?: string; problem?: string }
 
@@ -191,7 +191,9 @@ async function stepMoneyFacts(db: Firestore, workspaceId: string, step: StoredSt
 }
 
 export type DayRateLookup = (currency: string, home: string, date: string) => Promise<number | undefined>;
-export interface RecordRuleOptions { now?: number; dayRate?: DayRateLookup; groups?: readonly RecordingGroup[] | null }
+export interface RecordRuleOptions { now?: number; dayRate?: DayRateLookup; groups?: readonly RecordingGroup[] | null;
+  /** customers and vendors made by earlier steps that are recorded together with this one */
+  newParties?: ReadonlySet<string> }
 
 /**
  * Inside the owner's limits: an allowed name, an amount that is known (or a name in the no-amount list), a checked
@@ -200,44 +202,46 @@ export interface RecordRuleOptions { now?: number; dayRate?: DayRateLookup; grou
  */
 export async function stepMayRecordAlone(db: Firestore, workspaceId: string, home: string, step: StoredStep, limit: RecordingLimit,
   accounts: readonly PlanAccount[], options: RecordRuleOptions = {}): Promise<RecordableAnswer> {
-  if (!home || limit.currency !== home) return { ok: false, reason: 'The limit was set in another currency' };
+  if (!home || limit.currency !== home) return { ok: false, code: 'amount', reason: 'The limit was set in another currency' };
   const group = recordingGroupOf(step.command);
   if (!group) return { ok: false, reason: 'This kind of work has no group, so it waits for a person' };
   const groups = options.groups ?? null;
-  if (groups && !groups.includes(group)) return { ok: false, reason: 'This group of work waits for a person' };
+  if (groups && !groups.includes(group)) return { ok: false, code: 'kind_off', reason: 'This group of work waits for a person' };
   const rule = recordingRuleOf(step.command);
   if (!rule) return { ok: false, reason: 'This kind of work always waits for a person' };
   const problem = recordingCommandProblem(step.command, step.input);
   if (!problem.ok) return { ok: false, reason: problem.reason };
+  // its own kind is switched on, so the new customer or vendor itself is what the owner allowed
+  if (group === 'parties') return { ok: true, convertedCents: 0 };
   if (rule === 'no_amount') {
-    if (await partyIsNew(db, workspaceId, step)) return { ok: false, reason: 'A new customer or vendor always waits for a person' };
+    if (await partyIsNew(db, workspaceId, step, options.newParties)) return { ok: false, code: 'unsure', reason: 'A new customer or vendor always waits for a person' };
     return { ok: true, convertedCents: 0 };
   }
   const facts = await stepMoneyFacts(db, workspaceId, step, home, accounts);
-  if (facts.problem) return { ok: false, reason: facts.problem };
-  if (!facts.amountCents) return { ok: false, reason: 'No amount was found for this work, so it waits for a person' };
+  if (facts.problem) return { ok: false, code: 'unsure', reason: facts.problem };
+  if (!facts.amountCents) return { ok: false, code: 'unsure', reason: 'No amount was found for this work, so it waits for a person' };
   let convertedCents = facts.amountCents;
   if (facts.currency && facts.currency !== home) {
-    if (!facts.rate) return { ok: false, reason: 'Work in another currency without an exchange rate waits for a person' };
+    if (!facts.rate) return { ok: false, code: 'unsure', reason: 'Work in another currency without an exchange rate waits for a person' };
     const date = facts.date || recordingDay(options.now ?? Date.now());
     const lookup = options.dayRate ?? dayRateOf;
     let dayRate: number | undefined;
     try { dayRate = await lookup(facts.currency, home, date); } catch { dayRate = undefined; }
     if (!dayRate || !Number.isFinite(dayRate) || dayRate <= 0) {
-      return { ok: false, reason: 'No exchange rate to compare with was found for that day, so it waits for a person' };
+      return { ok: false, code: 'unsure', reason: 'No exchange rate to compare with was found for that day, so it waits for a person' };
     }
     const rates = [facts.rate, ...(facts.paymentRate === undefined ? [] : [facts.paymentRate])];
     if (rates.some(rate => Math.abs(rate - dayRate) / dayRate > 0.05)) {
-      return { ok: false, reason: 'The exchange rate is more than 5 percent from that day’s rate, so it waits for a person' };
+      return { ok: false, code: 'unsure', reason: 'The exchange rate is more than 5 percent from that day’s rate, so it waits for a person' };
     }
     convertedCents = convertMinorUnits(facts.amountCents, Math.max(...rates, dayRate), facts.currency, home);
   }
-  if (convertedCents > limit.askAboveCents) return { ok: false, reason: 'Above the owner’s limit' };
-  if (await partyIsNew(db, workspaceId, step)) return { ok: false, reason: 'A new customer or vendor always waits for a person' };
+  if (convertedCents > limit.askAboveCents) return { ok: false, code: 'amount', reason: 'Above the owner’s limit' };
+  if (await partyIsNew(db, workspaceId, step, options.newParties)) return { ok: false, code: 'unsure', reason: 'A new customer or vendor always waits for a person' };
   return { ok: true, convertedCents };
 }
 
-export const agentRecordingSchema = z.object({
+export const agentRecordingFields = z.object({
   mode: z.enum(['record_alone', 'through_app']),
   enabled: z.boolean(),
   /** required when turning on: the amount above which LedgerFlow always asks, in the books' own currency's smallest unit */
@@ -246,10 +250,16 @@ export const agentRecordingSchema = z.object({
   askAbovePerDayCents: z.number().int().positive().max(Number.MAX_SAFE_INTEGER).nullable().optional(),
   /** groups of work this connection may record; omitted means the default everyday groups */
   groups: z.array(z.enum(RECORDING_GROUPS)).max(RECORDING_GROUPS.length).optional(),
-}).strict().superRefine((value, ctx) => {
+});
+
+type RecordingChoice = Pick<z.infer<typeof agentRecordingFields>, 'enabled' | 'askAboveCents' | 'groups'>;
+/** The same two rules for Flo and for a connected app. */
+export function recordingChoiceProblems(value: RecordingChoice, ctx: z.RefinementCtx): void {
   if (value.enabled && value.askAboveCents === undefined) ctx.addIssue({ code: 'custom', path: ['askAboveCents'], message: 'Give the amount above which it always asks' });
   if (value.groups && new Set(value.groups).size !== value.groups.length) ctx.addIssue({ code: 'custom', path: ['groups'], message: 'List each group once' });
-});
+}
+
+export const agentRecordingSchema = agentRecordingFields.strict().superRefine(recordingChoiceProblems);
 export type AgentRecordingInput = z.infer<typeof agentRecordingSchema>;
 
 /** The next recording switch: keep the day total on an omitted value, remove it on null, and never carry it to another currency. */

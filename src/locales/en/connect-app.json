@@ -5,7 +5,7 @@
   "unverified": "Anyone can choose any name, so we can't vouch for this one. Go on only if you started this yourself a moment ago in that app.",
   "sendsTo": "After you allow it, you go back to: {site}",
   "thisComputer": "an app on this computer",
-  "limits": "It only sees and does what you tick below. Whatever it prepares waits for you as a draft. It can never record, approve, send, pay or delete anything.",
+  "limits": "It only sees and does what you tick below. What it prepares waits for you as a draft; it records by itself only if an owner turns that on later in Settings. It can never send, pay or delete anything.",
   "incomplete": "This link is not complete ({missing}). Go back to the app and connect again.",
   "notRegistered": "We don't know this app. Go back to the app and connect again.",
   "failed": "It could not be connected. Please try again.",
