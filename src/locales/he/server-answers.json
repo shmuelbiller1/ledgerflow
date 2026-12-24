@@ -2851,6 +2851,7 @@
   "moduleService.modules": "המודולים: {changed}",
   "payRunService.choose": "יש לבחור {what}",
   "periodCloseService.reopened": "{month} נפתח מחדש: {reason}",
+  "periodCloseService.moreThanOneValueCalled": "יש יותר מערך אחד בשם {written}. יש לבחור אותו לפי הקוד שלו",
   "recategorizeService.entry": "פקודה {id}: ‏{docRefusal}",
   "recategorizeService.entry2": "פקודה {id}: ‏{err}",
   "workspacePurgeService.workspace": "סביבת העבודה {workspaceId}: ‏{value}",

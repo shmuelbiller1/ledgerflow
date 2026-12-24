@@ -14,6 +14,7 @@
  * The transitions themselves are src/lib/warehouseRecords.ts's (createReturnAuthorization,
  * transitionReturnAuthorization); nothing here moves stock or posts to the ledger.
  */
+import { workspaceIn } from '../db/oneSaving';
 import type { Firestore } from '../db/firestore';
 import { workspaceRole } from '../../lib/periodLock';
 import { formatTzDate } from '../../lib/calendarDate';
@@ -61,7 +62,7 @@ export async function requestReturnAuthorization(db: Firestore, input: {
   return run(async t => {
     const done = await t.get(idem);
     if (done.exists) return { record: done.data()!.record as ReturnAuthorizationRecord, replayed: true };
-    const workspace = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data();
+    const workspace = await workspaceIn(db, t, input.workspaceId);
     if (!workspace) throw new ReturnAuthorizationError(404, 'Workspace not found');
     const role = workspaceRole(workspace as never, input.actor.uid);
     const customerRef = db.collection('customers').doc(input.customerId);
@@ -128,7 +129,7 @@ export async function moveReturnAuthorization(db: Firestore, input: {
   return run(async t => {
     const done = await t.get(idem);
     if (done.exists) return { record: done.data()!.record as ReturnAuthorizationRecord, replayed: true };
-    const workspace = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data();
+    const workspace = await workspaceIn(db, t, input.workspaceId);
     if (!workspace) throw new ReturnAuthorizationError(404, 'Workspace not found');
     const role = workspaceRole(workspace as never, input.actor.uid);
     const customerRef = db.collection('customers').doc(input.customerId);

@@ -1,3 +1,4 @@
+import { inOneSaving, workspaceIn } from '../db/oneSaving';
 import { FieldValue } from '../db/firestore';
 import { BILL_PAID_BEFORE_APPROVAL, billAwaitsApproval } from './billApprovalGuard';
 import { ledgerCreate } from './ledgerDoor';
@@ -384,8 +385,7 @@ export async function applyCredit(db: Firestore, input: ApplyCreditInput, outerT
   const ledgerReady = await allocationLedgerReady(db, outerTx);
   const requestHash = createHash('sha256').update(JSON.stringify({ kind: input.kind, creditId: input.creditId, documentId: input.documentId, amountCents, date: input.date || null })).digest('hex');
 
-  const run = <R>(work: (t: DbTransaction) => Promise<R>) => outerTx ? work(outerTx) : db.runTransaction(work);
-  return run(async (t) => {
+  return inOneSaving(db, outerTx, async (t) => {
     const operationRef = ledgerReady && input.operationId ? db.collection(ALLOCATION_OPERATIONS).doc(deriveScopedOperationKey(input.workspaceId, 'CREDIT_APPLY', `${input.creditId}:${input.operationId}`)) : null;
     const [creditSnap, documentSnap, workspaceSnap, operationSnap] = await t.getAll(creditRef, documentRef, workspaceRef, ...(operationRef ? [operationRef] : []));
     if (operationSnap?.exists) {
@@ -517,9 +517,8 @@ export function planCreditApplications(kind: CreditKind, credits: Row[], documen
 export async function autoApplyCredits(db: Firestore, input: { workspaceId: string; kind: CreditKind; partyId?: string; uid?: string }, outerTx?: DbTransaction) {
   const side = SIDES[input.kind];
   const ledgerReady = await allocationLedgerReady(db, outerTx);
-  const run = <R>(work: (t: DbTransaction) => Promise<R>) => outerTx ? work(outerTx) : db.runTransaction(work);
-  return run(async (t) => {
-    const workspace = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data() || {};
+  return inOneSaving(db, outerTx, async (t) => {
+    const workspace = await workspaceIn(db, t, input.workspaceId) || {};
     let creditQuery = db.collection(side.credits).where('workspaceId', '==', input.workspaceId);
     if (input.partyId) creditQuery = creditQuery.where(side.party, '==', input.partyId);
     const credits: Row[] = (await t.get(creditQuery)).docs.map(d => ({ ...d.data(), id: d.id }) as Row)
@@ -659,8 +658,7 @@ export async function refundCredit(db: Firestore, input: RefundCreditInput, oute
   const creditRef = db.collection(side.credits).doc(input.creditId);
   const cashRef = db.collection('chartAccounts').doc(input.cashAccountId);
 
-  const run = <R>(work: (t: DbTransaction) => Promise<R>) => outerTx ? work(outerTx) : db.runTransaction(work);
-  return run(async (t) => {
+  return inOneSaving(db, outerTx, async (t) => {
     const [workspaceSnap, creditSnap, cashSnap] = await t.getAll(workspaceRef, creditRef, cashRef);
     const workspace = workspaceSnap.data();
     const credit = creditSnap.data();

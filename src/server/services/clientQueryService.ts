@@ -1,3 +1,4 @@
+import { workspaceIn } from '../db/oneSaving';
 import { booksCurrency, documentCurrency } from '../../lib/bookCurrency';
 import { entryCurrencyTotal } from '../../lib/txFilters';
 import type { Transaction } from '../../types';
@@ -30,7 +31,7 @@ interface Actor { workspaceId: string; uid: string; email?: string }
 type Tx = Parameters<Parameters<Firestore['runTransaction']>[0]>[0];
 
 async function memberRole(db: Firestore, t: Tx, input: Actor) {
-  const ws = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data();
+  const ws = await workspaceIn(db, t, input.workspaceId);
   if (!ws) throw new QueryError(404, 'Workspace not found');
   if (!workspaceMemberIds(ws as never).includes(input.uid)) throw new QueryError(403, 'Only members of this workspace see its questions');
   return { ws, role: workspaceRole(ws as never, input.uid) };
