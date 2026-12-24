@@ -297,7 +297,8 @@ describe('Partner recording inside the owner’s limits (PostgreSQL)', { skip: !
       const emails = await db.collection('emailEvents').where('workspaceId', '==', ws).get();
       assert.equal(emails.docs.length, 0);
 
-      // a person’s own approved payment still sends the thank-you email
+      // a person’s own approved payment still sends the thank-you email (record alone is a separate switch)
+      assert.equal((await setRecording(app.id, { mode: 'record_alone', enabled: false })).status, 200);
       assert.equal((await setRecording(app.id, { mode: 'through_app', enabled: true, askAboveCents: 5000 })).status, 200);
       const approved = await prepare(app.token, [payment(invoiceId2, 5000)], 'thanks-app-0001');
       assert.equal(approved.status, 201, approved.text);
