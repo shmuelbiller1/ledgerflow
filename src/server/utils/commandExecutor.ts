@@ -680,8 +680,7 @@ export async function runRegisteredCommand(
       result = await db.runTransaction(handlerInTransaction, { maxAttempts: command.maxAttempts, mayTakeTurn: true });
     }
     if (didRunHandler) {
-      // a command without a domain event (a restore, for one) changes the books as well: no report from before it is shown again
-      if (!db.sandboxId) forgetCachedReports(workspaceId);
+      if (!db.sandboxId) forgetCachedReports(workspaceId); // not every save has a domain event (a restore, for one)
       const fields = await runCommandAfterCommit(afterCommitCallbacks);
       if (Object.keys(fields).length > 0 && isRecord(result)) result = { ...result, ...fields };
     }
