@@ -9,6 +9,8 @@
  */
 import { useEffect, useState } from 'react';
 import { Building, Loader2, AlertOctagon, ShieldCheck } from 'lucide-react';
+import { planFor } from '../../lib/plans';
+import { planSourceText } from '../../lib/planSourceText';
 import { RowTable } from '../ui/RowTable';
 import { fetchWithAuth, errorMessage } from './SystemCommandCenterShared';
 
@@ -23,11 +25,22 @@ interface WorkspaceDetail {
   computeCreditBalance?: number; apiQuotaMonthlyLimitCents?: number;
   creditCostMultiplier?: number; quotaCentsMultiplier?: number; bypassBilling?: boolean;
   customKeyCreditCharge?: number; customKeyCentsCharge?: number; freeWorkspaceTxCap?: number;
+  seatCount?: number; seatLimit?: number;
   grants: GrantRow[];
+  entitlement?: Entitlement;
+  checkedAt?: string;
+}
+/** What enforcement answers for this workspace, resolved by the server (the customer's Billing screen shows the same). */
+interface Entitlement {
+  effectivePlan: string; planSource: string; billingBypassed: boolean; tester: boolean; stillBilled: boolean;
+  subscriptionStatus: string | null; paymentStatus: string | null; planEndsAt: string | null; grantExpiresAt: string | null;
+  discrepancies: string[];
 }
 
 const POLICY_FIELDS: Array<{ key: keyof WorkspaceDetail; label: string }> = [
-  { key: 'plan', label: 'Plan' },
+  { key: 'plan', label: 'Stored plan' },
+  { key: 'seatCount', label: 'People' },
+  { key: 'seatLimit', label: 'Seat limit in force' },
   { key: 'concurrentUserLimit', label: 'Concurrent user limit' },
   { key: 'maxSeats', label: 'Max seats' },
   { key: 'computeCreditBalance', label: 'Compute credit balance' },
@@ -40,8 +53,15 @@ const POLICY_FIELDS: Array<{ key: keyof WorkspaceDetail; label: string }> = [
   { key: 'freeWorkspaceTxCap', label: 'Free workspace tx cap' },
 ];
 
-export function WorkspaceDetailPanel({ tenants }: { tenants: Tenant[] }) {
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+export function WorkspaceDetailPanel({ tenants, selectedId: openId, onSelect }: {
+  tenants: Tenant[];
+  /** The workspace opened from the registry; without these the panel keeps its own choice. */
+  selectedId?: string | null;
+  onSelect?: (id: string) => void;
+}) {
+  const [ownId, setOwnId] = useState<string | null>(null);
+  const selectedId = openId === undefined ? ownId : openId;
+  const setSelectedId = onSelect ?? setOwnId;
   // One view state, updated only inside async callbacks (react-hooks/set-state-in-effect):
   // the effect body itself never calls setState. Loading is derived: a selection whose
   // response has not landed yet (view.id !== selectedId) is loading.
@@ -60,7 +80,7 @@ export function WorkspaceDetailPanel({ tenants }: { tenants: Tenant[] }) {
           setView({ id: selectedId, detail: null, error: data?.message || 'Workspace detail unavailable' });
           return;
         }
-        setView({ id: selectedId, detail: { ...data.workspace, grants: data.grants ?? [] }, error: null });
+        setView({ id: selectedId, detail: { ...data.workspace, grants: data.grants ?? [], entitlement: data.entitlement, checkedAt: data.checkedAt }, error: null });
       })
       .catch(err => { if (active) setView({ id: selectedId, detail: null, error: errorMessage(err) }); });
     return () => { active = false; };
@@ -71,7 +91,7 @@ export function WorkspaceDetailPanel({ tenants }: { tenants: Tenant[] }) {
   const error = view.id === selectedId ? view.error : null;
 
   return (
-    <div className="bg-[var(--surface)] border border-[var(--line)] rounded-xl shadow-3xs overflow-hidden">
+    <div id="workspace-detail" className="bg-[var(--surface)] border border-[var(--line)] rounded-xl shadow-3xs overflow-hidden">
       <div className="p-4 md:p-6 border-b border-[var(--line)] flex items-center gap-3">
         <Building aria-hidden="true" size={16} className="text-[var(--brass-text)]" />
         <h2 className="text-xs font-black uppercase tracking-widest text-[var(--text)]">Workspace detail</h2>
@@ -79,7 +99,7 @@ export function WorkspaceDetailPanel({ tenants }: { tenants: Tenant[] }) {
       </div>
       <div className="p-6 md:p-8 space-y-6">
         {tenants.length === 0 ? (
-          <p className="text-sm text-[var(--muted)]">No workspaces in the telemetry snapshot to inspect.</p>
+          <p className="text-sm text-[var(--muted)]">No workspaces on this page to inspect.</p>
         ) : (
           <div className="flex flex-wrap gap-2">
             {tenants.map(t => (
@@ -109,13 +129,29 @@ export function WorkspaceDetailPanel({ tenants }: { tenants: Tenant[] }) {
             <div>
               <h3 className="text-sm font-black uppercase tracking-wider text-[var(--text)]">{detail.name}</h3>
               <p className="text-xs font-mono text-[var(--muted)] mt-0.5">{detail.id}</p>
+              {detail.checkedAt && <p className="text-xs text-[var(--muted)] mt-0.5">Read {new Date(detail.checkedAt).toLocaleString()}</p>}
             </div>
+            {detail.entitlement && (
+              <div className="space-y-1 text-sm text-[var(--text)]" role="note" aria-label="Plan in force">
+                <p>
+                  Plan in force: <strong>{planFor(detail.entitlement.effectivePlan).name}</strong> · {planSourceText(detail.entitlement.planSource)}
+                  {detail.entitlement.grantExpiresAt && <> until <bdi>{detail.entitlement.grantExpiresAt.slice(0, 10)}</bdi></>}
+                  {detail.entitlement.tester && ' · tester'}
+                </p>
+                <p className="text-[var(--muted)]">
+                  {detail.entitlement.stillBilled
+                    ? `Stripe still charges for this workspace (${detail.entitlement.paymentStatus || detail.entitlement.subscriptionStatus || 'status not recorded'}).`
+                    : 'No Stripe subscription is recorded for this workspace.'}
+                </p>
+                {detail.entitlement.discrepancies.map(d => <p key={d} className="text-[var(--warn)]">{d}</p>)}
+              </div>
+            )}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {POLICY_FIELDS.map(f => (
                 <div key={f.key} className="p-3 bg-[var(--ink)] rounded-xl border border-[var(--line)]">
                   <p className="text-xs font-bold text-[var(--text)] tracking-wide uppercase">{f.label}</p>
                   <p className="text-sm font-mono text-[var(--text)] mt-1 break-all">
-                    {String(detail[f.key] ?? '—')}
+                    {String(detail[f.key] ?? 'Not set')}
                   </p>
                 </div>
               ))}

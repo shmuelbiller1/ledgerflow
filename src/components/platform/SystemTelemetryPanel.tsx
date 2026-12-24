@@ -9,11 +9,17 @@ import { cn } from '../../lib/utils';
 import { Labelled } from '../ui/Labelled';
 
 import type { SystemCommandCenterModel } from './SystemCommandCenter';
+import { planFor } from '../../lib/plans';
+import { planSourceText } from '../../lib/planSourceText';
 import { percentWidthStyle } from '../../lib/percentBar';
+const planOf = (tenant: { effectivePlan?: string; plan: string | null }): string | null => tenant.effectivePlan ?? tenant.plan;
+
 export function SystemTelemetryPanel({ model }: { model: SystemCommandCenterModel & { telemetry: NonNullable<SystemCommandCenterModel['telemetry']> } }) {
- const { formatPlatformUsdQuota, formId, telemetry, workspacePolicyWritesAvailable, simulatedQueries, setSimulatedQueries, customKeyRatio, setCustomKeyRatio, bulkSyncing, bulkSyncProgress, bulkSyncTotal, bulkSyncStatusText, startEditing, handleBulkApplyBaseline, globalConfig, setGlobalConfig, globalConfigLoaded, updatingGlobal, handleSaveGlobalConfig, totalErrors } = model;
+ const { workspacesQuery, showWorkspaces, setOpenWorkspaceId, formatPlatformUsdQuota, formId, telemetry, workspacePolicyWritesAvailable, simulatedQueries, setSimulatedQueries, customKeyRatio, setCustomKeyRatio, bulkSyncing, bulkSyncProgress, bulkSyncTotal, bulkSyncStatusText, startEditing, handleBulkApplyBaseline, globalConfig, setGlobalConfig, globalConfigLoaded, updatingGlobal, handleSaveGlobalConfig, totalErrors } = model;
  return (<div className="xl:col-span-2 space-y-8">
-            <p role="status" className="text-sm text-[var(--muted)]">Telemetry includes at most 100 workspaces and transaction counts for only the first 30; balances may omit shards, defaults may be substituted, and request attribution is approximate and local to this server instance. Workspace policy editing and bulk sync are paused until complete, safe write data is available.</p>
+            <p role="status" className="text-sm text-[var(--muted)]">
+              Workspace figures are counted in the database{telemetry.checkedAt ? ` (read ${new Date(telemetry.checkedAt).toLocaleTimeString()})` : ''}. Requests and server errors come from the last 100 requests this server answered, not from all traffic.
+            </p>
             {/* Stat Cards Row */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
               <div className="bg-[var(--surface)] border border-[var(--line)] p-4 md:p-8 rounded-xl shadow-3xs hover:border-[var(--line)] transition-all duration-300 relative overflow-hidden group">
@@ -24,10 +30,10 @@ export function SystemTelemetryPanel({ model }: { model: SystemCommandCenterMode
                   <div className="w-10 h-10 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl flex items-center justify-center">
                     <Database aria-hidden="true" size={18} />
                   </div>
-                  <h2 className="text-xs font-black text-[var(--muted)] uppercase tracking-widest">Workspaces shown</h2>
+                  <h2 className="text-xs font-black text-[var(--muted)] uppercase tracking-widest">Workspaces</h2>
                 </div>
-                <p className="text-2xl md:text-4xl font-black font-mono text-[var(--text)] tracking-tight">{telemetry.tenants.length}</p>
-                <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider mt-2">At most 100 returned</p>
+                <p className="text-2xl md:text-4xl font-black font-mono text-[var(--text)] tracking-tight">{(telemetry.total ?? telemetry.tenants.length).toLocaleString()}</p>
+                <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider mt-2">{workspacesQuery.search ? 'Matching the search' : 'All workspaces'} · {telemetry.tenants.length} on this page</p>
               </div>
 
               <div className="bg-[var(--surface)] border border-[var(--line)] p-4 md:p-8 rounded-xl shadow-3xs hover:border-[var(--line)] transition-all duration-300 relative overflow-hidden group">
@@ -38,12 +44,10 @@ export function SystemTelemetryPanel({ model }: { model: SystemCommandCenterMode
                   <div className="w-10 h-10 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl flex items-center justify-center">
                     <Activity aria-hidden="true" size={18} />
                   </div>
-                  <h2 className="text-xs font-black text-[var(--muted)] uppercase tracking-widest">Ledger Rows</h2>
+                  <h2 className="text-xs font-black text-[var(--muted)] uppercase tracking-widest">Ledger entries</h2>
                 </div>
-                <p className="text-2xl md:text-4xl font-black font-mono text-[var(--text)] tracking-tight">
-                  Not available
-                </p>
-                <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider mt-2">Counts are incomplete</p>
+                <p className="text-2xl md:text-4xl font-black font-mono text-[var(--text)] tracking-tight">{telemetry.tenants.reduce((sum, t) => sum + (t.txCount ?? 0), 0).toLocaleString()}</p>
+                <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider mt-2">In the workspaces on this page</p>
               </div>
 
               <div className="bg-[var(--surface)] border border-[var(--line)] p-4 md:p-8 rounded-xl shadow-3xs hover:border-[var(--line)] transition-all duration-300 relative overflow-hidden group">
@@ -361,9 +365,15 @@ export function SystemTelemetryPanel({ model }: { model: SystemCommandCenterMode
                   <div className="w-2.5 h-6 bg-[var(--surface)] rounded-full" />
                   <div>
                     <h2 className="text-lg font-black uppercase tracking-tight italic">Multi-Tenant Ledger Matrix</h2>
-                    <p className="text-xs text-[var(--muted)] font-bold tracking-wide uppercase mt-0.5">Workspace policy editing is temporarily unavailable.</p>
+                    <p className="text-xs text-[var(--muted)] font-bold tracking-wide uppercase mt-0.5">Open a workspace to see its plan, limits and access grants.</p>
                   </div>
                 </div>
+                <form className="flex items-end gap-2" onSubmit={e => { e.preventDefault(); showWorkspaces({ search: (e.currentTarget.elements.namedItem('search') as HTMLInputElement).value.trim(), startAfter: '' }); }}>
+                  <Labelled labelClassName="block text-xs font-bold text-[var(--muted)]" label="Find a workspace">
+                    <input name="search" type="search" defaultValue={workspacesQuery.search} placeholder="Name or id" className="input-field h-11 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3 text-sm" />
+                  </Labelled>
+                  <button type="submit" className="min-h-11 rounded-xl border border-[var(--line)] px-4 text-xs font-bold">Find</button>
+                </form>
               </div>
 
               <div role="region" aria-label="Scrollable workspace ledger matrix" tabIndex={0} className="overflow-x-auto custom-scrollbar">{/* NOSONAR: S6845 — tabIndex on scrollable region is the intentional axe scrollable-region-focusable pattern */}
@@ -374,20 +384,16 @@ tableClassName={"w-full text-left text-xs"}
 headRowClassName={''}
 headerRowClassName={"border-b border-[var(--line)] text-[var(--muted)] text-xs font-medium uppercase tracking-wider bg-[var(--ink)]/50"}
 bodyClassName={"divide-y divide-ledger-line font-medium text-[var(--text)]"}
-rows={[...telemetry.tenants].sort((a, b) => b.requestCount - a.requestCount).map((tenant) => { const isSpiking = tenant.requestCount > 500;
+rows={telemetry.tenants.map(tenant => ({ tenant,
                         // currency-fixed: USD (platform quotas are billed in US dollars)
-                        const usedDollars = ((tenant.apiQuotaTotalCentsUsed || 0) / 100).toFixed(2);
-                        const activeUsers = tenant.activeUserCount || 1;
-                        // currency-fixed: USD (platform quotas are billed in US dollars)
-                        const costPerUser = (((tenant.apiQuotaTotalCentsUsed || 0) / 100) / activeUsers).toFixed(2);
-return { tenant, isSpiking, usedDollars, activeUsers, costPerUser }; })}
+                        usedDollars: ((tenant.apiQuotaTotalCentsUsed || 0) / 100).toFixed(2) }))}
 rowKey={({ tenant }) => tenant.id}
 rowHeaderClassName={'font-normal text-start'}
 rowClassName={workspacePolicyWritesAvailable ? "hover:bg-[var(--brass)]/5 cursor-pointer transition-colors group" : "group"}
 rowProps={({ tenant }) => workspacePolicyWritesAvailable ? ({ "onClick": () => startEditing(tenant), "title": "Click to view and edit limits as systems administrator" }) : ({})}
 emptyRow={<tr>
-                        <td colSpan={10} className="py-8 text-center text-[var(--muted)] font-bold uppercase tracking-widest text-xs">
-                          No workspaces detected on server
+                        <td colSpan={9} className="py-8 text-center text-[var(--muted)] font-bold uppercase tracking-widest text-xs">
+                          {workspacesQuery.search ? 'No workspace matches this search' : 'No workspaces detected on server'}
                         </td>
                       </tr>}
 columns={[
@@ -395,28 +401,27 @@ columns={[
                                 {tenant.id}
                               </div>
                               <div className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mt-0.5 truncate max-w-[200px]">
-                                {tenant.name || "Default Workspace"}
-                              </div></>) },
-{ header: "Plan", headClassName: "py-4 px-4 text-center", className: "py-4 px-4 text-center", cell: ({ tenant }) => (<span className={cn(
+                                {tenant.name || "Unnamed workspace"}{tenant.deleted ? ' (being deleted)' : ''}
+                              </div>
+                              <button type="button" aria-label={`Open ${tenant.name || tenant.id}`} className="mt-1 min-h-11 text-xs font-bold text-[var(--brass-text)] underline"
+                                onClick={e => { e.stopPropagation(); setOpenWorkspaceId(tenant.id); document.getElementById('workspace-detail')?.scrollIntoView?.({ block: 'start' }); }}>
+                                Open
+                              </button></>) },
+{ header: "Plan", headClassName: "py-4 px-4 text-center", className: "py-4 px-4 text-center", cell: ({ tenant }) => (<><span className={cn(
                                 "text-xs px-2 py-0.5 rounded-md font-medium uppercase tracking-wider border",
-                                tenant.plan === 'enterprise' ? "bg-[var(--brass-soft)] text-[var(--brass-text)] border-[var(--brass-line)]" :
-                                tenant.plan === 'growth' ? "bg-[var(--pos)]/10 text-[var(--pos)] border-[var(--pos)]/30" :
+                                planOf(tenant) === 'enterprise' ? "bg-[var(--brass-soft)] text-[var(--brass-text)] border-[var(--brass-line)]" :
+                                planOf(tenant) === 'growth' ? "bg-[var(--pos)]/10 text-[var(--pos)] border-[var(--pos)]/30" :
                                 "bg-[var(--ink)] text-[var(--muted)] border-[var(--line)]"
                               )}>
-                                {tenant.plan || 'sandbox'}
-                              </span>) },
-{ header: "Max Seats", headClassName: "py-4 px-4 text-right", className: "py-4 px-4 text-right font-mono text-xs font-bold", cell: ({ tenant }) => (tenant.maxSeats || 3) },
-{ header: "Compute Bal", headClassName: "py-4 px-4 text-right", className: "py-4 px-4 text-right font-mono text-xs text-[var(--brass-text)] font-bold", cell: () => ('Not available') },
-{ header: "Quota ($)", headClassName: "py-4 px-4 text-right", className: "py-4 px-4 text-right font-mono text-xs text-[var(--pos)] font-bold", cell: ({ tenant }) => (formatPlatformUsdQuota(tenant.apiQuotaMonthlyLimitCents || 0)) },
+                                {planFor(planOf(tenant)).name}
+                              </span>{tenant.planSource && <div className="mt-1 text-xs text-[var(--muted)]">{planSourceText(tenant.planSource)}{tenant.stillBilled ? ' · billed by Stripe' : ''}</div>}</>) },
+{ header: "Seats", headClassName: "py-4 px-4 text-right", className: "py-4 px-4 text-right font-mono text-xs font-bold", cell: ({ tenant }) => (tenant.billingBypassed ? `${tenant.seatCount ?? 0} / no limit` : `${tenant.seatCount ?? 0} / ${tenant.seatLimit ?? 'not recorded'}`) },
+{ header: "Compute Bal", headClassName: "py-4 px-4 text-right", className: "py-4 px-4 text-right font-mono text-xs text-[var(--brass-text)] font-bold", cell: ({ tenant }) => (tenant.computeCreditBalance?.toLocaleString() ?? 'Not set') },
+{ header: "Quota ($)", headClassName: "py-4 px-4 text-right", className: "py-4 px-4 text-right font-mono text-xs text-[var(--pos)] font-bold", cell: ({ tenant }) => (tenant.apiQuotaMonthlyLimitCents ? formatPlatformUsdQuota(tenant.apiQuotaMonthlyLimitCents) : 'Not set') },
 { header: "Used ($)", headClassName: "py-4 px-4 text-right", className: "py-4 px-4 text-right font-mono text-xs text-[var(--neg)] font-bold", cell: ({ usedDollars }) => (<>${usedDollars}</>) },
-{ header: "Cost/User", headClassName: "py-4 px-4 text-right", className: "py-4 px-4 text-right font-mono text-xs text-[var(--brass-text)] font-bold", cell: ({ costPerUser }) => (<>${costPerUser}</>) },
-{ header: "Tx Rows", headClassName: "py-4 px-4 text-right", className: "py-4 px-4 text-right font-mono text-xs text-[var(--muted)]", cell: () => ('Not available') },
-{ header: "Approx. Requests", headClassName: "py-4 px-4 text-right", className: "py-4 px-4 text-right font-mono text-xs text-[var(--brass-text)]", cell: ({ tenant }) => ((tenant.requestCount || 0).toLocaleString()) },
-{ header: "Status", headClassName: "py-4 px-4 text-center", className: "py-4 px-4 text-center", cell: ({ tenant, isSpiking }) => (isSpiking ? (
-                                <span className="bg-[var(--neg)]/10 border border-[var(--neg)]/30 text-[var(--neg)] px-2 py-0.5 rounded-lg text-xs font-medium uppercase tracking-wider inline-flex items-center gap-1 shadow-3xs">
-                                  Spiking
-                                </span>
-                              ) : tenant.errorCount > 0 ? (
+{ header: "Ledger entries", headClassName: "py-4 px-4 text-right", className: "py-4 px-4 text-right font-mono text-xs text-[var(--muted)]", cell: ({ tenant }) => ((tenant.txCount ?? 0).toLocaleString()) },
+{ header: "Recent requests", headClassName: "py-4 px-4 text-right", className: "py-4 px-4 text-right font-mono text-xs text-[var(--brass-text)]", cell: ({ tenant }) => ((tenant.requestCount || 0).toLocaleString()) },
+{ header: "Status", headClassName: "py-4 px-4 text-center", className: "py-4 px-4 text-center", cell: ({ tenant }) => (tenant.errorCount > 0 ? (
                                 <span className="bg-amber-5 border border-[var(--warn-line)] text-[var(--warn)] px-2 py-0.5 rounded-lg text-xs font-medium uppercase tracking-wider">
                                   WARNING
                                 </span>
@@ -428,6 +433,12 @@ columns={[
 ]}
 />
               </div>
+              {(workspacesQuery.startAfter || telemetry.nextStartAfter) && (
+                <div className="mt-4 flex flex-wrap items-center gap-2">
+                  <button type="button" disabled={!workspacesQuery.startAfter} onClick={() => showWorkspaces({ ...workspacesQuery, startAfter: '' })} className="min-h-11 rounded-xl border border-[var(--line)] px-4 text-xs font-bold disabled:opacity-40">First page</button>
+                  <button type="button" disabled={!telemetry.nextStartAfter} onClick={() => showWorkspaces({ ...workspacesQuery, startAfter: telemetry.nextStartAfter ?? '' })} className="min-h-11 rounded-xl border border-[var(--line)] px-4 text-xs font-bold disabled:opacity-40">Next page</button>
+                </div>
+              )}
             </div>
           </div>);
 }

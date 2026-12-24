@@ -17,13 +17,13 @@ function baselinePolicyFormState(tenant: NonNullable<SystemCommandCenterModel['e
     plan: tenant.plan || 'sandbox',
     concurrentUserLimit: Number(tenant.concurrentUserLimit) || 50,
     maxSeats: Number(tenant.maxSeats) || 3,
-    computeCreditBalance: tenant.computeCreditBalance !== undefined ? Number(tenant.computeCreditBalance) : 100000,
+    computeCreditBalance: typeof tenant.computeCreditBalance === 'number' ? Number(tenant.computeCreditBalance) : 100000,
     apiQuotaMonthlyLimitCents: Number(tenant.apiQuotaMonthlyLimitCents) || 0,
-    creditCostMultiplier: tenant.creditCostMultiplier !== undefined ? Number(tenant.creditCostMultiplier) : 1.0,
-    quotaCentsMultiplier: tenant.quotaCentsMultiplier !== undefined ? Number(tenant.quotaCentsMultiplier) : 1.0,
+    creditCostMultiplier: typeof tenant.creditCostMultiplier === 'number' ? Number(tenant.creditCostMultiplier) : 1.0,
+    quotaCentsMultiplier: typeof tenant.quotaCentsMultiplier === 'number' ? Number(tenant.quotaCentsMultiplier) : 1.0,
     bypassBilling: tenant.bypassBilling === true,
-    customKeyCreditCharge: tenant.customKeyCreditCharge !== undefined ? Number(tenant.customKeyCreditCharge) : 10,
-    customKeyCentsCharge: tenant.customKeyCentsCharge !== undefined ? Number(tenant.customKeyCentsCharge) : 0,
+    customKeyCreditCharge: typeof tenant.customKeyCreditCharge === 'number' ? Number(tenant.customKeyCreditCharge) : 10,
+    customKeyCentsCharge: typeof tenant.customKeyCentsCharge === 'number' ? Number(tenant.customKeyCentsCharge) : 0,
   };
 }
 

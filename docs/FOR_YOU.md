@@ -12,7 +12,7 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-23 (Launch day added; every section was compared with the code on 22 Dec).
+Last updated: 2026-12-24 (free and tester access rewritten as six short questions).
 
 
 ## 23 Dec — May an outside agent record in the books without asking you each time? (PLAN §21)
@@ -221,9 +221,16 @@ Plaid's free sandbox, which has made-up banks.
 
 The old HS256 sign-in should be unused, but Vercel keeps logs for only 1 hour, so a full day cannot be checked. **Default: it stays.** Say "remove HS256" and Claude opens the PR.
 
-## Free and tester access: which limits should it lift?
+## Free and tester access: six short questions (#1335 A4, A6, A7, C6)
 
-What the code does now is written in `docs/QUOTA_LIMIT_INVENTORY.md`: ordinary plan limits are lifted, and AI spending and request limits are not lifted for testers. A grant also covers books the person creates later. The questions still open are in `docs/ADMIN_ACCESS_MODEL.md`, "Open owner decisions" (#1335 A6, A7). **Default: as the code does now.**
+Everything works today with the defaults below. Answer with the number and a word, e.g. "1 yes, 4 only me".
+
+- [ ] **1. New books.** Someone has free access for all their books and later opens a new set. Is that one free too? **Default: yes.**
+- [ ] **2. Limits.** Free access lifts the normal plan limits, but not the AI spending and request limits (`docs/QUOTA_LIMIT_INVENTORY.md`). Keep it so? **Default: yes.**
+- [ ] **3. Free access and a paid subscription together.** The Billing screen shows the free plan first and says under it that Stripe still charges. Good? A tester who pays sees the same, with the word "tester". **Default: yes.**
+- [ ] **4. Changing someone's plan by hand.** Who may do it? **Default: every platform admin, after a fresh two-step sign-in, and it is written in the audit trail.**
+- [ ] **5. Old free access from before grants.** Some books may have had their plan overwritten, and the old plan was not kept. **Default: nothing is changed; the report lists them and you decide each one.**
+- [ ] **6. Moving old free access to the new grants on the live site.** Needs your yes. First step: run `scripts/grant-migration-export.sql` (it only reads) and give the result to Claude for the report. **Default: not done; everyone keeps what they have.**
 
 ## After you buy the domain (waiting, your decision of 16 Dec)
 

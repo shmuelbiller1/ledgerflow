@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../../lib/utils';
 import { auditDescription, auditTime } from '../../lib/auditFormat';
 import { auth } from '../../firebase';
+import { saveBlob } from '../../hooks/useServerExport';
 import { Labelled } from '../ui/Labelled';
 import { useAuthStore } from '../../stores/useAuthStore';
 
@@ -23,6 +24,13 @@ const INITIAL_FILTERS = {
   };
 
 type AuditLog = import('../../lib/auditFormat').DisplayAuditLog & { id: string; action: string; userEmail?: string; workspaceId?: string; userId?: string; before?: Record<string, unknown>; after?: Record<string, unknown> };
+/** The server keeps the values before and after a change inside the row's details. */
+function changeOf(log: AuditLog): [Record<string, unknown> | undefined, Record<string, unknown> | undefined] {
+  const details = log.details && typeof log.details === 'object' ? log.details as { before?: unknown; after?: unknown } : {};
+  const record = (v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, unknown> : undefined);
+  return [log.before ?? record(details.before), log.after ?? record(details.after)];
+}
+
 async function readAuditLogs(filters: typeof INITIAL_FILTERS): Promise<AuditLog[]> {
   const params = new URLSearchParams({ ...filters, limit: String(filters.limit) });
   const res = await fetchWithAuth(`/api/v1/admin/audit-logs?${params}`);
@@ -44,6 +52,7 @@ function AuditLogViewerForUser() {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [filters, setFilters] = useState(INITIAL_FILTERS);
   const [error, setError] = useState('');
+  const [exporting, setExporting] = useState(false);
   const sequence = useRef(0);
 
   useEffect(() => {
@@ -65,6 +74,26 @@ function AuditLogViewerForUser() {
       if (request === sequence.current) setLogs(logs);
     }).catch(err => { if (request === sequence.current) setError(err instanceof Error ? err.message : 'Request failed'); })
       .finally(() => { if (request === sequence.current) setLoading(false); });
+  };
+
+  /** The file holds who did what kind of thing, where and when; the server leaves out what was written about the books. */
+  const handleExport = async () => {
+    const reason = window.prompt('Why do you need this file? The reason is written in the audit trail (at least 8 characters).')?.trim();
+    if (reason === undefined) return;
+    if (reason.length < 8) { setError('Give a reason of at least 8 characters to export'); return; }
+    setExporting(true);
+    setError('');
+    try {
+      const { limit: _limit, ...shown } = filters;
+      const res = await fetchWithAuth('/api/v1/admin/audit-logs/export', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...shown, reason }) });
+      if (!res.ok) throw new Error((await res.json().catch(() => null))?.message || `HTTP ${res.status}`);
+      saveBlob(await res.blob(), 'audit-metadata.csv');
+      if (res.headers.get('X-Truncated') === 'true') setError('The file holds the newest 10,000 records; use the dates to get the rest');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Export failed');
+    } finally {
+      setExporting(false);
+    }
   };
 
   const handleFilterChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
@@ -153,6 +182,13 @@ function AuditLogViewerForUser() {
                 <option value="ADMIN_WORKSPACE_UPDATED">Workspace Update</option>
                 <option value="ADMIN_USER_UPDATED">User Update</option>
                 <option value="ADMIN_GLOBAL_CONFIG_UPDATED">Global Config</option>
+                <option value="ADMIN_WORKSPACE_DEFAULTS_APPLIED">Workspace defaults applied</option>
+                <option value="PLATFORM_GRANT_CREATED">Access grant created</option>
+                <option value="PLATFORM_GRANT_EXTENDED">Access grant extended</option>
+                <option value="PLATFORM_GRANT_REVOKED">Access grant ended</option>
+                <option value="ADMIN_ACCESS_GIVEN">Access given to a workspace</option>
+                <option value="AUTH_SESSIONS_REVOKED">Sign-ins ended</option>
+                <option value="ADMIN_AUDIT_EXPORTED">Audit exported</option>
               </select>
             </Labelled>
           </div>
@@ -189,6 +225,9 @@ function AuditLogViewerForUser() {
             <History aria-hidden="true" size={16} className="text-[var(--muted)]" />
             <h2 className="text-xs font-black uppercase tracking-widest text-[var(--text)]">Institutional Audit Trail</h2>
           </div>
+          <button type="button" onClick={() => void handleExport()} disabled={exporting} className="min-h-11 rounded-xl border border-[var(--line)] px-4 text-xs font-bold disabled:opacity-40">
+            {exporting ? 'Exporting…' : 'Export who, what and when'}
+          </button>
           {!loading && !error && <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest">Showing {logs.length} returned operations (limited list)</span>}
         </div>
 
@@ -275,7 +314,7 @@ function AuditLogViewerForUser() {
                           </div>
                           
                           <div>
-                            {renderDiff(log.before, log.after)}
+                            {renderDiff(...changeOf(log))}
                           </div>
                         </div>
                       </div>

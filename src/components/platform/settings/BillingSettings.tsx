@@ -1,3 +1,4 @@
+import { planSourceText } from '../../../lib/planSourceText';
 import { runCommand, commandErrorMessage } from '../../../lib/runCommand';
 import { uiLanguageNow } from '../../../lib/i18n/uiLanguageNow';
 import React, { useEffect, useRef, useState } from 'react';
@@ -11,7 +12,7 @@ import UsagePanel from './UsagePanel';
 import SellerBillingPanel from '../SellerBillingPanel';
 import { inBackground } from '../../../lib/inBackground';
 
-type BillingStatus = { plan?: string; paymentStatus?: string | null; hasSubscription?: boolean; checkoutReady?: boolean; planEndsAt?: string | null; effectivePlan?: string; planSource?: string; effectiveGrantExpiresAt?: string | null };
+type BillingStatus = { plan?: string; paymentStatus?: string | null; hasSubscription?: boolean; checkoutReady?: boolean; planEndsAt?: string | null; effectiveTester?: boolean; effectivePlan?: string; planSource?: string; effectiveGrantExpiresAt?: string | null };
 
 export default function BillingSettings() {
   const currentWorkspaceId = useAuthStore(state => state.currentWorkspaceId);
@@ -137,14 +138,7 @@ export default function BillingSettings() {
   // #1335 B7: the plan shown is the EFFECTIVE one enforcement applies. The source says where it
   // comes from, so a platform grant or preserved legacy bypass is never mistaken for a paid plan.
   const planSource = billingStatus?.planSource;
-  const planSourceLabel = planSource
-    ? planSource === 'paid_subscription' ? 'paid subscription'
-      : planSource === 'platform_grant' ? 'platform grant'
-        : planSource === 'plan_override' ? 'plan override'
-          : planSource === 'legacy_bypass' ? 'legacy billing bypass'
-            : planSource === 'grant_baseline' ? 'grant baseline'
-              : 'default free plan'
-    : null;
+  const planSourceLabel = planSource ? planSourceText(planSource) : null;
   // #1335 B7: when the plan comes from a platform grant, show when that grant ends — the same
   // detail the admin grant directory shows, so the customer screen is not left without it
   const grantExpiry = billingStatus?.effectiveGrantExpiresAt;
@@ -208,7 +202,7 @@ export default function BillingSettings() {
             </span>
             {planSourceLabel && (
               <span className="text-xs text-[var(--muted)] font-medium" title="Where this workspace's plan comes from">
-                · {planSourceLabel}
+                · {planSourceLabel}{billingStatus?.effectiveTester ? ' (tester access)' : ''}
                 {grantExpiry && <> until <bdi>{grantExpiry.slice(0, 10)}</bdi></>}
               </span>
             )}
