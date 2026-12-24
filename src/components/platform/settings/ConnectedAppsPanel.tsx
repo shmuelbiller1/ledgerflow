@@ -13,7 +13,9 @@ import { formatCurrency } from '../../../lib/moneyFormat';
 import { copyWithFeedback } from '../../../lib/clipboard';
 import { useArea } from '../../../locales/useArea';
 import { connectAppWords } from '../../../locales/areas/connect-app';
+import { bookCurrencyFrom } from '../../../lib/bookCurrency';
 import WorkKindChoices from './WorkKindChoices';
+import RecordingChoice from './RecordingChoice';
 import {
   PARTNER_API_BASE, PARTNER_DEFAULT_OPERATIONS, PARTNER_DEFAULT_FIELDS, PARTNER_GRANT_DEFAULT_DAYS, PARTNER_GRANT_MAX_DAYS,
   PARTNER_OPERATIONS, PARTNER_SOURCES_DEFAULT, PARTNER_OPERATION_NAMES, PARTNER_WORK_KINDS,
@@ -22,6 +24,7 @@ import {
 import { settingsAccessWords } from '../../../locales/areas/settings-access';
 import { fillNodes } from '../../../locales/fillNodes';
 import { screenLocale } from '../../../lib/monthTitle';
+import { stateWord } from '../../../lib/stateWord';
 
 interface ConsentResponse {
   grant: PartnerGrantPublic;
@@ -34,11 +37,44 @@ interface ConsentResponse {
 
 const sourceText = (sources: string[]) => sources.join(', ');
 
+/** E14/E16: off until the owner sets an amount; the same rules and limits as recording bank matches alone. */
+function RecordingRow({ grant, workspaceId, home, busy, onSaved }: {
+  grant: PartnerGrantPublic; workspaceId: string; home: string; busy: boolean;
+  onSaved: () => Promise<void>;
+}) {
+  const t = useArea(settingsAccessWords);
+  const modes = [
+    { mode: 'record_alone', key: 'recordAlone', title: t('connectedAppsPanel.recordAloneTitle'), note: t('connectedAppsPanel.recordAloneNote') },
+    { mode: 'through_app', key: 'throughApp', title: t('connectedAppsPanel.throughAppTitle'), note: t('connectedAppsPanel.throughAppNote') },
+  ] as const;
+  return (
+    <div className="space-y-2 pt-2 border-t border-[var(--line)]">
+      <p className="text-xs font-bold text-[var(--text)]">{t('connectedAppsPanel.recordingTitle')}</p>
+      {modes.map(({ mode, key, title, note }) => {
+        const stored = grant.recording?.[key] ?? null;
+        return (
+          <div key={mode} className="space-y-2 rounded-lg border border-[var(--line)] p-3">
+            <p className="text-xs font-bold text-[var(--text)]">{title}</p>
+            <p className="text-xs text-[var(--muted)]">{note}</p>
+            <RecordingChoice stored={stored} groups={grant.recording?.groups} home={home} busy={busy}
+              active={stored?.enabled === true && Boolean(stored.askAboveCents) && stored.currency === home}
+              save={async change => {
+                await runCommand({ path: `/api/v1/workspaces/${workspaceId}/connected-apps/${grant.id}/recording`, method: 'PATCH', body: { mode, ...change } });
+                await onSaved();
+              }} />
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function ConnectedAppsPanel() {
   const t = useArea(settingsAccessWords);
   const words = useArea(connectAppWords);
   const assistantAddress = `${window.location.origin}${PARTNER_API_BASE}/mcp`;
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
+  const home = useAuthStore(s => bookCurrencyFrom(s.getCurrentWorkspace() as never) ?? '');
   const userId = useAuthStore(s => s.user?.uid ?? null);
   const [grants, setGrants] = useState<PartnerGrantPublic[]>([]);
   const [loading, setLoading] = useState(false);
@@ -272,7 +308,7 @@ export default function ConnectedAppsPanel() {
                 <p className="text-sm font-bold text-[var(--text)]">{grant.clientName} <span className="font-mono text-xs text-[var(--muted)]">({grant.clientId})</span></p>
                 <p className="text-xs text-[var(--muted)]">{t('connectedAppsPanel.purpose', { purpose: grant.purpose })}</p>
                 <p className="text-xs text-[var(--muted)]">{fillNodes(t('connectedAppsPanel.grantIdClientId2'), { id: <code className="font-mono text-[var(--text)]">{grant.id}</code>, clientId: <code className="font-mono text-[var(--text)]">{grant.clientId}</code> })}</p>
-                <p className="text-xs text-[var(--muted)]">{fillNodes(t('connectedAppsPanel.statusExpiresSources'), { status: <span className="font-bold uppercase">{grant.status}</span>, value: new Date(grant.expiresAt).toLocaleString(screenLocale()), sources: grant.sources.join(', ') })}</p>
+                <p className="text-xs text-[var(--muted)]">{fillNodes(t('connectedAppsPanel.statusExpiresSources'), { status: <span className="font-bold uppercase">{stateWord(grant.status)}</span>, value: new Date(grant.expiresAt).toLocaleString(screenLocale()), sources: grant.sources.join(', ') })}</p>
                 <p className="text-xs text-[var(--muted)]">{t('connectedAppsPanel.operationsFields', { operations: `${grant.operations.join(', ')}${grant.work ? ` (${grant.work.join(', ')})` : ''}`, fields: grant.fields.join(', ') })}</p>
                 <p className="text-xs text-[var(--muted)]">{grant.lastAccessAt ? t('connectedAppsPanel.lastAccessTodayRequestsEvidence', { value: new Date(grant.lastAccessAt).toLocaleString(screenLocale()), requests: grant.usage?.requests ?? 0, requestsPerDay: grant.budget.requestsPerDay, evidence: grant.usage?.evidence ?? 0, evidencePerDay: grant.budget.evidencePerDay, proposals: grant.usage?.proposals ?? 0, proposalsPerDay: grant.budget.proposalsPerDay }) : t('connectedAppsPanel.lastAccessNeverTodayRequests', { requests: grant.usage?.requests ?? 0, requestsPerDay: grant.budget.requestsPerDay, evidence: grant.usage?.evidence ?? 0, evidencePerDay: grant.budget.evidencePerDay, proposals: grant.usage?.proposals ?? 0, proposalsPerDay: grant.budget.proposalsPerDay })}</p>
                 <p className="text-xs text-[var(--muted)]">{grant.lastError ? t('connectedAppsPanel.lastError', { code: grant.lastError.code, value: new Date(grant.lastError.at).toLocaleString(screenLocale()) }) : t('connectedAppsPanel.lastErrorNone')}</p>
@@ -288,11 +324,12 @@ export default function ConnectedAppsPanel() {
                     ))}
                   </div>
                 )}
+                <RecordingRow grant={grant} workspaceId={workspaceId ?? ''} home={home} busy={busy} onSaved={load} />
                 {grant.workRequests?.length > 0 && (
                   <div className="space-y-1 pt-1">
                     <p className="text-xs font-bold text-[var(--text)]">{t('connectedAppsPanel.workRequests', { count: grant.workRequests.length })}</p>
                     {grant.workRequests.slice(-5).map(request => (
-                      <p key={request.id} className="text-xs text-[var(--muted)]"><span className="font-mono">{request.kind}</span> · {request.status} · {request.about ? `${request.about.vendorName}${request.about.invoiceNumber ? ` ${request.about.invoiceNumber}` : ''}, ${request.about.date}, ${formatCurrency(request.about.amountCents, request.about.currency)}` : t('connectedAppsPanel.evidence', { id: request.evidenceId })}{request.note ? ` · ${request.note}` : ''}</p>
+                      <p key={request.id} className="text-xs text-[var(--muted)]"><span className="font-mono">{request.kind}</span> · {stateWord(request.status)} · {request.about ? `${request.about.vendorName}${request.about.invoiceNumber ? ` ${request.about.invoiceNumber}` : ''}, ${request.about.date}, ${formatCurrency(request.about.amountCents, request.about.currency)}` : t('connectedAppsPanel.evidence', { id: request.evidenceId })}{request.note ? ` · ${request.note}` : ''}</p>
                     ))}
                   </div>
                 )}

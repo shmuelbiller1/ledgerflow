@@ -19,6 +19,7 @@ import {
 } from '../../services/agentRuns';
 import { forensicsWords } from '../../locales/areas/forensics';
 import { useArea } from '../../locales/useArea';
+import { stateWord } from '../../lib/stateWord';
 
 const SHOWN = 10;
 /** The last runs a person can look back at, so what a daily run did while they were away is not lost. */
@@ -252,7 +253,7 @@ export default function EvidenceIntakePanel({ documents }: { documents: CloudDoc
                       ? step.sandboxUrl
                         ? <a href={step.sandboxUrl} className="h-10 px-1 font-bold underline">{say('Review draft')}</a>
                         : <button type="button" disabled={materializing} onClick={() => void materialize()} className="h-10 px-1 font-bold underline disabled:opacity-50">{say('Move to review')}</button>
-                      : <span className="text-[var(--muted)]">{step.status.replace('_', ' ')}</span>}
+                      : <span className="text-[var(--muted)]">{stateWord(step.status)}</span>}
                   {step.stages && <span className="w-full text-[var(--muted)]">{stageText(step.stages, say)}</span>}
                   {(step.error || step.note) && <span className={`w-full ${step.error ? 'text-[var(--warn)]' : 'text-[var(--muted)]'}`}>{step.error || step.note}</span>}
                 </li>

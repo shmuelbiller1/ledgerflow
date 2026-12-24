@@ -19,6 +19,7 @@ import { useReportText } from './useReportText';
 import { reportingWords } from '../../locales/areas/reporting';
 import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { stateWord } from '../../lib/stateWord';
 
 /**
  * Configuration for a party-transaction report (customer or vendor).
@@ -240,7 +241,7 @@ export function TransactionsByPartyView<P, D1, D2>({
       header: reportText('r.status', 'Status'),
       render: (item) => (
         <span className="capitalize text-xs text-[var(--muted)] dark:text-[var(--faint)]">
-          {item.status}
+          {stateWord(item.status)}
         </span>
       ),
     },

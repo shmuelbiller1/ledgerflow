@@ -48,6 +48,7 @@ export const PINNED_COMMAND_POLICY: Readonly<Record<string, PinnedCommandPolicy>
   "autorule.delete": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:rules","risk":"normal"},
   "autorule.group": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:rules","risk":"normal"},
   "autorule.learn": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:rules","risk":"normal"},
+  "autorule.recordalone": {"scope":"workspace","roles":["owner"],"apiKeyScope":"write:rules","risk":"normal","peopleOnly":true},
   "autorule.recordhits": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:rules","risk":"normal"},
   "autorule.reset": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:rules","risk":"normal"},
   "autorule.update": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:rules","risk":"normal"},

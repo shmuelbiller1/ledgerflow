@@ -62,6 +62,20 @@ export const COMMAND_INPUT_SCHEMA = {
         "steps"
       ],
       "additionalProperties": false
+    },
+    "setupEmails": {
+      "type": "object",
+      "properties": {
+        "workspaceId": COMMAND_SCHEMA_PARTS.part112,
+        "on": COMMAND_SCHEMA_PARTS.part30,
+        "language": COMMAND_SCHEMA_PARTS.part_b23b635f5fb444985d0dd4fed96b3442ddde892ff04fa08067ceafd09df77b46
+      },
+      "required": [
+        "workspaceId",
+        "on",
+        "language"
+      ],
+      "additionalProperties": false
     }
   },
   "additionalProperties": false

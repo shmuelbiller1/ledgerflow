@@ -122,7 +122,7 @@ test('entry prechecks preserve numeric, mixed-script, split and multiline matchi
   assert.deepEqual(IntentResolver.resolveEntry('12 34')?.map(entry => [entry.description, entry.amountCents]), [['12', -3400]]);
   assert.equal(IntentResolver.resolveEntry('nothing to parse (here)'), null);
   // Preserve the legacy malformed-comma exception; this guard must not route it elsewhere.
-  assert.throws(() => IntentResolver.resolveEntry(', tea'), /Invalid amount format/);
+  assert.throws(() => IntentResolver.resolveEntry(', tea'), /This is not an amount/);
   assert.equal(IntentResolver.resolveEntry('only letters\n' + 'a'.repeat(499)), null);
   assert.equal(IntentResolver.resolveEntry('tea 5\n' + 'x'.repeat(501)), null, 'the entire input still falls back');
 });

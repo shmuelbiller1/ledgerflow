@@ -17,7 +17,8 @@ for (const width of [390, 1280]) for (const theme of ['light', 'dark']) {
       localStorage.setItem('lf_language', he ? 'he' : 'en');
     }, { theme, he });
     await installSmallSample(page);
-    await page.goto('/#dashboard');
+    // The first screen is a lazy chunk: wait for its files before the heading check, not for the HTML load event.
+    await page.goto('/#dashboard', { waitUntil: 'networkidle' });
     // G-6: the Dashboard reads its title from the EN/HE table
     await expect(page.getByRole('heading', { name: he ? 'לוח בקרה' : 'Dashboard', exact: true })).toBeVisible();
     const layout = (id: string) => words(he ? 'he' : 'en', 'layout', id);
@@ -46,6 +47,7 @@ for (const width of [390, 1280]) for (const theme of ['light', 'dark']) {
     const sales = nav.getByRole('button', { name: labels[2], exact: true });
     await tabTo(page, sales, width < 1024); await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/#sales$/);
+    await page.waitForLoadState('networkidle');
     await expect(page.locator('#main-content').getByRole('heading', { name: labels[2], exact: true })).toBeVisible();
     if (width < 1024) {
       await expect(nav).toBeHidden();

@@ -9,6 +9,8 @@ import React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import UnfinishedWorkPanel from '../components/layout/UnfinishedWorkPanel';
 import EstimatesView from '../components/sales/EstimatesView';
+import ExpenseClaims from '../components/purchases/ExpenseClaims';
+import { makeChartAccount } from './fixtures';
 import { continueDraft, draftKey, keptWith, listFormDrafts, takeContinue, writeFormDraft } from '../lib/formDrafts';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
@@ -65,6 +67,36 @@ test('an estimate left for another page is listed, and Continue opens it filled 
   await waitFor(() => assert.equal((screen.getByLabelText(/^Amount \(/) as HTMLInputElement).value, '120'));
   assert.equal((screen.getByLabelText('Customer *') as HTMLSelectElement).value, 'c1');
   assert.equal(screen.queryByText(/Continue your unsaved/), null, 'it was already answered in the list');
+});
+
+test('an expense claim is kept, stays open when its save is refused, and is off the list once it is saved', async () => {
+  let answer = false;
+  const claims = () => <ExpenseClaims bills={[]} vendors={[]} accounts={[makeChartAccount({ id: 'travel', name: 'Travel', type: 'expense', category: 'Operating Expenses' })]}
+    userRole="bookkeeper" uid={uid} currency="USD" onSubmit={async () => answer} onDecide={() => {}} />;
+  const view = render(claims());
+  fireEvent.click(screen.getByRole('button', { name: 'New expense claim' }));
+  fireEvent.change(screen.getByLabelText('Who paid'), { target: { value: 'Dana' } });
+  fireEvent.change(screen.getByLabelText('What, line 1'), { target: { value: 'Taxi' } });
+  fireEvent.change(screen.getByLabelText('Category, line 1'), { target: { value: 'travel' } });
+  fireEvent.change(screen.getByLabelText('Amount, line 1'), { target: { value: '23' } });
+  view.unmount(); // going to another page
+
+  const list = render(<UnfinishedWorkPanel />);
+  fireEvent.click(screen.getByRole('button', { name: 'Continue New expense claim · Dana' }));
+  assert.equal(useUIStore.getState().activeTab, 'purchases');
+  list.unmount();
+  render(claims());
+  await waitFor(() => assert.equal((screen.getByLabelText('Amount, line 1') as HTMLInputElement).value, '23'));
+  assert.equal(useUIStore.getState().newRecord, null, 'the link is used once');
+
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Submit for approval' })); });
+  assert.equal((screen.getByLabelText('What, line 1') as HTMLInputElement).value, 'Taxi', 'a refused save keeps the form and what was typed');
+  assert.equal(listFormDrafts(uid, WS).length, 1);
+
+  answer = true;
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Submit for approval' })); });
+  assert.equal(screen.queryByLabelText('What, line 1'), null);
+  assert.equal(listFormDrafts(uid, WS).length, 0);
 });
 
 test('a form still open after changing company is not kept in the other one', async () => {

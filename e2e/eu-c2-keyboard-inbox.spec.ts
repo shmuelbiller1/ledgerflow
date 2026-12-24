@@ -79,6 +79,6 @@ test('EU-C2: fifty guesses are reviewed from the keyboard only', async ({ page }
     await page.keyboard.press('a');
     await expect(rows).toHaveCount(remaining - 1);
   }
-  await expect(page.getByRole('heading', { name: 'Inbox Zero' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Nothing to review' })).toBeVisible();
   expect(batches).toHaveLength(50);
 });

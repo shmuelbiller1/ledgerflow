@@ -90,7 +90,7 @@ test('All projects leaves the record view and clears its URL', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'All projects' }));
   assert.equal(useUIStore.getState().focusRecord, null);
   assert.equal(window.location.hash, '#projects');
-  assert.ok(screen.getByRole('heading', { name: 'Project & Initiative Tracking' }));
+  assert.ok(screen.getByRole('heading', { name: 'Projects' }));
 });
 
 

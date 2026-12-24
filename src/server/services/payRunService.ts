@@ -91,7 +91,7 @@ function refuseEstimatedPosting(workspace: DocumentData, date: string) {
   const currency = String(workspace.currency || '').toUpperCase();
   if (currency !== 'USD') throw new PayRunError(409, `Pay runs are worked out with US federal tables in dollars; these books are kept in ${currency || 'no currency yet'}. Import pay runs from your payroll provider instead`);
   const year = Number(date.slice(0, 4));
-  if (!isVerifiedPayrollYear(year)) throw new PayRunError(409, `There are no verified federal payroll tables for ${year} (only ${VERIFIED_PAYROLL_YEARS.join(' and ')}); import this pay run from your payroll provider`);
+  if (!isVerifiedPayrollYear(year)) throw new PayRunError(409, `There are no verified federal payroll tables for ${year} (only ${VERIFIED_PAYROLL_YEARS.join(', ')}); import this pay run from your payroll provider`);
 }
 
 /** The same people paid twice on one date is the mistake to catch; another schedule on that date is not. */

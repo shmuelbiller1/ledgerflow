@@ -1,7 +1,7 @@
 /**
  * A-295: a dated tax table asked for a date past its last row says "these tax tables need updating" on the screen and
- * in the assistant, instead of reusing the last row. The 2027 1099 rows now cover
- * through 2027-12-31 (IRS Rev. Proc. 2026-35); the other families still end in 2026.
+ * in the assistant, instead of reusing the last row. The 2027 1099 rows (IRS Rev. Proc.
+ * 2026-35) and the 2027 payroll tables (IRS Pub 15 and 15-T) cover through 2027-12-31; the other families still end in 2026.
  */
 import './helpers/dom';
 import test, { afterEach, describe } from 'node:test';
@@ -18,6 +18,9 @@ import { useUIStore } from '../stores/useUIStore';
 
 const FAMILIES: TaxTableFamily[] = ['us-federal-payroll', 'us-1099-thresholds', 'us-mileage', 'uk-vat', 'il-self-employment-ni'];
 
+/** The families whose 2027 figures are published and in the tables. */
+const THROUGH_2027: readonly TaxTableFamily[] = ['us-federal-payroll', 'us-1099-thresholds'];
+
 test('the family list is complete', () => assert.deepEqual(Object.keys(TAX_TABLES), FAMILIES));
 
 afterEach(() => { cleanup(); useUIStore.setState({ language: 'en' }); });
@@ -25,15 +28,15 @@ afterEach(() => { cleanup(); useUIStore.setState({ language: 'en' }); });
 describe('A-295: how far each table reaches', () => {
   test('each family is covered through its verified last day and not a day after', () => {
     for (const family of FAMILIES) {
-      const last = family === 'us-1099-thresholds' ? '2027-12-31' : '2026-12-31';
-      const next = family === 'us-1099-thresholds' ? '2028-01-01' : '2027-01-01';
+      const last = THROUGH_2027.includes(family) ? '2027-12-31' : '2026-12-31';
+      const next = THROUGH_2027.includes(family) ? '2028-01-01' : '2027-01-01';
       assert.equal(taxTableLastDay(family), last, family);
       assert.equal(TAX_TABLES[family], taxTableLastDay(family), `${family}: the list the server reads agrees with the rows`);
       assert.equal(staleTaxTable(family, last), null, `${family} covers its last day`);
       assert.deepEqual(staleTaxTable(family, next)?.lastDay, last, `${family} is past its last row the next day`);
     }
     assert.deepEqual(staleTaxTablesOn('2026-07-01'), []);
-    assert.deepEqual(staleTaxTablesOn('2027-01-10').map(s => s.family), FAMILIES.filter(f => f !== 'us-1099-thresholds'));
+    assert.deepEqual(staleTaxTablesOn('2027-01-10').map(s => s.family), FAMILIES.filter(f => !THROUGH_2027.includes(f)));
     assert.equal(staleTaxTable('us-mileage', 'not a date'), null, 'no date, no warning');
   });
 
@@ -48,7 +51,7 @@ describe('A-295: how far each table reaches', () => {
 describe('A-295: the assistant', () => {
   test('past the tables, the facts for the turn say which need updating; within them, nothing is added', () => {
     const later = assistantFacts({ today: '2027-01-10', currency: 'USD' });
-    for (const family of FAMILIES.filter(f => f !== 'us-1099-thresholds')) assert.match(later, new RegExp(`The ${family} tax table needs updating: its rows end 2026-12-31`));
+    for (const family of FAMILIES.filter(f => !THROUGH_2027.includes(f))) assert.match(later, new RegExp(`The ${family} tax table needs updating: its rows end 2026-12-31`));
     assert.doesNotMatch(later, /The us-1099-thresholds tax table needs updating/);
     assert.match(assistantFacts({ today: '2028-01-01', currency: 'USD' }), /The us-1099-thresholds tax table needs updating: its rows end 2027-12-31/);
     assert.match(later, /never use its last row as current/);
@@ -61,7 +64,7 @@ describe('A-295: the screens', () => {
     render(<MileageRatesReportView />);
     fireEvent.change(screen.getByLabelText('Check date'), { target: { value: '2026-12-31' } });
     assert.equal(screen.queryByTestId('stale-tax-tables'), null, 'the last covered day: no warning');
-    assert.match(document.body.textContent || '', /In force on 2026-12-31: 72\.5¢/);
+    assert.match(document.body.textContent || '', /In force on 2026-12-31: 76\.0¢/);
     fireEvent.change(screen.getByLabelText('Check date'), { target: { value: '2027-02-01' } });
     assert.match(screen.getByTestId('stale-tax-tables').textContent || '', /These tax tables need updating: the US standard mileage rates have rows up to 2026-12-31, and 2027-02-01 is after that/);
     assert.match(document.body.textContent || '', /In force on 2027-02-01: No row covers that date/);

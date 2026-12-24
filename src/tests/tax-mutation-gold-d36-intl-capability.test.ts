@@ -77,7 +77,7 @@ test('D-36 intl: declared and verified facts, the directly kept fact speaking fo
 
 test('D-36 intl: the last day of each tax table, and the tables past it', () => {
   assert.deepEqual(TAX_TABLES, {
-    'us-federal-payroll': '2026-12-31', 'us-1099-thresholds': '2027-12-31', 'us-mileage': '2026-12-31', 'uk-vat': '2026-12-31', 'il-self-employment-ni': '2026-12-31',
+    'us-federal-payroll': '2027-12-31', 'us-1099-thresholds': '2027-12-31', 'us-mileage': '2026-12-31', 'uk-vat': '2026-12-31', 'il-self-employment-ni': '2026-12-31',
   });
   assert.equal(staleTaxTable('uk-vat', '2026-12-31'), null);
   assert.deepEqual(staleTaxTable('uk-vat', '2027-01-01'), { family: 'uk-vat', lastDay: '2026-12-31' });
@@ -86,5 +86,5 @@ test('D-36 intl: the last day of each tax table, and the tables past it', () => 
   assert.equal(staleTaxTable('uk-vat', '2027-01-01x'), null);
   assert.deepEqual(staleTaxTablesOn('2026-12-31'), []);
   assert.deepEqual(staleTaxTable('us-1099-thresholds', '2028-01-01'), { family: 'us-1099-thresholds', lastDay: '2027-12-31' });
-  assert.deepEqual(staleTaxTablesOn('2027-01-01').map(s => s.family), ['us-federal-payroll', 'us-mileage', 'uk-vat', 'il-self-employment-ni']);
+  assert.deepEqual(staleTaxTablesOn('2027-01-01').map(s => s.family), ['us-mileage', 'uk-vat', 'il-self-employment-ni']);
 });

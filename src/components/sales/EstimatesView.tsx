@@ -1,4 +1,5 @@
 import { LinkedRecordBoundary } from '../common/LinkedRecordPage';
+import { useKeptState } from '../../hooks/useKeptState';
 import { amountStep } from '../../lib/currencyMinorUnits';
 import { TanStackDataGrid } from '../ui/TanStackDataGrid';
 import { workspaceActor } from '../../lib/guestActor';
@@ -130,7 +131,7 @@ function EstimatesView() {
   const [delivering, setDelivering] = useState<EstimateRow | null>(null);
   const [ordering, setOrdering] = useState<string | null>(null);
   const [customerReference, setCustomerReference] = useState('');
-  const [filter, setFilter] = useState<(typeof FILTERS)[number]['id']>('all');
+  const [filter, setFilter] = useKeptState<(typeof FILTERS)[number]['id']>('estimates.status', 'all');
   const rows = (estimates as EstimateRow[]).map(est => {
     const progress = orderProgress(est, invoices || []);
     return { est, progress, stage: orderStage(est, progress) };

@@ -98,7 +98,8 @@ describe('Document PDF downloads', { skip: !url && 'LF_TEST_DATABASE_URL not set
     assert.doesNotMatch(pdf, /Standard Ledger Transaction/);
   });
 
-  test('a customer statement downloads with its invoices', async () => {
+  test('a customer statement downloads with its invoices', async t => {
+    t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-20T12:00:00Z') }); // the statement is of this year
     const res = await download('owner-1', 'statement', id('c1'));
     assert.equal(res.status, 200);
     const pdf = pdfText(Buffer.from(await res.arrayBuffer()));

@@ -299,7 +299,7 @@ describe('the first-week checklist', () => {
 
   beforeEach(() => {
     setComponentWorkspace();
-    useLedgerStore.setState({ accounts: [], customers: [], invoices: [], payments: [], bankLines: [], truncatedCollections: {} });
+    useLedgerStore.setState({ transactions: [{ id: 'entry-1', workspaceId: ws } as never], accounts: [], customers: [], invoices: [], payments: [], bankLines: [], truncatedCollections: {} });
     useDataNeedsStore.setState({ loadedWorkspaceId: ws, failed: {} });
     markComponentCollectionsLoaded('accounts', 'customers', 'invoices', 'payments', 'bankLines');
     localStorage.clear();
@@ -307,13 +307,13 @@ describe('the first-week checklist', () => {
 
   test('the heading, the progress sentence and every open step are Hebrew and right-to-left', () => {
     render(<FirstWeekChecklist />);
-    const region = screen.getByRole('region', { name: 'השבוע הראשון שלכם' });
+    const region = screen.getByRole('region', { name: 'הקמת הספרים, שלב אחר שלב' });
     assert.equal(region.getAttribute('dir'), 'rtl');
     // the count is part of the Hebrew sentence, not digits stranded beside English words
-    assert.equal(screen.getByText('הגדרה: 0 מתוך 6 הושלמו — הצגה').textContent, 'הגדרה: 0 מתוך 6 הושלמו — הצגה');
-    fireEvent.click(screen.getByText('הגדרה: 0 מתוך 6 הושלמו — הצגה'));
-    assert.equal(screen.getByText('0 מתוך 6 שלבים הושלמו').textContent, '0 מתוך 6 שלבים הושלמו');
-    for (const action of ['פתיחת בנקים', 'פתיחת ייבוא בנק', 'פתיחת לקוחות', 'פתיחת מכירות', 'פתיחת תשלומים', 'פתיחת רווח והפסד']) {
+    assert.equal(screen.getByText('הגדרה: 0 מתוך 8 הושלמו — הצגה').textContent, 'הגדרה: 0 מתוך 8 הושלמו — הצגה');
+    fireEvent.click(screen.getByText('הגדרה: 0 מתוך 8 הושלמו — הצגה'));
+    assert.equal(screen.getByText('0 מתוך 8 שלבים הושלמו').textContent, '0 מתוך 8 שלבים הושלמו');
+    for (const action of ['בחירת חשבונות', 'לא נדרש', 'הוספת יתרות פתיחה', 'פתיחת בנקים', 'פתיחת ייבוא בנק', 'פתיחת לקוחות', 'פתיחת מכירות', 'פתיחת תשלומים', 'פתיחת רווח והפסד']) {
       assert.ok(screen.getByRole('button', { name: action }), action);
     }
     const copy = visibleCopy(region);
@@ -322,7 +322,7 @@ describe('the first-week checklist', () => {
 
   test('the open steps still go to the same places and the report visit is still recorded', async () => {
     render(<FirstWeekChecklist />);
-    fireEvent.click(screen.getByText('הגדרה: 0 מתוך 6 הושלמו — הצגה'));
+    fireEvent.click(screen.getByText('הגדרה: 0 מתוך 8 הושלמו — הצגה'));
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'פתיחת לקוחות' })); });
     assert.equal(useUIStore.getState().activeTab, 'sales');
     assert.equal(localStorage.getItem('lf_first_week_v1:test-user:component-workspace:pnl'), null);
@@ -343,11 +343,11 @@ describe('the first-week checklist', () => {
       accounts: [{ id: 'bank-1', uid: 'test-user', workspaceId: ws, code: '1000', name: 'בנק', type: 'asset', subtype: 'checking', balanceCents: 0 }],
     } as never);
     render(<FirstWeekChecklist />);
-    fireEvent.click(screen.getByText('הגדרה: 1 מתוך 6 הושלמו — הצגה'));
-    assert.ok(screen.getByRole('button', { name: 'הסתרת רשימת השבוע הראשון' }));
-    assert.equal(screen.getByLabelText('הושלם').tagName.toLowerCase(), 'svg');
-    fireEvent.click(screen.getByRole('button', { name: 'הסתרת רשימת השבוע הראשון' }));
-    assert.equal(screen.queryByRole('region', { name: 'השבוע הראשון שלכם' }), null);
+    fireEvent.click(screen.getByText('הגדרה: 2 מתוך 8 הושלמו — הצגה'));
+    assert.ok(screen.getByRole('button', { name: 'הסתרת רשימת ההקמה' }));
+    assert.deepEqual(screen.getAllByLabelText('הושלם').map(mark => mark.tagName.toLowerCase()), ['svg', 'svg']);
+    fireEvent.click(screen.getByRole('button', { name: 'הסתרת רשימת ההקמה' }));
+    assert.equal(screen.queryByRole('region', { name: 'הקמת הספרים, שלב אחר שלב' }), null);
   });
 });
 

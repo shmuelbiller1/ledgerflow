@@ -1,4 +1,5 @@
 import { LinkedRecordBoundary } from '../common/LinkedRecordPage';
+import { useKeptState } from '../../hooks/useKeptState';
 import { workspaceActor } from '../../lib/guestActor';
 import { defaultsMetadata, cleanDocumentDefaults } from '../../lib/documentDefaults';
 import { itemTradeFromForm } from '../../lib/itemTrade';
@@ -49,7 +50,6 @@ import { parseLocationLevelsJson } from '../../lib/locationLevels';
 import ConsignmentStockPanel from './ConsignmentStockPanel';
 import { isConsigneeLocationNode, isConsignorLocationNode, isConsignment } from '../../lib/consignmentStock';
 import { deleteWithUndo, isDeletePending } from '../../lib/undoableDelete';
-import { BRAND_NAME } from '../../config/brand';
 import { buildInventoryColumns, type InventoryRowItem } from './inventoryColumns';
 import { removeInventoryItem, saveInventoryItem, saveInventoryItemField } from '../../lib/recordWrites';
 import { percentWidthStyle } from '../../lib/percentBar';
@@ -117,14 +117,14 @@ function InventoryForSession() {
   const [loadFailed, setLoadFailed] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [isAdding, setIsAdding] = useState(false);
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useKeptState('inventory.search', '');
   const [showRuleIntel, setShowRuleIntel] = useState(false);
   const [cogsItem, setCogsItem] = useState<InventoryItem | null>(null);
   const [adjustItem, setAdjustItem] = useState<InventoryItem | null>(null);
   const [historyItem, setHistoryItem] = useState<InventoryItem | null>(null);
   const [isCounting, setIsCounting] = useState(false);
-  const [categoryFilter, setCategoryFilter] = useState('');
-  const [taxCategoryFilter, setTaxCategoryFilter] = useState('');
+  const [categoryFilter, setCategoryFilter] = useKeptState('inventory.category', '');
+  const [taxCategoryFilter, setTaxCategoryFilter] = useKeptState('inventory.taxCategory', '');
   const focusedItem = useRecordFocus('item', { ready: false, onFocus: () => { setSearchTerm(''); setCategoryFilter(''); setTaxCategoryFilter(''); } });
   const [isManagingCategories, setIsManagingCategories] = useState(false);
   const baseCurrency = useLedgerStore(s => s.baseCurrency);
@@ -374,7 +374,7 @@ function InventoryForSession() {
             )}
           >
             <BarChart3 aria-hidden="true" size={16} />
-            {showRuleIntel ? t('inventory.aiActive', { product: BRAND_NAME }) : t('inventory.ruleIntel')}
+            {showRuleIntel ? t('inventory.aiActive') : t('inventory.ruleIntel')}
           </button>
 
           {canChangeStock && items.length > 0 && (

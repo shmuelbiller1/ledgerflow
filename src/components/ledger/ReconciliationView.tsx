@@ -1,5 +1,6 @@
 
 
+import { ClearSearchButton } from '../ui/ClearSearchButton';
 import { useState, useMemo } from 'react';
 import { needYouFirst, reconciliationSummary } from '../../lib/reconciliationSummary';
 import { CreateFromBankLine } from './CreateFromBankLine';
@@ -308,7 +309,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                      <ShieldCheck aria-hidden="true" size={40} className="text-[var(--pos)] mb-3" />
                      <h2 className="font-bold text-sm text-[var(--text)]">{words('reconciliationView.nothingReview')}</h2>
                      <p className="text-xs text-[var(--muted)] dark:text-[var(--muted)] mt-1">{searchQuery ? words('reconciliationView.noBankLinesMatchSearch') : words('reconciliationView.importStatementFromBankConnections')}</p>
-                     {!searchQuery && <button type="button" onClick={() => useUIStore.getState().setActiveTab('banking')} className="mt-4 min-h-11 rounded-xl border border-[var(--line)] px-4 py-2 text-xs font-bold text-[var(--text)]">{words('reconciliationView.openBankConnections')}</button>}
+                     {searchQuery ? <ClearSearchButton onClear={() => setSearchQuery('')} /> : <button type="button" onClick={() => useUIStore.getState().setActiveTab('banking')} className="mt-4 min-h-11 rounded-xl border border-[var(--line)] px-4 py-2 text-xs font-bold text-[var(--text)]">{words('reconciliationView.openBankConnections')}</button>}
                   </div>
                 )}
              </div>

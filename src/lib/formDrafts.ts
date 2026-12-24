@@ -30,6 +30,7 @@ const FORMS = {
   'journal-entry': { create: 'journalEntry', about: v => v.description },
   estimate: { create: 'estimate', about: v => v.customerName || v.description },
   'purchase-order': { create: 'purchaseOrder', about: v => v.vendorName },
+  'expense-claim': { create: 'expenseClaim', about: v => v.payeeName },
 } satisfies Record<string, FormInfo>;
 export type DraftForm = keyof typeof FORMS;
 

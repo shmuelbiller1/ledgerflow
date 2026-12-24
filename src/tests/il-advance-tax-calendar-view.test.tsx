@@ -1,4 +1,5 @@
 import './helpers/dom';
+import { workspaceYearMonth } from '../lib/calendarDate';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -76,7 +77,7 @@ describe('Israel advance tax calendar view (A-101)', () => {
     const rows = table.querySelectorAll('tbody tr');
     assert.equal(rows.length, 6, 'defaults to 6 bi-monthly periods');
 
-    // Shabbat postponement indicator on August period (2026-08-15 -> 2026-08-16)
+    // Shabbat postponement indicator on a period due on a Saturday (2026-08-15 -> 2026-08-16)
     assert.match(text, /Postponed to Sunday/);
   });
 
@@ -92,8 +93,9 @@ describe('Israel advance tax calendar view (A-101)', () => {
     assert.equal(rows.length, 12, 'monthly frequency displays 12 periods');
 
     // January and December are present
-    assert.match(document.body.textContent || '', /January 2026/);
-    assert.match(document.body.textContent || '', /December 2026/);
+    const year = workspaceYearMonth().year; // the calendar opens on this year, whichever it is
+    assert.match(document.body.textContent || '', new RegExp(`January ${year}`));
+    assert.match(document.body.textContent || '', new RegExp(`December ${year}`));
   });
 
   test('selecting an entity profile switches to its specific rate and frequency', () => {

@@ -1,5 +1,5 @@
 import { useDialog, useUnsavedChangesGuard } from '../../../hooks/useDialog';
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Users, UserPlus, Trash2, ShieldCheck, Check, RefreshCw, Copy, Shield, Activity, Clock, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuthStore } from '../../../stores/useAuthStore';
@@ -20,6 +20,7 @@ import { useArea } from '../../../locales/useArea';
 import { fillNodes } from '../../../locales/fillNodes';
 import { screenLocale } from '../../../lib/monthTitle';
 import { serverAnswer } from '../../../locales/serverAnswer';
+import { stateWord } from '../../../lib/stateWord';
 
 export default function TeamSettings() {
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
@@ -40,6 +41,8 @@ function ScopedTeamSettings() {
   const [invites, setInvites] = useState<WorkspaceInvite[]>([]);
   const [ownerUid, setOwnerUid] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(true);
+  // the list stays on screen while it is read again after a save: taking it away drops the focus of whoever is in it
+  const [listShown, setListShown] = useState(false);
   // #1335 B7: the seat policy the screen reports is the EFFECTIVE one enforcement applies
   // (platform grants and the preserved legacy bypass decide it), not only the raw stored fields.
   // Absent while loading or when the server does not report it: fall back to the raw values.
@@ -63,7 +66,12 @@ function ScopedTeamSettings() {
   const [memberLogs, setMemberLogs] = useState<AuditLog[]>([]);
   const [logsLoading, setLogsLoading] = useState<boolean>(false);
 
+  // only the newest read is shown: one that began before a change would bring back what the change took away
+  const newestRead = useRef(0);
+  const reading = useRef(false);
   const fetchTeamData = useCallback(async () => {
+    const mine = ++newestRead.current;
+    reading.current = true;
     try {
       setLoading(true);
       const [membersData, rolesData, invitesData, billingResult] = await Promise.all([
@@ -76,6 +84,7 @@ function ScopedTeamSettings() {
         runCommand<Record<string, unknown>>({ path: `/api/v1/billing/status?workspaceId=${encodeURIComponent(workspaceId)}` })
           .catch(() => null),
       ]);
+      if (mine !== newestRead.current) return;
       if (membersData.status === 'success') {
         setMembers(membersData.members || []);
         if (membersData.ownerUid) setOwnerUid(membersData.ownerUid);
@@ -102,11 +111,11 @@ function ScopedTeamSettings() {
         setInvites(invitesData.invites.filter((i: WorkspaceInvite) => i.status === 'pending'));
       }
     } catch (err) {
-      if (isCurrent()) toast.error(t('teamSettings.failedLoadTeamSettings'), { description: (err as Error).message });
+      if (isCurrent() && mine === newestRead.current) toast.error(settingsAccessWords.t('teamSettings.failedLoadTeamSettings'), { description: (err as Error).message });
     } finally {
-      if (isCurrent()) setLoading(false);
+      if (isCurrent() && mine === newestRead.current) { reading.current = false; setLoading(false); setListShown(true); }
     }
-  }, [request, workspaceId, canManage, role, isCurrent, t]);
+  }, [request, workspaceId, canManage, role, isCurrent]);
 
   useEffect(() => {
     const scheduled = setTimeout(() => { void fetchTeamData(); }, 0);
@@ -119,6 +128,8 @@ function ScopedTeamSettings() {
   const effectiveUnlimited = effectivePolicy?.bypassed ?? unlimitedSeats;
   const seatsRemaining = Math.max(0, effectiveSeatLimit - activeSeatCount);
   const isSeatLimitReached = !effectiveUnlimited && activeSeatCount >= effectiveSeatLimit;
+
+  const readAgainIfReading = () => { if (reading.current) void fetchTeamData(); };
 
   const handleSendInvite = async (next: string | number) => {
     const email = String(next).trim();
@@ -136,6 +147,7 @@ function ScopedTeamSettings() {
       method: 'PATCH', body: JSON.stringify({ role: newRole }),
     }, true);
     setRoles(prev => ({ ...prev, [targetUid]: newRole }));
+    readAgainIfReading();
     useAuthStore.setState(state => ({ workspaces: state.workspaces.map(workspace => workspace.id === workspaceId
       ? { ...workspace, roles: { ...workspace.roles, [targetUid]: newRole } } : workspace) }));
     toast.success(t('teamSettings.roleUpdated', { newRole: newRole.toUpperCase() }));
@@ -146,6 +158,7 @@ function ScopedTeamSettings() {
     try {
       await request(`/api/v1/workspaces/${workspaceId}/members/${encodeURIComponent(removeTarget)}`, { method: 'DELETE' }, true);
       setMembers(prev => prev.filter(uid => uid !== removeTarget));
+      readAgainIfReading();
       setRemoveTarget(null);
       toast.success(t('teamSettings.memberRemovedFromWorkspace'));
     } catch (error) {
@@ -157,6 +170,7 @@ function ScopedTeamSettings() {
     try {
       await request(`/api/v1/workspaces/${workspaceId}/invites/${encodeURIComponent(inviteId)}`, { method: 'DELETE' }, true);
       setInvites(prev => prev.filter(i => (i.id || i.inviteId) !== inviteId));
+      readAgainIfReading();
       toast.success(t('teamSettings.inviteRevokedSuccessfully'));
     } catch (err) {
       if (isCurrent()) toast.error(t('teamSettings.errorRevokingInvite'), { description: (err as Error).message });
@@ -309,7 +323,7 @@ function ScopedTeamSettings() {
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-bold font-mono text-[var(--text)]">{inv.email}</span>
                     <span className="px-2 py-0.5 rounded text-xs font-black uppercase tracking-wider bg-[var(--warn)]/10 text-[var(--warn)] border border-[var(--warn-line)]/20">
-                      {inv.role}
+                      {stateWord(inv.role)}
                     </span>
                   </div>
                   <div className="text-xs text-[var(--muted)] flex items-center gap-2">
@@ -358,7 +372,7 @@ function ScopedTeamSettings() {
           </button>
         </div>
 
-        {loading ? (
+        {loading && !listShown && members.length === 0 ? (
           <div className="py-8 text-center text-xs text-[var(--muted)] font-mono">{t('teamSettings.loadingTeamMembersRoles')}</div>
         ) : (
           <div className="space-y-2">

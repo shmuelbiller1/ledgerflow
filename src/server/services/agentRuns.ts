@@ -23,10 +23,12 @@ import { materializeStagedRun } from './agentRunStaging';
 import { buildRunStepStages, buildRunStepStagesForRuns, type AgentRunStepStages } from './agentRunStages';
 import {
   addDays,
+  AI_BUDGET_EXPIRED,
   RUN_KEPT_DAYS,
   billIdFromResult,
   cleanupCancelledDraft,
   commandOrRefuse,
+  expireAgentRunBudget,
   handleJobFailure,
   EVIDENCE_ALREADY_LINKED,
   linkEvidenceDocument,
@@ -353,6 +355,8 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
     await completeBackgroundJob(db, { jobId: job.id, leaseToken: job.leaseToken!, progress: stepProgress(settled, 'done'), resultSummary: settled.progress as unknown as Record<string, unknown> });
     return;
   }
+  const expired = await expireAgentRunBudget(db, run, nowFn());
+  if (expired) throw Object.assign(new Error(expired), { status: 402, code: AI_BUDGET_EXPIRED });
 
   const nowIso = nowFn().toISOString();
   let current: AgentRunRecord = {

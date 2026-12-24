@@ -223,12 +223,10 @@ describe('G-2 & G-8: First-month checklist and Day 1 / Day 3 / Day 7 onboarding 
     }
   });
 
-  test('email previews state that nothing is scheduled or sent, and checklist controls have Hebrew names', () => {
+  test('checklist controls have Hebrew names', () => {
     setComponentWorkspace('owner');
     render(<FirstMonthOnboardingHub />);
-    assert.ok(screen.getByText('Preview only. Emails are not scheduled or sent from this screen.'));
     fireEvent.click(screen.getByRole('button', { name: 'עברית' }));
-    assert.ok(screen.getByText('תצוגה מקדימה בלבד. הודעות אינן מתוזמנות או נשלחות ממסך זה.'));
     assert.ok(screen.getAllByRole('button', { name: /^סימון .* כהושלם/ }).length === 5);
   });
 
@@ -244,6 +242,7 @@ describe('G-2 & G-8: First-month checklist and Day 1 / Day 3 / Day 7 onboarding 
       assert.ok(template.subjectHe.includes('Studio Dana'));
       assert.ok(template.plainTextEn.includes('https://books.example.com/#'));
       assert.ok(template.plainTextHe.includes('https://books.example.com/#'));
+      for (const text of [template.plainTextEn, template.plainTextHe]) assert.ok(text.endsWith('https://books.example.com/#help'), 'each email says where to turn it off');
     }
   });
 });
