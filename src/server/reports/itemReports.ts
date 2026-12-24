@@ -7,6 +7,7 @@ import { isOpeningBalanceDocument } from '../../lib/partyOpeningBalance';
 import { validStandardCost } from '../../lib/standardCostSettings';
 import { calculateDocumentNet } from '../../lib/documentMath';
 import { splitMinorUnits } from '../../lib/tax/euTradeReports';
+import { shareOverLines } from '../../kernel/templates/TransactionTemplates';
 import { SALES_RETURN_TYPE } from '../../lib/salesReturns';
 
 /** Invoice lines that have no inventory item are grouped under this key. */
@@ -247,9 +248,9 @@ export function computeSalesByItem(input: SalesByItemInput): SalesByItemReport {
           ensureRow(undefined).salesCents -= netBase;
         }
       } else if (invoice && invItems.length > 0) {
-        const weights = invItems.map(l => Math.max(0, Number(l.amountCents) || 0));
+        const weights = invItems.map(l => Number(l.amountCents) || 0);
         if (weights.some(w => w > 0)) {
-          const allocated = splitMinorUnits(netBase, weights);
+          const allocated = shareOverLines(netBase, weights);
           invItems.forEach((line, idx) => {
             ensureRow(line.itemId, line.description).salesCents -= allocated[idx];
           });

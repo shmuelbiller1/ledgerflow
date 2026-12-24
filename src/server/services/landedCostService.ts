@@ -38,7 +38,7 @@ import { spreadCents, type SpreadBasis } from '../../lib/landedCostPreview';
 import { datedMoves, ownedStockMoves, type StockMove } from '../../lib/stockMoves';
 import { isStandardizing } from '../../lib/standardCostSettings';
 import { claimableTaxCents, type PurchaseTaxBooks } from '../../lib/tax/purchaseTax';
-import { allocateCents } from '../../lib/Allocation';
+import { shareOverLines } from '../../kernel/templates/TransactionTemplates';
 import type { ChartAccount } from '../../types';
 import { movingAverageCents, unitCostMicroCentsOf } from './cogsStockService';
 import { ledgerWrite } from './ledgerDoor';
@@ -239,7 +239,7 @@ async function readCharge(db: Firestore, t: DbTransaction, input: LandedCostInpu
   // lines by their amounts), so a tax-inclusive 120.00 with 20.00 tax lands 100.00 and the tax stays reclaimable
   const splits = (bill.splits as Split[] | undefined) || [];
   const net = Math.round(Number(bill.amountCents) || 0) - Math.round(claimableTaxCents(books, bill as never) || 0);
-  const cents = allocateCents(net, splits.map(x => Math.round(Number(x.amountCents) || 0)))[c.line] || 0;
+  const cents = shareOverLines(net, splits.map(x => Math.round(Number(x.amountCents) || 0)))[c.line] || 0;
   if (cents <= 0) throw new LandedCostError(400, 'The charge line has no amount to land');
   // EG-6 review: a live posting is one that is neither a reversal, nor marked reversed, nor reversed by another entry
   const postings = (await t.get(db.collection('transactions').where('workspaceId', '==', input.workspaceId).where('metadata.billId', '==', c.billId))).docs
