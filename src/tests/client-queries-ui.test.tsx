@@ -85,8 +85,10 @@ describe('Questions about entries', () => {
     const box = screen.getByLabelText(/Your question for the owner/);
     fireEvent.change(box, { target: { value: 'ab' } });
     assert.equal((screen.getByRole('button', { name: 'Send question' }) as HTMLButtonElement).disabled, true);
+    fireEvent.keyDown(box, { key: 'Enter' });
+    assert.equal(calls.some(c => c.method === 'POST'), false, 'Enter refuses what the button refuses');
     fireEvent.change(box, { target: { value: 'What was this $340 at Amazon?' } });
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Send question' })); });
+    await act(async () => { fireEvent.keyDown(box, { key: 'Enter' }); });
     await waitFor(() => assert.ok(calls.some(c => c.url.endsWith('/workspaces/component-workspace/queries') && c.method === 'POST')));
     assert.deepEqual(calls.find(c => c.url.endsWith('/queries'))!.body, { transactionId: 'tx-new', question: 'What was this $340 at Amazon?' });
     assert.match(calls.find(c => c.url.includes('/rest/v1/clientQueries'))!.url, /transactionId=eq\.tx-new/);

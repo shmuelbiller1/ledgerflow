@@ -30506,6 +30506,58 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "outbound-call-candidate:src/lib/versionFiles.ts:env.fetch#1",
+      "kind": "outbound-call-candidate",
+      "source": "src/lib/versionFiles.ts",
+      "operation": "env.fetch",
+      "fingerprint": "29b84fad00ea09d2e40e2a2547aadb94a7994684bd0c2c387ebbe9d88d013bc2",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "'/asset-list.json'",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "outbound-call-candidate:src/lib/versionFiles.ts:env.fetch#2",
+      "kind": "outbound-call-candidate",
+      "source": "src/lib/versionFiles.ts",
+      "operation": "env.fetch",
+      "fingerprint": "5c2de40670f866fc62ea9fd736e3380f6c7cfbdbe8c1e1a06ca585e3222ed672",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "file",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "outbound-call-candidate:src/lib/versionFiles.ts:fetch#1",
+      "kind": "outbound-call-candidate",
+      "source": "src/lib/versionFiles.ts",
+      "operation": "fetch",
+      "fingerprint": "3d398cf0137dc9966a33a7c8e45fea7024af697617c8b2aa1806d1fff4b438e4",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "url",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "outbound-call-candidate:src/lib/versionFiles.ts:fetch#2",
+      "kind": "outbound-call-candidate",
+      "source": "src/lib/versionFiles.ts",
+      "operation": "fetch",
+      "fingerprint": "3d398cf0137dc9966a33a7c8e45fea7024af697617c8b2aa1806d1fff4b438e4",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "url",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "outbound-call-candidate:src/server/auth/supabaseAuth.ts:createRemoteJWKSet#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/auth/supabaseAuth.ts",
