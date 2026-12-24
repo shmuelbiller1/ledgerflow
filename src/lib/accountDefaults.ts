@@ -4,8 +4,7 @@
  * server services); when it is not set, the posting picks an account by itself, and `automatic`
  * says which one (the same rule), so the page shows what will really happen.
  */
-import { inChartOrder, isCustomersAccount, isSuppliersAccount, isUndepositedFundsAccount, resolveAccountRole } from './accountUtils';
-import { tradeFirst } from './retainageAccount';
+import { inChartOrder, isBetweenCompanies, isCustomersAccount, isSuppliersAccount, isUndepositedFundsAccount, resolveAccountRole, tradeFirst } from './accountUtils';
 import { isStockMovesAccount } from './stockMoves';
 import { advanceAccount } from './advancePayments';
 import { deferredRevenueAccount, prepaidAccount } from './prepaidSchedule';

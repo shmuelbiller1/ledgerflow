@@ -1,7 +1,6 @@
 import type { ChartAccount, Transaction } from '../types';
-import { resolveAccountRole } from './accountUtils';
+import { resolveAccountRole, tradeFirst } from './accountUtils';
 import { BILL_ACCRUAL_TYPE } from './billStock';
-import { tradeFirst } from './retainageAccount';
 
 /** The entry that puts a document (or a credit) on what customers owe or suppliers are owed, and the side it takes there. */
 const ISSUED: Record<string, { control: 'ar' | 'ap'; sign: 1 | -1 }> = {
