@@ -11,5 +11,6 @@ Outside services that process personal data for LedgerFlow, from the code
 | Stripe | Card payments of invoices; LedgerFlow subscriptions | Invoice amount, customer email, card (Stripe only) | US/EU | When set up (FOR_YOU 8) |
 | Plaid | Bank feeds | Bank account, statement lines | US | When a workspace connects a bank |
 | Google (Gemini API) | AI features (receipt reading, suggestions, assistant) | The text or file sent to the AI feature; no workspace-wide exports | US | When `GEMINI_API_KEY` is set |
+| Arena (api.arena.ai; passes on to the developer of the chosen model, now OpenAI) | The chat assistant Flo and reading receipt photos | The question, the records and report figures Flo looks up to answer it, a receipt photo | US | When `ASSISTANT_MODEL_BASE_URL` points to it. API terms on training and retention not found (24 Dec 2026) |
 | Resend / Postmark / SendGrid (one of them) | Sending invoices and reminders by email | Recipient email, invoice content | US/EU | When chosen (FOR_YOU 7) |
 | ExchangeRate-API | Exchange rates | No personal data (currency codes only) | — | Yes |

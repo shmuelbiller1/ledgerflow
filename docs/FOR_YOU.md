@@ -15,14 +15,18 @@ removed from this list.
 Last updated: 2026-12-23 (Launch day added; every section was compared with the code on 22 Dec).
 
 
-## 23 Dec — May Flo read your profit and loss, balance sheet, budgets and stock counts?
+## 24 Dec — Flo and your reports: which AI company gets the data?
 
-Today Flo's chat may open one report, who owes whom. Every other report is refused, and so are the paid amount on an invoice and the
-number of items in stock. On a new, harder test it now answers about 38 of 63 questions right. The same model with the reading tools the site
-already has gets about 54 (`docs/eval/hard-test-2026-12-23.md`). The limit was put there for safety, so it is yours to change.
+You said yes on 24 Dec: Flo may read the reports, all of them, for a person who may already open them on screen. You said it is fine
+because data sent through an API is not used for training. #1613 has the first ones ready; the others follow. Pay, bank details
+and tax numbers stay hidden.
 
-- [ ] Default until you answer: nothing changes. If you say yes, Flo may read these for a person who may already open them on
-  screen. Pay, bank details and tax numbers stay hidden.
+Checked on 24 Dec: OpenAI says it does not train on what is sent through its API unless you agree to it, and approved customers can choose a
+region. Flo now uses Arena, which passes questions on to OpenAI's models. No terms for Arena's API were found, and its general terms allow
+using and sharing what is sent. Example: a profit and loss of a customer could be kept or used by Arena.
+
+- [ ] Choose: move Flo to OpenAI directly (two values in Vercel: `ASSISTANT_MODEL_BASE_URL` and `ASSISTANT_MODEL_API_KEY`, then redeploy), ask
+  Arena for written API terms, or go ahead as it is while there are only test books. Default until you answer: #1613 waits.
 
 ## 23 Dec — Look up the AI provider's limit before many people use Flo
 
